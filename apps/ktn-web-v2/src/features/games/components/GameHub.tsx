@@ -13,6 +13,10 @@ import {
   GraduationCap,
   Baby,
   Sparkle,
+  Swords,
+  Grid3X3,
+  Target,
+  User,
 } from 'lucide-react';
 import {
   getLocalizedGameLevels,
@@ -21,25 +25,38 @@ import {
 } from '../services/vocabularyService';
 import { isSoundMuted, toggleSound } from '../services/audioService';
 import { HUB_GAME_ART } from '../assets/gameArtAssets';
+import { DIFFICULTY_LIST, getDifficultyConfig } from '../arena/difficultyEngine';
+import { ArenaLeaderboardPanel } from './arena/ArenaLeaderboardPanel';
+import { WordCrushPvPArena } from './arena/WordCrushPvPArena';
+import { MascotCheerDuo } from './common/CheeringMascotRig';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useI18n } from '@/i18n';
 import type { GameModeId, GameModeMeta } from '../types/game.types';
+import type { ArenaProfile, DifficultyTier } from '../arena/types';
+
+export type HubSectionTab = 'solo' | 'pvp' | 'leaderboard';
 
 interface GameHubProps {
   onSelectGame: (modeId: GameModeId, levelId: string) => void;
   selectedLevelId: string;
   onSelectLevel: (levelId: string) => void;
+  difficultyTier?: DifficultyTier;
+  onSelectDifficulty?: (tier: DifficultyTier) => void;
+  activeTab?: HubSectionTab;
+  onSelectTab?: (tab: HubSectionTab) => void;
+  arenaProfile?: ArenaProfile | null;
+  onRefreshArena?: () => void;
 }
 
-function getGameModes(tr: (vi: string, en: string) => string): GameModeMeta[] {
+function getCoreFourGameModes(tr: (vi: string, en: string) => string): GameModeMeta[] {
   return [
     {
       id: 'memory-flip',
       title: tr('Lật Thẻ Trí Nhớ', 'Memory Card Flip'),
       tagline: tr('Ghép cặp Hán tự & Nghĩa', 'Match Hanzi & Meaning'),
       description: tr(
-        'Hiệu ứng lật thẻ 3D trực quan, rèn luyện trí nhớ thị giác và phản xạ mặt chữ.',
-        'Crisp 3D card-flip action to train visual memory and character recognition.'
+        'Hiệu ứng lật thẻ 3D mượt mà, sóng ngọc tỏa sáng và linh vật cổ vũ từng cặp ghép đúng.',
+        'Crisp spring 3D card-flip action with cheering mascots to train character memory.'
       ),
       badge: tr('Kinh điển', 'Classic'),
       iconName: 'Layers',
@@ -53,8 +70,8 @@ function getGameModes(tr: (vi: string, en: string) => string): GameModeMeta[] {
       title: tr('Chớp Nhoáng 60s', '60s Speed Blitz'),
       tagline: tr('Phản xạ tốc độ', 'Lightning Reflexes'),
       description: tr(
-        'Chạy đua với đồng hồ 60 giây, bấm chạm tức thì để tích lũy chuỗi Combo rực lửa.',
-        'Race the 60-second clock, tap answers instantly, and stack fiery Combo streaks.'
+        'Chạy đua với đồng hồ, bấm chạm tức thì để tích lũy chuỗi Combo cùng linh vật.',
+        'Race the clock, tap answers instantly, and stack fiery Combo streaks.'
       ),
       badge: tr('Tốc độ', 'Speed'),
       iconName: 'Zap',
@@ -68,8 +85,8 @@ function getGameModes(tr: (vi: string, en: string) => string): GameModeMeta[] {
       title: tr('Bắn Bóng Bay', 'Balloon Pop'),
       tagline: tr('Nghe & nổ bóng', 'Listen & Pop'),
       description: tr(
-        'Bóng bay sắc màu bay lượn, chạm đúng từ vựng tương ứng để phát nổ vui nhộn.',
-        'Colorful rising balloons — tap the matching meaning to pop them before they float away.'
+        'Bóng bay sắc màu bay bổng trên bầu trời, chạm đúng nghĩa để phát nổ vui nhộn.',
+        'Smoothly swaying sky balloons — tap the matching meaning to pop them before they float away.'
       ),
       badge: tr('Thính giác', 'Audio'),
       iconName: 'Sparkles',
@@ -100,15 +117,38 @@ export const GameHub: React.FC<GameHubProps> = ({
   onSelectGame,
   selectedLevelId,
   onSelectLevel,
+  difficultyTier = 2,
+  onSelectDifficulty,
+  activeTab: controlledTab,
+  onSelectTab,
+  arenaProfile = null,
+  onRefreshArena,
 }) => {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const { lang, tr } = useI18n();
   const [muted, setMuted] = useState(isSoundMuted());
+  const [internalTab, setInternalTab] = useState<HubSectionTab>('solo');
+  const [internalTier, setInternalTier] = useState<DifficultyTier>(difficultyTier);
+  const [wordCrushSubMode, setWordCrushSubMode] = useState<'pvp' | 'solo'>('pvp');
   const [levelTab, setLevelTab] = useState<'hsk' | 'yct'>(
     selectedLevelId?.toLowerCase().startsWith('yct') ? 'yct' : 'hsk'
   );
   const selectedLevelBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  const activeTab = controlledTab ?? internalTab;
+  const activeTier = onSelectDifficulty ? difficultyTier : internalTier;
+  const tierCfg = getDifficultyConfig(activeTier);
+
+  const handleTabChange = (t: HubSectionTab) => {
+    setInternalTab(t);
+    onSelectTab?.(t);
+  };
+
+  const handleTierChange = (t: DifficultyTier) => {
+    setInternalTier(t);
+    onSelectDifficulty?.(t);
+  };
 
   useEffect(() => {
     if (selectedLevelId?.toLowerCase().startsWith('yct')) {
@@ -127,7 +167,7 @@ export const GameHub: React.FC<GameHubProps> = ({
     () => getLocalizedGameLevelById(selectedLevelId, lang),
     [selectedLevelId, lang]
   );
-  const gameModes = useMemo(() => getGameModes(tr), [tr]);
+  const gameModes = useMemo(() => getCoreFourGameModes(tr), [tr]);
 
   const filteredLevels = useMemo(() => {
     return allLevels.filter((l) => l.type === levelTab);
@@ -148,15 +188,17 @@ export const GameHub: React.FC<GameHubProps> = ({
         return <Sparkles className="h-3 w-3 text-white sm:h-4 sm:w-4" />;
       case 'Crosshair':
         return <Crosshair className="h-3 w-3 text-white sm:h-4 sm:w-4" />;
+      case 'Grid3X3':
+        return <Grid3X3 className="h-3 w-3 text-white sm:h-4 sm:w-4" />;
       default:
         return <Sparkle className="h-3 w-3 text-white sm:h-4 sm:w-4" />;
     }
   };
 
   return (
-    <div data-testid="game-hub-view" className="mx-auto flex w-full max-w-4xl flex-col gap-2 sm:gap-4">
-      {/* Compact 1-Row Lobby Header Bar */}
-      <header className="flex items-center justify-between gap-2 rounded-2xl border-2 border-amber-900/10 bg-gradient-to-r from-[#FAF6F0] via-white to-[#FFFDF9] px-2.5 py-1.5 shadow-sm sm:px-5 sm:py-3.5">
+    <div data-testid="game-hub-view" className="mx-auto flex w-full max-w-5xl flex-col gap-2 sm:gap-2.5">
+      {/* Top Arena Header Bar */}
+      <header className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-amber-900/15 bg-gradient-to-r from-[#FAF6F0] via-white to-[#FFFDF9] px-3 py-2 shadow-sm sm:px-4 sm:py-2">
         <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
           <button
             type="button"
@@ -179,199 +221,407 @@ export const GameHub: React.FC<GameHubProps> = ({
             </div>
             <p className="hidden truncate text-xs text-stone-500 sm:block">
               {user?.name ? `${user.name} · ` : ''}
-              {tr('Vừa chơi vừa nhớ từ vựng siêu tốc', 'Play & memorize vocabulary fast')}
+              {tr('4 trò chơi kinh điển · WordCrush Pinyin · Bảng Xếp Hạng', '4 Classic Games · WordCrush Pinyin · Online Leaderboard')}
             </p>
           </div>
         </div>
+
+        <div className="flex items-center gap-2">
+          {arenaProfile && (
+            <button
+              type="button"
+              onClick={() => handleTabChange('leaderboard')}
+              data-testid="hub-arena-rank-pill"
+              className="hidden items-center gap-2 rounded-xl border border-amber-300 bg-amber-50/90 px-3 py-1 text-left transition-colors hover:bg-amber-100 sm:flex"
+            >
+              <span className="text-base">{arenaProfile.rankTier.emoji}</span>
+              <div className="leading-tight">
+                <p className="text-[11px] font-black text-red-900">
+                  {arenaProfile.rankTier.nameVi} · {tr('Hạng', 'Rank')} {arenaProfile.mmr}
+                </p>
+                <p className="text-[10px] font-bold text-stone-600">
+                  {arenaProfile.totalArenaPoints} {tr('Điểm Đấu Trường', 'Arena Pts')}
+                </p>
+              </div>
+            </button>
+          )}
+
+          <button
+            type="button"
+            data-testid="game-hub-sound-btn"
+            onClick={handleToggleSound}
+            aria-label={muted ? tr('Bật âm thanh', 'Unmute sound') : tr('Tắt âm thanh', 'Mute sound')}
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border shadow-2xs transition-all ${
+              muted
+                ? 'border-stone-300 bg-stone-100 text-stone-400'
+                : 'border-red-800/20 bg-red-800 text-white hover:bg-red-900'
+            }`}
+          >
+            {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+          </button>
+        </div>
+      </header>
+
+      {/* Primary Mode Switcher: 4 Core Solo Games | WordCrush Pinyin | BXH Online */}
+      <nav
+        aria-label="Chế độ đấu trường"
+        className="grid grid-cols-3 gap-1.5 rounded-2xl border border-[#CFA355]/50 bg-[#FAF6F0] p-1 shadow-xs"
+      >
+        <button
+          type="button"
+          data-testid="hub-tab-solo"
+          onClick={() => handleTabChange('solo')}
+          className={`flex items-center justify-center gap-1 rounded-xl px-1.5 py-1.5 text-xs font-black transition-all sm:gap-1.5 sm:px-3 sm:py-2 sm:text-sm ${
+            activeTab === 'solo'
+              ? 'bg-red-800 text-white shadow-sm'
+              : 'text-stone-700 hover:bg-white'
+          }`}
+        >
+          <Target className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+          <span className="truncate">
+            {tr('Tự Luyện', 'Solo')}
+            <span className="hidden sm:inline">{tr(' (4 Game)', ' (4 Games)')}</span>
+          </span>
+        </button>
 
         <button
           type="button"
-          data-testid="game-hub-sound-btn"
-          onClick={handleToggleSound}
-          aria-label={muted ? tr('Bật âm thanh', 'Unmute sound') : tr('Tắt âm thanh', 'Mute sound')}
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border shadow-2xs transition-all ${
-            muted
-              ? 'border-stone-300 bg-stone-100 text-stone-400'
-              : 'border-red-800/20 bg-red-800 text-white hover:bg-red-900'
+          data-testid="hub-tab-pvp"
+          onClick={() => handleTabChange('pvp')}
+          className={`flex items-center justify-center gap-1 rounded-xl px-1.5 py-1.5 text-xs font-black transition-all sm:gap-1.5 sm:px-3 sm:py-2 sm:text-sm ${
+            activeTab === 'pvp'
+              ? 'bg-[#0E5A6D] text-white shadow-sm'
+              : 'text-stone-700 hover:bg-white'
           }`}
         >
-          {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+          <Grid3X3 className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+          <span className="truncate">
+            WordCrush<span className="hidden sm:inline"> Pinyin</span>
+          </span>
         </button>
-      </header>
 
-      {/* Level Selector Section (HSK 1-6 & YCT 1-7) */}
-      <section
-        data-testid="game-level-selector"
-        className="rounded-2xl border-2 border-amber-300/80 bg-gradient-to-b from-amber-50/70 to-white p-2 shadow-sm sm:rounded-3xl sm:p-5"
-      >
-        <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
-          <div className="flex items-center justify-between gap-2 sm:block">
-            <h2 className="font-display text-xs font-black text-stone-900 sm:text-base">
-              <span className="sm:hidden">{tr('Cấp độ', 'Level')}</span>
-              <span className="hidden sm:inline">{tr('1. Chọn cấp độ từ vựng', '1. Choose Vocabulary Level')}</span>
-            </h2>
-            <p className="truncate text-[11px] font-semibold text-stone-600 sm:text-xs">
-              <span className="hidden sm:inline">{tr('Đang chọn: ', 'Selected: ')}</span>
-              <strong className="text-red-900">{currentLevelDef.code}</strong>
-              <span className="hidden sm:inline"> · {currentLevelDef.badge}</span>
-              <span className="sm:hidden"> · {currentLevelDef.wordCount} {tr('từ', 'words')}</span>
-            </p>
-          </div>
+        <button
+          type="button"
+          data-testid="hub-tab-leaderboard"
+          onClick={() => handleTabChange('leaderboard')}
+          className={`flex items-center justify-center gap-1 rounded-xl px-1.5 py-1.5 text-xs font-black transition-all sm:gap-1.5 sm:px-3 sm:py-2 sm:text-sm ${
+            activeTab === 'leaderboard'
+              ? 'bg-red-800 text-white shadow-sm'
+              : 'text-stone-700 hover:bg-white'
+          }`}
+        >
+          <Trophy className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+          <span className="truncate">
+            {lang === 'en' ? (
+              'Leaderboard'
+            ) : (
+              <>
+                <span className="hidden sm:inline">Bảng </span>Xếp Hạng
+              </>
+            )}
+          </span>
+        </button>
+      </nav>
 
-          {/* Level System Switcher (HSK vs YCT) */}
-          <div className="grid w-full grid-cols-2 rounded-xl border border-stone-200 bg-white p-1 shadow-2xs sm:flex sm:w-auto">
-            <button
-              type="button"
-              data-testid="tab-level-hsk"
-              onClick={() => setLevelTab('hsk')}
-              className={`flex min-h-[34px] items-center justify-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition-colors sm:px-3 sm:py-1.5 ${
-                levelTab === 'hsk'
-                  ? 'bg-red-800 text-white shadow-2xs'
-                  : 'text-stone-600 hover:text-stone-900'
-              }`}
-            >
-              <GraduationCap className="h-3.5 w-3.5 shrink-0" />
-              <span>HSK (1-6)</span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="tab-level-yct"
-              onClick={() => setLevelTab('yct')}
-              className={`flex min-h-[34px] items-center justify-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition-colors sm:px-3 sm:py-1.5 ${
-                levelTab === 'yct'
-                  ? 'bg-red-800 text-white shadow-2xs'
-                  : 'text-stone-600 hover:text-stone-900'
-              }`}
-            >
-              <Baby className="h-3.5 w-3.5 shrink-0" />
-              <span>YCT (1-7)</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Horizontal swipe pill bar on mobile, wrapping pills on desktop */}
-        <div className="mt-1.5 flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mt-3 sm:flex-wrap sm:gap-2 sm:overflow-visible sm:pb-0">
-          {filteredLevels.map((lvl) => {
-            const isSelected = lvl.id === selectedLevelId;
-            return (
+      {/* TAB 2: WordCrush Pinyin (Switch cleanly between 1v1 PvP vs Solo Practice) */}
+      {activeTab === 'pvp' && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#0E5A6D]/25 bg-white px-3.5 py-2.5 shadow-xs">
+            <div>
+              <p className="text-xs font-black text-[#083846] sm:text-sm">
+                {tr(
+                  'WordCrush Pinyin — Nối chữ cái theo tranh gợi ý, sáng thanh điệu khi tìm đúng!',
+                  'WordCrush Pinyin — Connect letters from picture clues and light up tones on every match!'
+                )}
+              </p>
+              <p className="text-[11px] font-medium text-stone-600">
+                {tr(
+                  'Chọn tự luyện 1 mình hoặc đấu 1v1 cùng bạn bè & đối thủ máy 5 cấp độ.',
+                  'Practice solo or battle 1v1 against friends & 5-tier AI opponents.'
+                )}
+              </p>
+            </div>
+            <div className="inline-flex rounded-xl border border-stone-200 bg-stone-50 p-1 text-xs font-bold">
               <button
-                key={lvl.id}
-                ref={isSelected ? selectedLevelBtnRef : undefined}
                 type="button"
-                data-testid={`level-btn-${lvl.id}`}
-                onClick={() => onSelectLevel(lvl.id)}
-                className={`flex min-h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-2.5 py-1 text-xs font-bold shadow-2xs transition-all active:scale-95 sm:min-h-[38px] sm:px-3 sm:py-1.5 ${
-                  isSelected
-                    ? 'border-red-900 bg-red-800 text-white shadow-sm ring-2 ring-red-800/30'
-                    : 'border-stone-200 bg-white text-stone-700 hover:border-amber-400 hover:bg-amber-50/50'
+                data-testid="wc-mode-pvp-btn"
+                onClick={() => setWordCrushSubMode('pvp')}
+                className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 ${
+                  wordCrushSubMode === 'pvp'
+                    ? 'bg-red-800 text-white shadow-xs'
+                    : 'text-stone-700 hover:bg-white'
                 }`}
               >
-                <span>{lvl.code}</span>
-                <span
-                  className={`rounded-full px-1.5 py-0.5 text-[9.5px] font-black ${
-                    isSelected ? 'bg-red-900/60 text-amber-200' : 'bg-stone-100 text-stone-500'
-                  }`}
-                >
-                  {lvl.wordCount}
-                  <span className="hidden sm:inline"> {tr('từ', 'words')}</span>
-                </span>
+                <Swords className="h-3.5 w-3.5" />
+                {tr('Đấu 1v1', '1v1 Duel')}
               </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* 4 Games Cards Grid (2x2 compact thumb-ready layout on Mobile!) */}
-      <section className="space-y-1.5 sm:space-y-2.5">
-        <h2 className="hidden font-display text-sm font-black text-stone-900 sm:block sm:text-base">
-          {tr('2. Chọn trò chơi yêu thích', '2. Choose Your Favorite Game')}
-        </h2>
-
-        <div className="grid grid-cols-2 gap-2 sm:gap-3.5">
-          {gameModes.map((mode) => {
-            const highScore = getHighScore(mode.id, selectedLevelId);
-
-            return (
-              <div
-                key={mode.id}
-                data-testid={`game-mode-card-${mode.id}`}
-                className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border-2 border-stone-200 bg-white p-0 shadow-sm transition-all hover:-translate-y-1 hover:border-amber-400 hover:shadow-md sm:rounded-3xl"
+              <button
+                type="button"
+                data-testid="wc-mode-solo-btn"
+                onClick={() => {
+                  setWordCrushSubMode('solo');
+                  onSelectGame('wordcrush-solo', selectedLevelId);
+                }}
+                className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 ${
+                  wordCrushSubMode === 'solo'
+                    ? 'bg-[#0E5A6D] text-white shadow-xs'
+                    : 'text-stone-700 hover:bg-white'
+                }`}
               >
-                {/* Oriental Illustrated Banner */}
-                <div className="relative h-12 w-full overflow-hidden sm:h-28">
-                  <img
-                    src={HUB_GAME_ART[mode.id]}
-                    alt=""
-                    aria-hidden="true"
-                    loading="eager"
-                    decoding="async"
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                  <div
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-stone-950/65 via-stone-950/15 to-transparent"
-                    aria-hidden="true"
-                  />
+                <User className="h-3.5 w-3.5" />
+                {tr('Chơi Tự Luyện 1 Mình', 'Play Solo Practice')}
+              </button>
+            </div>
+          </div>
 
-                  {/* Top-left badge pill */}
-                  <span className="absolute top-1 left-1.5 rounded-full bg-white/90 px-1.5 py-0.5 text-[9px] font-extrabold leading-none text-stone-800 shadow-2xs backdrop-blur-xs sm:top-2.5 sm:left-2.5 sm:px-2 sm:py-0.5 sm:text-[10px]">
-                    {mode.badge}
-                  </span>
+          <WordCrushPvPArena
+            profile={arenaProfile}
+            defaultLevelId={selectedLevelId}
+            defaultDifficulty={activeTier}
+            onMatchFinished={onRefreshArena}
+            onOpenLeaderboard={() => handleTabChange('leaderboard')}
+          />
+        </div>
+      )}
 
-                  {/* Top-right high score trophy pill (only when highScore > 0) */}
-                  {highScore > 0 && (
-                    <div
-                      data-testid={`high-score-${mode.id}`}
-                      className="absolute top-1 right-1.5 flex items-center gap-0.5 rounded-full bg-amber-100/95 px-1.5 py-0.5 text-[9.5px] font-extrabold leading-none text-amber-800 shadow-2xs backdrop-blur-xs sm:top-2.5 sm:right-2.5 sm:gap-1 sm:px-2 sm:py-0.5 sm:text-[11px]"
-                    >
-                      <Trophy className="h-2.5 w-2.5 shrink-0 text-amber-600 sm:h-3 sm:w-3" />
-                      <span>{highScore}</span>
-                    </div>
-                  )}
+      {/* TAB 3: Bảng Xếp Hạng Online */}
+      {activeTab === 'leaderboard' && (
+        <ArenaLeaderboardPanel
+          profile={arenaProfile}
+          onChallengePvP={() => handleTabChange('pvp')}
+        />
+      )}
 
-                  {/* Bottom-left compact mode icon chip */}
-                  <div
-                    className={`absolute bottom-1 left-1.5 flex h-5 w-5 items-center justify-center rounded-md bg-gradient-to-tr shadow-sm ring-1 ring-white/40 sm:bottom-2.5 sm:left-2.5 sm:h-8 sm:w-8 sm:rounded-xl ${mode.themeColor}`}
-                  >
-                    {getModeIcon(mode.iconName)}
-                  </div>
+      {/* TAB 1: 4 Core Classic Games + Level & 5-Tier Difficulty */}
+      {activeTab === 'solo' && (
+        <>
+          <div className="grid grid-cols-1 gap-2 lg:grid-cols-12 lg:gap-2.5">
+            {/* Level Selector Section (HSK 1-6 & YCT 1-7) */}
+            <section
+              data-testid="game-level-selector"
+              className="rounded-2xl border-2 border-amber-300/80 bg-gradient-to-b from-amber-50/70 to-white p-2.5 shadow-sm sm:rounded-2xl sm:p-3 lg:col-span-7"
+            >
+              <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
+                <div className="flex items-center justify-between gap-2 sm:block">
+                  <h2 className="font-display text-xs font-black text-stone-900 sm:text-sm">
+                    <span className="sm:hidden">{tr('Cấp độ', 'Level')}</span>
+                    <span className="hidden sm:inline">{tr('1. Chọn cấp độ từ vựng', '1. Choose Vocabulary Level')}</span>
+                  </h2>
+                  <p className="truncate text-[11px] font-semibold text-stone-600 sm:text-xs">
+                    <span className="hidden sm:inline">{tr('Đang chọn: ', 'Selected: ')}</span>
+                    <strong className="text-red-900">{currentLevelDef.code}</strong>
+                    <span className="hidden sm:inline"> · {currentLevelDef.badge}</span>
+                    <span className="sm:hidden"> · {currentLevelDef.wordCount} {tr('từ', 'words')}</span>
+                  </p>
                 </div>
 
-                {/* Card Body */}
-                <div className="flex flex-1 flex-col justify-between p-2 sm:p-4">
-                  <div>
-                    <h3 className="font-display text-[13px] leading-tight font-black text-stone-900 sm:text-base">
-                      {mode.title}
-                    </h3>
-                    <p className="mt-0.5 line-clamp-1 text-[10.5px] font-semibold text-amber-800 sm:text-xs">
-                      {mode.tagline}
-                    </p>
-                    <p className="mt-1 hidden text-xs leading-relaxed text-stone-500 sm:block">
-                      {mode.description}
-                    </p>
-                  </div>
+                <div className="grid w-full grid-cols-2 rounded-xl border border-stone-200 bg-white p-1 shadow-2xs sm:flex sm:w-auto">
+                  <button
+                    type="button"
+                    data-testid="tab-level-hsk"
+                    onClick={() => setLevelTab('hsk')}
+                    className={`flex min-h-[34px] items-center justify-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition-colors sm:px-3 sm:py-1 ${
+                      levelTab === 'hsk'
+                        ? 'bg-red-800 text-white shadow-2xs'
+                        : 'text-stone-600 hover:text-stone-900'
+                    }`}
+                  >
+                    <GraduationCap className="h-3.5 w-3.5 shrink-0" />
+                    <span>HSK (1-6)</span>
+                  </button>
 
-                  <div className="mt-1.5 flex items-center justify-between border-t border-stone-100 pt-1.5 sm:mt-3 sm:pt-3">
-                    <span className="hidden text-[11px] font-bold text-stone-500 sm:inline">
-                      {tr('Độ khó: ', 'Level: ')}<span className="text-stone-800">{currentLevelDef.code}</span>
-                    </span>
-
-                    <button
-                      type="button"
-                      data-testid={`play-btn-${mode.id}`}
-                      onClick={() => onSelectGame(mode.id, selectedLevelId)}
-                      className="inline-flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded-xl bg-red-800 px-3 py-1 text-xs font-black text-white shadow-2xs transition-all hover:bg-red-900 active:scale-95 sm:min-h-[38px] sm:w-auto sm:px-4 sm:py-1.5"
-                    >
-                      <Play className="h-3.5 w-3.5 fill-white" />
-                      <span>{tr('Chơi ngay', 'Play Now')}</span>
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    data-testid="tab-level-yct"
+                    onClick={() => setLevelTab('yct')}
+                    className={`flex min-h-[34px] items-center justify-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition-colors sm:px-3 sm:py-1 ${
+                      levelTab === 'yct'
+                        ? 'bg-red-800 text-white shadow-2xs'
+                        : 'text-stone-600 hover:text-stone-900'
+                    }`}
+                  >
+                    <Baby className="h-3.5 w-3.5 shrink-0" />
+                    <span>YCT (1-7)</span>
+                  </button>
                 </div>
               </div>
-            );
-          })}
-        </div>
-      </section>
+
+              <div className="mt-1.5 flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mt-2 sm:flex-wrap sm:gap-1.5 sm:overflow-visible sm:pb-0">
+                {filteredLevels.map((lvl) => {
+                  const isSelected = lvl.id === selectedLevelId;
+                  return (
+                    <button
+                      key={lvl.id}
+                      ref={isSelected ? selectedLevelBtnRef : undefined}
+                      type="button"
+                      data-testid={`level-btn-${lvl.id}`}
+                      onClick={() => onSelectLevel(lvl.id)}
+                      className={`flex min-h-[34px] shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border px-2.5 py-1 text-xs font-bold shadow-2xs transition-all active:scale-95 sm:min-h-[34px] sm:px-2.5 sm:py-1 ${
+                        isSelected
+                          ? 'border-red-900 bg-red-800 text-white shadow-sm ring-2 ring-red-800/30'
+                          : 'border-stone-200 bg-white text-stone-700 hover:border-amber-400 hover:bg-amber-50/50'
+                      }`}
+                    >
+                      <span>{lvl.code}</span>
+                      <span
+                        className={`rounded-full px-1.5 py-0.5 text-[9.5px] font-black ${
+                          isSelected ? 'bg-red-900/60 text-amber-200' : 'bg-stone-100 text-stone-500'
+                        }`}
+                      >
+                        {lvl.wordCount}
+                        <span className="hidden sm:inline"> {tr('từ', 'words')}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* 5-Tier Difficulty Selector */}
+            <section
+              data-testid="game-difficulty-selector"
+              className="rounded-2xl border border-stone-200 bg-white p-2.5 shadow-sm sm:rounded-2xl sm:p-3 lg:col-span-5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <h2 className="font-display text-xs font-black text-stone-900 sm:text-sm">
+                  {tr('2. Độ khó & thưởng điểm', '2. Difficulty & Score Bonus')}
+                </h2>
+                <span className={`rounded-full border px-2 py-0.5 text-[10.5px] font-extrabold ${tierCfg.chipColor}`}>
+                  {tierCfg.badgeEmoji} {tierCfg.nameVi} · ×{tierCfg.multiplier} {tr('điểm', 'pts')}
+                </span>
+              </div>
+
+              <div className="mt-2 flex flex-wrap gap-1.5 sm:grid sm:grid-cols-5 sm:gap-1.5">
+                {DIFFICULTY_LIST.map((d) => {
+                  const selected = d.tier === activeTier;
+                  return (
+                    <button
+                      key={d.tier}
+                      type="button"
+                      data-testid={`solo-tier-${d.tier}`}
+                      onClick={() => handleTierChange(d.tier)}
+                      className={`flex flex-1 basis-[calc(33.33%-6px)] sm:basis-auto min-w-0 flex-col items-center rounded-xl border-2 px-1.5 py-1.5 text-center transition-all sm:items-start sm:text-left ${
+                        selected
+                          ? 'border-red-800 bg-red-50 shadow-xs ring-2 ring-red-200'
+                          : 'border-stone-200 bg-stone-50/60 hover:border-amber-300'
+                      }`}
+                    >
+                      <div className="flex w-full items-center justify-between gap-0.5">
+                        <span className="text-sm leading-none">{d.badgeEmoji}</span>
+                        <span className="rounded-full bg-amber-100 px-1 py-0.5 font-mono text-[9px] font-black text-amber-900">
+                          ×{d.multiplier}
+                        </span>
+                      </div>
+                      <span className="mt-1 text-[10px] leading-tight font-black text-stone-900 sm:text-[10.5px]">
+                        {d.nameVi}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-1.5 truncate text-[11px] font-medium text-stone-600">{tierCfg.subtitleVi}</p>
+            </section>
+          </div>
+
+          {/* Animated Mascot Companion Banner */}
+          <MascotCheerDuo
+            left="panda"
+            right="dragon"
+            mood="idle"
+            compact
+            variant="parchment"
+          />
+
+          {/* 4 Core Games Cards Grid (2x2 clean grid) */}
+          <section className="space-y-2">
+            <h2 className="font-display text-sm font-black text-stone-900 sm:text-base">
+              {tr('3. Chọn 1 trong 4 trò chơi kinh điển', '3. Choose 1 of the 4 Classic Games')}
+            </h2>
+
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+              {gameModes.map((mode) => {
+                const highScore = getHighScore(mode.id, selectedLevelId);
+                const bannerArt =
+                  HUB_GAME_ART[mode.id] ?? HUB_GAME_ART['speed-blitz'] ?? '';
+
+                return (
+                  <div
+                    key={mode.id}
+                    data-testid={`game-mode-card-${mode.id}`}
+                    className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border-2 border-stone-200 bg-white p-0 shadow-sm transition-all hover:-translate-y-0.5 hover:border-amber-400 hover:shadow-md sm:rounded-3xl"
+                  >
+                    <div className="relative h-20 w-full overflow-hidden sm:h-24">
+                      <img
+                        src={bannerArt}
+                        alt=""
+                        aria-hidden="true"
+                        loading="eager"
+                        decoding="async"
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                      <div
+                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-stone-950/60 via-stone-950/15 to-transparent"
+                        aria-hidden="true"
+                      />
+
+                      <span className="absolute top-1.5 left-1.5 rounded-full bg-white/95 px-2 py-0.5 text-[9.5px] font-extrabold leading-none text-stone-800 shadow-2xs sm:text-[10px]">
+                        {mode.badge}
+                      </span>
+
+                      {highScore > 0 && (
+                        <div
+                          data-testid={`high-score-${mode.id}`}
+                          className="absolute top-1.5 right-1.5 flex items-center gap-0.5 rounded-full bg-amber-100/95 px-1.5 py-0.5 text-[9.5px] font-extrabold leading-none text-amber-800 shadow-2xs sm:text-[11px]"
+                        >
+                          <Trophy className="h-2.5 w-2.5 shrink-0 text-amber-600 sm:h-3 sm:w-3" />
+                          <span>{highScore}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex flex-1 flex-col justify-between p-2.5 sm:p-3">
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-gradient-to-tr shadow-2xs sm:h-6 sm:w-6 ${mode.themeColor}`}
+                          >
+                            {getModeIcon(mode.iconName)}
+                          </span>
+                          <h3 className="font-display text-[13px] leading-tight font-black text-stone-900 sm:text-base">
+                            {mode.title}
+                          </h3>
+                        </div>
+                        <p className="mt-0.5 text-[10.5px] leading-snug font-semibold text-amber-800 sm:text-xs">
+                          {mode.tagline}
+                        </p>
+                        <p className="mt-0.5 hidden text-[11px] leading-snug text-stone-500 sm:line-clamp-1">
+                          {mode.description}
+                        </p>
+                      </div>
+
+                      <div className="mt-1.5 flex items-center justify-between border-t border-stone-100 pt-1.5 sm:mt-2 sm:pt-2">
+                        <span className="hidden text-[11px] font-bold text-stone-500 sm:inline">
+                          {currentLevelDef.code} · {tierCfg.nameVi}
+                        </span>
+
+                        <button
+                          type="button"
+                          data-testid={`play-btn-${mode.id}`}
+                          onClick={() => onSelectGame(mode.id, selectedLevelId)}
+                          className="inline-flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded-xl bg-red-800 px-3 py-1 text-xs font-black text-white shadow-2xs transition-all hover:bg-red-900 active:scale-95 sm:min-h-[34px] sm:w-auto sm:px-3.5"
+                        >
+                          <Play className="h-3.5 w-3.5 fill-white" />
+                          <span>{tr('Chơi ngay', 'Play Now')}</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </>
+      )}
     </div>
   );
 };

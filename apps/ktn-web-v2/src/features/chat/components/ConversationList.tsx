@@ -25,6 +25,7 @@ interface ConversationListProps {
   rooms: ChatRoom[];
   activeRoomId: string | null;
   isLoading: boolean;
+  compactMode?: boolean;
   onSelectRoom: (roomId: string) => void;
   onOpenNewMessage?: () => void;
 }
@@ -41,13 +42,14 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   rooms,
   activeRoomId,
   isLoading,
+  compactMode = false,
   onSelectRoom,
   onOpenNewMessage,
 }) => {
   const { lang, tr } = useI18n();
   const [searchText, setSearchText] = useState('');
   const [filterTab, setFilterTab] = useState<ChatInboxFilterTab>('all');
-  const [showEmptyGroups, setShowEmptyGroups] = useState(true);
+  const [showEmptyGroups, setShowEmptyGroups] = useState(false);
   const roomListScrollRef = useRef<HTMLDivElement | null>(null);
   const prevFilterKeyRef = useRef<string>('all::');
 
@@ -246,86 +248,93 @@ export const ConversationList: React.FC<ConversationListProps> = ({
           )}
         </div>
 
-        {/* Compact Search Input */}
-        <div className="mt-2 flex items-center gap-1.5 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 focus-within:border-red-700 focus-within:bg-white">
-          <Search className="h-3.5 w-3.5 shrink-0 text-stone-400" />
-          <input
-            type="text"
-            data-testid="chat-room-search-input"
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
-            placeholder={tr('Tìm tên phòng, lớp, học viên...', 'Search rooms, classes, students...')}
-            className="w-full bg-transparent text-xs text-stone-900 placeholder:text-stone-400 focus:outline-none"
-          />
-          {searchText && (
-            <button
-              type="button"
-              onClick={() => setSearchText('')}
-              aria-label={tr('Xóa tìm kiếm phòng', 'Clear room search')}
-              title={tr('Xóa tìm kiếm phòng', 'Clear room search')}
-              className="rounded p-0.5 text-stone-400 hover:text-stone-700"
-            >
-              <X className="h-3 w-3" />
-            </button>
-          )}
-        </div>
+        {!compactMode && (
+          <>
+            {/* Compact Search Input */}
+            <div className="mt-2 flex items-center gap-1.5 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 focus-within:border-red-700 focus-within:bg-white">
+              <Search className="h-3.5 w-3.5 shrink-0 text-stone-400" />
+              <input
+                type="text"
+                data-testid="chat-room-search-input"
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+                placeholder={tr('Tìm tên phòng, lớp, học viên...', 'Search rooms, classes, students...')}
+                className="w-full bg-transparent text-xs text-stone-900 placeholder:text-stone-400 focus:outline-none"
+              />
+              {searchText && (
+                <button
+                  type="button"
+                  onClick={() => setSearchText('')}
+                  aria-label={tr('Xóa tìm kiếm phòng', 'Clear room search')}
+                  title={tr('Xóa tìm kiếm phòng', 'Clear room search')}
+                  className="rounded p-0.5 text-stone-400 hover:text-stone-700"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </div>
 
-        {/* 4 Filter Tabs: Gần đây, Chưa đọc, Nhóm lớp, 1-1 */}
-        <div className="mt-2 grid grid-cols-4 gap-1 rounded-lg bg-stone-100 p-0.5">
-          <button
-            type="button"
-            data-testid="chat-filter-tab-all"
-            onClick={() => setFilterTab('all')}
-            className={`truncate rounded-md px-1.5 py-1 text-[11px] font-semibold transition-all ${
-              filterTab === 'all'
-                ? 'bg-white text-red-900 shadow-2xs'
-                : 'text-stone-600 hover:text-stone-900'
-            }`}
-          >
-            {tr('Gần đây', 'Recent')}
-          </button>
-          <button
-            type="button"
-            data-testid="chat-filter-tab-unread"
-            onClick={() => setFilterTab('unread')}
-            className={`flex items-center justify-center gap-1 truncate rounded-md px-1.5 py-1 text-[11px] font-semibold transition-all ${
-              filterTab === 'unread'
-                ? 'bg-white text-red-900 shadow-2xs'
-                : 'text-stone-600 hover:text-stone-900'
-            }`}
-          >
-            <span className="truncate">{tr('Chưa đọc', 'Unread')}</span>
-            {totalUnread > 0 && (
-              <span className="rounded-full bg-red-600 px-1 text-[9.5px] leading-tight text-white">
-                {totalUnread > 99 ? '99+' : totalUnread}
-              </span>
-            )}
-          </button>
-          <button
-            type="button"
-            data-testid="chat-filter-tab-groups"
-            onClick={() => setFilterTab('groups')}
-            className={`truncate rounded-md px-1.5 py-1 text-[11px] font-semibold transition-all ${
-              filterTab === 'groups'
-                ? 'bg-white text-red-900 shadow-2xs'
-                : 'text-stone-600 hover:text-stone-900'
-            }`}
-          >
-            {tr('Nhóm lớp', 'Classes')}
-          </button>
-          <button
-            type="button"
-            data-testid="chat-filter-tab-support"
-            onClick={() => setFilterTab('support')}
-            className={`truncate rounded-md px-1.5 py-1 text-[11px] font-semibold transition-all ${
-              filterTab === 'support'
-                ? 'bg-white text-red-900 shadow-2xs'
-                : 'text-stone-600 hover:text-stone-900'
-            }`}
-          >
-            1-1
-          </button>
-        </div>
+            {/* 4 Filter Tabs: Gần đây, Chưa đọc, Nhóm lớp, 1-1 */}
+            <div
+              data-testid="chat-filter-tabs-bar"
+              className="mt-2 grid grid-cols-4 gap-1 rounded-lg bg-stone-100 p-0.5"
+            >
+              <button
+                type="button"
+                data-testid="chat-filter-tab-all"
+                onClick={() => setFilterTab('all')}
+                className={`truncate rounded-md px-1.5 py-1 text-[11px] font-semibold transition-all ${
+                  filterTab === 'all'
+                    ? 'bg-white text-red-900 shadow-2xs'
+                    : 'text-stone-600 hover:text-stone-900'
+                }`}
+              >
+                {tr('Gần đây', 'Recent')}
+              </button>
+              <button
+                type="button"
+                data-testid="chat-filter-tab-unread"
+                onClick={() => setFilterTab('unread')}
+                className={`flex items-center justify-center gap-1 truncate rounded-md px-1.5 py-1 text-[11px] font-semibold transition-all ${
+                  filterTab === 'unread'
+                    ? 'bg-white text-red-900 shadow-2xs'
+                    : 'text-stone-600 hover:text-stone-900'
+                }`}
+              >
+                <span className="truncate">{tr('Chưa đọc', 'Unread')}</span>
+                {totalUnread > 0 && (
+                  <span className="rounded-full bg-red-600 px-1 text-[9.5px] leading-tight text-white">
+                    {totalUnread > 99 ? '99+' : totalUnread}
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                data-testid="chat-filter-tab-groups"
+                onClick={() => setFilterTab('groups')}
+                className={`truncate rounded-md px-1.5 py-1 text-[11px] font-semibold transition-all ${
+                  filterTab === 'groups'
+                    ? 'bg-white text-red-900 shadow-2xs'
+                    : 'text-stone-600 hover:text-stone-900'
+                }`}
+              >
+                {tr('Nhóm lớp', 'Classes')}
+              </button>
+              <button
+                type="button"
+                data-testid="chat-filter-tab-support"
+                onClick={() => setFilterTab('support')}
+                className={`truncate rounded-md px-1.5 py-1 text-[11px] font-semibold transition-all ${
+                  filterTab === 'support'
+                    ? 'bg-white text-red-900 shadow-2xs'
+                    : 'text-stone-600 hover:text-stone-900'
+                }`}
+              >
+                1-1
+              </button>
+            </div>
+          </>
+        )}
       </div>
 
       {/* Room List */}
@@ -401,7 +410,10 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                       `Classes without messages (${emptyGroupRooms.length})`
                     )}
                   </span>
-                  {showEmptyGroups ? (
+                  {showEmptyGroups ||
+                  activeConversationRooms.length === 0 ||
+                  Boolean(normalizedSearch) ||
+                  filterTab === 'groups' ? (
                     <ChevronDown className="h-3.5 w-3.5 shrink-0" />
                   ) : (
                     <ChevronRight className="h-3.5 w-3.5 shrink-0" />
@@ -411,7 +423,10 @@ export const ConversationList: React.FC<ConversationListProps> = ({
             )}
 
             {emptyGroupRooms.length > 0 &&
-              showEmptyGroups &&
+              (showEmptyGroups ||
+                activeConversationRooms.length === 0 ||
+                Boolean(normalizedSearch) ||
+                filterTab === 'groups') &&
               emptyGroupRooms.map(renderRoomItem)}
           </>
         )}

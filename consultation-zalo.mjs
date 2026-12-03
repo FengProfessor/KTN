@@ -1,15 +1,10 @@
 import { isAdultTutoringRequest } from './consultation-retrieval.mjs';
+import {
+  constantTimeEqual as same,
+  normalizeVnPhone as normalizeSharedVnPhone
+} from './worker-shared-utils.mjs';
 
 const tidy = (input, limit = 4000) => (typeof input === 'string' ? input.trim().slice(0, limit) : '');
-
-function same(left, right) {
-  if (typeof left !== 'string' || typeof right !== 'string' || !left.length || left.length !== right.length) {
-    return false;
-  }
-  let diff = 0;
-  for (let i = 0; i < left.length; i++) diff |= left.charCodeAt(i) ^ right.charCodeAt(i);
-  return diff === 0;
-}
 
 function getHeader(headers, name) {
   if (!headers) return '';
@@ -22,14 +17,7 @@ function getHeader(headers, name) {
 }
 
 export function normalizeVnPhone(raw) {
-  const trimmed = tidy(String(raw ?? ''), 30);
-  if (!trimmed || /[^\d+\s.()-]/.test(trimmed)) return undefined;
-  const cleaned = trimmed.replace(/[().\s-]/g, '');
-  if (!cleaned) return undefined;
-  if (/^840?[35789]\d{8}$/.test(cleaned)) return '0' + cleaned.replace(/^840?/, '');
-  if (/^\+840[35789]\d{8}$/.test(cleaned)) return '+84' + cleaned.slice(4);
-  if (/^(0|\+84)[35789]\d{8}$/.test(cleaned)) return cleaned;
-  return undefined;
+  return normalizeSharedVnPhone(raw, { strictZeroPrefix: false });
 }
 
 export function normalizeZaloTimestamp(ts) {

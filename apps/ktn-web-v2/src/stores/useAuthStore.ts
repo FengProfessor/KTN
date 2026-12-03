@@ -17,6 +17,7 @@ interface AuthState {
   error: string | null;
   login: (email: string, password: string) => Promise<KtnUserSession>;
   logout: () => Promise<void>;
+  clearLocalSessionOnly: () => void;
   restoreSession: () => Promise<KtnUserSession | null>;
   refreshPermissions: () => Promise<KtnUserSession | null>;
   setDemoUser: (user: KtnUserSession) => void;
@@ -107,6 +108,21 @@ export const DEMO_USERS: Record<string, KtnUserSession> = {
     hasOnlineCourses: false,
     onlineCourses: [],
     studentCase: 'advisor'
+  },
+  writer: {
+    id: 'WRI-KTN-01',
+    code: 'WRI-KTN-01',
+    email: 'vietbai@khongtunhi.com',
+    name: 'Biên tập viên Lan Anh',
+    displayAuthorName: 'ThS. Vũ Thị Ngọc Huyền',
+    authorTitle: 'Chuyên gia giáo trình Tiếng Trung trẻ em',
+    role: 'writer',
+    roles: ['writer'],
+    classCode: null,
+    hasLiveClass: false,
+    hasOnlineCourses: false,
+    onlineCourses: [],
+    studentCase: 'writer'
   }
 };
 
@@ -195,6 +211,26 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         error: null
       });
     }
+  },
+
+  clearLocalSessionOnly() {
+    ++authEpoch;
+    restoreInFlight = null;
+    clearStoredSession();
+    clearConsultationStaffToken();
+    useUiStore.getState().resetSessionUiState();
+    try {
+      sessionStorage.removeItem('ktn_post_login_redirect');
+    } catch {
+      // ignore
+    }
+    set({
+      user: null,
+      authUser: null,
+      isLoading: false,
+      isRestoring: false,
+      error: null
+    });
   },
 
   async restoreSession() {
@@ -311,6 +347,7 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
       isRestoring: false,
       error: null
     });
+    window.dispatchEvent(new CustomEvent('ktn:auth-cleared'));
     const now = Date.now();
     if (hadSession && now - lastSessionExpiredToastAt > 5000) {
       lastSessionExpiredToastAt = now;
@@ -338,6 +375,7 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
         isRestoring: false,
         error: null
       });
+      window.dispatchEvent(new CustomEvent('ktn:auth-cleared'));
       return;
     }
     if (event.key === 'ktn_sll_persistent_auth_v2' && event.newValue) {
@@ -360,11 +398,13 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
             isRestoring: false,
             error: null
           });
+          window.dispatchEvent(new CustomEvent('ktn:auth-cleared'));
         } else if (currentEmail !== nextEmail) {
           ++authEpoch;
           restoreInFlight = null;
           clearConsultationStaffToken();
           useUiStore.getState().resetSessionUiState();
+          window.dispatchEvent(new CustomEvent('ktn:auth-cleared'));
           void useAuthStore.getState().restoreSession();
         }
       } catch {

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import crypto from 'node:crypto';
+import { createRequire } from 'node:module';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { TextEncoder as NodeTextEncoder, TextDecoder as NodeTextDecoder } from 'node:util';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -9,6 +10,7 @@ import { draftConsultationExamples, draftConsultationPolicy } from '../../../con
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const nodeRequire = createRequire(import.meta.url);
 const REPO_ROOT = path.resolve(__dirname, '../../..');
 const WORKER_PATH = path.join(REPO_ROOT, 'cloudflare-worker-sw-proxy.js');
 const HSK1_LESSONS_PATH = path.join(REPO_ROOT, 'clean_lessons_data.json');
@@ -42,8 +44,8 @@ const DEFAULT_LOCAL_CATALOG_COURSES = [
     badge: 'TIÊU CHUẨN MỚI 3.0',
     age_group: 'Mọi lứa tuổi',
     lessons_count: 15,
-    price: 890000,
-    old_price: 1500000,
+    price: 360000,
+    old_price: 600000,
     is_bundle: false,
     bundle_course_ids: [],
     active: true,
@@ -56,13 +58,43 @@ const DEFAULT_LOCAL_CATALOG_COURSES = [
     short_title: 'HSK2 3.0',
     badge: 'TIÊU CHUẨN MỚI 3.0',
     age_group: 'Mọi lứa tuổi',
-    lessons_count: 11,
-    price: 890000,
-    old_price: 1500000,
+    lessons_count: 15,
+    price: 360000,
+    old_price: 600000,
     is_bundle: false,
     bundle_course_ids: [],
     active: true,
     sort_order: 2
+  },
+  {
+    course_id: '65e7636a0a1b61000825c2ef',
+    code: 'MINI-01',
+    title: 'Tiếng Trung Trẻ Em Mini 1 (Khóa học cho bé 5 – 6 tuổi)',
+    short_title: 'Tiếng Trung Trẻ Em Mini 1',
+    badge: 'MẦM NON MINI 1',
+    age_group: '5 – 6 tuổi',
+    lessons_count: 20,
+    price: 360000,
+    old_price: 600000,
+    is_bundle: false,
+    bundle_course_ids: [],
+    active: true,
+    sort_order: 3
+  },
+  {
+    course_id: '65e769bd637339000870618f',
+    code: 'KIDS-01',
+    title: 'Tiếng Trung Trẻ Em 1 (Lộ trình 6 – 11 tuổi)',
+    short_title: 'Tiếng Trung Trẻ Em 1',
+    badge: 'CẤP ĐỘ 01',
+    age_group: '6 – 11 tuổi',
+    lessons_count: 25,
+    price: 360000,
+    old_price: 600000,
+    is_bundle: false,
+    bundle_course_ids: [],
+    active: true,
+    sort_order: 4
   },
   {
     course_id: '65e7704a9ea90c00080d5195',
@@ -72,12 +104,12 @@ const DEFAULT_LOCAL_CATALOG_COURSES = [
     badge: 'SONG NGỮ MẦM NON',
     age_group: '5 – 6 tuổi',
     lessons_count: 20,
-    price: 890000,
-    old_price: 1500000,
+    price: 360000,
+    old_price: 600000,
     is_bundle: false,
     bundle_course_ids: [],
     active: true,
-    sort_order: 3
+    sort_order: 5
   },
   {
     course_id: '6638bd09a7367400085c7ab2',
@@ -87,12 +119,12 @@ const DEFAULT_LOCAL_CATALOG_COURSES = [
     badge: 'CẤP ĐỘ 03',
     age_group: '5 – 6 tuổi',
     lessons_count: 20,
-    price: 890000,
-    old_price: 1500000,
+    price: 360000,
+    old_price: 600000,
     is_bundle: false,
     bundle_course_ids: [],
     active: true,
-    sort_order: 4
+    sort_order: 6
   },
   {
     course_id: '678d14b960eae20002ddf8fe',
@@ -102,12 +134,12 @@ const DEFAULT_LOCAL_CATALOG_COURSES = [
     badge: 'CẤP ĐỘ 04',
     age_group: '7 – 13 tuổi',
     lessons_count: 16,
-    price: 890000,
-    old_price: 1500000,
+    price: 360000,
+    old_price: 600000,
     is_bundle: false,
     bundle_course_ids: [],
     active: true,
-    sort_order: 5
+    sort_order: 7
   },
   {
     course_id: '67a7290a5fdc26000238b4e9',
@@ -117,12 +149,12 @@ const DEFAULT_LOCAL_CATALOG_COURSES = [
     badge: 'CẤP ĐỘ 05',
     age_group: '8 – 14 tuổi',
     lessons_count: 20,
-    price: 890000,
-    old_price: 1500000,
+    price: 360000,
+    old_price: 600000,
     is_bundle: false,
     bundle_course_ids: [],
     active: true,
-    sort_order: 6
+    sort_order: 8
   },
   {
     course_id: '67a869302ecb9c000257d966',
@@ -132,12 +164,12 @@ const DEFAULT_LOCAL_CATALOG_COURSES = [
     badge: 'CẤP ĐỘ 06',
     age_group: '9 – 15 tuổi',
     lessons_count: 20,
-    price: 890000,
-    old_price: 1500000,
+    price: 360000,
+    old_price: 600000,
     is_bundle: false,
     bundle_course_ids: [],
     active: true,
-    sort_order: 7
+    sort_order: 9
   },
   {
     course_id: '6983672f409cc20002e530b8',
@@ -147,12 +179,12 @@ const DEFAULT_LOCAL_CATALOG_COURSES = [
     badge: 'CHỨNG CHỈ YCT 4',
     age_group: '9 – 15 tuổi',
     lessons_count: 20,
-    price: 1290000,
-    old_price: 2000000,
+    price: 360000,
+    old_price: 600000,
     is_bundle: false,
     bundle_course_ids: [],
     active: true,
-    sort_order: 8
+    sort_order: 10
   },
   {
     course_id: '65e76a533f5e7c00086715d7',
@@ -162,12 +194,12 @@ const DEFAULT_LOCAL_CATALOG_COURSES = [
     badge: 'GIAO TIẾP PHẢN XẠ',
     age_group: 'Mọi lứa tuổi',
     lessons_count: 19,
-    price: 690000,
-    old_price: 1200000,
+    price: 360000,
+    old_price: 600000,
     is_bundle: false,
     bundle_course_ids: [],
     active: true,
-    sort_order: 9
+    sort_order: 11
   },
   {
     course_id: '67bebce067dba000027d8119',
@@ -177,12 +209,27 @@ const DEFAULT_LOCAL_CATALOG_COURSES = [
     badge: 'HÁN TỰ TƯ DUY',
     age_group: '6 – 15 tuổi',
     lessons_count: 20,
-    price: 690000,
-    old_price: 1200000,
+    price: 360000,
+    old_price: 600000,
     is_bundle: false,
     bundle_course_ids: [],
     active: true,
-    sort_order: 10
+    sort_order: 12
+  },
+  {
+    course_id: 'HSK_MINI',
+    code: 'HSK-MINI',
+    title: 'Khóa học Tiếng Trung Cấp 2–3 HSK Mini',
+    short_title: 'HSK Mini',
+    badge: 'HSK MINI CẤP 2–3',
+    age_group: '12 – 18 tuổi',
+    lessons_count: 20,
+    price: 360000,
+    old_price: 600000,
+    is_bundle: false,
+    bundle_course_ids: [],
+    active: true,
+    sort_order: 13
   },
   {
     course_id: 'BUNDLE_YCT_ALL',
@@ -204,24 +251,39 @@ const DEFAULT_LOCAL_CATALOG_COURSES = [
       '67a869302ecb9c000257d966'
     ],
     active: true,
-    sort_order: 11
+    sort_order: 14
   }
 ];
 
 const DEFAULT_LOCAL_GUIDANCE_CONFIG = {
   id: 'default',
-  course_ids: DEFAULT_LOCAL_CATALOG_COURSES.slice(0, 10).map(c => c.course_id),
+  course_ids: [
+    '6adadba969897b0002482ca5',
+    '6af2d9719a8b000002ad4bc0',
+    '65e7636a0a1b61000825c2ef',
+    '65e769bd637339000870618f',
+    'HSK_MINI',
+    '65e7704a9ea90c00080d5195',
+    '6983672f409cc20002e530b8',
+    '65e76a533f5e7c00086715d7',
+    '67bebce067dba000027d8119',
+    'BUNDLE_YCT_ALL'
+  ],
   duration_presets: {
     '6adadba969897b0002482ca5': '3m',
     '6af2d9719a8b000002ad4bc0': '3m',
+    '65e7636a0a1b61000825c2ef': '3m',
+    '65e769bd637339000870618f': '3m',
+    HSK_MINI: '3m',
     '65e7704a9ea90c00080d5195': '3m',
     '6638bd09a7367400085c7ab2': '3m',
     '678d14b960eae20002ddf8fe': '3m',
     '67a7290a5fdc26000238b4e9': '3m',
     '67a869302ecb9c000257d966': '3m',
-    '6983672f409cc20002e530b8': 'unlimited',
+    '6983672f409cc20002e530b8': '3m',
     '65e76a533f5e7c00086715d7': '2m',
-    '67bebce067dba000027d8119': '2m'
+    '67bebce067dba000027d8119': '2m',
+    BUNDLE_YCT_ALL: 'unlimited'
   },
   policy: draftConsultationPolicy,
   examples: draftConsultationExamples,
@@ -374,7 +436,8 @@ export function createLocalWorkerHarness() {
       zeroRowsTeacherPatch: false,
       failTeacherPatchByCodeEq: false,
       failClassesPatch: false,
-      failDlpAlertsPost: false
+      failDlpAlertsPost: false,
+      strictPreAttendanceSessionSchema: false
     },
     uploadedBlobs: new Map(),
     tables: {
@@ -385,6 +448,7 @@ export function createLocalWorkerHarness() {
           name: 'Bé Nguyễn Hoàng Ngân',
           parent_name: 'PH Bé Hoàng Ngân (Chị Lan)',
           phone: '0912345601',
+          parent_phone: '0912345678',
           cognito_user_id: 'a5782fcf-a0a5-469c-89bc-ed79cd2c1f68',
           izteach_student_id: '65f000000000000000000089',
           class_code: 'YCT2-04',
@@ -529,6 +593,305 @@ export function createLocalWorkerHarness() {
           updated_at: new Date().toISOString()
         }
       ],
+      ktn_blog_writers: [
+        {
+          email: 'vietbai@khongtunhi.com',
+          name: 'Biên tập viên Lan Anh',
+          display_author_name: 'ThS. Vũ Thị Ngọc Huyền',
+          author_title: 'Chuyên gia giáo trình Tiếng Trung trẻ em',
+          active: true,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+          updated_by: 'quanly@khongtunhi.com'
+        }
+      ],
+      ktn_blog_posts: [
+        {
+          id: 'BLOG-LOCAL-001',
+          slug: 'lo-trinh-hoc-tieng-trung-cho-be-5-6-tuoi',
+          legacy_izteach_id: null,
+          source: 'ktn_studio',
+          title: 'Lộ trình học tiếng Trung cho bé 5–6 tuổi: Làm quen nhẹ nhàng, yêu thích tự nhiên',
+          seo_title: 'Lộ trình học tiếng Trung cho bé 5–6 tuổi nhẹ nhàng, hiệu quả',
+          seo_description: 'Hướng dẫn ba mẹ chọn lộ trình học tiếng Trung cho bé 5–6 tuổi qua Pinyin, đồng dao và chiết tự hình ảnh tại Học Viện Khổng Tử Nhí.',
+          focus_keyword: 'tiếng trung cho bé 5-6 tuổi',
+          excerpt: 'Ở độ tuổi 5–6, bé tiếp thu âm thanh tự nhiên như ngôn ngữ mẹ đẻ. Cùng khám phá cách giúp con làm quen tiếng Trung vui vẻ không áp lực.',
+          tldr_summary: 'Trẻ 5–6 tuổi nên bắt đầu bằng nghe phản xạ, bài hát và 214 bộ thủ qua hình ảnh 15 phút mỗi ngày trước khi tập viết nét, kết hợp khóa video từ 360.000đ/tháng hoặc lớp nhỏ cùng giáo viên.',
+          gift_file_json: null,
+          cover_image_url: 'https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/sofl-remake/blog_v2_real_class_student_desk.jpg',
+          cover_image_alt: 'Bé 5 tuổi vui học tiếng Trung cùng cô giáo tại Học Viện Khổng Tử Nhí',
+          category: 'tieng-trung-tre-em',
+          tags: ['tiếng trung trẻ em', '5-6 tuổi', 'lộ trình YCT'],
+          content_json: {},
+          content_html: '<h2 id="vi-sao-5-6-tuoi-la-giai-doan-vang">Vì sao 5–6 tuổi là giai đoạn vàng học tiếng Trung?</h2><p>Giai đoạn mầm non và tiền tiểu học giúp bé phân biệt 4 thanh điệu tiếng Trung rất tự nhiên qua bài hát và trò chơi tương tác.</p><h2 id="lo-trinh-3-buoc-tai-khong-tu-nhi">Lộ trình 3 bước tại Học Viện Khổng Tử Nhí</h2><p>Khóa học kết hợp nghe nói phản xạ, 214 bộ thủ tượng hình và bài tập ôn luyện tại nhà.</p><div data-ktn-callout="tip" class="ktn-callout ktn-callout-tip"><p><strong>Mẹo cho ba mẹ:</strong> Chỉ cần 15 phút mỗi ngày cùng con xem video bài giảng và lật thẻ từ vựng là bé nhớ rất lâu.</p></div>',
+          toc_json: [
+            { id: 'vi-sao-5-6-tuoi-la-giai-doan-vang', level: 2, text: 'Vì sao 5–6 tuổi là giai đoạn vàng học tiếng Trung?' },
+            { id: 'lo-trinh-3-buoc-tai-khong-tu-nhi', level: 2, text: 'Lộ trình 3 bước tại Học Viện Khổng Tử Nhí' }
+          ],
+          faq_json: [
+            {
+              question: 'Bé 5 tuổi chưa biết đọc tiếng Việt có học được tiếng Trung không?',
+              answer: 'Hoàn toàn được. Chương trình mầm non tập trung nghe – nói – nhận diện hình ảnh qua bài hát và câu chuyện, không ép viết chữ sớm.'
+            }
+          ],
+          cta_preset: 'kids_chinese',
+          author_email: 'vietbai@khongtunhi.com',
+          author_display_name: 'ThS. Vũ Thị Ngọc Huyền',
+          author_title: 'Tác giả giáo trình Mẹ và Bé Vui Học Tiếng Trung',
+          status: 'published',
+          review_note: '',
+          reviewed_by: 'quanly@khongtunhi.com',
+          reviewed_at: new Date().toISOString(),
+          featured: true,
+          display_order: 10,
+          word_count: 140,
+          reading_time_minutes: 2,
+          seo_score: 88,
+          view_count: 248,
+          unique_reader_count: 215,
+          gift_click_count: 0,
+          consult_click_count: 19,
+          read_complete_count: 152,
+          published_at: new Date(Date.now() - 86400000 * 2).toISOString(),
+          created_at: new Date(Date.now() - 86400000 * 3).toISOString(),
+          updated_at: new Date(Date.now() - 86400000 * 1).toISOString(),
+          updated_by: 'quanly@khongtunhi.com'
+        },
+        {
+          id: 'BLOG-LOCAL-002',
+          slug: 'gia-su-kem-1-1-lop-1-12-bam-sat-sach-ket-noi-tri-thuc',
+          legacy_izteach_id: null,
+          source: 'ktn_studio',
+          title: 'Bí quyết chọn gia sư kèm 1:1 lớp 1–12 bám sát sách Kết nối tri thức',
+          seo_title: 'Bí quyết chọn gia sư kèm 1:1 lớp 1–12 bám sát SGK mới',
+          seo_description: 'Kinh nghiệm chọn gia sư Toán, Văn, Anh lớp 1–12 tại nhà hoặc trực tuyến giúp con lấy lại gốc vững vàng với báo cáo sau từng buổi học.',
+          focus_keyword: 'gia sư kèm 1:1 lớp 1-12',
+          excerpt: 'Tổng hợp tiêu chí chọn gia sư sư phạm phù hợp tính cách và học lực từng cấp Tiểu học, THCS và THPT.',
+          cover_image_url: 'https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/sofl-remake/real_class_student_desk.jpg',
+          cover_image_alt: 'Học sinh học cùng gia sư kèm 1:1 tại nhà và trực tuyến',
+          category: 'gia-su-k12',
+          tags: ['gia sư 1:1', 'kết nối tri thức'],
+          content_json: {},
+          content_html: '<h2 id="tieu-chi-chon-gia-su">3 tiêu chí chọn gia sư phù hợp cho con</h2><p>Gia sư giỏi không chỉ vững kiến thức mà cần biết khích lệ và theo sát tiến bộ từng tuần.</p>',
+          toc_json: [
+            { id: 'tieu-chi-chon-gia-su', level: 2, text: '3 tiêu chí chọn gia sư phù hợp cho con' }
+          ],
+          faq_json: [],
+          cta_preset: 'k12_tutor',
+          author_email: 'vietbai@khongtunhi.com',
+          author_display_name: 'Ban biên tập Khổng Tử Nhí',
+          author_title: 'Đội ngũ Gia sư Sư phạm KTN',
+          status: 'published',
+          review_note: '',
+          reviewed_by: 'quanly@khongtunhi.com',
+          reviewed_at: new Date().toISOString(),
+          featured: false,
+          display_order: 20,
+          word_count: 95,
+          reading_time_minutes: 1,
+          seo_score: 76,
+          view_count: 134,
+          unique_reader_count: 118,
+          gift_click_count: 0,
+          consult_click_count: 14,
+          read_complete_count: 89,
+          published_at: new Date(Date.now() - 86400000 * 4).toISOString(),
+          created_at: new Date(Date.now() - 86400000 * 5).toISOString(),
+          updated_at: new Date(Date.now() - 86400000 * 2).toISOString(),
+          updated_by: 'quanly@khongtunhi.com'
+        },
+        {
+          id: 'BLOG-LOCAL-003',
+          slug: 'cach-nho-214-bo-thu-tieng-trung-cho-hoc-sinh-tieu-hoc',
+          legacy_izteach_id: null,
+          source: 'ktn_studio',
+          title: 'Cách nhớ 214 bộ thủ tiếng Trung qua câu chuyện cho học sinh tiểu học',
+          seo_title: 'Cách nhớ 214 bộ thủ tiếng Trung cho học sinh tiểu học',
+          seo_description: 'Phương pháp chiết tự 214 bộ thủ kết hợp hình vẽ trực quan giúp học sinh 7–11 tuổi nhớ mặt chữ Hán nhanh gấp 3 lần.',
+          focus_keyword: '214 bộ thủ tiếng trung',
+          excerpt: 'Thay vì chép đi chép lại máy móc, trẻ nhớ chữ Hán bền vững khi hiểu câu chuyện phía sau từng bộ thủ.',
+          cover_image_url: 'https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/sofl-remake/blog_v2_real_class_student_desk.jpg',
+          cover_image_alt: 'Học sinh tiểu học luyện chiết tự bộ thủ tiếng Trung',
+          category: 'lo-trinh-yct-hsk',
+          tags: ['214 bộ thủ', 'YCT'],
+          content_json: {},
+          content_html: '<h2 id="tai-sao-can-hoc-bo-thu">Tại sao trẻ nên học bộ thủ trước khi luyện viết?</h2><p>Hiểu gốc chữ giúp trẻ đoán được nghĩa và cách đọc khi gặp từ mới.</p>',
+          toc_json: [
+            { id: 'tai-sao-can-hoc-bo-thu', level: 2, text: 'Tại sao trẻ nên học bộ thủ trước khi luyện viết?' }
+          ],
+          faq_json: [],
+          cta_preset: 'kids_chinese',
+          author_email: 'vietbai@khongtunhi.com',
+          author_display_name: 'Biên tập viên Lan Anh',
+          author_title: 'Ban biên tập Học Viện Khổng Tử Nhí',
+          status: 'pending_review',
+          review_note: '',
+          reviewed_by: null,
+          reviewed_at: null,
+          featured: false,
+          display_order: 1000,
+          word_count: 85,
+          reading_time_minutes: 1,
+          seo_score: 74,
+          published_at: null,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+          updated_by: 'vietbai@khongtunhi.com'
+        },
+        {
+          id: 'BLOG-LOCAL-004',
+          slug: 'tang-tron-bo-giao-trinh-yct-1-4-va-vo-tap-viet-chu-han',
+          legacy_izteach_id: null,
+          source: 'ktn_studio',
+          title: 'Tặng trọn bộ giáo trình YCT 1–4 & Vở tập viết chữ Hán cho bé (PDF miễn phí)',
+          seo_title: 'Tải trọn bộ giáo trình YCT 1–4 & Vở tập viết chữ Hán cho bé (0đ)',
+          seo_description: 'Tải miễn phí trọn bộ sách YCT 1 đến YCT 4 kèm file nghe và vở luyện viết chữ Hán chuẩn thứ tự nét cho bé 6–14 tuổi kèm hướng dẫn ôn tập 15 phút mỗi ngày.',
+          focus_keyword: 'giáo trình YCT 1-4 miễn phí',
+          excerpt: 'Trọn bộ giáo trình YCT chuẩn quốc tế, file nghe và vở tập viết ô chữ Mễ giúp ba mẹ dễ dàng đồng hành cùng con mỗi tối.',
+          tldr_summary: 'Bộ tài liệu gồm sách học + sách bài tập YCT 1–4 (PDF + file nghe) và vở tập viết ô chữ Mễ miễn phí 0đ cho bé 6–14 tuổi, mỗi ngày chỉ cần ôn 15 phút là giữ nhịp nhớ từ.',
+          gift_file_json: {
+            title: 'Trọn bộ giáo trình YCT 1–4 & Vở tập viết chữ Hán',
+            url: '/book-list?topic=6ad954b6266c5a0002abc66e',
+            description: 'Gồm sách bài học YCT 1–4, file nghe luyện phát âm và mẫu vở ô chữ Mễ tải trực tiếp hoàn toàn miễn phí.',
+            formatLabel: 'PDF + Audio · Miễn phí 0đ',
+            buttonLabel: 'Mở & Tải bộ tài liệu miễn phí'
+          },
+          cover_image_url: 'https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/sofl-remake/real_class_student_desk.jpg',
+          cover_image_alt: 'Bé học theo giáo trình tiếng Trung trẻ em YCT tại Học Viện Khổng Tử Nhí',
+          category: 'tai-lieu-mien-phi',
+          tags: ['YCT 1-4', 'vở tập viết', 'tài liệu miễn phí'],
+          content_json: {},
+          content_html: '<h2 id="ben-trong-bo-tai-lieu-co-gi">Bên trong bộ tài liệu YCT 1–4 gồm những gì?</h2><p>Bộ học liệu được đội ngũ Học Viện Khổng Tử Nhí sắp xếp rõ ràng từ trình độ làm quen 80 từ vựng (YCT 1) tới 600 từ vựng (YCT 4).</p><div data-ktn-callout="expert" class="ktn-callout ktn-callout-expert"><p><strong>Góc chuyên gia Khổng Tử Nhí:</strong> Ba mẹ không cần in hết cả bộ một lúc; mỗi tuần chỉ nên in 4–6 trang tương ứng 5 từ vựng mới để con viết đẹp mà không nản.</p></div><h2 id="cach-dung-15-phut-moi-ngay">Cách cùng con dùng file 15 phút mỗi ngày không bị bỏ xó</h2><ul><li>5 phút đầu: Mở file nghe và cho bé đọc nhẩm theo giọng chuẩn.</li><li>10 phút sau: Chơi ghép bộ thủ hoặc tô 1 dòng chữ Hán trên vở ô chữ Mễ.</li></ul>',
+          toc_json: [
+            { id: 'ben-trong-bo-tai-lieu-co-gi', level: 2, text: 'Bên trong bộ tài liệu YCT 1–4 gồm những gì?' },
+            { id: 'cach-dung-15-phut-moi-ngay', level: 2, text: 'Cách cùng con dùng file 15 phút mỗi ngày không bị bỏ xó' }
+          ],
+          faq_json: [
+            {
+              question: 'Tải trọn bộ giáo trình YCT này có mất phí hay phải đăng ký thẻ không?',
+              answer: 'Hoàn toàn miễn phí 0đ. Ba mẹ bấm nút Mở & Tải ở trên để xem ngay toàn bộ thư viện giáo trình của học viện.'
+            },
+            {
+              question: 'Bé chưa từng học tiếng Trung nên tải cuốn nào trước?',
+              answer: 'Ba mẹ nên chọn cuốn Trung – Việt Mini 1 (cho bé 5–6 tuổi) hoặc bộ YCT 1 kèm vở tập viết cơ bản.'
+            }
+          ],
+          cta_preset: 'free_library',
+          author_email: 'vietbai@khongtunhi.com',
+          author_display_name: 'ThS. Vũ Thị Ngọc Huyền',
+          author_title: 'Tác giả giáo trình Mẹ và Bé Vui Học Tiếng Trung',
+          status: 'published',
+          review_note: '',
+          reviewed_by: 'quanly@khongtunhi.com',
+          reviewed_at: new Date().toISOString(),
+          featured: false,
+          display_order: 15,
+          word_count: 165,
+          reading_time_minutes: 2,
+          seo_score: 92,
+          view_count: 412,
+          unique_reader_count: 358,
+          gift_click_count: 96,
+          consult_click_count: 27,
+          read_complete_count: 275,
+          published_at: new Date(Date.now() - 86400000 * 3).toISOString(),
+          created_at: new Date(Date.now() - 86400000 * 3).toISOString(),
+          updated_at: new Date(Date.now() - 86400000 * 1).toISOString(),
+          updated_by: 'quanly@khongtunhi.com'
+        }
+      ],
+      ktn_blog_slug_redirects: [],
+      ktn_tracking_links: [],
+      ktn_blog_media: [],
+      ktn_blog_revisions: [],
+      ktn_blog_events: [
+        {
+          id: 'BLEV-001',
+          post_id: 'BLOG-LOCAL-004',
+          slug: 'tang-tron-bo-giao-trinh-yct-1-4-va-vo-tap-viet-chu-han',
+          event_type: 'view',
+          visitor_hash: 'seed_v1',
+          source_channel: 'google',
+          referrer_host: 'www.google.com',
+          utm_source: null,
+          utm_campaign: null,
+          device_type: 'mobile',
+          read_seconds: 95,
+          max_scroll_pct: 90,
+          created_at: new Date(Date.now() - 86400000 * 2).toISOString(),
+        },
+        {
+          id: 'BLEV-002',
+          post_id: 'BLOG-LOCAL-004',
+          slug: 'tang-tron-bo-giao-trinh-yct-1-4-va-vo-tap-viet-chu-han',
+          event_type: 'gift_click',
+          visitor_hash: 'seed_v1',
+          source_channel: 'google',
+          referrer_host: 'www.google.com',
+          utm_source: null,
+          utm_campaign: null,
+          device_type: 'mobile',
+          read_seconds: 95,
+          max_scroll_pct: 90,
+          created_at: new Date(Date.now() - 86400000 * 2).toISOString(),
+        },
+        {
+          id: 'BLEV-003',
+          post_id: 'BLOG-LOCAL-001',
+          slug: 'lo-trinh-hoc-tieng-trung-cho-be-5-6-tuoi',
+          event_type: 'view',
+          visitor_hash: 'seed_v2',
+          source_channel: 'ai_search',
+          referrer_host: 'chatgpt.com',
+          utm_source: 'chatgpt.com',
+          utm_campaign: null,
+          device_type: 'desktop',
+          read_seconds: 120,
+          max_scroll_pct: 85,
+          created_at: new Date(Date.now() - 86400000 * 1).toISOString(),
+        },
+        {
+          id: 'BLEV-004',
+          post_id: 'BLOG-LOCAL-002',
+          slug: 'gia-su-kem-1-1-lop-1-12-bam-sat-sach-ket-noi-tri-thuc',
+          event_type: 'view',
+          visitor_hash: 'seed_v3',
+          source_channel: 'facebook',
+          referrer_host: 'l.facebook.com',
+          utm_source: null,
+          utm_campaign: null,
+          device_type: 'mobile',
+          read_seconds: 75,
+          max_scroll_pct: 80,
+          created_at: new Date(Date.now() - 3600000 * 6).toISOString(),
+        },
+        {
+          id: 'BLEV-005',
+          post_id: 'BLOG-LOCAL-001',
+          slug: 'lo-trinh-hoc-tieng-trung-cho-be-5-6-tuoi',
+          event_type: 'consult_click',
+          visitor_hash: 'seed_v2',
+          source_channel: 'ai_search',
+          referrer_host: 'chatgpt.com',
+          utm_source: 'chatgpt.com',
+          utm_campaign: null,
+          device_type: 'desktop',
+          read_seconds: 120,
+          max_scroll_pct: 85,
+          created_at: new Date(Date.now() - 3600000 * 3).toISOString(),
+        }
+      ],
+      ktn_blog_analytics_settings: [
+        {
+          id: 'default',
+          ga4_measurement_id: '',
+          cf_analytics_token: '',
+          google_site_verification: '',
+          meta_pixel_id: '',
+          updated_at: new Date().toISOString(),
+          updated_by: null,
+        }
+      ],
       ktn_consultation_guidance: [{ ...DEFAULT_LOCAL_GUIDANCE_CONFIG }],
       ktn_consultations: [],
       ktn_consultation_messages: [],
@@ -631,11 +994,11 @@ export function createLocalWorkerHarness() {
           phone: '0987654321',
           course_id: '6adadba969897b0002482ca5',
           course_name: 'Khóa học Tiêu Chuẩn New HSK 1 (3.0)',
-          amount: 890000,
+          amount: 360000,
           payment_method: 'VietQR',
           payment_status: 'paid',
           approval_status: 'pending',
-          note: 'Đăng ký từ trang chủ<!--KTN_ORDER_META:{"parent_name":"Chị Phạm Thu Hà","contact_status":"called","contact_note":"Đã gọi tư vấn lộ trình HSK1","payment_sub_status":"verified_paid","payment_verified_by":"webhook:auto","payment_tx_ref":"FT2611058899","payment_received_amount":890000,"payment_proof_auto":true,"source":"website","v2_managed":true}-->',
+          note: 'Đăng ký từ trang chủ<!--KTN_ORDER_META:{"parent_name":"Chị Phạm Thu Hà","contact_status":"called","contact_note":"Đã gọi tư vấn lộ trình HSK1","payment_sub_status":"verified_paid","payment_verified_by":"webhook:auto","payment_tx_ref":"FT2611058899","payment_received_amount":360000,"payment_proof_auto":true,"source":"website","duration_preset":"1m","v2_managed":true}-->',
           created_at: new Date(Date.now() - 1800 * 1000).toISOString(),
           updated_at: new Date(Date.now() - 1800 * 1000).toISOString()
         },
@@ -646,11 +1009,11 @@ export function createLocalWorkerHarness() {
           phone: '0912345688',
           course_id: '65e7704a9ea90c00080d5195',
           course_name: 'Chinese For Kids (Khóa học cho bé 5 – 6 tuổi)',
-          amount: 890000,
+          amount: 360000,
           payment_method: 'VietQR',
           payment_status: 'pending_verification',
           approval_status: 'pending',
-          note: 'Cần tư vấn lịch học buổi tối\n<!--KTN_ORDER_META:{"parent_name":"","contact_status":"not_called","contact_note":"","payment_sub_status":"unpaid","source":"website","v2_managed":true}-->',
+          note: 'Cần tư vấn lịch học buổi tối\n<!--KTN_ORDER_META:{"parent_name":"","contact_status":"not_called","contact_note":"","payment_sub_status":"unpaid","source":"website","duration_preset":"1m","v2_managed":true}-->',
           created_at: new Date(Date.now() - 3600 * 1000).toISOString(),
           updated_at: new Date(Date.now() - 3600 * 1000).toISOString()
         },
@@ -661,13 +1024,28 @@ export function createLocalWorkerHarness() {
           phone: '0909112233',
           course_id: '6638bd09a7367400085c7ab2',
           course_name: 'Tiếng Trung Trẻ Em 3 (Lộ trình 6 – 12 tuổi)',
-          amount: 890000,
+          amount: 1080000,
           payment_method: 'VietQR',
           payment_status: 'pending_verification',
           approval_status: 'pending',
-          note: 'Mẹ vừa chuyển khoản qua VietQR\n<!--KTN_ORDER_META:{"parent_name":"Chị Vũ Thu Hương","contact_status":"called","contact_note":"Mẹ báo vừa CK xong","payment_sub_status":"customer_reported","source":"website","v2_managed":true}-->',
+          note: 'Mẹ vừa chuyển khoản qua VietQR (Combo 3 tháng)\n<!--KTN_ORDER_META:{"parent_name":"Chị Vũ Thu Hương","contact_status":"called","contact_note":"Mẹ báo vừa CK xong","payment_sub_status":"customer_reported","source":"website","duration_preset":"3m","v2_managed":true}-->',
           created_at: new Date(Date.now() - 2400 * 1000).toISOString(),
           updated_at: new Date(Date.now() - 2400 * 1000).toISOString()
+        },
+        {
+          order_id: 'ORD-900089',
+          student_name: 'Bé Nguyễn Hoàng Ngân',
+          student_email: 'hoangngan@khongtunhi.com',
+          phone: '0912345601',
+          course_id: '6adadba969897b0002482ca5',
+          course_name: 'Khóa học Tiêu Chuẩn New HSK 1 (3.0)',
+          amount: 360000,
+          payment_method: 'VietQR',
+          payment_status: 'paid',
+          approval_status: 'approved',
+          note: 'Đơn học phí bé Hoàng Ngân đã xác nhận',
+          created_at: new Date(Date.now() - 86400 * 1000).toISOString(),
+          updated_at: new Date(Date.now() - 86400 * 1000).toISOString()
         }
       ],
       ktn_dlp_alerts: [
@@ -688,10 +1066,71 @@ export function createLocalWorkerHarness() {
           reason: 'ROOM_PINNED_ANNOUNCEMENT',
           resolved: true,
           created_at: new Date(Date.now() - 7200 * 1000).toISOString()
+        },
+        {
+          id: 'SCHED_CFG_YCT2-04',
+          room_id: 'SCHED:class:YCT2-04',
+          sender_email: 'linh.lam@khongtunhi.com',
+          sender_name: 'Cô Lâm Mỹ Linh',
+          sender_role: 'admin',
+          blocked_content: JSON.stringify({
+            classCode: 'YCT2-04',
+            startTime: '19:30',
+            endTime: '20:45',
+            daysOfWeek: [2, 5],
+            timezone: 'Asia/Ho_Chi_Minh'
+          }),
+          reason: 'CLASS_SCHEDULE_CONFIG',
+          resolved: true,
+          created_at: new Date(Date.now() - 7200 * 1000).toISOString()
         }
       ],
       ktn_push_subscriptions: [],
-      ktn_attendance: [],
+      ktn_class_enrollments: [],
+      ktn_chat_read_states: [
+        {
+          id: 'crs-seed-yct2-hoangngan',
+          user_email: 'hoangngan@khongtunhi.com',
+          room_id: 'class:YCT2-04',
+          last_read_message_id: 'MSG-SEED-YCT2-002',
+          last_read_at: new Date(Date.now() - 2800 * 1000).toISOString(),
+          updated_at: new Date(Date.now() - 2800 * 1000).toISOString()
+        },
+        {
+          id: 'crs-seed-yct2-linh',
+          user_email: 'linh.lam@khongtunhi.com',
+          room_id: 'class:YCT2-04',
+          last_read_message_id: 'MSG-SEED-YCT2-001',
+          last_read_at: new Date(Date.now() - 4000 * 1000).toISOString(),
+          updated_at: new Date(Date.now() - 4000 * 1000).toISOString()
+        }
+      ],
+      ktn_attendance: [
+        {
+          id: 'ATT-SEED-YCT2-1',
+          class_code: 'YCT2-04',
+          student_code: 'KTN-2026-089',
+          student_email: 'hoangngan@khongtunhi.com',
+          student_name: 'Bé Nguyễn Hoàng Ngân',
+          lesson_num: 1,
+          session_num: 1,
+          status: 'present',
+          date: '2026-11-12',
+          updated_at: new Date(Date.now() - 86400 * 5000).toISOString()
+        },
+        {
+          id: 'ATT-SEED-YCT2-2',
+          class_code: 'YCT2-04',
+          student_code: 'KTN-2026-089',
+          student_email: 'hoangngan@khongtunhi.com',
+          student_name: 'Bé Nguyễn Hoàng Ngân',
+          lesson_num: 2,
+          session_num: 2,
+          status: 'present',
+          date: '2026-11-15',
+          updated_at: new Date(Date.now() - 86400 * 2000).toISOString()
+        }
+      ],
       ktn_provisioning_jobs: [],
       ktn_sync_events: [],
       ktn_payment_config: [
@@ -701,10 +1140,142 @@ export function createLocalWorkerHarness() {
           bank_name: 'MBBank',
           account_no: '0988888888',
           account_name: 'HOC VIEN KHONG TU NHI',
-          default_amount: 890000,
+          default_amount: 360000,
           auto_approve_webhook: false
         }
-      ]
+      ],
+      ktn_arena_profiles: [
+        {
+          student_email: 'minh.anh@khongtunhi.com',
+          display_name: 'Lê Minh Anh',
+          class_code: 'HSK3-01',
+          mmr: 1860,
+          rd: 75,
+          volatility: 0.06,
+          peak_mmr: 1890,
+          pvp_wins: 24,
+          pvp_losses: 6,
+          pvp_draws: 1,
+          pvp_streak: 5,
+          best_pvp_streak: 7,
+          solo_games_played: 38,
+          total_arena_points: 6840,
+          best_difficulty: 5,
+          updated_at: new Date(Date.now() - 1800 * 1000).toISOString()
+        },
+        {
+          student_email: 'hoangngan@khongtunhi.com',
+          display_name: 'Bé Nguyễn Hoàng Ngân',
+          class_code: 'YCT2-04',
+          mmr: 1465,
+          rd: 110,
+          volatility: 0.06,
+          peak_mmr: 1480,
+          pvp_wins: 12,
+          pvp_losses: 5,
+          pvp_draws: 1,
+          pvp_streak: 2,
+          best_pvp_streak: 4,
+          solo_games_played: 22,
+          total_arena_points: 3420,
+          best_difficulty: 4,
+          updated_at: new Date(Date.now() - 2400 * 1000).toISOString()
+        },
+        {
+          student_email: 'gia.bao@khongtunhi.com',
+          display_name: 'Trần Gia Bảo',
+          class_code: 'YCT2-04',
+          mmr: 1625,
+          rd: 92,
+          volatility: 0.06,
+          peak_mmr: 1640,
+          pvp_wins: 17,
+          pvp_losses: 7,
+          pvp_draws: 0,
+          pvp_streak: 3,
+          best_pvp_streak: 5,
+          solo_games_played: 29,
+          total_arena_points: 4510,
+          best_difficulty: 4,
+          updated_at: new Date(Date.now() - 3600 * 1000).toISOString()
+        },
+        {
+          student_email: 'linh.lam@khongtunhi.com',
+          display_name: 'Lâm Khánh Linh',
+          class_code: 'YCT2-04',
+          mmr: 1280,
+          rd: 125,
+          volatility: 0.06,
+          peak_mmr: 1310,
+          pvp_wins: 8,
+          pvp_losses: 6,
+          pvp_draws: 2,
+          pvp_streak: 1,
+          best_pvp_streak: 3,
+          solo_games_played: 16,
+          total_arena_points: 2150,
+          best_difficulty: 3,
+          updated_at: new Date(Date.now() - 5200 * 1000).toISOString()
+        },
+        {
+          student_email: 'anh.khoa@khongtunhi.com',
+          display_name: 'Phạm Anh Khoa',
+          class_code: 'HSK2-02',
+          mmr: 1120,
+          rd: 140,
+          volatility: 0.06,
+          peak_mmr: 1150,
+          pvp_wins: 6,
+          pvp_losses: 6,
+          pvp_draws: 0,
+          pvp_streak: 0,
+          best_pvp_streak: 2,
+          solo_games_played: 14,
+          total_arena_points: 1680,
+          best_difficulty: 3,
+          updated_at: new Date(Date.now() - 86400 * 1000).toISOString()
+        },
+        {
+          student_email: 'thao.vy@khongtunhi.com',
+          display_name: 'Đỗ Thảo Vy',
+          class_code: 'YCT1-01',
+          mmr: 965,
+          rd: 155,
+          volatility: 0.06,
+          peak_mmr: 990,
+          pvp_wins: 4,
+          pvp_losses: 5,
+          pvp_draws: 1,
+          pvp_streak: 1,
+          best_pvp_streak: 2,
+          solo_games_played: 11,
+          total_arena_points: 1090,
+          best_difficulty: 2,
+          updated_at: new Date(Date.now() - 86400 * 2000).toISOString()
+        }
+      ],
+      ktn_arena_sessions: [],
+      ktn_arena_score_events: [
+        // Hôm nay (Day)
+        { id: 'evt-seed-1', student_email: 'minh.anh@khongtunhi.com', play_type: 'pvp', mode: 'wordcrush-pvp', difficulty: 5, points_delta: 210, mmr_delta: 26, is_win: true, accuracy: 96, score: 1480, best_combo: 7, duration_ms: 88000, created_at: new Date(Date.now() - 25 * 60 * 1000).toISOString() },
+        { id: 'evt-seed-2', student_email: 'hoangngan@khongtunhi.com', play_type: 'pvp', mode: 'wordcrush-pvp', difficulty: 3, points_delta: 115, mmr_delta: 22, is_win: true, accuracy: 92, score: 940, best_combo: 5, duration_ms: 89000, created_at: new Date(Date.now() - 40 * 60 * 1000).toISOString() },
+        { id: 'evt-seed-3', student_email: 'hoangngan@khongtunhi.com', play_type: 'solo', mode: 'tone-master', difficulty: 3, points_delta: 88, mmr_delta: 0, is_win: null, accuracy: 90, score: 620, best_combo: 6, duration_ms: 42000, created_at: new Date(Date.now() - 55 * 60 * 1000).toISOString() },
+        { id: 'evt-seed-4', student_email: 'gia.bao@khongtunhi.com', play_type: 'pvp', mode: 'wordcrush-pvp', difficulty: 4, points_delta: 148, mmr_delta: 24, is_win: true, accuracy: 94, score: 1180, best_combo: 6, duration_ms: 90000, created_at: new Date(Date.now() - 75 * 60 * 1000).toISOString() },
+        { id: 'evt-seed-5', student_email: 'linh.lam@khongtunhi.com', play_type: 'solo', mode: 'hanzi-craft', difficulty: 3, points_delta: 76, mmr_delta: 0, is_win: null, accuracy: 86, score: 540, best_combo: 4, duration_ms: 48000, created_at: new Date(Date.now() - 95 * 60 * 1000).toISOString() },
+        { id: 'evt-seed-6', student_email: 'anh.khoa@khongtunhi.com', play_type: 'pvp', mode: 'wordcrush-pvp', difficulty: 2, points_delta: -28, mmr_delta: -16, is_win: false, accuracy: 78, score: 490, best_combo: 3, duration_ms: 90000, created_at: new Date(Date.now() - 120 * 60 * 1000).toISOString() },
+        // Trong Tuần / Tháng / Quý / Năm
+        { id: 'evt-seed-7', student_email: 'minh.anh@khongtunhi.com', play_type: 'solo', mode: 'wordcrush-solo', difficulty: 5, points_delta: 185, mmr_delta: 0, is_win: null, accuracy: 95, score: 1320, best_combo: 8, duration_ms: 70000, created_at: new Date(Date.now() - 2 * 86400 * 1000).toISOString() },
+        { id: 'evt-seed-8', student_email: 'gia.bao@khongtunhi.com', play_type: 'solo', mode: 'hanzi-chain', difficulty: 4, points_delta: 142, mmr_delta: 0, is_win: null, accuracy: 91, score: 980, best_combo: 6, duration_ms: 53000, created_at: new Date(Date.now() - 2 * 86400 * 1000).toISOString() },
+        { id: 'evt-seed-9', student_email: 'hoangngan@khongtunhi.com', play_type: 'solo', mode: 'wordcrush-solo', difficulty: 4, points_delta: 134, mmr_delta: 0, is_win: null, accuracy: 89, score: 890, best_combo: 5, duration_ms: 68000, created_at: new Date(Date.now() - 3 * 86400 * 1000).toISOString() },
+        { id: 'evt-seed-10', student_email: 'thao.vy@khongtunhi.com', play_type: 'solo', mode: 'memory-flip', difficulty: 2, points_delta: 64, mmr_delta: 0, is_win: null, accuracy: 88, score: 420, best_combo: 4, duration_ms: 41000, created_at: new Date(Date.now() - 4 * 86400 * 1000).toISOString() },
+        { id: 'evt-seed-11', student_email: 'minh.anh@khongtunhi.com', play_type: 'pvp', mode: 'wordcrush-pvp', difficulty: 5, points_delta: 420, mmr_delta: 42, is_win: true, accuracy: 96, score: 1620, best_combo: 9, duration_ms: 90000, created_at: new Date(Date.now() - 11 * 86400 * 1000).toISOString() },
+        { id: 'evt-seed-12', student_email: 'gia.bao@khongtunhi.com', play_type: 'pvp', mode: 'wordcrush-pvp', difficulty: 4, points_delta: 310, mmr_delta: 31, is_win: true, accuracy: 92, score: 1120, best_combo: 6, duration_ms: 90000, created_at: new Date(Date.now() - 14 * 86400 * 1000).toISOString() },
+        { id: 'evt-seed-13', student_email: 'hoangngan@khongtunhi.com', play_type: 'pvp', mode: 'wordcrush-pvp', difficulty: 3, points_delta: 260, mmr_delta: 28, is_win: true, accuracy: 91, score: 960, best_combo: 5, duration_ms: 88000, created_at: new Date(Date.now() - 16 * 86400 * 1000).toISOString() },
+        { id: 'evt-seed-14', student_email: 'linh.lam@khongtunhi.com', play_type: 'pvp', mode: 'wordcrush-pvp', difficulty: 3, points_delta: 190, mmr_delta: 18, is_win: true, accuracy: 87, score: 810, best_combo: 4, duration_ms: 89000, created_at: new Date(Date.now() - 36 * 86400 * 1000).toISOString() },
+        { id: 'evt-seed-15', student_email: 'anh.khoa@khongtunhi.com', play_type: 'solo', mode: 'speed-blitz', difficulty: 3, points_delta: 225, mmr_delta: 0, is_win: null, accuracy: 89, score: 780, best_combo: 7, duration_ms: 52000, created_at: new Date(Date.now() - 48 * 86400 * 1000).toISOString() }
+      ],
+      ktn_arena_match_queue: [],
+      ktn_arena_matches: []
     },
     izteach: {
       students: [
@@ -936,7 +1507,7 @@ export function createLocalWorkerHarness() {
         : subClauses.some(c => evalSingleClause(row, c));
       return logicMatch[1] ? !res : res;
     }
-    const m = clause.trim().match(/^([a-zA-Z0-9_.]+)\.(not\.)?(eq|neq|gt|gte|lt|lte|cs|ilike|like|is|in)\.([\s\S]+)$/);
+    const m = clause.trim().match(/^([a-zA-Z0-9_.]+?)\.(not\.)?(eq|neq|gt|gte|lt|lte|cs|ilike|like|is|in)\.([\s\S]+)$/);
     if (!m) return true;
     const [, col, neg, op, rawV] = m;
     const v = stripQuotes(rawV);
@@ -1279,6 +1850,54 @@ export function createLocalWorkerHarness() {
         });
       }
 
+      if (table === 'rpc/ktn_upsert_chat_read_state' && method === 'POST') {
+        const rpcBody = init.body ? JSON.parse(init.body) : {};
+        const vEmail = String(rpcBody.p_email || '').trim().toLowerCase();
+        const vRoom = String(rpcBody.p_room_id || '').trim();
+        const vMsgId = rpcBody.p_msg_id ? String(rpcBody.p_msg_id).trim() : null;
+        const vReadAt = String(rpcBody.p_read_at || new Date().toISOString()).trim();
+        if (!vEmail || !vRoom) {
+          return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }
+        const list = state.tables.ktn_chat_read_states || (state.tables.ktn_chat_read_states = []);
+        const idx = list.findIndex(
+          r => String(r.user_email || '').toLowerCase() === vEmail && String(r.room_id || '') === vRoom
+        );
+        const nowIso = new Date().toISOString();
+        let row;
+        if (idx >= 0) {
+          const prev = list[idx];
+          const prevMs = Date.parse(prev.last_read_at || '') || 0;
+          const nextMs = Date.parse(vReadAt) || Date.now();
+          row = {
+            ...prev,
+            last_read_message_id: prevMs <= nextMs ? (vMsgId || prev.last_read_message_id) : prev.last_read_message_id,
+            last_read_at: new Date(Math.max(prevMs, nextMs)).toISOString(),
+            updated_at: nowIso
+          };
+          list[idx] = row;
+        } else {
+          row = {
+            id: `crs-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            user_email: vEmail,
+            room_id: vRoom,
+            last_read_message_id: vMsgId,
+            last_read_at: vReadAt,
+            updated_at: nowIso
+          };
+          list.push(row);
+        }
+        return new Response(JSON.stringify([{
+          user_email: row.user_email,
+          room_id: row.room_id,
+          last_read_message_id: row.last_read_message_id,
+          last_read_at: row.last_read_at
+        }]), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      }
+
       if (table === 'rpc/ktn_get_rooms_latest_messages' && method === 'POST') {
         const rpcBody = init.body ? JSON.parse(init.body) : {};
         const roomIds = Array.isArray(rpcBody.p_room_ids)
@@ -1312,10 +1931,12 @@ export function createLocalWorkerHarness() {
       const buildInboxRows = () => {
         const orders = state.tables.ktn_orders || [];
         const links = state.tables.ktn_consultation_orders || [];
+        const nowMs = Date.now();
         return (state.tables.ktn_consultations || [])
           .filter(c => {
             if (c.last_customer_at !== null && c.last_customer_at !== undefined) return true;
             if (c.last_reply_at !== null && c.last_reply_at !== undefined) return true;
+            if (c.ticket_code) return true;
             return links.some(l => l.consultation_id === c.id);
           })
           .map(c => {
@@ -1327,10 +1948,24 @@ export function createLocalWorkerHarness() {
               const ord = orders.find(o => o.order_id === l.order_id);
               return ord && ord.payment_status === 'paid' && ord.approval_status !== 'approved';
             });
+            const slaPast = c.sla_due_at && Number.isFinite(Date.parse(c.sla_due_at)) && Date.parse(c.sla_due_at) < nowMs;
+            const followPast = c.follow_up_at && Number.isFinite(Date.parse(c.follow_up_at)) && Date.parse(c.follow_up_at) < nowMs;
+            const resolvedAt = c.resolved_at ?? null;
+            const isOverdue = c.status !== 'closed' && !resolvedAt && Boolean(slaPast || followPast);
             return {
               ...c,
+              category: c.category || 'tuyen_sinh',
+              priority: c.priority || 'normal',
+              ticket_code: c.ticket_code ?? null,
+              sla_due_at: c.sla_due_at ?? null,
+              resolved_at: resolvedAt,
+              verified_phone: c.verified_phone ?? null,
+              verified_student_code: c.verified_student_code ?? null,
+              verified_at: c.verified_at ?? null,
+              ticket_meta: c.ticket_meta ?? {},
               reply_pending: replyPending,
-              has_paid_pending: hasPaidPending
+              has_paid_pending: hasPaidPending,
+              is_overdue: isOverdue
             };
           });
       };
@@ -1505,9 +2140,11 @@ export function createLocalWorkerHarness() {
               conv.follow_up_at = null;
               conv.outcome = p_payload.outcome;
               conv.status = 'closed';
+              conv.resolved_at = nowIso;
             } else if (p_action === 'reopen') {
               conv.outcome = null;
               conv.status = conv.owner_email ? 'open' : 'waiting';
+              conv.resolved_at = null;
             }
             conv.updated_at = nowIso;
             events.push({ id: ++state.autoId, consultation_id: conv.id, actor_email: p_actor, kind: p_action, detail: p_payload || {}, created_at: nowIso });
@@ -1567,6 +2204,7 @@ export function createLocalWorkerHarness() {
           if (conv.status === 'closed') {
             conv.status = conv.owner_email ? 'open' : 'waiting';
             conv.outcome = null;
+            conv.resolved_at = null;
             conv.queued_at = conv.queued_at || nowIso;
           }
         } else if (senderType === 'external' && conv.status === 'bot') {
@@ -2068,6 +2706,100 @@ export function createLocalWorkerHarness() {
         return new Response(JSON.stringify({ ok: true, conversation: { ...conv }, student_code: stu.code }), { status: 200, headers: { 'Content-Type': 'application/json' } });
       }
 
+      if (table === 'rpc/ktn_consultation_create_ticket' && method === 'POST') {
+        const b = init.body ? JSON.parse(init.body) : {};
+        const consultations = state.tables.ktn_consultations || [];
+        const conv = consultations.find(c => c.id === b.p_id);
+        if (!conv) {
+          return new Response(JSON.stringify({ ok: false, error: 'not_found' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }
+        const validCats = ['tuyen_sinh', 'nghi_hoc', 'hoc_bu', 'bao_luu', 'hoc_phi', 'khieu_nai', 'ky_thuat', 'khac'];
+        const validPrios = ['low', 'normal', 'high', 'urgent'];
+        const category = String(b.p_category || '').trim();
+        const priority = String(b.p_priority || 'normal').trim() || 'normal';
+        if (!validCats.includes(category) || !validPrios.includes(priority)) {
+          return new Response(JSON.stringify({ ok: false, error: 'invalid' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }
+        const nowIso = new Date().toISOString();
+        let ticketCode = conv.ticket_code || (typeof b.p_ticket_code === 'string' && b.p_ticket_code.trim()) || '';
+        if (!ticketCode) {
+          const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+          for (let attempt = 0; attempt < 20; attempt++) {
+            let suffix = '';
+            for (let i = 0; i < 6; i++) suffix += chars[Math.floor(Math.random() * chars.length)];
+            const candidate = 'KTN-' + suffix;
+            if (!consultations.some(c => c.ticket_code === candidate)) {
+              ticketCode = candidate;
+              break;
+            }
+          }
+        }
+        conv.category = category;
+        conv.priority = priority;
+        conv.ticket_code = ticketCode;
+        conv.sla_due_at = b.p_sla_due_at || conv.sla_due_at || new Date(Date.now() + 240 * 60000).toISOString();
+        conv.ticket_meta = { ...(conv.ticket_meta || {}), ...(b.p_ticket_meta && typeof b.p_ticket_meta === 'object' ? b.p_ticket_meta : {}) };
+        conv.resolved_at = null;
+        conv.queued_at = conv.queued_at || nowIso;
+        if (conv.status === 'bot' || conv.status === 'closed') {
+          conv.status = conv.owner_email ? 'open' : 'waiting';
+          conv.outcome = null;
+        }
+        conv.updated_at = nowIso;
+        (state.tables.ktn_consultation_events || (state.tables.ktn_consultation_events = [])).push({
+          id: ++state.autoId,
+          consultation_id: conv.id,
+          actor_email: b.p_actor || null,
+          kind: 'ticket_created',
+          detail: { ticket_code: ticketCode, category, priority, sla_due_at: conv.sla_due_at },
+          created_at: nowIso
+        });
+        return new Response(JSON.stringify({ ok: true, ticket_code: ticketCode, conversation: { ...conv } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+
+      if (table === 'rpc/increment_ktn_blog_post_counter' && method === 'POST') {
+        const b = init.body ? JSON.parse(init.body) : {};
+        const postId = String(b.p_post_id || '').trim();
+        const field = String(b.p_field || '').trim();
+        const delta = Math.max(1, Number(b.p_delta || 1) || 1);
+        const allowedFields = new Set([
+          'view_count',
+          'unique_reader_count',
+          'gift_click_count',
+          'consult_click_count',
+          'read_complete_count',
+        ]);
+        if (postId && allowedFields.has(field)) {
+          const post = (state.tables.ktn_blog_posts || []).find((p) => p.id === postId);
+          if (post) {
+            post[field] = Number(post[field] || 0) + delta;
+          }
+        }
+        return new Response(JSON.stringify({ ok: true }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      if (table === 'rpc/increment_ktn_tracking_link_click' && method === 'POST') {
+        const b = init.body ? JSON.parse(init.body) : {};
+        const code = String(b.p_code || '').trim();
+        const isUnique = Boolean(b.p_unique);
+        if (code) {
+          const link = (state.tables.ktn_tracking_links || []).find((l) => l.code === code);
+          if (link) {
+            link.click_count = Number(link.click_count || 0) + 1;
+            if (isUnique) {
+              link.unique_click_count = Number(link.unique_click_count || 0) + 1;
+            }
+          }
+        }
+        return new Response(JSON.stringify({ ok: true }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
       if (table.startsWith('rpc/')) {
         return new Response(JSON.stringify({ message: `Unmocked RPC ${table}` }), {
           status: 404,
@@ -2118,7 +2850,7 @@ export function createLocalWorkerHarness() {
       }
 
       let rows;
-      if (table === 'ktn_consultation_inbox') rows = buildInboxRows();
+      if (table === 'ktn_consultation_inbox' || table === 'ktn_consultation_support_inbox') rows = buildInboxRows();
       else if (table === 'ktn_consultation_paid_report') rows = buildPaidReportRows();
       else if (table === 'ktn_consultation_assignment_report') rows = buildAssignmentReportRows();
       else rows = state.tables[table] || (state.tables[table] = []);
@@ -2195,6 +2927,28 @@ export function createLocalWorkerHarness() {
       if (method === 'POST') {
         const body = init.body ? JSON.parse(init.body) : {};
         const items = Array.isArray(body) ? body : [body];
+        if (table === 'ktn_class_sessions' && state.faults.strictPreAttendanceSessionSchema) {
+          const badItem = items.find(
+            (it) =>
+              it &&
+              (Object.prototype.hasOwnProperty.call(it, 'taught_by_email') ||
+                Object.prototype.hasOwnProperty.call(it, 'teacher_code'))
+          );
+          if (badItem) {
+            const missingCol = Object.prototype.hasOwnProperty.call(badItem, 'taught_by_email')
+              ? 'taught_by_email'
+              : 'teacher_code';
+            return new Response(
+              JSON.stringify({
+                code: 'PGRST204',
+                details: null,
+                hint: null,
+                message: `Could not find the '${missingCol}' column of 'ktn_class_sessions' in the schema cache`
+              }),
+              { status: 400, headers: { 'Content-Type': 'application/json' } }
+            );
+          }
+        }
         const onConflict = u.searchParams.get('on_conflict');
         const prefer = String((init.headers && (init.headers.Prefer || init.headers.prefer)) || '');
         const ignoreDup = prefer.includes('resolution=ignore-duplicates');
@@ -2208,6 +2962,14 @@ export function createLocalWorkerHarness() {
           ktn_provisioning_jobs: 'operation_id',
           ktn_payment_config: 'id',
           ktn_advisors: 'email',
+          ktn_blog_writers: 'email',
+          ktn_blog_posts: 'id',
+          ktn_blog_slug_redirects: 'old_slug',
+          ktn_tracking_links: 'code',
+          ktn_blog_media: 'file_url',
+          ktn_blog_revisions: 'id',
+          ktn_blog_events: 'id',
+          ktn_blog_analytics_settings: 'id',
           ktn_courses: 'course_id',
           ktn_consultations: 'id',
           ktn_consultation_messages: 'id',
@@ -2216,7 +2978,8 @@ export function createLocalWorkerHarness() {
           ktn_consultation_orders: 'order_id',
           ktn_consultation_payments: 'transaction_id',
           ktn_zalo_oa_events: 'event_id',
-          ktn_sepay_reconciliation_logs: 'transaction_id'
+          ktn_sepay_reconciliation_logs: 'transaction_id',
+          ktn_chat_read_states: 'id'
         };
         const defaultPk = pkByTable[table] || 'id';
         const out = [];
@@ -2271,6 +3034,15 @@ export function createLocalWorkerHarness() {
                   customer_phone: null,
                   zalo_user_id: null,
                   student_code: null,
+                  category: 'tuyen_sinh',
+                  priority: 'normal',
+                  ticket_code: null,
+                  sla_due_at: null,
+                  resolved_at: null,
+                  verified_phone: null,
+                  verified_student_code: null,
+                  verified_at: null,
+                  ticket_meta: {},
                   source_tag: item.channel === 'web' ? 'web_chat' : null
                 }
               : {};
@@ -2698,6 +3470,35 @@ export function createLocalWorkerHarness() {
           headers: { 'Content-Type': 'application/json' }
         });
       }
+
+      if (p.endsWith('/prod/post') && method === 'GET') {
+        const legacyFixtures = [
+          {
+            _id: '6ad829d173a8c10002e70345',
+            title: 'Khổng Tử Nhí: lớp tiếng Trung online cho trẻ em',
+            authorName: 'Ban biên tập Khổng Tử Nhí',
+            featuredImage: 'https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/sofl-remake/blog_v2_real_class_student_desk.jpg',
+            state: 'PUBLIC',
+            createdAt: '2026-10-15T08:00:00.000Z',
+            updatedAt: '2026-10-15T08:00:00.000Z',
+            content: '<script>window.dataLayer=[];</script><style>.x{color:red}</style><h2>Lớp tiếng Trung online tương tác cùng Thạc sĩ</h2><p>Khóa học giúp trẻ em 4–18 tuổi hình thành phản xạ tự nhiên và nền tảng chữ Hán vững chắc.</p>'
+          },
+          {
+            _id: '6ad829d273a8c10002e70347',
+            title: 'Nên Chọn Gia Sư Kèm 1:1 Tại Nhà Hay Gia Sư 1:1 Online Qua Zoom? Bảng Học Phí Lớp 1–12',
+            authorName: 'Đội ngũ Gia sư Khổng Tử Nhí',
+            featuredImage: 'https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/sofl-remake/real_class_student_desk.jpg',
+            state: 'PUBLIC',
+            createdAt: '2026-10-14T08:00:00.000Z',
+            updatedAt: '2026-10-14T08:00:00.000Z',
+            content: '<h2>So sánh gia sư tại nhà và gia sư online</h2><p>Học phí từ 115.000đ/buổi bám sát 3 bộ SGK mới lớp 1–12.</p>'
+          }
+        ];
+        return new Response(JSON.stringify({ data: legacyFixtures }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      }
     }
 
     if (u.hostname === 'api.resend.com') {
@@ -2779,7 +3580,10 @@ export function createLocalWorkerHarness() {
   const sandbox = {
     module: { exports: {} },
     exports: {},
-    fetch: mockFetch,
+    fetch: (input, init) =>
+      typeof state.fetchInterceptor === 'function'
+        ? state.fetchInterceptor(input, init, mockFetch)
+        : mockFetch(input, init),
     Request,
     Response,
     Headers,
@@ -2822,12 +3626,16 @@ export function createLocalWorkerHarness() {
     parseFloat,
     isNaN,
     isFinite,
-    __ktnDynamicImport: (specifier) => {
+    __ktnDynamicImport: async (specifier) => {
       const target = path.resolve(REPO_ROOT, specifier);
       if (!target.startsWith(REPO_ROOT + path.sep)) {
         throw new Error(`Disallowed dynamic import: ${specifier}`);
       }
-      return import(pathToFileURL(target).href);
+      try {
+        return await import(pathToFileURL(target).href);
+      } catch {
+        return nodeRequire(target);
+      }
     }
   };
   sandbox.globalThis = sandbox;
@@ -2883,10 +3691,33 @@ export function createLocalWorkerHarness() {
         const buf = Buffer.concat(chunks);
         const u = new URL(url, 'http://localhost');
         const key = u.searchParams.get('key') || 'upload.bin';
-        state.uploadedBlobs.set(key, { size: buf.length || 2048, uploadedAt: Date.now() });
+        const contentType = String(req.headers['content-type'] || 'application/octet-stream');
+        state.uploadedBlobs.set(key, {
+          buffer: buf,
+          contentType,
+          size: buf.length || 2048,
+          uploadedAt: Date.now()
+        });
         res.statusCode = 200;
         res.setHeader('Content-Type', 'application/json');
         res.end(JSON.stringify({ ok: true, key, size: buf.length || 2048 }));
+        return;
+      }
+
+      if (url.startsWith('/api/ktn/local-media')) {
+        const u = new URL(url, 'http://localhost');
+        const key = u.searchParams.get('key') || '';
+        const blob = state.uploadedBlobs.get(key);
+        if (!blob || !blob.buffer) {
+          res.statusCode = 404;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify({ ok: false, message: 'Media not found' }));
+          return;
+        }
+        res.statusCode = 200;
+        res.setHeader('Content-Type', blob.contentType || 'image/png');
+        res.setHeader('Cache-Control', 'public, max-age=300');
+        res.end(blob.buffer);
         return;
       }
 
@@ -3141,7 +3972,16 @@ export function createLocalWorkerHarness() {
         reqPathname === '/tu-van' ||
         reqPathname === '/tu-van/' ||
         reqPathname.startsWith('/tu-van/');
-      if (!isConsultationPage && !reqPathname.startsWith('/api/ktn/')) {
+      const isBlogOrSeoRoute =
+        reqPathname === '/blog' ||
+        reqPathname === '/blog/' ||
+        reqPathname.startsWith('/blog/') ||
+        reqPathname.startsWith('/blog-detail/') ||
+        reqPathname.startsWith('/go/') ||
+        reqPathname === '/sitemap.xml' ||
+        reqPathname === '/robots.txt' ||
+        reqPathname === '/llms.txt';
+      if (!isConsultationPage && !isBlogOrSeoRoute && !reqPathname.startsWith('/api/ktn/')) {
         return next();
       }
 

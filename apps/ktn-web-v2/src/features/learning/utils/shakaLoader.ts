@@ -103,7 +103,7 @@ export async function loadShakaPlayer(): Promise<ShakaStatic> {
     shakaLoadPromise = null;
     throw lastErr instanceof Error
       ? lastErr
-      : new Error('Không tải được trình phát Shaka DRM.');
+      : new Error('Không tải được trình phát video.');
   })();
 
   return shakaLoadPromise;

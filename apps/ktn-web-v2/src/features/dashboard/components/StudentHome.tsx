@@ -4,17 +4,17 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   PlayCircle,
   Bell,
-  Award,
   CheckCircle2,
   AlertCircle,
   RotateCcw,
-  Calendar,
-  Clock,
   Sparkles,
   BookOpenCheck,
-  Clapperboard,
+  Trophy,
   Gamepad2,
-  ArrowRight,
+  Shapes,
+  ChevronRight,
+  MessageSquare,
+  Compass,
 } from 'lucide-react';
 import { KtnApiError, ktnApi, getServerNowMs } from '@/services/api/ktnApiClient';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -50,11 +50,19 @@ import {
 } from '@/components/shared/CompactUi';
 import {
   useI18n,
-  translateDayLabel,
-  translateScheduleText,
   translateCourseTitle,
   translateNotificationItem,
 } from '@/i18n';
+import {
+  buildSmartPriorityHomeworks,
+  filterStudentEnrolledClasses,
+  formatCompactHomeworkLabel,
+  pickNextUpcomingClass,
+  resolveStudentEnrolledClassCodes,
+  resolveStudentFlowState,
+  resolveStudentOnlineCourses,
+} from '../utils/studentFlowUtils';
+import { StudentScheduleCalendar } from './StudentScheduleCalendar';
 
 export const StudentHome: React.FC = () => {
   const navigate = useNavigate();
@@ -64,10 +72,6 @@ export const StudentHome: React.FC = () => {
   const completedLessons = useUiStore((s) => s.completedLessons);
   const { lang, isEn, tr } = useI18n();
   const lastFocusSyncAtRef = useRef<number>(0);
-
-  const effectiveClassCode = isDemoMode
-    ? user?.classCode || DEMO_CLASSES[0].id
-    : user?.classCode || null;
 
   // Canonical in-app Flashcard route (#/flashcards inside KTN PWA, with 'disabled' fallback)
   const flashcardUrl = useMemo(() => {
@@ -89,32 +93,7 @@ export const StudentHome: React.FC = () => {
     return '#/flashcards';
   }, []);
 
-  // 1. Live Courses Catalog from API (never fallback to DEMO_COURSES in live mode)
-  const coursesCatalogQuery = useQuery<KtnCourse[]>({
-    queryKey: ['ktn-courses-catalog', user?.email, isDemoMode],
-    queryFn: async () => {
-      if (isDemoMode) return DEMO_COURSES;
-      return ktnApi.getCourses();
-    },
-    enabled: Boolean(user) || isDemoMode,
-  });
-
-  // 2. Classes from API (to get real official schedule for assigned class)
-  const classesQuery = useQuery<KtnClassItem[]>({
-    queryKey: ['ktn-classes', user?.email, isDemoMode],
-    queryFn: async () => {
-      if (isDemoMode) return DEMO_CLASSES;
-      return ktnApi.getClasses({ lite: true });
-    },
-    enabled: Boolean(effectiveClassCode) && (Boolean(user) || isDemoMode),
-  });
-
-  const assignedClass = useMemo(() => {
-    if (!effectiveClassCode) return null;
-    const list = isDemoMode ? DEMO_CLASSES : classesQuery.data || [];
-    return list.find((c) => c.id === effectiveClassCode) || null;
-  }, [effectiveClassCode, isDemoMode, classesQuery.data]);
-
+  // 1. Fresh student profile (authoritative enrolledClasses + online_courses with expiration)
   const studentMeQuery = useQuery<KtnStudentRecord>({
     queryKey: ['ktn-student-me', user?.email, isDemoMode],
     queryFn: async () => ktnApi.getStudentMe(),
@@ -122,16 +101,116 @@ export const StudentHome: React.FC = () => {
     retry: false,
   });
 
-  const liveOnlineCourses = useMemo<OnlineCourseEntitlement[]>(() => {
-    const fromMe = studentMeQuery.data?.online_courses;
-    if (Array.isArray(fromMe) && fromMe.length > 0) return fromMe;
-    return user?.onlineCourses || [];
-  }, [studentMeQuery.data?.online_courses, user?.onlineCourses]);
+  // Resolve ALL enrolled live classes (supports 0, 1, or multiple classes; respects demo personas strictly)
+  const enrolledClassCodes = useMemo(
+    () => resolveStudentEnrolledClassCodes(user, studentMeQuery.data, isDemoMode),
+    [user, studentMeQuery.data, isDemoMode]
+  );
 
-  // 3. Entitled courses based strictly on user session entitlements in live mode
+  const liveOnlineCourses = useMemo<OnlineCourseEntitlement[]>(
+    () => resolveStudentOnlineCourses(user, studentMeQuery.data, isDemoMode),
+    [user, studentMeQuery.data, isDemoMode]
+  );
+
+  // Keep global auth session metadata (sidebar, header subtitle, profile) in sync
+  // whenever authoritative /students/me reflects live admin class or course changes.
+  useEffect(() => {
+    if (isDemoMode || !user || user.role !== 'student') return;
+    const me = studentMeQuery.data;
+    if (!me || typeof me !== 'object' || (typeof me.email !== 'string' && typeof me.code !== 'string')) {
+      return;
+    }
+    const nextClassCode = enrolledClassCodes[0] || null;
+    const prevClasses = resolveStudentEnrolledClassCodes(user, null, false);
+    const prevCourses = Array.isArray(user.onlineCourses) ? user.onlineCourses : [];
+    const classesChanged =
+      prevClasses.join(',') !== enrolledClassCodes.join(',') ||
+      (user.classCode || null) !== nextClassCode;
+    const coursesChanged =
+      prevCourses.map((c) => `${c.id}:${c.expiresAt || ''}:${c.isExpired ? 1 : 0}`).join('|') !==
+      liveOnlineCourses.map((c) => `${c.id}:${c.expiresAt || ''}:${c.isExpired ? 1 : 0}`).join('|');
+
+    if (!classesChanged && !coursesChanged) return;
+    const nextFlow = resolveStudentFlowState({
+      enrolledClassCodes,
+      entitledCourses: liveOnlineCourses,
+    });
+    const updatedUser = {
+      ...user,
+      classCode: nextClassCode,
+      enrolledClasses: enrolledClassCodes,
+      hasLiveClass: nextFlow.hasLiveClass,
+      hasOnlineCourses: nextFlow.hasOnlineCourses,
+      onlineCourses: liveOnlineCourses,
+      studentCase: nextFlow.studentCase,
+    };
+    useAuthStore.setState((state) => ({
+      user: state.user?.email === user.email ? updatedUser : state.user,
+      authUser: state.authUser?.email === user.email ? updatedUser : state.authUser,
+    }));
+  }, [isDemoMode, user, studentMeQuery.data, enrolledClassCodes, liveOnlineCourses]);
+
+  // 2. Fetch courses catalog ONLY when student has entitled video courses and NO live class
+  const hasLiveClassEnrolled = enrolledClassCodes.length > 0;
+  const hasAnyCourseEntitlement = isDemoMode
+    ? user?.hasOnlineCourses !== false &&
+      (Array.isArray(user?.onlineCourses) ? user.onlineCourses.length > 0 : true)
+    : liveOnlineCourses.length > 0;
+
+  const coursesCatalogQuery = useQuery<KtnCourse[]>({
+    queryKey: ['ktn-courses-catalog', user?.email, isDemoMode],
+    queryFn: async () => {
+      if (isDemoMode) return DEMO_COURSES;
+      return ktnApi.getCourses();
+    },
+    enabled: !hasLiveClassEnrolled && hasAnyCourseEntitlement && (Boolean(user) || isDemoMode),
+  });
+
+  // 3. Fetch full class schedule data (scheduleConfig + upcomingSessions + nextSession) ONLY when enrolled in >= 1 class
+  // Shares cache key ['ktn-classes', user?.email, isDemoMode] with ClassroomsPage to avoid duplicate requests
+  const classesQuery = useQuery<KtnClassItem[]>({
+    queryKey: ['ktn-classes', user?.email, isDemoMode],
+    queryFn: async () => {
+      if (isDemoMode) return DEMO_CLASSES;
+      return ktnApi.getClasses();
+    },
+    enabled: enrolledClassCodes.length > 0 && (Boolean(user) || isDemoMode),
+  });
+
+  const enrolledClasses = useMemo(() => {
+    if (enrolledClassCodes.length === 0) return [];
+    const raw = isDemoMode ? DEMO_CLASSES : classesQuery.data || [];
+    return filterStudentEnrolledClasses(raw, enrolledClassCodes);
+  }, [enrolledClassCodes, isDemoMode, classesQuery.data]);
+
+  const primaryNextClass = useMemo(
+    () => pickNextUpcomingClass(enrolledClasses),
+    [enrolledClasses]
+  );
+  const primaryClassCode = primaryNextClass?.id || enrolledClassCodes[0] || null;
+
+  // 4. Entitled video courses based strictly on user session / studentMe entitlements
   const myVideoCourses = useMemo(() => {
     if (isDemoMode) {
-      return user?.hasOnlineCourses === false ? [] : DEMO_COURSES.slice(0, 2);
+      if (!hasAnyCourseEntitlement) return [];
+      if (Array.isArray(user?.onlineCourses) && user.onlineCourses.length > 0) {
+        return user.onlineCourses.map((ent) => {
+          const matched = DEMO_COURSES.find((c) => c.id === ent.id || c.code === ent.code);
+          return (
+            matched || {
+              id: ent.id,
+              code: ent.code || 'COURSE',
+              title: ent.title,
+              shortTitle: ent.shortTitle || ent.title,
+              badge: '',
+              lessonsCount: 15,
+              price: 0,
+              oldPrice: 0,
+            }
+          );
+        });
+      }
+      return DEMO_COURSES.slice(0, 2);
     }
     const entitledList = liveOnlineCourses;
     if (entitledList.length === 0) return [];
@@ -151,9 +230,20 @@ export const StudentHome: React.FC = () => {
         }
       );
     });
-  }, [isDemoMode, user?.hasOnlineCourses, liveOnlineCourses, coursesCatalogQuery.data]);
+  }, [isDemoMode, hasAnyCourseEntitlement, user?.onlineCourses, liveOnlineCourses, coursesCatalogQuery.data]);
+
+  const flowState = useMemo(
+    () =>
+      resolveStudentFlowState({
+        enrolledClassCodes,
+        entitledCourses: myVideoCourses,
+      }),
+    [enrolledClassCodes, myVideoCourses]
+  );
 
   const primaryCourse = myVideoCourses[0] || null;
+  const secondaryCourses = useMemo(() => myVideoCourses.slice(1), [myVideoCourses]);
+
   const primaryCourseEntitlement = useMemo<OnlineCourseEntitlement | null>(() => {
     if (!primaryCourse) return null;
     const found = liveOnlineCourses.find(
@@ -198,6 +288,9 @@ export const StudentHome: React.FC = () => {
         if (!isDemoMode && user?.email && now - lastFocusSyncAtRef.current >= 15000) {
           lastFocusSyncAtRef.current = now;
           studentMeQuery.refetch();
+          if (enrolledClassCodes.length > 0) {
+            void queryClient.invalidateQueries({ queryKey: ['ktn-classes'] });
+          }
         }
       }
     };
@@ -207,9 +300,9 @@ export const StudentHome: React.FC = () => {
       window.removeEventListener('focus', onVisibilityOrFocus);
       document.removeEventListener('visibilitychange', onVisibilityOrFocus);
     };
-  }, [isDemoMode, user?.email, studentMeQuery]);
+  }, [isDemoMode, user?.email, studentMeQuery, enrolledClassCodes.length, queryClient]);
 
-  // 4. Fetch units for primary entitled course to show real lesson title & progress
+  // 5. Fetch units for primary entitled course ONLY when no live class (online_only video hero)
   const unitsQuery = useQuery<KtnLessonUnit[]>({
     queryKey: ['ktn-course-units', primaryCourse?.id, user?.email, isDemoMode],
     queryFn: async () => {
@@ -218,53 +311,85 @@ export const StudentHome: React.FC = () => {
       return ktnApi.getCourseUnits(primaryCourse.id);
     },
     enabled:
+      !hasLiveClassEnrolled &&
       Boolean(primaryCourse?.id) &&
       !primaryCourseExpInfo.isExpired &&
       (Boolean(user) || isDemoMode),
     retry: false,
   });
 
-  // 5. Homeworks, Class Sessions & Notifications
+  // 6. Homeworks, Class Sessions (all enrolled classes) & Notifications
   const homeworksQuery = useQuery<KtnHomework[]>({
     queryKey: ['ktn-homeworks', user?.email, isDemoMode],
     queryFn: async () => {
-      if (isDemoMode) return DEMO_HOMEWORKS;
+      if (isDemoMode) {
+        return flowState.hasLiveClass || flowState.hasOnlineCourses ? DEMO_HOMEWORKS : [];
+      }
       return ktnApi.getHomeworks();
     },
-    enabled: Boolean(user) || isDemoMode,
+    enabled:
+      (flowState.hasLiveClass || flowState.hasOnlineCourses) &&
+      (Boolean(user) || isDemoMode),
   });
 
-  const classSessionsQuery = useQuery<KtnClassSession[]>({
-    queryKey: ['ktn-class-sessions', effectiveClassCode, user?.email, isDemoMode],
+  const enrolledCodesKey = enrolledClassCodes.join(',');
+  const sessionsMapQuery = useQuery<{
+    map: Record<string, KtnClassSession[]>;
+    forbiddenCode: string | null;
+  }>({
+    queryKey: ['ktn-student-calendar-sessions', enrolledCodesKey, user?.email, isDemoMode],
     queryFn: async () => {
-      if (!effectiveClassCode) return [];
-      if (isDemoMode) return DEMO_CLASS_SESSIONS;
-      return ktnApi.getClassSessions(effectiveClassCode);
+      if (enrolledClassCodes.length === 0) return { map: {}, forbiddenCode: null };
+      if (isDemoMode) {
+        const demoMap: Record<string, KtnClassSession[]> = {};
+        for (const code of enrolledClassCodes) {
+          demoMap[code] = DEMO_CLASS_SESSIONS.filter(
+            (s) => String(s.classCode || '').toUpperCase() === code
+          );
+        }
+        return { map: demoMap, forbiddenCode: null };
+      }
+      let forbiddenCode: string | null = null;
+      const entries = await Promise.all(
+        enrolledClassCodes.map(async (cls) => {
+          try {
+            const list = await ktnApi.getClassSessions(cls);
+            return [cls, list] as const;
+          } catch (err) {
+            if (
+              err instanceof KtnApiError &&
+              (err.status === 403 ||
+                err.code === 'STUDENT_CLASS_SCOPE_FORBIDDEN' ||
+                err.code === 'CLASS_ARCHIVED_OR_INACTIVE')
+            ) {
+              forbiddenCode = cls;
+            }
+            return [cls, [] as KtnClassSession[]] as const;
+          }
+        })
+      );
+      return { map: Object.fromEntries(entries), forbiddenCode };
     },
-    enabled: Boolean(effectiveClassCode) && (Boolean(user) || isDemoMode),
-    retry: (failureCount, err) =>
-      !(err instanceof KtnApiError && (err.status === 401 || err.status === 403 || err.status === 404)) &&
-      failureCount < 2,
+    enabled: enrolledClassCodes.length > 0 && (Boolean(user) || isDemoMode),
+    retry: false,
   });
+
+  const sessionsByClass = useMemo(
+    () => sessionsMapQuery.data?.map || {},
+    [sessionsMapQuery.data?.map]
+  );
 
   useEffect(() => {
-    const err = classSessionsQuery.error;
-    if (
-      err instanceof KtnApiError &&
-      (err.status === 403 ||
-        err.code === 'STUDENT_CLASS_SCOPE_FORBIDDEN' ||
-        err.code === 'CLASS_ARCHIVED_OR_INACTIVE')
-    ) {
-      void useAuthStore.getState().refreshPermissions?.().catch(() => null);
-      queryClient.invalidateQueries({ queryKey: ['ktn-classes'] });
-      queryClient.invalidateQueries({ queryKey: ['ktn-notifications'] });
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
-      queryClient.invalidateQueries({ queryKey: ['chat-rooms'] });
-      if (effectiveClassCode) {
-        queryClient.removeQueries({ queryKey: ['ktn-class-sessions', effectiveClassCode] });
-      }
-    }
-  }, [classSessionsQuery.error, effectiveClassCode, queryClient]);
+    const forbiddenCode = sessionsMapQuery.data?.forbiddenCode;
+    if (!forbiddenCode) return;
+    void useAuthStore.getState().refreshPermissions?.().catch(() => null);
+    queryClient.invalidateQueries({ queryKey: ['ktn-classes'] });
+    queryClient.invalidateQueries({ queryKey: ['ktn-student-me'] });
+    queryClient.invalidateQueries({ queryKey: ['ktn-notifications'] });
+    queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    queryClient.invalidateQueries({ queryKey: ['chat-rooms'] });
+    queryClient.removeQueries({ queryKey: ['ktn-class-sessions', forbiddenCode] });
+  }, [sessionsMapQuery.data?.forbiddenCode, queryClient]);
 
   const notificationsQuery = useQuery<{
     notifications: KtnNotification[];
@@ -273,6 +398,9 @@ export const StudentHome: React.FC = () => {
     queryKey: ['ktn-notifications', user?.email, isDemoMode],
     queryFn: async () => {
       if (isDemoMode) {
+        if (flowState.studentCase === 'unassigned') {
+          return { notifications: [], readIds: [] };
+        }
         return {
           notifications: DEMO_NOTIFICATIONS,
           readIds: DEMO_NOTIFICATIONS.filter((n) => n.read).map((n) => n.id),
@@ -324,101 +452,21 @@ export const StudentHome: React.FC = () => {
       ? Math.round((completedInCourse / effectiveLessonDenom) * 100)
       : undefined;
 
-  // Official class schedule text (never assume unconfirmed text in live mode)
-  const officialScheduleLine = useMemo(() => {
-    if (!effectiveClassCode) return '';
-    if (isDemoMode) {
-      return translateScheduleText(
-        assignedClass?.officialScheduleText || 'Thứ 3 & Thứ 6 — 19:30–20:30',
-        lang
-      );
-    }
-    if (
-      assignedClass?.scheduleStatus === 'confirmed' &&
-      assignedClass?.officialScheduleText
-    ) {
-      return translateScheduleText(assignedClass.officialScheduleText, lang);
-    }
-    return tr('Chưa có lịch học chính thức', 'Official schedule pending');
-  }, [
-    effectiveClassCode,
-    isDemoMode,
-    assignedClass?.scheduleStatus,
-    assignedClass?.officialScheduleText,
-    lang,
-    tr,
-  ]);
-
-  const priorityHomeworks = useMemo(() => {
-    const sorted = [...homeworks].sort(
-      (a, b) =>
-        new Date(b.submitted_at || 0).getTime() -
-        new Date(a.submitted_at || 0).getTime()
-    );
-    const items: KtnHomework[] = sorted.slice(0, 2);
-
-    if (items.length < 2 && effectiveClassCode) {
-      const liveCourseId = `CLASS_${effectiveClassCode.toUpperCase()}`;
-      const sessions = classSessionsQuery.data || [];
-      for (const s of sessions) {
-        const sNum = Number(s.sessionNum || s.session_num || 1);
-        const exercises = s.exercises || [];
-        for (let idx = 0; idx < exercises.length; idx++) {
-          if (items.length >= 2) break;
-          const ex = exercises[idx];
-          if (String(ex?.status || '').trim().toLowerCase() === 'draft') continue;
-          const exNum = Number(ex.num || idx + 1);
-          const liveLessonNum = sNum * 100 + exNum;
-          const alreadySubmitted = homeworks.some((h) => {
-            const hCourse = String(h.course_id || '').trim().toUpperCase();
-            return (
-              hCourse === liveCourseId &&
-              (Number(h.lesson_num) === liveLessonNum ||
-                (exNum === 1 && Number(h.lesson_num) === sNum))
-            );
-          });
-          if (!alreadySubmitted) {
-            items.push({
-              id: `UNSUB-${liveCourseId}-${liveLessonNum}`,
-              student_email: user?.email || '',
-              student_name: user?.name || '',
-              class_code: effectiveClassCode,
-              course_id: liveCourseId,
-              lesson_num: liveLessonNum,
-              lesson_title: isEn
-                ? `Class ${effectiveClassCode} · Session ${sNum} · ${ex.title}`
-                : `Lớp ${effectiveClassCode} · Buổi ${sNum} · ${ex.title}`,
-              file_url: '',
-              file_type: ex.type || 'audio',
-              attachments: [],
-              student_note:
-                ex.prompt ||
-                ex.instruction ||
-                tr(
-                  `Bài tập lớp ${effectiveClassCode} cần hoàn thành`,
-                  `Class ${effectiveClassCode} homework to complete`
-                ),
-              status: 'pending',
-              score: null,
-              teacher_feedback: null,
-              submitted_at: s.updatedAt || new Date().toISOString(),
-            });
-          }
-        }
-        if (items.length >= 2) break;
-      }
-    }
-
-    return items.slice(0, 2);
-  }, [
-    homeworks,
-    effectiveClassCode,
-    classSessionsQuery.data,
-    user?.email,
-    user?.name,
-    isEn,
-    tr,
-  ]);
+  // Smart priority homeworks (revision_requested -> unsubmitted -> pending -> graded)
+  const homeworkSummary = useMemo(
+    () =>
+      buildSmartPriorityHomeworks({
+        homeworks,
+        enrolledClassCodes,
+        sessionsByClass,
+        userEmail: user?.email,
+        userName: user?.name,
+        isEn,
+        maxItems: 2,
+      }),
+    [homeworks, enrolledClassCodes, sessionsByClass, user?.email, user?.name, isEn]
+  );
+  const priorityHomeworks = homeworkSummary.items;
 
   const dedupedNotifications = useMemo(() => {
     const shownHwLessons = new Set(priorityHomeworks.map((hw) => Number(hw.lesson_num)));
@@ -434,13 +482,19 @@ export const StudentHome: React.FC = () => {
       .slice(0, 2);
   }, [notificationsList, priorityHomeworks]);
 
+  const isClassesLoading = !isDemoMode && flowState.hasLiveClass && classesQuery.isLoading;
+
   const hasApiError =
-    !isDemoMode && (homeworksQuery.isError || notificationsQuery.isError);
+    !isDemoMode &&
+    (homeworksQuery.isError ||
+      notificationsQuery.isError ||
+      (flowState.hasLiveClass && (classesQuery.isError || sessionsMapQuery.isError)));
 
   return (
     <div
       data-testid="student-dashboard-page"
       data-role-home="student"
+      data-student-case={flowState.studentCase}
       className="space-y-3 sm:space-y-3.5"
     >
       {hasApiError && (
@@ -455,7 +509,14 @@ export const StudentHome: React.FC = () => {
           <button
             type="button"
             onClick={() => {
-              homeworksQuery.refetch();
+              studentMeQuery.refetch();
+              if (flowState.hasLiveClass) {
+                classesQuery.refetch();
+                sessionsMapQuery.refetch();
+              }
+              if (flowState.hasLiveClass || flowState.hasOnlineCourses) {
+                homeworksQuery.refetch();
+              }
               notificationsQuery.refetch();
             }}
             className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-red-800 shadow-2xs"
@@ -466,360 +527,427 @@ export const StudentHome: React.FC = () => {
         </div>
       )}
 
-      {/* 1 & 2. Việc quan trọng sắp tới (Lớp học tiếp theo) + Học tiếp khóa video đã cấp */}
+      {/* 1. Primary Context Area: Schedule Hero (live class) / Video Course (online_only) / Onboarding (unassigned) */}
       <div data-testid="dashboard-courses-vs-classrooms" className="space-y-2.5">
-        {effectiveClassCode ? (
-          <section
-            data-testid="student-next-class-card"
-            className="flex items-center justify-between gap-2.5 rounded-2xl border border-stone-200 bg-white p-3 shadow-2xs sm:p-3.5"
-          >
-            <div className="flex min-w-0 flex-1 items-start gap-2.5">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-800">
-                <Calendar className="h-4 w-4" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-md bg-red-800 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
-                    {tr('Lớp học tiếp theo', 'Next Class')}
-                  </span>
-                  <span className="font-mono text-xs font-bold text-stone-700">
-                    {effectiveClassCode}
-                  </span>
-                </div>
-
-                <h2 className="mt-0.5 truncate font-display text-sm font-bold text-stone-900">
-                  {assignedClass?.name
-                    ? translateScheduleText(assignedClass.name, lang)
-                    : tr(`Lớp trực tiếp ${effectiveClassCode}`, `Live Class ${effectiveClassCode}`)}
-                </h2>
-
-                <p className="mt-0.5 text-[11px] font-medium text-stone-600">
-                  {tr('GV:', 'Teacher:')}{' '}
-                  {assignedClass?.teacher_name &&
-                  assignedClass.teacher_name !== 'Chưa phân công giáo viên'
-                    ? assignedClass.teacher_name
-                    : tr('Chưa phân công giáo viên', 'No teacher assigned yet')}
-                </p>
-
-                <p
-                  data-testid="student-next-class-schedule-line"
-                  className="mt-0.5 flex flex-wrap items-center gap-1 text-xs font-semibold text-red-900"
-                >
-                  <Clock className="h-3.5 w-3.5 shrink-0 text-red-700" />
-                  {assignedClass?.nextSession ? (
-                    <span>
-                      {translateDayLabel(assignedClass.nextSession.dayLabel, lang)},{' '}
-                      {assignedClass.nextSession.sessionDate} · {assignedClass.nextSession.startTime}–
-                      {assignedClass.nextSession.endTime}
-                    </span>
-                  ) : (
-                    <span>{officialScheduleLine}</span>
-                  )}
-                </p>
+        {/* Case A & B: Has >= 1 Live Class -> Unified Visual Weekly Schedule Hero */}
+        {flowState.hasLiveClass && primaryClassCode ? (
+          isClassesLoading ? (
+            <div
+              data-testid="student-schedule-calendar-loading"
+              className="h-36 animate-pulse rounded-2xl border border-stone-200 bg-white/80 p-3.5 shadow-2xs"
+            >
+              <div className="h-5 w-44 rounded bg-stone-200" />
+              <div className="mt-3 grid grid-cols-7 gap-1.5">
+                {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+                  <div key={i} className="h-14 rounded-xl bg-stone-100" />
+                ))}
               </div>
             </div>
-
-            <button
-              type="button"
-              data-testid="student-next-class-cta-btn"
-              onClick={() =>
-                navigate(`/classrooms?class=${encodeURIComponent(effectiveClassCode)}`)
-              }
-              className="inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl bg-red-800 px-3 py-2 text-xs font-bold text-white shadow-2xs hover:bg-red-900"
-            >
-              <span>{tr('Xem lớp', 'View class')}</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </button>
-          </section>
+          ) : enrolledClasses.length > 0 ? (
+            <StudentScheduleCalendar
+              classes={enrolledClasses}
+              sessionsByClass={sessionsByClass}
+              homeworks={homeworks}
+              nowMs={nowMs}
+            />
+          ) : (
+            <section className="flex items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-white px-3.5 py-2.5 shadow-2xs">
+              <div className="min-w-0">
+                <p className="font-mono text-xs font-extrabold text-red-900">
+                  {enrolledClassCodes.join(' · ')}
+                </p>
+                <p className="truncate text-[11px] text-stone-500">
+                  {tr('Chưa tải được lịch lớp', 'Class schedule unavailable')}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate(`/classrooms?class=${encodeURIComponent(primaryClassCode)}`)}
+                className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl bg-red-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-900"
+              >
+                <span>{tr('Xem lớp', 'View class')}</span>
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </section>
+          )
         ) : null}
 
-        {primaryCourse ? (
-          <section
-            data-testid="student-continue-learning-card"
-            className="flex items-center justify-between gap-2.5 rounded-2xl border border-amber-200/90 bg-gradient-to-r from-amber-50/90 via-white to-red-50/40 p-3 shadow-2xs sm:p-3.5"
-          >
-            <div className="flex min-w-0 flex-1 items-center gap-2.5">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-800 text-amber-300">
-                <PlayCircle className="h-4 w-4" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="truncate text-[10.5px] font-bold uppercase tracking-wide text-red-900">
-                    {translateCourseTitle(primaryCourse.shortTitle || primaryCourse.title, lang)}
-                  </span>
-                  {progressPercent !== undefined && (
-                    <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
-                      {progressPercent}%
-                    </span>
-                  )}
-                  <span
-                    data-testid="dashboard-course-expiration-badge"
-                    className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
-                      primaryCourseExpInfo.isExpired
-                        ? 'bg-red-100 text-red-900'
-                        : primaryCourseExpInfo.statusKey === 'expiring_soon'
-                        ? 'bg-amber-100 font-mono text-amber-900'
-                        : 'bg-stone-100 text-stone-700'
-                    }`}
-                  >
-                    {primaryCourseExpInfo.studentCardText}
-                  </span>
+        {/* Case C (online_only): Has >= 1 Video Course & NO live class -> Continue Learning Card + Quick Chips */}
+        {!flowState.hasLiveClass && primaryCourse ? (
+          <div className="space-y-2">
+            <section
+              data-testid="student-continue-learning-card"
+              className="flex items-center justify-between gap-2.5 rounded-2xl border border-amber-200/90 bg-gradient-to-r from-amber-50/90 via-white to-red-50/40 p-3 shadow-2xs sm:p-3.5"
+            >
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-800 text-amber-300">
+                  <PlayCircle className="h-4 w-4" />
                 </div>
-                <p className="truncate font-display text-xs font-bold text-stone-900 sm:text-sm">
-                  {nextLesson?.title
-                    ? translateCourseTitle(nextLesson.title, lang)
-                    : translateCourseTitle(primaryCourse.title, lang)}
-                </p>
-                {courseUnits.length > 0 && (
-                  <p className="text-[11px] text-stone-500">
-                    {tr(
-                      `Đã học ${completedInCourse}/${courseUnits.length} bài`,
-                      `Completed ${completedInCourse}/${courseUnits.length} lessons`
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="truncate text-[10.5px] font-bold uppercase tracking-wide text-red-900">
+                      {translateCourseTitle(primaryCourse.shortTitle || primaryCourse.title, lang)}
+                    </span>
+                    {progressPercent !== undefined && (
+                      <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
+                        {progressPercent}%
+                      </span>
                     )}
+                    <span
+                      data-testid="dashboard-course-expiration-badge"
+                      className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
+                        primaryCourseExpInfo.isExpired
+                          ? 'bg-red-100 text-red-900'
+                          : primaryCourseExpInfo.statusKey === 'expiring_soon'
+                          ? 'bg-amber-100 font-mono text-amber-900'
+                          : 'bg-stone-100 text-stone-700'
+                      }`}
+                    >
+                      {primaryCourseExpInfo.studentCardText}
+                    </span>
+                  </div>
+                  <p className="truncate font-display text-xs font-bold text-stone-900 sm:text-sm">
+                    {nextLesson?.title
+                      ? translateCourseTitle(nextLesson.title, lang)
+                      : translateCourseTitle(primaryCourse.title, lang)}
                   </p>
-                )}
+                  {courseUnits.length > 0 && (
+                    <p className="text-[11px] text-stone-500">
+                      {tr(
+                        `Đã học ${completedInCourse}/${courseUnits.length} bài`,
+                        `Completed ${completedInCourse}/${courseUnits.length} lessons`
+                      )}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                data-testid="dashboard-continue-learning-btn"
+                onClick={() =>
+                  navigate(
+                    primaryCourseExpInfo.isExpired
+                      ? `/learning?courseId=${encodeURIComponent(primaryCourse.id)}`
+                      : nextLesson
+                      ? `/learning?courseId=${encodeURIComponent(primaryCourse.id)}&lesson=${nextLesson.num}`
+                      : `/learning?courseId=${encodeURIComponent(primaryCourse.id)}`
+                  )
+                }
+                className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold shadow-2xs ${
+                  primaryCourseExpInfo.isExpired
+                    ? 'bg-red-800 text-white hover:bg-red-900'
+                    : 'bg-amber-400 text-stone-950 hover:bg-amber-300'
+                }`}
+              >
+                <PlayCircle className="h-3.5 w-3.5 shrink-0" />
+                <span>
+                  {primaryCourseExpInfo.isExpired ? tr('Gia hạn', 'Renew') : tr('Học tiếp', 'Continue')}
+                </span>
+              </button>
+            </section>
+
+            {/* Compact strip for 2nd+ unlocked video courses (especially helpful for online_only students) */}
+            {secondaryCourses.length > 0 && (
+              <div
+                data-testid="student-other-courses-strip"
+                className="flex flex-wrap items-center gap-1.5 rounded-xl border border-stone-200/80 bg-white px-3 py-2 shadow-2xs"
+              >
+                <span className="text-[11px] font-bold text-stone-500">
+                  {tr('Khóa video khác:', 'More courses:')}
+                </span>
+                {secondaryCourses.map((course) => {
+                  const ent = liveOnlineCourses.find(
+                    (c) => c.id === course.id || c.code === course.code
+                  );
+                  const expInfo = ent
+                    ? computeCourseExpirationInfo(ent, nowMs, lang)
+                    : null;
+                  return (
+                    <button
+                      key={course.id}
+                      type="button"
+                      data-testid={`student-quick-course-${course.id}`}
+                      onClick={() =>
+                        navigate(`/learning?courseId=${encodeURIComponent(course.id)}`)
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50/70 px-2.5 py-1 text-[11px] font-bold text-stone-800 transition-colors hover:border-amber-400 hover:bg-amber-100"
+                    >
+                      <PlayCircle className="h-3 w-3 shrink-0 text-red-800" />
+                      <span className="max-w-[180px] truncate">
+                        {translateCourseTitle(course.shortTitle || course.title, lang)}
+                      </span>
+                      {expInfo?.isExpired && (
+                        <span className="rounded bg-red-100 px-1 py-0.5 text-[9.5px] font-extrabold text-red-800">
+                          {tr('Hết hạn', 'Expired')}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        ) : null}
+
+        {/* Case D: Unassigned / Empty Student -> Honest, Actionable Onboarding Card (NO calendar) */}
+        {flowState.studentCase === 'unassigned' && (
+          <section
+            data-testid="student-unassigned-home-card"
+            className="rounded-2xl border border-stone-200 bg-white p-3.5 shadow-2xs sm:p-4"
+          >
+            <div className="flex items-start gap-2.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
+                <Compass className="h-4 w-4" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h2 className="font-display text-sm font-bold text-stone-900">
+                  {tr(
+                    'Chưa có lớp trực tiếp hoặc khóa học video',
+                    'No live class or video course assigned yet'
+                  )}
+                </h2>
+                <p className="mt-0.5 text-xs leading-relaxed text-stone-600">
+                  {tr(
+                    'Em có thể khám phá khóa học video, nhắn Học vụ để xếp lớp, hoặc luyện từ vựng miễn phí bên dưới.',
+                    'Explore video courses, message Academic Office for class placement, or practice vocabulary for free below.'
+                  )}
+                </p>
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    data-testid="student-unassigned-browse-courses-btn"
+                    onClick={() => navigate('/learning')}
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-red-800 px-3 py-1.5 text-xs font-bold text-white shadow-2xs hover:bg-red-900"
+                  >
+                    <PlayCircle className="h-3.5 w-3.5" />
+                    <span>{tr('Khám phá khóa học', 'Browse Courses')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="student-unassigned-contact-btn"
+                    onClick={() => navigate('/chat')}
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-bold text-stone-800 hover:border-red-300 hover:bg-red-50 hover:text-red-900"
+                  >
+                    <MessageSquare className="h-3.5 w-3.5" />
+                    <span>{tr('Nhắn Học vụ', 'Contact Support')}</span>
+                  </button>
+                </div>
               </div>
             </div>
-
-            <button
-              type="button"
-              data-testid="dashboard-continue-learning-btn"
-              onClick={() =>
-                navigate(
-                  primaryCourseExpInfo.isExpired
-                    ? `/learning?courseId=${encodeURIComponent(primaryCourse.id)}`
-                    : nextLesson
-                    ? `/learning?courseId=${encodeURIComponent(primaryCourse.id)}&lesson=${nextLesson.num}`
-                    : `/learning?courseId=${encodeURIComponent(primaryCourse.id)}`
-                )
-              }
-              className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold shadow-2xs ${
-                primaryCourseExpInfo.isExpired
-                  ? 'bg-red-800 text-white hover:bg-red-900'
-                  : 'bg-amber-400 text-stone-950 hover:bg-amber-300'
-              }`}
-            >
-              <PlayCircle className="h-3.5 w-3.5 shrink-0" />
-              <span>{primaryCourseExpInfo.isExpired ? tr('Gia hạn', 'Renew') : tr('Học tiếp', 'Continue')}</span>
-            </button>
           </section>
-        ) : null}
+        )}
       </div>
 
-      {/* 3. Bài tập cần quan tâm (Tối đa 2 mục) */}
+      {/* 2. Bài tập thông minh 1 dòng (Ưu tiên Cần sửa / Chưa làm lên đầu) */}
       {priorityHomeworks.length > 0 && (
         <section data-testid="student-priority-homework-section" className="space-y-1.5">
-          <SectionHeading
-            title={tr('Bài tập & Điểm mới', 'Homework & Recent Grades')}
-            count={priorityHomeworks.length}
-          />
+          <div className="flex items-center justify-between gap-2 px-0.5">
+            <div className="flex items-center gap-1.5">
+              <h2 className="font-display text-[13px] font-bold text-stone-900 sm:text-sm">
+                {tr('Bài tập', 'Homework')}
+              </h2>
+              {homeworkSummary.todoCount > 0 ? (
+                <span
+                  data-testid="student-homework-todo-badge"
+                  className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-extrabold text-red-800"
+                >
+                  {homeworkSummary.todoCount} {tr('chưa làm', 'to do')}
+                </span>
+              ) : (
+                <span className="rounded-full bg-stone-200/80 px-2 py-0.5 text-[10px] font-bold text-stone-700">
+                  {priorityHomeworks.length}
+                </span>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate(flowState.hasLiveClass ? '/classrooms' : '/learning')}
+              className="text-xs font-bold text-red-800 hover:underline"
+            >
+              {tr('Tất cả →', 'All →')}
+            </button>
+          </div>
           <MobileTaskList testId="student-priority-homework-list">
             {priorityHomeworks.map((hw) => {
-              const rawTitle = (hw.lesson_title || '').trim();
-              const isLiveClassHw = String(hw.course_id || '')
-                .toUpperCase()
-                .startsWith('CLASS_');
-              const displayTitle = isEn
-                ? /^(bài|lớp|buổi)\b/i.test(rawTitle) || hw.lesson_num > 100
-                  ? rawTitle
-                    ? translateScheduleText(rawTitle, 'en')
-                    : `Lesson ${hw.lesson_num}`
-                  : `Lesson ${hw.lesson_num}: ${rawTitle ? translateScheduleText(rawTitle, 'en') : 'Audio Practice'}`
-                : /^(bài|lớp|buổi)\b/i.test(rawTitle) || hw.lesson_num > 100
-                  ? rawTitle || `Bài ${hw.lesson_num}`
-                  : `Bài ${hw.lesson_num}: ${rawTitle || 'Bài thu âm'}`;
+              const isUnsub = String(hw.id || '').startsWith('UNSUB-');
+              const isRevision = hw.status === 'revision_requested';
+              const isGraded = hw.status === 'graded';
+              const compactLabel = formatCompactHomeworkLabel(
+                hw,
+                enrolledClassCodes.length > 1,
+                lang
+              );
+
               return (
-                <CompactListItem
+                <button
                   key={`hw-${hw.id}`}
-                  testId={`dashboard-hw-item-${hw.id}`}
-                  icon={
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
-                      <Award className="h-4 w-4" />
-                    </div>
-                  }
-                  title={displayTitle}
-                  subtitle={
-                    hw.teacher_feedback ||
-                    hw.student_note ||
-                    (isLiveClassHw
-                      ? tr(
-                          `Bài tập lớp ${String(hw.course_id).slice(6) || hw.class_code || ''}`,
-                          `Class ${String(hw.course_id).slice(6) || hw.class_code || ''} homework`
-                        )
-                      : tr('Đang chờ giáo viên chấm', 'Waiting for teacher grading'))
-                  }
-                  badge={
-                    String(hw.id || '').startsWith('UNSUB-') ? (
-                      <span className="rounded-md bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-900">
-                        {tr('Chưa nộp', 'Not submitted')}
-                      </span>
-                    ) : hw.status === 'graded' ? (
-                      <span className="inline-flex items-center gap-0.5 rounded-md bg-emerald-700 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                        <CheckCircle2 className="h-2.5 w-2.5" />
-                        {hw.score}/10
-                      </span>
-                    ) : (
-                      <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
-                        {tr('Chờ chấm', 'Pending')}
-                      </span>
-                    )
-                  }
-                  meta={formatRelativeTime(hw.submitted_at)}
+                  type="button"
+                  data-testid={`dashboard-hw-item-${hw.id}`}
                   onClick={() => navigate(resolveHomeworkLink(hw))}
-                />
+                  className="flex min-h-[42px] w-full items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-stone-50 active:bg-stone-100"
+                >
+                  {isRevision ? (
+                    <span className="shrink-0 whitespace-nowrap rounded-md bg-orange-100 px-1.5 py-0.5 text-[10.5px] font-extrabold text-orange-800">
+                      {tr('Cần sửa', 'Revise')}
+                    </span>
+                  ) : isUnsub ? (
+                    <span className="shrink-0 whitespace-nowrap rounded-md bg-red-100 px-1.5 py-0.5 text-[10.5px] font-extrabold text-red-800">
+                      {tr('Chưa làm', 'To do')}
+                    </span>
+                  ) : isGraded ? (
+                    <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-md bg-emerald-700 px-1.5 py-0.5 text-[10.5px] font-extrabold text-white">
+                      <CheckCircle2 className="h-2.5 w-2.5" />
+                      {hw.score}/10
+                    </span>
+                  ) : (
+                    <span className="shrink-0 whitespace-nowrap rounded-md bg-amber-100 px-1.5 py-0.5 text-[10.5px] font-extrabold text-amber-900">
+                      {tr('Chờ chấm', 'Pending')}
+                    </span>
+                  )}
+                  <span className="min-w-0 flex-1 truncate text-xs font-semibold text-stone-800">
+                    {compactLabel}
+                  </span>
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-stone-400" />
+                </button>
               );
             })}
           </MobileTaskList>
         </section>
       )}
 
-      {/* 4. Flashcard và tiện ích (Khám phá tiếng Trung gọn gàng) */}
-      <section data-testid="chinese-discovery-section" className="space-y-2 pt-0.5">
-        <div className="flex items-center justify-between">
+      {/* 3. Dock 4 tiện ích tự luyện gọn 1 hàng (Flashcard · Bộ thủ · Trò chơi · Video ngắn) */}
+      <section data-testid="chinese-discovery-section" className="space-y-1.5 pt-0.5">
+        <div className="flex items-center justify-between px-0.5">
           <h2 className="flex items-center gap-1.5 font-display text-[13px] font-bold text-stone-900 sm:text-sm">
             <Sparkles className="h-3.5 w-3.5 text-amber-600" />
-            <span>{tr('Flashcard & Tiện ích', 'Flashcards & Utilities')}</span>
+            <span>{tr('Tự luyện', 'Practice')}</span>
           </h2>
         </div>
 
-        <div className="space-y-2.5 sm:grid sm:grid-cols-3 sm:gap-3 sm:space-y-0">
-          {/* Ô 1 — Flashcard tiếng Trung */}
-          <div
-            data-testid="discovery-card-flashcard"
-            className="flex items-center justify-between gap-3 rounded-2xl border border-amber-200/90 bg-gradient-to-br from-amber-50/90 via-white to-orange-50/60 p-3 shadow-2xs sm:flex-col sm:items-stretch"
-          >
-            <div className="flex min-w-0 flex-1 items-start gap-2.5 sm:block">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-800">
-                  <BookOpenCheck className="h-4 w-4" />
-                </div>
-                <span className="hidden rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-900 sm:inline-block">
-                  {tr('汉字卡片 · Từ vựng', '汉字卡片 · Vocab')}
+        <div className="grid grid-cols-4 gap-2 sm:gap-2.5">
+          {/* 1 — Flashcard */}
+          <div data-testid="discovery-card-flashcard" className="min-w-0">
+            {flashcardUrl ? (
+              <a
+                href={flashcardUrl}
+                data-testid="flashcard-cta-btn"
+                onClick={(e) => {
+                  if (flashcardUrl.startsWith('#/') || flashcardUrl.startsWith('/')) {
+                    e.preventDefault();
+                    navigate(flashcardUrl.replace(/^#/, ''));
+                  }
+                }}
+                className="group flex h-full w-full flex-col items-center justify-center gap-1.5 rounded-2xl border border-amber-200/90 bg-gradient-to-b from-amber-50/80 to-white p-2 text-center shadow-2xs transition-all hover:border-amber-400 active:scale-95 sm:p-2.5"
+              >
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-800 group-hover:bg-amber-200/80">
+                  <BookOpenCheck className="h-5 w-5" />
                 </span>
-              </div>
-
-              <div className="min-w-0 flex-1 sm:mt-2">
-                <h3 className="font-display text-xs font-bold text-stone-900 sm:text-sm">
-                  {tr('Flashcard — Học từ vựng', 'Flashcards — Vocabulary')}
-                </h3>
-                <p className="mt-0.5 text-[11px] leading-snug text-stone-600">
-                  {tr('Lật thẻ, nghe phát âm, luyện viết chữ Hán', 'Flip cards, listen to audio & practice Hanzi')}
-                </p>
-              </div>
-            </div>
-
-            <div className="shrink-0 sm:mt-2.5">
-              {flashcardUrl ? (
-                <a
-                  href={flashcardUrl}
-                  data-testid="flashcard-cta-btn"
-                  onClick={(e) => {
-                    if (flashcardUrl.startsWith('#/') || flashcardUrl.startsWith('/')) {
-                      e.preventDefault();
-                      navigate(flashcardUrl.replace(/^#/, ''));
-                    }
-                  }}
-                  className="inline-flex min-h-[34px] items-center justify-center gap-1 rounded-xl bg-red-800 px-3 py-1.5 text-xs font-bold text-white shadow-2xs hover:bg-red-900 sm:w-full"
-                >
-                  <span>{tr('Học ngay', 'Study Now')}</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  disabled
-                  data-testid="flashcard-cta-btn"
-                  title={tr(
-                    'Hệ thống Flashcard đang được kết nối trực tiếp vào Sổ liên lạc',
-                    'Flashcards system is being integrated directly into the Student Portal'
-                  )}
-                  className="inline-flex min-h-[34px] cursor-not-allowed items-center justify-between gap-1.5 rounded-xl border border-amber-300/80 bg-amber-100/60 px-2.5 py-1.5 text-[11px] font-bold text-amber-900 sm:w-full"
-                >
-                  <span>{tr('Học ngay', 'Study Now')}</span>
-                  <span className="rounded bg-white/90 px-1.5 py-0.5 text-[9.5px] font-semibold text-amber-800">
-                    {tr('Đang tích hợp', 'Integrating')}
-                  </span>
-                </button>
-              )}
-            </div>
+                <span className="line-clamp-1 text-[11px] font-bold leading-tight text-stone-800 sm:text-xs">
+                  Flashcard
+                </span>
+              </a>
+            ) : (
+              <button
+                type="button"
+                disabled
+                data-testid="flashcard-cta-btn"
+                title={tr('Thẻ từ vựng đang được cập nhật', 'Flashcards are being updated')}
+                className="relative flex h-full w-full cursor-not-allowed flex-col items-center justify-center gap-1.5 rounded-2xl border border-stone-200 bg-stone-50 p-2 text-center opacity-75 sm:p-2.5"
+              >
+                <span className="absolute right-1 top-1 rounded-full bg-amber-100 px-1.5 py-0.5 text-[8.5px] font-bold leading-none text-amber-800">
+                  {tr('Sắp có', 'Soon')}
+                </span>
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100/70 text-amber-700">
+                  <BookOpenCheck className="h-5 w-5" />
+                </span>
+                <span className="line-clamp-1 text-[11px] font-bold leading-tight text-stone-600 sm:text-xs">
+                  Flashcard
+                </span>
+              </button>
+            )}
           </div>
 
-          {/* Ô 2 & Ô 3 — Gọn trên 1 hàng 2 cột ở Mobile */}
-          <div className="grid grid-cols-2 gap-2.5 sm:col-span-2 sm:grid-cols-2 sm:gap-3">
-            <div
-              data-testid="discovery-card-short-video"
-              className="flex flex-col justify-between rounded-2xl border border-stone-200 bg-white p-2.5 shadow-2xs sm:p-3"
+          {/* 2 — Bộ thủ */}
+          <div data-testid="discovery-card-radicals" className="min-w-0">
+            <button
+              type="button"
+              data-testid="student-card-radicals-btn"
+              onClick={() => navigate('/radicals')}
+              className="group relative flex h-full w-full flex-col items-center justify-center gap-1.5 rounded-2xl border border-rose-200/90 bg-gradient-to-b from-rose-50/80 to-white p-2 text-center shadow-2xs transition-all hover:border-rose-400 active:scale-95 sm:p-2.5"
             >
-              <div>
-                <div className="flex items-center justify-between gap-1.5">
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-red-100 text-red-800">
-                    <Clapperboard className="h-3.5 w-3.5" />
-                  </div>
-                  <span
-                    data-testid="short-video-coming-soon-badge"
-                    className="rounded-full bg-red-100 px-2 py-0.5 text-[9.5px] font-extrabold text-red-900"
-                  >
-                    {tr('Sắp ra mắt', 'Coming Soon')}
-                  </span>
-                </div>
+              <span className="absolute right-1.5 top-1.5 rounded-full bg-rose-700 px-1.5 py-0.5 text-[8.5px] font-extrabold leading-none text-white">
+                {tr('Mới', 'New')}
+              </span>
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-100 text-rose-800 group-hover:bg-rose-200/80">
+                <Shapes className="h-5 w-5" />
+              </span>
+              <span className="line-clamp-1 text-[11px] font-bold leading-tight text-stone-800 sm:text-xs">
+                {tr('Bộ thủ', 'Radicals')}
+              </span>
+            </button>
+          </div>
 
-                <h3 className="mt-1.5 font-display text-xs font-bold text-stone-900">
-                  {tr('Video ngắn tiếng Trung', 'Chinese Short Videos')}
-                </h3>
-                <p className="mt-0.5 text-[11px] leading-snug text-stone-500">
-                  {tr('Xem video ngắn, học tiếng Trung mỗi ngày', 'Watch short clips, learn Chinese daily')}
-                </p>
-              </div>
-            </div>
-
-            <div
-              data-testid="discovery-card-games"
+          {/* 3 — Trò chơi */}
+          <div data-testid="discovery-card-games" className="min-w-0">
+            <button
+              type="button"
+              data-testid="student-card-games-btn"
               onClick={() => navigate('/games')}
-              className="group flex cursor-pointer flex-col justify-between rounded-2xl border border-stone-200 bg-white p-2.5 shadow-2xs transition-all hover:border-amber-400 hover:shadow-xs active:scale-98 sm:p-3"
+              className="group relative flex h-full w-full flex-col items-center justify-center gap-1.5 rounded-2xl border border-emerald-200/90 bg-gradient-to-b from-emerald-50/80 to-white p-2 text-center shadow-2xs transition-all hover:border-emerald-400 active:scale-95 sm:p-2.5"
             >
-              <div>
-                <div className="flex items-center justify-between gap-1.5">
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-800 group-hover:bg-emerald-200">
-                    <Gamepad2 className="h-3.5 w-3.5" />
-                  </div>
-                  <span
-                    data-testid="games-coming-soon-badge"
-                    className="rounded-full bg-emerald-600 px-2 py-0.5 text-[9.5px] font-extrabold text-white shadow-2xs"
-                  >
-                    {tr('Chơi ngay', 'Play Now')}
-                  </span>
-                </div>
+              <span className="absolute right-1.5 top-1.5 rounded-full bg-amber-500 px-1.5 py-0.5 text-[8.5px] font-extrabold leading-none text-white">
+                8+ PvP
+              </span>
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800 group-hover:bg-emerald-200/80">
+                <Gamepad2 className="h-5 w-5" />
+              </span>
+              <span className="line-clamp-1 text-[11px] font-bold leading-tight text-stone-800 sm:text-xs">
+                <span>{tr('Trò chơi', 'Games')}</span>
+                <span className="sr-only">
+                  {tr(' tiếng Trung', ' — Chinese Games')}
+                </span>
+              </span>
+              <span data-testid="games-coming-soon-badge" className="sr-only">
+                {tr('Chơi ngay', 'Play Now')}
+              </span>
+            </button>
+          </div>
 
-                <h3 className="mt-1.5 font-display text-xs font-bold text-stone-900 group-hover:text-red-900">
-                  {tr('Trò chơi tiếng Trung', 'Chinese Games')}
-                </h3>
-                <p className="mt-0.5 text-[11px] leading-snug text-stone-500">
-                  {tr('Vừa chơi vừa nhớ từ vựng', 'Play & memorize vocabulary')}
-                </p>
-              </div>
-
-              <div className="mt-2 pt-1 border-t border-stone-100">
-                <button
-                  type="button"
-                  data-testid="student-card-games-btn"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    navigate('/games');
-                  }}
-                  className="flex w-full items-center justify-between rounded-lg bg-emerald-50 px-2 py-1 text-[10.5px] font-bold text-emerald-900 transition-colors hover:bg-emerald-100"
-                >
-                  <span>{tr('4 trò chơi', '4 games')}</span>
-                  <span aria-hidden="true">→</span>
-                </button>
-              </div>
-            </div>
+          {/* 4 — Bảng Xếp Hạng Online */}
+          <div data-testid="discovery-card-short-video" className="min-w-0">
+            <button
+              type="button"
+              data-testid="student-card-leaderboard-btn"
+              onClick={() => navigate('/leaderboard')}
+              className="group relative flex h-full w-full flex-col items-center justify-center gap-1.5 rounded-2xl border border-amber-300/90 bg-gradient-to-b from-amber-50/90 to-white p-2 text-center shadow-2xs transition-all hover:border-amber-500 active:scale-95 sm:p-2.5"
+            >
+              <span
+                data-testid="short-video-coming-soon-badge"
+                className="sr-only"
+              >
+                {tr('Sắp có', 'Soon')}
+              </span>
+              <span className="absolute right-1.5 top-1.5 rounded-full bg-red-800 px-1.5 py-0.5 text-[8.5px] font-extrabold leading-none text-white">
+                LIVE
+              </span>
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-800 group-hover:bg-amber-200/80">
+                <Trophy className="h-5 w-5" />
+              </span>
+              <span className="line-clamp-1 text-[11px] font-bold leading-tight text-stone-800 sm:text-xs">
+                {tr('Bảng Xếp Hạng', 'Leaderboard')}
+              </span>
+            </button>
           </div>
         </div>
       </section>
 
-      {/* 5. Hoạt động gần đây rút gọn (Tối đa 2 thông báo, ẩn nếu trống) */}
+      {/* 4. Hoạt động gần đây rút gọn (Ẩn trên mobile để tránh trùng lặp với footer Thông báo) */}
       {dedupedNotifications.length > 0 && (
-        <section data-testid="student-recent-activity-section" className="space-y-1.5">
+        <section
+          data-testid="student-recent-activity-section"
+          className="hidden space-y-1.5 md:block"
+        >
           <SectionHeading
             title={tr('Hoạt động gần đây', 'Recent Activity')}
             count={dedupedNotifications.length}
@@ -857,5 +985,3 @@ export const StudentHome: React.FC = () => {
     </div>
   );
 };
-
-

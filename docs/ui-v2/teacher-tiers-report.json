@@ -1,7 +1,7 @@
 {
   "suite": "KTN Teacher Management Upgrade 4-Tier E2E",
-  "timestamp": "2026-11-11T04:47:56.850Z",
-  "totalDurationSeconds": 33.48,
+  "timestamp": "2026-11-22T07:08:31.265Z",
+  "totalDurationSeconds": 36.59,
   "summary": {
     "total": 39,
     "passed": 39,
@@ -15,7 +15,7 @@
       "title": "Teacher table renders strictly 5 columns and omits long stats columns",
       "passed": true,
       "details": "Columns: Tên, Email, Lớp đang phụ trách, Trạng thái, Thao tác",
-      "timestamp": "2026-11-11T04:47:29.357Z"
+      "timestamp": "2026-11-22T07:08:02.332Z"
     },
     {
       "tier": "Tier 1",
@@ -23,7 +23,7 @@
       "title": "Clicking \"Xem / Sửa\" opens TeacherDetailDrawer displaying deep stats in Tabs 3, 4, 5",
       "passed": true,
       "details": "",
-      "timestamp": "2026-11-11T04:47:29.772Z"
+      "timestamp": "2026-11-22T07:08:02.729Z"
     },
     {
       "tier": "Tier 1",
@@ -31,7 +31,7 @@
       "title": "Only a single \"+ Tạo giáo viên\" button exists on the page (no duplicate toolbar button)",
       "passed": true,
       "details": "Count: 1",
-      "timestamp": "2026-11-11T04:47:29.778Z"
+      "timestamp": "2026-11-22T07:08:02.734Z"
     },
     {
       "tier": "Tier 1",
@@ -39,7 +39,7 @@
       "title": "220ms debounced server-side search queries backend and renders matched teacher",
       "passed": true,
       "details": "URL: http://127.0.0.1:5173/api/ktn/admin/teachers/search?q=L%C3%A2m+M%E1%BB%B9+Linh&limit=20&offset=0",
-      "timestamp": "2026-11-11T04:47:30.099Z"
+      "timestamp": "2026-11-22T07:08:03.047Z"
     },
     {
       "tier": "Tier 1",
@@ -47,7 +47,7 @@
       "title": "Mobile card layout at 390px viewport displays essential fields with zero horizontal overflow",
       "passed": true,
       "details": "",
-      "timestamp": "2026-11-11T04:47:31.489Z"
+      "timestamp": "2026-11-22T07:08:04.782Z"
     },
     {
       "tier": "Tier 1",
@@ -55,7 +55,7 @@
       "title": "DELETE /api/ktn/teachers enforces admin authorization (returns 401/403 for non-admins)",
       "passed": true,
       "details": "",
-      "timestamp": "2026-11-11T04:47:31.504Z"
+      "timestamp": "2026-11-22T07:08:04.797Z"
     },
     {
       "tier": "Tier 1",
@@ -63,7 +63,7 @@
       "title": "Deleting teacher immediately invalidates existing teacher session token (403 on subsequent requests)",
       "passed": true,
       "details": "",
-      "timestamp": "2026-11-11T04:47:31.559Z"
+      "timestamp": "2026-11-22T07:08:04.854Z"
     },
     {
       "tier": "Tier 1",
@@ -71,7 +71,7 @@
       "title": "Deleting teacher automatically unassigns related classes in database state",
       "passed": true,
       "details": "",
-      "timestamp": "2026-11-11T04:47:31.573Z"
+      "timestamp": "2026-11-22T07:08:04.867Z"
     },
     {
       "tier": "Tier 1",
@@ -79,7 +79,7 @@
       "title": "Clicking \"Xóa\" opens 1-step confirmation dialog with no email/code input required",
       "passed": true,
       "details": "",
-      "timestamp": "2026-11-11T04:47:32.141Z"
+      "timestamp": "2026-11-22T07:08:05.447Z"
     },
     {
       "tier": "Tier 1",
@@ -87,7 +87,7 @@
       "title": "Confirming delete updates teacher table and closes drawer immediately without page reload (F5)",
       "passed": true,
       "details": "",
-      "timestamp": "2026-11-11T04:47:33.022Z"
+      "timestamp": "2026-11-22T07:08:06.337Z"
     },
     {
       "tier": "Tier 1",
@@ -95,7 +95,7 @@
       "title": "ClassScheduleModal renders single combobox input that supports typing to filter and clicking to open list",
       "passed": true,
       "details": "",
-      "timestamp": "2026-11-11T04:47:33.492Z"
+      "timestamp": "2026-11-22T07:08:06.824Z"
     },
     {
       "tier": "Tier 1",
@@ -103,7 +103,7 @@
       "title": "Unaccented Vietnamese search (\"quoc bao\") matches accented teacher name (\"Thầy Đặng Quốc Bảo\"), email, and code",
       "passed": true,
       "details": "",
-      "timestamp": "2026-11-11T04:47:33.519Z"
+      "timestamp": "2026-11-22T07:08:06.846Z"
     },
     {
       "tier": "Tier 1",
@@ -111,7 +111,7 @@
       "title": "Full keyboard navigation: ArrowDown/Up to highlight, Enter to select without modal form submit, Esc to close",
       "passed": true,
       "details": "",
-      "timestamp": "2026-11-11T04:47:33.602Z"
+      "timestamp": "2026-11-22T07:08:06.922Z"
     },
     {
       "tier": "Tier 1",
@@ -119,7 +119,7 @@
       "title": "Selecting \"Chưa phân công giáo viên\" assigns empty value and keeps compatibility",
       "passed": true,
       "details": "",
-      "timestamp": "2026-11-11T04:47:33.724Z"
+      "timestamp": "2026-11-22T07:08:07.075Z"
     },
     {
       "tier": "Tier 1",
@@ -127,7 +127,7 @@
       "title": "Dropdown menu renders with high z-index and does not clip or overflow on 390px mobile viewport",
       "passed": true,
       "details": "Box: w=306, x=42",
-      "timestamp": "2026-11-11T04:47:34.287Z"
+      "timestamp": "2026-11-22T07:08:07.612Z"
     },
     {
       "tier": "Tier 2",
@@ -135,7 +135,7 @@
       "title": "Special characters, HTML tags, SQL fragments, and emojis do not crash UI or execute XSS",
       "passed": true,
       "details": "",
-      "timestamp": "2026-11-11T04:47:37.700Z"
+      "timestamp": "2026-11-22T07:08:10.908Z"
     },
     {
       "tier": "Tier 2",
@@ -143,7 +143,7 @@
       "title": "Searching for non-existent teacher displays clean empty state message without breaking layout",
       "passed": true,
       "details": "",
-      "timestamp": "2026-11-11T04:47:38.091Z"
+      "timestamp": "2026-11-22T07:08:11.377Z"
     },
     {
       "tier": "Tier 2",
@@ -151,7 +151,7 @@
       "title": "Teacher with 0 assigned classes renders cleanly with \"Chưa phân công lớp\" badge and no null errors",
       "passed": true,
       "details": "",
-      "timestamp": "2026-11-11T04:47:38.401Z"
+      "timestamp": "2026-11-22T07:08:11.685Z"
     },
     {
       "tier": "Tier 2",
@@ -159,7 +159,7 @@
       "title": "Long teacher names and email addresses truncate gracefully without breaking cell borders",
       "passed": true,
       "details": "",
-      "timestamp": "2026-11-11T04:47:38.432Z"
+      "timestamp": "2026-11-22T07:08:11.724Z"
     },
     {
       "tier": "Tier 2",
@@ -167,7 +167,7 @@
       "title": "Rapid search input thrashing cancels prior in-flight requests without race-condition DOM rendering",
       "passed": true,
       "details": "",
-      "timestamp": "2026-11-11T04:47:39.299Z"
+      "timestamp": "2026-11-22T07:08:12.567Z"
     },
     {
       "tier": "Tier 2",
@@ -175,7 +175,7 @@
       "title": "Deleting a teacher assigned to multiple classes unassigns all classes and reports exact count",
       "passed": true,
       "details": "Unassigned: 2",
-      "timestamp": "2026-11-11T04:47:39.311Z"
+      "timestamp": "2026-11-22T07:08:12.584Z"
     },
     {
       "tier": "Tier 2",
@@ -183,7 +183,7 @@
       "title": "Calling DELETE on non-existent or already-deleted teacher returns safe 404 without server crash",
       "passed": true,
       "details": "",
-      "timestamp": "2026-11-11T04:47:39.314Z"
+      "timestamp": "2026-11-22T07:08:12.588Z"
     },
     {
       "tier": "Tier 2",
@@ -191,7 +191,7 @@
       "title": "Upstream izTeach sync failure handles gracefully with syncStatus: \"needs_sync\" while completing soft-delete",
       "passed": true,
       "details": "",
-      "timestamp": "2026-11-11T04:47:39.322Z"
+      "timestamp": "2026-11-22T07:08:12.598Z"
     },
     {
       "tier": "Tier 2",
@@ -199,7 +199,7 @@
       "title": "Concurrent DELETE requests for the same teacher resolve safely without deadlock or corruption",
       "passed": true,
       "details": "Statuses: [200, 200, 200]",
-      "timestamp": "2026-11-11T04:47:39.338Z"
+      "timestamp": "2026-11-22T07:08:12.618Z"
     },
     {
       "tier": "Tier 2",
@@ -207,7 +207,7 @@
       "title": "Clicking \"Hủy\" or pressing Esc in delete confirmation dialog dismisses dialog with 0 mutation calls",
       "passed": true,
       "details": "",
-      "timestamp": "2026-11-11T04:47:40.089Z"
+      "timestamp": "2026-11-22T07:08:13.462Z"
     },
     {
       "tier": "Tier 2",
@@ -215,7 +215,7 @@
       "title": "Typing arbitrary text and clicking outside (blur) without selecting restores previous teacher value unchanged",
       "passed": true,
       "details": "",
-      "timestamp": "2026-11-11T04:47:40.758Z"
+      "timestamp": "2026-11-22T07:08:14.105Z"
     },
     {
       "tier": "Tier 2",
@@ -223,7 +223,7 @@
       "title": "Inactive and soft-deleted teachers are strictly excluded from combobox options list",
       "passed": true,
       "details": "",
-      "timestamp": "2026-11-11T04:47:40.806Z"
+      "timestamp": "2026-11-22T07:08:14.147Z"
     },
     {
       "tier": "Tier 2",
@@ -231,7 +231,7 @@
       "title": "Keyboard navigation wraps cleanly at list boundaries and Enter on unselected item does not corrupt value",
       "passed": true,
       "details": "",
-      "timestamp": "2026-11-11T04:47:41.074Z"
+      "timestamp": "2026-11-22T07:08:14.410Z"
     },
     {
       "tier": "Tier 2",
@@ -239,7 +239,7 @@
       "title": "Reopening modal after closing with unsaved combobox changes restores original saved teacher assignment",
       "passed": true,
       "details": "",
-      "timestamp": "2026-11-11T04:47:41.187Z"
+      "timestamp": "2026-11-22T07:08:14.590Z"
     },
     {
       "tier": "Tier 2",
@@ -247,7 +247,7 @@
       "title": "Query with zero matches displays \"Không tìm thấy giáo viên\" and disables selection",
       "passed": true,
       "details": "",
-      "timestamp": "2026-11-11T04:47:41.220Z"
+      "timestamp": "2026-11-22T07:08:14.626Z"
     },
     {
       "tier": "Tier 3",
@@ -255,7 +255,7 @@
       "title": "Delete Teacher A -> Admin table removes row -> Class schedule combobox excludes Teacher A",
       "passed": true,
       "details": "",
-      "timestamp": "2026-11-11T04:47:43.673Z"
+      "timestamp": "2026-11-22T07:08:17.139Z"
     },
     {
       "tier": "Tier 3",
@@ -263,7 +263,7 @@
       "title": "Delete Teacher B assigned to Class X -> Combobox displays \"Chưa phân công\" -> Admin classes table reflects unassigned",
       "passed": true,
       "details": "",
-      "timestamp": "2026-11-11T04:47:44.228Z"
+      "timestamp": "2026-11-22T07:08:17.648Z"
     },
     {
       "tier": "Tier 3",
@@ -271,7 +271,7 @@
       "title": "Search Teacher C in search bar -> Open Drawer -> Delete from Drawer -> Drawer closes and table removes Teacher C",
       "passed": true,
       "details": "",
-      "timestamp": "2026-11-11T04:47:45.404Z"
+      "timestamp": "2026-11-22T07:08:18.796Z"
     },
     {
       "tier": "Tier 3",
@@ -279,7 +279,7 @@
       "title": "Assign Teacher D to Class Y in ClassScheduleModal via Combobox -> Saved assignment reflects immediately in admin table",
       "passed": true,
       "details": "",
-      "timestamp": "2026-11-11T04:47:46.638Z"
+      "timestamp": "2026-11-22T07:08:20.040Z"
     },
     {
       "tier": "Tier 3",
@@ -287,7 +287,7 @@
       "title": "Delete Teacher E -> Open formerly assigned Class Z modal -> Reassign to Teacher F via unaccented combobox search",
       "passed": true,
       "details": "",
-      "timestamp": "2026-11-11T04:47:47.476Z"
+      "timestamp": "2026-11-22T07:08:20.930Z"
     },
     {
       "tier": "Tier 3",
@@ -295,7 +295,7 @@
       "title": "Combobox opened while teacher is concurrently deleted -> UI handles gracefully without unhandled exception",
       "passed": true,
       "details": "",
-      "timestamp": "2026-11-11T04:47:48.182Z"
+      "timestamp": "2026-11-22T07:08:21.584Z"
     },
     {
       "tier": "Tier 4",
@@ -303,7 +303,7 @@
       "title": "Desktop 1440x900 Complete Admin Lifecycle Workflow (5-col table -> Drawer stats -> Combobox schedule -> Deletion & zero-reload)",
       "passed": true,
       "details": "",
-      "timestamp": "2026-11-11T04:47:52.145Z"
+      "timestamp": "2026-11-22T07:08:25.771Z"
     },
     {
       "tier": "Tier 4",
@@ -311,7 +311,7 @@
       "title": "Mobile 390x844 Responsive Touch & Zero-Overflow Workflow (compact cards -> touch combobox -> mobile delete confirmation -> zero horizontal scroll)",
       "passed": true,
       "details": "",
-      "timestamp": "2026-11-11T04:47:55.378Z"
+      "timestamp": "2026-11-22T07:08:29.581Z"
     },
     {
       "tier": "Tier 4",
@@ -319,7 +319,7 @@
       "title": "Historical Data & Student Integrity Workflow (100% preservation of student accounts, classes, chat, and homework after teacher deletion)",
       "passed": true,
       "details": "",
-      "timestamp": "2026-11-11T04:47:56.483Z"
+      "timestamp": "2026-11-22T07:08:30.906Z"
     }
   ]
 }

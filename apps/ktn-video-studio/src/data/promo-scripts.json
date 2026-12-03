@@ -1,0 +1,158 @@
+{
+  "fps": 30,
+  "meta": {
+    "title": "Giới thiệu Góc học tập Khổng Tử Nhí (Học viên)",
+    "brand": "Học viện Khổng Tử Nhí",
+    "desktopOutput": "KTN_Gioi_Thieu_Goc_Hoc_Tap_May_Tinh.mp4",
+    "mobileOutput": "KTN_Gioi_Thieu_Goc_Hoc_Tap_Dien_Thoai.mp4"
+  },
+  "scenes": [
+    {
+      "id": "p_01_hook",
+      "kind": "hook",
+      "badge": "KHỔNG TỬ NHÍ",
+      "headlineTop": "Học tiếng Trung",
+      "headlineHighlight": "VỪA DỄ · VỪA VUI",
+      "callout": "Mở lên là thấy hết lịch học, bài tập và góc chơi vui",
+      "clipKey": "schedule_zoom",
+      "spoken": "Chào bạn nhỏ đến với Khổng Tử Nhí! Mở ra là thấy lớp, chạm nhẹ là học vui mỗi ngày.",
+      "subtitle": "Chào bạn nhỏ đến với Khổng Tử Nhí — mở ra là thấy lớp, học vui mỗi ngày."
+    },
+    {
+      "id": "p_02_schedule",
+      "kind": "feature",
+      "badge": "LỊCH HỌC TRONG TUẦN",
+      "headlineTop": "Chạm nhẹ lịch học",
+      "headlineHighlight": "VÀO THẲNG LỚP CÙNG CÔ",
+      "callout": "Học ngày nào, mấy giờ — mở ra là thấy rõ ngay",
+      "clipKey": "schedule_zoom",
+      "clipStartSec": 1.4,
+      "spoken": "Đến giờ học, chẳng cần lục tìm tin nhắn cũ. Bấm ngay lịch học ở trang đầu là vào thẳng lớp gặp cô.",
+      "subtitle": "Bấm ngay lịch học ở trang đầu là vào thẳng lớp gặp cô giáo."
+    },
+    {
+      "id": "p_03_learning_hw",
+      "kind": "feature",
+      "badge": "KHÓA BÀI GIẢNG QUAY SẴN",
+      "headlineTop": "Khóa video quay sẵn",
+      "headlineHighlight": "ÔN MỌI LÚC · CÔ CHẤM BÀI",
+      "callout": "Mở bài giảng quay sẵn theo từng bài để tự ôn, gửi bài tập để cô khen riêng",
+      "clipKey": "learning_homework",
+      "clipStartSec": 0.0,
+      "spoken": "Muốn xem trước bài mới hay tự ôn lại ở nhà đều thật tiện. Kho bài giảng quay sẵn có đủ video từng bài, file nghe và mục gửi bài để cô chấm điểm, khen riêng.",
+      "subtitle": "Kho bài giảng quay sẵn có đủ video từng bài, file nghe và mục gửi bài để cô chấm điểm."
+    },
+    {
+      "id": "p_04_radicals",
+      "kind": "feature",
+      "badge": "BỘ THỦ THÚ VỊ",
+      "headlineTop": "Nhìn tranh ra chữ Hán",
+      "headlineHighlight": "CÙNG TẠO TIẾNG TRUNG NÀO!",
+      "callout": "Hình vẽ hóa thành chữ · Ghép hai mảnh ra chữ mới",
+      "clipKey": "radicals_combine",
+      "clipStartSec": 0.0,
+      "spoken": "Chữ Hán cũng không hề khó nhớ đâu nhé! Có bộ thủ thú vị biến hình từ tranh vẽ — mình cùng nhau ghép nét tạo chữ mới nào!",
+      "subtitle": "Có bộ thủ thú vị biến hình từ tranh vẽ — cùng nhau ghép nét tạo chữ mới nào!"
+    },
+    {
+      "id": "p_05_flashcards",
+      "kind": "feature",
+      "badge": "THẺ HÌNH & TẬP VIẾT",
+      "headlineTop": "Lật thẻ nhớ từ nhanh",
+      "headlineHighlight": "NGHE CÔ ĐỌC · TÔ TỪNG NÉT",
+      "callout": "Chạm lật thẻ xem nghĩa, nghe đọc chuẩn rồi tập viết ngay",
+      "clipKey": "flashcards_write",
+      "clipStartSec": 0.0,
+      "spoken": "Học xong lại lật thẻ nghe cô đọc mẫu, rồi tập viết từng nét ngay trên màn hình cho thật quen tay.",
+      "subtitle": "Lật thẻ nghe cô đọc mẫu và tập viết từng nét ngay trên màn hình."
+    },
+    {
+      "id": "p_06_games_pvp",
+      "kind": "feature",
+      "badge": "GÓC TRÒ CHƠI VUI",
+      "headlineTop": "Chơi vui nhớ chữ nhanh",
+      "headlineHighlight": "GẤU TRÚC CỔ VŨ · ĐẤU GHÉP CHỮ",
+      "callout": "Bắn Zombie · Lật thẻ · Bắn bóng bay · Thi ghép chữ hai người",
+      "clipKey": "games_pvp",
+      "clipStartSec": 0.0,
+      "spoken": "Vui nhất là góc trò chơi: từ bắn Zombie có bạn gấu trúc cổ vũ, đến ghép chữ thi đấu hai người cực hào hứng.",
+      "subtitle": "Bắn Zombie có gấu trúc cổ vũ, lại thêm đấu ghép chữ hai người siêu cuốn."
+    },
+    {
+      "id": "p_07_leaderboard",
+      "kind": "leaderboard",
+      "badge": "BẢNG XẾP HẠNG LỚP",
+      "headlineTop": "Thi đua cùng bạn bè",
+      "headlineHighlight": "GHI DANH LÊN BẢNG VÀNG",
+      "callout": "Xem thứ hạng theo tuần, theo tháng và trong lớp của mình",
+      "clipKey": "leaderboard",
+      "clipStartSec": 0.0,
+      "spoken": "Mỗi lượt chơi đều tích điểm đưa tên mình lên bảng xếp hạng theo tuần và theo lớp cùng bạn bè nữa đấy!",
+      "subtitle": "Mỗi lượt chơi đều tích điểm đua bảng xếp hạng theo tuần và theo lớp!"
+    },
+    {
+      "id": "p_08_chat",
+      "kind": "feature",
+      "badge": "HỎI CÔ DỄ DÀNG",
+      "headlineTop": "Thắc mắc bài cứ hỏi",
+      "headlineHighlight": "NHẮN CÔ · NHẮC GIỜ HỌC",
+      "callout": "Nhắn tin ngay trong lớp · Có chuông nhắc sẵn trước giờ học",
+      "clipKey": "chat_notifications",
+      "clipStartSec": 0.0,
+      "spoken": "Cần hỏi bài cứ nhắn thẳng cho cô giáo, gần giờ học lại có chuông nhắc sẵn trên góc học tập nhé!",
+      "subtitle": "Cần hỏi bài cứ nhắn thẳng cho cô giáo, gần giờ học lại có chuông nhắc sẵn."
+    }
+  ],
+  "desktopTail": [
+    {
+      "id": "p_09_install_desktop",
+      "kind": "setup",
+      "badge": "BƯỚC 1 · TẢI VỀ MÁY TÍNH",
+      "headlineTop": "Tải & cài đặt sẵn",
+      "headlineHighlight": "NHẬN NHẮC NHỞ TỰ ĐỘNG",
+      "callout": "Bấm nút Tải xuống ở góc trên → Tải về máy → Chờ cài xong là dùng ngay",
+      "clipKey": "install_desktop",
+      "clipStartSec": 0.0,
+      "spoken": "Để không bỏ lỡ giờ học và bài tập, mình bấm nút tải xuống ở góc trên, chọn tải về cho máy tính rồi mở lên cài sẵn chỉ trong một lát.",
+      "subtitle": "Bấm nút Tải xuống ở góc trên → Tải về máy tính → Chờ cài đặt xong là dùng ngay."
+    },
+    {
+      "id": "p_10_enable_notif_desktop",
+      "kind": "outro",
+      "badge": "BƯỚC 2 · BẬT THÔNG BÁO",
+      "headlineTop": "Bấm chuông thông báo",
+      "headlineHighlight": "CHỌN BẬT · CHO PHÉP NGAY",
+      "callout": "Bấm hình Chuông ở góc trên → Bật thông báo → Cho phép",
+      "clipKey": "notif_desktop",
+      "clipStartSec": 0.0,
+      "spoken": "Sau đó bấm vào nút chuông thông báo, chọn Bật thông báo rồi bấm Cho phép. Chúc bạn nhỏ học thật vui mỗi ngày cùng Khổng Tử Nhí!",
+      "subtitle": "Bấm nút Chuông → Bật thông báo → Cho phép. Chúc bạn nhỏ học thật vui mỗi ngày!"
+    }
+  ],
+  "mobileTail": [
+    {
+      "id": "p_09_install_mobile",
+      "kind": "setup_split",
+      "badge": "BƯỚC 1 · ĐƯA RA MÀN HÌNH",
+      "headlineTop": "Đưa Khổng Tử Nhí",
+      "headlineHighlight": "RA MÀN HÌNH CHÍNH",
+      "callout": "Android: bấm dấu ⋮ → Cài đặt ứng dụng  ·  iPhone: bấm Chia sẻ ↑ → Thêm vào Màn hình chính",
+      "clipKey": "install_mobile",
+      "clipStartSec": 0.0,
+      "spoken": "Để nhận nhắc giờ học trên điện thoại, mình đưa Khổng Tử Nhí ra màn hình chính nhé! Dùng Android thì bấm dấu ba chấm chọn Cài đặt ứng dụng; còn iPhone thì bấm nút Chia sẻ rồi chọn Thêm vào Màn hình chính.",
+      "subtitle": "Android: bấm ⋮ → Cài đặt ứng dụng  ·  iPhone: bấm Chia sẻ ↑ → Thêm vào Màn hình chính."
+    },
+    {
+      "id": "p_10_enable_notif_mobile",
+      "kind": "outro",
+      "badge": "BƯỚC 2 · BẬT THÔNG BÁO",
+      "headlineTop": "Mở từ màn hình chính",
+      "headlineHighlight": "VÀO CHUÔNG · BẬT THÔNG BÁO",
+      "callout": "Chạm Thông báo ở thanh dưới → Bật thông báo → Cho phép",
+      "clipKey": "notif_mobile",
+      "clipStartSec": 0.0,
+      "spoken": "Xong rồi mình mở ứng dụng ngoài màn hình chính, chạm vào mục Thông báo, bấm Bật thông báo rồi chọn Cho phép nhé! Chúc bạn nhỏ học thật vui mỗi ngày cùng Khổng Tử Nhí!",
+      "subtitle": "Mở app ngoài màn hình chính → Thông báo → Bật thông báo → Cho phép!"
+    }
+  ]
+}

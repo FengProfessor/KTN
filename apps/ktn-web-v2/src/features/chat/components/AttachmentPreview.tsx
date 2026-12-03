@@ -212,7 +212,26 @@ export const AttachmentPreview: React.FC<AttachmentPreviewProps> = ({
   const { lang, tr } = useI18n();
   const setActiveLightboxAttachment = useUiStore((s) => s.setActiveLightboxAttachment);
 
-  if (!attachment || !attachment.url) return null;
+  if (!attachment) return null;
+
+  if (attachment.expired) {
+    const retention = attachment.retentionDays || 60;
+    return (
+      <div
+        data-testid="chat-video-expired-notice"
+        className="mt-1.5 flex max-w-[260px] sm:max-w-xs items-center gap-2 rounded-xl border border-stone-200 bg-stone-100 px-3 py-2 text-xs text-stone-600"
+      >
+        <span className="font-semibold text-stone-700">
+          {tr(
+            `Video đã hết hạn lưu trữ sau ${retention} ngày`,
+            `Video expired after ${retention}-day retention`
+          )}
+        </span>
+      </div>
+    );
+  }
+
+  if (!attachment.url) return null;
 
   const resolvedUrl = resolveUploadedMediaUrl(attachment.url);
 
@@ -300,6 +319,11 @@ export const AttachmentPreview: React.FC<AttachmentPreviewProps> = ({
           >
             {shortFileName}
           </span>
+          {(attachment.retentionDays || attachment.expiresAt) && (
+            <span className="shrink-0 rounded bg-stone-200/80 px-1.5 py-0.5 text-[10px] font-semibold text-stone-600">
+              {tr(`Lưu ${attachment.retentionDays || 60} ngày`, `${attachment.retentionDays || 60}d`)}
+            </span>
+          )}
           <a
             data-testid="chat-attachment-download"
             href={resolvedUrl}

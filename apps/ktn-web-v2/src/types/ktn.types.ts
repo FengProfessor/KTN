@@ -1,4 +1,5 @@
-export type UserRole = 'student' | 'teacher' | 'admin' | 'advisor';
+export type UserRole = 'student' | 'teacher' | 'admin' | 'advisor' | 'writer';
+export type AdminTier = 'senior' | 'ops';
 export type StudentCase = 'both' | 'online_only' | 'sll_only' | 'unassigned';
 export type CourseDurationUnit = 'd' | 'w' | 'm' | 'unlimited';
 export type CourseDurationPreset =
@@ -38,6 +39,10 @@ export interface KtnUserSession {
   parentName?: string;
   role: UserRole;
   roles: UserRole[];
+  adminTier?: AdminTier;
+  advisorRole?: 'advisor' | 'manager';
+  displayAuthorName?: string;
+  authorTitle?: string;
   classCode: string | null;
   enrolledClasses?: string[];
   assignedClasses?: string[];
@@ -250,7 +255,10 @@ export interface KtnLessonUnit {
 export interface ClassScheduleException {
   date: string;
   type: 'rescheduled' | 'postponed' | 'holiday' | 'cancelled';
+  status?: 'rescheduled' | 'postponed' | 'holiday' | 'cancelled';
   newDate?: string;
+  makeupDate?: string;
+  makeupTime?: string;
   startTime?: string;
   endTime?: string;
   note?: string;
@@ -269,18 +277,23 @@ export interface CustomClassSession {
 export interface UpcomingClassSession {
   classCode: string;
   sessionDate: string;
+  date?: string;
   originalDate?: string;
   dayOfWeek: number;
   dayLabel: string;
+  dayShortLabel?: string;
   startTime: string;
   endTime: string;
   startEpochMs: number;
   endEpochMs: number;
   timezone: string;
   status: 'scheduled' | 'rescheduled' | 'postponed' | 'holiday' | 'cancelled';
+  isCancelled?: boolean;
+  isMakeup?: boolean;
   note?: string;
   title?: string;
   meetingUrl?: string;
+  meetingUrlSource?: 'session' | 'class_default' | 'none';
 }
 
 export interface ClassScheduleConfig {
@@ -289,7 +302,9 @@ export interface ClassScheduleConfig {
   dayOfWeek?: string;
   startTime: string;
   endTime: string;
-  scheduleSlots?: Record<string, { startTime: string; endTime: string }>;
+  scheduleSlots?:
+    | Record<string, { startTime: string; endTime: string }>
+    | Array<{ dayOfWeek: number; startTime: string; endTime: string }>;
   timezone: string;
   effectiveFrom: string;
   effectiveUntil: string | null;
@@ -298,6 +313,9 @@ export interface ClassScheduleConfig {
   customSessions: CustomClassSession[];
   exceptions: ClassScheduleException[];
   meetingUrl?: string;
+  sessionMeetingUrls?: Record<string, string>;
+  lastMeetingUrl?: string;
+  lastMeetingUrlAt?: string;
   status: 'confirmed' | 'unconfirmed' | 'paused';
   updatedBy?: string | null;
   updatedAt?: string | null;
@@ -310,9 +328,11 @@ export interface KtnClassItem {
   teacher_email?: string;
   teacher_name: string;
   schedule: string;
-  total_lessons: number;
+  total_lessons: number | null;
   current_lesson: number;
   active: boolean;
+  studentCount?: number;
+  student_count?: number;
   scheduleStatus?: 'confirmed' | 'legacy_unconfirmed' | 'unconfirmed' | 'paused';
   officialScheduleText?: string;
   legacyScheduleText?: string;
@@ -356,8 +376,27 @@ export interface KtnClassSession {
   session_title: string;
   title: string;
   session_date?: string | null;
+  sessionDate?: string | null;
+  status?: 'scheduled' | 'taught' | 'postponed';
+  postpone_reason?: string;
+  postponeReason?: string;
+  makeup_date?: string;
+  makeupDate?: string;
+  makeup_time?: string;
+  makeupTime?: string;
+  taught_at?: string | null;
+  taughtAt?: string | null;
+  taught_by_email?: string | null;
+  taughtByEmail?: string | null;
+  teacher_code?: string | null;
+  teacherCode?: string | null;
+  recording_url?: string;
+  recordingUrl?: string;
+  proof_image_url?: string;
+  proofImageUrl?: string;
   summary?: string | null;
   exercises: KtnSessionExercise[];
+  assignments?: KtnSessionExercise[];
   updatedBy?: string | null;
   updatedAt?: string | null;
 }
@@ -403,24 +442,32 @@ export type NotificationType =
   | 'homework_graded'
   | 'homework_submitted'
   | 'homework_assigned'
+  | 'homework_reminder'
+  | 'attendance_alert'
   | 'chat_message'
   | 'chat_group_message'
   | 'chat_private_message'
   | 'chat_course_message'
   | 'class_reminder'
+  | 'class_schedule_reminder'
+  | 'class_removed'
   | 'schedule_changed'
   | 'session_cancelled'
   | 'course_granted'
+  | 'course_unlocked'
+  | 'course_revoked'
   | 'class_announcement'
   | 'announcement_pinned'
   | 'order_pending'
+  | 'order_approved'
   | 'forum_question'
   | 'forum_question_created'
   | 'forum_answer'
   | 'forum_answer_posted'
   | 'forum_answer_accepted'
   | 'course_request_pending'
-  | 'course_request_reviewed';
+  | 'course_request_reviewed'
+  | 'teaching_completion_reminder';
 
 export interface KtnNotification {
   id: string;
@@ -533,14 +580,20 @@ export interface KtnTeacherContributionEvent {
   answer_id?: string | null;
   event_type:
     | 'answer_created'
+    | 'fast_response'
     | 'helpful_vote'
     | 'accepted_answer'
     | 'video_attached'
+    | 'audio_attached'
     | 'long_pending_resolved'
+    | 'answer_hidden_revoke'
+    | 'period_bonus'
     | 'admin_adjust'
     | 'admin_revoke'
     | string;
   points_delta: number;
+  month_key?: string;
+  revoked_event_id?: string | null;
   reason?: string;
   verified_at?: string | null;
   created_by_email?: string | null;
@@ -584,6 +637,7 @@ export interface KtnTeacherRecord {
   activitySessionsCount?: number;
   confirmedSessionsCount?: number;
   attendanceConfirmedSessionsCount?: number;
+  confirmedTaughtSessionsCount?: number;
   teachingVerificationStatus?: 'verified' | 'unverified';
   teachingVerificationLabel?: string;
   gradedHomeworksCount?: number;
@@ -610,6 +664,147 @@ export interface KtnTeacherSearchResult {
   hasMore: boolean;
   limit: number;
   offset: number;
+}
+
+export type KtnTeachingAssignmentType = 'substitute' | 'trial';
+export type KtnTeachingAssignmentStatus =
+  | 'pending_assign'
+  | 'assigned'
+  | 'completed'
+  | 'cancelled';
+
+export interface KtnTeachingAssignment {
+  id: string;
+  assignmentType: KtnTeachingAssignmentType;
+  status: KtnTeachingAssignmentStatus;
+  classCode: string;
+  className: string;
+  sessionNum: number | null;
+  sessionDate: string;
+  startTime: string;
+  endTime: string;
+  originalTeacherEmail: string;
+  originalTeacherName: string;
+  assignedTeacherEmail: string;
+  assignedTeacherName: string;
+  requestReason: string;
+  requestedByEmail: string;
+  requestedAt: string | null;
+  assignedByEmail: string;
+  assignedAt: string | null;
+  meetingUrl: string;
+  proofImageUrl: string;
+  recordingUrl: string;
+  completedAt: string | null;
+  trialStudentName: string;
+  trialLevelNote: string;
+  notes: string;
+  updatedAt: string | null;
+}
+
+export interface KtnPendingCompletionSession {
+  classCode: string;
+  className: string;
+  sessionNum: number;
+  sessionDate: string;
+  startTime: string;
+  endTime: string;
+  endEpochMs: number;
+  teacherEmail: string;
+  teacherName: string;
+  status: 'uncompleted_excluded';
+  hoursOverdue: number;
+  isMakeup?: boolean;
+  assignmentId?: string;
+  assignmentType?: KtnTeachingAssignmentType;
+  originalTeacherName?: string;
+  trialStudentName?: string;
+}
+
+export interface KtnPendingCompletionsResponse {
+  ok: boolean;
+  teacherEmail: string;
+  asOfDate: string;
+  month: string;
+  isNearMonthEnd: boolean;
+  cutoffNotice: string | null;
+  pendingCount: number;
+  items: KtnPendingCompletionSession[];
+}
+
+export interface KtnTeacherClassAttendanceBreakdown {
+  classCode: string;
+  className: string;
+  taughtCount: number;
+  uncompletedCount: number;
+  postponedCount: number;
+}
+
+export interface KtnTeacherMonthlyAttendanceRow {
+  teacherCode: string;
+  teacherEmail: string;
+  teacherName: string;
+  assignedClasses: string[];
+  scheduledTotalCount: number;
+  scheduledPastCount: number;
+  upcomingScheduledCount: number;
+  scheduledTaughtCount?: number;
+  substituteTaughtCount?: number;
+  trialTaughtCount?: number;
+  completedCountedCount: number;
+  uncompletedExcludedCount: number;
+  postponedExcludedCount: number;
+  extraTaughtCount: number;
+  classBreakdown?: KtnTeacherClassAttendanceBreakdown[];
+  reconciliationStatus: 'incomplete' | 'complete';
+  reconciliationLabel: string;
+  lastConfirmedAt: string | null;
+}
+
+export interface KtnTeacherSessionAuditItem {
+  id: string;
+  classCode: string;
+  className: string;
+  teacherCode: string;
+  teacherEmail: string;
+  teacherName: string;
+  sessionNum: number | null;
+  sessionDate: string;
+  startTime: string;
+  endTime: string;
+  sessionType: 'scheduled' | 'makeup' | 'extra' | 'substitute' | 'trial';
+  sessionStatus: 'taught' | 'uncompleted_excluded' | 'postponed_cancelled' | 'upcoming_scheduled';
+  isCountedForPayroll: boolean;
+  countedValue: 0 | 1;
+  exclusionReason: string;
+  taughtAt: string | null;
+  taughtByEmail: string;
+  updatedBy: string;
+  notes: string;
+  studentAttendanceCount?: number;
+  proofImageUrl?: string;
+  recordingUrl?: string;
+  assignmentId?: string;
+  originalTeacherName?: string;
+  trialStudentName?: string;
+}
+
+export interface KtnMonthlyAttendanceSummaryResponse {
+  ok: boolean;
+  month: string;
+  fromDate?: string;
+  toDate?: string;
+  generatedAt: string;
+  kpi: {
+    totalTeachers: number;
+    totalScheduledPastSessions: number;
+    totalCountedSessions: number;
+    totalUncompletedExcluded: number;
+    totalPostponedExcluded: number;
+    teachersWithMissingConfirmations: number;
+  };
+  items: KtnTeacherMonthlyAttendanceRow[];
+  sessionDetails: KtnTeacherSessionAuditItem[];
 }
 
 export type KtnStudentProfile = Partial<KtnStudentRecord> & {
@@ -644,6 +839,9 @@ export interface KtnForumAnswer {
   video_duration_seconds?: number | null;
   video_file_size?: number | null;
   video_verified?: boolean;
+  audio_url?: string | null;
+  audio_verified?: boolean;
+  response_business_minutes?: number | null;
   is_accepted: boolean;
   helpful_count: number;
   viewerHasVotedHelpful?: boolean;
@@ -675,6 +873,11 @@ export interface KtnForumQuestion {
   claimed_by_teacher_id?: string | null;
   claimed_by_teacher_name?: string | null;
   claimed_at?: string | null;
+  claim_expires_at?: string | null;
+  claimRemainingMinutes?: number | null;
+  slaStatus?: 'normal' | 'warn_2h' | 'overdue_12h' | string;
+  businessWaitMinutes?: number;
+  vnBusinessHoursActive?: boolean;
   accepted_answer_id?: string | null;
   answers_count?: number;
   answer_count?: number;
@@ -687,8 +890,73 @@ export interface KtnForumQuestion {
   updated_at?: string;
 }
 
-export interface KtnForumLeaderboardEntry {
+export interface KtnForumTeacherBadge {
+  id: string;
+  label: string;
+  tone: 'gold' | 'silver' | 'bronze' | 'sky' | 'crimson' | 'amber' | 'emerald' | 'purple' | string;
+}
+
+export interface KtnForumPeriodLock {
+  monthKey: string;
+  status: 'open' | 'locked';
+  locked: boolean;
+  lockedAt?: string | null;
+  lockedByEmail?: string | null;
+  lockedByName?: string | null;
+  lockNote?: string;
+  unlockedAt?: string | null;
+  unlockedByEmail?: string | null;
+  unlockReason?: string;
+}
+
+export interface KtnForumSlaOverview {
+  totalVisibleQuestions: number;
+  openUnclaimedCount: number;
+  claimedInProgressCount: number;
+  warn2hCount: number;
+  overdue12hCount: number;
+  answeredCount: number;
+  resolvedCount: number;
+  avgResponseMinutes: number | null;
+}
+
+export interface KtnForumCompetitionEventDetail {
+  eventId: string;
   teacherId: string;
+  teacherEmail: string;
+  teacherName: string;
+  questionId?: string | null;
+  answerId?: string | null;
+  eventType: string;
+  eventTypeLabel: string;
+  pointsDelta: number;
+  reason: string;
+  monthKey: string;
+  createdAt: string;
+}
+
+export interface KtnForumPointsConfig {
+  FIRST_ANSWER_POINTS?: number;
+  FOLLOWUP_ANSWER_POINTS?: number;
+  FAST_RESPONSE_POINTS?: number;
+  VIDEO_ATTACHED_POINTS?: number;
+  AUDIO_ATTACHED_POINTS?: number;
+  ACCEPTED_ANSWER_POINTS?: number;
+  HELPFUL_VOTE_POINTS?: number;
+  LONG_PENDING_RESOLVED_POINTS?: number;
+  DAILY_DIRECT_POINTS_CAP?: number;
+  MAX_SCORED_HELPFUL_PER_ANSWER?: number;
+  CLAIM_TTL_MINUTES?: number;
+  MIN_ANSWER_LENGTH?: number;
+  FAST_RESPONSE_MAX_BUSINESS_MINUTES?: number;
+  LONG_PENDING_HOURS?: number;
+  [key: string]: number | undefined;
+}
+
+export interface KtnForumLeaderboardEntry {
+  rank?: number;
+  teacherId: string;
+  teacherCode?: string;
   teacherEmail: string;
   teacherName: string;
   title: string;
@@ -696,18 +964,42 @@ export interface KtnForumLeaderboardEntry {
   active: boolean;
   totalPoints: number;
   monthlyPoints: number;
+  periodPoints?: number;
+  todayDirectPointsUsed?: number;
+  dailyDirectPointsCap?: number;
   answersCount: number;
+  firstAnswersCount?: number;
+  fastResponsesCount?: number;
   acceptedAnswersCount: number;
   helpfulVotesCount: number;
   videoGuidesCount: number;
+  audioGuidesCount?: number;
   longPendingResolvedCount: number;
+  revokedPoints?: number;
+  adminAdjustPoints?: number;
+  avgResponseMinutes?: number | null;
+  badges?: KtnForumTeacherBadge[];
   recentEvents: KtnTeacherContributionEvent[];
 }
 
 export interface KtnForumLeaderboardResponse {
   ok: boolean;
+  periodType?: 'week' | 'month' | 'all' | string;
   month?: string;
+  periodLabel?: string;
+  week?: {
+    weekKey: string;
+    startDate: string;
+    endDate: string;
+    label: string;
+  };
+  periodLock?: KtnForumPeriodLock;
+  openQuestionsCount?: number;
+  totalQuestionsCount?: number;
+  slaOverview?: KtnForumSlaOverview;
+  pointsConfig?: KtnForumPointsConfig;
   leaderboard: KtnForumLeaderboardEntry[];
+  eventDetails?: KtnForumCompetitionEventDetail[];
 }
 
 export interface KtnCourseGrantRequest {
@@ -998,6 +1290,79 @@ export interface ConsultationQuickReply {
   action?: string;
 }
 
+export type ConsultationSupportCategory =
+  | 'tuyen_sinh'
+  | 'nghi_hoc'
+  | 'hoc_bu'
+  | 'bao_luu'
+  | 'hoc_phi'
+  | 'khieu_nai'
+  | 'ky_thuat'
+  | 'khac';
+
+export type ConsultationPriority = 'low' | 'normal' | 'high' | 'urgent';
+
+export interface ConsultationVerifiedClass {
+  code: string;
+  name: string;
+  scheduleText?: string;
+  scheduleConfig?: Record<string, unknown> | null;
+  teacherName?: string;
+  status?: string;
+}
+
+export interface ConsultationVerifiedOrder {
+  orderId: string;
+  courseName: string;
+  amount: number;
+  paymentStatus: string;
+  approvalStatus: string;
+  createdAt?: string | null;
+}
+
+export interface ConsultationVerifiedCustomer {
+  name: string;
+  studentCode: string | null;
+  maskedPhone?: string;
+  classes: ConsultationVerifiedClass[];
+  onlineCourses: unknown[];
+  recentOrders: ConsultationVerifiedOrder[];
+}
+
+export interface ConsultationActiveTicket {
+  ticketCode: string;
+  category: ConsultationSupportCategory;
+  priority: ConsultationPriority;
+  status: string;
+  slaDueAt: string | null;
+  createdAt?: string;
+}
+
+export interface ConsultationStaffAlertItem {
+  consultationId: string;
+  channel: ConsultationChannel;
+  category: ConsultationSupportCategory;
+  ticketCode: string | null;
+  priority: ConsultationPriority;
+  customerName: string | null;
+  ownerEmail: string | null;
+  status: ConsultationStatus;
+  isOverdue: boolean;
+  overdueMinutes: number;
+  waitingMinutes: number;
+  replyPending: boolean;
+  slaDueAt: string | null;
+  type: 'overdue' | 'waiting' | 'unread';
+}
+
+export interface ConsultationStaffAlertsResponse {
+  ok: boolean;
+  unreadCount: number;
+  overdueCount: number;
+  waitingCount: number;
+  alerts: ConsultationStaffAlertItem[];
+}
+
 export interface ConsultationInboxItem {
   id: string;
   channel: ConsultationChannel;
@@ -1021,6 +1386,18 @@ export interface ConsultationInboxItem {
   source_tag?: string | null;
   lead_meta?: ConsultationLeadMeta | null;
   student_code?: string | null;
+  category?: ConsultationSupportCategory;
+  ticket_code?: string | null;
+  priority?: ConsultationPriority;
+  sla_due_at?: string | null;
+  resolved_at?: string | null;
+  verified_phone?: string | null;
+  verified_student_code?: string | null;
+  verified_at?: string | null;
+  ticket_meta?: Record<string, unknown> | null;
+  is_overdue?: boolean;
+  overdue_minutes?: number;
+  waiting_minutes?: number;
   last_message_preview?: string;
   last_message_sender?: ConsultationSender | null;
 }
@@ -1108,9 +1485,11 @@ export interface ConsultationBotFlow {
   root_buttons: {
     kids: string;
     adult: string;
+    support?: string;
     trial: string;
     handoff: string;
   };
+  support_intro?: string;
   kids_intro: string;
   kids_branches: {
     age_4_6: ConsultationBotFlowBranch;
@@ -1148,6 +1527,7 @@ export interface ConsultationCatalogCourse {
   duration?: string;
   ageGroup?: string;
   description?: string;
+  isBundle?: boolean;
 }
 
 export interface ConsultationReportResponse {
@@ -1209,5 +1589,554 @@ export interface SepayReconciliationLog {
 }
 
 export type KtnSepayReconciliationLog = SepayReconciliationLog;
+
+export interface KtnTeacherSheetStudent extends KtnStudentRecord {
+  parent_phone?: string;
+  parentPhone?: string;
+  attendanceRate?: number | null;
+  homeworkRate?: number | null;
+  pendingCount?: number;
+}
+
+export interface KtnTeacherClassSheetResponse {
+  ok: boolean;
+  classCode: string;
+  classInfo: KtnClassItem | null;
+  scheduleConfig?: ClassScheduleConfig | null;
+  upcomingSessions?: UpcomingClassSession[];
+  students: KtnTeacherSheetStudent[];
+  sessions: KtnClassSession[];
+  attendance: Array<{
+    id?: string;
+    class_code: string;
+    student_email: string;
+    student_name?: string;
+    student_code?: string;
+    session_num: number;
+    lesson_num?: number;
+    date: string;
+    status: string;
+    note?: string;
+  }>;
+  homeworks: KtnHomework[];
+  stats?: {
+    studentCount: number;
+    sessionCount: number;
+    assignedHomeworkSessionCount: number;
+    pendingGradingCount: number;
+  };
+}
+
+export type KtnTuitionRecordStatus = 'paid' | 'partial' | 'unpaid' | 'exempt';
+export type KtnTuitionEffectiveStatus =
+  | 'paid'
+  | 'exempt'
+  | 'overdue'
+  | 'due_today'
+  | 'due_soon'
+  | 'upcoming'
+  | 'partial'
+  | 'unconfigured';
+export type KtnClassTuitionStatus =
+  | 'paid_full'
+  | 'overdue'
+  | 'due_soon'
+  | 'collecting'
+  | 'unconfigured';
+export type KtnTuitionOverlayMode = 'gentle_banner' | 'blocking_modal';
+
+export interface KtnTuitionPaymentInfo {
+  bankId: string;
+  bankName: string;
+  accountNo: string;
+  accountName: string;
+  transferContent: string;
+  qrUrl: string;
+  hotline: string;
+  hasBankAccount: boolean;
+}
+
+export interface KtnTuitionStudentRow {
+  email: string;
+  code: string;
+  name: string;
+  parentName?: string;
+  phone?: string;
+  rawStatus: KtnTuitionRecordStatus;
+  effectiveStatus: KtnTuitionEffectiveStatus;
+  daysUntilDue: number | null;
+  dueDate: string | null;
+  amountDue: number;
+  amountPaid: number;
+  remainingAmount: number;
+  needsReminder: boolean;
+  showOverlay: boolean;
+  urgency: 'high' | 'medium' | 'low' | 'none';
+  paidAt?: string | null;
+  paidMethod?: string;
+  note?: string;
+  transferClaimedAt?: string | null;
+  transferNote?: string;
+  teacherReportedAt?: string | null;
+  teacherReportNote?: string;
+  lastRemindedAt?: string | null;
+  reminderCount: number;
+  transferContent: string;
+}
+
+export interface KtnClassTuitionRollup {
+  classCode: string;
+  className: string;
+  teacherEmail: string;
+  teacherName: string;
+  cycleLabel: string;
+  dueDate: string | null;
+  defaultAmount: number;
+  warnDaysBefore: number;
+  overlayMode: KtnTuitionOverlayMode;
+  strictLock: boolean;
+  markedFullyPaid: boolean;
+  bankNote: string;
+  classStatus: KtnClassTuitionStatus;
+  totalStudents: number;
+  paidCount: number;
+  exemptCount: number;
+  partialCount: number;
+  overdueCount: number;
+  dueSoonCount: number;
+  upcomingCount: number;
+  unpaidCount: number;
+  totalExpectedVnd: number;
+  totalCollectedVnd: number;
+  remainingVnd: number;
+  nearestDueDate: string | null;
+  daysUntilNearestDue: number | null;
+  updatedAt?: string | null;
+  updatedBy?: string;
+  students: KtnTuitionStudentRow[];
+}
+
+export interface KtnTuitionOverviewResponse {
+  ok: boolean;
+  todayYmd: string;
+  summary: {
+    totalClasses: number;
+    paidFullClasses: number;
+    overdueClasses: number;
+    dueSoonClasses: number;
+    collectingClasses: number;
+    unconfiguredClasses: number;
+    totalUnpaidStudents: number;
+    totalCollectedVnd: number;
+    totalRemainingVnd: number;
+  };
+  paymentConfig: KtnTuitionPaymentInfo;
+  classes: KtnClassTuitionRollup[];
+}
+
+export interface KtnStudentSelfTuitionItem {
+  classCode: string;
+  className: string;
+  cycleLabel: string;
+  markedFullyPaid: boolean;
+  overlayMode: KtnTuitionOverlayMode;
+  strictLock: boolean;
+  bankNote: string;
+  rawStatus: KtnTuitionRecordStatus;
+  effectiveStatus: KtnTuitionEffectiveStatus;
+  daysUntilDue: number | null;
+  dueDate: string | null;
+  amountDue: number;
+  amountPaid: number;
+  remainingAmount: number;
+  needsReminder: boolean;
+  showOverlay: boolean;
+  urgency: 'high' | 'medium' | 'low' | 'none';
+  transferClaimedAt?: string | null;
+  transferNote?: string;
+  paidAt?: string | null;
+  paymentInfo: KtnTuitionPaymentInfo;
+}
+
+export interface KtnStudentSelfTuitionResponse {
+  ok: boolean;
+  todayYmd: string;
+  shouldShowOverlay: boolean;
+  strictLock: boolean;
+  overlayItems: KtnStudentSelfTuitionItem[];
+  bannerItems: KtnStudentSelfTuitionItem[];
+  allItems: KtnStudentSelfTuitionItem[];
+  paymentConfig: KtnTuitionPaymentInfo;
+}
+
+export interface KtnOpsManagerRecord {
+  email: string;
+  name: string;
+  active: boolean;
+  adminTier: 'ops';
+  has_custom_password?: boolean;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+  updatedBy?: string | null;
+}
+
+export interface KtnAdminAuditLogEntry {
+  id: string;
+  actor_email: string;
+  actor_name?: string;
+  actor_role?: string;
+  actor_tier?: 'senior' | 'ops' | 'teacher' | 'staff' | string;
+  action_type: string;
+  target_type?: string;
+  target_id?: string;
+  reason?: string;
+  metadata?: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface KtnPendingApprovalItem {
+  id: string;
+  type: 'tuition_proposal' | 'course_request' | 'order_pending';
+  title: string;
+  subtitle: string;
+  note?: string;
+  classCode?: string;
+  studentEmail?: string;
+  courseId?: string;
+  orderId?: string;
+  proposedAmount?: number;
+  createdAt?: string;
+}
+
+export interface KtnExecutiveMonthlySeriesItem {
+  month: string;
+  label: string;
+  totalVnd: number;
+  liveVnd: number;
+  videoVnd: number;
+  oneOnOneVnd: number;
+}
+
+export interface KtnExecutiveOverviewResponse {
+  ok: boolean;
+  generatedAt: string;
+  metrics: {
+    activeStudentsCount: number;
+    newStudentsThisMonth: number;
+    newStudentsPrevMonth: number;
+    inactiveOrArchivedCount: number;
+    tuitionDebt: {
+      attentionClassesCount: number;
+      overdueClassesCount: number;
+      dueSoonClassesCount: number;
+      unpaidStudentsCount: number;
+      remainingVnd: number;
+    };
+    revenue: {
+      thisMonthVnd: number;
+      total6MonthsVnd: number;
+      monthlySeries: KtnExecutiveMonthlySeriesItem[];
+      breakdown: {
+        liveClassesVnd: number;
+        videoCoursesVnd: number;
+        oneOnOneVnd: number;
+      };
+    };
+  };
+  pendingApprovals: KtnPendingApprovalItem[];
+  recentAuditLogs: KtnAdminAuditLogEntry[];
+  opsManagersCount?: number;
+}
+
+export type KtnBlogCategoryId =
+  | 'tieng-trung-tre-em'
+  | 'tai-lieu-mien-phi'
+  | 'lo-trinh-yct-hsk'
+  | 'tieng-trung-nguoi-di-lam'
+  | 'gia-su-k12'
+  | 'goc-phu-huynh';
+
+export interface KtnBlogGiftFile {
+  title: string;
+  url: string;
+  description?: string;
+  formatLabel?: string;
+  buttonLabel?: string;
+}
+
+export type KtnBlogCtaPreset =
+  | 'kids_chinese'
+  | 'adult_chinese'
+  | 'k12_tutor'
+  | 'free_library'
+  | 'none';
+
+export type KtnBlogPostStatus =
+  | 'draft'
+  | 'pending_review'
+  | 'needs_revision'
+  | 'scheduled'
+  | 'published'
+  | 'archived';
+
+export type KtnBlogRenderMode = 'editorial' | 'scoped_html';
+export type KtnBlogLayoutWidth = 'standard' | 'wide';
+
+export interface KtnBlogTocItem {
+  id: string;
+  level: 2 | 3;
+  text: string;
+}
+
+export interface KtnBlogFaqItem {
+  question: string;
+  answer: string;
+}
+
+export interface KtnBlogPost {
+  id: string;
+  slug: string;
+  legacyIzteachId?: string | null;
+  source: 'ktn_studio' | 'legacy_izteach';
+  title: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  focusKeyword?: string;
+  secondaryKeywords?: string[];
+  secondary_keywords?: string[];
+  canonicalUrl?: string;
+  canonical_url?: string;
+  noindex?: boolean;
+  renderMode?: KtnBlogRenderMode;
+  render_mode?: KtnBlogRenderMode;
+  customCss?: string;
+  custom_css?: string;
+  layoutWidth?: KtnBlogLayoutWidth;
+  layout_width?: KtnBlogLayoutWidth;
+  scheduledAt?: string | null;
+  scheduled_at?: string | null;
+  previewToken?: string;
+  preview_token?: string;
+  excerpt?: string;
+  tldrSummary?: string;
+  giftFile?: KtnBlogGiftFile | null;
+  coverImageUrl?: string;
+  coverImageAlt?: string;
+  category: KtnBlogCategoryId;
+  tags: string[];
+  contentJson?: Record<string, unknown>;
+  contentHtml?: string;
+  tocJson?: KtnBlogTocItem[];
+  faqJson?: KtnBlogFaqItem[];
+  ctaPreset: KtnBlogCtaPreset;
+  authorEmail: string;
+  authorDisplayName: string;
+  authorTitle?: string;
+  status: KtnBlogPostStatus;
+  reviewNote?: string;
+  reviewedBy?: string;
+  reviewedAt?: string | null;
+  featured: boolean;
+  displayOrder: number;
+  wordCount: number;
+  readingTimeMinutes: number;
+  seoScore: number;
+  viewCount?: number;
+  uniqueReaderCount?: number;
+  giftClickCount?: number;
+  consultClickCount?: number;
+  readCompleteCount?: number;
+  publishedAt?: string | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+  updatedBy?: string | null;
+}
+
+export interface KtnBlogAnalyticsSettings {
+  ga4MeasurementId: string;
+  googleAdsId?: string;
+  cfAnalyticsToken: string;
+  googleSiteVerification: string;
+  metaPixelId: string;
+  clarityProjectId?: string;
+  indexnowKey?: string;
+  updatedAt?: string | null;
+}
+
+export interface KtnBlogAnalyticsSummary {
+  totalViews: number;
+  uniqueReaders: number;
+  giftClicks: number;
+  consultClicks: number;
+  readCompletes: number;
+  outboundClicks?: number;
+  completionRatePct: number;
+  avgReadSeconds: number;
+  publishedCount: number;
+}
+
+export interface KtnBlogAnalyticsDailyPoint {
+  date: string;
+  views: number;
+  giftClicks: number;
+  consultClicks: number;
+}
+
+export interface KtnBlogAnalyticsSourceItem {
+  channel: string;
+  label: string;
+  count: number;
+  percent: number;
+}
+
+export interface KtnBlogAnalyticsDeviceItem {
+  device: string;
+  label: string;
+  count: number;
+  percent: number;
+}
+
+export interface KtnBlogAnalyticsTopPost {
+  id: string;
+  slug: string;
+  title: string;
+  category: KtnBlogCategoryId;
+  hasGift: boolean;
+  authorDisplayName: string;
+  views: number;
+  uniqueReaders: number;
+  giftClicks: number;
+  consultClicks: number;
+  readCompletes: number;
+  completionRatePct: number;
+  avgReadSeconds: number;
+}
+
+export interface KtnBlogCampaignStat {
+  campaign: string;
+  views: number;
+  giftClicks: number;
+  consultClicks: number;
+  outboundClicks: number;
+  shortlinkClicks: number;
+}
+
+export interface KtnTrackingLink {
+  code: string;
+  shortUrl?: string;
+  postId?: string | null;
+  destinationUrl: string;
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+  utmContent?: string;
+  refCode?: string;
+  label?: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  ogImage?: string;
+  clickCount: number;
+  uniqueClickCount?: number;
+  active: boolean;
+  expiresAt?: string | null;
+  createdBy?: string | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface KtnQuickPackLink {
+  channel: string;
+  label: string;
+  code: string;
+  shortUrl: string;
+  destinationUrl: string;
+  utmSource: string;
+  utmMedium: string;
+  utmCampaign: string;
+  clickCount: number;
+}
+
+export interface KtnBlogMediaItem {
+  id: string;
+  fileUrl: string;
+  fileName: string;
+  altText: string;
+  mimeType: string;
+  fileSize: number;
+  width?: number | null;
+  height?: number | null;
+  uploadedBy?: string | null;
+  createdAt?: string | null;
+}
+
+export interface KtnBlogRevisionItem {
+  id: string;
+  postId: string;
+  versionNum: number;
+  title: string;
+  renderMode: 'editorial' | 'scoped_html';
+  savedBy: string;
+  note: string;
+  createdAt?: string | null;
+}
+
+export interface KtnBlogRedirectItem {
+  oldSlug: string;
+  postId: string;
+  targetSlug: string;
+  targetTitle: string;
+  createdAt?: string | null;
+}
+
+export interface KtnBlogAnalyticsResponse {
+  ok: boolean;
+  days: string;
+  scope: 'all' | 'mine';
+  summary: KtnBlogAnalyticsSummary;
+  dailyTrend: KtnBlogAnalyticsDailyPoint[];
+  sources: KtnBlogAnalyticsSourceItem[];
+  devices: KtnBlogAnalyticsDeviceItem[];
+  topPosts: KtnBlogAnalyticsTopPost[];
+  publishedPosts?: Array<{
+    id: string;
+    slug: string;
+    title: string;
+    category: KtnBlogCategoryId;
+  }>;
+  campaigns?: KtnBlogCampaignStat[];
+  shortlinks?: KtnTrackingLink[];
+}
+
+export interface KtnBlogCounts {
+  all: number;
+  published: number;
+  pending_review: number;
+  needs_revision: number;
+  scheduled?: number;
+  draft: number;
+  archived: number;
+  legacy: number;
+}
+
+export interface KtnBlogListResponse {
+  ok: boolean;
+  posts: KtnBlogPost[];
+  counts: KtnBlogCounts;
+}
+
+export interface KtnBlogWriterRecord {
+  email: string;
+  name: string;
+  displayAuthorName: string;
+  authorTitle: string;
+  active: boolean;
+  has_custom_password?: boolean;
+  created_at?: string | null;
+  updated_at?: string | null;
+  updated_by?: string | null;
+}
+
+
+
 
 

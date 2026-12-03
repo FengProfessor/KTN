@@ -1,7 +1,9 @@
 import type {
   ConsultationChannel,
   ConsultationLeadMeta,
+  ConsultationPriority,
   ConsultationQuickReply,
+  ConsultationSupportCategory,
 } from '@/types/ktn.types';
 import type { AppLanguage } from '@/i18n';
 
@@ -151,17 +153,26 @@ export function detectAdultWorking11Context(
   const tag = String(sourceTag || leadMeta?.ad_source || '').toLowerCase();
 
   const hasChildMarker =
-    /(?<![\p{L}\p{N}_])(?:(?:con|bé|cháu)\s+(?:của\s+)?(?:nhà\s+)?(?:chị|em|mình|tôi|anh)|cho\s+(?:bé|con|cháu)|(?:bé|con|cháu)\s+(?:nhà\s+mình|muốn|cần|học)|\d{1,2}\s*tuổi|tiểu học|học sinh)(?![\p{L}\p{N}_])/iu.test(
+    /(?<![\p{L}\p{N}_])(?:(?:con|bé|cháu)\s+(?:của\s+)?(?:nhà\s+)?(?:chị|em|mình|tôi|anh)|cho\s+(?:bé|con|cháu)|(?:bé|con|cháu)\s+(?:nhà\s+mình|muốn|cần|học)|\d{1,2}\s*tuổi|mầm non|tiểu học|học sinh|lộ mini|lộ 1|hsk mini|cấp\s*[23])(?![\p{L}\p{N}_])/iu.test(
       raw
     ) && !/(?<![\p{L}\p{N}_])người đi làm(?![\p{L}\p{N}_])/iu.test(raw);
+
+  const isKidsZoomInstallment =
+    /(?<![\p{L}\p{N}_])(?:đợt\s*[12]|2\s*đợt|chia\s*(?:làm\s*)?2\s*(?:đợt|lần|kỳ)|2\.500\.000|2\.900\.000|2tr5|2tr9)(?![\p{L}\p{N}_])/iu.test(
+      raw
+    ) &&
+    !/(?<![\p{L}\p{N}_])(?:người đi làm|chuyên sâu|963k|963\.000|giao tiếp công việc)(?![\p{L}\p{N}_])/iu.test(
+      raw
+    );
 
   const hasAdultAdMarker =
     tag.includes('963') ||
     tag.includes('1500') ||
     tag.includes('adult') ||
-    /(?<![\p{L}\p{N}_.,])(?:963k|963\.000đ?|1\.?500k|1\.500\.000đ?|người đi làm|1\s*kèm\s*1\s*(?:cho\s*)?(?:người lớn|người đi làm)|giao tiếp công việc)(?![\p{L}\p{N}_]|[.,]\d)/iu.test(
-      raw
-    );
+    (!isKidsZoomInstallment &&
+      /(?<![\p{L}\p{N}_.,])(?:963k|963\.000đ?|1\.?500k|1\.500\.000đ?|người đi làm|1\s*kèm\s*1\s*(?:cho\s*)?(?:người lớn|người đi làm)|giao tiếp công việc)(?![\p{L}\p{N}_]|[.,]\d)/iu.test(
+        raw
+      ));
 
   const adPackage: AdultWorking11Info['adPackage'] =
     tag.includes('1500') ||
@@ -302,14 +313,14 @@ export function buildQuickReplyMenu(
   if (menuKey === 'MENU_PAYMENT') {
     return [
       {
-        id: 'pay_guide',
-        label: lang === 'en' ? 'Create VietQR order' : 'Tạo đơn & mã VietQR ngay',
-        payload: 'OPEN_ORDER_FORM',
-        action: 'OPEN_ORDER_FORM',
+        id: 'pay_pre_checkout',
+        label: lang === 'en' ? 'Register & get QR code' : 'Đăng ký khóa học (Nhận mã QR)',
+        payload: 'Đăng ký khóa học',
+        action: 'FLOW_PRE_CHECKOUT',
       },
       {
         id: 'handoff',
-        label: lang === 'en' ? 'Talk to advisor' : 'Gặp tư vấn viên',
+        label: lang === 'en' ? 'Talk to advisor' : 'Trò chuyện với tư vấn viên',
         payload: 'Tôi muốn gặp tư vấn viên',
         action: 'MENU_HANDOFF',
       },
@@ -337,8 +348,8 @@ export function buildQuickReplyMenu(
     },
     {
       id: 'root_payment',
-      label: lang === 'en' ? 'Tuition & VietQR Guide' : 'Học phí & Hướng dẫn VietQR',
-      payload: 'Hướng dẫn học phí và thanh toán chuyển khoản VietQR',
+      label: lang === 'en' ? 'Tuition & Bank Transfer Guide' : 'Học phí & Hướng dẫn chuyển khoản',
+      payload: 'Hướng dẫn chuyển khoản',
       action: 'MENU_PAYMENT',
     },
     {
@@ -348,4 +359,106 @@ export function buildQuickReplyMenu(
       action: 'MENU_HANDOFF',
     },
   ];
+}
+
+export const SUPPORT_CATEGORY_OPTIONS: Array<{
+  value: ConsultationSupportCategory;
+  labelVi: string;
+  labelEn: string;
+  badgeClass: string;
+}> = [
+  {
+    value: 'tuyen_sinh',
+    labelVi: 'Tuyển sinh',
+    labelEn: 'Admissions',
+    badgeClass: 'bg-sky-50 text-sky-900 border-sky-200',
+  },
+  {
+    value: 'nghi_hoc',
+    labelVi: 'Nghỉ học',
+    labelEn: 'Absence',
+    badgeClass: 'bg-amber-50 text-amber-900 border-amber-200',
+  },
+  {
+    value: 'hoc_bu',
+    labelVi: 'Học bù',
+    labelEn: 'Makeup Class',
+    badgeClass: 'bg-indigo-50 text-indigo-900 border-indigo-200',
+  },
+  {
+    value: 'bao_luu',
+    labelVi: 'Bảo lưu',
+    labelEn: 'Deferral',
+    badgeClass: 'bg-purple-50 text-purple-900 border-purple-200',
+  },
+  {
+    value: 'hoc_phi',
+    labelVi: 'Học phí',
+    labelEn: 'Tuition',
+    badgeClass: 'bg-emerald-50 text-emerald-900 border-emerald-200',
+  },
+  {
+    value: 'khieu_nai',
+    labelVi: 'Khiếu nại',
+    labelEn: 'Complaint',
+    badgeClass: 'bg-red-100 text-red-950 border-red-300',
+  },
+  {
+    value: 'ky_thuat',
+    labelVi: 'Kỹ thuật',
+    labelEn: 'Technical',
+    badgeClass: 'bg-cyan-50 text-cyan-900 border-cyan-200',
+  },
+  {
+    value: 'khac',
+    labelVi: 'Khác',
+    labelEn: 'Other',
+    badgeClass: 'bg-stone-100 text-stone-700 border-stone-200',
+  },
+];
+
+export function getSupportCategoryMeta(
+  category?: ConsultationSupportCategory | string | null,
+  lang: AppLanguage = 'vi'
+): { value: ConsultationSupportCategory; label: string; badgeClass: string } {
+  const found =
+    SUPPORT_CATEGORY_OPTIONS.find((item) => item.value === category) ||
+    SUPPORT_CATEGORY_OPTIONS[0];
+  return {
+    value: found.value,
+    label: lang === 'en' ? found.labelEn : found.labelVi,
+    badgeClass: found.badgeClass,
+  };
+}
+
+export function getPriorityMeta(
+  priority?: ConsultationPriority | string | null,
+  lang: AppLanguage = 'vi'
+): { value: ConsultationPriority; label: string; badgeClass: string } {
+  switch (priority) {
+    case 'urgent':
+      return {
+        value: 'urgent',
+        label: lang === 'en' ? 'Urgent' : 'Khẩn',
+        badgeClass: 'bg-red-700 text-white border-red-800',
+      };
+    case 'high':
+      return {
+        value: 'high',
+        label: lang === 'en' ? 'High' : 'Cao',
+        badgeClass: 'bg-amber-600 text-white border-amber-700',
+      };
+    case 'low':
+      return {
+        value: 'low',
+        label: lang === 'en' ? 'Low' : 'Thấp',
+        badgeClass: 'bg-stone-100 text-stone-600 border-stone-200',
+      };
+    default:
+      return {
+        value: 'normal',
+        label: lang === 'en' ? 'Normal' : 'Thường',
+        badgeClass: 'bg-stone-100 text-stone-700 border-stone-200',
+      };
+  }
 }

@@ -1,0 +1,1541 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import {
+  AlertTriangle,
+  Calendar,
+  CheckCircle2,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Clock,
+  Download,
+  ExternalLink,
+  Image as ImageIcon,
+  Loader2,
+  RefreshCw,
+  Search,
+  X,
+} from 'lucide-react';
+import type {
+  KtnMonthlyAttendanceSummaryResponse,
+  KtnTeacherMonthlyAttendanceRow,
+  KtnTeacherSessionAuditItem,
+} from '@/types/ktn.types';
+import { getServerNowMs, ktnApi, resolveMediaUrl } from '@/services/api/ktnApiClient';
+import { formatYmdToDdMmYyyy, getHoChiMinhCalendarDateString } from '@/lib/utils';
+import { formatVnDateTime } from '@/features/consultations/utils/consultationHelpers';
+import {
+  downloadTeacherAttendanceXlsx,
+  filterMonthlyAttendanceSummary,
+  makeTeacherRowKey,
+} from '@/features/admin/utils/teacherAttendanceExport';
+import { useUiStore } from '@/stores/useUiStore';
+import { useI18n } from '@/i18n';
+
+export interface TeacherMonthlyAttendancePanelProps {
+  isDemoMode: boolean;
+  initialTeacherEmail?: string | null;
+  onOpenTeacherDrawer?: (teacherEmail: string) => void;
+}
+
+function buildDemoMonthlyAttendanceSummary(
+  month: string
+): KtnMonthlyAttendanceSummaryResponse {
+  const safeMonth = /^\d{4}-\d{2}$/.test(month)
+    ? month
+    : getHoChiMinhCalendarDateString(getServerNowMs()).slice(0, 7);
+
+  const items: KtnTeacherMonthlyAttendanceRow[] = [
+    {
+      teacherCode: 'GV001',
+      teacherEmail: 'minhthu@khongtunhi.com',
+      teacherName: 'Cô Minh Thư',
+      assignedClasses: ['YCT1-02', 'HSK1-01'],
+      scheduledTotalCount: 12,
+      scheduledPastCount: 10,
+      upcomingScheduledCount: 2,
+      completedCountedCount: 9,
+      uncompletedExcludedCount: 1,
+      postponedExcludedCount: 1,
+      extraTaughtCount: 0,
+      reconciliationStatus: 'incomplete',
+      reconciliationLabel: 'Thiếu 1 buổi',
+      lastConfirmedAt: `${safeMonth}-18T14:30:00.000Z`,
+    },
+    {
+      teacherCode: 'GV002',
+      teacherEmail: 'quanghuy@khongtunhi.com',
+      teacherName: 'Thầy Quang Huy',
+      assignedClasses: ['HSK2-03'],
+      scheduledTotalCount: 8,
+      scheduledPastCount: 7,
+      upcomingScheduledCount: 1,
+      scheduledTaughtCount: 7,
+      completedCountedCount: 8,
+      uncompletedExcludedCount: 0,
+      postponedExcludedCount: 0,
+      extraTaughtCount: 1,
+      reconciliationStatus: 'complete',
+      reconciliationLabel: 'Đã đủ',
+      lastConfirmedAt: `${safeMonth}-19T13:15:00.000Z`,
+    },
+    {
+      teacherCode: 'GV003',
+      teacherEmail: 'lananh@khongtunhi.com',
+      teacherName: 'Cô Lan Anh',
+      assignedClasses: ['YCT2-04'],
+      scheduledTotalCount: 8,
+      scheduledPastCount: 6,
+      upcomingScheduledCount: 2,
+      completedCountedCount: 4,
+      uncompletedExcludedCount: 2,
+      postponedExcludedCount: 0,
+      extraTaughtCount: 0,
+      reconciliationStatus: 'incomplete',
+      reconciliationLabel: 'Thiếu 2 buổi',
+      lastConfirmedAt: `${safeMonth}-15T12:45:00.000Z`,
+    },
+  ];
+
+  const sessionDetails: KtnTeacherSessionAuditItem[] = [
+    {
+      id: `demo-s1-${safeMonth}`,
+      classCode: 'YCT1-02',
+      className: 'YCT1 Thiếu nhi · Sáng T7',
+      teacherCode: 'GV001',
+      teacherEmail: 'minhthu@khongtunhi.com',
+      teacherName: 'Cô Minh Thư',
+      sessionNum: 8,
+      sessionDate: `${safeMonth}-14`,
+      startTime: '09:00',
+      endTime: '10:30',
+      sessionType: 'scheduled',
+      sessionStatus: 'taught',
+      isCountedForPayroll: true,
+      countedValue: 1,
+      exclusionReason: '',
+      taughtAt: `${safeMonth}-14T03:40:00.000Z`,
+      taughtByEmail: 'minhthu@khongtunhi.com',
+      updatedBy: 'minhthu@khongtunhi.com',
+      notes: 'Đã ôn tập 15 từ vựng chủ đề gia đình.',
+    },
+    {
+      id: `demo-s2-${safeMonth}`,
+      classCode: 'HSK1-01',
+      className: 'HSK1 Căn bản · Tối T3-T5',
+      teacherCode: 'GV001',
+      teacherEmail: 'minhthu@khongtunhi.com',
+      teacherName: 'Cô Minh Thư',
+      sessionNum: 11,
+      sessionDate: `${safeMonth}-17`,
+      startTime: '19:30',
+      endTime: '21:00',
+      sessionType: 'scheduled',
+      sessionStatus: 'uncompleted_excluded',
+      isCountedForPayroll: false,
+      countedValue: 0,
+      exclusionReason: 'Chưa chấm công',
+      taughtAt: null,
+      taughtByEmail: '',
+      updatedBy: '',
+      notes: '',
+    },
+    {
+      id: `demo-s3-${safeMonth}`,
+      classCode: 'HSK1-01',
+      className: 'HSK1 Căn bản · Tối T3-T5',
+      teacherCode: 'GV001',
+      teacherEmail: 'minhthu@khongtunhi.com',
+      teacherName: 'Cô Minh Thư',
+      sessionNum: 10,
+      sessionDate: `${safeMonth}-12`,
+      startTime: '19:30',
+      endTime: '21:00',
+      sessionType: 'scheduled',
+      sessionStatus: 'postponed_cancelled',
+      isCountedForPayroll: false,
+      countedValue: 0,
+      exclusionReason: 'Nghỉ lễ theo lịch trung tâm',
+      taughtAt: null,
+      taughtByEmail: '',
+      updatedBy: 'admin@khongtunhi.com',
+      notes: 'Dời sang tuần kế tiếp',
+    },
+    {
+      id: `demo-s4-${safeMonth}`,
+      classCode: 'HSK2-03',
+      className: 'HSK2 Giao tiếp · Tối T2-T4',
+      teacherCode: 'GV002',
+      teacherEmail: 'quanghuy@khongtunhi.com',
+      teacherName: 'Thầy Quang Huy',
+      sessionNum: 9,
+      sessionDate: `${safeMonth}-16`,
+      startTime: '20:00',
+      endTime: '21:30',
+      sessionType: 'scheduled',
+      sessionStatus: 'taught',
+      isCountedForPayroll: true,
+      countedValue: 1,
+      exclusionReason: '',
+      taughtAt: `${safeMonth}-16T14:40:00.000Z`,
+      taughtByEmail: 'quanghuy@khongtunhi.com',
+      updatedBy: 'quanghuy@khongtunhi.com',
+      notes: 'Luyện đọc đoạn hội thoại bài 9.',
+    },
+    {
+      id: `demo-s5-${safeMonth}`,
+      classCode: 'YCT2-04',
+      className: 'YCT2 Thiếu nhi · Tối T4-T6',
+      teacherCode: 'GV003',
+      teacherEmail: 'lananh@khongtunhi.com',
+      teacherName: 'Cô Lan Anh',
+      sessionNum: 6,
+      sessionDate: `${safeMonth}-15`,
+      startTime: '18:00',
+      endTime: '19:30',
+      sessionType: 'scheduled',
+      sessionStatus: 'uncompleted_excluded',
+      isCountedForPayroll: false,
+      countedValue: 0,
+      exclusionReason: 'Chưa chấm công',
+      taughtAt: null,
+      taughtByEmail: '',
+      updatedBy: '',
+      notes: '',
+    },
+  ];
+
+  return {
+    ok: true,
+    month: safeMonth,
+    generatedAt: new Date(getServerNowMs()).toISOString(),
+    kpi: {
+      totalTeachers: items.length,
+      totalScheduledPastSessions: items.reduce((s, r) => s + r.scheduledPastCount, 0),
+      totalCountedSessions: items.reduce((s, r) => s + r.completedCountedCount, 0),
+      totalUncompletedExcluded: items.reduce(
+        (s, r) => s + r.uncompletedExcludedCount,
+        0
+      ),
+      totalPostponedExcluded: items.reduce((s, r) => s + r.postponedExcludedCount, 0),
+      teachersWithMissingConfirmations: items.filter(
+        (r) => r.uncompletedExcludedCount > 0
+      ).length,
+    },
+    items,
+    sessionDetails,
+  };
+}
+
+function shiftMonthYyyyMm(monthStr: string, delta: number): string {
+  const m = String(monthStr || '').match(/^(\d{4})-(\d{2})$/);
+  if (!m) return monthStr;
+  const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1 + delta, 1));
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+function formatMonthDisplay(monthStr: string, lang: 'vi' | 'en'): string {
+  const m = String(monthStr || '').match(/^(\d{4})-(\d{2})$/);
+  if (!m) return monthStr;
+  return lang === 'vi' ? `Tháng ${m[2]}/${m[1]}` : `${m[2]}/${m[1]}`;
+}
+
+function computePrev11ToCurr10Range(monthStr: string): { fromDate: string; toDate: string } {
+  const prevMonth = shiftMonthYyyyMm(monthStr, -1);
+  return {
+    fromDate: `${prevMonth}-11`,
+    toDate: `${monthStr}-10`,
+  };
+}
+
+const DEFAULT_REDUNDANT_REASONS = new Set([
+  'chưa chấm công',
+  'chưa xác nhận hoàn thành - không tính công',
+  'chưa đến giờ học',
+  'buổi hoãn / nghỉ - không tính công',
+]);
+
+function getVisibleSessionNote(det: KtnTeacherSessionAuditItem): string {
+  const text = String(det.exclusionReason || det.notes || '').trim();
+  if (!text) return '';
+  if (DEFAULT_REDUNDANT_REASONS.has(text.toLowerCase())) {
+    const fallbackNote = String(det.notes || '').trim();
+    if (fallbackNote && !DEFAULT_REDUNDANT_REASONS.has(fallbackNote.toLowerCase())) {
+      return fallbackNote;
+    }
+    return '';
+  }
+  return text;
+}
+
+export const TeacherMonthlyAttendancePanel: React.FC<
+  TeacherMonthlyAttendancePanelProps
+> = ({ isDemoMode, initialTeacherEmail, onOpenTeacherDrawer }) => {
+  const { lang, tr } = useI18n();
+  const addToast = useUiStore((s) => s.addToast);
+
+  const defaultMonth = useMemo(
+    () => getHoChiMinhCalendarDateString(getServerNowMs()).slice(0, 7),
+    []
+  );
+  const defaultRange = useMemo(
+    () => computePrev11ToCurr10Range(defaultMonth),
+    [defaultMonth]
+  );
+
+  const [month, setMonth] = useState<string>(defaultMonth);
+  const [periodMode, setPeriodMode] = useState<'month' | 'range'>('month');
+  const [fromDateInput, setFromDateInput] = useState<string>(defaultRange.fromDate);
+  const [toDateInput, setToDateInput] = useState<string>(defaultRange.toDate);
+  const [appliedRange, setAppliedRange] = useState<{ fromDate: string; toDate: string }>(
+    defaultRange
+  );
+  const [proofLightboxUrl, setProofLightboxUrl] = useState<string>('');
+  const [searchInput, setSearchInput] = useState<string>(initialTeacherEmail || '');
+  const [reconciliationFilter, setReconciliationFilter] = useState<
+    'all' | 'incomplete' | 'complete'
+  >('all');
+  const [selectedTeacherKey, setSelectedTeacherKey] = useState<string | null>(null);
+  const [showUpcomingInDrilldown, setShowUpcomingInDrilldown] = useState<boolean>(false);
+  const appliedInitialEmailRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    setShowUpcomingInDrilldown(false);
+  }, [selectedTeacherKey, month, periodMode, appliedRange]);
+
+  useEffect(() => {
+    if (initialTeacherEmail && initialTeacherEmail.trim()) {
+      setSearchInput(initialTeacherEmail.trim());
+    }
+  }, [initialTeacherEmail]);
+
+  const summaryQuery = useQuery<KtnMonthlyAttendanceSummaryResponse>({
+    queryKey: [
+      'ktn-admin-teacher-attendance-summary',
+      periodMode,
+      periodMode === 'month' ? month : appliedRange.fromDate,
+      periodMode === 'range' ? appliedRange.toDate : '',
+      isDemoMode,
+    ],
+    queryFn: async () => {
+      if (isDemoMode) {
+        const demo = buildDemoMonthlyAttendanceSummary(month);
+        if (periodMode === 'range') {
+          return {
+            ...demo,
+            fromDate: appliedRange.fromDate,
+            toDate: appliedRange.toDate,
+          };
+        }
+        return demo;
+      }
+      return ktnApi.getAdminTeacherAttendanceSummary(
+        periodMode === 'range'
+          ? {
+              month,
+              fromDate: appliedRange.fromDate,
+              toDate: appliedRange.toDate,
+            }
+          : { month }
+      );
+    },
+    staleTime: 30_000,
+    retry: false,
+  });
+
+  const filteredSummary = useMemo(() => {
+    if (!summaryQuery.data) return null;
+    return filterMonthlyAttendanceSummary(summaryQuery.data, {
+      search: searchInput,
+      reconciliationStatus: reconciliationFilter,
+    });
+  }, [summaryQuery.data, searchInput, reconciliationFilter]);
+
+  useEffect(() => {
+    const normTarget = (initialTeacherEmail || '').trim().toLowerCase();
+    if (!normTarget) {
+      appliedInitialEmailRef.current = null;
+      return;
+    }
+    if (!filteredSummary || appliedInitialEmailRef.current === normTarget) {
+      return;
+    }
+    const matched = filteredSummary.items.find(
+      (item) => (item.teacherEmail || '').trim().toLowerCase() === normTarget
+    );
+    if (matched) {
+      appliedInitialEmailRef.current = normTarget;
+      setSelectedTeacherKey(
+        makeTeacherRowKey(matched.teacherEmail, matched.teacherCode)
+      );
+    }
+  }, [initialTeacherEmail, filteredSummary]);
+
+  const handleExportSpreadsheet = () => {
+    const fullData = summaryQuery.data;
+    if (!fullData) return;
+    const filename = downloadTeacherAttendanceXlsx(fullData);
+    const hasFilterActive =
+      Boolean(searchInput.trim()) || reconciliationFilter !== 'all';
+    const totalTeachersCount = Array.isArray(fullData.items)
+      ? fullData.items.length
+      : 0;
+    addToast({
+      title: hasFilterActive
+        ? tr(
+            `Đã tải Excel đủ toàn kỳ (${totalTeachersCount} GV)`,
+            `Downloaded full-period Excel (${totalTeachersCount} teachers)`
+          )
+        : periodMode === 'range' && fullData.fromDate && fullData.toDate
+        ? tr(
+            `Đã tải Excel ${formatYmdToDdMmYyyy(fullData.fromDate)} → ${formatYmdToDdMmYyyy(fullData.toDate)}`,
+            `Downloaded Excel (${fullData.fromDate} - ${fullData.toDate})`
+          )
+        : tr(
+            `Đã tải Excel ${formatMonthDisplay(fullData.month || month, lang)}`,
+            `Downloaded Excel (${fullData.month || month})`
+          ),
+      description: filename,
+      variant: 'success',
+    });
+  };
+
+  const renderSessionTypeBadge = (
+    sessionType: KtnTeacherSessionAuditItem['sessionType']
+  ) => {
+    if (sessionType === 'substitute') {
+      return (
+        <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-bold text-sky-900">
+          {tr('Dạy thay', 'Substitute')}
+        </span>
+      );
+    }
+    if (sessionType === 'trial') {
+      return (
+        <span className="rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-bold text-violet-900">
+          {tr('Dạy thử', 'Trial')}
+        </span>
+      );
+    }
+    if (sessionType === 'makeup') {
+      return (
+        <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
+          {tr('Học bù', 'Makeup')}
+        </span>
+      );
+    }
+    if (sessionType === 'extra') {
+      return (
+        <span className="rounded bg-purple-100 px-1.5 py-0.5 text-[10px] font-bold text-purple-900">
+          {tr('Ngoài lịch', 'Extra')}
+        </span>
+      );
+    }
+    return null;
+  };
+
+  const renderSessionStatusPill = (
+    status: KtnTeacherSessionAuditItem['sessionStatus']
+  ) => {
+    if (status === 'taught') {
+      return (
+        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-900">
+          <CheckCircle2 className="h-3 w-3 shrink-0" />
+          <span>{tr('Đã dạy', 'Taught')}</span>
+        </span>
+      );
+    }
+    if (status === 'postponed_cancelled') {
+      return (
+        <span className="inline-flex items-center gap-1 rounded-full bg-stone-200 px-2 py-0.5 text-[10px] font-bold text-stone-700">
+          <span>{tr('Hoãn', 'Postponed')}</span>
+        </span>
+      );
+    }
+    if (status === 'upcoming_scheduled') {
+      return (
+        <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-sky-900">
+          <Clock className="h-3 w-3 shrink-0" />
+          <span>{tr('Sắp tới', 'Upcoming')}</span>
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+        <AlertTriangle className="h-3 w-3 shrink-0" />
+        <span>{tr('Chưa chấm công', 'Unconfirmed')}</span>
+      </span>
+    );
+  };
+
+  const items = filteredSummary?.items || [];
+  const allDetails = filteredSummary?.sessionDetails || [];
+  const fullMonthKpi = summaryQuery.data?.kpi || {
+    totalTeachers: 0,
+    totalScheduledPastSessions: 0,
+    totalCountedSessions: 0,
+    totalUncompletedExcluded: 0,
+    totalPostponedExcluded: 0,
+    teachersWithMissingConfirmations: 0,
+  };
+  const filteredTotals = filteredSummary?.kpi || fullMonthKpi;
+
+  const renderTeacherStatusBadge = (row: KtnTeacherMonthlyAttendanceRow) => {
+    if (row.uncompletedExcludedCount > 0) {
+      return (
+        <span className="inline-block whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-extrabold text-amber-900">
+          {tr(
+            `Thiếu ${row.uncompletedExcludedCount}`,
+            `Missing ${row.uncompletedExcludedCount}`
+          )}
+        </span>
+      );
+    }
+    if (row.completedCountedCount > 0) {
+      return (
+        <span className="inline-block whitespace-nowrap rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
+          ✓ {tr('Đủ', 'OK')}
+        </span>
+      );
+    }
+    return (
+      <span
+        title={tr('Chưa phát sinh buổi dạy tính công', 'No counted sessions')}
+        className="text-xs font-semibold text-stone-400"
+      >
+        —
+      </span>
+    );
+  };
+
+  const renderClassBreakdownPills = (row: KtnTeacherMonthlyAttendanceRow) => {
+    const breakdowns = row.classBreakdown && row.classBreakdown.length > 0
+      ? row.classBreakdown
+      : row.assignedClasses.map((cls) => ({
+          classCode: cls,
+          className: cls,
+          taughtCount: null as number | null,
+          uncompletedCount: 0,
+          postponedCount: 0,
+        }));
+    if (breakdowns.length === 0) {
+      return (
+        <span className="text-[11px] italic text-stone-400">
+          {tr('Chưa gán lớp', 'No classes')}
+        </span>
+      );
+    }
+    return (
+      <div className="flex flex-wrap gap-1">
+        {breakdowns.map((b) => {
+          const tCount = typeof b.taughtCount === 'number' ? b.taughtCount : null;
+          const badgeTone =
+            tCount !== null
+              ? b.uncompletedCount > 0
+                ? 'border border-amber-200 bg-amber-50 text-amber-900'
+                : tCount > 0
+                ? 'border border-emerald-200 bg-emerald-50 text-emerald-900'
+                : 'border border-stone-200 bg-stone-100 text-stone-600'
+              : 'bg-red-50 text-red-900';
+          return (
+            <span
+              key={b.classCode}
+              title={b.className}
+              className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${badgeTone}`}
+            >
+              {tCount !== null ? `${b.classCode} · ${tCount}` : b.classCode}
+            </span>
+          );
+        })}
+      </div>
+    );
+  };
+
+  const renderInlineDrilldown = (
+    row: KtnTeacherMonthlyAttendanceRow,
+    variant: 'desktop' | 'mobile'
+  ) => {
+    const targetKey = makeTeacherRowKey(row.teacherEmail, row.teacherCode);
+    const teacherSessions = allDetails.filter(
+      (det) => makeTeacherRowKey(det.teacherEmail, det.teacherCode) === targetKey
+    );
+    const pastOrActionable = teacherSessions.filter(
+      (d) => d.sessionStatus !== 'upcoming_scheduled'
+    );
+    const upcomingCount = teacherSessions.length - pastOrActionable.length;
+    const visibleSessions =
+      showUpcomingInDrilldown || pastOrActionable.length === 0
+        ? teacherSessions
+        : pastOrActionable;
+
+    return (
+      <div
+        data-testid={
+          variant === 'desktop'
+            ? 'monthly-attendance-drilldown'
+            : 'monthly-attendance-drilldown-mobile'
+        }
+        className="min-w-0 rounded-xl border border-red-200 bg-white p-3 shadow-2xs"
+      >
+        <div className="flex items-start justify-between gap-2 border-b border-stone-200 pb-2">
+          <div className="min-w-0">
+            <h3 className="font-display text-xs font-extrabold text-stone-900 sm:text-sm">
+              {tr('Chi tiết:', 'Details:')}{' '}
+              <span className="text-red-900">{row.teacherName}</span>
+              {row.teacherCode ? ` (${row.teacherCode})` : ''}
+            </h3>
+            <p className="mt-0.5 text-[11px] text-stone-500">
+              {tr(
+                `Đã dạy: ${row.completedCountedCount} · Chưa chấm: ${row.uncompletedExcludedCount} · Hoãn: ${row.postponedExcludedCount}`,
+                `Taught: ${row.completedCountedCount} · Pending: ${row.uncompletedExcludedCount} · Postponed: ${row.postponedExcludedCount}`
+              )}
+            </p>
+          </div>
+          <button
+            type="button"
+            data-testid={
+              variant === 'desktop'
+                ? 'monthly-attendance-close-drilldown-btn'
+                : 'monthly-attendance-close-drilldown-mobile-btn'
+            }
+            onClick={() => setSelectedTeacherKey(null)}
+            aria-label={tr('Đóng chi tiết', 'Close details')}
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-stone-200 bg-stone-50 text-stone-600 hover:bg-stone-100"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+
+        {teacherSessions.length === 0 ? (
+          <p className="py-3 text-center text-xs text-stone-500">
+            {tr(
+              'Không có buổi dạy nào trong tháng đã chọn.',
+              'No sessions found for this teacher in the selected month.'
+            )}
+          </p>
+        ) : (
+          <>
+            {variant === 'mobile' ? (
+              <div className="mt-2.5 space-y-2">
+                {visibleSessions.map((det) => {
+                  const visibleNote = getVisibleSessionNote(det);
+                  const stuAttCount = Number(det.studentAttendanceCount) || 0;
+                  const isProxyMarked =
+                    Boolean(det.updatedBy) &&
+                    Boolean(det.teacherEmail) &&
+                    det.updatedBy.trim().toLowerCase() !==
+                      det.teacherEmail.trim().toLowerCase();
+                  return (
+                    <div
+                      key={det.id}
+                      data-testid={`drilldown-session-card-${det.id}`}
+                      className="space-y-1 rounded-xl border border-stone-200 bg-stone-50/70 p-2.5 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <span className="font-bold text-stone-900">
+                          {formatYmdToDdMmYyyy(det.sessionDate)}
+                          {det.startTime ? ` · ${det.startTime}` : ''}
+                          {det.endTime ? `–${det.endTime}` : ''}
+                        </span>
+                        {renderSessionStatusPill(det.sessionStatus)}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-stone-600">
+                        <span className="rounded bg-red-50 px-1.5 py-0.5 text-[10px] font-bold text-red-900">
+                          {det.classCode}
+                        </span>
+                        {det.sessionNum !== null && det.sessionNum !== undefined && (
+                          <span className="font-semibold text-stone-700">
+                            {tr(`B${det.sessionNum}`, `S${det.sessionNum}`)}
+                          </span>
+                        )}
+                        {renderSessionTypeBadge(det.sessionType)}
+                        {stuAttCount > 0 && (
+                          <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">
+                            {tr(`${stuAttCount} HS`, `${stuAttCount} stu`)}
+                          </span>
+                        )}
+                        {det.taughtAt && (
+                          <span className="ml-auto text-[10px] text-stone-500">
+                            {formatVnDateTime(det.taughtAt, lang)}
+                          </span>
+                        )}
+                      </div>
+                      {isProxyMarked && (
+                        <p className="text-[10px] font-semibold text-stone-500">
+                          {tr(
+                            `Quản lý chấm hộ: ${det.updatedBy}`,
+                            `Marked by admin: ${det.updatedBy}`
+                          )}
+                        </p>
+                      )}
+                      {visibleNote && (
+                        <p className="text-[11px] text-stone-600">{visibleNote}</p>
+                      )}
+                      {(det.proofImageUrl || det.recordingUrl || det.originalTeacherName || det.trialStudentName) && (
+                        <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                          {det.originalTeacherName && (
+                            <span className="text-[10.5px] text-sky-800 font-medium">
+                              {tr(`Thay: ${det.originalTeacherName}`, `Sub for ${det.originalTeacherName}`)}
+                            </span>
+                          )}
+                          {det.trialStudentName && (
+                            <span className="text-[10.5px] text-violet-800 font-medium">
+                              {tr(`HS: ${det.trialStudentName}`, `Student: ${det.trialStudentName}`)}
+                            </span>
+                          )}
+                          {det.proofImageUrl && (
+                            <button
+                              type="button"
+                              data-testid={`drilldown-proof-btn-${det.id}`}
+                              onClick={() =>
+                                setProofLightboxUrl(resolveMediaUrl(det.proofImageUrl || ''))
+                              }
+                              className="inline-flex items-center gap-1 rounded-md border border-stone-200 bg-white px-2 py-0.5 text-[10.5px] font-bold text-stone-800 hover:bg-stone-100"
+                            >
+                              <ImageIcon className="h-3 w-3 text-[#991B1B]" />
+                              <span>{tr('Xem ảnh', 'Photo')}</span>
+                            </button>
+                          )}
+                          {det.recordingUrl && (
+                            <a
+                              href={det.recordingUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              data-testid={`drilldown-record-link-${det.id}`}
+                              className="inline-flex items-center gap-1 rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-[10.5px] font-bold text-[#991B1B] hover:bg-red-100"
+                            >
+                              <span>Record</span>
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="mt-2.5 overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-stone-200 text-stone-500">
+                      <th className="pb-2 pr-2 font-bold">{tr('Ngày', 'Date')}</th>
+                      <th className="pb-2 pr-2 font-bold">{tr('Lớp / Buổi', 'Class / Session')}</th>
+                      <th className="pb-2 pr-2 font-bold">{tr('Trạng thái', 'Status')}</th>
+                      <th className="whitespace-nowrap pb-2 pr-2 font-bold">
+                        {tr('Điểm danh HS', 'Student att.')}
+                      </th>
+                      <th className="pb-2 pr-2 font-bold">{tr('Minh chứng', 'Proof')}</th>
+                      <th className="pb-2 pr-2 font-bold">{tr('Ghi chú', 'Notes')}</th>
+                      <th className="pb-2 font-bold">{tr('Chấm lúc', 'Confirmed at')}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-stone-100">
+                    {visibleSessions.map((det) => {
+                      const visibleNote = getVisibleSessionNote(det);
+                      const stuAttCount = Number(det.studentAttendanceCount) || 0;
+                      const isProxyMarked =
+                        Boolean(det.updatedBy) &&
+                        Boolean(det.teacherEmail) &&
+                        det.updatedBy.trim().toLowerCase() !==
+                          det.teacherEmail.trim().toLowerCase();
+                      return (
+                        <tr key={det.id} data-testid={`drilldown-session-row-${det.id}`}>
+                          <td className="whitespace-nowrap py-2 pr-2">
+                            <span className="font-semibold text-stone-900">
+                              {formatYmdToDdMmYyyy(det.sessionDate)}
+                            </span>
+                            {(det.startTime || det.endTime) && (
+                              <span className="ml-1.5 text-[11px] text-stone-500">
+                                {[det.startTime, det.endTime].filter(Boolean).join('–')}
+                              </span>
+                            )}
+                          </td>
+                          <td className="whitespace-nowrap py-2 pr-2">
+                            <div className="flex items-center gap-1.5">
+                              <span className="rounded bg-red-50 px-1.5 py-0.5 text-[10px] font-bold text-red-900">
+                                {det.classCode}
+                              </span>
+                              {det.sessionNum !== null && det.sessionNum !== undefined && (
+                                <span className="font-semibold text-stone-800">
+                                  {tr(`B${det.sessionNum}`, `S${det.sessionNum}`)}
+                                </span>
+                              )}
+                              {renderSessionTypeBadge(det.sessionType)}
+                            </div>
+                          </td>
+                          <td className="whitespace-nowrap py-2 pr-2">
+                            {renderSessionStatusPill(det.sessionStatus)}
+                          </td>
+                          <td className="whitespace-nowrap py-2 pr-2 text-[11px]">
+                            {stuAttCount > 0 ? (
+                              <span className="font-semibold text-emerald-800">
+                                {tr(`Có (${stuAttCount} HS)`, `${stuAttCount} stu`)}
+                              </span>
+                            ) : (
+                              <span className="text-stone-400">—</span>
+                            )}
+                          </td>
+                          <td className="whitespace-nowrap py-2 pr-2 text-[11px]">
+                            {det.proofImageUrl || det.recordingUrl ? (
+                              <div className="flex items-center gap-1.5">
+                                {det.proofImageUrl && (
+                                  <button
+                                    type="button"
+                                    data-testid={`drilldown-proof-btn-${det.id}`}
+                                    onClick={() =>
+                                      setProofLightboxUrl(resolveMediaUrl(det.proofImageUrl || ''))
+                                    }
+                                    className="inline-flex items-center gap-1 rounded-md border border-stone-200 bg-white px-2 py-0.5 text-[11px] font-bold text-stone-800 hover:bg-stone-100"
+                                  >
+                                    <ImageIcon className="h-3 w-3 text-[#991B1B]" />
+                                    <span>{tr('Xem ảnh', 'Photo')}</span>
+                                  </button>
+                                )}
+                                {det.recordingUrl && (
+                                  <a
+                                    href={det.recordingUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    data-testid={`drilldown-record-link-${det.id}`}
+                                    className="inline-flex items-center gap-1 rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-bold text-[#991B1B] hover:bg-red-100"
+                                  >
+                                    <span>Record</span>
+                                    <ExternalLink className="h-3 w-3" />
+                                  </a>
+                                )}
+                              </div>
+                            ) : (
+                              <span className="text-stone-400">—</span>
+                            )}
+                          </td>
+                          <td className="max-w-xs py-2 pr-2 text-[11px] text-stone-600">
+                            {[
+                              det.originalTeacherName
+                                ? tr(`Thay: ${det.originalTeacherName}`, `Sub for ${det.originalTeacherName}`)
+                                : '',
+                              det.trialStudentName
+                                ? tr(`HS học thử: ${det.trialStudentName}`, `Trial student: ${det.trialStudentName}`)
+                                : '',
+                              visibleNote,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ') || '—'}
+                          </td>
+                          <td className="whitespace-nowrap py-2 text-[11px] text-stone-500">
+                            <div>
+                              {det.taughtAt ? formatVnDateTime(det.taughtAt, lang) : '—'}
+                            </div>
+                            {isProxyMarked && (
+                              <div className="text-[10px] text-stone-400">
+                                {tr('Quản lý chấm hộ', 'Marked by admin')}
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {upcomingCount > 0 && pastOrActionable.length > 0 && (
+              <div className="mt-2 flex justify-end">
+                <button
+                  type="button"
+                  data-testid="monthly-attendance-toggle-upcoming-btn"
+                  onClick={() => setShowUpcomingInDrilldown((prev) => !prev)}
+                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-stone-600 hover:bg-stone-100"
+                >
+                  {showUpcomingInDrilldown
+                    ? tr('Ẩn buổi sắp tới', 'Hide upcoming sessions')
+                    : tr(
+                        `Hiện thêm ${upcomingCount} buổi sắp tới`,
+                        `Show ${upcomingCount} upcoming`
+                      )}
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div
+      data-testid="teacher-monthly-attendance-panel"
+      className="min-w-0 space-y-3 sm:space-y-4"
+    >
+      {/* Header & Controls Card */}
+      <div className="rounded-xl border border-stone-200 bg-white p-3 shadow-2xs sm:p-4">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <h2 className="flex items-center gap-1.5 font-display text-sm font-extrabold text-stone-900 sm:text-base">
+              <Calendar className="h-4 w-4 shrink-0 text-red-800" />
+              <span>{tr('Chấm công tháng', 'Monthly attendance')}</span>
+            </h2>
+            <p className="mt-0.5 text-xs text-stone-500">
+              {tr(
+                'Chỉ buổi bấm Đã dạy mới tính công.',
+                'Only sessions marked Taught are counted.'
+              )}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              data-testid="monthly-attendance-refresh-btn"
+              onClick={() => summaryQuery.refetch()}
+              disabled={summaryQuery.isFetching}
+              aria-label={tr('Làm mới', 'Refresh')}
+              title={tr('Làm mới', 'Refresh')}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100 disabled:opacity-50"
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${summaryQuery.isFetching ? 'animate-spin' : ''}`}
+              />
+            </button>
+
+            <button
+              type="button"
+              data-testid="monthly-attendance-export-btn"
+              onClick={handleExportSpreadsheet}
+              disabled={!filteredSummary || summaryQuery.isLoading || summaryQuery.isError}
+              title={
+                summaryQuery.isLoading || summaryQuery.isError || !filteredSummary
+                  ? tr(
+                      'Cần tải xong bảng chấm công trước khi tải xuống',
+                      'Wait for attendance data before downloading'
+                    )
+                  : undefined
+              }
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-red-800 px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs hover:bg-red-900 disabled:opacity-50"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>{tr('Xuất Excel', 'Export Excel')}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Filters Row */}
+        <div className="mt-2.5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="inline-flex rounded-xl border border-stone-200 bg-stone-100 p-0.5">
+            <button
+              type="button"
+              data-testid="attendance-period-mode-month"
+              onClick={() => {
+                setPeriodMode('month');
+                setSelectedTeacherKey(null);
+              }}
+              className={`rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
+                periodMode === 'month'
+                  ? 'bg-white text-stone-900 shadow-2xs'
+                  : 'text-stone-600 hover:text-stone-900'
+              }`}
+            >
+              {tr('Theo tháng', 'Monthly')}
+            </button>
+            <button
+              type="button"
+              data-testid="attendance-period-mode-range"
+              onClick={() => {
+                setPeriodMode('range');
+                setSelectedTeacherKey(null);
+              }}
+              className={`rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
+                periodMode === 'range'
+                  ? 'bg-white text-[#991B1B] shadow-2xs'
+                  : 'text-stone-600 hover:text-stone-900'
+              }`}
+            >
+              {tr('Theo khoảng ngày', 'Date range')}
+            </button>
+          </div>
+
+          {periodMode === 'month' ? (
+            <div className="inline-flex w-full items-center justify-between gap-1 rounded-xl border border-stone-300 bg-stone-50 px-1 py-0.5 sm:w-auto">
+              <button
+                type="button"
+                data-testid="monthly-attendance-prev-month-btn"
+                onClick={() => {
+                  setMonth((prev) => shiftMonthYyyyMm(prev, -1));
+                  setSelectedTeacherKey(null);
+                }}
+                aria-label={tr('Tháng trước', 'Previous month')}
+                title={tr('Tháng trước', 'Previous month')}
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-stone-600 hover:bg-stone-200/70"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+
+              <div className="relative flex min-w-[116px] items-center justify-center px-1">
+                <span
+                  data-testid="monthly-attendance-month-label"
+                  className="pointer-events-none select-none text-xs font-extrabold text-stone-900"
+                >
+                  {formatMonthDisplay(month, lang)}
+                </span>
+                <label className="sr-only" htmlFor="monthly-attendance-month-input">
+                  {tr('Chọn tháng chấm công', 'Select attendance month')}
+                </label>
+                <input
+                  id="monthly-attendance-month-input"
+                  type="month"
+                  data-testid="monthly-attendance-month-input"
+                  value={month}
+                  onChange={(e) => {
+                    if (e.target.value) {
+                      setMonth(e.target.value);
+                      setSelectedTeacherKey(null);
+                    }
+                  }}
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                />
+              </div>
+
+              <button
+                type="button"
+                data-testid="monthly-attendance-next-month-btn"
+                onClick={() => {
+                  setMonth((prev) => shiftMonthYyyyMm(prev, 1));
+                  setSelectedTeacherKey(null);
+                }}
+                aria-label={tr('Tháng sau', 'Next month')}
+                title={tr('Tháng sau', 'Next month')}
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-stone-600 hover:bg-stone-200/70"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-stone-300 bg-stone-50 px-2 py-1">
+              <label className="flex items-center gap-1 text-[11px] font-semibold text-stone-600">
+                <span>{tr('Từ ngày', 'From')}</span>
+                <input
+                  type="date"
+                  data-testid="attendance-from-date-input"
+                  value={fromDateInput}
+                  onChange={(e) => setFromDateInput(e.target.value)}
+                  className="rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs font-bold text-stone-900"
+                />
+              </label>
+              <span className="text-stone-400">→</span>
+              <label className="flex items-center gap-1 text-[11px] font-semibold text-stone-600">
+                <span>{tr('Đến ngày', 'To')}</span>
+                <input
+                  type="date"
+                  data-testid="attendance-to-date-input"
+                  value={toDateInput}
+                  onChange={(e) => setToDateInput(e.target.value)}
+                  className="rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs font-bold text-stone-900"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  const preset = computePrev11ToCurr10Range(month);
+                  setFromDateInput(preset.fromDate);
+                  setToDateInput(preset.toDate);
+                  setAppliedRange(preset);
+                  setSelectedTeacherKey(null);
+                }}
+                title={tr('Kỳ chuẩn ngày 11 tháng trước đến ngày 10 tháng này', 'Preset 11th to 10th')}
+                className="rounded-lg border border-stone-200 bg-white px-2 py-1 text-[11px] font-bold text-stone-700 hover:bg-stone-100"
+              >
+                11 → 10
+              </button>
+              <button
+                type="button"
+                data-testid="attendance-apply-range-btn"
+                onClick={() => {
+                  if (!fromDateInput || !toDateInput || fromDateInput > toDateInput) {
+                    addToast({
+                      title: tr(
+                        'Ngày bắt đầu cần nhỏ hơn hoặc bằng ngày kết thúc',
+                        'Start date must be on or before end date'
+                      ),
+                      variant: 'error',
+                    });
+                    return;
+                  }
+                  setAppliedRange({ fromDate: fromDateInput, toDate: toDateInput });
+                  setSelectedTeacherKey(null);
+                }}
+                className="rounded-lg bg-[#991B1B] px-2.5 py-1 text-[11px] font-extrabold text-white hover:bg-red-900"
+              >
+                {tr('Áp dụng', 'Apply')}
+              </button>
+            </div>
+          )}
+
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-stone-400" />
+            <input
+              type="search"
+              data-testid="monthly-attendance-search-input"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder={tr(
+                'Tìm tên, mã GV, email hoặc lớp...',
+                'Search teacher name, code, email or class...'
+              )}
+              className="min-h-[36px] w-full rounded-xl border border-stone-300 bg-stone-50 py-1.5 pr-3 pl-8 text-xs font-semibold text-stone-900 focus:border-red-800 focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: 'all', label: tr('Tất cả', 'All') },
+                {
+                  id: 'incomplete',
+                  label: tr('Còn thiếu', 'Pending'),
+                },
+                {
+                  id: 'complete',
+                  label: tr('Đã đủ', 'Complete'),
+                },
+              ] as const
+            ).map((pill) => (
+              <button
+                key={pill.id}
+                type="button"
+                data-testid={`monthly-attendance-filter-${pill.id}`}
+                onClick={() => setReconciliationFilter(pill.id)}
+                className={`min-h-[34px] rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                  reconciliationFilter === pill.id
+                    ? 'bg-red-800 text-white'
+                    : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+                }`}
+              >
+                {pill.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Compact 1-Line Full-Month Summary Strip */}
+      <div
+        data-testid="monthly-attendance-kpi-strip"
+        className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs text-stone-600"
+      >
+        <span>
+          <span
+            data-testid="monthly-kpi-total-teachers"
+            className="font-extrabold text-stone-900"
+          >
+            {fullMonthKpi.totalTeachers}
+          </span>{' '}
+          {tr('GV', 'Teachers')}
+        </span>
+
+        <span>
+          <span
+            data-testid="monthly-kpi-counted-sessions"
+            className="font-extrabold text-emerald-700"
+          >
+            {fullMonthKpi.totalCountedSessions}
+          </span>{' '}
+          {tr('Đã dạy', 'Taught')}
+        </span>
+
+        {fullMonthKpi.totalUncompletedExcluded > 0 ? (
+          <button
+            type="button"
+            onClick={() => setReconciliationFilter('incomplete')}
+            className="inline-flex items-center gap-1 font-semibold text-amber-800 hover:underline"
+          >
+            <span
+              data-testid="monthly-kpi-uncompleted-sessions"
+              className="font-extrabold"
+            >
+              {fullMonthKpi.totalUncompletedExcluded}
+            </span>
+            <span>{tr('Chưa chấm', 'Pending')}</span>
+          </button>
+        ) : (
+          <span>
+            <span
+              data-testid="monthly-kpi-uncompleted-sessions"
+              className="font-extrabold text-stone-500"
+            >
+              0
+            </span>{' '}
+            {tr('Chưa chấm', 'Pending')}
+          </span>
+        )}
+
+        <span>
+          <span
+            data-testid="monthly-kpi-postponed-sessions"
+            className="font-extrabold text-stone-700"
+          >
+            {fullMonthKpi.totalPostponedExcluded}
+          </span>{' '}
+          {tr('Hoãn', 'Postponed')}
+        </span>
+      </div>
+
+      {/* Loading / Error / Empty / Data */}
+      {summaryQuery.isLoading ? (
+        <div
+          data-testid="monthly-attendance-loading"
+          className="flex items-center justify-center gap-2 rounded-xl border border-stone-200 bg-white p-8 text-xs font-semibold text-stone-600"
+        >
+          <Loader2 className="h-4 w-4 animate-spin text-red-800" />
+          <span>{tr('Đang tổng hợp bảng chấm công tháng...', 'Loading monthly attendance...')}</span>
+        </div>
+      ) : summaryQuery.isError ? (
+        <div
+          role="alert"
+          data-testid="monthly-attendance-error"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-900"
+        >
+          <span className="font-semibold">
+            {summaryQuery.error instanceof Error
+              ? summaryQuery.error.message
+              : tr(
+                  'Không thể tải bảng tổng hợp chấm công tháng.',
+                  'Unable to load monthly attendance summary.'
+                )}
+          </span>
+          <button
+            type="button"
+            onClick={() => summaryQuery.refetch()}
+            className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-red-300 bg-white px-3 py-1 font-bold text-red-900 hover:bg-red-100"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            <span>{tr('Thử lại', 'Retry')}</span>
+          </button>
+        </div>
+      ) : items.length === 0 ? (
+        <div
+          data-testid="monthly-attendance-empty"
+          className="rounded-xl border border-dashed border-stone-200 bg-stone-50 p-6 text-center text-xs text-stone-600"
+        >
+          {tr(
+            'Không có dữ liệu buổi dạy phù hợp trong tháng đã chọn.',
+            'No matching teaching sessions found for the selected month.'
+          )}
+        </div>
+      ) : (
+        <div className="rounded-xl border border-stone-200 bg-white p-3 shadow-2xs sm:p-4">
+          {/* Mobile Card List (<768px) */}
+          <div
+            data-testid="monthly-attendance-mobile-list"
+            className="space-y-2 md:hidden"
+          >
+            {items.map((row) => {
+              const rowKey = makeTeacherRowKey(row.teacherEmail, row.teacherCode);
+              const isSelected = selectedTeacherKey === rowKey;
+              return (
+                <div
+                  key={rowKey}
+                  data-testid={`monthly-attendance-mobile-card-${rowKey}`}
+                  className={`min-w-0 space-y-2 rounded-xl border p-3 text-xs transition-colors ${
+                    isSelected
+                      ? 'border-red-300 bg-red-50/40'
+                      : 'border-stone-200 bg-white'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="truncate font-bold text-stone-900">
+                          {row.teacherName || tr('Chưa phân công', 'Unassigned')}
+                        </span>
+                        {row.teacherCode && (
+                          <span className="shrink-0 rounded bg-stone-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-stone-600">
+                            {row.teacherCode}
+                          </span>
+                        )}
+                      </div>
+                      {row.teacherEmail && (
+                        <p className="truncate text-[11px] text-stone-500">
+                          {row.teacherEmail}
+                        </p>
+                      )}
+                    </div>
+                    {renderTeacherStatusBadge(row)}
+                  </div>
+
+                  {renderClassBreakdownPills(row)}
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-2">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                      <span className="font-semibold text-emerald-800">
+                        {tr('Đã dạy:', 'Taught:')}{' '}
+                        <strong className="font-extrabold">{row.completedCountedCount}</strong>
+                      </span>
+                      {(row.substituteTaughtCount || 0) > 0 && (
+                        <span className="rounded bg-sky-50 px-1.5 py-0.5 text-[10.5px] font-bold text-sky-800 border border-sky-200">
+                          {tr(`Thay: ${row.substituteTaughtCount}`, `Sub: ${row.substituteTaughtCount}`)}
+                        </span>
+                      )}
+                      {(row.trialTaughtCount || 0) > 0 && (
+                        <span className="rounded bg-violet-50 px-1.5 py-0.5 text-[10.5px] font-bold text-violet-800 border border-violet-200">
+                          {tr(`Thử: ${row.trialTaughtCount}`, `Trial: ${row.trialTaughtCount}`)}
+                        </span>
+                      )}
+                      {(row.extraTaughtCount || 0) > 0 && (
+                        <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10.5px] font-bold text-amber-800 border border-amber-200">
+                          {tr(`Thêm: ${row.extraTaughtCount}`, `Extra: ${row.extraTaughtCount}`)}
+                        </span>
+                      )}
+                      {row.uncompletedExcludedCount > 0 && (
+                        <span className="font-semibold text-amber-800">
+                          {tr('Thiếu:', 'Pending:')}{' '}
+                          <strong className="font-extrabold">{row.uncompletedExcludedCount}</strong>
+                        </span>
+                      )}
+                      {row.postponedExcludedCount > 0 && (
+                        <span className="text-stone-500">
+                          {tr('Hoãn:', 'Postponed:')}{' '}
+                          <strong className="font-semibold text-stone-700">{row.postponedExcludedCount}</strong>
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        data-testid={`monthly-attendance-drilldown-btn-mobile-${rowKey}`}
+                        onClick={() =>
+                          setSelectedTeacherKey((prev) => (prev === rowKey ? null : rowKey))
+                        }
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-stone-700 hover:bg-stone-100"
+                      >
+                        {isSelected ? (
+                          <ChevronUp className="h-3.5 w-3.5" />
+                        ) : (
+                          <ChevronDown className="h-3.5 w-3.5" />
+                        )}
+                        <span>
+                          {isSelected
+                            ? tr('Thu gọn', 'Hide')
+                            : tr('Chi tiết', 'Details')}
+                        </span>
+                      </button>
+
+                      {onOpenTeacherDrawer && row.teacherEmail && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenTeacherDrawer(row.teacherEmail)}
+                          className="inline-flex min-h-[32px] items-center rounded-lg px-2 py-1 text-xs font-bold text-red-800 hover:bg-red-50"
+                        >
+                          {tr('Hồ sơ', 'Profile')}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {isSelected && renderInlineDrilldown(row, 'mobile')}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop Table (>=768px) */}
+          <div className="hidden overflow-x-auto md:block">
+            <table
+              data-testid="monthly-attendance-table"
+              className="w-full text-left text-xs"
+            >
+              <thead>
+                <tr className="border-b border-stone-200 text-stone-500">
+                  <th className="pb-2 pr-2 font-bold">{tr('Giáo viên', 'Teacher')}</th>
+                  <th className="pb-2 pr-2 font-bold">{tr('Lớp (Số buổi)', 'Classes (Sessions)')}</th>
+                  <th className="whitespace-nowrap pb-2 pr-2 text-right font-bold text-emerald-900">
+                    {tr('Đã dạy', 'Taught')}
+                  </th>
+                  <th className="whitespace-nowrap pb-2 pr-2 text-right font-bold text-amber-900">
+                    {tr('Chưa chấm', 'Pending')}
+                  </th>
+                  <th className="whitespace-nowrap pb-2 pr-2 text-right font-bold">
+                    {tr('Hoãn', 'Postponed')}
+                  </th>
+                  <th className="pb-2" />
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {items.map((row) => {
+                  const rowKey = makeTeacherRowKey(row.teacherEmail, row.teacherCode);
+                  const isSelected = selectedTeacherKey === rowKey;
+                  return (
+                    <React.Fragment key={rowKey}>
+                      <tr
+                        data-testid={`monthly-attendance-row-${rowKey}`}
+                        className={`transition-colors ${
+                          isSelected ? 'bg-red-50/60' : 'hover:bg-stone-50'
+                        }`}
+                      >
+                        <td className="py-2.5 pr-2">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-bold text-stone-900">
+                              {row.teacherName || tr('Chưa phân công', 'Unassigned')}
+                            </span>
+                            {row.teacherCode && (
+                              <span className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-stone-600">
+                                {row.teacherCode}
+                              </span>
+                            )}
+                          </div>
+                          {row.teacherEmail && (
+                            <div className="text-[11px] text-stone-500">
+                              {row.teacherEmail}
+                            </div>
+                          )}
+                        </td>
+
+                        <td className="py-2.5 pr-2">
+                          {renderClassBreakdownPills(row)}
+                        </td>
+
+                        <td
+                          data-testid={`monthly-row-counted-${rowKey}`}
+                          className="py-2.5 pr-2 text-right font-extrabold text-emerald-800"
+                        >
+                          <div>{row.completedCountedCount}</div>
+                          {((row.substituteTaughtCount || 0) > 0 ||
+                            (row.trialTaughtCount || 0) > 0 ||
+                            (row.extraTaughtCount || 0) > 0) && (
+                            <div className="mt-1 flex flex-wrap justify-end gap-1 font-bold">
+                              {(row.substituteTaughtCount || 0) > 0 && (
+                                <span className="rounded bg-sky-50 px-1.5 py-0.5 text-[10px] text-sky-800 border border-sky-200">
+                                  {tr(`Thay: ${row.substituteTaughtCount}`, `Sub: ${row.substituteTaughtCount}`)}
+                                </span>
+                              )}
+                              {(row.trialTaughtCount || 0) > 0 && (
+                                <span className="rounded bg-violet-50 px-1.5 py-0.5 text-[10px] text-violet-800 border border-violet-200">
+                                  {tr(`Thử: ${row.trialTaughtCount}`, `Trial: ${row.trialTaughtCount}`)}
+                                </span>
+                              )}
+                              {(row.extraTaughtCount || 0) > 0 && (
+                                <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] text-amber-800 border border-amber-200">
+                                  {tr(`Thêm: ${row.extraTaughtCount}`, `Extra: ${row.extraTaughtCount}`)}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </td>
+
+                        <td
+                          data-testid={`monthly-row-uncompleted-${rowKey}`}
+                          className="py-2.5 pr-2 text-right"
+                        >
+                          {renderTeacherStatusBadge(row)}
+                        </td>
+
+                        <td className="py-2.5 pr-2 text-right font-semibold text-stone-600">
+                          {row.postponedExcludedCount}
+                        </td>
+
+                        <td className="whitespace-nowrap py-2.5 text-right">
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              data-testid={`monthly-attendance-drilldown-btn-${rowKey}`}
+                              onClick={() =>
+                                setSelectedTeacherKey((prev) =>
+                                  prev === rowKey ? null : rowKey
+                                )
+                              }
+                              className="inline-flex min-h-[30px] items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-stone-700 hover:bg-stone-100"
+                            >
+                              {isSelected ? (
+                                <ChevronUp className="h-3.5 w-3.5" />
+                              ) : (
+                                <ChevronDown className="h-3.5 w-3.5" />
+                              )}
+                              <span>
+                                {isSelected
+                                  ? tr('Thu gọn', 'Hide')
+                                  : tr('Chi tiết', 'Details')}
+                              </span>
+                            </button>
+                            {onOpenTeacherDrawer && row.teacherEmail && (
+                              <button
+                                type="button"
+                                data-testid={`monthly-attendance-profile-btn-${rowKey}`}
+                                onClick={() => onOpenTeacherDrawer(row.teacherEmail)}
+                                className="inline-flex min-h-[30px] items-center rounded-lg px-2 py-1 text-[11px] font-bold text-red-800 hover:bg-red-50"
+                              >
+                                {tr('Hồ sơ', 'Profile')}
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                      {isSelected && (
+                        <tr className="bg-red-50/30">
+                          <td colSpan={6} className="p-2.5">
+                            {renderInlineDrilldown(row, 'desktop')}
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
+                  );
+                })}
+              </tbody>
+              <tfoot>
+                <tr
+                  data-testid="monthly-attendance-totals-row"
+                  className="border-t-2 border-stone-200 bg-stone-50 font-extrabold text-stone-900"
+                >
+                  <td colSpan={2} className="py-2.5 pr-2">
+                    {tr(`Tổng (${items.length} GV)`, `Total (${items.length})`)}
+                  </td>
+                  <td className="py-2.5 pr-2 text-right text-emerald-900">
+                    {filteredTotals.totalCountedSessions}
+                  </td>
+                  <td className="py-2.5 pr-2 text-right text-amber-900">
+                    {filteredTotals.totalUncompletedExcluded}
+                  </td>
+                  <td className="py-2.5 pr-2 text-right text-stone-700">
+                    {filteredTotals.totalPostponedExcluded}
+                  </td>
+                  <td />
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {proofLightboxUrl && (
+        <div
+          data-testid="attendance-proof-lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label={tr('Ảnh minh chứng buổi học', 'Session proof photo')}
+          onClick={() => setProofLightboxUrl('')}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/75 p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-w-2xl w-full rounded-2xl bg-white p-3 shadow-2xl"
+          >
+            <button
+              type="button"
+              onClick={() => setProofLightboxUrl('')}
+              aria-label={tr('Đóng ảnh', 'Close')}
+              className="absolute right-3 top-3 rounded-full bg-white/90 p-1.5 text-stone-700 shadow hover:bg-stone-100"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <img
+              src={proofLightboxUrl}
+              alt={tr('Ảnh minh chứng buổi học', 'Session proof photo')}
+              className="max-h-[75vh] w-full rounded-xl object-contain bg-stone-100"
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

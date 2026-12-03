@@ -1,0 +1,363 @@
+{
+  "schemaVersion": "3.0",
+  "app": "ktn-web-v2",
+  "releaseTag": "v3.8.0-radicals-multicolor",
+  "gitCommit": "82e4f03",
+  "generatedAt": "2026-11-26T03:09:04.595Z",
+  "mode": "live",
+  "vendorId": "3529cd2b-7af6-4fda-887c-392a79393d6a",
+  "customPageId": "6adff7ba36309b0002b6e659",
+  "customPageSlug": "so-lien-lac-test",
+  "s3Prefix": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03",
+  "cloudfrontOrigin": "https://d21acfi38wn3iy.cloudfront.net",
+  "totalAssets": 34,
+  "totalBytes": 3761253,
+  "allChunksUnder500KiB": true,
+  "hlsPreloadedOnInitialShell": false,
+  "assets": [
+    {
+      "fileName": "assets/admin-drawers-DQxm8Ycu.js",
+      "bytes": 175468,
+      "sizeKiB": 171.36,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "b334bd05728e9560bf8938a7c9cfd96c180d1d5291c801cce90a0ec586a41639",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/admin-drawers-DQxm8Ycu.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/admin-drawers-DQxm8Ycu.js"
+    },
+    {
+      "fileName": "assets/AdminWorkspace-D0oY3j25.js",
+      "bytes": 243523,
+      "sizeKiB": 237.82,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "eca0f1bfa0d799918335ed4f84dd3689979d5e39ed17c7df7c8d92e2db4101b7",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/AdminWorkspace-D0oY3j25.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/AdminWorkspace-D0oY3j25.js"
+    },
+    {
+      "fileName": "assets/chat-ui-D8xCvJ_H.js",
+      "bytes": 322504,
+      "sizeKiB": 314.95,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "3a84bab93895e0e3d83947aa298fc73a0299f2b69e2de23c886c2fcc006070df",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/chat-ui-D8xCvJ_H.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/chat-ui-D8xCvJ_H.js"
+    },
+    {
+      "fileName": "assets/ConsultationCrmWorkspace-Dth6FAPX.js",
+      "bytes": 143138,
+      "sizeKiB": 139.78,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "1a2a544c35d80bb375ecb65aa813809bf2e2bce1c3129f7033667320f5f5515e",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/ConsultationCrmWorkspace-Dth6FAPX.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/ConsultationCrmWorkspace-Dth6FAPX.js"
+    },
+    {
+      "fileName": "assets/flashcards-data-lo1-z_tGWq4l.js",
+      "bytes": 46081,
+      "sizeKiB": 45,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "c5752853610586bf5c339de6c72fe5065d0695e44fcc5a59944b40fda3d2798e",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/flashcards-data-lo1-z_tGWq4l.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/flashcards-data-lo1-z_tGWq4l.js"
+    },
+    {
+      "fileName": "assets/flashcards-data-lo2-CLkqQfs6.js",
+      "bytes": 46784,
+      "sizeKiB": 45.69,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "ddfe09fa6591e5dfbf4584d0879f00fe9d2849d272c5cc33b7a070e7f75b7fc1",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/flashcards-data-lo2-CLkqQfs6.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/flashcards-data-lo2-CLkqQfs6.js"
+    },
+    {
+      "fileName": "assets/flashcards-data-lo3-ByPEs1Gf.js",
+      "bytes": 40287,
+      "sizeKiB": 39.34,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "7c0f0bf75f9f2fc9166296cbc8a18dfe68ac17c76aa58170cd0249ccb8091efa",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/flashcards-data-lo3-ByPEs1Gf.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/flashcards-data-lo3-ByPEs1Gf.js"
+    },
+    {
+      "fileName": "assets/flashcards-data-lo4-CsbKVuXI.js",
+      "bytes": 39929,
+      "sizeKiB": 38.99,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "44eb42d84e00dcc67b67265c04d4cfa9db738b4950438d8cede62aa383c88f02",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/flashcards-data-lo4-CsbKVuXI.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/flashcards-data-lo4-CsbKVuXI.js"
+    },
+    {
+      "fileName": "assets/flashcards-data-lo5-BCQzmr7e.js",
+      "bytes": 36134,
+      "sizeKiB": 35.29,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "033addacfbaf68168db44eabbfe345f30c4af8fbe1b65672b3cef319cf56dd58",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/flashcards-data-lo5-BCQzmr7e.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/flashcards-data-lo5-BCQzmr7e.js"
+    },
+    {
+      "fileName": "assets/flashcards-data-lo6-Dw-KuMjg.js",
+      "bytes": 33503,
+      "sizeKiB": 32.72,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "57548769fe5627501432933337fd828afbd6fa028bf656e7d6abd89e3ff0c8e7",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/flashcards-data-lo6-Dw-KuMjg.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/flashcards-data-lo6-Dw-KuMjg.js"
+    },
+    {
+      "fileName": "assets/flashcards-data-lo7-DgJeuWio.js",
+      "bytes": 12200,
+      "sizeKiB": 11.91,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "0c316a7ce1770ab6d4587ad57544700e07381ac643f1fc0fd1167817bc17b8a0",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/flashcards-data-lo7-DgJeuWio.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/flashcards-data-lo7-DgJeuWio.js"
+    },
+    {
+      "fileName": "assets/flashcards-ui-Dlb49Gnl.js",
+      "bytes": 55267,
+      "sizeKiB": 53.97,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "da2e754a733f1fc31910165a99df32133c2950c054d0236d15fffd34f140d8e8",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/flashcards-ui-Dlb49Gnl.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/flashcards-ui-Dlb49Gnl.js"
+    },
+    {
+      "fileName": "assets/games-art-hub-6P8-PZYf.js",
+      "bytes": 112918,
+      "sizeKiB": 110.27,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "01225a6122369d85cc3439cf31aa0856933b55b5a82f97cc5323f4e937341d72",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/games-art-hub-6P8-PZYf.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/games-art-hub-6P8-PZYf.js"
+    },
+    {
+      "fileName": "assets/games-art-stage-ZTBBoIA7.js",
+      "bytes": 123980,
+      "sizeKiB": 121.07,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "eddba54d64c635b3f99f4926298dd731f8b8bf217d899cf9aa084292ad6a3348",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/games-art-stage-ZTBBoIA7.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/games-art-stage-ZTBBoIA7.js"
+    },
+    {
+      "fileName": "assets/games-art-zombie-BVMTX9hr.js",
+      "bytes": 82813,
+      "sizeKiB": 80.87,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "a8286613dcde689506eb689730b163e64995375ab3306ba35131588bbb6d733d",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/games-art-zombie-BVMTX9hr.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/games-art-zombie-BVMTX9hr.js"
+    },
+    {
+      "fileName": "assets/games-ui-Bz5ZE376.js",
+      "bytes": 107777,
+      "sizeKiB": 105.25,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "fd20cbfcf81241bcc6eeb58c79a26d71fe2880e5526124f8df147b51941d6f36",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/games-ui-Bz5ZE376.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/games-ui-Bz5ZE376.js"
+    },
+    {
+      "fileName": "assets/games-vocab-CqPmlF6l.js",
+      "bytes": 219715,
+      "sizeKiB": 214.57,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "61de817b5514340abc672af6eb754aeac7d1c593437f2ce7c18a51e73e8f1c48",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/games-vocab-CqPmlF6l.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/games-vocab-CqPmlF6l.js"
+    },
+    {
+      "fileName": "assets/games-vocab-en-C_SELSGV.js",
+      "bytes": 45790,
+      "sizeKiB": 44.72,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "bb86cd48372ae4b08827a94e6cecea6cd092433da73210d9d8f2b279f4519043",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/games-vocab-en-C_SELSGV.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/games-vocab-en-C_SELSGV.js"
+    },
+    {
+      "fileName": "assets/index-BJE91GUf.css",
+      "bytes": 135152,
+      "sizeKiB": 131.98,
+      "withinBudget": true,
+      "mimeType": "text/css; charset=utf-8",
+      "sha256": "0f56cd8d5f7c7cf915b5a9171099de7c28c0bb6178a37c365f6bf8b8886ae9b5",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/index-BJE91GUf.css",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/index-BJE91GUf.css"
+    },
+    {
+      "fileName": "assets/index-DtBxVJTh.js",
+      "bytes": 369277,
+      "sizeKiB": 360.62,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "aae61b49ea229e07424f5692c347a56f4bd50e8057ff265110466afbc571ab73",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/index-DtBxVJTh.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/index-DtBxVJTh.js"
+    },
+    {
+      "fileName": "assets/LearningPage-BMH4599t.js",
+      "bytes": 177451,
+      "sizeKiB": 173.29,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "b5bda9ad3bf2e2ae706898af75858459af667f7dc4dac2494b77a59b3821f596",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/LearningPage-BMH4599t.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/LearningPage-BMH4599t.js"
+    },
+    {
+      "fileName": "assets/ProfilePage-Ds0unEFd.js",
+      "bytes": 13052,
+      "sizeKiB": 12.75,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "e9881f01c36775abc579c395ad9391e15d56fac79a054ff97acf2afebdca6227",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/ProfilePage-Ds0unEFd.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/ProfilePage-Ds0unEFd.js"
+    },
+    {
+      "fileName": "assets/radicals-anatomy-DlVFEx9n.js",
+      "bytes": 118407,
+      "sizeKiB": 115.63,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "962fffe8764e3a9efcb431dbf35a6ad826441282f7045b1948c722d3f2f6730b",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/radicals-anatomy-DlVFEx9n.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/radicals-anatomy-DlVFEx9n.js"
+    },
+    {
+      "fileName": "assets/radicals-art-BBdYd1rT.js",
+      "bytes": 54311,
+      "sizeKiB": 53.04,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "8c37e3bcb03da2146b73903fe57e2d299f8e78f415134687d0594a796b33b5c6",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/radicals-art-BBdYd1rT.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/radicals-art-BBdYd1rT.js"
+    },
+    {
+      "fileName": "assets/radicals-data-Ce8LSj93.js",
+      "bytes": 79773,
+      "sizeKiB": 77.9,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "db0da191ed4946a11ec57839219ebe8f06817ae63a327dca16888caaad7331d0",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/radicals-data-Ce8LSj93.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/radicals-data-Ce8LSj93.js"
+    },
+    {
+      "fileName": "assets/radicals-map-C86DIiee.js",
+      "bytes": 11461,
+      "sizeKiB": 11.19,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "a72145fd7e581217a7e4cd610b09def17be11e75ec84ffe9d1e540e225743d2a",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/radicals-map-C86DIiee.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/radicals-map-C86DIiee.js"
+    },
+    {
+      "fileName": "assets/radicals-ui-Cs939hU_.js",
+      "bytes": 72575,
+      "sizeKiB": 70.87,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "e830a40d792604412be32dc1b78dbb052aabb23d73d1b08b807d7195674d69e6",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/radicals-ui-Cs939hU_.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/radicals-ui-Cs939hU_.js"
+    },
+    {
+      "fileName": "assets/SepayReconciliationPanel-CB-IoEEk.js",
+      "bytes": 14337,
+      "sizeKiB": 14,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "f1e3d32bccdade4402fc7d6f5f35b8da6e8368fc8e9e5be6c24b0166f01047e9",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/SepayReconciliationPanel-CB-IoEEk.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/SepayReconciliationPanel-CB-IoEEk.js"
+    },
+    {
+      "fileName": "assets/TeacherForumInbox-BlWyvtmc.js",
+      "bytes": 41650,
+      "sizeKiB": 40.67,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "9ad1461e4be06d6d093156e79509e9b038634b9a9e5254aa5bb7dc2dd49d6bc6",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/TeacherForumInbox-BlWyvtmc.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/TeacherForumInbox-BlWyvtmc.js"
+    },
+    {
+      "fileName": "assets/TeacherWorkspace-BAgEwMm-.js",
+      "bytes": 70463,
+      "sizeKiB": 68.81,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "d324f7e3e206652422ec7f8f091ed0d88cc379f916280dbf58ce13bd2e390d7d",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/TeacherWorkspace-BAgEwMm-.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/TeacherWorkspace-BAgEwMm-.js"
+    },
+    {
+      "fileName": "assets/vendor-hls-Dy2NRv67.js",
+      "bytes": 375279,
+      "sizeKiB": 366.48,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "0fd24ea438c5fd2dc27e348328a90523b4417fa3a2f14e046c7a099e72b8f11b",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/vendor-hls-Dy2NRv67.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/vendor-hls-Dy2NRv67.js"
+    },
+    {
+      "fileName": "assets/vendor-icons-Bvn3p82a.js",
+      "bytes": 61124,
+      "sizeKiB": 59.69,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "3de4e58522339c2d290fc8aee5260e528d255919285cb65729e83ba0a914dd5a",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/vendor-icons-Bvn3p82a.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/vendor-icons-Bvn3p82a.js"
+    },
+    {
+      "fileName": "assets/vendor-react-sQc7VZon.js",
+      "bytes": 243720,
+      "sizeKiB": 238.01,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "6ddd54549d69e1410aa727eb428b9b362723d93bc203c0e9a9a65d6c41940718",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/vendor-react-sQc7VZon.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/vendor-react-sQc7VZon.js"
+    },
+    {
+      "fileName": "assets/WebChatbotWidget-DK0xZ0CH.js",
+      "bytes": 35410,
+      "sizeKiB": 34.58,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "bec8cbf3c8d30e912d5d5f087e878248fe2cde73b207bd8b8efdf0fbefd685d9",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/WebChatbotWidget-DK0xZ0CH.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.8.0-radicals-multicolor-82e4f03/assets/WebChatbotWidget-DK0xZ0CH.js"
+    }
+  ],
+  "rollbackCommand": "node deploy_ktn_react_v2_izteach.cjs --rollback reports/ktn-three-way-reliability/v3-release-manifest.json",
+  "cdnVerifiedCount": 34,
+  "customPageUpdated": true,
+  "customPageVerifiedAt": "2026-11-26T03:09:20.741Z"
+}

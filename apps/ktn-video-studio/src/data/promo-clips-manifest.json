@@ -1,0 +1,79 @@
+{
+  "generatedAt": "2026-12-02T04:44:24.257Z",
+  "desktop": {
+    "schedule_zoom": {
+      "file": "promo-clips/desktop/01_schedule_zoom.mp4",
+      "durationSec": 7.93
+    },
+    "learning_homework": {
+      "file": "promo-clips/desktop/02_learning_homework.mp4",
+      "durationSec": 7.8
+    },
+    "radicals_combine": {
+      "file": "promo-clips/desktop/03_radicals_combine.mp4",
+      "durationSec": 12
+    },
+    "flashcards_write": {
+      "file": "promo-clips/desktop/04_flashcards_write.mp4",
+      "durationSec": 8.83
+    },
+    "games_pvp": {
+      "file": "promo-clips/desktop/05_games_pvp.mp4",
+      "durationSec": 17.23
+    },
+    "leaderboard": {
+      "file": "promo-clips/desktop/06_leaderboard.mp4",
+      "durationSec": 10.37
+    },
+    "chat_notifications": {
+      "file": "promo-clips/desktop/07_chat_notifications.mp4",
+      "durationSec": 2.9
+    },
+    "install_desktop": {
+      "file": "promo-clips/desktop/08_install_desktop.mp4",
+      "durationSec": 7.27
+    },
+    "notif_desktop": {
+      "file": "promo-clips/desktop/09_notif_desktop.mp4",
+      "durationSec": 8.23
+    }
+  },
+  "mobile": {
+    "schedule_zoom": {
+      "file": "promo-clips/mobile/01_schedule_zoom.mp4",
+      "durationSec": 6.73
+    },
+    "learning_homework": {
+      "file": "promo-clips/mobile/02_learning_homework.mp4",
+      "durationSec": 7.27
+    },
+    "radicals_combine": {
+      "file": "promo-clips/mobile/03_radicals_combine.mp4",
+      "durationSec": 11.8
+    },
+    "flashcards_write": {
+      "file": "promo-clips/mobile/04_flashcards_write.mp4",
+      "durationSec": 8.9
+    },
+    "games_pvp": {
+      "file": "promo-clips/mobile/05_games_pvp.mp4",
+      "durationSec": 14.17
+    },
+    "leaderboard": {
+      "file": "promo-clips/mobile/06_leaderboard.mp4",
+      "durationSec": 8.3
+    },
+    "chat_notifications": {
+      "file": "promo-clips/mobile/07_chat_notifications.mp4",
+      "durationSec": 3.77
+    },
+    "install_mobile": {
+      "file": "promo-clips/mobile/08_install_mobile.mp4",
+      "durationSec": 7.07
+    },
+    "notif_mobile": {
+      "file": "promo-clips/mobile/09_notif_mobile.mp4",
+      "durationSec": 6.23
+    }
+  }
+}

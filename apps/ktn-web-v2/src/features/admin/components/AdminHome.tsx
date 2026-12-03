@@ -1,19 +1,25 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import {
-  Users,
-  GraduationCap,
   ClipboardList,
-  ShieldCheck,
   CheckCircle2,
   AlertCircle,
   RotateCcw,
   UserPlus,
   MessageSquare,
   UserCheck,
+  ShieldCheck,
+  BookOpen,
 } from 'lucide-react';
 import { ktnApi } from '@/services/api/ktnApiClient';
+import { lazyWithRetry } from '@/lib/lazyWithRetry';
+
+const ExecutiveOverviewPanel = lazyWithRetry(() =>
+  import('@/features/admin/components/ExecutiveOverviewPanel').then((m) => ({
+    default: m.ExecutiveOverviewPanel,
+  }))
+);
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useUiStore } from '@/stores/useUiStore';
 import { DEMO_CLASSES } from '@/lib/demoData';
@@ -31,10 +37,9 @@ import {
 export const AdminHome: React.FC = () => {
   const { lang, tr } = useI18n();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const isDemoMode = useUiStore((s) => s.isDemoMode);
-  const addToast = useUiStore((s) => s.addToast);
+  const isOpsManager = user?.role === 'admin' && user?.adminTier === 'ops';
 
   const ordersQuery = useQuery<KtnOrder[]>({
     queryKey: ['ktn-admin-orders', user?.email, isDemoMode],
@@ -48,7 +53,7 @@ export const AdminHome: React.FC = () => {
             phone: '0987654321',
             course_id: '6adadba969897b0002482ca5',
             course_name: 'Khóa học Tiêu Chuẩn New HSK 1 (3.0)',
-            amount: 890000,
+            amount: 360000,
             payment_method: 'VietQR',
             payment_status: 'paid',
             approval_status: 'pending',
@@ -58,7 +63,7 @@ export const AdminHome: React.FC = () => {
       }
       return ktnApi.getOrders();
     },
-    enabled: Boolean(user) || isDemoMode,
+    enabled: (Boolean(user) || isDemoMode) && !isOpsManager,
   });
 
   const studentsQuery = useQuery<{ items: KtnStudentRecord[]; totalCount: number }>({
@@ -120,44 +125,41 @@ export const AdminHome: React.FC = () => {
     enabled: Boolean(user) || isDemoMode,
   });
 
-  const approveOrderMutation = useMutation({
-    mutationFn: async (orderId: string) => {
-      if (isDemoMode) {
-        await new Promise((r) => setTimeout(r, 300));
-        return { message: 'Approved', studentEmail: 'giahan@khongtunhi.com' };
-      }
-      return ktnApi.approveOrder(orderId);
+  const tuitionOverviewQuery = useQuery({
+    queryKey: ['ktn-tuition-overview', user?.email, isDemoMode],
+    queryFn: async () => {
+      if (isDemoMode || typeof ktnApi?.getTuitionOverview !== 'function') return null;
+      return ktnApi.getTuitionOverview();
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['ktn-admin-orders'] });
-      queryClient.invalidateQueries({ queryKey: ['ktn-admin-students'] });
-      addToast({
-        title: tr(
-          'Đã duyệt đơn hàng & kích hoạt khóa học!',
-          'Order approved & course activated!'
-        ),
-        variant: 'success',
-      });
-    },
+    enabled: Boolean(user) && !isDemoMode,
+    staleTime: 60_000,
+    retry: false,
   });
+
+  const tuitionSummary = tuitionOverviewQuery.data?.summary;
+  const attentionTuitionCount =
+    Number(tuitionSummary?.overdueClasses || 0) + Number(tuitionSummary?.dueSoonClasses || 0);
 
   const ordersList = ordersQuery.data || [];
   const studentsList = studentsQuery.data?.items || [];
   const classesList = classesQuery.data ?? (isDemoMode ? DEMO_CLASSES : []);
 
-  const pendingOrders = ordersList.filter((o) => o.approval_status === 'pending');
+  const pendingOrders = isOpsManager
+    ? []
+    : ordersList.filter((o) => o.approval_status === 'pending');
   const unassignedStudents = studentsList.filter((s) => !s.class_code);
   const unassignedTotalCount = studentsQuery.data?.totalCount ?? unassignedStudents.length;
   const activeClasses = classesList.filter((c) => c.active !== false);
 
   const hasApiError =
     !isDemoMode &&
-    (ordersQuery.isError || studentsQuery.isError || classesQuery.isError);
+    ((!isOpsManager && ordersQuery.isError) || studentsQuery.isError || classesQuery.isError);
 
   return (
     <div
       data-testid="admin-home-page"
       data-role-home="admin"
+      data-admin-tier={isOpsManager ? 'ops' : 'senior'}
       className="space-y-3 sm:space-y-4"
     >
       {/* Compact 3-Metric Summary Strip */}
@@ -165,26 +167,46 @@ export const AdminHome: React.FC = () => {
         data-testid="admin-compact-summary"
         className="grid grid-cols-3 gap-2 sm:gap-3"
       >
-        <button
-          type="button"
-          onClick={() => navigate('/admin/orders')}
-          className="rounded-xl border border-stone-200/90 bg-white p-2.5 text-left shadow-2xs transition-colors hover:border-red-300"
-        >
-          <p className="truncate text-[11px] font-semibold text-stone-500">
-            {tr('Đơn chờ duyệt', 'Pending orders')}
-          </p>
-          <p
-            data-testid="admin-kpi-pending-orders"
-            className="mt-0.5 font-display text-lg font-extrabold text-red-800 sm:text-xl"
+        {isOpsManager ? (
+          <button
+            type="button"
+            data-testid="admin-quick-tuition-attention"
+            onClick={() => navigate('/admin/classes?tuition=attention')}
+            className="min-h-[44px] rounded-xl border border-stone-200/90 bg-white px-2.5 py-2 text-left shadow-2xs transition-colors hover:border-rose-300 sm:p-2.5"
           >
-            {ordersQuery.isLoading ? '...' : pendingOrders.length}
-          </p>
-        </button>
+            <p className="truncate text-[11px] font-semibold text-stone-500">
+              {tr('Lớp cần nhắc phí', 'Tuition due')}
+            </p>
+            <p
+              data-testid="admin-kpi-tuition-attention"
+              className="mt-0.5 font-display text-lg font-extrabold text-rose-800 sm:text-xl"
+            >
+              {tuitionOverviewQuery.isLoading ? '...' : attentionTuitionCount}
+            </p>
+          </button>
+        ) : (
+          <button
+            type="button"
+            data-testid="admin-quick-orders"
+            onClick={() => navigate('/admin/orders')}
+            className="min-h-[44px] rounded-xl border border-stone-200/90 bg-white px-2.5 py-2 text-left shadow-2xs transition-colors hover:border-red-300 sm:p-2.5"
+          >
+            <p className="truncate text-[11px] font-semibold text-stone-500">
+              {tr('Đơn chờ duyệt', 'Pending orders')}
+            </p>
+            <p
+              data-testid="admin-kpi-pending-orders"
+              className="mt-0.5 font-display text-lg font-extrabold text-red-800 sm:text-xl"
+            >
+              {ordersQuery.isLoading ? '...' : pendingOrders.length}
+            </p>
+          </button>
+        )}
 
         <button
           type="button"
           onClick={() => navigate('/admin/students')}
-          className="rounded-xl border border-stone-200/90 bg-white p-2.5 text-left shadow-2xs transition-colors hover:border-amber-300"
+          className="min-h-[44px] rounded-xl border border-stone-200/90 bg-white px-2.5 py-2 text-left shadow-2xs transition-colors hover:border-amber-300 sm:p-2.5"
         >
           <p className="truncate text-[11px] font-semibold text-stone-500">
             {tr('Chưa xếp lớp', 'Unassigned')}
@@ -200,7 +222,7 @@ export const AdminHome: React.FC = () => {
         <button
           type="button"
           onClick={() => navigate('/admin/classes')}
-          className="rounded-xl border border-stone-200/90 bg-white p-2.5 text-left shadow-2xs transition-colors hover:border-emerald-300"
+          className="min-h-[44px] rounded-xl border border-stone-200/90 bg-white px-2.5 py-2 text-left shadow-2xs transition-colors hover:border-emerald-300 sm:p-2.5"
         >
           <p className="truncate text-[11px] font-semibold text-stone-500">
             {tr('Lớp hoạt động', 'Active classes')}
@@ -238,78 +260,128 @@ export const AdminHome: React.FC = () => {
         </div>
       )}
 
-      {/* Quick Actions Grid */}
+      {/* Quick shortcuts only for sections not already represented in the 3 KPI cards above */}
       <section
         data-testid="admin-quick-actions"
         className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3"
       >
-        <QuickActionTile
-          icon={MessageSquare}
-          label={tr('Tư vấn', 'Consultations')}
-          status={tr('Web Chat · Zalo OA · Bot', 'Web Chat · Zalo OA · Bot')}
-          accent="red"
-          testId="admin-quick-consultations"
-          onClick={() => navigate('/admin/consultations')}
-        />
+        {isOpsManager ? (
+          <>
+            <QuickActionTile
+              icon={UserPlus}
+              label={tr('Học viên', 'Students')}
+              status={tr('Xếp lớp & hỗ trợ học tập', 'Assign & support')}
+              accent="red"
+              testId="admin-quick-students"
+              onClick={() => navigate('/admin/students')}
+            />
+            <QuickActionTile
+              icon={BookOpen}
+              label={tr('Lớp học & Lịch', 'Classes & Schedule')}
+              status={tr('Điểm danh & nhắc học phí', 'Attendance & tuition')}
+              accent="red"
+              testId="admin-quick-classes"
+              onClick={() => navigate('/admin/classes')}
+            />
+          </>
+        ) : (
+          <>
+            <QuickActionTile
+              icon={MessageSquare}
+              label={tr('Tư vấn', 'Consultations')}
+              status={tr('Hộp thư khách hàng', 'Customer inbox')}
+              accent="red"
+              testId="admin-quick-consultations"
+              onClick={() => navigate('/admin/consultations')}
+            />
 
-        <QuickActionTile
-          icon={Users}
-          label={tr('Học viên', 'Students')}
-          status={tr(`${unassignedTotalCount} chưa xếp lớp`, `${unassignedTotalCount} unassigned`)}
-          accent="red"
-          testId="admin-quick-students"
-          onClick={() => navigate('/admin/students')}
-        />
-
-        <QuickActionTile
-          icon={GraduationCap}
-          label={tr('Lớp học', 'Classes')}
-          status={tr(`${activeClasses.length} lớp`, `${activeClasses.length} classes`)}
-          accent="blue"
-          testId="admin-quick-classes"
-          onClick={() => navigate('/admin/classes')}
-        />
-
-        <QuickActionTile
-          icon={ClipboardList}
-          label={tr('Đơn hàng', 'Orders')}
-          status={
-            pendingOrders.length > 0
-              ? tr(`${pendingOrders.length} chờ duyệt`, `${pendingOrders.length} pending`)
-              : tr(`${ordersList.length} đơn`, `${ordersList.length} orders`)
-          }
-          badgeCount={pendingOrders.length}
-          accent="amber"
-          testId="admin-quick-orders"
-          onClick={() => navigate('/admin/orders')}
-        />
+            <QuickActionTile
+              icon={UserPlus}
+              label={tr('Tạo TK Tư vấn', 'Advisor Accounts')}
+              status={tr('Cấp tài khoản & mật khẩu', 'Create & hand over')}
+              accent="red"
+              testId="admin-quick-advisors"
+              onClick={() => navigate('/admin/consultations?tab=settings')}
+            />
+          </>
+        )}
 
         <QuickActionTile
           icon={UserCheck}
           label={tr('Giáo viên', 'Teachers')}
-          status={tr('Quản lý & phân lớp', 'Roster & classes')}
+          status={tr('Danh sách & phân lớp', 'Roster & classes')}
           accent="stone"
           testId="admin-quick-teachers"
           onClick={() => navigate('/admin/teachers')}
         />
 
-        <QuickActionTile
-          icon={ShieldCheck}
-          label={tr('Đồng bộ', 'Sync & Audit')}
-          status={tr('Đối soát 3 hệ thống', '3-system audit')}
-          accent="emerald"
-          testId="admin-quick-permissions"
-          onClick={() => navigate('/admin/more')}
-        />
+        {!isOpsManager && (
+          <QuickActionTile
+            icon={ShieldCheck}
+            label={tr('Quản lý vận hành', 'Ops Managers')}
+            status={tr('Cấp & khóa tài khoản cấp dưới', 'Manage junior admins')}
+            accent="stone"
+            testId="admin-quick-ops-managers"
+            onClick={() => navigate('/admin/more#ops-managers')}
+          />
+        )}
       </section>
+
+      {!isOpsManager && (
+        <Suspense fallback={null}>
+          <ExecutiveOverviewPanel
+            isDemoMode={isDemoMode}
+            onOpenOrder={(orderId) =>
+              navigate(`/admin/orders?orderId=${encodeURIComponent(orderId)}`)
+            }
+            onOpenOpsManagers={() => navigate('/admin/more#ops-managers')}
+          />
+        </Suspense>
+      )}
+
+      {/* Gentle Tuition Attention Banner */}
+      {attentionTuitionCount > 0 && (
+        <button
+          type="button"
+          data-testid="admin-tuition-alert-strip"
+          onClick={() => navigate('/admin/classes?tuition=attention')}
+          className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-xs shadow-2xs transition-colors ${
+            Number(tuitionSummary?.overdueClasses || 0) > 0
+              ? 'border-rose-300 bg-rose-50/90 text-rose-950 hover:bg-rose-100/70'
+              : 'border-amber-300 bg-amber-50/90 text-amber-950 hover:bg-amber-100/70'
+          }`}
+        >
+          <div className="min-w-0">
+            <p className="font-bold">
+              {tr(
+                `Thu học phí: ${tuitionSummary?.overdueClasses || 0} lớp có HS quá hạn · ${tuitionSummary?.dueSoonClasses || 0} lớp sắp đến hạn`,
+                `Tuition: ${tuitionSummary?.overdueClasses || 0} overdue · ${tuitionSummary?.dueSoonClasses || 0} due soon`
+              )}
+            </p>
+            <p className="mt-0.5 text-[11px] opacity-85">
+              {tr(
+                `Còn ${tuitionSummary?.totalUnpaidStudents || 0} lượt HS cần đóng (${tuitionSummary?.paidFullClasses || 0} lớp đã thu đủ) — Bấm để xem các lớp nổi lên đầu`,
+                `${tuitionSummary?.totalUnpaidStudents || 0} pending students — tap to open`
+              )}
+            </p>
+          </div>
+          <span className="shrink-0 rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-red-900 shadow-2xs">
+            {tr('Xem ngay →', 'Review →')}
+          </span>
+        </button>
+      )}
 
       {/* Việc cần xử lý: Đơn chờ duyệt & Học viên chưa xếp lớp */}
       <section className="space-y-2">
         <SectionHeading
           title={tr('Việc cần xử lý', 'Action Queue')}
           count={pendingOrders.length + unassignedTotalCount}
-          actionLabel={tr('Mở đơn hàng →', 'Open orders →')}
-          onAction={() => navigate('/admin/orders')}
+          actionLabel={
+            isOpsManager
+              ? tr('Mở học viên →', 'Open students →')
+              : tr('Mở đơn hàng →', 'Open orders →')
+          }
+          onAction={() => navigate(isOpsManager ? '/admin/students' : '/admin/orders')}
         />
 
         {pendingOrders.length === 0 && unassignedStudents.length === 0 ? (

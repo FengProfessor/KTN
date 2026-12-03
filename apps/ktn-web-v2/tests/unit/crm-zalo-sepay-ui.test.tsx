@@ -254,11 +254,10 @@ describe('Milestone M4 — KTN Zalo OA CRM, Hybrid Chatbot UI & SePay Reconcilia
         'Thông báo',
       ]);
       expect(getRoleNavigation('teacher').mobile.map((i) => i.label)).toEqual([
-        'Tổng quan',
-        'Lớp',
-        'Chấm bài',
+        'Lịch dạy',
+        'Lớp học',
         'Tin nhắn',
-        'Thông báo',
+        'Hỏi đáp',
       ]);
       expect(getRoleNavigation('admin').mobile.map((i) => i.label)).toEqual([
         'Tổng quan',
@@ -445,8 +444,9 @@ describe('Milestone M4 — KTN Zalo OA CRM, Hybrid Chatbot UI & SePay Reconcilia
       );
 
       await waitFor(() => {
+        expect(inboxSpy).toHaveBeenCalledWith(expect.objectContaining({ channel: 'web' }));
         expect(screen.getByTestId('crm-inbox-item-thread-zalo-01')).toBeInTheDocument();
-        expect(screen.getByTestId('crm-inbox-channel-thread-zalo-01')).toHaveTextContent('Zalo OA');
+        expect(screen.getByTestId('crm-inbox-item-thread-web-02')).toBeInTheDocument();
       });
 
       // Advisor cannot read waiting unassigned thread without claiming; clicking Nhận ca claims it
@@ -455,20 +455,15 @@ describe('Milestone M4 — KTN Zalo OA CRM, Hybrid Chatbot UI & SePay Reconcilia
         expect(operateSpy).toHaveBeenCalledWith('thread-web-02', 'claim');
       });
 
-      // Filter by Zalo OA
-      fireEvent.click(screen.getByTestId('crm-channel-filter-zalo_oa'));
-      await waitFor(() => {
-        expect(inboxSpy).toHaveBeenCalledWith(expect.objectContaining({ channel: 'zalo_oa' }));
-        expect(screen.getByTestId('crm-inbox-item-thread-zalo-01')).toBeInTheDocument();
-      });
-
-      // Open Zalo thread -> renders internal note banner, Adult 1:1 4-step helper, source_tag
+      // Open thread -> renders internal note banner; expand collapsible Adult 1:1 4-step helper
       fireEvent.click(screen.getByTestId('crm-inbox-item-thread-zalo-01'));
       await waitFor(() => {
         expect(threadSpy).toHaveBeenCalledWith('thread-zalo-01', undefined);
-        expect(screen.getByTestId('crm-adult-script-helper')).toBeInTheDocument();
-        expect(screen.getByText(/Ghi chú nội bộ — Khách không thấy/)).toBeInTheDocument();
+        expect(screen.getByTestId('crm-adult-script-accordion-btn')).toBeInTheDocument();
+        expect(screen.getByText(/Ghi chú nội bộ · chỉ nhân viên thấy/)).toBeInTheDocument();
       });
+      fireEvent.click(screen.getByTestId('crm-adult-script-accordion-btn'));
+      expect(screen.getByTestId('crm-adult-script-helper')).toBeInTheDocument();
 
       // Insert Adult 1:1 step 1 and send public reply
       fireEvent.click(screen.getByTestId('crm-adult-step-insert-1'));
@@ -687,16 +682,39 @@ describe('Milestone M4 — KTN Zalo OA CRM, Hybrid Chatbot UI & SePay Reconcilia
       let botSeq = 0;
       const sendMsgSpy = vi
         .spyOn(ktnApi, 'sendWebConsultationMessage')
-        .mockImplementation(async () => ({
-          accepted: true,
-          reply: {
-            id: `bot-reply-${++botSeq}`,
-            sender: 'bot',
-            ai_mode: 'simulated',
-            body: 'Khóa học phù hợp cho bé là Chinese For Kids.',
-            created_at: '2026-11-18T02:00:00Z',
-          },
-        }));
+        .mockImplementation(async (_token, payload) => {
+          if (payload?.menuAction === 'FLOW_PRE_CHECKOUT') {
+            return {
+              accepted: true,
+              status: 'bot' as const,
+              menu: [
+                {
+                  id: 'OPEN_ORDER_FORM',
+                  label: 'Đã rõ · Gửi mã QR chuyển khoản',
+                  payload: 'OPEN_ORDER_FORM',
+                  action: 'OPEN_ORDER_FORM',
+                },
+              ],
+              reply: {
+                id: `bot-reply-${++botSeq}`,
+                sender: 'bot',
+                bot_mode: 'scripted',
+                body: 'Anh/chị xác nhận nhận mã QR nhé ạ?',
+                created_at: '2026-11-18T02:00:00Z',
+              },
+            };
+          }
+          return {
+            accepted: true,
+            reply: {
+              id: `bot-reply-${++botSeq}`,
+              sender: 'bot',
+              ai_mode: 'simulated',
+              body: 'Khóa học phù hợp cho bé là Chinese For Kids.',
+              created_at: '2026-11-18T02:00:00Z',
+            },
+          };
+        });
       const createOrderSpy = vi
         .spyOn(ktnApi, 'createWebConsultationOrder')
         .mockResolvedValue({
@@ -766,10 +784,12 @@ describe('Milestone M4 — KTN Zalo OA CRM, Hybrid Chatbot UI & SePay Reconcilia
         );
       });
 
-      // Navigate to Payment Menu -> Open Order Form -> Create VietQR Order -> Refresh Status
+      // Navigate to Payment Menu -> Pre-checkout -> Open Order Form -> Create VietQR Order -> Refresh Status
       fireEvent.click(screen.getByTestId('web-chatbot-qr-back_root'));
       fireEvent.click(screen.getByTestId('web-chatbot-qr-root_payment'));
-      fireEvent.click(screen.getByTestId('web-chatbot-qr-pay_guide'));
+      fireEvent.click(screen.getByTestId('web-chatbot-qr-pay_pre_checkout'));
+      const openOrderBtn = await screen.findByTestId('web-chatbot-qr-OPEN_ORDER_FORM');
+      fireEvent.click(openOrderBtn);
 
       fireEvent.change(screen.getByTestId('web-chatbot-order-name-input'), {
         target: { value: 'Phụ huynh Lan' },
@@ -1195,7 +1215,7 @@ describe('Milestone M4 — KTN Zalo OA CRM, Hybrid Chatbot UI & SePay Reconcilia
         conversations: [threadA, threadB],
         hasMore: false,
       });
-      vi.spyOn(ktnApi, 'getConsultationThread').mockImplementation(async (id) => ({
+      const threadSpy = vi.spyOn(ktnApi, 'getConsultationThread').mockImplementation(async (id) => ({
         conversation: id === 'thread-a' ? threadA : threadB,
         messages: [
           {
@@ -1230,13 +1250,15 @@ describe('Milestone M4 — KTN Zalo OA CRM, Hybrid Chatbot UI & SePay Reconcilia
         expect(screen.getByTestId('crm-inbox-item-thread-a')).toBeInTheDocument();
       });
 
-      // Visit Thread A -> verify timeslot, create order, close modal
+      // Visit Thread A -> expand Adult script accordion, verify timeslot, create order, close modal
       fireEvent.click(screen.getByTestId('crm-inbox-item-thread-a'));
       await waitFor(() => {
-        expect((screen.getByTestId('crm-adult-timeslot-input') as HTMLInputElement).value).toBe(
-          'Tối T3/T5'
-        );
+        expect(screen.getByTestId('crm-adult-script-accordion-btn')).toBeInTheDocument();
       });
+      fireEvent.click(screen.getByTestId('crm-adult-script-accordion-btn'));
+      expect((screen.getByTestId('crm-adult-timeslot-input') as HTMLInputElement).value).toBe(
+        'Tối T3/T5'
+      );
       fireEvent.click(screen.getByTestId('crm-open-create-order-btn'));
       fireEvent.click(screen.getByTestId('crm-create-order-submit-btn'));
       await waitFor(() => {
@@ -1244,13 +1266,18 @@ describe('Milestone M4 — KTN Zalo OA CRM, Hybrid Chatbot UI & SePay Reconcilia
       });
       fireEvent.click(screen.getByText('Đóng'));
 
-      // Switch to Thread B -> timeslot resets, CreateConsultationOrderModal opens clean with Thread B customer info, LinkStudentCodeModal resets
+      // Switch to Thread B -> wait for thread B script accordion, expand, verify timeslot resets
       fireEvent.click(screen.getByTestId('crm-inbox-item-thread-b'));
       await waitFor(() => {
-        expect((screen.getByTestId('crm-adult-timeslot-input') as HTMLInputElement).value).toBe(
-          'Sáng T7'
-        );
+        expect(threadSpy).toHaveBeenCalledWith('thread-b', undefined);
+        expect(screen.getByTestId('crm-adult-script-accordion-btn')).toBeInTheDocument();
       });
+      if (!screen.queryByTestId('crm-adult-timeslot-input')) {
+        fireEvent.click(screen.getByTestId('crm-adult-script-accordion-btn'));
+      }
+      expect((screen.getByTestId('crm-adult-timeslot-input') as HTMLInputElement).value).toBe(
+        'Sáng T7'
+      );
 
       fireEvent.click(screen.getByTestId('crm-open-create-order-btn'));
       expect(screen.queryByTestId('crm-created-order-result')).not.toBeInTheDocument();
@@ -1712,7 +1739,8 @@ describe('Milestone M4 — KTN Zalo OA CRM, Hybrid Chatbot UI & SePay Reconcilia
         expect(threadSpy).toHaveBeenCalledWith('thread-2', undefined);
         expect((screen.getByTestId('crm-composer-textarea') as HTMLTextAreaElement).value).toBe('');
       });
-      expect(screen.getByTestId('crm-mode-reply-btn').className).toContain('bg-red-800');
+      expect(screen.getByTestId('crm-mode-reply-btn').className).toContain('text-red-900');
+      expect(screen.getByTestId('crm-mode-reply-btn').className).not.toContain('bg-amber-100');
 
       // On Thread 2, set note draft & load earlier messages, then jump to Thread 1 via Analytics onOpenThread
       fireEvent.click(screen.getByTestId('crm-mode-note-btn'));
@@ -1736,7 +1764,8 @@ describe('Milestone M4 — KTN Zalo OA CRM, Hybrid Chatbot UI & SePay Reconcilia
         expect(threadSpy).toHaveBeenCalledWith('thread-1', undefined);
         expect((screen.getByTestId('crm-composer-textarea') as HTMLTextAreaElement).value).toBe('');
       });
-      expect(screen.getByTestId('crm-mode-reply-btn').className).toContain('bg-red-800');
+      expect(screen.getByTestId('crm-mode-reply-btn').className).toContain('text-red-900');
+      expect(screen.getByTestId('crm-mode-reply-btn').className).not.toContain('bg-amber-100');
     });
 
     it('rejects .963.000đ / .963k multi-million false positives in detectAdultWorking11Context while matching real 963k/1.500k ads and normalizing (090) 123-4567', () => {
@@ -1994,6 +2023,18 @@ describe('Milestone M4 — KTN Zalo OA CRM, Hybrid Chatbot UI & SePay Reconcilia
           status: 'bot',
           messages: [],
         });
+        vi.spyOn(ktnApi, 'sendWebConsultationMessage').mockResolvedValue({
+          accepted: true,
+          status: 'bot',
+          menu: [
+            {
+              id: 'OPEN_ORDER_FORM',
+              label: 'Đã rõ · Gửi mã QR chuyển khoản',
+              payload: 'OPEN_ORDER_FORM',
+              action: 'OPEN_ORDER_FORM',
+            },
+          ],
+        });
         const createOrderSpy = vi
           .spyOn(ktnApi, 'createWebConsultationOrder')
           .mockResolvedValue({
@@ -2018,7 +2059,9 @@ describe('Milestone M4 — KTN Zalo OA CRM, Hybrid Chatbot UI & SePay Reconcilia
         });
 
         fireEvent.click(screen.getByTestId('web-chatbot-qr-root_payment'));
-        fireEvent.click(screen.getByTestId('web-chatbot-qr-pay_guide'));
+        fireEvent.click(screen.getByTestId('web-chatbot-qr-pay_pre_checkout'));
+        const openOrderBtn = await screen.findByTestId('web-chatbot-qr-OPEN_ORDER_FORM');
+        fireEvent.click(openOrderBtn);
 
         fireEvent.change(screen.getByTestId('web-chatbot-order-name-input'), {
           target: { value: 'Phụ huynh An' },
@@ -2197,7 +2240,7 @@ describe('Milestone M4 — KTN Zalo OA CRM, Hybrid Chatbot UI & SePay Reconcilia
           expect(reportSpy).toHaveBeenCalledWith({
             from: '2026-11-13',
             to: '2026-11-19',
-            channel: undefined,
+            channel: 'web',
             owner: undefined,
           });
         });

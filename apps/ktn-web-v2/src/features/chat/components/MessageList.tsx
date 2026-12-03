@@ -1,28 +1,43 @@
-import React, { useRef, useEffect, useLayoutEffect, useState, useCallback } from 'react';
+import React, { useRef, useEffect, useLayoutEffect, useState, useCallback, useMemo } from 'react';
 import { ArrowDown, MessageSquarePlus, History, Loader2 } from 'lucide-react';
-import { ChatMessage, ChatRoom } from '../types/chat.types';
+import type { UserRole } from '@/types/ktn.types';
+import { ChatMessage, ChatReadReceiptMember, ChatRoom } from '../types/chat.types';
 import { MessageBubble } from './MessageBubble';
 import { formatDateDivider } from '@/lib/utils';
 import { useI18n } from '@/i18n';
-import { shouldGroupWithPreviousMessage } from '../services/chatApi';
+import {
+  computeMessageSeenState,
+  findChatSearchMatchIds,
+  resolveReplyTargetMessageId,
+  shouldGroupWithPreviousMessage,
+} from '../services/chatApi';
 
 interface MessageListProps {
   roomId?: string | null;
   room?: ChatRoom | null;
   messages: ChatMessage[];
+  receiptMembers?: ChatReadReceiptMember[];
   currentUserEmail: string;
   currentUserName?: string;
+  viewerRole?: UserRole;
   canManagePin: boolean;
   isLoading: boolean;
   hasMoreOlder: boolean;
   isLoadingOlder: boolean;
   searchQuery?: string;
+  activeSearchMatchId?: string | null;
+  highlightedMessageId?: string | null;
   onLoadOlder: () => void;
   onReply: (message: ChatMessage) => void;
   onReact: (messageId: string, emoji: string) => void;
   onPinMessage: (message: ChatMessage) => void;
+  onRecallMessage?: (message: ChatMessage) => void;
+  onJumpToMessage?: (messageId: string) => void;
+  onNavigatePath?: (path: string) => void;
   onRetryMessage: (message: ChatMessage) => void;
   onQuickGreeting?: (text: string) => void;
+  onInspectSeenBy?: (message: ChatMessage) => void;
+  onInspectMember?: (email: string) => void;
 }
 
 interface PrependScrollAnchor {
@@ -38,19 +53,28 @@ export const MessageList: React.FC<MessageListProps> = ({
   roomId = null,
   room = null,
   messages,
+  receiptMembers,
   currentUserEmail,
   currentUserName,
+  viewerRole,
   canManagePin,
   isLoading,
   hasMoreOlder,
   isLoadingOlder,
   searchQuery = '',
+  activeSearchMatchId = null,
+  highlightedMessageId = null,
   onLoadOlder,
   onReply,
   onReact,
   onPinMessage,
+  onRecallMessage,
+  onJumpToMessage,
+  onNavigatePath,
   onRetryMessage,
   onQuickGreeting,
+  onInspectSeenBy,
+  onInspectMember,
 }) => {
   const { tr } = useI18n();
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
@@ -348,13 +372,74 @@ export const MessageList: React.FC<MessageListProps> = ({
     cancelPendingRaf,
   ]);
 
-  const filteredMessages = searchQuery.trim()
-    ? messages.filter(
-        (m) =>
-          m.content?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          m.sender_name?.toLowerCase().includes(searchQuery.toLowerCase())
-      )
-    : messages;
+  const [localJumpId, setLocalJumpId] = useState<string | null>(null);
+  const jumpClearTimerRef = useRef<number | null>(null);
+
+  const matchedSearchIds = useMemo(
+    () => findChatSearchMatchIds(messages, searchQuery),
+    [messages, searchQuery]
+  );
+  const matchedSearchIdSet = useMemo(() => new Set(matchedSearchIds), [matchedSearchIds]);
+  const effectiveActiveSearchId =
+    activeSearchMatchId && matchedSearchIdSet.has(activeSearchMatchId)
+      ? activeSearchMatchId
+      : matchedSearchIds.length > 0
+      ? matchedSearchIds[matchedSearchIds.length - 1]
+      : null;
+
+  const effectiveHighlightedId = highlightedMessageId || localJumpId;
+
+  const scrollMessageIntoView = useCallback((targetMsgId: string) => {
+    const container = scrollContainerRef.current;
+    const el = document.getElementById(`chat-msg-${targetMsgId}`);
+    if (container && el) {
+      const cRect = container.getBoundingClientRect();
+      const eRect = el.getBoundingClientRect();
+      const targetTop =
+        container.scrollTop +
+        (eRect.top - cRect.top) -
+        Math.max(0, (container.clientHeight - eRect.height) / 2);
+      if (typeof container.scrollTo === 'function') {
+        container.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+      } else {
+        container.scrollTop = Math.max(0, targetTop);
+      }
+    } else if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, []);
+
+  useEffect(() => {
+    const targetId = highlightedMessageId || effectiveActiveSearchId;
+    if (!targetId) return;
+    scrollMessageIntoView(targetId);
+  }, [highlightedMessageId, effectiveActiveSearchId, scrollMessageIntoView]);
+
+  useEffect(() => {
+    return () => {
+      if (jumpClearTimerRef.current) {
+        clearTimeout(jumpClearTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleReplyJump = useCallback(
+    (rawTargetId: string, replyTarget?: ChatMessage['replyTo']) => {
+      const resolvedId = resolveReplyTargetMessageId(messages, rawTargetId, replyTarget);
+      if (!resolvedId) return;
+      if (onJumpToMessage) {
+        onJumpToMessage(resolvedId);
+        return;
+      }
+      scrollMessageIntoView(resolvedId);
+      setLocalJumpId(resolvedId);
+      if (jumpClearTimerRef.current) clearTimeout(jumpClearTimerRef.current);
+      jumpClearTimerRef.current = window.setTimeout(() => {
+        setLocalJumpId((curr) => (curr === resolvedId ? null : curr));
+      }, 1600);
+    },
+    [messages, onJumpToMessage, scrollMessageIntoView]
+  );
 
   if (isLoading) {
     return (
@@ -380,9 +465,10 @@ export const MessageList: React.FC<MessageListProps> = ({
   }
 
   // Empty state — fixes BUG CHAT-02: NO fake teacher message
-  if (filteredMessages.length === 0) {
+  if (messages.length === 0) {
     const isSupportCenterRoom =
       room?.recipientTargetType === 'support_center' || room?.hasAssignedTeacher === false;
+    const isStaffViewer = viewerRole === 'teacher' || viewerRole === 'admin';
     return (
       <div
         data-testid="chat-empty-state"
@@ -392,9 +478,7 @@ export const MessageList: React.FC<MessageListProps> = ({
           <MessageSquarePlus className="h-8 w-8" />
         </div>
         <h3 className="mt-4 font-display text-base font-bold text-stone-900">
-          {searchQuery.trim()
-            ? tr('Không tìm thấy tin nhắn phù hợp', 'No matching messages found')
-            : isSupportCenterRoom
+          {isSupportCenterRoom
             ? tr(
                 'Kết nối trực tiếp với Học vụ Khổng Tử Nhí',
                 'Direct support with KTN Academic Office'
@@ -405,15 +489,15 @@ export const MessageList: React.FC<MessageListProps> = ({
               )}
         </h3>
         <p className="mt-1.5 max-w-md text-xs leading-relaxed text-stone-600">
-          {searchQuery.trim()
-            ? tr(
-                `Không có kết quả nào khớp với từ khóa "${searchQuery}".`,
-                `No results matching "${searchQuery}".`
-              )
-            : isSupportCenterRoom
+          {isSupportCenterRoom
             ? tr(
                 'Mọi trao đổi với bộ phận Học vụ Khổng Tử Nhí về lớp học, lịch học và hỗ trợ tài khoản sẽ được lưu trữ an toàn tại đây.',
                 'All discussions with KTN Academic Office regarding classes, schedules, and account support are safely stored here.'
+              )
+            : isStaffViewer
+            ? tr(
+                'Thầy/cô có thể gửi lời chào, dặn dò đầu khóa hoặc chia sẻ link lớp học trực tuyến tại đây.',
+                'Share welcome notes, class reminders, or online classroom links here.'
               )
             : tr(
                 'Mọi trao đổi với Lão sư chủ nhiệm, bài thu âm phát âm và thông báo lớp học sẽ được lưu trữ an toàn tại đây.',
@@ -421,9 +505,20 @@ export const MessageList: React.FC<MessageListProps> = ({
               )}
         </p>
 
-        {!searchQuery.trim() && onQuickGreeting && (
+        {onQuickGreeting && (
           <div className="mt-4 flex flex-wrap justify-center gap-2">
-            {(isSupportCenterRoom
+            {(isStaffViewer
+              ? [
+                  tr(
+                    'Chào cả lớp, hôm nay chúng mình bắt đầu bài học mới nhé! 📚',
+                    'Hello class, let’s get started with today’s lesson! 📚'
+                  ),
+                  tr(
+                    'Các con nhớ xem lại bài và nộp BTVN trên mục Lớp học nhé!',
+                    'Please review today’s lesson and submit your homework in Classroom!'
+                  ),
+                ]
+              : isSupportCenterRoom
               ? [
                   tr('Em chào Học vụ Khổng Tử Nhí ạ! 👋', 'Hello KTN Academic Office! 👋'),
                   tr(
@@ -466,6 +561,18 @@ export const MessageList: React.FC<MessageListProps> = ({
 
   return (
     <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#F3EFEA]">
+      {searchQuery.trim() && matchedSearchIds.length === 0 && (
+        <div
+          data-testid="chat-search-empty-banner"
+          className="shrink-0 border-b border-amber-200 bg-amber-50/95 px-3 py-1.5 text-center text-[11px] font-medium text-amber-900"
+        >
+          {tr(
+            `Không tìm thấy "${searchQuery}" trong các tin nhắn đang hiển thị.`,
+            `No matches for "${searchQuery}" in loaded messages.`
+          )}
+        </div>
+      )}
+
       <div
         ref={scrollContainerRef}
         onScroll={checkScrollPosition}
@@ -473,7 +580,7 @@ export const MessageList: React.FC<MessageListProps> = ({
         data-testid="chat-message-scroll-area"
         className="flex-1 min-h-0 overflow-y-auto overscroll-contain py-3"
       >
-        {hasMoreOlder && !searchQuery.trim() && (
+        {hasMoreOlder && (
           <div className="mb-3 flex justify-center px-4">
             <button
               type="button"
@@ -496,13 +603,13 @@ export const MessageList: React.FC<MessageListProps> = ({
           </div>
         )}
 
-        {filteredMessages.map((msg, idx) => {
+        {messages.map((msg, idx) => {
           const dateLabel = formatDateDivider(msg.created_at);
           const showDateDivider = Boolean(dateLabel && dateLabel !== lastDateLabel);
           if (dateLabel) {
             lastDateLabel = dateLabel;
           }
-          const prevMsg = idx > 0 ? filteredMessages[idx - 1] : null;
+          const prevMsg = idx > 0 ? messages[idx - 1] : null;
           const isGroupedWithPrev =
             !showDateDivider && shouldGroupWithPreviousMessage(prevMsg, msg);
 
@@ -520,12 +627,28 @@ export const MessageList: React.FC<MessageListProps> = ({
                 message={msg}
                 currentUserEmail={currentUserEmail}
                 currentUserName={currentUserName}
+                viewerRole={viewerRole}
+                roomClassCode={room?.classCode}
                 canManagePin={canManagePin}
                 isGroupedWithPrev={isGroupedWithPrev}
+                searchQuery={searchQuery}
+                isSearchMatch={matchedSearchIdSet.has(String(msg.id))}
+                isActiveSearchMatch={effectiveActiveSearchId === String(msg.id)}
+                isHighlightedJump={effectiveHighlightedId === String(msg.id)}
+                seenCount={
+                  receiptMembers && receiptMembers.length > 0
+                    ? computeMessageSeenState(msg, messages, receiptMembers).seenBy.length
+                    : undefined
+                }
                 onReply={onReply}
                 onReact={onReact}
                 onPinMessage={onPinMessage}
+                onRecall={onRecallMessage}
+                onJumpToMessage={handleReplyJump}
+                onNavigatePath={onNavigatePath}
                 onRetry={onRetryMessage}
+                onInspectSeenBy={onInspectSeenBy}
+                onInspectMember={onInspectMember}
               />
             </React.Fragment>
           );

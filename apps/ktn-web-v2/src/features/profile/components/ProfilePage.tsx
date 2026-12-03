@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   UserCircle,
   KeyRound,
@@ -17,12 +17,18 @@ import {
   AlertCircle,
   Loader2,
   Hash,
+  PlayCircle,
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useUiStore } from '@/stores/useUiStore';
 import { ktnApi } from '@/services/api/ktnApiClient';
 import { getInitials } from '@/lib/utils';
 import { useI18n } from '@/i18n';
+import {
+  resolveStudentEnrolledClassCodes,
+  resolveStudentOnlineCourses,
+} from '@/features/dashboard/utils/studentFlowUtils';
+import type { KtnStudentRecord } from '@/types/ktn.types';
 
 /** Authenticated account overview and self-service password change page. */
 export const ProfilePage: React.FC = () => {
@@ -34,6 +40,7 @@ export const ProfilePage: React.FC = () => {
   const setDemoMode = useUiStore((s) => s.setDemoMode);
   const resetSessionUiState = useUiStore((s) => s.resetSessionUiState);
   const addToast = useUiStore((s) => s.addToast);
+  const setStudentIntroRewatchOpen = useUiStore((s) => s.setStudentIntroRewatchOpen);
   const { lang, toggleLang, tr } = useI18n();
 
   const [currentPassword, setCurrentPassword] = useState('');
@@ -50,12 +57,30 @@ export const ProfilePage: React.FC = () => {
 
   const roleBadgeLabel =
     effectiveRole === 'admin'
-      ? tr('Quản lý học vụ', 'Academic Admin')
+      ? user?.adminTier === 'ops'
+        ? tr('Quản lý vận hành', 'Operations Manager')
+        : tr('Quản lý cấp cao', 'Senior Admin')
       : effectiveRole === 'advisor'
       ? tr('Chuyên viên tư vấn', 'Consultation Advisor')
+      : effectiveRole === 'writer'
+      ? tr('Người viết bài', 'Content Writer')
       : effectiveRole === 'teacher'
       ? tr('Giáo viên', 'Teacher')
       : tr('Học viên', 'Student');
+
+  const studentMeQuery = useQuery<KtnStudentRecord>({
+    queryKey: ['ktn-student-me', user?.email, isDemoMode],
+    queryFn: async () => ktnApi.getStudentMe(),
+    enabled: effectiveRole === 'student' && Boolean(user?.email) && !isDemoMode,
+    staleTime: 15_000,
+    retry: false,
+  });
+
+  const studentEnrolledClasses = resolveStudentEnrolledClassCodes(
+    user,
+    studentMeQuery.data,
+    isDemoMode
+  );
 
   const assignedClassLabel =
     effectiveRole === 'teacher'
@@ -65,10 +90,18 @@ export const ProfilePage: React.FC = () => {
       : effectiveRole === 'admin'
       ? tr('Toàn hệ thống', 'All classes & courses')
       : effectiveRole === 'advisor'
-      ? tr('Hộp thư tư vấn Zalo OA & Web', 'Zalo OA & Web Consultation Desk')
-      : user?.classCode || tr('Chưa xếp lớp trực tiếp', 'Not assigned to a live class');
+      ? tr('Hộp thư tư vấn', 'Consultation Desk')
+      : effectiveRole === 'writer'
+      ? tr('Phòng Đăng Bài', 'Article Studio')
+      : studentEnrolledClasses.length > 0
+      ? studentEnrolledClasses.join(', ')
+      : tr('Chưa xếp lớp trực tiếp', 'Not assigned to a live class');
 
-  const onlineCoursesCount = Array.isArray(user?.onlineCourses) ? user.onlineCourses.length : 0;
+  const onlineCoursesCount = resolveStudentOnlineCourses(
+    user,
+    studentMeQuery.data,
+    isDemoMode
+  ).length;
 
   const handleSubmitPasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -128,8 +161,8 @@ export const ProfilePage: React.FC = () => {
       const successMsg =
         (lang === 'en' ? '' : res.message) ||
         tr(
-          'Đổi mật khẩu thành công! Bạn có thể dùng mật khẩu mới cho lần đăng nhập tiếp theo.',
-          'Password changed successfully! Use your new password next time you sign in.'
+          'Đổi mật khẩu thành công! Vui lòng đăng nhập lại bằng mật khẩu mới.',
+          'Password changed successfully! Please sign in again with your new password.'
         );
       setPwdSuccess(successMsg);
       setCurrentPassword('');
@@ -140,6 +173,16 @@ export const ProfilePage: React.FC = () => {
         description: successMsg,
         variant: 'success',
       });
+      if (res.requireRelogin || res.sessionRevoked) {
+        queryClient.clear();
+        try {
+          sessionStorage.removeItem('ktn_post_login_redirect');
+        } catch {
+          // ignore storage errors
+        }
+        useAuthStore.getState().clearLocalSessionOnly();
+        navigate('/login', { replace: true });
+      }
     } catch (err: unknown) {
       setPwdError(
         err instanceof Error
@@ -201,12 +244,6 @@ export const ProfilePage: React.FC = () => {
                 </span>
               )}
             </div>
-            <p className="mt-0.5 text-xs text-stone-500">
-              {tr(
-                'Quản lý thông tin tài khoản và bảo mật đăng nhập',
-                'Manage your account details and sign-in security'
-              )}
-            </p>
           </div>
         </div>
 
@@ -214,7 +251,7 @@ export const ProfilePage: React.FC = () => {
           <div className="min-w-0 rounded-xl border border-stone-200/80 bg-stone-50 p-3">
             <p className="flex items-center gap-1.5 text-[11px] font-bold text-stone-500">
               <Mail className="h-3.5 w-3.5 text-red-800" />
-              {tr('Email đăng nhập', 'Login email')}
+              {tr('Email', 'Email')}
             </p>
             <p
               data-testid="profile-user-email"
@@ -228,7 +265,7 @@ export const ProfilePage: React.FC = () => {
             <div className="min-w-0 rounded-xl border border-stone-200/80 bg-stone-50 p-3">
               <p className="flex items-center gap-1.5 text-[11px] font-bold text-stone-500">
                 <Hash className="h-3.5 w-3.5 text-red-800" />
-                {tr('Mã tài khoản', 'Account ID')}
+                {tr('Mã số', 'ID')}
               </p>
               <p className="mt-1 break-all font-mono text-xs font-bold text-stone-900">
                 {user.code}
@@ -240,8 +277,8 @@ export const ProfilePage: React.FC = () => {
             <p className="flex items-center gap-1.5 text-[11px] font-bold text-stone-500">
               <GraduationCap className="h-3.5 w-3.5 text-red-800" />
               {effectiveRole === 'teacher'
-                ? tr('Lớp đang phụ trách', 'Assigned classes')
-                : tr('Lớp học trực tiếp', 'Live classroom')}
+                ? tr('Lớp phụ trách', 'Classes')
+                : tr('Lớp học', 'Class')}
             </p>
             <p
               data-testid="profile-user-classes"
@@ -279,12 +316,12 @@ export const ProfilePage: React.FC = () => {
             </span>
             <div className="min-w-0">
               <h2 className="font-display text-sm font-extrabold text-stone-900">
-                {tr('Đổi mật khẩu tài khoản', 'Change account password')}
+                {tr('Đổi mật khẩu', 'Change account password')}
               </h2>
-              <p className="mt-0.5 text-[11px] text-stone-600">
+              <p className="mt-0.5 text-[11px] text-stone-500">
                 {tr(
-                  'Mật khẩu mặc định ban đầu cho tài khoản mới là 12345678. Khuyến nghị đổi sang mật khẩu riêng để bảo mật.',
-                  'Default initial password for newly created accounts is 12345678. Set your own password to secure your account.'
+                  'Mật khẩu mặc định ban đầu: 12345678.',
+                  'Default initial password: 12345678.'
                 )}
               </p>
             </div>
@@ -411,7 +448,7 @@ export const ProfilePage: React.FC = () => {
           <div className="flex items-center gap-2 border-b border-stone-100 pb-3">
             <UserCircle className="h-4 w-4 text-red-800" />
             <h2 className="font-display text-sm font-extrabold text-stone-900">
-              {tr('Tùy chọn & Phiên đăng nhập', 'Preferences & Session')}
+              {tr('Tùy chọn', 'Preferences')}
             </h2>
           </div>
 
@@ -420,10 +457,10 @@ export const ProfilePage: React.FC = () => {
               <div className="min-w-0">
                 <p className="flex items-center gap-1.5 font-bold text-stone-900">
                   <Globe className="h-3.5 w-3.5 text-red-800" />
-                  {tr('Ngôn ngữ giao diện', 'Interface language')}
+                  {tr('Ngôn ngữ', 'Language')}
                 </p>
                 <p className="text-[11px] text-stone-500">
-                  {lang === 'en' ? 'English (active)' : 'Tiếng Việt (đang chọn)'}
+                  {lang === 'en' ? 'English' : 'Tiếng Việt'}
                 </p>
               </div>
               <button
@@ -436,6 +473,21 @@ export const ProfilePage: React.FC = () => {
               </button>
             </div>
 
+            {effectiveRole === 'student' && (
+              <button
+                type="button"
+                data-testid="profile-rewatch-intro-btn"
+                onClick={() => setStudentIntroRewatchOpen(true)}
+                className="flex w-full items-center justify-between rounded-xl border border-red-200/80 bg-red-50/70 p-3 text-left font-bold text-red-900 transition-colors hover:bg-red-100/80"
+              >
+                <span className="flex items-center gap-2">
+                  <PlayCircle className="h-4 w-4 text-red-800" />
+                  {tr('Xem video giới thiệu góc học tập', 'Watch learning hub intro')}
+                </span>
+                <span className="text-red-800">→</span>
+              </button>
+            )}
+
             <button
               type="button"
               data-testid="profile-goto-notifications-btn"
@@ -444,7 +496,7 @@ export const ProfilePage: React.FC = () => {
             >
               <span className="flex items-center gap-2">
                 <Bell className="h-4 w-4 text-red-800" />
-                {tr('Cài đặt thông báo đẩy', 'Notification settings')}
+                {tr('Cài đặt thông báo', 'Notifications')}
               </span>
               <span className="text-red-800">→</span>
             </button>
@@ -456,7 +508,7 @@ export const ProfilePage: React.FC = () => {
               className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-bold text-red-900 transition-colors hover:bg-red-100"
             >
               <LogOut className="h-4 w-4" />
-              <span>{tr('Đăng xuất khỏi tài khoản', 'Sign out')}</span>
+              <span>{tr('Đăng xuất', 'Sign out')}</span>
             </button>
           </div>
         </section>

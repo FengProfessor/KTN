@@ -1,0 +1,3452 @@
+{
+  "brand": {
+    "name": "Học Viện Khổng Tử Nhí",
+    "shortName": "KTN",
+    "loginUrl": "https://khongtunhi.com/custom-page/so-lien-lac#/login",
+    "publicConsultUrl": "https://khongtunhi.com/tu-van",
+    "hotline": "0988 974 685",
+    "updatedDate": "23/11/2026"
+  },
+  "videos": [
+    {
+      "id": "advisor",
+      "compositionId": "KtnAdvisorGuide",
+      "outputFile": "01_Huong_Dan_Su_Dung_Tu_Van_Vien_KTN.mp4",
+      "badge": "ĐÀO TẠO TƯ VẤN VIÊN",
+      "title": "Hướng dẫn Sử dụng Hộp thư Tư vấn & Ứng dụng KTN",
+      "subtitle": "Đăng nhập, bật thông báo máy, nhận ca dừng Bot và tạo đơn VietQR ngay trong khung trò chuyện",
+      "audience": "Dành cho Chuyên viên Tư vấn Khổng Tử Nhí",
+      "scenes": [
+        {
+          "id": "adv_01_intro",
+          "chapter": "01 · Giới thiệu",
+          "kind": "title",
+          "agenda": [
+            "Gom 3 kênh: Web · Zalo OA · Messenger về 1 nơi",
+            "Đăng nhập & Hộp thư 3 cột tối giản",
+            "Bật thông báo trên Android · iPhone · Máy tính",
+            "Nhận ca dừng Bot & Tạo đơn VietQR 1 chạm"
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Chào mừng bạn đến với hướng dẫn sử dụng Hộp thư Tư vấn Khổng Tử Nhí. Chỉ trong hai phút, bạn sẽ nắm trọn cách đăng nhập, bật thông báo trên máy, bấm Nhận ca để dừng Bot và tạo mã thanh toán Việt Q R ngay cho phụ huynh.",
+              "subtitle": "Quy trình chuẩn Tư vấn viên: Đăng nhập → Bật thông báo → Nhận ca → Tạo đơn VietQR."
+            }
+          ]
+        },
+        {
+          "id": "adv_03_login",
+          "chapter": "02 · Đăng nhập đúng",
+          "kind": "browser_demo",
+          "screenKey": "login_page",
+          "urlBar": "khongtunhi.com/custom-page/so-lien-lac#/login",
+          "headline": "Mở bằng Chrome hoặc Safari và đăng nhập tài khoản Tư vấn",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Mở bằng trình duyệt Chrome hoặc Safari",
+              "desc": "Không mở trong ứng dụng Zalo hay Facebook để nhận thông báo ổn định nhất.",
+              "target": "emailInput",
+              "zoom": 1.48
+            },
+            {
+              "num": "2",
+              "title": "Nhập Email & Mật khẩu được cấp",
+              "desc": "Đăng nhập xong sẽ vào thẳng Hộp thư Tư vấn gọn gàng.",
+              "target": "submitBtn",
+              "zoom": 1.5
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Để bắt đầu, bạn mở đường dẫn đăng nhập bằng trình duyệt Chrome hoặc Safari, tránh mở trực tiếp trong Zalo hay Facebook.",
+              "subtitle": "Mở bằng Chrome (Android/Máy tính) hoặc Safari (iPhone) — tránh mở trong app Zalo/FB.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Nhập Email và Mật khẩu Quản lý cấp rồi bấm Đăng nhập để vào thẳng Hộp thư Tư vấn của riêng mình.",
+              "subtitle": "Nhập Email & Mật khẩu → vào thẳng Hộp thư Tư vấn.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "adv_04_inbox_3col",
+          "chapter": "03 · Hộp thư 3 cột",
+          "kind": "browser_demo",
+          "screenKey": "advisor_inbox",
+          "urlBar": "khongtunhi.com/custom-page/so-lien-lac#/consultations",
+          "headline": "Gom 3 kênh Web · Zalo OA · Messenger vào 1 Hộp thư 3 cột",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Cột trái · Lọc khách & tìm kiếm nhanh",
+              "desc": "Lọc theo Tất cả · Cần xử lý · Bot · Đã đóng hoặc tìm theo tên, số điện thoại.",
+              "target": "filterTabs",
+              "zoom": 1.26
+            },
+            {
+              "num": "2",
+              "title": "Cột giữa & Cột phải · Xem lịch sử & xử lý ca",
+              "desc": "Đọc sẵn thông tin Bot đã hỏi để không hỏi lặp; cột phải có Tạo đơn & VietQR, Hẹn lịch & Đóng ca.",
+              "target": "profilePanel",
+              "zoom": 1.14
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Tin nhắn từ Web, Zalo O A và Messenger cùng đổ về Hộp thư ba cột. Cột trái giúp bạn lọc nhanh các mục Tất cả, Cần xử lý, Bot hoặc Đã đóng.",
+              "subtitle": "Gom 3 kênh về 1 nơi · Cột trái lọc Tất cả · Cần xử lý · Bot · Đã đóng.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Cột giữa giữ nguyên phần Bot đã hỏi tuổi và nhu cầu của bé; cột phải chứa thông tin khách, nút tạo đơn Việt Q R, hẹn lịch chăm sóc và đóng ca.",
+              "subtitle": "Cột giữa: Lịch sử Bot · Cột phải: Thông tin khách, Tạo đơn & VietQR, Hẹn lịch & Đóng ca.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "adv_05_push_setup",
+          "chapter": "04 · Bật thông báo máy",
+          "kind": "push_devices",
+          "screenKey": "advisor_mobile",
+          "headline": "Bắt buộc khi nhận máy · Bật thông báo mỗi lượt khách nhắn",
+          "devices": [
+            {
+              "name": "Android (Google Chrome)",
+              "badge": "Khuyên cài App",
+              "steps": [
+                "Mở bằng Chrome (không mở trong Zalo/FB)",
+                "Bấm nút vàng \"Bật TB máy\" → chọn Cho phép",
+                "Nút chuyển xanh \"Đã bật TB máy\" → bấm \"Gửi thử\"",
+                "Bấm ⋮ → Thêm vào Màn hình chính dùng như App"
+              ]
+            },
+            {
+              "name": "iPhone / iPad (Safari)",
+              "badge": "Quy định Apple",
+              "steps": [
+                "Mở đường dẫn đăng nhập bằng Safari",
+                "Bấm Chia sẻ (↑) → Thêm vào Màn hình chính",
+                "Mở biểu tượng KTN ngoài màn hình chính",
+                "Đăng nhập → bấm \"Bật TB máy\" → \"Gửi thử\""
+              ]
+            },
+            {
+              "name": "Máy tính (Chrome / Edge)",
+              "badge": "Văn phòng",
+              "steps": [
+                "Bấm \"Bật TB máy\" → chọn Cho phép trên trình duyệt",
+                "Bật thêm biểu tượng Loa để có tiếng chuông báo",
+                "Bấm \"Gửi thử\" kiểm tra thông báo góc màn hình",
+                "Tắt chế độ Không làm phiền nếu thông báo bị ẩn"
+              ]
+            }
+          ],
+          "ruleNote": "Quy tắc báo tin: Ca chưa ai nhận báo toàn đội; ca đã có người phụ trách chỉ báo riêng cho người đó.",
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Ngay khi nhận máy, bạn cần bật thông báo để máy rung chuông ngay mỗi lượt khách nhắn. Trên Android dùng Chrome, bấm nút vàng Bật T B máy, chọn Cho phép rồi bấm Gửi thử.",
+              "subtitle": "Android (Chrome): Bấm \"Bật TB máy\" → Cho phép → \"Gửi thử\".",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Trên iPhone và iPad, mở bằng Safari, bấm Chia sẻ rồi Thêm vào Màn hình chính; sau đó mở biểu tượng ứng dụng vừa thêm để bấm Bật T B máy và Gửi thử.",
+              "subtitle": "iPhone/iPad (Safari): Chia sẻ → Thêm vào Màn hình chính → Mở app → Bật TB máy.",
+              "focusStep": 1
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Trên máy tính, bật thêm nút Loa và tắt chế độ Không làm phiền. Ca chưa ai nhận sẽ báo cả đội, còn ca đã nhận chỉ báo riêng cho bạn.",
+              "subtitle": "Máy tính: Bật TB máy + Loa. Ca đã nhận chỉ báo riêng người phụ trách.",
+              "focusStep": 2
+            }
+          ]
+        },
+        {
+          "id": "adv_06_semiauto_flow",
+          "chapter": "05 · Quy trình Bán tự động",
+          "kind": "workflow",
+          "mode": "semiauto",
+          "headline": "Quy trình 4 bước: Để Bot đón trước · Bấm [Nhận ca] khi cần",
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Khách mới hỏi chung chung về học phí hay độ tuổi, bạn cứ để Bot tiếp đón trong ba giây đầu để hỏi tuổi bé và xin số điện thoại.",
+              "subtitle": "Khách hỏi chung → Để Bot lọc tuổi bé và xin số điện thoại trong 3 giây đầu.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Ngay khi khách muốn gặp người thật, hỏi lớp V I P, kiểm tra đầu vào hai trăm nghìn đồng hoặc khiếu nại, bạn bấm Nhận ca ngay. Bot sẽ dừng hẳn một trăm phần trăm để bạn tư vấn riêng.",
+              "subtitle": "Bấm [Nhận ca] → Bot dừng hẳn 100%, nhường toàn quyền tư vấn cho bạn.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "adv_07_claim_quickreply",
+          "chapter": "06 · Mẫu nhanh & Ghi chú",
+          "kind": "browser_demo",
+          "screenKey": "advisor_claimed",
+          "urlBar": "khongtunhi.com/custom-page/so-lien-lac#/consultations",
+          "headline": "Dùng 6 mẫu trả lời nhanh & Ghi chú nội bộ sau khi Nhận ca",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Bấm nút Mẫu câu (hình tia chớp)",
+              "desc": "Chọn nhanh 1 trong 6 mẫu chuẩn bảng giá 23/11/2026 rồi sửa lại vài chữ cho tự nhiên.",
+              "target": "quickReplyBtn",
+              "zoom": 1.26
+            },
+            {
+              "num": "2",
+              "title": "Ghi chú nội bộ · Hẹn lịch · Đóng ca",
+              "desc": "Ghi chú nội bộ chỉ đội mình thấy. Luôn Đóng ca đúng kết quả khi tư vấn xong.",
+              "target": "noteToggle",
+              "zoom": 1.28
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Sau khi bấm Nhận ca, bạn bấm nút Mẫu câu hình tia chớp để chèn nhanh sáu mẫu trả lời chuẩn giá rồi chỉnh nhẹ cho hợp từng phụ huynh.",
+              "subtitle": "Nút Mẫu câu (tia chớp): Chèn nhanh 6 khung trả lời chuẩn bảng giá.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Khi cần lưu dặn dò riêng, chuyển sang Ghi chú nội bộ mà khách không thấy, đặt Hẹn lịch chăm sóc và luôn Đóng ca đúng kết quả.",
+              "subtitle": "Dùng Ghi chú nội bộ (khách không thấy), Hẹn lịch chăm sóc & Đóng ca đúng kết quả.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "adv_08_vietqr",
+          "chapter": "07 · Chốt đơn VietQR",
+          "kind": "browser_demo",
+          "screenKey": "advisor_vietqr",
+          "urlBar": "khongtunhi.com/custom-page/so-lien-lac#/consultations",
+          "headline": "Tạo đơn & VietQR 1 chạm — Chuyển khoản xong tự mở khóa",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Chọn đúng Khóa học & Thời hạn",
+              "desc": "1 tháng 360.000đ · 3 tháng 1.080.000đ · Trọn bộ COMBO-6 2.990.000đ.",
+              "target": "courseAndDuration",
+              "zoom": 1.2
+            },
+            {
+              "num": "2",
+              "title": "Bấm Tạo đơn & VietQR gửi vào trò chuyện",
+              "desc": "Phụ huynh quét mã chuyển khoản xong, SePay tự đối soát và mở khóa học cho bé.",
+              "target": "submitOrder",
+              "zoom": 1.22
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Khi phụ huynh đồng ý đăng ký, bạn mở nút Tạo đơn Q R, chọn đúng khóa và thời hạn một tháng ba trăm sáu mươi nghìn, ba tháng một triệu không trăm tám mươi nghìn hoặc Combo sáu hai triệu chín trăm chín mươi nghìn đồng.",
+              "subtitle": "Chọn khóa & thời hạn (360.000đ / 1 tháng · 1.080.000đ / 3 tháng · COMBO-6 2.990.000đ).",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Điền thông tin nhận khóa rồi bấm Tạo đơn và Việt Q R. Khách quét mã chuyển khoản xong, SePay tự đối soát và mở khóa tự động.",
+              "subtitle": "Bấm \"Tạo đơn & VietQR\" → Khách quét mã → SePay tự đối soát mở khóa học.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "adv_09_outro",
+          "chapter": "08 · Quy tắc vàng",
+          "kind": "outro",
+          "headline": "3 điều Tư vấn viên luôn ghi nhớ mỗi ngày",
+          "highlights": [
+            {
+              "tag": "KHÔNG NHẮN SỐ TÀI KHOẢN TAY",
+              "text": "Luôn bấm Tạo đơn & VietQR trên hệ thống để SePay tự đối soát và mở khóa học chuẩn xác."
+            },
+            {
+              "tag": "CÂU HỎI TÁCH WEB & ZOOM",
+              "text": "\"Bé có tự giác ngồi học và có ba mẹ kèm bài trên Web không?\" — Hay mất tập trung thì hướng lớp Zoom."
+            },
+            {
+              "tag": "KIỂM TRA ĐÃ BẬT TB MÁY",
+              "text": "Đảm bảo nút \"Đã bật TB máy\" màu xanh và bấm \"Gửi thử\" mỗi khi đổi máy hoặc cài lại trình duyệt."
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Hãy nhớ ba quy tắc vàng: không nhắn tay số tài khoản cá nhân mà luôn tạo mã Việt Q R, hỏi mức độ tự giác để chọn đúng gói Web hay lớp Zoom, và giữ nút thông báo luôn bật xanh. Chúc bạn tư vấn thật hiệu quả!",
+              "subtitle": "Luôn dùng Tạo đơn & VietQR · Tách rõ Web & Zoom · Giữ thông báo máy luôn bật xanh."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "manager",
+      "compositionId": "KtnManagerGuide",
+      "outputFile": "02_Huong_Dan_Quan_Tri_Cho_Quan_Ly_KTN.mp4",
+      "badge": "QUẢN TRỊ TƯ VẤN · CHỦ TRUNG TÂM / QUẢN LÝ",
+      "title": "Quản trị Nhân sự, Trợ lý Bot & Báo cáo Tư vấn KTN",
+      "subtitle": "Phân quyền 4 tài khoản bảo mật, tạo tài khoản Tư vấn viên 30 giây, kiểm tra Cảnh báo AI và doanh thu",
+      "audience": "Dành cho Chủ trung tâm & Quản lý",
+      "scenes": [
+        {
+          "id": "mgr_01_intro",
+          "chapter": "01 · Tổng quan",
+          "kind": "title",
+          "agenda": [
+            "4 vai trò tách biệt bảo mật dữ liệu học viên",
+            "Tạo tài khoản Tư vấn viên trong 30 giây",
+            "Bật tắt Trợ lý Bot, bảng giá & 72 câu mẫu",
+            "Kiểm tra Cảnh báo AI & xuất báo cáo Excel"
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Chào mừng Anh Chị Chủ trung tâm và Quản lý đến với hướng dẫn quản trị khu vực Tư vấn Khổng Tử Nhí. Chỉ trong hai phút, Anh Chị sẽ nắm rõ cách phân quyền bảo mật bốn vai trò, tạo tài khoản nhân viên trong ba mươi giây, đồng bộ bảng giá, duyệt Cảnh báo A I và xem báo cáo doanh thu.",
+              "subtitle": "Quản trị Tư vấn: Phân quyền 4 vai trò · Tạo tài khoản 30 giây · Cảnh báo AI · Báo cáo."
+            }
+          ]
+        },
+        {
+          "id": "mgr_02_roles",
+          "chapter": "02 · Phân quyền 4 vai trò",
+          "kind": "workflow",
+          "mode": "roles",
+          "headline": "4 vai trò tách biệt — Bảo mật danh sách học viên",
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Ứng dụng tách riêng bốn tài khoản: Học viên xem khóa học và bài tập; Giáo viên quản lý lớp giảng dạy; còn Quản lý nắm toàn bộ trung tâm và đủ bốn mục Tư vấn.",
+              "subtitle": "Tách bạch 4 nhóm: Học viên · Giáo viên · Quản lý · Tư vấn viên.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Riêng tài khoản Tư vấn viên chỉ nhìn thấy duy nhất Hộp thư Tư vấn — hoàn toàn không vào được khu học tập, không xem được danh sách học viên hay mục Cài đặt.",
+              "subtitle": "Tư vấn viên CHỈ thấy Hộp thư Tư vấn — bảo mật danh sách học viên & doanh thu.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "mgr_03_staff_create",
+          "chapter": "03 · Tạo tài khoản 30 giây",
+          "kind": "browser_demo",
+          "screenKey": "admin_staff_settings",
+          "urlBar": "khongtunhi.com/custom-page/so-lien-lac#/consultations",
+          "headline": "Tạo tài khoản Tư vấn viên chỉ trong 30 giây",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Điền thông tin & bấm Thêm / Cập nhật",
+              "desc": "Nhập Email, Họ tên, chọn vai trò Tư vấn viên, đặt mật khẩu từ 6 ký tự trở lên.",
+              "target": "saveStaffBtn",
+              "zoom": 1.16
+            },
+            {
+              "num": "2",
+              "title": "Bấm \"Sao chép gửi nhân viên\"",
+              "desc": "Chép sẵn đường dẫn đăng nhập, tài khoản, mật khẩu và hướng dẫn bật thông báo gửi qua Zalo.",
+              "target": "copyCredBtn",
+              "zoom": 1.2
+            },
+            {
+              "num": "3",
+              "title": "Chuyển \"Tạm khóa\" ngay khi nhân sự nghỉ",
+              "desc": "Bấm \"Đang hoạt động\" để khóa tức thì, ngắt quyền truy cập ngay lập tức.",
+              "target": "statusToggleBtn",
+              "zoom": 1.2
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Trong mục Tư vấn, chọn Cài đặt và kéo xuống phần Nhân sự tư vấn. Điền Email, Họ tên, chọn vai trò Tư vấn viên, nhập mật khẩu tối thiểu sáu ký tự rồi bấm Thêm hoặc Cập nhật.",
+              "subtitle": "Tư vấn → Cài đặt → Nhập Email, Họ tên, Vai trò, Mật khẩu → Thêm / Cập nhật.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Lưu xong, khung xanh hiện ra cùng nút Sao chép gửi nhân viên để bạn gửi trọn bộ tài khoản và hướng dẫn bật thông báo qua Zalo nội bộ.",
+              "subtitle": "Bấm \"Sao chép gửi nhân viên\" → gửi thẳng qua Zalo nội bộ.",
+              "focusStep": 1
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Khi nhân sự nghỉ việc, bạn chỉ cần chuyển nút Đang hoạt động sang Tạm khóa để ngắt quyền đăng nhập của người đó ngay lập tức.",
+              "subtitle": "Nhân sự nghỉ việc → chuyển sang \"Tạm khóa\" để ngắt phiên đăng nhập ngay.",
+              "focusStep": 2
+            }
+          ]
+        },
+        {
+          "id": "mgr_04_bot_pricing",
+          "chapter": "04 · Cài đặt Bot & Bảng giá",
+          "kind": "browser_demo",
+          "screenKey": "admin_bot_settings",
+          "urlBar": "khongtunhi.com/custom-page/so-lien-lac#/consultations",
+          "headline": "Bật tắt Bot tự động, VietQR & đồng bộ 72 câu mẫu",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Bật Trợ lý tự động & Tạo đơn VietQR",
+              "desc": "Cho phép Bot tiếp khách 24/7 và tạo mã thanh toán VietQR ngay trong khung tin.",
+              "target": "botToggle",
+              "zoom": 1.2
+            },
+            {
+              "num": "2",
+              "title": "Chọn khóa chủ lực & Lưu cấu hình",
+              "desc": "Đánh dấu đủ các khóa chính (Trẻ em Mini 1, Trẻ em 1, HSK Mini, Trọn bộ 6 khóa), bấm Nạp bộ câu hỏi mẫu & Lưu cấu hình.",
+              "target": "saveConfigBtn",
+              "zoom": 1.2
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Phía trên mục Cài đặt có hai nút bật tắt chính: Trợ lý tư vấn tự động đón khách và Cho phép tạo đơn Việt Q R mới.",
+              "subtitle": "Chủ động bật/tắt \"Bật Trợ lý tư vấn tự động\" và \"Cho phép tạo đơn VietQR mới\".",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Kiểm tra đánh dấu đủ các khóa chủ lực như Trẻ em Mini một, Trẻ em một, H S K Mini và Trọn bộ sáu khóa đúng bảng giá, rồi bấm Nạp bộ câu hỏi mẫu và Lưu cấu hình.",
+              "subtitle": "Chọn khóa chủ lực (Mini 1 · Trẻ em 1 · HSK Mini · Trọn bộ 6 khóa) → Nạp mẫu & Lưu cấu hình.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "mgr_05_ai_flags",
+          "chapter": "05 · Mục Cảnh báo AI",
+          "kind": "browser_demo",
+          "screenKey": "admin_ai_flags",
+          "urlBar": "khongtunhi.com/custom-page/so-lien-lac#/consultations",
+          "headline": "Tự động phát hiện tin nhắn sai giá & sai chính sách",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Cảnh báo lệch bảng giá hoặc hứa quá quyền lợi",
+              "desc": "Hệ thống tự đánh dấu kèm trích dẫn nguyên văn khi tư vấn viên báo sai giá 23/11/2026.",
+              "target": "firstFlagCard",
+              "zoom": 1.12
+            },
+            {
+              "num": "2",
+              "title": "Bấm Mở ca, Xác nhận lỗi hoặc Bỏ qua",
+              "desc": "Ghi chú góp ý rồi bấm Xác nhận lỗi hoặc Bỏ qua, hoặc bấm Mở ca để xem ngay hội thoại gốc.",
+              "target": "actionBtns",
+              "zoom": 1.24
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Mỗi ngày, bạn mở mục Cảnh báo A I để xem ngay các tin nhắn bị đánh dấu vì báo sai học phí hoặc nói nhầm chính sách lớp học.",
+              "subtitle": "Cảnh báo AI: Tự động phát hiện tin nhắn báo lệch học phí hoặc sai chính sách.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Bạn có thể bấm Mở ca để xem hội thoại gốc, viết vài chữ nhắc nhở rồi bấm Xác nhận lỗi hoặc Bỏ qua chỉ trong vài giây.",
+              "subtitle": "Bấm Mở ca xem hội thoại gốc, ghi chú góp ý và chọn Xác nhận lỗi hoặc Bỏ qua.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "mgr_06_analytics",
+          "chapter": "06 · Mục Báo cáo",
+          "kind": "browser_demo",
+          "screenKey": "admin_analytics",
+          "urlBar": "khongtunhi.com/custom-page/so-lien-lac#/consultations",
+          "headline": "Xem tốc độ phản hồi & doanh thu theo từng nhân viên",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Theo dõi số ca & doanh thu từng kênh",
+              "desc": "Xem tổng hội thoại, thời gian phản hồi đầu, số ca phụ trách và doanh thu Web · Zalo OA · Messenger.",
+              "target": "kpiCards",
+              "zoom": 1.12
+            },
+            {
+              "num": "2",
+              "title": "Bấm Xuất CSV để mở bảng tính Excel",
+              "desc": "Tải bảng số liệu theo khoảng ngày phục vụ họp tuần và tính thưởng tư vấn viên.",
+              "target": "exportCsvBtn",
+              "zoom": 1.18
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Mục Báo cáo thống kê rõ thời gian phản hồi trung bình, số ca phụ trách và doanh thu chốt đơn tách riêng theo từng nhân viên và từng kênh.",
+              "subtitle": "Báo cáo: Minh bạch tốc độ phản hồi & doanh thu từng nhân viên, từng kênh.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Khi cần họp tuần hoặc tính thưởng, chọn khoảng ngày rồi bấm nút đỏ ở góc phải để tải ngay bảng số liệu mở trực tiếp trên Excel.",
+              "subtitle": "Bấm \"Xuất CSV (An toàn Excel)\" để tải bảng số liệu họp giao ban.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "mgr_07_outro",
+          "chapter": "07 · Checklist Quản lý",
+          "kind": "outro",
+          "headline": "Nhịp kiểm tra 5 phút mỗi ngày cho Quản lý",
+          "highlights": [
+            {
+              "tag": "ĐẦU NGÀY (2 PHÚT)",
+              "text": "Rà danh sách nhân sự đang hoạt động và kiểm tra các ca mới chưa có người nhận."
+            },
+            {
+              "tag": "GIỮA NGÀY (1 PHÚT)",
+              "text": "Mở Cảnh báo AI duyệt nhanh các tin nhắn sai giá để nhắc tư vấn viên kịp thời."
+            },
+            {
+              "tag": "CUỐI NGÀY (2 PHÚT)",
+              "text": "Xem Báo cáo doanh thu SePay theo kênh và tải bảng Excel khi họp tuần."
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Chỉ với năm phút mỗi ngày — rà ca chờ đầu ngày, duyệt Cảnh báo A I giữa ngày và xem Báo cáo cuối ngày — Quản lý nắm trọn chất lượng tư vấn mà không cần trực tin nhắn thủ công.",
+              "subtitle": "5 phút mỗi ngày: Rà ca chờ → Duyệt Cảnh báo AI → Xem Báo cáo doanh thu."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scenarios",
+      "compositionId": "KtnConsultationScenarios",
+      "outputFile": "03_Kich_Ban_Tu_Van_Chuan_Thuc_Chien_KTN.mp4",
+      "badge": "THỰC CHIẾN · 6 TÌNH HUỐNG TƯ VẤN CHUẨN",
+      "title": "6 Kịch bản Tư vấn Chuẩn Khổng Tử Nhí (23/11/2026)",
+      "subtitle": "Chọn đúng lớp theo tuổi, câu hỏi tách Web & Zoom, kiểm tra đầu vào 200k, tư vấn VIP và chốt đơn VietQR",
+      "audience": "Đào tạo Tư vấn viên & Quản lý Khổng Tử Nhí",
+      "scenes": [
+        {
+          "id": "scn_01_pricing_board",
+          "chapter": "01 · Bảng giá & Độ tuổi",
+          "kind": "pricing_matrix",
+          "headline": "Khung Độ tuổi & Bảng giá Chính thức (23/11/2026)",
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Hãy nhớ khung tuổi chuẩn: bốn tuổi hẹn đủ năm tuổi; năm đến sáu tuổi Lộ Mini; bảy đến mười một tuổi Lộ Một; mười hai đến mười tám tuổi H S K Mini.",
+              "subtitle": "Định tuyến chuẩn: 5–6t Lộ Mini · 7–11t Lộ 1 · 12–18t HSK-MINI (4 tuổi hẹn đủ 5 tuổi).",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Các khóa video tự học đồng giá 360 nghìn một tháng, một triệu không trăm tám mươi nghìn ba tháng; trọn bộ sáu khóa hai triệu chín trăm chín mươi nghìn đồng.",
+              "subtitle": "Web Video: 360.000đ/tháng · 1.080.000đ/3 tháng · COMBO-6: 2.990.000đ.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "scn_02_age_4_to_6",
+          "chapter": "Kịch bản 1 · Bé 4–6 tuổi",
+          "kind": "scenario",
+          "scenarioNumber": "01",
+          "scenarioTitle": "Phụ huynh hỏi cho bé 4 tuổi & bé 5–6 tuổi (Lộ Mini)",
+          "channelLabel": "Web Tư vấn",
+          "customerName": "Anh Minh Khôi",
+          "botStateAfterClaim": "Bot lọc tuổi → Tư vấn viên tiếp nối",
+          "actionBadge": "ĐỂ BOT LỌC · TẶNG HỌC THỬ 0Đ",
+          "actionColor": "emerald",
+          "playbook": {
+            "signal": "Hỏi độ tuổi bắt đầu (4 tuổi hay 5–6 tuổi) và học phí mầm non.",
+            "decision": "Bot báo nhẹ nhàng bé 4 tuổi chưa đủ tuổi chính khóa; tư vấn viên chốt lịch cho bé 5–6 tuổi.",
+            "pricing": [
+              "Web MINI-01: 360.000đ/tháng · 1.080.000đ/3 tháng",
+              "Zoom 60 phút: 2.500.000đ/3 tháng (1.500k + 1.000k) · Học thử 0đ"
+            ],
+            "avoid": "Không bán chính khóa cho bé 4 tuổi; luôn tách rõ giá Web và Zoom."
+          },
+          "messages": [
+            {
+              "sender": "customer",
+              "name": "Phụ huynh",
+              "text": "Nhà anh có bé 4 tuổi và bé 5 tuổi rưỡi chưa biết gì, học được chưa em?"
+            },
+            {
+              "sender": "bot",
+              "name": "Trợ lý Bot KTN",
+              "text": "Dạ bé 4 tuổi chưa đủ tuổi chính khóa (nhận từ 5 tuổi), anh theo dõi trước nhé. Bé 5 tuổi rưỡi rất hợp vào Lộ Mini ạ!"
+            },
+            {
+              "sender": "advisor",
+              "name": "Tư vấn viên Minh Anh",
+              "text": "Bé 5 tuổi rưỡi có Web MINI-01 (360k/tháng · 1.080k/3 tháng) hoặc Zoom 60 phút 2.500k/3 tháng. Trung tâm tặng bé 1 buổi Học thử Zoom 0đ ạ!"
+            }
+          ],
+          "segments": [
+            {
+              "voice": "customer",
+              "spoken": "Nhà anh có bé bốn tuổi và năm tuổi rưỡi, học tiếng Trung được chưa em?",
+              "subtitle": "[Phụ huynh]: Nhà anh có bé 4 tuổi và 5 tuổi rưỡi, học được chưa em?",
+              "turnIndex": 0
+            },
+            {
+              "voice": "bot",
+              "spoken": "Dạ bé bốn tuổi chưa đủ tuổi chính khóa, hẹn đủ năm tuổi vào Lộ Mini. Bé năm tuổi rưỡi học ngay được ạ!",
+              "subtitle": "[Bot KTN]: Bé 4 tuổi hẹn đủ 5 tuổi; bé 5 tuổi rưỡi rất hợp Lộ Mini!",
+              "turnIndex": 1
+            },
+            {
+              "voice": "advisor",
+              "spoken": "Bé năm tuổi rưỡi có Web 360 nghìn một tháng hoặc Zoom 60 phút hai triệu rưỡi ba tháng, kèm một buổi học thử miễn phí ạ.",
+              "subtitle": "[Tư vấn viên]: Web MINI-01 360.000đ/tháng · Zoom 60 phút 2.500k/3 tháng · Tặng Học thử 0đ.",
+              "turnIndex": 2
+            }
+          ]
+        },
+        {
+          "id": "scn_03_web_vs_zoom",
+          "chapter": "Kịch bản 2 · Tách Web & Zoom",
+          "kind": "scenario",
+          "scenarioNumber": "02",
+          "scenarioTitle": "Lộ 1 (7–11 tuổi) · HSK Mini (12–18 tuổi) & Câu hỏi tách Web/Zoom",
+          "channelLabel": "Zalo OA",
+          "customerName": "Anh Đức Huy",
+          "botStateAfterClaim": "Nhận ca tư vấn 1-1",
+          "actionBadge": "CÂU HỎI TÁCH WEB & ZOOM",
+          "actionColor": "amber",
+          "playbook": {
+            "signal": "Phụ huynh phân vân giữa gói Web 360.000đ/tháng và lớp Zoom.",
+            "decision": "Hỏi đúng 1 câu về mức độ tự giác và thời gian ba mẹ ngồi kèm con.",
+            "pricing": [
+              "Lộ 1 (7–11 tuổi): Web KIDS-01 360k/tháng · Zoom 75 phút 2.900k/3 tháng",
+              "Cấp 2–3 (12–18 tuổi): Web HSK-MINI 360k/tháng · Zoom 90 phút 5.000.000đ/40 buổi"
+            ],
+            "avoid": "Không bán gói Web cho bé hay mất tập trung và không có người kèm."
+          },
+          "messages": [
+            {
+              "sender": "customer",
+              "name": "Phụ huynh",
+              "text": "Con anh 8 tuổi lớp 3, nên học Web 360k hay lớp Zoom em?"
+            },
+            {
+              "sender": "advisor",
+              "name": "Tư vấn viên Minh Anh",
+              "text": "Anh cho em hỏi: bé có tự giác ngồi học và có ba mẹ kèm bài nộp trên Web không ạ?"
+            },
+            {
+              "sender": "customer",
+              "name": "Phụ huynh",
+              "text": "Bé hay mất tập trung, bố mẹ về muộn khó ngồi kèm sát lắm."
+            },
+            {
+              "sender": "advisor",
+              "name": "Tư vấn viên Minh Anh",
+              "text": "Vậy lớp Zoom Lộ 1 (75 phút, 4–6 bé) 2.900k/3 tháng sẽ hiệu quả hơn hẳn! Em xếp bé 1 buổi học thử Zoom 0đ nhé!"
+            }
+          ],
+          "segments": [
+            {
+              "voice": "customer",
+              "spoken": "Con anh tám tuổi nên học Web 360 nghìn hay lớp Zoom em?",
+              "subtitle": "[Phụ huynh]: Con anh 8 tuổi, nên học Web 360k hay lớp Zoom?",
+              "turnIndex": 0
+            },
+            {
+              "voice": "advisor",
+              "spoken": "Bé tám tuổi vào Lộ Một ạ. Bé có tự giác và có ba mẹ kèm bài trên Web không anh?",
+              "subtitle": "[Tư vấn viên]: Hỏi mức độ tự giác & thời gian ba mẹ kèm bài trên Web.",
+              "turnIndex": 1
+            },
+            {
+              "voice": "customer",
+              "spoken": "Bé hay mất tập trung, bố mẹ về muộn khó kèm sát lắm.",
+              "subtitle": "[Phụ huynh]: Bé hay mất tập trung, bố mẹ khó ngồi kèm sát.",
+              "turnIndex": 2
+            },
+            {
+              "voice": "advisor",
+              "spoken": "Vậy lớp Zoom Lộ Một 2 triệu 900 nghìn ba tháng sẽ hợp hơn vì có cô nhắc trực tiếp. Cấp hai cấp ba có khóa H S K Mini Zoom năm triệu bốn mươi buổi ạ.",
+              "subtitle": "[Tư vấn viên]: Zoom Lộ 1 (2.900k/3 tháng) · Cấp 2–3: HSK-MINI (Zoom 5.000.000đ/40 buổi).",
+              "turnIndex": 3
+            }
+          ]
+        },
+        {
+          "id": "scn_04_pronunciation",
+          "chapter": "Kịch bản 3 · Sửa phát âm",
+          "kind": "scenario",
+          "scenarioNumber": "03",
+          "scenarioTitle": "Trả lời trung thực \"Học Web ai sửa phát âm?\" & \"Bé ngại nói\"",
+          "channelLabel": "Facebook Messenger",
+          "customerName": "Chị Thanh Loan",
+          "botStateAfterClaim": "Tư vấn trung thực · Đúng chính sách",
+          "actionBadge": "CHÍNH SÁCH PHÁT ÂM CHUẨN",
+          "actionColor": "crimson",
+          "playbook": {
+            "signal": "Hỏi ai chỉnh phát âm khi học Web, hoặc con nghe hiểu nhưng ngại nói.",
+            "decision": "Nói rõ quyền lợi thật của Web và Zoom — tuyệt đối không hứa sai quyền lợi gói.",
+            "pricing": [
+              "Gói Web (360.000đ/tháng): Video mẫu + giáo trình + nộp bài cô chấm nhận xét",
+              "Lớp Zoom: Cô tương tác 2 chiều, sửa phát âm trực tiếp trong buổi học"
+            ],
+            "avoid": "KHÔNG nói gói Web có sửa phát âm trực tiếp; KHÔNG cam kết mốc thời gian nói thạo."
+          },
+          "messages": [
+            {
+              "sender": "customer",
+              "name": "Phụ huynh",
+              "text": "Học video trên Web ai sửa phát âm cho bé? Bé nhà chị rất ngại nói."
+            },
+            {
+              "sender": "advisor",
+              "name": "Tư vấn viên Tuấn Anh",
+              "text": "Trên Web có video mẫu, giáo trình và nộp bài để cô chấm nhận xét — không sửa phát âm trực tiếp trong lúc học ạ."
+            },
+            {
+              "sender": "advisor",
+              "name": "Tư vấn viên Tuấn Anh",
+              "text": "Bé đang ngại nói thì lớp Zoom 4–6 bé sẽ đúng nhu cầu hơn để cô gọi tương tác và chỉnh thanh điệu ngay tại lớp chị nhé!"
+            }
+          ],
+          "segments": [
+            {
+              "voice": "customer_female",
+              "spoken": "Học video trên Web ai sửa phát âm cho bé em? Bé nhà chị rất ngại nói.",
+              "subtitle": "[Phụ huynh]: Học Web ai sửa phát âm cho bé? Bé nhà chị ngại nói.",
+              "turnIndex": 0
+            },
+            {
+              "voice": "advisor_male",
+              "spoken": "Trên Web có video mẫu và nộp bài để cô chấm nhận xét, chứ không sửa phát âm trực tiếp trong lúc học chị ạ.",
+              "subtitle": "[Tư vấn viên]: Web có video mẫu + nộp bài cô chấm (KHÔNG sửa phát âm trực tiếp).",
+              "turnIndex": 1
+            },
+            {
+              "voice": "advisor_male",
+              "spoken": "Bé đang ngại nói thì lớp Zoom bốn đến sáu bé hợp hơn để cô gọi nói và sửa từng âm ngay trên lớp ạ.",
+              "subtitle": "[Tư vấn viên]: Bé ngại nói → Tư vấn lớp Zoom 4–6 bé + Học thử 0đ.",
+              "turnIndex": 2
+            }
+          ]
+        },
+        {
+          "id": "scn_05_placement_test",
+          "chapter": "Kịch bản 4 · Kiểm tra đầu vào 200k",
+          "kind": "scenario",
+          "scenarioNumber": "04",
+          "scenarioTitle": "Bé đã học nơi khác muốn học tiếp / nhảy cấp → Nhận ca ngay",
+          "channelLabel": "Web Tư vấn",
+          "customerName": "Anh Trần Minh Quân",
+          "botStateAfterClaim": "ĐÃ BẤM NHẬN CA · BOT DỪNG 100%",
+          "actionBadge": "BẤM [NHẬN CA] NGAY · KIỂM TRA 200K",
+          "actionColor": "crimson",
+          "playbook": {
+            "signal": "Bé đã học tiếng Trung nơi khác, muốn vào thẳng lớp cao hơn.",
+            "decision": "Bấm [Nhận ca] ngay để hỏi 2 câu khảo sát trước khi hẹn kiểm tra đầu vào.",
+            "pricing": [
+              "Kiểm tra xếp lớp đầu vào: 200.000đ (bé đã có nền tảng)",
+              "Học thử Zoom 0đ: Chỉ dành cho bé mới bắt đầu chưa biết gì"
+            ],
+            "avoid": "Không báo nhầm miễn phí 0đ cho bài kiểm tra đầu vào 200.000đ."
+          },
+          "messages": [
+            {
+              "sender": "customer",
+              "name": "Phụ huynh",
+              "text": "Con anh 9 tuổi học nơi khác 5 tháng rồi, muốn vào thẳng lớp cao hơn được không?"
+            },
+            {
+              "sender": "system",
+              "name": "Hệ thống KTN",
+              "text": "Tư vấn viên Minh Anh đã bấm [Nhận ca] — Bot tự động đã dừng 100%."
+            },
+            {
+              "sender": "advisor",
+              "name": "Tư vấn viên Minh Anh",
+              "text": "Được anh ạ! Bé đã học sách nào, đến bài mấy và đọc được Pinyin chưa ạ? KTN có buổi kiểm tra xếp lớp cùng cô phí 200.000đ để xếp đúng trình độ cho con."
+            }
+          ],
+          "segments": [
+            {
+              "voice": "customer",
+              "spoken": "Con anh chín tuổi học nơi khác năm tháng rồi, vào thẳng lớp cao hơn được không em?",
+              "subtitle": "[Phụ huynh]: Con anh học nơi khác 5 tháng, vào thẳng lớp cao hơn được không?",
+              "turnIndex": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Bé đã biết chữ, tư vấn viên bấm Nhận ca ngay để Bot dừng hẳn.",
+              "subtitle": "Bấm [Nhận ca] ngay (Bot dừng hẳn 100%).",
+              "turnIndex": 1
+            },
+            {
+              "voice": "advisor",
+              "spoken": "Được anh ạ! Bé đã học sách nào, đến bài mấy và biết Pinyin chưa? Trung tâm có buổi kiểm tra xếp lớp cùng cô phí hai trăm nghìn đồng ạ.",
+              "subtitle": "[Tư vấn viên]: Hỏi giáo trình & Pinyin → Hẹn kiểm tra xếp lớp đầu vào 200.000đ.",
+              "turnIndex": 2
+            }
+          ]
+        },
+        {
+          "id": "scn_06_vip_and_11",
+          "chapter": "Kịch bản 5 · Khách VIP & 1 kèm 1",
+          "kind": "scenario",
+          "scenarioNumber": "05",
+          "scenarioTitle": "Lớp VIP bản xứ · Kèm Văn hóa 1:1 · Người đi làm 1:1",
+          "channelLabel": "Zalo OA",
+          "customerName": "Anh Hoàng Nam",
+          "botStateAfterClaim": "ĐÃ BẤM NHẬN CA · KIỂM TRA CHỖ TRỐNG",
+          "actionBadge": "NHẬN CA NGAY · BÁO GIÁ VIP & 1:1",
+          "actionColor": "gold",
+          "playbook": {
+            "signal": "Khách hỏi lớp VIP (tối đa 3 lớp / 24 bé/tháng), Văn hóa 1:1 hoặc Đi làm 1:1.",
+            "decision": "Bấm [Nhận ca] ngay, báo đúng bảng giá 23/11/2026 và kiểm tra chỗ trống.",
+            "pricing": [
+              "VIP Lộ Mini: 4.500.000đ/3 tháng · VIP Lộ 1: 5.000.000đ/3 tháng",
+              "Đi làm 1:1: Cơ bản 963.000đ/tháng · Chuyên sâu 1.500.000đ/tháng",
+              "Văn hóa 1:1: Cấp 3 (1.530k/1.400k/820k) · Cấp 1–2 (1.250k/1.100k/750k)"
+            ],
+            "avoid": "Không báo giá cũ của VIP Lộ 1 và không tự hứa còn chỗ khi chưa kiểm tra."
+          },
+          "messages": [
+            {
+              "sender": "customer",
+              "name": "Phụ huynh",
+              "text": "Anh hỏi lớp VIP Lộ 1 cho bé lớp 3 và lớp 1 kèm 1 cho người đi làm?"
+            },
+            {
+              "sender": "system",
+              "name": "Hệ thống KTN",
+              "text": "Tư vấn viên Minh Anh đã bấm [Nhận ca] — Chăm sóc ưu tiên khách VIP & 1:1."
+            },
+            {
+              "sender": "advisor",
+              "name": "Tư vấn viên Minh Anh",
+              "text": "Lớp VIP Lộ 1 là 5.000.000đ/3 tháng (VIP Lộ Mini 4.500.000đ/3 tháng), em kiểm tra chỗ trống 3 lớp/tháng báo anh ngay. Đi làm 1:1: Cơ bản 963.000đ, Chuyên sâu 1.500.000đ/tháng ạ!"
+            }
+          ],
+          "segments": [
+            {
+              "voice": "customer",
+              "spoken": "Anh hỏi lớp V I P Lộ Một cho bé lớp ba và lớp một kèm một cho người đi làm?",
+              "subtitle": "[Khách hàng]: Anh hỏi lớp VIP Lộ 1 cho bé lớp 3 và lớp 1 kèm 1 cho người đi làm?",
+              "turnIndex": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Nhóm V I P và một kèm một cần bấm Nhận ca ngay để kiểm tra chỗ trống.",
+              "subtitle": "Bấm [Nhận ca] ngay → Báo đúng giá 23/11/2026 & kiểm tra chỗ trống.",
+              "turnIndex": 1
+            },
+            {
+              "voice": "advisor",
+              "spoken": "V I P Lộ Một giá năm triệu, V I P Mini bốn triệu rưỡi ba tháng, em kiểm tra chỗ trống báo anh ngay. Đi làm một kèm một Cơ bản 963 nghìn, Chuyên sâu một triệu rưỡi một tháng ạ.",
+              "subtitle": "[Tư vấn viên]: VIP Lộ 1: 5.000.000đ · VIP Mini: 4.500.000đ · Đi làm 1:1: 963.000đ / 1.500.000đ.",
+              "turnIndex": 2
+            }
+          ]
+        },
+        {
+          "id": "scn_07_vietqr_close",
+          "chapter": "Kịch bản 6 · Chốt VietQR & Đóng ca",
+          "kind": "scenario",
+          "scenarioNumber": "06",
+          "scenarioTitle": "Chốt đơn 3 tháng / COMBO-6 bằng VietQR & Đóng ca",
+          "channelLabel": "Web Tư vấn",
+          "customerName": "Chị Phạm Lan Anh",
+          "botStateAfterClaim": "TẠO ĐƠN VIETQR · SEPAY TỰ MỞ KHÓA",
+          "actionBadge": "TẠO ĐƠN & VIETQR · ĐÓNG CA",
+          "actionColor": "emerald",
+          "playbook": {
+            "signal": "Khách đồng ý mua gói Web 1 tháng (360k), 3 tháng (1.080k) hoặc COMBO-6 (2.990k).",
+            "decision": "Bấm [Tạo đơn QR] → chọn khóa & thời hạn → bấm [Tạo đơn & VietQR].",
+            "pricing": [
+              "1 tháng: 360.000đ · 2 tháng: 720.000đ · 3 tháng: 1.080.000đ",
+              "COMBO-6 trọn bộ 6 khóa: 2.990.000đ (gốc 6.000.000đ)"
+            ],
+            "avoid": "Không nhắn tay số tài khoản cá nhân; luôn Đóng ca đúng kết quả."
+          },
+          "messages": [
+            {
+              "sender": "customer",
+              "name": "Phụ huynh",
+              "text": "Chị chốt gói Web HSK Mini 3 tháng 1.080.000đ nhé, nhắn chị số tài khoản."
+            },
+            {
+              "sender": "advisor",
+              "name": "Tư vấn viên Tuấn Anh",
+              "text": "Dạ chị cho em Tên, SĐT và Email nhận khóa để em gửi mã VietQR chính thức, quét xong hệ thống tự mở khóa ngay ạ!"
+            },
+            {
+              "sender": "vietqr",
+              "name": "Đơn hàng VietQR · KTN",
+              "text": "Mã đơn: KTN ORD-261124 · HSK-MINI (3 tháng) · 1.080.000đ · SePay tự đối soát & mở khóa."
+            }
+          ],
+          "segments": [
+            {
+              "voice": "customer_female",
+              "spoken": "Chị chốt gói Web H S K Mini ba tháng một triệu không trăm tám mươi nghìn nhé, nhắn chị số tài khoản.",
+              "subtitle": "[Phụ huynh]: Chị chốt Web HSK-MINI 3 tháng 1.080.000đ, nhắn chị số tài khoản nhé.",
+              "turnIndex": 0
+            },
+            {
+              "voice": "advisor_male",
+              "spoken": "Chị cho em Tên, Số điện thoại và Email để em bấm Tạo đơn và Việt Q R, quét xong hệ thống tự mở khóa ngay ạ.",
+              "subtitle": "[Tư vấn viên]: Không nhắn STK tay → Xin Tên, SĐT, Email để bấm Tạo đơn & VietQR.",
+              "turnIndex": 1
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Gửi mã Việt Q R hoặc gợi ý thêm Combo sáu hai triệu chín trăm chín mươi nghìn. SePay đối soát xong thì bấm Đóng ca chọn Đã đăng ký!",
+              "subtitle": "Gửi VietQR (gợi ý thêm COMBO-6 2.990.000đ) → SePay tự mở khóa → Đóng ca [Đã đăng ký].",
+              "turnIndex": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_ktn",
+      "compositionId": "KtnWebOverview",
+      "outputFile": "04_Gioi_Thieu_Website_Khong_Tu_Nhi_KTN.mp4",
+      "badge": "WEBSITE CHÍNH THỨC · KHONGTUNHI.COM",
+      "title": "Khám phá Website Học Viện Khổng Tử Nhí",
+      "subtitle": "Video học viên thật, 4 chương trình theo độ tuổi, kho 34 tài liệu miễn phí và đăng ký học thử dễ dàng",
+      "audience": "Dành cho Phụ huynh tìm hiểu khongtunhi.com",
+      "dateMeta": "Mầm non 5 tuổi đến Thiếu niên 17 tuổi",
+      "footerBadge": "Website chính thức · khongtunhi.com · Hotline 0988 974 685",
+      "captureSourceLabel": "Quay từ website thật khongtunhi.com · Chuẩn Full HD 1080p",
+      "scenes": [
+        {
+          "id": "wk_01_intro",
+          "chapter": "01 · Giới thiệu Website",
+          "kind": "title",
+          "agenda": [
+            "Video học viên nhí nói tiếng Trung thực tế",
+            "4 chương trình học theo từng độ tuổi",
+            "Tự học Video trên Web & Lớp Zoom với cô giáo",
+            "Kho 34 tài liệu miễn phí & Đăng ký học thử"
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Chào mừng quý phụ huynh đến với website chính thức của Học Viện Khổng Tử Nhí tại Khổng Tử Nhí chấm com. Chỉ trong hai phút, ba mẹ sẽ nắm rõ các chương trình học theo độ tuổi, kho ba mươi tư tài liệu miễn phí và cách đăng ký cho con học thử.",
+              "subtitle": "Khám phá Website Học Viện Khổng Tử Nhí (khongtunhi.com) cùng 4 lộ trình & 34 tài liệu miễn phí."
+            }
+          ]
+        },
+        {
+          "id": "wk_02_hero_spotlight",
+          "chapter": "02 · Trang chủ & Học viên thật",
+          "kind": "browser_demo",
+          "screenKey": "web_ktn_hero",
+          "urlBar": "khongtunhi.com/#spotlight",
+          "contextBadge": "Website chính thức khongtunhi.com",
+          "headline": "Xem video học viên thật nói tiếng Trung & bái lễ Đạo Nho",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Video thực tế của các học viên nhí",
+              "desc": "Ngay dưới banner là phần thuyết trình song ngữ tự tin của các bé đang theo học tại học viện.",
+              "target": "spotlightSection",
+              "zoom": 1.15
+            },
+            {
+              "num": "2",
+              "title": "Nút Sổ Liên Lạc & Học thử miễn phí",
+              "desc": "Thanh đầu trang giữ sẵn nút Sổ Liên Lạc và nút Học thử để ba mẹ bấm bất cứ lúc nào.",
+              "target": "headerCTAs",
+              "zoom": 1.35
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Vừa mở trang chủ Khổng Tử Nhí chấm com, ngay bên dưới phần giới thiệu là chuỗi video các bạn nhỏ thuyết trình song ngữ và thực hành lễ nghĩa rất tự tin.",
+              "subtitle": "Xem ngay video thuyết trình song ngữ & lễ nghĩa Đạo Nho của học viên thật.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Phía trên góc phải luôn có sẵn nút Sổ Liên Lạc cho học viên đang học và nút đỏ Học thử dành cho phụ huynh mới.",
+              "subtitle": "Nút Sổ Liên Lạc & Học thử luôn hiển thị gọn ở góc trên bên phải.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "wk_03_courses",
+          "chapter": "03 · 4 Khóa học theo độ tuổi",
+          "kind": "browser_demo",
+          "screenKey": "web_ktn_courses",
+          "urlBar": "khongtunhi.com/#khoa-hoc",
+          "contextBadge": "Website chính thức khongtunhi.com",
+          "headline": "4 chương trình học thiết kế riêng theo từng lứa tuổi",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Khóa Mầm Non (5–6 tuổi)",
+              "desc": "Làm quen âm chuẩn qua đồng dao, thẻ tranh và trò chơi vui nhộn, từ 125.000đ mỗi buổi.",
+              "target": "mamNonCard",
+              "zoom": 1.35
+            },
+            {
+              "num": "2",
+              "title": "Khóa Tiểu Học (7–11 tuổi)",
+              "desc": "Nhớ mặt chữ qua hình ảnh sinh động theo chuẩn YCT 1–4, cô giáo sửa từng âm ngay trên lớp.",
+              "target": "tieuHocCard",
+              "zoom": 1.35
+            },
+            {
+              "num": "3",
+              "title": "Gói Đạo Nhân Tâm VIP (25 buổi)",
+              "desc": "Lớp nhỏ 6–8 bé cùng thầy cô bản xứ và trợ giảng Việt Nam, kết hợp rèn nếp lễ nghĩa.",
+              "target": "vipCard",
+              "zoom": 1.35
+            },
+            {
+              "num": "4",
+              "title": "Khóa Thiếu Niên (12–17 tuổi)",
+              "desc": "Ngữ pháp bài bản, kỹ năng viết và luyện thi chứng chỉ HSK 3–4, từ 135.000đ mỗi buổi.",
+              "target": "thieuNienCard",
+              "zoom": 1.35
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Các bé năm đến sáu tuổi bắt đầu với Khóa Mầm Non, làm quen âm chuẩn qua đồng dao và thẻ tranh để yêu tiếng Trung tự nhiên.",
+              "subtitle": "1. Khóa Mầm Non (5–6 tuổi): Học qua đồng dao & thẻ tranh, từ 125k/buổi.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Từ bảy đến mười một tuổi, Khóa Tiểu Học giúp con nhớ mặt chữ qua hình ảnh sinh động và luyện nói chuẩn ngay trên lớp.",
+              "subtitle": "2. Khóa Tiểu Học (7–11 tuổi): Nhớ mặt chữ qua hình ảnh, chuẩn YCT 1–4.",
+              "focusStep": 1
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Gia đình muốn con học cùng thầy cô bản xứ trong nhóm nhỏ sáu đến tám bé thì chọn gói Đạo Nhân Tâm V I P hai mươi lăm buổi.",
+              "subtitle": "3. Gói Đạo Nhân Tâm VIP (25 buổi): Thầy cô bản xứ + trợ giảng, sĩ số 6–8 bé.",
+              "focusStep": 2
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Với học sinh mười hai đến mười bảy tuổi, Khóa Thiếu Niên rèn ngữ pháp bài bản và luyện thi chứng chỉ quốc tế H S K.",
+              "subtitle": "4. Khóa Thiếu Niên (12–17 tuổi): Ngữ pháp bài bản & luyện thi HSK 3–4.",
+              "focusStep": 3
+            }
+          ]
+        },
+        {
+          "id": "wk_04_learning_flow",
+          "chapter": "04 · Hình thức học & Học phí",
+          "kind": "workflow",
+          "mode": "semiauto",
+          "workflowEyebrow": "CHỌN HÌNH THỨC HỌC PHÙ HỢP CHO CON",
+          "headline": "Linh hoạt giữa Tự học Video trên Web & Lớp Zoom với cô giáo",
+          "workflowSteps": [
+            {
+              "step": "BƯỚC 1",
+              "title": "Chọn theo độ tuổi",
+              "sub": "Mầm non · Tiểu học · Thiếu niên",
+              "desc": "Chọn đúng lớp cho bé mới làm quen từ đầu hay đã từng học tiếng Trung.",
+              "iconName": "book",
+              "colorKey": "blue",
+              "activeOn": [
+                0
+              ]
+            },
+            {
+              "step": "BƯỚC 2",
+              "title": "Tự học Video trên Web",
+              "sub": "360.000đ/tháng · 1.080.000đ/3 tháng",
+              "desc": "21 khóa video có thẻ từ vựng, trò chơi và nộp bài cô chấm. Trọn bộ 6 khóa 2.990.000đ.",
+              "iconName": "sparkles",
+              "colorKey": "gold",
+              "activeOn": [
+                0
+              ]
+            },
+            {
+              "step": "BƯỚC 3",
+              "title": "Lớp Zoom cùng cô giáo",
+              "sub": "Học thử 0đ · Kiểm tra đầu vào 200k",
+              "desc": "Bé mới được học thử miễn phí; bé đã học nơi khác kiểm tra xếp lớp 200.000đ.",
+              "iconName": "graduation",
+              "colorKey": "primary",
+              "activeOn": [
+                1
+              ]
+            },
+            {
+              "step": "BƯỚC 4",
+              "title": "Mở tài khoản nhanh gọn",
+              "sub": "Thanh toán mã QR · Vào học ngay",
+              "desc": "Chuyển khoản qua mã QR chính thức xong, hệ thống tự động mở tài khoản cho con.",
+              "iconName": "qrcode",
+              "colorKey": "emerald",
+              "activeOn": [
+                1
+              ]
+            }
+          ],
+          "workflowNotes": [
+            {
+              "title": "PHÂN BIỆT HỌC THỬ & KIỂM TRA ĐẦU VÀO",
+              "text": "Bé mới tinh được tặng buổi Học thử miễn phí. Bé đã biết chữ sẽ có buổi kiểm tra 200.000đ để xếp đúng lớp.",
+              "tone": "gold"
+            },
+            {
+              "title": "HỌC PHÍ CÔNG KHAI, RÕ RÀNG",
+              "text": "Video tự học từ 360.000đ/tháng (trọn bộ 6 khóa 2.990.000đ); lớp Zoom theo nhóm từ 2.500.000đ/3 tháng.",
+              "tone": "primary"
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Ba mẹ có thể chọn cho con tự học qua video trên Web từ ba trăm sáu mươi nghìn đồng một tháng, hoặc học trực tiếp qua Zoom với cô giáo để được sửa từng âm ngay trên lớp.",
+              "subtitle": "Tự học Video trên Web từ 360.000đ/tháng · Hoặc học lớp Zoom tương tác cùng cô giáo.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Bé mới bắt đầu được học thử miễn phí, còn bé đã học nơi khác sẽ kiểm tra xếp lớp hai trăm nghìn đồng. Khi đăng ký, phụ huynh quét mã thanh toán xong là hệ thống tự mở tài khoản học cho con ngay.",
+              "subtitle": "Bé mới học thử 0đ · Đã biết chữ kiểm tra 200k · Chuyển khoản xong tự mở tài khoản.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "wk_05_library",
+          "chapter": "05 · Kho 34 Tài liệu miễn phí",
+          "kind": "browser_demo",
+          "screenKey": "web_ktn_library",
+          "urlBar": "khongtunhi.com/#kho-tai-lieu",
+          "contextBadge": "Thư viện Khổng Tử Nhí · Miễn phí",
+          "headline": "Tải miễn phí 34 bộ giáo trình, vở tập viết & đề ôn thi",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Lọc theo nhóm nhu cầu hoặc tìm tên sách",
+              "desc": "Chọn nhanh Cho trẻ em, Tập viết chữ Hán, Luyện thi HSK hoặc gõ thẳng từ khóa.",
+              "target": "filterBar",
+              "zoom": 1.4
+            },
+            {
+              "num": "2",
+              "title": "Xem & tải trọn bộ kèm file nghe",
+              "desc": "Đầy đủ giáo trình màu, vở luyện viết từng nét và từ vựng ôn tập hoàn toàn miễn phí.",
+              "target": "bookGrid",
+              "zoom": 1.15
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Ngay trên trang chủ còn có kho ba mươi tư tài liệu miễn phí. Ba mẹ dễ dàng lọc theo nhóm Cho trẻ em, Tập viết hay H S K hoặc gõ tên sách cần tìm.",
+              "subtitle": "Lọc nhanh 34 tài liệu theo nhóm Cho trẻ em, Tập viết, Luyện thi HSK.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Tất cả giáo trình màu, vở luyện viết từng nét và bài nghe đi kèm đều mở xem và tải về hoàn toàn miễn phí cho con ôn tại nhà.",
+              "subtitle": "Mở xem & tải miễn phí giáo trình, vở tập viết và file nghe ôn tập tại nhà.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "wk_06_register",
+          "chapter": "06 · Đăng ký Học thử",
+          "kind": "browser_demo",
+          "screenKey": "web_ktn_register",
+          "urlBar": "khongtunhi.com/#dang-ky",
+          "contextBadge": "Đăng ký nhanh · 30 giây",
+          "headline": "Điền họ tên & số Zalo để nhận lịch học thử miễn phí",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Nhập họ tên, số Zalo & chọn độ tuổi",
+              "desc": "Điền họ tên, số điện thoại Zalo rồi chọn độ tuổi ba mẹ đang quan tâm cho con.",
+              "target": "nameAndPhone",
+              "zoom": 1.35
+            },
+            {
+              "num": "2",
+              "title": "Bấm Đăng ký Học thử",
+              "desc": "Cô giáo và bộ phận tư vấn sẽ liên hệ xếp giờ học thử phù hợp ngay trong ngày.",
+              "target": "submitBtn",
+              "zoom": 1.45
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Cuối trang là khung đăng ký học thử. Ba mẹ chỉ cần nhập họ tên, số điện thoại Zalo và chọn độ tuổi của con.",
+              "subtitle": "Nhập Họ tên, SĐT Zalo và chọn độ tuổi phù hợp cho bé.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Bấm nút Đăng ký học thử miễn phí, trung tâm sẽ liên hệ ngay trong ngày để xếp lịch cho bé trải nghiệm.",
+              "subtitle": "Bấm nút Đăng ký → Trung tâm liên hệ xếp lịch học thử trong ngày.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "wk_07_outro",
+          "chapter": "07 · Tổng kết",
+          "kind": "outro",
+          "outroEyebrow": "TỔNG KẾT · WEBSITE KHỔNG TỬ NHÍ",
+          "urlFooterLabel": "TRUY CẬP & TƯ VẤN TRỰC TUYẾN",
+          "urlFooterValue": "https://khongtunhi.com  ·  https://khongtunhi.com/tu-van",
+          "headline": "Khổng Tử Nhí — Đồng hành cùng con vững Hán ngữ & đẹp nhân cách",
+          "highlights": [
+            {
+              "tag": "LỘ TRÌNH RÕ THEO TUỔI",
+              "text": "Chọn đúng lớp từ Mầm non đến Thiếu niên hoặc 21 khóa Video tự học từ 360.000đ/tháng."
+            },
+            {
+              "tag": "34 TÀI LIỆU MIỄN PHÍ",
+              "text": "Tải trọn bộ giáo trình, vở tập viết theo thứ tự từng nét và bài nghe ôn tập tại nhà."
+            },
+            {
+              "tag": "HỌC THỬ TRẢI NGHIỆM",
+              "text": "Đăng ký nhanh trong 30 giây hoặc nhắn trực tiếp tại khongtunhi.com/tu-van."
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Mời ba mẹ ghé thăm website Khổng Tử Nhí chấm com để tải miễn phí ba mươi tư bộ tài liệu và đặt lịch học thử cho con. Cần hỗ trợ nhanh, vui lòng gọi đường dây nóng không chín tám tám, chín bảy bốn, sáu tám năm.",
+              "subtitle": "khongtunhi.com · 34 tài liệu miễn phí · Hotline 0988 974 685."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_giasu",
+      "compositionId": "KtnWebGiasu",
+      "outputFile": "05_Gioi_Thieu_Website_Gia_Su_K12_KTN.mp4",
+      "badge": "GIA SƯ DẠY KÈM 1:1 LỚP 1–12 · KHONGTUNHI.COM",
+      "title": "Dịch vụ & Quy trình Đặt Gia Sư 1 kèm 1 Lớp 1–12",
+      "subtitle": "Chọn lớp và môn xem ngay học phí, nhận ảnh thẻ gia sư qua Zalo trước và học thử miễn phí",
+      "audience": "Dành cho Phụ huynh lớp 1–12",
+      "dateMeta": "Học thử 45–60 phút miễn phí · Không phí môi giới",
+      "footerBadge": "Gia sư lớp 1–12 Khổng Tử Nhí · Hotline 0988 974 685",
+      "captureSourceLabel": "Quay từ trang thật khongtunhi.com/giao-vien/gia-su · Full HD 1080p",
+      "scenes": [
+        {
+          "id": "wg_01_intro",
+          "chapter": "01 · Giới thiệu Gia sư 1:1",
+          "kind": "title",
+          "agenda": [
+            "Chọn Lớp 1–12 & Môn học xem ngay học phí",
+            "Cách dạy sát sách giáo khoa & báo Zalo cuối buổi",
+            "Gửi trước thẻ gia sư qua Zalo · Học thử miễn phí",
+            "Kho Sách giáo khoa Kết nối tri thức 1–12 miễn phí"
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Chào mừng quý phụ huynh đến với dịch vụ Gia sư dạy kèm một kèm một từ lớp một đến lớp mười hai của Học Viện Khổng Tử Nhí. Trong hai phút, ba mẹ sẽ biết cách tra nhanh học phí theo lớp, kiểm tra hồ sơ gia sư trước buổi học thử và sử dụng kho sách giáo khoa miễn phí.",
+              "subtitle": "Gia sư 1:1 Lớp 1–12 · Minh bạch học phí · Gửi thẻ qua Zalo · Học thử miễn phí."
+            }
+          ]
+        },
+        {
+          "id": "wg_02_hero_selector",
+          "chapter": "02 · Chọn Lớp 1–12 ngay đầu trang",
+          "kind": "browser_demo",
+          "screenKey": "web_giasu_hero",
+          "urlBar": "khongtunhi.com/giao-vien/gia-su",
+          "contextBadge": "Gia sư 1:1 · Hà Nội & Online Zoom",
+          "headline": "Chọn Lớp & Môn ngay đầu trang để xem tức thì khung học phí",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Chọn Lớp 1 đến 12 & Môn học chính",
+              "desc": "Bấm thẳng lớp con đang học cùng môn Toán, Văn, Anh, Khoa học tự nhiên hay Ôn chuyển cấp.",
+              "target": "gradeAndSubject",
+              "zoom": 1.32
+            },
+            {
+              "num": "2",
+              "title": "Chọn Online Zoom hoặc Tại nhà Hà Nội",
+              "desc": "Hiện ngay mức phí tham khảo cho Sinh viên giỏi và Giáo viên đứng lớp theo đúng lớp đã chọn.",
+              "target": "modeToggle",
+              "zoom": 1.42
+            },
+            {
+              "num": "3",
+              "title": "Bấm nút xanh Đăng ký học thử",
+              "desc": "Tự điền sẵn tên lớp và môn xuống phiếu đăng ký để sắp lịch học thử nhanh.",
+              "target": "heroApplyBtn",
+              "zoom": 1.42
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Ngay đầu trang, phụ huynh không cần đọc chữ dài dòng mà bấm thẳng vào lớp từ một đến mười hai cùng môn học con cần kèm.",
+              "subtitle": "Bước 1: Chạm chọn Lớp 1–12 và môn học con cần kèm riêng.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Chọn học qua Zoom hay tại nhà Hà Nội để xem ngay học phí sinh viên kèm hoặc giáo viên đứng lớp cùng trọng tâm bài học.",
+              "subtitle": "Bước 2: Chọn Online Zoom / Tại nhà Hà Nội để xem ngay khung học phí.",
+              "focusStep": 1
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Sau đó bấm nút xanh Đăng ký học thử, hệ thống tự điền sẵn lớp và môn vào phiếu đăng ký cho ba mẹ.",
+              "subtitle": "Bước 3: Bấm nút xanh Đăng ký học thử để điền sẵn thông tin.",
+              "focusStep": 2
+            }
+          ]
+        },
+        {
+          "id": "wg_03_tuition_report",
+          "chapter": "03 · Học phí & Báo cáo Zalo",
+          "kind": "browser_demo",
+          "screenKey": "web_giasu_tuition",
+          "urlBar": "khongtunhi.com/giao-vien/gia-su#mon-hoc",
+          "contextBadge": "Minh bạch học phí · Báo Zalo sau buổi",
+          "headline": "Bảng học phí 3 cấp rõ ràng & tin nhắn Zalo báo ba mẹ mỗi buổi",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Bảng học phí chia theo 3 cấp & 4 nhóm gia sư",
+              "desc": "Niêm yết rõ từng mức từ Sinh viên Online (115k–160k/buổi) đến Giáo viên đứng lớp (220k–320k/buổi).",
+              "target": "tuitionTable",
+              "zoom": 1.15
+            },
+            {
+              "num": "2",
+              "title": "4 nhịp dạy thực chất — không chép hộ bài",
+              "desc": "Kiểm tra vở trường, giảng sát sách giáo khoa và hướng dẫn con tự giải ngay tại chỗ.",
+              "target": "lessonSteps",
+              "zoom": 1.15
+            },
+            {
+              "num": "3",
+              "title": "Chụp vở & nhắn Zalo báo phụ huynh cuối buổi",
+              "desc": "Ba mẹ bận đi làm vẫn nắm rõ con tiến bộ phần nào và hay nhầm chỗ nào.",
+              "target": "zaloReportCard",
+              "zoom": 1.15
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Bảng học phí niêm yết rõ theo ba cấp Tiểu học, cấp hai, cấp ba — từ một trăm mười lăm nghìn đồng một buổi học trực tuyến với sinh viên giỏi đến giáo viên đứng lớp.",
+              "subtitle": "Bảng học phí công khai theo 3 cấp, từ 115.000đ/buổi trực tuyến.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Trong buổi học, gia sư bám sát sách giáo khoa trên trường, để con tự làm và sửa lỗi ngay tại bàn thay vì chép hộ bài giải.",
+              "subtitle": "Dạy sát SGK: để con tự làm và sửa lỗi ngay tại chỗ.",
+              "focusStep": 1
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Cuối mỗi buổi, thầy cô chụp ảnh vở bài làm và nhắn ngắn gọn qua Zalo để ba mẹ yên tâm theo dõi.",
+              "subtitle": "Chụp ảnh vở & nhắn nhận xét qua Zalo sau mỗi buổi học.",
+              "focusStep": 2
+            }
+          ]
+        },
+        {
+          "id": "wg_04_process_flow",
+          "chapter": "04 · Quy trình nhận gia sư",
+          "kind": "workflow",
+          "mode": "semiauto",
+          "workflowEyebrow": "QUY TRÌNH XẾP GIA SƯ AN TÂM CHO PHỤ HUYNH",
+          "headline": "Gửi trước thẻ gia sư qua Zalo · Học thử miễn phí · Không phí môi giới",
+          "workflowSteps": [
+            {
+              "step": "BƯỚC 1",
+              "title": "Gửi lớp, môn & lịch học",
+              "sub": "Online Zoom hoặc Tại nhà Hà Nội",
+              "desc": "Ưu tiên dạy tại nhà quanh Hà Đông, Thanh Xuân, Cầu Giấy, Đống Đa hoặc học Online toàn quốc.",
+              "iconName": "clipboard",
+              "colorKey": "blue",
+              "activeOn": [
+                0
+              ]
+            },
+            {
+              "step": "BƯỚC 2",
+              "title": "Duyệt ảnh thẻ qua Zalo",
+              "sub": "Đại học Sư phạm · Đại học Quốc gia",
+              "desc": "Gửi trước ảnh thẻ Sinh viên hoặc bằng cấp qua Zalo để ba mẹ xem trước khi dạy.",
+              "iconName": "shield",
+              "colorKey": "gold",
+              "activeOn": [
+                0
+              ]
+            },
+            {
+              "step": "BƯỚC 3",
+              "title": "Học thử miễn phí 45–60 phút",
+              "sub": "Kiểm tra phần con chưa nắm vững",
+              "desc": "Ba mẹ dự giờ đánh giá cách giảng; đổi ngay gia sư khác nếu chưa hợp.",
+              "iconName": "usercheck",
+              "colorKey": "primary",
+              "activeOn": [
+                1
+              ]
+            },
+            {
+              "step": "BƯỚC 4",
+              "title": "Chốt lịch · Không phí môi giới",
+              "sub": "Báo Zalo sau mỗi buổi",
+              "desc": "Phụ huynh không mất thêm phí môi giới; giáo vụ theo sát chất lượng suốt học kỳ.",
+              "iconName": "qrcode",
+              "colorKey": "emerald",
+              "activeOn": [
+                1
+              ]
+            }
+          ],
+          "workflowNotes": [
+            {
+              "title": "XEM TRƯỚC HỒ SƠ THẬT",
+              "text": "100% gia sư đã qua vòng dạy thử; gửi ảnh thẻ qua Zalo và đối chiếu bản gốc khi tới dạy tại nhà.",
+              "tone": "gold"
+            },
+            {
+              "title": "KHÔNG THU PHÍ MÔI GIỚI",
+              "text": "Miễn phí buổi học thử 45–60 phút. Đổi gia sư miễn phí nếu chưa phù hợp với con.",
+              "tone": "emerald"
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Sau khi ba mẹ gửi lớp và môn học, trung tâm lọc sinh viên hoặc giáo viên Đại học Sư phạm, Đại học Quốc gia phù hợp rồi gửi trước ảnh thẻ qua Zalo để gia đình kiểm tra.",
+              "subtitle": "Bước 1–2: Chọn lịch → Gửi trước ảnh thẻ Sinh viên / bằng cấp qua Zalo.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Gia đình dự giờ buổi học thử miễn phí bốn mươi lăm đến sáu mươi phút để kiểm tra phần con chưa nắm vững; chỉ khi ưng ý mới chốt lịch và tuyệt đối không thu phí môi giới.",
+              "subtitle": "Bước 3–4: Học thử miễn phí 45–60 phút (đổi ngay nếu chưa hợp) · Không phí môi giới.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "wg_05_faculty",
+          "chapter": "05 · Chuyên môn & Văn phòng",
+          "kind": "browser_demo",
+          "screenKey": "web_giasu_faculty",
+          "urlBar": "khongtunhi.com/giao-vien/gia-su#giao-vien",
+          "contextBadge": "Giám sát chuyên môn · Thông tin rõ ràng",
+          "headline": "Thạc sĩ Vũ Thị Ngọc Huyền phụ trách chuyên môn & văn phòng tại Hà Đông",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Quản lý chuyên môn & văn phòng thật",
+              "desc": "Thạc sĩ Vũ Thị Ngọc Huyền trực tiếp kiểm tra chất lượng bài học cùng văn phòng tại số 7B ngõ 6 Ao Sen, Hà Đông.",
+              "target": "facultyCard",
+              "zoom": 1.25
+            },
+            {
+              "num": "2",
+              "title": "Công ty rõ ràng & kiểm tra thẻ trước buổi học",
+              "desc": "Thông tin doanh nghiệp công khai, quy trình gửi ảnh hồ sơ rõ ràng để phụ huynh yên tâm đối chiếu.",
+              "target": "verificationCard",
+              "zoom": 1.25
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Chuyên môn giảng dạy do Thạc sĩ Vũ Thị Ngọc Huyền trực tiếp phụ trách, có văn phòng giáo vụ thực tế tại số bảy B ngõ sáu Ao Sen, Hà Đông.",
+              "subtitle": "ThS. Vũ Thị Ngọc Huyền phụ trách chuyên môn · Văn phòng Ao Sen, Hà Đông.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Thông tin công ty, mã số doanh nghiệp và cam kết kiểm tra thẻ gia sư đều công khai ngay bên phải để ba mẹ đối chiếu bất kỳ lúc nào.",
+              "subtitle": "Thông tin công ty công khai rõ ràng · Đối chiếu thẻ trước khi vào học.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "wg_06_books",
+          "chapter": "06 · Kho Sách giáo khoa 1–12",
+          "kind": "browser_demo",
+          "screenKey": "web_giasu_books",
+          "urlBar": "khongtunhi.com/book-list",
+          "contextBadge": "Sách giáo khoa Kết nối tri thức miễn phí",
+          "headline": "Có sẵn kho Sách giáo khoa Lớp 1–12 miễn phí cho con ôn tập",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Mở toàn bộ Thư viện Sách giáo khoa",
+              "desc": "Bấm nút Xem tất cả sách giáo khoa để chọn theo từng khối lớp từ 1 đến 12.",
+              "target": "allBooksBtn",
+              "zoom": 1.45
+            },
+            {
+              "num": "2",
+              "title": "Đầy đủ Toán · Văn · Khoa học tự nhiên...",
+              "desc": "Xem trực tiếp hoặc tải về máy để gia sư và con mở bài nhanh ngay trong buổi học.",
+              "target": "bookGrid",
+              "zoom": 1.15
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Trang Gia sư còn có sẵn kho Sách giáo khoa Kết nối tri thức từ lớp một đến lớp mười hai hoàn toàn miễn phí.",
+              "subtitle": "Mở kho Sách giáo khoa Lớp 1–12 miễn phí cho con xem và tải về.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Các đầu sách Toán, Ngữ văn, Khoa học tự nhiên đều xem trực tiếp và tải về dễ dàng phục vụ mỗi buổi học cùng gia sư.",
+              "subtitle": "Đầy đủ sách Toán, Văn, KHTN bộ Kết nối tri thức xem và tải miễn phí.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "wg_07_outro",
+          "chapter": "07 · Tổng kết",
+          "kind": "outro",
+          "outroEyebrow": "TỔNG KẾT · GIA SƯ 1:1 KHỔNG TỬ NHÍ",
+          "urlFooterLabel": "TRANG GIA SƯ & KHO SÁCH GIÁO KHOA",
+          "urlFooterValue": "https://khongtunhi.com/giao-vien/gia-su  ·  https://khongtunhi.com/book-list",
+          "headline": "3 cam kết rõ ràng khi đặt Gia sư 1 kèm 1 tại Khổng Tử Nhí",
+          "highlights": [
+            {
+              "tag": "CHỌN LỚP XEM GIÁ NGAY",
+              "text": "Chọn Lớp 1–12 & Môn ngay đầu trang, học phí niêm yết công khai từ 115.000đ/buổi."
+            },
+            {
+              "tag": "XEM THẺ TRƯỚC · HỌC THỬ 0Đ",
+              "text": "Gửi trước ảnh thẻ gia sư qua Zalo và dự giờ miễn phí buổi đầu 45–60 phút."
+            },
+            {
+              "tag": "KHÔNG PHÍ MÔI GIỚI",
+              "text": "Đổi gia sư miễn phí nếu chưa hợp và nhận ảnh vở kèm nhận xét Zalo cuối buổi."
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Đặt gia sư lớp một đến mười hai tại Khổng Tử Nhí: xem giá ngay từ một trăm mười lăm nghìn một buổi, nhận ảnh thẻ trước qua Zalo, học thử miễn phí và không thu phí môi giới. Ba mẹ đặt lịch trên trang web hoặc gọi đường dây nóng không chín tám tám, chín bảy bốn, sáu tám năm.",
+              "subtitle": "Gia sư Lớp 1–12 · Từ 115k/buổi · Học thử miễn phí · Hotline 0988 974 685."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "student",
+      "compositionId": "KtnStudentPortal",
+      "outputFile": "06_Huong_Dan_Cong_Hoc_Vien_KTN.mp4",
+      "badge": "HƯỚNG DẪN CỔNG HỌC VIÊN & PHỤ HUYNH",
+      "title": "Hướng dẫn Học & Theo dõi Tiến độ trên Cổng Học Viên",
+      "subtitle": "Xem lịch học thật, bấm vào lớp mở Zoom, học video, luyện thẻ từ vựng viết chữ và xem Sổ liên lạc",
+      "audience": "Dành cho Học viên & Phụ huynh Khổng Tử Nhí",
+      "dateMeta": "Học mọi lúc · Đồng bộ Sổ liên lạc · 23/11/2026",
+      "footerBadge": "Cổng Học viên · Học Viện Khổng Tử Nhí · Hotline 0988 974 685",
+      "captureSourceLabel": "Quay từ giao diện thật Cổng Học viên KTN · Full HD 1080p",
+      "scenes": [
+        {
+          "id": "st_01_intro",
+          "chapter": "01 · Giới thiệu",
+          "kind": "title",
+          "agenda": [
+            "Trang chủ & Lịch học tuần: Thấy ngay lớp thật & vào Zoom",
+            "Bấm trực tiếp vào lớp trên lịch để xem bài & nhắn cô",
+            "Học tiếp video, nộp bài tập, Thẻ từ vựng & 4 trò chơi",
+            "Lớp học & Tin nhắn: Điểm danh, Sổ liên lạc & tin ghim"
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Chào mừng quý phụ huynh và các con đến với hướng dẫn sử dụng Cổng Học Viên Khổng Tử Nhí. Chỉ cần một tài khoản duy nhất, con có thể xem lịch học tuần, bấm thẳng vào lớp thật để mở Zoom, học video bài giảng, luyện thẻ từ vựng và nhận điểm chấm từ cô giáo.",
+              "subtitle": "Tất cả trong 1: Lịch học tuần · Zoom 1 chạm · Video · Thẻ từ vựng & Trò chơi · Sổ liên lạc."
+            }
+          ]
+        },
+        {
+          "id": "st_02_home",
+          "chapter": "02 · Trang chủ & Lịch học thật",
+          "kind": "browser_demo",
+          "screenKey": "student_home",
+          "urlBar": "khongtunhi.com/custom-page/so-lien-lac#/",
+          "contextBadge": "Cổng Học viên · Trang chủ & Lịch học",
+          "headline": "Trang chủ hiện rõ buổi học sắp tới và Lịch học tuần thật của con",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Thẻ Lớp học tiếp theo & nút Vào phòng Zoom",
+              "desc": "Nhắc ngay buổi sắp học cùng cô Lâm Mỹ Linh và có sẵn nút xanh Vào phòng ở góc phải.",
+              "target": "nextClassCard",
+              "zoom": 1.18
+            },
+            {
+              "num": "2",
+              "title": "Bảng Lịch học cả tuần trực quan",
+              "desc": "Phân biệt rõ màu Sắp học, Đã học, Học bù và Tạm hoãn từ Thứ 2 đến Chủ nhật.",
+              "target": "scheduleCalendar",
+              "zoom": 1.16
+            },
+            {
+              "num": "3",
+              "title": "Ô lớp thật YCT2-04 (19:30–20:45 · Thứ 3 & Thứ 6)",
+              "desc": "Lớp thật của con nằm cố định đúng khung giờ trong tuần để ba mẹ và bé dễ nhớ.",
+              "target": "firstScheduleBlock",
+              "zoom": 1.42
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Mở Trang chủ, thẻ đỏ trên cùng nhắc ngay buổi học sắp tới của cô Lâm Mỹ Linh kèm nút xanh Vào phòng để bé bấm vào Zoom đúng giờ mà không cần tìm đường dẫn.",
+              "subtitle": "1. Thẻ Lớp học tiếp theo: Nhắc giờ học & có sẵn nút xanh Vào phòng Zoom.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Ngay bên dưới là bảng Lịch học tuần từ Thứ Hai đến Chủ Nhật với bốn màu phân biệt Sắp học, Đã học, Học bù và Tạm hoãn.",
+              "subtitle": "2. Bảng Lịch học tuần hiển thị rõ các trạng thái trong tuần.",
+              "focusStep": 1
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Các buổi của lớp thật như Y C T hai gạch không bốn hiện rõ vào khung mười chín giờ ba mươi đến hai mươi giờ bốn lăm tối Thứ Ba và Thứ Sáu.",
+              "subtitle": "3. Ô lớp thật YCT2-04 (Buổi 18 · 19:30–20:45) cố định trên lịch tuần.",
+              "focusStep": 2
+            }
+          ]
+        },
+        {
+          "id": "st_02b_schedule_click",
+          "chapter": "03 · Bấm lớp trên Lịch",
+          "kind": "browser_demo",
+          "screenKey": "student_schedule_click",
+          "urlBar": "khongtunhi.com/custom-page/so-lien-lac#/",
+          "contextBadge": "Thao tác trực tiếp trên Lịch học",
+          "headline": "Bấm trực tiếp vào ô lớp trên Lịch để Vào Zoom, Xem buổi học & Chat lớp",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Chạm vào ô lớp YCT2-04 trên lịch tuần",
+              "desc": "Bấm trực tiếp vào bất kỳ buổi học nào của con ngay trên bảng lịch.",
+              "target": "clickedBlock",
+              "zoom": 1.42
+            },
+            {
+              "num": "2",
+              "title": "Khung Buổi 18 bật lên & nút Vào phòng học",
+              "desc": "Xem ngay tình trạng bài tập về nhà của buổi đó và bấm nút xanh Vào phòng học mở Zoom.",
+              "target": "joinZoomBtn",
+              "zoom": 1.38
+            },
+            {
+              "num": "3",
+              "title": "Hai nút Xem buổi học & Chat lớp",
+              "desc": "Bấm Xem buổi học để nộp bài tập, hoặc bấm Chat lớp để nhắn hỏi cô giáo ngay.",
+              "target": "actionButtons",
+              "zoom": 1.45
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Trên bảng lịch tuần, con hoặc ba mẹ chỉ cần bấm trực tiếp vào ô lớp Y C T hai gạch không bốn.",
+              "subtitle": "1. Chạm thẳng vào ô lớp YCT2-04 ngay trên Lịch học tuần.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Một thẻ nhỏ bật lên cho xem trạng thái buổi học, bài tập về nhà hôm đó và nút xanh Vào phòng học để mở thẳng lớp Zoom.",
+              "subtitle": "2. Xem trạng thái buổi học & bấm nút xanh Vào phòng học mở Zoom.",
+              "focusStep": 1
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Ngay bên dưới là hai nút Xem buổi học để làm bài tập và Chat lớp để nhắn trực tiếp cho cô giáo.",
+              "subtitle": "3. Nút Xem buổi học (nộp bài tập) & Chat lớp (nhắn cô giáo).",
+              "focusStep": 2
+            }
+          ]
+        },
+        {
+          "id": "st_03_learning",
+          "chapter": "04 · Học tiếp Video & Nộp bài",
+          "kind": "browser_demo",
+          "screenKey": "student_learning",
+          "urlBar": "khongtunhi.com/custom-page/so-lien-lac#/learning",
+          "contextBadge": "Cổng Học viên · Học tiếp",
+          "headline": "Mục Học tiếp: Video bài giảng, nộp bài tập & hỏi đáp cô giáo",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Chuyển khóa học & xem video bài giảng",
+              "desc": "Chuyển nhanh giữa các khóa học đã mở ở phía trên và xem video bài giảng sắc nét.",
+              "target": "lessonHeader",
+              "zoom": 1.18
+            },
+            {
+              "num": "2",
+              "title": "Mục Bài tập & Hỏi đáp dưới video",
+              "desc": "Thu âm, chụp ảnh vở nộp cho cô chấm điểm hoặc đặt câu hỏi ngay dưới bài giảng.",
+              "target": "homeworkTab",
+              "zoom": 1.48
+            },
+            {
+              "num": "3",
+              "title": "Danh sách bài giảng & bài nghe bên phải",
+              "desc": "Chọn lại bất kỳ bài học, sách bài tập hay bài nghe nào muốn ôn lại.",
+              "target": "curriculumSidebar",
+              "zoom": 1.15
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Sang mục Học tiếp, phía trên giúp chuyển nhanh giữa các khóa đã mở để xem video bài giảng có sẵn trong tài khoản học viên của con.",
+              "subtitle": "Chuyển nhanh giữa các khóa đã mở và xem video bài giảng.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Dưới video có mục Bài tập để con nộp bản thu âm hoặc ảnh vở cho cô chấm điểm, cùng mục Hỏi đáp nếu có chỗ chưa hiểu.",
+              "subtitle": "Mục Bài tập (nộp thu âm / ảnh vở) & mục Hỏi đáp dưới mỗi bài giảng.",
+              "focusStep": 1
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Cột bên phải xếp gọn danh sách từng bài học kèm bài nghe để con mở ôn lại mọi lúc.",
+              "subtitle": "Danh sách bài giảng & bài nghe bên phải giúp chọn lại bài nhanh chóng.",
+              "focusStep": 2
+            }
+          ]
+        },
+        {
+          "id": "st_04_flashcards",
+          "chapter": "05 · Thẻ từ vựng & Luyện viết",
+          "kind": "browser_demo",
+          "screenKey": "student_flashcards",
+          "urlBar": "khongtunhi.com/custom-page/so-lien-lac#/flashcards",
+          "contextBadge": "Cổng Học viên · Thẻ từ vựng",
+          "headline": "596 thẻ từ vựng: Nghe tự đọc, lật nghĩa & tập viết từng nét",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Chọn lộ 1–7 & bật nút Tự đọc",
+              "desc": "Lọc thẻ Cần ôn, Học lại, Đã nhớ và bật Tự đọc để nghe phát âm chuẩn mỗi khi đổi thẻ.",
+              "target": "levelTabs",
+              "zoom": 1.25
+            },
+            {
+              "num": "2",
+              "title": "Xem đáp án & tập viết từng nét chữ Hán",
+              "desc": "Chạm Xem đáp án để lật nghĩa, hoặc bấm Luyện viết để tập tô đúng thứ tự từng nét.",
+              "target": "writeBtn",
+              "zoom": 1.45
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Mục Thẻ từ vựng có năm trăm chín mươi sáu thẻ chia bảy cấp độ, bật nút Tự đọc là con được nghe phát âm mẫu mỗi khi chuyển thẻ.",
+              "subtitle": "596 thẻ từ vựng chia 7 lộ kèm nút Tự đọc phát âm chuẩn.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Bấm Xem đáp án để ôn phiên âm và nghĩa, còn nút Luyện viết bên phải giúp con tập viết chữ Hán theo đúng thứ tự từng nét.",
+              "subtitle": "Bấm Xem đáp án lật nghĩa · Nút Luyện viết tập tô đúng thứ tự từng nét.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "st_05_games",
+          "chapter": "06 · 4 Trò chơi từ vựng",
+          "kind": "browser_demo",
+          "screenKey": "student_games",
+          "urlBar": "khongtunhi.com/custom-page/so-lien-lac#/games",
+          "contextBadge": "Cổng Học viên · Đấu Trường KTN",
+          "headline": "4 trò chơi giúp con tự giác ôn từ vựng 10 phút mỗi tối",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Chọn bộ từ theo HSK (1–6) hoặc YCT (1–7)",
+              "desc": "Bám đúng cấp độ con đang học trên lớp.",
+              "target": "levelSelector",
+              "zoom": 1.25
+            },
+            {
+              "num": "2",
+              "title": "4 trò chơi & nút Chơi ngay",
+              "desc": "Lật Thẻ Trí Nhớ, Chớp Nhoáng 60s, Bắn Bóng Bay luyện nghe và Bắn Zombie.",
+              "target": "firstPlayBtn",
+              "zoom": 1.48
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Ở khu Trò chơi, bé chọn đúng bộ từ H S K hoặc Y C T đang học trên lớp.",
+              "subtitle": "Chọn bộ từ HSK (1–6) hoặc YCT (1–7) đúng cấp độ trên lớp.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Với bốn trò chơi như Lật thẻ, Chớp nhoáng sáu mươi giây hay Bắn bóng bay, bấm Chơi ngay là con hào hứng ôn bài mỗi tối.",
+              "subtitle": "4 trò chơi rèn phản xạ nghe & nhớ mặt chữ — bấm Chơi ngay.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "st_06_classrooms_chat",
+          "chapter": "07 · Lớp học & Nộp bài",
+          "kind": "browser_demo",
+          "screenKey": "student_classrooms",
+          "urlBar": "khongtunhi.com/custom-page/so-lien-lac#/classrooms",
+          "contextBadge": "Cổng Học viên · Lớp học",
+          "headline": "Mục Lớp học: Xem chuyên cần, mở nhóm lớp & nộp bài tập",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Thông tin lớp & số buổi Chuyên cần",
+              "desc": "Xem tên cô giáo chủ nhiệm và tỷ lệ Chuyên cần của con ngay trên thẻ lớp.",
+              "target": "liveClassCard",
+              "zoom": 1.18
+            },
+            {
+              "num": "2",
+              "title": "Bấm Chat lớp mở nhóm trao đổi cùng cô",
+              "desc": "Đi thẳng vào phòng trò chuyện riêng của lớp để xem dặn dò trước buổi học.",
+              "target": "openChatBtn",
+              "zoom": 1.45
+            },
+            {
+              "num": "3",
+              "title": "Nộp bài tập theo từng buổi học",
+              "desc": "Thu âm đọc bài hoặc chụp ảnh vở viết để cô chấm điểm và nhận xét.",
+              "target": "homeworkArea",
+              "zoom": 1.25
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Trong mục Lớp học, ba mẹ xem ngay tên cô giáo phụ trách và số buổi chuyên cần của con.",
+              "subtitle": "Xem thông tin lớp học & tỷ lệ chuyên cần của con.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Nút Chat lớp màu đỏ mở thẳng nhóm trò chuyện riêng của lớp với cô giáo.",
+              "subtitle": "Bấm Chat lớp để mở nhóm trò chuyện riêng với cô giáo.",
+              "focusStep": 1
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Bên dưới từng buổi học, bé bấm Nộp bài để gửi thu âm hoặc ảnh chụp vở cho cô chấm điểm.",
+              "subtitle": "Bấm Nộp bài (thu âm hoặc ảnh vở) theo từng buổi học.",
+              "focusStep": 2
+            }
+          ]
+        },
+        {
+          "id": "st_07_chat_screen",
+          "chapter": "08 · Tin nhắn & Tin ghim",
+          "kind": "browser_demo",
+          "screenKey": "student_chat",
+          "urlBar": "khongtunhi.com/custom-page/so-lien-lac#/chat",
+          "contextBadge": "Cổng Học viên · Tin nhắn",
+          "headline": "Mục Tin nhắn: Đọc tin ghim lịch học & nhắn riêng với cô giáo",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Thanh GHIM màu vàng đầu phòng lớp",
+              "desc": "Giữ cố định lịch học 19:30 Thứ 3 & Thứ 6 cùng dặn dò nộp bài của cô.",
+              "target": "pinnedBanner",
+              "zoom": 1.28
+            },
+            {
+              "num": "2",
+              "title": "Nhắn tin, dán ảnh vở hoặc thu âm hỏi cô",
+              "desc": "Gửi trực tiếp bài làm hoặc hỏi cách đọc ngay trong khung soạn tin bên dưới.",
+              "target": "fullComposer",
+              "zoom": 1.35
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Ở mục Tin nhắn, thanh Ghim màu vàng trên đầu phòng lớp giữ cố định giờ học tuần và hạn nộp bài để cả nhà không bị trôi tin.",
+              "subtitle": "Thanh GHIM màu vàng cố định lịch học & dặn dò quan trọng của cô.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Bên dưới, ba mẹ và con có thể nhắn chữ, dán ảnh vở hoặc bấm nút thu âm hỏi cô cách phát âm bất cứ lúc nào.",
+              "subtitle": "Nhắn tin, dán ảnh vở hoặc thu âm hỏi bài cô giáo ngay trong lớp.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "st_09_outro",
+          "chapter": "09 · Tổng kết",
+          "kind": "outro",
+          "outroEyebrow": "TỔNG KẾT · CỔNG HỌC VIÊN KHỔNG TỬ NHÍ",
+          "urlFooterLabel": "ĐĂNG NHẬP CỔNG HỌC VIÊN & HỖ TRỢ",
+          "headline": "3 thói quen giúp con tiến bộ đều mỗi tuần",
+          "highlights": [
+            {
+              "tag": "VÀO ZOOM TỪ LỊCH HỌC",
+              "text": "Mở Trang chủ bấm thẳng vào lớp thật trên lịch trước giờ học 5 phút để vào phòng Zoom."
+            },
+            {
+              "tag": "ÔN TẬP & NỘP BÀI ĐỀU",
+              "text": "Xem video bài giảng, dành 10 phút ôn thẻ từ vựng viết chữ hoặc chơi trò chơi và nộp bài tập cho cô chấm."
+            },
+            {
+              "tag": "THEO DÕI TRỰC TIẾP SỔ LIÊN LẠC",
+              "text": "Ba mẹ kiểm tra chuyên cần, điểm chấm, tin ghim và nhắn trực tiếp với cô ngay trong mục Tin nhắn."
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Giữ nhịp vào Zoom từ lịch học, ôn mười phút thẻ từ vựng hoặc trò chơi mỗi tối và nộp bài để cô chấm trên Sổ liên lạc là con tiến bộ rất đều. Cần hỗ trợ tài khoản, ba mẹ nhắn Học vụ hoặc gọi đường dây nóng không chín tám tám, chín bảy bốn, sáu tám năm.",
+              "subtitle": "Vào Zoom từ lịch · Ôn thẻ từ vựng & nộp bài · Theo dõi Sổ liên lạc · Hotline 0988 974 685."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "teacher",
+      "compositionId": "KtnTeacherPortal",
+      "outputFile": "07_Huong_Dan_Cong_Giao_Vien_KTN.mp4",
+      "badge": "ĐÀO TẠO GIÁO VIÊN · CỔNG GIÁO VIÊN KTN",
+      "title": "Hướng dẫn Dạy lớp, Điểm danh, Chấm bài & Hỏi đáp",
+      "subtitle": "Làm chủ Lịch dạy thật, bấm lớp mở Zoom hoặc Hoãn, bảng điểm danh lớp, chấm bài thu âm và Hỏi đáp",
+      "audience": "Dành cho Giáo viên giảng dạy tại Khổng Tử Nhí",
+      "dateMeta": "Quy chuẩn Giáo viên · Cập nhật 23/11/2026",
+      "footerBadge": "Cổng Giáo viên KTN · Không tự thu học phí ngoài hệ thống · 0988 974 685",
+      "captureSourceLabel": "Quay từ giao diện thật Cổng Giáo viên KTN · Full HD 1080p",
+      "scenes": [
+        {
+          "id": "tc_01_intro",
+          "chapter": "01 · Giới thiệu",
+          "kind": "title",
+          "agenda": [
+            "Lịch dạy thật: Bấm lớp mở Zoom, Đã dạy & Hoãn",
+            "Bảng lớp kiểu Excel: Điểm danh 1 chạm & giao bài",
+            "Chấm bài tập thu âm, ảnh vở & ghi Sổ liên lạc",
+            "Trả lời Hỏi đáp bài giảng & nhắn tin lớp học"
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Chào mừng quý thầy cô đến với hướng dẫn sử dụng Cổng Giáo Viên Khổng Tử Nhí. Trong hai phút, thầy cô sẽ nắm trọn năm việc hằng ngày: bấm lớp thật trên lịch dạy để mở Zoom hay báo Đã dạy, điểm danh, chấm bài Sổ liên lạc, trả lời Hỏi đáp và nhắn tin với lớp.",
+              "subtitle": "5 việc trọng tâm: Lịch dạy → Điểm danh & Giao bài → Chấm bài → Hỏi đáp → Tin nhắn."
+            }
+          ]
+        },
+        {
+          "id": "tc_02_home_calendar",
+          "chapter": "02 · Lịch dạy tuần thật",
+          "kind": "browser_demo",
+          "screenKey": "teacher_home",
+          "urlBar": "khongtunhi.com/custom-page/so-lien-lac#/",
+          "contextBadge": "Cổng Giáo viên · Lịch dạy tuần",
+          "headline": "Lịch dạy tuần hiển thị rõ từng lớp phụ trách & biểu tượng Zoom",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Chọn tuần & thẻ màu phân biệt từng lớp",
+              "desc": "Lớp YCT2-04 (đỏ) và YCT3-02 (xanh dương) tách màu rõ ràng, kèm nút Chờ chấm góc phải.",
+              "target": "classLegend",
+              "zoom": 1.25
+            },
+            {
+              "num": "2",
+              "title": "Ô lớp thật YCT2-04 (Thứ 3 & Thứ 6 · 19:30–20:45)",
+              "desc": "Hiện sẵn số buổi và biểu tượng máy quay xanh báo đã gắn đường dẫn Zoom.",
+              "target": "yct2Block",
+              "zoom": 1.42
+            },
+            {
+              "num": "3",
+              "title": "Ô lớp thật YCT3-02 (Thứ 4 & Chủ nhật · 19:30–20:45)",
+              "desc": "Các lớp phụ trách tự động xếp đúng thứ và giờ trên cùng bảng lịch.",
+              "target": "yct3Block",
+              "zoom": 1.42
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Vừa đăng nhập, màn hình Lịch dạy hiện dải màu phân biệt các lớp thầy cô phụ trách cùng nút Chờ chấm ở góc trên bên phải.",
+              "subtitle": "1. Thẻ màu phân biệt rõ từng lớp dạy & nút Chờ chấm ở góc phải.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Trên bảng lịch, lớp Y C T hai gạch không bốn hiện vào tối Thứ Ba và Thứ Sáu lúc mười chín giờ ba mươi kèm biểu tượng máy quay xanh báo đã có sẵn đường dẫn Zoom.",
+              "subtitle": "2. Lớp YCT2-04 (T3 & T6 · 19:30–20:45) đã gắn sẵn đường dẫn Zoom.",
+              "focusStep": 1
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Còn lớp Y C T ba gạch không hai tự động xếp vào tối Thứ Tư và Chủ Nhật giúp thầy cô nhìn trọn lịch cả tuần.",
+              "subtitle": "3. Lớp YCT3-02 (T4 & CN · 19:30–20:45) hiển thị song song trên bảng lịch.",
+              "focusStep": 2
+            }
+          ]
+        },
+        {
+          "id": "tc_02b_schedule_click",
+          "chapter": "03 · Bấm lớp trên Lịch",
+          "kind": "browser_demo",
+          "screenKey": "teacher_schedule_click",
+          "urlBar": "khongtunhi.com/custom-page/so-lien-lac#/",
+          "contextBadge": "Thao tác trực tiếp trên Lịch dạy",
+          "headline": "Bấm trực tiếp vào lớp trên Lịch để Mở phòng, Đã dạy hoặc Hoãn",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Bấm vào ô lớp YCT2-04 trên bảng lịch",
+              "desc": "Khung điều khiển buổi dạy bật lên ngay cạnh, cho phép sửa số buổi hoặc sửa đường dẫn Zoom.",
+              "target": "sessionPopover",
+              "zoom": 1.32
+            },
+            {
+              "num": "2",
+              "title": "Bấm nút xanh Mở phòng vào Zoom",
+              "desc": "Mở ngay phòng Zoom mặc định của lớp để vào dạy đúng giờ.",
+              "target": "joinMeetingBtn",
+              "zoom": 1.48
+            },
+            {
+              "num": "3",
+              "title": "Chọn Đã dạy · Hoãn (nhập ngày bù) · hoặc Vào lớp",
+              "desc": "Dạy xong bấm Đã dạy; cần đổi lịch bấm Hoãn chọn ngày bù; bấm Vào lớp mở bảng điểm danh.",
+              "target": "bottomActions",
+              "zoom": 1.42
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Bấm thẳng vào ô lớp Y C T hai gạch không bốn, hộp điều khiển bật ra cho thầy cô đặt lại số buổi hoặc chỉnh đường dẫn Zoom của lớp.",
+              "subtitle": "1. Bấm ô lớp YCT2-04 → mở khung chỉnh Số buổi & đường dẫn Zoom.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Trước giờ vào lớp, bấm nút xanh Mở phòng để mở thẳng phòng Zoom.",
+              "subtitle": "2. Bấm nút xanh Mở phòng để vào lớp Zoom ngay.",
+              "focusStep": 1
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Hàng nút dưới cùng rất gọn: dạy xong bấm Đã dạy, cần đổi lịch bấm Hoãn để điền ngày bù, hoặc bấm Vào lớp để mở bảng điểm danh.",
+              "subtitle": "3. Bấm Đã dạy (hoàn thành) · Hoãn (chọn ngày bù) · Vào lớp (mở bảng lớp).",
+              "focusStep": 2
+            }
+          ]
+        },
+        {
+          "id": "tc_03_class_sheet",
+          "chapter": "04 · Bảng Lớp học",
+          "kind": "browser_demo",
+          "screenKey": "teacher_sheet",
+          "urlBar": "khongtunhi.com/custom-page/so-lien-lac#/teacher",
+          "contextBadge": "Cổng Giáo viên · Lớp học",
+          "headline": "Điểm danh 1 chạm, giao bài & gửi đề xuất mở khóa",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Chọn lớp bên trái & mở Chờ chấm",
+              "desc": "Nút Chờ chấm mở danh sách toàn bộ bài tập học viên vừa nộp cần chấm.",
+              "target": "pendingPill",
+              "zoom": 1.48
+            },
+            {
+              "num": "2",
+              "title": "Nút + Thêm học viên & Đề xuất mở khóa",
+              "desc": "Thêm bé vào lớp và gửi đề xuất mở khóa học lên Quản lý xét duyệt.",
+              "target": "createStudentBtn",
+              "zoom": 1.48
+            },
+            {
+              "num": "3",
+              "title": "Bảng điểm danh Tất cả & Giao bài tập từng buổi",
+              "desc": "Bấm Tất cả để điểm danh cả lớp có mặt, rồi giao bài tập theo từng buổi.",
+              "target": "classSheet",
+              "zoom": 1.22
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Sang mục Lớp học, cột trái liệt kê các lớp đang dạy, còn nút Chờ chấm phía trên gom toàn bộ bài học viên vừa nộp cần chấm.",
+              "subtitle": "Chọn lớp bên trái · Nút Chờ chấm gom tất cả bài chờ xử lý.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Nút Thêm học viên cho phép tạo học viên trong lớp và gửi đề xuất mở khóa lên Quản lý duyệt, thầy cô không tự thu học phí.",
+              "subtitle": "Nút + Thêm học viên · Gửi Đề xuất mở khóa lên Quản lý duyệt.",
+              "focusStep": 1
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Trên bảng chính, bấm nút Tất cả để điểm danh cả lớp chỉ một chạm, rồi bấm Giao bài tập cho từng buổi.",
+              "subtitle": "Bấm Tất cả điểm danh 1 chạm & Giao/Sửa BTVN từng buổi.",
+              "focusStep": 2
+            }
+          ]
+        },
+        {
+          "id": "tc_04_grading_popup",
+          "chapter": "05 · Chấm bài Sổ liên lạc",
+          "kind": "browser_demo",
+          "screenKey": "teacher_grading",
+          "urlBar": "khongtunhi.com/custom-page/so-lien-lac#/teacher",
+          "contextBadge": "Cổng Giáo viên · Chấm bài",
+          "headline": "Nghe bản thu âm, chấm điểm & gửi nhận xét về máy phụ huynh",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Nghe thu âm hoặc xem ảnh vở của học viên",
+              "desc": "Phát trực tiếp bài đọc hoặc mở ảnh bài viết ngay trong khung chấm bài.",
+              "target": "gradingPopup",
+              "zoom": 1.25
+            },
+            {
+              "num": "2",
+              "title": "Chọn nhanh thang điểm & Đạt / Nộp lại",
+              "desc": "Chạm mức điểm từ 7 đến 10 và chọn Đạt hoặc nhắc bé Nộp lại.",
+              "target": "scoreBar",
+              "zoom": 1.32
+            },
+            {
+              "num": "3",
+              "title": "Chọn mẫu nhận xét nhanh & bấm Lưu",
+              "desc": "Chạm 1 trong 4 câu gợi ý, chỉnh nhẹ và Lưu để hiện ngay trên Sổ liên lạc.",
+              "target": "feedbackArea",
+              "zoom": 1.28
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Bấm vào ô bài tập sẽ mở ngay khung chấm bài: phía trên nghe bản thu âm hoặc xem ảnh vở của học viên.",
+              "subtitle": "Nghe bản thu âm hoặc xem ảnh vở học viên ngay trên khung chấm.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Ở giữa thầy cô chạm nhanh mức điểm từ bảy đến mười và chọn Đạt hoặc yêu cầu Nộp lại.",
+              "subtitle": "Chấm nhanh thang điểm & chọn Đạt hoặc Nộp lại.",
+              "focusStep": 1
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Bên dưới chạm một trong bốn mẫu nhận xét có sẵn rồi bấm Lưu để đẩy ngay về Sổ liên lạc phụ huynh.",
+              "subtitle": "Chọn câu nhận xét nhanh & bấm Lưu về Sổ liên lạc.",
+              "focusStep": 2
+            }
+          ]
+        },
+        {
+          "id": "tc_05_forum_qa",
+          "chapter": "06 · Hỏi đáp Bài giảng",
+          "kind": "browser_demo",
+          "screenKey": "teacher_forum",
+          "urlBar": "khongtunhi.com/custom-page/so-lien-lac#/teacher?tab=forum",
+          "contextBadge": "Cổng Giáo viên · Hỏi đáp",
+          "headline": "Trả lời câu hỏi bài giảng & tích điểm chuyên môn hằng tháng",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Dải điểm chuyên môn tháng & xếp hạng",
+              "desc": "Ghi nhận điểm thưởng khi thầy cô giải đáp bài cho học viên.",
+              "target": "leaderboard",
+              "zoom": 1.25
+            },
+            {
+              "num": "2",
+              "title": "Lọc câu hỏi Chưa trả lời & phản hồi nhanh",
+              "desc": "Nhận câu hỏi theo từng khóa và trả lời bằng chữ, ảnh hoặc video hướng dẫn ngắn.",
+              "target": "forumInbox",
+              "zoom": 1.15
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Mục Hỏi đáp có thanh điểm chuyên môn tháng ở trên cùng để ghi nhận hỗ trợ của thầy cô.",
+              "subtitle": "Theo dõi điểm thưởng chuyên môn & xếp hạng hằng tháng.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Thầy cô lọc câu hỏi chưa trả lời theo từng khóa để giải đáp bằng chữ, ảnh hoặc video hướng dẫn ngắn.",
+              "subtitle": "Lọc câu hỏi Chưa trả lời → Trả lời bằng chữ, ảnh hoặc video ngắn.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "tc_06_teacher_chat",
+          "chapter": "07 · Tin nhắn Lớp học",
+          "kind": "browser_demo",
+          "screenKey": "teacher_chat",
+          "urlBar": "khongtunhi.com/custom-page/so-lien-lac#/chat",
+          "contextBadge": "Cổng Giáo viên · Tin nhắn",
+          "headline": "Nhắn tin lớp học, ghim lịch dạy & nhắn riêng từng phụ huynh",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Nút Nhắn mới cho từng phụ huynh",
+              "desc": "Tìm tên học viên để dặn dò riêng mà không lẫn vào tin cá nhân.",
+              "target": "newMessageBtn",
+              "zoom": 1.48
+            },
+            {
+              "num": "2",
+              "title": "Đính kèm ảnh sách, gửi tin nhắn & thu âm mẫu",
+              "desc": "Đính kèm ảnh sách, viết dặn dò trước giờ học hoặc thu âm mẫu phát âm ngay trong khung trò chuyện.",
+              "target": "fullComposer",
+              "zoom": 1.35
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Mục Tin nhắn có nút Nhắn mới để thầy cô trao đổi riêng một kèm một với từng phụ huynh trong lớp.",
+              "subtitle": "Bấm Nhắn mới để nhắn riêng 1:1 với từng phụ huynh.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Trong khung soạn bên dưới, thầy cô gửi ảnh sách, dặn dò trước giờ học và thu âm phát âm mẫu cho cả lớp.",
+              "subtitle": "Đính kèm ảnh sách, dặn dò & gửi thu âm mẫu ngay trong nhóm lớp.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "tc_08_outro",
+          "chapter": "08 · Tổng kết",
+          "kind": "outro",
+          "outroEyebrow": "TỔNG KẾT · CỔNG GIÁO VIÊN KHỔNG TỬ NHÍ",
+          "urlFooterLabel": "ĐĂNG NHẬP CỔNG GIÁO VIÊN KTN",
+          "headline": "3 nguyên tắc vàng dành cho Giáo viên đứng lớp",
+          "highlights": [
+            {
+              "tag": "LỊCH & ZOOM ĐỒNG BỘ",
+              "text": "Bấm Mở phòng trước giờ dạy; dạy xong bấm Đã dạy; cần đổi giờ bấm Hoãn và điền ngày bù."
+            },
+            {
+              "tag": "ĐIỂM DANH & CHẤM BÀI 24 GIỜ",
+              "text": "Điểm danh 1 chạm mỗi buổi và mở Chờ chấm phản hồi bài tập trong 24 giờ qua Sổ liên lạc."
+            },
+            {
+              "tag": "CHUYÊN TÂM GIẢNG DẠY",
+              "text": "Không tự thu học phí ngoài hệ thống; khi học viên cần mở khóa mới, gửi Đề xuất lên Quản lý."
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Thầy cô nhớ giữ ba nguyên tắc: bấm Đã dạy hoặc Hoãn ngay trên lịch để học viên nắm rõ giờ học, điểm danh và chấm bài trong hai mươi bốn giờ, và gửi Đề xuất mở khóa lên Quản lý chứ không tự thu học phí. Chúc thầy cô có những giờ dạy thật nhiều cảm hứng!",
+              "subtitle": "Cập nhật Lịch (Đã dạy / Hoãn) · Chấm bài trong 24h · Gửi Đề xuất mở khóa lên Quản lý."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "admin_ops",
+      "compositionId": "KtnAdminOpsPortal",
+      "outputFile": "08_Huong_Dan_Quan_Ly_Van_Hanh_KTN.mp4",
+      "badge": "ĐIỀU HÀNH TRUNG TÂM · CHỦ TRUNG TÂM / QUẢN LÝ",
+      "title": "Quản trị Học viên, Lớp học, Giáo viên & Đơn hàng SePay",
+      "subtitle": "Kết hợp cùng Video 02 (Tư vấn): Xử lý 3 việc đầu ngày, nhập học viên từ Excel, duyệt đề xuất và đối soát SePay",
+      "audience": "Dành cho Chủ trung tâm & Quản lý điều hành",
+      "dateMeta": "Kết hợp cùng Video 02 (Tư vấn) · 23/11/2026",
+      "footerBadge": "Cổng Quản trị KTN · Hotline kỹ thuật 0988 974 685",
+      "captureSourceLabel": "Quay từ giao diện thật Cổng Quản trị KTN · Full HD 1080p",
+      "scenes": [
+        {
+          "id": "ao_01_intro",
+          "chapter": "01 · Giới thiệu",
+          "kind": "title",
+          "agenda": [
+            "Tổng quan: 3 việc cần xem mỗi sáng & xử lý nhanh",
+            "Học viên: Tạo lẻ, cấp khóa & nhập danh sách Excel",
+            "Lớp học & Giáo viên: Mở lớp, cài lịch & duyệt đề xuất",
+            "Đơn hàng & Hệ thống: Đối soát SePay & đồng bộ"
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Chào mừng Chủ trung tâm và Quản lý đến với Video số tám. Tiếp nối Video số hai về khu vực Tư vấn, video này hướng dẫn năm mảng điều hành cốt lõi giúp kiểm soát toàn trung tâm: Tổng quan đầu ngày, Học viên, Lớp học, Giáo viên và Đối soát Đơn hàng SePay.",
+              "subtitle": "Video 08 (bổ sung cho Video 02): Tổng quan · Học viên · Lớp học · Giáo viên · Đơn hàng SePay."
+            }
+          ]
+        },
+        {
+          "id": "ao_02_overview",
+          "chapter": "02 · Tổng quan đầu ngày",
+          "kind": "browser_demo",
+          "screenKey": "admin_overview",
+          "urlBar": "khongtunhi.com/custom-page/so-lien-lac#/",
+          "contextBadge": "Cổng Quản trị · Tổng quan",
+          "headline": "Mở Tổng quan mỗi sáng: Xử lý Đơn chờ duyệt & Học viên chưa xếp lớp",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Đơn chờ duyệt & Học viên chưa xếp lớp",
+              "desc": "Thấy ngay số đơn vừa chuyển khoản cần kích hoạt và học viên mới chưa có lớp.",
+              "target": "summaryStrip",
+              "zoom": 1.15
+            },
+            {
+              "num": "2",
+              "title": "Danh sách Việc cần xử lý bấm 1 chạm",
+              "desc": "Bấm ngay nút Xem chi tiết đơn hàng hoặc nút Xếp lớp bên phải từng dòng.",
+              "target": "quickOrders",
+              "zoom": 1.15
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Mỗi sáng mở Cổng Quản trị, ba ô trên cùng báo ngay số Đơn chờ duyệt cần kích hoạt, số học viên Chưa xếp lớp và số Lớp hoạt động trong trung tâm.",
+              "subtitle": "3 việc cần xem mỗi sáng: Đơn chờ duyệt · Chưa xếp lớp · Lớp hoạt động.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Danh sách Việc cần xử lý bên dưới liệt kê từng đơn mới chuyển khoản và học viên chưa phân lớp để bạn bấm Xem chi tiết hoặc Xếp lớp ngay trong một chạm.",
+              "subtitle": "Bấm Xem chi tiết hoặc Xếp lớp ngay trên danh sách Việc cần xử lý.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "ao_03_students",
+          "chapter": "03 · Quản lý Học viên",
+          "kind": "browser_demo",
+          "screenKey": "admin_students",
+          "urlBar": "khongtunhi.com/custom-page/so-lien-lac#/admin/students",
+          "contextBadge": "Cổng Quản trị · Học viên",
+          "headline": "Tìm kiếm nhanh, cấp khóa lẻ hoặc Nhập danh sách từ Excel",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Tìm có/không dấu & lọc trạng thái lớp",
+              "desc": "Tra cứu hơn 1.000 hồ sơ theo tên, số điện thoại, email hoặc mã học viên.",
+              "target": "searchInput",
+              "zoom": 1.45
+            },
+            {
+              "num": "2",
+              "title": "Nút + Tạo học viên lẻ kèm thời hạn khóa",
+              "desc": "Tạo hồ sơ mới, gán lớp và chọn mở khóa theo 30 ngày, 90 ngày hoặc không giới hạn.",
+              "target": "createStudentBtn",
+              "zoom": 1.48
+            },
+            {
+              "num": "3",
+              "title": "Nhập danh sách hàng loạt từ Excel có xem trước",
+              "desc": "Dán bảng Excel để tạo hàng loạt lớp và tài khoản, kiểm tra lại trước khi lưu.",
+              "target": "bulkImportBtn",
+              "zoom": 1.42
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Sang mục Học viên, bạn tìm cực nhanh kể cả khi gõ không dấu theo tên, email hoặc số điện thoại.",
+              "subtitle": "Tìm kiếm có/không dấu & lọc nhanh theo lớp, khóa học hoặc trạng thái.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Khi cấp tài khoản lẻ cho một bé, bấm nút Tạo học viên để gán lớp và chọn thời hạn mở khóa từ một tháng đến vĩnh viễn.",
+              "subtitle": "Nút + Tạo học viên: Tạo hồ sơ, gán lớp & mở khóa theo thời hạn.",
+              "focusStep": 1
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Còn khi khai giảng lớp mới đông học viên, dùng nút Nhập hàng loạt từ Excel để xem trước danh sách lớp và tài khoản rồi lưu an toàn.",
+              "subtitle": "Nhập danh sách từ Excel: Có bước xem trước rõ ràng trước khi lưu.",
+              "focusStep": 2
+            }
+          ]
+        },
+        {
+          "id": "ao_04_classes",
+          "chapter": "04 · Điều phối Lớp học",
+          "kind": "browser_demo",
+          "screenKey": "admin_classes",
+          "urlBar": "khongtunhi.com/custom-page/so-lien-lac#/admin/classes",
+          "contextBadge": "Cổng Quản trị · Lớp học",
+          "headline": "Tạo lớp mới, cài lịch học chính thức & mở nhóm chat lớp",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Bấm + Tạo lớp mới & gán Giáo viên",
+              "desc": "Đặt mã lớp chuẩn, gán giáo viên chủ nhiệm để tự đồng bộ lịch và nhóm lớp.",
+              "target": "createClassBtn",
+              "zoom": 1.48
+            },
+            {
+              "num": "2",
+              "title": "Cài lịch học & Mở nhóm chat ngay trên từng dòng",
+              "desc": "Kiểm soát sĩ số, số buổi dạy và bấm Cài lịch học hoặc Mở nhóm chat bất cứ lúc nào.",
+              "target": "firstClassRow",
+              "zoom": 1.18
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Trong mục Lớp học, bấm Tạo lớp mới khi mở lớp khai giảng và chọn giáo viên phụ trách.",
+              "subtitle": "Bấm + Tạo lớp mới & chọn giáo viên phụ trách.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Trên từng dòng lớp đều có sẵn nút Cài lịch học cố định và nút Mở nhóm chat để Quản lý kiểm tra tình hình lớp học.",
+              "subtitle": "Bấm Cài lịch học chính thức hoặc Mở nhóm chat ngay trên từng dòng lớp.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "ao_05_teachers",
+          "chapter": "05 · Giáo viên & Phê duyệt",
+          "kind": "browser_demo",
+          "screenKey": "admin_teachers",
+          "urlBar": "khongtunhi.com/custom-page/so-lien-lac#/admin/teachers",
+          "contextBadge": "Cổng Quản trị · Giáo viên",
+          "headline": "Cấp tài khoản Giáo viên, xem hiệu suất & duyệt Đề xuất mở khóa",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Nút + Tạo giáo viên & gán lớp giảng dạy",
+              "desc": "Cấp mã giáo viên, phân công lớp và bật hoặc tạm khóa khi cần.",
+              "target": "createTeacherBtn",
+              "zoom": 1.48
+            },
+            {
+              "num": "2",
+              "title": "Bấm Xem / Sửa kiểm tra hiệu suất & duyệt đề xuất",
+              "desc": "Kiểm tra số buổi đã dạy, bài chờ chấm trên từng dòng và kéo xuống duyệt đề xuất mở khóa.",
+              "target": "firstTeacherRow",
+              "zoom": 1.2
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Mục Giáo viên giúp cấp nhanh tài khoản mới qua nút Tạo giáo viên ở góc trên bên phải.",
+              "subtitle": "Bấm + Tạo giáo viên để cấp mã & phân công lớp đứng dạy.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Bấm nút Xem Sửa trên từng dòng để theo dõi số buổi dạy, bài chấm của thầy cô; kéo xuống bên dưới để phê duyệt các đề xuất mở khóa học viên mà giáo viên gửi lên.",
+              "subtitle": "Bấm Xem / Sửa kiểm tra hiệu suất & kéo xuống duyệt Đề xuất mở khóa.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "ao_06_orders_sepay",
+          "chapter": "06 · Đơn hàng & SePay",
+          "kind": "browser_demo",
+          "screenKey": "admin_orders",
+          "urlBar": "khongtunhi.com/custom-page/so-lien-lac#/admin/orders",
+          "contextBadge": "Cổng Quản trị · Đơn hàng & SePay",
+          "headline": "Lọc 8 trạng thái đơn, đối soát SePay & kiểm tra mục Hệ thống",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Bộ lọc 8 trạng thái & Đối soát giao dịch",
+              "desc": "Lọc nhanh Đơn mới, Chờ duyệt, Đã kích hoạt hoặc Cần xử lý lỗi; bấm Đối soát giao dịch xem sao kê SePay.",
+              "target": "sepayReconBtn",
+              "zoom": 1.38
+            },
+            {
+              "num": "2",
+              "title": "Xem từng đơn & bấm Xem chi tiết duyệt mở khóa",
+              "desc": "Hiển thị rõ Mã đơn, Học viên & Phụ huynh, số điện thoại, Khóa học, Số tiền và Trạng thái.",
+              "target": "firstOrderRow",
+              "zoom": 1.2
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Mục Đơn hàng chia sẵn tám trạng thái từ Đơn mới đến Cần xử lý lỗi. Khi cần kiểm tra sao kê ngân hàng, bấm Đối soát giao dịch để đối chiếu tiền về từ SePay.",
+              "subtitle": "Lọc 8 trạng thái đơn · Bấm Đối soát giao dịch xem sao kê SePay.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Mỗi dòng hiện đủ Mã đơn, tên học viên, số điện thoại, khóa học, số tiền và trạng thái; bấm Xem chi tiết để duyệt mở khóa. Nếu thấy nhãn Đồng bộ lỗi màu đỏ, vào mục Hệ thống bên trái để thử đồng bộ lại chỉ bằng một chạm.",
+              "subtitle": "Bấm Xem chi tiết duyệt đơn · Vào mục Hệ thống xử lý khi có nhãn Đồng bộ lỗi.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "ao_08_outro",
+          "chapter": "07 · Tổng kết",
+          "kind": "outro",
+          "outroEyebrow": "TỔNG KẾT · CỔNG QUẢN TRỊ KHỔNG TỬ NHÍ",
+          "urlFooterLabel": "ĐĂNG NHẬP CỔNG QUẢN TRỊ KTN",
+          "headline": "3 nguyên tắc điều hành trọn vẹn trên 1 hệ thống",
+          "highlights": [
+            {
+              "tag": "MỞ TỔNG QUAN ĐẦU NGÀY",
+              "text": "Xử lý ngay Đơn chờ duyệt và Học viên chưa xếp lớp trong danh sách Việc cần xử lý."
+            },
+            {
+              "tag": "KIỂM SOÁT TIỀN VỀ SEPAY",
+              "text": "Đối soát SePay ở mục Đơn hàng và kiểm tra mục Hệ thống nếu có nhãn báo lỗi đồng bộ."
+            },
+            {
+              "tag": "KẾT HỢP VIDEO 02 (TƯ VẤN)",
+              "text": "Quản trị đội Tư vấn & Cảnh báo AI ở Video 02; điều phối Học viên, Lớp & Giáo viên ở Video 08."
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Vậy là trọn bộ tám video hướng dẫn từ website công khai đến Học viên, Tư vấn, Giáo viên và Quản lý đã hoàn chỉnh. Chúc Chủ trung tâm và toàn đội Khổng Tử Nhí vận hành trơn tru và phát triển bền vững!",
+              "subtitle": "Trọn bộ 08 video KTN: Web chính · Gia sư · Học viên · Tư vấn · Giáo viên · Quản lý."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "teacher_attendance",
+      "compositionId": "KtnTeacherAttendance",
+      "outputFile": "KTN-Huong-Dan-Cham-Cong-Giao-Vien.mp4",
+      "badge": "HƯỚNG DẪN GIÁO VIÊN · 1 PHÚT",
+      "title": "Hướng dẫn Chấm công Buổi dạy",
+      "subtitle": "Chỉ buổi bấm Đã dạy mới tính công — thao tác 1 chạm ngay trên Lịch dạy hoặc Bảng lớp.",
+      "audience": "Dành cho Giáo viên Học Viện Khổng Tử Nhí",
+      "dateMeta": "Cập nhật tháng 12/2026",
+      "footerBadge": "Học Viện Khổng Tử Nhí · Tự động tổng hợp công cuối tháng",
+      "scenes": [
+        {
+          "id": "ta_01_intro",
+          "chapter": "01 · Quy tắc",
+          "kind": "title",
+          "agenda": [
+            "Khung vàng đầu Lịch dạy báo buổi chưa chấm",
+            "Bấm Đã dạy: lưu ngay, đếm ngược 3 giây tự tắt",
+            "Chấm công ngay trong Bảng lớp sau điểm danh",
+            "Nghỉ hoặc đổi lịch: bấm Hoãn để ghi lý do"
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Chào các thầy cô Khổng Tử Nhí. Từ nay hệ thống sẽ tự tổng hợp công cuối tháng. Chỉ những buổi thầy cô bấm Đã dạy mới được tính công.",
+              "subtitle": "Quy tắc duy nhất: Chỉ buổi bấm Đã dạy mới được tính công cuối tháng."
+            }
+          ]
+        },
+        {
+          "id": "ta_02_calendar_banner",
+          "chapter": "02 · Chấm ngay đầu trang",
+          "kind": "browser_demo",
+          "screenKey": "ta_calendar_banner",
+          "urlBar": "khongtunhi.com/custom-page/so-lien-lac#/",
+          "contextBadge": "Lịch dạy Giáo viên · Cô Lâm Mỹ Linh",
+          "headline": "Khung vàng đầu trang báo buổi vừa dạy xong",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Xem khung buổi chưa chấm công",
+              "desc": "Buổi đã qua giờ học nhưng chưa bấm sẽ nằm gọn ngay đầu Lịch dạy.",
+              "target": "alertBanner",
+              "zoom": 1.24
+            },
+            {
+              "num": "2",
+              "title": "Bấm Đã dạy chỉ trong 1 chạm",
+              "desc": "Bấm nút xanh Đã dạy để chốt công ngay, không cần mở nhiều màn hình.",
+              "target": "bannerTaughtBtn",
+              "zoom": 1.48
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Mở Lịch dạy lên, buổi nào đã qua giờ nhưng chưa chấm công sẽ hiện ngay trong khung vàng đầu trang.",
+              "subtitle": "Khung vàng đầu Lịch dạy liệt kê các buổi đã qua giờ nhưng chưa chấm công.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Dạy xong buổi nào, thầy cô chỉ cần bấm nút xanh Đã dạy ngay trên dòng đó là chốt công xong.",
+              "subtitle": "Bấm nút xanh Đã dạy ngay trên dòng của buổi học để chốt công 1 chạm.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "ta_03_countdown_done",
+          "chapter": "03 · Xác nhận tự tắt",
+          "kind": "browser_demo",
+          "screenKey": "ta_countdown_done",
+          "urlBar": "khongtunhi.com/custom-page/so-lien-lac#/",
+          "contextBadge": "Lưu tức thì · Đếm ngược 3 giây",
+          "headline": "Lưu ngay lập tức, đếm ngược 3 giây rồi tự tắt",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Xác nhận xanh & tự tắt sau 3 giây",
+              "desc": "Hệ thống lưu công ngay, hiện đếm ngược 3 giây cho thầy cô yên tâm rồi tự đóng gọn.",
+              "target": "countdownItem",
+              "zoom": 1.38
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Ngay khi bấm, dòng xác nhận chuyển sang màu xanh, đếm ngược ba giây rồi tự tắt rất gọn gàng. Trên lịch, buổi học cũng đổi sang Đã dạy.",
+              "subtitle": "Bấm Đã dạy → Lưu tức thì, chuyển xanh, đếm ngược 3 giây rồi tự tắt.",
+              "focusStep": 0
+            }
+          ]
+        },
+        {
+          "id": "ta_04_class_sheet",
+          "chapter": "04 · Bảng lớp",
+          "kind": "browser_demo",
+          "screenKey": "ta_class_sheet",
+          "urlBar": "khongtunhi.com/custom-page/so-lien-lac#/teacher",
+          "contextBadge": "Bảng lớp học · YCT2-04 · Buổi 3",
+          "headline": "Hoặc bấm Đã dạy ngay trong Bảng lớp",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Thanh chấm công gọn đầu Bảng lớp",
+              "desc": "Vừa điểm danh và nhập nhận xét xong, bấm luôn nút Đã dạy ngay phía trên.",
+              "target": "sheetBar",
+              "zoom": 1.32
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Nếu đang mở Bảng lớp để điểm danh, thầy cô cũng có thể bấm nút Đã dạy ngay trên thanh đầu trang này.",
+              "subtitle": "Trong Bảng lớp: điểm danh xong bấm luôn nút Đã dạy ở thanh đầu trang.",
+              "focusStep": 0
+            }
+          ]
+        },
+        {
+          "id": "ta_05_postpone",
+          "chapter": "05 · Nghỉ / đổi lịch",
+          "kind": "browser_demo",
+          "screenKey": "ta_postpone_popover",
+          "urlBar": "khongtunhi.com/custom-page/so-lien-lac#/",
+          "contextBadge": "Hoãn buổi & hẹn lịch dạy bù",
+          "headline": "Nghỉ hoặc dời lịch: bấm Hoãn để báo rõ lý do",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Nhập lý do & ngày dạy bù (nếu có)",
+              "desc": "Bấm Hoãn, điền lý do ngắn gọn rồi bấm Xác nhận hoãn để buổi đó không còn bị nhắc.",
+              "target": "postponeForm",
+              "zoom": 1.38
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Trường hợp lớp nghỉ hoặc đổi lịch, thầy cô bấm Hoãn, nhập nhanh lý do và ngày dạy bù nếu có, rồi bấm Xác nhận hoãn.",
+              "subtitle": "Nghỉ hoặc đổi lịch → Bấm Hoãn → Nhập lý do (và ngày bù nếu có) → Xác nhận hoãn.",
+              "focusStep": 0
+            }
+          ]
+        },
+        {
+          "id": "ta_06_outro",
+          "chapter": "06 · Ghi nhớ nhanh",
+          "kind": "outro",
+          "outroEyebrow": "3 ĐIỀU CẦN NHỚ MỖI BUỔI DẠY",
+          "headline": "Chấm công gọn 3 giây — cuối tháng tính công chuẩn xác",
+          "urlFooterLabel": "ĐĂNG NHẬP LỊCH DẠY GIÁO VIÊN",
+          "urlFooterValue": "https://khongtunhi.com/custom-page/so-lien-lac",
+          "highlights": [
+            {
+              "tag": "01 · DẠY XONG BẤM NGAY",
+              "text": "Bấm Đã dạy ở khung vàng đầu trang hoặc trong Bảng lớp — đếm ngược 3 giây là xong."
+            },
+            {
+              "tag": "02 · NGHỈ LỊCH BẤM HOÃN",
+              "text": "Lớp nghỉ hoặc dời buổi thì bấm Hoãn, ghi lý do ngắn để hết cảnh báo."
+            },
+            {
+              "tag": "03 · CUỐI THÁNG SẠCH KHUNG VÀNG",
+              "text": "Đảm bảo không còn buổi Chưa chấm công để kế toán tổng hợp công đầy đủ."
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Tóm lại, dạy xong bấm Đã dạy, nghỉ lịch bấm Hoãn, và giữ khung vàng luôn trống trước cuối tháng. Cảm ơn các thầy cô.",
+              "subtitle": "Dạy xong bấm Đã dạy · Nghỉ lịch bấm Hoãn · Giữ khung vàng trống trước cuối tháng."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "blog_senior_admin",
+      "compositionId": "KtnBlogSeniorAdmin",
+      "outputFile": "09_Huong_Dan_Quan_Ly_Cam_Nang_Cap_Cao_KTN.mp4",
+      "badge": "QUẢN LÝ CẤP CAO · CẨM NANG KTN",
+      "title": "Quản trị Cẩm nang & Cấp tài khoản Người viết bài",
+      "subtitle": "Theo dõi tổng số bài viết hiện tại, cấp tài khoản cộng tác viên 1 chạm, sắp xếp bố cục trang Cẩm nang và xem thống kê toàn trung tâm.",
+      "audience": "Dành cho Quản lý cấp cao Học Viện Khổng Tử Nhí",
+      "dateMeta": "Cập nhật tháng 12/2026",
+      "footerBadge": "Học Viện Khổng Tử Nhí · Hệ thống Cẩm nang & SEO",
+      "scenes": [
+        {
+          "id": "ba_01_intro",
+          "chapter": "01 · Tổng quan",
+          "kind": "title",
+          "agenda": [
+            "Đăng nhập chung trên hệ thống khongtunhi.com",
+            "Xem số bài hiện tại theo từng trạng thái & lượt đọc thực",
+            "Bấm Tác giả để cấp tài khoản Người viết bài trong 10 giây",
+            "Bấm Sắp xếp chỉnh bố cục hiển thị ngoài trang /blog"
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Chào Quản lý cấp cao Khổng Tử Nhí. Tài khoản của bạn dùng chung ngay trên hệ thống khongtunhi.com hoặc vào thẳng đường dẫn khongtunhi.com gạch chéo đăng bài.",
+              "subtitle": "Đăng nhập chung ngay trên hệ thống khongtunhi.com hoặc lối vào gọn khongtunhi.com/dang-bai."
+            }
+          ]
+        },
+        {
+          "id": "ba_02_list_counts",
+          "chapter": "02 · Số bài & Toàn quyền",
+          "kind": "browser_demo",
+          "screenKey": "blog_admin_list",
+          "urlBar": "khongtunhi.com/dang-bai",
+          "contextBadge": "Phòng Đăng Bài · Quản lý cấp cao",
+          "headline": "Xem ngay tổng số bài viết và trạng thái kiểm duyệt",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Thanh đếm số bài theo trạng thái",
+              "desc": "Nhìn rõ tổng số bài hiện tại: Chờ duyệt, Cần sửa, Đã đăng, Bản nháp và Đã ẩn.",
+              "target": "statusTabs",
+              "zoom": 1.24
+            },
+            {
+              "num": "2",
+              "title": "Bộ nút điều hành riêng của Quản lý",
+              "desc": "Có đủ Thống kê người đọc, Sắp xếp bố cục, Đồng bộ bài cũ và Tác giả.",
+              "target": "actionToolbar",
+              "zoom": 1.28
+            },
+            {
+              "num": "3",
+              "title": "Theo dõi số liệu và duyệt bài từng dòng",
+              "desc": "Quản lý có quyền Xem, Sửa, Ghim đầu trang, Ẩn, Xóa hoặc Duyệt & Đăng.",
+              "target": "firstPostCard",
+              "zoom": 1.22
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Ngay khi vào Phòng Đăng Bài, thanh trạng thái hiển thị rõ số bài hiện tại gồm bài chờ duyệt, bài cần sửa và bài đã đăng trên web.",
+              "subtitle": "Thanh trạng thái cho biết ngay số bài Chờ duyệt, Cần sửa và Đã đăng.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Thanh công cụ phía trên gom đủ quyền điều hành của Quản lý như Thống kê người đọc, Sắp xếp bố cục, Đồng bộ bài cũ và quản lý Tác giả.",
+              "subtitle": "Quản lý nắm đầy đủ quyền Sắp xếp, Đồng bộ cũ, cấp tài khoản Tác giả và Thống kê.",
+              "focusStep": 1
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Trên mỗi dòng bài viết, Quản lý xem được lượt đọc thực, lượt tải tài liệu 0 đồng, lượt hỏi tư vấn và có thể duyệt, ghim hoặc ẩn bài bất cứ lúc nào.",
+              "subtitle": "Mỗi bài hiển thị số lượt đọc, tải file 0đ, hỏi tư vấn cùng bộ nút duyệt và ghim.",
+              "focusStep": 2
+            }
+          ]
+        },
+        {
+          "id": "ba_03_issue_writer",
+          "chapter": "03 · Cấp tài khoản Tác giả",
+          "kind": "browser_demo",
+          "screenKey": "blog_admin_writers",
+          "urlBar": "khongtunhi.com/dang-bai",
+          "contextBadge": "Phân quyền nội dung · Tác giả",
+          "headline": "Cấp tài khoản Người viết bài mới chỉ trong vài giây",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Tạo sẵn thông tin bàn giao 1 chạm",
+              "desc": "Sau khi bấm Tạo tài khoản, hệ thống hiện sẵn Email và Mật khẩu kèm nút Sao chép trọn bộ.",
+              "target": "issuedCard",
+              "zoom": 1.26
+            },
+            {
+              "num": "2",
+              "title": "Quản lý tập trung trạng thái & mật khẩu",
+              "desc": "Dễ dàng sửa bút danh, cấp lại mật khẩu hoặc Khóa tài khoản khi ngừng cộng tác.",
+              "target": "writerRow",
+              "zoom": 1.28
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Bấm vào mục Tác giả, Quản lý cấp cao điền họ tên, email, mật khẩu ban đầu và bút danh. Hệ thống tạo sẵn khung thông tin để bạn bấm sao chép gửi ngay cho người viết.",
+              "subtitle": "Điền thông tin và bấm Tạo tài khoản — có sẵn nút Sao chép trọn bộ bàn giao.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Tất cả tài khoản cộng tác viên đều hiện tại đây để bạn đổi mật khẩu hoặc khóa quyền truy cập ngay lập tức khi cần.",
+              "subtitle": "Chủ động đổi mật khẩu hoặc Khóa tài khoản cộng tác viên ngay trong một bảng.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "ba_04_reorder_layout",
+          "chapter": "04 · Chỉnh bố cục bài viết",
+          "kind": "browser_demo",
+          "screenKey": "blog_admin_reorder",
+          "urlBar": "khongtunhi.com/dang-bai",
+          "contextBadge": "Chế độ Sắp xếp · Trang chủ Cẩm nang",
+          "headline": "Chủ động sắp xếp thứ tự và bài nổi bật trên trang web",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Lọc sắp xếp theo từng chuyên mục",
+              "desc": "Xem và sắp xếp toàn bộ hoặc lọc riêng từng nhóm Tiếng Trung trẻ em, YCT, Gia sư K12.",
+              "target": "reorderHeader",
+              "zoom": 1.22
+            },
+            {
+              "num": "2",
+              "title": "Ghim đầu trang hoặc kéo thả vị trí",
+              "desc": "Bấm Ghim đầu để đưa bài vào khung nổi bật lớn nhất, hoặc kéo nút lên xuống theo ý muốn.",
+              "target": "firstReorderPinBtn",
+              "zoom": 1.42
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Khi muốn đổi bố cục hiển thị ngoài trang web, bạn bấm Sắp xếp. Có thể lọc theo từng chuyên mục hoặc sắp xếp toàn bộ bài viết.",
+              "subtitle": "Chế độ Sắp xếp cho phép xem toàn bộ hoặc lọc riêng từng chuyên mục.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Bài nào bấm Ghim đầu sẽ lên thẳng vị trí nổi bật đầu trang, các bài còn lại kéo thả lên xuống rồi lưu thứ tự là cập nhật ngay.",
+              "subtitle": "Bấm Ghim đầu cho bài tiêu điểm và kéo thả thứ tự các bài viết còn lại.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "ba_05_analytics_overview",
+          "chapter": "05 · Thống kê & Đo lường",
+          "kind": "browser_demo",
+          "screenKey": "blog_admin_analytics",
+          "urlBar": "khongtunhi.com/dang-bai",
+          "contextBadge": "Thống kê người đọc · Toàn trung tâm",
+          "headline": "Đo đầy đủ lượt đọc, tải tài liệu 0đ và nguồn khách về",
+          "steps": [
+            {
+              "num": "1",
+              "title": "4 chỉ số chuyển đổi thực tế",
+              "desc": "Tự lọc lượt ảo, đo số người đọc riêng, lượt tải file 0đ, bấm hỏi tư vấn và tỷ lệ đọc hết bài.",
+              "target": "kpiGrid",
+              "zoom": 1.24
+            },
+            {
+              "num": "2",
+              "title": "Phân tách nguồn khách & thiết bị",
+              "desc": "Nhìn rõ phụ huynh đến từ Google, trợ lý AI như ChatGPT, Gemini hay Facebook và Zalo.",
+              "target": "sourcesCard",
+              "zoom": 1.28
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Trong tab Thống kê người đọc, Quản lý theo dõi được tổng lượt đọc thực, lượt tải tài liệu 0 đồng, lượt bấm tư vấn và tỷ lệ đọc hết bài.",
+              "subtitle": "Nắm trọn 4 chỉ số thực: Lượt đọc, Tải file 0đ, Hỏi tư vấn và Tỷ lệ đọc hết.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Hệ thống còn tách riêng khách từ tìm kiếm Google, trợ lý AI và mạng xã hội, đồng thời cho phép Quản lý gắn mã Google Analytics và Facebook dùng chung toàn trang.",
+              "subtitle": "Phân tách rõ nguồn Google, Trợ lý AI, Facebook/Zalo và cấu hình mã đo toàn trang.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "ba_06_public_layout",
+          "chapter": "06 · Bố cục trang Cẩm nang",
+          "kind": "browser_demo",
+          "screenKey": "blog_public_home",
+          "urlBar": "khongtunhi.com/blog",
+          "contextBadge": "Trang Cẩm nang công khai · Nền trắng tối giản",
+          "headline": "Trang Cẩm nang sạch sẽ, đồng bộ nhận diện Học Viện",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Tìm kiếm & lọc chuyên mục ngay đầu trang",
+              "desc": "Giao diện nền trắng thuần hiện đại, đồng bộ thanh menu Trang chủ, Khóa video và Sổ Liên Lạc.",
+              "target": "masthead",
+              "zoom": 1.22
+            },
+            {
+              "num": "2",
+              "title": "Khung bài nổi bật khớp thứ tự đã ghim",
+              "desc": "Hiển thị rõ tác giả chuyên môn, thời gian đọc và nút đọc bài dẫn phụ huynh về tư vấn.",
+              "target": "featuredCard",
+              "zoom": 1.22
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Ngoài trang Cẩm nang công khai, toàn bộ giao diện được thiết kế trên nền trắng tối giản, đồng bộ thanh menu và nhận diện đỏ Học Viện Khổng Tử Nhí.",
+              "subtitle": "Trang Cẩm nang nền trắng thuần đồng bộ nhận diện Học Viện Khổng Tử Nhí.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Bài viết được Quản lý ghim sẽ hiển thị ở vị trí tiêu điểm ngay đầu danh sách, bên dưới là các bài mới nhất và dải tài liệu tặng miễn phí.",
+              "subtitle": "Bài ghim nổi bật ở vị trí đầu trang, hiển thị rõ tác giả và nội dung tóm tắt.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "ba_07_outro",
+          "chapter": "07 · Tổng kết",
+          "kind": "outro",
+          "headline": "Quản lý nhẹ nhàng chỉ trong một màn hình",
+          "outroEyebrow": "TỔNG KẾT VẬN HÀNH QUẢN LÝ CẤP CAO",
+          "urlFooterLabel": "Đường dẫn vào thẳng Phòng Đăng Bài:",
+          "urlFooterValue": "khongtunhi.com/dang-bai",
+          "highlights": [
+            {
+              "tag": "01 · CHUNG TÀI KHOẢN KTN",
+              "text": "Dùng ngay tài khoản Quản lý trên khongtunhi.com, không cần đăng nhập trang ngoài."
+            },
+            {
+              "tag": "02 · CẤP & KHÓA TÁC GIẢ 1 CHẠM",
+              "text": "Tạo tài khoản, sao chép thông tin bàn giao hoặc khóa cộng tác viên trong vài giây."
+            },
+            {
+              "tag": "03 · KIỂM SOÁT CHẤT LƯỢNG & BỐ CỤC",
+              "text": "Mọi bài đều qua Quản lý duyệt trước khi lên web, chủ động ghim và sắp xếp thứ tự."
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Như vậy chỉ trên một màn hình, Quản lý cấp cao đã nắm trọn số bài, cấp tài khoản cộng tác viên và điều phối toàn bộ bố cục trang Cẩm nang. Cảm ơn bạn đã theo dõi.",
+              "subtitle": "Chủ động cấp tài khoản, duyệt bài và điều chỉnh bố cục Cẩm nang ngay trên khongtunhi.com."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "blog_writer",
+      "compositionId": "KtnBlogWriter",
+      "outputFile": "10_Huong_Dan_Nguoi_Dang_Bai_Cam_Nang_KTN.mp4",
+      "badge": "NGƯỜI ĐĂNG BÀI · CẨM NANG KTN",
+      "title": "Hướng dẫn sử dụng & Phân quyền cho Người đăng bài",
+      "subtitle": "Cách đăng nhập trên khongtunhi.com, theo dõi số bài hiện tại, chỉnh sửa bài Quản lý góp ý và nắm rõ phạm vi quyền hạn được cấp.",
+      "audience": "Dành cho Biên tập viên & Cộng tác viên viết bài KTN",
+      "dateMeta": "Cập nhật tháng 12/2026",
+      "footerBadge": "Học Viện Khổng Tử Nhí · Phòng Đăng Bài Nội Dung",
+      "scenes": [
+        {
+          "id": "bw_01_intro",
+          "chapter": "01 · Đăng nhập",
+          "kind": "title",
+          "agenda": [
+            "Đăng nhập ngay trên khongtunhi.com hoặc khongtunhi.com/dang-bai",
+            "Xem số bài hiện tại của riêng mình theo từng trạng thái",
+            "Hiểu rõ các quyền được phép và giới hạn an toàn dữ liệu",
+            "Mở bài Cần sửa xem góp ý Quản lý, kiểm tra và Gửi duyệt lại"
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Chào các bạn biên tập viên. Khi Quản lý cấp tài khoản, bạn đăng nhập ngay tại hệ thống khongtunhi.com hoặc mở link gọn khongtunhi.com gạch chéo đăng bài.",
+              "subtitle": "Đăng nhập bằng tài khoản được cấp ngay trên khongtunhi.com hoặc khongtunhi.com/dang-bai."
+            }
+          ]
+        },
+        {
+          "id": "bw_02_list_permissions",
+          "chapter": "02 · Số bài & Phân quyền",
+          "kind": "browser_demo",
+          "screenKey": "blog_writer_list",
+          "urlBar": "khongtunhi.com/dang-bai",
+          "contextBadge": "Bài viết của tôi · Tài khoản Người viết bài",
+          "headline": "Xem số bài hiện tại của mình và ranh giới quyền hạn rõ ràng",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Số bài hiện tại theo 5 trạng thái",
+              "desc": "Hiển thị chính xác số bài Chờ duyệt, Cần sửa, Đã đăng và Bản nháp thuộc tài khoản của bạn.",
+              "target": "writerStatusTabs",
+              "zoom": 1.24
+            },
+            {
+              "num": "2",
+              "title": "Thanh công cụ tinh gọn đúng quyền",
+              "desc": "Chỉ gồm viết bài mới, Mẫu lệnh AI và Thống kê người đọc — không có nút quản trị hệ thống.",
+              "target": "writerToolbar",
+              "zoom": 1.26
+            },
+            {
+              "num": "3",
+              "title": "Bài Cần sửa hiện góp ý trực tiếp của Quản lý",
+              "desc": "Dễ dàng bấm Sửa để chỉnh lại đúng chỗ được góp ý rồi gửi duyệt tiếp.",
+              "target": "revisionPostCard",
+              "zoom": 1.24
+            },
+            {
+              "num": "4",
+              "title": "Bài Đã đăng chỉ được Xem để bảo vệ web",
+              "desc": "Khi bài đã lên trang web chính thức, nút Sửa và Xóa sẽ ẩn đi để tránh sai sót.",
+              "target": "publishedPostCard",
+              "zoom": 1.24
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Sau khi đăng nhập, hệ thống đưa bạn thẳng vào mục Bài viết của tôi với thanh đếm rõ số bài chờ duyệt, bài cần sửa và bài đã đăng.",
+              "subtitle": "Mục Bài viết của tôi thống kê rõ số bài Chờ duyệt, Cần sửa và Đã đăng của riêng bạn.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Về phân quyền, tài khoản Người viết tách biệt hoàn toàn với danh sách học viên, lớp học và doanh thu. Thanh công cụ cũng bỏ hết nút cấp tài khoản hay sắp xếp của Quản lý.",
+              "subtitle": "Tách biệt hoàn toàn dữ liệu trung tâm, chỉ giữ công cụ viết bài, Mẫu lệnh AI và xem thống kê.",
+              "focusStep": 1
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Nếu có bài Quản lý yêu cầu chỉnh sửa, khung góp ý chi tiết hiện ngay bên dưới tiêu đề để bạn bấm vào sửa lại nhanh chóng.",
+              "subtitle": "Bài Cần sửa lại hiển thị nguyên văn góp ý của Quản lý ngay ngoài danh sách.",
+              "focusStep": 2
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Còn những bài đã được duyệt đăng lên web sẽ khóa chỉnh sửa, chỉ giữ nút Xem để bảo vệ nội dung đang chạy cho trung tâm.",
+              "subtitle": "Bài Đã đăng chỉ giữ nút Xem nhằm đảm bảo an toàn nội dung trên trang thật.",
+              "focusStep": 3
+            }
+          ]
+        },
+        {
+          "id": "bw_03_edit_revision",
+          "chapter": "03 · Bố cục chỉnh sửa",
+          "kind": "browser_demo",
+          "screenKey": "blog_writer_editor",
+          "urlBar": "khongtunhi.com/dang-bai/edit",
+          "contextBadge": "Trình soạn thảo phẳng · Bổ sung theo góp ý",
+          "headline": "Bố cục soạn thảo gọn gàng, ghim sẵn góp ý Quản lý ở đầu trang",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Khung Góp ý từ Quản lý luôn ghim đầu trang",
+              "desc": "Vừa viết vừa đối chiếu lời nhắn của Quản lý, không bị mất kể cả khi lưu nháp nhiều lần.",
+              "target": "revisionBanner",
+              "zoom": 1.26
+            },
+            {
+              "num": "2",
+              "title": "Tờ giấy viết bài hỗ trợ dán giữ định dạng",
+              "desc": "Hỗ trợ dán nguyên bài từ ChatGPT, Word hay Google Docs kèm bảng biểu và Hộp chuyên gia.",
+              "target": "editorCanvas",
+              "zoom": 1.22
+            },
+            {
+              "num": "3",
+              "title": "Nút Gửi duyệt thay vì Đăng trực tiếp",
+              "desc": "Sau khi chỉnh xong, người viết bấm Gửi duyệt để chuyển Quản lý kiểm tra và cho lên web.",
+              "target": "submitReviewBtn",
+              "zoom": 1.44
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Khi mở bài cần sửa, khung góp ý từ Quản lý được ghim cố định ngay trên đầu trang giúp bạn dễ đối chiếu từng chi tiết.",
+              "subtitle": "Góp ý từ Quản lý ghim ngay đầu trang soạn thảo, lưu nháp nhiều lần vẫn giữ nguyên.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Bố cục soạn thảo nền trắng sạch sẽ, hỗ trợ thanh công cụ gọn gàng hoặc bấm Dán bài để chép nguyên bảng biểu và hộp chuyên gia từ Word hay ChatGPT.",
+              "subtitle": "Bố cục nền trắng phẳng dễ tập trung viết, giữ nguyên bảng và Hộp chuyên gia khi dán.",
+              "focusStep": 1
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Ở góc phải trên cùng, quyền của người viết là nút Lưu nháp và Gửi duyệt, không có nút tự ý đăng thẳng lên trang công khai.",
+              "subtitle": "Sau khi chỉnh sửa xong, bấm Gửi duyệt để báo Quản lý kiểm tra lại.",
+              "focusStep": 2
+            }
+          ]
+        },
+        {
+          "id": "bw_04_seo_check",
+          "chapter": "04 · Kiểm tra bài chuẩn",
+          "kind": "browser_demo",
+          "screenKey": "blog_writer_seo",
+          "urlBar": "khongtunhi.com/dang-bai/edit",
+          "contextBadge": "Cột phải Kiểm tra bài · Chuẩn Google",
+          "headline": "Tự kiểm tra hiển thị Google và điểm hoàn thiện trước khi nộp",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Xem trước dòng hiển thị trên Google",
+              "desc": "Kiểm tra ngay tiêu đề và mô tả ngắn xem có bị cắt chữ trên kết quả tìm kiếm hay không.",
+              "target": "googlePreview",
+              "zoom": 1.32
+            },
+            {
+              "num": "2",
+              "title": "Chấm điểm và gợi ý việc cần bổ sung",
+              "desc": "Các mục chưa đạt được đẩy lên đầu danh sách kèm cảnh báo nếu viết sai học phí hoặc câu sáo rỗng.",
+              "target": "seoCard",
+              "zoom": 1.28
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Trước khi bấm Gửi duyệt, bạn chuyển sang tab Kiểm tra bài ở cột phải để xem trước tiêu đề và mô tả sẽ hiện trên Google ra sao.",
+              "subtitle": "Khung Hiển thị trên Google cho biết trước giao diện bài khi lên kết quả tìm kiếm.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Bên dưới tự động chấm điểm bài viết và đẩy các mục còn thiếu lên đầu danh sách, đồng thời nhắc ngay nếu bài lỡ ghi nhầm mức học phí của trung tâm.",
+              "subtitle": "Tự chấm điểm, đẩy tiêu chí còn thiếu lên trên và cảnh báo nhầm học phí.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "bw_05_writer_analytics",
+          "chapter": "05 · Thống kê & Chia sẻ",
+          "kind": "browser_demo",
+          "screenKey": "blog_writer_analytics",
+          "urlBar": "khongtunhi.com/dang-bai",
+          "contextBadge": "Quyền xem số liệu riêng của Tác giả",
+          "headline": "Xem hiệu quả các bài mình viết và tạo link chia sẻ 1 chạm",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Bảng hiệu quả chỉ tính riêng bài của bạn",
+              "desc": "Xem lượt đọc thực, lượt tải tài liệu 0đ và bấm hỏi tư vấn của từng bài bạn phụ trách.",
+              "target": "writerTopPosts",
+              "zoom": 1.24
+            },
+            {
+              "num": "2",
+              "title": "Tạo link chia sẻ Facebook, Zalo, TikTok",
+              "desc": "Tự tạo đường dẫn sạch theo kênh đăng bài; phần cấu hình mã quản trị được ẩn an toàn.",
+              "target": "writerUtmBuilder",
+              "zoom": 1.26
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Tại tab Thống kê người đọc, bạn xem được số lượt đọc thực và lượt khách tải file từ chính các bài mình đã viết.",
+              "subtitle": "Người đăng bài chỉ xem số liệu hiệu quả của các bài mình phụ trách.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Bạn cũng dùng được công cụ Tạo link chia sẻ lên Facebook, Zalo hay TikTok để đo chuẩn kênh kéo khách, còn phần gắn mã Google và Facebook hệ thống ẩn riêng cho Quản lý.",
+              "subtitle": "Có sẵn công cụ Tạo link chia sẻ; mục cấu hình mã ngoài chỉ hiển thị cho Quản lý.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "bw_06_outro",
+          "chapter": "06 · Tóm tắt quyền hạn",
+          "kind": "outro",
+          "headline": "Gọn nhẹ, an toàn và dễ thao tác từ lần đầu",
+          "outroEyebrow": "TÓM TẮT QUYỀN CỦA NGƯỜI ĐĂNG BÀI",
+          "urlFooterLabel": "Link đăng nhập trực tiếp cho cộng tác viên:",
+          "urlFooterValue": "khongtunhi.com/dang-bai",
+          "highlights": [
+            {
+              "tag": "01 · ĐĂNG NHẬP TẠI KTN",
+              "text": "Dùng email và mật khẩu được cấp để đăng nhập ngay trên khongtunhi.com hoặc /dang-bai."
+            },
+            {
+              "tag": "02 · SOẠN BÀI & SỬA THEO GÓP Ý",
+              "text": "Viết bài, dùng Mẫu lệnh AI, chỉnh bài Cần sửa, kiểm tra điểm chuẩn rồi bấm Gửi duyệt."
+            },
+            {
+              "tag": "03 · GIỚI HẠN AN TOÀN DỮ LIỆU",
+              "text": "Không xem dữ liệu lớp học hay doanh thu; không tự sửa bài đã đăng và không tự đăng web."
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Tóm lại, Người đăng bài chỉ cần vào khongtunhi.com gạch chéo đăng bài, kiểm tra số bài hiện tại, sửa theo góp ý của Quản lý và bấm Gửi duyệt là hoàn thành quy trình. Chúc bạn viết bài hiệu quả.",
+              "subtitle": "Đăng nhập /dang-bai · Kiểm tra số bài & sửa theo góp ý · Bấm Gửi duyệt để Quản lý lên web."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "admin_attendance",
+      "compositionId": "KtnAdminAttendance",
+      "outputFile": "KTN-Huong-Dan-Tong-Hop-Cham-Cong-Quan-Ly.mp4",
+      "badge": "HƯỚNG DẪN QUẢN LÝ & KẾ TOÁN · 1 PHÚT",
+      "title": "Tổng hợp Chấm công & Xuất Excel",
+      "subtitle": "Theo dõi buổi Đã dạy, lọc nhanh giáo viên còn thiếu và tải bảng công cuối tháng chỉ với 1 chạm.",
+      "audience": "Dành cho Quản lý & Kế toán Học Viện Khổng Tử Nhí",
+      "dateMeta": "Cập nhật tháng 12/2026",
+      "footerBadge": "Học Viện Khổng Tử Nhí · Đối soát & xuất bảng công tự động",
+      "scenes": [
+        {
+          "id": "aa_01_intro",
+          "chapter": "01 · Tổng quan",
+          "kind": "title",
+          "agenda": [
+            "Mở mục Giáo viên → tab Chấm công tháng",
+            "Lọc nhanh giáo viên Còn thiếu để nhắc sớm",
+            "Bấm Chi tiết xem từng buổi dạy & lý do hoãn",
+            "Bấm Xuất Excel tải bảng chốt công 2 trang"
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Chào anh chị quản lý và kế toán Khổng Tử Nhí. Từ nay hệ thống sẽ tự tổng hợp công giáo viên theo tháng, không cần đếm tay từng buổi nữa.",
+              "subtitle": "Tự động tổng hợp công cuối tháng — chỉ tính các buổi giáo viên đã bấm Đã dạy."
+            }
+          ]
+        },
+        {
+          "id": "aa_02_overview_table",
+          "chapter": "02 · Bảng công tháng",
+          "kind": "browser_demo",
+          "screenKey": "aa_overview_table",
+          "urlBar": "khongtunhi.com/custom-page/so-lien-lac#/admin/teachers",
+          "contextBadge": "Cổng Quản lý · Chấm công tháng",
+          "headline": "Mở tab Chấm công tháng xem công toàn trung tâm",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Vào Giáo viên → Chấm công tháng",
+              "desc": "Chọn tháng cần đối soát để xem ngay toàn bộ số liệu tự động tổng hợp.",
+              "target": "attendanceTab",
+              "zoom": 1.38
+            },
+            {
+              "num": "2",
+              "title": "Theo dõi Đã dạy · Chưa chấm · Hoãn",
+              "desc": "Mỗi giáo viên hiển thị rõ số buổi được tính công, trạng thái Đủ hay Thiếu và dòng Tổng cuối bảng.",
+              "target": "summaryTable",
+              "zoom": 1.18
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Anh chị vào mục Giáo viên, chọn tab Chấm công tháng rồi chọn đúng tháng cần chốt.",
+              "subtitle": "Vào mục Giáo viên → Chọn tab Chấm công tháng → Chọn tháng cần đối soát.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Bảng sẽ hiện ngay số buổi Đã dạy, số buổi Hoãn và đánh dấu rõ ai Đã đủ hay còn Thiếu kèm dòng tổng bên dưới.",
+              "subtitle": "Xem nhanh từng giáo viên: Đã dạy · Đủ/Thiếu · Hoãn và dòng Tổng cuối bảng.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "aa_03_filter_incomplete",
+          "chapter": "03 · Lọc buổi thiếu",
+          "kind": "browser_demo",
+          "screenKey": "aa_filter_incomplete",
+          "urlBar": "khongtunhi.com/custom-page/so-lien-lac#/admin/teachers",
+          "contextBadge": "Lọc nhanh giáo viên chưa chấm đủ",
+          "headline": "Bấm Còn thiếu để rà và nhắc kịp trước cuối tháng",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Lọc riêng danh sách Còn thiếu",
+              "desc": "Chỉ giữ lại các giáo viên còn buổi chưa bấm Đã dạy để quản lý nhắc bổ sung kịp thời.",
+              "target": "filterIncomplete",
+              "zoom": 1.44
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Trước ngày chốt lương, anh chị bấm nút Còn thiếu để lọc riêng những giáo viên còn sót buổi chưa chấm và nhắc các cô bổ sung ngay.",
+              "subtitle": "Bấm Còn thiếu → Hiện ngay các giáo viên còn sót buổi chưa chấm công.",
+              "focusStep": 0
+            }
+          ]
+        },
+        {
+          "id": "aa_04_drilldown_export",
+          "chapter": "04 · Chi tiết & Xuất Excel",
+          "kind": "browser_demo",
+          "screenKey": "aa_drilldown_export",
+          "urlBar": "khongtunhi.com/custom-page/so-lien-lac#/admin/teachers",
+          "contextBadge": "Đối chiếu từng buổi & Xuất Excel",
+          "headline": "Xem chi tiết từng buổi và Xuất Excel chốt công",
+          "steps": [
+            {
+              "num": "1",
+              "title": "Bấm Chi tiết đối chiếu từng buổi học",
+              "desc": "Xem rõ ngày giờ, lớp, trạng thái, ghi chú hoặc lý do hoãn và giờ giáo viên bấm chấm công.",
+              "target": "drilldownPanel",
+              "zoom": 1.2
+            },
+            {
+              "num": "2",
+              "title": "Bấm Xuất Excel tải file chốt công",
+              "desc": "Xuất file Excel tiếng Việt gồm bảng Tổng hợp theo giáo viên và bảng Chi tiết từng buổi.",
+              "target": "exportBtn",
+              "zoom": 1.48
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Khi cần đối chiếu, bấm Chi tiết để xem từng buổi dạy, lý do hoãn và chính xác thời điểm giáo viên đã bấm chấm công.",
+              "subtitle": "Bấm Chi tiết → Xem từng buổi, ghi chú, lý do hoãn và thời điểm chấm công.",
+              "focusStep": 0
+            },
+            {
+              "voice": "narrator",
+              "spoken": "Số liệu đã chuẩn thì bấm Xuất Excel ở góc trên. File tải về mở thẳng trên Excel với đầy đủ bảng tổng hợp và chi tiết từng buổi.",
+              "subtitle": "Bấm Xuất Excel → Tải file gồm 2 bảng: Tổng hợp theo giáo viên & Chi tiết từng buổi.",
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "aa_05_outro",
+          "chapter": "05 · Ghi nhớ nhanh",
+          "kind": "outro",
+          "outroEyebrow": "3 BƯỚC CHỐT CÔNG CUỐI THÁNG CHO KẾ TOÁN",
+          "headline": "Đối soát gọn trong 1 phút — không còn chấm tay",
+          "urlFooterLabel": "ĐĂNG NHẬP CỔNG QUẢN LÝ KHỔNG TỬ NHÍ",
+          "urlFooterValue": "https://khongtunhi.com/custom-page/so-lien-lac",
+          "highlights": [
+            {
+              "tag": "01 · CHỌN THÁNG CẦN CHỐT",
+              "text": "Mở Giáo viên → Chấm công tháng để xem toàn bộ buổi Đã dạy được tổng hợp tự động."
+            },
+            {
+              "tag": "02 · LỌC CÒN THIẾU NHẮC SỚM",
+              "text": "Bấm Còn thiếu và xem Chi tiết để nhắc giáo viên bổ sung trước ngày khóa sổ."
+            },
+            {
+              "tag": "03 · BẤM XUẤT EXCEL",
+              "text": "Tải file bảng tính tiếng Việt chuẩn gồm 2 trang Tổng hợp và Chi tiết để tính lương."
+            }
+          ],
+          "segments": [
+            {
+              "voice": "narrator",
+              "spoken": "Chỉ ba bước: chọn tháng, lọc Còn thiếu để nhắc sớm, rồi bấm Xuất Excel chốt công. Chúc anh chị chốt công cuối tháng thật nhanh và chính xác.",
+              "subtitle": "Chọn tháng → Lọc Còn thiếu nhắc sớm → Bấm Xuất Excel chốt công."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

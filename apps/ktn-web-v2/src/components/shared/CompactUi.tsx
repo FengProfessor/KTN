@@ -320,47 +320,74 @@ export const CompactListItem: React.FC<CompactListItemProps> = ({
   rightAction,
   testId,
 }) => {
+  const leftContent = (
+    <>
+      {icon && <div className="shrink-0">{icon}</div>}
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1.5">
+          {unread && <UnreadIndicator dotOnly />}
+          <p
+            className={cn(
+              'truncate text-xs text-stone-900 sm:text-[13px]',
+              unread ? 'font-bold' : 'font-semibold'
+            )}
+          >
+            {title}
+          </p>
+          {badge}
+        </div>
+        {subtitle && (
+          <p className="mt-0.5 truncate text-[11px] text-stone-500">
+            {subtitle}
+          </p>
+        )}
+      </div>
+    </>
+  );
+
+  const rightContent = (
+    <div className="flex shrink-0 items-center gap-2">
+      {meta && (
+        <span className="text-[10.5px] font-medium text-stone-400">{meta}</span>
+      )}
+      {rightAction}
+    </div>
+  );
+
+  const rowClassName = cn(
+    'flex w-full items-center justify-between gap-2.5 px-3 py-2.5 text-left transition-colors',
+    onClick && 'hover:bg-stone-50',
+    onClick && !rightAction && 'cursor-pointer',
+    unread && 'bg-red-50/40 hover:bg-red-50/70'
+  );
+
+  if (onClick && rightAction) {
+    return (
+      <div data-testid={testId} className={rowClassName}>
+        <button
+          type="button"
+          onClick={onClick}
+          className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left"
+        >
+          {leftContent}
+        </button>
+        {rightContent}
+      </div>
+    );
+  }
+
   const Wrapper = onClick ? 'button' : 'div';
   return (
     <Wrapper
       type={onClick ? 'button' : undefined}
       data-testid={testId}
       onClick={onClick}
-      className={cn(
-        'flex w-full items-center justify-between gap-2.5 px-3 py-2.5 text-left transition-colors',
-        onClick && 'cursor-pointer hover:bg-stone-50',
-        unread && 'bg-red-50/40 hover:bg-red-50/70'
-      )}
+      className={rowClassName}
     >
       <div className="flex min-w-0 flex-1 items-center gap-2.5">
-        {icon && <div className="shrink-0">{icon}</div>}
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            {unread && <UnreadIndicator dotOnly />}
-            <p
-              className={cn(
-                'truncate text-xs text-stone-900 sm:text-[13px]',
-                unread ? 'font-bold' : 'font-semibold'
-              )}
-            >
-              {title}
-            </p>
-            {badge}
-          </div>
-          {subtitle && (
-            <p className="mt-0.5 truncate text-[11px] text-stone-500">
-              {subtitle}
-            </p>
-          )}
-        </div>
+        {leftContent}
       </div>
-
-      <div className="flex shrink-0 items-center gap-2">
-        {meta && (
-          <span className="text-[10.5px] font-medium text-stone-400">{meta}</span>
-        )}
-        {rightAction}
-      </div>
+      {rightContent}
     </Wrapper>
   );
 };

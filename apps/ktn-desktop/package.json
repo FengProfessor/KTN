@@ -1,0 +1,47 @@
+{
+  "name": "ktn-desktop",
+  "productName": "Khổng Tử Nhí",
+  "version": "1.0.2",
+  "description": "Ứng dụng Sổ Liên Lạc Điện Tử Khổng Tử Nhí chạy ngầm khay hệ thống Windows",
+  "main": "src/main.cjs",
+  "author": "Học Viện Khổng Tử Nhí",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node tests/poller.test.cjs",
+    "build:icon": "node scripts/make-icon.cjs",
+    "dist:win": "node scripts/make-icon.cjs && electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^35.2.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.khongtunhi.desktop",
+    "productName": "Khổng Tử Nhí",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "assets/icon.ico",
+      "artifactName": "KhongTuNhi-Setup-${version}.exe"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true,
+      "shortcutName": "Khổng Tử Nhí"
+    }
+  }
+}

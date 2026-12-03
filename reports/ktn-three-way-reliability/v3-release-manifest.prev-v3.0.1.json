@@ -1,0 +1,253 @@
+{
+  "schemaVersion": "3.0",
+  "app": "ktn-web-v2",
+  "releaseTag": "v3.0.1-teacher-ux",
+  "gitCommit": "82e4f03",
+  "generatedAt": "2026-11-22T10:31:54.795Z",
+  "mode": "live",
+  "vendorId": "3529cd2b-7af6-4fda-887c-392a79393d6a",
+  "customPageId": "6adff7ba36309b0002b6e659",
+  "customPageSlug": "so-lien-lac-test",
+  "s3Prefix": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03",
+  "cloudfrontOrigin": "https://d21acfi38wn3iy.cloudfront.net",
+  "totalAssets": 23,
+  "totalBytes": 2946713,
+  "allChunksUnder500KiB": true,
+  "hlsPreloadedOnInitialShell": false,
+  "assets": [
+    {
+      "fileName": "assets/admin-drawers-CGkhpb9r.js",
+      "bytes": 159428,
+      "sizeKiB": 155.69,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "36b48ecf0fcb7168a9d3ef354fec6650c321257b0e96a19c628a8b6fcf25fcb3",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/admin-drawers-CGkhpb9r.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/admin-drawers-CGkhpb9r.js"
+    },
+    {
+      "fileName": "assets/AdminWorkspace-rXrs6hvw.js",
+      "bytes": 203184,
+      "sizeKiB": 198.42,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "94cb0d8888cbe3215e11711645b372238fcedc6951186fd1558c731e28ceb436",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/AdminWorkspace-rXrs6hvw.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/AdminWorkspace-rXrs6hvw.js"
+    },
+    {
+      "fileName": "assets/chat-ui-CZG2A8Ok.js",
+      "bytes": 276715,
+      "sizeKiB": 270.23,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "6ddabd967412d9aabf6e38dba7608926be923b7ba8f7beec7e118a45b120f3fc",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/chat-ui-CZG2A8Ok.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/chat-ui-CZG2A8Ok.js"
+    },
+    {
+      "fileName": "assets/ClassScheduleModal-D_2lDNzs.js",
+      "bytes": 37761,
+      "sizeKiB": 36.88,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "f1580a5a4624100358619308ca1db152de6a7855ac77a4bab780344da3d2da16",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/ClassScheduleModal-D_2lDNzs.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/ClassScheduleModal-D_2lDNzs.js"
+    },
+    {
+      "fileName": "assets/ConsultationCrmWorkspace-BwzP5Y7b.js",
+      "bytes": 121954,
+      "sizeKiB": 119.1,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "74855089458d845ed248276723fa87a6ba95b64477eeb3eb09542a708d83fd73",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/ConsultationCrmWorkspace-BwzP5Y7b.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/ConsultationCrmWorkspace-BwzP5Y7b.js"
+    },
+    {
+      "fileName": "assets/FlashcardsPage-DhsqMcnh.js",
+      "bytes": 2281,
+      "sizeKiB": 2.23,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "89927c4cc1f2a784439cbd1f14bfc86d0baa5da04f2f1f863c49c3a15ea50133",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/FlashcardsPage-DhsqMcnh.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/FlashcardsPage-DhsqMcnh.js"
+    },
+    {
+      "fileName": "assets/games-art-hub-6P8-PZYf.js",
+      "bytes": 112918,
+      "sizeKiB": 110.27,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "01225a6122369d85cc3439cf31aa0856933b55b5a82f97cc5323f4e937341d72",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/games-art-hub-6P8-PZYf.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/games-art-hub-6P8-PZYf.js"
+    },
+    {
+      "fileName": "assets/games-art-stage-ZTBBoIA7.js",
+      "bytes": 123980,
+      "sizeKiB": 121.07,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "eddba54d64c635b3f99f4926298dd731f8b8bf217d899cf9aa084292ad6a3348",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/games-art-stage-ZTBBoIA7.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/games-art-stage-ZTBBoIA7.js"
+    },
+    {
+      "fileName": "assets/games-art-zombie-BVMTX9hr.js",
+      "bytes": 82813,
+      "sizeKiB": 80.87,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "a8286613dcde689506eb689730b163e64995375ab3306ba35131588bbb6d733d",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/games-art-zombie-BVMTX9hr.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/games-art-zombie-BVMTX9hr.js"
+    },
+    {
+      "fileName": "assets/games-ui-Dl2agd2m.js",
+      "bytes": 107152,
+      "sizeKiB": 104.64,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "ac059c0fa557f3bfb1a42fc39debeb53260ef81be3c97d9c28c23099c12ddddd",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/games-ui-Dl2agd2m.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/games-ui-Dl2agd2m.js"
+    },
+    {
+      "fileName": "assets/games-vocab-CqPmlF6l.js",
+      "bytes": 219715,
+      "sizeKiB": 214.57,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "61de817b5514340abc672af6eb754aeac7d1c593437f2ce7c18a51e73e8f1c48",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/games-vocab-CqPmlF6l.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/games-vocab-CqPmlF6l.js"
+    },
+    {
+      "fileName": "assets/games-vocab-en-C_SELSGV.js",
+      "bytes": 45790,
+      "sizeKiB": 44.72,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "bb86cd48372ae4b08827a94e6cecea6cd092433da73210d9d8f2b279f4519043",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/games-vocab-en-C_SELSGV.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/games-vocab-en-C_SELSGV.js"
+    },
+    {
+      "fileName": "assets/index-B5YZU6ck.js",
+      "bytes": 268270,
+      "sizeKiB": 261.98,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "34e1b7d60521099a0e9c9a2ca18f39b7de196d837fa62e29a36e1133c0517f16",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/index-B5YZU6ck.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/index-B5YZU6ck.js"
+    },
+    {
+      "fileName": "assets/index-BskWqMGF.css",
+      "bytes": 117564,
+      "sizeKiB": 114.81,
+      "withinBudget": true,
+      "mimeType": "text/css; charset=utf-8",
+      "sha256": "a6f9929125c8e2176ed76f5a4b0d92cbbce397a70232187e56dec5af725f29d1",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/index-BskWqMGF.css",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/index-BskWqMGF.css"
+    },
+    {
+      "fileName": "assets/LearningPage-Iggr2x8e.js",
+      "bytes": 178958,
+      "sizeKiB": 174.76,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "ec4a75d21a916f1bed3a8549eee04237846bf173d52d9b53e65a0868b107ac95",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/LearningPage-Iggr2x8e.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/LearningPage-Iggr2x8e.js"
+    },
+    {
+      "fileName": "assets/ProfilePage-B3uywdCh.js",
+      "bytes": 12770,
+      "sizeKiB": 12.47,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "f2c65970a3a9208b4a1bbaf08e105068fb763ea61108f54063bb423b55509b93",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/ProfilePage-B3uywdCh.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/ProfilePage-B3uywdCh.js"
+    },
+    {
+      "fileName": "assets/SepayReconciliationPanel-Bet5hrTQ.js",
+      "bytes": 14475,
+      "sizeKiB": 14.14,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "98e59d03b7d4b59e53637cb1258e408779b1bd58afb0942b10ad03889aca120d",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/SepayReconciliationPanel-Bet5hrTQ.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/SepayReconciliationPanel-Bet5hrTQ.js"
+    },
+    {
+      "fileName": "assets/TeacherForumInbox-BZsb5eY7.js",
+      "bytes": 41669,
+      "sizeKiB": 40.69,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "5acc9b65a43540a0def8c4e337d331c8c92f2b83a9fb66981e455ce554b0624d",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/TeacherForumInbox-BZsb5eY7.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/TeacherForumInbox-BZsb5eY7.js"
+    },
+    {
+      "fileName": "assets/TeacherWorkspace-D01KJn-M.js",
+      "bytes": 111228,
+      "sizeKiB": 108.62,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "20a60782eee592ef61dd708edfe34ff1f0242a635efba6519a2584eca8f2e421",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/TeacherWorkspace-D01KJn-M.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/TeacherWorkspace-D01KJn-M.js"
+    },
+    {
+      "fileName": "assets/vendor-hls-Dy2NRv67.js",
+      "bytes": 375279,
+      "sizeKiB": 366.48,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "0fd24ea438c5fd2dc27e348328a90523b4417fa3a2f14e046c7a099e72b8f11b",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/vendor-hls-Dy2NRv67.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/vendor-hls-Dy2NRv67.js"
+    },
+    {
+      "fileName": "assets/vendor-icons-BzVUU2Ri.js",
+      "bytes": 53734,
+      "sizeKiB": 52.47,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "a9167a3dfe1220fc8979d41a6dbecdc543642cbca03bc342e07d4b121bac82c1",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/vendor-icons-BzVUU2Ri.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/vendor-icons-BzVUU2Ri.js"
+    },
+    {
+      "fileName": "assets/vendor-react-CDyLnaSK.js",
+      "bytes": 243720,
+      "sizeKiB": 238.01,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "76d248e452bdfc209c7a6c6d158f6d39d764fcbdf03c55be8a52144e5e47d86f",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/vendor-react-CDyLnaSK.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/vendor-react-CDyLnaSK.js"
+    },
+    {
+      "fileName": "assets/WebChatbotWidget-DtWTBdzm.js",
+      "bytes": 35355,
+      "sizeKiB": 34.53,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "2fbe5fe16055b590a16d08845318523a806e6d3792cceb194312ec897a48886f",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/WebChatbotWidget-DtWTBdzm.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.1-teacher-ux-82e4f03/assets/WebChatbotWidget-DtWTBdzm.js"
+    }
+  ],
+  "rollbackCommand": "node deploy_ktn_react_v2_izteach.cjs --rollback reports/ktn-three-way-reliability/v3-release-manifest.json",
+  "cdnVerifiedCount": 23,
+  "customPageUpdated": true,
+  "customPageVerifiedAt": "2026-11-22T10:32:06.701Z"
+}

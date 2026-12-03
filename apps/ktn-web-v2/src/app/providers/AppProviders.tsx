@@ -36,6 +36,8 @@ export const AppProviders: React.FC<{ children: React.ReactNode }> = ({ children
       new QueryClient({
         defaultOptions: {
           queries: {
+            staleTime: 45_000,
+            gcTime: 5 * 60_000,
             refetchOnWindowFocus: false,
             retry: (failureCount, error) => {
               const status = Number((error as { status?: number })?.status || 0);

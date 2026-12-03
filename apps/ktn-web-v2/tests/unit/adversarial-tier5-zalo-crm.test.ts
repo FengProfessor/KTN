@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // @ts-ignore Root ESM modules
-import { extractLeadMetadata, hasForbiddenAiOutput, PAYMENT_QUICK_REPLIES, redactForLlm, resolveScriptedMenu, runHybridChatbot } from '../../../../consultation-chatbot.mjs';
+import { extractLeadMetadata, hasForbiddenAiOutput, PAYMENT_QUICK_REPLIES, PRE_CHECKOUT_QUICK_REPLIES, redactForLlm, resolveScriptedMenu, runHybridChatbot } from '../../../../consultation-chatbot.mjs';
 // @ts-ignore Root ESM modules
 import { computeZaloSignature, fetchZaloUserProfile, handleZaloWebhook, normalizeVnPhone, sendZaloMessage } from '../../../../consultation-zalo.mjs';
 // @ts-ignore Root ESM modules
@@ -383,12 +383,12 @@ describe('Tier 5 Adversarial Hardening — Domain 1 & Pure Helpers', () => {
     });
     expect(actions[0]?.payload?.body).toContain('/tu-van#checkout=ticket-123');
 
-    // Zalo OA sendZaloMessage with url-converted PAYMENT_QUICK_REPLIES renders oa.open.url button
+    // Zalo OA sendZaloMessage with url-converted PRE_CHECKOUT_QUICK_REPLIES renders oa.open.url button
     const fetchSpy = vi.fn().mockResolvedValueOnce(
       new Response(JSON.stringify({ error: 0, data: { message_id: 'z-pay-btn-1' } }), { status: 200 })
     );
     globalThis.fetch = fetchSpy as any;
-    const urlReplies = PAYMENT_QUICK_REPLIES.map((q: any) =>
+    const urlReplies = PRE_CHECKOUT_QUICK_REPLIES.map((q: any) =>
       q.id === 'OPEN_ORDER_FORM'
         ? { ...q, label: 'Mở cổng tạo đơn & VietQR', url: 'https://mock-ktn.local/tu-van#checkout=t1' }
         : q
@@ -398,7 +398,10 @@ describe('Tier 5 Adversarial Hardening — Domain 1 & Pure Helpers', () => {
       { userId: 'z-u1', message: { id: 'm1', body: 'Thanh toán' }, quickReplies: urlReplies }
     );
     const sentPayload = JSON.parse((fetchSpy.mock.calls[0][1] as any).body);
-    expect(sentPayload.message.attachment.payload.buttons[0]).toMatchObject({
+    const oaUrlButton = sentPayload.message.attachment.payload.buttons.find(
+      (b: any) => b?.type === 'oa.open.url'
+    );
+    expect(oaUrlButton).toMatchObject({
       type: 'oa.open.url',
       payload: { url: 'https://mock-ktn.local/tu-van#checkout=t1' }
     });

@@ -283,6 +283,7 @@ describe('M3 SePay, Unified CRM, RBAC, P0001 Fix & Middleware Integration', () =
     });
     expect(ordRes.status).toBe(200);
     const orderId = ordRes.json.order_id;
+    const orderAmount = Number(ordRes.json.amount);
 
     // (a) Unmatched transfer (no ORD- code)
     const unmatchedRes = await world.postSepay({
@@ -299,7 +300,7 @@ describe('M3 SePay, Unified CRM, RBAC, P0001 Fix & Middleware Integration', () =
     const unknownRes = await world.postSepay({
       id: 9002,
       transferType: 'in',
-      transferAmount: 890000,
+      transferAmount: orderAmount,
       content: 'KTN ORD-999999',
       accountNumber: '0987654321'
     });
@@ -310,7 +311,7 @@ describe('M3 SePay, Unified CRM, RBAC, P0001 Fix & Middleware Integration', () =
     const accMismatchRes = await world.postSepay({
       id: 9003,
       transferType: 'in',
-      transferAmount: 890000,
+      transferAmount: orderAmount,
       content: `KTN ${orderId}`,
       accountNumber: '1111111111'
     });
@@ -335,7 +336,7 @@ describe('M3 SePay, Unified CRM, RBAC, P0001 Fix & Middleware Integration', () =
       token: adminToken,
       json: {
         order_id: orderId,
-        transferAmount: 890000,
+        transferAmount: orderAmount,
         transaction_id: '9005',
         transferContent: `KTN ${orderId}`
       }
@@ -353,7 +354,7 @@ describe('M3 SePay, Unified CRM, RBAC, P0001 Fix & Middleware Integration', () =
     const dupPaidRes = await world.postSepay({
       id: 9006,
       transferType: 'in',
-      transferAmount: 890000,
+      transferAmount: orderAmount,
       content: `KTN ${orderId}`,
       accountNumber: '0987654321'
     });
@@ -364,7 +365,7 @@ describe('M3 SePay, Unified CRM, RBAC, P0001 Fix & Middleware Integration', () =
     const replayTxRes = await world.postSepay({
       id: 9005,
       transferType: 'in',
-      transferAmount: 890000,
+      transferAmount: orderAmount,
       content: `KTN ${orderId}`,
       accountNumber: '0987654321'
     });
@@ -455,11 +456,12 @@ describe('M3 SePay, Unified CRM, RBAC, P0001 Fix & Middleware Integration', () =
       }
     });
     expect(webOrder.status).toBe(200);
+    const webOrderAmount = Number(webOrder.json.amount);
 
     const paySbx = await world.request('/api/ktn/consultations/staff/sepay/sandbox', {
       method: 'POST',
       token: adminToken,
-      json: { order_id: webOrder.json.id, transferAmount: 890000, transaction_id: '77701' }
+      json: { order_id: webOrder.json.id, transferAmount: webOrderAmount, transaction_id: '77701' }
     });
     expect(paySbx.status).toBe(201);
 
@@ -493,11 +495,12 @@ describe('M3 SePay, Unified CRM, RBAC, P0001 Fix & Middleware Integration', () =
       }
     });
     expect(noEmailOrd.status).toBe(200);
+    const noEmailAmount = Number(noEmailOrd.json.amount);
 
     await world.request('/api/ktn/consultations/staff/sepay/sandbox', {
       method: 'POST',
       token: adminToken,
-      json: { order_id: noEmailOrd.json.order_id, transferAmount: 890000, transaction_id: '77702' }
+      json: { order_id: noEmailOrd.json.order_id, transferAmount: noEmailAmount, transaction_id: '77702' }
     });
     const noEmailOrdDb = await world.db.query('SELECT payment_status, approval_status FROM public.ktn_orders WHERE order_id = $1', [noEmailOrd.json.order_id]);
     expect(noEmailOrdDb.rows[0]).toEqual({ payment_status: 'paid', approval_status: 'pending' });
@@ -555,10 +558,10 @@ describe('M3 SePay, Unified CRM, RBAC, P0001 Fix & Middleware Integration', () =
     expect(mgr2Profile.status).toBe(200);
     expect(mgr2Profile.json.actor).toMatchObject({ email: 'mgr2@khongtunhi.com', admin: true, role: 'manager' });
 
-    // (c) PUT staff/guidance: sandbox checkout_enabled, 72-case draft, PII rejection (incl. parenthesized phone) while preserving currency
+    // (c) PUT staff/guidance: sandbox checkout_enabled, 102-case draft, PII rejection (incl. parenthesized phone) while preserving currency
     const draftRes = await world.request('/api/ktn/consultations/staff/guidance/draft', { token: adminToken });
     expect(draftRes.status).toBe(200);
-    expect(draftRes.json.examples.length).toBe(72);
+    expect(draftRes.json.examples.length).toBe(102);
     expect(draftRes.json.maxExamples).toBe(120);
 
     const piiReject = await world.request('/api/ktn/consultations/staff/guidance', {
@@ -954,11 +957,12 @@ describe('M3 SePay, Unified CRM, RBAC, P0001 Fix & Middleware Integration', () =
       }
     });
     expect(ordRes.status).toBe(200);
+    const ordAmount = Number(ordRes.json.amount);
 
     const sepayRes = await invokeMiddleware(localHarness, '/api/ktn/consultations/staff/sepay/sandbox', {
       method: 'POST',
       headers: { authorization: `Bearer ${mgrBearer}` },
-      json: { order_id: ordRes.json.order_id, transferAmount: 890000, transaction_id: '555001' }
+      json: { order_id: ordRes.json.order_id, transferAmount: ordAmount, transaction_id: '555001' }
     });
     expect(sepayRes.status).toBe(201);
     expect(sepayRes.json.status).toBe('accepted');
@@ -1042,12 +1046,14 @@ describe('M3 SePay, Unified CRM, RBAC, P0001 Fix & Middleware Integration', () =
     expect(ordBRes.status).toBe(200);
     const orderA = ordARes.json.id;
     const orderB = ordBRes.json.id;
+    const orderAAmount = Number(ordARes.json.amount);
+    const orderBAmount = Number(ordBRes.json.amount);
 
     // First SePay webhook succeeds for orderA
     const firstPay = await world.postSepay({
       id: 94001,
       transferType: 'in',
-      transferAmount: 890000,
+      transferAmount: orderAAmount,
       content: `KTN ${orderA}`,
       accountNumber: '0987654321'
     });
@@ -1058,7 +1064,7 @@ describe('M3 SePay, Unified CRM, RBAC, P0001 Fix & Middleware Integration', () =
     const conflictOrder = await world.postSepay({
       id: 94001,
       transferType: 'in',
-      transferAmount: 890000,
+      transferAmount: orderBAmount,
       content: `KTN ${orderB}`,
       accountNumber: '0987654321'
     });
@@ -1133,6 +1139,8 @@ describe('M3 SePay, Unified CRM, RBAC, P0001 Fix & Middleware Integration', () =
     });
     expect(lOrdA.status).toBe(200);
     expect(lOrdB.status).toBe(200);
+    const lOrdAAmount = Number(lOrdA.json.amount);
+    const lOrdBAmount = Number(lOrdB.json.amount);
 
     // Fresh mismatch on lOrdB with txId 666001 must still return 201 status='mismatch' (not 409)
     const lMismatch = await invokeMiddleware(localHarness, '/api/ktn/consultations/staff/sepay/sandbox', {
@@ -1147,7 +1155,7 @@ describe('M3 SePay, Unified CRM, RBAC, P0001 Fix & Middleware Integration', () =
     const lFirst = await invokeMiddleware(localHarness, '/api/ktn/consultations/staff/sepay/sandbox', {
       method: 'POST',
       headers: { authorization: `Bearer ${mgrBearer}` },
-      json: { order_id: lOrdA.json.id, transferAmount: 890000, transaction_id: '666002' }
+      json: { order_id: lOrdA.json.id, transferAmount: lOrdAAmount, transaction_id: '666002' }
     });
     expect(lFirst.status).toBe(201);
     expect(lFirst.json.status).toBe('accepted');
@@ -1156,7 +1164,7 @@ describe('M3 SePay, Unified CRM, RBAC, P0001 Fix & Middleware Integration', () =
     const lReplay = await invokeMiddleware(localHarness, '/api/ktn/consultations/staff/sepay/sandbox', {
       method: 'POST',
       headers: { authorization: `Bearer ${mgrBearer}` },
-      json: { order_id: lOrdA.json.id, transferAmount: 890000, transaction_id: '666002' }
+      json: { order_id: lOrdA.json.id, transferAmount: lOrdAAmount, transaction_id: '666002' }
     });
     expect(lReplay.status).toBe(201);
     expect(lReplay.json.duplicate).toBe(true);
@@ -1165,7 +1173,7 @@ describe('M3 SePay, Unified CRM, RBAC, P0001 Fix & Middleware Integration', () =
     const lConflictOrder = await invokeMiddleware(localHarness, '/api/ktn/consultations/staff/sepay/sandbox', {
       method: 'POST',
       headers: { authorization: `Bearer ${mgrBearer}` },
-      json: { order_id: lOrdB.json.id, transferAmount: 890000, transaction_id: '666002' }
+      json: { order_id: lOrdB.json.id, transferAmount: lOrdBAmount, transaction_id: '666002' }
     });
     expect(lConflictOrder.status).toBe(409);
     expect(lConflictOrder.json).toMatchObject({
@@ -1480,6 +1488,7 @@ describe('M3 SePay, Unified CRM, RBAC, P0001 Fix & Middleware Integration', () =
     });
     expect(webOrd.status).toBe(200);
     const orderId = webOrd.json.id;
+    const webOrdAmount = Number(webOrd.json.amount);
 
     // Seed attempts=6 needs_review payment + open reconciliation log + paid order
     const ordRow = localHarness.state.tables.ktn_orders.find((o: any) => o.order_id === orderId);
@@ -1490,7 +1499,7 @@ describe('M3 SePay, Unified CRM, RBAC, P0001 Fix & Middleware Integration', () =
     localHarness.state.tables.ktn_consultation_payments.push({
       transaction_id: txId,
       order_id: orderId,
-      amount: 890000,
+      amount: webOrdAmount,
       status: 'needs_review',
       attempts: 6,
       next_attempt_at: new Date().toISOString(),
@@ -1501,7 +1510,7 @@ describe('M3 SePay, Unified CRM, RBAC, P0001 Fix & Middleware Integration', () =
       transaction_id: txId,
       kind: 'needs_review',
       order_id: orderId,
-      amount: 890000,
+      amount: webOrdAmount,
       account_number: localHarness.env.KTN_SEPAY_ACCOUNT_NO,
       transfer_content: `KTN ${orderId}`,
       resolution_status: 'open',
@@ -1619,12 +1628,13 @@ describe('M3 SePay, Unified CRM, RBAC, P0001 Fix & Middleware Integration', () =
     });
     expect(ordRes.status).toBe(200);
     const orderId = ordRes.json.id;
+    const orderAmount = Number(ordRes.json.amount);
 
     world.pgliteSupabase.setFaults({ failIzTeachAddProducts: true });
     const payRes = await world.postSepay({
       id: 905101,
       transferType: 'in',
-      transferAmount: 890000,
+      transferAmount: orderAmount,
       content: `KTN ${orderId}`,
       accountNumber: '0987654321'
     });
@@ -1684,12 +1694,13 @@ describe('M3 SePay, Unified CRM, RBAC, P0001 Fix & Middleware Integration', () =
       }
     });
     expect(catchOrd.status).toBe(200);
+    const catchOrdAmount = Number(catchOrd.json.amount);
 
     Object.assign(world.env, { KTN_SEPAY_SANDBOX: 'false', KTN_CONSULTATION_MAIL_KEY: '' });
     const catchPay = await world.postSepay({
       id: 905102,
       transferType: 'in',
-      transferAmount: 890000,
+      transferAmount: catchOrdAmount,
       content: `KTN ${catchOrd.json.id}`,
       accountNumber: '0987654321'
     });

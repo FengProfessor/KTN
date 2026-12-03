@@ -5,10 +5,10 @@ function browser(staffMode, full) {
   const dollars = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
   const dates = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
   const fmt = value => value ? dates.format(new Date(value)) : '—';
-  const channels = { web: 'Web', messenger: 'Messenger', zalo_oa: 'Zalo OA' };
-  const states = { bot: 'Bot đang hỗ trợ', waiting: 'Chờ nhận', open: 'Đang tư vấn', closed: 'Đã đóng' };
+  const channels = { web: 'Web', messenger: 'Messenger', zalo_oa: 'Zalo' };
+  const states = { bot: 'Trợ lý đang hỗ trợ', waiting: 'Chờ nhận', open: 'Đang tư vấn', closed: 'Đã đóng' };
   const outcomes = { registered:'Đã đăng ký', declined:'Từ chối', no_response:'Không phản hồi', other:'Khác' };
-  const senders = { customer: 'Khách', advisor: 'Tư vấn viên', manager: 'Quản lý', bot: 'Bot', system: 'KTN', external: 'Fanpage' };
+  const senders = { customer: 'Khách', advisor: 'Tư vấn viên', manager: 'Quản lý', bot: 'Trợ lý', system: 'KTN', external: 'Fanpage' };
   const api = '/api/ktn/consultations/';
   let token = '';
   let actor;
@@ -94,19 +94,19 @@ function browser(staffMode, full) {
       item.append(node('small', [senderLabel, message.actor_email, fmt(message.created_at),
         message.delivery && message.delivery !== 'sent' ? (message.delivery_note || 'Đang gửi') : ''].filter(Boolean).join(' · ')),
       node('p', message.body));
-      // Hiển thị mã VietQR inline ngay trong khung chat (cho khách và quản lý).
+      // Hiển thị mã QR chuyển khoản inline ngay trong khung chat.
       const qr = message.sender !== 'customer' && /(https:\/\/img\.vietqr\.io\/[^\s)]+)/.exec(message.body || '');
       if (qr) {
         const qrCard = node('div', '', { class: 'qr-card' });
-        qrCard.append(node('img', '', { src: qr[1], alt: 'Mã VietQR', class: 'qr-inline', loading: 'lazy' }));
-        item.append(qrCard, link('Xem mã VietQR', qr[1]));
+        qrCard.append(node('img', '', { src: qr[1], alt: 'Mã QR chuyển khoản', class: 'qr-inline', loading: 'lazy' }));
+        item.append(qrCard, link('Xem mã QR chuyển khoản', qr[1]));
       }
       const checkoutMatch = /(?:https?:\/\/[^\s]+)?(\/tu-van#checkout=[^\s]+)/.exec(message.body || '');
       if (checkoutMatch) {
         try {
           const parsed = new URL(checkoutMatch[0], location.origin);
           if (parsed.origin === location.origin && parsed.pathname === '/tu-van') {
-            item.append(link('Mở trang thanh toán VietQR', parsed.pathname + parsed.hash));
+            item.append(link('Mở trang đăng ký khóa học', parsed.pathname + parsed.hash));
           }
         } catch { /* Bỏ qua URL không hợp lệ. */ }
       }
@@ -124,13 +124,13 @@ function browser(staffMode, full) {
     const qr = new URL(payment.qrUrl);
     if (qr.origin !== 'https://img.vietqr.io') return;
     const paid = result.paymentStatus === 'paid';
-    container.replaceChildren(node('h2', 'Đơn ' + result.id),
+    container.replaceChildren(node('h2', 'Đăng ký #' + result.id),
       node('p', paid ? (result.accessStatus === 'approved' ? 'Đã mở khóa. Kiểm tra email để vào học.' : 'Đã nhận tiền. KTN đang mở khóa.') :
-        result.paymentStatus === 'refunded' ? 'Đơn đã hoàn tiền.' : result.paymentStatus === 'cancelled' ? 'Đơn đã hủy.' : 'Chờ thanh toán'));
+        result.paymentStatus === 'refunded' ? 'Đã hoàn tiền.' : result.paymentStatus === 'cancelled' ? 'Đã hủy.' : 'Chờ chuyển khoản'));
     if (!paid && !['refunded','cancelled'].includes(result.paymentStatus)) {
-      container.append(node('img', '', { src: qr.href, alt: 'Mã VietQR', width: '230', height: '260' }),
+      container.append(node('img', '', { src: qr.href, alt: 'Mã QR chuyển khoản', width: '230', height: '260' }),
         node('p', payment.bankName + ' · ' + payment.accountNo + ' · ' + payment.accountName),
-        node('p', dollars.format(result.amount) + ' · ' + payment.transferContent));
+        node('p', dollars.format(result.amount) + ' · Nội dung CK: ' + payment.transferContent));
     }
     if (result.accessStatus === 'approved') container.append(link('Đăng nhập học', '/?login=1'));
   }
@@ -147,14 +147,14 @@ function browser(staffMode, full) {
     const fields = [picker, input('name','text','Họ tên học viên',{ required:'', maxlength:120 }),
       input('email','email','Email tài khoản học',{ required:'', maxlength:254 }),
       input('phone','tel','Số điện thoại phụ huynh',{ required:'', maxlength:30 }),
-      node('small','KTN dùng thông tin để ghi nhận học phí, mở khóa và gửi hướng dẫn đăng nhập.')];
+      node('small','KTN dùng thông tin này để mở khóa học tự động và gửi hướng dẫn đăng nhập qua email.')];
     let previous = '';
     const orderStorage = 'ktn_consult_order:' + token.split('.')[1];
     const refreshPayment = async () => {
       const result = await call('web/status?id=' + checkoutOrder);
       paymentBox(payment, result);
     };
-    const buy = form('Tạo mã VietQR', fields, async data => {
+    const buy = form('Tạo mã QR chuyển khoản', fields, async data => {
       const key = JSON.stringify(data);
       if (key !== previous) requestId = crypto.randomUUID();
       previous = key;
@@ -186,10 +186,23 @@ function browser(staffMode, full) {
     token = (consultOnly ? nonce.get('checkout') : localStorage.getItem('ktn_consult_web')) || '';
     const chat = node('section', '', { class: 'panel' });
     const registration = node('section', '', { class: 'panel registration-panel' });
+    const chatToolbar = node('div', '', { class: 'chat-toolbar' });
     const stateBadge = node('p', '', { class: 'status-badge' });
+    const verifiedCard = node('div', '', { class: 'verified-card', hidden: '' });
+    const ticketBanner = node('div', '', { class: 'ticket-banner', hidden: '' });
     const messages = node('div', '', { class: 'messages', 'aria-live': 'polite' });
-    const quickBar = node('div', '', { class: 'quick-replies', role: 'group', 'aria-label': 'Menu tư vấn nhanh' });
+    const quickBar = node('div', '', { class: 'quick-replies', role: 'group', 'aria-label': 'Menu tư vấn & hỗ trợ nhanh' });
     const waitingFallback = node('div', '', { class: 'waiting-fallback', hidden: '' });
+    const ticketCategoryLabels = {
+      tuyen_sinh: 'Tuyển sinh',
+      nghi_hoc: 'Nghỉ học',
+      hoc_bu: 'Học bù',
+      bao_luu: 'Bảo lưu',
+      hoc_phi: 'Học phí',
+      khieu_nai: 'Khiếu nại',
+      ky_thuat: 'Kỹ thuật',
+      khac: 'Khác'
+    };
     const webStates = {
       bot: 'Trợ lý KTN trực tuyến',
       waiting: 'Đang kết nối tư vấn viên trực tuyến...',
@@ -208,6 +221,7 @@ function browser(staffMode, full) {
       const items = [
         [rb.kids, 'FLOW_KIDS'],
         [rb.adult, 'FLOW_ADULT'],
+        [rb.support || 'Hỗ trợ học viên (Lịch · Nghỉ · Bù · Học phí)', 'FLOW_SUPPORT'],
         [rb.trial, 'FLOW_TRIAL'],
         [rb.handoff, 'MENU_HANDOFF']
       ].filter(([label]) => Boolean(label));
@@ -252,17 +266,67 @@ function browser(staffMode, full) {
     };
     let snapshot = '';
     const begin = async () => {
-      const result = await call('web/start', 'POST');
+      let sourceTag = '';
+      let attribution = null;
+      try {
+        const sp = new URLSearchParams(window.location.search || '');
+        const nguon = sp.get('nguon') || '';
+        const bai = sp.get('bai') || '';
+        const ref = sp.get('ref') || '';
+        const rawAttr = localStorage.getItem('ktn_attr_v1');
+        if (rawAttr) {
+          try { attribution = JSON.parse(rawAttr); } catch {}
+        }
+        const slugFromAttr = (attribution && (attribution.last_touch?.blog_slug || attribution.first_touch?.blog_slug)) || '';
+        if (bai) {
+          sourceTag = (nguon ? `${nguon}:${bai}` : `blog:${bai}`).slice(0, 140);
+        } else if (ref) {
+          sourceTag = `ref:${ref}`.slice(0, 140);
+        } else if (slugFromAttr) {
+          sourceTag = `blog:${slugFromAttr}`.slice(0, 140);
+        } else if (nguon) {
+          sourceTag = nguon.slice(0, 140);
+        } else if (sp.get('utm_source')) {
+          sourceTag = `${sp.get('utm_source')}${sp.get('utm_campaign') ? ':' + sp.get('utm_campaign') : ''}`.slice(0, 140);
+        }
+      } catch {}
+      const result = await call('web/start', 'POST', { sourceTag, attribution });
       token = result.token;
       localStorage.setItem('ktn_consult_web', token);
     };
     let leadDetailsRef = null;
     let phoneInputRef = null;
+    let newChatBtnRef = null;
     const refresh = async () => {
       const data = await call('web/thread');
       lastThreadData = data;
       currentStatus = data.status || 'bot';
       stateBadge.textContent = webStates[data.status] || states[data.status] || '';
+      if (newChatBtnRef) {
+        newChatBtnRef.textContent = data.status === 'closed' ? '+ Bắt đầu hội thoại mới' : '+ Hội thoại mới';
+      }
+      if (data.verifiedCustomer) {
+        const vc = data.verifiedCustomer;
+        const firstClass = Array.isArray(vc.classes) && vc.classes[0] ? vc.classes[0] : null;
+        const classInfo = firstClass
+          ? [firstClass.code, firstClass.scheduleText].filter(Boolean).join(' · ')
+          : '';
+        verifiedCard.textContent = ['Đã xác minh: ' + (vc.name || 'Học viên KTN'), vc.studentCode, classInfo]
+          .filter(Boolean)
+          .join(' · ');
+        verifiedCard.hidden = false;
+      } else {
+        verifiedCard.hidden = true;
+        verifiedCard.textContent = '';
+      }
+      if (data.activeTicket && data.activeTicket.ticketCode) {
+        const catText = ticketCategoryLabels[data.activeTicket.category] || data.activeTicket.category || 'Hỗ trợ';
+        ticketBanner.textContent = `Phiếu ${data.activeTicket.ticketCode} · ${catText}`;
+        ticketBanner.hidden = false;
+      } else {
+        ticketBanner.hidden = true;
+        ticketBanner.textContent = '';
+      }
       syncQuickBar(data);
       const hasHumanReply = Array.isArray(data.messages) && data.messages.some(m => m.sender === 'advisor' || m.sender === 'manager');
       const queuedMs = data.queuedAt ? Date.parse(data.queuedAt) : NaN;
@@ -271,7 +335,15 @@ function browser(staffMode, full) {
       if (next !== snapshot) {
         snapshot = next;
         showMessages(messages, data.messages, 'web');
-        if (!data.messages.length) messages.append(node('p', activeBotFlow?.welcome_message || 'Bạn muốn tìm khóa học nào cho con?'));
+        if (!data.messages.length) {
+          messages.append(
+            node(
+              'p',
+              activeBotFlow?.welcome_message ||
+                'Chào anh/chị! Em là Trợ lý Tư vấn & Hỗ trợ KTN. Anh/chị cần tìm khóa học hay hỗ trợ lịch học, nghỉ học, học bù, học phí ạ?'
+            )
+          );
+        }
         messages.scrollTop = messages.scrollHeight;
       }
       return data;
@@ -293,9 +365,9 @@ function browser(staffMode, full) {
         input('name', 'text', 'Họ tên phụ huynh / học viên', { maxlength: 120 }),
         phoneInput,
         options([
-          ['Mầm non (4–6 tuổi)', 'Mầm non (4–6 tuổi)'],
+          ['Mầm non (5–6 tuổi)', 'Mầm non (5–6 tuổi)'],
           ['Tiểu học (7–11 tuổi)', 'Tiểu học (7–11 tuổi)'],
-          ['Thiếu niên (12–17 tuổi)', 'Thiếu niên (12–17 tuổi)'],
+          ['Thiếu niên (12–18 tuổi)', 'Thiếu niên (12–18 tuổi)'],
           ['Người đi làm 1:1', 'Người đi làm 1:1']
         ], 'Đối tượng học', 'targetGroup'),
         input('goal', 'text', 'Mục tiêu học (giao tiếp, HSK/YCT, công việc...)', { maxlength: 200 }),
@@ -322,6 +394,100 @@ function browser(staffMode, full) {
         await refresh();
       });
       leadDetails.append(node('summary', 'Để lại nhu cầu & số điện thoại'), leadForm);
+      const verifyDetails = node('details', '', { class: 'support-capture', hidden: '' });
+      const verifyPhoneInput = input('phone', 'tel', 'SĐT học viên / phụ huynh (VD: 0912345678)', { required: '', maxlength: 30 });
+      const verifyForm = form('Xác minh ngay', [verifyPhoneInput], async (data, element) => {
+        const cleanedPhone = String(data.phone || '').trim().replace(/[ .-]/g, '');
+        if (!/^(0|\+84)[35789]\d{8}$/.test(cleanedPhone)) {
+          throw new Error('Nhập SĐT di động Việt Nam hợp lệ (10 số bắt đầu bằng 03, 05, 07, 08, 09 hoặc +84).');
+        }
+        const res = await call('web/verify-phone', 'POST', { phone: cleanedPhone });
+        if (res?.verified && res?.customer) {
+          notify('Đã xác minh hồ sơ: ' + (res.customer.name || 'Học viên KTN') + '.');
+          element.reset();
+          verifyDetails.open = false;
+          verifyDetails.hidden = true;
+          await refresh();
+        } else {
+          notify(res?.message || 'Chưa tìm thấy hồ sơ gắn với số điện thoại này. Bạn có thể tạo phiếu hỗ trợ bên dưới.');
+        }
+      });
+      verifyDetails.append(node('summary', 'Xác minh SĐT học viên / phụ huynh'), verifyForm);
+
+      const ticketDetails = node('details', '', { class: 'support-capture', hidden: '' });
+      const ticketCategorySelect = options([
+        ['nghi_hoc', 'Nghỉ học'],
+        ['hoc_bu', 'Học bù'],
+        ['bao_luu', 'Bảo lưu'],
+        ['hoc_phi', 'Học phí'],
+        ['ky_thuat', 'Kỹ thuật'],
+        ['khieu_nai', 'Khiếu nại'],
+        ['khac', 'Khác']
+      ], 'Nhóm yêu cầu hỗ trợ', 'category');
+      const ticketSummaryInput = node('textarea', '', {
+        name: 'summary',
+        rows: 2,
+        required: '',
+        maxlength: 1000,
+        'aria-label': 'Nội dung yêu cầu hỗ trợ',
+        placeholder: 'Ví dụ: Xin nghỉ học tối thứ 6 và nhờ xếp lịch học bù...'
+      });
+      const ticketClassInput = input('classCode', 'text', 'Mã lớp (không bắt buộc)', { maxlength: 60 });
+      const ticketDateInput = input('preferredDate', 'date', 'Ngày mong muốn (không bắt buộc)');
+      const ticketForm = form('Tạo phiếu hỗ trợ', [
+        ticketCategorySelect,
+        ticketSummaryInput,
+        ticketClassInput,
+        ticketDateInput
+      ], async (data, element) => {
+        const summaryText = String(data.summary || '').trim();
+        if (!summaryText) throw new Error('Vui lòng nhập nội dung yêu cầu hỗ trợ.');
+        const res = await call('web/ticket', 'POST', {
+          category: data.category || 'khac',
+          summary: summaryText,
+          ...(String(data.classCode || '').trim() ? { classCode: String(data.classCode).trim() } : {}),
+          ...(String(data.preferredDate || '').trim() ? { preferredDate: String(data.preferredDate).trim() } : {})
+        });
+        notify('Đã tạo phiếu hỗ trợ ' + (res?.ticket?.ticketCode || '') + '. Tư vấn viên KTN sẽ xử lý sớm nhất.');
+        element.reset();
+        ticketDetails.open = false;
+        ticketDetails.hidden = true;
+        await refresh();
+      });
+      ticketDetails.append(node('summary', 'Gửi yêu cầu hỗ trợ (Nghỉ · Học bù · Bảo lưu · Học phí)'), ticketForm);
+
+      const startNewConversation = async () => {
+        const oldConvId = token.split('.')[1] || '';
+        localStorage.removeItem('ktn_consult_web');
+        if (oldConvId) sessionStorage.removeItem('ktn_consult_order:' + oldConvId);
+        token = '';
+        snapshot = '';
+        quickSignature = '';
+        lastRecommendedCourseId = '';
+        lastThreadData = null;
+        currentStatus = 'bot';
+        waitingFallback.hidden = true;
+        leadDetails.open = false;
+        leadDetails.hidden = true;
+        verifyDetails.open = false;
+        verifyDetails.hidden = true;
+        ticketDetails.open = false;
+        ticketDetails.hidden = true;
+        verifiedCard.hidden = true;
+        verifiedCard.textContent = '';
+        ticketBanner.hidden = true;
+        ticketBanner.textContent = '';
+        registration.hidden = true;
+        notify('');
+        await begin();
+        await refresh();
+      };
+      const newChatBtn = button('+ Hội thoại mới', startNewConversation, {
+        class: 'chip chip-new',
+        'data-action': 'new-conversation'
+      });
+      newChatBtnRef = newChatBtn;
+      chatToolbar.append(stateBadge, newChatBtn);
       const refreshAfterSend = async () => {
         const d = await refresh();
         if (d?.status === 'bot' && d.messages?.[d.messages.length - 1]?.sender === 'customer') {
@@ -330,6 +496,20 @@ function browser(staffMode, full) {
         }
       };
       const sendQuick = async (label, menuCommand, nextMenu) => {
+        if (menuCommand === 'OPEN_VERIFY_FORM') {
+          verifyDetails.hidden = false;
+          verifyDetails.open = true;
+          ticketDetails.hidden = true;
+          verifyPhoneInput.focus();
+          return;
+        }
+        if (menuCommand === 'OPEN_TICKET_FORM') {
+          ticketDetails.hidden = false;
+          ticketDetails.open = true;
+          verifyDetails.hidden = true;
+          ticketSummaryInput.focus();
+          return;
+        }
         if (menuCommand === 'OPEN_ORDER_FORM') {
           registration.hidden = false;
           const coursePicker = registration.querySelector('select[name="courseId"]');
@@ -357,12 +537,12 @@ function browser(staffMode, full) {
         MENU_ROOT: [
           ['Chọn khóa học', 'MENU_FAQ', 'MENU_FAQ'],
           ['Học phí & Ưu đãi', 'MENU_FAQ', 'MENU_FAQ'],
-          ['Hướng dẫn thanh toán VietQR', 'MENU_PAYMENT', null],
+          ['Hướng dẫn chuyển khoản', 'MENU_PAYMENT', null],
           ['Để lại nhu cầu & SĐT', 'MENU_NEED_PHONE', null],
           ['Gặp tư vấn viên', 'MENU_HANDOFF', null]
         ],
         MENU_FAQ: [
-          ['Lộ trình trẻ em (4–15 tuổi)', 'MENU_FAQ', null],
+          ['Lộ trình trẻ em (5–18 tuổi)', 'MENU_FAQ', null],
           ['Tiếng Trung người đi làm 1:1', 'MENU_FAQ', null],
           ['Hình thức học & thiết bị', 'MENU_FAQ', null],
           ['Lịch thi HSK / YCT', 'MENU_FAQ', null],
@@ -401,7 +581,7 @@ function browser(staffMode, full) {
           composer.requestSubmit();
         }
       });
-      chat.append(stateBadge, messages, quickBar, waitingFallback, leadDetails, composer);
+      chat.append(chatToolbar, verifiedCard, ticketBanner, messages, quickBar, waitingFallback, verifyDetails, ticketDetails, leadDetails, composer);
       const schedulePoll = () => setTimeout(async () => {
         if (!document.hidden) { try { await refresh(); } catch {} }
         schedulePoll();
@@ -449,7 +629,7 @@ function browser(staffMode, full) {
     const pane = node('section');
     root.replaceChildren(toolbar, pane);
     toolbar.append(node('span', actor.name || actor.email), button('Hộp thư', async () => inbox(pane)),
-      ...actor.admin ? [button('Báo cáo', async () => dashboard(pane)), button('Dữ liệu chatbot', async () => settings(pane))] : []);
+      ...actor.admin ? [button('Báo cáo', async () => dashboard(pane)), button('Cài đặt tư vấn', async () => settings(pane))] : []);
     if (!actor.admin) toolbar.append(button('Đăng xuất', async () => {
       sessionStorage.removeItem('ktn_consult_staff');
       location.reload();
@@ -473,7 +653,7 @@ function browser(staffMode, full) {
     const detail = node('section','',{ class:'panel thread' });
     const state = options([['','Mọi trạng thái'], ['waiting','Chưa nhận'], ['unanswered','Chờ trả lời'], ['overdue','Quá hẹn'],
       ['closed','Đã đóng'], ['open','Đang tư vấn'],
-      ...(full ? [['paid_pending','Đã trả tiền, chờ mở khóa'], ['bot','Bot đang hỗ trợ']] : [])], 'Trạng thái');
+      ...(full ? [['paid_pending','Đã trả tiền, chờ mở khóa'], ['bot','Trợ lý đang hỗ trợ']] : [])], 'Trạng thái');
     state.value = filter;
     const channel = channelSelect();
     const owner = actor.admin ? managerOwner() : null;
@@ -620,7 +800,7 @@ function browser(staffMode, full) {
         }
         block.append(node('p',order.course_name + ' · ' + dollars.format(order.amount) + ' · ' +
           (paid ? (order.approval_status === 'approved' ? 'Đã mở khóa' : 'Đã nhận tiền, chờ mở khóa') : 'Chưa xác nhận tiền')));
-        const transactionLabels = { mismatch:'Lệch số tiền', duplicate:'Nhận thêm giao dịch, cần đối soát',
+        const transactionLabels = { mismatch:'Lệch số tiền', duplicate:'Nhận thêm giao dịch, cần kiểm tra',
           accepted:'Đã nhận tiền', done:'Đã mở khóa và gửi email', needs_review:'Cần kiểm tra' };
         for (const payment of order.ktn_consultation_payments || []) {
           block.append(node('small',[dollars.format(payment.amount),transactionLabels[payment.status],payment.error].filter(Boolean).join(' · ')));
@@ -690,7 +870,7 @@ function browser(staffMode, full) {
           group('Đơn đã trả tiền (' + data.paid.length + ') · ' + dollars.format(data.revenue),data.paid,
             item => item.order_id + ' · ' + dollars.format(item.amount),item => item.consultation_id)
         ] : []),
-        button('Xuất CSV',async () => {
+        button('Xuất Excel',async () => {
           const table = [['Loại','Mã hội thoại','Nhân viên','Kênh','Thời điểm','Chi tiết',...(full ? ['Học phí'] : [])],
             ...data.conversations.map(item => ['Tư vấn',item.id,item.owner_email,item.channel,item.created_at,
               [states[item.status],outcomes[item.outcome]].filter(Boolean).join(' · '),'']),
@@ -717,9 +897,9 @@ function browser(staffMode, full) {
       value:config.course_ids.map(id => id + ':' + (config.duration_presets?.[id] || '')).join(', ')
     });
     const policy = node('textarea',config.policy,{ name:'policy', 'aria-label':'Chính sách được duyệt', rows:7, placeholder:'Chính sách đã duyệt, thời hạn học và điều kiện chuyển người thật' });
-    const examples = node('textarea',JSON.stringify(config.examples,null,2),{ name:'examples', 'aria-label':'Ví dụ đã ẩn danh dạng JSON', rows:12 });
-    const enabled = node('label',' Bật chatbot');
-    const box = input('bot_enabled','checkbox','Bật chatbot');
+    const examples = node('textarea',JSON.stringify(config.examples,null,2),{ name:'examples', 'aria-label':'Danh sách câu hỏi mẫu', rows:12 });
+    const enabled = node('label',' Bật trả lời tự động');
+    const box = input('bot_enabled','checkbox','Bật trả lời tự động');
     box.checked = config.bot_enabled;
     enabled.prepend(box);
     const checkout = node('label',' Mở thanh toán VietQR');
@@ -727,7 +907,7 @@ function browser(staffMode, full) {
     checkoutToggle.checked = config.checkout_enabled;
     checkout.prepend(checkoutToggle);
     const name = input('name','text','Tên tư vấn viên',{ required:'' });
-    const email = input('email','email','Email Supabase Auth',{ required:'' });
+    const email = input('email','email','Email đăng nhập',{ required:'' });
     const current = node('section');
     const members = async () => {
       ({ advisors } = await call('staff/advisors'));
@@ -740,11 +920,11 @@ function browser(staffMode, full) {
         return line;
       }));
     };
-    pane.replaceChildren(node('h2','Dữ liệu chatbot'),
+    pane.replaceChildren(node('h2','Cài đặt tư vấn'),
       node('p','Dùng hội thoại cũ đã ẩn danh để rút các cặp câu hỏi và cách trả lời. Kiểm tra giá, chính sách và xóa thông tin nhận dạng trước khi lưu.'),
       button('Nạp mẫu để rà soát', async () => {
         let existing;
-        try { existing = JSON.parse(examples.value); } catch { throw new Error('Sửa JSON hiện tại trước khi nạp mẫu.'); }
+        try { existing = JSON.parse(examples.value); } catch { throw new Error('Nội dung mẫu hiện tại chưa đúng định dạng.'); }
         if (!Array.isArray(existing)) throw new Error('Ví dụ phải là danh sách.');
         const draft = await call('staff/guidance/draft');
         const questions = new Set(existing.map(item => item?.question));
@@ -757,7 +937,7 @@ function browser(staffMode, full) {
       ...(full ? [node('p','Thời hạn khóa: 1w, 2w, 1m, 2m, 3m hoặc unlimited. Nhập theo dạng mã-khóa:1m.')] : []),
       form('Lưu dữ liệu',[...(full ? [courses] : []),policy,examples,...(full ? [enabled,checkout] : [])],async data => {
         let parsed;
-        try { parsed = JSON.parse(data.examples); } catch { throw new Error('Ví dụ phải là JSON hợp lệ.'); }
+        try { parsed = JSON.parse(data.examples); } catch { throw new Error('Danh sách mẫu chưa đúng định dạng.'); }
         if (!Array.isArray(parsed)) throw new Error('Ví dụ phải là danh sách.');
         const pairs = (data.course_ids || '').split(',').map(value => value.trim()).filter(Boolean).map(value => value.split(':').map(part => part.trim()));
         if (pairs.some(pair => pair.length !== 2)) throw new Error('Nhập khóa theo dạng mã-khóa:thời-hạn.');
@@ -799,19 +979,23 @@ function browser(staffMode, full) {
 }
 
 const styles = `
-:root{font-family:system-ui,sans-serif;color:#261b16;background:#fbf7f0;line-height:1.5}
-*{box-sizing:border-box}body{margin:0}header{background:#781f25;color:white}header div,main{max-width:1160px;margin:auto;padding:16px}
+:root{font-family:'Be Vietnam Pro',system-ui,-apple-system,sans-serif;color:#1c1917;background:#faf7f2;line-height:1.5}
+*{box-sizing:border-box}body{margin:0}header{background:#7f1d1d;color:white}header div,main{max-width:1160px;margin:auto;padding:16px}
 header a{color:inherit;font-weight:650;text-decoration:none}h1{margin:6px 0;font-size:clamp(1.4rem,4vw,2rem)}h2{font-size:1.13rem;margin:0 0 8px}
-h3{font-size:1rem;margin:18px 0 7px}a{color:#781f25}button,input,textarea,select{font:inherit;border-radius:8px;padding:8px 11px}
-button{background:#781f25;color:#fff;border:0;cursor:pointer;min-height:40px}button:disabled{opacity:.5}button[aria-pressed=true]{background:#381012}
+h3{font-size:1rem;margin:18px 0 7px}a{color:#7f1d1d}button,input,textarea,select{font:inherit;border-radius:8px;padding:8px 11px}
+button{background:#7f1d1d;color:#fff;border:0;cursor:pointer;min-height:40px}button:disabled{opacity:.5}button[aria-pressed=true]{background:#450a0a}
 input,textarea,select{border:1px solid #b9a69f;background:white;color:#261b16;max-width:100%;min-width:0}textarea{width:100%;min-height:76px;resize:vertical}
 small{color:#6a5750;display:block;overflow-wrap:anywhere}nav,.controls,form{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}
 form textarea{flex-basis:100%}.panel{border:1px solid #e7dad1;border-radius:12px;background:#fff;padding:13px;margin-bottom:12px;min-width:0}
 .workspace{display:grid;grid-template-columns:minmax(228px,32%) minmax(0,1fr);gap:12px}.list-row,.record{border-bottom:1px solid #eee3dc;padding:7px 0}
 .messages{max-height:52vh;overflow:auto;min-height:80px;margin:8px 0}.message{padding:7px 9px;background:#f7f0e9;border-radius:8px;margin:6px 0;overflow-wrap:anywhere}
-.status-badge{display:inline-block;padding:2px 9px;border-radius:999px;background:#f7f0e9;color:#781f25;font-size:.82rem;font-weight:600;margin:0 0 8px}
-.quick-replies{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.quick-replies[hidden],.lead-capture[hidden],.registration-panel[hidden],.waiting-fallback[hidden]{display:none!important}.chip{background:#f7f0e9;color:#781f25;border:1px solid #d9c5b8;border-radius:999px;padding:6px 12px;min-height:36px;font-size:.9rem}.chip:hover{background:#efe2d7}
-.lead-capture,.waiting-fallback{background:#fbf7f0;border:1px solid #e7dad1;border-radius:10px;padding:8px 10px;margin:8px 0}.waiting-fallback{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.status-badge{display:inline-block;padding:2px 9px;border-radius:999px;background:#f7f0e9;color:#781f25;font-size:.82rem;font-weight:600;margin:0}
+.chat-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px}
+.chip-new{min-height:32px;padding:4px 10px;font-size:.82rem}
+.verified-card{background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;border-radius:10px;padding:7px 10px;font-size:.86rem;margin:0 0 8px}
+.ticket-banner{background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:10px;padding:6px 10px;font-size:.86rem;font-weight:600;margin:0 0 8px}
+.quick-replies{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.quick-replies[hidden],.lead-capture[hidden],.support-capture[hidden],.verified-card[hidden],.ticket-banner[hidden],.registration-panel[hidden],.waiting-fallback[hidden]{display:none!important}.chip{background:#f7f0e9;color:#781f25;border:1px solid #d9c5b8;border-radius:999px;padding:6px 12px;min-height:36px;font-size:.9rem}.chip:hover{background:#efe2d7}
+.lead-capture,.support-capture,.waiting-fallback{background:#fbf7f0;border:1px solid #e7dad1;border-radius:10px;padding:8px 10px;margin:8px 0}.waiting-fallback{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .composer-row{display:flex;align-items:center;gap:8px;margin:6px 0 0;flex-wrap:nowrap}.composer-row textarea{flex:1;min-height:40px;height:40px;max-height:110px;padding:8px 10px;resize:vertical}.composer-row button{flex-shrink:0;min-height:40px;white-space:nowrap}
 .qr-card{margin:8px 0 4px;padding:6px;background:#fff;border:1px solid #e7dad1;border-radius:10px;display:inline-block}.qr-inline{width:176px;max-width:100%;height:auto;display:block;border-radius:6px}
 .message.customer{background:#edf3ee}.message p{margin:3px 0;white-space:pre-wrap}.message small{font-size:.78rem}.list-row button{max-width:100%;margin:0 4px 3px 0}
@@ -823,14 +1007,14 @@ body.embed{background:#fff;height:100%}body.embed header{display:none}body.embed
 
 export function consultationPage(staff, full, embed = false) {
   const nonce = crypto.randomUUID().replace(/-/g,'');
-  const title = staff ? 'Hộp thư tư vấn' : 'Tư vấn khóa học';
+  const title = staff ? 'Hộp thư tư vấn' : 'Tư vấn & Hỗ trợ';
   const bodyAttr = embed ? ' class="embed"' : '';
   return new Response(`<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex"><title>${title} · KTN</title><style nonce="${nonce}">${styles}</style></head><body${bodyAttr}>
   <header><div><a href="/">Học Viện Khổng Tử Nhí</a><h1>${title}</h1></div></header>
   <main><p id="status" role="status"></p><div id="content"></div></main>
   <script nonce="${nonce}">(function(){const __name=fn=>fn;(${browser.toString()})(${Boolean(staff)},${Boolean(full)});})();</script></body></html>`, { headers: {
-    'Content-Type':'text/html; charset=utf-8', 'Cache-Control':'no-store', 'Referrer-Policy':'no-referrer',
+    'Content-Type':'text/html; charset=utf-8', 'Cache-Control':'no-store', 'Referrer-Policy':'strict-origin-when-cross-origin',
     'Content-Security-Policy':`default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; connect-src 'self'; img-src https://img.vietqr.io; base-uri 'none'; frame-ancestors 'self'; form-action 'self'`
   } });
 }
@@ -883,13 +1067,13 @@ export function consultationPublicWidgetScript() {
 
     var panel = document.createElement('section');
     panel.className = 'ktn-chat-panel';
-    panel.setAttribute('aria-label', 'Tư vấn khóa học Khổng Tử Nhí');
+    panel.setAttribute('aria-label', 'Tư vấn & Hỗ trợ Khổng Tử Nhí');
 
     var head = document.createElement('div');
     head.className = 'ktn-chat-head';
     var title = document.createElement('p');
     title.className = 'ktn-chat-title';
-    title.textContent = 'Khổng Tử Nhí · Tư vấn khóa học';
+    title.textContent = 'Khổng Tử Nhí · Tư vấn & Hỗ trợ';
 
     var actions = document.createElement('div');
     actions.className = 'ktn-chat-actions';
@@ -914,7 +1098,7 @@ export function consultationPublicWidgetScript() {
     fab.type = 'button';
     fab.className = 'ktn-chat-fab';
     fab.setAttribute('aria-expanded', 'false');
-    fab.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg><span>Tư vấn khóa học</span>';
+    fab.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg><span>Tư vấn & Hỗ trợ</span>';
 
     var isOpen = false;
     var iframeMounted = false;
@@ -929,7 +1113,7 @@ export function consultationPublicWidgetScript() {
         var frame = document.createElement('iframe');
         frame.className = 'ktn-chat-iframe';
         frame.src = '/tu-van?embed=1';
-        frame.title = 'Tư vấn khóa học Khổng Tử Nhí';
+        frame.title = 'Tư vấn & Hỗ trợ Khổng Tử Nhí';
         frame.setAttribute('allow', 'clipboard-write');
         body.appendChild(frame);
       }

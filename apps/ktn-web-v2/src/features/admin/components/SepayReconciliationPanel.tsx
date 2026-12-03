@@ -7,6 +7,7 @@ import {
   FlaskConical,
   AlertTriangle,
   ExternalLink,
+  ChevronDown,
 } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { ktnApi } from '@/services/api/ktnApiClient';
@@ -155,12 +156,12 @@ export const SepayReconciliationPanel: React.FC<SepayReconciliationPanelProps> =
       return ktnApi.resolveSepayReconciliation(vars);
     },
     onSuccess: () => {
-      addToast({ title: tr('Đã cập nhật đối soát SePay', 'Updated reconciliation log'), variant: 'success' });
+      addToast({ title: tr('Đã cập nhật giao dịch', 'Updated transfer record'), variant: 'success' });
       invalidateAll();
     },
     onError: (err) => {
       addToast({
-        title: tr('Lỗi xử lý đối soát', 'Reconciliation error'),
+        title: tr('Không thể cập nhật giao dịch', 'Could not update transfer'),
         description: err instanceof Error ? err.message : undefined,
         variant: 'error',
       });
@@ -173,12 +174,12 @@ export const SepayReconciliationPanel: React.FC<SepayReconciliationPanelProps> =
       return ktnApi.retryConsultationPayment(vars);
     },
     onSuccess: () => {
-      addToast({ title: tr('Đã thử kích hoạt lại đơn thanh toán', 'Retried payment provisioning'), variant: 'success' });
+      addToast({ title: tr('Đã thử kích hoạt lại đơn thanh toán', 'Retried order activation'), variant: 'success' });
       invalidateAll();
     },
     onError: (err) => {
       addToast({
-        title: tr('Lỗi thử lại cấp khóa', 'Retry provisioning failed'),
+        title: tr('Thử kích hoạt lại thất bại', 'Retry activation failed'),
         description: err instanceof Error ? err.message : undefined,
         variant: 'error',
       });
@@ -218,12 +219,12 @@ export const SepayReconciliationPanel: React.FC<SepayReconciliationPanelProps> =
       });
     },
     onSuccess: () => {
-      addToast({ title: tr('Đã chạy giao dịch SePay Sandbox', 'Simulated SePay webhook event'), variant: 'success' });
+      addToast({ title: tr('Đã chạy giao dịch mẫu', 'Simulated test transfer'), variant: 'success' });
       invalidateAll();
     },
     onError: (err) => {
       addToast({
-        title: tr('Lỗi giả lập SePay', 'Sandbox simulation failed'),
+        title: tr('Chạy giao dịch mẫu thất bại', 'Test transfer failed'),
         description: err instanceof Error ? err.message : undefined,
         variant: 'error',
       });
@@ -240,6 +241,40 @@ export const SepayReconciliationPanel: React.FC<SepayReconciliationPanelProps> =
     return 'border-amber-200 bg-amber-50 text-amber-950';
   };
 
+  const getKindLabel = (kind: SepayReconciliationKind): string => {
+    switch (kind) {
+      case 'mismatch':
+        return tr('Lệch số tiền', 'Amount mismatch');
+      case 'duplicate':
+        return tr('Trùng giao dịch', 'Duplicate');
+      case 'needs_review':
+        return tr('Cần kiểm tra', 'Needs review');
+      case 'unmatched':
+        return tr('Chưa khớp đơn', 'Unmatched');
+      case 'unknown_order':
+        return tr('Không thấy mã đơn', 'Unknown order');
+      case 'account_mismatch':
+        return tr('Sai tài khoản nhận', 'Account mismatch');
+      case 'accepted':
+        return tr('Đã khớp', 'Matched');
+      default:
+        return kind;
+    }
+  };
+
+  const getResolutionLabel = (status: SepayReconciliationResolutionStatus): string => {
+    switch (status) {
+      case 'open':
+        return tr('Chưa xử lý', 'Open');
+      case 'resolved':
+        return tr('Đã xử lý', 'Resolved');
+      case 'ignored':
+        return tr('Đã bỏ qua', 'Ignored');
+      default:
+        return status;
+    }
+  };
+
   return (
     <div
       data-testid="sepay-reconciliation-panel"
@@ -249,12 +284,12 @@ export const SepayReconciliationPanel: React.FC<SepayReconciliationPanelProps> =
         <div>
           <h3 className="flex items-center gap-1.5 font-display text-sm font-extrabold text-stone-900">
             <AlertTriangle className="h-4 w-4 text-red-800" />
-            <span>{tr('Hàng đợi đối soát SePay & Giao dịch lệch', 'SePay Reconciliation Queue')}</span>
+            <span>{tr('Kiểm tra chuyển khoản', 'Bank Transfers')}</span>
           </h3>
           <p className="text-[11px] text-stone-500">
             {tr(
-              'Theo dõi giao dịch lệch tiền, trùng lặp, chưa khớp mã đơn hoặc cần duyệt thủ công.',
-              'Track mismatched, duplicate, unmatched, and review-required SePay transfers.'
+              'Giao dịch lệch tiền, trùng lặp hoặc chưa khớp đơn.',
+              'Mismatched, duplicate, or unmatched bank transfers.'
             )}
           </p>
         </div>
@@ -270,7 +305,7 @@ export const SepayReconciliationPanel: React.FC<SepayReconciliationPanelProps> =
           >
             <option value="">{tr('Mọi trạng thái', 'All statuses')}</option>
             <option value="open">{tr('Chưa xử lý', 'Open')}</option>
-            <option value="resolved">{tr('Đã đối soát', 'Resolved')}</option>
+            <option value="resolved">{tr('Đã xử lý', 'Resolved')}</option>
             <option value="ignored">{tr('Đã bỏ qua', 'Ignored')}</option>
           </select>
 
@@ -280,29 +315,32 @@ export const SepayReconciliationPanel: React.FC<SepayReconciliationPanelProps> =
             onChange={(e) => setKindFilter(e.target.value as SepayReconciliationKind | '')}
             className="rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs font-semibold"
           >
-            <option value="">{tr('Mọi loại cảnh báo', 'All kinds')}</option>
-            <option value="mismatch">mismatch</option>
-            <option value="duplicate">duplicate</option>
-            <option value="needs_review">needs_review</option>
-            <option value="unmatched">unmatched</option>
-            <option value="unknown_order">unknown_order</option>
-            <option value="account_mismatch">account_mismatch</option>
-            <option value="accepted">accepted</option>
+            <option value="">{tr('Mọi loại giao dịch', 'All types')}</option>
+            <option value="mismatch">{tr('Lệch số tiền', 'Amount mismatch')}</option>
+            <option value="duplicate">{tr('Trùng giao dịch', 'Duplicate')}</option>
+            <option value="needs_review">{tr('Cần kiểm tra', 'Needs review')}</option>
+            <option value="unmatched">{tr('Chưa khớp đơn', 'Unmatched')}</option>
+            <option value="unknown_order">{tr('Không thấy mã đơn', 'Unknown order')}</option>
+            <option value="account_mismatch">{tr('Sai tài khoản nhận', 'Account mismatch')}</option>
+            <option value="accepted">{tr('Đã khớp', 'Matched')}</option>
           </select>
         </div>
       </div>
 
-      {/* Non-prod Sandbox Simulator */}
+      {/* Non-prod Sandbox Simulator (collapsed by default to avoid cluttering daily ops) */}
       {(isSandboxSimulatorAllowed() || isDemoMode) && (
-        <div
+        <details
           data-testid="sepay-sandbox-simulator"
-          className="rounded-xl border border-sky-200 bg-sky-50/70 p-3"
+          className="group rounded-xl border border-stone-200 bg-stone-50/70 p-2.5"
         >
-          <p className="flex items-center gap-1.5 font-bold text-sky-950">
-            <FlaskConical className="h-3.5 w-3.5 text-sky-700" />
-            <span>{tr('SePay Sandbox Simulator (Chỉ môi trường kiểm thử)', 'SePay Sandbox Simulator')}</span>
-          </p>
-          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-5">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-1.5 text-[11px] font-bold text-stone-600 hover:text-stone-900">
+            <span className="inline-flex items-center gap-1.5">
+              <FlaskConical className="h-3.5 w-3.5 text-sky-700" />
+              <span>{tr('Thử giao dịch mẫu', 'Test Transfer Simulator')}</span>
+            </span>
+            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-stone-400 transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-5">
             <input
               type="text"
               data-testid="sepay-sandbox-order-input"
@@ -314,7 +352,7 @@ export const SepayReconciliationPanel: React.FC<SepayReconciliationPanelProps> =
                 }
               }}
               placeholder="ORD-261105"
-              className="rounded-lg border border-sky-200 bg-white px-2.5 py-1.5 font-mono text-xs"
+              className="rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 font-mono text-xs"
             />
             <input
               type="number"
@@ -322,7 +360,7 @@ export const SepayReconciliationPanel: React.FC<SepayReconciliationPanelProps> =
               value={simAmount}
               onChange={(e) => setSimAmount(e.target.value)}
               placeholder="963000"
-              className="rounded-lg border border-sky-200 bg-white px-2.5 py-1.5 font-mono text-xs"
+              className="rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 font-mono text-xs"
             />
             <input
               type="text"
@@ -330,18 +368,18 @@ export const SepayReconciliationPanel: React.FC<SepayReconciliationPanelProps> =
               value={simContent}
               onChange={(e) => setSimContent(e.target.value)}
               placeholder="KTN ORD-261105"
-              className="rounded-lg border border-sky-200 bg-white px-2.5 py-1.5 text-xs"
+              className="rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs"
             />
             <select
               data-testid="sepay-sandbox-kind-select"
               value={simKind}
               onChange={(e) => setSimKind(e.target.value)}
-              className="rounded-lg border border-sky-200 bg-white px-2.5 py-1.5 text-xs"
+              className="rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs"
             >
-              <option value="accepted">accepted</option>
-              <option value="mismatch">mismatch</option>
-              <option value="duplicate">duplicate</option>
-              <option value="unmatched">unmatched</option>
+              <option value="accepted">{tr('Đã khớp', 'Matched')}</option>
+              <option value="mismatch">{tr('Lệch số tiền', 'Amount mismatch')}</option>
+              <option value="duplicate">{tr('Trùng giao dịch', 'Duplicate')}</option>
+              <option value="unmatched">{tr('Chưa khớp đơn', 'Unmatched')}</option>
             </select>
             <button
               type="button"
@@ -350,16 +388,16 @@ export const SepayReconciliationPanel: React.FC<SepayReconciliationPanelProps> =
               onClick={() => sandboxMutation.mutate()}
               className="rounded-lg bg-sky-700 px-3 py-1.5 font-bold text-white hover:bg-sky-800 disabled:opacity-50"
             >
-              {tr('Giả lập Webhook SePay', 'Simulate SePay')}
+              {tr('Giả lập giao dịch', 'Simulate transfer')}
             </button>
           </div>
-        </div>
+        </details>
       )}
 
       {/* Reconciliation Table / Cards */}
       {reconQuery.isLoading ? (
         <p className="py-4 text-center text-stone-500">
-          {tr('Đang tải dữ liệu đối soát...', 'Loading reconciliation logs...')}
+          {tr('Đang tải danh sách chuyển khoản...', 'Loading bank transfers...')}
         </p>
       ) : reconQuery.isError ? (
         <div
@@ -372,8 +410,8 @@ export const SepayReconciliationPanel: React.FC<SepayReconciliationPanelProps> =
             <div>
               <p className="font-bold text-red-900">
                 {tr(
-                  'Không thể tải danh sách đối soát SePay.',
-                  'Failed to load SePay reconciliation logs.'
+                  'Không tải được danh sách chuyển khoản.',
+                  'Failed to load bank transfers.'
                 )}
               </p>
               <p className="mt-0.5 text-red-800">
@@ -395,7 +433,7 @@ export const SepayReconciliationPanel: React.FC<SepayReconciliationPanelProps> =
         </div>
       ) : items.length === 0 ? (
         <p className="py-4 text-center text-stone-500">
-          {tr('Không có giao dịch đối soát nào.', 'No reconciliation logs found.')}
+          {tr('Chưa có giao dịch cần kiểm tra.', 'No transfers to review.')}
         </p>
       ) : (
         <div className="space-y-2">
@@ -419,14 +457,14 @@ export const SepayReconciliationPanel: React.FC<SepayReconciliationPanelProps> =
                       {log.transaction_id}
                     </span>
                     <span
-                      className={`rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase ${kindBadgeClass(
+                      className={`rounded border px-1.5 py-0.5 text-[10px] font-bold ${kindBadgeClass(
                         log.kind
                       )}`}
                     >
-                      {log.kind}
+                      {getKindLabel(log.kind)}
                     </span>
                     <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-bold text-stone-700">
-                      {log.resolution_status}
+                      {getResolutionLabel(log.resolution_status)}
                     </span>
                     {(log.order_id || log.claimed_order_code) && (
                       <button
@@ -447,7 +485,7 @@ export const SepayReconciliationPanel: React.FC<SepayReconciliationPanelProps> =
                     {typeof log.expected_amount === 'number' &&
                       log.expected_amount !== log.amount && (
                         <span className="ml-1.5 text-[11px] font-semibold text-red-700">
-                          ({tr('Kỳ vọng:', 'Expected:')} {formatVnd(log.expected_amount)})
+                          ({tr('Đơn:', 'Order:')} {formatVnd(log.expected_amount)})
                         </span>
                       )}
                   </div>
@@ -537,7 +575,7 @@ export const SepayReconciliationPanel: React.FC<SepayReconciliationPanelProps> =
                       className="inline-flex items-center gap-1 rounded-lg bg-amber-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-amber-700"
                     >
                       <RefreshCw className="h-3 w-3" />
-                      <span>{tr('Thử cấp lại', 'Retry Provisioning')}</span>
+                      <span>{tr('Thử cấp lại', 'Retry Activation')}</span>
                     </button>
                   )}
                 </div>

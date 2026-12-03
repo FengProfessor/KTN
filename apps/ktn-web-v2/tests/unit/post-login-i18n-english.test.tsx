@@ -29,6 +29,7 @@ import { LessonForumPanel } from '@/features/learning/components/LessonForumPane
 import { ClassroomsPage } from '@/features/classrooms/components/ClassroomsPage';
 import { ClassScheduleModal } from '@/features/classrooms/components/ClassScheduleModal';
 import { ChatLayout } from '@/features/chat/components/ChatLayout';
+import { ConversationList } from '@/features/chat/components/ConversationList';
 import { NotificationCenter } from '@/features/notifications/components/NotificationCenter';
 import { TeacherHome } from '@/features/teacher/components/TeacherHome';
 import { TeacherWorkspace } from '@/features/teacher/components/TeacherWorkspace';
@@ -255,7 +256,7 @@ describe('Post-Login Bilingual i18n (VI <-> EN) Across All Modules & Roles', () 
       useAuthStore.setState({ user: SAMPLE_STUDENT as any, isRestoring: false });
     });
 
-    it('renders StudentHome and FlashcardsPage in English with lang=en iframe parameter', async () => {
+    it('renders StudentHome and native FlashcardsPage cleanly in English', async () => {
       vi.spyOn(ktnApi, 'getHomeworks').mockResolvedValue([]);
       vi.spyOn(ktnApi, 'getNotifications').mockResolvedValue({
         notifications: DEMO_NOTIFICATIONS,
@@ -276,14 +277,23 @@ describe('Post-Login Bilingual i18n (VI <-> EN) Across All Modules & Roles', () 
       });
       const homeText = document.body.textContent || '';
       expect(homeText).toContain('Chinese Games');
-      expect(homeText).toContain('Next');
+      expect(homeText).toMatch(/Today|Schedule|Week/i);
       unmount();
 
       renderWithProviders(<FlashcardsPage />);
-      expect(screen.getByText(/Back to Home/i)).toBeInTheDocument();
-      expect(screen.getByText(/605 cards/i)).toBeInTheDocument();
-      const iframe = screen.getByTitle(/Flashcard|Flashcards/i) as HTMLIFrameElement;
-      expect(iframe.getAttribute('src')).toContain('lang=en');
+      expect(document.querySelector('iframe')).toBeNull();
+      expect(screen.getByTestId('flashcards-back-home-btn')).toHaveTextContent(/Back/i);
+      expect(screen.getByTestId('flashcards-level-lo1')).toHaveTextContent(/Track 1/i);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('flashcard-front-word')).toHaveTextContent('你');
+      });
+
+      expect(screen.getByTestId('flashcards-reveal-btn')).toHaveTextContent(/Show answer/i);
+      expect(screen.getByTestId('flashcards-write-btn')).toHaveTextContent(/Practice writing/i);
+
+      fireEvent.click(screen.getByTestId('flashcards-reveal-btn'));
+      expect(screen.getByTestId('flashcard-back-meaning')).toHaveTextContent('You');
     });
 
     it('renders GameHub and all 4 Chinese games in English and hides HV: lines in en mode', async () => {
@@ -456,14 +466,24 @@ describe('Post-Login Bilingual i18n (VI <-> EN) Across All Modules & Roles', () 
       });
       unmountCls();
 
-      // ChatLayout
+      // ChatLayout + ConversationList filter tabs in English
       const { unmount: unmountChat } = renderWithProviders(<ChatLayout />);
       await waitFor(() => {
         expect(document.body.textContent).toContain('Messages');
       });
+      unmountChat();
+
+      const { unmount: unmountConvList } = renderWithProviders(
+        <ConversationList
+          rooms={DEMO_CHAT_ROOMS}
+          activeRoomId={DEMO_CHAT_ROOMS[0]?.roomId || null}
+          isLoading={false}
+          onSelectRoom={vi.fn()}
+        />
+      );
       expect(document.body.textContent).toContain('Recent');
       expect(document.body.textContent).toContain('Unread');
-      unmountChat();
+      unmountConvList();
 
       // NotificationCenter
       renderWithProviders(<NotificationCenter />);

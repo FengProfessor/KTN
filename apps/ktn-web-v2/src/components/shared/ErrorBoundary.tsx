@@ -74,16 +74,16 @@ class BaseErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundar
 
     const isRoot = this.props.scope === 'root';
     const title = this.state.isChunkError
-      ? trStatic('Hệ thống vừa được cập nhật phiên bản mới', 'A new version is available')
-      : trStatic('Đã xảy ra sự cố hiển thị tạm thời', 'Something went wrong while displaying this view');
+      ? trStatic('Có bản cập nhật mới', 'A new version is available')
+      : trStatic('Trang gặp lỗi tạm thời', 'Something went wrong');
     const description = this.state.isChunkError
       ? trStatic(
-          'Vui lòng bấm Tải lại trang để đồng bộ giao diện mới nhất.',
-          'Please reload the page to load the latest update.'
+          'Bấm Tải lại để dùng bản mới nhất.',
+          'Please reload to use the latest version.'
         )
       : trStatic(
-          'Dữ liệu học tập của bạn vẫn an toàn. Bạn có thể thử tải lại trang hoặc quay về trang chủ.',
-          'Your learning data is safe. You can reload the page or return to the home screen.'
+          'Dữ liệu vẫn an toàn. Thử tải lại hoặc về trang chủ.',
+          'Your data is safe. Try reloading or return home.'
         );
 
     return (
@@ -107,7 +107,7 @@ class BaseErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundar
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#8B0000] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-red-900"
             >
               <RefreshCw className="h-3.5 w-3.5" />
-              {trStatic('Tải lại trang', 'Reload page')}
+              {trStatic('Tải lại', 'Reload')}
             </button>
             <button
               type="button"

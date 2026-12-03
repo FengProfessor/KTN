@@ -1,7 +1,7 @@
 {
   "id": "/custom-page/so-lien-lac-test",
-  "name": "Sổ Liên Lạc Điện Tử — Học Viện Khổng Tử Nhí",
-  "short_name": "Khổng Tử Nhí",
+  "name": "KTN",
+  "short_name": "KTN",
   "description": "Sổ liên lạc điện tử, Bài tập, Trò chuyện lớp học & Lịch học — Học Viện Khổng Tử Nhí",
   "start_url": "/custom-page/so-lien-lac-test",
   "scope": "/",

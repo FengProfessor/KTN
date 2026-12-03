@@ -491,6 +491,7 @@ describe('Web-first public Chatbot Widget, ?embed=1 mode & All-In-One SQL 202611
       expect(thread.json.quickReplies.map((q: { id: string }) => q.id)).toEqual([
         'FLOW_KIDS',
         'FLOW_ADULT',
+        'FLOW_SUPPORT',
         'FLOW_TRIAL',
         'MENU_HANDOFF'
       ]);
@@ -510,8 +511,15 @@ describe('Web-first public Chatbot Widget, ?embed=1 mode & All-In-One SQL 202611
       expect(thread.json.status).toBe('bot');
       expect(thread.json.leadMeta?.recommended_course_id).toBeTruthy();
       const ids = thread.json.quickReplies.map((q: { id: string }) => q.id);
-      expect(ids).toContain('OPEN_ORDER_FORM');
+      expect(ids).toContain('FLOW_PRE_CHECKOUT');
       expect(ids).toContain('MENU_HANDOFF');
+
+      expect((await sendFlow('Đăng ký khóa học', 'FLOW_PRE_CHECKOUT')).status).toBe(200);
+      thread = await world.request('/api/ktn/consultations/web/thread', { token: start.token });
+      expect(thread.json.status).toBe('bot');
+      expect(thread.json.messages.at(-1)?.body).toContain('trò chuyện trực tiếp thêm với tư vấn viên trước khi chuyển khoản');
+      const gateIds = thread.json.quickReplies.map((q: { id: string }) => q.id);
+      expect(gateIds).toEqual(['MENU_HANDOFF', 'OPEN_ORDER_FORM', 'FLOW_MORE_QUESTIONS']);
       expect(world.mocks.upstreamCalls.gemini).toHaveLength(0);
     } finally {
       await world.close();

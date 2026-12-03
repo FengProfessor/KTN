@@ -1,0 +1,253 @@
+{
+  "schemaVersion": "3.0",
+  "app": "ktn-web-v2",
+  "releaseTag": "v3.0.0",
+  "gitCommit": "82e4f03",
+  "generatedAt": "2026-11-22T09:33:47.771Z",
+  "mode": "live",
+  "vendorId": "3529cd2b-7af6-4fda-887c-392a79393d6a",
+  "customPageId": "6adff7ba36309b0002b6e659",
+  "customPageSlug": "so-lien-lac-test",
+  "s3Prefix": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03",
+  "cloudfrontOrigin": "https://d21acfi38wn3iy.cloudfront.net",
+  "totalAssets": 23,
+  "totalBytes": 2926673,
+  "allChunksUnder500KiB": true,
+  "hlsPreloadedOnInitialShell": false,
+  "assets": [
+    {
+      "fileName": "assets/admin-drawers-DchT0GqU.js",
+      "bytes": 159428,
+      "sizeKiB": 155.69,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "1dbf8fc989a3e16c3c3351743c333151ee5891479fd8f1d3ed4aea661e6d7947",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/admin-drawers-DchT0GqU.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/admin-drawers-DchT0GqU.js"
+    },
+    {
+      "fileName": "assets/AdminWorkspace-CfHYMtpG.js",
+      "bytes": 203185,
+      "sizeKiB": 198.42,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "de94d83d26691bbacffc0656cb8a875eefecf286cd7d7aa33473969bb74a0b9b",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/AdminWorkspace-CfHYMtpG.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/AdminWorkspace-CfHYMtpG.js"
+    },
+    {
+      "fileName": "assets/chat-ui-B09NzKvK.js",
+      "bytes": 276715,
+      "sizeKiB": 270.23,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "68e1e5212c129334fbc44ed6e555838740f0a68d595f471d40ad4232bd264596",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/chat-ui-B09NzKvK.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/chat-ui-B09NzKvK.js"
+    },
+    {
+      "fileName": "assets/ClassScheduleModal-DnSIKiZf.js",
+      "bytes": 37761,
+      "sizeKiB": 36.88,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "bbd2b39ae874063c47ef84b3ceb36812932fbb733da02b2f15beda9fa2f54943",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/ClassScheduleModal-DnSIKiZf.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/ClassScheduleModal-DnSIKiZf.js"
+    },
+    {
+      "fileName": "assets/ConsultationCrmWorkspace-BMO7KK7V.js",
+      "bytes": 121955,
+      "sizeKiB": 119.1,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "516b1e94e94848ce1138caf1a30a07cff140857d79c08ce8cf35de31c1584d7b",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/ConsultationCrmWorkspace-BMO7KK7V.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/ConsultationCrmWorkspace-BMO7KK7V.js"
+    },
+    {
+      "fileName": "assets/FlashcardsPage-V1ftARwr.js",
+      "bytes": 2281,
+      "sizeKiB": 2.23,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "ad730cb1b4c407e09ca65535027e9b4ab6fb21598ae400fc0140dce8a4b9b621",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/FlashcardsPage-V1ftARwr.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/FlashcardsPage-V1ftARwr.js"
+    },
+    {
+      "fileName": "assets/games-art-hub-6P8-PZYf.js",
+      "bytes": 112918,
+      "sizeKiB": 110.27,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "01225a6122369d85cc3439cf31aa0856933b55b5a82f97cc5323f4e937341d72",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/games-art-hub-6P8-PZYf.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/games-art-hub-6P8-PZYf.js"
+    },
+    {
+      "fileName": "assets/games-art-stage-ZTBBoIA7.js",
+      "bytes": 123980,
+      "sizeKiB": 121.07,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "eddba54d64c635b3f99f4926298dd731f8b8bf217d899cf9aa084292ad6a3348",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/games-art-stage-ZTBBoIA7.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/games-art-stage-ZTBBoIA7.js"
+    },
+    {
+      "fileName": "assets/games-art-zombie-BVMTX9hr.js",
+      "bytes": 82813,
+      "sizeKiB": 80.87,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "a8286613dcde689506eb689730b163e64995375ab3306ba35131588bbb6d733d",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/games-art-zombie-BVMTX9hr.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/games-art-zombie-BVMTX9hr.js"
+    },
+    {
+      "fileName": "assets/games-ui-DvBLsC7P.js",
+      "bytes": 107152,
+      "sizeKiB": 104.64,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "194a5226ff3806600d6edcaeb0ec9a5f2adfa7709912a4300b64d08606106631",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/games-ui-DvBLsC7P.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/games-ui-DvBLsC7P.js"
+    },
+    {
+      "fileName": "assets/games-vocab-CqPmlF6l.js",
+      "bytes": 219715,
+      "sizeKiB": 214.57,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "61de817b5514340abc672af6eb754aeac7d1c593437f2ce7c18a51e73e8f1c48",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/games-vocab-CqPmlF6l.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/games-vocab-CqPmlF6l.js"
+    },
+    {
+      "fileName": "assets/games-vocab-en-C_SELSGV.js",
+      "bytes": 45790,
+      "sizeKiB": 44.72,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "bb86cd48372ae4b08827a94e6cecea6cd092433da73210d9d8f2b279f4519043",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/games-vocab-en-C_SELSGV.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/games-vocab-en-C_SELSGV.js"
+    },
+    {
+      "fileName": "assets/index-BsfR6e2C.js",
+      "bytes": 267418,
+      "sizeKiB": 261.15,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "5ebacee56c5a0ac17759f6ab81d89f3d5e66e34c74d768368f6661669bf6de95",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/index-BsfR6e2C.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/index-BsfR6e2C.js"
+    },
+    {
+      "fileName": "assets/index-BzNfYJI7.css",
+      "bytes": 116661,
+      "sizeKiB": 113.93,
+      "withinBudget": true,
+      "mimeType": "text/css; charset=utf-8",
+      "sha256": "082540a9efa2cabeae40c6b8c700da02c0fcb2d838451c2957175616f2ecb522",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/index-BzNfYJI7.css",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/index-BzNfYJI7.css"
+    },
+    {
+      "fileName": "assets/LearningPage-DVAlAsf6.js",
+      "bytes": 178958,
+      "sizeKiB": 174.76,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "5da2afbd95a9ef2f441f9cabd38a02df9d0f5da960823a43a4e893320150d0c1",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/LearningPage-DVAlAsf6.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/LearningPage-DVAlAsf6.js"
+    },
+    {
+      "fileName": "assets/ProfilePage-DxAmRRk2.js",
+      "bytes": 12770,
+      "sizeKiB": 12.47,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "d58920768f15f4e9f29b9355173dabdb5d36c64c37228e9a1b54eaf23417c2bd",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/ProfilePage-DxAmRRk2.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/ProfilePage-DxAmRRk2.js"
+    },
+    {
+      "fileName": "assets/SepayReconciliationPanel-C7_npyQj.js",
+      "bytes": 14475,
+      "sizeKiB": 14.14,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "7e31590cc5d1391f7119ce1d66c13b94e32323479c6a21cd894af5030ac24eb9",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/SepayReconciliationPanel-C7_npyQj.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/SepayReconciliationPanel-C7_npyQj.js"
+    },
+    {
+      "fileName": "assets/TeacherForumInbox-DMxmAdFL.js",
+      "bytes": 40714,
+      "sizeKiB": 39.76,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "7ea293e330cf7c9ae2aa3d0d201e49ea2ca96dc910dcd6e5a455c06d8a4d70cf",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/TeacherForumInbox-DMxmAdFL.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/TeacherForumInbox-DMxmAdFL.js"
+    },
+    {
+      "fileName": "assets/TeacherWorkspace-h521naUT.js",
+      "bytes": 94706,
+      "sizeKiB": 92.49,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "df17f146bc0e3fd62da48bc2564a71081beeb42d3755c3b01f9491a9283b6361",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/TeacherWorkspace-h521naUT.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/TeacherWorkspace-h521naUT.js"
+    },
+    {
+      "fileName": "assets/vendor-hls-Dy2NRv67.js",
+      "bytes": 375279,
+      "sizeKiB": 366.48,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "0fd24ea438c5fd2dc27e348328a90523b4417fa3a2f14e046c7a099e72b8f11b",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/vendor-hls-Dy2NRv67.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/vendor-hls-Dy2NRv67.js"
+    },
+    {
+      "fileName": "assets/vendor-icons-q3KylNgm.js",
+      "bytes": 52924,
+      "sizeKiB": 51.68,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "5804d60b1ec208906d5c23d5b929df03e0fa5c26062118bafc4bbfdc76e079be",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/vendor-icons-q3KylNgm.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/vendor-icons-q3KylNgm.js"
+    },
+    {
+      "fileName": "assets/vendor-react-CDyLnaSK.js",
+      "bytes": 243720,
+      "sizeKiB": 238.01,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "76d248e452bdfc209c7a6c6d158f6d39d764fcbdf03c55be8a52144e5e47d86f",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/vendor-react-CDyLnaSK.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/vendor-react-CDyLnaSK.js"
+    },
+    {
+      "fileName": "assets/WebChatbotWidget-BOvi7qIT.js",
+      "bytes": 35355,
+      "sizeKiB": 34.53,
+      "withinBudget": true,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "49921d375bf0d04dea4efc6e68b88b0414b8a4b03ac62ab57b3f7c82b6eb5892",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/WebChatbotWidget-BOvi7qIT.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-82e4f03/assets/WebChatbotWidget-BOvi7qIT.js"
+    }
+  ],
+  "rollbackCommand": "node deploy_ktn_react_v2_izteach.cjs --rollback reports/ktn-three-way-reliability/v3-release-manifest.json",
+  "cdnVerifiedCount": 23,
+  "customPageUpdated": true,
+  "customPageVerifiedAt": "2026-11-22T09:33:57.015Z"
+}

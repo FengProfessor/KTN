@@ -103,6 +103,9 @@ interface UiState {
   notifDropdownOpen: boolean;
   setNotifDropdownOpen: (val: boolean) => void;
 
+  studentIntroRewatchOpen: boolean;
+  setStudentIntroRewatchOpen: (open: boolean) => void;
+
   selectedClassCode: string;
   setSelectedClassCode: (code: string) => void;
 
@@ -153,7 +156,7 @@ interface UiState {
   setLang: (lang: AppLanguage) => void;
   toggleLang: () => void;
 
-  resetSessionUiState: () => void;
+  resetSessionUiState: (options?: { preserveDemoMode?: boolean }) => void;
 }
 
 export const useUiStore = create<UiState>((set, get) => ({
@@ -192,6 +195,9 @@ export const useUiStore = create<UiState>((set, get) => ({
 
   notifDropdownOpen: false,
   setNotifDropdownOpen: (val) => set({ notifDropdownOpen: val }),
+
+  studentIntroRewatchOpen: false,
+  setStudentIntroRewatchOpen: (open) => set({ studentIntroRewatchOpen: open }),
 
   selectedClassCode: '',
   setSelectedClassCode: (code) => set({ selectedClassCode: code }),
@@ -328,21 +334,30 @@ export const useUiStore = create<UiState>((set, get) => ({
     set((state) => {
       const cleanEmail = normalizeEmailForStorage(email);
       if (!cleanEmail) {
-        return { progressUserEmail: null, completedLessons: readInitialCompletedLessons() };
+        try {
+          localStorage.removeItem(COMPLETED_LESSONS_KEY);
+        } catch {
+          // Ignore storage removal errors
+        }
+        return { progressUserEmail: null, completedLessons: {} };
       }
       const byUser = readCompletedLessonsByUserMap();
-      const mergedForUser: Record<string, boolean> = {
-        ...(byUser[cleanEmail] || {}),
-        ...state.completedLessons,
-      };
-      byUser[cleanEmail] = mergedForUser;
+      const hasLegacyPreScopedOnly =
+        Object.keys(byUser).length === 0 && !state.progressUserEmail;
+      const scopedForUser: Record<string, boolean> =
+        byUser[cleanEmail] && typeof byUser[cleanEmail] === 'object'
+          ? { ...byUser[cleanEmail] }
+          : hasLegacyPreScopedOnly
+            ? { ...readInitialCompletedLessons() }
+            : {};
+      byUser[cleanEmail] = scopedForUser;
       try {
         localStorage.setItem(COMPLETED_LESSONS_BY_USER_KEY, JSON.stringify(byUser));
-        localStorage.setItem(COMPLETED_LESSONS_KEY, JSON.stringify(mergedForUser));
+        localStorage.setItem(COMPLETED_LESSONS_KEY, JSON.stringify(scopedForUser));
       } catch {
         // Ignore storage quota error
       }
-      return { progressUserEmail: cleanEmail, completedLessons: mergedForUser };
+      return { progressUserEmail: cleanEmail, completedLessons: scopedForUser };
     }),
   mergeRemoteCompletedLessons: (keys) =>
     set((state) => {
@@ -407,9 +422,11 @@ export const useUiStore = create<UiState>((set, get) => ({
   dismissToast: (id) =>
     set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) })),
 
-  resetSessionUiState: () => {
+  resetSessionUiState: (options?: { preserveDemoMode?: boolean }) => {
+    const keepDemo = Boolean(options?.preserveDemoMode && get().isDemoMode && isDemoAllowedInEnv());
     try {
       localStorage.removeItem(FAILED_QUEUE_STORAGE_KEY);
+      localStorage.removeItem(COMPLETED_LESSONS_KEY);
       const keysToRemove: string[] = [];
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
@@ -420,12 +437,14 @@ export const useUiStore = create<UiState>((set, get) => ({
       // Ignore
     }
     set({
-      isDemoMode: false,
+      isDemoMode: keepDemo,
       chatDemoScenario: 'live_real',
       videoDemoScenario: 'live_real',
       sidebarOpen: false,
       notifDropdownOpen: false,
+      studentIntroRewatchOpen: false,
       mobileChatConversationOpen: false,
+      activeLightboxAttachment: null,
       selectedClassCode: '',
       activeRoomId: '',
       draftByRoom: {},
@@ -433,7 +452,7 @@ export const useUiStore = create<UiState>((set, get) => ({
       failedMessagesByRoom: {},
       reactionsByMessageId: {},
       progressUserEmail: null,
-      completedLessons: readInitialCompletedLessons(),
+      completedLessons: {},
       isOfflineSimulated: false,
       lang: readInitialLanguage()
     });

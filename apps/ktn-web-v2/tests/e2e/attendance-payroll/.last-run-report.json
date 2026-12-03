@@ -1,0 +1,67 @@
+{
+  "suite": "KTN Attendance & Payroll 4-Tier Opaque-Box E2E",
+  "timestamp": "2026-12-01T18:22:11.366Z",
+  "durationSeconds": 24.83,
+  "summary": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "passRate": "100.0%"
+  },
+  "results": [
+    {
+      "tier": "Tier 4",
+      "id": "TC-T4-01",
+      "title": "Multi-Teacher Month-End Reconciliation & 100% Export Parity",
+      "passed": true,
+      "durationMs": 10234,
+      "details": "10234ms",
+      "timestamp": "2026-12-01T18:21:57.613Z"
+    },
+    {
+      "tier": "Tier 4",
+      "id": "TC-T4-02",
+      "title": "Month-End Cutoff Cron Alert -> Mobile Notification Remediation -> Desktop Payroll Verification",
+      "passed": true,
+      "durationMs": 6098,
+      "details": "6098ms",
+      "timestamp": "2026-12-01T18:22:03.711Z"
+    },
+    {
+      "tier": "Tier 4",
+      "id": "TC-T4-03",
+      "title": "Mid-Month Teacher Reassignment & Admin-Assisted Catch-Up Attribution",
+      "passed": true,
+      "durationMs": 2044,
+      "details": "2044ms",
+      "timestamp": "2026-12-01T18:22:05.755Z"
+    },
+    {
+      "tier": "Tier 4",
+      "id": "TC-T4-04",
+      "title": "Cross-Month UTC+7 Boundary & Postponed-to-Next-Month Makeup Reconciliation",
+      "passed": true,
+      "durationMs": 2571,
+      "details": "2571ms",
+      "timestamp": "2026-12-01T18:22:08.326Z"
+    },
+    {
+      "tier": "Tier 4",
+      "id": "TC-T4-05",
+      "title": "Multi-Role Security, RBAC & Formula-Injection Adversarial Audit",
+      "passed": true,
+      "durationMs": 2882,
+      "details": "2882ms",
+      "timestamp": "2026-12-01T18:22:11.208Z"
+    },
+    {
+      "tier": "Tier 4",
+      "id": "TC-T4-06",
+      "title": "R3 + R4 Acceptance Audit (Research, Guide Script, Real UI Screenshots, Zero Jargon/Leak, No MP4)",
+      "passed": true,
+      "durationMs": 6,
+      "details": "6ms",
+      "timestamp": "2026-12-01T18:22:11.214Z"
+    }
+  ]
+}

@@ -94,6 +94,7 @@ export function translateRoleLabel(role?: string | null, langOverride?: AppLangu
   if (r === 'teacher') return lang === 'en' ? 'Teacher' : 'Giáo viên';
   if (r === 'admin') return lang === 'en' ? 'Admin' : 'Quản lý';
   if (r === 'advisor') return lang === 'en' ? 'Advisor' : 'Tư vấn viên';
+  if (r === 'writer') return lang === 'en' ? 'Writer' : 'Người viết bài';
   return lang === 'en' ? 'Student' : 'Học viên';
 }
 
@@ -122,7 +123,7 @@ export function translateCourseTitle(title?: string | null, langOverride?: AppLa
 }
 
 export function translateNotificationItem<
-  T extends { title?: string; body?: string; actionLabel?: string }
+  T extends { type?: string; eventType?: string; title?: string; body?: string; actionLabel?: string }
 >(notif: T, langOverride?: AppLanguage): T {
   const lang = langOverride ?? getCurrentLang();
   if (lang !== 'en') return notif;
@@ -132,6 +133,39 @@ export function translateNotificationItem<
   let actionLabel = notif.actionLabel ? String(notif.actionLabel) : notif.actionLabel;
 
   title = title
+    // Concise push/feed patterns
+    .replace(/^📌\s*Ghim\s*·\s*(.+)$/i, '📌 Pinned · $1')
+    .replace(/^Lớp\s+([^\s(]+)(?:\s+\((\d+)\s+mới\))?$/i, (_, cls, cnt) =>
+      cnt ? `Class ${cls} (${cnt} new)` : `Class ${cls}`
+    )
+    .replace(/^(.+?)\s+\((\d+)\s+mới\)$/i, '$1 ($2 new)')
+    .replace(/^Sắp vào lớp\s*·\s*(.+)$/i, 'Starting soon · $1')
+    .replace(/^Sắp chốt công tháng\s*·\s*(.+)$/i, 'Month-end cutoff · $1')
+    .replace(/^Chưa chấm công\s*·\s*(.+)$/i, 'Unconfirmed · $1')
+    .replace(/^Sắp chốt công tháng:\s*Xác nhận buổi dạy lớp\s+(.+)$/i, 'Month-end cutoff soon: Confirm session for class $1')
+    .replace(/^Nhắc xác nhận hoàn thành buổi dạy\s*·\s*(.+)$/i, 'Confirm completed session · $1')
+    .replace(/^Tạm nghỉ\s*·\s*(.+)$/i, 'Postponed · $1')
+    .replace(/^Nghỉ lễ\s*·\s*(.+)$/i, 'Holiday · $1')
+    .replace(/^Lịch mới\s*·\s*(.+)$/i, 'New schedule · $1')
+    .replace(/^Bài tập mới\s*·\s*(.+)$/i, 'New homework · $1')
+    .replace(/^Nộp bài\s*·\s*(.+)$/i, 'Submitted · $1')
+    .replace(/^Đã chấm\s*·\s*(.+)$/i, 'Graded · $1')
+    .replace(/^Cần sửa bài tập$/i, 'Revision needed')
+    .replace(/^Đã nhận xét bài tập$/i, 'Feedback posted')
+    .replace(/^Đã vào lớp\s+(.+)$/i, 'Joined class $1')
+    .replace(/^Nhận lớp\s*·\s*(.+)$/i, 'Assigned · $1')
+    .replace(/^Gỡ phân công\s*·\s*(.+)$/i, 'Unassigned · $1')
+    .replace(/^Hỏi đáp\s*·\s*(.+)$/i, 'Q&A · $1')
+    .replace(/^Đang xử lý\s*·\s*(.+)$/i, 'In progress · $1')
+    .replace(/^(🎥\s*)?(.+?)\s+đã giải đáp$/i, (_, icon, who) => `${icon || ''}${who} replied`)
+    .replace(/^Đã mở\s*·\s*(.+)$/i, 'Unlocked · $1')
+    .replace(/^Đã duyệt mở khóa$/i, 'Course unlock approved')
+    .replace(/^Từ chối mở khóa$/i, 'Course unlock declined')
+    .replace(/^Chờ duyệt mở khóa$/i, 'Course unlock pending')
+    .replace(/^Đơn mới chờ duyệt$/i, 'Order pending approval')
+    .replace(/^Đơn đã duyệt$/i, 'Order approved')
+    .replace(/^Thông báo mới$/i, 'New notification')
+    // Legacy compatibility patterns
     .replace(/^Cô Linh vừa chấm bài của con$/i, 'Ms. Linh just graded your homework')
     .replace(/^(.+?)\s+vừa chấm bài của (?:con|bạn|em)$/i, '$1 just graded your homework')
     .replace(/^Tin nhắn mới từ\s+(.+)$/i, 'New message from $1')
@@ -142,27 +176,88 @@ export function translateNotificationItem<
     .replace(/^Cập nhật phân công lớp/i, 'Class assignment update')
     .replace(/^Học viên vừa nộp bài tập$/i, 'Student submitted homework')
     .replace(/^Câu hỏi mới trong bài học$/i, 'New lesson Q&A question')
-    .replace(/^Có câu trả lời mới cho câu hỏi của (?:bạn|em|con)$/i, 'New reply to your question');
+    .replace(/^Có câu trả lời mới cho câu hỏi của (?:bạn|em|con)$/i, 'New reply to your question')
+    .replace(/^Bạn được phân công lớp mới(?:\s*(?::|-)\s*(.+))?$/i, (_, rest) =>
+      rest ? `Assigned to a new class: ${rest}` : 'Assigned to a new class'
+    )
+    .replace(/^Bạn đã được thêm vào lớp\s+(.+)$/i, 'You were added to class $1')
+    .replace(/^Thay đổi giáo viên chủ nhiệm(?:\s*(?::|-)\s*(.+))?$/i, (_, rest) =>
+      rest ? `Homeroom teacher changed: ${rest}` : 'Homeroom teacher changed'
+    )
+    .replace(/^Thay đổi phân công(?:\s*(?::|-)\s*(.+))?$/i, (_, rest) =>
+      rest ? `Class assignment updated: ${rest}` : 'Class assignment updated'
+    )
+    .replace(/^Lịch học lớp\s+(.+?)\s+đã cập nhật$/i, 'Schedule for class $1 updated')
+    .replace(/^Sắp đến giờ học(?:\s+lớp\s+(.+))?$/i, (_, cls) =>
+      cls ? `Upcoming class: ${cls}` : 'Upcoming class reminder'
+    )
+    .replace(/^Tin nhắn mới trong\s+(?:Nhóm\s+)?lớp\s+(.+)$/i, 'New message in class $1')
+    .replace(/^Bài tập mới(?:\s+lớp\s+(.+))?$/i, (_, cls) =>
+      cls ? `New homework for class ${cls}` : 'New homework'
+    )
+    .replace(/^Lớp\s+(.+?)\s+sắp bắt đầu$/i, 'Class $1 is starting soon');
+
+  body = body
+    .replace(
+      /^Buổi\s+([^\s]+)\s+\(([^)]+)\)\s+đã xong\.\s*Bấm\s+Đã dạy\s+để tính công tháng này\.$/i,
+      (_, dt, time) => `Session ${dt} (${time}) ended. Tap Taught to count toward payroll.`
+    )
+    .replace(
+      /^Buổi\s+([^\s]+)\s+\(([^)]+)\)\s+chưa chấm công\.\s*Sắp chốt tháng,\s*thầy\/cô bấm\s+Đã dạy\s+sớm nhé\.$/i,
+      (_, dt, time) => `Session ${dt} (${time}) is unconfirmed. Month-end cutoff soon — please tap Taught.`
+    )
+    .replace(
+      /^Buổi học ngày\s+([^\s]+)\s+\(([^)]+)\)\s+(?:lớp|Class)\s+([^\s]+)\s+đã kết thúc nhưng chưa được tích\s+"Hoàn thành buổi học"\.\s*Cô vui lòng xác nhận để buổi dạy được tính vào bảng chấm công tháng\.(?:\s*(.*))?$/i,
+      (_, dt, time, cls, tail) =>
+        `Session on ${dt} (${time}) for class ${cls} ended and hasn't been marked completed. Please confirm so it counts toward this month's attendance.${tail ? ` ${tail}` : ''}`
+    )
+    .replace(/Sắp chốt công cuối tháng,\s*vui lòng hoàn tất sớm\.?/gi, 'Month-end cutoff is approaching, please complete soon.')
+    .replace(/Sắp hết tháng,\s*cô xác nhận sớm giúp trung tâm nhé\.?/gi, 'Month-end is approaching, please confirm early to help the center.');
 
   body = translateScheduleText(body, 'en')
+    .replace(/^Bắt đầu lúc\s+([^\s(]+)\s+\(còn\s+(\d+)\s+phút\)$/i, 'Starts at $1 (in $2 min)')
+    .replace(/\bBuổi\s+(\d{1,2}\/\d{1,2})/gi, 'Session $1')
+    .replace(/·\s*Bù\s+/gi, '· Makeup ')
+    .replace(/(\d+)\s+bài\)/gi, '$1 tasks)')
+    .replace(/^Xem lịch học và nhóm lớp\.$/i, 'View schedule and class chat.')
+    .replace(/^Xem lịch dạy và nhóm lớp\.$/i, 'View teaching schedule and class chat.')
+    .replace(/^Lớp đã chuyển sang giáo viên khác\.$/i, 'Class was reassigned to another teacher.')
+    .replace(/^Chạm để bắt đầu học ngay\.$/i, 'Tap to start learning now.')
+    .replace(/^Chạm để xem chi tiết\.$/i, 'Tap to view details.')
+    .replace(/\bGV:\s*/gi, 'Teacher: ')
+    .replace(/📷\s*Hình ảnh/g, '📷 Image')
+    .replace(/📎\s*Tệp đính kèm/g, '📎 Attachment')
     .replace(/\[Đã đính kèm tệp:\s*([^\]]+)\]/gi, '[Attached file: $1]')
     .replace(/\[Đã (?:gửi|đính kèm) (?:ảnh|hình ảnh)(?::\s*([^\]]*))?\]/gi, (_, name) =>
       name ? `[Attached image: ${name}]` : '[Attached image]'
     )
     .replace(/\[Ảnh đính kèm\]/gi, '[Attached image]')
+    .replace(/\[Đã gửi video:\s*([^\]]+)\]/gi, '[Sent video: $1]')
     .replace(/(\d+(?:[.,]\d+)?)\s*\/\s*10\s*điểm/gi, '$1/10 pts')
     .replace(/(\d+)\s*điểm\b/gi, '$1 pts')
+    .replace(/\bGiáo viên chủ nhiệm\b/gi, 'Homeroom teacher')
+    .replace(/\bGiáo viên\b/gi, 'Teacher')
+    .replace(/\bHọc viên\b/gi, 'Student')
+    .replace(/\bChủ đề:/gi, 'Topic:')
+    .replace(/\bHạn nộp:/gi, 'Due:')
     .replace(/\bThu âm\b/gi, 'Recording');
 
   if (actionLabel) {
     actionLabel = actionLabel
       .replace(/^Xem chi tiết$/i, 'View details')
+      .replace(/^Chấm công ngay$/i, 'Confirm now')
+      .replace(/^Xác nhận buổi dạy$/i, 'Confirm session')
+      .replace(/^Xem buổi học$/i, 'View session')
       .replace(/^Mở bài học$/i, 'Open lesson')
       .replace(/^Xem bài chấm$/i, 'View grade')
       .replace(/^Trả lời$/i, 'Reply')
       .replace(/^Xem lớp$/i, 'View class')
+      .replace(/^Mở lớp(?:\s+([A-Z0-9_-]+))?$/i, (_, c) => (c ? `Open class ${c}` : 'Open class'))
+      .replace(/^Mở nhóm chat$/i, 'Open chat')
+      .replace(/^Làm bài tập$/i, 'Do homework')
       .replace(/^Vào lớp$/i, 'Open class')
-      .replace(/^Xem tin nhắn$/i, 'View chat');
+      .replace(/^Xem tin nhắn$/i, 'View chat')
+      .replace(/^Mở$/i, 'Open');
   }
 
   return {

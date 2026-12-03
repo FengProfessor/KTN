@@ -838,8 +838,8 @@ async function runMatrixSuite() {
     'Group A',
     'Tạo lớp gán Teacher A -> Teacher A thấy nhóm lớp và nhận thông báo class_created (in-app + Web Push)',
     Boolean(teacherACreatedNotif) &&
-      teacherACreatedNotif.title === 'Bạn được phân công lớp mới' &&
-      String(teacherACreatedNotif.body || '').includes(QA_CLASS) &&
+      teacherACreatedNotif.title === `Nhận lớp · ${QA_CLASS}` &&
+      Boolean(teacherACreatedNotif.body) &&
       teacherAHasRoom &&
       createDeliveries.length === 1 &&
       createDeliveries[0].endpoint === epTeacherA &&
@@ -1172,8 +1172,8 @@ async function runMatrixSuite() {
     'Group B',
     'Student A đã bật push -> Nhận thông báo gia nhập lớp (class_joined) có tên lớp, giáo viên và deep-link',
     Boolean(stuAJoinedNotif) &&
-      String(stuAJoinedNotif.body || '').includes(QA_CLASS) &&
-      String(stuAJoinedNotif.body || '').includes('Cô Lâm Mỹ Linh') &&
+      String(stuAJoinedNotif.title || '').includes(QA_CLASS) &&
+      String(stuAJoinedNotif.body || '').includes('Mỹ Linh') &&
       String(stuAJoinedNotif.actionUrl || '').includes(`class=${QA_CLASS}`) &&
       assignStuADeliveries.length === 1 &&
       assignStuADeliveries[0].endpoint === epStudentA,

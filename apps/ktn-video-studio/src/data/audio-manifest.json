@@ -1,0 +1,2549 @@
+{
+  "fps": 30,
+  "videos": {
+    "advisor": {
+      "id": "advisor",
+      "compositionId": "KtnAdvisorGuide",
+      "outputFile": "01_Huong_Dan_Su_Dung_Tu_Van_Vien_KTN.mp4",
+      "totalFrames": 4373,
+      "totalSeconds": 145.77,
+      "scenes": [
+        {
+          "id": "adv_01_intro",
+          "startFrame": 0,
+          "durationFrames": 413,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/advisor/adv_01_intro__seg0.mp3",
+              "durationMs": 12743,
+              "startFrame": 12,
+              "durationFrames": 383,
+              "subtitle": "Quy trình chuẩn Tư vấn viên: Đăng nhập → Bật thông báo → Nhận ca → Tạo đơn VietQR.",
+              "turnIndex": null,
+              "focusStep": null
+            }
+          ]
+        },
+        {
+          "id": "adv_03_login",
+          "startFrame": 413,
+          "durationFrames": 409,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/advisor/adv_03_login__seg0.mp3",
+              "durationMs": 6874,
+              "startFrame": 12,
+              "durationFrames": 207,
+              "subtitle": "Mở bằng Chrome (Android/Máy tính) hoặc Safari (iPhone) — tránh mở trong app Zalo/FB.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/advisor/adv_03_login__seg1.mp3",
+              "durationMs": 5384,
+              "startFrame": 229,
+              "durationFrames": 162,
+              "subtitle": "Nhập Email & Mật khẩu → vào thẳng Hộp thư Tư vấn.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "adv_04_inbox_3col",
+          "startFrame": 822,
+          "durationFrames": 595,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/advisor/adv_04_inbox_3col__seg0.mp3",
+              "durationMs": 10037,
+              "startFrame": 12,
+              "durationFrames": 302,
+              "subtitle": "Gom 3 kênh về 1 nơi · Cột trái lọc Tất cả · Cần xử lý · Bot · Đã đóng.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/advisor/adv_04_inbox_3col__seg1.mp3",
+              "durationMs": 8407,
+              "startFrame": 324,
+              "durationFrames": 253,
+              "subtitle": "Cột giữa: Lịch sử Bot · Cột phải: Thông tin khách, Tạo đơn & VietQR, Hẹn lịch & Đóng ca.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "adv_05_push_setup",
+          "startFrame": 1417,
+          "durationFrames": 914,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/advisor/adv_05_push_setup__seg0.mp3",
+              "durationMs": 10568,
+              "startFrame": 12,
+              "durationFrames": 318,
+              "subtitle": "Android (Chrome): Bấm \"Bật TB máy\" → Cho phép → \"Gửi thử\".",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/advisor/adv_05_push_setup__seg1.mp3",
+              "durationMs": 9324,
+              "startFrame": 340,
+              "durationFrames": 280,
+              "subtitle": "iPhone/iPad (Safari): Chia sẻ → Thêm vào Màn hình chính → Mở app → Bật TB máy.",
+              "turnIndex": null,
+              "focusStep": 1
+            },
+            {
+              "index": 2,
+              "voice": "narrator",
+              "file": "audio/advisor/adv_05_push_setup__seg2.mp3",
+              "durationMs": 8839,
+              "startFrame": 630,
+              "durationFrames": 266,
+              "subtitle": "Máy tính: Bật TB máy + Loa. Ca đã nhận chỉ báo riêng người phụ trách.",
+              "turnIndex": null,
+              "focusStep": 2
+            }
+          ]
+        },
+        {
+          "id": "adv_06_semiauto_flow",
+          "startFrame": 2331,
+          "durationFrames": 573,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/advisor/adv_06_semiauto_flow__seg0.mp3",
+              "durationMs": 7029,
+              "startFrame": 12,
+              "durationFrames": 211,
+              "subtitle": "Khách hỏi chung → Để Bot lọc tuổi bé và xin số điện thoại trong 3 giây đầu.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/advisor/adv_06_semiauto_flow__seg1.mp3",
+              "durationMs": 10712,
+              "startFrame": 233,
+              "durationFrames": 322,
+              "subtitle": "Bấm [Nhận ca] → Bot dừng hẳn 100%, nhường toàn quyền tư vấn cho bạn.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "adv_07_claim_quickreply",
+          "startFrame": 2904,
+          "durationFrames": 465,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/advisor/adv_07_claim_quickreply__seg0.mp3",
+              "durationMs": 7116,
+              "startFrame": 12,
+              "durationFrames": 214,
+              "subtitle": "Nút Mẫu câu (tia chớp): Chèn nhanh 6 khung trả lời chuẩn bảng giá.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/advisor/adv_07_claim_quickreply__seg1.mp3",
+              "durationMs": 7004,
+              "startFrame": 236,
+              "durationFrames": 211,
+              "subtitle": "Dùng Ghi chú nội bộ (khách không thấy), Hẹn lịch chăm sóc & Đóng ca đúng kết quả.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "adv_08_vietqr",
+          "startFrame": 3369,
+          "durationFrames": 592,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/advisor/adv_08_vietqr__seg0.mp3",
+              "durationMs": 10940,
+              "startFrame": 12,
+              "durationFrames": 329,
+              "subtitle": "Chọn khóa & thời hạn (360.000đ / 1 tháng · 1.080.000đ / 3 tháng · COMBO-6 2.990.000đ).",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/advisor/adv_08_vietqr__seg1.mp3",
+              "durationMs": 7426,
+              "startFrame": 351,
+              "durationFrames": 223,
+              "subtitle": "Bấm \"Tạo đơn & VietQR\" → Khách quét mã → SePay tự đối soát mở khóa học.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "adv_09_outro",
+          "startFrame": 3961,
+          "durationFrames": 412,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/advisor/adv_09_outro__seg0.mp3",
+              "durationMs": 12721,
+              "startFrame": 12,
+              "durationFrames": 382,
+              "subtitle": "Luôn dùng Tạo đơn & VietQR · Tách rõ Web & Zoom · Giữ thông báo máy luôn bật xanh.",
+              "turnIndex": null,
+              "focusStep": null
+            }
+          ]
+        }
+      ]
+    },
+    "manager": {
+      "id": "manager",
+      "compositionId": "KtnManagerGuide",
+      "outputFile": "02_Huong_Dan_Quan_Tri_Cho_Quan_Ly_KTN.mp4",
+      "totalFrames": 3626,
+      "totalSeconds": 120.87,
+      "scenes": [
+        {
+          "id": "mgr_01_intro",
+          "startFrame": 0,
+          "durationFrames": 503,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/manager/mgr_01_intro__seg0.mp3",
+              "durationMs": 15741,
+              "startFrame": 12,
+              "durationFrames": 473,
+              "subtitle": "Quản trị Tư vấn: Phân quyền 4 vai trò · Tạo tài khoản 30 giây · Cảnh báo AI · Báo cáo.",
+              "turnIndex": null,
+              "focusStep": null
+            }
+          ]
+        },
+        {
+          "id": "mgr_02_roles",
+          "startFrame": 503,
+          "durationFrames": 543,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/manager/mgr_02_roles__seg0.mp3",
+              "durationMs": 8926,
+              "startFrame": 12,
+              "durationFrames": 268,
+              "subtitle": "Tách bạch 4 nhóm: Học viên · Giáo viên · Quản lý · Tư vấn viên.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/manager/mgr_02_roles__seg1.mp3",
+              "durationMs": 7807,
+              "startFrame": 290,
+              "durationFrames": 235,
+              "subtitle": "Tư vấn viên CHỈ thấy Hộp thư Tư vấn — bảo mật danh sách học viên & doanh thu.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "mgr_03_staff_create",
+          "startFrame": 1046,
+          "durationFrames": 798,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/manager/mgr_03_staff_create__seg0.mp3",
+              "durationMs": 11238,
+              "startFrame": 12,
+              "durationFrames": 338,
+              "subtitle": "Tư vấn → Cài đặt → Nhập Email, Họ tên, Vai trò, Mật khẩu → Thêm / Cập nhật.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/manager/mgr_03_staff_create__seg1.mp3",
+              "durationMs": 7377,
+              "startFrame": 360,
+              "durationFrames": 222,
+              "subtitle": "Bấm \"Sao chép gửi nhân viên\" → gửi thẳng qua Zalo nội bộ.",
+              "turnIndex": null,
+              "focusStep": 1
+            },
+            {
+              "index": 2,
+              "voice": "narrator",
+              "file": "audio/manager/mgr_03_staff_create__seg2.mp3",
+              "durationMs": 6263,
+              "startFrame": 592,
+              "durationFrames": 188,
+              "subtitle": "Nhân sự nghỉ việc → chuyển sang \"Tạm khóa\" để ngắt phiên đăng nhập ngay.",
+              "turnIndex": null,
+              "focusStep": 2
+            }
+          ]
+        },
+        {
+          "id": "mgr_04_bot_pricing",
+          "startFrame": 1844,
+          "durationFrames": 542,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/manager/mgr_04_bot_pricing__seg0.mp3",
+              "durationMs": 6727,
+              "startFrame": 12,
+              "durationFrames": 202,
+              "subtitle": "Chủ động bật/tắt \"Bật Trợ lý tư vấn tự động\" và \"Cho phép tạo đơn VietQR mới\".",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/manager/mgr_04_bot_pricing__seg1.mp3",
+              "durationMs": 9991,
+              "startFrame": 224,
+              "durationFrames": 300,
+              "subtitle": "Chọn khóa chủ lực (Mini 1 · Trẻ em 1 · HSK Mini · Trọn bộ 6 khóa) → Nạp mẫu & Lưu cấu hình.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "mgr_05_ai_flags",
+          "startFrame": 2386,
+          "durationFrames": 455,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/manager/mgr_05_ai_flags__seg0.mp3",
+              "durationMs": 7015,
+              "startFrame": 12,
+              "durationFrames": 211,
+              "subtitle": "Cảnh báo AI: Tự động phát hiện tin nhắn báo lệch học phí hoặc sai chính sách.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/manager/mgr_05_ai_flags__seg1.mp3",
+              "durationMs": 6794,
+              "startFrame": 233,
+              "durationFrames": 204,
+              "subtitle": "Bấm Mở ca xem hội thoại gốc, ghi chú góp ý và chọn Xác nhận lỗi hoặc Bỏ qua.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "mgr_06_analytics",
+          "startFrame": 2841,
+          "durationFrames": 464,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/manager/mgr_06_analytics__seg0.mp3",
+              "durationMs": 7232,
+              "startFrame": 12,
+              "durationFrames": 217,
+              "subtitle": "Báo cáo: Minh bạch tốc độ phản hồi & doanh thu từng nhân viên, từng kênh.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/manager/mgr_06_analytics__seg1.mp3",
+              "durationMs": 6884,
+              "startFrame": 239,
+              "durationFrames": 207,
+              "subtitle": "Bấm \"Xuất CSV (An toàn Excel)\" để tải bảng số liệu họp giao ban.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "mgr_07_outro",
+          "startFrame": 3305,
+          "durationFrames": 321,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/manager/mgr_07_outro__seg0.mp3",
+              "durationMs": 9687,
+              "startFrame": 12,
+              "durationFrames": 291,
+              "subtitle": "5 phút mỗi ngày: Rà ca chờ → Duyệt Cảnh báo AI → Xem Báo cáo doanh thu.",
+              "turnIndex": null,
+              "focusStep": null
+            }
+          ]
+        }
+      ]
+    },
+    "scenarios": {
+      "id": "scenarios",
+      "compositionId": "KtnConsultationScenarios",
+      "outputFile": "03_Kich_Ban_Tu_Van_Chuan_Thuc_Chien_KTN.mp4",
+      "totalFrames": 4494,
+      "totalSeconds": 149.8,
+      "scenes": [
+        {
+          "id": "scn_01_pricing_board",
+          "startFrame": 0,
+          "durationFrames": 575,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/scenarios/scn_01_pricing_board__seg0.mp3",
+              "durationMs": 9341,
+              "startFrame": 12,
+              "durationFrames": 281,
+              "subtitle": "Định tuyến chuẩn: 5–6t Lộ Mini · 7–11t Lộ 1 · 12–18t HSK-MINI (4 tuổi hẹn đủ 5 tuổi).",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/scenarios/scn_01_pricing_board__seg1.mp3",
+              "durationMs": 8452,
+              "startFrame": 303,
+              "durationFrames": 254,
+              "subtitle": "Web Video: 360.000đ/tháng · 1.080.000đ/3 tháng · COMBO-6: 2.990.000đ.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "scn_02_age_4_to_6",
+          "startFrame": 575,
+          "durationFrames": 609,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "customer",
+              "file": "audio/scenarios/scn_02_age_4_to_6__seg0.mp3",
+              "durationMs": 4433,
+              "startFrame": 12,
+              "durationFrames": 133,
+              "subtitle": "[Phụ huynh]: Nhà anh có bé 4 tuổi và 5 tuổi rưỡi, học được chưa em?",
+              "turnIndex": 0,
+              "focusStep": null
+            },
+            {
+              "index": 1,
+              "voice": "bot",
+              "file": "audio/scenarios/scn_02_age_4_to_6__seg1.mp3",
+              "durationMs": 7309,
+              "startFrame": 155,
+              "durationFrames": 220,
+              "subtitle": "[Bot KTN]: Bé 4 tuổi hẹn đủ 5 tuổi; bé 5 tuổi rưỡi rất hợp Lộ Mini!",
+              "turnIndex": 1,
+              "focusStep": null
+            },
+            {
+              "index": 2,
+              "voice": "advisor",
+              "file": "audio/scenarios/scn_02_age_4_to_6__seg2.mp3",
+              "durationMs": 6847,
+              "startFrame": 385,
+              "durationFrames": 206,
+              "subtitle": "[Tư vấn viên]: Web MINI-01 360.000đ/tháng · Zoom 60 phút 2.500k/3 tháng · Tặng Học thử 0đ.",
+              "turnIndex": 2,
+              "focusStep": null
+            }
+          ]
+        },
+        {
+          "id": "scn_03_web_vs_zoom",
+          "startFrame": 1184,
+          "durationFrames": 740,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "customer",
+              "file": "audio/scenarios/scn_03_web_vs_zoom__seg0.mp3",
+              "durationMs": 4119,
+              "startFrame": 12,
+              "durationFrames": 124,
+              "subtitle": "[Phụ huynh]: Con anh 8 tuổi, nên học Web 360k hay lớp Zoom?",
+              "turnIndex": 0,
+              "focusStep": null
+            },
+            {
+              "index": 1,
+              "voice": "advisor",
+              "file": "audio/scenarios/scn_03_web_vs_zoom__seg1.mp3",
+              "durationMs": 5142,
+              "startFrame": 146,
+              "durationFrames": 155,
+              "subtitle": "[Tư vấn viên]: Hỏi mức độ tự giác & thời gian ba mẹ kèm bài trên Web.",
+              "turnIndex": 1,
+              "focusStep": null
+            },
+            {
+              "index": 2,
+              "voice": "customer",
+              "file": "audio/scenarios/scn_03_web_vs_zoom__seg2.mp3",
+              "durationMs": 3859,
+              "startFrame": 311,
+              "durationFrames": 116,
+              "subtitle": "[Phụ huynh]: Bé hay mất tập trung, bố mẹ khó ngồi kèm sát.",
+              "turnIndex": 2,
+              "focusStep": null
+            },
+            {
+              "index": 3,
+              "voice": "advisor",
+              "file": "audio/scenarios/scn_03_web_vs_zoom__seg3.mp3",
+              "durationMs": 9477,
+              "startFrame": 437,
+              "durationFrames": 285,
+              "subtitle": "[Tư vấn viên]: Zoom Lộ 1 (2.900k/3 tháng) · Cấp 2–3: HSK-MINI (Zoom 5.000.000đ/40 buổi).",
+              "turnIndex": 3,
+              "focusStep": null
+            }
+          ]
+        },
+        {
+          "id": "scn_04_pronunciation",
+          "startFrame": 1924,
+          "durationFrames": 587,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "customer_female",
+              "file": "audio/scenarios/scn_04_pronunciation__seg0.mp3",
+              "durationMs": 5882,
+              "startFrame": 12,
+              "durationFrames": 177,
+              "subtitle": "[Phụ huynh]: Học Web ai sửa phát âm cho bé? Bé nhà chị ngại nói.",
+              "turnIndex": 0,
+              "focusStep": null
+            },
+            {
+              "index": 1,
+              "voice": "advisor_male",
+              "file": "audio/scenarios/scn_04_pronunciation__seg1.mp3",
+              "durationMs": 6066,
+              "startFrame": 199,
+              "durationFrames": 182,
+              "subtitle": "[Tư vấn viên]: Web có video mẫu + nộp bài cô chấm (KHÔNG sửa phát âm trực tiếp).",
+              "turnIndex": 1,
+              "focusStep": null
+            },
+            {
+              "index": 2,
+              "voice": "advisor_male",
+              "file": "audio/scenarios/scn_04_pronunciation__seg2.mp3",
+              "durationMs": 5901,
+              "startFrame": 391,
+              "durationFrames": 178,
+              "subtitle": "[Tư vấn viên]: Bé ngại nói → Tư vấn lớp Zoom 4–6 bé + Học thử 0đ.",
+              "turnIndex": 2,
+              "focusStep": null
+            }
+          ]
+        },
+        {
+          "id": "scn_05_placement_test",
+          "startFrame": 2511,
+          "durationFrames": 606,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "customer",
+              "file": "audio/scenarios/scn_05_placement_test__seg0.mp3",
+              "durationMs": 4648,
+              "startFrame": 12,
+              "durationFrames": 140,
+              "subtitle": "[Phụ huynh]: Con anh học nơi khác 5 tháng, vào thẳng lớp cao hơn được không?",
+              "turnIndex": 0,
+              "focusStep": null
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/scenarios/scn_05_placement_test__seg1.mp3",
+              "durationMs": 4346,
+              "startFrame": 162,
+              "durationFrames": 131,
+              "subtitle": "Bấm [Nhận ca] ngay (Bot dừng hẳn 100%).",
+              "turnIndex": 1,
+              "focusStep": null
+            },
+            {
+              "index": 2,
+              "voice": "advisor",
+              "file": "audio/scenarios/scn_05_placement_test__seg2.mp3",
+              "durationMs": 9497,
+              "startFrame": 303,
+              "durationFrames": 285,
+              "subtitle": "[Tư vấn viên]: Hỏi giáo trình & Pinyin → Hẹn kiểm tra xếp lớp đầu vào 200.000đ.",
+              "turnIndex": 2,
+              "focusStep": null
+            }
+          ]
+        },
+        {
+          "id": "scn_06_vip_and_11",
+          "startFrame": 3117,
+          "durationFrames": 683,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "customer",
+              "file": "audio/scenarios/scn_06_vip_and_11__seg0.mp3",
+              "durationMs": 4745,
+              "startFrame": 12,
+              "durationFrames": 143,
+              "subtitle": "[Khách hàng]: Anh hỏi lớp VIP Lộ 1 cho bé lớp 3 và lớp 1 kèm 1 cho người đi làm?",
+              "turnIndex": 0,
+              "focusStep": null
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/scenarios/scn_06_vip_and_11__seg1.mp3",
+              "durationMs": 4520,
+              "startFrame": 165,
+              "durationFrames": 136,
+              "subtitle": "Bấm [Nhận ca] ngay → Báo đúng giá 23/11/2026 & kiểm tra chỗ trống.",
+              "turnIndex": 1,
+              "focusStep": null
+            },
+            {
+              "index": 2,
+              "voice": "advisor",
+              "file": "audio/scenarios/scn_06_vip_and_11__seg2.mp3",
+              "durationMs": 11790,
+              "startFrame": 311,
+              "durationFrames": 354,
+              "subtitle": "[Tư vấn viên]: VIP Lộ 1: 5.000.000đ · VIP Mini: 4.500.000đ · Đi làm 1:1: 963.000đ / 1.500.000đ.",
+              "turnIndex": 2,
+              "focusStep": null
+            }
+          ]
+        },
+        {
+          "id": "scn_07_vietqr_close",
+          "startFrame": 3800,
+          "durationFrames": 694,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "customer_female",
+              "file": "audio/scenarios/scn_07_vietqr_close__seg0.mp3",
+              "durationMs": 5974,
+              "startFrame": 12,
+              "durationFrames": 180,
+              "subtitle": "[Phụ huynh]: Chị chốt Web HSK-MINI 3 tháng 1.080.000đ, nhắn chị số tài khoản nhé.",
+              "turnIndex": 0,
+              "focusStep": null
+            },
+            {
+              "index": 1,
+              "voice": "advisor_male",
+              "file": "audio/scenarios/scn_07_vietqr_close__seg1.mp3",
+              "durationMs": 6781,
+              "startFrame": 202,
+              "durationFrames": 204,
+              "subtitle": "[Tư vấn viên]: Không nhắn STK tay → Xin Tên, SĐT, Email để bấm Tạo đơn & VietQR.",
+              "turnIndex": 1,
+              "focusStep": null
+            },
+            {
+              "index": 2,
+              "voice": "narrator",
+              "file": "audio/scenarios/scn_07_vietqr_close__seg2.mp3",
+              "durationMs": 8649,
+              "startFrame": 416,
+              "durationFrames": 260,
+              "subtitle": "Gửi VietQR (gợi ý thêm COMBO-6 2.990.000đ) → SePay tự mở khóa → Đóng ca [Đã đăng ký].",
+              "turnIndex": 2,
+              "focusStep": null
+            }
+          ]
+        }
+      ]
+    },
+    "web_ktn": {
+      "id": "web_ktn",
+      "compositionId": "KtnWebOverview",
+      "outputFile": "04_Gioi_Thieu_Website_Khong_Tu_Nhi_KTN.mp4",
+      "totalFrames": 3767,
+      "totalSeconds": 125.57,
+      "scenes": [
+        {
+          "id": "wk_01_intro",
+          "startFrame": 0,
+          "durationFrames": 424,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/web_ktn/wk_01_intro__seg0.mp3",
+              "durationMs": 13126,
+              "startFrame": 12,
+              "durationFrames": 394,
+              "subtitle": "Khám phá Website Học Viện Khổng Tử Nhí (khongtunhi.com) cùng 4 lộ trình & 34 tài liệu miễn phí.",
+              "turnIndex": null,
+              "focusStep": null
+            }
+          ]
+        },
+        {
+          "id": "wk_02_hero_spotlight",
+          "startFrame": 424,
+          "durationFrames": 456,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/web_ktn/wk_02_hero_spotlight__seg0.mp3",
+              "durationMs": 7990,
+              "startFrame": 12,
+              "durationFrames": 240,
+              "subtitle": "Xem ngay video thuyết trình song ngữ & lễ nghĩa Đạo Nho của học viên thật.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/web_ktn/wk_02_hero_spotlight__seg1.mp3",
+              "durationMs": 5839,
+              "startFrame": 262,
+              "durationFrames": 176,
+              "subtitle": "Nút Sổ Liên Lạc & Học thử luôn hiển thị gọn ở góc trên bên phải.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "wk_03_courses",
+          "startFrame": 880,
+          "durationFrames": 854,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/web_ktn/wk_03_courses__seg0.mp3",
+              "durationMs": 6966,
+              "startFrame": 12,
+              "durationFrames": 209,
+              "subtitle": "1. Khóa Mầm Non (5–6 tuổi): Học qua đồng dao & thẻ tranh, từ 125k/buổi.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/web_ktn/wk_03_courses__seg1.mp3",
+              "durationMs": 6261,
+              "startFrame": 231,
+              "durationFrames": 188,
+              "subtitle": "2. Khóa Tiểu Học (7–11 tuổi): Nhớ mặt chữ qua hình ảnh, chuẩn YCT 1–4.",
+              "turnIndex": null,
+              "focusStep": 1
+            },
+            {
+              "index": 2,
+              "voice": "narrator",
+              "file": "audio/web_ktn/wk_03_courses__seg2.mp3",
+              "durationMs": 6704,
+              "startFrame": 429,
+              "durationFrames": 202,
+              "subtitle": "3. Gói Đạo Nhân Tâm VIP (25 buổi): Thầy cô bản xứ + trợ giảng, sĩ số 6–8 bé.",
+              "turnIndex": null,
+              "focusStep": 2
+            },
+            {
+              "index": 3,
+              "voice": "narrator",
+              "file": "audio/web_ktn/wk_03_courses__seg3.mp3",
+              "durationMs": 6474,
+              "startFrame": 641,
+              "durationFrames": 195,
+              "subtitle": "4. Khóa Thiếu Niên (12–17 tuổi): Ngữ pháp bài bản & luyện thi HSK 3–4.",
+              "turnIndex": null,
+              "focusStep": 3
+            }
+          ]
+        },
+        {
+          "id": "wk_04_learning_flow",
+          "startFrame": 1734,
+          "durationFrames": 639,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/web_ktn/wk_04_learning_flow__seg0.mp3",
+              "durationMs": 8668,
+              "startFrame": 12,
+              "durationFrames": 261,
+              "subtitle": "Tự học Video trên Web từ 360.000đ/tháng · Hoặc học lớp Zoom tương tác cùng cô giáo.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/web_ktn/wk_04_learning_flow__seg1.mp3",
+              "durationMs": 11259,
+              "startFrame": 283,
+              "durationFrames": 338,
+              "subtitle": "Bé mới học thử 0đ · Đã biết chữ kiểm tra 200k · Chuyển khoản xong tự mở tài khoản.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "wk_05_library",
+          "startFrame": 2373,
+          "durationFrames": 541,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/web_ktn/wk_05_library__seg0.mp3",
+              "durationMs": 9463,
+              "startFrame": 12,
+              "durationFrames": 284,
+              "subtitle": "Lọc nhanh 34 tài liệu theo nhóm Cho trẻ em, Tập viết, Luyện thi HSK.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/web_ktn/wk_05_library__seg1.mp3",
+              "durationMs": 7233,
+              "startFrame": 306,
+              "durationFrames": 217,
+              "subtitle": "Mở xem & tải miễn phí giáo trình, vở tập viết và file nghe ôn tập tại nhà.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "wk_06_register",
+          "startFrame": 2914,
+          "durationFrames": 442,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/web_ktn/wk_06_register__seg0.mp3",
+              "durationMs": 7678,
+              "startFrame": 12,
+              "durationFrames": 231,
+              "subtitle": "Nhập Họ tên, SĐT Zalo và chọn độ tuổi phù hợp cho bé.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/web_ktn/wk_06_register__seg1.mp3",
+              "durationMs": 5668,
+              "startFrame": 253,
+              "durationFrames": 171,
+              "subtitle": "Bấm nút Đăng ký → Trung tâm liên hệ xếp lịch học thử trong ngày.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "wk_07_outro",
+          "startFrame": 3356,
+          "durationFrames": 411,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/web_ktn/wk_07_outro__seg0.mp3",
+              "durationMs": 12683,
+              "startFrame": 12,
+              "durationFrames": 381,
+              "subtitle": "khongtunhi.com · 34 tài liệu miễn phí · Hotline 0988 974 685.",
+              "turnIndex": null,
+              "focusStep": null
+            }
+          ]
+        }
+      ]
+    },
+    "web_giasu": {
+      "id": "web_giasu",
+      "compositionId": "KtnWebGiasu",
+      "outputFile": "05_Gioi_Thieu_Website_Gia_Su_K12_KTN.mp4",
+      "totalFrames": 3741,
+      "totalSeconds": 124.7,
+      "scenes": [
+        {
+          "id": "wg_01_intro",
+          "startFrame": 0,
+          "durationFrames": 455,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/web_giasu/wg_01_intro__seg0.mp3",
+              "durationMs": 14159,
+              "startFrame": 12,
+              "durationFrames": 425,
+              "subtitle": "Gia sư 1:1 Lớp 1–12 · Minh bạch học phí · Gửi thẻ qua Zalo · Học thử miễn phí.",
+              "turnIndex": null,
+              "focusStep": null
+            }
+          ]
+        },
+        {
+          "id": "wg_02_hero_selector",
+          "startFrame": 455,
+          "durationFrames": 610,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/web_giasu/wg_02_hero_selector__seg0.mp3",
+              "durationMs": 6462,
+              "startFrame": 12,
+              "durationFrames": 194,
+              "subtitle": "Bước 1: Chạm chọn Lớp 1–12 và môn học con cần kèm riêng.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/web_giasu/wg_02_hero_selector__seg1.mp3",
+              "durationMs": 6055,
+              "startFrame": 216,
+              "durationFrames": 182,
+              "subtitle": "Bước 2: Chọn Online Zoom / Tại nhà Hà Nội để xem ngay khung học phí.",
+              "turnIndex": null,
+              "focusStep": 1
+            },
+            {
+              "index": 2,
+              "voice": "narrator",
+              "file": "audio/web_giasu/wg_02_hero_selector__seg2.mp3",
+              "durationMs": 6107,
+              "startFrame": 408,
+              "durationFrames": 184,
+              "subtitle": "Bước 3: Bấm nút xanh Đăng ký học thử để điền sẵn thông tin.",
+              "turnIndex": null,
+              "focusStep": 2
+            }
+          ]
+        },
+        {
+          "id": "wg_03_tuition_report",
+          "startFrame": 1065,
+          "durationFrames": 703,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/web_giasu/wg_03_tuition_report__seg0.mp3",
+              "durationMs": 8456,
+              "startFrame": 12,
+              "durationFrames": 254,
+              "subtitle": "Bảng học phí công khai theo 3 cấp, từ 115.000đ/buổi trực tuyến.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/web_giasu/wg_03_tuition_report__seg1.mp3",
+              "durationMs": 7184,
+              "startFrame": 276,
+              "durationFrames": 216,
+              "subtitle": "Dạy sát SGK: để con tự làm và sửa lỗi ngay tại chỗ.",
+              "turnIndex": null,
+              "focusStep": 1
+            },
+            {
+              "index": 2,
+              "voice": "narrator",
+              "file": "audio/web_giasu/wg_03_tuition_report__seg2.mp3",
+              "durationMs": 6069,
+              "startFrame": 502,
+              "durationFrames": 183,
+              "subtitle": "Chụp ảnh vở & nhắn nhận xét qua Zalo sau mỗi buổi học.",
+              "turnIndex": null,
+              "focusStep": 2
+            }
+          ]
+        },
+        {
+          "id": "wg_04_process_flow",
+          "startFrame": 1768,
+          "durationFrames": 573,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/web_giasu/wg_04_process_flow__seg0.mp3",
+              "durationMs": 9118,
+              "startFrame": 12,
+              "durationFrames": 274,
+              "subtitle": "Bước 1–2: Chọn lịch → Gửi trước ảnh thẻ Sinh viên / bằng cấp qua Zalo.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/web_giasu/wg_04_process_flow__seg1.mp3",
+              "durationMs": 8601,
+              "startFrame": 296,
+              "durationFrames": 259,
+              "subtitle": "Bước 3–4: Học thử miễn phí 45–60 phút (đổi ngay nếu chưa hợp) · Không phí môi giới.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "wg_05_faculty",
+          "startFrame": 2341,
+          "durationFrames": 484,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/web_giasu/wg_05_faculty__seg0.mp3",
+              "durationMs": 7624,
+              "startFrame": 12,
+              "durationFrames": 229,
+              "subtitle": "ThS. Vũ Thị Ngọc Huyền phụ trách chuyên môn · Văn phòng Ao Sen, Hà Đông.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/web_giasu/wg_05_faculty__seg1.mp3",
+              "durationMs": 7163,
+              "startFrame": 251,
+              "durationFrames": 215,
+              "subtitle": "Thông tin công ty công khai rõ ràng · Đối chiếu thẻ trước khi vào học.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "wg_06_books",
+          "startFrame": 2825,
+          "durationFrames": 422,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/web_giasu/wg_06_books__seg0.mp3",
+              "durationMs": 5861,
+              "startFrame": 12,
+              "durationFrames": 176,
+              "subtitle": "Mở kho Sách giáo khoa Lớp 1–12 miễn phí cho con xem và tải về.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/web_giasu/wg_06_books__seg1.mp3",
+              "durationMs": 6845,
+              "startFrame": 198,
+              "durationFrames": 206,
+              "subtitle": "Đầy đủ sách Toán, Văn, KHTN bộ Kết nối tri thức xem và tải miễn phí.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "wg_07_outro",
+          "startFrame": 3247,
+          "durationFrames": 494,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/web_giasu/wg_07_outro__seg0.mp3",
+              "durationMs": 15437,
+              "startFrame": 12,
+              "durationFrames": 464,
+              "subtitle": "Gia sư Lớp 1–12 · Từ 115k/buổi · Học thử miễn phí · Hotline 0988 974 685.",
+              "turnIndex": null,
+              "focusStep": null
+            }
+          ]
+        }
+      ]
+    },
+    "student": {
+      "id": "student",
+      "compositionId": "KtnStudentPortal",
+      "outputFile": "06_Huong_Dan_Cong_Hoc_Vien_KTN.mp4",
+      "totalFrames": 4657,
+      "totalSeconds": 155.23,
+      "scenes": [
+        {
+          "id": "st_01_intro",
+          "startFrame": 0,
+          "durationFrames": 467,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/student/st_01_intro__seg0.mp3",
+              "durationMs": 14542,
+              "startFrame": 12,
+              "durationFrames": 437,
+              "subtitle": "Tất cả trong 1: Lịch học tuần · Zoom 1 chạm · Video · Thẻ từ vựng & Trò chơi · Sổ liên lạc.",
+              "turnIndex": null,
+              "focusStep": null
+            }
+          ]
+        },
+        {
+          "id": "st_02_home",
+          "startFrame": 467,
+          "durationFrames": 730,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/student/st_02_home__seg0.mp3",
+              "durationMs": 8263,
+              "startFrame": 12,
+              "durationFrames": 248,
+              "subtitle": "1. Thẻ Lớp học tiếp theo: Nhắc giờ học & có sẵn nút xanh Vào phòng Zoom.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/student/st_02_home__seg1.mp3",
+              "durationMs": 6898,
+              "startFrame": 270,
+              "durationFrames": 207,
+              "subtitle": "2. Bảng Lịch học tuần hiển thị rõ các trạng thái trong tuần.",
+              "turnIndex": null,
+              "focusStep": 1
+            },
+            {
+              "index": 2,
+              "voice": "narrator",
+              "file": "audio/student/st_02_home__seg2.mp3",
+              "durationMs": 7493,
+              "startFrame": 487,
+              "durationFrames": 225,
+              "subtitle": "3. Ô lớp thật YCT2-04 (Buổi 18 · 19:30–20:45) cố định trên lịch tuần.",
+              "turnIndex": null,
+              "focusStep": 2
+            }
+          ]
+        },
+        {
+          "id": "st_02b_schedule_click",
+          "startFrame": 1197,
+          "durationFrames": 583,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/student/st_02b_schedule_click__seg0.mp3",
+              "durationMs": 5622,
+              "startFrame": 12,
+              "durationFrames": 169,
+              "subtitle": "1. Chạm thẳng vào ô lớp YCT2-04 ngay trên Lịch học tuần.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/student/st_02b_schedule_click__seg1.mp3",
+              "durationMs": 6682,
+              "startFrame": 191,
+              "durationFrames": 201,
+              "subtitle": "2. Xem trạng thái buổi học & bấm nút xanh Vào phòng học mở Zoom.",
+              "turnIndex": null,
+              "focusStep": 1
+            },
+            {
+              "index": 2,
+              "voice": "narrator",
+              "file": "audio/student/st_02b_schedule_click__seg2.mp3",
+              "durationMs": 5410,
+              "startFrame": 402,
+              "durationFrames": 163,
+              "subtitle": "3. Nút Xem buổi học (nộp bài tập) & Chat lớp (nhắn cô giáo).",
+              "turnIndex": null,
+              "focusStep": 2
+            }
+          ]
+        },
+        {
+          "id": "st_03_learning",
+          "startFrame": 1780,
+          "durationFrames": 611,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/student/st_03_learning__seg0.mp3",
+              "durationMs": 6876,
+              "startFrame": 12,
+              "durationFrames": 207,
+              "subtitle": "Chuyển nhanh giữa các khóa đã mở và xem video bài giảng.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/student/st_03_learning__seg1.mp3",
+              "durationMs": 6848,
+              "startFrame": 229,
+              "durationFrames": 206,
+              "subtitle": "Mục Bài tập (nộp thu âm / ảnh vở) & mục Hỏi đáp dưới mỗi bài giảng.",
+              "turnIndex": null,
+              "focusStep": 1
+            },
+            {
+              "index": 2,
+              "voice": "narrator",
+              "file": "audio/student/st_03_learning__seg2.mp3",
+              "durationMs": 4925,
+              "startFrame": 445,
+              "durationFrames": 148,
+              "subtitle": "Danh sách bài giảng & bài nghe bên phải giúp chọn lại bài nhanh chóng.",
+              "turnIndex": null,
+              "focusStep": 2
+            }
+          ]
+        },
+        {
+          "id": "st_04_flashcards",
+          "startFrame": 2391,
+          "durationFrames": 452,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/student/st_04_flashcards__seg0.mp3",
+              "durationMs": 7015,
+              "startFrame": 12,
+              "durationFrames": 211,
+              "subtitle": "596 thẻ từ vựng chia 7 lộ kèm nút Tự đọc phát âm chuẩn.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/student/st_04_flashcards__seg1.mp3",
+              "durationMs": 6700,
+              "startFrame": 233,
+              "durationFrames": 201,
+              "subtitle": "Bấm Xem đáp án lật nghĩa · Nút Luyện viết tập tô đúng thứ tự từng nét.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "st_05_games",
+          "startFrame": 2843,
+          "durationFrames": 401,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/student/st_05_games__seg0.mp3",
+              "durationMs": 5151,
+              "startFrame": 12,
+              "durationFrames": 155,
+              "subtitle": "Chọn bộ từ HSK (1–6) hoặc YCT (1–7) đúng cấp độ trên lớp.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/student/st_05_games__seg1.mp3",
+              "durationMs": 6855,
+              "startFrame": 177,
+              "durationFrames": 206,
+              "subtitle": "4 trò chơi rèn phản xạ nghe & nhớ mặt chữ — bấm Chơi ngay.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "st_06_classrooms_chat",
+          "startFrame": 3244,
+          "durationFrames": 493,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/student/st_06_classrooms_chat__seg0.mp3",
+              "durationMs": 5070,
+              "startFrame": 12,
+              "durationFrames": 153,
+              "subtitle": "Xem thông tin lớp học & tỷ lệ chuyên cần của con.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/student/st_06_classrooms_chat__seg1.mp3",
+              "durationMs": 4325,
+              "startFrame": 175,
+              "durationFrames": 130,
+              "subtitle": "Bấm Chat lớp để mở nhóm trò chuyện riêng với cô giáo.",
+              "turnIndex": null,
+              "focusStep": 1
+            },
+            {
+              "index": 2,
+              "voice": "narrator",
+              "file": "audio/student/st_06_classrooms_chat__seg2.mp3",
+              "durationMs": 5311,
+              "startFrame": 315,
+              "durationFrames": 160,
+              "subtitle": "Bấm Nộp bài (thu âm hoặc ảnh vở) theo từng buổi học.",
+              "turnIndex": null,
+              "focusStep": 2
+            }
+          ]
+        },
+        {
+          "id": "st_07_chat_screen",
+          "startFrame": 3737,
+          "durationFrames": 452,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/student/st_07_chat_screen__seg0.mp3",
+              "durationMs": 6831,
+              "startFrame": 12,
+              "durationFrames": 205,
+              "subtitle": "Thanh GHIM màu vàng cố định lịch học & dặn dò quan trọng của cô.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/student/st_07_chat_screen__seg1.mp3",
+              "durationMs": 6897,
+              "startFrame": 227,
+              "durationFrames": 207,
+              "subtitle": "Nhắn tin, dán ảnh vở hoặc thu âm hỏi bài cô giáo ngay trong lớp.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "st_09_outro",
+          "startFrame": 4189,
+          "durationFrames": 468,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/student/st_09_outro__seg0.mp3",
+              "durationMs": 14576,
+              "startFrame": 12,
+              "durationFrames": 438,
+              "subtitle": "Vào Zoom từ lịch · Ôn thẻ từ vựng & nộp bài · Theo dõi Sổ liên lạc · Hotline 0988 974 685.",
+              "turnIndex": null,
+              "focusStep": null
+            }
+          ]
+        }
+      ]
+    },
+    "teacher": {
+      "id": "teacher",
+      "compositionId": "KtnTeacherPortal",
+      "outputFile": "07_Huong_Dan_Cong_Giao_Vien_KTN.mp4",
+      "totalFrames": 4140,
+      "totalSeconds": 138.0,
+      "scenes": [
+        {
+          "id": "tc_01_intro",
+          "startFrame": 0,
+          "durationFrames": 466,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/teacher/tc_01_intro__seg0.mp3",
+              "durationMs": 14518,
+              "startFrame": 12,
+              "durationFrames": 436,
+              "subtitle": "5 việc trọng tâm: Lịch dạy → Điểm danh & Giao bài → Chấm bài → Hỏi đáp → Tin nhắn.",
+              "turnIndex": null,
+              "focusStep": null
+            }
+          ]
+        },
+        {
+          "id": "tc_02_home_calendar",
+          "startFrame": 466,
+          "durationFrames": 679,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/teacher/tc_02_home_calendar__seg0.mp3",
+              "durationMs": 6407,
+              "startFrame": 12,
+              "durationFrames": 193,
+              "subtitle": "1. Thẻ màu phân biệt rõ từng lớp dạy & nút Chờ chấm ở góc phải.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/teacher/tc_02_home_calendar__seg1.mp3",
+              "durationMs": 8406,
+              "startFrame": 215,
+              "durationFrames": 253,
+              "subtitle": "2. Lớp YCT2-04 (T3 & T6 · 19:30–20:45) đã gắn sẵn đường dẫn Zoom.",
+              "turnIndex": null,
+              "focusStep": 1
+            },
+            {
+              "index": 2,
+              "voice": "narrator",
+              "file": "audio/teacher/tc_02_home_calendar__seg2.mp3",
+              "durationMs": 6093,
+              "startFrame": 478,
+              "durationFrames": 183,
+              "subtitle": "3. Lớp YCT3-02 (T4 & CN · 19:30–20:45) hiển thị song song trên bảng lịch.",
+              "turnIndex": null,
+              "focusStep": 2
+            }
+          ]
+        },
+        {
+          "id": "tc_02b_schedule_click",
+          "startFrame": 1145,
+          "durationFrames": 620,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/teacher/tc_02b_schedule_click__seg0.mp3",
+              "durationMs": 7227,
+              "startFrame": 12,
+              "durationFrames": 217,
+              "subtitle": "1. Bấm ô lớp YCT2-04 → mở khung chỉnh Số buổi & đường dẫn Zoom.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/teacher/tc_02b_schedule_click__seg1.mp3",
+              "durationMs": 4080,
+              "startFrame": 239,
+              "durationFrames": 123,
+              "subtitle": "2. Bấm nút xanh Mở phòng để vào lớp Zoom ngay.",
+              "turnIndex": null,
+              "focusStep": 1
+            },
+            {
+              "index": 2,
+              "voice": "narrator",
+              "file": "audio/teacher/tc_02b_schedule_click__seg2.mp3",
+              "durationMs": 7663,
+              "startFrame": 372,
+              "durationFrames": 230,
+              "subtitle": "3. Bấm Đã dạy (hoàn thành) · Hoãn (chọn ngày bù) · Vào lớp (mở bảng lớp).",
+              "turnIndex": null,
+              "focusStep": 2
+            }
+          ]
+        },
+        {
+          "id": "tc_03_class_sheet",
+          "startFrame": 1765,
+          "durationFrames": 641,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/teacher/tc_03_class_sheet__seg0.mp3",
+              "durationMs": 6853,
+              "startFrame": 12,
+              "durationFrames": 206,
+              "subtitle": "Chọn lớp bên trái · Nút Chờ chấm gom tất cả bài chờ xử lý.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/teacher/tc_03_class_sheet__seg1.mp3",
+              "durationMs": 6697,
+              "startFrame": 228,
+              "durationFrames": 201,
+              "subtitle": "Nút + Thêm học viên · Gửi Đề xuất mở khóa lên Quản lý duyệt.",
+              "turnIndex": null,
+              "focusStep": 1
+            },
+            {
+              "index": 2,
+              "voice": "narrator",
+              "file": "audio/teacher/tc_03_class_sheet__seg2.mp3",
+              "durationMs": 6128,
+              "startFrame": 439,
+              "durationFrames": 184,
+              "subtitle": "Bấm Tất cả điểm danh 1 chạm & Giao/Sửa BTVN từng buổi.",
+              "turnIndex": null,
+              "focusStep": 2
+            }
+          ]
+        },
+        {
+          "id": "tc_04_grading_popup",
+          "startFrame": 2406,
+          "durationFrames": 538,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/teacher/tc_04_grading_popup__seg0.mp3",
+              "durationMs": 5861,
+              "startFrame": 12,
+              "durationFrames": 176,
+              "subtitle": "Nghe bản thu âm hoặc xem ảnh vở học viên ngay trên khung chấm.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/teacher/tc_04_grading_popup__seg1.mp3",
+              "durationMs": 4886,
+              "startFrame": 198,
+              "durationFrames": 147,
+              "subtitle": "Chấm nhanh thang điểm & chọn Đạt hoặc Nộp lại.",
+              "turnIndex": null,
+              "focusStep": 1
+            },
+            {
+              "index": 2,
+              "voice": "narrator",
+              "file": "audio/teacher/tc_04_grading_popup__seg2.mp3",
+              "durationMs": 5484,
+              "startFrame": 355,
+              "durationFrames": 165,
+              "subtitle": "Chọn câu nhận xét nhanh & bấm Lưu về Sổ liên lạc.",
+              "turnIndex": null,
+              "focusStep": 2
+            }
+          ]
+        },
+        {
+          "id": "tc_05_forum_qa",
+          "startFrame": 2944,
+          "durationFrames": 362,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/teacher/tc_05_forum_qa__seg0.mp3",
+              "durationMs": 4879,
+              "startFrame": 12,
+              "durationFrames": 147,
+              "subtitle": "Theo dõi điểm thưởng chuyên môn & xếp hạng hằng tháng.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/teacher/tc_05_forum_qa__seg1.mp3",
+              "durationMs": 5812,
+              "startFrame": 169,
+              "durationFrames": 175,
+              "subtitle": "Lọc câu hỏi Chưa trả lời → Trả lời bằng chữ, ảnh hoặc video ngắn.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "tc_06_teacher_chat",
+          "startFrame": 3306,
+          "durationFrames": 384,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/teacher/tc_06_teacher_chat__seg0.mp3",
+              "durationMs": 5192,
+              "startFrame": 12,
+              "durationFrames": 156,
+              "subtitle": "Bấm Nhắn mới để nhắn riêng 1:1 với từng phụ huynh.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/teacher/tc_06_teacher_chat__seg1.mp3",
+              "durationMs": 6249,
+              "startFrame": 178,
+              "durationFrames": 188,
+              "subtitle": "Đính kèm ảnh sách, dặn dò & gửi thu âm mẫu ngay trong nhóm lớp.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "tc_08_outro",
+          "startFrame": 3690,
+          "durationFrames": 450,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/teacher/tc_08_outro__seg0.mp3",
+              "durationMs": 13970,
+              "startFrame": 12,
+              "durationFrames": 420,
+              "subtitle": "Cập nhật Lịch (Đã dạy / Hoãn) · Chấm bài trong 24h · Gửi Đề xuất mở khóa lên Quản lý.",
+              "turnIndex": null,
+              "focusStep": null
+            }
+          ]
+        }
+      ]
+    },
+    "admin_ops": {
+      "id": "admin_ops",
+      "compositionId": "KtnAdminOpsPortal",
+      "outputFile": "08_Huong_Dan_Quan_Ly_Van_Hanh_KTN.mp4",
+      "totalFrames": 3624,
+      "totalSeconds": 120.8,
+      "scenes": [
+        {
+          "id": "ao_01_intro",
+          "startFrame": 0,
+          "durationFrames": 494,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/admin_ops/ao_01_intro__seg0.mp3",
+              "durationMs": 15454,
+              "startFrame": 12,
+              "durationFrames": 464,
+              "subtitle": "Video 08 (bổ sung cho Video 02): Tổng quan · Học viên · Lớp học · Giáo viên · Đơn hàng SePay.",
+              "turnIndex": null,
+              "focusStep": null
+            }
+          ]
+        },
+        {
+          "id": "ao_02_overview",
+          "startFrame": 494,
+          "durationFrames": 509,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/admin_ops/ao_02_overview__seg0.mp3",
+              "durationMs": 8048,
+              "startFrame": 12,
+              "durationFrames": 242,
+              "subtitle": "3 việc cần xem mỗi sáng: Đơn chờ duyệt · Chưa xếp lớp · Lớp hoạt động.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/admin_ops/ao_02_overview__seg1.mp3",
+              "durationMs": 7542,
+              "startFrame": 264,
+              "durationFrames": 227,
+              "subtitle": "Bấm Xem chi tiết hoặc Xếp lớp ngay trên danh sách Việc cần xử lý.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "ao_03_students",
+          "startFrame": 1003,
+          "durationFrames": 651,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/admin_ops/ao_03_students__seg0.mp3",
+              "durationMs": 5987,
+              "startFrame": 12,
+              "durationFrames": 180,
+              "subtitle": "Tìm kiếm có/không dấu & lọc nhanh theo lớp, khóa học hoặc trạng thái.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/admin_ops/ao_03_students__seg1.mp3",
+              "durationMs": 6739,
+              "startFrame": 202,
+              "durationFrames": 203,
+              "subtitle": "Nút + Tạo học viên: Tạo hồ sơ, gán lớp & mở khóa theo thời hạn.",
+              "turnIndex": null,
+              "focusStep": 1
+            },
+            {
+              "index": 2,
+              "voice": "narrator",
+              "file": "audio/admin_ops/ao_03_students__seg2.mp3",
+              "durationMs": 7246,
+              "startFrame": 415,
+              "durationFrames": 218,
+              "subtitle": "Nhập danh sách từ Excel: Có bước xem trước rõ ràng trước khi lưu.",
+              "turnIndex": null,
+              "focusStep": 2
+            }
+          ]
+        },
+        {
+          "id": "ao_04_classes",
+          "startFrame": 1654,
+          "durationFrames": 375,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/admin_ops/ao_04_classes__seg0.mp3",
+              "durationMs": 5001,
+              "startFrame": 12,
+              "durationFrames": 151,
+              "subtitle": "Bấm + Tạo lớp mới & chọn giáo viên phụ trách.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/admin_ops/ao_04_classes__seg1.mp3",
+              "durationMs": 6127,
+              "startFrame": 173,
+              "durationFrames": 184,
+              "subtitle": "Bấm Cài lịch học chính thức hoặc Mở nhóm chat ngay trên từng dòng lớp.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "ao_05_teachers",
+          "startFrame": 2029,
+          "durationFrames": 451,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/admin_ops/ao_05_teachers__seg0.mp3",
+              "durationMs": 4905,
+              "startFrame": 12,
+              "durationFrames": 148,
+              "subtitle": "Bấm + Tạo giáo viên để cấp mã & phân công lớp đứng dạy.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/admin_ops/ao_05_teachers__seg1.mp3",
+              "durationMs": 8764,
+              "startFrame": 170,
+              "durationFrames": 263,
+              "subtitle": "Bấm Xem / Sửa kiểm tra hiệu suất & kéo xuống duyệt Đề xuất mở khóa.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "ao_06_orders_sepay",
+          "startFrame": 2480,
+          "durationFrames": 753,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/admin_ops/ao_06_orders_sepay__seg0.mp3",
+              "durationMs": 9896,
+              "startFrame": 12,
+              "durationFrames": 297,
+              "subtitle": "Lọc 8 trạng thái đơn · Bấm Đối soát giao dịch xem sao kê SePay.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/admin_ops/ao_06_orders_sepay__seg1.mp3",
+              "durationMs": 13857,
+              "startFrame": 319,
+              "durationFrames": 416,
+              "subtitle": "Bấm Xem chi tiết duyệt đơn · Vào mục Hệ thống xử lý khi có nhãn Đồng bộ lỗi.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "ao_08_outro",
+          "startFrame": 3233,
+          "durationFrames": 391,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/admin_ops/ao_08_outro__seg0.mp3",
+              "durationMs": 12015,
+              "startFrame": 12,
+              "durationFrames": 361,
+              "subtitle": "Trọn bộ 08 video KTN: Web chính · Gia sư · Học viên · Tư vấn · Giáo viên · Quản lý.",
+              "turnIndex": null,
+              "focusStep": null
+            }
+          ]
+        }
+      ]
+    },
+    "teacher_attendance": {
+      "id": "teacher_attendance",
+      "compositionId": "KtnTeacherAttendance",
+      "outputFile": "KTN-Huong-Dan-Cham-Cong-Giao-Vien.mp4",
+      "totalFrames": 1675,
+      "totalSeconds": 55.83,
+      "scenes": [
+        {
+          "id": "ta_01_intro",
+          "startFrame": 0,
+          "durationFrames": 305,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/teacher_attendance/ta_01_intro__seg0.mp3",
+              "durationMs": 9141,
+              "startFrame": 12,
+              "durationFrames": 275,
+              "subtitle": "Quy tắc duy nhất: Chỉ buổi bấm Đã dạy mới được tính công cuối tháng.",
+              "turnIndex": null,
+              "focusStep": null
+            }
+          ]
+        },
+        {
+          "id": "ta_02_calendar_banner",
+          "startFrame": 305,
+          "durationFrames": 371,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/teacher_attendance/ta_02_calendar_banner__seg0.mp3",
+              "durationMs": 5504,
+              "startFrame": 12,
+              "durationFrames": 166,
+              "subtitle": "Khung vàng đầu Lịch dạy liệt kê các buổi đã qua giờ nhưng chưa chấm công.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/teacher_attendance/ta_02_calendar_banner__seg1.mp3",
+              "durationMs": 5481,
+              "startFrame": 188,
+              "durationFrames": 165,
+              "subtitle": "Bấm nút xanh Đã dạy ngay trên dòng của buổi học để chốt công 1 chạm.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "ta_03_countdown_done",
+          "startFrame": 676,
+          "durationFrames": 287,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/teacher_attendance/ta_03_countdown_done__seg0.mp3",
+              "durationMs": 8553,
+              "startFrame": 12,
+              "durationFrames": 257,
+              "subtitle": "Bấm Đã dạy → Lưu tức thì, chuyển xanh, đếm ngược 3 giây rồi tự tắt.",
+              "turnIndex": null,
+              "focusStep": 0
+            }
+          ]
+        },
+        {
+          "id": "ta_04_class_sheet",
+          "startFrame": 963,
+          "durationFrames": 200,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/teacher_attendance/ta_04_class_sheet__seg0.mp3",
+              "durationMs": 5644,
+              "startFrame": 12,
+              "durationFrames": 170,
+              "subtitle": "Trong Bảng lớp: điểm danh xong bấm luôn nút Đã dạy ở thanh đầu trang.",
+              "turnIndex": null,
+              "focusStep": 0
+            }
+          ]
+        },
+        {
+          "id": "ta_05_postpone",
+          "startFrame": 1163,
+          "durationFrames": 241,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/teacher_attendance/ta_05_postpone__seg0.mp3",
+              "durationMs": 7024,
+              "startFrame": 12,
+              "durationFrames": 211,
+              "subtitle": "Nghỉ hoặc đổi lịch → Bấm Hoãn → Nhập lý do (và ngày bù nếu có) → Xác nhận hoãn.",
+              "turnIndex": null,
+              "focusStep": 0
+            }
+          ]
+        },
+        {
+          "id": "ta_06_outro",
+          "startFrame": 1404,
+          "durationFrames": 271,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/teacher_attendance/ta_06_outro__seg0.mp3",
+              "durationMs": 8017,
+              "startFrame": 12,
+              "durationFrames": 241,
+              "subtitle": "Dạy xong bấm Đã dạy · Nghỉ lịch bấm Hoãn · Giữ khung vàng trống trước cuối tháng.",
+              "turnIndex": null,
+              "focusStep": null
+            }
+          ]
+        }
+      ]
+    },
+    "blog_senior_admin": {
+      "id": "blog_senior_admin",
+      "compositionId": "KtnBlogSeniorAdmin",
+      "outputFile": "09_Huong_Dan_Quan_Ly_Cam_Nang_Cap_Cao_KTN.mp4",
+      "totalFrames": 3450,
+      "totalSeconds": 115.0,
+      "scenes": [
+        {
+          "id": "ba_01_intro",
+          "startFrame": 0,
+          "durationFrames": 300,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/blog_senior_admin/ba_01_intro__seg0.mp3",
+              "durationMs": 8997,
+              "startFrame": 12,
+              "durationFrames": 270,
+              "subtitle": "Đăng nhập chung ngay trên hệ thống khongtunhi.com hoặc lối vào gọn khongtunhi.com/dang-bai.",
+              "turnIndex": null,
+              "focusStep": null
+            }
+          ]
+        },
+        {
+          "id": "ba_02_list_counts",
+          "startFrame": 300,
+          "durationFrames": 754,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/blog_senior_admin/ba_02_list_counts__seg0.mp3",
+              "durationMs": 7133,
+              "startFrame": 12,
+              "durationFrames": 214,
+              "subtitle": "Thanh trạng thái cho biết ngay số bài Chờ duyệt, Cần sửa và Đã đăng.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/blog_senior_admin/ba_02_list_counts__seg1.mp3",
+              "durationMs": 7759,
+              "startFrame": 236,
+              "durationFrames": 233,
+              "subtitle": "Quản lý nắm đầy đủ quyền Sắp xếp, Đồng bộ cũ, cấp tài khoản Tác giả và Thống kê.",
+              "turnIndex": null,
+              "focusStep": 1
+            },
+            {
+              "index": 2,
+              "voice": "narrator",
+              "file": "audio/blog_senior_admin/ba_02_list_counts__seg2.mp3",
+              "durationMs": 8550,
+              "startFrame": 479,
+              "durationFrames": 257,
+              "subtitle": "Mỗi bài hiển thị số lượt đọc, tải file 0đ, hỏi tư vấn cùng bộ nút duyệt và ghim.",
+              "turnIndex": null,
+              "focusStep": 2
+            }
+          ]
+        },
+        {
+          "id": "ba_03_issue_writer",
+          "startFrame": 1054,
+          "durationFrames": 535,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/blog_senior_admin/ba_03_issue_writer__seg0.mp3",
+              "durationMs": 10566,
+              "startFrame": 12,
+              "durationFrames": 317,
+              "subtitle": "Điền thông tin và bấm Tạo tài khoản — có sẵn nút Sao chép trọn bộ bàn giao.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/blog_senior_admin/ba_03_issue_writer__seg1.mp3",
+              "durationMs": 5925,
+              "startFrame": 339,
+              "durationFrames": 178,
+              "subtitle": "Chủ động đổi mật khẩu hoặc Khóa tài khoản cộng tác viên ngay trong một bảng.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "ba_04_reorder_layout",
+          "startFrame": 1589,
+          "durationFrames": 485,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/blog_senior_admin/ba_04_reorder_layout__seg0.mp3",
+              "durationMs": 7607,
+              "startFrame": 12,
+              "durationFrames": 229,
+              "subtitle": "Chế độ Sắp xếp cho phép xem toàn bộ hoặc lọc riêng từng chuyên mục.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/blog_senior_admin/ba_04_reorder_layout__seg1.mp3",
+              "durationMs": 7174,
+              "startFrame": 251,
+              "durationFrames": 216,
+              "subtitle": "Bấm Ghim đầu cho bài tiêu điểm và kéo thả thứ tự các bài viết còn lại.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "ba_05_analytics_overview",
+          "startFrame": 2074,
+          "durationFrames": 546,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/blog_senior_admin/ba_05_analytics_overview__seg0.mp3",
+              "durationMs": 7761,
+              "startFrame": 12,
+              "durationFrames": 233,
+              "subtitle": "Nắm trọn 4 chỉ số thực: Lượt đọc, Tải file 0đ, Hỏi tư vấn và Tỷ lệ đọc hết.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/blog_senior_admin/ba_05_analytics_overview__seg1.mp3",
+              "durationMs": 9083,
+              "startFrame": 255,
+              "durationFrames": 273,
+              "subtitle": "Phân tách rõ nguồn Google, Trợ lý AI, Facebook/Zalo và cấu hình mã đo toàn trang.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "ba_06_public_layout",
+          "startFrame": 2620,
+          "durationFrames": 500,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/blog_senior_admin/ba_06_public_layout__seg0.mp3",
+              "durationMs": 7900,
+              "startFrame": 12,
+              "durationFrames": 237,
+              "subtitle": "Trang Cẩm nang nền trắng thuần đồng bộ nhận diện Học Viện Khổng Tử Nhí.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/blog_senior_admin/ba_06_public_layout__seg1.mp3",
+              "durationMs": 7420,
+              "startFrame": 259,
+              "durationFrames": 223,
+              "subtitle": "Bài ghim nổi bật ở vị trí đầu trang, hiển thị rõ tác giả và nội dung tóm tắt.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "ba_07_outro",
+          "startFrame": 3120,
+          "durationFrames": 330,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/blog_senior_admin/ba_07_outro__seg0.mp3",
+              "durationMs": 9970,
+              "startFrame": 12,
+              "durationFrames": 300,
+              "subtitle": "Chủ động cấp tài khoản, duyệt bài và điều chỉnh bố cục Cẩm nang ngay trên khongtunhi.com.",
+              "turnIndex": null,
+              "focusStep": null
+            }
+          ]
+        }
+      ]
+    },
+    "blog_writer": {
+      "id": "blog_writer",
+      "compositionId": "KtnBlogWriter",
+      "outputFile": "10_Huong_Dan_Nguoi_Dang_Bai_Cam_Nang_KTN.mp4",
+      "totalFrames": 3316,
+      "totalSeconds": 110.53,
+      "scenes": [
+        {
+          "id": "bw_01_intro",
+          "startFrame": 0,
+          "durationFrames": 303,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/blog_writer/bw_01_intro__seg0.mp3",
+              "durationMs": 9094,
+              "startFrame": 12,
+              "durationFrames": 273,
+              "subtitle": "Đăng nhập bằng tài khoản được cấp ngay trên khongtunhi.com hoặc khongtunhi.com/dang-bai.",
+              "turnIndex": null,
+              "focusStep": null
+            }
+          ]
+        },
+        {
+          "id": "bw_02_list_permissions",
+          "startFrame": 303,
+          "durationFrames": 982,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/blog_writer/bw_02_list_permissions__seg0.mp3",
+              "durationMs": 7386,
+              "startFrame": 12,
+              "durationFrames": 222,
+              "subtitle": "Mục Bài viết của tôi thống kê rõ số bài Chờ duyệt, Cần sửa và Đã đăng của riêng bạn.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/blog_writer/bw_02_list_permissions__seg1.mp3",
+              "durationMs": 10197,
+              "startFrame": 244,
+              "durationFrames": 306,
+              "subtitle": "Tách biệt hoàn toàn dữ liệu trung tâm, chỉ giữ công cụ viết bài, Mẫu lệnh AI và xem thống kê.",
+              "turnIndex": null,
+              "focusStep": 1
+            },
+            {
+              "index": 2,
+              "voice": "narrator",
+              "file": "audio/blog_writer/bw_02_list_permissions__seg2.mp3",
+              "durationMs": 6724,
+              "startFrame": 560,
+              "durationFrames": 202,
+              "subtitle": "Bài Cần sửa lại hiển thị nguyên văn góp ý của Quản lý ngay ngoài danh sách.",
+              "turnIndex": null,
+              "focusStep": 2
+            },
+            {
+              "index": 3,
+              "voice": "narrator",
+              "file": "audio/blog_writer/bw_02_list_permissions__seg3.mp3",
+              "durationMs": 6382,
+              "startFrame": 772,
+              "durationFrames": 192,
+              "subtitle": "Bài Đã đăng chỉ giữ nút Xem nhằm đảm bảo an toàn nội dung trên trang thật.",
+              "turnIndex": null,
+              "focusStep": 3
+            }
+          ]
+        },
+        {
+          "id": "bw_03_edit_revision",
+          "startFrame": 1285,
+          "durationFrames": 683,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/blog_writer/bw_03_edit_revision__seg0.mp3",
+              "durationMs": 6575,
+              "startFrame": 12,
+              "durationFrames": 198,
+              "subtitle": "Góp ý từ Quản lý ghim ngay đầu trang soạn thảo, lưu nháp nhiều lần vẫn giữ nguyên.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/blog_writer/bw_03_edit_revision__seg1.mp3",
+              "durationMs": 7682,
+              "startFrame": 220,
+              "durationFrames": 231,
+              "subtitle": "Bố cục nền trắng phẳng dễ tập trung viết, giữ nguyên bảng và Hộp chuyên gia khi dán.",
+              "turnIndex": null,
+              "focusStep": 1
+            },
+            {
+              "index": 2,
+              "voice": "narrator",
+              "file": "audio/blog_writer/bw_03_edit_revision__seg2.mp3",
+              "durationMs": 6783,
+              "startFrame": 461,
+              "durationFrames": 204,
+              "subtitle": "Sau khi chỉnh sửa xong, bấm Gửi duyệt để báo Quản lý kiểm tra lại.",
+              "turnIndex": null,
+              "focusStep": 2
+            }
+          ]
+        },
+        {
+          "id": "bw_04_seo_check",
+          "startFrame": 1968,
+          "durationFrames": 479,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/blog_writer/bw_04_seo_check__seg0.mp3",
+              "durationMs": 6961,
+              "startFrame": 12,
+              "durationFrames": 209,
+              "subtitle": "Khung Hiển thị trên Google cho biết trước giao diện bài khi lên kết quả tìm kiếm.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/blog_writer/bw_04_seo_check__seg1.mp3",
+              "durationMs": 7662,
+              "startFrame": 231,
+              "durationFrames": 230,
+              "subtitle": "Tự chấm điểm, đẩy tiêu chí còn thiếu lên trên và cảnh báo nhầm học phí.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "bw_05_writer_analytics",
+          "startFrame": 2447,
+          "durationFrames": 493,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/blog_writer/bw_05_writer_analytics__seg0.mp3",
+              "durationMs": 5874,
+              "startFrame": 12,
+              "durationFrames": 177,
+              "subtitle": "Người đăng bài chỉ xem số liệu hiệu quả của các bài mình phụ trách.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/blog_writer/bw_05_writer_analytics__seg1.mp3",
+              "durationMs": 9194,
+              "startFrame": 199,
+              "durationFrames": 276,
+              "subtitle": "Có sẵn công cụ Tạo link chia sẻ; mục cấu hình mã ngoài chỉ hiển thị cho Quản lý.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "bw_06_outro",
+          "startFrame": 2940,
+          "durationFrames": 376,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/blog_writer/bw_06_outro__seg0.mp3",
+              "durationMs": 11516,
+              "startFrame": 12,
+              "durationFrames": 346,
+              "subtitle": "Đăng nhập /dang-bai · Kiểm tra số bài & sửa theo góp ý · Bấm Gửi duyệt để Quản lý lên web.",
+              "turnIndex": null,
+              "focusStep": null
+            }
+          ]
+        }
+      ]
+    },
+    "admin_attendance": {
+      "id": "admin_attendance",
+      "compositionId": "KtnAdminAttendance",
+      "outputFile": "KTN-Huong-Dan-Tong-Hop-Cham-Cong-Quan-Ly.mp4",
+      "totalFrames": 1684,
+      "totalSeconds": 56.13,
+      "scenes": [
+        {
+          "id": "aa_01_intro",
+          "startFrame": 0,
+          "durationFrames": 291,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/admin_attendance/aa_01_intro__seg0.mp3",
+              "durationMs": 8686,
+              "startFrame": 12,
+              "durationFrames": 261,
+              "subtitle": "Tự động tổng hợp công cuối tháng — chỉ tính các buổi giáo viên đã bấm Đã dạy.",
+              "turnIndex": null,
+              "focusStep": null
+            }
+          ]
+        },
+        {
+          "id": "aa_02_overview_table",
+          "startFrame": 291,
+          "durationFrames": 375,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/admin_attendance/aa_02_overview_table__seg0.mp3",
+              "durationMs": 4695,
+              "startFrame": 12,
+              "durationFrames": 141,
+              "subtitle": "Vào mục Giáo viên → Chọn tab Chấm công tháng → Chọn tháng cần đối soát.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/admin_attendance/aa_02_overview_table__seg1.mp3",
+              "durationMs": 6465,
+              "startFrame": 163,
+              "durationFrames": 194,
+              "subtitle": "Xem nhanh từng giáo viên: Đã dạy · Đủ/Thiếu · Hoãn và dòng Tổng cuối bảng.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "aa_03_filter_incomplete",
+          "startFrame": 666,
+          "durationFrames": 228,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/admin_attendance/aa_03_filter_incomplete__seg0.mp3",
+              "durationMs": 6577,
+              "startFrame": 12,
+              "durationFrames": 198,
+              "subtitle": "Bấm Còn thiếu → Hiện ngay các giáo viên còn sót buổi chưa chấm công.",
+              "turnIndex": null,
+              "focusStep": 0
+            }
+          ]
+        },
+        {
+          "id": "aa_04_drilldown_export",
+          "startFrame": 894,
+          "durationFrames": 490,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/admin_attendance/aa_04_drilldown_export__seg0.mp3",
+              "durationMs": 6622,
+              "startFrame": 12,
+              "durationFrames": 199,
+              "subtitle": "Bấm Chi tiết → Xem từng buổi, ghi chú, lý do hoãn và thời điểm chấm công.",
+              "turnIndex": null,
+              "focusStep": 0
+            },
+            {
+              "index": 1,
+              "voice": "narrator",
+              "file": "audio/admin_attendance/aa_04_drilldown_export__seg1.mp3",
+              "durationMs": 8354,
+              "startFrame": 221,
+              "durationFrames": 251,
+              "subtitle": "Bấm Xuất Excel → Tải file gồm 2 bảng: Tổng hợp theo giáo viên & Chi tiết từng buổi.",
+              "turnIndex": null,
+              "focusStep": 1
+            }
+          ]
+        },
+        {
+          "id": "aa_05_outro",
+          "startFrame": 1384,
+          "durationFrames": 300,
+          "segments": [
+            {
+              "index": 0,
+              "voice": "narrator",
+              "file": "audio/admin_attendance/aa_05_outro__seg0.mp3",
+              "durationMs": 8977,
+              "startFrame": 12,
+              "durationFrames": 270,
+              "subtitle": "Chọn tháng → Lọc Còn thiếu nhắc sớm → Bấm Xuất Excel chốt công.",
+              "turnIndex": null,
+              "focusStep": null
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

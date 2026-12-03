@@ -1798,9 +1798,12 @@ describe('KTN Chinese Interactive Games Suite (4 Games, Levels, Hanbeego UI & Da
         // 5 consecutive correct answers -> +2s bonus -> 57s
         for (let i = 0; i < 5; i++) {
           answerCurrentCorrectly();
+          act(() => {
+            vi.advanceTimersByTime(185);
+          });
         }
         expect(screen.getByTestId('game-hud-timer')).toHaveTextContent('57s');
-        expect(screen.getByTestId('speed-blitz-fever-pill')).toHaveTextContent('FEVER x5');
+        expect(screen.getByTestId('speed-blitz-fever-pill')).toHaveTextContent('BÙNG NỔ x5');
 
         // Restart -> 60s, drain 1s -> 59s, answer 5 consecutive -> capped at 60s
         fireEvent.click(screen.getByTestId('game-hud-restart-btn'));
@@ -1812,6 +1815,9 @@ describe('KTN Chinese Interactive Games Suite (4 Games, Levels, Hanbeego UI & Da
 
         for (let i = 0; i < 5; i++) {
           answerCurrentCorrectly();
+          act(() => {
+            vi.advanceTimersByTime(185);
+          });
         }
         expect(screen.getByTestId('game-hud-timer')).toHaveTextContent('60s');
       } finally {
@@ -1947,6 +1953,130 @@ describe('KTN Chinese Interactive Games Suite (4 Games, Levels, Hanbeego UI & Da
       expect(reduced.hopY).toBe(0);
     });
 
+    it('computeJiangshiKinematics maintains smooth continuity across takeoff (0.18) and landing (0.86) boundaries', () => {
+      const eps = 0.0005;
+      for (const boundary of [0.18, 0.86]) {
+        const before = computeJiangshiKinematics((boundary - eps) * HOP_PERIOD_SEC, 0, false);
+        const after = computeJiangshiKinematics((boundary + eps) * HOP_PERIOD_SEC, 0, false);
+        expect(Math.abs(after.hopY - before.hopY)).toBeLessThan(0.1);
+        expect(Math.abs(after.squashX - before.squashX)).toBeLessThan(0.01);
+        expect(Math.abs(after.squashY - before.squashY)).toBeLessThan(0.01);
+        expect(Math.abs(after.bodyTiltDeg - before.bodyTiltDeg)).toBeLessThan(0.1);
+        expect(Math.abs(after.frontLegDeg - before.frontLegDeg)).toBeLessThan(0.1);
+        expect(Math.abs(after.backLegDeg - before.backLegDeg)).toBeLessThan(0.1);
+        expect(Math.abs(after.talismanDeg - before.talismanDeg)).toBeLessThan(0.15);
+        expect(Math.abs(after.scrollBobY - before.scrollBobY)).toBeLessThan(0.05);
+        expect(Math.abs(after.strideMultiplier - before.strideMultiplier)).toBeLessThan(0.02);
+      }
+    });
+
+    it('Zombie Defender: Wave 2 zombies continue moving smoothly after correct shot transition', () => {
+      vi.useFakeTimers();
+      try {
+        render(
+          <MemoryRouter>
+            <ZombieDefenderGame levelId="hsk1" onBack={vi.fn()} />
+          </MemoryRouter>
+        );
+
+        const allWords = getWordsForLevel('hsk1');
+        const w1Hanzi = screen.getByTestId('zombie-target-hanzi').textContent;
+        const w1Meanings = allWords.filter((w) => w.hanzi === w1Hanzi).map((w) => w.meaning);
+        const correctIdx = [0, 1, 2].find((i) =>
+          w1Meanings.some((m) => screen.getByTestId(`zombie-bubble-${i}`).textContent?.includes(m))
+        );
+        expect(correctIdx).toBeGreaterThanOrEqual(0);
+
+        fireEvent.click(screen.getByTestId(`zombie-unit-${correctIdx}`));
+        act(() => {
+          vi.advanceTimersByTime(200);
+        });
+        act(() => {
+          vi.advanceTimersByTime(700);
+        });
+
+        expect(screen.getByTestId('zombie-wave-badge')).toHaveTextContent(/Đợt 2\/12/);
+        const initialLeft = parseFloat(screen.getByTestId('zombie-unit-0').style.left);
+
+        for (let i = 0; i < 20; i++) {
+          act(() => {
+            vi.advanceTimersByTime(16);
+          });
+        }
+
+        const afterLeft = parseFloat(screen.getByTestId('zombie-unit-0').style.left);
+        expect(afterLeft).toBeLessThan(initialLeft - 0.5);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('Zombie Defender: Wave 2 zombies continue moving smoothly after fence breach', () => {
+      vi.useFakeTimers();
+      try {
+        render(
+          <MemoryRouter>
+            <ZombieDefenderGame levelId="hsk1" onBack={vi.fn()} />
+          </MemoryRouter>
+        );
+
+        for (let i = 0; i < 950; i++) {
+          act(() => {
+            vi.advanceTimersByTime(16);
+          });
+        }
+        act(() => {
+          vi.advanceTimersByTime(600);
+        });
+
+        expect(screen.getByTestId('zombie-wave-badge')).toHaveTextContent(/Đợt 2\/12/);
+        const initialLeft = parseFloat(screen.getByTestId('zombie-unit-0').style.left);
+
+        for (let i = 0; i < 20; i++) {
+          act(() => {
+            vi.advanceTimersByTime(16);
+          });
+        }
+
+        const afterLeft = parseFloat(screen.getByTestId('zombie-unit-0').style.left);
+        expect(afterLeft).toBeLessThan(initialLeft - 0.5);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('Zombie Defender: zombies continue moving smoothly after clicking restart mid-wave', () => {
+      vi.useFakeTimers();
+      try {
+        render(
+          <MemoryRouter>
+            <ZombieDefenderGame levelId="hsk1" onBack={vi.fn()} />
+          </MemoryRouter>
+        );
+
+        for (let i = 0; i < 10; i++) {
+          act(() => {
+            vi.advanceTimersByTime(16);
+          });
+        }
+
+        fireEvent.click(screen.getByTestId('game-hud-restart-btn'));
+        expect(screen.getByTestId('zombie-wave-badge')).toHaveTextContent(/Đợt 1\/12/);
+        const initialLeft = parseFloat(screen.getByTestId('zombie-unit-0').style.left);
+
+        for (let i = 0; i < 20; i++) {
+          act(() => {
+            vi.advanceTimersByTime(16);
+          });
+        }
+
+        const afterLeft = parseFloat(screen.getByTestId('zombie-unit-0').style.left);
+        expect(afterLeft).toBeLessThan(initialLeft - 0.5);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it('BalloonPopGame, MemoryFlipGame, and SpeedBlitzGame each render their embedded WebP scenic stage <img>', () => {
       const balloon = render(
         <MemoryRouter>
@@ -2072,6 +2202,9 @@ describe('KTN Chinese Interactive Games Suite (4 Games, Levels, Hanbeego UI & Da
           const matchingBtn =
             optionButtons.find((btn) => (btn.textContent || '').trim() === expectedMeaning) || optionButtons[0];
           fireEvent.click(matchingBtn);
+          act(() => {
+            vi.advanceTimersByTime(200);
+          });
         }
 
         // First 15 questions must cover every single unique word in yct7 without duplicate

@@ -1,0 +1,7341 @@
+[
+  {
+    "id": "yi_one",
+    "seqNum": 1,
+    "kangxiNumber": 1,
+    "isCore60": false,
+    "char": "一",
+    "writeChar": "一",
+    "variants": [],
+    "pinyin": "yī",
+    "sinoVi": "Nhất",
+    "meaningVi": "Số một, vạch ngang",
+    "meaningEn": "One, ground line",
+    "world": "symbols",
+    "strokes": 1,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #1 (Nhất): biểu tượng \"số một, vạch ngang\" (1 nét).",
+    "examples": [
+      {
+        "word": "一下",
+        "pinyin": "yíxià",
+        "meaningVi": "Một chút",
+        "meaningEn": "A bit"
+      },
+      {
+        "word": "天",
+        "pinyin": "tiān",
+        "meaningVi": "Trời",
+        "meaningEn": "Sky"
+      }
+    ],
+    "accentColor": "#475569"
+  },
+  {
+    "id": "gun",
+    "seqNum": 2,
+    "kangxiNumber": 2,
+    "isCore60": false,
+    "char": "丨",
+    "writeChar": "中",
+    "variants": [],
+    "pinyin": "gǔn",
+    "sinoVi": "Cổn",
+    "meaningVi": "Nét sổ thẳng",
+    "meaningEn": "Vertical line",
+    "world": "symbols",
+    "strokes": 1,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #2 (Cổn): biểu tượng \"nét sổ thẳng\" (1 nét).",
+    "examples": [
+      {
+        "word": "中间",
+        "pinyin": "zhōngjiān",
+        "meaningVi": "Ở giữa",
+        "meaningEn": "Middle"
+      },
+      {
+        "word": "中",
+        "pinyin": "zhōng",
+        "meaningVi": "Ở giữa",
+        "meaningEn": "Center"
+      }
+    ],
+    "accentColor": "#CA8A04"
+  },
+  {
+    "id": "zhu_dot",
+    "seqNum": 3,
+    "kangxiNumber": 3,
+    "isCore60": false,
+    "char": "丶",
+    "writeChar": "主",
+    "variants": [],
+    "pinyin": "zhǔ",
+    "sinoVi": "Chủ",
+    "meaningVi": "Nét chấm nhỏ",
+    "meaningEn": "Dot mark",
+    "world": "symbols",
+    "strokes": 1,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #3 (Chủ): biểu tượng \"nét chấm nhỏ\" (1 nét).",
+    "examples": [
+      {
+        "word": "主要",
+        "pinyin": "zhǔyào",
+        "meaningVi": "Chủ yếu",
+        "meaningEn": "Main"
+      },
+      {
+        "word": "主",
+        "pinyin": "zhǔ",
+        "meaningVi": "Chủ nhân",
+        "meaningEn": "Host / main"
+      }
+    ],
+    "accentColor": "#7C3AED"
+  },
+  {
+    "id": "pie",
+    "seqNum": 4,
+    "kangxiNumber": 4,
+    "isCore60": false,
+    "char": "丿",
+    "writeChar": "么",
+    "variants": [],
+    "pinyin": "piě",
+    "sinoVi": "Phiệt",
+    "meaningVi": "Nét phẩy, chéo",
+    "meaningEn": "Slant stroke",
+    "world": "symbols",
+    "strokes": 1,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #4 (Phiệt): biểu tượng \"nét phẩy, chéo\" (1 nét).",
+    "examples": [
+      {
+        "word": "什么",
+        "pinyin": "shénme",
+        "meaningVi": "Cái gì",
+        "meaningEn": "What"
+      },
+      {
+        "word": "么",
+        "pinyin": "me",
+        "meaningVi": "Gì / Hậu tố",
+        "meaningEn": "Particle"
+      }
+    ],
+    "accentColor": "#0F766E"
+  },
+  {
+    "id": "yi_bend",
+    "seqNum": 5,
+    "kangxiNumber": 5,
+    "isCore60": false,
+    "char": "乙",
+    "writeChar": "乙",
+    "variants": [
+      "乛",
+      "乚"
+    ],
+    "pinyin": "yǐ",
+    "sinoVi": "Ất",
+    "meaningVi": "Cong mềm, thiên can hai",
+    "meaningEn": "Hook bend / second",
+    "world": "symbols",
+    "strokes": 1,
+    "positions": [
+      "bottom"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #5 (Ất): biểu tượng \"cong mềm, thiên can hai\" (1 nét).",
+    "examples": [
+      {
+        "word": "九",
+        "pinyin": "jiǔ",
+        "meaningVi": "Số chín",
+        "meaningEn": "Nine"
+      },
+      {
+        "word": "也",
+        "pinyin": "yě",
+        "meaningVi": "Cũng",
+        "meaningEn": "Also"
+      }
+    ],
+    "accentColor": "#475569"
+  },
+  {
+    "id": "tou_lid",
+    "seqNum": 6,
+    "kangxiNumber": 8,
+    "isCore60": false,
+    "char": "亠",
+    "writeChar": "京",
+    "variants": [],
+    "pinyin": "tóu",
+    "sinoVi": "Đầu",
+    "meaningVi": "Chóp đầu, nắp đậy",
+    "meaningEn": "Lid / top cover",
+    "world": "home",
+    "strokes": 2,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #6 (Đầu): biểu tượng \"chóp đầu, nắp đậy\" (2 nét).",
+    "examples": [
+      {
+        "word": "北京",
+        "pinyin": "Běijīng",
+        "meaningVi": "Bắc Kinh",
+        "meaningEn": "Beijing"
+      },
+      {
+        "word": "京",
+        "pinyin": "jīng",
+        "meaningVi": "Kinh đô",
+        "meaningEn": "Capital"
+      }
+    ],
+    "accentColor": "#4F46E5"
+  },
+  {
+    "id": "ren",
+    "seqNum": 7,
+    "kangxiNumber": 9,
+    "isCore60": true,
+    "char": "人",
+    "writeChar": "人",
+    "variants": [
+      "亻"
+    ],
+    "pinyin": "rén",
+    "sinoVi": "Nhân",
+    "meaningVi": "Người",
+    "meaningEn": "Person, human",
+    "world": "people",
+    "strokes": 2,
+    "positions": [
+      "left",
+      "top"
+    ],
+    "pictographStoryVi": "Hình người đang bước đi nghiêng người vững chãi với hai chân mở rộng.",
+    "examples": [
+      {
+        "word": "人",
+        "pinyin": "rén",
+        "meaningVi": "Con người",
+        "meaningEn": "Person"
+      },
+      {
+        "word": "你",
+        "pinyin": "nǐ",
+        "meaningVi": "Bạn",
+        "meaningEn": "You"
+      },
+      {
+        "word": "休",
+        "pinyin": "xiū",
+        "meaningVi": "Nghỉ ngơi",
+        "meaningEn": "Rest"
+      }
+    ],
+    "accentColor": "#E11D48"
+  },
+  {
+    "id": "er_legs",
+    "seqNum": 8,
+    "kangxiNumber": 10,
+    "isCore60": false,
+    "char": "儿",
+    "writeChar": "儿",
+    "variants": [],
+    "pinyin": "ér",
+    "sinoVi": "Nhi",
+    "meaningVi": "Đôi chân, trẻ nhỏ",
+    "meaningEn": "Legs / child",
+    "world": "people",
+    "strokes": 2,
+    "positions": [
+      "bottom"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #8 (Nhi): biểu tượng \"đôi chân, trẻ nhỏ\" (2 nét).",
+    "examples": [
+      {
+        "word": "儿子",
+        "pinyin": "érzi",
+        "meaningVi": "Con trai",
+        "meaningEn": "Son"
+      },
+      {
+        "word": "兄",
+        "pinyin": "xiōng",
+        "meaningVi": "Anh trai",
+        "meaningEn": "Elder brother"
+      }
+    ],
+    "accentColor": "#F43F5E"
+  },
+  {
+    "id": "ba",
+    "seqNum": 9,
+    "kangxiNumber": 12,
+    "isCore60": false,
+    "char": "八",
+    "writeChar": "八",
+    "variants": [
+      "丷"
+    ],
+    "pinyin": "bā",
+    "sinoVi": "Bát",
+    "meaningVi": "Số tám, chia đôi",
+    "meaningEn": "Eight / divide",
+    "world": "symbols",
+    "strokes": 2,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #9 (Bát): biểu tượng \"số tám, chia đôi\" (2 nét).",
+    "examples": [
+      {
+        "word": "八点",
+        "pinyin": "bā diǎn",
+        "meaningVi": "8 giờ",
+        "meaningEn": "8 o’clock"
+      },
+      {
+        "word": "分",
+        "pinyin": "fēn",
+        "meaningVi": "Chia ra",
+        "meaningEn": "Divide"
+      }
+    ],
+    "accentColor": "#0F766E"
+  },
+  {
+    "id": "jiong",
+    "seqNum": 10,
+    "kangxiNumber": 13,
+    "isCore60": false,
+    "char": "冂",
+    "writeChar": "内",
+    "variants": [],
+    "pinyin": "jiōng",
+    "sinoVi": "Quynh",
+    "meaningVi": "Khung vây, ba mặt",
+    "meaningEn": "Wide border",
+    "world": "home",
+    "strokes": 2,
+    "positions": [
+      "enclosure"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #10 (Quynh): biểu tượng \"khung vây, ba mặt\" (2 nét).",
+    "examples": [
+      {
+        "word": "河内",
+        "pinyin": "Hénèi",
+        "meaningVi": "Hà Nội",
+        "meaningEn": "Hanoi"
+      },
+      {
+        "word": "内",
+        "pinyin": "nèi",
+        "meaningVi": "Bên trong",
+        "meaningEn": "Inside"
+      }
+    ],
+    "accentColor": "#6366F1"
+  },
+  {
+    "id": "mi_cover",
+    "seqNum": 11,
+    "kangxiNumber": 14,
+    "isCore60": false,
+    "char": "冖",
+    "writeChar": "写",
+    "variants": [],
+    "pinyin": "mì",
+    "sinoVi": "Mịch",
+    "meaningVi": "Khăn trùm, che phủ",
+    "meaningEn": "Cloth cover",
+    "world": "home",
+    "strokes": 2,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #11 (Mịch): biểu tượng \"khăn trùm, che phủ\" (2 nét).",
+    "examples": [
+      {
+        "word": "写真",
+        "pinyin": "xiězhēn",
+        "meaningVi": "Ảnh chụp",
+        "meaningEn": "Portrait"
+      },
+      {
+        "word": "写",
+        "pinyin": "xiě",
+        "meaningVi": "Viết chữ",
+        "meaningEn": "Write"
+      }
+    ],
+    "accentColor": "#7C3AED"
+  },
+  {
+    "id": "bing_ice",
+    "seqNum": 12,
+    "kangxiNumber": 15,
+    "isCore60": true,
+    "char": "冫",
+    "writeChar": "冰",
+    "variants": [],
+    "pinyin": "bīng",
+    "sinoVi": "Băng",
+    "meaningVi": "Băng đá, lạnh buốt",
+    "meaningEn": "Ice, cold, frost",
+    "world": "symbols",
+    "strokes": 2,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Hai tinh thể băng nhọn lấp lánh đông cứng lại vì giá rét.",
+    "examples": [
+      {
+        "word": "冰箱",
+        "pinyin": "bīngxiāng",
+        "meaningVi": "Tủ lạnh",
+        "meaningEn": "Refrigerator"
+      },
+      {
+        "word": "冷",
+        "pinyin": "lěng",
+        "meaningVi": "Lạnh",
+        "meaningEn": "Cold"
+      },
+      {
+        "word": "凉",
+        "pinyin": "liáng",
+        "meaningVi": "Mát mẻ",
+        "meaningEn": "Cool"
+      }
+    ],
+    "accentColor": "#38BDF8"
+  },
+  {
+    "id": "ji_table",
+    "seqNum": 13,
+    "kangxiNumber": 16,
+    "isCore60": false,
+    "char": "几",
+    "writeChar": "几",
+    "variants": [],
+    "pinyin": "jǐ",
+    "sinoVi": "Kỷ",
+    "meaningVi": "Cái bàn thấp, mấy",
+    "meaningEn": "Small table / how many",
+    "world": "home",
+    "strokes": 2,
+    "positions": [
+      "bottom"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #13 (Kỷ): biểu tượng \"cái bàn thấp, mấy\" (2 nét).",
+    "examples": [
+      {
+        "word": "几个",
+        "pinyin": "jǐ gè",
+        "meaningVi": "Mấy cái",
+        "meaningEn": "How many"
+      },
+      {
+        "word": "风",
+        "pinyin": "fēng",
+        "meaningVi": "Gió",
+        "meaningEn": "Wind"
+      }
+    ],
+    "accentColor": "#4F46E5"
+  },
+  {
+    "id": "kan_box",
+    "seqNum": 14,
+    "kangxiNumber": 17,
+    "isCore60": false,
+    "char": "凵",
+    "writeChar": "画",
+    "variants": [],
+    "pinyin": "kǎn",
+    "sinoVi": "Khảm",
+    "meaningVi": "Hố mở, cái khay",
+    "meaningEn": "Open box / pit",
+    "world": "home",
+    "strokes": 2,
+    "positions": [
+      "bottom"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #14 (Khảm): biểu tượng \"hố mở, cái khay\" (2 nét).",
+    "examples": [
+      {
+        "word": "画画",
+        "pinyin": "huàhuà",
+        "meaningVi": "Vẽ tranh",
+        "meaningEn": "Draw"
+      },
+      {
+        "word": "画",
+        "pinyin": "huà",
+        "meaningVi": "Vẽ tranh",
+        "meaningEn": "Paint / picture"
+      }
+    ],
+    "accentColor": "#6366F1"
+  },
+  {
+    "id": "dao",
+    "seqNum": 15,
+    "kangxiNumber": 18,
+    "isCore60": true,
+    "char": "刀",
+    "writeChar": "刀",
+    "variants": [
+      "刂"
+    ],
+    "pinyin": "dāo",
+    "sinoVi": "Đao",
+    "meaningVi": "Con dao, cắt gọt",
+    "meaningEn": "Knife, blade",
+    "world": "home",
+    "strokes": 2,
+    "positions": [
+      "right",
+      "bottom"
+    ],
+    "pictographStoryVi": "Hình lưỡi dao cong sắc bén gắn cán cầm gỗ nhỏ.",
+    "examples": [
+      {
+        "word": "分",
+        "pinyin": "fēn",
+        "meaningVi": "Chia, phút",
+        "meaningEn": "Divide, minute"
+      },
+      {
+        "word": "到",
+        "pinyin": "dào",
+        "meaningVi": "Đến",
+        "meaningEn": "Arrive"
+      },
+      {
+        "word": "初",
+        "pinyin": "chū",
+        "meaningVi": "Ban đầu",
+        "meaningEn": "Beginning"
+      }
+    ],
+    "accentColor": "#475569"
+  },
+  {
+    "id": "li",
+    "seqNum": 16,
+    "kangxiNumber": 19,
+    "isCore60": true,
+    "char": "力",
+    "writeChar": "力",
+    "variants": [],
+    "pinyin": "lì",
+    "sinoVi": "Lực",
+    "meaningVi": "Sức mạnh, cố gắng",
+    "meaningEn": "Strength, power, effort",
+    "world": "actions",
+    "strokes": 2,
+    "positions": [
+      "right",
+      "bottom"
+    ],
+    "pictographStoryVi": "Hình chiếc cày đồng hoặc bắp tay cuồn cuộn gồng lên đầy năng lượng!",
+    "examples": [
+      {
+        "word": "男",
+        "pinyin": "nán",
+        "meaningVi": "Nam, con trai",
+        "meaningEn": "Male"
+      },
+      {
+        "word": "运动",
+        "pinyin": "yùndòng",
+        "meaningVi": "Vận động",
+        "meaningEn": "Sports"
+      },
+      {
+        "word": "努力",
+        "pinyin": "nǔlì",
+        "meaningVi": "Cố gắng",
+        "meaningEn": "Work hard"
+      }
+    ],
+    "accentColor": "#DC2626"
+  },
+  {
+    "id": "bao",
+    "seqNum": 17,
+    "kangxiNumber": 20,
+    "isCore60": false,
+    "char": "勹",
+    "writeChar": "包",
+    "variants": [],
+    "pinyin": "bāo",
+    "sinoVi": "Bao",
+    "meaningVi": "Ôm bọc lại",
+    "meaningEn": "Wrap / embrace",
+    "world": "actions",
+    "strokes": 2,
+    "positions": [
+      "enclosure"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #17 (Bao): biểu tượng \"ôm bọc lại\" (2 nét).",
+    "examples": [
+      {
+        "word": "包子",
+        "pinyin": "bāozi",
+        "meaningVi": "Bánh bao",
+        "meaningEn": "Steamed bun"
+      },
+      {
+        "word": "句",
+        "pinyin": "jù",
+        "meaningVi": "Câu văn",
+        "meaningEn": "Sentence"
+      }
+    ],
+    "accentColor": "#DC2626"
+  },
+  {
+    "id": "bi_spoon",
+    "seqNum": 18,
+    "kangxiNumber": 21,
+    "isCore60": false,
+    "char": "匕",
+    "writeChar": "北",
+    "variants": [],
+    "pinyin": "bǐ",
+    "sinoVi": "Chủy",
+    "meaningVi": "Cái thìa, dao găm",
+    "meaningEn": "Spoon / ladle",
+    "world": "home",
+    "strokes": 2,
+    "positions": [
+      "right"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #18 (Chủy): biểu tượng \"cái thìa, dao găm\" (2 nét).",
+    "examples": [
+      {
+        "word": "北京",
+        "pinyin": "Běijīng",
+        "meaningVi": "Bắc Kinh",
+        "meaningEn": "Beijing"
+      },
+      {
+        "word": "北",
+        "pinyin": "běi",
+        "meaningVi": "Hướng Bắc",
+        "meaningEn": "North"
+      }
+    ],
+    "accentColor": "#6366F1"
+  },
+  {
+    "id": "fang_box",
+    "seqNum": 19,
+    "kangxiNumber": 22,
+    "isCore60": false,
+    "char": "匚",
+    "writeChar": "医",
+    "variants": [
+      "匸"
+    ],
+    "pinyin": "fāng",
+    "sinoVi": "Phương",
+    "meaningVi": "Hòm vuông, mở phải",
+    "meaningEn": "Right-open box",
+    "world": "home",
+    "strokes": 2,
+    "positions": [
+      "enclosure"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #19 (Phương): biểu tượng \"hòm vuông, mở phải\" (2 nét).",
+    "examples": [
+      {
+        "word": "医生",
+        "pinyin": "yīshēng",
+        "meaningVi": "Bác sĩ",
+        "meaningEn": "Doctor"
+      },
+      {
+        "word": "医",
+        "pinyin": "yī",
+        "meaningVi": "Y học, bác sĩ",
+        "meaningEn": "Medicine / doctor"
+      }
+    ],
+    "accentColor": "#7C3AED"
+  },
+  {
+    "id": "shi_ten",
+    "seqNum": 20,
+    "kangxiNumber": 24,
+    "isCore60": false,
+    "char": "十",
+    "writeChar": "十",
+    "variants": [],
+    "pinyin": "shí",
+    "sinoVi": "Thập",
+    "meaningVi": "Số mười, ngã tư",
+    "meaningEn": "Ten / cross",
+    "world": "symbols",
+    "strokes": 2,
+    "positions": [
+      "bottom"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #20 (Thập): biểu tượng \"số mười, ngã tư\" (2 nét).",
+    "examples": [
+      {
+        "word": "十点",
+        "pinyin": "shí diǎn",
+        "meaningVi": "10 giờ",
+        "meaningEn": "10 o’clock"
+      },
+      {
+        "word": "早",
+        "pinyin": "zǎo",
+        "meaningVi": "Sáng sớm",
+        "meaningEn": "Morning"
+      }
+    ],
+    "accentColor": "#0F766E"
+  },
+  {
+    "id": "bu_divine",
+    "seqNum": 21,
+    "kangxiNumber": 25,
+    "isCore60": false,
+    "char": "卜",
+    "writeChar": "占",
+    "variants": [
+      "⺊"
+    ],
+    "pinyin": "bǔ",
+    "sinoVi": "Bốc",
+    "meaningVi": "Bói toán, que bói",
+    "meaningEn": "Divination",
+    "world": "symbols",
+    "strokes": 2,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #21 (Bốc): biểu tượng \"bói toán, que bói\" (2 nét).",
+    "examples": [
+      {
+        "word": "萝卜",
+        "pinyin": "luóbo",
+        "meaningVi": "Củ cải",
+        "meaningEn": "Radish"
+      },
+      {
+        "word": "占",
+        "pinyin": "zhàn",
+        "meaningVi": "Chiếm giữ",
+        "meaningEn": "Occupy"
+      }
+    ],
+    "accentColor": "#475569"
+  },
+  {
+    "id": "jie_seal",
+    "seqNum": 22,
+    "kangxiNumber": 26,
+    "isCore60": false,
+    "char": "卩",
+    "writeChar": "即",
+    "variants": [
+      "㔾"
+    ],
+    "pinyin": "jié",
+    "sinoVi": "Tiết",
+    "meaningVi": "Con dấu, người quỳ",
+    "meaningEn": "Seal / kneeling",
+    "world": "symbols",
+    "strokes": 2,
+    "positions": [
+      "right"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #22 (Tiết): biểu tượng \"con dấu, người quỳ\" (2 nét).",
+    "examples": [
+      {
+        "word": "危险",
+        "pinyin": "wēixiǎn",
+        "meaningVi": "Nguy hiểm",
+        "meaningEn": "Danger"
+      },
+      {
+        "word": "却",
+        "pinyin": "què",
+        "meaningVi": "Nhưng mà",
+        "meaningEn": "Yet / but"
+      }
+    ],
+    "accentColor": "#CA8A04"
+  },
+  {
+    "id": "han_cliff",
+    "seqNum": 23,
+    "kangxiNumber": 27,
+    "isCore60": false,
+    "char": "厂",
+    "writeChar": "厂",
+    "variants": [],
+    "pinyin": "hǎn",
+    "sinoVi": "Hán",
+    "meaningVi": "Vách đá, nhà xưởng",
+    "meaningEn": "Cliff / factory",
+    "world": "nature",
+    "strokes": 2,
+    "positions": [
+      "enclosure"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #23 (Hán): biểu tượng \"vách đá, nhà xưởng\" (2 nét).",
+    "examples": [
+      {
+        "word": "工厂",
+        "pinyin": "gōngchǎng",
+        "meaningVi": "Nhà máy",
+        "meaningEn": "Factory"
+      },
+      {
+        "word": "厅",
+        "pinyin": "tīng",
+        "meaningVi": "Phòng sảnh",
+        "meaningEn": "Hall"
+      }
+    ],
+    "accentColor": "#D97706"
+  },
+  {
+    "id": "si_private",
+    "seqNum": 24,
+    "kangxiNumber": 28,
+    "isCore60": false,
+    "char": "厶",
+    "writeChar": "去",
+    "variants": [],
+    "pinyin": "sī",
+    "sinoVi": "Tư",
+    "meaningVi": "Riêng tư, kén tằm",
+    "meaningEn": "Private / cocoon",
+    "world": "symbols",
+    "strokes": 2,
+    "positions": [
+      "bottom"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #24 (Tư): biểu tượng \"riêng tư, kén tằm\" (2 nét).",
+    "examples": [
+      {
+        "word": "怎么",
+        "pinyin": "zěnme",
+        "meaningVi": "Thế nào",
+        "meaningEn": "How"
+      },
+      {
+        "word": "去",
+        "pinyin": "qù",
+        "meaningVi": "Đi",
+        "meaningEn": "Go"
+      }
+    ],
+    "accentColor": "#0F766E"
+  },
+  {
+    "id": "you",
+    "seqNum": 25,
+    "kangxiNumber": 29,
+    "isCore60": true,
+    "char": "又",
+    "writeChar": "又",
+    "variants": [],
+    "pinyin": "yòu",
+    "sinoVi": "Hựu",
+    "meaningVi": "Tay phải, lại nữa",
+    "meaningEn": "Right hand, again",
+    "world": "actions",
+    "strokes": 2,
+    "positions": [
+      "left",
+      "right",
+      "bottom"
+    ],
+    "pictographStoryVi": "Vẽ bàn tay phải đưa ra nắm tay kết bạn hoặc lặp lại một hành động quen thuộc.",
+    "examples": [
+      {
+        "word": "喜欢",
+        "pinyin": "xǐhuan",
+        "meaningVi": "Thích",
+        "meaningEn": "Like"
+      },
+      {
+        "word": "朋友",
+        "pinyin": "péngyou",
+        "meaningVi": "Bạn bè",
+        "meaningEn": "Friend"
+      },
+      {
+        "word": "双",
+        "pinyin": "shuāng",
+        "meaningVi": "Đôi, cặp",
+        "meaningEn": "Pair"
+      }
+    ],
+    "accentColor": "#EA580C"
+  },
+  {
+    "id": "yin_stride",
+    "seqNum": 26,
+    "kangxiNumber": 54,
+    "isCore60": false,
+    "char": "廴",
+    "writeChar": "建",
+    "variants": [],
+    "pinyin": "yǐn",
+    "sinoVi": "Dẫn",
+    "meaningVi": "Bước đi dài",
+    "meaningEn": "Long stride",
+    "world": "actions",
+    "strokes": 2,
+    "positions": [
+      "enclosure"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #26 (Dẫn): biểu tượng \"bước đi dài\" (2 nét).",
+    "examples": [
+      {
+        "word": "建议",
+        "pinyin": "jiànyì",
+        "meaningVi": "Góp ý",
+        "meaningEn": "Suggest"
+      },
+      {
+        "word": "建",
+        "pinyin": "jiàn",
+        "meaningVi": "Xây dựng",
+        "meaningEn": "Build"
+      }
+    ],
+    "accentColor": "#0891B2"
+  },
+  {
+    "id": "kou",
+    "seqNum": 27,
+    "kangxiNumber": 30,
+    "isCore60": true,
+    "char": "口",
+    "writeChar": "口",
+    "variants": [],
+    "pinyin": "kǒu",
+    "sinoVi": "Khẩu",
+    "meaningVi": "Cái miệng, cửa vào",
+    "meaningEn": "Mouth, opening",
+    "world": "people",
+    "strokes": 3,
+    "positions": [
+      "left",
+      "right",
+      "top",
+      "bottom"
+    ],
+    "pictographStoryVi": "Khung hình vuông nhỏ mở tròn giống chiếc miệng đang cười nói hoặc hát vang.",
+    "examples": [
+      {
+        "word": "口",
+        "pinyin": "kǒu",
+        "meaningVi": "Miệng",
+        "meaningEn": "Mouth"
+      },
+      {
+        "word": "吃",
+        "pinyin": "chī",
+        "meaningVi": "Ăn",
+        "meaningEn": "Eat"
+      },
+      {
+        "word": "喝",
+        "pinyin": "hē",
+        "meaningVi": "Uống",
+        "meaningEn": "Drink"
+      }
+    ],
+    "accentColor": "#FB7185"
+  },
+  {
+    "id": "wei",
+    "seqNum": 28,
+    "kangxiNumber": 31,
+    "isCore60": true,
+    "char": "囗",
+    "writeChar": "国",
+    "variants": [],
+    "pinyin": "wéi",
+    "sinoVi": "Vi",
+    "meaningVi": "Bao quanh, tường thành",
+    "meaningEn": "Enclosure, city wall",
+    "world": "symbols",
+    "strokes": 3,
+    "positions": [
+      "enclosure"
+    ],
+    "pictographStoryVi": "Bức tường thành vuông lớn ôm trọn các chữ khác bên trong như biên giới bảo vệ đất nước.",
+    "examples": [
+      {
+        "word": "中国",
+        "pinyin": "Zhōngguó",
+        "meaningVi": "Trung Quốc",
+        "meaningEn": "China"
+      },
+      {
+        "word": "回",
+        "pinyin": "huí",
+        "meaningVi": "Trở về",
+        "meaningEn": "Return"
+      },
+      {
+        "word": "花园",
+        "pinyin": "huāyuán",
+        "meaningVi": "Vườn hoa",
+        "meaningEn": "Flower garden"
+      }
+    ],
+    "accentColor": "#E11D48"
+  },
+  {
+    "id": "tu",
+    "seqNum": 29,
+    "kangxiNumber": 32,
+    "isCore60": true,
+    "char": "土",
+    "writeChar": "土",
+    "variants": [],
+    "pinyin": "tǔ",
+    "sinoVi": "Thổ",
+    "meaningVi": "Đất đai",
+    "meaningEn": "Earth, soil, ground",
+    "world": "nature",
+    "strokes": 3,
+    "positions": [
+      "left",
+      "bottom"
+    ],
+    "pictographStoryVi": "Nét đáy dài là mặt đất, mô đất nhô lên ở giữa cắm sâu — gốc rễ của mọi loài cây.",
+    "examples": [
+      {
+        "word": "土",
+        "pinyin": "tǔ",
+        "meaningVi": "Đất",
+        "meaningEn": "Soil"
+      },
+      {
+        "word": "地方",
+        "pinyin": "dìfang",
+        "meaningVi": "Nơi chốn",
+        "meaningEn": "Place"
+      },
+      {
+        "word": "坐",
+        "pinyin": "zuò",
+        "meaningVi": "Ngồi xuống",
+        "meaningEn": "Sit"
+      }
+    ],
+    "accentColor": "#B45309"
+  },
+  {
+    "id": "zhi_go",
+    "seqNum": 30,
+    "kangxiNumber": 34,
+    "isCore60": false,
+    "char": "夂",
+    "writeChar": "冬",
+    "variants": [],
+    "pinyin": "zhǐ",
+    "sinoVi": "Truy",
+    "meaningVi": "Bước sau, theo sau",
+    "meaningEn": "Follow slowly",
+    "world": "actions",
+    "strokes": 3,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #30 (Truy): biểu tượng \"bước sau, theo sau\" (3 nét).",
+    "examples": [
+      {
+        "word": "冬",
+        "pinyin": "dōng",
+        "meaningVi": "Mùa đông",
+        "meaningEn": "Winter"
+      },
+      {
+        "word": "处",
+        "pinyin": "chù",
+        "meaningVi": "Nơi chốn",
+        "meaningEn": "Place"
+      }
+    ],
+    "accentColor": "#0891B2"
+  },
+  {
+    "id": "xi_evening",
+    "seqNum": 31,
+    "kangxiNumber": 36,
+    "isCore60": false,
+    "char": "夕",
+    "writeChar": "夕",
+    "variants": [],
+    "pinyin": "xī",
+    "sinoVi": "Tịch",
+    "meaningVi": "Chiều tối, trăng non",
+    "meaningEn": "Evening / dusk",
+    "world": "nature",
+    "strokes": 3,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #31 (Tịch): biểu tượng \"chiều tối, trăng non\" (3 nét).",
+    "examples": [
+      {
+        "word": "多少",
+        "pinyin": "duōshao",
+        "meaningVi": "Bao nhiêu",
+        "meaningEn": "How much"
+      },
+      {
+        "word": "多",
+        "pinyin": "duō",
+        "meaningVi": "Nhiều",
+        "meaningEn": "Many"
+      }
+    ],
+    "accentColor": "#0284C7"
+  },
+  {
+    "id": "da",
+    "seqNum": 32,
+    "kangxiNumber": 37,
+    "isCore60": true,
+    "char": "大",
+    "writeChar": "大",
+    "variants": [],
+    "pinyin": "dà",
+    "sinoVi": "Đại",
+    "meaningVi": "To lớn, trưởng thành",
+    "meaningEn": "Big, large, great",
+    "world": "symbols",
+    "strokes": 3,
+    "positions": [
+      "top",
+      "bottom"
+    ],
+    "pictographStoryVi": "Người trưởng thành dang thẳng hai tay và bước rộng hai chân — to lớn oai phong!",
+    "examples": [
+      {
+        "word": "大",
+        "pinyin": "dà",
+        "meaningVi": "To, lớn",
+        "meaningEn": "Big"
+      },
+      {
+        "word": "大家",
+        "pinyin": "dàjiā",
+        "meaningVi": "Mọi người",
+        "meaningEn": "Everyone"
+      },
+      {
+        "word": "天",
+        "pinyin": "tiān",
+        "meaningVi": "Bầu trời",
+        "meaningEn": "Sky, day"
+      }
+    ],
+    "accentColor": "#F97316"
+  },
+  {
+    "id": "nv",
+    "seqNum": 33,
+    "kangxiNumber": 38,
+    "isCore60": true,
+    "char": "女",
+    "writeChar": "女",
+    "variants": [],
+    "pinyin": "nǚ",
+    "sinoVi": "Nữ",
+    "meaningVi": "Phụ nữ, con gái",
+    "meaningEn": "Woman, female",
+    "world": "people",
+    "strokes": 3,
+    "positions": [
+      "left",
+      "bottom"
+    ],
+    "pictographStoryVi": "Hình người phụ nữ dịu dàng khoanh tay trước ngực, nét ngang dang rộng che chở.",
+    "examples": [
+      {
+        "word": "女",
+        "pinyin": "nǚ",
+        "meaningVi": "Con gái, nữ",
+        "meaningEn": "Woman"
+      },
+      {
+        "word": "好",
+        "pinyin": "hǎo",
+        "meaningVi": "Tốt, khỏe",
+        "meaningEn": "Good"
+      },
+      {
+        "word": "妈",
+        "pinyin": "mā",
+        "meaningVi": "Mẹ",
+        "meaningEn": "Mother"
+      }
+    ],
+    "accentColor": "#EC4899"
+  },
+  {
+    "id": "zi",
+    "seqNum": 34,
+    "kangxiNumber": 39,
+    "isCore60": true,
+    "char": "子",
+    "writeChar": "子",
+    "variants": [
+      "孑"
+    ],
+    "pinyin": "zǐ",
+    "sinoVi": "Tử",
+    "meaningVi": "Em bé, con cái",
+    "meaningEn": "Child, son, seed",
+    "world": "people",
+    "strokes": 3,
+    "positions": [
+      "left",
+      "right",
+      "bottom"
+    ],
+    "pictographStoryVi": "Hình em bé quấn tã ấm áp đang dang hai tay nhỏ xinh vẫy chào.",
+    "examples": [
+      {
+        "word": "子",
+        "pinyin": "zǐ",
+        "meaningVi": "Con, bé",
+        "meaningEn": "Child"
+      },
+      {
+        "word": "孩子",
+        "pinyin": "háizi",
+        "meaningVi": "Em bé, trẻ em",
+        "meaningEn": "Child"
+      },
+      {
+        "word": "字",
+        "pinyin": "zì",
+        "meaningVi": "Chữ Hán",
+        "meaningEn": "Character"
+      }
+    ],
+    "accentColor": "#F43F5E"
+  },
+  {
+    "id": "mian",
+    "seqNum": 35,
+    "kangxiNumber": 40,
+    "isCore60": true,
+    "char": "宀",
+    "writeChar": "安",
+    "variants": [],
+    "pinyin": "mián",
+    "sinoVi": "Miên",
+    "meaningVi": "Mái nhà, ấm áp",
+    "meaningEn": "Roof, home",
+    "world": "home",
+    "strokes": 3,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Chiếc mái nhà có chóp nhọn ở giữa, che chở cho mọi thành viên quây quần bên dưới.",
+    "examples": [
+      {
+        "word": "家",
+        "pinyin": "jiā",
+        "meaningVi": "Nhà, gia đình",
+        "meaningEn": "Home"
+      },
+      {
+        "word": "安",
+        "pinyin": "ān",
+        "meaningVi": "Bình an",
+        "meaningEn": "Peaceful"
+      },
+      {
+        "word": "室",
+        "pinyin": "shì",
+        "meaningVi": "Căn phòng",
+        "meaningEn": "Room"
+      }
+    ],
+    "accentColor": "#2563EB"
+  },
+  {
+    "id": "cun",
+    "seqNum": 36,
+    "kangxiNumber": 41,
+    "isCore60": false,
+    "char": "寸",
+    "writeChar": "寸",
+    "variants": [],
+    "pinyin": "cùn",
+    "sinoVi": "Thốn",
+    "meaningVi": "Tấc thước, bàn tay",
+    "meaningEn": "Inch / measure",
+    "world": "actions",
+    "strokes": 3,
+    "positions": [
+      "right"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #36 (Thốn): biểu tượng \"tấc thước, bàn tay\" (3 nét).",
+    "examples": [
+      {
+        "word": "对不起",
+        "pinyin": "duìbuqǐ",
+        "meaningVi": "Xin lỗi",
+        "meaningEn": "Sorry"
+      },
+      {
+        "word": "对",
+        "pinyin": "duì",
+        "meaningVi": "Đúng, đối với",
+        "meaningEn": "Correct"
+      }
+    ],
+    "accentColor": "#EA580C"
+  },
+  {
+    "id": "xiao",
+    "seqNum": 37,
+    "kangxiNumber": 42,
+    "isCore60": true,
+    "char": "小",
+    "writeChar": "小",
+    "variants": [
+      "⺌"
+    ],
+    "pinyin": "xiǎo",
+    "sinoVi": "Tiểu",
+    "meaningVi": "Nhỏ bé",
+    "meaningEn": "Small, little",
+    "world": "symbols",
+    "strokes": 3,
+    "positions": [
+      "top",
+      "bottom"
+    ],
+    "pictographStoryVi": "Ba hạt cát li ti nhỏ xíu rơi nhẹ bên cạnh nhau — biểu tượng cho sự bé nhỏ đáng yêu.",
+    "examples": [
+      {
+        "word": "小",
+        "pinyin": "xiǎo",
+        "meaningVi": "Nhỏ, bé",
+        "meaningEn": "Small"
+      },
+      {
+        "word": "少",
+        "pinyin": "shǎo",
+        "meaningVi": "Ít",
+        "meaningEn": "Few"
+      },
+      {
+        "word": "尖",
+        "pinyin": "jiān",
+        "meaningVi": "Nhọn",
+        "meaningEn": "Sharp"
+      }
+    ],
+    "accentColor": "#EC4899"
+  },
+  {
+    "id": "you_lame",
+    "seqNum": 38,
+    "kangxiNumber": 43,
+    "isCore60": false,
+    "char": "尢",
+    "writeChar": "就",
+    "variants": [],
+    "pinyin": "yóu",
+    "sinoVi": "Uông",
+    "meaningVi": "Chân cong, khác thường",
+    "meaningEn": "Bent leg",
+    "world": "people",
+    "strokes": 3,
+    "positions": [
+      "enclosure"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #38 (Uông): biểu tượng \"chân cong, khác thường\" (3 nét).",
+    "examples": [
+      {
+        "word": "就",
+        "pinyin": "jiù",
+        "meaningVi": "Thì / Ngay",
+        "meaningEn": "Then"
+      },
+      {
+        "word": "就",
+        "pinyin": "jiù",
+        "meaningVi": "Liền, ngay",
+        "meaningEn": "Right away"
+      }
+    ],
+    "accentColor": "#BE123C"
+  },
+  {
+    "id": "shi_body",
+    "seqNum": 39,
+    "kangxiNumber": 44,
+    "isCore60": false,
+    "char": "尸",
+    "writeChar": "居",
+    "variants": [],
+    "pinyin": "shī",
+    "sinoVi": "Thi",
+    "meaningVi": "Thân thể, mái che",
+    "meaningEn": "Body / shelter",
+    "world": "people",
+    "strokes": 3,
+    "positions": [
+      "enclosure"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #39 (Thi): biểu tượng \"thân thể, mái che\" (3 nét).",
+    "examples": [
+      {
+        "word": "邻居",
+        "pinyin": "línjū",
+        "meaningVi": "Hàng xóm",
+        "meaningEn": "Neighbor"
+      },
+      {
+        "word": "居",
+        "pinyin": "jū",
+        "meaningVi": "Cư trú",
+        "meaningEn": "Reside"
+      }
+    ],
+    "accentColor": "#E11D48"
+  },
+  {
+    "id": "che_sprout",
+    "seqNum": 40,
+    "kangxiNumber": 45,
+    "isCore60": false,
+    "char": "屮",
+    "writeChar": "出",
+    "variants": [],
+    "pinyin": "chè",
+    "sinoVi": "Triệt",
+    "meaningVi": "Mầm non, chồi cây",
+    "meaningEn": "Tiny sprout",
+    "world": "nature",
+    "strokes": 3,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #40 (Triệt): biểu tượng \"mầm non, chồi cây\" (3 nét).",
+    "examples": [
+      {
+        "word": "出",
+        "pinyin": "chū",
+        "meaningVi": "Đi ra",
+        "meaningEn": "Go out"
+      },
+      {
+        "word": "草",
+        "pinyin": "cǎo",
+        "meaningVi": "Cỏ",
+        "meaningEn": "Grass"
+      }
+    ],
+    "accentColor": "#16A34A"
+  },
+  {
+    "id": "shan",
+    "seqNum": 41,
+    "kangxiNumber": 46,
+    "isCore60": true,
+    "char": "山",
+    "writeChar": "山",
+    "variants": [],
+    "pinyin": "shān",
+    "sinoVi": "Sơn",
+    "meaningVi": "Ngọn núi",
+    "meaningEn": "Mountain, hill",
+    "world": "nature",
+    "strokes": 3,
+    "positions": [
+      "left",
+      "top",
+      "bottom"
+    ],
+    "pictographStoryVi": "Ba ngọn núi nhấp nhô sừng sững với đỉnh giữa cao nhất vươn lên trời xanh.",
+    "examples": [
+      {
+        "word": "山",
+        "pinyin": "shān",
+        "meaningVi": "Núi",
+        "meaningEn": "Mountain"
+      },
+      {
+        "word": "爬山",
+        "pinyin": "páshān",
+        "meaningVi": "Leo núi",
+        "meaningEn": "Hiking"
+      },
+      {
+        "word": "岩",
+        "pinyin": "yán",
+        "meaningVi": "Đá núi",
+        "meaningEn": "Rock"
+      }
+    ],
+    "accentColor": "#0D9488"
+  },
+  {
+    "id": "chuan",
+    "seqNum": 42,
+    "kangxiNumber": 47,
+    "isCore60": false,
+    "char": "巛",
+    "writeChar": "川",
+    "variants": [
+      "川"
+    ],
+    "pinyin": "chuān",
+    "sinoVi": "Xuyên",
+    "meaningVi": "Dòng sông, suối chảy",
+    "meaningEn": "Rivers / stream",
+    "world": "nature",
+    "strokes": 3,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #42 (Xuyên): biểu tượng \"dòng sông, suối chảy\" (3 nét).",
+    "examples": [
+      {
+        "word": "四川",
+        "pinyin": "Sìchuān",
+        "meaningVi": "Tứ Xuyên",
+        "meaningEn": "Sichuan"
+      },
+      {
+        "word": "州",
+        "pinyin": "zhōu",
+        "meaningVi": "Châu, bang",
+        "meaningEn": "Prefecture"
+      }
+    ],
+    "accentColor": "#D97706"
+  },
+  {
+    "id": "gong",
+    "seqNum": 43,
+    "kangxiNumber": 48,
+    "isCore60": false,
+    "char": "工",
+    "writeChar": "工",
+    "variants": [],
+    "pinyin": "gōng",
+    "sinoVi": "Công",
+    "meaningVi": "Thợ thủ công, công việc",
+    "meaningEn": "Work / craft",
+    "world": "actions",
+    "strokes": 3,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #43 (Công): biểu tượng \"thợ thủ công, công việc\" (3 nét).",
+    "examples": [
+      {
+        "word": "工作",
+        "pinyin": "gōngzuò",
+        "meaningVi": "Công việc",
+        "meaningEn": "Work"
+      },
+      {
+        "word": "左",
+        "pinyin": "zuǒ",
+        "meaningVi": "Bên trái",
+        "meaningEn": "Left"
+      }
+    ],
+    "accentColor": "#DC2626"
+  },
+  {
+    "id": "ji_self",
+    "seqNum": 44,
+    "kangxiNumber": 49,
+    "isCore60": false,
+    "char": "己",
+    "writeChar": "己",
+    "variants": [],
+    "pinyin": "jǐ",
+    "sinoVi": "Kỷ",
+    "meaningVi": "Bản thân, tự mình",
+    "meaningEn": "Self",
+    "world": "people",
+    "strokes": 3,
+    "positions": [
+      "right"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #44 (Kỷ): biểu tượng \"bản thân, tự mình\" (3 nét).",
+    "examples": [
+      {
+        "word": "自己",
+        "pinyin": "zìjǐ",
+        "meaningVi": "Bản thân",
+        "meaningEn": "Self"
+      },
+      {
+        "word": "记",
+        "pinyin": "jì",
+        "meaningVi": "Ghi nhớ",
+        "meaningEn": "Remember"
+      }
+    ],
+    "accentColor": "#DB2777"
+  },
+  {
+    "id": "jin_cloth",
+    "seqNum": 45,
+    "kangxiNumber": 50,
+    "isCore60": false,
+    "char": "巾",
+    "writeChar": "巾",
+    "variants": [],
+    "pinyin": "jīn",
+    "sinoVi": "Cân",
+    "meaningVi": "Khăn vải, tấm khăn",
+    "meaningEn": "Towel / cloth",
+    "world": "home",
+    "strokes": 3,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #45 (Cân): biểu tượng \"khăn vải, tấm khăn\" (3 nét).",
+    "examples": [
+      {
+        "word": "毛巾",
+        "pinyin": "máojīn",
+        "meaningVi": "Khăn mặt",
+        "meaningEn": "Towel"
+      },
+      {
+        "word": "师",
+        "pinyin": "shī",
+        "meaningVi": "Thầy giáo",
+        "meaningEn": "Teacher"
+      }
+    ],
+    "accentColor": "#7C3AED"
+  },
+  {
+    "id": "gan",
+    "seqNum": 46,
+    "kangxiNumber": 51,
+    "isCore60": false,
+    "char": "干",
+    "writeChar": "干",
+    "variants": [],
+    "pinyin": "gān",
+    "sinoVi": "Can",
+    "meaningVi": "Khô ráo, khiên che",
+    "meaningEn": "Dry / shield",
+    "world": "symbols",
+    "strokes": 3,
+    "positions": [
+      "right"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #46 (Can): biểu tượng \"khô ráo, khiên che\" (3 nét).",
+    "examples": [
+      {
+        "word": "干净",
+        "pinyin": "gānjìng",
+        "meaningVi": "Sạch sẽ",
+        "meaningEn": "Clean"
+      },
+      {
+        "word": "平",
+        "pinyin": "píng",
+        "meaningVi": "Bằng phẳng",
+        "meaningEn": "Flat"
+      }
+    ],
+    "accentColor": "#7C3AED"
+  },
+  {
+    "id": "yao_tiny",
+    "seqNum": 47,
+    "kangxiNumber": 52,
+    "isCore60": false,
+    "char": "幺",
+    "writeChar": "幼",
+    "variants": [],
+    "pinyin": "yāo",
+    "sinoVi": "Yêu",
+    "meaningVi": "Sợi tơ nhỏ, bé xíu",
+    "meaningEn": "Tiny thread",
+    "world": "symbols",
+    "strokes": 3,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #47 (Yêu): biểu tượng \"sợi tơ nhỏ, bé xíu\" (3 nét).",
+    "examples": [
+      {
+        "word": "幼儿园",
+        "pinyin": "yòu’éryuán",
+        "meaningVi": "Trường mẫu giáo",
+        "meaningEn": "Kindergarten"
+      },
+      {
+        "word": "幼",
+        "pinyin": "yòu",
+        "meaningVi": "Ấu thơ",
+        "meaningEn": "Young"
+      }
+    ],
+    "accentColor": "#0F766E"
+  },
+  {
+    "id": "guang",
+    "seqNum": 48,
+    "kangxiNumber": 53,
+    "isCore60": true,
+    "char": "广",
+    "writeChar": "广",
+    "variants": [],
+    "pinyin": "guǎng",
+    "sinoVi": "Nghiễm",
+    "meaningVi": "Mái hiên, gian nhà",
+    "meaningEn": "Wide shelter, hall, shop",
+    "world": "home",
+    "strokes": 3,
+    "positions": [
+      "top",
+      "enclosure"
+    ],
+    "pictographStoryVi": "Nóc nhà mái nghiêng mở rộng một bên, như mái hiên cửa tiệm hay phòng khách thoáng đãng.",
+    "examples": [
+      {
+        "word": "广告",
+        "pinyin": "guǎnggào",
+        "meaningVi": "Quảng cáo",
+        "meaningEn": "Advertisement"
+      },
+      {
+        "word": "床",
+        "pinyin": "chuáng",
+        "meaningVi": "Cái giường",
+        "meaningEn": "Bed"
+      },
+      {
+        "word": "店",
+        "pinyin": "diàn",
+        "meaningVi": "Cửa tiệm",
+        "meaningEn": "Shop"
+      }
+    ],
+    "accentColor": "#4F46E5"
+  },
+  {
+    "id": "gong_hands",
+    "seqNum": 49,
+    "kangxiNumber": 55,
+    "isCore60": false,
+    "char": "廾",
+    "writeChar": "开",
+    "variants": [],
+    "pinyin": "gǒng",
+    "sinoVi": "Củng",
+    "meaningVi": "Hai tay, chắp nâng",
+    "meaningEn": "Two hands",
+    "world": "actions",
+    "strokes": 3,
+    "positions": [
+      "bottom"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #49 (Củng): biểu tượng \"hai tay, chắp nâng\" (3 nét).",
+    "examples": [
+      {
+        "word": "开",
+        "pinyin": "kāi",
+        "meaningVi": "Mở ra",
+        "meaningEn": "Open"
+      },
+      {
+        "word": "弄",
+        "pinyin": "nòng",
+        "meaningVi": "Làm, nghịch",
+        "meaningEn": "Handle"
+      }
+    ],
+    "accentColor": "#4F46E5"
+  },
+  {
+    "id": "yi_dart",
+    "seqNum": 50,
+    "kangxiNumber": 56,
+    "isCore60": false,
+    "char": "弋",
+    "writeChar": "式",
+    "variants": [],
+    "pinyin": "yì",
+    "sinoVi": "Dặc",
+    "meaningVi": "Mũi tên, buộc dây",
+    "meaningEn": "Arrow with cord",
+    "world": "actions",
+    "strokes": 3,
+    "positions": [
+      "enclosure"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #50 (Dặc): biểu tượng \"mũi tên, buộc dây\" (3 nét).",
+    "examples": [
+      {
+        "word": "正式",
+        "pinyin": "zhèngshì",
+        "meaningVi": "Chính thức",
+        "meaningEn": "Formal"
+      },
+      {
+        "word": "式",
+        "pinyin": "shì",
+        "meaningVi": "Kiểu thức",
+        "meaningEn": "Style"
+      }
+    ],
+    "accentColor": "#DC2626"
+  },
+  {
+    "id": "gong_bow",
+    "seqNum": 51,
+    "kangxiNumber": 57,
+    "isCore60": false,
+    "char": "弓",
+    "writeChar": "弓",
+    "variants": [],
+    "pinyin": "gōng",
+    "sinoVi": "Cung",
+    "meaningVi": "Cây cung, bắn tên",
+    "meaningEn": "Archery bow",
+    "world": "actions",
+    "strokes": 3,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #51 (Cung): biểu tượng \"cây cung, bắn tên\" (3 nét).",
+    "examples": [
+      {
+        "word": "弟",
+        "pinyin": "dì",
+        "meaningVi": "Em trai",
+        "meaningEn": "Younger brother"
+      },
+      {
+        "word": "张",
+        "pinyin": "zhāng",
+        "meaningVi": "Căng, tờ",
+        "meaningEn": "Stretch / sheet"
+      }
+    ],
+    "accentColor": "#EA580C"
+  },
+  {
+    "id": "ji_pighead",
+    "seqNum": 52,
+    "kangxiNumber": 58,
+    "isCore60": false,
+    "char": "彐",
+    "writeChar": "雪",
+    "variants": [
+      "彑"
+    ],
+    "pinyin": "jì",
+    "sinoVi": "Kệ",
+    "meaningVi": "Đầu nhím, bàn tay",
+    "meaningEn": "Snout / brush hand",
+    "world": "symbols",
+    "strokes": 3,
+    "positions": [
+      "bottom"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #52 (Kệ): biểu tượng \"đầu nhím, bàn tay\" (3 nét).",
+    "examples": [
+      {
+        "word": "当",
+        "pinyin": "dāng",
+        "meaningVi": "Đảm đương",
+        "meaningEn": "Act as"
+      },
+      {
+        "word": "雪",
+        "pinyin": "xuě",
+        "meaningVi": "Tuyết rơi",
+        "meaningEn": "Snow"
+      }
+    ],
+    "accentColor": "#CA8A04"
+  },
+  {
+    "id": "shan_hair",
+    "seqNum": 53,
+    "kangxiNumber": 59,
+    "isCore60": false,
+    "char": "彡",
+    "writeChar": "影",
+    "variants": [],
+    "pinyin": "shān",
+    "sinoVi": "Sam",
+    "meaningVi": "Lông mịn, nét trang trí",
+    "meaningEn": "Bristles / ornament",
+    "world": "symbols",
+    "strokes": 3,
+    "positions": [
+      "right"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #53 (Sam): biểu tượng \"lông mịn, nét trang trí\" (3 nét).",
+    "examples": [
+      {
+        "word": "电影",
+        "pinyin": "diànyǐng",
+        "meaningVi": "Phim ảnh",
+        "meaningEn": "Movie"
+      },
+      {
+        "word": "彩",
+        "pinyin": "cǎi",
+        "meaningVi": "Sắc màu",
+        "meaningEn": "Colorful"
+      }
+    ],
+    "accentColor": "#7C3AED"
+  },
+  {
+    "id": "chi",
+    "seqNum": 54,
+    "kangxiNumber": 60,
+    "isCore60": true,
+    "char": "彳",
+    "writeChar": "行",
+    "variants": [],
+    "pinyin": "chì",
+    "sinoVi": "Xích",
+    "meaningVi": "Bước nhỏ, đường phố",
+    "meaningEn": "Left step, street",
+    "world": "actions",
+    "strokes": 3,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Nửa bên trái của ngã tư đường cổ, diễn tả từng bước chân nhỏ nối tiếp nhau.",
+    "examples": [
+      {
+        "word": "很",
+        "pinyin": "hěn",
+        "meaningVi": "Rất",
+        "meaningEn": "Very"
+      },
+      {
+        "word": "行",
+        "pinyin": "xíng",
+        "meaningVi": "Được, đi",
+        "meaningEn": "Walk, OK"
+      },
+      {
+        "word": "得",
+        "pinyin": "děi",
+        "meaningVi": "Phải, đạt được",
+        "meaningEn": "Must, obtain"
+      }
+    ],
+    "accentColor": "#6366F1"
+  },
+  {
+    "id": "pan_bed",
+    "seqNum": 55,
+    "kangxiNumber": 90,
+    "isCore60": false,
+    "char": "丬",
+    "writeChar": "壮",
+    "variants": [
+      "爿"
+    ],
+    "pinyin": "pán",
+    "sinoVi": "Tường",
+    "meaningVi": "Tấm ván, gỗ xẻ trái",
+    "meaningEn": "Split wood",
+    "world": "home",
+    "strokes": 3,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #55 (Tường): biểu tượng \"tấm ván, gỗ xẻ trái\" (3 nét).",
+    "examples": [
+      {
+        "word": "床",
+        "pinyin": "chuáng",
+        "meaningVi": "Cái giường",
+        "meaningEn": "Bed"
+      },
+      {
+        "word": "壮",
+        "pinyin": "zhuàng",
+        "meaningVi": "Khỏe mạnh",
+        "meaningEn": "Strong"
+      }
+    ],
+    "accentColor": "#7C3AED"
+  },
+  {
+    "id": "men",
+    "seqNum": 56,
+    "kangxiNumber": 169,
+    "isCore60": true,
+    "char": "门",
+    "writeChar": "门",
+    "variants": [],
+    "pinyin": "mén",
+    "sinoVi": "Môn",
+    "meaningVi": "Cánh cửa",
+    "meaningEn": "Door, gate",
+    "world": "home",
+    "strokes": 3,
+    "positions": [
+      "enclosure",
+      "left"
+    ],
+    "pictographStoryVi": "Khung cửa hai cánh cao lớn mở đón khách bước vào nhà hoặc lớp học.",
+    "examples": [
+      {
+        "word": "门",
+        "pinyin": "mén",
+        "meaningVi": "Cánh cửa",
+        "meaningEn": "Door"
+      },
+      {
+        "word": "问",
+        "pinyin": "wèn",
+        "meaningVi": "Hỏi",
+        "meaningEn": "Ask"
+      },
+      {
+        "word": "间",
+        "pinyin": "jiān",
+        "meaningVi": "Gian phòng",
+        "meaningEn": "Room, between"
+      }
+    ],
+    "accentColor": "#0284C7"
+  },
+  {
+    "id": "fei_fly",
+    "seqNum": 57,
+    "kangxiNumber": 183,
+    "isCore60": false,
+    "char": "飞",
+    "writeChar": "飞",
+    "variants": [],
+    "pinyin": "fēi",
+    "sinoVi": "Phi",
+    "meaningVi": "Cánh bay, bay lượn",
+    "meaningEn": "Fly",
+    "world": "actions",
+    "strokes": 3,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #57 (Phi): biểu tượng \"cánh bay, bay lượn\" (3 nét).",
+    "examples": [
+      {
+        "word": "飞机",
+        "pinyin": "fēijī",
+        "meaningVi": "Máy bay",
+        "meaningEn": "Airplane"
+      },
+      {
+        "word": "飞",
+        "pinyin": "fēi",
+        "meaningVi": "Bay",
+        "meaningEn": "Fly"
+      }
+    ],
+    "accentColor": "#4F46E5"
+  },
+  {
+    "id": "ma",
+    "seqNum": 58,
+    "kangxiNumber": 187,
+    "isCore60": true,
+    "char": "马",
+    "writeChar": "马",
+    "variants": [],
+    "pinyin": "mǎ",
+    "sinoVi": "Mã",
+    "meaningVi": "Con ngựa",
+    "meaningEn": "Horse",
+    "world": "animals",
+    "strokes": 3,
+    "positions": [
+      "left",
+      "right"
+    ],
+    "pictographStoryVi": "Dáng bờm ngựa bay trong gió, lưng thẳng và bốn vó phi nước đại.",
+    "examples": [
+      {
+        "word": "马路",
+        "pinyin": "mǎlù",
+        "meaningVi": "Đường cái",
+        "meaningEn": "Road"
+      },
+      {
+        "word": "妈",
+        "pinyin": "mā",
+        "meaningVi": "Mẹ",
+        "meaningEn": "Mom"
+      },
+      {
+        "word": "吗",
+        "pinyin": "ma",
+        "meaningVi": "Không? (câu hỏi)",
+        "meaningEn": "Question particle"
+      }
+    ],
+    "accentColor": "#EA580C"
+  },
+  {
+    "id": "xin",
+    "seqNum": 59,
+    "kangxiNumber": 61,
+    "isCore60": true,
+    "char": "心",
+    "writeChar": "心",
+    "variants": [
+      "忄",
+      "⺗"
+    ],
+    "pinyin": "xīn",
+    "sinoVi": "Tâm",
+    "meaningVi": "Trái tim, suy nghĩ",
+    "meaningEn": "Heart, mind, feeling",
+    "world": "people",
+    "strokes": 4,
+    "positions": [
+      "left",
+      "bottom"
+    ],
+    "pictographStoryVi": "Hình trái tim đập nhịp nhàng cùng 3 chấm rung động cảm xúc vui, buồn, yêu thương.",
+    "examples": [
+      {
+        "word": "心",
+        "pinyin": "xīn",
+        "meaningVi": "Trái tim, lòng",
+        "meaningEn": "Heart"
+      },
+      {
+        "word": "开心",
+        "pinyin": "kāixīn",
+        "meaningVi": "Vui vẻ",
+        "meaningEn": "Happy"
+      },
+      {
+        "word": "思",
+        "pinyin": "sī",
+        "meaningVi": "Suy nghĩ, nhớ",
+        "meaningEn": "Think, miss"
+      }
+    ],
+    "accentColor": "#DC2626"
+  },
+  {
+    "id": "ge_spear",
+    "seqNum": 60,
+    "kangxiNumber": 62,
+    "isCore60": false,
+    "char": "戈",
+    "writeChar": "我",
+    "variants": [],
+    "pinyin": "gē",
+    "sinoVi": "Qua",
+    "meaningVi": "Cây giáo, chiến đấu",
+    "meaningEn": "Halberd / spear",
+    "world": "actions",
+    "strokes": 4,
+    "positions": [
+      "right"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #60 (Qua): biểu tượng \"cây giáo, chiến đấu\" (4 nét).",
+    "examples": [
+      {
+        "word": "我",
+        "pinyin": "wǒ",
+        "meaningVi": "Tôi / Tớ",
+        "meaningEn": "I / me"
+      },
+      {
+        "word": "我",
+        "pinyin": "wǒ",
+        "meaningVi": "Tôi",
+        "meaningEn": "I / me"
+      }
+    ],
+    "accentColor": "#0891B2"
+  },
+  {
+    "id": "hu_door",
+    "seqNum": 61,
+    "kangxiNumber": 63,
+    "isCore60": false,
+    "char": "户",
+    "writeChar": "户",
+    "variants": [],
+    "pinyin": "hù",
+    "sinoVi": "Hộ",
+    "meaningVi": "Cánh cửa đơn, hộ nhà",
+    "meaningEn": "Single door / household",
+    "world": "home",
+    "strokes": 4,
+    "positions": [
+      "enclosure"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #61 (Hộ): biểu tượng \"cánh cửa đơn, hộ nhà\" (4 nét).",
+    "examples": [
+      {
+        "word": "窗户",
+        "pinyin": "chuānghu",
+        "meaningVi": "Cửa sổ",
+        "meaningEn": "Window"
+      },
+      {
+        "word": "房",
+        "pinyin": "fáng",
+        "meaningVi": "Căn phòng",
+        "meaningEn": "Room"
+      }
+    ],
+    "accentColor": "#9333EA"
+  },
+  {
+    "id": "shou",
+    "seqNum": 62,
+    "kangxiNumber": 64,
+    "isCore60": true,
+    "char": "手",
+    "writeChar": "手",
+    "variants": [
+      "扌"
+    ],
+    "pinyin": "shǒu",
+    "sinoVi": "Thủ",
+    "meaningVi": "Bàn tay",
+    "meaningEn": "Hand",
+    "world": "people",
+    "strokes": 4,
+    "positions": [
+      "left",
+      "bottom"
+    ],
+    "pictographStoryVi": "Bàn tay xòe các ngón linh hoạt đang cầm nắm, vẫy chào và làm việc khéo léo.",
+    "examples": [
+      {
+        "word": "手",
+        "pinyin": "shǒu",
+        "meaningVi": "Bàn tay",
+        "meaningEn": "Hand"
+      },
+      {
+        "word": "手机",
+        "pinyin": "shǒujī",
+        "meaningVi": "Điện thoại",
+        "meaningEn": "Mobile phone"
+      },
+      {
+        "word": "打",
+        "pinyin": "dǎ",
+        "meaningVi": "Đánh, gọi",
+        "meaningEn": "Strike, play"
+      }
+    ],
+    "accentColor": "#D97706"
+  },
+  {
+    "id": "zhi_branch",
+    "seqNum": 63,
+    "kangxiNumber": 65,
+    "isCore60": false,
+    "char": "支",
+    "writeChar": "支",
+    "variants": [],
+    "pinyin": "zhī",
+    "sinoVi": "Chi",
+    "meaningVi": "Nhánh tre, chống đỡ",
+    "meaningEn": "Branch / support",
+    "world": "actions",
+    "strokes": 4,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #63 (Chi): biểu tượng \"nhánh tre, chống đỡ\" (4 nét).",
+    "examples": [
+      {
+        "word": "支持",
+        "pinyin": "zhīchí",
+        "meaningVi": "Ủng hộ",
+        "meaningEn": "Support"
+      },
+      {
+        "word": "技",
+        "pinyin": "jì",
+        "meaningVi": "Kỹ năng",
+        "meaningEn": "Skill"
+      }
+    ],
+    "accentColor": "#EA580C"
+  },
+  {
+    "id": "pu",
+    "seqNum": 64,
+    "kangxiNumber": 66,
+    "isCore60": true,
+    "char": "攴",
+    "writeChar": "放",
+    "variants": [
+      "攵"
+    ],
+    "pinyin": "pū",
+    "sinoVi": "Phộc",
+    "meaningVi": "Đánh khẽ, gõ, hành động",
+    "meaningEn": "Tap lightly, strike, act",
+    "world": "actions",
+    "strokes": 4,
+    "positions": [
+      "right"
+    ],
+    "pictographStoryVi": "Bàn tay cầm chiếc que nhỏ gõ nhẹ nhịp điệu — chỉ hành động chỉ dẫn, dạy học, sắp xếp.",
+    "examples": [
+      {
+        "word": "教室",
+        "pinyin": "jiàoshì",
+        "meaningVi": "Phòng học",
+        "meaningEn": "Classroom"
+      },
+      {
+        "word": "收",
+        "pinyin": "shōu",
+        "meaningVi": "Thu nhận",
+        "meaningEn": "Receive"
+      },
+      {
+        "word": "故事",
+        "pinyin": "gùshi",
+        "meaningVi": "Câu chuyện",
+        "meaningEn": "Story"
+      }
+    ],
+    "accentColor": "#9333EA"
+  },
+  {
+    "id": "wen",
+    "seqNum": 65,
+    "kangxiNumber": 67,
+    "isCore60": false,
+    "char": "文",
+    "writeChar": "文",
+    "variants": [],
+    "pinyin": "wén",
+    "sinoVi": "Văn",
+    "meaningVi": "Hoa văn, chữ viết",
+    "meaningEn": "Script / culture",
+    "world": "symbols",
+    "strokes": 4,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #65 (Văn): biểu tượng \"hoa văn, chữ viết\" (4 nét).",
+    "examples": [
+      {
+        "word": "中文",
+        "pinyin": "Zhōngwén",
+        "meaningVi": "Tiếng Trung",
+        "meaningEn": "Chinese"
+      },
+      {
+        "word": "这",
+        "pinyin": "zhè",
+        "meaningVi": "Này / Đây",
+        "meaningEn": "This"
+      }
+    ],
+    "accentColor": "#7C3AED"
+  },
+  {
+    "id": "dou_dipper",
+    "seqNum": 66,
+    "kangxiNumber": 68,
+    "isCore60": false,
+    "char": "斗",
+    "writeChar": "科",
+    "variants": [],
+    "pinyin": "dǒu",
+    "sinoVi": "Đẩu",
+    "meaningVi": "Cái đấu, đong gạo",
+    "meaningEn": "Measuring scoop",
+    "world": "symbols",
+    "strokes": 4,
+    "positions": [
+      "right"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #66 (Đẩu): biểu tượng \"cái đấu, đong gạo\" (4 nét).",
+    "examples": [
+      {
+        "word": "科学",
+        "pinyin": "kēxué",
+        "meaningVi": "Khoa học",
+        "meaningEn": "Science"
+      },
+      {
+        "word": "料",
+        "pinyin": "liào",
+        "meaningVi": "Nguyên liệu",
+        "meaningEn": "Material"
+      }
+    ],
+    "accentColor": "#0F766E"
+  },
+  {
+    "id": "jin_axe",
+    "seqNum": 67,
+    "kangxiNumber": 69,
+    "isCore60": false,
+    "char": "斤",
+    "writeChar": "斤",
+    "variants": [],
+    "pinyin": "jīn",
+    "sinoVi": "Cân",
+    "meaningVi": "Cây rìu, đơn vị cân",
+    "meaningEn": "Axe / half kilo",
+    "world": "actions",
+    "strokes": 4,
+    "positions": [
+      "right"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #67 (Cân): biểu tượng \"cây rìu, đơn vị cân\" (4 nét).",
+    "examples": [
+      {
+        "word": "公斤",
+        "pinyin": "gōngjīn",
+        "meaningVi": "Kilôgam",
+        "meaningEn": "Kilogram"
+      },
+      {
+        "word": "新",
+        "pinyin": "xīn",
+        "meaningVi": "Mới mẻ",
+        "meaningEn": "New"
+      }
+    ],
+    "accentColor": "#EA580C"
+  },
+  {
+    "id": "fang",
+    "seqNum": 68,
+    "kangxiNumber": 70,
+    "isCore60": false,
+    "char": "方",
+    "writeChar": "方",
+    "variants": [],
+    "pinyin": "fāng",
+    "sinoVi": "Phương",
+    "meaningVi": "Hình vuông, phương hướng",
+    "meaningEn": "Square / direction",
+    "world": "symbols",
+    "strokes": 4,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #68 (Phương): biểu tượng \"hình vuông, phương hướng\" (4 nét).",
+    "examples": [
+      {
+        "word": "方便",
+        "pinyin": "fāngbiàn",
+        "meaningVi": "Thuận tiện",
+        "meaningEn": "Convenient"
+      },
+      {
+        "word": "放",
+        "pinyin": "fàng",
+        "meaningVi": "Đặt, thả",
+        "meaningEn": "Put"
+      }
+    ],
+    "accentColor": "#CA8A04"
+  },
+  {
+    "id": "wu_none",
+    "seqNum": 69,
+    "kangxiNumber": 71,
+    "isCore60": false,
+    "char": "无",
+    "writeChar": "无",
+    "variants": [
+      "旡"
+    ],
+    "pinyin": "wú",
+    "sinoVi": "Vô",
+    "meaningVi": "Không có",
+    "meaningEn": "Nothing / no",
+    "world": "symbols",
+    "strokes": 4,
+    "positions": [
+      "right"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #69 (Vô): biểu tượng \"không có\" (4 nét).",
+    "examples": [
+      {
+        "word": "无论",
+        "pinyin": "wúlùn",
+        "meaningVi": "Bất kể",
+        "meaningEn": "No matter"
+      },
+      {
+        "word": "既",
+        "pinyin": "jì",
+        "meaningVi": "Đã... lại...",
+        "meaningEn": "Since"
+      }
+    ],
+    "accentColor": "#7C3AED"
+  },
+  {
+    "id": "ri",
+    "seqNum": 70,
+    "kangxiNumber": 72,
+    "isCore60": true,
+    "char": "日",
+    "writeChar": "日",
+    "variants": [],
+    "pinyin": "rì",
+    "sinoVi": "Nhật",
+    "meaningVi": "Mặt trời, ngày",
+    "meaningEn": "Sun, day",
+    "world": "nature",
+    "strokes": 4,
+    "positions": [
+      "left",
+      "top",
+      "bottom"
+    ],
+    "pictographStoryVi": "Hình tròn mặt trời tỏa nắng ấm áp với một chấm sáng ở tâm, sau viết vuông gọn thành 日.",
+    "examples": [
+      {
+        "word": "日",
+        "pinyin": "rì",
+        "meaningVi": "Mặt trời, ngày",
+        "meaningEn": "Sun, day"
+      },
+      {
+        "word": "明",
+        "pinyin": "míng",
+        "meaningVi": "Sáng sủa",
+        "meaningEn": "Bright"
+      },
+      {
+        "word": "晴",
+        "pinyin": "qíng",
+        "meaningVi": "Nắng đẹp",
+        "meaningEn": "Sunny"
+      }
+    ],
+    "accentColor": "#F59E0B"
+  },
+  {
+    "id": "yue",
+    "seqNum": 71,
+    "kangxiNumber": 74,
+    "isCore60": true,
+    "char": "月",
+    "writeChar": "月",
+    "variants": [],
+    "pinyin": "yuè",
+    "sinoVi": "Nguyệt",
+    "meaningVi": "Mặt trăng, tháng",
+    "meaningEn": "Moon, month",
+    "world": "nature",
+    "strokes": 4,
+    "positions": [
+      "left",
+      "right"
+    ],
+    "pictographStoryVi": "Vầng trăng lưỡi liềm cong duyên dáng chiếu sáng bầu trời đêm.",
+    "examples": [
+      {
+        "word": "月",
+        "pinyin": "yuè",
+        "meaningVi": "Trăng, tháng",
+        "meaningEn": "Moon, month"
+      },
+      {
+        "word": "月饼",
+        "pinyin": "yuèbǐng",
+        "meaningVi": "Bánh trung thu",
+        "meaningEn": "Mooncake"
+      },
+      {
+        "word": "明",
+        "pinyin": "míng",
+        "meaningVi": "Sáng sủa",
+        "meaningEn": "Bright"
+      }
+    ],
+    "accentColor": "#EAB308"
+  },
+  {
+    "id": "mu_wood",
+    "seqNum": 72,
+    "kangxiNumber": 75,
+    "isCore60": true,
+    "char": "木",
+    "writeChar": "木",
+    "variants": [],
+    "pinyin": "mù",
+    "sinoVi": "Mộc",
+    "meaningVi": "Cái cây, gỗ",
+    "meaningEn": "Tree, wood",
+    "world": "nature",
+    "strokes": 4,
+    "positions": [
+      "left",
+      "top",
+      "bottom"
+    ],
+    "pictographStoryVi": "Một nét sổ là thân cây, nét ngang là tán cành, hai nét xòe dưới cùng là bộ rễ bám đất.",
+    "examples": [
+      {
+        "word": "树",
+        "pinyin": "shù",
+        "meaningVi": "Cái cây",
+        "meaningEn": "Tree"
+      },
+      {
+        "word": "林",
+        "pinyin": "lín",
+        "meaningVi": "Rừng cây",
+        "meaningEn": "Woods"
+      },
+      {
+        "word": "桌子",
+        "pinyin": "zhuōzi",
+        "meaningVi": "Cái bàn gỗ",
+        "meaningEn": "Desk, table"
+      }
+    ],
+    "accentColor": "#16A34A"
+  },
+  {
+    "id": "qian_yawn",
+    "seqNum": 73,
+    "kangxiNumber": 76,
+    "isCore60": false,
+    "char": "欠",
+    "writeChar": "欠",
+    "variants": [],
+    "pinyin": "qiàn",
+    "sinoVi": "Khiếm",
+    "meaningVi": "Há miệng, thiếu hụt",
+    "meaningEn": "Yawn / owe",
+    "world": "actions",
+    "strokes": 4,
+    "positions": [
+      "right"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #73 (Khiếm): biểu tượng \"há miệng, thiếu hụt\" (4 nét).",
+    "examples": [
+      {
+        "word": "喜欢",
+        "pinyin": "xǐhuan",
+        "meaningVi": "Thích",
+        "meaningEn": "Like"
+      },
+      {
+        "word": "欢",
+        "pinyin": "huān",
+        "meaningVi": "Vui mừng",
+        "meaningEn": "Joyful"
+      }
+    ],
+    "accentColor": "#DC2626"
+  },
+  {
+    "id": "zhi_stop",
+    "seqNum": 74,
+    "kangxiNumber": 77,
+    "isCore60": false,
+    "char": "止",
+    "writeChar": "止",
+    "variants": [],
+    "pinyin": "zhǐ",
+    "sinoVi": "Chỉ",
+    "meaningVi": "Bàn chân, dừng lại",
+    "meaningEn": "Foot / stop",
+    "world": "actions",
+    "strokes": 4,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #74 (Chỉ): biểu tượng \"bàn chân, dừng lại\" (4 nét).",
+    "examples": [
+      {
+        "word": "跑步",
+        "pinyin": "pǎobù",
+        "meaningVi": "Chạy bộ",
+        "meaningEn": "Run"
+      },
+      {
+        "word": "步",
+        "pinyin": "bù",
+        "meaningVi": "Bước chân",
+        "meaningEn": "Step"
+      }
+    ],
+    "accentColor": "#EA580C"
+  },
+  {
+    "id": "dai",
+    "seqNum": 75,
+    "kangxiNumber": 78,
+    "isCore60": false,
+    "char": "歹",
+    "writeChar": "死",
+    "variants": [],
+    "pinyin": "dǎi",
+    "sinoVi": "Đãi",
+    "meaningVi": "Xấu xa, tàn khốc",
+    "meaningEn": "Bad / decay",
+    "world": "symbols",
+    "strokes": 4,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #75 (Đãi): biểu tượng \"xấu xa, tàn khốc\" (4 nét).",
+    "examples": [
+      {
+        "word": "列",
+        "pinyin": "liè",
+        "meaningVi": "Xếp hàng",
+        "meaningEn": "Line up"
+      },
+      {
+        "word": "死",
+        "pinyin": "sǐ",
+        "meaningVi": "Chết, rất",
+        "meaningEn": "Death / extreme"
+      }
+    ],
+    "accentColor": "#CA8A04"
+  },
+  {
+    "id": "shu_club",
+    "seqNum": 76,
+    "kangxiNumber": 79,
+    "isCore60": false,
+    "char": "殳",
+    "writeChar": "没",
+    "variants": [],
+    "pinyin": "shū",
+    "sinoVi": "Thù",
+    "meaningVi": "Cây gậy, cầm đánh",
+    "meaningEn": "Bamboo staff",
+    "world": "actions",
+    "strokes": 4,
+    "positions": [
+      "right"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #76 (Thù): biểu tượng \"cây gậy, cầm đánh\" (4 nét).",
+    "examples": [
+      {
+        "word": "没有",
+        "pinyin": "méiyǒu",
+        "meaningVi": "Không có",
+        "meaningEn": "Do not have"
+      },
+      {
+        "word": "没",
+        "pinyin": "méi",
+        "meaningVi": "Chưa, không có",
+        "meaningEn": "Not have"
+      }
+    ],
+    "accentColor": "#4F46E5"
+  },
+  {
+    "id": "wu_mother",
+    "seqNum": 77,
+    "kangxiNumber": 80,
+    "isCore60": false,
+    "char": "毋",
+    "writeChar": "每",
+    "variants": [
+      "母"
+    ],
+    "pinyin": "wú",
+    "sinoVi": "Vô/Mẫu",
+    "meaningVi": "Chớ đừng, mẹ",
+    "meaningEn": "Do not / mother",
+    "world": "people",
+    "strokes": 4,
+    "positions": [
+      "bottom"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #77 (Vô/Mẫu): biểu tượng \"chớ đừng, mẹ\" (4 nét).",
+    "examples": [
+      {
+        "word": "每",
+        "pinyin": "měi",
+        "meaningVi": "Mỗi",
+        "meaningEn": "Every"
+      },
+      {
+        "word": "海",
+        "pinyin": "hǎi",
+        "meaningVi": "Biển cả",
+        "meaningEn": "Sea"
+      }
+    ],
+    "accentColor": "#E11D48"
+  },
+  {
+    "id": "bi_compare",
+    "seqNum": 78,
+    "kangxiNumber": 81,
+    "isCore60": false,
+    "char": "比",
+    "writeChar": "比",
+    "variants": [],
+    "pinyin": "bǐ",
+    "sinoVi": "Tỷ",
+    "meaningVi": "So sánh, kề nhau",
+    "meaningEn": "Compare side-by-side",
+    "world": "symbols",
+    "strokes": 4,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #78 (Tỷ): biểu tượng \"so sánh, kề nhau\" (4 nét).",
+    "examples": [
+      {
+        "word": "比赛",
+        "pinyin": "bǐsài",
+        "meaningVi": "Thi đấu",
+        "meaningEn": "Match"
+      },
+      {
+        "word": "皆",
+        "pinyin": "jiē",
+        "meaningVi": "Đều",
+        "meaningEn": "All"
+      }
+    ],
+    "accentColor": "#475569"
+  },
+  {
+    "id": "mao",
+    "seqNum": 79,
+    "kangxiNumber": 82,
+    "isCore60": false,
+    "char": "毛",
+    "writeChar": "毛",
+    "variants": [],
+    "pinyin": "máo",
+    "sinoVi": "Mao",
+    "meaningVi": "Lông thú, lông vũ",
+    "meaningEn": "Fur / hair",
+    "world": "animals",
+    "strokes": 4,
+    "positions": [
+      "bottom"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #79 (Mao): biểu tượng \"lông thú, lông vũ\" (4 nét).",
+    "examples": [
+      {
+        "word": "羽毛球",
+        "pinyin": "yǔmáoqiú",
+        "meaningVi": "Cầu lông",
+        "meaningEn": "Badminton"
+      },
+      {
+        "word": "笔",
+        "pinyin": "bǐ",
+        "meaningVi": "Cây bút",
+        "meaningEn": "Pen"
+      }
+    ],
+    "accentColor": "#059669"
+  },
+  {
+    "id": "shi_clan",
+    "seqNum": 80,
+    "kangxiNumber": 83,
+    "isCore60": false,
+    "char": "氏",
+    "writeChar": "民",
+    "variants": [],
+    "pinyin": "shì",
+    "sinoVi": "Thị",
+    "meaningVi": "Dòng họ, gia tộc",
+    "meaningEn": "Clan / family name",
+    "world": "people",
+    "strokes": 4,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #80 (Thị): biểu tượng \"dòng họ, gia tộc\" (4 nét).",
+    "examples": [
+      {
+        "word": "人民",
+        "pinyin": "rénmín",
+        "meaningVi": "Nhân dân",
+        "meaningEn": "Citizens"
+      },
+      {
+        "word": "民",
+        "pinyin": "mín",
+        "meaningVi": "Nhân dân",
+        "meaningEn": "People"
+      }
+    ],
+    "accentColor": "#BE123C"
+  },
+  {
+    "id": "qi_air",
+    "seqNum": 81,
+    "kangxiNumber": 84,
+    "isCore60": false,
+    "char": "气",
+    "writeChar": "气",
+    "variants": [],
+    "pinyin": "qì",
+    "sinoVi": "Khí",
+    "meaningVi": "Hơi thở, không khí",
+    "meaningEn": "Air / vapor",
+    "world": "nature",
+    "strokes": 4,
+    "positions": [
+      "enclosure"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #81 (Khí): biểu tượng \"hơi thở, không khí\" (4 nét).",
+    "examples": [
+      {
+        "word": "天气",
+        "pinyin": "tiānqì",
+        "meaningVi": "Thời tiết",
+        "meaningEn": "Weather"
+      },
+      {
+        "word": "汽",
+        "pinyin": "qì",
+        "meaningVi": "Hơi nước",
+        "meaningEn": "Steam"
+      }
+    ],
+    "accentColor": "#0284C7"
+  },
+  {
+    "id": "shui",
+    "seqNum": 82,
+    "kangxiNumber": 85,
+    "isCore60": true,
+    "char": "水",
+    "writeChar": "水",
+    "variants": [
+      "氵"
+    ],
+    "pinyin": "shuǐ",
+    "sinoVi": "Thủy",
+    "meaningVi": "Nước, dòng sông",
+    "meaningEn": "Water, river",
+    "world": "nature",
+    "strokes": 4,
+    "positions": [
+      "left",
+      "bottom"
+    ],
+    "pictographStoryVi": "Dòng suối uốn lượn ở giữa cùng những giọt nước bắn tung tóe hai bên.",
+    "examples": [
+      {
+        "word": "水果",
+        "pinyin": "shuǐguǒ",
+        "meaningVi": "Hoa quả",
+        "meaningEn": "Fruit"
+      },
+      {
+        "word": "河",
+        "pinyin": "hé",
+        "meaningVi": "Con sông",
+        "meaningEn": "River"
+      },
+      {
+        "word": "洗",
+        "pinyin": "xǐ",
+        "meaningVi": "Rửa, giặt",
+        "meaningEn": "Wash"
+      }
+    ],
+    "accentColor": "#0EA5E9"
+  },
+  {
+    "id": "huo",
+    "seqNum": 83,
+    "kangxiNumber": 86,
+    "isCore60": true,
+    "char": "火",
+    "writeChar": "火",
+    "variants": [
+      "灬"
+    ],
+    "pinyin": "huǒ",
+    "sinoVi": "Hỏa",
+    "meaningVi": "Ngọn lửa, sức nóng",
+    "meaningEn": "Fire, flame, heat",
+    "world": "nature",
+    "strokes": 4,
+    "positions": [
+      "left",
+      "bottom"
+    ],
+    "pictographStoryVi": "Ngọn lửa bập bùng bốc lên cao với những tia lửa ấm sáng rực hai bên.",
+    "examples": [
+      {
+        "word": "火车",
+        "pinyin": "huǒchē",
+        "meaningVi": "Tàu hỏa",
+        "meaningEn": "Train"
+      },
+      {
+        "word": "烤",
+        "pinyin": "kǎo",
+        "meaningVi": "Nướng",
+        "meaningEn": "Roast"
+      },
+      {
+        "word": "热",
+        "pinyin": "rè",
+        "meaningVi": "Nóng",
+        "meaningEn": "Hot"
+      }
+    ],
+    "accentColor": "#F97316"
+  },
+  {
+    "id": "zhao_claw",
+    "seqNum": 84,
+    "kangxiNumber": 87,
+    "isCore60": false,
+    "char": "爪",
+    "writeChar": "爪",
+    "variants": [
+      "爫"
+    ],
+    "pinyin": "zhǎo",
+    "sinoVi": "Trảo",
+    "meaningVi": "Móng vuốt, tay cầm",
+    "meaningEn": "Claw / hand above",
+    "world": "animals",
+    "strokes": 4,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #84 (Trảo): biểu tượng \"móng vuốt, tay cầm\" (4 nét).",
+    "examples": [
+      {
+        "word": "采",
+        "pinyin": "cǎi",
+        "meaningVi": "Hái lượm",
+        "meaningEn": "Pick"
+      },
+      {
+        "word": "爱",
+        "pinyin": "ài",
+        "meaningVi": "Yêu thương",
+        "meaningEn": "Love"
+      }
+    ],
+    "accentColor": "#0891B2"
+  },
+  {
+    "id": "fu_father",
+    "seqNum": 85,
+    "kangxiNumber": 88,
+    "isCore60": false,
+    "char": "父",
+    "writeChar": "父",
+    "variants": [],
+    "pinyin": "fù",
+    "sinoVi": "Phụ",
+    "meaningVi": "Người cha",
+    "meaningEn": "Father",
+    "world": "people",
+    "strokes": 4,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #85 (Phụ): biểu tượng \"người cha\" (4 nét).",
+    "examples": [
+      {
+        "word": "爸爸",
+        "pinyin": "bàba",
+        "meaningVi": "Bố",
+        "meaningEn": "Father"
+      },
+      {
+        "word": "爸",
+        "pinyin": "bà",
+        "meaningVi": "Bố, ba",
+        "meaningEn": "Dad"
+      }
+    ],
+    "accentColor": "#E11D48"
+  },
+  {
+    "id": "pian",
+    "seqNum": 86,
+    "kangxiNumber": 91,
+    "isCore60": false,
+    "char": "片",
+    "writeChar": "片",
+    "variants": [],
+    "pinyin": "piàn",
+    "sinoVi": "Phiến",
+    "meaningVi": "Mảnh gỗ mỏng, lát",
+    "meaningEn": "Slice / card",
+    "world": "symbols",
+    "strokes": 4,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #86 (Phiến): biểu tượng \"mảnh gỗ mỏng, lát\" (4 nét).",
+    "examples": [
+      {
+        "word": "照片",
+        "pinyin": "zhàopiàn",
+        "meaningVi": "Bức ảnh",
+        "meaningEn": "Photo"
+      },
+      {
+        "word": "版",
+        "pinyin": "bǎn",
+        "meaningVi": "Bản in",
+        "meaningEn": "Edition"
+      }
+    ],
+    "accentColor": "#7C3AED"
+  },
+  {
+    "id": "ya_tooth",
+    "seqNum": 87,
+    "kangxiNumber": 92,
+    "isCore60": false,
+    "char": "牙",
+    "writeChar": "牙",
+    "variants": [],
+    "pinyin": "yá",
+    "sinoVi": "Nha",
+    "meaningVi": "Răng nanh, răng",
+    "meaningEn": "Tooth / tusk",
+    "world": "people",
+    "strokes": 4,
+    "positions": [
+      "bottom"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #87 (Nha): biểu tượng \"răng nanh, răng\" (4 nét).",
+    "examples": [
+      {
+        "word": "刷牙",
+        "pinyin": "shuāyá",
+        "meaningVi": "Đánh răng",
+        "meaningEn": "Brush teeth"
+      },
+      {
+        "word": "穿",
+        "pinyin": "chuān",
+        "meaningVi": "Mặc, xuyên",
+        "meaningEn": "Wear"
+      }
+    ],
+    "accentColor": "#E11D48"
+  },
+  {
+    "id": "niu",
+    "seqNum": 88,
+    "kangxiNumber": 93,
+    "isCore60": true,
+    "char": "牛",
+    "writeChar": "牛",
+    "variants": [
+      "牜"
+    ],
+    "pinyin": "niú",
+    "sinoVi": "Ngưu",
+    "meaningVi": "Con trâu, con bò",
+    "meaningEn": "Cow, ox, cattle",
+    "world": "animals",
+    "strokes": 4,
+    "positions": [
+      "left",
+      "top",
+      "bottom"
+    ],
+    "pictographStoryVi": "Đầu chú bò hiền lành có cặp sừng cong vươn cao lên phía trên.",
+    "examples": [
+      {
+        "word": "牛肉",
+        "pinyin": "niúròu",
+        "meaningVi": "Thịt bò",
+        "meaningEn": "Beef"
+      },
+      {
+        "word": "牛奶",
+        "pinyin": "niúnǎi",
+        "meaningVi": "Sữa bò",
+        "meaningEn": "Milk"
+      },
+      {
+        "word": "牧",
+        "pinyin": "mù",
+        "meaningVi": "Chăn nuôi",
+        "meaningEn": "Herd, shepherd"
+      }
+    ],
+    "accentColor": "#92400E"
+  },
+  {
+    "id": "quan",
+    "seqNum": 89,
+    "kangxiNumber": 94,
+    "isCore60": true,
+    "char": "犬",
+    "writeChar": "犬",
+    "variants": [
+      "犭"
+    ],
+    "pinyin": "quǎn",
+    "sinoVi": "Khuyển",
+    "meaningVi": "Chó, loài thú bốn chân",
+    "meaningEn": "Dog, four-legged animal",
+    "world": "animals",
+    "strokes": 4,
+    "positions": [
+      "left",
+      "bottom"
+    ],
+    "pictographStoryVi": "Chú chó nhỏ đang chạy tung tăng với đôi tai vểnh và chiếc đuôi cong ngộ nghĩnh.",
+    "examples": [
+      {
+        "word": "狗",
+        "pinyin": "gǒu",
+        "meaningVi": "Con chó",
+        "meaningEn": "Dog"
+      },
+      {
+        "word": "猫",
+        "pinyin": "māo",
+        "meaningVi": "Con mèo",
+        "meaningEn": "Cat"
+      },
+      {
+        "word": "猴",
+        "pinyin": "hóu",
+        "meaningVi": "Con khỉ",
+        "meaningEn": "Monkey"
+      }
+    ],
+    "accentColor": "#D97706"
+  },
+  {
+    "id": "wa",
+    "seqNum": 90,
+    "kangxiNumber": 98,
+    "isCore60": false,
+    "char": "瓦",
+    "writeChar": "瓦",
+    "variants": [],
+    "pinyin": "wǎ",
+    "sinoVi": "Ngõa",
+    "meaningVi": "Viên ngói, đồ gốm",
+    "meaningEn": "Roof tile / pottery",
+    "world": "home",
+    "strokes": 4,
+    "positions": [
+      "right"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #90 (Ngõa): biểu tượng \"viên ngói, đồ gốm\" (4 nét).",
+    "examples": [
+      {
+        "word": "瓦片",
+        "pinyin": "wǎpiàn",
+        "meaningVi": "Mảnh ngói",
+        "meaningEn": "Tile"
+      },
+      {
+        "word": "瓶",
+        "pinyin": "píng",
+        "meaningVi": "Cái bình",
+        "meaningEn": "Bottle"
+      }
+    ],
+    "accentColor": "#7C3AED"
+  },
+  {
+    "id": "jian",
+    "seqNum": 91,
+    "kangxiNumber": 147,
+    "isCore60": true,
+    "char": "见",
+    "writeChar": "见",
+    "variants": [],
+    "pinyin": "jiàn",
+    "sinoVi": "Kiến",
+    "meaningVi": "Nhìn thấy, gặp gỡ",
+    "meaningEn": "See, meet",
+    "world": "actions",
+    "strokes": 4,
+    "positions": [
+      "right",
+      "bottom"
+    ],
+    "pictographStoryVi": "Con mắt 目 đặt trên đôi chân người bước tới để nhìn rõ và gặp mặt.",
+    "examples": [
+      {
+        "word": "再见",
+        "pinyin": "zàijiàn",
+        "meaningVi": "Tạm biệt",
+        "meaningEn": "Goodbye"
+      },
+      {
+        "word": "看见",
+        "pinyin": "kànjiàn",
+        "meaningVi": "Nhìn thấy",
+        "meaningEn": "See"
+      },
+      {
+        "word": "电视",
+        "pinyin": "diànshì",
+        "meaningVi": "Ti-vi",
+        "meaningEn": "Television"
+      }
+    ],
+    "accentColor": "#2563EB"
+  },
+  {
+    "id": "bei",
+    "seqNum": 92,
+    "kangxiNumber": 154,
+    "isCore60": true,
+    "char": "贝",
+    "writeChar": "贝",
+    "variants": [],
+    "pinyin": "bèi",
+    "sinoVi": "Bối",
+    "meaningVi": "Vỏ sò, tiền bạc quý giá",
+    "meaningEn": "Shell, treasure, money",
+    "world": "home",
+    "strokes": 4,
+    "positions": [
+      "left",
+      "bottom"
+    ],
+    "pictographStoryVi": "Chiếc vỏ sò biển lấp lánh — tiền tệ đầu tiên của người xưa, nên nay chỉ tiền bạc và giá trị.",
+    "examples": [
+      {
+        "word": "贵",
+        "pinyin": "guì",
+        "meaningVi": "Đắt, quý",
+        "meaningEn": "Expensive"
+      },
+      {
+        "word": "货",
+        "pinyin": "huò",
+        "meaningVi": "Hàng hóa",
+        "meaningEn": "Goods"
+      },
+      {
+        "word": "员",
+        "pinyin": "yuán",
+        "meaningVi": "Thành viên",
+        "meaningEn": "Member"
+      }
+    ],
+    "accentColor": "#0891B2"
+  },
+  {
+    "id": "che",
+    "seqNum": 93,
+    "kangxiNumber": 159,
+    "isCore60": true,
+    "char": "车",
+    "writeChar": "车",
+    "variants": [],
+    "pinyin": "chē",
+    "sinoVi": "Xa",
+    "meaningVi": "Xe cộ",
+    "meaningEn": "Vehicle, car",
+    "world": "home",
+    "strokes": 4,
+    "positions": [
+      "left",
+      "bottom"
+    ],
+    "pictographStoryVi": "Nhìn từ trên xuống một chiếc xe cổ có trục ngang, khung thùng xe và hai bánh tròn.",
+    "examples": [
+      {
+        "word": "自行车",
+        "pinyin": "zìxíngchē",
+        "meaningVi": "Xe đạp",
+        "meaningEn": "Bicycle"
+      },
+      {
+        "word": "轻",
+        "pinyin": "qīng",
+        "meaningVi": "Nhẹ",
+        "meaningEn": "Light (weight)"
+      },
+      {
+        "word": "连",
+        "pinyin": "lián",
+        "meaningVi": "Kết nối",
+        "meaningEn": "Connect"
+      }
+    ],
+    "accentColor": "#0369A1"
+  },
+  {
+    "id": "chang_long",
+    "seqNum": 94,
+    "kangxiNumber": 168,
+    "isCore60": false,
+    "char": "长",
+    "writeChar": "长",
+    "variants": [
+      "镸"
+    ],
+    "pinyin": "cháng",
+    "sinoVi": "Trường",
+    "meaningVi": "Dài lâu, trưởng thành",
+    "meaningEn": "Long / grow",
+    "world": "symbols",
+    "strokes": 4,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #94 (Trường): biểu tượng \"dài lâu, trưởng thành\" (4 nét).",
+    "examples": [
+      {
+        "word": "很长",
+        "pinyin": "hěn cháng",
+        "meaningVi": "Rất dài",
+        "meaningEn": "Very long"
+      },
+      {
+        "word": "张",
+        "pinyin": "zhāng",
+        "meaningVi": "Mở ra",
+        "meaningEn": "Open / sheet"
+      }
+    ],
+    "accentColor": "#0F766E"
+  },
+  {
+    "id": "wei_leather",
+    "seqNum": 95,
+    "kangxiNumber": 178,
+    "isCore60": false,
+    "char": "韦",
+    "writeChar": "韦",
+    "variants": [],
+    "pinyin": "wéi",
+    "sinoVi": "Vi",
+    "meaningVi": "Da mềm, bọc quanh",
+    "meaningEn": "Soft leather",
+    "world": "symbols",
+    "strokes": 4,
+    "positions": [
+      "right"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #95 (Vi): biểu tượng \"da mềm, bọc quanh\" (4 nét).",
+    "examples": [
+      {
+        "word": "伟大",
+        "pinyin": "wěidà",
+        "meaningVi": "Vĩ đại",
+        "meaningEn": "Great"
+      },
+      {
+        "word": "伟",
+        "pinyin": "wěi",
+        "meaningVi": "Vĩ đại",
+        "meaningEn": "Great"
+      }
+    ],
+    "accentColor": "#CA8A04"
+  },
+  {
+    "id": "feng_wind",
+    "seqNum": 96,
+    "kangxiNumber": 182,
+    "isCore60": false,
+    "char": "风",
+    "writeChar": "风",
+    "variants": [],
+    "pinyin": "fēng",
+    "sinoVi": "Phong",
+    "meaningVi": "Ngọn gió, thổi bay",
+    "meaningEn": "Wind",
+    "world": "nature",
+    "strokes": 4,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #96 (Phong): biểu tượng \"ngọn gió, thổi bay\" (4 nét).",
+    "examples": [
+      {
+        "word": "刮风",
+        "pinyin": "guāfēng",
+        "meaningVi": "Thổi gió",
+        "meaningEn": "Windy"
+      },
+      {
+        "word": "飘",
+        "pinyin": "piāo",
+        "meaningVi": "Bay phất phơ",
+        "meaningEn": "Float"
+      }
+    ],
+    "accentColor": "#0D9488"
+  },
+  {
+    "id": "yu_jade",
+    "seqNum": 97,
+    "kangxiNumber": 96,
+    "isCore60": true,
+    "char": "玉",
+    "writeChar": "玉",
+    "variants": [
+      "王"
+    ],
+    "pinyin": "yù",
+    "sinoVi": "Ngọc",
+    "meaningVi": "Ngọc quý, viên ngọc",
+    "meaningEn": "Jade, precious gem",
+    "world": "symbols",
+    "strokes": 5,
+    "positions": [
+      "left",
+      "bottom"
+    ],
+    "pictographStoryVi": "Ba miếng ngọc bích xuyên bằng sợi dây (王) và chấm nhỏ lấp lánh tạo thành viên ngọc quý 玉.",
+    "examples": [
+      {
+        "word": "玉",
+        "pinyin": "yù",
+        "meaningVi": "Ngọc quý",
+        "meaningEn": "Jade"
+      },
+      {
+        "word": "玩",
+        "pinyin": "wán",
+        "meaningVi": "Chơi đùa",
+        "meaningEn": "Play"
+      },
+      {
+        "word": "宝",
+        "pinyin": "bǎo",
+        "meaningVi": "Kho báu",
+        "meaningEn": "Treasure"
+      }
+    ],
+    "accentColor": "#10B981"
+  },
+  {
+    "id": "gua",
+    "seqNum": 98,
+    "kangxiNumber": 97,
+    "isCore60": false,
+    "char": "瓜",
+    "writeChar": "瓜",
+    "variants": [],
+    "pinyin": "guā",
+    "sinoVi": "Qua",
+    "meaningVi": "Quả dưa, bí",
+    "meaningEn": "Melon / gourd",
+    "world": "nature",
+    "strokes": 5,
+    "positions": [
+      "right"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #98 (Qua): biểu tượng \"quả dưa, bí\" (5 nét).",
+    "examples": [
+      {
+        "word": "西瓜",
+        "pinyin": "xīguā",
+        "meaningVi": "Dưa hấu",
+        "meaningEn": "Watermelon"
+      },
+      {
+        "word": "瓢",
+        "pinyin": "piáo",
+        "meaningVi": "Cái gáo",
+        "meaningEn": "Ladle"
+      }
+    ],
+    "accentColor": "#16A34A"
+  },
+  {
+    "id": "gan_sweet",
+    "seqNum": 99,
+    "kangxiNumber": 99,
+    "isCore60": false,
+    "char": "甘",
+    "writeChar": "甘",
+    "variants": [],
+    "pinyin": "gān",
+    "sinoVi": "Cam",
+    "meaningVi": "Vị ngọt ngào",
+    "meaningEn": "Sweet",
+    "world": "symbols",
+    "strokes": 5,
+    "positions": [
+      "right"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #99 (Cam): biểu tượng \"vị ngọt ngào\" (5 nét).",
+    "examples": [
+      {
+        "word": "很甜",
+        "pinyin": "hěn tián",
+        "meaningVi": "Rất ngọt",
+        "meaningEn": "Very sweet"
+      },
+      {
+        "word": "甜",
+        "pinyin": "tián",
+        "meaningVi": "Ngọt",
+        "meaningEn": "Sweet"
+      }
+    ],
+    "accentColor": "#7C3AED"
+  },
+  {
+    "id": "sheng",
+    "seqNum": 100,
+    "kangxiNumber": 100,
+    "isCore60": false,
+    "char": "生",
+    "writeChar": "生",
+    "variants": [],
+    "pinyin": "shēng",
+    "sinoVi": "Sinh",
+    "meaningVi": "Sinh sôi, mầm cây",
+    "meaningEn": "Life / grow / give birth",
+    "world": "nature",
+    "strokes": 5,
+    "positions": [
+      "right"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #100 (Sinh): biểu tượng \"sinh sôi, mầm cây\" (5 nét).",
+    "examples": [
+      {
+        "word": "学生",
+        "pinyin": "xuésheng",
+        "meaningVi": "Học sinh",
+        "meaningEn": "Student"
+      },
+      {
+        "word": "星",
+        "pinyin": "xīng",
+        "meaningVi": "Ngôi sao",
+        "meaningEn": "Star"
+      }
+    ],
+    "accentColor": "#0284C7"
+  },
+  {
+    "id": "ye_work",
+    "seqNum": 101,
+    "kangxiNumber": 101,
+    "isCore60": false,
+    "char": "业",
+    "writeChar": "业",
+    "variants": [],
+    "pinyin": "yè",
+    "sinoVi": "Nghiệp",
+    "meaningVi": "Sự nghiệp, công việc",
+    "meaningEn": "Work / enterprise",
+    "world": "actions",
+    "strokes": 5,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #101 (Nghiệp): biểu tượng \"sự nghiệp, công việc\" (5 nét).",
+    "examples": [
+      {
+        "word": "作业",
+        "pinyin": "zuòyè",
+        "meaningVi": "Bài tập",
+        "meaningEn": "Homework"
+      },
+      {
+        "word": "业",
+        "pinyin": "yè",
+        "meaningVi": "Sự nghiệp",
+        "meaningEn": "Enterprise"
+      }
+    ],
+    "accentColor": "#EA580C"
+  },
+  {
+    "id": "tian",
+    "seqNum": 102,
+    "kangxiNumber": 102,
+    "isCore60": true,
+    "char": "田",
+    "writeChar": "田",
+    "variants": [],
+    "pinyin": "tián",
+    "sinoVi": "Điền",
+    "meaningVi": "Ruộng đồng",
+    "meaningEn": "Rice field, farmland",
+    "world": "symbols",
+    "strokes": 5,
+    "positions": [
+      "left",
+      "top",
+      "bottom"
+    ],
+    "pictographStoryVi": "Thửa ruộng vuông vắn được chia thành 4 ô đều đặn có bờ đê dẫn nước xanh tươi.",
+    "examples": [
+      {
+        "word": "田野",
+        "pinyin": "tián yě",
+        "meaningVi": "Cánh đồng",
+        "meaningEn": "Open field"
+      },
+      {
+        "word": "男",
+        "pinyin": "nán",
+        "meaningVi": "Nam, con trai",
+        "meaningEn": "Boy, man"
+      },
+      {
+        "word": "画",
+        "pinyin": "huà",
+        "meaningVi": "Vẽ tranh",
+        "meaningEn": "Draw, painting"
+      }
+    ],
+    "accentColor": "#65A30D"
+  },
+  {
+    "id": "pi_cloth",
+    "seqNum": 103,
+    "kangxiNumber": 103,
+    "isCore60": false,
+    "char": "疋",
+    "writeChar": "疋",
+    "variants": [],
+    "pinyin": "pǐ",
+    "sinoVi": "Thất",
+    "meaningVi": "Cuộn vải, chân bước",
+    "meaningEn": "Bolt of cloth / foot",
+    "world": "home",
+    "strokes": 5,
+    "positions": [
+      "right"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #103 (Thất): biểu tượng \"cuộn vải, chân bước\" (5 nét).",
+    "examples": [
+      {
+        "word": "鸡蛋",
+        "pinyin": "jīdàn",
+        "meaningVi": "Trứng gà",
+        "meaningEn": "Egg"
+      },
+      {
+        "word": "蛋",
+        "pinyin": "dàn",
+        "meaningVi": "Quả trứng",
+        "meaningEn": "Egg"
+      }
+    ],
+    "accentColor": "#9333EA"
+  },
+  {
+    "id": "bing",
+    "seqNum": 104,
+    "kangxiNumber": 104,
+    "isCore60": true,
+    "char": "疒",
+    "writeChar": "病",
+    "variants": [],
+    "pinyin": "nè / bìng",
+    "sinoVi": "Nạch",
+    "meaningVi": "Ốm đau, bệnh tật",
+    "meaningEn": "Sickness, illness",
+    "world": "actions",
+    "strokes": 5,
+    "positions": [
+      "enclosure"
+    ],
+    "pictographStoryVi": "Người nằm nghỉ trên chiếc giường dựng đứng khi cảm thấy mệt hoặc bị ốm.",
+    "examples": [
+      {
+        "word": "生病",
+        "pinyin": "shēngbìng",
+        "meaningVi": "Bị ốm",
+        "meaningEn": "Fall sick"
+      },
+      {
+        "word": "疼",
+        "pinyin": "téng",
+        "meaningVi": "Đau nhức",
+        "meaningEn": "Ache, hurt"
+      },
+      {
+        "word": "瘦",
+        "pinyin": "shòu",
+        "meaningVi": "Gầy",
+        "meaningEn": "Thin"
+      }
+    ],
+    "accentColor": "#10B981"
+  },
+  {
+    "id": "bo_legs",
+    "seqNum": 105,
+    "kangxiNumber": 105,
+    "isCore60": false,
+    "char": "癶",
+    "writeChar": "登",
+    "variants": [],
+    "pinyin": "bō",
+    "sinoVi": "Bát",
+    "meaningVi": "Hai chân, bước tới",
+    "meaningEn": "Outspread legs",
+    "world": "actions",
+    "strokes": 5,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #105 (Bát): biểu tượng \"hai chân, bước tới\" (5 nét).",
+    "examples": [
+      {
+        "word": "登山",
+        "pinyin": "dēngshān",
+        "meaningVi": "Leo núi",
+        "meaningEn": "Climb mountain"
+      },
+      {
+        "word": "登",
+        "pinyin": "dēng",
+        "meaningVi": "Leo lên",
+        "meaningEn": "Climb"
+      }
+    ],
+    "accentColor": "#EA580C"
+  },
+  {
+    "id": "bai",
+    "seqNum": 106,
+    "kangxiNumber": 106,
+    "isCore60": true,
+    "char": "白",
+    "writeChar": "白",
+    "variants": [],
+    "pinyin": "bái",
+    "sinoVi": "Bạch",
+    "meaningVi": "Màu trắng, sáng",
+    "meaningEn": "White, bright, clear",
+    "world": "symbols",
+    "strokes": 5,
+    "positions": [
+      "left",
+      "right",
+      "top",
+      "bottom"
+    ],
+    "pictographStoryVi": "Tia nắng sớm vừa nhô lên trên khung mặt trời 日, tỏa ánh sáng trắng trong tinh khôi.",
+    "examples": [
+      {
+        "word": "白色",
+        "pinyin": "báisè",
+        "meaningVi": "Màu trắng",
+        "meaningEn": "White color"
+      },
+      {
+        "word": "的",
+        "pinyin": "de",
+        "meaningVi": "Của",
+        "meaningEn": "Of"
+      },
+      {
+        "word": "百",
+        "pinyin": "bǎi",
+        "meaningVi": "Trăm",
+        "meaningEn": "Hundred"
+      }
+    ],
+    "accentColor": "#64748B"
+  },
+  {
+    "id": "pi_skin",
+    "seqNum": 107,
+    "kangxiNumber": 107,
+    "isCore60": false,
+    "char": "皮",
+    "writeChar": "皮",
+    "variants": [],
+    "pinyin": "pí",
+    "sinoVi": "Bì",
+    "meaningVi": "Lớp da, vỏ cây",
+    "meaningEn": "Skin / bark / peel",
+    "world": "people",
+    "strokes": 5,
+    "positions": [
+      "right"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #107 (Bì): biểu tượng \"lớp da, vỏ cây\" (5 nét).",
+    "examples": [
+      {
+        "word": "皮肤",
+        "pinyin": "pífū",
+        "meaningVi": "Làn da",
+        "meaningEn": "Skin"
+      },
+      {
+        "word": "波",
+        "pinyin": "bō",
+        "meaningVi": "Sóng nước",
+        "meaningEn": "Wave"
+      }
+    ],
+    "accentColor": "#BE123C"
+  },
+  {
+    "id": "min_dish",
+    "seqNum": 108,
+    "kangxiNumber": 108,
+    "isCore60": false,
+    "char": "皿",
+    "writeChar": "盘",
+    "variants": [],
+    "pinyin": "mǐn",
+    "sinoVi": "Mãnh",
+    "meaningVi": "Cái bát, chậu đựng",
+    "meaningEn": "Dish / vessel",
+    "world": "home",
+    "strokes": 5,
+    "positions": [
+      "bottom"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #108 (Mãnh): biểu tượng \"cái bát, chậu đựng\" (5 nét).",
+    "examples": [
+      {
+        "word": "盘子",
+        "pinyin": "pánzi",
+        "meaningVi": "Cái đĩa",
+        "meaningEn": "Plate"
+      },
+      {
+        "word": "温",
+        "pinyin": "wēn",
+        "meaningVi": "Ấm áp",
+        "meaningEn": "Warm"
+      }
+    ],
+    "accentColor": "#4F46E5"
+  },
+  {
+    "id": "mu_eye",
+    "seqNum": 109,
+    "kangxiNumber": 109,
+    "isCore60": true,
+    "char": "目",
+    "writeChar": "目",
+    "variants": [],
+    "pinyin": "mù",
+    "sinoVi": "Mục",
+    "meaningVi": "Con mắt",
+    "meaningEn": "Eye",
+    "world": "people",
+    "strokes": 5,
+    "positions": [
+      "left",
+      "bottom"
+    ],
+    "pictographStoryVi": "Ban đầu vẽ con mắt nằm ngang có tròng đen ở giữa, rồi xoay dọc để viết cho gọn đẹp.",
+    "examples": [
+      {
+        "word": "目",
+        "pinyin": "mù",
+        "meaningVi": "Mắt, mục",
+        "meaningEn": "Eye, item"
+      },
+      {
+        "word": "眼睛",
+        "pinyin": "yǎnjing",
+        "meaningVi": "Đôi mắt",
+        "meaningEn": "Eyes"
+      },
+      {
+        "word": "看",
+        "pinyin": "kàn",
+        "meaningVi": "Nhìn xem",
+        "meaningEn": "Look, watch"
+      }
+    ],
+    "accentColor": "#0284C7"
+  },
+  {
+    "id": "mao_lance",
+    "seqNum": 110,
+    "kangxiNumber": 110,
+    "isCore60": false,
+    "char": "矛",
+    "writeChar": "矛",
+    "variants": [],
+    "pinyin": "máo",
+    "sinoVi": "Mâu",
+    "meaningVi": "Ngọn giáo, cây mâu",
+    "meaningEn": "Spear",
+    "world": "actions",
+    "strokes": 5,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #110 (Mâu): biểu tượng \"ngọn giáo, cây mâu\" (5 nét).",
+    "examples": [
+      {
+        "word": "矛盾",
+        "pinyin": "máodùn",
+        "meaningVi": "Mâu thuẫn",
+        "meaningEn": "Contradiction"
+      },
+      {
+        "word": "柔",
+        "pinyin": "róu",
+        "meaningVi": "Mềm mại",
+        "meaningEn": "Soft"
+      }
+    ],
+    "accentColor": "#0891B2"
+  },
+  {
+    "id": "shi_arrow",
+    "seqNum": 111,
+    "kangxiNumber": 111,
+    "isCore60": false,
+    "char": "矢",
+    "writeChar": "矢",
+    "variants": [],
+    "pinyin": "shǐ",
+    "sinoVi": "Thỉ",
+    "meaningVi": "Mũi tên, thẳng tắp",
+    "meaningEn": "Arrow",
+    "world": "actions",
+    "strokes": 5,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #111 (Thỉ): biểu tượng \"mũi tên, thẳng tắp\" (5 nét).",
+    "examples": [
+      {
+        "word": "知道",
+        "pinyin": "zhīdào",
+        "meaningVi": "Biết rõ",
+        "meaningEn": "Know"
+      },
+      {
+        "word": "知",
+        "pinyin": "zhī",
+        "meaningVi": "Biết",
+        "meaningEn": "Know"
+      }
+    ],
+    "accentColor": "#4F46E5"
+  },
+  {
+    "id": "shi_stone",
+    "seqNum": 112,
+    "kangxiNumber": 112,
+    "isCore60": true,
+    "char": "石",
+    "writeChar": "石",
+    "variants": [],
+    "pinyin": "shí",
+    "sinoVi": "Thạch",
+    "meaningVi": "Hòn đá, vách đá",
+    "meaningEn": "Stone, rock",
+    "world": "nature",
+    "strokes": 5,
+    "positions": [
+      "left",
+      "bottom"
+    ],
+    "pictographStoryVi": "Vách núi nghiêng che chở một tảng đá vuông chắc nịch nằm phía dưới.",
+    "examples": [
+      {
+        "word": "石",
+        "pinyin": "shí",
+        "meaningVi": "Đá",
+        "meaningEn": "Stone"
+      },
+      {
+        "word": "号码",
+        "pinyin": "hàomǎ",
+        "meaningVi": "Số hiệu",
+        "meaningEn": "Number"
+      },
+      {
+        "word": "岩",
+        "pinyin": "yán",
+        "meaningVi": "Đá núi",
+        "meaningEn": "Cliff rock"
+      }
+    ],
+    "accentColor": "#64748B"
+  },
+  {
+    "id": "shi_spirit",
+    "seqNum": 113,
+    "kangxiNumber": 113,
+    "isCore60": true,
+    "char": "示",
+    "writeChar": "示",
+    "variants": [
+      "礻"
+    ],
+    "pinyin": "shì",
+    "sinoVi": "Thị",
+    "meaningVi": "Tốt lành, lễ nghi, cầu chúc",
+    "meaningEn": "Blessing, omen, ritual",
+    "world": "actions",
+    "strokes": 5,
+    "positions": [
+      "left",
+      "bottom"
+    ],
+    "pictographStoryVi": "Chiếc bàn lễ bày biện trang nghiêm dưới bầu trời sao, cầu mong điều may mắn tốt lành.",
+    "examples": [
+      {
+        "word": "视",
+        "pinyin": "shì",
+        "meaningVi": "Nhìn, ti-vi",
+        "meaningEn": "Vision"
+      },
+      {
+        "word": "祥",
+        "pinyin": "xiáng",
+        "meaningVi": "Cát tường",
+        "meaningEn": "Auspicious"
+      },
+      {
+        "word": "票",
+        "pinyin": "piào",
+        "meaningVi": "Vé",
+        "meaningEn": "Ticket"
+      }
+    ],
+    "accentColor": "#8B5CF6"
+  },
+  {
+    "id": "he",
+    "seqNum": 114,
+    "kangxiNumber": 115,
+    "isCore60": true,
+    "char": "禾",
+    "writeChar": "禾",
+    "variants": [],
+    "pinyin": "hé",
+    "sinoVi": "Hòa",
+    "meaningVi": "Cây lúa, mùa vụ",
+    "meaningEn": "Grain, rice plant",
+    "world": "animals",
+    "strokes": 5,
+    "positions": [
+      "left",
+      "top"
+    ],
+    "pictographStoryVi": "Giống hệt cây 木 nhưng có thêm bông lúa chín nặng hạt cong rũ ở trên ngọn!",
+    "examples": [
+      {
+        "word": "秋",
+        "pinyin": "qiū",
+        "meaningVi": "Mùa thu",
+        "meaningEn": "Autumn"
+      },
+      {
+        "word": "和",
+        "pinyin": "hé",
+        "meaningVi": "Và, hòa thuận",
+        "meaningEn": "And, harmony"
+      },
+      {
+        "word": "科",
+        "pinyin": "kē",
+        "meaningVi": "Môn học, khoa",
+        "meaningEn": "Subject, science"
+      }
+    ],
+    "accentColor": "#CA8A04"
+  },
+  {
+    "id": "xue",
+    "seqNum": 115,
+    "kangxiNumber": 116,
+    "isCore60": true,
+    "char": "穴",
+    "writeChar": "穴",
+    "variants": [],
+    "pinyin": "xué",
+    "sinoVi": "Huyệt",
+    "meaningVi": "Hang động, hốc sâu",
+    "meaningEn": "Cave, hole, den",
+    "world": "symbols",
+    "strokes": 5,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Mái đá 宀 cùng hai nét mở bên dưới như lối vào hang động hay ô cửa sổ đón gió.",
+    "examples": [
+      {
+        "word": "窗户",
+        "pinyin": "chuānghu",
+        "meaningVi": "Cửa sổ",
+        "meaningEn": "Window"
+      },
+      {
+        "word": "穿",
+        "pinyin": "chuān",
+        "meaningVi": "Mặc, xuyên qua",
+        "meaningEn": "Wear, pierce"
+      },
+      {
+        "word": "空",
+        "pinyin": "kōng",
+        "meaningVi": "Bầu trời, trống",
+        "meaningEn": "Sky, empty"
+      }
+    ],
+    "accentColor": "#0F766E"
+  },
+  {
+    "id": "li_stand",
+    "seqNum": 116,
+    "kangxiNumber": 117,
+    "isCore60": false,
+    "char": "立",
+    "writeChar": "立",
+    "variants": [],
+    "pinyin": "lì",
+    "sinoVi": "Lập",
+    "meaningVi": "Đứng thẳng, lập nên",
+    "meaningEn": "Stand upright",
+    "world": "actions",
+    "strokes": 5,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #116 (Lập): biểu tượng \"đứng thẳng, lập nên\" (5 nét).",
+    "examples": [
+      {
+        "word": "站立",
+        "pinyin": "zhànlì",
+        "meaningVi": "Đứng thẳng",
+        "meaningEn": "Stand"
+      },
+      {
+        "word": "音",
+        "pinyin": "yīn",
+        "meaningVi": "Âm thanh",
+        "meaningEn": "Sound"
+      }
+    ],
+    "accentColor": "#EA580C"
+  },
+  {
+    "id": "wang_net",
+    "seqNum": 117,
+    "kangxiNumber": 122,
+    "isCore60": false,
+    "char": "罒",
+    "writeChar": "网",
+    "variants": [
+      "网",
+      "罓"
+    ],
+    "pinyin": "wǎng",
+    "sinoVi": "Võng",
+    "meaningVi": "Tấm lưới, đánh bắt",
+    "meaningEn": "Fishing net",
+    "world": "home",
+    "strokes": 5,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #117 (Võng): biểu tượng \"tấm lưới, đánh bắt\" (5 nét).",
+    "examples": [
+      {
+        "word": "上网",
+        "pinyin": "shàngwǎng",
+        "meaningVi": "Lên mạng",
+        "meaningEn": "Go online"
+      },
+      {
+        "word": "罗",
+        "pinyin": "luó",
+        "meaningVi": "Lưới chim",
+        "meaningEn": "Net"
+      }
+    ],
+    "accentColor": "#7C3AED"
+  },
+  {
+    "id": "niao",
+    "seqNum": 118,
+    "kangxiNumber": 196,
+    "isCore60": true,
+    "char": "鸟",
+    "writeChar": "鸟",
+    "variants": [],
+    "pinyin": "niǎo",
+    "sinoVi": "Điểu",
+    "meaningVi": "Con chim",
+    "meaningEn": "Bird",
+    "world": "animals",
+    "strokes": 5,
+    "positions": [
+      "left",
+      "right"
+    ],
+    "pictographStoryVi": "Chú chim xinh có mào trên đầu, chấm mắt tròn xoe và đôi cánh gọn gàng.",
+    "examples": [
+      {
+        "word": "鸟",
+        "pinyin": "niǎo",
+        "meaningVi": "Con chim",
+        "meaningEn": "Bird"
+      },
+      {
+        "word": "鸡",
+        "pinyin": "jī",
+        "meaningVi": "Con gà",
+        "meaningEn": "Chicken"
+      },
+      {
+        "word": "鸭",
+        "pinyin": "yā",
+        "meaningVi": "Con vịt",
+        "meaningEn": "Duck"
+      }
+    ],
+    "accentColor": "#0EA5E9"
+  },
+  {
+    "id": "long_dragon",
+    "seqNum": 119,
+    "kangxiNumber": 212,
+    "isCore60": false,
+    "char": "龙",
+    "writeChar": "龙",
+    "variants": [],
+    "pinyin": "lóng",
+    "sinoVi": "Long",
+    "meaningVi": "Con rồng",
+    "meaningEn": "Dragon",
+    "world": "animals",
+    "strokes": 5,
+    "positions": [
+      "right"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #119 (Long): biểu tượng \"con rồng\" (5 nét).",
+    "examples": [
+      {
+        "word": "龙",
+        "pinyin": "lóng",
+        "meaningVi": "Con rồng",
+        "meaningEn": "Dragon"
+      },
+      {
+        "word": "笼",
+        "pinyin": "lóng",
+        "meaningVi": "Cái lồng",
+        "meaningEn": "Cage"
+      }
+    ],
+    "accentColor": "#B45309"
+  },
+  {
+    "id": "zhu",
+    "seqNum": 120,
+    "kangxiNumber": 118,
+    "isCore60": true,
+    "char": "竹",
+    "writeChar": "竹",
+    "variants": [
+      "⺮"
+    ],
+    "pinyin": "zhú",
+    "sinoVi": "Trúc",
+    "meaningVi": "Cây tre, trúc",
+    "meaningEn": "Bamboo",
+    "world": "animals",
+    "strokes": 6,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Hai cành trúc vươn cao với những chiếc lá tre nhọn rũ xuống duyên dáng.",
+    "examples": [
+      {
+        "word": "竹",
+        "pinyin": "zhú",
+        "meaningVi": "Cây trúc",
+        "meaningEn": "Bamboo"
+      },
+      {
+        "word": "简单",
+        "pinyin": "jiǎndān",
+        "meaningVi": "Đơn giản",
+        "meaningEn": "Simple"
+      },
+      {
+        "word": "筷子",
+        "pinyin": "kuàizi",
+        "meaningVi": "Đôi đũa",
+        "meaningEn": "Chopsticks"
+      }
+    ],
+    "accentColor": "#15803D"
+  },
+  {
+    "id": "mi",
+    "seqNum": 121,
+    "kangxiNumber": 119,
+    "isCore60": true,
+    "char": "米",
+    "writeChar": "米",
+    "variants": [],
+    "pinyin": "mǐ",
+    "sinoVi": "Mễ",
+    "meaningVi": "Hạt gạo",
+    "meaningEn": "Uncooked rice",
+    "world": "animals",
+    "strokes": 6,
+    "positions": [
+      "left",
+      "top"
+    ],
+    "pictographStoryVi": "Những hạt gạo trắng tròn xếp tỏa bốn phía quanh chữ thập — tạo nên ô vuông luyện chữ \"Mễ Tự Cách\" 米字格!",
+    "examples": [
+      {
+        "word": "米饭",
+        "pinyin": "mǐfàn",
+        "meaningVi": "Cơm trắng",
+        "meaningEn": "Steamed rice"
+      },
+      {
+        "word": "粽",
+        "pinyin": "zòng",
+        "meaningVi": "Bánh ú (Đoan Ngọ)",
+        "meaningEn": "Zongzi"
+      },
+      {
+        "word": "籽",
+        "pinyin": "zǐ",
+        "meaningVi": "Hạt giống",
+        "meaningEn": "Seed"
+      }
+    ],
+    "accentColor": "#F59E0B"
+  },
+  {
+    "id": "si",
+    "seqNum": 122,
+    "kangxiNumber": 120,
+    "isCore60": true,
+    "char": "糸",
+    "writeChar": "丝",
+    "variants": [
+      "纟"
+    ],
+    "pinyin": "sī",
+    "sinoVi": "Mịch",
+    "meaningVi": "Sợi tơ, dệt may, màu sắc",
+    "meaningEn": "Silk thread, fabric, tie",
+    "world": "home",
+    "strokes": 6,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Sợi tơ tằm xoắn bện óng ánh — ngày xưa dùng để dệt vải nhuộm màu.",
+    "examples": [
+      {
+        "word": "红",
+        "pinyin": "hóng",
+        "meaningVi": "Màu đỏ",
+        "meaningEn": "Red"
+      },
+      {
+        "word": "绿",
+        "pinyin": "lǜ",
+        "meaningVi": "Màu xanh lá",
+        "meaningEn": "Green"
+      },
+      {
+        "word": "练习",
+        "pinyin": "liànxí",
+        "meaningVi": "Luyện tập",
+        "meaningEn": "Practice"
+      }
+    ],
+    "accentColor": "#DB2777"
+  },
+  {
+    "id": "fou_jar",
+    "seqNum": 123,
+    "kangxiNumber": 121,
+    "isCore60": false,
+    "char": "缶",
+    "writeChar": "缺",
+    "variants": [],
+    "pinyin": "fǒu",
+    "sinoVi": "Phẫu",
+    "meaningVi": "Vò sành, chum vại",
+    "meaningEn": "Earthen jar",
+    "world": "home",
+    "strokes": 6,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #123 (Phẫu): biểu tượng \"vò sành, chum vại\" (6 nét).",
+    "examples": [
+      {
+        "word": "罐头",
+        "pinyin": "guàntou",
+        "meaningVi": "Đồ hộp",
+        "meaningEn": "Canned food"
+      },
+      {
+        "word": "缺",
+        "pinyin": "quē",
+        "meaningVi": "Thiếu hụt",
+        "meaningEn": "Lack"
+      }
+    ],
+    "accentColor": "#6366F1"
+  },
+  {
+    "id": "yang",
+    "seqNum": 124,
+    "kangxiNumber": 123,
+    "isCore60": true,
+    "char": "羊",
+    "writeChar": "羊",
+    "variants": [
+      "⺶"
+    ],
+    "pinyin": "yáng",
+    "sinoVi": "Dương",
+    "meaningVi": "Con cừu, con dê",
+    "meaningEn": "Sheep, goat",
+    "world": "animals",
+    "strokes": 6,
+    "positions": [
+      "left",
+      "right",
+      "top"
+    ],
+    "pictographStoryVi": "Chú cừu nhỏ có cặp sừng xoắn hai bên và bộ lông mềm mịn ấm áp.",
+    "examples": [
+      {
+        "word": "羊",
+        "pinyin": "yáng",
+        "meaningVi": "Cừu, dê",
+        "meaningEn": "Sheep"
+      },
+      {
+        "word": "鲜",
+        "pinyin": "xiān",
+        "meaningVi": "Tươi ngon",
+        "meaningEn": "Fresh"
+      },
+      {
+        "word": "美",
+        "pinyin": "měi",
+        "meaningVi": "Đẹp",
+        "meaningEn": "Beautiful"
+      }
+    ],
+    "accentColor": "#F59E0B"
+  },
+  {
+    "id": "yu_feather",
+    "seqNum": 125,
+    "kangxiNumber": 124,
+    "isCore60": false,
+    "char": "羽",
+    "writeChar": "羽",
+    "variants": [],
+    "pinyin": "yǔ",
+    "sinoVi": "Vũ",
+    "meaningVi": "Lông vũ, cánh chim",
+    "meaningEn": "Feathers / wings",
+    "world": "animals",
+    "strokes": 6,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #125 (Vũ): biểu tượng \"lông vũ, cánh chim\" (6 nét).",
+    "examples": [
+      {
+        "word": "羽毛球",
+        "pinyin": "yǔmáoqiú",
+        "meaningVi": "Cầu lông",
+        "meaningEn": "Badminton"
+      },
+      {
+        "word": "习",
+        "pinyin": "xí",
+        "meaningVi": "Học tập",
+        "meaningEn": "Practice"
+      }
+    ],
+    "accentColor": "#B45309"
+  },
+  {
+    "id": "lao_old",
+    "seqNum": 126,
+    "kangxiNumber": 125,
+    "isCore60": false,
+    "char": "老",
+    "writeChar": "老",
+    "variants": [
+      "耂"
+    ],
+    "pinyin": "lǎo",
+    "sinoVi": "Lão",
+    "meaningVi": "Người già, lớn tuổi",
+    "meaningEn": "Elder / old",
+    "world": "people",
+    "strokes": 6,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #126 (Lão): biểu tượng \"người già, lớn tuổi\" (6 nét).",
+    "examples": [
+      {
+        "word": "老师",
+        "pinyin": "lǎoshī",
+        "meaningVi": "Thầy cô",
+        "meaningEn": "Teacher"
+      },
+      {
+        "word": "考",
+        "pinyin": "kǎo",
+        "meaningVi": "Thi cử",
+        "meaningEn": "Exam"
+      }
+    ],
+    "accentColor": "#DB2777"
+  },
+  {
+    "id": "er_and",
+    "seqNum": 127,
+    "kangxiNumber": 126,
+    "isCore60": false,
+    "char": "而",
+    "writeChar": "而",
+    "variants": [],
+    "pinyin": "ér",
+    "sinoVi": "Nhi",
+    "meaningVi": "Bộ râu, mà còn",
+    "meaningEn": "And / yet / beard",
+    "world": "symbols",
+    "strokes": 6,
+    "positions": [
+      "bottom"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #127 (Nhi): biểu tượng \"bộ râu, mà còn\" (6 nét).",
+    "examples": [
+      {
+        "word": "而且",
+        "pinyin": "érqiě",
+        "meaningVi": "Hơn nữa",
+        "meaningEn": "Moreover"
+      },
+      {
+        "word": "耐",
+        "pinyin": "nài",
+        "meaningVi": "Nhẫn nại",
+        "meaningEn": "Patient"
+      }
+    ],
+    "accentColor": "#CA8A04"
+  },
+  {
+    "id": "lei_plow",
+    "seqNum": 128,
+    "kangxiNumber": 127,
+    "isCore60": false,
+    "char": "耒",
+    "writeChar": "耗",
+    "variants": [],
+    "pinyin": "lěi",
+    "sinoVi": "Lỗi",
+    "meaningVi": "Cái cày, cày ruộng",
+    "meaningEn": "Plow",
+    "world": "actions",
+    "strokes": 6,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #128 (Lỗi): biểu tượng \"cái cày, cày ruộng\" (6 nét).",
+    "examples": [
+      {
+        "word": "耗",
+        "pinyin": "hào",
+        "meaningVi": "Tiêu hao",
+        "meaningEn": "Consume"
+      },
+      {
+        "word": "耕",
+        "pinyin": "gēng",
+        "meaningVi": "Cày cấy",
+        "meaningEn": "Plow"
+      }
+    ],
+    "accentColor": "#4F46E5"
+  },
+  {
+    "id": "er",
+    "seqNum": 129,
+    "kangxiNumber": 128,
+    "isCore60": true,
+    "char": "耳",
+    "writeChar": "耳",
+    "variants": [],
+    "pinyin": "ěr",
+    "sinoVi": "Nhĩ",
+    "meaningVi": "Cái tai",
+    "meaningEn": "Ear",
+    "world": "people",
+    "strokes": 6,
+    "positions": [
+      "left",
+      "bottom"
+    ],
+    "pictographStoryVi": "Đường nét uốn cong với hai vạch vành tai bên trong — y như chiếc tai đang lắng nghe.",
+    "examples": [
+      {
+        "word": "耳朵",
+        "pinyin": "ěrduo",
+        "meaningVi": "Cái tai",
+        "meaningEn": "Ear"
+      },
+      {
+        "word": "聪明",
+        "pinyin": "cōngmíng",
+        "meaningVi": "Thông minh",
+        "meaningEn": "Clever, smart"
+      },
+      {
+        "word": "闻",
+        "pinyin": "wén",
+        "meaningVi": "Nghe tin, ngửi",
+        "meaningEn": "Hear, smell"
+      }
+    ],
+    "accentColor": "#EA580C"
+  },
+  {
+    "id": "yu_brush",
+    "seqNum": 130,
+    "kangxiNumber": 129,
+    "isCore60": false,
+    "char": "聿",
+    "writeChar": "律",
+    "variants": [],
+    "pinyin": "yù",
+    "sinoVi": "Duật",
+    "meaningVi": "Bút lông, viết vẽ",
+    "meaningEn": "Writing brush",
+    "world": "symbols",
+    "strokes": 6,
+    "positions": [
+      "bottom"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #130 (Duật): biểu tượng \"bút lông, viết vẽ\" (6 nét).",
+    "examples": [
+      {
+        "word": "法律",
+        "pinyin": "fǎlǜ",
+        "meaningVi": "Pháp luật",
+        "meaningEn": "Law"
+      },
+      {
+        "word": "律",
+        "pinyin": "lǜ",
+        "meaningVi": "Quy luật",
+        "meaningEn": "Law / rhythm"
+      }
+    ],
+    "accentColor": "#475569"
+  },
+  {
+    "id": "rou",
+    "seqNum": 131,
+    "kangxiNumber": 130,
+    "isCore60": true,
+    "char": "肉",
+    "writeChar": "肉",
+    "variants": [
+      "⺼",
+      "月"
+    ],
+    "pinyin": "ròu",
+    "sinoVi": "Nhục",
+    "meaningVi": "Thịt, bộ phận cơ thể",
+    "meaningEn": "Meat, flesh, body part",
+    "world": "people",
+    "strokes": 6,
+    "positions": [
+      "left",
+      "bottom"
+    ],
+    "pictographStoryVi": "Miếng thịt có thớ vân bên trong; khi ghép vào tên bộ phận cơ thể thường viết mảnh thành 月.",
+    "examples": [
+      {
+        "word": "牛肉",
+        "pinyin": "niúròu",
+        "meaningVi": "Thịt bò",
+        "meaningEn": "Beef"
+      },
+      {
+        "word": "肚子",
+        "pinyin": "dùzi",
+        "meaningVi": "Cái bụng",
+        "meaningEn": "Stomach"
+      },
+      {
+        "word": "脑",
+        "pinyin": "nǎo",
+        "meaningVi": "Bộ não",
+        "meaningEn": "Brain"
+      }
+    ],
+    "accentColor": "#E11D48"
+  },
+  {
+    "id": "chen",
+    "seqNum": 132,
+    "kangxiNumber": 131,
+    "isCore60": false,
+    "char": "臣",
+    "writeChar": "卧",
+    "variants": [],
+    "pinyin": "chén",
+    "sinoVi": "Thần",
+    "meaningVi": "Vị quan, bề tôi",
+    "meaningEn": "Minister / subject",
+    "world": "people",
+    "strokes": 6,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #132 (Thần): biểu tượng \"vị quan, bề tôi\" (6 nét).",
+    "examples": [
+      {
+        "word": "大臣",
+        "pinyin": "dàchén",
+        "meaningVi": "Đại thần",
+        "meaningEn": "Minister"
+      },
+      {
+        "word": "卧",
+        "pinyin": "wò",
+        "meaningVi": "Nằm nghỉ",
+        "meaningEn": "Lie down"
+      }
+    ],
+    "accentColor": "#BE123C"
+  },
+  {
+    "id": "zi_self",
+    "seqNum": 133,
+    "kangxiNumber": 132,
+    "isCore60": false,
+    "char": "自",
+    "writeChar": "自",
+    "variants": [],
+    "pinyin": "zì",
+    "sinoVi": "Tự",
+    "meaningVi": "Cái mũi, tự mình",
+    "meaningEn": "Self / nose",
+    "world": "people",
+    "strokes": 6,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #133 (Tự): biểu tượng \"cái mũi, tự mình\" (6 nét).",
+    "examples": [
+      {
+        "word": "自己",
+        "pinyin": "zìjǐ",
+        "meaningVi": "Tự mình",
+        "meaningEn": "Oneself"
+      },
+      {
+        "word": "息",
+        "pinyin": "xī",
+        "meaningVi": "Hít thở, nghỉ",
+        "meaningEn": "Breath / rest"
+      }
+    ],
+    "accentColor": "#E11D48"
+  },
+  {
+    "id": "zhi_arrive",
+    "seqNum": 134,
+    "kangxiNumber": 133,
+    "isCore60": false,
+    "char": "至",
+    "writeChar": "至",
+    "variants": [],
+    "pinyin": "zhì",
+    "sinoVi": "Chí",
+    "meaningVi": "Đến nơi, đích đến",
+    "meaningEn": "Arrive",
+    "world": "actions",
+    "strokes": 6,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #134 (Chí): biểu tượng \"đến nơi, đích đến\" (6 nét).",
+    "examples": [
+      {
+        "word": "至少",
+        "pinyin": "zhìshǎo",
+        "meaningVi": "Ít nhất",
+        "meaningEn": "At least"
+      },
+      {
+        "word": "到",
+        "pinyin": "dào",
+        "meaningVi": "Đến nơi",
+        "meaningEn": "Arrive"
+      }
+    ],
+    "accentColor": "#EA580C"
+  },
+  {
+    "id": "jiu_mortar",
+    "seqNum": 135,
+    "kangxiNumber": 134,
+    "isCore60": false,
+    "char": "臼",
+    "writeChar": "舅",
+    "variants": [],
+    "pinyin": "jiù",
+    "sinoVi": "Cữu",
+    "meaningVi": "Cối giã gạo",
+    "meaningEn": "Mortar",
+    "world": "home",
+    "strokes": 6,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #135 (Cữu): biểu tượng \"cối giã gạo\" (6 nét).",
+    "examples": [
+      {
+        "word": "舅舅",
+        "pinyin": "jiùjiu",
+        "meaningVi": "Cậu (em trai mẹ)",
+        "meaningEn": "Maternal uncle"
+      },
+      {
+        "word": "舅",
+        "pinyin": "jiù",
+        "meaningVi": "Cậu (anh em mẹ)",
+        "meaningEn": "Uncle"
+      }
+    ],
+    "accentColor": "#7C3AED"
+  },
+  {
+    "id": "she_tongue",
+    "seqNum": 136,
+    "kangxiNumber": 135,
+    "isCore60": false,
+    "char": "舌",
+    "writeChar": "舌",
+    "variants": [],
+    "pinyin": "shé",
+    "sinoVi": "Thiệt",
+    "meaningVi": "Cái lưỡi",
+    "meaningEn": "Tongue",
+    "world": "people",
+    "strokes": 6,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #136 (Thiệt): biểu tượng \"cái lưỡi\" (6 nét).",
+    "examples": [
+      {
+        "word": "话",
+        "pinyin": "huà",
+        "meaningVi": "Lời nói",
+        "meaningEn": "Speech"
+      },
+      {
+        "word": "甜",
+        "pinyin": "tián",
+        "meaningVi": "Ngọt ngào",
+        "meaningEn": "Sweet"
+      }
+    ],
+    "accentColor": "#BE123C"
+  },
+  {
+    "id": "zhou_boat",
+    "seqNum": 137,
+    "kangxiNumber": 137,
+    "isCore60": false,
+    "char": "舟",
+    "writeChar": "舟",
+    "variants": [],
+    "pinyin": "zhōu",
+    "sinoVi": "Chu",
+    "meaningVi": "Con thuyền, thuyền nhỏ",
+    "meaningEn": "Boat / ship",
+    "world": "home",
+    "strokes": 6,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #137 (Chu): biểu tượng \"con thuyền, thuyền nhỏ\" (6 nét).",
+    "examples": [
+      {
+        "word": "龙舟",
+        "pinyin": "lóngzhōu",
+        "meaningVi": "Thuyền rồng",
+        "meaningEn": "Dragon boat"
+      },
+      {
+        "word": "船",
+        "pinyin": "chuán",
+        "meaningVi": "Con tàu",
+        "meaningEn": "Boat"
+      }
+    ],
+    "accentColor": "#6366F1"
+  },
+  {
+    "id": "gen_bound",
+    "seqNum": 138,
+    "kangxiNumber": 138,
+    "isCore60": false,
+    "char": "艮",
+    "writeChar": "很",
+    "variants": [],
+    "pinyin": "gèn",
+    "sinoVi": "Cấn",
+    "meaningVi": "Quay nhìn, cứng rắn",
+    "meaningEn": "Mountain bound / tough",
+    "world": "symbols",
+    "strokes": 6,
+    "positions": [
+      "right"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #138 (Cấn): biểu tượng \"quay nhìn, cứng rắn\" (6 nét).",
+    "examples": [
+      {
+        "word": "很",
+        "pinyin": "hěn",
+        "meaningVi": "Rất",
+        "meaningEn": "Very"
+      },
+      {
+        "word": "眼",
+        "pinyin": "yǎn",
+        "meaningVi": "Đôi mắt",
+        "meaningEn": "Eye"
+      }
+    ],
+    "accentColor": "#CA8A04"
+  },
+  {
+    "id": "se_color",
+    "seqNum": 139,
+    "kangxiNumber": 139,
+    "isCore60": false,
+    "char": "色",
+    "writeChar": "色",
+    "variants": [],
+    "pinyin": "sè",
+    "sinoVi": "Sắc",
+    "meaningVi": "Sắc mặt, màu sắc",
+    "meaningEn": "Color / look",
+    "world": "symbols",
+    "strokes": 6,
+    "positions": [
+      "right"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #139 (Sắc): biểu tượng \"sắc mặt, màu sắc\" (6 nét).",
+    "examples": [
+      {
+        "word": "颜色",
+        "pinyin": "yánsè",
+        "meaningVi": "Màu sắc",
+        "meaningEn": "Color"
+      },
+      {
+        "word": "绝",
+        "pinyin": "jué",
+        "meaningVi": "Tuyệt đối",
+        "meaningEn": "Absolute"
+      }
+    ],
+    "accentColor": "#7C3AED"
+  },
+  {
+    "id": "cao",
+    "seqNum": 140,
+    "kangxiNumber": 140,
+    "isCore60": true,
+    "char": "艸",
+    "writeChar": "草",
+    "variants": [
+      "艹"
+    ],
+    "pinyin": "cǎo",
+    "sinoVi": "Thảo",
+    "meaningVi": "Cỏ cây, hoa lá",
+    "meaningEn": "Grass, plants, flowers",
+    "world": "nature",
+    "strokes": 6,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Hai mầm cỏ xanh vươn lên từ mặt đất, sau rút gọn thành mái cỏ 艹 phủ trên đầu.",
+    "examples": [
+      {
+        "word": "草",
+        "pinyin": "cǎo",
+        "meaningVi": "Cỏ xanh",
+        "meaningEn": "Grass"
+      },
+      {
+        "word": "花",
+        "pinyin": "huā",
+        "meaningVi": "Bông hoa",
+        "meaningEn": "Flower"
+      },
+      {
+        "word": "茶",
+        "pinyin": "chá",
+        "meaningVi": "Trà",
+        "meaningEn": "Tea"
+      }
+    ],
+    "accentColor": "#22C55E"
+  },
+  {
+    "id": "hu_tiger",
+    "seqNum": 141,
+    "kangxiNumber": 141,
+    "isCore60": false,
+    "char": "虍",
+    "writeChar": "虎",
+    "variants": [],
+    "pinyin": "hū",
+    "sinoVi": "Hô",
+    "meaningVi": "Vằn cọp, con hổ",
+    "meaningEn": "Tiger stripes",
+    "world": "animals",
+    "strokes": 6,
+    "positions": [
+      "enclosure"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #141 (Hô): biểu tượng \"vằn cọp, con hổ\" (6 nét).",
+    "examples": [
+      {
+        "word": "老虎",
+        "pinyin": "lǎohǔ",
+        "meaningVi": "Con hổ",
+        "meaningEn": "Tiger"
+      },
+      {
+        "word": "虎",
+        "pinyin": "hǔ",
+        "meaningVi": "Con hổ",
+        "meaningEn": "Tiger"
+      }
+    ],
+    "accentColor": "#D97706"
+  },
+  {
+    "id": "chong",
+    "seqNum": 142,
+    "kangxiNumber": 142,
+    "isCore60": true,
+    "char": "虫",
+    "writeChar": "虫",
+    "variants": [],
+    "pinyin": "chóng",
+    "sinoVi": "Trùng",
+    "meaningVi": "Sâu bọ, côn trùng",
+    "meaningEn": "Insect, bug, creature",
+    "world": "animals",
+    "strokes": 6,
+    "positions": [
+      "left",
+      "bottom"
+    ],
+    "pictographStoryVi": "Hình chú sâu nhỏ cong thân bò trên lá xanh — có trong tên bướm, ong, kiến!",
+    "examples": [
+      {
+        "word": "虫",
+        "pinyin": "chóng",
+        "meaningVi": "Sâu bọ",
+        "meaningEn": "Insect"
+      },
+      {
+        "word": "蝴蝶",
+        "pinyin": "húdié",
+        "meaningVi": "Con bướm",
+        "meaningEn": "Butterfly"
+      },
+      {
+        "word": "蚂",
+        "pinyin": "mǎ",
+        "meaningVi": "Kiến (蚂蚁)",
+        "meaningEn": "Ant"
+      }
+    ],
+    "accentColor": "#65A30D"
+  },
+  {
+    "id": "xue_blood",
+    "seqNum": 143,
+    "kangxiNumber": 143,
+    "isCore60": false,
+    "char": "血",
+    "writeChar": "血",
+    "variants": [],
+    "pinyin": "xuè",
+    "sinoVi": "Huyết",
+    "meaningVi": "Giọt máu, huyết",
+    "meaningEn": "Blood",
+    "world": "people",
+    "strokes": 6,
+    "positions": [
+      "bottom"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #143 (Huyết): biểu tượng \"giọt máu, huyết\" (6 nét).",
+    "examples": [
+      {
+        "word": "流血",
+        "pinyin": "liúxuè",
+        "meaningVi": "Chảy máu",
+        "meaningEn": "Bleed"
+      },
+      {
+        "word": "血",
+        "pinyin": "xuè",
+        "meaningVi": "Máu",
+        "meaningEn": "Blood"
+      }
+    ],
+    "accentColor": "#BE123C"
+  },
+  {
+    "id": "yi",
+    "seqNum": 144,
+    "kangxiNumber": 145,
+    "isCore60": true,
+    "char": "衣",
+    "writeChar": "衣",
+    "variants": [
+      "衤"
+    ],
+    "pinyin": "yī",
+    "sinoVi": "Y",
+    "meaningVi": "Quần áo, trang phục",
+    "meaningEn": "Clothes, garment",
+    "world": "home",
+    "strokes": 6,
+    "positions": [
+      "left",
+      "bottom"
+    ],
+    "pictographStoryVi": "Cổ áo xếp chéo phía trên và tà áo rộng tung bay bên dưới.",
+    "examples": [
+      {
+        "word": "衣服",
+        "pinyin": "yīfu",
+        "meaningVi": "Quần áo",
+        "meaningEn": "Clothes"
+      },
+      {
+        "word": "裤子",
+        "pinyin": "kùzi",
+        "meaningVi": "Cái quần",
+        "meaningEn": "Pants"
+      },
+      {
+        "word": "裙",
+        "pinyin": "qún",
+        "meaningVi": "Chân váy",
+        "meaningEn": "Skirt"
+      }
+    ],
+    "accentColor": "#7C3AED"
+  },
+  {
+    "id": "xi_west",
+    "seqNum": 145,
+    "kangxiNumber": 146,
+    "isCore60": false,
+    "char": "西",
+    "writeChar": "西",
+    "variants": [
+      "覀"
+    ],
+    "pinyin": "xī",
+    "sinoVi": "Tây",
+    "meaningVi": "Hướng Tây, che phủ",
+    "meaningEn": "West / cover",
+    "world": "nature",
+    "strokes": 6,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #145 (Tây): biểu tượng \"hướng tây, che phủ\" (6 nét).",
+    "examples": [
+      {
+        "word": "西瓜",
+        "pinyin": "xīguā",
+        "meaningVi": "Dưa hấu",
+        "meaningEn": "Watermelon"
+      },
+      {
+        "word": "要",
+        "pinyin": "yào",
+        "meaningVi": "Cần, muốn",
+        "meaningEn": "Want"
+      }
+    ],
+    "accentColor": "#0D9488"
+  },
+  {
+    "id": "ye_head",
+    "seqNum": 146,
+    "kangxiNumber": 181,
+    "isCore60": false,
+    "char": "页",
+    "writeChar": "页",
+    "variants": [],
+    "pinyin": "yè",
+    "sinoVi": "Hiệt",
+    "meaningVi": "Cái đầu, trang sách",
+    "meaningEn": "Head / page",
+    "world": "people",
+    "strokes": 6,
+    "positions": [
+      "right"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #146 (Hiệt): biểu tượng \"cái đầu, trang sách\" (6 nét).",
+    "examples": [
+      {
+        "word": "一页",
+        "pinyin": "yí yè",
+        "meaningVi": "Một trang",
+        "meaningEn": "One page"
+      },
+      {
+        "word": "顺",
+        "pinyin": "shùn",
+        "meaningVi": "Thuận lợi",
+        "meaningEn": "Smooth"
+      }
+    ],
+    "accentColor": "#DB2777"
+  },
+  {
+    "id": "qi_even",
+    "seqNum": 147,
+    "kangxiNumber": 210,
+    "isCore60": false,
+    "char": "齐",
+    "writeChar": "齐",
+    "variants": [],
+    "pinyin": "qí",
+    "sinoVi": "Tề",
+    "meaningVi": "Ngay hàng",
+    "meaningEn": "Neat",
+    "world": "symbols",
+    "strokes": 6,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #147 (Tề): biểu tượng \"ngay hàng\" (6 nét).",
+    "examples": [
+      {
+        "word": "整齐",
+        "pinyin": "zhěngqí",
+        "meaningVi": "Gọn gàng",
+        "meaningEn": "Neat"
+      },
+      {
+        "word": "挤",
+        "pinyin": "jǐ",
+        "meaningVi": "Chen chúc",
+        "meaningEn": "Crowd"
+      }
+    ],
+    "accentColor": "#CA8A04"
+  },
+  {
+    "id": "jiao_horn",
+    "seqNum": 148,
+    "kangxiNumber": 148,
+    "isCore60": false,
+    "char": "角",
+    "writeChar": "角",
+    "variants": [],
+    "pinyin": "jiǎo",
+    "sinoVi": "Giác",
+    "meaningVi": "Cái sừng, góc cạnh",
+    "meaningEn": "Horn / corner",
+    "world": "animals",
+    "strokes": 7,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #148 (Giác): biểu tượng \"cái sừng, góc cạnh\" (7 nét).",
+    "examples": [
+      {
+        "word": "饺子",
+        "pinyin": "jiǎozi",
+        "meaningVi": "Sủi cảo",
+        "meaningEn": "Dumpling"
+      },
+      {
+        "word": "解",
+        "pinyin": "jiě",
+        "meaningVi": "Giải thích",
+        "meaningEn": "Solve"
+      }
+    ],
+    "accentColor": "#B45309"
+  },
+  {
+    "id": "yan",
+    "seqNum": 149,
+    "kangxiNumber": 149,
+    "isCore60": true,
+    "char": "言",
+    "writeChar": "言",
+    "variants": [
+      "讠"
+    ],
+    "pinyin": "yán",
+    "sinoVi": "Ngôn",
+    "meaningVi": "Lời nói, ngôn ngữ",
+    "meaningEn": "Speech, words, language",
+    "world": "actions",
+    "strokes": 7,
+    "positions": [
+      "left",
+      "bottom"
+    ],
+    "pictographStoryVi": "Chiếc miệng 口 bên dưới phát ra những làn âm thanh lời nói vang lên phía trên.",
+    "examples": [
+      {
+        "word": "说",
+        "pinyin": "shuō",
+        "meaningVi": "Nói chuyện",
+        "meaningEn": "Speak"
+      },
+      {
+        "word": "谢谢",
+        "pinyin": "xièxie",
+        "meaningVi": "Cảm ơn",
+        "meaningEn": "Thank you"
+      },
+      {
+        "word": "语言",
+        "pinyin": "yǔyán",
+        "meaningVi": "Ngôn ngữ",
+        "meaningEn": "Language"
+      }
+    ],
+    "accentColor": "#7C3AED"
+  },
+  {
+    "id": "gu_valley",
+    "seqNum": 150,
+    "kangxiNumber": 150,
+    "isCore60": false,
+    "char": "谷",
+    "writeChar": "谷",
+    "variants": [],
+    "pinyin": "gǔ",
+    "sinoVi": "Cốc",
+    "meaningVi": "Thung lũng, khe núi",
+    "meaningEn": "Valley / gorge",
+    "world": "nature",
+    "strokes": 7,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #150 (Cốc): biểu tượng \"thung lũng, khe núi\" (7 nét).",
+    "examples": [
+      {
+        "word": "山谷",
+        "pinyin": "shāngǔ",
+        "meaningVi": "Thung lũng",
+        "meaningEn": "Valley"
+      },
+      {
+        "word": "欲",
+        "pinyin": "yù",
+        "meaningVi": "Mong muốn",
+        "meaningEn": "Desire"
+      }
+    ],
+    "accentColor": "#0D9488"
+  },
+  {
+    "id": "dou_bean",
+    "seqNum": 151,
+    "kangxiNumber": 151,
+    "isCore60": false,
+    "char": "豆",
+    "writeChar": "豆",
+    "variants": [],
+    "pinyin": "dòu",
+    "sinoVi": "Đậu",
+    "meaningVi": "Cái mâm lễ, hạt đậu",
+    "meaningEn": "Bean / vessel",
+    "world": "nature",
+    "strokes": 7,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #151 (Đậu): biểu tượng \"cái mâm lễ, hạt đậu\" (7 nét).",
+    "examples": [
+      {
+        "word": "土豆",
+        "pinyin": "tǔdòu",
+        "meaningVi": "Khoai tây",
+        "meaningEn": "Potato"
+      },
+      {
+        "word": "短",
+        "pinyin": "duǎn",
+        "meaningVi": "Ngắn",
+        "meaningEn": "Short"
+      }
+    ],
+    "accentColor": "#D97706"
+  },
+  {
+    "id": "shi_pig",
+    "seqNum": 152,
+    "kangxiNumber": 152,
+    "isCore60": false,
+    "char": "豕",
+    "writeChar": "家",
+    "variants": [],
+    "pinyin": "shǐ",
+    "sinoVi": "Thỉ",
+    "meaningVi": "Con heo, lợn",
+    "meaningEn": "Pig / swine",
+    "world": "animals",
+    "strokes": 7,
+    "positions": [
+      "bottom"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #152 (Thỉ): biểu tượng \"con heo, lợn\" (7 nét).",
+    "examples": [
+      {
+        "word": "象",
+        "pinyin": "xiàng",
+        "meaningVi": "Con voi",
+        "meaningEn": "Elephant"
+      },
+      {
+        "word": "家",
+        "pinyin": "jiā",
+        "meaningVi": "Gia đình",
+        "meaningEn": "Family"
+      }
+    ],
+    "accentColor": "#B45309"
+  },
+  {
+    "id": "zhi_badger",
+    "seqNum": 153,
+    "kangxiNumber": 153,
+    "isCore60": false,
+    "char": "豸",
+    "writeChar": "貌",
+    "variants": [],
+    "pinyin": "zhì",
+    "sinoVi": "Trãi",
+    "meaningVi": "Loài thú, thú dài",
+    "meaningEn": "Badger / feline",
+    "world": "animals",
+    "strokes": 7,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #153 (Trãi): biểu tượng \"loài thú, thú dài\" (7 nét).",
+    "examples": [
+      {
+        "word": "礼貌",
+        "pinyin": "lǐmào",
+        "meaningVi": "Lễ phép",
+        "meaningEn": "Polite"
+      },
+      {
+        "word": "貌",
+        "pinyin": "mào",
+        "meaningVi": "Diện mạo",
+        "meaningEn": "Appearance"
+      }
+    ],
+    "accentColor": "#D97706"
+  },
+  {
+    "id": "chi_red",
+    "seqNum": 154,
+    "kangxiNumber": 155,
+    "isCore60": false,
+    "char": "赤",
+    "writeChar": "赤",
+    "variants": [],
+    "pinyin": "chì",
+    "sinoVi": "Xích",
+    "meaningVi": "Màu đỏ, đỏ rực",
+    "meaningEn": "Crimson / bare",
+    "world": "symbols",
+    "strokes": 7,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #154 (Xích): biểu tượng \"màu đỏ, đỏ rực\" (7 nét).",
+    "examples": [
+      {
+        "word": "赤道",
+        "pinyin": "chìdào",
+        "meaningVi": "Xích đạo",
+        "meaningEn": "Equator"
+      },
+      {
+        "word": "赫",
+        "pinyin": "hè",
+        "meaningVi": "Hiển hách",
+        "meaningEn": "Illustrious"
+      }
+    ],
+    "accentColor": "#7C3AED"
+  },
+  {
+    "id": "zou",
+    "seqNum": 155,
+    "kangxiNumber": 156,
+    "isCore60": true,
+    "char": "走",
+    "writeChar": "走",
+    "variants": [],
+    "pinyin": "zǒu",
+    "sinoVi": "Tẩu",
+    "meaningVi": "Đi bộ, chạy",
+    "meaningEn": "Walk, go",
+    "world": "actions",
+    "strokes": 7,
+    "positions": [
+      "enclosure",
+      "left"
+    ],
+    "pictographStoryVi": "Hình người đánh tay chạy bước dài sải chân về phía trước.",
+    "examples": [
+      {
+        "word": "走",
+        "pinyin": "zǒu",
+        "meaningVi": "Đi bộ",
+        "meaningEn": "Walk"
+      },
+      {
+        "word": "起床",
+        "pinyin": "qǐchuáng",
+        "meaningVi": "Ngủ dậy",
+        "meaningEn": "Wake up"
+      },
+      {
+        "word": "超市",
+        "pinyin": "chāoshì",
+        "meaningVi": "Siêu thị",
+        "meaningEn": "Supermarket"
+      }
+    ],
+    "accentColor": "#059669"
+  },
+  {
+    "id": "zu",
+    "seqNum": 156,
+    "kangxiNumber": 157,
+    "isCore60": true,
+    "char": "足",
+    "writeChar": "足",
+    "variants": [
+      "⻊"
+    ],
+    "pinyin": "zú",
+    "sinoVi": "Túc",
+    "meaningVi": "Bàn chân, đủ",
+    "meaningEn": "Foot, enough",
+    "world": "people",
+    "strokes": 7,
+    "positions": [
+      "left",
+      "right"
+    ],
+    "pictographStoryVi": "Phần trên là đầu gối (khung 口), phần dưới là ống chân và bàn chân bước đi.",
+    "examples": [
+      {
+        "word": "足球",
+        "pinyin": "zúqiú",
+        "meaningVi": "Bóng đá",
+        "meaningEn": "Football"
+      },
+      {
+        "word": "跑",
+        "pinyin": "pǎo",
+        "meaningVi": "Chạy bộ",
+        "meaningEn": "Run"
+      },
+      {
+        "word": "踢",
+        "pinyin": "tī",
+        "meaningVi": "Đá bóng",
+        "meaningEn": "Kick"
+      }
+    ],
+    "accentColor": "#E11D48"
+  },
+  {
+    "id": "shen_body",
+    "seqNum": 157,
+    "kangxiNumber": 158,
+    "isCore60": false,
+    "char": "身",
+    "writeChar": "身",
+    "variants": [],
+    "pinyin": "shēn",
+    "sinoVi": "Thân",
+    "meaningVi": "Thân hình",
+    "meaningEn": "Body / torso",
+    "world": "people",
+    "strokes": 7,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #157 (Thân): biểu tượng \"thân hình\" (7 nét).",
+    "examples": [
+      {
+        "word": "身体",
+        "pinyin": "shēntǐ",
+        "meaningVi": "Cơ thể",
+        "meaningEn": "Body"
+      },
+      {
+        "word": "射",
+        "pinyin": "shè",
+        "meaningVi": "Bắn cung",
+        "meaningEn": "Shoot"
+      }
+    ],
+    "accentColor": "#F43F5E"
+  },
+  {
+    "id": "xin_bitter",
+    "seqNum": 158,
+    "kangxiNumber": 160,
+    "isCore60": false,
+    "char": "辛",
+    "writeChar": "辛",
+    "variants": [],
+    "pinyin": "xīn",
+    "sinoVi": "Tân",
+    "meaningVi": "Cay đắng, vất vả",
+    "meaningEn": "Bitter / toil",
+    "world": "symbols",
+    "strokes": 7,
+    "positions": [
+      "right"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #158 (Tân): biểu tượng \"cay đắng, vất vả\" (7 nét).",
+    "examples": [
+      {
+        "word": "辛苦",
+        "pinyin": "xīnkǔ",
+        "meaningVi": "Vất vả",
+        "meaningEn": "Hard work"
+      },
+      {
+        "word": "辣",
+        "pinyin": "là",
+        "meaningVi": "Vị cay",
+        "meaningEn": "Spicy"
+      }
+    ],
+    "accentColor": "#0F766E"
+  },
+  {
+    "id": "chen_time",
+    "seqNum": 159,
+    "kangxiNumber": 161,
+    "isCore60": false,
+    "char": "辰",
+    "writeChar": "农",
+    "variants": [],
+    "pinyin": "chén",
+    "sinoVi": "Thần",
+    "meaningVi": "Buổi sáng, rồng trời",
+    "meaningEn": "Morning / fifth branch",
+    "world": "nature",
+    "strokes": 7,
+    "positions": [
+      "bottom"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #159 (Thần): biểu tượng \"buổi sáng, rồng trời\" (7 nét).",
+    "examples": [
+      {
+        "word": "早上",
+        "pinyin": "zǎoshang",
+        "meaningVi": "Buổi sáng",
+        "meaningEn": "Morning"
+      },
+      {
+        "word": "农",
+        "pinyin": "nóng",
+        "meaningVi": "Nông nghiệp",
+        "meaningEn": "Farming"
+      }
+    ],
+    "accentColor": "#16A34A"
+  },
+  {
+    "id": "chuo",
+    "seqNum": 160,
+    "kangxiNumber": 162,
+    "isCore60": true,
+    "char": "辵",
+    "writeChar": "这",
+    "variants": [
+      "辶"
+    ],
+    "pinyin": "chuò",
+    "sinoVi": "Sước",
+    "meaningVi": "Bước đi, con đường",
+    "meaningEn": "Walk, move along a road",
+    "world": "actions",
+    "strokes": 7,
+    "positions": [
+      "enclosure",
+      "bottom"
+    ],
+    "pictographStoryVi": "Một chiếc thuyền nhỏ lướt trên con đường uốn cong như dòng sóng đưa chữ đi xa.",
+    "examples": [
+      {
+        "word": "进",
+        "pinyin": "jìn",
+        "meaningVi": "Đi vào",
+        "meaningEn": "Enter"
+      },
+      {
+        "word": "远",
+        "pinyin": "yuǎn",
+        "meaningVi": "Xa",
+        "meaningEn": "Far"
+      },
+      {
+        "word": "边",
+        "pinyin": "biān",
+        "meaningVi": "Bên cạnh",
+        "meaningEn": "Side"
+      }
+    ],
+    "accentColor": "#9333EA"
+  },
+  {
+    "id": "yi_right",
+    "seqNum": 161,
+    "kangxiNumber": 163,
+    "isCore60": true,
+    "char": "邑",
+    "writeChar": "都",
+    "variants": [
+      "阝"
+    ],
+    "pinyin": "yì",
+    "sinoVi": "Ấp",
+    "meaningVi": "Thành ấp, đô thị, vùng đất (阝 phải)",
+    "meaningEn": "Town, city, district (right 阝)",
+    "world": "symbols",
+    "strokes": 7,
+    "positions": [
+      "right"
+    ],
+    "pictographStoryVi": "Khu dân cư quây quần đông vui nơi thành thị, bưu điện và vùng ngoại ô.",
+    "examples": [
+      {
+        "word": "都",
+        "pinyin": "dōu",
+        "meaningVi": "Đều, kinh đô",
+        "meaningEn": "All, capital"
+      },
+      {
+        "word": "邮局",
+        "pinyin": "yóujú",
+        "meaningVi": "Bưu điện",
+        "meaningEn": "Post office"
+      },
+      {
+        "word": "邻居",
+        "pinyin": "línjū",
+        "meaningVi": "Hàng xóm",
+        "meaningEn": "Neighbor"
+      }
+    ],
+    "accentColor": "#7C3AED"
+  },
+  {
+    "id": "you_wine",
+    "seqNum": 162,
+    "kangxiNumber": 164,
+    "isCore60": false,
+    "char": "酉",
+    "writeChar": "酒",
+    "variants": [],
+    "pinyin": "yǒu",
+    "sinoVi": "Dậu",
+    "meaningVi": "Chum rượu, gà",
+    "meaningEn": "Wine vessel",
+    "world": "home",
+    "strokes": 7,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #162 (Dậu): biểu tượng \"chum rượu, gà\" (7 nét).",
+    "examples": [
+      {
+        "word": "啤酒",
+        "pinyin": "píjiǔ",
+        "meaningVi": "Bia",
+        "meaningEn": "Beer"
+      },
+      {
+        "word": "酒",
+        "pinyin": "jiǔ",
+        "meaningVi": "Rượu",
+        "meaningEn": "Wine"
+      }
+    ],
+    "accentColor": "#4F46E5"
+  },
+  {
+    "id": "bian_pick",
+    "seqNum": 163,
+    "kangxiNumber": 165,
+    "isCore60": false,
+    "char": "釆",
+    "writeChar": "悉",
+    "variants": [],
+    "pinyin": "biàn",
+    "sinoVi": "Biện",
+    "meaningVi": "Phân biệt, dấu chân",
+    "meaningEn": "Distinguish",
+    "world": "actions",
+    "strokes": 7,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #163 (Biện): biểu tượng \"phân biệt, dấu chân\" (7 nét).",
+    "examples": [
+      {
+        "word": "悉",
+        "pinyin": "xī",
+        "meaningVi": "Tường tận",
+        "meaningEn": "Know well"
+      },
+      {
+        "word": "番",
+        "pinyin": "fān",
+        "meaningVi": "Lượt, phiên",
+        "meaningEn": "Turn / times"
+      }
+    ],
+    "accentColor": "#EA580C"
+  },
+  {
+    "id": "li_village",
+    "seqNum": 164,
+    "kangxiNumber": 166,
+    "isCore60": false,
+    "char": "里",
+    "writeChar": "里",
+    "variants": [],
+    "pinyin": "lǐ",
+    "sinoVi": "Lý",
+    "meaningVi": "Làng xóm, bên trong",
+    "meaningEn": "Village / inside",
+    "world": "home",
+    "strokes": 7,
+    "positions": [
+      "bottom"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #164 (Lý): biểu tượng \"làng xóm, bên trong\" (7 nét).",
+    "examples": [
+      {
+        "word": "家里",
+        "pinyin": "jiālǐ",
+        "meaningVi": "Trong nhà",
+        "meaningEn": "At home"
+      },
+      {
+        "word": "野",
+        "pinyin": "yě",
+        "meaningVi": "Hoang dã",
+        "meaningEn": "Wild"
+      }
+    ],
+    "accentColor": "#7C3AED"
+  },
+  {
+    "id": "lu_salt",
+    "seqNum": 165,
+    "kangxiNumber": 197,
+    "isCore60": false,
+    "char": "卤",
+    "writeChar": "卤",
+    "variants": [],
+    "pinyin": "lǔ",
+    "sinoVi": "Lỗ",
+    "meaningVi": "Muối mặn",
+    "meaningEn": "Rock salt",
+    "world": "nature",
+    "strokes": 7,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #165 (Lỗ): biểu tượng \"muối mặn\" (7 nét).",
+    "examples": [
+      {
+        "word": "卤味",
+        "pinyin": "lǔwèi",
+        "meaningVi": "Đồ kho",
+        "meaningEn": "Braised dish"
+      },
+      {
+        "word": "卤",
+        "pinyin": "lǔ",
+        "meaningVi": "Đồ kho, muối",
+        "meaningEn": "Braised / brine"
+      }
+    ],
+    "accentColor": "#16A34A"
+  },
+  {
+    "id": "mai_wheat",
+    "seqNum": 166,
+    "kangxiNumber": 199,
+    "isCore60": false,
+    "char": "麦",
+    "writeChar": "麦",
+    "variants": [],
+    "pinyin": "mài",
+    "sinoVi": "Mạch",
+    "meaningVi": "Lúa mì",
+    "meaningEn": "Wheat",
+    "world": "nature",
+    "strokes": 7,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #166 (Mạch): biểu tượng \"lúa mì\" (7 nét).",
+    "examples": [
+      {
+        "word": "小麦",
+        "pinyin": "xiǎomài",
+        "meaningVi": "Lúa mì",
+        "meaningEn": "Wheat"
+      },
+      {
+        "word": "麦",
+        "pinyin": "mài",
+        "meaningVi": "Lúa mì",
+        "meaningEn": "Wheat"
+      }
+    ],
+    "accentColor": "#D97706"
+  },
+  {
+    "id": "gui_turtle",
+    "seqNum": 167,
+    "kangxiNumber": 213,
+    "isCore60": false,
+    "char": "龟",
+    "writeChar": "龟",
+    "variants": [],
+    "pinyin": "guī",
+    "sinoVi": "Quy",
+    "meaningVi": "Con rùa",
+    "meaningEn": "Turtle",
+    "world": "animals",
+    "strokes": 7,
+    "positions": [
+      "bottom"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #167 (Quy): biểu tượng \"con rùa\" (7 nét).",
+    "examples": [
+      {
+        "word": "乌龟",
+        "pinyin": "wūguī",
+        "meaningVi": "Con rùa",
+        "meaningEn": "Turtle"
+      },
+      {
+        "word": "龟",
+        "pinyin": "guī",
+        "meaningVi": "Con rùa",
+        "meaningEn": "Turtle"
+      }
+    ],
+    "accentColor": "#D97706"
+  },
+  {
+    "id": "jin",
+    "seqNum": 168,
+    "kangxiNumber": 167,
+    "isCore60": true,
+    "char": "金",
+    "writeChar": "金",
+    "variants": [
+      "钅"
+    ],
+    "pinyin": "jīn",
+    "sinoVi": "Kim",
+    "meaningVi": "Vàng bạc, kim loại",
+    "meaningEn": "Gold, metal",
+    "world": "home",
+    "strokes": 8,
+    "positions": [
+      "left",
+      "bottom"
+    ],
+    "pictographStoryVi": "Mái đất bao phủ những thỏi kim loại lấp lánh ẩn sâu dưới lòng núi.",
+    "examples": [
+      {
+        "word": "钱",
+        "pinyin": "qián",
+        "meaningVi": "Tiền",
+        "meaningEn": "Money"
+      },
+      {
+        "word": "地铁",
+        "pinyin": "dìtiě",
+        "meaningVi": "Tàu điện ngầm",
+        "meaningEn": "Subway"
+      },
+      {
+        "word": "项链",
+        "pinyin": "xiàngliàn",
+        "meaningVi": "Dây chuyền",
+        "meaningEn": "Necklace"
+      }
+    ],
+    "accentColor": "#D97706"
+  },
+  {
+    "id": "fu_left",
+    "seqNum": 169,
+    "kangxiNumber": 170,
+    "isCore60": true,
+    "char": "阜",
+    "writeChar": "队",
+    "variants": [
+      "阝"
+    ],
+    "pinyin": "fù",
+    "sinoVi": "Phụ",
+    "meaningVi": "Gò đất cao, sườn núi (阝 trái)",
+    "meaningEn": "Mound, hill slope (left 阝)",
+    "world": "symbols",
+    "strokes": 8,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Những bậc thang đá leo lên triền đồi cao để đón ánh mặt trời rực rỡ.",
+    "examples": [
+      {
+        "word": "太阳",
+        "pinyin": "tàiyáng",
+        "meaningVi": "Mặt trời",
+        "meaningEn": "Sun"
+      },
+      {
+        "word": "队",
+        "pinyin": "duì",
+        "meaningVi": "Đội nhóm",
+        "meaningEn": "Team"
+      },
+      {
+        "word": "医院",
+        "pinyin": "yīyuàn",
+        "meaningVi": "Bệnh viện",
+        "meaningEn": "Hospital"
+      }
+    ],
+    "accentColor": "#EA580C"
+  },
+  {
+    "id": "li_slave",
+    "seqNum": 170,
+    "kangxiNumber": 171,
+    "isCore60": false,
+    "char": "隶",
+    "writeChar": "康",
+    "variants": [],
+    "pinyin": "lì",
+    "sinoVi": "Lệ",
+    "meaningVi": "Theo kịp, phụ thuộc",
+    "meaningEn": "Reach / subordinate",
+    "world": "people",
+    "strokes": 8,
+    "positions": [
+      "right"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #170 (Lệ): biểu tượng \"theo kịp, phụ thuộc\" (8 nét).",
+    "examples": [
+      {
+        "word": "健康",
+        "pinyin": "jiànkāng",
+        "meaningVi": "Sức khỏe",
+        "meaningEn": "Health"
+      },
+      {
+        "word": "康",
+        "pinyin": "kāng",
+        "meaningVi": "Khỏe mạnh",
+        "meaningEn": "Healthy"
+      }
+    ],
+    "accentColor": "#BE123C"
+  },
+  {
+    "id": "zhui_bird",
+    "seqNum": 171,
+    "kangxiNumber": 172,
+    "isCore60": false,
+    "char": "隹",
+    "writeChar": "难",
+    "variants": [],
+    "pinyin": "zhuī",
+    "sinoVi": "Chuy",
+    "meaningVi": "Chim nhỏ, đuôi ngắn",
+    "meaningEn": "Short-tailed bird",
+    "world": "animals",
+    "strokes": 8,
+    "positions": [
+      "right"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #171 (Chuy): biểu tượng \"chim nhỏ, đuôi ngắn\" (8 nét).",
+    "examples": [
+      {
+        "word": "准备",
+        "pinyin": "zhǔnbèi",
+        "meaningVi": "Chuẩn bị",
+        "meaningEn": "Prepare"
+      },
+      {
+        "word": "难",
+        "pinyin": "nán",
+        "meaningVi": "Khó khăn",
+        "meaningEn": "Difficult"
+      }
+    ],
+    "accentColor": "#B45309"
+  },
+  {
+    "id": "yu_rain",
+    "seqNum": 172,
+    "kangxiNumber": 173,
+    "isCore60": true,
+    "char": "雨",
+    "writeChar": "雨",
+    "variants": [],
+    "pinyin": "yǔ",
+    "sinoVi": "Vũ",
+    "meaningVi": "Cơn mưa",
+    "meaningEn": "Rain",
+    "world": "nature",
+    "strokes": 8,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Bầu trời và đám mây phía trên thả rơi bốn hạt mưa tí tách xuống mặt đất.",
+    "examples": [
+      {
+        "word": "雨",
+        "pinyin": "yǔ",
+        "meaningVi": "Mưa",
+        "meaningEn": "Rain"
+      },
+      {
+        "word": "雪",
+        "pinyin": "xuě",
+        "meaningVi": "Tuyết",
+        "meaningEn": "Snow"
+      },
+      {
+        "word": "雷",
+        "pinyin": "léi",
+        "meaningVi": "Sấm sét",
+        "meaningEn": "Thunder"
+      }
+    ],
+    "accentColor": "#0284C7"
+  },
+  {
+    "id": "qing_blue",
+    "seqNum": 173,
+    "kangxiNumber": 174,
+    "isCore60": false,
+    "char": "青",
+    "writeChar": "青",
+    "variants": [],
+    "pinyin": "qīng",
+    "sinoVi": "Thanh",
+    "meaningVi": "Xanh biếc, tươi trẻ",
+    "meaningEn": "Green-blue / young",
+    "world": "nature",
+    "strokes": 8,
+    "positions": [
+      "right"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #173 (Thanh): biểu tượng \"xanh biếc, tươi trẻ\" (8 nét).",
+    "examples": [
+      {
+        "word": "年轻",
+        "pinyin": "niánqīng",
+        "meaningVi": "Trẻ tuổi",
+        "meaningEn": "Young"
+      },
+      {
+        "word": "晴",
+        "pinyin": "qíng",
+        "meaningVi": "Trời nắng",
+        "meaningEn": "Sunny"
+      }
+    ],
+    "accentColor": "#0D9488"
+  },
+  {
+    "id": "fei_not",
+    "seqNum": 174,
+    "kangxiNumber": 175,
+    "isCore60": false,
+    "char": "非",
+    "writeChar": "非",
+    "variants": [],
+    "pinyin": "fēi",
+    "sinoVi": "Phi",
+    "meaningVi": "Không phải, trái ngược",
+    "meaningEn": "Not / wrong",
+    "world": "symbols",
+    "strokes": 8,
+    "positions": [
+      "right"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #174 (Phi): biểu tượng \"không phải, trái ngược\" (8 nét).",
+    "examples": [
+      {
+        "word": "非常",
+        "pinyin": "fēicháng",
+        "meaningVi": "Vô cùng",
+        "meaningEn": "Extremely"
+      },
+      {
+        "word": "排",
+        "pinyin": "pái",
+        "meaningVi": "Xếp hàng",
+        "meaningEn": "Row"
+      }
+    ],
+    "accentColor": "#7C3AED"
+  },
+  {
+    "id": "yu_fish",
+    "seqNum": 175,
+    "kangxiNumber": 195,
+    "isCore60": true,
+    "char": "鱼",
+    "writeChar": "鱼",
+    "variants": [],
+    "pinyin": "yú",
+    "sinoVi": "Ngư",
+    "meaningVi": "Con cá",
+    "meaningEn": "Fish",
+    "world": "animals",
+    "strokes": 8,
+    "positions": [
+      "left",
+      "bottom"
+    ],
+    "pictographStoryVi": "Đầu cá nhọn, thân có vảy hình ô ruộng 田 và chiếc đuôi uốn mềm mại đang bơi.",
+    "examples": [
+      {
+        "word": "鱼",
+        "pinyin": "yú",
+        "meaningVi": "Con cá",
+        "meaningEn": "Fish"
+      },
+      {
+        "word": "海鲜",
+        "pinyin": "hǎixiān",
+        "meaningVi": "Hải sản tươi",
+        "meaningEn": "Seafood"
+      },
+      {
+        "word": "鲜",
+        "pinyin": "xiān",
+        "meaningVi": "Tươi ngon",
+        "meaningEn": "Fresh"
+      }
+    ],
+    "accentColor": "#0284C7"
+  },
+  {
+    "id": "zhuo_dawn",
+    "seqNum": 176,
+    "kangxiNumber": 202,
+    "isCore60": false,
+    "char": "龺",
+    "writeChar": "朝",
+    "variants": [],
+    "pinyin": "zhuó",
+    "sinoVi": "Trác",
+    "meaningVi": "Nắng mai, rạng đông",
+    "meaningEn": "Rising sun / dawn",
+    "world": "nature",
+    "strokes": 8,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #176 (Trác): biểu tượng \"nắng mai, rạng đông\" (8 nét).",
+    "examples": [
+      {
+        "word": "朝代",
+        "pinyin": "cháodài",
+        "meaningVi": "Triều đại",
+        "meaningEn": "Dynasty"
+      },
+      {
+        "word": "朝",
+        "pinyin": "zhāo",
+        "meaningVi": "Buổi sáng",
+        "meaningEn": "Morning"
+      }
+    ],
+    "accentColor": "#0D9488"
+  },
+  {
+    "id": "min_frog",
+    "seqNum": 177,
+    "kangxiNumber": 205,
+    "isCore60": false,
+    "char": "黾",
+    "writeChar": "蛙",
+    "variants": [],
+    "pinyin": "mǐn",
+    "sinoVi": "Mãnh",
+    "meaningVi": "Con ếch",
+    "meaningEn": "Frog / toad",
+    "world": "animals",
+    "strokes": 8,
+    "positions": [
+      "bottom"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #177 (Mãnh): biểu tượng \"con ếch\" (8 nét).",
+    "examples": [
+      {
+        "word": "青蛙",
+        "pinyin": "qīngwā",
+        "meaningVi": "Con ếch",
+        "meaningEn": "Frog"
+      },
+      {
+        "word": "蝇",
+        "pinyin": "yíng",
+        "meaningVi": "Con ruồi",
+        "meaningEn": "Fly"
+      }
+    ],
+    "accentColor": "#D97706"
+  },
+  {
+    "id": "chi_tooth",
+    "seqNum": 178,
+    "kangxiNumber": 211,
+    "isCore60": false,
+    "char": "齿",
+    "writeChar": "齿",
+    "variants": [],
+    "pinyin": "chǐ",
+    "sinoVi": "Xỉ",
+    "meaningVi": "Răng cửa",
+    "meaningEn": "Teeth",
+    "world": "people",
+    "strokes": 8,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #178 (Xỉ): biểu tượng \"răng cửa\" (8 nét).",
+    "examples": [
+      {
+        "word": "牙齿",
+        "pinyin": "yáchǐ",
+        "meaningVi": "Răng",
+        "meaningEn": "Teeth"
+      },
+      {
+        "word": "龄",
+        "pinyin": "líng",
+        "meaningVi": "Tuổi tác",
+        "meaningEn": "Age"
+      }
+    ],
+    "accentColor": "#BE123C"
+  },
+  {
+    "id": "mian_face",
+    "seqNum": 179,
+    "kangxiNumber": 176,
+    "isCore60": false,
+    "char": "面",
+    "writeChar": "面",
+    "variants": [],
+    "pinyin": "miàn",
+    "sinoVi": "Diện",
+    "meaningVi": "Khuôn mặt, bề mặt, mì",
+    "meaningEn": "Face / surface / noodles",
+    "world": "people",
+    "strokes": 9,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #179 (Diện): biểu tượng \"khuôn mặt, bề mặt, mì\" (9 nét).",
+    "examples": [
+      {
+        "word": "面条",
+        "pinyin": "miàntiáo",
+        "meaningVi": "Mì sợi",
+        "meaningEn": "Noodles"
+      },
+      {
+        "word": "面",
+        "pinyin": "miàn",
+        "meaningVi": "Mặt / Mì",
+        "meaningEn": "Face / noodles"
+      }
+    ],
+    "accentColor": "#E11D48"
+  },
+  {
+    "id": "ge_leather",
+    "seqNum": 180,
+    "kangxiNumber": 177,
+    "isCore60": false,
+    "char": "革",
+    "writeChar": "革",
+    "variants": [],
+    "pinyin": "gé",
+    "sinoVi": "Cách",
+    "meaningVi": "Da thú thuộc, đổi mới",
+    "meaningEn": "Leather / reform",
+    "world": "animals",
+    "strokes": 9,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #180 (Cách): biểu tượng \"da thú thuộc, đổi mới\" (9 nét).",
+    "examples": [
+      {
+        "word": "鞋",
+        "pinyin": "xié",
+        "meaningVi": "Giày",
+        "meaningEn": "Shoes"
+      },
+      {
+        "word": "鞋",
+        "pinyin": "xié",
+        "meaningVi": "Đôi giày",
+        "meaningEn": "Shoes"
+      }
+    ],
+    "accentColor": "#D97706"
+  },
+  {
+    "id": "jiu_leek",
+    "seqNum": 181,
+    "kangxiNumber": 179,
+    "isCore60": false,
+    "char": "韭",
+    "writeChar": "菜",
+    "variants": [],
+    "pinyin": "jiǔ",
+    "sinoVi": "Cửu",
+    "meaningVi": "Rau hẹ, cây hẹ",
+    "meaningEn": "Leek / chives",
+    "world": "nature",
+    "strokes": 9,
+    "positions": [
+      "bottom"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #181 (Cửu): biểu tượng \"rau hẹ, cây hẹ\" (9 nét).",
+    "examples": [
+      {
+        "word": "韭菜",
+        "pinyin": "jiǔcài",
+        "meaningVi": "Hẹ",
+        "meaningEn": "Chives"
+      },
+      {
+        "word": "韭",
+        "pinyin": "jiǔ",
+        "meaningVi": "Rau hẹ",
+        "meaningEn": "Chives"
+      }
+    ],
+    "accentColor": "#D97706"
+  },
+  {
+    "id": "yin_sound",
+    "seqNum": 182,
+    "kangxiNumber": 180,
+    "isCore60": false,
+    "char": "音",
+    "writeChar": "音",
+    "variants": [],
+    "pinyin": "yīn",
+    "sinoVi": "Âm",
+    "meaningVi": "Âm thanh, tiếng vang",
+    "meaningEn": "Sound / tone",
+    "world": "symbols",
+    "strokes": 9,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #182 (Âm): biểu tượng \"âm thanh, tiếng vang\" (9 nét).",
+    "examples": [
+      {
+        "word": "音乐",
+        "pinyin": "yīnyuè",
+        "meaningVi": "Âm nhạc",
+        "meaningEn": "Music"
+      },
+      {
+        "word": "意",
+        "pinyin": "yì",
+        "meaningVi": "Ý nghĩa",
+        "meaningEn": "Meaning"
+      }
+    ],
+    "accentColor": "#0F766E"
+  },
+  {
+    "id": "shi_food",
+    "seqNum": 183,
+    "kangxiNumber": 184,
+    "isCore60": true,
+    "char": "食",
+    "writeChar": "食",
+    "variants": [
+      "饣"
+    ],
+    "pinyin": "shí",
+    "sinoVi": "Thực",
+    "meaningVi": "Đồ ăn, ăn uống",
+    "meaningEn": "Food, eat",
+    "world": "home",
+    "strokes": 9,
+    "positions": [
+      "left",
+      "bottom"
+    ],
+    "pictographStoryVi": "Nắp đậy úp lên bát cơm đầy ắp nóng hổi vừa nấu xong.",
+    "examples": [
+      {
+        "word": "米饭",
+        "pinyin": "mǐfàn",
+        "meaningVi": "Cơm",
+        "meaningEn": "Cooked rice"
+      },
+      {
+        "word": "饿",
+        "pinyin": "è",
+        "meaningVi": "Đói bụng",
+        "meaningEn": "Hungry"
+      },
+      {
+        "word": "饮料",
+        "pinyin": "yǐnliào",
+        "meaningVi": "Đồ uống",
+        "meaningEn": "Beverage"
+      }
+    ],
+    "accentColor": "#EA580C"
+  },
+  {
+    "id": "shou_head",
+    "seqNum": 184,
+    "kangxiNumber": 185,
+    "isCore60": false,
+    "char": "首",
+    "writeChar": "首",
+    "variants": [],
+    "pinyin": "shǒu",
+    "sinoVi": "Thủ",
+    "meaningVi": "Cái đầu, đứng đầu",
+    "meaningEn": "Head / first",
+    "world": "people",
+    "strokes": 9,
+    "positions": [
+      "right"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #184 (Thủ): biểu tượng \"cái đầu, đứng đầu\" (9 nét).",
+    "examples": [
+      {
+        "word": "首先",
+        "pinyin": "shǒuxiān",
+        "meaningVi": "Trước hết",
+        "meaningEn": "First of all"
+      },
+      {
+        "word": "道",
+        "pinyin": "dào",
+        "meaningVi": "Con đường",
+        "meaningEn": "Road"
+      }
+    ],
+    "accentColor": "#DB2777"
+  },
+  {
+    "id": "xiang",
+    "seqNum": 185,
+    "kangxiNumber": 186,
+    "isCore60": false,
+    "char": "香",
+    "writeChar": "香",
+    "variants": [],
+    "pinyin": "xiāng",
+    "sinoVi": "Hương",
+    "meaningVi": "Hương thơm, thơm ngát",
+    "meaningEn": "Fragrant",
+    "world": "nature",
+    "strokes": 9,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #185 (Hương): biểu tượng \"hương thơm, thơm ngát\" (9 nét).",
+    "examples": [
+      {
+        "word": "很香",
+        "pinyin": "hěn xiāng",
+        "meaningVi": "Rất thơm",
+        "meaningEn": "Fragrant"
+      },
+      {
+        "word": "馨",
+        "pinyin": "xīn",
+        "meaningVi": "Thơm ngát",
+        "meaningEn": "Fragrant"
+      }
+    ],
+    "accentColor": "#0D9488"
+  },
+  {
+    "id": "gu_bone",
+    "seqNum": 186,
+    "kangxiNumber": 188,
+    "isCore60": false,
+    "char": "骨",
+    "writeChar": "骨",
+    "variants": [],
+    "pinyin": "gǔ",
+    "sinoVi": "Cốt",
+    "meaningVi": "Xương cốt",
+    "meaningEn": "Bone",
+    "world": "people",
+    "strokes": 9,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #186 (Cốt): biểu tượng \"xương cốt\" (9 nét).",
+    "examples": [
+      {
+        "word": "骨头",
+        "pinyin": "gǔtou",
+        "meaningVi": "Xương cốt",
+        "meaningEn": "Bone"
+      },
+      {
+        "word": "骨",
+        "pinyin": "gǔ",
+        "meaningVi": "Xương",
+        "meaningEn": "Bone"
+      }
+    ],
+    "accentColor": "#E11D48"
+  },
+  {
+    "id": "gui_ghost",
+    "seqNum": 187,
+    "kangxiNumber": 194,
+    "isCore60": false,
+    "char": "鬼",
+    "writeChar": "鬼",
+    "variants": [],
+    "pinyin": "guǐ",
+    "sinoVi": "Quỷ",
+    "meaningVi": "Bóng ma",
+    "meaningEn": "Spirit / ghost",
+    "world": "symbols",
+    "strokes": 9,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #187 (Quỷ): biểu tượng \"bóng ma\" (9 nét).",
+    "examples": [
+      {
+        "word": "魔鬼",
+        "pinyin": "móguǐ",
+        "meaningVi": "Quái vật",
+        "meaningEn": "Monster"
+      },
+      {
+        "word": "魂",
+        "pinyin": "hún",
+        "meaningVi": "Linh hồn",
+        "meaningEn": "Soul"
+      }
+    ],
+    "accentColor": "#CA8A04"
+  },
+  {
+    "id": "gao_tall",
+    "seqNum": 188,
+    "kangxiNumber": 189,
+    "isCore60": false,
+    "char": "高",
+    "writeChar": "高",
+    "variants": [],
+    "pinyin": "gāo",
+    "sinoVi": "Cao",
+    "meaningVi": "Cao vút",
+    "meaningEn": "Tall",
+    "world": "home",
+    "strokes": 10,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #188 (Cao): biểu tượng \"cao vút\" (10 nét).",
+    "examples": [
+      {
+        "word": "高兴",
+        "pinyin": "gāoxìng",
+        "meaningVi": "Vui vẻ",
+        "meaningEn": "Happy"
+      },
+      {
+        "word": "高",
+        "pinyin": "gāo",
+        "meaningVi": "Cao",
+        "meaningEn": "Tall"
+      }
+    ],
+    "accentColor": "#6366F1"
+  },
+  {
+    "id": "biao_hair",
+    "seqNum": 189,
+    "kangxiNumber": 190,
+    "isCore60": false,
+    "char": "髟",
+    "writeChar": "髦",
+    "variants": [],
+    "pinyin": "biāo",
+    "sinoVi": "Tiêu",
+    "meaningVi": "Tóc dài",
+    "meaningEn": "Long hair",
+    "world": "people",
+    "strokes": 10,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #189 (Tiêu): biểu tượng \"tóc dài\" (10 nét).",
+    "examples": [
+      {
+        "word": "时髦",
+        "pinyin": "shímáo",
+        "meaningVi": "Hợp mốt",
+        "meaningEn": "Fashionable"
+      },
+      {
+        "word": "髦",
+        "pinyin": "máo",
+        "meaningVi": "Tóc mái, hợp mốt",
+        "meaningEn": "Fashionable"
+      }
+    ],
+    "accentColor": "#F43F5E"
+  },
+  {
+    "id": "dou_fight",
+    "seqNum": 190,
+    "kangxiNumber": 191,
+    "isCore60": false,
+    "char": "鬥",
+    "writeChar": "闹",
+    "variants": [],
+    "pinyin": "dòu",
+    "sinoVi": "Đấu",
+    "meaningVi": "Đấu sức",
+    "meaningEn": "Fight",
+    "world": "actions",
+    "strokes": 10,
+    "positions": [
+      "enclosure"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #190 (Đấu): biểu tượng \"đấu sức\" (10 nét).",
+    "examples": [
+      {
+        "word": "鬥",
+        "pinyin": "dòu",
+        "meaningVi": "Đấu tranh (chữ cổ)",
+        "meaningEn": "Fight (archaic)"
+      },
+      {
+        "word": "鬥",
+        "pinyin": "dòu",
+        "meaningVi": "Đấu sức (chữ cổ)",
+        "meaningEn": "Fight (archaic)"
+      }
+    ],
+    "accentColor": "#4F46E5"
+  },
+  {
+    "id": "ge_cauldron",
+    "seqNum": 191,
+    "kangxiNumber": 193,
+    "isCore60": false,
+    "char": "鬲",
+    "writeChar": "融",
+    "variants": [],
+    "pinyin": "gé",
+    "sinoVi": "Cách",
+    "meaningVi": "Vạc đồng",
+    "meaningEn": "Cauldron",
+    "world": "home",
+    "strokes": 10,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #191 (Cách): biểu tượng \"vạc đồng\" (10 nét).",
+    "examples": [
+      {
+        "word": "融化",
+        "pinyin": "rónghuà",
+        "meaningVi": "Tan chảy",
+        "meaningEn": "Melt"
+      },
+      {
+        "word": "融",
+        "pinyin": "róng",
+        "meaningVi": "Hòa tan",
+        "meaningEn": "Melt"
+      }
+    ],
+    "accentColor": "#6366F1"
+  },
+  {
+    "id": "lu_deer",
+    "seqNum": 192,
+    "kangxiNumber": 198,
+    "isCore60": false,
+    "char": "鹿",
+    "writeChar": "鹿",
+    "variants": [],
+    "pinyin": "lù",
+    "sinoVi": "Lộc",
+    "meaningVi": "Con hươu",
+    "meaningEn": "Deer",
+    "world": "animals",
+    "strokes": 11,
+    "positions": [
+      "enclosure"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #192 (Lộc): biểu tượng \"con hươu\" (11 nét).",
+    "examples": [
+      {
+        "word": "长颈鹿",
+        "pinyin": "chángjǐnglù",
+        "meaningVi": "Hươu cao cổ",
+        "meaningEn": "Giraffe"
+      },
+      {
+        "word": "鹿",
+        "pinyin": "lù",
+        "meaningVi": "Con hươu",
+        "meaningEn": "Deer"
+      }
+    ],
+    "accentColor": "#059669"
+  },
+  {
+    "id": "ma_hemp",
+    "seqNum": 193,
+    "kangxiNumber": 200,
+    "isCore60": false,
+    "char": "麻",
+    "writeChar": "麻",
+    "variants": [],
+    "pinyin": "má",
+    "sinoVi": "Ma",
+    "meaningVi": "Cây gai",
+    "meaningEn": "Hemp",
+    "world": "nature",
+    "strokes": 11,
+    "positions": [
+      "enclosure"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #193 (Ma): biểu tượng \"cây gai\" (11 nét).",
+    "examples": [
+      {
+        "word": "麻烦",
+        "pinyin": "máfan",
+        "meaningVi": "Phiền phức",
+        "meaningEn": "Trouble"
+      },
+      {
+        "word": "磨",
+        "pinyin": "mó",
+        "meaningVi": "Mài giũa",
+        "meaningEn": "Grind"
+      }
+    ],
+    "accentColor": "#0284C7"
+  },
+  {
+    "id": "huang_yellow",
+    "seqNum": 194,
+    "kangxiNumber": 201,
+    "isCore60": false,
+    "char": "黄",
+    "writeChar": "黄",
+    "variants": [],
+    "pinyin": "huáng",
+    "sinoVi": "Hoàng",
+    "meaningVi": "Màu vàng",
+    "meaningEn": "Yellow",
+    "world": "symbols",
+    "strokes": 11,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #194 (Hoàng): biểu tượng \"màu vàng\" (11 nét).",
+    "examples": [
+      {
+        "word": "黄色",
+        "pinyin": "huángsè",
+        "meaningVi": "Màu vàng",
+        "meaningEn": "Yellow"
+      },
+      {
+        "word": "黄",
+        "pinyin": "huáng",
+        "meaningVi": "Màu vàng",
+        "meaningEn": "Yellow"
+      }
+    ],
+    "accentColor": "#475569"
+  },
+  {
+    "id": "shu_millet",
+    "seqNum": 195,
+    "kangxiNumber": 202,
+    "isCore60": false,
+    "char": "黍",
+    "writeChar": "米",
+    "variants": [],
+    "pinyin": "shǔ",
+    "sinoVi": "Thử",
+    "meaningVi": "Cây kê",
+    "meaningEn": "Millet",
+    "world": "nature",
+    "strokes": 12,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #195 (Thử): biểu tượng \"cây kê\" (12 nét).",
+    "examples": [
+      {
+        "word": "黏土",
+        "pinyin": "niántǔ",
+        "meaningVi": "Đất sét",
+        "meaningEn": "Clay"
+      },
+      {
+        "word": "黏",
+        "pinyin": "nián",
+        "meaningVi": "Dính dẻo",
+        "meaningEn": "Sticky"
+      }
+    ],
+    "accentColor": "#0D9488"
+  },
+  {
+    "id": "hei_black",
+    "seqNum": 196,
+    "kangxiNumber": 203,
+    "isCore60": false,
+    "char": "黑",
+    "writeChar": "黑",
+    "variants": [],
+    "pinyin": "hēi",
+    "sinoVi": "Hắc",
+    "meaningVi": "Màu đen",
+    "meaningEn": "Black",
+    "world": "symbols",
+    "strokes": 12,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #196 (Hắc): biểu tượng \"màu đen\" (12 nét).",
+    "examples": [
+      {
+        "word": "黑色",
+        "pinyin": "hēisè",
+        "meaningVi": "Màu đen",
+        "meaningEn": "Black"
+      },
+      {
+        "word": "墨",
+        "pinyin": "mò",
+        "meaningVi": "Mực tàu",
+        "meaningEn": "Ink"
+      }
+    ],
+    "accentColor": "#7C3AED"
+  },
+  {
+    "id": "ding",
+    "seqNum": 197,
+    "kangxiNumber": 206,
+    "isCore60": false,
+    "char": "鼎",
+    "writeChar": "目",
+    "variants": [],
+    "pinyin": "dǐng",
+    "sinoVi": "Đỉnh",
+    "meaningVi": "Cái đỉnh",
+    "meaningEn": "Tripod",
+    "world": "home",
+    "strokes": 12,
+    "positions": [
+      "top"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #197 (Đỉnh): biểu tượng \"cái đỉnh\" (12 nét).",
+    "examples": [
+      {
+        "word": "一言九鼎",
+        "pinyin": "yì yán jiǔ dǐng",
+        "meaningVi": "Trọng lượng",
+        "meaningEn": "Weighty"
+      },
+      {
+        "word": "鼎",
+        "pinyin": "dǐng",
+        "meaningVi": "Đỉnh đồng",
+        "meaningEn": "Tripod"
+      }
+    ],
+    "accentColor": "#7C3AED"
+  },
+  {
+    "id": "gu_drum",
+    "seqNum": 198,
+    "kangxiNumber": 207,
+    "isCore60": false,
+    "char": "鼓",
+    "writeChar": "鼓",
+    "variants": [],
+    "pinyin": "gǔ",
+    "sinoVi": "Cổ",
+    "meaningVi": "Cái trống",
+    "meaningEn": "Drum",
+    "world": "symbols",
+    "strokes": 13,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #198 (Cổ): biểu tượng \"cái trống\" (13 nét).",
+    "examples": [
+      {
+        "word": "鼓励",
+        "pinyin": "gǔlì",
+        "meaningVi": "Cổ vũ",
+        "meaningEn": "Encourage"
+      },
+      {
+        "word": "鼓",
+        "pinyin": "gǔ",
+        "meaningVi": "Cái trống",
+        "meaningEn": "Drum"
+      }
+    ],
+    "accentColor": "#7C3AED"
+  },
+  {
+    "id": "shu_mouse",
+    "seqNum": 199,
+    "kangxiNumber": 208,
+    "isCore60": false,
+    "char": "鼠",
+    "writeChar": "鼠",
+    "variants": [],
+    "pinyin": "shǔ",
+    "sinoVi": "Thử",
+    "meaningVi": "Con chuột",
+    "meaningEn": "Mouse",
+    "world": "animals",
+    "strokes": 13,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #199 (Thử): biểu tượng \"con chuột\" (13 nét).",
+    "examples": [
+      {
+        "word": "老鼠",
+        "pinyin": "lǎoshǔ",
+        "meaningVi": "Con chuột",
+        "meaningEn": "Mouse"
+      },
+      {
+        "word": "鼠",
+        "pinyin": "shǔ",
+        "meaningVi": "Chuột",
+        "meaningEn": "Mouse"
+      }
+    ],
+    "accentColor": "#B45309"
+  },
+  {
+    "id": "bi_nose",
+    "seqNum": 200,
+    "kangxiNumber": 209,
+    "isCore60": false,
+    "char": "鼻",
+    "writeChar": "鼻",
+    "variants": [],
+    "pinyin": "bí",
+    "sinoVi": "Tị",
+    "meaningVi": "Cái mũi",
+    "meaningEn": "Nose",
+    "world": "people",
+    "strokes": 14,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #200 (Tị): biểu tượng \"cái mũi\" (14 nét).",
+    "examples": [
+      {
+        "word": "鼻子",
+        "pinyin": "bízi",
+        "meaningVi": "Cái mũi",
+        "meaningEn": "Nose"
+      },
+      {
+        "word": "鼻",
+        "pinyin": "bí",
+        "meaningVi": "Cái mũi",
+        "meaningEn": "Nose"
+      }
+    ],
+    "accentColor": "#DB2777"
+  },
+  {
+    "id": "yue_flute",
+    "seqNum": 201,
+    "kangxiNumber": 214,
+    "isCore60": false,
+    "char": "龠",
+    "writeChar": "笛",
+    "variants": [],
+    "pinyin": "yuè",
+    "sinoVi": "Dược",
+    "meaningVi": "Cây sáo",
+    "meaningEn": "Flute",
+    "world": "symbols",
+    "strokes": 17,
+    "positions": [
+      "left"
+    ],
+    "pictographStoryVi": "Bộ chuẩn #201 (Dược): biểu tượng \"cây sáo\" (17 nét).",
+    "examples": [
+      {
+        "word": "管龠",
+        "pinyin": "guǎnyuè",
+        "meaningVi": "Ống sáo cổ",
+        "meaningEn": "Ancient flute"
+      },
+      {
+        "word": "龠",
+        "pinyin": "yuè",
+        "meaningVi": "Cây sáo cổ",
+        "meaningEn": "Ancient flute"
+      }
+    ],
+    "accentColor": "#CA8A04"
+  }
+]

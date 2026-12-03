@@ -3,6 +3,11 @@
 .env.*
 !.env.example
 .dev.vars
+.wrangler/
+.pytest_cache/
+*.tsbuildinfo
+apps/ktn-live-prototype/backend/.cache/
+reports/*_execution_log.json
 
 # Dependencies
 node_modules/
@@ -27,6 +32,8 @@ assets/
 assets_source/
 
 # Temporary, Backup & Local Scratch Directories
+apps/ktn-desktop/dist/
+apps/ktn-desktop/release/
 backups/
 challenger_screenshots/
 screenshots/
@@ -83,9 +90,11 @@ seo_optimization_report.md
 seo_audit_and_schema.json
 
 # One-off local debug/scratch scripts & reports
+TEST_READY.md
+apps/ktn-live-prototype/tests/e2e/artifacts/
 adversarial_*.cjs
 analyze_size.cjs
-audit_sll_submission.cjs
+audit_*.cjs
 build_and_test_sofl.cjs
 build_hsk1_student_demo.js
 capture_*.cjs
@@ -139,3 +148,10 @@ verify_*.js
 prepared_section_html.json
 all_other_courses_units.json
 reels_dump.json
+
+# Supabase CLI temp & operational PII/binary handoff files
+supabase/.temp/
+docs/data/
+docs/*.docx
+scripts/restore_15_students.js
+scripts/ingest_cultural_classes.cjs

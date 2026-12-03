@@ -1,0 +1,50 @@
+{
+  "name": "ktn-video-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "He thong tu dong hoa san xuat video huong dan & kich ban tu van Khong Tu Nhi (Remotion + Playwright + Edge-TTS + FFmpeg)",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "capture": "node scripts/capture-ktn-screens.mjs",
+    "capture:blog": "node scripts/capture-blog-screens.mjs",
+    "audio": "python scripts/generate-audio.py",
+    "capture:promo": "node scripts/capture-promo-clips.mjs",
+    "audio:promo": "python scripts/generate-promo-audio.py",
+    "render:promo": "node scripts/render-promo.mjs all",
+    "verify:promo": "node scripts/verify-promo.mjs",
+    "render:advisor": "node scripts/render-videos.mjs advisor",
+    "render:manager": "node scripts/render-videos.mjs manager",
+    "render:scenarios": "node scripts/render-videos.mjs scenarios",
+    "render:web_ktn": "node scripts/render-videos.mjs web_ktn",
+    "render:web_giasu": "node scripts/render-videos.mjs web_giasu",
+    "render:student": "node scripts/render-videos.mjs student",
+    "render:teacher": "node scripts/render-videos.mjs teacher",
+    "render:admin_ops": "node scripts/render-videos.mjs admin_ops",
+    "render:blog_senior_admin": "node scripts/render-videos.mjs blog_senior_admin",
+    "render:blog_writer": "node scripts/render-videos.mjs blog_writer",
+    "render:all": "node scripts/render-videos.mjs all",
+    "verify": "node scripts/verify-videos.mjs",
+    "test": "node scripts/test-studio-pipeline.mjs",
+    "typecheck": "tsc --noEmit",
+    "build:all": "npm run capture && npm run audio && npm run render:all && npm run verify && npm test"
+  },
+  "dependencies": {
+    "@fontsource/be-vietnam-pro": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.2.8",
+    "@remotion/bundler": "4.0.546",
+    "@remotion/cli": "4.0.546",
+    "@remotion/media-utils": "4.0.546",
+    "@remotion/renderer": "4.0.546",
+    "lucide-react": "^0.460.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "4.0.546"
+  },
+  "devDependencies": {
+    "@types/node": "^22.9.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "typescript": "^5.6.3"
+  }
+}

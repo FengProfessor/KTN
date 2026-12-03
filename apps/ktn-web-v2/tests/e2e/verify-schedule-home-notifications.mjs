@@ -93,6 +93,14 @@ async function runSuite() {
     // CASES 1, 2, 3, 4 — HEADER NOTIFICATION BELL DROPDOWN (OPEN, OUTSIDE CLICK, ESCAPE, NAVIGATE)
     // =========================================================================
     const studentContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    await studentContext.addInitScript(() => {
+      try {
+        window.localStorage.setItem(
+          'ktn_student_intro_v1:hoangngan@khongtunhi.com',
+          JSON.stringify({ version: 1, acknowledged: true, acknowledgedAt: '2026-12-01T00:00:00.000Z' })
+        );
+      } catch {}
+    });
     const studentPage = await studentContext.newPage();
 
     await studentPage.goto(`${baseUrl}/login`, { waitUntil: 'domcontentloaded' });
@@ -439,6 +447,14 @@ async function runSuite() {
     const mobileStudentContext = await browser.newContext({
       viewport: { width: 390, height: 844 },
     });
+    await mobileStudentContext.addInitScript(() => {
+      try {
+        window.localStorage.setItem(
+          'ktn_student_intro_v1:hoangngan@khongtunhi.com',
+          JSON.stringify({ version: 1, acknowledged: true, acknowledgedAt: '2026-12-01T00:00:00.000Z' })
+        );
+      } catch {}
+    });
     const mobileStudentPage = await mobileStudentContext.newPage();
     await mobileStudentPage.goto(`${baseUrl}/login`, { waitUntil: 'domcontentloaded' });
     await mobileStudentPage.click('[data-testid="quick-login-hoangngan@khongtunhi.com"]');
@@ -500,8 +516,8 @@ async function runSuite() {
         remindRun1Data.dispatchedCount >= 2 &&
         Boolean(
           classReminderNotif &&
-            classReminderNotif.title === 'Sắp đến giờ học tiếng Trung!' &&
-            classReminderNotif.body.includes('Lớp YCT2-04 bắt đầu lúc 19:30') &&
+            classReminderNotif.title === 'Sắp vào lớp · YCT2-04' &&
+            classReminderNotif.body.includes('19:30') &&
             classReminderNotif.actionLabel === 'Xem buổi học'
         ),
       `dispatchedCount=${remindRun1Data.dispatchedCount}, notifTitle="${classReminderNotif?.title}"`

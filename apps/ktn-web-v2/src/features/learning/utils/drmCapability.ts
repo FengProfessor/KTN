@@ -386,12 +386,12 @@ export function buildUnsupportedDrmError(
       code,
       title:
         lang === 'en'
-          ? 'Secure HTTPS connection required for protected video'
-          : 'Cần kết nối HTTPS bảo mật để phát video bản quyền',
+          ? 'Secure connection required'
+          : 'Cần mở trang qua kết nối an toàn',
       description:
         lang === 'en'
-          ? 'Protected playback requires HTTPS. Please reopen the portal over https://khongtunhi.com.'
-          : 'Video được bảo vệ DRM chỉ hoạt động qua HTTPS. Vui lòng mở lại trang qua https://khongtunhi.com.',
+          ? 'Please reopen the portal at https://khongtunhi.com.'
+          : 'Vui lòng mở lại trang qua địa chỉ https://khongtunhi.com.',
       browserGuidance: guidance,
     };
   }
@@ -402,12 +402,12 @@ export function buildUnsupportedDrmError(
       code: 'DRM_EMBEDDED_WEBVIEW',
       title:
         lang === 'en'
-          ? `Protected video cannot play inside ${app} in-app browser`
-          : `Trình duyệt trong ${app} không hỗ trợ phát video bảo vệ DRM`,
+          ? `Cannot play video inside ${app}`
+          : `Trình duyệt trong ${app} không phát được video này`,
       description:
         lang === 'en'
-          ? `Embedded browsers (${app}) do not expose full DRM decryption.`
-          : `Trình duyệt nhúng của ${app} thường khóa API giải mã bản quyền video.`,
+          ? `Please open this page in Safari or Chrome instead of ${app}.`
+          : `Hãy mở trang bằng Safari hoặc Chrome bên ngoài ${app}.`,
       browserGuidance: guidance,
     };
   }
@@ -417,12 +417,12 @@ export function buildUnsupportedDrmError(
       code,
       title:
         lang === 'en'
-          ? 'DRM license service is not configured yet'
-          : 'Hệ thống cấp phép DRM chưa được kích hoạt',
+          ? 'Lesson video is temporarily unavailable'
+          : 'Video bài giảng tạm chưa mở được',
       description:
         lang === 'en'
-          ? 'This protected lesson requires a verified production DRM license service before playback.'
-          : 'Bài giảng đang bật chế độ bảo vệ DRM nhưng chưa cấu hình chứng chỉ/license thương mại trên máy chủ.',
+          ? 'This lesson is being updated. Please try again later or contact support.'
+          : 'Bài giảng đang được cập nhật. Vui lòng thử lại sau hoặc báo giáo viên hỗ trợ.',
     };
   }
 
@@ -431,12 +431,12 @@ export function buildUnsupportedDrmError(
       code,
       title:
         lang === 'en'
-          ? 'Lesson media is not packaged for DRM yet'
-          : 'Video bài giảng chưa được đóng gói Multi-DRM',
+          ? 'Lesson video is being prepared'
+          : 'Video bài giảng đang được xử lý',
       description:
         lang === 'en'
-          ? 'Protected DASH/FairPlay manifests are missing for this unit.'
-          : 'Bài học này chưa có bản đóng gói DASH/FairPlay tương ứng trên CDN.',
+          ? 'This video is not ready yet. Please check back shortly.'
+          : 'Video này chưa sẵn sàng. Vui lòng quay lại sau ít phút.',
     };
   }
 
@@ -444,12 +444,12 @@ export function buildUnsupportedDrmError(
     code: 'DRM_BROWSER_UNSUPPORTED',
     title:
       lang === 'en'
-        ? 'This browser/device does not support protected playback'
-        : 'Trình duyệt hoặc thiết bị hiện tại chưa hỗ trợ phát video bảo vệ DRM',
+        ? 'This browser cannot play this video'
+        : 'Trình duyệt hiện tại chưa phát được video này',
     description:
       lang === 'en'
-        ? 'Your current browser lacks the required DRM module (FairPlay, PlayReady, or Widevine).'
-        : 'Trình duyệt đang dùng không hỗ trợ giải mã bản quyền (FairPlay / PlayReady / Widevine).',
+        ? 'Please open this lesson in Safari, Chrome, or Edge.'
+        : 'Vui lòng mở bài học bằng Safari, Chrome hoặc Edge.',
     browserGuidance: guidance,
   };
 }
@@ -466,8 +466,8 @@ export function selectDrmPlaybackPlan(
 
   const fallbackWarningNotice =
     lang === 'en'
-      ? 'Compatibility playback with watermark (screen-capture protection is not guaranteed on this browser).'
-      : 'Đang phát ở chế độ tương thích kèm watermark (chưa bảo đảm chống quay màn hình trên trình duyệt này).';
+      ? 'Compatibility mode (screen-capture protection is not guaranteed on this browser).'
+      : 'Đang phát ở chế độ tương thích (chưa bảo đảm chống quay màn hình).';
 
   if (!playback.drmActiveForUser || policy === 'drmDisabled') {
     if (playback.fallbackStreamUrl) {
@@ -631,18 +631,10 @@ export function selectDrmPlaybackPlan(
 
 export function classifyDrmError(
   error: unknown,
-  drmSystem: KtnDrmSystem | null,
+  _drmSystem: KtnDrmSystem | null,
   lang: AppLanguage = 'vi'
 ): DrmStructuredError {
   const guidance = getCompatibleBrowserGuidance(lang);
-  const sysLabel =
-    drmSystem === 'fairplay'
-      ? 'FairPlay'
-      : drmSystem === 'playready'
-      ? 'PlayReady'
-      : drmSystem === 'widevine'
-      ? 'Widevine'
-      : 'DRM';
 
   const errObj = error as { code?: number | string; message?: string; name?: string; data?: unknown[] } | null;
   const numericCode = typeof errObj?.code === 'number' ? errObj.code : null;
@@ -663,12 +655,12 @@ export function classifyDrmError(
       code: 'DRM_BROWSER_UNSUPPORTED',
       title:
         lang === 'en'
-          ? `${sysLabel} is not supported on this browser/device`
-          : `Trình duyệt/thiết bị không hỗ trợ ${sysLabel}`,
+          ? 'This browser cannot play this video'
+          : 'Trình duyệt chưa phát được video này',
       description:
         lang === 'en'
-          ? 'Required encrypted media key system or robustness level is unavailable.'
-          : 'Mức bảo vệ phần cứng/trình giải mã DRM yêu cầu không khả dụng trên thiết bị này.',
+          ? 'Please switch to Chrome, Edge, or Safari to watch this lesson.'
+          : 'Vui lòng mở bài học bằng Chrome, Edge hoặc Safari.',
       browserGuidance: guidance,
     };
   }
@@ -678,12 +670,12 @@ export function classifyDrmError(
       code: 'DRM_SESSION_EXPIRED',
       title:
         lang === 'en'
-          ? `${sysLabel} playback session expired`
-          : `Phiên bản quyền phát (${sysLabel}) đã hết hạn`,
+          ? 'Video session expired'
+          : 'Phiên xem video đã hết hạn',
       description:
         lang === 'en'
-          ? 'Please reload the lesson to acquire a fresh license token.'
-          : 'Vui lòng nhấn thử tải lại video để cấp lại phiên phát DRM mới.',
+          ? 'Tap Retry to continue watching.'
+          : 'Bấm thử lại để tiếp tục xem bài giảng.',
     };
   }
 
@@ -692,12 +684,12 @@ export function classifyDrmError(
       code: 'DRM_LICENSE_DENIED',
       title:
         lang === 'en'
-          ? 'External display / HDCP policy blocked playback'
-          : 'Màn hình ngoài / HDCP không đạt chuẩn bảo vệ video',
+          ? 'External display / HDCP blocked playback'
+          : 'Màn hình ngoài đang chặn phát video',
       description:
         lang === 'en'
-          ? 'Disconnect uncertified external displays or screen-capture adapters and retry.'
-          : 'Vui lòng ngắt kết nối màn hình ngoài không hỗ trợ HDCP hoặc thiết bị ghi hình rồi thử lại.',
+          ? 'Disconnect external displays or recording adapters, then try again.'
+          : 'Hãy ngắt kết nối màn hình ngoài hoặc thiết bị ghi hình rồi thử lại.',
       browserGuidance: guidance,
     };
   }
@@ -719,12 +711,12 @@ export function classifyDrmError(
       code: 'DRM_LICENSE_DENIED',
       title:
         lang === 'en'
-          ? `${sysLabel} license verification failed`
-          : `Không xác thực được giấy phép phát (${sysLabel})`,
+          ? 'Could not verify video access'
+          : 'Chưa xác nhận được quyền xem video',
       description:
         lang === 'en'
-          ? 'Your lesson license expired, reached the device cap, or the license/certificate initialization failed.'
-          : 'Phiên cấp phép phát video đã hết hạn, vượt giới hạn thiết bị, thiếu chứng chỉ DRM hoặc máy chủ bản quyền từ chối yêu cầu.',
+          ? 'Your session may have expired or reached the device limit. Please reload or sign in again.'
+          : 'Phiên xem đã hết hạn hoặc tài khoản đang mở trên quá nhiều thiết bị. Vui lòng thử lại.',
     };
   }
 
@@ -733,12 +725,12 @@ export function classifyDrmError(
       code: 'DRM_MEDIA_ERROR',
       title:
         lang === 'en'
-          ? `Unable to attach ${sysLabel} session to video`
-          : `Không thể gắn phiên giải mã ${sysLabel} vào trình phát`,
+          ? 'Could not start video player'
+          : 'Không khởi chạy được video',
       description:
         lang === 'en'
-          ? 'The browser failed to attach DRM keys to the media element. Please reload or switch browsers.'
-          : 'Trình duyệt không gắn được khóa giải mã DRM vào phần tử video. Vui lòng thử tải lại hoặc mở bằng trình duyệt tương thích.',
+          ? 'Please reload the page or open in Chrome, Edge, or Safari.'
+          : 'Vui lòng tải lại trang hoặc mở bằng Chrome, Edge, Safari.',
       browserGuidance: guidance,
     };
   }
@@ -748,12 +740,12 @@ export function classifyDrmError(
       code: 'DRM_CODEC_UNSUPPORTED',
       title:
         lang === 'en'
-          ? 'Video codec or hardware decoder unsupported'
-          : 'Thiết bị không giải mã được định dạng video bảo vệ',
+          ? 'Device cannot decode this video'
+          : 'Thiết bị chưa hỗ trợ định dạng video này',
       description:
         lang === 'en'
-          ? 'Enable hardware acceleration in browser settings or switch to a supported browser.'
-          : 'Vui lòng bật tăng tốc phần cứng (Hardware Acceleration) hoặc mở bằng trình duyệt được hỗ trợ.',
+          ? 'Try updating your browser or switching to Chrome, Edge, or Safari.'
+          : 'Hãy cập nhật trình duyệt hoặc mở bằng Chrome, Edge, Safari.',
       browserGuidance: guidance,
     };
   }
@@ -762,11 +754,11 @@ export function classifyDrmError(
     return {
       code: 'DRM_MEDIA_ERROR',
       title:
-        lang === 'en' ? 'Encrypted media playback error' : 'Lỗi giải mã luồng video',
+        lang === 'en' ? 'Video playback error' : 'Lỗi phát video',
       description:
         lang === 'en'
-          ? 'An error occurred while decoding the encrypted stream. Please retry.'
-          : 'Đã xảy ra lỗi khi giải mã dữ liệu video. Vui lòng thử tải lại.',
+          ? 'Could not play the video right now. Please try again.'
+          : 'Không phát được video lúc này. Vui lòng thử lại.',
     };
   }
 
@@ -774,13 +766,12 @@ export function classifyDrmError(
     code: 'DRM_UNKNOWN_ERROR',
     title:
       lang === 'en'
-        ? 'Unable to start protected video playback'
-        : 'Không thể khởi chạy trình phát video bảo vệ DRM',
+        ? 'Could not play lesson video'
+        : 'Không phát được video bài giảng',
     description:
-      rawMessage ||
-      (lang === 'en'
-        ? 'Please reload the lesson or open in a compatible browser.'
-        : 'Vui lòng thử tải lại bài giảng hoặc mở bằng trình duyệt tương thích.'),
+      lang === 'en'
+        ? 'Please try reloading or open in Chrome, Edge, or Safari.'
+        : 'Vui lòng thử tải lại hoặc mở bằng trình duyệt khác.',
     browserGuidance: guidance,
   };
 }

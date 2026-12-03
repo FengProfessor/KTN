@@ -174,6 +174,7 @@ export const LearningPage: React.FC = () => {
   } | null>(null);
   const highlightQuestionId = searchParams.get('questionId');
   const [mobileLessonDrawerOpen, setMobileLessonDrawerOpen] = useState(false);
+  const [isTheaterMode, setIsTheaterMode] = useState(false);
   const [viewingMaterial, setViewingMaterial] = useState<KtnLearningMaterial | null>(null);
 
   // Phase 4.2: Demo Video Modal state
@@ -439,13 +440,15 @@ export const LearningPage: React.FC = () => {
     return () => window.clearInterval(timer);
   }, [hasAnyExpiringSoonCourse]);
 
+  const refetchStudentMe = studentMeQuery.refetch;
+
   // Re-sync when tab is reopened/focused
   useEffect(() => {
     const onVisibilityOrFocus = () => {
       if (document.visibilityState === 'visible') {
         setNowMs(getServerNowMs());
         if (!isDemoMode && user?.role === 'student') {
-          studentMeQuery.refetch();
+          void refetchStudentMe();
           restoreSession().catch(() => null);
         }
       }
@@ -456,7 +459,7 @@ export const LearningPage: React.FC = () => {
       window.removeEventListener('focus', onVisibilityOrFocus);
       document.removeEventListener('visibilitychange', onVisibilityOrFocus);
     };
-  }, [isDemoMode, user?.role, studentMeQuery, restoreSession]);
+  }, [isDemoMode, user?.role, refetchStudentMe, restoreSession]);
 
   // Non-intrusive copyright guard for PrintScreen & Ctrl/Cmd+S while viewing lessons
   useEffect(() => {
@@ -529,7 +532,7 @@ export const LearningPage: React.FC = () => {
           parent_phone: cleanPhone,
           course_id: registerModalCourse.id,
           course_name: registerModalCourse.title,
-          amount: registerModalCourse.price || 890000,
+          amount: registerModalCourse.price || 360000,
           payment_method: 'VietQR',
           payment_status: 'pending_verification',
           payment_detailed_status: 'unpaid',
@@ -1149,26 +1152,23 @@ export const LearningPage: React.FC = () => {
         </div>
       )}
 
-      {/* Course Selector Header (Full Course Title — never truncated to Kh...) */}
+      {/* Course Selector Header (Clean 2-row stack: Full title + badges, then scrollable course pills) */}
       <div
         data-testid="learning-course-switcher-header"
-        className="space-y-2 rounded-xl border border-stone-200 bg-white px-3 py-2.5 shadow-2xs sm:flex sm:items-center sm:justify-between sm:space-y-0 sm:px-4 sm:py-3"
+        className="space-y-1.5 rounded-xl border border-stone-200 bg-white px-2.5 py-2 shadow-2xs sm:space-y-2 sm:px-3.5 sm:py-2.5"
       >
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <h1
             data-testid="learning-active-course-title"
-            className="font-display text-sm font-bold leading-snug text-stone-900 sm:text-base"
+            className="font-display text-sm font-bold leading-snug text-stone-900 sm:text-[15px]"
           >
             {translateCourseTitle(activeCourse.title, lang)}
           </h1>
           <span
             data-testid="learning-course-progress-pill"
-            className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 ring-1 ring-emerald-200"
+            className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-800 ring-1 ring-emerald-200"
           >
-            {tr(
-              `Tiến độ: ${completedCount}/${totalCurriculumCount} bài`,
-              `Progress: ${completedCount}/${totalCurriculumCount} lessons`
-            )}
+            {completedCount}/{totalCurriculumCount} {tr('bài', 'lessons')}
           </span>
           {user?.role === 'student' && isCourseEntitled(activeCourse.id) && (
             activeCourseExpInfo.isExpired || effectivePlayerStatusOverride === 'expired' ? (
@@ -1176,7 +1176,7 @@ export const LearningPage: React.FC = () => {
                 type="button"
                 data-testid="learning-active-course-countdown"
                 onClick={() => openRegistrationModal(activeCourse)}
-                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-red-300 bg-red-100 px-2.5 py-0.5 text-[11px] font-bold text-red-900 hover:bg-red-200"
+                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-red-300 bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-900 hover:bg-red-200"
               >
                 <Clock className="h-3 w-3 text-red-800" />
                 <span>
@@ -1188,7 +1188,7 @@ export const LearningPage: React.FC = () => {
             ) : (
               <span
                 data-testid="learning-active-course-countdown"
-                className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ring-1 ${
+                className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ring-1 ${
                   activeCourseExpInfo.statusKey === 'expiring_soon'
                     ? 'bg-amber-50 font-mono text-amber-900 ring-amber-300'
                     : 'bg-stone-100 text-stone-700 ring-stone-200'
@@ -1227,7 +1227,7 @@ export const LearningPage: React.FC = () => {
                     setSelectedUnitId(null);
                     syncUrlParams(course.id, 1, activeTab, null);
                   }}
-                  className={`inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
+                  className={`inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
                     activeCourse.id === course.id
                       ? 'bg-red-800 text-white shadow-2xs'
                       : 'border border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
@@ -1235,9 +1235,7 @@ export const LearningPage: React.FC = () => {
                 >
                   <span>{translateCourseTitle(course.displayLabel || course.title, lang)}</span>
                   {!isEntitled && (
-                    <span className="rounded bg-stone-200 px-1 py-0.2 text-[10px] text-stone-600">
-                      {tr('Chưa mở', 'Locked')}
-                    </span>
+                    <Lock className="h-3 w-3 opacity-60" aria-label={tr('Chưa mở', 'Locked')} />
                   )}
                 </button>
               );
@@ -1246,98 +1244,214 @@ export const LearningPage: React.FC = () => {
         )}
       </div>
 
-      {/* Main Responsive Grid: Video + Tabs on Left (8 cols), Lesson List Sidebar on Right (4 cols) */}
-      <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-12">
-        {/* Left Column: Prominent Lesson Banner + Video Player + 3 Clear Tabs */}
-        <div className="space-y-3 sm:space-y-4 lg:col-span-8">
-          {/* Phase 3A: Prominent Active Lesson Header Banner */}
+      {/* Main Responsive Grid: Video + Tabs on Left (8 cols, or 12 cols in Theater Mode), Lesson List Sidebar on Right (4 cols) */}
+      <div className="grid grid-cols-1 gap-3 sm:gap-3.5 lg:grid-cols-12">
+        {/* Left Column: Slim Lesson Header + Video Player + Tabs */}
+        <div
+          className={`space-y-2.5 sm:space-y-3 ${
+            isTheaterMode ? 'lg:col-span-12' : 'lg:col-span-8'
+          }`}
+        >
+          {/* Slim Active Lesson Header Banner (Includes Mobile Lesson Picker Trigger) */}
           {activeLesson &&
             effectivePlayerStatusOverride !== 'unentitled' &&
             effectivePlayerStatusOverride !== 'expired' && (
             <div
               data-testid="lesson-header-banner"
-              className="rounded-xl border border-stone-200 bg-white px-3.5 py-3 shadow-2xs sm:px-4"
+              className="rounded-xl border border-stone-200 bg-white px-3 py-2 shadow-2xs sm:px-3.5 sm:py-2.5"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="inline-flex items-center rounded-lg bg-red-800 px-2.5 py-0.5 text-[11px] font-bold text-white">
-                    {activeLesson.unitType === 'workbook'
-                      ? activeLesson.partNumber || tr('Sách bài tập', 'Workbook')
-                      : activeLesson.partNumber && String(activeLesson.partNumber).includes('.')
-                      ? tr(
-                          `Bài ${activeLessonNumber} · Phần ${activeLesson.partNumber}`,
-                          `Lesson ${activeLessonNumber} · Part ${activeLesson.partNumber}`
-                        )
-                      : tr(
-                          `Bài ${activeLessonNumber}/${totalCurriculumCount}`,
-                          `Lesson ${activeLessonNumber}/${totalCurriculumCount}`
-                        )}
-                  </span>
-                  {activeLesson.rawTitle && (
-                    <span className="rounded-md bg-stone-100 px-2 py-0.5 text-[11px] font-semibold text-stone-600">
-                      {activeLesson.rawTitle}
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center rounded-md bg-red-800 px-2 py-0.5 text-[10.5px] font-bold text-white">
+                      {activeLesson.unitType === 'workbook'
+                        ? activeLesson.partNumber || tr('SBT', 'WB')
+                        : activeLesson.partNumber && String(activeLesson.partNumber).includes('.')
+                        ? tr(
+                            `Bài ${activeLessonNumber} · Phần ${activeLesson.partNumber}`,
+                            `Lesson ${activeLessonNumber} · Part ${activeLesson.partNumber}`
+                          )
+                        : tr(
+                            `Bài ${activeLessonNumber}/${totalCurriculumCount}`,
+                            `Lesson ${activeLessonNumber}/${totalCurriculumCount}`
+                          )}
                     </span>
-                  )}
-                  {activeLesson.duration && (
-                    <span className="inline-flex items-center gap-1 rounded-md bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-600">
-                      <Clock className="h-3 w-3 text-stone-500" />
-                      {activeLesson.duration}
-                    </span>
+                    {activeLesson.duration && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-stone-500">
+                        <Clock className="h-3 w-3" />
+                        {activeLesson.duration}
+                      </span>
+                    )}
+                    {isCurrentLessonCompleted && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10.5px] font-bold text-emerald-800">
+                        <CheckCircle2 className="h-3 w-3" />
+                        {tr('Đã xong', 'Done')}
+                      </span>
+                    )}
+                  </div>
+
+                  <h2
+                    data-testid="active-lesson-title"
+                    className="mt-1 font-display text-sm font-bold leading-snug text-stone-900 sm:text-base"
+                  >
+                    {activeLesson.title}
+                  </h2>
+
+                  {(activeLesson.titleZh || activeLesson.titleVi) &&
+                    !(
+                      activeLesson.titleZh &&
+                      activeLesson.title.includes(activeLesson.titleZh) &&
+                      (!activeLesson.titleVi || activeLesson.title.includes(activeLesson.titleVi))
+                    ) && (
+                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs">
+                      {activeLesson.titleZh && (
+                        <span
+                          data-testid="active-lesson-title-zh"
+                          className="font-bold text-red-900"
+                        >
+                          {activeLesson.titleZh}
+                        </span>
+                      )}
+                      {activeLesson.titleZh && activeLesson.titleVi && (
+                        <span className="text-stone-400">·</span>
+                      )}
+                      {activeLesson.titleVi && (
+                        <span
+                          data-testid="active-lesson-title-vi"
+                          className="font-medium text-stone-600"
+                        >
+                          {activeLesson.titleVi}
+                        </span>
+                      )}
+                    </div>
                   )}
                 </div>
 
-                {isCurrentLessonCompleted && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    {tr('Đã hoàn thành', 'Completed')}
-                  </span>
-                )}
-              </div>
-
-              <h2
-                data-testid="active-lesson-title"
-                className="mt-1.5 font-display text-base font-bold leading-snug text-stone-900 sm:text-lg"
-              >
-                {activeLesson.title}
-              </h2>
-
-              {(activeLesson.titleZh || activeLesson.titleVi) && (
-                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
-                  {activeLesson.titleZh && (
-                    <span
-                      data-testid="active-lesson-title-zh"
-                      className="font-bold text-red-900"
-                    >
-                      {activeLesson.titleZh}
-                    </span>
-                  )}
-                  {activeLesson.titleZh && activeLesson.titleVi && (
-                    <span className="text-stone-400">—</span>
-                  )}
-                  {activeLesson.titleVi && (
-                    <span
-                      data-testid="active-lesson-title-vi"
-                      className="font-semibold text-stone-700"
-                    >
-                      {activeLesson.titleVi}
-                    </span>
-                  )}
-                </div>
-              )}
-
-              {activeLesson.grammar && (
-                <p
-                  data-testid="active-lesson-grammar-summary"
-                  className="mt-1.5 text-xs leading-relaxed text-stone-600"
+                <button
+                  type="button"
+                  data-testid="mobile-lesson-drawer-toggle"
+                  onClick={() => setMobileLessonDrawerOpen((prev) => !prev)}
+                  className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1 text-xs font-bold text-stone-800 hover:bg-stone-100 lg:hidden"
                 >
-                  <strong className="font-semibold text-stone-800">
-                    {tr('Trọng tâm bài học:', 'Lesson Focus:')}
-                  </strong>{' '}
-                  {activeLesson.grammar}
-                </p>
-              )}
+                  <ListVideo className="h-3.5 w-3.5 text-red-800" />
+                  <span>
+                    {tr('Bài', 'Lessons')} ({totalCurriculumCount})
+                  </span>
+                </button>
+              </div>
             </div>
           )}
+
+          {mobileLessonDrawerOpen &&
+            activeLesson &&
+            effectivePlayerStatusOverride !== 'unentitled' &&
+            effectivePlayerStatusOverride !== 'expired' && (
+              <div
+                data-testid="mobile-lesson-drawer"
+                className="rounded-xl border border-stone-200 bg-white p-2 shadow-xs lg:hidden"
+              >
+                <div className="max-h-64 space-y-1 overflow-y-auto">
+                  {groupedMainLessons.map((grp) => {
+                    const isSelected =
+                      activeLesson.unitType !== 'workbook' &&
+                      Number(grp.lessonNum) === Number(activeLessonNumber);
+                    const done = Boolean(
+                      completedLessons[`${activeCourse.id}:${grp.lessonNum}`]
+                    );
+                    return (
+                      <div
+                        key={grp.lessonNum}
+                        className="rounded-lg border border-stone-100 bg-stone-50/50 p-1"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            handleSelectLessonGroup(grp);
+                            if (grp.subUnits.length <= 1) {
+                              setMobileLessonDrawerOpen(false);
+                            }
+                          }}
+                          className={`flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs ${
+                            isSelected
+                              ? 'bg-red-50 font-bold text-red-900'
+                              : 'font-semibold text-stone-800 hover:bg-stone-100'
+                          }`}
+                        >
+                          <span className="line-clamp-1">{grp.title}</span>
+                          <div className="ml-2 flex shrink-0 items-center gap-1.5">
+                            <span className="text-[10px] text-stone-500">{grp.duration}</span>
+                            {done && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />}
+                          </div>
+                        </button>
+
+                        {grp.subUnits.length > 1 && (
+                          <div className="mt-1 flex flex-wrap gap-1 px-1.5 pb-1">
+                            {grp.subUnits.map((sub, sIdx) => {
+                              const subUid = sub.unitId || sub._id || sub.id;
+                              const activeUid =
+                                activeLesson.unitId || activeLesson._id || activeLesson.id;
+                              const isPartActive = String(subUid) === String(activeUid);
+                              const pCode = sub.partNumber || `${grp.lessonNum}.${sIdx + 1}`;
+                              return (
+                                <button
+                                  key={subUid || sIdx}
+                                  type="button"
+                                  onClick={() => {
+                                    handleSelectUnit(sub);
+                                    setMobileLessonDrawerOpen(false);
+                                  }}
+                                  className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${
+                                    isPartActive
+                                      ? 'bg-red-800 text-white'
+                                      : 'border border-stone-200 bg-white text-stone-700'
+                                  }`}
+                                >
+                                  {tr(`Phần ${pCode}`, `Part ${pCode}`)}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+
+                  {workbookUnits.length > 0 && (
+                    <div className="pt-1.5">
+                      <p className="px-2 pb-1 text-[10.5px] font-bold uppercase text-stone-500">
+                        {tr('Sách bài tập (SBT)', 'Workbook (WB)')}
+                      </p>
+                      {workbookUnits.map((wb) => {
+                        const wbUid = wb.unitId || wb._id || wb.id;
+                        const activeUid =
+                          activeLesson.unitId || activeLesson._id || activeLesson.id;
+                        const isSelected = String(wbUid) === String(activeUid);
+                        return (
+                          <button
+                            key={wbUid || wb.num}
+                            type="button"
+                            onClick={() => {
+                              handleSelectUnit(wb);
+                              setMobileLessonDrawerOpen(false);
+                            }}
+                            className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs ${
+                              isSelected
+                                ? 'bg-red-50 font-bold text-red-900'
+                                : 'text-stone-700 hover:bg-stone-50'
+                            }`}
+                          >
+                            <span className="truncate">{wb.title}</span>
+                            <span className="ml-2 shrink-0 text-[10px] text-stone-500">
+                              {wb.duration}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
 
           <HlsVideoPlayer
             unitId={activeDrmUnitId || `${activeCourse.id}-L${activeLessonNumber}`}
@@ -1375,7 +1489,7 @@ export const LearningPage: React.FC = () => {
               drmPlaybackQuery.isError
                 ? drmPlaybackQuery.error instanceof Error
                   ? drmPlaybackQuery.error.message
-                  : tr('Không lấy được cấu hình DRM.', 'Unable to load DRM configuration.')
+                  : tr('Không lấy được cấu hình phát video.', 'Unable to load video session.')
                 : null
             }
             onRefreshDrmToken={() => {
@@ -1393,6 +1507,8 @@ export const LearningPage: React.FC = () => {
             }
             isCompleted={isCurrentLessonCompleted}
             onMarkCompleted={handleToggleCompleted}
+            isTheaterMode={isTheaterMode}
+            onToggleTheaterMode={() => setIsTheaterMode((prev) => !prev)}
             onRetryStream={() => {
               if (videoDemoScenario === 'error') setVideoDemoScenario('live_real');
               void unitsQuery.refetch();
@@ -1418,7 +1534,7 @@ export const LearningPage: React.FC = () => {
             }}
           />
 
-          {/* Sub-part Video Switcher (When a lesson has multiple video parts like 3.1/3.2 or 13.1/13.2) */}
+          {/* Sub-part Video Switcher (When a lesson has multiple video parts like 3.1/3.2) */}
           {activeLesson &&
             effectivePlayerStatusOverride !== 'unentitled' &&
             effectivePlayerStatusOverride !== 'expired' &&
@@ -1426,14 +1542,11 @@ export const LearningPage: React.FC = () => {
             activeLessonGroup.subUnits.length > 1 && (
               <div
                 data-testid="lesson-parts-switcher"
-                className="flex flex-wrap items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 shadow-2xs"
+                className="flex flex-wrap items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 shadow-2xs"
               >
-                <span className="inline-flex items-center gap-1 text-xs font-bold text-stone-700">
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-stone-600">
                   <Layers className="h-3.5 w-3.5 text-red-800" />
-                  {tr(
-                    `Các phần của Bài ${activeLessonGroup.lessonNum}:`,
-                    `Parts of Lesson ${activeLessonGroup.lessonNum}:`
-                  )}
+                  {tr('Phần:', 'Parts:')}
                 </span>
                 {activeLessonGroup.subUnits.map((sub, sIdx) => {
                   const subUid = sub.unitId || sub._id || sub.id;
@@ -1447,21 +1560,21 @@ export const LearningPage: React.FC = () => {
                       type="button"
                       data-testid={`switch-part-${partCode}`}
                       onClick={() => handleSelectUnit(sub)}
-                      className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
+                      className={`inline-flex min-h-[30px] items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
                         isCurrentPart
                           ? 'bg-red-800 text-white shadow-2xs'
                           : 'border border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
                       }`}
                     >
-                      <PlayCircle className="h-3.5 w-3.5" />
-                      <span>{tr(`Phần ${partCode}`, `Part ${partCode}`)}</span>
+                      <PlayCircle className="h-3 w-3" />
+                      <span>{partCode}</span>
                       {sub.duration && (
                         <span
                           className={`text-[10px] ${
-                            isCurrentPart ? 'text-red-100' : 'text-stone-500'
+                            isCurrentPart ? 'text-red-100' : 'text-stone-400'
                           }`}
                         >
-                          ({sub.duration})
+                          {sub.duration}
                         </span>
                       )}
                     </button>
@@ -1471,192 +1584,81 @@ export const LearningPage: React.FC = () => {
             )}
 
           {effectivePlayerStatusOverride === 'expired' && (
-            <div
-              data-testid="expired-course-preserved-progress-box"
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 text-xs text-amber-950"
-            >
-              <div>
-                <p className="font-bold text-amber-900">
-                  {tr(
-                    `Tiến độ học (${completedCount}/${totalCurriculumCount} bài) và bài tập đã nộp (${activeCourseSubmittedHomeworks.length} bài) được bảo lưu nguyên vẹn.`,
-                    `Your progress (${completedCount}/${totalCurriculumCount} lessons) and submitted homework (${activeCourseSubmittedHomeworks.length}) are safely preserved.`
-                  )}
-                </p>
-                <p className="mt-0.5 text-[11px] text-amber-800">
-                  {tr(
-                    'Sau khi gia hạn khóa học, em sẽ tiếp tục học từ bài đang dở mà không cần tạo tài khoản mới.',
-                    'After renewing, you can resume right where you left off without creating a new account.'
-                  )}
-                </p>
-              </div>
-              <button
-                type="button"
-                data-testid="expired-course-renew-inline-btn"
-                onClick={() => openRegistrationModal(activeCourse)}
-                className="rounded-lg bg-red-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-900"
-              >
-                {tr('Đã hết hạn · Gia hạn', 'Expired · Renew')}
-              </button>
-            </div>
-          )}
-
-          {/* Mobile Lesson Drawer Trigger & Content Tabs (Only when entitled and lessons exist) */}
-          {activeLesson &&
-            effectivePlayerStatusOverride !== 'unentitled' &&
-            effectivePlayerStatusOverride !== 'expired' && (
             <>
-              <div className="flex items-center justify-between gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 lg:hidden">
-                <div className="min-w-0">
-                  <p className="text-[11px] font-bold uppercase text-red-800">
-                    {activeLesson.unitType === 'workbook'
-                      ? activeLesson.partNumber || tr('Sách bài tập', 'Workbook')
-                      : tr(
-                          `Bài ${activeLessonNumber}/${totalCurriculumCount}`,
-                          `Lesson ${activeLessonNumber}/${totalCurriculumCount}`
-                        )}
+              <div
+                data-testid="expired-course-preserved-progress-box"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 text-xs text-amber-950"
+              >
+                <div>
+                  <p className="font-bold text-amber-900">
+                    {tr(
+                      `Tiến độ học (${completedCount}/${totalCurriculumCount} bài) và bài tập đã nộp (${activeCourseSubmittedHomeworks.length} bài) được bảo lưu nguyên vẹn.`,
+                      `Your progress (${completedCount}/${totalCurriculumCount} lessons) and submitted homework (${activeCourseSubmittedHomeworks.length}) are safely preserved.`
+                    )}
                   </p>
-                  <p className="truncate text-xs font-semibold text-stone-900">
-                    {activeLesson.title}
+                  <p className="mt-0.5 text-[11px] text-amber-800">
+                    {tr(
+                      'Sau khi gia hạn khóa học, em sẽ tiếp tục học từ bài đang dở mà không cần tạo tài khoản mới.',
+                      'After renewing, you can resume right where you left off without creating a new account.'
+                    )}
                   </p>
                 </div>
                 <button
                   type="button"
-                  data-testid="mobile-lesson-drawer-toggle"
-                  onClick={() => setMobileLessonDrawerOpen((prev) => !prev)}
-                  className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg bg-stone-100 px-2.5 py-1.5 text-xs font-bold text-stone-800"
+                  data-testid="expired-course-renew-inline-btn"
+                  onClick={() => openRegistrationModal(activeCourse)}
+                  className="rounded-lg bg-red-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-900"
                 >
-                  <ListVideo className="h-3.5 w-3.5 text-red-800" />
-                  <span>
-                    {tr(
-                      `Chọn bài (${totalCurriculumCount}${
-                        workbookUnits.length > 0 ? `+${workbookUnits.length} SBT` : ''
-                      })`,
-                      `Lessons (${totalCurriculumCount}${
-                        workbookUnits.length > 0 ? `+${workbookUnits.length} WB` : ''
-                      })`
-                    )}
-                  </span>
+                  {tr('Đã hết hạn · Gia hạn', 'Expired · Renew')}
                 </button>
               </div>
+              <div className="rounded-xl border border-stone-200 bg-white p-3 shadow-2xs sm:p-3.5">
+                <LessonForumPanel
+                  courseId={activeCourse.id}
+                  courseTitle={translateCourseTitle(activeCourse.title, lang)}
+                  unitId={String(
+                    activeLesson?.unitId ||
+                      activeLesson?._id ||
+                      activeLesson?.id ||
+                      `lesson-${activeLessonNumber}`
+                  )}
+                  lessonNumber={activeLessonNumber}
+                  lessonTitle={activeLesson?.title || tr(`Bài ${activeLessonNumber}`, `Lesson ${activeLessonNumber}`)}
+                  highlightQuestionId={highlightQuestionId}
+                  courseAccessMode="expired"
+                  courseExpiresAt={activeCourseExpInfo.expiresAtIso}
+                  onRequestConsultOrRenew={() => openRegistrationModal(activeCourse)}
+                />
+              </div>
+            </>
+          )}
 
-              {mobileLessonDrawerOpen && (
-                <div
-                  data-testid="mobile-lesson-drawer"
-                  className="rounded-2xl border border-stone-200 bg-white p-2.5 lg:hidden"
-                >
-                  <div className="max-h-72 space-y-1.5 overflow-y-auto">
-                    {groupedMainLessons.map((grp) => {
-                      const isSelected =
-                        activeLesson.unitType !== 'workbook' &&
-                        Number(grp.lessonNum) === Number(activeLessonNumber);
-                      const done = Boolean(
-                        completedLessons[`${activeCourse.id}:${grp.lessonNum}`]
-                      );
-                      return (
-                        <div
-                          key={grp.lessonNum}
-                          className="rounded-xl border border-stone-100 bg-stone-50/50 p-1.5"
-                        >
-                          <button
-                            type="button"
-                            onClick={() => {
-                              handleSelectLessonGroup(grp);
-                              if (grp.subUnits.length <= 1) {
-                                setMobileLessonDrawerOpen(false);
-                              }
-                            }}
-                            className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs ${
-                              isSelected
-                                ? 'bg-red-50 font-bold text-red-900'
-                                : 'font-semibold text-stone-800 hover:bg-stone-100'
-                            }`}
-                          >
-                            <span className="line-clamp-1">{grp.title}</span>
-                            <div className="ml-2 flex shrink-0 items-center gap-1.5">
-                              <span className="text-[10px] text-stone-500">
-                                {grp.duration}
-                              </span>
-                              {done && (
-                                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                              )}
-                            </div>
-                          </button>
+          {effectivePlayerStatusOverride === 'unentitled' && (
+            <div className="rounded-xl border border-stone-200 bg-white p-3 shadow-2xs sm:p-3.5">
+              <LessonForumPanel
+                courseId={activeCourse.id}
+                courseTitle={translateCourseTitle(activeCourse.title, lang)}
+                unitId={String(
+                  activeLesson?.unitId ||
+                    activeLesson?._id ||
+                    activeLesson?.id ||
+                    `lesson-${activeLessonNumber}`
+                )}
+                lessonNumber={activeLessonNumber}
+                lessonTitle={activeLesson?.title || tr(`Bài ${activeLessonNumber}`, `Lesson ${activeLessonNumber}`)}
+                courseAccessMode="unentitled"
+                onRequestConsultOrRenew={() => openRegistrationModal(activeCourse)}
+              />
+            </div>
+          )}
 
-                          {grp.subUnits.length > 1 && (
-                            <div className="mt-1 flex flex-wrap gap-1 px-2 pb-1">
-                              {grp.subUnits.map((sub, sIdx) => {
-                                const subUid = sub.unitId || sub._id || sub.id;
-                                const activeUid =
-                                  activeLesson.unitId ||
-                                  activeLesson._id ||
-                                  activeLesson.id;
-                                const isPartActive = String(subUid) === String(activeUid);
-                                const pCode =
-                                  sub.partNumber || `${grp.lessonNum}.${sIdx + 1}`;
-                                return (
-                                  <button
-                                    key={subUid || sIdx}
-                                    type="button"
-                                    onClick={() => {
-                                      handleSelectUnit(sub);
-                                      setMobileLessonDrawerOpen(false);
-                                    }}
-                                    className={`rounded-md px-2 py-1 text-[11px] font-bold ${
-                                      isPartActive
-                                        ? 'bg-red-800 text-white'
-                                        : 'border border-stone-200 bg-white text-stone-700'
-                                    }`}
-                                  >
-                                    {tr(`Phần ${pCode}`, `Part ${pCode}`)} ({sub.duration || '12:00'})
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-
-                    {workbookUnits.length > 0 && (
-                      <div className="pt-2">
-                        <p className="px-2 pb-1 text-[11px] font-bold uppercase text-stone-500">
-                          {tr('Chữa Sách bài tập (SBT)', 'Workbook Review (WB)')}
-                        </p>
-                        {workbookUnits.map((wb) => {
-                          const wbUid = wb.unitId || wb._id || wb.id;
-                          const activeUid =
-                            activeLesson.unitId || activeLesson._id || activeLesson.id;
-                          const isSelected = String(wbUid) === String(activeUid);
-                          return (
-                            <button
-                              key={wbUid || wb.num}
-                              type="button"
-                              onClick={() => {
-                                handleSelectUnit(wb);
-                                setMobileLessonDrawerOpen(false);
-                              }}
-                              className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs ${
-                                isSelected
-                                  ? 'bg-red-50 font-bold text-red-900'
-                                  : 'text-stone-700 hover:bg-stone-50'
-                              }`}
-                            >
-                              <span className="truncate">{wb.title}</span>
-                              <span className="ml-2 shrink-0 text-[10px] text-stone-500">
-                                {wb.duration}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Phase 3C: Three Clear Tabs Below Video: Nội dung | Học liệu | Bài tập */}
-              <div className="rounded-xl border border-stone-200 bg-white p-3 shadow-2xs sm:p-4">
-                <div className="flex items-center justify-between gap-1.5 overflow-x-auto border-b border-stone-200 pb-2.5">
+          {/* Content Tabs Below Video: Nội dung | Học liệu | Bài tập | Hỏi đáp */}
+          {activeLesson &&
+            effectivePlayerStatusOverride !== 'unentitled' &&
+            effectivePlayerStatusOverride !== 'expired' && (
+            <>
+              <div className="rounded-xl border border-stone-200 bg-white p-3 shadow-2xs sm:p-3.5">
+                <div className="flex items-center justify-between gap-1.5 overflow-x-auto border-b border-stone-200 pb-2">
                   <div className="flex shrink-0 items-center gap-1.5">
                     <button
                       type="button"
@@ -1834,10 +1836,7 @@ export const LearningPage: React.FC = () => {
                             }}
                             className="text-xs font-bold text-red-800 hover:underline"
                           >
-                            {tr(
-                              'Xem tất cả học liệu & MP3 →',
-                              'View all materials & MP3 →'
-                            )}
+                            {tr('Xem tất cả →', 'View all →')}
                           </button>
                         </div>
 
@@ -1900,35 +1899,24 @@ export const LearningPage: React.FC = () => {
                   </div>
                 )}
 
-                {/* Tab 2: Học liệu (PDF SGK/SBT/Vở viết + MP3 Bài khóa/Từ mới/SBT) */}
+                {/* Tab 2: Học liệu (PDF + MP3) */}
                 {activeTab === 'materials' && (
                   <div
                     data-testid="lesson-materials-section"
-                    className="mt-3 space-y-4"
+                    className="mt-3 space-y-3"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <h3
-                          data-testid="lesson-materials-heading"
-                          className="font-display text-sm font-bold text-stone-900"
-                        >
-                          {tr('Học liệu của bài này', 'Lesson Materials')}
-                        </h3>
-                        <p className="text-xs text-stone-500">
-                          {tr(
-                            'Sách giáo khoa, sách bài tập, vở tập viết và các tệp nghe MP3 đúng theo',
-                            'Textbooks, workbooks, writing sheets, and MP3 tracks for'
-                          )}{' '}
-                          {activeLesson.title}
-                        </p>
-                      </div>
-                    </div>
+                    <h3
+                      data-testid="lesson-materials-heading"
+                      className="font-display text-sm font-bold text-stone-900"
+                    >
+                      {tr('Học liệu của bài này', 'Lesson Materials')}
+                    </h3>
 
                     {(!activeLesson.materials || activeLesson.materials.length === 0) &&
                     (!activeLesson.audioTracks || activeLesson.audioTracks.length === 0) ? (
                       <div
                         data-testid="empty-lesson-materials"
-                        className="rounded-xl border border-dashed border-stone-300 bg-stone-50 px-4 py-6 text-center text-xs font-semibold text-stone-600"
+                        className="rounded-xl border border-dashed border-stone-300 bg-stone-50 px-4 py-5 text-center text-xs font-semibold text-stone-600"
                       >
                         {tr(
                           'Bài này chưa có tài liệu đính kèm.',
@@ -1940,13 +1928,13 @@ export const LearningPage: React.FC = () => {
                         {/* 1. PDF / Document Materials */}
                         {activeLesson.materials && activeLesson.materials.length > 0 && (
                           <div className="space-y-2">
-                            <h4 className="text-xs font-bold uppercase tracking-wide text-stone-600">
+                            <h4 className="text-[11px] font-bold uppercase tracking-wide text-stone-500">
                               {tr(
-                                `Sách & Tài liệu học tập (${activeLesson.materials.length})`,
-                                `Books & Study Materials (${activeLesson.materials.length})`
+                                `Tài liệu PDF (${activeLesson.materials.length})`,
+                                `Documents (${activeLesson.materials.length})`
                               )}
                             </h4>
-                            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                               {activeLesson.materials.map((mat) => {
                                 const sizeStr = formatMaterialBytes(mat.size);
                                 const downloadHref =
@@ -1958,11 +1946,11 @@ export const LearningPage: React.FC = () => {
                                   <div
                                     key={mat.id}
                                     data-testid={`material-card-${mat.id}`}
-                                    className="flex flex-col justify-between rounded-xl border border-stone-200 bg-stone-50/80 p-3 shadow-2xs"
+                                    className="flex flex-col justify-between rounded-xl border border-stone-200 bg-stone-50/80 p-2.5 shadow-2xs"
                                   >
-                                    <div className="flex items-start gap-2.5">
-                                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-red-800 text-white">
-                                        <FileText className="h-4 w-4" />
+                                    <div className="flex items-start gap-2">
+                                      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-red-800 text-white">
+                                        <FileText className="h-3.5 w-3.5" />
                                       </span>
                                       <div className="min-w-0 flex-1">
                                         <p className="text-xs font-bold leading-snug text-stone-900">
@@ -1974,21 +1962,18 @@ export const LearningPage: React.FC = () => {
                                               {tr(`Trang ${mat.page}`, `Page ${mat.page}`)}
                                             </span>
                                           )}
-                                          {sizeStr && <span>• {sizeStr}</span>}
+                                          {sizeStr && <span>· {sizeStr}</span>}
                                           <span>
-                                            •{' '}
+                                            ·{' '}
                                             {mat.canDownload === true
-                                              ? tr('PDF có thể tải / in', 'Printable PDF')
-                                              : tr(
-                                                  'PDF bảo vệ bản quyền',
-                                                  'Copyright Protected PDF'
-                                                )}
+                                              ? tr('Tải được', 'Downloadable')
+                                              : tr('Xem trực tuyến', 'View only')}
                                           </span>
                                         </div>
                                       </div>
                                     </div>
 
-                                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                                       <a
                                         href={mat.url}
                                         target="_blank"
@@ -2007,7 +1992,7 @@ export const LearningPage: React.FC = () => {
                                           {translateMaterialActionLabel(
                                             mat.actionLabel,
                                             mat.page,
-                                            tr('Xem tài liệu', 'View material'),
+                                            tr('Mở xem', 'Open'),
                                             lang
                                           )}
                                         </span>
@@ -2036,10 +2021,10 @@ export const LearningPage: React.FC = () => {
                         {/* 2. MP3 Audio Tracks (SGK & SBT) — preload="none" */}
                         {activeLesson.audioTracks && activeLesson.audioTracks.length > 0 && (
                           <div className="space-y-2">
-                            <h4 className="text-xs font-bold uppercase tracking-wide text-stone-600">
+                            <h4 className="text-[11px] font-bold uppercase tracking-wide text-stone-500">
                               {tr(
-                                `File nghe MP3 của bài này (${activeLesson.audioTracks.length})`,
-                                `Lesson MP3 Audio (${activeLesson.audioTracks.length})`
+                                `File nghe MP3 (${activeLesson.audioTracks.length})`,
+                                `MP3 Audio (${activeLesson.audioTracks.length})`
                               )}
                             </h4>
                             <div className="space-y-2">
@@ -2047,7 +2032,7 @@ export const LearningPage: React.FC = () => {
                                 <div
                                   key={audio.url || idx}
                                   data-testid={`lesson-audio-row-${idx}`}
-                                  className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-stone-200 bg-stone-50 p-2.5"
+                                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-200 bg-stone-50 p-2.5"
                                 >
                                   <div className="flex min-w-0 items-center gap-2">
                                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-red-800 text-white">
@@ -2057,16 +2042,10 @@ export const LearningPage: React.FC = () => {
                                       <p className="truncate text-xs font-bold text-stone-900">
                                         {audio.name}
                                       </p>
-                                      <span className="text-[10px] font-semibold uppercase text-stone-500">
+                                      <span className="text-[10px] font-semibold text-stone-500">
                                         {audio.category === 'sbt' || audio.category === 'mp3_sbt'
-                                          ? tr(
-                                              'MP3 Luyện nghe Sách bài tập',
-                                              'Workbook Listening MP3'
-                                            )
-                                          : tr(
-                                              'MP3 Bài khóa & Từ mới SGK',
-                                              'Textbook Dialogue & Vocab MP3'
-                                            )}
+                                          ? tr('Audio SBT', 'Workbook Audio')
+                                          : tr('Audio SGK', 'Textbook Audio')}
                                       </span>
                                     </div>
                                   </div>
@@ -2144,6 +2123,15 @@ export const LearningPage: React.FC = () => {
                       lessonTitle={activeLesson.title}
                       highlightQuestionId={highlightQuestionId}
                       initialTimestampSeconds={forumDraftTimestamp}
+                      courseAccessMode={
+                        user?.role === 'student' && !isCourseEntitled(activeCourse.id)
+                          ? 'unentitled'
+                          : user?.role === 'student' && activeCourseExpInfo.isExpired
+                          ? 'expired'
+                          : 'active'
+                      }
+                      courseExpiresAt={activeCourseExpInfo.expiresAtIso}
+                      onRequestConsultOrRenew={() => openRegistrationModal(activeCourse)}
                       onClearInitialTimestamp={() => setForumDraftTimestamp(null)}
                       onSeekVideoTimestamp={(seconds: number) =>
                         setSeekVideoTimestamp({ seconds, nonce: Date.now() })
@@ -2159,33 +2147,32 @@ export const LearningPage: React.FC = () => {
           )}
         </div>
 
-        {/* Right Column: Grouped Curriculum Lesson List Sidebar (Phase 3D) */}
-        <aside className="hidden lg:block lg:col-span-4">
+        {/* Right Column: Grouped Curriculum Lesson List Sidebar (Adapts below in Theater Mode) */}
+        <aside className={`hidden lg:block ${isTheaterMode ? 'lg:col-span-12' : 'lg:col-span-4'}`}>
           <div
             data-testid="curriculum-sidebar"
-            className="sticky top-4 flex max-h-[calc(100vh-6rem)] flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xs"
+            className={`${
+              isTheaterMode ? 'max-h-[420px]' : 'sticky top-4 max-h-[calc(100vh-5.5rem)]'
+            } flex flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xs`}
           >
-            <div className="border-b border-stone-200 bg-stone-50/80 p-4">
+            <div className="border-b border-stone-200 bg-stone-50/80 px-3.5 py-3">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-display text-sm font-bold text-stone-900">
                   {tr(
-                    `Chương trình học (${totalCurriculumCount} bài${
+                    `Bài giảng (${totalCurriculumCount}${
                       workbookUnits.length > 0 ? ` · ${workbookUnits.length} SBT` : ''
                     })`,
-                    `Curriculum (${totalCurriculumCount} lessons${
+                    `Lessons (${totalCurriculumCount}${
                       workbookUnits.length > 0 ? ` · ${workbookUnits.length} WB` : ''
                     })`
                   )}
                 </h2>
-                <span className="shrink-0 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
-                  {tr(
-                    `Hoàn thành ${completedCount}/${totalCurriculumCount}`,
-                    `Done ${completedCount}/${totalCurriculumCount}`
-                  )}
+                <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">
+                  {completedCount}/{totalCurriculumCount}
                 </span>
               </div>
 
-              <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-stone-200">
+              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-stone-200">
                 <div
                   className="h-full rounded-full bg-emerald-600 transition-all duration-300"
                   style={{
@@ -2518,9 +2505,6 @@ export const LearningPage: React.FC = () => {
                 `My Courses (${myEntitledCourses.length})`
               )}
             </h2>
-            <span className="text-[11px] font-medium text-stone-500">
-              {tr('Ưu tiên học tập hàng ngày', 'Daily study priority')}
-            </span>
           </div>
 
           {myEntitledCourses.length === 0 ? (
@@ -2623,16 +2607,10 @@ export const LearningPage: React.FC = () => {
               <h2 className="flex items-center gap-1.5 font-display text-xs font-bold uppercase tracking-wide text-stone-900 sm:text-sm">
                 <Sparkles className="h-4 w-4 text-amber-600" />
                 {tr(
-                  `Khám phá thêm khóa học (${exploreUnentitledCourses.length})`,
-                  `Explore More Courses (${exploreUnentitledCourses.length})`
+                  `Khám phá thêm (${exploreUnentitledCourses.length})`,
+                  `Explore More (${exploreUnentitledCourses.length})`
                 )}
               </h2>
-              <span className="text-[11px] text-stone-500">
-                {tr(
-                  'Học thử miễn phí & đăng ký mở khóa trực tiếp',
-                  'Free preview & direct enrollment'
-                )}
-              </span>
             </div>
 
             <div className="mt-2.5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -2702,7 +2680,7 @@ export const LearningPage: React.FC = () => {
                         data-testid={`explore-course-price-${course.id}`}
                         className="font-display text-sm font-extrabold text-red-800"
                       >
-                        {formatVnd(course.price || 890000)}
+                        {formatVnd(course.price || 360000)}
                       </span>
                     </div>
 
@@ -2827,8 +2805,8 @@ export const LearningPage: React.FC = () => {
                         <Sparkles className="h-4 w-4" />
                         <span>
                           {tr(
-                            `Đăng ký khóa học ngay (${formatVnd(demoModalCourse.price || 890000)})`,
-                            `Enroll Now (${formatVnd(demoModalCourse.price || 890000)})`
+                            `Đăng ký khóa học ngay (${formatVnd(demoModalCourse.price || 360000)})`,
+                            `Enroll Now (${formatVnd(demoModalCourse.price || 360000)})`
                           )}
                         </span>
                       </button>
@@ -2859,7 +2837,7 @@ export const LearningPage: React.FC = () => {
                     {tr('Học phí trọn khóa: ', 'Full course fee: ')}
                   </span>
                   <strong className="font-display text-sm font-extrabold text-red-800">
-                    {formatVnd(demoModalCourse.price || 890000)}
+                    {formatVnd(demoModalCourse.price || 360000)}
                   </strong>
                 </div>
                 <div className="flex items-center gap-2">
@@ -2960,7 +2938,7 @@ export const LearningPage: React.FC = () => {
                     data-testid="reg-modal-course-price"
                     className="font-display text-base font-extrabold text-red-800"
                   >
-                    {formatVnd(registerModalCourse.price || 890000)}
+                    {formatVnd(registerModalCourse.price || 360000)}
                   </span>
                 </div>
 
@@ -3279,7 +3257,7 @@ export const LearningPage: React.FC = () => {
                           {activeCreatedOrder.order.payment_detailed_status ===
                           'customer_reported'
                             ? tr(
-                                'Đã báo chuyển khoản (Chờ Học vụ đối soát)',
+                                'Đã báo chuyển khoản (Chờ xác nhận)',
                                 'Transfer reported (Awaiting review)'
                               )
                             : tr(

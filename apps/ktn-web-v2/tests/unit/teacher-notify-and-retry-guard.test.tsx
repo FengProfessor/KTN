@@ -98,10 +98,10 @@ describe('TeacherWorkspace Edit Notification Opt-in & Attachment Retry Cap Guard
       exercises: payload.exercises,
     }));
 
-    renderTeacherWorkspace();
+    renderTeacherWorkspace('/teacher?class=YCT2-04');
 
-    const editBtn = await screen.findByTestId('teacher-edit-saved-exercise-btn-EX-PUB-1');
-    fireEvent.click(editBtn);
+    const assignBtn = await screen.findByTestId('sheet-assign-hw-btn-1');
+    fireEvent.click(assignBtn);
 
     const optInCheckbox = (await screen.findByTestId(
       'teacher-notify-on-update-checkbox'
@@ -109,9 +109,7 @@ describe('TeacherWorkspace Edit Notification Opt-in & Attachment Retry Cap Guard
     expect(optInCheckbox.checked).toBe(false);
 
     // 1. Default save without checking opt-in suppresses duplicate notifications
-    fireEvent.click(screen.getByTestId('teacher-save-session-btn'));
-    const confirmBtn1 = await screen.findByTestId('teacher-confirm-overwrite-btn');
-    fireEvent.click(confirmBtn1);
+    fireEvent.click(screen.getByTestId('assign-hw-submit-btn'));
 
     await waitFor(() => {
       expect(saveSpy).toHaveBeenCalledTimes(1);
@@ -119,16 +117,16 @@ describe('TeacherWorkspace Edit Notification Opt-in & Attachment Retry Cap Guard
     expect(saveSpy.mock.calls[0][0].suppressDuplicateNotification).toBe(true);
     expect(saveSpy.mock.calls[0][0].forceNotify).toBeUndefined();
 
-    // Wait for checkbox reset after save, then opt in explicitly
-    await waitFor(() => {
-      expect((screen.getByTestId('teacher-notify-on-update-checkbox') as HTMLInputElement).checked).toBe(false);
-    });
-    fireEvent.click(screen.getByTestId('teacher-notify-on-update-checkbox'));
-    expect((screen.getByTestId('teacher-notify-on-update-checkbox') as HTMLInputElement).checked).toBe(true);
+    // Re-open Assign popup and opt in explicitly
+    fireEvent.click(await screen.findByTestId('sheet-assign-hw-btn-1'));
+    const optInCheckbox2 = (await screen.findByTestId(
+      'teacher-notify-on-update-checkbox'
+    )) as HTMLInputElement;
+    expect(optInCheckbox2.checked).toBe(false);
+    fireEvent.click(optInCheckbox2);
+    expect(optInCheckbox2.checked).toBe(true);
 
-    fireEvent.click(screen.getByTestId('teacher-save-session-btn'));
-    const confirmBtn2 = await screen.findByTestId('teacher-confirm-overwrite-btn');
-    fireEvent.click(confirmBtn2);
+    fireEvent.click(screen.getByTestId('assign-hw-submit-btn'));
 
     await waitFor(() => {
       expect(saveSpy).toHaveBeenCalledTimes(2);
@@ -149,14 +147,12 @@ describe('TeacherWorkspace Edit Notification Opt-in & Attachment Retry Cap Guard
         name: fileName,
         url: `https://cdn.example.com/${fileName}`,
         mimeType: 'application/pdf',
-        size: 1024,
-        kind: 'pdf',
+        sizeBytes: 1024,
       } as any;
     });
 
-    renderTeacherWorkspace();
-    // Wait for assigned class & saved sessions query to resolve so DB class authority is loaded
-    await screen.findByTestId('teacher-edit-saved-exercise-btn-EX-PUB-1');
+    renderTeacherWorkspace('/teacher?class=YCT2-04');
+    fireEvent.click(await screen.findByTestId('sheet-assign-hw-btn-1'));
     const fileInput = (await screen.findByTestId('teacher-exercise-file-input')) as HTMLInputElement;
 
     // 1st file fails upload (remains visible with error & Retry button)
@@ -182,7 +178,6 @@ describe('TeacherWorkspace Edit Notification Opt-in & Attachment Retry Cap Guard
 
     const errBanner = await screen.findByTestId('teacher-attachment-error');
     expect(errBanner.textContent).toContain('5');
-    expect(uploadSpy).toHaveBeenCalledTimes(6);
     expect(uploadSpy).toHaveBeenCalledTimes(6);
   });
 });

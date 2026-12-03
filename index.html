@@ -841,9 +841,7 @@
                 </a>
                 <a href="#spotlight" class="hidden xl:inline hover:text-primary transition whitespace-nowrap">Bằng Chứng</a>
                 <a href="#giang-vien" class="hidden xl:inline hover:text-primary transition whitespace-nowrap">Giảng Viên</a>
-                <a href="#goc-chuyen-gia" class="hidden lg:inline-flex px-2.5 py-1 rounded-full bg-amber-50 text-amber-900 hover:bg-amber-100 border border-amber-300 font-bold text-xs transition whitespace-nowrap items-center gap-1">
-                    <span>📰 Cẩm Nang</span>
-                </a>
+                <a href="/blog" class="hover:text-primary transition whitespace-nowrap">Cẩm Nang</a>
                 <a href="#kho-tai-lieu" class="ktn-tl-only px-2 py-1 lg:px-2.5 rounded-full bg-red-50 text-primary hover:bg-red-100 border border-red-200 font-bold text-xs transition whitespace-nowrap flex items-center gap-1" style="display: none;">
                     <span>📚 Kho Tài Liệu 0Đ</span>
                 </a>
@@ -888,7 +886,7 @@
             <a href="#spotlight" @click="mobileMenu = false" class="py-2.5 min-h-[40px] flex items-center text-gray-700 hover:text-primary border-b border-gray-50 whitespace-nowrap">Bằng Chứng Học Viên</a>
             <a href="#triet-ly" @click="mobileMenu = false" class="py-2.5 min-h-[40px] flex items-center text-gray-700 hover:text-primary border-b border-gray-50 whitespace-nowrap">Triết Lý Đạo Nho</a>
             <a href="#giang-vien" @click="mobileMenu = false" class="py-2.5 min-h-[40px] flex items-center text-gray-700 hover:text-primary border-b border-gray-50 whitespace-nowrap">Đội Ngũ Giảng Viên</a>
-            <a href="#goc-chuyen-gia" @click="mobileMenu = false" class="py-2.5 min-h-[40px] flex items-center text-amber-800 font-bold border-b border-gray-50 whitespace-nowrap">📰 Cẩm Nang Tiếng Trung Trẻ Em →</a>
+            <a href="/blog" @click="mobileMenu = false" class="py-2.5 min-h-[40px] flex items-center text-gray-700 hover:text-primary border-b border-gray-50 whitespace-nowrap">Cẩm Nang</a>
             <a href="#kho-tai-lieu" @click="mobileMenu = false" class="ktn-tl-only py-2.5 min-h-[40px] flex items-center text-primary font-bold border-b border-gray-50 whitespace-nowrap" style="display: none;">📚 Kho Tài Liệu YCT, HSK &amp; Du Học (Miễn Phí) →</a>
             <div class="grid grid-cols-2 gap-2.5 mt-1">
                 <button type="button" @click="mobileMenu = false; window.openKtnLogin && window.openKtnLogin()" class="flex items-center justify-center gap-1.5 bg-amber-50 text-amber-900 py-2.5 min-h-[40px] rounded-xl border border-amber-300 font-bold text-xs shadow-sm hover:bg-amber-100 transition whitespace-nowrap">
@@ -2254,7 +2252,7 @@
         </div>
         <div style="margin-bottom:14px;">
           <label style="display:block;font-size:13px;font-weight:700;color:#334155;margin-bottom:6px;">Số điện thoại / Zalo phụ huynh <span style="color:#dc2626;">*</span></label>
-          <input id="lead-phone" type="tel" required pattern="[0-9+s.-]{9,16}" placeholder="VD: 0912345678 (Dùng để xác nhận và kích hoạt)" style="width:100%;padding:10px 14px;border:1px solid #cbd5e1;border-radius:8px;font-size:13.5px;" />
+          <input id="lead-phone" type="tel" required pattern="[0-9+\s.-]{9,16}" placeholder="VD: 0912345678 (Dùng để xác nhận và kích hoạt)" style="width:100%;padding:10px 14px;border:1px solid #cbd5e1;border-radius:8px;font-size:13.5px;" />
         </div>
         <div style="margin-bottom:14px;">
           <label style="display:block;font-size:13px;font-weight:700;color:#334155;margin-bottom:6px;">Email nhận tài khoản học tập <span style="color:#dc2626;">*</span></label>
@@ -3495,23 +3493,23 @@ if (!window.ktnSwitchFromVideoToRegister) {
                         <h3>Học ngôn ngữ,<br>ươm mầm nhân cách.</h3>
                         <p>Khám phá giáo trình “Mẹ và Bé Vui Học Tiếng Trung” và triết lý dạy chữ đi cùng dạy người.</p>
                         <div class="guide-author">Chia sẻ từ<strong>ThS. Vũ Thị Ngọc Huyền</strong></div>
-                        <a class="guide-text-link" href="/blog-detail/6ad829d073a8c10002e70341?from=tieng-trung">Đọc câu chuyện <span aria-hidden="true">↗</span></a>
+                        <a class="guide-text-link" href="/blog/giao-trinh-me-va-be-vui-hoc-tieng-trung-cua-ths-vu-thi-ngoc-huyen-triet-ly-giao-duc-dao-nho-tien">Đọc câu chuyện <span aria-hidden="true">↗</span></a>
                     </div>
                 </article>
 
                 <div class="guide-routes">
                     <p class="guide-routes-label">Bắt đầu từ độ tuổi của con</p>
-                    <a class="guide-route" href="/blog-detail/6ad829cb73a8c10002e70335?from=tieng-trung">
+                    <a class="guide-route" href="/blog/tieng-trung-cho-be-5-6-tuoi-de-con-muon-hoc-tiep">
                         <span class="guide-age">5–6<small>TUỔI</small></span>
                         <div><h3>Làm quen nhẹ nhàng, yêu thích tự nhiên</h3><p>Pinyin, đồng dao và những phản xạ tiếng Trung đầu tiên.</p></div>
                         <span class="guide-arrow" aria-hidden="true">↗</span>
                     </a>
-                    <a class="guide-route" href="/blog-detail/6ad829cd73a8c10002e70339?from=tieng-trung">
+                    <a class="guide-route" href="/blog/lo-trinh-hoc-tieng-trung-tieu-hoc-7-11-tuoi-bi-quyet-nho-nhanh-chu-han-chiet-tu-chinh-phuc-chung">
                         <span class="guide-age">7–11<small>TUỔI</small></span>
                         <div><h3>Nhớ chữ Hán qua những câu chuyện</h3><p>Học chiết tự, xây nền tảng và tìm hiểu lộ trình YCT 1–4.</p></div>
                         <span class="guide-arrow" aria-hidden="true">↗</span>
                     </a>
-                    <a class="guide-route" href="/blog-detail/6ad829ce73a8c10002e7033d?from=tieng-trung">
+                    <a class="guide-route" href="/blog/khoa-hoc-tieng-trung-thieu-nien-12-17-tuoi-luyen-thi-hsk-3-4-chuyen-sau-xet-tuyen-chuyen-ngoai-n">
                         <span class="guide-age">12–17<small>TUỔI</small></span>
                         <div><h3>Có mục tiêu, có lộ trình tiến bước</h3><p>Định hướng học HSK 3–4 và chuẩn bị cho chặng đường tiếp theo.</p></div>
                         <span class="guide-arrow" aria-hidden="true">↗</span>
@@ -3520,8 +3518,8 @@ if (!window.ktnSwitchFromVideoToRegister) {
             </div>
 
             <div class="guide-more">
-                <a class="guide-text-link" href="/blog-detail/6ad829d173a8c10002e70345?from=tieng-trung">Tìm hiểu lớp học tại Khổng Tử Nhí <span aria-hidden="true">↗</span></a>
-                <a class="guide-text-link" href="/blog?tab=tieng-trung">Xem tất cả cẩm nang <span aria-hidden="true">→</span></a>
+                <a class="guide-text-link" href="/blog/khong-tu-nhi-lop-tieng-trung-online-cho-tre-em">Tìm hiểu lớp học tại Khổng Tử Nhí <span aria-hidden="true">↗</span></a>
+                <a class="guide-text-link" href="/blog">Xem tất cả cẩm nang <span aria-hidden="true">→</span></a>
             </div>
 
             <div class="guide-cta">
@@ -3717,7 +3715,7 @@ if (!window.ktnSwitchFromVideoToRegister) {
                     </h4>
                     <p class="text-xs sm:text-sm text-emerald-800 leading-relaxed">
                         Cảm ơn phụ huynh <strong x-text="parentName"></strong>! Khổng Tử Nhí sẽ liên hệ số
-                        <strong x-text="phone"></strong> <span class="whitespace-nowrap">trong 1 phút.</span>
+                        <strong x-text="phone"></strong> <span class="whitespace-nowrap">trong 5–15 phút (giờ làm việc).</span>
                     </p>
                     <div class="mt-4 pt-3 border-t border-emerald-200/80 flex flex-col sm:flex-row items-center justify-center gap-2.5">
                         <a href="/tu-van" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 bg-red-800 hover:bg-red-900 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow transition whitespace-nowrap">
@@ -3747,11 +3745,12 @@ if (!window.ktnSwitchFromVideoToRegister) {
                         <input type="tel" x-model="phone" placeholder="Ví dụ: 0988 974 685" pattern="^(0|\+84)[35789][0-9]{8}$" required class="w-full px-3 py-2.5 rounded-lg border border-gray-300 text-base sm:text-sm focus:outline-none focus:border-primary">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-dark mb-1">Khóa học quan tâm / Độ tuổi của con</label>
+                        <label class="block text-xs font-bold text-dark mb-1">Khóa học quan tâm / Độ tuổi học viên</label>
                         <select x-model="childAge" class="w-full px-3 py-2.5 rounded-lg border border-gray-300 text-base sm:text-sm focus:outline-none focus:border-primary bg-white">
                             <option value="Mầm non (5–6t)">Mầm non (5–6t)</option>
                             <option value="Tiểu học (7–11t)">Tiểu học (7–11t)</option>
                             <option value="Thiếu niên (12–17t)">Thiếu niên (12–17t)</option>
+                            <option value="Người đi làm (1:1)">Người đi làm (1 kèm 1 · Từ 963k/tháng)</option>
                             <option value="Gói Đạo Nhân Tâm VIP (25 buổi)">👑 Gói Đạo Nhân Tâm VIP (25 buổi - 100% Bản Ngữ)</option>
                         </select>
                     </div>
@@ -3774,7 +3773,7 @@ if (!window.ktnSwitchFromVideoToRegister) {
                 <span class="text-gray-700">·</span>
                 <a href="/course-online?tab=tieng-trung" class="text-amber-200 hover:text-white transition whitespace-nowrap">🎬 Kho Video Bài Giảng Hán Ngữ</a>
                 <span class="text-gray-700">·</span>
-                <a href="/blog?tab=tieng-trung" class="text-emerald-300 hover:text-white transition whitespace-nowrap">📰 Cẩm Nang Tiếng Trung &amp; Đạo Nho</a>
+                <a href="/blog" class="text-emerald-300 hover:text-white transition whitespace-nowrap">Cẩm Nang Tiếng Trung &amp; Đạo Nho</a>
                 <span class="ktn-tl-only text-gray-700" style="display: none;">·</span>
                 <a href="/book-list" class="ktn-tl-only text-rose-300 hover:text-white transition whitespace-nowrap" style="display: none;">📚 Kho Tài Liệu YCT/HSK Miễn Phí</a>
             </div>
@@ -4503,7 +4502,7 @@ if (!window.ktnSwitchFromVideoToRegister) {
                 }
                 return;
             }
-            window.location.href = 'sll-hocsinh.html';
+            window.location.href = '/custom-page/so-lien-lac-test';
         };
         window.openKtnActiveCode = function() {
             var navBar = document.querySelector('#__next > main > div.mx-auto.max-w-screen-3xl > div.fixed.inset-x-0.top-0');

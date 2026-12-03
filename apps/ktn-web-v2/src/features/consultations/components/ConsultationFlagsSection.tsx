@@ -39,15 +39,12 @@ export const ConsultationFlagsSection: React.FC<ConsultationFlagsSectionProps> =
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
             <div>
               <p className="font-bold">
-                {tr(
-                  'Chưa chọn hội thoại để kiểm tra cảnh báo AI',
-                  'No conversation selected for AI flag review'
-                )}
+                {tr('Chưa chọn hội thoại', 'No conversation selected')}
               </p>
               <p className="mt-0.5 text-amber-900">
                 {tr(
-                  'Vui lòng chọn một ca tư vấn trong Hộp thư tư vấn để xem và xác nhận/bỏ qua cảnh báo chất lượng AI của ca đó.',
-                  'Please select a thread in the Inbox tab to inspect and confirm/dismiss its AI quality flags.'
+                  'Chọn một ca trong Hộp thư để xem và duyệt các mục cần kiểm tra.',
+                  'Select a conversation in the Inbox to review flagged items.'
                 )}
               </p>
             </div>
@@ -59,7 +56,7 @@ export const ConsultationFlagsSection: React.FC<ConsultationFlagsSectionProps> =
               onClick={onGoToInbox}
               className="rounded-xl bg-red-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-900"
             >
-              {tr('Mở Hộp thư tư vấn', 'Go to Inbox')}
+              {tr('Mở Hộp thư', 'Go to Inbox')}
             </button>
           )}
         </div>
@@ -68,7 +65,7 @@ export const ConsultationFlagsSection: React.FC<ConsultationFlagsSectionProps> =
 
     return (
       <div className="rounded-2xl border border-stone-200 bg-white p-4 text-xs text-stone-500">
-        {tr('Hội thoại đang chọn chưa có cảnh báo AI nào cần rà soát.', 'No AI quality flags to review for the selected thread.')}
+        {tr('Hội thoại này chưa có mục nào cần kiểm duyệt.', 'No items to review for this conversation.')}
       </div>
     );
   }
@@ -77,6 +74,22 @@ export const ConsultationFlagsSection: React.FC<ConsultationFlagsSectionProps> =
     <div data-testid="crm-flags-section" className="space-y-2.5">
       {flags.map((flag) => {
         const noteVal = notes[flag.message_id] || '';
+        const catLabel =
+          flag.category === 'price'
+            ? tr('Học phí', 'Pricing')
+            : flag.category === 'promotion'
+              ? tr('Ưu đãi', 'Promotion')
+              : flag.category === 'fit'
+                ? tr('Nhu cầu', 'Fit')
+                : flag.category;
+        const statusLabel =
+          flag.status === 'pending'
+            ? tr('Chờ duyệt', 'Pending')
+            : flag.status === 'confirmed'
+              ? tr('Đã xác nhận', 'Confirmed')
+              : flag.status === 'dismissed'
+                ? tr('Đã bỏ qua', 'Dismissed')
+                : flag.status;
         return (
           <div
             key={flag.message_id}
@@ -86,11 +99,11 @@ export const ConsultationFlagsSection: React.FC<ConsultationFlagsSectionProps> =
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
                 <AlertTriangle className="h-4 w-4 text-amber-600" />
-                <span className="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-950">
-                  {flag.category}
+                <span className="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-950">
+                  {catLabel}
                 </span>
                 <span className="rounded bg-stone-100 px-2 py-0.5 text-[10px] font-bold text-stone-700">
-                  {flag.status}
+                  {statusLabel}
                 </span>
               </div>
               <div className="flex items-center gap-2">

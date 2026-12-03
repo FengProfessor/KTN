@@ -15,6 +15,9 @@ import {
   Sparkles,
   MessageSquare,
   ShieldCheck,
+  Settings,
+  RectangleHorizontal,
+  Expand,
 } from 'lucide-react';
 import { useI18n, translateCourseTitle } from '@/i18n';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -93,6 +96,8 @@ interface HlsVideoPlayerProps {
   onAskAtTimestamp?: (seconds: number) => void;
   seekToTimestampSeconds?: number | { seconds: number; nonce?: number } | null;
   watermarkLabel?: string;
+  isTheaterMode?: boolean;
+  onToggleTheaterMode?: () => void;
 }
 
 export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
@@ -120,6 +125,8 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
   onAskAtTimestamp,
   seekToTimestampSeconds,
   watermarkLabel,
+  isTheaterMode = false,
+  onToggleTheaterMode,
 }) => {
   const { lang, tr } = useI18n();
   const user = useAuthStore((s) => s.user);
@@ -159,8 +166,56 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
   const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
   const [qualityOptions, setQualityOptions] = useState<VideoQualityOption[]>([]);
   const [selectedQualityId, setSelectedQualityId] = useState<string>('auto');
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [controlsVisible, setControlsVisible] = useState(true);
+  const [videoFitMode, setVideoFitMode] = useState<'contain' | 'cover'>('contain');
+  const settingsMenuRef = useRef<HTMLDivElement | null>(null);
+  const settingsBtnRef = useRef<HTMLButtonElement | null>(null);
+  const hideControlsTimerRef = useRef<number | null>(null);
+  const suppressNextVideoClickRef = useRef<boolean>(false);
 
   const isFullscreen = isNativeFullscreen || isPseudoFullscreen;
+
+  const revealControlsTemporarily = useCallback(() => {
+    setControlsVisible(true);
+    if (hideControlsTimerRef.current !== null) {
+      window.clearTimeout(hideControlsTimerRef.current);
+      hideControlsTimerRef.current = null;
+    }
+    hideControlsTimerRef.current = window.setTimeout(() => {
+      setControlsVisible(false);
+    }, 3200);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (hideControlsTimerRef.current !== null) {
+        window.clearTimeout(hideControlsTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const onPointerDown = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node | null;
+      if (!target) return;
+      if (settingsMenuRef.current?.contains(target)) return;
+      if (settingsBtnRef.current?.contains(target)) return;
+      setSettingsOpen(false);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSettingsOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown, true);
+    document.addEventListener('touchstart', onPointerDown, { capture: true, passive: true });
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown, true);
+      document.removeEventListener('touchstart', onPointerDown, true);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [settingsOpen]);
 
   const seekTargetSeconds =
     typeof seekToTimestampSeconds === 'number'
@@ -587,7 +642,7 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
       if (drmPlaybackError) {
         setDrmError({
           code: 'DRM_LICENSE_DENIED',
-          title: tr('Không thể khởi tạo phiên phát DRM', 'Unable to initialize DRM session'),
+          title: tr('Không mở được video bài giảng', 'Unable to open lesson video'),
           description: drmPlaybackError,
         });
         setInternalStatus('error');
@@ -606,12 +661,12 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
         setDrmError({
           code: 'DRM_LICENSE_UNCONFIGURED',
           title: tr(
-            'Chưa nhận được cấu hình phiên DRM từ máy chủ',
-            'DRM playback session configuration is missing'
+            'Chưa tải được video bài giảng',
+            'Could not load lesson video'
           ),
           description: tr(
-            'Vui lòng thử tải lại bài giảng để đồng bộ quyền phát DRM.',
-            'Please retry loading this lesson to refresh your DRM playback token.'
+            'Vui lòng bấm thử lại để tiếp tục xem.',
+            'Please tap retry to continue watching.'
           ),
         });
         setInternalStatus('error');
@@ -995,6 +1050,23 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
     effectiveStatus === 'unentitled' ||
     effectiveStatus === 'expired' ||
     effectiveStatus === 'error';
+  const showOverlayControls =
+    effectiveStatus !== 'playing' || controlsVisible || settingsOpen;
+
+  const handleVideoCanvasTouchStart = () => {
+    if (effectiveStatus === 'playing' && !controlsVisible && !settingsOpen) {
+      suppressNextVideoClickRef.current = true;
+    }
+    revealControlsTemporarily();
+  };
+
+  const handleVideoElementClick = () => {
+    if (suppressNextVideoClickRef.current) {
+      suppressNextVideoClickRef.current = false;
+      return;
+    }
+    togglePlay();
+  };
 
   return (
     <div
@@ -1016,12 +1088,20 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
             : 'flex flex-col bg-stone-950'
         }
       >
-        {/* 16:9 Aspect Ratio Video Canvas Stage */}
+        {/* 16:9 Aspect Ratio Video Canvas Stage (Includes In-Video Overlay Controls & Settings Popover) */}
         <div
+          onMouseMove={revealControlsTemporarily}
+          onMouseEnter={() => setControlsVisible(true)}
+          onMouseLeave={() => {
+            if (!settingsOpen) setControlsVisible(false);
+          }}
+          onTouchStart={handleVideoCanvasTouchStart}
           className={
             isFullscreen
-              ? 'relative flex-1 overflow-hidden bg-stone-950'
-              : 'relative aspect-video w-full overflow-hidden bg-stone-950'
+              ? 'group/player relative flex-1 overflow-hidden bg-stone-950'
+              : isTheaterMode
+              ? 'group/player relative aspect-video max-h-[68vh] w-full overflow-hidden bg-stone-950'
+              : 'group/player relative aspect-video w-full overflow-hidden bg-stone-950'
           }
         >
           {/* State 1: Unentitled (403 COURSE_NOT_ENTITLED) */}
@@ -1145,8 +1225,8 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
               <p className="mt-1 max-w-md text-xs leading-relaxed text-stone-300">
                 {drmError?.description ||
                   tr(
-                    'Đường truyền mạng đang gián đoạn hoặc phiên xem video đã hết hạn. Hãy nhấn thử lại để phát tiếp.',
-                    'Your network connection was interrupted or the video session expired. Click retry to continue watching.'
+                    'Mạng đang gián đoạn. Bấm thử lại để tiếp tục xem.',
+                    'Connection interrupted. Tap retry to continue watching.'
                   )}
               </p>
               {drmError?.browserGuidance && (
@@ -1175,7 +1255,7 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
                 className="mt-3.5 inline-flex items-center gap-2 rounded-xl bg-red-700 px-4 py-2 text-xs font-bold text-white shadow-md hover:bg-red-600"
               >
                 <RotateCcw className="h-4 w-4" />
-                <span>{tr('Thử tải lại video', 'Retry Video')}</span>
+                <span>{tr('Thử lại', 'Retry')}</span>
               </button>
             </div>
           )}
@@ -1205,11 +1285,17 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
               controlsList: 'nodownload nofullscreen noremoteplayback',
               'webkit-playsinline': 'true',
             } as Record<string, string>)}
-            onClick={togglePlay}
+            onClick={handleVideoElementClick}
             onContextMenu={(e) => e.preventDefault()}
             onDragStart={(e) => e.preventDefault()}
-            onPlay={() => setInternalStatus('playing')}
-            onPause={() => setInternalStatus('paused')}
+            onPlay={() => {
+              setInternalStatus('playing');
+              revealControlsTemporarily();
+            }}
+            onPause={() => {
+              setInternalStatus('paused');
+              setControlsVisible(true);
+            }}
             onVolumeChange={(e) => setIsMuted(e.currentTarget.muted)}
             onTimeUpdate={(e) => {
               const cur = e.currentTarget.currentTime;
@@ -1290,18 +1376,336 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
               }
               if (!isCompleted) onMarkCompleted();
             }}
-            poster={`data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1280' height='720' viewBox='0 0 1280 720'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='%23450a0a'/><stop offset='55%' stop-color='%237f1d1d'/><stop offset='100%' stop-color='%231c1917'/></linearGradient></defs><rect width='1280' height='720' fill='url(%23g)'/><circle cx='640' cy='320' r='68' fill='%23f59e0b' fill-opacity='0.2' stroke='%23fbbf24' stroke-width='3'/><polygon points='622,290 622,350 675,320' fill='%23fef3c7'/><text x='640' y='445' text-anchor='middle' fill='%23fef3c7' font-family='sans-serif' font-size='28' font-weight='bold'>${tr(
-              'HỌC VIỆN KHỔNG TỬ NHÍ — PHÒNG HỌC TRỰC TUYẾN',
-              'KHONG TU NHI ACADEMY — ONLINE CLASSROOM'
-            )}</text></svg>`}
-            className="h-full w-full cursor-pointer select-none object-contain"
+            poster={`data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1280' height='720' viewBox='0 0 1280 720'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='%23450a0a'/><stop offset='55%' stop-color='%237f1d1d'/><stop offset='100%' stop-color='%231c1917'/></linearGradient></defs><rect width='1280' height='720' fill='url(%23g)'/></svg>`}
+            className={`h-full w-full cursor-pointer select-none ${
+              videoFitMode === 'cover' ? 'object-cover' : 'object-contain'
+            }`}
           />
+
+          {/* Centered Play Cue When Ready or Paused */}
+          {(effectiveStatus === 'ready' || effectiveStatus === 'paused') && !lockedControls && (
+            <button
+              type="button"
+              onClick={togglePlay}
+              aria-label={tr('Phát video', 'Play video')}
+              className="absolute left-1/2 top-1/2 z-[15] flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white ring-1 ring-white/25 backdrop-blur-xs transition-transform hover:scale-105 hover:bg-red-800/90 sm:h-14 sm:w-14"
+            >
+              <Play className="ml-0.5 h-5 w-5 fill-white sm:h-6 sm:w-6" />
+            </button>
+          )}
 
           {/* Dynamic Floating Forensic Watermark Overlay Host (Preserved in Custom Fullscreen Stage) */}
           <div
             ref={wmHostRef}
             className="pointer-events-none absolute inset-0 z-10 overflow-hidden"
           />
+
+          {/* In-Video Settings Popover (Speed, Quality, View Mode & Subtle Protection Info) */}
+          <div
+            ref={settingsMenuRef}
+            data-testid="video-settings-menu"
+            role="menu"
+            aria-label={tr('Tùy chỉnh chế độ xem', 'Playback & view settings')}
+            className={
+              settingsOpen
+                ? 'absolute bottom-11 right-1.5 z-30 max-h-[calc(100%-3rem)] w-[252px] space-y-1.5 overflow-y-auto rounded-xl border border-white/15 bg-stone-950/95 p-2 text-xs text-stone-100 shadow-2xl backdrop-blur-md sm:bottom-14 sm:right-3.5 sm:w-64 sm:space-y-2.5 sm:p-3'
+                : 'hidden'
+            }
+          >
+            {/* Playback Speed (Inline single-row on mobile to prevent 16:9 clipping, stacked on desktop) */}
+            <div className="flex items-center gap-1.5 sm:block">
+              <div className="flex shrink-0 items-center justify-between text-[10.5px] font-semibold text-stone-400 sm:mb-1 sm:text-[11px]">
+                <span>{tr('Tốc độ', 'Speed')}</span>
+                <span className="hidden font-mono text-amber-300 sm:inline">{playbackRate}x</span>
+              </div>
+              <div className="grid flex-1 grid-cols-4 gap-0.5 rounded-lg bg-white/5 p-0.5 sm:gap-1">
+                {[0.75, 1, 1.25, 1.5].map((rate) => (
+                  <button
+                    key={rate}
+                    type="button"
+                    data-testid={`video-speed-btn-${rate}`}
+                    onClick={() => handleSpeedChange(rate)}
+                    className={`rounded-md py-1 text-[10.5px] font-bold transition-colors sm:text-[11px] ${
+                      playbackRate === rate
+                        ? 'bg-amber-500 text-stone-950'
+                        : 'text-stone-300 hover:bg-white/10 hover:text-white'
+                    }`}
+                  >
+                    {rate}x
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Video Quality */}
+            {qualityOptions.length > 0 && (
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="ktn-video-quality-select"
+                  className="text-[10.5px] font-semibold text-stone-400 sm:text-[11px]"
+                >
+                  {tr('Chất lượng', 'Quality')}
+                </label>
+                <select
+                  id="ktn-video-quality-select"
+                  data-testid="video-quality-select"
+                  value={selectedQualityId}
+                  onChange={(e) => handleQualityChange(e.target.value)}
+                  disabled={lockedControls}
+                  aria-label={tr('Chất lượng video', 'Video quality')}
+                  className="h-6 rounded-lg border border-white/15 bg-stone-900 px-2 text-[10.5px] font-bold text-stone-100 focus:border-amber-400 focus:outline-none disabled:opacity-40 sm:h-7 sm:text-[11px]"
+                >
+                  <option value="auto">{tr('Tự động', 'Auto')}</option>
+                  {qualityOptions.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {/* View Mode Selector (Desktop Theater + Fit/Fill Frame + Fullscreen) */}
+            <div className="border-t border-white/10 pt-1.5 sm:pt-2">
+              <p className="mb-1 hidden text-[11px] font-semibold text-stone-400 sm:block">
+                {tr('Chế độ xem', 'View mode')}
+              </p>
+              <div className="grid grid-cols-2 gap-1 sm:gap-1.5">
+                {onToggleTheaterMode && (
+                  <button
+                    type="button"
+                    data-testid="video-theater-mode-btn"
+                    onClick={() => {
+                      onToggleTheaterMode();
+                      setSettingsOpen(false);
+                    }}
+                    className={`hidden items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2 py-1.5 text-[11px] font-bold transition-colors lg:inline-flex ${
+                      isTheaterMode
+                        ? 'bg-amber-500 text-stone-950'
+                        : 'bg-white/10 text-stone-200 hover:bg-white/20'
+                    }`}
+                  >
+                    <RectangleHorizontal className="h-3.5 w-3.5 shrink-0" />
+                    <span>{isTheaterMode ? tr('Thu gọn', 'Default') : tr('Mở rộng', 'Theater')}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  data-testid="video-fit-mode-btn"
+                  onClick={() => {
+                    setVideoFitMode((prev) => (prev === 'contain' ? 'cover' : 'contain'));
+                    setSettingsOpen(false);
+                  }}
+                  className={`inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 text-[10.5px] font-bold transition-colors sm:py-1.5 sm:text-[11px] ${
+                    videoFitMode === 'cover'
+                      ? 'bg-amber-500 text-stone-950'
+                      : 'bg-white/10 text-stone-200 hover:bg-white/20'
+                  } ${onToggleTheaterMode ? 'lg:hidden' : ''}`}
+                >
+                  <Expand className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
+                  <span>{videoFitMode === 'cover' ? tr('Vừa khung', 'Fit') : tr('Lấp đầy', 'Fill')}</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="video-settings-fullscreen-btn"
+                  onClick={() => {
+                    setSettingsOpen(false);
+                    void toggleFullscreen();
+                  }}
+                  disabled={lockedControls}
+                  className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg bg-white/10 px-2 py-1 text-[10.5px] font-bold text-stone-200 hover:bg-white/20 disabled:opacity-40 sm:py-1.5 sm:text-[11px]"
+                >
+                  {isFullscreen ? (
+                    <Minimize2 className="h-3 w-3 shrink-0 text-amber-300 sm:h-3.5 sm:w-3.5" />
+                  ) : (
+                    <Maximize2 className="h-3 w-3 shrink-0 text-amber-300 sm:h-3.5 sm:w-3.5" />
+                  )}
+                  <span>
+                    {isFullscreen ? tr('Thu nhỏ', 'Exit full') : tr('Toàn màn hình', 'Fullscreen')}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {/* Subtle Protection Metadata (Tucked inside Settings instead of cluttering main bar) */}
+            {activeDrmSystem && (
+              <div
+                data-testid="drm-active-badge"
+                className="flex items-center gap-1.5 border-t border-white/10 pt-1.5 text-[10px] font-medium text-emerald-300/90 sm:pt-2"
+              >
+                <ShieldCheck className="h-3 w-3 shrink-0 text-emerald-400" />
+                <span>
+                  {tr('Bản quyền:', 'Protected:')}{' '}
+                  {activeDrmSystem === 'fairplay'
+                    ? 'FairPlay DRM'
+                    : activeDrmSystem === 'playready'
+                    ? 'PlayReady DRM'
+                    : 'Widevine DRM'}
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* In-Video Compact Bottom Control Overlay */}
+          {!lockedControls && (
+            <div
+              data-testid="video-overlay-controls"
+              className={`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/90 via-black/55 to-transparent px-2 pb-1.5 pt-5 text-xs text-white transition-opacity duration-200 sm:px-3.5 sm:pb-2.5 sm:pt-7 ${
+                showOverlayControls
+                  ? 'pointer-events-auto opacity-100'
+                  : 'pointer-events-none opacity-0 group-hover/player:pointer-events-auto group-hover/player:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100'
+              }`}
+            >
+              {/* Slim Progress Scrubber */}
+              <div className="mb-1 flex items-center gap-2 sm:mb-1.5">
+                <input
+                  type="range"
+                  data-testid="video-seek-slider"
+                  min={0}
+                  max={duration > 0 ? duration : 100}
+                  step={0.5}
+                  value={Math.min(currentTime, duration > 0 ? duration : 100)}
+                  disabled={lockedControls || duration <= 0}
+                  onChange={(e) => handleSeekChange(Number(e.target.value))}
+                  aria-label={tr('Tua video bài giảng', 'Seek lesson video')}
+                  className="h-1 w-full cursor-pointer accent-amber-400 transition-all hover:h-1.5 disabled:cursor-not-allowed disabled:opacity-40"
+                />
+              </div>
+
+              {/* Single-Row Minimal Controls */}
+              <div className="flex items-center justify-between gap-1 sm:gap-1.5">
+                <div className="flex min-w-0 items-center gap-1 sm:gap-1.5">
+                  <button
+                    type="button"
+                    data-testid="toggle-video-play-btn"
+                    onClick={togglePlay}
+                    disabled={lockedControls}
+                    aria-label={
+                      effectiveStatus === 'playing' ? tr('Tạm dừng', 'Pause') : tr('Phát', 'Play')
+                    }
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-red-700/95 text-white hover:bg-red-600 disabled:opacity-40 sm:w-auto sm:gap-1 sm:px-2.5"
+                  >
+                    {effectiveStatus === 'playing' ? (
+                      <>
+                        <Pause className="h-3.5 w-3.5" />
+                        <span className="hidden text-[11px] font-bold sm:inline">
+                          {tr('Dừng', 'Pause')}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <Play className="h-3.5 w-3.5 fill-white" />
+                        <span className="hidden text-[11px] font-bold sm:inline">
+                          {tr('Phát', 'Play')}
+                        </span>
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="video-mute-btn"
+                    onClick={toggleMute}
+                    disabled={lockedControls}
+                    aria-label={isMuted ? tr('Bật tiếng', 'Unmute') : tr('Tắt tiếng', 'Mute')}
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20 disabled:opacity-40"
+                  >
+                    {isMuted ? (
+                      <VolumeX className="h-3.5 w-3.5 text-red-300" />
+                    ) : (
+                      <Volume2 className="h-3.5 w-3.5 text-amber-300" />
+                    )}
+                  </button>
+
+                  <span className="shrink-0 font-mono text-[10px] tabular-nums text-white/85 sm:text-[11px]">
+                    {formatVideoTime(currentTime)}
+                    <span className="hidden sm:inline"> / {formatVideoTime(duration)}</span>
+                  </span>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+                  {onAskAtTimestamp && (
+                    <button
+                      type="button"
+                      data-testid="ask-video-timestamp-btn"
+                      onClick={() => {
+                        const sec = Math.max(
+                          0,
+                          Math.floor(videoRef.current?.currentTime ?? currentTime ?? 0)
+                        );
+                        if (videoRef.current && !videoRef.current.paused) {
+                          videoRef.current.pause();
+                        }
+                        onAskAtTimestamp(sec);
+                      }}
+                      title={tr('Hỏi về đoạn này', 'Ask at this time')}
+                      aria-label={tr('Hỏi về đoạn này', 'Ask at this time')}
+                      className="inline-flex h-8 w-8 items-center justify-center gap-1 rounded-lg bg-white/10 text-[11px] font-bold text-amber-200 transition-colors hover:bg-white/20 sm:w-auto sm:px-2"
+                    >
+                      <MessageSquare className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+                      <span className="hidden sm:inline">{tr('Hỏi', 'Ask')}</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    data-testid="mark-lesson-complete-btn"
+                    onClick={onMarkCompleted}
+                    className={`inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-lg px-2 text-[10.5px] font-bold transition-colors sm:px-2.5 sm:text-[11px] ${
+                      isCompleted
+                        ? 'bg-emerald-600/95 text-white'
+                        : 'bg-white/10 text-white hover:bg-white/20'
+                    }`}
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                    <span>
+                      {isCompleted ? tr('Đã hoàn thành', 'Completed') : tr('Hoàn thành', 'Done')}
+                    </span>
+                  </button>
+
+                  <button
+                    ref={settingsBtnRef}
+                    type="button"
+                    data-testid="video-settings-btn"
+                    onClick={() => setSettingsOpen((prev) => !prev)}
+                    aria-expanded={settingsOpen}
+                    aria-haspopup="menu"
+                    aria-label={tr('Tùy chỉnh chế độ xem', 'Playback & view settings')}
+                    title={tr('Tốc độ, chất lượng & chế độ xem', 'Speed, quality & view mode')}
+                    className={`inline-flex h-8 min-w-[32px] items-center justify-center gap-1 rounded-lg px-1.5 text-[11px] font-bold transition-colors sm:px-2 ${
+                      settingsOpen
+                        ? 'bg-amber-500 text-stone-950'
+                        : 'bg-white/10 text-white hover:bg-white/20'
+                    }`}
+                  >
+                    <Settings className="h-3.5 w-3.5 shrink-0" />
+                    {playbackRate !== 1 && (
+                      <span className="hidden font-mono text-[10px] sm:inline">{playbackRate}x</span>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="video-fullscreen-btn"
+                    onClick={toggleFullscreen}
+                    disabled={lockedControls}
+                    aria-label={
+                      isFullscreen
+                        ? tr('Thoát toàn màn hình', 'Exit fullscreen')
+                        : tr('Toàn màn hình', 'Fullscreen')
+                    }
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20 disabled:opacity-40"
+                  >
+                    {isFullscreen ? (
+                      <Minimize2 className="h-3.5 w-3.5 text-amber-300" />
+                    ) : (
+                      <Maximize2 className="h-3.5 w-3.5 text-amber-300" />
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Non-DRM Compatibility Notice when drmFallbackAllowed is active */}
@@ -1314,198 +1718,6 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
             <span>{fallbackNotice}</span>
           </div>
         )}
-
-        {/* Custom Seek Bar + Bottom Control Strip (Inside Fullscreen Stage) */}
-        <div className="border-t border-stone-800 bg-stone-900 px-3 py-2 text-xs text-stone-200">
-          {/* Interactive Progress Scrubber */}
-          <div className="mb-1.5 flex items-center gap-2">
-            <input
-              type="range"
-              data-testid="video-seek-slider"
-              min={0}
-              max={duration > 0 ? duration : 100}
-              step={0.5}
-              value={Math.min(currentTime, duration > 0 ? duration : 100)}
-              disabled={lockedControls || duration <= 0}
-              onChange={(e) => handleSeekChange(Number(e.target.value))}
-              aria-label={tr('Tua video bài giảng', 'Seek lesson video')}
-              className="h-1.5 w-full cursor-pointer accent-amber-500 disabled:cursor-not-allowed disabled:opacity-40"
-            />
-            <span className="shrink-0 font-mono text-[10.5px] text-stone-400">
-              {formatVideoTime(currentTime)} / {formatVideoTime(duration)}
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                data-testid="toggle-video-play-btn"
-                onClick={togglePlay}
-                disabled={lockedControls}
-                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-red-800 px-2.5 py-1 text-xs font-bold text-white hover:bg-red-700 disabled:opacity-40"
-              >
-                {effectiveStatus === 'playing' ? (
-                  <>
-                    <Pause className="h-3.5 w-3.5" />
-                    <span>{tr('Tạm dừng', 'Pause')}</span>
-                  </>
-                ) : (
-                  <>
-                    <Play className="h-3.5 w-3.5 fill-white" />
-                    <span>{tr('Phát', 'Play')}</span>
-                  </>
-                )}
-              </button>
-
-              <button
-                type="button"
-                data-testid="video-mute-btn"
-                onClick={toggleMute}
-                disabled={lockedControls}
-                aria-label={isMuted ? tr('Bật tiếng', 'Unmute') : tr('Tắt tiếng', 'Mute')}
-                className="inline-flex min-h-[34px] items-center justify-center rounded-lg border border-stone-700 bg-stone-800 px-2 text-stone-200 hover:bg-stone-700 disabled:opacity-40"
-              >
-                {isMuted ? (
-                  <VolumeX className="h-3.5 w-3.5 text-red-400" />
-                ) : (
-                  <Volume2 className="h-3.5 w-3.5 text-amber-400" />
-                )}
-              </button>
-
-              <span className="inline-flex items-center gap-1 rounded-md bg-stone-800 px-2 py-1 text-[11px] font-medium text-stone-300">
-                <strong className="text-amber-300">
-                  {effectiveStatus === 'playing'
-                    ? tr('Đang phát', 'Playing')
-                    : effectiveStatus === 'paused'
-                    ? tr('Tạm dừng', 'Paused')
-                    : effectiveStatus === 'loading'
-                    ? tr('Đang tải...', 'Loading...')
-                    : effectiveStatus === 'expired'
-                    ? tr('Đã hết hạn', 'Expired')
-                    : effectiveStatus === 'unentitled'
-                    ? tr('Chưa mở khóa', 'Locked')
-                    : effectiveStatus === 'error'
-                    ? tr('Lỗi luồng phát', 'Stream error')
-                    : tr('Sẵn sàng', 'Ready')}
-                </strong>
-              </span>
-
-              {activeDrmSystem && (
-                <span
-                  data-testid="drm-active-badge"
-                  className="inline-flex items-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-950/60 px-2 py-1 text-[10.5px] font-bold uppercase tracking-wider text-emerald-300"
-                >
-                  <ShieldCheck className="h-3 w-3 text-emerald-400" />
-                  <span>
-                    {activeDrmSystem === 'fairplay'
-                      ? 'FairPlay DRM'
-                      : activeDrmSystem === 'playready'
-                      ? 'PlayReady DRM'
-                      : 'Widevine DRM'}
-                  </span>
-                </span>
-              )}
-            </div>
-
-            {/* Quality, Speed, Q&A, Completion & Protected Fullscreen Actions */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              {qualityOptions.length > 0 && (
-                <select
-                  data-testid="video-quality-select"
-                  value={selectedQualityId}
-                  onChange={(e) => handleQualityChange(e.target.value)}
-                  disabled={lockedControls}
-                  aria-label={tr('Chất lượng video', 'Video quality')}
-                  className="h-[26px] rounded-lg border border-stone-700 bg-stone-800 px-1.5 text-[10.5px] font-bold text-stone-200 focus:border-amber-500 focus:outline-none disabled:opacity-40"
-                >
-                  <option value="auto">{tr('Tự động', 'Auto')}</option>
-                  {qualityOptions.map((opt) => (
-                    <option key={opt.id} value={opt.id}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              )}
-
-              <div className="flex items-center gap-0.5 rounded-lg bg-stone-800 p-0.5">
-                {[0.75, 1, 1.25, 1.5].map((rate) => (
-                  <button
-                    key={rate}
-                    type="button"
-                    onClick={() => handleSpeedChange(rate)}
-                    className={`rounded-md px-1.5 py-0.5 text-[10.5px] font-bold transition-colors ${
-                      playbackRate === rate
-                        ? 'bg-amber-500 text-stone-950'
-                        : 'text-stone-400 hover:text-white'
-                    }`}
-                  >
-                    {rate}x
-                  </button>
-                ))}
-              </div>
-
-              {onAskAtTimestamp &&
-                effectiveStatus !== 'unentitled' &&
-                effectiveStatus !== 'expired' && (
-                  <button
-                    type="button"
-                    data-testid="ask-video-timestamp-btn"
-                    onClick={() => {
-                      const sec = Math.max(
-                        0,
-                        Math.floor(videoRef.current?.currentTime ?? currentTime ?? 0)
-                      );
-                      if (videoRef.current && !videoRef.current.paused) {
-                        videoRef.current.pause();
-                      }
-                      onAskAtTimestamp(sec);
-                    }}
-                    className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-amber-500/50 bg-amber-500/20 px-2.5 py-1 text-xs font-bold text-amber-200 transition-colors hover:bg-amber-500/30"
-                  >
-                    <MessageSquare className="h-3.5 w-3.5 text-amber-300" />
-                    <span>{tr('Hỏi về đoạn này', 'Ask at this time')}</span>
-                  </button>
-                )}
-
-              <button
-                type="button"
-                data-testid="mark-lesson-complete-btn"
-                onClick={onMarkCompleted}
-                disabled={
-                  effectiveStatus === 'unentitled' || effectiveStatus === 'expired'
-                }
-                className={`inline-flex min-h-[34px] items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
-                  isCompleted
-                    ? 'bg-emerald-700 text-white'
-                    : 'border border-stone-700 bg-stone-800 text-stone-200 hover:bg-stone-700'
-                }`}
-              >
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                <span>{isCompleted ? tr('Đã hoàn thành', 'Completed') : tr('Hoàn thành', 'Complete')}</span>
-              </button>
-
-              <button
-                type="button"
-                data-testid="video-fullscreen-btn"
-                onClick={toggleFullscreen}
-                disabled={lockedControls}
-                aria-label={
-                  isFullscreen
-                    ? tr('Thoát toàn màn hình', 'Exit fullscreen')
-                    : tr('Toàn màn hình', 'Fullscreen')
-                }
-                className="inline-flex min-h-[34px] items-center justify-center gap-1 rounded-lg border border-stone-700 bg-stone-800 px-2.5 py-1 text-xs font-bold text-stone-200 hover:bg-stone-700 disabled:opacity-40"
-              >
-                {isFullscreen ? (
-                  <Minimize2 className="h-3.5 w-3.5 text-amber-300" />
-                ) : (
-                  <Maximize2 className="h-3.5 w-3.5 text-amber-300" />
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   );

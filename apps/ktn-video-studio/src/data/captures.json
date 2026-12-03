@@ -1,0 +1,1834 @@
+{
+  "capturedAt": "2026-11-26T00:21:43.940Z",
+  "desktopViewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "mobileViewport": {
+    "width": 390,
+    "height": 844
+  },
+  "screens": {
+    "public_tuvan": {
+      "file": "captures/01_public_tuvan.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "quickButtons": {
+          "x": 0.1181,
+          "y": 0.7276,
+          "w": 0.1543,
+          "h": 0.04,
+          "cx": 0.1952,
+          "cy": 0.7476
+        },
+        "chatInput": {
+          "x": 0.1181,
+          "y": 0.7765,
+          "w": 0.7262,
+          "h": 0.0444,
+          "cx": 0.4812,
+          "cy": 0.7987
+        }
+      }
+    },
+    "login_page": {
+      "file": "captures/02_login_page.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "emailInput": {
+          "x": 0.4649,
+          "y": 0.4433,
+          "w": 0.3288,
+          "h": 0.0422,
+          "cx": 0.6293,
+          "cy": 0.4644
+        },
+        "passwordInput": {
+          "x": 0.4649,
+          "y": 0.5211,
+          "w": 0.3288,
+          "h": 0.0422,
+          "cx": 0.6293,
+          "cy": 0.5422
+        },
+        "submitBtn": {
+          "x": 0.4649,
+          "y": 0.5767,
+          "w": 0.3288,
+          "h": 0.0467,
+          "cx": 0.6293,
+          "cy": 0.6
+        }
+      }
+    },
+    "advisor_inbox": {
+      "file": "captures/03_advisor_inbox.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "pushBtn": {
+          "x": 0.8773,
+          "y": 0.0844,
+          "w": 0.0761,
+          "h": 0.0333,
+          "cx": 0.9154,
+          "cy": 0.1011
+        },
+        "statusFilter": {
+          "x": 0.2324,
+          "y": 0.2011,
+          "w": 0.0428,
+          "h": 0.0272,
+          "cx": 0.2538,
+          "cy": 0.2147
+        },
+        "filterTabs": {
+          "x": 0.1856,
+          "y": 0.1948,
+          "w": 0.194,
+          "h": 0.04,
+          "cx": 0.2826,
+          "cy": 0.2148
+        },
+        "claimBtn": {
+          "x": 0.3154,
+          "y": 0.3022,
+          "w": 0.0509,
+          "h": 0.0233,
+          "cx": 0.3409,
+          "cy": 0.3139
+        },
+        "profilePanel": {
+          "x": 0.7865,
+          "y": 0.1433,
+          "w": 0.2017,
+          "h": 0.8333,
+          "cx": 0.8873,
+          "cy": 0.56
+        },
+        "createOrderBtn": {
+          "x": 0.709,
+          "y": 0.8728,
+          "w": 0.0692,
+          "h": 0.0294,
+          "cx": 0.7435,
+          "cy": 0.8875
+        }
+      }
+    },
+    "advisor_claimed": {
+      "file": "captures/04_advisor_claimed_quickreply.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "quickReplyBtn": {
+          "x": 0.3913,
+          "y": 0.4872,
+          "w": 0.3111,
+          "h": 0.3667,
+          "cx": 0.5469,
+          "cy": 0.6706
+        },
+        "noteToggle": {
+          "x": 0.4338,
+          "y": 0.8739,
+          "w": 0.0792,
+          "h": 0.0272,
+          "cx": 0.4734,
+          "cy": 0.8875
+        },
+        "createOrderBtn": {
+          "x": 0.709,
+          "y": 0.8728,
+          "w": 0.0692,
+          "h": 0.0294,
+          "cx": 0.7435,
+          "cy": 0.8875
+        }
+      }
+    },
+    "advisor_vietqr": {
+      "file": "captures/05_advisor_vietqr_modal.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "courseAndDuration": {
+          "x": 0.3343,
+          "y": 0.3556,
+          "w": 0.3292,
+          "h": 0.2089,
+          "cx": 0.4988,
+          "cy": 0.46
+        },
+        "duration3m": {
+          "x": 0.5035,
+          "y": 0.5217,
+          "w": 0.1597,
+          "h": 0.0389,
+          "cx": 0.5833,
+          "cy": 0.5411
+        },
+        "submitOrder": {
+          "x": 0.5656,
+          "y": 0.6739,
+          "w": 0.0976,
+          "h": 0.0378,
+          "cx": 0.6144,
+          "cy": 0.6928
+        }
+      }
+    },
+    "advisor_mobile": {
+      "file": "captures/06_advisor_mobile.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "targets": {
+        "pushBtn": {
+          "x": 0.5786,
+          "y": 0.1339,
+          "w": 0.2811,
+          "h": 0.0355,
+          "cx": 0.7191,
+          "cy": 0.1517
+        }
+      }
+    },
+    "admin_bot_settings": {
+      "file": "captures/07_admin_bot_settings.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "botToggle": {
+          "x": 0.1896,
+          "y": 0.22,
+          "w": 0.3896,
+          "h": 0.0644,
+          "cx": 0.3844,
+          "cy": 0.2522
+        },
+        "vietqrToggle": {
+          "x": 0.5875,
+          "y": 0.22,
+          "w": 0.3896,
+          "h": 0.0644,
+          "cx": 0.7823,
+          "cy": 0.2522
+        },
+        "seedFaqBtn": {
+          "x": 0.7741,
+          "y": 0.1611,
+          "w": 0.1132,
+          "h": 0.0333,
+          "cx": 0.8307,
+          "cy": 0.1778
+        },
+        "saveConfigBtn": {
+          "x": 0.8928,
+          "y": 0.1611,
+          "w": 0.0843,
+          "h": 0.0333,
+          "cx": 0.9349,
+          "cy": 0.1778
+        },
+        "settingsTab": {
+          "x": 0.4004,
+          "y": 0.0856,
+          "w": 0.0591,
+          "h": 0.0311,
+          "cx": 0.43,
+          "cy": 0.1011
+        }
+      }
+    },
+    "admin_staff_settings": {
+      "file": "captures/08_admin_staff_settings.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "staffHeading": {
+          "x": 0.2049,
+          "y": 0.5589,
+          "w": 0.1413,
+          "h": 0.0222,
+          "cx": 0.2755,
+          "cy": 0.57
+        },
+        "saveStaffBtn": {
+          "x": 0.89,
+          "y": 0.5922,
+          "w": 0.087,
+          "h": 0.0344,
+          "cx": 0.9336,
+          "cy": 0.6094
+        },
+        "copyCredBtn": {
+          "x": 0.8285,
+          "y": 0.6556,
+          "w": 0.1159,
+          "h": 0.0289,
+          "cx": 0.8865,
+          "cy": 0.67
+        },
+        "statusToggleBtn": {
+          "x": 0.8998,
+          "y": 0.7578,
+          "w": 0.0772,
+          "h": 0.0289,
+          "cx": 0.9385,
+          "cy": 0.7722
+        }
+      }
+    },
+    "admin_ai_flags": {
+      "file": "captures/09_admin_ai_flags.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "flagsTab": {
+          "x": 0.2529,
+          "y": 0.0856,
+          "w": 0.0791,
+          "h": 0.0311,
+          "cx": 0.2924,
+          "cy": 0.1011
+        },
+        "flagCard": {
+          "x": 0.1778,
+          "y": 0.1422,
+          "w": 0.8111,
+          "h": 0.3533,
+          "cx": 0.5833,
+          "cy": 0.3189
+        },
+        "firstFlagCard": {
+          "x": 0.1778,
+          "y": 0.1422,
+          "w": 0.8111,
+          "h": 0.18,
+          "cx": 0.5833,
+          "cy": 0.2322
+        },
+        "confirmFlagBtn": {
+          "x": 0.8474,
+          "y": 0.2778,
+          "w": 0.0723,
+          "h": 0.0267,
+          "cx": 0.8835,
+          "cy": 0.2911
+        },
+        "actionBtns": {
+          "x": 0.8398,
+          "y": 0.2763,
+          "w": 0.1389,
+          "h": 0.0296,
+          "cx": 0.9093,
+          "cy": 0.2911
+        }
+      }
+    },
+    "admin_analytics": {
+      "file": "captures/10_admin_analytics.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "reportTab": {
+          "x": 0.3347,
+          "y": 0.0856,
+          "w": 0.0629,
+          "h": 0.0311,
+          "cx": 0.3662,
+          "cy": 0.1011
+        },
+        "kpiCards": {
+          "x": 0.1778,
+          "y": 0.2467,
+          "w": 0.8111,
+          "h": 0.0822,
+          "cx": 0.5833,
+          "cy": 0.2878
+        },
+        "exportCsvBtn": {
+          "x": 0.8378,
+          "y": 0.1811,
+          "w": 0.1406,
+          "h": 0.0356,
+          "cx": 0.9082,
+          "cy": 0.1989
+        }
+      }
+    },
+    "web_ktn_hero": {
+      "file": "captures/11_web_ktn_hero.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "trialHeaderBtn": {
+          "x": 0.8469,
+          "y": 0.0122,
+          "w": 0.0865,
+          "h": 0.0422,
+          "cx": 0.8901,
+          "cy": 0.0333
+        },
+        "headerCTAs": {
+          "x": 0.7574,
+          "y": 0.0119,
+          "w": 0.1764,
+          "h": 0.0459,
+          "cx": 0.8456,
+          "cy": 0.0348
+        },
+        "heroBanner": {
+          "x": 0,
+          "y": 0.0678,
+          "w": 1,
+          "h": 0.5333,
+          "cx": 0.5,
+          "cy": 0.3344
+        },
+        "spotlightSection": {
+          "x": 0.1111,
+          "y": 0.7078,
+          "w": 0.7778,
+          "h": 0.5384,
+          "cx": 0.5,
+          "cy": 0.977
+        }
+      }
+    },
+    "web_ktn_courses": {
+      "file": "captures/12_web_ktn_courses.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "mamNonCard": {
+          "x": 0.1222,
+          "y": 0.1845,
+          "w": 0.1785,
+          "h": 0.4536,
+          "cx": 0.2115,
+          "cy": 0.4113
+        },
+        "tieuHocCard": {
+          "x": 0.3146,
+          "y": 0.1845,
+          "w": 0.1785,
+          "h": 0.4536,
+          "cx": 0.4038,
+          "cy": 0.4113
+        },
+        "vipCard": {
+          "x": 0.5069,
+          "y": 0.1845,
+          "w": 0.1785,
+          "h": 0.4536,
+          "cx": 0.5962,
+          "cy": 0.4113
+        },
+        "thieuNienCard": {
+          "x": 0.6993,
+          "y": 0.1845,
+          "w": 0.1785,
+          "h": 0.4536,
+          "cx": 0.7885,
+          "cy": 0.4113
+        }
+      }
+    },
+    "web_ktn_library": {
+      "file": "captures/13_web_ktn_library.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "filterBar": {
+          "x": 0.0972,
+          "y": 0.3599,
+          "w": 0.3114,
+          "h": 0.0489,
+          "cx": 0.2529,
+          "cy": 0.3844
+        },
+        "searchInput": {
+          "x": 0.7222,
+          "y": 0.3599,
+          "w": 0.1806,
+          "h": 0.0489,
+          "cx": 0.8125,
+          "cy": 0.3844
+        },
+        "bookGrid": {
+          "x": 0.0972,
+          "y": 0.4366,
+          "w": 0.8056,
+          "h": 0.397,
+          "cx": 0.5,
+          "cy": 0.6351
+        }
+      }
+    },
+    "web_ktn_register": {
+      "file": "captures/14_web_ktn_register.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "nameInput": {
+          "x": 0.3444,
+          "y": 0.4714,
+          "w": 0.3111,
+          "h": 0.0467,
+          "cx": 0.5,
+          "cy": 0.4947
+        },
+        "phoneInput": {
+          "x": 0.3444,
+          "y": 0.5536,
+          "w": 0.3111,
+          "h": 0.0467,
+          "cx": 0.5,
+          "cy": 0.5769
+        },
+        "nameAndPhone": {
+          "x": 0.3444,
+          "y": 0.4533,
+          "w": 0.3111,
+          "h": 0.1467,
+          "cx": 0.5,
+          "cy": 0.5267
+        },
+        "submitBtn": {
+          "x": 0.3444,
+          "y": 0.6969,
+          "w": 0.3111,
+          "h": 0.0489,
+          "cx": 0.5,
+          "cy": 0.7214
+        }
+      }
+    },
+    "web_giasu_hero": {
+      "file": "captures/15_web_giasu_hero.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "gradeGrid": {
+          "x": 0.5211,
+          "y": 0.2144,
+          "w": 0.3532,
+          "h": 0.0868,
+          "cx": 0.6977,
+          "cy": 0.2578
+        },
+        "gradeAndSubject": {
+          "x": 0.5199,
+          "y": 0.1919,
+          "w": 0.3569,
+          "h": 0.1881,
+          "cx": 0.6984,
+          "cy": 0.2859
+        },
+        "subjectGroup": {
+          "x": 0.5211,
+          "y": 0.3412,
+          "w": 0.3532,
+          "h": 0.0381,
+          "cx": 0.6977,
+          "cy": 0.3603
+        },
+        "modeToggle": {
+          "x": 0.5211,
+          "y": 0.3949,
+          "w": 0.3532,
+          "h": 0.0506,
+          "cx": 0.6977,
+          "cy": 0.4202
+        },
+        "heroApplyBtn": {
+          "x": 0.5211,
+          "y": 0.5928,
+          "w": 0.3532,
+          "h": 0.0489,
+          "cx": 0.6977,
+          "cy": 0.6172
+        }
+      }
+    },
+    "web_giasu_tuition": {
+      "file": "captures/16_web_giasu_tuition.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "tuitionTable": {
+          "x": 0.1118,
+          "y": 0.1639,
+          "w": 0.7764,
+          "h": 0.1989,
+          "cx": 0.5,
+          "cy": 0.2633
+        },
+        "lessonSteps": {
+          "x": 0.1111,
+          "y": 0.5294,
+          "w": 0.7778,
+          "h": 0.0836,
+          "cx": 0.5,
+          "cy": 0.5713
+        },
+        "zaloReportCard": {
+          "x": 0.1111,
+          "y": 0.6486,
+          "w": 0.7778,
+          "h": 0.2817,
+          "cx": 0.5,
+          "cy": 0.7894
+        }
+      }
+    },
+    "web_giasu_faculty": {
+      "file": "captures/17_web_giasu_faculty.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "facultyCard": {
+          "x": 0.1111,
+          "y": 0.2225,
+          "w": 0.316,
+          "h": 0.2789,
+          "cx": 0.2691,
+          "cy": 0.3619
+        },
+        "verificationCard": {
+          "x": 0.441,
+          "y": 0.2225,
+          "w": 0.4479,
+          "h": 0.2789,
+          "cx": 0.6649,
+          "cy": 0.3619
+        }
+      }
+    },
+    "web_giasu_books": {
+      "file": "captures/18_web_giasu_books.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "allBooksBtn": {
+          "x": 0.75,
+          "y": 0.1825,
+          "w": 0.1388,
+          "h": 0.04,
+          "cx": 0.8195,
+          "cy": 0.2025
+        },
+        "bookGrid": {
+          "x": 0.1111,
+          "y": 0.2492,
+          "w": 0.7778,
+          "h": 0.468,
+          "cx": 0.5,
+          "cy": 0.4831
+        }
+      }
+    },
+    "student_home": {
+      "file": "captures/19_student_home.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "nextClassCard": {
+          "x": 0.1778,
+          "y": 0.0711,
+          "w": 0.8111,
+          "h": 0.1194,
+          "cx": 0.5833,
+          "cy": 0.1308
+        },
+        "joinZoomBtn": {
+          "x": 0.8396,
+          "y": 0.1097,
+          "w": 0.0715,
+          "h": 0.0422,
+          "cx": 0.8754,
+          "cy": 0.1308
+        },
+        "scheduleCalendar": {
+          "x": 0.1778,
+          "y": 0.2017,
+          "w": 0.8111,
+          "h": 0.2497,
+          "cx": 0.5833,
+          "cy": 0.3265
+        },
+        "firstScheduleBlock": {
+          "x": 0.3272,
+          "y": 0.3514,
+          "w": 0.1057,
+          "h": 0.0811,
+          "cx": 0.38,
+          "cy": 0.3919
+        }
+      }
+    },
+    "student_learning": {
+      "file": "captures/20_student_learning.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "lessonHeader": {
+          "x": 0.1778,
+          "y": 0.0711,
+          "w": 0.8111,
+          "h": 0.1871,
+          "cx": 0.5833,
+          "cy": 0.1646
+        },
+        "homeworkTab": {
+          "x": 0.2599,
+          "y": 0.7863,
+          "w": 0.0833,
+          "h": 0.0422,
+          "cx": 0.3016,
+          "cy": 0.8074
+        },
+        "forumTab": {
+          "x": 0.4419,
+          "y": 0.7863,
+          "w": 0.0633,
+          "h": 0.0422,
+          "cx": 0.4735,
+          "cy": 0.8074
+        },
+        "curriculumSidebar": {
+          "x": 0.725,
+          "y": 0.1807,
+          "w": 0.2639,
+          "h": 0.9022,
+          "cx": 0.8569,
+          "cy": 0.6318
+        }
+      }
+    },
+    "student_flashcards": {
+      "file": "captures/21_student_flashcards.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "levelTabs": {
+          "x": 0.3167,
+          "y": 0.1383,
+          "w": 0.5333,
+          "h": 0.0422,
+          "cx": 0.5833,
+          "cy": 0.1594
+        },
+        "autoAudioBtn": {
+          "x": 0.6377,
+          "y": 0.0803,
+          "w": 0.0566,
+          "h": 0.0378,
+          "cx": 0.666,
+          "cy": 0.0992
+        },
+        "writeBtn": {
+          "x": 0.7316,
+          "y": 0.7983,
+          "w": 0.0795,
+          "h": 0.0533,
+          "cx": 0.7714,
+          "cy": 0.825
+        },
+        "rememberBtn": {
+          "x": 0.3556,
+          "y": 0.7983,
+          "w": 0.3705,
+          "h": 0.0533,
+          "cx": 0.5408,
+          "cy": 0.825
+        }
+      }
+    },
+    "student_games": {
+      "file": "captures/22_student_games.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "levelSelector": {
+          "x": 0.2722,
+          "y": 0.1911,
+          "w": 0.6222,
+          "h": 0.1533,
+          "cx": 0.5833,
+          "cy": 0.2678
+        },
+        "firstGameCard": {
+          "x": 0.2722,
+          "y": 0.4,
+          "w": 0.3063,
+          "h": 0.3289,
+          "cx": 0.4253,
+          "cy": 0.5644
+        },
+        "firstPlayBtn": {
+          "x": 0.4872,
+          "y": 0.6667,
+          "w": 0.0788,
+          "h": 0.0422,
+          "cx": 0.5266,
+          "cy": 0.6878
+        }
+      }
+    },
+    "student_classrooms": {
+      "file": "captures/23_student_classrooms.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "liveClassCard": {
+          "x": 0.1778,
+          "y": 0.0711,
+          "w": 0.8111,
+          "h": 0.2369,
+          "cx": 0.5833,
+          "cy": 0.1896
+        },
+        "attendanceBadge": {
+          "x": 0.8613,
+          "y": 0.2525,
+          "w": 0.1158,
+          "h": 0.0311,
+          "cx": 0.9192,
+          "cy": 0.2681
+        },
+        "openChatBtn": {
+          "x": 0.1896,
+          "y": 0.2469,
+          "w": 0.1113,
+          "h": 0.0422,
+          "cx": 0.2452,
+          "cy": 0.2681
+        },
+        "homeworkArea": {
+          "x": 0.1896,
+          "y": 0.3969,
+          "w": 0.256,
+          "h": 0.2869,
+          "cx": 0.3176,
+          "cy": 0.5404
+        }
+      }
+    },
+    "student_chat": {
+      "file": "captures/24_student_chat.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "roomList": {
+          "x": 0.1785,
+          "y": 0.0678,
+          "w": 0.2431,
+          "h": 0.9133,
+          "cx": 0.3,
+          "cy": 0.5244
+        },
+        "activeRoomItem": {
+          "x": 0.1785,
+          "y": 0.1222,
+          "w": 0.2424,
+          "h": 0.0667,
+          "cx": 0.2997,
+          "cy": 0.1556
+        },
+        "pinnedBanner": {
+          "x": 0.422,
+          "y": 0.128,
+          "w": 0.5655,
+          "h": 0.041,
+          "cx": 0.7048,
+          "cy": 0.1485
+        },
+        "composerArea": {
+          "x": 0.5146,
+          "y": 0.9211,
+          "w": 0.4123,
+          "h": 0.0422,
+          "cx": 0.7207,
+          "cy": 0.9422
+        },
+        "fullComposer": {
+          "x": 0.425,
+          "y": 0.9096,
+          "w": 0.5639,
+          "h": 0.0652,
+          "cx": 0.7069,
+          "cy": 0.9422
+        }
+      }
+    },
+    "teacher_home": {
+      "file": "captures/25_teacher_home.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "weekRange": {
+          "x": 0.2869,
+          "y": 0.0911,
+          "w": 0.081,
+          "h": 0.0222,
+          "cx": 0.3274,
+          "cy": 0.1022
+        },
+        "classLegend": {
+          "x": 0.1882,
+          "y": 0.13,
+          "w": 0.7903,
+          "h": 0.0333,
+          "cx": 0.5833,
+          "cy": 0.1467
+        },
+        "weekGrid": {
+          "x": 0.1778,
+          "y": 0.1889,
+          "w": 0.8111,
+          "h": 0.2706,
+          "cx": 0.5833,
+          "cy": 0.3242
+        },
+        "yct2Block": {
+          "x": 0.3303,
+          "y": 0.2817,
+          "w": 0.1039,
+          "h": 0.0867,
+          "cx": 0.3822,
+          "cy": 0.325
+        },
+        "yct3Block": {
+          "x": 0.4404,
+          "y": 0.2817,
+          "w": 0.1039,
+          "h": 0.0867,
+          "cx": 0.4923,
+          "cy": 0.325
+        }
+      }
+    },
+    "teacher_sheet": {
+      "file": "captures/26_teacher_sheet.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "classSidebar": {
+          "x": 0.1778,
+          "y": 0.1422,
+          "w": 0.1667,
+          "h": 0.1589,
+          "cx": 0.2611,
+          "cy": 0.2217
+        },
+        "pendingPill": {
+          "x": 0.7846,
+          "y": 0.0833,
+          "w": 0.0899,
+          "h": 0.0333,
+          "cx": 0.8296,
+          "cy": 0.1
+        },
+        "createStudentBtn": {
+          "x": 0.8801,
+          "y": 0.0844,
+          "w": 0.0983,
+          "h": 0.0311,
+          "cx": 0.9293,
+          "cy": 0.1
+        },
+        "classSheet": {
+          "x": 0.3528,
+          "y": 0.1422,
+          "w": 0.6361,
+          "h": 0.2361,
+          "cx": 0.6708,
+          "cy": 0.2603
+        }
+      }
+    },
+    "teacher_grading": {
+      "file": "captures/27_teacher_grading.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "gradingPopup": {
+          "x": 0.2667,
+          "y": 0.2319,
+          "w": 0.4667,
+          "h": 0.5494,
+          "cx": 0.5,
+          "cy": 0.5067
+        },
+        "scoreInput": {
+          "x": 0.4717,
+          "y": 0.4808,
+          "w": 0.0444,
+          "h": 0.0289,
+          "cx": 0.4939,
+          "cy": 0.4953
+        },
+        "scoreBar": {
+          "x": 0.2782,
+          "y": 0.4785,
+          "w": 0.4417,
+          "h": 0.0341,
+          "cx": 0.4991,
+          "cy": 0.4956
+        },
+        "feedbackInput": {
+          "x": 0.2785,
+          "y": 0.6042,
+          "w": 0.4431,
+          "h": 0.0556,
+          "cx": 0.5,
+          "cy": 0.6319
+        },
+        "feedbackArea": {
+          "x": 0.2782,
+          "y": 0.5252,
+          "w": 0.4417,
+          "h": 0.237,
+          "cx": 0.4991,
+          "cy": 0.6437
+        },
+        "saveGradeBtn": {
+          "x": 0.7063,
+          "y": 0.2511,
+          "w": 0.0167,
+          "h": 0.0267,
+          "cx": 0.7146,
+          "cy": 0.2644
+        }
+      }
+    },
+    "teacher_forum": {
+      "file": "captures/28_teacher_forum.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "leaderboard": {
+          "x": 0.1778,
+          "y": 0.0711,
+          "w": 0.8111,
+          "h": 0.0422,
+          "cx": 0.5833,
+          "cy": 0.0922
+        },
+        "forumInbox": {
+          "x": 0.1778,
+          "y": 0.0711,
+          "w": 0.8111,
+          "h": 0.2906,
+          "cx": 0.5833,
+          "cy": 0.2164
+        }
+      }
+    },
+    "teacher_chat": {
+      "file": "captures/29_teacher_chat.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "newMessageBtn": {
+          "x": 0.347,
+          "y": 0.0789,
+          "w": 0.0655,
+          "h": 0.0311,
+          "cx": 0.3797,
+          "cy": 0.0944
+        },
+        "roomList": {
+          "x": 0.1785,
+          "y": 0.0678,
+          "w": 0.2431,
+          "h": 0.9133,
+          "cx": 0.3,
+          "cy": 0.5244
+        },
+        "composerArea": {
+          "x": 0.5146,
+          "y": 0.9211,
+          "w": 0.4123,
+          "h": 0.0422,
+          "cx": 0.7207,
+          "cy": 0.9422
+        },
+        "fullComposer": {
+          "x": 0.425,
+          "y": 0.9096,
+          "w": 0.5639,
+          "h": 0.0652,
+          "cx": 0.7069,
+          "cy": 0.9422
+        }
+      }
+    },
+    "admin_overview": {
+      "file": "captures/30_admin_overview.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "summaryStrip": {
+          "x": 0.1778,
+          "y": 0.0711,
+          "w": 0.8111,
+          "h": 0.077,
+          "cx": 0.5833,
+          "cy": 0.1096
+        },
+        "kpiPendingOrders": {
+          "x": 0.1854,
+          "y": 0.1039,
+          "w": 0.2495,
+          "h": 0.0311,
+          "cx": 0.3102,
+          "cy": 0.1194
+        },
+        "kpiUnassignedStudents": {
+          "x": 0.4586,
+          "y": 0.1039,
+          "w": 0.2495,
+          "h": 0.0311,
+          "cx": 0.5833,
+          "cy": 0.1194
+        },
+        "kpiActiveClasses": {
+          "x": 0.7317,
+          "y": 0.1039,
+          "w": 0.2495,
+          "h": 0.0311,
+          "cx": 0.8565,
+          "cy": 0.1194
+        },
+        "quickOrders": {
+          "x": 0.1778,
+          "y": 0.1659,
+          "w": 0.8111,
+          "h": 0.3489,
+          "cx": 0.5833,
+          "cy": 0.3404
+        }
+      }
+    },
+    "admin_students": {
+      "file": "captures/31_admin_students.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "bulkImportBtn": {
+          "x": 0.7384,
+          "y": 0.1078,
+          "w": 0.1469,
+          "h": 0.04,
+          "cx": 0.8119,
+          "cy": 0.1278
+        },
+        "createStudentBtn": {
+          "x": 0.8895,
+          "y": 0.1078,
+          "w": 0.0876,
+          "h": 0.04,
+          "cx": 0.9333,
+          "cy": 0.1278
+        },
+        "searchInput": {
+          "x": 0.1896,
+          "y": 0.1594,
+          "w": 0.2222,
+          "h": 0.0333,
+          "cx": 0.3007,
+          "cy": 0.1761
+        }
+      }
+    },
+    "admin_classes": {
+      "file": "captures/32_admin_classes.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "createClassBtn": {
+          "x": 0.8911,
+          "y": 0.1078,
+          "w": 0.0859,
+          "h": 0.04,
+          "cx": 0.9341,
+          "cy": 0.1278
+        },
+        "trackPills": {
+          "x": 0.1896,
+          "y": 0.2289,
+          "w": 0.7875,
+          "h": 0.04,
+          "cx": 0.5833,
+          "cy": 0.2489
+        },
+        "firstClassRow": {
+          "x": 0.1896,
+          "y": 0.2822,
+          "w": 0.7875,
+          "h": 0.0944,
+          "cx": 0.5833,
+          "cy": 0.3294
+        }
+      }
+    },
+    "admin_teachers": {
+      "file": "captures/33_admin_teachers.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "createTeacherBtn": {
+          "x": 0.8849,
+          "y": 0.1078,
+          "w": 0.0922,
+          "h": 0.04,
+          "cx": 0.931,
+          "cy": 0.1278
+        },
+        "firstTeacherRow": {
+          "x": 0.1896,
+          "y": 0.2733,
+          "w": 0.7875,
+          "h": 0.0656,
+          "cx": 0.5833,
+          "cy": 0.3061
+        },
+        "courseRequestsInbox": {
+          "x": 0.1778,
+          "y": 0.0889,
+          "w": 0.8111,
+          "h": 1.4683,
+          "cx": 0.5833,
+          "cy": 0.8231
+        }
+      }
+    },
+    "admin_orders": {
+      "file": "captures/34_admin_orders.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "sepayReconBtn": {
+          "x": 0.3301,
+          "y": 0.1078,
+          "w": 0.0938,
+          "h": 0.0378,
+          "cx": 0.377,
+          "cy": 0.1267
+        },
+        "orderFilterBar": {
+          "x": 0.1896,
+          "y": 0.1567,
+          "w": 0.7875,
+          "h": 0.0378,
+          "cx": 0.5833,
+          "cy": 0.1756
+        },
+        "firstOrderRow": {
+          "x": 0.1896,
+          "y": 0.2361,
+          "w": 0.7875,
+          "h": 0.0767,
+          "cx": 0.5833,
+          "cy": 0.2744
+        }
+      }
+    },
+    "student_schedule_click": {
+      "file": "captures/19b_student_schedule_click.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "clickedBlock": {
+          "x": 0.3272,
+          "y": 0.3514,
+          "w": 0.1057,
+          "h": 0.0811,
+          "cx": 0.38,
+          "cy": 0.3919
+        },
+        "studentPopover": {
+          "x": 0.4384,
+          "y": 0.3514,
+          "w": 0.1778,
+          "h": 0.195,
+          "cx": 0.5273,
+          "cy": 0.4489
+        },
+        "joinZoomBtn": {
+          "x": 0.4474,
+          "y": 0.4497,
+          "w": 0.1597,
+          "h": 0.0378,
+          "cx": 0.5273,
+          "cy": 0.4686
+        },
+        "viewClassBtn": {
+          "x": 0.4474,
+          "y": 0.4942,
+          "w": 0.0778,
+          "h": 0.0378,
+          "cx": 0.4863,
+          "cy": 0.5131
+        },
+        "openChatBtn": {
+          "x": 0.5294,
+          "y": 0.4942,
+          "w": 0.0778,
+          "h": 0.0378,
+          "cx": 0.5683,
+          "cy": 0.5131
+        },
+        "actionButtons": {
+          "x": 0.4474,
+          "y": 0.4942,
+          "w": 0.1598,
+          "h": 0.0378,
+          "cx": 0.5273,
+          "cy": 0.5131
+        }
+      }
+    },
+    "teacher_schedule_click": {
+      "file": "captures/25b_teacher_schedule_click.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "clickedBlock": {
+          "x": 0.3303,
+          "y": 0.2817,
+          "w": 0.1039,
+          "h": 0.0867,
+          "cx": 0.3822,
+          "cy": 0.325
+        },
+        "sessionPopover": {
+          "x": 0.4397,
+          "y": 0.2817,
+          "w": 0.2,
+          "h": 0.2794,
+          "cx": 0.5397,
+          "cy": 0.4214
+        },
+        "joinMeetingBtn": {
+          "x": 0.455,
+          "y": 0.4389,
+          "w": 0.1139,
+          "h": 0.0256,
+          "cx": 0.5119,
+          "cy": 0.4517
+        },
+        "taughtBtn": {
+          "x": 0.4487,
+          "y": 0.4861,
+          "w": 0.0579,
+          "h": 0.0606,
+          "cx": 0.4776,
+          "cy": 0.5164
+        },
+        "enterClassBtn": {
+          "x": 0.5728,
+          "y": 0.4861,
+          "w": 0.0579,
+          "h": 0.0606,
+          "cx": 0.6017,
+          "cy": 0.5164
+        },
+        "bottomActions": {
+          "x": 0.4487,
+          "y": 0.4861,
+          "w": 0.182,
+          "h": 0.0606,
+          "cx": 0.5397,
+          "cy": 0.5164
+        }
+      }
+    },
+    "ta_calendar_banner": {
+      "file": "captures/ta_01_calendar_banner.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "alertBanner": {
+          "x": 0.1778,
+          "y": 0.0711,
+          "w": 0.8111,
+          "h": 0.1611,
+          "cx": 0.5833,
+          "cy": 0.1517
+        },
+        "bannerTaughtBtn": {
+          "x": 0.8809,
+          "y": 0.1189,
+          "w": 0.0591,
+          "h": 0.04,
+          "cx": 0.9104,
+          "cy": 0.1389
+        }
+      }
+    },
+    "ta_postpone_popover": {
+      "file": "captures/ta_04_postpone_popover.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "postponeForm": {
+          "x": 0.5498,
+          "y": 0.5339,
+          "w": 0.2,
+          "h": 0.3739,
+          "cx": 0.6498,
+          "cy": 0.7208
+        }
+      }
+    },
+    "ta_class_sheet": {
+      "file": "captures/ta_03_class_sheet.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "sheetBar": {
+          "x": 0.3528,
+          "y": 0.225,
+          "w": 0.6361,
+          "h": 0.0633,
+          "cx": 0.6708,
+          "cy": 0.2567
+        }
+      }
+    },
+    "ta_countdown_done": {
+      "file": "captures/ta_02_countdown_dismiss.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "countdownRow": {
+          "x": 0.1778,
+          "y": 0.0711,
+          "w": 0.8111,
+          "h": 0.15,
+          "cx": 0.5833,
+          "cy": 0.1461
+        },
+        "countdownItem": {
+          "x": 0.1882,
+          "y": 0.1144,
+          "w": 0.7903,
+          "h": 0.0422,
+          "cx": 0.5833,
+          "cy": 0.1356
+        }
+      }
+    },
+    "blog_admin_list": {
+      "file": "captures/35_blog_admin_list.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "statusTabs": {
+          "x": 0.1174,
+          "y": 0.1478,
+          "w": 0.7653,
+          "h": 0.0522,
+          "cx": 0.5,
+          "cy": 0.1739
+        },
+        "actionToolbar": {
+          "x": 0.3023,
+          "y": 0.0889,
+          "w": 0.5811,
+          "h": 0.04,
+          "cx": 0.5928,
+          "cy": 0.1089
+        },
+        "firstPostCard": {
+          "x": 0.1174,
+          "y": 0.2689,
+          "w": 0.7653,
+          "h": 0.1289,
+          "cx": 0.5,
+          "cy": 0.3333
+        }
+      }
+    },
+    "blog_admin_writers": {
+      "file": "captures/36_blog_admin_writers.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "issuedCard": {
+          "x": 0.2569,
+          "y": 0.3197,
+          "w": 0.4861,
+          "h": 0.0867,
+          "cx": 0.5,
+          "cy": 0.3631
+        },
+        "writerRow": {
+          "x": 0.2569,
+          "y": 0.4197,
+          "w": 0.4861,
+          "h": 0.0661,
+          "cx": 0.5,
+          "cy": 0.4528
+        }
+      }
+    },
+    "blog_admin_reorder": {
+      "file": "captures/37_blog_admin_reorder.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "reorderHeader": {
+          "x": 0.1167,
+          "y": 0.1467,
+          "w": 0.7667,
+          "h": 0.1222,
+          "cx": 0.5,
+          "cy": 0.2078
+        },
+        "firstReorderPinBtn": {
+          "x": 0.6781,
+          "y": 0.3033,
+          "w": 0.0727,
+          "h": 0.04,
+          "cx": 0.7144,
+          "cy": 0.3233
+        }
+      }
+    },
+    "blog_admin_analytics": {
+      "file": "captures/38_blog_admin_analytics.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "kpiGrid": {
+          "x": 0.1167,
+          "y": 0.2289,
+          "w": 0.7667,
+          "h": 0.1411,
+          "cx": 0.5,
+          "cy": 0.2994
+        },
+        "sourcesCard": {
+          "x": 0.6352,
+          "y": 0.3878,
+          "w": 0.2482,
+          "h": 0.3406,
+          "cx": 0.7593,
+          "cy": 0.5581
+        }
+      }
+    },
+    "blog_public_home": {
+      "file": "captures/39_blog_public_home.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "masthead": {
+          "x": 0,
+          "y": 0.0722,
+          "w": 1,
+          "h": 0.3424,
+          "cx": 0.5,
+          "cy": 0.2434
+        },
+        "featuredCard": {
+          "x": 0.1278,
+          "y": 0.4413,
+          "w": 0.7444,
+          "h": 0.4106,
+          "cx": 0.5,
+          "cy": 0.6466
+        }
+      }
+    },
+    "blog_writer_list": {
+      "file": "captures/40_blog_writer_list.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "writerStatusTabs": {
+          "x": 0.1174,
+          "y": 0.1478,
+          "w": 0.7653,
+          "h": 0.0522,
+          "cx": 0.5,
+          "cy": 0.1739
+        },
+        "writerToolbar": {
+          "x": 0.5217,
+          "y": 0.0889,
+          "w": 0.3616,
+          "h": 0.04,
+          "cx": 0.7025,
+          "cy": 0.1089
+        },
+        "revisionPostCard": {
+          "x": 0.1174,
+          "y": 0.3728,
+          "w": 0.7653,
+          "h": 0.1428,
+          "cx": 0.5,
+          "cy": 0.4442
+        },
+        "publishedPostCard": {
+          "x": 0.1174,
+          "y": 0.5156,
+          "w": 0.7653,
+          "h": 0.13,
+          "cx": 0.5,
+          "cy": 0.5806
+        }
+      }
+    },
+    "blog_writer_editor": {
+      "file": "captures/41_blog_writer_editor.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "revisionBanner": {
+          "x": 0.1389,
+          "y": 0.1022,
+          "w": 0.4722,
+          "h": 0.06,
+          "cx": 0.375,
+          "cy": 0.1322
+        },
+        "editorCanvas": {
+          "x": 0.1389,
+          "y": 0.4061,
+          "w": 0.4722,
+          "h": 0.6631,
+          "cx": 0.375,
+          "cy": 0.7376
+        },
+        "submitReviewBtn": {
+          "x": 0.8865,
+          "y": 0.0128,
+          "w": 0.0732,
+          "h": 0.0356,
+          "cx": 0.9231,
+          "cy": 0.0306
+        }
+      }
+    },
+    "blog_writer_seo": {
+      "file": "captures/42_blog_writer_seo.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "seoCard": {
+          "x": 0.7646,
+          "y": 0.5311,
+          "w": 0.2215,
+          "h": 0.4,
+          "cx": 0.8753,
+          "cy": 0.7311
+        },
+        "googlePreview": {
+          "x": 0.7646,
+          "y": 0.1322,
+          "w": 0.2215,
+          "h": 0.3989,
+          "cx": 0.8753,
+          "cy": 0.3317
+        }
+      }
+    },
+    "blog_writer_analytics": {
+      "file": "captures/43_blog_writer_analytics.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "writerTopPosts": {
+          "x": 0.1174,
+          "y": 0.6772,
+          "w": 0.7653,
+          "h": 0.0744,
+          "cx": 0.5,
+          "cy": 0.7144
+        },
+        "writerUtmBuilder": {
+          "x": 0.1167,
+          "y": 0.7706,
+          "w": 0.7667,
+          "h": 0.2294,
+          "cx": 0.5,
+          "cy": 0.8853
+        }
+      }
+    },
+    "aa_overview_table": {
+      "file": "captures/aa_01_overview_table.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "attendanceTab": {
+          "x": 0.3018,
+          "y": 0.0967,
+          "w": 0.1046,
+          "h": 0.04,
+          "cx": 0.3541,
+          "cy": 0.1167
+        },
+        "summaryTable": {
+          "x": 0.1896,
+          "y": 0.39,
+          "w": 0.7875,
+          "h": 0.26,
+          "cx": 0.5833,
+          "cy": 0.52
+        }
+      }
+    },
+    "aa_filter_incomplete": {
+      "file": "captures/aa_02_filter_incomplete.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "filterIncomplete": {
+          "x": 0.8858,
+          "y": 0.24,
+          "w": 0.0506,
+          "h": 0.0378,
+          "cx": 0.9111,
+          "cy": 0.2589
+        }
+      }
+    },
+    "aa_drilldown_export": {
+      "file": "captures/aa_03_drilldown_export.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "targets": {
+        "drilldownPanel": {
+          "x": 0.1778,
+          "y": 0.6867,
+          "w": 0.8111,
+          "h": 0.3367,
+          "cx": 0.5833,
+          "cy": 0.855
+        },
+        "exportBtn": {
+          "x": 0.8989,
+          "y": 0.1844,
+          "w": 0.0782,
+          "h": 0.04,
+          "cx": 0.938,
+          "cy": 0.2044
+        }
+      }
+    }
+  },
+  "generatedAt": "2026-12-02T05:12:34.561Z"
+}

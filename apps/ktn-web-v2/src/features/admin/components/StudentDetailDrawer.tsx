@@ -26,6 +26,7 @@ import {
   KeyRound,
   Link2,
   MessageSquare,
+  ChevronDown,
 } from 'lucide-react';
 import { getLeadSourceBadgeMeta } from './leadSourceMeta';
 import {
@@ -113,6 +114,7 @@ export interface StudentDetailDrawerProps {
   }) => Promise<unknown>;
   hasExistingOrders?: boolean;
   onCopyEmail?: (email: string) => void;
+  isOpsManager?: boolean;
 }
 
 export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
@@ -146,6 +148,7 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
   onManageLifecycle,
   hasExistingOrders = false,
   onCopyEmail,
+  isOpsManager = false,
 }) => {
   const { lang, tr } = useI18n();
   const durationUnitOptions = useMemo(() => getCourseDurationUnitOptions(lang), [lang]);
@@ -757,11 +760,12 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
             <button
               type="button"
               data-testid="drawer-back-btn"
+              aria-label={tr('Quay lại', 'Back')}
+              title={tr('Quay lại', 'Back')}
               onClick={onClose}
-              className="inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-stone-300 bg-white px-2.5 py-1 text-xs font-bold text-stone-800 hover:bg-stone-100 sm:hidden"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-stone-300 bg-white text-stone-800 hover:bg-stone-100 sm:hidden"
             >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>{tr('Quay lại', 'Back')}</span>
+              <ArrowLeft className="h-4 w-4" />
             </button>
 
             <div className="min-w-0">
@@ -943,58 +947,64 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                   </span>
                 </div>
 
-                {/* CRM & Zalo OA Metadata */}
-                <div
-                  data-testid="drawer-crm-sync-card"
-                  className="col-span-2 rounded-lg border border-sky-200/80 bg-sky-50/50 p-2.5"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                      <span className="font-bold text-stone-600">
-                        {tr('Nguồn CRM:', 'Lead source:')}
-                      </span>
-                      <span
-                        data-testid="drawer-info-lead-source"
-                        className={`rounded border px-1.5 py-0.5 text-[10px] font-bold ${
-                          getLeadSourceBadgeMeta(student.lead_source, null, lang).badgeClass
-                        }`}
-                      >
-                        {student.lead_source
-                          ? getLeadSourceBadgeMeta(student.lead_source, null, lang).label
-                          : tr('Chưa gắn nguồn', 'Unset')}
-                      </span>
-                      <span className="text-stone-600">
-                        Zalo ID:{' '}
-                        <strong
-                          data-testid="drawer-info-zalo-user-id"
-                          className="font-mono text-stone-900"
+                {/* CRM & Consultation Metadata (hide raw technical IDs when empty) */}
+                {(student.lead_source || student.zalo_user_id || student.consultation_id) && (
+                  <div
+                    data-testid="drawer-crm-sync-card"
+                    className="col-span-2 rounded-lg border border-sky-200/80 bg-sky-50/50 p-2.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                        <span className="font-bold text-stone-600">
+                          {tr('Nguồn:', 'Source:')}
+                        </span>
+                        <span
+                          data-testid="drawer-info-lead-source"
+                          className={`rounded border px-1.5 py-0.5 text-[10px] font-bold ${
+                            getLeadSourceBadgeMeta(student.lead_source, null, lang).badgeClass
+                          }`}
                         >
-                          {student.zalo_user_id || '—'}
-                        </strong>
-                      </span>
-                      <span className="text-stone-600">
-                        {tr('Hội thoại:', 'Thread:')}{' '}
-                        <strong
-                          data-testid="drawer-info-consultation-id"
-                          className="font-mono text-stone-900"
+                          {student.lead_source
+                            ? getLeadSourceBadgeMeta(student.lead_source, null, lang).label
+                            : tr('Chưa gắn nguồn', 'Unset')}
+                        </span>
+                        {student.zalo_user_id && (
+                          <span className="text-stone-600">
+                            Zalo:{' '}
+                            <strong
+                              data-testid="drawer-info-zalo-user-id"
+                              className="font-mono text-stone-800"
+                            >
+                              {student.zalo_user_id}
+                            </strong>
+                          </span>
+                        )}
+                        {student.consultation_id && (
+                          <span className="text-stone-600">
+                            {tr('Mã tư vấn:', 'Ref:')}{' '}
+                            <strong
+                              data-testid="drawer-info-consultation-id"
+                              className="font-mono text-stone-800"
+                            >
+                              {student.consultation_id}
+                            </strong>
+                          </span>
+                        )}
+                      </div>
+                      {student.consultation_id && onOpenConsultation && (
+                        <button
+                          type="button"
+                          data-testid="drawer-open-consultation-btn"
+                          onClick={() => onOpenConsultation(student.consultation_id!)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-sky-300 bg-white px-2 py-0.5 text-[11px] font-bold text-sky-900 hover:bg-sky-100"
                         >
-                          {student.consultation_id || '—'}
-                        </strong>
-                      </span>
+                          <MessageSquare className="h-3 w-3" />
+                          <span>{tr('Mở hội thoại tư vấn', 'Open consultation')}</span>
+                        </button>
+                      )}
                     </div>
-                    {student.consultation_id && onOpenConsultation && (
-                      <button
-                        type="button"
-                        data-testid="drawer-open-consultation-btn"
-                        onClick={() => onOpenConsultation(student.consultation_id!)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-sky-300 bg-white px-2 py-0.5 text-[11px] font-bold text-sky-900 hover:bg-sky-100"
-                      >
-                        <MessageSquare className="h-3 w-3" />
-                        <span>{tr('Mở hội thoại tư vấn', 'Open consultation')}</span>
-                      </button>
-                    )}
                   </div>
-                </div>
+                )}
               </div>
             ) : (
               <form
@@ -1005,8 +1015,8 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                 <div>
                   <label className="block text-[11px] font-bold text-stone-600">
                     {tr(
-                      'Email đăng nhập (Cố định theo Cognito/izTeach)',
-                      'Login Email (Fixed by Cognito/izTeach)'
+                      'Email đăng nhập (không thể thay đổi)',
+                      'Login Email (read-only)'
                     )}
                   </label>
                   <input
@@ -1062,7 +1072,7 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                 <div className="grid grid-cols-1 gap-2 rounded-lg border border-sky-200 bg-sky-50/40 p-2.5 sm:grid-cols-3">
                   <div>
                     <label className="block text-[11px] font-bold text-stone-700">
-                      {tr('Nguồn khách (Lead Source)', 'Lead Source')}
+                      {tr('Nguồn khách', 'Customer Source')}
                     </label>
                     <select
                       data-testid="drawer-profile-lead-source-select"
@@ -1075,25 +1085,27 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                       <option value="web_chat">Web Chat</option>
                       <option value="messenger">Messenger</option>
                       <option value="website">Website</option>
-                      <option value="authenticated_student">authenticated_student</option>
+                      <option value="authenticated_student">
+                        {tr('Học viên tự đăng ký', 'Signed-in student')}
+                      </option>
                     </select>
                   </div>
                   <div>
                     <label className="block text-[11px] font-bold text-stone-700">
-                      Zalo User ID
+                      {tr('Mã tài khoản Zalo (nếu có)', 'Zalo ID (optional)')}
                     </label>
                     <input
                       type="text"
                       data-testid="drawer-profile-zalo-id-input"
                       value={editZaloUserId}
                       onChange={(e) => setEditZaloUserId(e.target.value)}
-                      placeholder="zalo-u-..."
+                      placeholder={tr('Nhập mã Zalo...', 'Enter Zalo ID...')}
                       className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 font-mono text-xs font-semibold"
                     />
                   </div>
                   <div>
                     <label className="block text-[11px] font-bold text-stone-700">
-                      {tr('ID Hội thoại tư vấn', 'Consultation ID')}
+                      {tr('Mã hội thoại tư vấn', 'Consultation Ref')}
                     </label>
                     <div className="mt-1 flex gap-1">
                       <input
@@ -1101,7 +1113,7 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                         data-testid="drawer-profile-consultation-id-input"
                         value={editConsultationId}
                         onChange={(e) => setEditConsultationId(e.target.value)}
-                        placeholder="uuid..."
+                        placeholder={tr('Nhập mã hội thoại...', 'Enter thread ref...')}
                         className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-2 py-1.5 font-mono text-xs font-semibold"
                       />
                       <button
@@ -1160,26 +1172,28 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                   )}
                 </span>
               </h3>
-              <button
-                type="button"
-                data-testid="drawer-toggle-replace-mode-btn"
-                onClick={() => {
-                  const next = !showReplaceAllMode;
-                  setShowReplaceAllMode(next);
-                  setReplaceConfirmedCheck(false);
-                  if (next) {
-                    setReplaceTargetCourseIds(entitledCourses.map((c) => c.id));
-                  }
-                }}
-                className="inline-flex min-h-[26px] items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2 py-0.5 text-[10px] font-bold text-stone-600 hover:bg-stone-100"
-              >
-                <Layers className="h-3 w-3" />
-                <span>
-                  {showReplaceAllMode
-                    ? tr('Đóng chế độ thay thế', 'Close replace mode')
-                    : tr('Thay thế toàn bộ', 'Replace all')}
-                </span>
-              </button>
+              {!isOpsManager && (
+                <button
+                  type="button"
+                  data-testid="drawer-toggle-replace-mode-btn"
+                  onClick={() => {
+                    const next = !showReplaceAllMode;
+                    setShowReplaceAllMode(next);
+                    setReplaceConfirmedCheck(false);
+                    if (next) {
+                      setReplaceTargetCourseIds(entitledCourses.map((c) => c.id));
+                    }
+                  }}
+                  className="inline-flex min-h-[26px] items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2 py-0.5 text-[10px] font-bold text-stone-600 hover:bg-stone-100"
+                >
+                  <Layers className="h-3 w-3" />
+                  <span>
+                    {showReplaceAllMode
+                      ? tr('Đóng', 'Close')
+                      : tr('Thay thế', 'Replace')}
+                  </span>
+                </button>
+              )}
             </div>
 
             {/* Current Granted Courses List */}
@@ -1248,48 +1262,51 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                               {expInfo.adminStatusLabel}
                             </span>
                           </div>
-                          <p className="mt-0.5 font-mono text-[10px] text-stone-500">
-                            ID: {course.id}
-                            {expInfo.limitDateYmd
-                              ? ` · ${tr('Hạn:', 'Expires:')} ${expInfo.limitDateYmd}`
-                              : ''}
-                          </p>
-                        </div>
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          {onSetCourseDuration && (
-                            <button
-                              type="button"
-                              data-testid={`drawer-renew-course-btn-${course.id}`}
-                              disabled={isSettingCourseDuration}
-                              onClick={() => {
-                                if (isRenewPanelOpen) {
-                                  setActiveRenewCourseId(null);
-                                } else {
-                                  setActiveRenewCourseId(course.id);
-                                  setRenewPreset(course.durationPreset || '1m');
-                                  setRenewMode(
-                                    hasExistingLimit && !expInfo.isExpired
-                                      ? 'extend_from_current'
-                                      : 'set_from_now',
-                                  );
-                                }
-                              }}
-                              className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-50 disabled:opacity-50"
-                            >
-                              <span>{tr('Gia hạn', 'Renew')}</span>
-                            </button>
+                          {expInfo.limitDateYmd && (
+                            <p className="mt-0.5 text-[10px] text-stone-500">
+                              {tr('Hạn truy cập:', 'Expires:')} {expInfo.limitDateYmd}
+                            </p>
                           )}
-                          <button
-                            type="button"
-                            data-testid={`drawer-revoke-course-btn-${course.id}`}
-                            disabled={isRevokingCourse}
-                            onClick={() => setCoursePendingRevokeId(course.id)}
-                            className="inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1 text-[11px] font-bold text-red-800 hover:bg-red-50 disabled:opacity-50"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                            <span>{tr('Thu hồi', 'Revoke')}</span>
-                          </button>
                         </div>
+                        {(onSetCourseDuration || !isOpsManager) && (
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            {onSetCourseDuration && (
+                              <button
+                                type="button"
+                                data-testid={`drawer-renew-course-btn-${course.id}`}
+                                disabled={isSettingCourseDuration}
+                                onClick={() => {
+                                  if (isRenewPanelOpen) {
+                                    setActiveRenewCourseId(null);
+                                  } else {
+                                    setActiveRenewCourseId(course.id);
+                                    setRenewPreset(course.durationPreset || '1m');
+                                    setRenewMode(
+                                      hasExistingLimit && !expInfo.isExpired
+                                        ? 'extend_from_current'
+                                        : 'set_from_now',
+                                    );
+                                  }
+                                }}
+                                className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-50 disabled:opacity-50"
+                              >
+                                <span>{tr('Gia hạn', 'Renew')}</span>
+                              </button>
+                            )}
+                            {!isOpsManager && (
+                              <button
+                                type="button"
+                                data-testid={`drawer-revoke-course-btn-${course.id}`}
+                                disabled={isRevokingCourse}
+                                onClick={() => setCoursePendingRevokeId(course.id)}
+                                className="inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1 text-[11px] font-bold text-red-800 hover:bg-red-50 disabled:opacity-50"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                                <span>{tr('Thu hồi', 'Revoke')}</span>
+                              </button>
+                            )}
+                          </div>
+                        )}
                       </div>
 
                       {isRenewPanelOpen && onSetCourseDuration && (
@@ -1453,10 +1470,6 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                 </p>
                 <ul className="mt-1.5 list-inside list-disc space-y-0.5 text-[11px] text-red-900">
                   <li>
-                    {tr('Chỉ thu hồi mã khóa học', 'Only revokes course ID')}{' '}
-                    <code className="font-mono font-bold">{coursePendingRevokeObj.id}</code>.
-                  </li>
-                  <li>
                     {tr('Lớp học trực tiếp (', 'Live class (')}
                     <strong>{currentClassCode || tr('Chưa xếp lớp', 'Unassigned')}</strong>
                     {tr(') sẽ', ') will' )}{' '}
@@ -1519,8 +1532,8 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                 >
                   <span>
                     {tr(
-                      'Không tải được danh mục khóa học từ izTeach. Hệ thống không dùng khóa demo trong chế độ thật.',
-                      'Unable to load izTeach course catalog. Demo courses are disabled in live mode.'
+                      'Không tải được danh sách khóa học. Vui lòng thử lại.',
+                      'Unable to load courses. Please retry.'
                     )}
                   </span>
                   <button
@@ -1572,8 +1585,8 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                         value={courseSearchQuery}
                         onChange={(e) => setCourseSearchQuery(e.target.value)}
                         placeholder={tr(
-                          'Tìm khóa học trong catalog (tên, mã HSK/YCT, ID)...',
-                          'Search catalog (name, HSK/YCT code, ID)...'
+                          'Tìm khóa học (tên, mã HSK/YCT)...',
+                          'Search courses (name, HSK/YCT code)...'
                         )}
                         className="w-full rounded-lg border border-stone-200 bg-stone-50 py-1.5 pl-8 pr-2.5 text-xs font-medium text-stone-800 focus:border-red-800 focus:bg-white focus:outline-none"
                       />
@@ -1583,8 +1596,8 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                       {filteredCatalog.length === 0 ? (
                         <span className="text-[11px] text-stone-500">
                           {tr(
-                            'Không tìm thấy khóa học phù hợp trong catalog.',
-                            'No matching courses found in catalog.'
+                            'Không tìm thấy khóa học phù hợp.',
+                            'No matching courses found.'
                           )}
                         </span>
                       ) : (
@@ -1718,8 +1731,7 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                       <ul className="mt-1 space-y-0.5 text-[11px]">
                         {selectedCoursesPreview.map((c) => (
                           <li key={c.id} className="font-semibold text-emerald-900">
-                            + {tr('Thêm:', 'Add:')} {translateCourseTitle(c.fullDisplayLabel, lang)} (
-                            <code className="font-mono text-[10px]">{c.id}</code>)
+                            + {tr('Thêm:', 'Add:')} {translateCourseTitle(c.fullDisplayLabel, lang)}
                           </li>
                         ))}
                         <li className="text-stone-600">
@@ -1773,8 +1785,8 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
               )}
             </form>
 
-            {/* Explicit Replace All Courses Mode (Never used by default) */}
-            {showReplaceAllMode && (
+            {/* Explicit Replace All Courses Mode (Senior Admin only) */}
+            {!isOpsManager && showReplaceAllMode && (
               <form
                 data-testid="drawer-replace-courses-section"
                 onSubmit={handleReplaceAllSubmit}
@@ -2150,46 +2162,25 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
           </section>
 
           {/* =============================================================== */}
-          {/* KHU VỰC D: TRẠNG THÁI TÀI KHOẢN VÀ ĐỒNG BỘ                      */}
+          {/* KHU VỰC D: TRẠNG THÁI TÀI KHOẢN & ĐỒNG BỘ (gọn khi bình thường)  */}
           {/* =============================================================== */}
           <section
             data-testid="drawer-section-sync"
-            className="rounded-xl border border-stone-200 bg-white p-3.5 shadow-2xs"
+            className={`rounded-xl border p-3 shadow-2xs ${
+              syncBreakdown.needsAttention
+                ? 'border-amber-300 bg-amber-50/40'
+                : 'border-stone-200 bg-stone-50/60'
+            }`}
           >
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="flex items-center gap-1.5 font-display text-xs font-extrabold uppercase tracking-wide text-stone-700">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" />
-                <span>
-                  {tr('D. Trạng thái tài khoản & đồng bộ', 'D. Account & Sync Status')}
-                </span>
-              </h3>
-              <button
-                type="button"
-                data-testid="drawer-resync-student-btn"
-                disabled={isResyncing}
-                onClick={() => onResyncStudent(student)}
-                className={`inline-flex min-h-[30px] items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
-                  syncBreakdown.needsAttention
-                    ? 'bg-red-800 text-white hover:bg-red-900'
-                    : 'border border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
-                }`}
-              >
-                <RefreshCw
-                  className={`h-3 w-3 ${isResyncing ? 'animate-spin' : ''}`}
-                />
-                <span>{tr('Đồng bộ lại', 'Re-sync')}</span>
-              </button>
-            </div>
-
-            <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
-              {/* 1. Account Login Status */}
-              <div className="rounded-lg border border-stone-200/80 bg-stone-50/70 p-2.5">
-                <span className="block text-[10px] font-semibold text-stone-500">
-                  {tr('Tài khoản đăng nhập', 'Login Account')}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-stone-600">
+                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" />
+                  {tr('Trạng thái:', 'Status:')}
                 </span>
                 <span
                   data-testid="drawer-status-account"
-                  className={`mt-1 inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold ${
+                  className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold ${
                     syncBreakdown.accountTone === 'emerald'
                       ? 'bg-emerald-100 text-emerald-900'
                       : syncBreakdown.accountTone === 'red'
@@ -2204,42 +2195,23 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                   )}
                   {syncBreakdown.accountLabel}
                 </span>
-              </div>
-
-              {/* 2. Course Entitlements Sync Status */}
-              <div className="rounded-lg border border-stone-200/80 bg-stone-50/70 p-2.5">
-                <span className="block text-[10px] font-semibold text-stone-500">
-                  {tr('Quyền khóa học', 'Course Access')}
-                </span>
                 <span
                   data-testid="drawer-status-courses"
-                  className={`mt-1 inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold ${
+                  className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold ${
                     syncBreakdown.coursesTone === 'emerald'
-                      ? 'bg-emerald-100 text-emerald-900'
+                      ? 'bg-emerald-50 text-emerald-800'
                       : syncBreakdown.coursesTone === 'red'
                       ? 'bg-red-100 text-red-900'
                       : 'bg-amber-100 text-amber-900'
                   }`}
                 >
-                  {syncBreakdown.coursesTone === 'emerald' ? (
-                    <CheckCircle2 className="h-3 w-3" />
-                  ) : (
-                    <AlertCircle className="h-3 w-3" />
-                  )}
                   {syncBreakdown.coursesLabel}
-                </span>
-              </div>
-
-              {/* 3. Live Class Sync Status */}
-              <div className="rounded-lg border border-stone-200/80 bg-stone-50/70 p-2.5">
-                <span className="block text-[10px] font-semibold text-stone-500">
-                  {tr('Lớp học trực tiếp', 'Live Class')}
                 </span>
                 <span
                   data-testid="drawer-status-class"
-                  className={`mt-1 inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold ${
+                  className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold ${
                     syncBreakdown.classTone === 'emerald'
-                      ? 'bg-emerald-100 text-emerald-900'
+                      ? 'bg-emerald-50 text-emerald-800'
                       : syncBreakdown.classTone === 'red'
                       ? 'bg-red-100 text-red-900'
                       : syncBreakdown.classTone === 'amber'
@@ -2247,15 +2219,25 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                       : 'bg-stone-200/80 text-stone-700'
                   }`}
                 >
-                  {syncBreakdown.classTone === 'emerald' ? (
-                    <CheckCircle2 className="h-3 w-3" />
-                  ) : syncBreakdown.classTone === 'red' ||
-                    syncBreakdown.classTone === 'amber' ? (
-                    <AlertCircle className="h-3 w-3" />
-                  ) : null}
                   {syncBreakdown.classLabel}
                 </span>
               </div>
+              <button
+                type="button"
+                data-testid="drawer-resync-student-btn"
+                disabled={isResyncing}
+                onClick={() => onResyncStudent(student)}
+                className={`inline-flex min-h-[28px] shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                  syncBreakdown.needsAttention
+                    ? 'bg-red-800 text-white hover:bg-red-900'
+                    : 'border border-stone-200 bg-white text-stone-700 hover:bg-stone-100'
+                }`}
+              >
+                <RefreshCw
+                  className={`h-3 w-3 ${isResyncing ? 'animate-spin' : ''}`}
+                />
+                <span>{tr('Cập nhật lại', 'Refresh')}</span>
+              </button>
             </div>
 
             {student.last_sync_error && (
@@ -2263,7 +2245,7 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                 data-testid="drawer-sync-error-detail"
                 className="mt-2 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] text-red-900"
               >
-                {tr('Chi tiết lỗi đồng bộ gần nhất:', 'Latest sync error detail:')}{' '}
+                {tr('Chi tiết lỗi gần nhất:', 'Latest error detail:')}{' '}
                 <strong>{student.last_sync_error}</strong>
               </p>
             )}
@@ -2399,71 +2381,68 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
 
               <p className="mt-1.5 text-[11px] text-stone-600">
                 {tr(
-                  'Quản lý trạng thái đăng nhập, lưu trữ hồ sơ nghỉ học hoặc xóa có điều kiện. Hệ thống',
-                  'Manage login status, archive inactive profiles, or conditional delete. The system'
-                )}{' '}
-                <strong>
-                  {tr('bảo toàn tuyệt đối dữ liệu đơn hàng (', 'strictly preserves orders (')}
-                  <code className="font-mono">ktn_orders</code>
-                  {tr(
-                    '), thanh toán và lịch sử học tập',
-                    '), payment records, and learning history'
-                  )}
-                </strong>{' '}
-                {tr('theo chính sách lưu trữ.', 'per retention policy.')}
+                  'Tạm khóa, lưu trữ hoặc khôi phục tài khoản học viên. Dữ liệu đơn hàng và lịch sử học tập luôn được bảo toàn.',
+                  'Suspend, archive, or restore this student account. Orders and learning history are always preserved.'
+                )}
               </p>
 
-              {/* Multi-System Sync Status (Supabase / Cognito / izTeach) */}
-              <div
-                data-testid="drawer-lifecycle-multisystem-status"
-                className="mt-2.5 grid grid-cols-1 gap-2 rounded-xl border border-stone-200 bg-stone-50/80 p-2.5 text-[11px] sm:grid-cols-3"
-              >
-                <div className="rounded-lg bg-white p-2 border border-stone-200/80">
-                  <span className="block text-[10px] font-bold uppercase text-stone-500">
-                    1. Supabase (ktn_students)
-                  </span>
-                  <span
-                    data-testid="drawer-lifecycle-supabase-state"
-                    className="mt-0.5 block font-bold text-stone-900"
-                  >
-                    {syncBreakdown.accountLabel} ({syncBreakdown.effectiveAccountStatus})
-                  </span>
-                </div>
+              {/* Multi-System Sync Status (collapsed by default to reduce technical noise for daily ops) */}
+              <details className="group mt-2.5 rounded-xl border border-stone-200 bg-stone-50/80 px-2.5 py-2 text-[11px]">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-bold text-stone-600 hover:text-stone-900">
+                  <span>{tr('Chi tiết đồng bộ nâng cao (kỹ thuật)', 'Advanced sync details (technical)')}</span>
+                  <ChevronDown className="h-3.5 w-3.5 shrink-0 text-stone-400 transition-transform group-open:rotate-180" />
+                </summary>
+                <div
+                  data-testid="drawer-lifecycle-multisystem-status"
+                  className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3"
+                >
+                  <div className="rounded-lg bg-white p-2 border border-stone-200/80">
+                    <span className="block text-[10px] font-bold uppercase text-stone-500">
+                      1. Supabase (ktn_students)
+                    </span>
+                    <span
+                      data-testid="drawer-lifecycle-supabase-state"
+                      className="mt-0.5 block font-bold text-stone-900"
+                    >
+                      {syncBreakdown.accountLabel} ({syncBreakdown.effectiveAccountStatus})
+                    </span>
+                  </div>
 
-                <div className="rounded-lg bg-white p-2 border border-stone-200/80">
-                  <span className="block text-[10px] font-bold uppercase text-stone-500">
-                    2. Cognito (Auth Upstream)
-                  </span>
-                  <span
-                    data-testid="drawer-lifecycle-cognito-state"
-                    className="mt-0.5 block font-bold text-stone-800"
-                  >
-                    {student.cognito_user_id
-                      ? tr(
-                          `Đã liên kết (${student.cognito_user_id.slice(0, 8)}…) · Chưa hỗ trợ xóa cứng tự động`,
-                          `Linked (${student.cognito_user_id.slice(0, 8)}…) · No auto hard-delete`
-                        )
-                      : tr('Chưa liên kết Cognito UUID', 'Cognito UUID not linked')}
-                  </span>
-                </div>
+                  <div className="rounded-lg bg-white p-2 border border-stone-200/80">
+                    <span className="block text-[10px] font-bold uppercase text-stone-500">
+                      2. Cognito (Auth Upstream)
+                    </span>
+                    <span
+                      data-testid="drawer-lifecycle-cognito-state"
+                      className="mt-0.5 block font-bold text-stone-800"
+                    >
+                      {student.cognito_user_id
+                        ? tr(
+                            `Đã liên kết (${student.cognito_user_id.slice(0, 8)}…) · Chưa hỗ trợ xóa cứng tự động`,
+                            `Linked (${student.cognito_user_id.slice(0, 8)}…) · No auto hard-delete`
+                          )
+                        : tr('Chưa liên kết tài khoản xác thực', 'Auth account not linked')}
+                    </span>
+                  </div>
 
-                <div className="rounded-lg bg-white p-2 border border-stone-200/80">
-                  <span className="block text-[10px] font-bold uppercase text-stone-500">
-                    3. izTeach (LMS Upstream)
-                  </span>
-                  <span
-                    data-testid="drawer-lifecycle-izteach-state"
-                    className="mt-0.5 block font-bold text-stone-800"
-                  >
-                    {student.izteach_student_id || entitledCourses.length > 0
-                      ? tr(
-                          `Có dữ liệu (${entitledCourses.length} khóa) · Chỉ chặn đồng bộ ngược, chưa xóa cứng upstream`,
-                          `Has data (${entitledCourses.length} courses) · Reverse sync blocked only, no upstream hard-delete`
-                        )
-                      : tr('Chưa phát sinh khóa học izTeach', 'No izTeach courses yet')}
-                  </span>
+                  <div className="rounded-lg bg-white p-2 border border-stone-200/80">
+                    <span className="block text-[10px] font-bold uppercase text-stone-500">
+                      3. izTeach (LMS Upstream)
+                    </span>
+                    <span
+                      data-testid="drawer-lifecycle-izteach-state"
+                      className="mt-0.5 block font-bold text-stone-800"
+                    >
+                      {student.izteach_student_id || entitledCourses.length > 0
+                        ? tr(
+                            `Có dữ liệu (${entitledCourses.length} khóa) · Đã chặn đồng bộ ngược`,
+                            `Has data (${entitledCourses.length} courses) · Reverse sync blocked`
+                          )
+                        : tr('Chưa phát sinh khóa học trực tuyến', 'No online courses yet')}
+                    </span>
+                  </div>
                 </div>
-              </div>
+              </details>
 
               {/* Honest Post-Lifecycle Multi-System Feedback Banner */}
               {lastLifecycleFeedback && (
@@ -2493,40 +2472,27 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                   {lastLifecycleFeedback.action === 'delete' && (
                     <ul className="mt-1.5 list-inside list-disc space-y-0.5 text-[11px]">
                       <li>
-                        <strong>Supabase:</strong>{' '}
-                        {tr('Đã chuyển trạng thái', 'Marked')}{' '}
-                        <code className="font-mono">deleted</code>{' '}
-                        {tr('& chặn đồng bộ ngược', '& reverse sync blocked')} (
-                        <code className="font-mono">
-                          reverseSyncBlocked: {lastLifecycleFeedback.reverseSyncBlocked ? 'true' : 'false'}
-                        </code>
-                        ).
+                        <strong>{tr('Hồ sơ hoạt động:', 'Active profile:')}</strong>{' '}
+                        {tr(
+                          'Đã chuyển sang trạng thái đã xóa và chặn đồng bộ ngược.',
+                          'Marked as deleted and reverse sync blocked.'
+                        )}
                       </li>
                       <li>
                         <strong>Cognito & izTeach:</strong>{' '}
                         {lastLifecycleFeedback.upstreamVerified
                           ? tr(
-                              'Đã xác minh vô hiệu hóa/xóa trên Cognito và izTeach.',
-                              'Verified disabled/deleted on Cognito and izTeach.'
+                              'Đã xác minh vô hiệu hóa/xóa trên hệ thống gốc.',
+                              'Verified disabled/deleted upstream.'
                             )
                           : tr(
-                              'Chưa xác minh xóa/vô hiệu hóa tài khoản gốc trên Cognito/izTeach (hệ thống không báo xóa thành công toàn cục khi upstream chưa xác nhận).',
-                              'Root account deletion/disablement on Cognito/izTeach unverified (global deletion is not claimed until confirmed upstream).'
+                              'Chưa xác minh xóa/vô hiệu hóa tài khoản gốc trên Cognito/izTeach.',
+                              'Root account deletion/disablement on Cognito/izTeach unverified.'
                             )}
                       </li>
                       <li>
-                        <strong>{tr('Chính sách lưu trữ:', 'Retention Policy:')}</strong>{' '}
-                        {tr('Dữ liệu đơn hàng (', 'Orders (')}
-                        <code className="font-mono">ktn_orders</code>
-                        {tr(
-                          '), thanh toán và lịch sử học tập được giữ nguyên',
-                          '), payments, and learning history preserved'
-                        )}{' '}
-                        (
-                        <code className="font-mono">
-                          preservedOrders: {lastLifecycleFeedback.preservedOrders ? 'true' : 'false'}
-                        </code>
-                        ).
+                        <strong>{tr('Bảo toàn dữ liệu:', 'Data retention:')}</strong>{' '}
+                        {tr('Đơn hàng (ktn_orders), thanh toán và lịch sử học tập vẫn được giữ nguyên.', 'Orders (ktn_orders), payments, and learning history preserved.')}
                       </li>
                     </ul>
                   )}
@@ -2585,20 +2551,22 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                   <span>{tr('Khôi phục', 'Restore')}</span>
                 </button>
 
-                <button
-                  type="button"
-                  data-testid="drawer-lifecycle-delete-btn"
-                  disabled={isManagingLifecycle}
-                  onClick={() => {
-                    setPendingLifecycleAction('delete');
-                    setLifecycleReason('');
-                    setDeleteConfirmChecked(false);
-                  }}
-                  className="inline-flex min-h-[34px] items-center justify-center gap-1 rounded-xl border border-red-300 bg-red-50 px-2.5 py-1.5 text-xs font-bold text-red-900 hover:bg-red-100 disabled:opacity-50"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  <span>{tr('Xóa vĩnh viễn có điều kiện', 'Conditional Delete')}</span>
-                </button>
+                {!isOpsManager && (
+                  <button
+                    type="button"
+                    data-testid="drawer-lifecycle-delete-btn"
+                    disabled={isManagingLifecycle}
+                    onClick={() => {
+                      setPendingLifecycleAction('delete');
+                      setLifecycleReason('');
+                      setDeleteConfirmChecked(false);
+                    }}
+                    className="inline-flex min-h-[34px] items-center justify-center gap-1 rounded-xl border border-red-300 bg-red-50 px-2.5 py-1.5 text-xs font-bold text-red-900 hover:bg-red-100 disabled:opacity-50"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>{tr('Xóa vĩnh viễn có điều kiện', 'Conditional Delete')}</span>
+                  </button>
+                )}
               </div>
 
               {pendingLifecycleAction && (
@@ -2812,8 +2780,8 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                                 : typeof res?.message === 'string' && res.message
                                 ? res.message
                                 : tr(
-                                    `Đã cập nhật trạng thái (${actionToRun}) cho học viên ${student.email}.`,
-                                    `Updated status (${actionToRun}) for student ${student.email}.`
+                                    `Đã cập nhật trạng thái cho học viên ${student.email}.`,
+                                    `Updated status for student ${student.email}.`
                                   ),
                           });
 

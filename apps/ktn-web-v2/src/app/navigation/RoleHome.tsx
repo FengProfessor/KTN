@@ -3,16 +3,33 @@ import { Navigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useUiStore } from '@/stores/useUiStore';
-import { StudentHome } from '@/features/dashboard/components/StudentHome';
-import { TeacherHome } from '@/features/teacher/components/TeacherHome';
-import { AdminHome } from '@/features/admin/components/AdminHome';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { useI18n } from '@/i18n';
 
+const StudentHome = lazyWithRetry(() =>
+  import('@/features/dashboard/components/StudentHome').then((m) => ({ default: m.StudentHome }))
+);
+const TeacherHome = lazyWithRetry(() =>
+  import('@/features/teacher/components/TeacherHome').then((m) => ({ default: m.TeacherHome }))
+);
+const AdminHome = lazyWithRetry(() =>
+  import('@/features/admin/components/AdminHome').then((m) => ({ default: m.AdminHome }))
+);
 const ConsultationCrmWorkspace = lazyWithRetry(() =>
   import('@/features/consultations/ConsultationCrmWorkspace').then((m) => ({
     default: m.ConsultationCrmWorkspace,
   }))
+);
+const BlogWorkspace = lazyWithRetry(() =>
+  import('@/features/blog/components/BlogWorkspace').then((m) => ({
+    default: m.BlogWorkspace,
+  }))
+);
+
+const HomeLoadingFallback: React.FC = () => (
+  <div className="flex min-h-[200px] items-center justify-center p-6">
+    <Loader2 className="h-6 w-6 animate-spin text-red-800" />
+  </div>
 );
 
 export const RoleHome: React.FC = () => {
@@ -29,7 +46,7 @@ export const RoleHome: React.FC = () => {
       >
         <Loader2 className="h-6 w-6 animate-spin text-red-800" />
         <p className="mt-2 text-xs font-semibold text-stone-600">
-          {tr('Đang khôi phục phiên làm việc...', 'Restoring session...')}
+          {tr('Đang tải...', 'Loading...')}
         </p>
       </div>
     );
@@ -43,26 +60,42 @@ export const RoleHome: React.FC = () => {
 
   switch (role) {
     case 'teacher':
-      return <TeacherHome />;
+      return (
+        <Suspense fallback={<HomeLoadingFallback />}>
+          <TeacherHome />
+        </Suspense>
+      );
     case 'admin':
-      return <AdminHome />;
+      return (
+        <Suspense fallback={<HomeLoadingFallback />}>
+          <AdminHome />
+        </Suspense>
+      );
     case 'advisor':
       return (
-        <Suspense
-          fallback={
-            <div className="flex min-h-[200px] items-center justify-center p-6">
-              <Loader2 className="h-6 w-6 animate-spin text-red-800" />
-            </div>
-          }
-        >
+        <Suspense fallback={<HomeLoadingFallback />}>
           <ConsultationCrmWorkspace />
         </Suspense>
       );
+    case 'writer':
+      return (
+        <Suspense fallback={<HomeLoadingFallback />}>
+          <BlogWorkspace />
+        </Suspense>
+      );
     case 'student':
-      return <StudentHome />;
+      return (
+        <Suspense fallback={<HomeLoadingFallback />}>
+          <StudentHome />
+        </Suspense>
+      );
     default:
       if (isDemoMode) {
-        return <StudentHome />;
+        return (
+          <Suspense fallback={<HomeLoadingFallback />}>
+            <StudentHome />
+          </Suspense>
+        );
       }
       return <Navigate to="/login" replace />;
   }

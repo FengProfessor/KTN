@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { QrCode, Link2, X, Copy, Send, Search, Loader2, CheckCircle2 } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { ktnApi } from '@/services/api/ktnApiClient';
+import { useAuthStore } from '@/stores/useAuthStore';
 import { useUiStore } from '@/stores/useUiStore';
 import { formatVnd } from '@/lib/utils';
 import type {
@@ -12,6 +13,20 @@ import type {
   KtnVietQrPaymentInfo,
 } from '@/types/ktn.types';
 import { isSafeVietQrUrl, validateVnPhone } from '../utils/consultationHelpers';
+
+function computeConsultationOrderAmount(
+  course: ConsultationCatalogCourse | undefined,
+  durationPreset: CourseDurationPreset
+): number {
+  const unitPrice = course?.price || 360000;
+  const isBundle = course?.id === 'BUNDLE_YCT_ALL' || Boolean(course?.isBundle);
+  if (!isBundle && unitPrice === 360000) {
+    if (durationPreset === '3m') return 1080000;
+    if (durationPreset === '2m') return 720000;
+    return 360000;
+  }
+  return unitPrice;
+}
 
 interface CreateOrderModalProps {
   open: boolean;
@@ -71,6 +86,10 @@ export const CreateConsultationOrderModal: React.FC<CreateOrderModalProps> = ({
   if (!open) return null;
 
   const selectedCourse = courses.find((c) => c.id === courseId) || courses[0];
+  const computedAmount = computeConsultationOrderAmount(selectedCourse, durationPreset);
+  const supportsMonthlyScaling =
+    !(selectedCourse?.id === 'BUNDLE_YCT_ALL' || Boolean(selectedCourse?.isBundle)) &&
+    (selectedCourse?.price || 360000) === 360000;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -96,7 +115,7 @@ export const CreateConsultationOrderModal: React.FC<CreateOrderModalProps> = ({
           : `req-${Date.now()}`;
       if (isDemoMode) {
         const orderId = `ORD-${String(Date.now()).slice(-6)}`;
-        const amount = selectedCourse?.price || 963000;
+        const amount = computedAmount;
         setCreatedResult({
           id: orderId,
           amount,
@@ -338,17 +357,31 @@ export const CreateConsultationOrderModal: React.FC<CreateOrderModalProps> = ({
                   {tr('Thời hạn', 'Duration preset')}
                 </label>
                 <select
+                  data-testid="crm-create-order-duration-select"
                   value={durationPreset}
                   onChange={(e) => setDurationPreset(e.target.value as CourseDurationPreset)}
                   className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs"
                 >
                   <option value="1w">1w</option>
                   <option value="2w">2w</option>
-                  <option value="1m">1m</option>
-                  <option value="2m">2m</option>
-                  <option value="3m">3m</option>
+                  <option value="1m">
+                    {supportsMonthlyScaling ? `1m (1 tháng · ${formatVnd(360000)})` : '1m'}
+                  </option>
+                  <option value="2m">
+                    {supportsMonthlyScaling ? `2m (2 tháng · ${formatVnd(720000)})` : '2m'}
+                  </option>
+                  <option value="3m">
+                    {supportsMonthlyScaling ? `3m (3 tháng · ${formatVnd(1080000)})` : '3m'}
+                  </option>
                   <option value="unlimited">unlimited</option>
                 </select>
+                <p
+                  data-testid="crm-create-order-computed-amount"
+                  className="mt-1 text-[11px] font-semibold text-red-800"
+                >
+                  {tr('Số tiền VietQR dự kiến:', 'Estimated VietQR amount:')}{' '}
+                  {formatVnd(computedAmount)}
+                </p>
               </div>
             </div>
 
@@ -393,6 +426,7 @@ interface LinkStudentModalProps {
   open: boolean;
   thread: ConsultationThread;
   isDemoMode: boolean;
+  isAdvisor?: boolean;
   onClose: () => void;
   onLinked: (studentCode: string) => void;
 }
@@ -401,15 +435,19 @@ export const LinkStudentCodeModal: React.FC<LinkStudentModalProps> = ({
   open,
   thread,
   isDemoMode,
+  isAdvisor,
   onClose,
   onLinked,
 }) => {
   const { tr } = useI18n();
   const addToast = useUiStore((s) => s.addToast);
+  const userRole = useAuthStore((s) => s.user?.role);
+  const requiresMinQuery = isAdvisor ?? userRole === 'advisor';
   const [query, setQuery] = useState(thread.customer_phone || thread.customer_name || '');
   const [studentCode, setStudentCode] = useState(thread.student_code || '');
   const [results, setResults] = useState<KtnStudentRecord[]>([]);
   const [searching, setSearching] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -418,9 +456,11 @@ export const LinkStudentCodeModal: React.FC<LinkStudentModalProps> = ({
       setQuery(thread.customer_phone || thread.customer_name || '');
       setStudentCode(thread.student_code || '');
       setResults([]);
+      setHasSearched(false);
       setError(null);
     } else {
       setResults([]);
+      setHasSearched(false);
       setError(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -429,7 +469,20 @@ export const LinkStudentCodeModal: React.FC<LinkStudentModalProps> = ({
   if (!open) return null;
 
   const handleSearch = async () => {
+    if (searching) return;
+    const trimmedQuery = query.trim();
     setError(null);
+    setHasSearched(false);
+    if (requiresMinQuery && trimmedQuery.length < 2) {
+      setResults([]);
+      setError(
+        tr(
+          'Vui lòng nhập ít nhất 2 ký tự (tên, SĐT, email hoặc mã HV) để tìm kiếm học viên.',
+          'Please enter at least 2 characters (name, phone, email, or code) to search.'
+        )
+      );
+      return;
+    }
     if (isDemoMode) {
       setResults([
         {
@@ -444,13 +497,16 @@ export const LinkStudentCodeModal: React.FC<LinkStudentModalProps> = ({
           studentCase: 'both',
         },
       ]);
+      setHasSearched(true);
       return;
     }
     setSearching(true);
     try {
-      const res = await ktnApi.searchStudents({ q: query.trim(), limit: 10 });
+      const res = await ktnApi.searchStudents({ q: trimmedQuery, limit: 10 });
       setResults(res.items || res.students || []);
+      setHasSearched(true);
     } catch (err) {
+      setResults([]);
       setError(
         err instanceof Error ? err.message : tr('Không tìm thấy học viên.', 'Search failed.')
       );
@@ -510,31 +566,70 @@ export const LinkStudentCodeModal: React.FC<LinkStudentModalProps> = ({
 
         <div className="mt-3 space-y-3 text-xs">
           {error && (
-            <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 font-semibold text-red-900">
+            <div
+              role="alert"
+              data-testid="crm-link-student-error"
+              className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 font-semibold text-red-900"
+            >
               {error}
             </div>
           )}
 
-          <div className="flex gap-1.5">
-            <input
-              type="text"
-              data-testid="crm-link-student-search-input"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={tr('Tìm theo tên, SĐT, email hoặc mã HV...', 'Search name, phone, email, code...')}
-              className="flex-1 rounded-xl border border-stone-300 px-3 py-2 text-xs"
-            />
-            <button
-              type="button"
-              data-testid="crm-link-student-search-btn"
-              onClick={handleSearch}
-              disabled={searching}
-              className="inline-flex items-center gap-1 rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 font-bold text-stone-800 hover:bg-stone-100"
-            >
-              {searching ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Search className="h-3.5 w-3.5" />}
-              <span>{tr('Tìm', 'Search')}</span>
-            </button>
+          <div className="space-y-1">
+            <div className="flex gap-1.5">
+              <input
+                type="text"
+                data-testid="crm-link-student-search-input"
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setHasSearched(false);
+                  if (error) setError(null);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    void handleSearch();
+                  }
+                }}
+                placeholder={tr('Tìm theo tên, SĐT, email hoặc mã HV...', 'Search name, phone, email, code...')}
+                className="flex-1 rounded-xl border border-stone-300 px-3 py-2 text-xs"
+              />
+              <button
+                type="button"
+                data-testid="crm-link-student-search-btn"
+                onClick={handleSearch}
+                disabled={searching}
+                className="inline-flex items-center gap-1 rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 font-bold text-stone-800 hover:bg-stone-100"
+              >
+                {searching ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Search className="h-3.5 w-3.5" />}
+                <span>{tr('Tìm', 'Search')}</span>
+              </button>
+            </div>
+            {requiresMinQuery && (
+              <p
+                data-testid="crm-link-student-min-chars-hint"
+                className="text-[11px] text-stone-500"
+              >
+                {tr(
+                  'Nhập ít nhất 2 ký tự (tên, SĐT, email hoặc mã HV) để tra cứu học viên.',
+                  'Enter at least 2 characters (name, phone, email, or student code) to search.'
+                )}
+              </p>
+            )}
           </div>
+
+          {hasSearched && !searching && !error && results.length === 0 && (
+            <p
+              data-testid="crm-link-student-empty"
+              className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-[11px] text-stone-600"
+            >
+              {tr(
+                'Không tìm thấy học viên khớp từ khóa. Bạn có thể nhập trực tiếp mã học viên bên dưới.',
+                'No matching students found. You can enter the student code directly below.'
+              )}
+            </p>
+          )}
 
           {results.length > 0 && (
             <div className="max-h-40 space-y-1.5 overflow-y-auto rounded-xl border border-stone-200 bg-stone-50 p-2">

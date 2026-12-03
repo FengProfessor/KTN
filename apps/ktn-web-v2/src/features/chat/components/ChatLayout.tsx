@@ -1,21 +1,38 @@
 import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { MessageSquareOff, Search, X, Loader2, UserPlus } from 'lucide-react';
+import { MessageSquareOff, Search, X, Loader2, UserPlus, Upload } from 'lucide-react';
 import { ConversationList } from './ConversationList';
 import { ConversationHeader } from './ConversationHeader';
 import { PinnedMessage } from './PinnedMessage';
 import { MessageList } from './MessageList';
 import { MessageComposer } from './MessageComposer';
-import { useChatRooms, useRoomMessages } from '../hooks/useMessages';
+import { ClassMembersModal } from './ClassMembersModal';
+import { MessageSeenByModal } from './MessageSeenByModal';
+import {
+  useChatRooms,
+  useRoomMembers,
+  useRoomMessages,
+  useRoomReadReceipts,
+} from '../hooks/useMessages';
 import { useSendMessage } from '../hooks/useSendMessage';
 import { useChatRealtime } from '../hooks/useChatRealtime';
 import { useUiStore } from '@/stores/useUiStore';
 import { useAuthStore } from '@/stores/useAuthStore';
-import { ChatMessage, ChatRoom, SendMessageInput } from '../types/chat.types';
+import {
+  ChatMessage,
+  ChatRoom,
+  ChatRoomMember,
+  SendMessageInput,
+} from '../types/chat.types';
 import { getInitials } from '@/lib/utils';
 import { getStoredSession, KtnApiError } from '@/services/api/ktnApiClient';
-import { chatApi, formatQuotedReplyText, normalizeVietnameseSearchText } from '../services/chatApi';
+import {
+  chatApi,
+  findChatSearchMatchIds,
+  formatQuotedReplyText,
+  normalizeVietnameseSearchText,
+} from '../services/chatApi';
 import type { KtnStudentProfile } from '@/types/ktn.types';
 import { useI18n } from '@/i18n';
 
@@ -42,6 +59,7 @@ const DEMO_FALLBACK_STUDENTS: KtnStudentProfile[] = [
 
 export const ChatLayout: React.FC = () => {
   const { lang, tr } = useI18n();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const user = useAuthStore((s) => s.user);
   const isDemoMode = useUiStore((s) => s.isDemoMode);
@@ -65,6 +83,29 @@ export const ChatLayout: React.FC = () => {
   const [studentQuery, setStudentQuery] = useState('');
   const [studentResults, setStudentResults] = useState<KtnStudentProfile[]>([]);
   const [isSearchingStudents, setIsSearchingStudents] = useState(false);
+
+  // Class Members + Quick Student Info & Message "Seen By" modal state
+  const [membersModalOpen, setMembersModalOpen] = useState(false);
+  const [selectedMemberEmail, setSelectedMemberEmail] = useState<string | null>(null);
+  const [inspectedSeenMessage, setInspectedSeenMessage] = useState<ChatMessage | null>(null);
+  const [activeSearchMatchIdx, setActiveSearchMatchIdx] = useState(0);
+  const [highlightedMessageId, setHighlightedMessageId] = useState<string | null>(null);
+  const jumpHighlightTimerRef = useRef<number | null>(null);
+  const [isPaneDraggingFile, setIsPaneDraggingFile] = useState(false);
+  const [droppedFile, setDroppedFile] = useState<{ file: File; seq: number } | null>(null);
+  const dropSeqRef = useRef(0);
+  const [docVisible, setDocVisible] = useState<boolean>(() =>
+    typeof document === 'undefined' ? true : document.visibilityState !== 'hidden'
+  );
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const onVisibilityChange = () => {
+      setDocVisible(document.visibilityState !== 'hidden');
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, []);
 
   const roomPollInterval = useMemo(() => {
     if (isDemoMode) return false;
@@ -315,21 +356,129 @@ export const ChatLayout: React.FC = () => {
     tr,
   ]);
 
-  const { sendMessage, isSending, retryFailedMessage, toggleReaction, pinAnnouncement } =
-    useSendMessage(broadcastChatEvent);
+  const {
+    sendMessage,
+    isSending,
+    retryFailedMessage,
+    toggleReaction,
+    pinAnnouncement,
+    unpinAnnouncement,
+    isUnpinning,
+    recallMessage,
+  } = useSendMessage(broadcastChatEvent);
+
+  const searchMatchIds = useMemo(
+    () => findChatSearchMatchIds(messages, searchQuery),
+    [messages, searchQuery]
+  );
+
+  useEffect(() => {
+    setActiveSearchMatchIdx(searchMatchIds.length > 0 ? searchMatchIds.length - 1 : 0);
+  }, [searchQuery, resolvedRoomId, searchMatchIds.length]);
+
+  const clampedSearchIdx =
+    searchMatchIds.length > 0
+      ? Math.min(Math.max(0, activeSearchMatchIdx), searchMatchIds.length - 1)
+      : 0;
+  const activeSearchMatchId =
+    searchQuery.trim() && searchMatchIds.length > 0 ? searchMatchIds[clampedSearchIdx] : null;
+
+  const handlePrevSearchMatch = useCallback(() => {
+    if (searchMatchIds.length === 0) return;
+    setActiveSearchMatchIdx((prev) =>
+      prev <= 0 ? searchMatchIds.length - 1 : prev - 1
+    );
+  }, [searchMatchIds.length]);
+
+  const handleNextSearchMatch = useCallback(() => {
+    if (searchMatchIds.length === 0) return;
+    setActiveSearchMatchIdx((prev) =>
+      prev >= searchMatchIds.length - 1 ? 0 : prev + 1
+    );
+  }, [searchMatchIds.length]);
+
+  const handleJumpToMessage = useCallback((msgId: string) => {
+    if (!msgId) return;
+    setHighlightedMessageId(msgId);
+    if (jumpHighlightTimerRef.current) {
+      clearTimeout(jumpHighlightTimerRef.current);
+    }
+    jumpHighlightTimerRef.current = window.setTimeout(() => {
+      setHighlightedMessageId((curr) => (curr === msgId ? null : curr));
+    }, 1600);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (jumpHighlightTimerRef.current) {
+        clearTimeout(jumpHighlightTimerRef.current);
+      }
+    };
+  }, []);
+
+  const isClassRoomActive = activeRoom?.type === 'class';
+  const {
+    data: membersData,
+    isLoading: isMembersLoading,
+    error: membersError,
+    refetch: refetchMembers,
+  } = useRoomMembers(isClassRoomActive ? resolvedRoomId : null, {
+    enabled: Boolean(isClassRoomActive && resolvedRoomId),
+  });
+
+  const {
+    data: readReceiptsData,
+    isLoading: isReadReceiptsLoading,
+    refetch: refetchReadReceipts,
+  } = useRoomReadReceipts(resolvedRoomId, {
+    enabled: Boolean(resolvedRoomId),
+    refetchInterval: inspectedSeenMessage ? 5000 : 15000,
+  });
+
+  const activeInspectedSeenMessage = useMemo(() => {
+    if (!inspectedSeenMessage) return null;
+    return messages.find((m) => m.id === inspectedSeenMessage.id) || inspectedSeenMessage;
+  }, [inspectedSeenMessage, messages]);
+
+  useEffect(() => {
+    setMembersModalOpen(false);
+    setSelectedMemberEmail(null);
+    setInspectedSeenMessage(null);
+    setHighlightedMessageId(null);
+    setIsPaneDraggingFile(false);
+  }, [resolvedRoomId]);
 
   const lastMarkedReadKeyRef = useRef<string>('');
   useEffect(() => {
-    if (!resolvedRoomId || messages.length === 0) return;
-    if ((Number(activeRoom?.unreadCount) || 0) > 0) {
-      const lastMsg = messages[messages.length - 1];
-      const markKey = `${resolvedRoomId}:${lastMsg?.id || 'latest'}`;
-      if (lastMarkedReadKeyRef.current !== markKey) {
-        lastMarkedReadKeyRef.current = markKey;
-        markRoomRead({ roomId: resolvedRoomId, lastReadMessageId: lastMsg?.id });
-      }
+    if (!resolvedRoomId || messages.length === 0 || !docVisible) return;
+    const isDesktopViewport =
+      typeof window === 'undefined' ? true : window.innerWidth >= 1024;
+    if (!mobileChatConversationOpen && !isDesktopViewport) return;
+
+    const lastPersistedMsg = [...messages]
+      .reverse()
+      .find((m) => m.status !== 'sending' && m.status !== 'failed' && Boolean(m.id));
+    if (!lastPersistedMsg?.id) return;
+
+    const needsReadSync =
+      (Number(activeRoom?.unreadCount) || 0) > 0 ||
+      String(activeRoom?.lastReadMessageId || '') !== String(lastPersistedMsg.id);
+    if (!needsReadSync) return;
+
+    const markKey = `${resolvedRoomId}:${lastPersistedMsg.id}`;
+    if (lastMarkedReadKeyRef.current !== markKey) {
+      lastMarkedReadKeyRef.current = markKey;
+      markRoomRead({ roomId: resolvedRoomId, lastReadMessageId: lastPersistedMsg.id });
     }
-  }, [resolvedRoomId, activeRoom?.unreadCount, messages, markRoomRead]);
+  }, [
+    resolvedRoomId,
+    activeRoom?.unreadCount,
+    activeRoom?.lastReadMessageId,
+    messages,
+    markRoomRead,
+    docVisible,
+    mobileChatConversationOpen,
+  ]);
 
   const handleSelectRoom = useCallback(
     (roomId: string) => {
@@ -346,9 +495,31 @@ export const ChatLayout: React.FC = () => {
       setReplyingTo(null);
       setSearchOpen(false);
       setSearchQuery('');
+      setMembersModalOpen(false);
+      setSelectedMemberEmail(null);
+      setInspectedSeenMessage(null);
       setSearchParams({ room: roomId }, { replace: true });
     },
     [ephemeralRoom, setActiveRoomId, setMobileChatConversationOpen, setSearchParams]
+  );
+
+  const handleOpenMembers = useCallback(
+    (studentEmail?: string | null) => {
+      setSelectedMemberEmail(studentEmail ? studentEmail.trim().toLowerCase() : null);
+      setMembersModalOpen(true);
+      if (isClassRoomActive) {
+        void refetchMembers();
+      }
+    },
+    [isClassRoomActive, refetchMembers]
+  );
+
+  const handleInspectSeenBy = useCallback(
+    (msg: ChatMessage) => {
+      setInspectedSeenMessage(msg);
+      void refetchReadReceipts();
+    },
+    [refetchReadReceipts]
   );
 
   const handleOpenNewMessage = useCallback(() => {
@@ -521,6 +692,22 @@ export const ChatLayout: React.FC = () => {
     ]
   );
 
+  const handleDirectChatFromMember = useCallback(
+    (student: ChatRoomMember) => {
+      setMembersModalOpen(false);
+      setSelectedMemberEmail(null);
+      handleStartDirectChatWithStudent({
+        email: student.email,
+        name: student.name,
+        code: student.code,
+        class_code: student.classCode || activeRoom?.classCode || null,
+        phone: student.phone,
+        parent_name: student.parentName,
+      });
+    },
+    [activeRoom?.classCode, handleStartDirectChatWithStudent]
+  );
+
   const handleSendWithRoomMeta = useCallback(
     (input: SendMessageInput) => {
       return sendMessage({
@@ -584,6 +771,7 @@ export const ChatLayout: React.FC = () => {
             rooms={rooms}
             activeRoomId={resolvedRoomId}
             isLoading={isRoomsLoading}
+            compactMode={user?.role === 'student' && rooms.length <= 3}
             onSelectRoom={handleSelectRoom}
             onOpenNewMessage={handleOpenNewMessage}
           />
@@ -591,10 +779,42 @@ export const ChatLayout: React.FC = () => {
 
         {/* Right Pane: Active Conversation */}
         <div
+          onDragOver={(e) => {
+            if (activeRoom && e.dataTransfer?.types?.includes('Files')) {
+              e.preventDefault();
+              setIsPaneDraggingFile(true);
+            }
+          }}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+              setIsPaneDraggingFile(false);
+            }
+          }}
+          onDrop={(e) => {
+            if (!activeRoom) return;
+            const file = e.dataTransfer?.files?.[0];
+            if (!file) {
+              setIsPaneDraggingFile(false);
+              return;
+            }
+            e.preventDefault();
+            setIsPaneDraggingFile(false);
+            dropSeqRef.current += 1;
+            setDroppedFile({ file, seq: dropSeqRef.current });
+          }}
           className={`${
             mobileChatConversationOpen ? 'flex w-full' : 'hidden'
-          } lg:flex flex-1 flex-col h-full min-h-0 min-w-0 overflow-hidden`}
+          } lg:flex relative flex-1 flex-col h-full min-h-0 min-w-0 overflow-hidden`}
         >
+          {isPaneDraggingFile && activeRoom && (
+            <div className="pointer-events-none absolute inset-3 z-40 flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-red-500 bg-red-50/90 text-red-900 backdrop-blur-xs">
+              <Upload className="h-8 w-8 text-red-700" />
+              <p className="font-display text-sm font-bold">
+                {tr('Thả ảnh, video hoặc tài liệu để gửi vào lớp', 'Drop file to attach to chat')}
+              </p>
+            </div>
+          )}
+
           {activeRoom ? (
             <>
               <ConversationHeader
@@ -602,6 +822,21 @@ export const ChatLayout: React.FC = () => {
                 connectionState={connectionState}
                 searchOpen={searchOpen}
                 searchQuery={searchQuery}
+                searchMatchCount={searchMatchIds.length}
+                activeSearchMatchIndex={clampedSearchIdx}
+                memberCount={membersData?.memberCount}
+                membersOpen={membersModalOpen}
+                viewerRole={user?.role}
+                onOpenMembers={() => handleOpenMembers(null)}
+                onOpenClassroom={
+                  isClassRoomActive && activeRoom.classCode
+                    ? () => {
+                        const cls = encodeURIComponent(activeRoom.classCode!);
+                        const isStaff = user?.role === 'teacher' || user?.role === 'admin';
+                        navigate(isStaff ? `/teacher/classes?class=${cls}` : `/classrooms?class=${cls}`);
+                      }
+                    : undefined
+                }
                 onToggleSearch={() => {
                   setSearchOpen((prev) => {
                     const next = !prev;
@@ -612,6 +847,8 @@ export const ChatLayout: React.FC = () => {
                   });
                 }}
                 onSearchChange={setSearchQuery}
+                onPrevSearchMatch={handlePrevSearchMatch}
+                onNextSearchMatch={handleNextSearchMatch}
                 onMobileBack={() => {
                   if (ephemeralRoom && messages.length === 0) {
                     setEphemeralRoom(null);
@@ -619,44 +856,40 @@ export const ChatLayout: React.FC = () => {
                   setMobileChatConversationOpen(false);
                   setSearchParams({}, { replace: true });
                 }}
-                onRefresh={refreshNow}
+                onRefresh={() => {
+                  refreshNow();
+                  void refetchReadReceipts();
+                  if (isClassRoomActive) {
+                    void refetchMembers();
+                  }
+                }}
               />
 
               <PinnedMessage
                 pinnedMessage={pinnedMessage}
                 canManagePin={canManagePin}
-                onJumpToMessage={(msgId) => {
-                  const container = document.querySelector<HTMLElement>(
-                    '[data-testid="chat-message-scroll-area"]'
-                  );
-                  const el = document.getElementById(`chat-msg-${msgId}`);
-                  if (container && el) {
-                    const cRect = container.getBoundingClientRect();
-                    const eRect = el.getBoundingClientRect();
-                    const targetTop =
-                      container.scrollTop +
-                      (eRect.top - cRect.top) -
-                      Math.max(0, (container.clientHeight - eRect.height) / 2);
-                    container.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
-                  } else if (el) {
-                    el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                  }
-                }}
+                isUnpinning={isUnpinning}
+                onUnpin={() => unpinAnnouncement({ roomId: activeRoom.roomId })}
+                onJumpToMessage={handleJumpToMessage}
               />
 
               <MessageList
                 roomId={activeRoom.roomId}
                 room={activeRoom}
                 messages={messages}
+                receiptMembers={readReceiptsData?.members}
                 currentUserEmail={
                   user?.email || (isDemoMode ? 'hoangngan@khongtunhi.com' : '')
                 }
                 currentUserName={user?.name}
+                viewerRole={user?.role}
                 canManagePin={canManagePin}
                 isLoading={isMessagesLoading}
                 hasMoreOlder={hasMoreOlder}
                 isLoadingOlder={isLoadingOlder}
                 searchQuery={searchQuery}
+                activeSearchMatchId={activeSearchMatchId}
+                highlightedMessageId={highlightedMessageId}
                 onLoadOlder={loadOlderMessages}
                 onReply={(msg) => setReplyingTo(msg)}
                 onReact={(msgId, emoji) =>
@@ -672,7 +905,16 @@ export const ChatLayout: React.FC = () => {
                     messageId: msg.id,
                   })
                 }
+                onRecallMessage={(msg) => {
+                  void recallMessage({ roomId: activeRoom.roomId, messageId: msg.id });
+                }}
+                onJumpToMessage={handleJumpToMessage}
+                onNavigatePath={(path) => navigate(path)}
                 onRetryMessage={retryFailedMessage}
+                onInspectSeenBy={handleInspectSeenBy}
+                onInspectMember={
+                  isClassRoomActive ? (email) => handleOpenMembers(email) : undefined
+                }
                 onQuickGreeting={(text) => {
                   const authState = useAuthStore.getState();
                   const uiState = useUiStore.getState();
@@ -688,6 +930,7 @@ export const ChatLayout: React.FC = () => {
                 classCode={activeRoom.classCode}
                 replyingTo={replyingTo}
                 isSending={isSending}
+                externalDroppedFile={droppedFile}
                 onClearReply={() => setReplyingTo(null)}
                 onSend={handleSendWithRoomMeta}
               />
@@ -833,6 +1076,52 @@ export const ChatLayout: React.FC = () => {
           </div>
         </div>
       )}
+
+      <ClassMembersModal
+        open={Boolean(membersModalOpen)}
+        onClose={() => {
+          setMembersModalOpen(false);
+          setSelectedMemberEmail(null);
+        }}
+        room={activeRoom}
+        membersData={membersData}
+        messages={messages}
+        isLoading={isMembersLoading}
+        error={membersError}
+        initialSelectedStudentEmail={selectedMemberEmail}
+        onStartDirectChat={handleDirectChatFromMember}
+        onRefresh={() => {
+          void refetchMembers();
+        }}
+        onJumpToMessage={handleJumpToMessage}
+        onOpenMediaItem={(item) => {
+          setMembersModalOpen(false);
+          useUiStore.getState().setActiveLightboxAttachment({
+            kind: item.kind,
+            url: item.url,
+            name: item.name,
+            sizeLabel: item.sizeLabel,
+          });
+        }}
+      />
+
+      <MessageSeenByModal
+        open={Boolean(activeInspectedSeenMessage)}
+        onClose={() => setInspectedSeenMessage(null)}
+        message={activeInspectedSeenMessage}
+        allMessages={messages}
+        receiptMembers={readReceiptsData?.members || []}
+        isLoading={isReadReceiptsLoading}
+        roomType={activeRoom?.type || 'class'}
+        onSelectStudent={
+          isClassRoomActive
+            ? (email) => {
+                setInspectedSeenMessage(null);
+                handleOpenMembers(email);
+              }
+            : undefined
+        }
+      />
     </div>
   );
 };

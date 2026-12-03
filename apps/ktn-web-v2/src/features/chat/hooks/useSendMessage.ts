@@ -339,11 +339,133 @@ export function useSendMessage(
     },
   });
 
+  const unpinMutation = useMutation({
+    mutationFn: async (params: { roomId: string }) => {
+      if (!isDemoMode) {
+        await chatApi.unpinRoomAnnouncement(params.roomId);
+      }
+      queryClient.setQueriesData(
+        { queryKey: ['chat-messages', params.roomId] },
+        (
+          oldData:
+            | {
+                messages: ChatMessage[];
+                pinnedMessage: PinnedAnnouncement | null;
+                pagination: Record<string, unknown>;
+              }
+            | undefined
+        ) => (oldData ? { ...oldData, pinnedMessage: null } : oldData)
+      );
+      onBroadcast?.({
+        type: 'PIN_UPDATED',
+        roomId: params.roomId,
+        senderEmail: user?.email,
+        timestamp: Date.now(),
+      });
+      return null;
+    },
+    onSuccess: (_data, variables) => {
+      if (!isDemoMode) {
+        queryClient.invalidateQueries({ queryKey: ['chat-messages', variables.roomId] });
+      }
+      addToast({
+        title: trStatic('Đã bỏ ghim thông báo', 'Unpinned announcement'),
+        variant: 'success',
+      });
+    },
+    onError: (err) => {
+      addToast({
+        title: trStatic('Không bỏ ghim được', 'Failed to unpin'),
+        description: err instanceof Error ? err.message : undefined,
+        variant: 'error',
+      });
+    },
+  });
+
+  const recallMutation = useMutation({
+    mutationFn: async (params: { roomId: string; messageId: string }) => {
+      if (!isDemoMode) {
+        await chatApi.recallChatMessage(params.roomId, params.messageId);
+      }
+      queryClient.setQueriesData(
+        { queryKey: ['chat-messages', params.roomId] },
+        (
+          oldData:
+            | {
+                messages: ChatMessage[];
+                pinnedMessage: PinnedAnnouncement | null;
+                pagination: Record<string, unknown>;
+              }
+            | undefined
+        ) => {
+          if (!oldData) return oldData;
+          return {
+            ...oldData,
+            messages: (oldData.messages || []).map((m) =>
+              String(m.id) === String(params.messageId)
+                ? {
+                    ...m,
+                    recalled: true,
+                    content: '',
+                    attachment: null,
+                    attachment_url: '',
+                    replyTo: null,
+                  }
+                : m
+            ),
+          };
+        }
+      );
+      queryClient.setQueriesData<ChatRoom[]>(
+        { queryKey: ['chat-rooms'] },
+        (prev) => {
+          if (!Array.isArray(prev)) return prev;
+          return prev.map((r) =>
+            String(r.lastMessageId || '') === String(params.messageId)
+              ? {
+                  ...r,
+                  lastMessage: trStatic('Tin nhắn đã được thu hồi', 'Message recalled'),
+                }
+              : r
+          );
+        }
+      );
+      onBroadcast?.({
+        type: 'NEW_MESSAGE',
+        roomId: params.roomId,
+        senderEmail: user?.email,
+        timestamp: Date.now(),
+      });
+      return { messageId: params.messageId, recalled: true };
+    },
+    onSuccess: (_data, variables) => {
+      if (!isDemoMode) {
+        queryClient.invalidateQueries({ queryKey: ['chat-messages', variables.roomId] });
+        queryClient.invalidateQueries({ queryKey: ['chat-rooms'] });
+      }
+      addToast({
+        title: trStatic('Đã thu hồi tin nhắn', 'Message recalled'),
+        variant: 'default',
+      });
+    },
+    onError: (err) => {
+      addToast({
+        title: trStatic('Không thu hồi được tin nhắn', 'Failed to recall message'),
+        description: err instanceof Error ? err.message : undefined,
+        variant: 'error',
+      });
+    },
+  });
+
   return {
     sendMessage: sendMutation.mutateAsync,
     isSending: sendMutation.isPending,
     retryFailedMessage,
     toggleReaction,
     pinAnnouncement: pinMutation.mutate,
+    unpinAnnouncement: unpinMutation.mutate,
+    isUnpinning: unpinMutation.isPending,
+    recallMessage: recallMutation.mutateAsync,
+    isRecalling: recallMutation.isPending,
   };
 }

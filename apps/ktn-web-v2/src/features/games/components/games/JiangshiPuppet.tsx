@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 
-export const HOP_PERIOD_SEC = 0.76;
+export const HOP_PERIOD_SEC = 0.84;
 export const LANE_PHASE_OFFSETS = [0, 0.27, 0.53] as const;
 
 export interface JiangshiPose {
@@ -77,8 +77,9 @@ export function computeJiangshiKinematics(
     };
   }
 
-  // Average over [0, 1) equals exactly 1.000 so average speed stays unchanged
-  const strideMultiplier = 0.28 + 0.72 * (1 - Math.cos(2 * Math.PI * phase));
+  // Center stride at actual crouch midpoint (0.02) and apex (0.52); average over [0, 1) === 1.000
+  const strideFlow = 0.5 * (1 - Math.cos(2 * Math.PI * (phase - 0.02)));
+  const strideMultiplier = 0.26 + 1.48 * strideFlow;
   const isGround = phase < 0.18 || phase > 0.86;
   const flutterWave = Math.sin(2 * Math.PI * (phase - 0.2));
   const tasselWave = Math.sin(2 * Math.PI * (phase - 0.28));
@@ -103,37 +104,40 @@ export function computeJiangshiKinematics(
   if (isGround) {
     const w = phase < 0.18 ? (phase + 0.14) / 0.32 : (phase - 0.86) / 0.32;
     const impact = Math.sin(w * Math.PI);
+    const softImpact = impact * impact;
     hopY = 0;
-    squashX = 1 + 0.08 * impact;
-    squashY = 1 - 0.095 * impact;
-    bodyTiltDeg = 1.6 * Math.sin(w * 2 * Math.PI);
+    squashX = 1 + 0.075 * softImpact;
+    squashY = 1 - 0.085 * softImpact;
+    bodyTiltDeg = -2.2 * softImpact;
     frontLegDeg = 0;
     backLegDeg = 0;
-    shadowScale = 1.04 + 0.04 * impact;
-    shadowOpacity = 0.38 + 0.05 * impact;
-    dustOpacity = Math.max(0, 0.74 * impact);
+    shadowScale = 1.04 + 0.04 * softImpact;
+    shadowOpacity = 0.38 + 0.05 * softImpact;
+    dustOpacity = Math.max(0, 0.65 * impact * (1 - 0.35 * w));
     dustX = 3 + 13 * w;
     dustY = -1.5 - 4.5 * impact;
     dustScale = 0.68 + 0.54 * w;
-    talismanDeg = 8 - 15 * impact + 2 * flutterWave;
-    tasselDeg = 6 - 12 * impact + 3 * tasselWave;
-    headNodDeg += 3.2 * impact;
-    scrollBobY = 1.2 * impact;
+    talismanDeg = 8 - 11 * softImpact + 2.2 * flutterWave;
+    tasselDeg = 6 - 9 * softImpact + 3 * tasselWave;
+    headNodDeg += 2.6 * softImpact;
+    scrollBobY = 1.1 * softImpact;
   } else {
     const u = (phase - 0.18) / 0.68;
     const arch = 4 * u * (1 - u);
-    hopY = -14 * arch;
-    squashX = 1 - 0.06 * arch;
-    squashY = 1 + 0.06 * arch;
-    bodyTiltDeg = (-6.5 * (1 - u) + 2.5 * u) * arch;
-    frontLegDeg = 19 * arch;
-    backLegDeg = -15 * arch;
-    shadowScale = 1.04 - 0.33 * arch;
-    shadowOpacity = 0.38 - 0.17 * arch;
-    talismanDeg = 8 + 20 * arch + 2 * flutterWave;
-    tasselDeg = 6 + 19 * arch + 3 * tasselWave;
-    headNodDeg += -4.2 * arch;
-    scrollBobY = -3.2 * arch;
+    const sinU = Math.sin(u * Math.PI);
+    const softEnv = sinU * sinU;
+    hopY = -13.5 * arch;
+    squashX = 1 - 0.055 * softEnv;
+    squashY = 1 + 0.055 * softEnv;
+    bodyTiltDeg = (-5.2 * (1 - u) + 1.8 * u) * softEnv;
+    frontLegDeg = 17 * softEnv;
+    backLegDeg = -14 * softEnv;
+    shadowScale = 1.04 - 0.30 * arch;
+    shadowOpacity = 0.38 - 0.15 * arch;
+    talismanDeg = 8 + 18 * softEnv + 2.2 * flutterWave;
+    tasselDeg = 6 + 16 * softEnv + 3 * tasselWave;
+    headNodDeg += -3.6 * softEnv;
+    scrollBobY = -2.8 * softEnv;
   }
 
   // Secondary overlapping sleeve swing
@@ -185,8 +189,14 @@ export function applyJiangshiPoseToDom(
     handles.shadow.style.opacity = pose.shadowOpacity.toFixed(3);
   }
   if (handles.dust) {
-    handles.dust.style.transform = `translate3d(${pose.dustX.toFixed(2)}px, ${pose.dustY.toFixed(2)}px, 0) scale3d(${pose.dustScale.toFixed(3)}, ${pose.dustScale.toFixed(3)}, 1)`;
-    handles.dust.style.opacity = pose.dustOpacity.toFixed(3);
+    if (pose.dustOpacity <= 0.001) {
+      if (handles.dust.style.opacity !== '0') {
+        handles.dust.style.opacity = '0';
+      }
+    } else {
+      handles.dust.style.transform = `translate3d(${pose.dustX.toFixed(2)}px, ${pose.dustY.toFixed(2)}px, 0) scale3d(${pose.dustScale.toFixed(3)}, ${pose.dustScale.toFixed(3)}, 1)`;
+      handles.dust.style.opacity = pose.dustOpacity.toFixed(3);
+    }
   }
   if (handles.backArm) {
     handles.backArm.style.transform = `rotate(${pose.backArmDeg.toFixed(2)}deg)`;
@@ -210,7 +220,13 @@ export function applyJiangshiPoseToDom(
     handles.tassel.style.transform = `rotate(${pose.tasselDeg.toFixed(2)}deg)`;
   }
   if (handles.eyelid) {
-    handles.eyelid.style.transform = `scale3d(1, ${pose.blinkScaleY.toFixed(3)}, 1)`;
+    if (pose.blinkScaleY >= 0.999) {
+      if (handles.eyelid.style.transform !== '') {
+        handles.eyelid.style.transform = '';
+      }
+    } else {
+      handles.eyelid.style.transform = `scale3d(1, ${pose.blinkScaleY.toFixed(3)}, 1)`;
+    }
   }
   if (handles.scrollWrap) {
     handles.scrollWrap.style.transform = `translate3d(0px, ${pose.scrollBobY.toFixed(2)}px, 0)`;
@@ -272,7 +288,7 @@ interface JiangshiPuppetProps {
   registerHandles: (laneIndex: number, handles: Partial<JiangshiPartHandles> | null) => void;
 }
 
-const LAYER_BASE_CLASS = 'pointer-events-none absolute inset-0 will-change-transform';
+const LAYER_BASE_CLASS = 'pointer-events-none absolute inset-0';
 
 export const JiangshiPuppet: React.FC<JiangshiPuppetProps> = React.memo(
   ({ laneIndex, isHit, isDefeated, registerHandles }) => {
@@ -308,6 +324,7 @@ export const JiangshiPuppet: React.FC<JiangshiPuppetProps> = React.memo(
         data-testid={`jiangshi-rig-${laneIndex}`}
         data-state={rigState}
         className="pointer-events-none relative h-16 w-14 shrink-0 select-none sm:h-[92px] sm:w-[78px]"
+        style={{ contain: 'layout style' }}
         aria-hidden="true"
       >
         {/* Ground Contact Shadow */}
@@ -346,7 +363,7 @@ export const JiangshiPuppet: React.FC<JiangshiPuppetProps> = React.memo(
             handlesRef.current.hopper = el;
           }}
           data-part="hopper"
-          className={LAYER_BASE_CLASS}
+          className={`${LAYER_BASE_CLASS} will-change-transform`}
           style={{ transformOrigin: '50% 91.4%' }}
         >
           {/* Back Arm (far side stretched toward left fence) */}

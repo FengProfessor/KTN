@@ -14,7 +14,12 @@ export interface GameLevelDef extends BaseGameLevelDef {
   badgeEn?: string;
 }
 
-export type GameModeId = 'memory-flip' | 'speed-blitz' | 'balloon-pop' | 'zombie-defender';
+export type GameModeId =
+  | 'memory-flip'
+  | 'speed-blitz'
+  | 'balloon-pop'
+  | 'zombie-defender'
+  | 'wordcrush-solo';
 
 export interface GameModeMeta {
   id: GameModeId;
@@ -26,7 +31,14 @@ export interface GameModeMeta {
   taglineEn?: string;
   descriptionEn?: string;
   badgeEn?: string;
-  iconName: 'Layers' | 'Zap' | 'Sparkles' | 'ShieldAlert' | 'Flame' | 'Crosshair';
+  iconName:
+    | 'Layers'
+    | 'Zap'
+    | 'Sparkles'
+    | 'ShieldAlert'
+    | 'Flame'
+    | 'Crosshair'
+    | 'Grid3X3';
   themeColor: string;
   accentBg: string;
   accentBorder: string;

@@ -1,0 +1,112 @@
+{
+  "verifiedAt": "2026-11-11T00:56:10.339Z",
+  "liveUrl": "https://khongtunhi.com/custom-page/so-lien-lac-test",
+  "deployedCommitSha": "13854fc",
+  "workerVersionId": "178d8f74-0cb7-412b-8038-078aae7f4adc",
+  "liveBundleCheck": {
+    "assets": [
+      "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-13854fc/assets/index-BWKOGYb9.js",
+      "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.0.0-13854fc/assets/index-BbKZeTQ0.css"
+    ],
+    "roomBtnText": "YCT2\n\nLớp YCT2-04\n\n1 giờ trước\n\nHọc Viên Kiểm Thử E2E A: 📷 Hình ảnh",
+    "legacyBubbles": [
+      {
+        "bubbleText": "QU\nBạn\nHọc vụ KTN\n19:13\nĐã gửi\nCảm xúc\nTrả lời\nGhim thông báo",
+        "attachmentText": "",
+        "buttonWidth": 110,
+        "hasZoomOverlay": false,
+        "hasDownloadOutside": false,
+        "hasCaptionNode": false
+      },
+      {
+        "bubbleText": "QU\nBạn\nHọc vụ KTN\n06:28\nĐã gửi\nCảm xúc\nTrả lời\nGhim thông báo",
+        "attachmentText": "",
+        "buttonWidth": 110,
+        "hasZoomOverlay": false,
+        "hasDownloadOutside": false,
+        "hasCaptionNode": false
+      },
+      {
+        "bubbleText": "EA\nHọc Viên Kiểm Thử E2E A\n06:30\nCảm xúc\nTrả lời\nGhim thông báo",
+        "attachmentText": "",
+        "buttonWidth": 182,
+        "hasZoomOverlay": false,
+        "hasDownloadOutside": false,
+        "hasCaptionNode": false
+      }
+    ],
+    "overflowDesktop": false,
+    "scrollWidth": 1440,
+    "innerWidth": 1440
+  },
+  "legacyDbUntouched": {
+    "ok": true,
+    "record": {
+      "id": "MSG-IDEM-jlb8hk__cmsg_1794353413868_asyuaqb",
+      "content": "[Đã gửi ảnh: IMG_4976.jpeg]",
+      "attachment_url": "https://d21acfi38wn3iy.cloudfront.net/resource/chat/3529cd2b-7af6-4fda-887c-392a79393d6a/e2e_hs_a_khongtunhi_com/1794353414013-IMG_4976.jpeg#kind=image&name=IMG_4976.jpeg&size=10.1+KB&bytes=10312&mime=image%2Fjpeg"
+    }
+  },
+  "lightboxAndDownload": {
+    "lightboxOpened": true,
+    "downloadButtonVisible": true,
+    "downloadedFilename": "IMG_4976.jpeg",
+    "downloadSuccess": true
+  },
+  "studentMobileChecks": {
+    "containsDaGuiAnhPlaceholder": false,
+    "containsLongImgFilename": false,
+    "containsXemLonOrPhongTo": false,
+    "hasRealCaption": true,
+    "hasNormalText": true,
+    "pdfDownloads": [
+      {
+        "text": "GFP_F2020_FwDE…tal_YES.pdf\n\n4.1 MB",
+        "title": "GFP_F2020_FwDET-GEE_BPeter_etal_YES.pdf"
+      },
+      {
+        "text": "Giao_Trinh_YCT…ai_Lieu.pdf\n\n47 B",
+        "title": "Giao_Trinh_YCT2_Buoi_18_Tai_Lieu.pdf"
+      }
+    ],
+    "pdfFilenamePreserved": true,
+    "hasDeliveryStatusDaGui": true,
+    "mobileOverflow": false,
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "renderedImgWidths": [
+      108,
+      108,
+      180,
+      228,
+      228
+    ],
+    "naturalImgWidths": [
+      0,
+      69,
+      180,
+      240,
+      240
+    ]
+  },
+  "teacherCheck": {
+    "roleVerified": true,
+    "containsDaGuiAnhPlaceholder": false,
+    "containsFilenameBelow": false,
+    "imageCount": 1,
+    "roomPreviewHasCameraIcon": false,
+    "desktopOverflow": false
+  },
+  "adminCheck": {
+    "roleVerified": true,
+    "containsDaGuiAnhPlaceholder": false,
+    "roomPreviewClean": true,
+    "minButtonWidth": 110
+  },
+  "cleanedUpMsgIds": [
+    "MSG-IDEM-jlb8hk__cmsg_1794358598700_8cyr9ze",
+    "MSG-IDEM-jlb8hk__cmsg_1794358601880_0wo42sh",
+    "MSG-IDEM-jlb8hk__cmsg_1794358605025_sdypq11",
+    "MSG-IDEM-jlb8hk__cmsg_1794358608181_jluz0yc"
+  ]
+}

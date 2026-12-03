@@ -871,8 +871,8 @@ async function run() {
   }
   const swRes = await h.callApi('/sw.js');
   assert.strictEqual(swRes.status, 200);
-  assert.ok(swRes.text.includes('ktn-pwa-v3') && swRes.text.includes('notificationclick'));
-  pass('N20', 'Worker serves Desktop Installable /manifest.json, genuine PNG icons, and ktn-pwa-v3 /sw.js', 'verified');
+  assert.ok(swRes.text.includes('ktn-pwa-v4') && swRes.text.includes('notificationclick'));
+  pass('N20', 'Worker serves Desktop Installable /manifest.json, genuine PNG icons, and ktn-pwa-v4 /sw.js', 'verified');
 
   // N21: Empty class session row (exercises: []) MUST NOT emit phantom homework_assigned notification
   h.state.tables.ktn_class_sessions.push({

@@ -69,7 +69,7 @@ const DEV_TEST_ACCOUNTS = [
   },
   {
     label: 'Tư vấn viên (Minh Anh)',
-    sub: 'Hộp thư Zalo OA, Web & đơn hàng',
+    sub: 'Chỉ truy cập Hộp thư Tư vấn KTN',
     email: 'advisor1@khongtunhi.com',
     role: 'advisor' as const,
     icon: Headset,

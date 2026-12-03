@@ -29,6 +29,17 @@ import {
 } from '@/features/chat/components/VoiceRecorder';
 import { ktnApi, resolveUploadedMediaUrl } from '@/services/api/ktnApiClient';
 import { formatChatTimestamp, formatFileSize } from '@/lib/utils';
+import {
+  AUTO_COMPRESS_VIDEO_MAX_DURATION_SEC,
+  AUTO_COMPRESS_VIDEO_MIN_BYTES,
+  LONG_VIDEO_DURATION_SEC,
+  MAX_RAW_VIDEO_BEFORE_COMPRESS_BYTES,
+  compressImageIfNeeded,
+  compressShortVideoIfNeeded,
+  formatVideoDuration,
+  isVideoFile,
+  probeVideoMetadata,
+} from '@/lib/mediaCompression';
 import { useUiStore } from '@/stores/useUiStore';
 import { useI18n, trStatic, type AppLanguage } from '@/i18n';
 
@@ -58,47 +69,6 @@ const MAX_HOMEWORK_DRAFT_LEN = 4000;
 
 function getHomeworkDraftKey(courseId: string, lessonNum: number): string {
   return `ktn_hw_draft_${courseId}_L${lessonNum}`;
-}
-
-async function compressHomeworkImageIfNeeded(file: File): Promise<File> {
-  const mime = (file.type || '').toLowerCase();
-  if (
-    (mime !== 'image/jpeg' && mime !== 'image/png') ||
-    file.size <= 2 * 1024 * 1024 ||
-    typeof document === 'undefined' ||
-    typeof createImageBitmap !== 'function'
-  ) {
-    return file;
-  }
-  try {
-    const bitmap = await createImageBitmap(file);
-    const maxDim = 1920;
-    const scale = Math.min(1, maxDim / Math.max(bitmap.width || 1, bitmap.height || 1));
-    const targetW = Math.max(1, Math.round((bitmap.width || 1) * scale));
-    const targetH = Math.max(1, Math.round((bitmap.height || 1) * scale));
-    const canvas = document.createElement('canvas');
-    canvas.width = targetW;
-    canvas.height = targetH;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) {
-      bitmap.close?.();
-      return file;
-    }
-    ctx.drawImage(bitmap, 0, 0, targetW, targetH);
-    bitmap.close?.();
-    const outBlob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.82)
-    );
-    canvas.width = 0;
-    canvas.height = 0;
-    if (outBlob && outBlob.size > 0 && outBlob.size < file.size) {
-      const baseName = file.name.replace(/\.[^/.]+$/, '');
-      return new File([outBlob], `${baseName}.jpg`, { type: 'image/jpeg' });
-    }
-  } catch {
-    // fallback to original image
-  }
-  return file;
 }
 
 function getAllowedTypeLabels(lang: AppLanguage): Record<string, string> {
@@ -151,6 +121,10 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
   const [isRecorderActive, setIsRecorderActive] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [uploadProgressPct, setUploadProgressPct] = useState<number | null>(null);
+  const [hwCompressStatus, setHwCompressStatus] = useState<{
+    fileName: string;
+    percent: number;
+  } | null>(null);
   const [isRevising, setIsRevising] = useState(false);
   const [voluntaryOpen, setVoluntaryOpen] = useState(false);
   const isSubmittingRef = useRef(false);
@@ -332,8 +306,8 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
           err instanceof Error
             ? err.message
             : tr(
-                'Không thể lưu cấu hình bài tập. Vui lòng kiểm tra quyền truy cập của tài khoản.',
-                'Unable to save homework settings. Please verify your account permissions.'
+                'Không thể lưu cài đặt bài tập. Vui lòng thử lại.',
+                'Unable to save homework settings. Please try again.'
               )
         );
       }
@@ -387,19 +361,63 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
         );
         return;
       }
-      if (rawFile.size > 50 * 1024 * 1024) {
+
+      let processedFile: File = rawFile;
+      if (isVideoFile(rawFile)) {
+        if (rawFile.size > MAX_RAW_VIDEO_BEFORE_COMPRESS_BYTES) {
+          setSubmitError(
+            tr(
+              'Video vượt quá giới hạn xử lý 200MB. Con hãy tải video lên Google Drive / VooV Cloud rồi dán link nhé.',
+              'Video exceeds 200MB limit. Please upload to Google Drive / VooV Cloud and paste the link.'
+            )
+          );
+          return;
+        }
+        const meta = await probeVideoMetadata(rawFile);
+        const dur = meta?.durationSec ?? null;
+        if (dur !== null && dur > LONG_VIDEO_DURATION_SEC) {
+          setSubmitError(
+            tr(
+              `Video dài ${formatVideoDuration(dur)} (> 30 phút). Con hãy đăng lên Google Drive hoặc VooV Cloud rồi gửi link nhé.`,
+              `Video is ${formatVideoDuration(dur)} (> 30 min). Please upload to Google Drive / VooV Cloud and share the link.`
+            )
+          );
+          return;
+        }
+        if (
+          rawFile.size > AUTO_COMPRESS_VIDEO_MIN_BYTES &&
+          (dur === null || dur <= AUTO_COMPRESS_VIDEO_MAX_DURATION_SEC)
+        ) {
+          setHwCompressStatus({ fileName: rawFile.name, percent: 1 });
+          const compRes = await compressShortVideoIfNeeded(rawFile, {
+            onProgress: (pct) => setHwCompressStatus({ fileName: rawFile.name, percent: pct }),
+          });
+          setHwCompressStatus(null);
+          processedFile = compRes.file;
+        }
+      }
+
+      if (processedFile.size > 50 * 1024 * 1024) {
         setSubmitError(
           tr(
-            'Tệp vượt quá giới hạn 50MB. Vui lòng chọn tệp nhỏ hơn.',
-            'File exceeds the 50MB limit. Please choose a smaller file.'
+            'Tệp vượt quá giới hạn 50MB. Vui lòng chọn tệp nhỏ hơn hoặc dán link Google Drive.',
+            'File exceeds the 50MB limit. Please choose a smaller file or share a Google Drive link.'
           )
         );
         return;
       }
-      const processedFile = await compressHomeworkImageIfNeeded(rawFile);
+
+      if (!isVideoFile(processedFile)) {
+        const imgRes = await compressImageIfNeeded(processedFile, { minBytes: 2 * 1024 * 1024 });
+        processedFile = imgRes.file;
+      }
+
       const cleanMime = (processedFile.type || 'application/octet-stream').split(';')[0].trim();
       const isPreviewable = cleanMime.startsWith('audio/') || cleanMime.startsWith('image/');
-      const previewUrl = isPreviewable ? URL.createObjectURL(processedFile) : undefined;
+      const previewUrl =
+        isPreviewable && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function'
+          ? URL.createObjectURL(processedFile)
+          : undefined;
       if (previewUrl) previewUrlsRef.current.add(previewUrl);
       nextItems.push({
         blob: processedFile,
@@ -544,10 +562,10 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
       return (
         <span
           data-testid="homework-status-revision"
-          className="inline-flex items-center gap-1.5 rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-900"
+          className="inline-flex items-center gap-1.5 rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-bold text-red-900"
         >
-          <AlertCircle className="h-4 w-4 text-red-700" />
-          {tr('Cần bổ sung theo nhận xét giáo viên', 'Revision requested')}
+          <AlertCircle className="h-3.5 w-3.5 text-red-700" />
+          {tr('Cần bổ sung', 'Revision')}
         </span>
       );
     }
@@ -555,10 +573,10 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
       return (
         <span
           data-testid="homework-status-submitted"
-          className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-900"
+          className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-bold text-blue-900"
         >
-          <Clock className="h-4 w-4 text-blue-700" />
-          {tr('Đã nộp • Chờ giáo viên chấm', 'Submitted • Pending review')}
+          <Clock className="h-3.5 w-3.5 text-blue-700" />
+          {tr('Chờ chấm', 'Pending')}
         </span>
       );
     }
@@ -566,19 +584,19 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
       return (
         <span
           data-testid="homework-status-optional"
-          className="inline-flex items-center gap-1.5 rounded-full bg-stone-100 px-3 py-1 text-xs font-semibold text-stone-700"
+          className="inline-flex items-center gap-1.5 rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-semibold text-stone-700"
         >
-          {tr('Tự luyện tập (Không bắt buộc nộp)', 'Self-practice (Optional)')}
+          {tr('Tự luyện', 'Optional')}
         </span>
       );
     }
     return (
       <span
         data-testid="homework-status-unsubmitted"
-        className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900"
+        className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-900"
       >
-        <Sparkles className="h-4 w-4 text-amber-700" />
-        {tr('Chưa nộp bài tập', 'Not submitted')}
+        <Sparkles className="h-3.5 w-3.5 text-amber-700" />
+        {tr('Chưa nộp', 'Not submitted')}
       </span>
     );
   };
@@ -635,7 +653,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
               className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-stone-50 px-2.5 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-100"
             >
               <Settings2 className="h-3.5 w-3.5" />
-              <span>{tr('Cấu hình bài tập', 'Homework Settings')}</span>
+              <span>{tr('Cài đặt bài tập', 'Homework Settings')}</span>
             </button>
           )}
         </div>
@@ -820,7 +838,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
           className="mt-3 rounded-xl border border-stone-200 bg-stone-50/80 p-3 text-xs"
         >
           <p className="font-bold text-stone-900">
-            {tr('Yêu cầu bài tập cần hoàn thành:', 'Homework instructions:')}
+            {tr('Yêu cầu bài tập:', 'Instructions:')}
           </p>
           <p
             data-testid="homework-instructions-text"
@@ -871,7 +889,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
             <p className="mt-2 flex items-start gap-1.5 text-[11px] text-stone-600">
               <CheckSquare className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700" />
               <span>
-                <strong>{tr('Tiêu chí hoàn thành:', 'Completion criteria:')}</strong>{' '}
+                <strong>{tr('Tiêu chí:', 'Criteria:')}</strong>{' '}
                 {effectiveAssignment.completionCriteria}
               </span>
             </p>
@@ -910,7 +928,41 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
       )}
 
       {/* Existing Graded / Submitted Card */}
-      {existingSubmission && (
+      {existingSubmission && (() => {
+        const rawList = Array.isArray(existingSubmission.attachments)
+          ? existingSubmission.attachments
+              .filter((att) => Boolean(att && (att.fileUrl || att.cdnUrl)))
+              .map((att, idx) => {
+                const rawUrl = String(att.fileUrl || att.cdnUrl || '');
+                const resolved = resolveUploadedMediaUrl(rawUrl);
+                const mime = String(att.mediaType || '').toLowerCase();
+                return {
+                  key: `${rawUrl}-${idx}`,
+                  title: att.title || tr(`Tệp đính kèm ${idx + 1}`, `Attachment ${idx + 1}`),
+                  resolvedUrl: resolved,
+                  isAudio: mime.startsWith('audio/') || /\.(wav|mp3|m4a|webm|ogg|aac)(\?|$)/i.test(rawUrl) || /\.(wav|mp3|m4a|webm|ogg|aac)(\?|$)/i.test(resolved),
+                  isImage: mime.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|heic)(\?|$)/i.test(rawUrl) || /\.(png|jpe?g|webp|gif|bmp|heic)(\?|$)/i.test(resolved),
+                  isVideo: mime.startsWith('video/') || /\.(mp4|mov|m4v|webm)(\?|$)/i.test(rawUrl) || /\.(mp4|mov|m4v|webm)(\?|$)/i.test(resolved),
+                };
+              })
+          : [];
+        const allSubmittedAttachments =
+          rawList.length > 0
+            ? rawList
+            : submittedFileUrl
+            ? [
+                {
+                  key: submittedFileUrl,
+                  title: existingSubmission.attachments?.[0]?.title || tr('Tệp đã nộp', 'Submitted file'),
+                  resolvedUrl: submittedFileUrl,
+                  isAudio: isSubmittedAudio,
+                  isImage: isSubmittedImage,
+                  isVideo: String(existingSubmission.file_type || '').startsWith('video/') || /\.(mp4|mov|m4v|webm)(\?|$)/i.test(submittedFileUrl),
+                },
+              ]
+            : [];
+        const primaryAtt = allSubmittedAttachments[0] || null;
+        return (
         <div
           data-testid="homework-submitted-summary-card"
           className="mt-3 rounded-xl border border-stone-200 bg-stone-50 p-3"
@@ -920,61 +972,105 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
               <CheckCircle2 className="h-4 w-4 text-emerald-600" />
               <span>{tr('Đã nộp:', 'Submitted:')} {formatChatTimestamp(existingSubmission.submitted_at)}</span>
             </div>
-            {submittedFileUrl && (
+            {primaryAtt && (
               <a
                 data-testid="homework-submitted-file-link"
-                href={submittedFileUrl}
+                href={primaryAtt.resolvedUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="text-xs font-bold text-red-800 underline hover:text-red-950"
               >
-                {tr('Xem / Tải bài làm', 'View / Download')} ({existingSubmission.attachments?.[0]?.title || tr('Tệp đã nộp', 'Submitted file')})
+                {tr('Xem / Tải bài làm', 'View / Download')} ({primaryAtt.title})
               </a>
             )}
           </div>
 
-          {isSubmittedAudio && (
-            <div className="mt-2">
-              <audio
-                data-testid="homework-submitted-audio-player"
-                controls
-                preload="metadata"
-                src={submittedFileUrl}
-                className="h-9 w-full max-w-sm"
-              />
-            </div>
-          )}
+          {allSubmittedAttachments.length > 0 && (
+            <div className="mt-2 space-y-2.5">
+              {allSubmittedAttachments.map((att, attIdx) => (
+                <div
+                  key={att.key}
+                  data-testid="homework-submitted-attachment-item"
+                  className="rounded-lg border border-stone-200/80 bg-white p-2"
+                >
+                  {allSubmittedAttachments.length > 1 && (
+                    <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px]">
+                      <span className="truncate font-semibold text-stone-700">{att.title}</span>
+                      <a
+                        href={att.resolvedUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="shrink-0 font-bold text-red-800 underline"
+                      >
+                        {tr('Mở tệp', 'Open')}
+                      </a>
+                    </div>
+                  )}
 
-          {isSubmittedImage && (
-            <div className="mt-2 flex flex-wrap items-end gap-2">
-              <img
-                data-testid="homework-submitted-image-preview"
-                src={submittedFileUrl}
-                alt={tr('Ảnh bài tập đã nộp', 'Submitted homework image')}
-                onClick={() =>
-                  setActiveLightboxAttachment({
-                    name: existingSubmission.attachments?.[0]?.title || tr('Ảnh bài tập đã nộp', 'Submitted homework image'),
-                    url: submittedFileUrl,
-                    kind: 'image',
-                  })
-                }
-                className="max-h-48 cursor-zoom-in rounded-lg border border-stone-200 object-contain transition-opacity hover:opacity-90"
-              />
-              <button
-                type="button"
-                data-testid="homework-submitted-image-zoom-btn"
-                onClick={() =>
-                  setActiveLightboxAttachment({
-                    name: existingSubmission.attachments?.[0]?.title || tr('Ảnh bài tập đã nộp', 'Submitted homework image'),
-                    url: submittedFileUrl,
-                    kind: 'image',
-                  })
-                }
-                className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-stone-700 hover:bg-stone-100"
-              >
-                <ZoomIn className="h-3.5 w-3.5 text-red-800" />
-                {tr('Phóng to ảnh', 'Zoom image')}
-              </button>
+                  {att.isAudio && (
+                    <audio
+                      data-testid={attIdx === 0 ? 'homework-submitted-audio-player' : undefined}
+                      controls
+                      preload="metadata"
+                      src={att.resolvedUrl}
+                      className="h-9 w-full max-w-sm"
+                    />
+                  )}
+
+                  {att.isVideo && (
+                    <video
+                      controls
+                      preload="metadata"
+                      src={att.resolvedUrl}
+                      className="max-h-56 w-full max-w-md rounded-lg border border-stone-200 bg-black"
+                    />
+                  )}
+
+                  {att.isImage && (
+                    <div className="flex flex-wrap items-end gap-2">
+                      <img
+                        data-testid={attIdx === 0 ? 'homework-submitted-image-preview' : undefined}
+                        src={att.resolvedUrl}
+                        alt={att.title}
+                        onClick={() =>
+                          setActiveLightboxAttachment({
+                            name: att.title,
+                            url: att.resolvedUrl,
+                            kind: 'image',
+                          })
+                        }
+                        className="max-h-48 cursor-zoom-in rounded-lg border border-stone-200 object-contain transition-opacity hover:opacity-90"
+                      />
+                      <button
+                        type="button"
+                        data-testid={attIdx === 0 ? 'homework-submitted-image-zoom-btn' : undefined}
+                        onClick={() =>
+                          setActiveLightboxAttachment({
+                            name: att.title,
+                            url: att.resolvedUrl,
+                            kind: 'image',
+                          })
+                        }
+                        className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-stone-700 hover:bg-stone-100"
+                      >
+                        <ZoomIn className="h-3.5 w-3.5 text-red-800" />
+                        {tr('Phóng to ảnh', 'Zoom image')}
+                      </button>
+                    </div>
+                  )}
+
+                  {!att.isAudio && !att.isImage && !att.isVideo && attIdx > 0 && (
+                    <a
+                      href={att.resolvedUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs font-semibold text-red-800 underline"
+                    >
+                      {att.title}
+                    </a>
+                  )}
+                </div>
+              ))}
             </div>
           )}
 
@@ -1024,15 +1120,16 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
                 type="button"
                 data-testid="resubmit-homework-toggle-btn"
                 onClick={() => setIsRevising(true)}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                {tr('Nộp bổ sung / Nộp lại', 'Add / Resubmit')}
+                {tr('Nộp lại', 'Resubmit')}
               </button>
             </div>
           )}
         </div>
-      )}
+        );
+      })()}
 
       {/* Submission Form */}
       {showSubmissionForm && (
@@ -1084,9 +1181,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
                 >
                   <Mic className="h-4 w-4 shrink-0 text-red-700" />
                   <span>
-                    {selectedFile
-                      ? tr('Thu âm lại', 'Re-record')
-                      : tr('Thu âm giọng đọc', 'Record Voice')}
+                    {selectedFile ? tr('Thu lại', 'Re-record') : tr('Thu âm', 'Record')}
                   </span>
                 </button>
 
@@ -1113,9 +1208,23 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
                           `Thêm tệp (${selectedFiles.length}/${Math.min(3, effectiveAssignment.maxFiles || 3)})`,
                           `Add file (${selectedFiles.length}/${Math.min(3, effectiveAssignment.maxFiles || 3)})`
                         )
-                      : tr('Chọn ảnh / PDF / audio (tối đa 3)', 'Choose Image / PDF / Audio (up to 3)')}
+                      : tr('Chọn ảnh / tệp', 'Choose file')}
                   </span>
                 </button>
+              </div>
+            )}
+
+            {/* Video Auto-Compression Progress Banner */}
+            {hwCompressStatus && (
+              <div
+                data-testid="hw-video-compressing-banner"
+                className="flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900"
+              >
+                <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-amber-700" />
+                <span className="truncate">
+                  {tr('Đang tự động giảm dung lượng video:', 'Compressing video:')}{' '}
+                  {hwCompressStatus.fileName} ({hwCompressStatus.percent}%)
+                </span>
               </div>
             )}
 
@@ -1152,8 +1261,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
                       <div className="min-w-0">
                         <p className="truncate text-xs font-bold text-stone-900">{fileItem.name}</p>
                         <p className="text-[11px] text-stone-600">
-                          {formatFileSize(fileItem.size)} • {fileItem.mimeType} •{' '}
-                          {tr('Sẵn sàng nộp', 'Ready to submit')}
+                          {formatFileSize(fileItem.size)} · {tr('Sẵn sàng', 'Ready')}
                         </p>
                       </div>
                     </div>
@@ -1205,8 +1313,8 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
               className="block text-xs font-bold text-stone-800"
             >
               {allowsTextOnly
-                ? tr('Câu trả lời hoặc ghi chú gửi giáo viên:', 'Answer or note for your teacher:')
-                : tr('Ghi chú kèm theo bài nộp (tùy chọn):', 'Note with submission (optional):')}
+                ? tr('Câu trả lời / Ghi chú:', 'Answer or note:')
+                : tr('Ghi chú (tùy chọn):', 'Note (optional):')}
             </label>
             <textarea
               id="homework-student-note"
@@ -1215,8 +1323,8 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
               value={note}
               onChange={(e) => updateNoteWithDraft(e.target.value)}
               placeholder={tr(
-                'Ghi chú bài thu âm, trang vở viết hoặc câu hỏi cần Lão sư giải đáp...',
-                'Note on your recording, workbook pages, or questions for your teacher...'
+                'Thêm ghi chú cho giáo viên...',
+                'Add a note for your teacher...'
               )}
               className="mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs text-stone-900 placeholder:text-stone-400 focus:border-red-800 focus:bg-white focus:outline-none"
             />
@@ -1245,12 +1353,12 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
               {isSubmitting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>{tr('Đang tải tệp & lưu bài nộp...', 'Uploading & saving...')}</span>
+                  <span>{tr('Đang nộp...', 'Submitting...')}</span>
                 </>
               ) : (
                 <>
                   <Send className="h-3.5 w-3.5" />
-                  <span>{tr('Nộp bài tập', 'Submit Homework')}</span>
+                  <span>{tr('Nộp bài', 'Submit')}</span>
                 </>
               )}
             </button>

@@ -2,7 +2,7 @@ import React from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
 import { getRoleNavigation, NavBadgeKey } from './navigationConfig';
-import { UnreadBadge } from '@/features/chat/components/UnreadBadge';
+import { UnreadBadge } from '@/components/shared/UnreadBadge';
 import { getInitials } from '@/lib/utils';
 import { useI18n } from '@/i18n';
 import type { KtnUserSession, UserRole } from '@/types/ktn.types';
@@ -24,20 +24,41 @@ export const RoleDesktopNavigation: React.FC<RoleDesktopNavigationProps> = ({
 }) => {
   const location = useLocation();
   const { lang, tr } = useI18n();
-  const config = getRoleNavigation(role, lang);
+  const config = getRoleNavigation(role, lang, user?.adminTier);
+
+  const studentEnrolledList = Array.from(
+    new Set(
+      [user?.classCode, ...(Array.isArray(user?.enrolledClasses) ? user.enrolledClasses : [])]
+        .map((c) => String(c || '').trim().toUpperCase())
+        .filter(Boolean)
+    )
+  );
+  const studentHasCourses =
+    Array.isArray(user?.onlineCourses) && user.onlineCourses.length > 0;
 
   const subtitle =
     role === 'teacher'
       ? tr('Giáo viên chủ nhiệm', 'Homeroom Teacher')
       : role === 'admin'
-      ? tr('Quản lý Học vụ', 'Academic Admin')
+      ? user?.adminTier === 'ops'
+        ? tr('Quản lý vận hành', 'Operations Manager')
+        : tr('Quản lý cấp cao', 'Senior Admin')
       : role === 'advisor'
       ? tr('Chuyên viên tư vấn', 'Consultation Advisor')
-      : user?.classCode
-      ? tr(`Lớp ${user.classCode}`, `Class ${user.classCode}`)
-      : isDemoMode
+      : role === 'writer'
+      ? tr('Người viết bài', 'Content Writer')
+      : studentEnrolledList.length > 1
+      ? tr(
+          `Lớp ${studentEnrolledList[0]} · +${studentEnrolledList.length - 1}`,
+          `Class ${studentEnrolledList[0]} · +${studentEnrolledList.length - 1}`
+        )
+      : studentEnrolledList.length === 1
+      ? tr(`Lớp ${studentEnrolledList[0]}`, `Class ${studentEnrolledList[0]}`)
+      : studentHasCourses
+      ? tr('Khóa học video', 'Video courses')
+      : isDemoMode && !user
       ? tr('Lớp YCT2-04', 'Class YCT2-04')
-      : tr('Học viên tự học / Chưa xếp lớp', 'Self-study / Unassigned');
+      : tr('Chưa xếp lớp', 'Unassigned');
 
   return (
     <aside
@@ -67,9 +88,17 @@ export const RoleDesktopNavigation: React.FC<RoleDesktopNavigationProps> = ({
         {config.desktop.map((item) => {
           const Icon = item.icon;
           const badgeCount = item.badgeKey ? badges[item.badgeKey] || 0 : 0;
+          const isTeacherForumRoute =
+            location.pathname.startsWith('/teacher/forum') ||
+            (location.pathname.startsWith('/teacher') &&
+              (location.search.includes('tab=forum') || location.search.includes('questionId=')));
           const isPrefixActive = Boolean(
-            item.matchPrefix?.some((p) => location.pathname.startsWith(p)) ||
-              (item.to === '/teacher/grading' && location.pathname === '/teacher') ||
+            (item.to === '/teacher?tab=forum' && isTeacherForumRoute) ||
+              (item.to === '/teacher' &&
+                location.pathname.startsWith('/teacher') &&
+                !isTeacherForumRoute) ||
+              (item.to !== '/teacher' &&
+                item.matchPrefix?.some((p) => location.pathname.startsWith(p))) ||
               (item.to === '/admin/orders' && location.pathname === '/admin')
           );
 
@@ -80,7 +109,10 @@ export const RoleDesktopNavigation: React.FC<RoleDesktopNavigationProps> = ({
               end={item.end}
               data-testid={item.testId}
               className={({ isActive }) => {
-                const active = isActive || isPrefixActive;
+                const active =
+                  item.to === '/teacher' || item.to === '/teacher?tab=forum'
+                    ? isPrefixActive
+                    : isActive || isPrefixActive;
                 return `flex items-center justify-between rounded-xl px-3 py-2.5 text-xs font-bold transition-all ${
                   active
                     ? 'bg-red-800 text-white shadow-2xs'
@@ -101,46 +133,70 @@ export const RoleDesktopNavigation: React.FC<RoleDesktopNavigationProps> = ({
       {/* User Profile Footer */}
       <div className="border-t border-stone-200 p-3">
         <div className="flex items-center gap-1.5 rounded-xl border border-stone-200/80 bg-stone-50 p-1.5">
-          <NavLink
-            to="/profile"
-            data-testid="sidebar-profile-link"
-            title={tr('Hồ sơ & Đổi mật khẩu', 'Profile & Password')}
-            className={({ isActive }) =>
-              `flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1 transition-colors ${
-                isActive ? 'bg-red-50' : 'hover:bg-stone-100'
-              }`
-            }
-          >
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-800 text-xs font-bold text-white">
-              {getInitials(user?.name || 'KTN')}
+          {role === 'advisor' || role === 'writer' ? (
+            <div
+              data-testid={role === 'writer' ? 'sidebar-writer-badge' : 'sidebar-advisor-badge'}
+              className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1"
+            >
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-800 text-xs font-bold text-white">
+                {getInitials(user?.name || 'KTN')}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p
+                  data-testid="sidebar-user-name"
+                  className="truncate text-xs font-bold text-stone-900"
+                >
+                  {user?.name || (role === 'writer' ? tr('Người viết bài', 'Writer') : tr('Tư vấn viên KTN', 'KTN Advisor'))}
+                </p>
+                <p
+                  data-testid="sidebar-user-subtitle"
+                  className="truncate text-[11px] text-stone-500"
+                >
+                  {subtitle}
+                </p>
+              </div>
             </div>
-            <div className="min-w-0 flex-1">
-              <p
-                data-testid="sidebar-user-name"
-                className="truncate text-xs font-bold text-stone-900"
-              >
-                {user?.name || tr('Thành viên KTN', 'KTN Member')}
-              </p>
-              <p
-                data-testid="sidebar-user-subtitle"
-                className="truncate text-[11px] text-stone-500"
-              >
-                {subtitle}
-              </p>
-              <p className="truncate text-[10px] font-semibold text-red-800">
-                {tr('Hồ sơ & Đổi mật khẩu', 'Profile & Password')}
-              </p>
-            </div>
-          </NavLink>
-          <button
-            type="button"
-            onClick={onLogout}
-            className="shrink-0 rounded-lg p-1.5 text-stone-500 hover:bg-red-100 hover:text-red-800"
-            title={tr('Đăng xuất', 'Sign out')}
-            aria-label={tr('Đăng xuất', 'Sign out')}
-          >
-            <LogOut className="h-4 w-4" />
-          </button>
+          ) : (
+            <NavLink
+              to="/profile"
+              data-testid="sidebar-profile-link"
+              title={tr('Hồ sơ & Đổi mật khẩu', 'Profile & Password')}
+              className={({ isActive }) =>
+                `flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1 transition-colors ${
+                  isActive ? 'bg-red-50' : 'hover:bg-stone-100'
+                }`
+              }
+            >
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-800 text-xs font-bold text-white">
+                {getInitials(user?.name || 'KTN')}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p
+                  data-testid="sidebar-user-name"
+                  className="truncate text-xs font-bold text-stone-900"
+                >
+                  {user?.name || tr('Thành viên KTN', 'KTN Member')}
+                </p>
+                <p
+                  data-testid="sidebar-user-subtitle"
+                  className="truncate text-[11px] text-stone-500"
+                >
+                  {subtitle}
+                </p>
+              </div>
+            </NavLink>
+          )}
+          {role !== 'admin' && (
+            <button
+              type="button"
+              onClick={onLogout}
+              className="shrink-0 rounded-lg p-1.5 text-stone-500 hover:bg-red-100 hover:text-red-800"
+              title={tr('Đăng xuất', 'Sign out')}
+              aria-label={tr('Đăng xuất', 'Sign out')}
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          )}
         </div>
       </div>
     </aside>

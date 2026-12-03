@@ -28,7 +28,8 @@ export const DemoControlBar: React.FC = () => {
     if (!isDemoMode) return;
     const target = DEMO_USERS[roleKey];
     if (!target) return;
-    resetSessionUiState();
+    resetSessionUiState({ preserveDemoMode: true });
+    setDemoMode(true);
     setDemoUser(target);
     queryClient.clear();
   };
@@ -134,6 +135,19 @@ export const DemoControlBar: React.FC = () => {
             )}
           >
             {tr('Tư vấn viên', 'Advisor')}
+          </button>
+          <button
+            type="button"
+            data-testid="switch-role-writer"
+            onClick={() => handleDemoRoleSwitch('writer')}
+            className={cn(
+              'rounded px-2 py-0.5 font-bold transition-colors',
+              user?.role === 'writer'
+                ? 'bg-red-800 text-white'
+                : 'bg-white text-stone-800 border border-amber-300'
+            )}
+          >
+            {tr('Người viết bài', 'Writer')}
           </button>
 
           <button

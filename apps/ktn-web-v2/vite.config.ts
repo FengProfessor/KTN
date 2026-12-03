@@ -62,6 +62,41 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          if (id.includes('vite/preload-helper') || id.includes('commonjsHelpers')) {
+            return 'vendor-react';
+          }
+          if (
+            id.includes('features/radicals/data/radicals214') ||
+            id.includes('features\\radicals\\data\\radicals214') ||
+            id.includes('features/radicals/data/radicalPartNames') ||
+            id.includes('features\\radicals\\data\\radicalPartNames')
+          ) {
+            return 'radicals-214';
+          }
+          if (
+            id.includes('src/services/api/') ||
+            id.includes('src\\services\\api\\') ||
+            id.includes('src/stores/') ||
+            id.includes('src\\stores\\') ||
+            id.includes('src/i18n/') ||
+            id.includes('src\\i18n\\') ||
+            id.includes('src/lib/utils') ||
+            id.includes('src\\lib\\utils') ||
+            id.includes('src/lib/lazyWithRetry') ||
+            id.includes('src\\lib\\lazyWithRetry') ||
+            id.includes('src/lib/demoData') ||
+            id.includes('src\\lib\\demoData') ||
+            id.includes('src/lib/audioService') ||
+            id.includes('src\\lib\\audioService') ||
+            id.includes('src/components/shared/') ||
+            id.includes('src\\components\\shared\\') ||
+            id.includes('src/hooks/useChatRooms') ||
+            id.includes('src\\hooks\\useChatRooms') ||
+            id.includes('features/chat/services/chatApi') ||
+            id.includes('features\\chat\\services\\chatApi')
+          ) {
+            return 'app-core';
+          }
           if (id.includes('hubArtAssets')) {
             return 'games-art-hub';
           }
@@ -90,10 +125,57 @@ export default defineConfig({
           ) {
             return 'games-ui';
           }
+          const flashcardLevelMatch = id.match(/features[\\/]flashcards[\\/]data[\\/](lo[1-7])\.ts/);
+          if (flashcardLevelMatch) {
+            return `flashcards-data-${flashcardLevelMatch[1]}`;
+          }
+          if (
+            id.includes('features/flashcards/') ||
+            id.includes('features\\flashcards\\')
+          ) {
+            return 'flashcards-ui';
+          }
+          if (
+            id.includes('features/radicals/data/hanziRadicalMap') ||
+            id.includes('features\\radicals\\data\\hanziRadicalMap')
+          ) {
+            return 'radicals-map';
+          }
+          if (
+            id.includes('features/radicals/data/radicalPictographs') ||
+            id.includes('features\\radicals\\data\\radicalPictographs')
+          ) {
+            return 'radicals-art';
+          }
+          if (
+            id.includes('features/radicals/data/hanziAnatomy') ||
+            id.includes('features\\radicals\\data\\hanziAnatomy')
+          ) {
+            return 'radicals-anatomy';
+          }
+          if (
+            id.includes('features/radicals/data/radicals214') ||
+            id.includes('features\\radicals\\data\\radicals214')
+          ) {
+            return 'radicals-214';
+          }
+          if (
+            id.includes('features/radicals/data/') ||
+            id.includes('features\\radicals\\data\\')
+          ) {
+            return 'radicals-data';
+          }
+          if (
+            id.includes('features/radicals/') ||
+            id.includes('features\\radicals\\')
+          ) {
+            return 'radicals-ui';
+          }
           if (
             id.includes('OrderDetailDrawer') ||
             id.includes('StudentDetailDrawer') ||
-            id.includes('TeacherDetailDrawer')
+            id.includes('TeacherDetailDrawer') ||
+            id.includes('AssignedClassStudentsModal')
           ) {
             return 'admin-drawers';
           }
@@ -102,6 +184,49 @@ export default defineConfig({
             id.includes('features\\chat\\')
           ) {
             return 'chat-ui';
+          }
+          if (
+            id.includes('node_modules/prosemirror') ||
+            id.includes('node_modules/orderedmap') ||
+            id.includes('node_modules/rope-sequence') ||
+            id.includes('node_modules/w3c-keyname')
+          ) {
+            return 'blog-prosemirror';
+          }
+          if (id.includes('node_modules/@tiptap')) {
+            return 'blog-editor';
+          }
+          if (id.includes('node_modules/mammoth')) {
+            return 'blog-import-docx';
+          }
+          if (id.includes('node_modules/jszip')) {
+            return 'blog-import-zip';
+          }
+          if (id.includes('node_modules/dompurify')) {
+            return 'blog-sanitize';
+          }
+          if (id.includes('node_modules/qrcode')) {
+            return 'blog-qr';
+          }
+          if (id.includes('node_modules/@dnd-kit')) {
+            return 'blog-dnd';
+          }
+          if (
+            id.includes('BlogFileImportModal') ||
+            id.includes('ScopedHtmlEditorPane') ||
+            id.includes('QuickShareLinkModal') ||
+            id.includes('BlogMediaLibraryModal') ||
+            id.includes('BlogRevisionsDrawer') ||
+            id.includes('BlogTrackingLinksPanel') ||
+            id.includes('BlogRedirectsPanel')
+          ) {
+            return 'blog-pro-panels';
+          }
+          if (
+            id.includes('features/blog/') ||
+            id.includes('features\\blog\\')
+          ) {
+            return 'blog-studio';
           }
           if (id.includes('node_modules/hls.js')) {
             return 'vendor-hls';

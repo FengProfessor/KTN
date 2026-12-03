@@ -171,7 +171,9 @@ describe('Adversarial M1 Stress Tests: Teacher List UI Edge Cases & Invariants',
     // Mobile assertions
     const mobileCard = screen.getByTestId('admin-teacher-mobile-card-busyteacher@khongtunhi.com');
     expect(mobileCard).toBeInTheDocument();
-    expect(within(mobileCard).getByText(manyClasses.join(', '))).toBeInTheDocument();
+    manyClasses.forEach((cls) => {
+      expect(within(mobileCard).getByText(cls)).toBeInTheDocument();
+    });
   });
 
   it('Edge Case 3: handles pathologically long teacher names and emails with truncation classes', async () => {
@@ -459,7 +461,9 @@ describe('Adversarial M1 Stress Tests: Teacher List UI Edge Cases & Invariants',
     });
 
     const mobileCard = screen.getByTestId('admin-teacher-mobile-card-thirty@khongtunhi.com');
-    expect(within(mobileCard).getByText(thirtyClasses.join(', '))).toBeInTheDocument();
+    thirtyClasses.forEach((cls) => {
+      expect(within(mobileCard).getByText(cls)).toBeInTheDocument();
+    });
   });
 });
 

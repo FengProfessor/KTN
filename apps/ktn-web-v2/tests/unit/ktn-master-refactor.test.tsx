@@ -74,7 +74,7 @@ describe('KTN Master Refactor Acceptance Suite (Agent A / B / C / D)', () => {
     vi.restoreAllMocks();
   });
 
-  it('H01-H04: TeacherWorkspace Live mode starts with ZERO sample/mock defaults and "Tạo bài mới" resets cleanly', async () => {
+  it('H01-H04: TeacherWorkspace starts without hardcoded session=1 or /25 cap, opens empty BTVN popup & blank grading inputs (no hardcoded 9.5)', async () => {
     useAuthStore.setState({
       user: {
         id: 't-1',
@@ -96,8 +96,8 @@ describe('KTN Master Refactor Acceptance Suite (Agent A / B / C / D)', () => {
         teacher_code: 'GV-01',
         teacher_name: 'Cô Lâm Linh',
         teacher_email: 'linh.lam@khongtunhi.com',
-        total_lessons: 24,
-        current_lesson: 1,
+        total_lessons: 0,
+        current_lesson: 0,
         schedule: 'Thứ 3 & Thứ 5',
         active: true,
       },
@@ -124,45 +124,41 @@ describe('KTN Master Refactor Acceptance Suite (Agent A / B / C / D)', () => {
       },
     ]);
 
-    renderWithQuery(<TeacherWorkspace />, ['/teacher?tab=sessions']);
+    renderWithQuery(<TeacherWorkspace />, ['/teacher']);
 
-    const classSelect = (await screen.findByTestId('teacher-exercise-class-select')) as HTMLSelectElement;
-    const sessionSelect = (await screen.findByTestId('teacher-session-select')) as HTMLSelectElement;
-    const exTitleInput = (await screen.findByTestId('teacher-exercise-title-input')) as HTMLInputElement;
-    const exPromptInput = (await screen.findByTestId('teacher-exercise-prompt-input')) as HTMLInputElement;
+    // Clean Google-Sheet-style toolbar: no cluttered number boxes visible by default, zero /25 cap
+    expect(screen.queryByTestId('sheet-anchor-session-input')).toBeNull();
+    expect(screen.queryByTestId('sheet-add-session-input')).toBeNull();
+    expect(document.body.textContent).not.toContain('/25');
 
-    // B1/B2: Starts completely unselected with zero prefilled class, session, title, or prompt
-    expect(classSelect.value).toBe('');
-    expect(sessionSelect.value).toBe('');
+    // Open session settings popover -> empty anchor input (never forced to default "1") + open Session 32
+    fireEvent.click(await screen.findByTestId('sheet-current-session-pill'));
+    const anchorInput = (await screen.findByTestId('sheet-anchor-session-input')) as HTMLInputElement;
+    expect(anchorInput.value).toBe('');
+
+    const addSessInput = screen.getByTestId('sheet-add-session-input') as HTMLInputElement;
+    fireEvent.change(addSessInput, { target: { value: '32' } });
+    fireEvent.click(screen.getByTestId('sheet-add-custom-session-btn'));
+
+    const assign32Btn = await screen.findByTestId('sheet-assign-hw-btn-32');
+    // 1-tap "+ Buổi 33" opens next sequential session column without typing
+    expect(screen.getByTestId('sheet-add-session-btn')).toHaveTextContent('Buổi 33');
+    fireEvent.click(screen.getByTestId('sheet-add-session-btn'));
+    expect(await screen.findByTestId('sheet-assign-hw-btn-33')).toBeInTheDocument();
+
+    fireEvent.click(assign32Btn);
+
+    const exTitleInput = (await screen.findByTestId('assign-hw-title-input')) as HTMLInputElement;
+    const exPromptInput = (await screen.findByTestId('assign-hw-prompt-input')) as HTMLTextAreaElement;
     expect(exTitleInput.value).toBe('');
     expect(exPromptInput.value).toBe('');
 
-    // Selecting class keeps session dropdown unselected until teacher picks or chooses "+ Tạo buổi học mới"
-    fireEvent.change(classSelect, { target: { value: 'YCT2-04' } });
-    await waitFor(() => {
-      expect(screen.getByTestId('teacher-assignments-status-summary')).toBeInTheDocument();
-    });
-    expect(sessionSelect.value).toBe('');
-
-    fireEvent.change(sessionSelect, { target: { value: '__new__' } });
-    const sessionNumInput = (await screen.findByTestId('teacher-session-num-input')) as HTMLInputElement;
-    expect(sessionNumInput.value).toBe('');
-
-    const suggestBtn = await screen.findByTestId('teacher-suggest-next-session-btn');
-    fireEvent.click(suggestBtn);
-    expect(sessionNumInput.value).toBe('1');
-
-    // Fill title/prompt then click "Tạo bài mới" -> clears inputs cleanly
-    fireEvent.change(exTitleInput, { target: { value: 'Tạm nhập' } });
-    fireEvent.change(exPromptInput, { target: { value: 'Mô tả tạm' } });
-    fireEvent.click(screen.getByTestId('teacher-exercise-mode-create'));
-    expect(exTitleInput.value).toBe('');
-    expect(exPromptInput.value).toBe('');
-
-    // Switch to grading tab and open ungraded homework -> NO hardcoded '9.5' or sample template text
-    fireEvent.click(screen.getByTestId('teacher-tab-grading'));
-    const gradeOpenBtn = await screen.findByTestId('open-grade-form-btn-HW-UNGRADED-1');
-    fireEvent.click(gradeOpenBtn);
+    // Close assign popup via Escape or backdrop and open Global Pending Grading Drawer -> NO hardcoded '9.5'
+    fireEvent.click(screen.getByTestId('assign-homework-popup-backdrop'));
+    const pendingPill = await screen.findByTestId('global-pending-grading-pill');
+    fireEvent.click(pendingPill);
+    const pendingItem = await screen.findByTestId('pending-drawer-item-HW-UNGRADED-1');
+    fireEvent.click(pendingItem);
 
     const scoreInput = (await screen.findByTestId('teacher-score-input')) as HTMLInputElement;
     const feedbackInput = (await screen.findByTestId('teacher-feedback-input')) as HTMLTextAreaElement;
@@ -170,7 +166,7 @@ describe('KTN Master Refactor Acceptance Suite (Agent A / B / C / D)', () => {
     expect(feedbackInput.value).toBe('');
   });
 
-  it('H02 + B7: TeacherWorkspace renders status summary badges, deduplicates Bài N: prefixes, and hides raw internal exercise IDs', async () => {
+  it('H02 + B7: TeacherWorkspace deduplicates Bài N: prefixes in Assign BTVN Popup and hides raw internal exercise IDs', async () => {
     useAuthStore.setState({
       user: {
         id: 't-1',
@@ -231,20 +227,19 @@ describe('KTN Master Refactor Acceptance Suite (Agent A / B / C / D)', () => {
     vi.spyOn(ktnApi, 'getHomeworks').mockResolvedValue([]);
     vi.spyOn(ktnApi, 'getStudents').mockResolvedValue([]);
 
-    renderWithQuery(<TeacherWorkspace />, ['/teacher?tab=sessions&class=YCT2-04']);
+    renderWithQuery(<TeacherWorkspace />, ['/teacher?class=YCT2-04']);
 
-    const card = await screen.findByTestId('teacher-saved-session-card-2');
-    const summary = await screen.findByTestId('teacher-assignments-status-summary');
-    expect(summary).toHaveTextContent('1 buổi đã tạo');
-    expect(summary).toHaveTextContent('1 đang giao');
-    expect(summary).toHaveTextContent('1 bản nháp');
+    const assignBtn = await screen.findByTestId('sheet-assign-hw-btn-2');
+    expect(assignBtn).toHaveTextContent(/Sửa BTVN|Edit BTVN/);
+    expect(document.body.textContent).not.toContain('ex_internal_pub_17777');
+    expect(document.body.textContent).not.toContain('ex_internal_draft_88888');
+    expect(document.body.textContent).not.toContain('/24');
+    expect(document.body.textContent).not.toContain('/25');
 
-    expect(card).toHaveTextContent('Bài 1: Luyện nghe từ vựng');
-    expect(card).not.toHaveTextContent('Bài 1: Bài 1:');
-    expect(card).not.toHaveTextContent('ex_internal_pub_17777');
-    expect(card).not.toHaveTextContent('ex_internal_draft_88888');
-    expect(card).toHaveTextContent('Đang giao');
-    expect(card).toHaveTextContent('Nháp');
+    fireEvent.click(assignBtn);
+    const titleInput = (await screen.findByTestId('assign-hw-title-input')) as HTMLInputElement;
+    expect(titleInput.value).toBe('Bài 1: Luyện nghe từ vựng');
+    expect(titleInput.value).not.toContain('Bài 1: Bài 1:');
   });
 
   it('H05-H11: TeacherWorkspace allows title + attachment with blank prompt, supports Retry on failed upload, and handles 409 Conflict', async () => {
@@ -319,13 +314,11 @@ describe('KTN Master Refactor Acceptance Suite (Agent A / B / C / D)', () => {
         exercises: [{ id: 'ex-1', num: 1, title: 'Phiếu ôn tập', prompt: '', type: 'audio' }],
       });
 
-    renderWithQuery(<TeacherWorkspace />, ['/teacher?tab=sessions&class=YCT2-04']);
+    renderWithQuery(<TeacherWorkspace />, ['/teacher?class=YCT2-04']);
 
-    await screen.findByTestId('teacher-saved-session-card-1');
-    const sessionSelect = (await screen.findByTestId('teacher-session-select')) as HTMLSelectElement;
-    fireEvent.change(sessionSelect, { target: { value: '1' } });
+    fireEvent.click(await screen.findByTestId('sheet-assign-hw-btn-1'));
 
-    const exTitleInput = (await screen.findByTestId('teacher-exercise-title-input')) as HTMLInputElement;
+    const exTitleInput = (await screen.findByTestId('assign-hw-title-input')) as HTMLInputElement;
     fireEvent.change(exTitleInput, { target: { value: 'Phiếu ôn tập PDF' } });
 
     const fileInput = screen.getByTestId('teacher-exercise-file-input') as HTMLInputElement;
@@ -333,7 +326,7 @@ describe('KTN Master Refactor Acceptance Suite (Agent A / B / C / D)', () => {
     fireEvent.change(fileInput, { target: { files: [pdfFile] } });
 
     // First attempt failed -> Retry button rendered
-    const retryBtn = await screen.findByText(/Thử lại|Retry/i);
+    const retryBtn = await screen.findByTestId('teacher-retry-attachment-phieu-on-tap.pdf');
     fireEvent.click(retryBtn);
 
     await waitFor(() => {
@@ -341,11 +334,12 @@ describe('KTN Master Refactor Acceptance Suite (Agent A / B / C / D)', () => {
     });
 
     // Save with blank prompt succeeds validation and sends expectedUpdatedAt; first call triggers 409 conflict notice
-    fireEvent.click(screen.getByTestId('teacher-save-session-btn'));
+    fireEvent.click(screen.getByTestId('assign-hw-submit-btn'));
     await waitFor(() => {
       expect(saveSpy).toHaveBeenCalledTimes(1);
     });
     expect(saveSpy.mock.calls[0][0].expectedUpdatedAt).toBe('2026-11-15T10:00:00.000Z');
+    expect(await screen.findByTestId('teacher-attachment-error')).toHaveTextContent('cập nhật ở nơi khác');
   });
 
   it('H08: StudentHome excludes draft exercises from priorityHomeworks', async () => {
@@ -702,7 +696,7 @@ describe('KTN Master Refactor Acceptance Suite (Agent A / B / C / D)', () => {
     expect(screen.getByText('1 bài tập')).toBeInTheDocument();
   });
 
-  it('TeacherWorkspace skips getStudents(undefined) full-table call when no class is selected on Assign tab', async () => {
+  it('TeacherWorkspace skips getStudents(undefined) full-table call and scopes queries to selected class', async () => {
     useAuthStore.setState({
       user: {
         id: 't-scope-1',
@@ -732,15 +726,24 @@ describe('KTN Master Refactor Acceptance Suite (Agent A / B / C / D)', () => {
     ]);
     vi.spyOn(ktnApi, 'getHomeworks').mockResolvedValue([]);
     vi.spyOn(ktnApi, 'getClassSessions').mockResolvedValue([]);
+    const sheetSpy = vi.spyOn(ktnApi, 'getTeacherClassSheet').mockResolvedValue({
+      ok: true,
+      classCode: 'YCT2-04',
+      classInfo: null,
+      students: [],
+      sessions: [],
+      attendance: [],
+      homeworks: [],
+    });
     const studentsSpy = vi.spyOn(ktnApi, 'getStudents').mockResolvedValue([]);
 
-    renderWithQuery(<TeacherWorkspace />, ['/teacher?tab=sessions']);
+    renderWithQuery(<TeacherWorkspace />, ['/teacher']);
 
-    const classSel = (await screen.findByTestId('teacher-exercise-class-select')) as HTMLSelectElement;
     await waitFor(() => {
       expect(classesSpy).toHaveBeenCalled();
+      expect(sheetSpy).toHaveBeenCalledWith('YCT2-04');
     });
-    expect(classSel.value).toBe('');
+    expect(studentsSpy).not.toHaveBeenCalledWith(undefined);
     expect(studentsSpy).not.toHaveBeenCalled();
   });
 
@@ -889,39 +892,40 @@ describe('KTN Master Refactor Acceptance Suite (Agent A / B / C / D)', () => {
         ],
       });
 
-    renderWithQuery(<TeacherWorkspace />, ['/teacher?tab=sessions']);
+    renderWithQuery(<TeacherWorkspace />, ['/teacher?class=YCT2-04']);
 
-    const classSel = await screen.findByTestId('teacher-exercise-class-select');
-    await waitFor(() => {
-      expect(classSel.querySelector('option[value="YCT2-04"]')).toBeTruthy();
-    });
-    fireEvent.change(classSel, { target: { value: 'YCT2-04' } });
+    fireEvent.click(await screen.findByTestId('sheet-assign-hw-btn-3'));
 
-    const editBtn = await screen.findByTestId('teacher-edit-saved-exercise-btn-EX-1');
-    fireEvent.click(editBtn);
-
-    const titleInput = (await screen.findByTestId('teacher-exercise-title-input')) as HTMLInputElement;
+    const titleInput = (await screen.findByTestId('assign-hw-title-input')) as HTMLInputElement;
     fireEvent.change(titleInput, { target: { value: 'Bài 1: Nghe hội thoại (Đã sửa)' } });
 
-    fireEvent.click(screen.getByTestId('teacher-save-session-btn'));
-    fireEvent.click(await screen.findByTestId('teacher-confirm-overwrite-btn'));
+    fireEvent.click(screen.getByTestId('assign-hw-submit-btn'));
 
-    // H15: 409 conflict displays explicit warning without wiping session data
+    // H15: 409 conflict displays explicit warning without wiping popup attachments
     const errEl = await screen.findByTestId('teacher-attachment-error');
     expect(errEl).toBeInTheDocument();
     expect(saveSpy).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('teacher-exercise-attachment-item-bai1.pdf')).toBeInTheDocument();
 
-    // H12: Retry after refresh sends update_exercise preserving EX-1 + EX-2
-    fireEvent.click(screen.getByTestId('teacher-save-session-btn'));
-    fireEvent.click(await screen.findByTestId('teacher-confirm-overwrite-btn'));
+    // H12: Retry after warning sends updated title preserving attachment cleanly
+    fireEvent.click(screen.getByTestId('assign-hw-submit-btn'));
     await waitFor(() => {
       expect(saveSpy).toHaveBeenCalledTimes(2);
     });
     expect(saveSpy.mock.calls[1][0]).toMatchObject({
-      mode: 'update_exercise',
-      exercise: expect.objectContaining({ id: 'EX-1' }),
+      mode: 'upsert',
+      classCode: 'YCT2-04',
+      sessionNum: 3,
+      exercises: [
+        expect.objectContaining({
+          id: 'EX-1',
+          title: 'Bài 1: Nghe hội thoại (Đã sửa)',
+          attachments: expect.arrayContaining([
+            expect.objectContaining({ name: 'bai1.pdf' }),
+          ]),
+        }),
+      ],
     });
-    expect(screen.getByTestId('teacher-saved-exercise-EX-2')).toBeInTheDocument();
   });
 
   it('H14: Student transferred from Class A to Class B sees only Class B assignments on ClassroomsPage', async () => {
@@ -1140,24 +1144,19 @@ describe('KTN Master Refactor Acceptance Suite (Agent A / B / C / D)', () => {
       ],
     });
 
-    const { queryClient } = renderWithQuery(<TeacherWorkspace />, ['/teacher?tab=sessions']);
+    const { queryClient } = renderWithQuery(<TeacherWorkspace />, ['/teacher?class=YCT2-04']);
 
-    const classSel = await screen.findByTestId('teacher-exercise-class-select');
-    await waitFor(() => {
-      expect(classSel.querySelector('option[value="YCT2-04"]')).toBeTruthy();
-    });
-    fireEvent.change(classSel, { target: { value: 'YCT2-04' } });
-
-    fireEvent.click(await screen.findByTestId('teacher-edit-saved-exercise-btn-EX-5A'));
-    fireEvent.change(await screen.findByTestId('teacher-exercise-title-input'), {
+    fireEvent.click(await screen.findByTestId('sheet-assign-hw-btn-5'));
+    fireEvent.change(await screen.findByTestId('assign-hw-title-input'), {
       target: { value: 'Bài 1: Lưu tại Tab A (10:05)' },
     });
-    fireEvent.click(screen.getByTestId('teacher-save-session-btn'));
-    fireEvent.click(await screen.findByTestId('teacher-confirm-overwrite-btn'));
+    fireEvent.click(screen.getByTestId('assign-hw-submit-btn'));
 
-    expect((await screen.findAllByText(/Lưu tại Tab A \(10:05\)/)).length).toBeGreaterThan(0);
+    await waitFor(() => {
+      expect(screen.queryByTestId('assign-homework-popup')).not.toBeInTheDocument();
+    });
 
-    // Simulate Tab B saving newer data at 10:15:00Z and sessionsQuery refetching
+    // Simulate Tab B saving newer data at 10:15:00Z and sheet refetching
     currentRemoteSessions = [
       {
         id: 'YCT2-04__S5',
@@ -1178,25 +1177,20 @@ describe('KTN Master Refactor Acceptance Suite (Agent A / B / C / D)', () => {
             status: 'published',
             attachments: [],
           },
-          {
-            id: 'EX-5B',
-            num: 2,
-            type: 'audio',
-            title: 'Bài 2: Thêm mới ở Tab B',
-            prompt: 'Viết chữ Hán',
-            submissionType: 'audio',
-            status: 'published',
-            attachments: [],
-          },
         ],
       },
     ];
     await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ['ktn-teacher-class-sheet', 'YCT2-04'] });
       await queryClient.invalidateQueries({ queryKey: ['ktn-class-sessions', 'YCT2-04'] });
     });
 
-    expect((await screen.findAllByText(/Cập nhật mới từ Tab B \(10:15\)/)).length).toBeGreaterThan(0);
-    expect(screen.getByTestId('teacher-saved-exercise-EX-5B')).toBeInTheDocument();
+    fireEvent.click(await screen.findByTestId('sheet-assign-hw-btn-5'));
+    await waitFor(() => {
+      expect(screen.getByTestId('assign-hw-title-input')).toHaveValue(
+        'Bài 1: Cập nhật mới từ Tab B (10:15)'
+      );
+    });
   });
 
   it('BUG-3 Regression: StudentHome markReadMutation invalidates ktn-notifications-summary for header badge consistency', async () => {

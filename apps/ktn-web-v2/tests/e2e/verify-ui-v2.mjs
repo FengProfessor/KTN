@@ -69,6 +69,33 @@ async function runSuite() {
     args: ['--no-sandbox', '--disable-setuid-sandbox'],
   });
 
+  // Pre-seed acknowledged intro for returning-student contexts in TEST A..V while keeping `{ freshIntro: true }` clean for TEST W
+  const rawNewContext = browser.newContext.bind(browser);
+  browser.newContext = async (options = {}) => {
+    const { freshIntro, ...playwrightOpts } = options || {};
+    const ctx = await rawNewContext(playwrightOpts);
+    if (!freshIntro) {
+      await ctx.addInitScript(() => {
+        try {
+          for (const id of [
+            'hoangngan@khongtunhi.com',
+            'taphong2002@gmail.com',
+            'taphong2002vip@gmail.com',
+            'dachanh@khongtunhi.com',
+            'giabao@gmail.com',
+            'guest',
+          ]) {
+            window.localStorage.setItem(
+              `ktn_student_intro_v1:${id}`,
+              JSON.stringify({ version: 1, acknowledged: true, acknowledgedAt: '2026-12-01T00:00:00.000Z' })
+            );
+          }
+        } catch {}
+      });
+    }
+    return ctx;
+  };
+
   try {
     // =========================================================================
     // TEST A — AUTHENTICATION, RBAC ROUTE GUARDS & SESSION PERSISTENCE
@@ -4312,6 +4339,238 @@ async function runSuite() {
           !String(supportChatBody || '').includes('Lão sư Chủ nhiệm')
       ),
       `header="${supportChatHeader?.trim()}"`
+    );
+
+    // =========================================================================
+    // TEST W — MANDATORY WATCH-ONCE STUDENT INTRO POP-UP (DESKTOP 16:9 & MOBILE 9:16)
+    // =========================================================================
+    const freshDeskCtx = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      freshIntro: true,
+    });
+    const freshDeskPage = await freshDeskCtx.newPage();
+    await freshDeskPage.goto(`${baseUrl}/login`, { waitUntil: 'domcontentloaded' });
+    await freshDeskPage.click('[data-testid="quick-login-hoangngan@khongtunhi.com"]');
+    await freshDeskPage.waitForSelector('[data-testid="student-intro-video-modal"]', { timeout: 10000 });
+
+    const deskVideoMeta = await freshDeskPage.evaluate(async () => {
+      const video = document.querySelector('[data-testid="student-intro-video-element"]');
+      if (!video) return null;
+      if (video.readyState < 1) {
+        await new Promise((resolve) => {
+          const onReady = () => resolve();
+          video.addEventListener('loadedmetadata', onReady, { once: true });
+          setTimeout(onReady, 5000);
+        });
+      }
+      return {
+        variant: video.getAttribute('data-variant'),
+        src: video.getAttribute('src') || '',
+        videoWidth: video.videoWidth,
+        videoHeight: video.videoHeight,
+        duration: Number(video.duration || 0),
+      };
+    });
+
+    const hasCloseOnFirstWatch = (await freshDeskPage.locator('[data-testid="student-intro-close-btn"]').count()) > 0;
+    const ackDisabledInitially = await freshDeskPage.isDisabled('[data-testid="student-intro-ack-btn"]');
+
+    // Attempt Escape + forward scrub skip before completing watch
+    await freshDeskPage.keyboard.press('Escape');
+    const stillVisibleAfterEsc = await freshDeskPage.isVisible('[data-testid="student-intro-video-modal"]');
+    const lockHintAfterEsc = await freshDeskPage.isVisible('[data-testid="student-intro-lock-hint"]');
+
+    const seekSkipResult = await freshDeskPage.evaluate(async () => {
+      const video = document.querySelector('[data-testid="student-intro-video-element"]');
+      if (!video) return { clamped: false, disabled: true };
+      const target = Math.max(10, Number(video.duration || 78) - 2);
+      video.currentTime = target;
+      video.dispatchEvent(new Event('seeking'));
+      video.dispatchEvent(new Event('timeupdate'));
+      await new Promise((r) => setTimeout(r, 120));
+      const ackBtn = document.querySelector('[data-testid="student-intro-ack-btn"]');
+      return {
+        clampedBack: video.currentTime < 5,
+        currentTime: video.currentTime,
+        ackDisabled: Boolean(ackBtn && ackBtn.disabled),
+      };
+    });
+
+    await freshDeskPage.screenshot({
+      path: path.join(SCREENSHOT_DIR, 'student-intro-popup-desktop-locked.png'),
+    });
+
+    // Progressive watch ticks across >= 94% unlock the CTA
+    await freshDeskPage.evaluate(async () => {
+      const video = document.querySelector('[data-testid="student-intro-video-element"]');
+      if (!video) return;
+      const dur = Number(video.duration || 78);
+      const stopAt = Math.ceil(dur * 0.94);
+      for (let t = 2; t <= stopAt; t += 2) {
+        video.currentTime = Math.min(dur, t);
+        video.dispatchEvent(new Event('timeupdate'));
+      }
+      await new Promise((r) => setTimeout(r, 80));
+    });
+    const ackUnlockedAfterWatch = !(await freshDeskPage.isDisabled('[data-testid="student-intro-ack-btn"]'));
+
+    // Verify switching between Desktop and Mobile preview inside the modal works
+    await freshDeskPage.click('[data-testid="student-intro-variant-mobile"]');
+    await freshDeskPage.waitForTimeout(300);
+    const switchedToMobileVariant = await freshDeskPage.getAttribute(
+      '[data-testid="student-intro-video-element"]',
+      'data-variant'
+    );
+    await freshDeskPage.click('[data-testid="student-intro-variant-desktop"]');
+    await freshDeskPage.waitForTimeout(200);
+
+    await freshDeskPage.screenshot({
+      path: path.join(SCREENSHOT_DIR, 'student-intro-popup-desktop-unlocked.png'),
+    });
+
+    // Click "Đã hiểu, không hiển thị lại nữa" -> closes, persists across reload
+    await freshDeskPage.click('[data-testid="student-intro-ack-btn"]');
+    await freshDeskPage.waitForFunction(
+      () => !document.querySelector('[data-testid="student-intro-video-modal"]'),
+      null,
+      { timeout: 4000 }
+    );
+    const persistedAckRaw = await freshDeskPage.evaluate(() =>
+      window.localStorage.getItem('ktn_student_intro_v1:hoangngan@khongtunhi.com')
+    );
+
+    await freshDeskPage.reload({ waitUntil: 'domcontentloaded' });
+    await freshDeskPage.waitForSelector('[data-testid="student-dashboard-page"]', { timeout: 10000 });
+    await freshDeskPage.waitForTimeout(400);
+    const reopenedAfterReload =
+      (await freshDeskPage.locator('[data-testid="student-intro-video-modal"]').count()) > 0;
+
+    // Open rewatch from ProfilePage -> X button & Escape work freely
+    await freshDeskPage.goto(`${baseUrl}/profile`, { waitUntil: 'domcontentloaded' });
+    await freshDeskPage.waitForSelector('[data-testid="profile-rewatch-intro-btn"]', { timeout: 8000 });
+    await freshDeskPage.click('[data-testid="profile-rewatch-intro-btn"]');
+    await freshDeskPage.waitForSelector('[data-testid="student-intro-video-modal"]', { timeout: 5000 });
+    const hasCloseInRewatch =
+      (await freshDeskPage.locator('[data-testid="student-intro-close-btn"]').count()) > 0;
+    await freshDeskPage.keyboard.press('Escape');
+    await freshDeskPage.waitForFunction(
+      () => !document.querySelector('[data-testid="student-intro-video-modal"]'),
+      null,
+      { timeout: 3000 }
+    );
+    await freshDeskCtx.close();
+
+    recordTest(
+      'TEST W',
+      'W1',
+      'Desktop first-time student intro modal auto-plays 16:9 video, blocks early dismiss/skip, unlocks after watching, persists across reload & reopens from Profile',
+      Boolean(
+        deskVideoMeta?.variant === 'desktop' &&
+          deskVideoMeta?.src.includes('/videos/student-intro-desktop.mp4') &&
+          deskVideoMeta?.videoWidth === 1920 &&
+          deskVideoMeta?.videoHeight === 1080 &&
+          deskVideoMeta?.duration > 60 &&
+          !hasCloseOnFirstWatch &&
+          ackDisabledInitially &&
+          stillVisibleAfterEsc &&
+          lockHintAfterEsc &&
+          seekSkipResult.clampedBack &&
+          seekSkipResult.ackDisabled &&
+          ackUnlockedAfterWatch &&
+          switchedToMobileVariant === 'mobile' &&
+          persistedAckRaw?.includes('"acknowledged":true') &&
+          !reopenedAfterReload &&
+          hasCloseInRewatch
+      ),
+      JSON.stringify({ deskVideoMeta, seekSkipResult, switchedToMobileVariant, reopenedAfterReload })
+    );
+
+    // W2: Mobile (390x844 & 320x568) First-Time Student Login
+    const freshMobCtx = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+      freshIntro: true,
+    });
+    const freshMobPage = await freshMobCtx.newPage();
+    await freshMobPage.goto(`${baseUrl}/login`, { waitUntil: 'domcontentloaded' });
+    await freshMobPage.click('[data-testid="quick-login-hoangngan@khongtunhi.com"]');
+    await freshMobPage.waitForSelector('[data-testid="student-intro-video-modal"]', { timeout: 10000 });
+
+    const mobVideoMeta = await freshMobPage.evaluate(async () => {
+      const video = document.querySelector('[data-testid="student-intro-video-element"]');
+      if (!video) return null;
+      if (video.readyState < 1) {
+        await new Promise((resolve) => {
+          const onReady = () => resolve();
+          video.addEventListener('loadedmetadata', onReady, { once: true });
+          setTimeout(onReady, 5000);
+        });
+      }
+      const ackBtn = document.querySelector('[data-testid="student-intro-ack-btn"]');
+      const ackRect = ackBtn ? ackBtn.getBoundingClientRect() : null;
+      return {
+        variant: video.getAttribute('data-variant'),
+        src: video.getAttribute('src') || '',
+        videoWidth: video.videoWidth,
+        videoHeight: video.videoHeight,
+        duration: Number(video.duration || 0),
+        overflow390: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
+        ackVisibleInside390: Boolean(ackRect && ackRect.bottom <= window.innerHeight && ackRect.height >= 40),
+      };
+    });
+
+    await freshMobPage.screenshot({
+      path: path.join(SCREENSHOT_DIR, 'student-intro-popup-mobile-390.png'),
+    });
+
+    await freshMobPage.setViewportSize({ width: 320, height: 568 });
+    await freshMobPage.waitForTimeout(200);
+    const metrics320 = await freshMobPage.evaluate(() => {
+      const ackBtn = document.querySelector('[data-testid="student-intro-ack-btn"]');
+      const ackRect = ackBtn ? ackBtn.getBoundingClientRect() : null;
+      return {
+        overflow320: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
+        ackVisibleInside320: Boolean(ackRect && ackRect.bottom <= window.innerHeight + 2),
+      };
+    });
+    await freshMobPage.screenshot({
+      path: path.join(SCREENSHOT_DIR, 'student-intro-popup-mobile-320.png'),
+    });
+
+    // Complete mobile video watch and tap "Bật thông báo ngay"
+    await freshMobPage.setViewportSize({ width: 390, height: 844 });
+    await freshMobPage.evaluate(async () => {
+      const video = document.querySelector('[data-testid="student-intro-video-element"]');
+      if (!video) return;
+      const dur = Number(video.duration || 84);
+      const stopAt = Math.ceil(dur * 0.94);
+      for (let t = 2; t <= stopAt; t += 2) {
+        video.currentTime = Math.min(dur, t);
+        video.dispatchEvent(new Event('timeupdate'));
+      }
+      await new Promise((r) => setTimeout(r, 80));
+    });
+    await freshMobPage.click('[data-testid="student-intro-enable-notif-btn"]');
+    await freshMobPage.waitForURL('**/notifications', { timeout: 6000 });
+    await freshMobCtx.close();
+
+    recordTest(
+      'TEST W',
+      'W2',
+      'Mobile first-time student intro modal loads 9:16 video, fits 390x844 & 320x568 with zero horizontal overflow, and shortcuts cleanly to Notifications',
+      Boolean(
+        mobVideoMeta?.variant === 'mobile' &&
+          mobVideoMeta?.src.includes('/videos/student-intro-mobile.mp4') &&
+          mobVideoMeta?.videoWidth === 1080 &&
+          mobVideoMeta?.videoHeight === 1920 &&
+          mobVideoMeta?.duration > 60 &&
+          mobVideoMeta?.overflow390 <= 2 &&
+          mobVideoMeta?.ackVisibleInside390 &&
+          metrics320.overflow320 <= 2 &&
+          metrics320.ackVisibleInside320
+      ),
+      JSON.stringify({ mobVideoMeta, metrics320 })
     );
   } finally {
     await browser.close();

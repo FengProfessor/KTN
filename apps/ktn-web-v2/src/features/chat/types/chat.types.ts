@@ -13,6 +13,10 @@ export interface ChatAttachment {
   file?: File | Blob;
   mimeType?: string;
   sizeBytes?: number;
+  compressedFromBytes?: number;
+  retentionDays?: number;
+  expiresAt?: string;
+  expired?: boolean;
 }
 
 export interface ChatReplyTarget {
@@ -43,6 +47,56 @@ export interface ChatMessage {
   created_at: string;
   status: MessageDeliveryStatus;
   errorMessage?: string;
+  recalled?: boolean;
+}
+
+export type LmsSystemCardData =
+  | {
+      kind: 'homework';
+      classCode: string;
+      sessionNum?: number;
+      title: string;
+      summary?: string;
+      recordingUrl?: string;
+    }
+  | {
+      kind: 'postpone';
+      classCode: string;
+      sessionNum?: number;
+      dateLabel?: string;
+      reason?: string;
+      makeupLabel?: string;
+    };
+
+export interface ChatStorageMediaItem {
+  messageId: string;
+  kind: 'image' | 'video';
+  url: string;
+  name: string;
+  sizeLabel?: string;
+  expired?: boolean;
+  expiresAt?: string;
+  senderName: string;
+  createdAt: string;
+}
+
+export interface ChatStorageFileItem {
+  messageId: string;
+  kind: 'pdf' | 'audio' | 'file';
+  url: string;
+  name: string;
+  sizeLabel?: string;
+  senderName: string;
+  createdAt: string;
+}
+
+export interface ChatStorageLinkItem {
+  messageId: string;
+  url: string;
+  domain: string;
+  senderName: string;
+  createdAt: string;
+  contextPreview?: string;
 }
 
 export interface PinnedAnnouncement {
@@ -105,4 +159,76 @@ export interface SendMessageInput {
   clientMessageId?: string;
   isPinned?: boolean;
   roomMeta?: Partial<ChatRoom>;
+}
+
+export interface ChatMemberAttendanceSummary {
+  present: number;
+  late: number;
+  absent: number;
+  excused: number;
+  total: number;
+  lastDate?: string | null;
+  lastStatus?: string | null;
+}
+
+export interface ChatRoomMember {
+  email: string;
+  name: string;
+  code?: string;
+  role: UserRole;
+  classCode?: string;
+  isPrimary?: boolean;
+  isSelf?: boolean;
+  specialty?: string;
+  accountStatus?: string;
+  phone?: string;
+  parentName?: string;
+  parentPhone?: string;
+  enrolledClasses?: string[];
+  level?: string;
+  xp?: number;
+  streak?: number;
+  notes?: string;
+  attendance?: ChatMemberAttendanceSummary | null;
+  canDirectMessage?: boolean;
+}
+
+export interface ChatRoomClassInfo {
+  classCode: string;
+  className: string;
+  schedule?: string;
+  currentLesson?: number;
+  totalLessons?: number;
+}
+
+export interface ChatRoomMembersResponse {
+  roomId: string;
+  roomType: ChatRoom['type'];
+  classInfo?: ChatRoomClassInfo | null;
+  teachers: ChatRoomMember[];
+  students: ChatRoomMember[];
+  memberCount: number;
+  viewerRole?: UserRole;
+}
+
+export interface ChatReadReceiptMember {
+  email: string;
+  name: string;
+  role: UserRole;
+  code?: string;
+  lastReadMessageId?: string | null;
+  lastReadAt?: string | null;
+  isRosterMember: boolean;
+}
+
+export interface ChatRoomReadReceiptsResponse {
+  roomId: string;
+  roomType: ChatRoom['type'];
+  members: ChatReadReceiptMember[];
+  serverTime?: string;
+}
+
+export interface ChatMessageSeenResult {
+  seenBy: ChatReadReceiptMember[];
+  unseenBy: ChatReadReceiptMember[];
 }

@@ -16,14 +16,30 @@ import {
   Loader2,
   Save,
   Trash2,
+  ChevronDown,
+  ChevronRight,
+  Users,
+  Search,
+  SlidersHorizontal,
 } from 'lucide-react';
 import type {
   KtnClassItem,
   KtnCourse,
+  KtnStudentRecord,
   KtnTeacherRecord,
 } from '@/types/ktn.types';
 import { ktnApi } from '@/services/api/ktnApiClient';
+import { normalizeVietnameseText } from '@/lib/utils';
 import { translateCourseTitle, translateScheduleText, useI18n } from '@/i18n';
+import {
+  AssignedClassStudentsModal,
+  type AssignedClassSummary,
+} from './AssignedClassStudentsModal';
+
+function hasAssignedClass(list: string[], clsId: string): boolean {
+  const norm = String(clsId || '').trim().toUpperCase();
+  return list.some((x) => String(x || '').trim().toUpperCase() === norm);
+}
 
 export interface TeacherDetailDrawerProps {
   teacher: KtnTeacherRecord | null;
@@ -77,6 +93,17 @@ export interface TeacherDetailDrawerProps {
     reason: string;
   }) => Promise<unknown>;
   onDeleteTeacher?: (teacher: KtnTeacherRecord) => void;
+  initialTab?: 'info' | 'assignments' | 'teaching' | 'grading' | 'forum' | 'account';
+  initialInspectClassCode?: string | null;
+  onLoadClassStudents?: (
+    classCode: string,
+    signal?: AbortSignal,
+    forceRefresh?: boolean
+  ) => Promise<KtnStudentRecord[]>;
+  onOpenStudentProfile?: (student: KtnStudentRecord) => void;
+  onOpenMonthlyAttendance?: (teacherEmail: string) => void;
+  onOpenForumCompetition?: (teacherEmail: string) => void;
+  isOpsManager?: boolean;
 }
 
 export const TeacherDetailDrawer: React.FC<TeacherDetailDrawerProps> = ({
@@ -93,11 +120,19 @@ export const TeacherDetailDrawer: React.FC<TeacherDetailDrawerProps> = ({
   onUpdateTeacher,
   onAdjustPoints,
   onDeleteTeacher,
+  initialTab,
+  initialInspectClassCode,
+  onLoadClassStudents,
+  onOpenStudentProfile,
+  onOpenMonthlyAttendance,
+  onOpenForumCompetition,
+  isOpsManager = false,
 }) => {
   const { lang, tr } = useI18n();
+  const isDrawerOpen = Boolean(open ?? isOpen);
   const [activeTab, setActiveTab] = useState<
     'info' | 'assignments' | 'teaching' | 'grading' | 'forum' | 'account'
-  >('info');
+  >(initialTab || 'info');
 
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -112,21 +147,66 @@ export const TeacherDetailDrawer: React.FC<TeacherDetailDrawerProps> = ({
     ok: boolean;
     message: string;
   } | null>(null);
+  const [inspectingClass, setInspectingClass] = useState<AssignedClassSummary | null>(null);
+  const [editClassesExpanded, setEditClassesExpanded] = useState<boolean>(false);
+  const [classAssignSearch, setClassAssignSearch] = useState<string>('');
 
   // Forum points adjustment state
   const [pointsDeltaInput, setPointsDeltaInput] = useState<string>('5');
   const [pointsReasonInput, setPointsReasonInput] = useState<string>('');
 
+  const buildClassSummary = (clsId: string) => {
+    const matched = classesList.find(
+      (c) => c.id.toUpperCase() === String(clsId).toUpperCase()
+    );
+    const rawOfficial = String(matched?.officialScheduleText || '').trim();
+    const hasOfficialSchedule =
+      Boolean(rawOfficial) && rawOfficial !== 'Chưa có lịch học chính thức';
+    const rawFallback = String(
+      matched?.schedule || matched?.legacyScheduleText || ''
+    ).trim();
+    const hasFallbackSchedule =
+      Boolean(rawFallback) && rawFallback !== 'Chưa có lịch học chính thức';
+    const scheduleText = hasOfficialSchedule
+      ? translateScheduleText(rawOfficial, lang)
+      : hasFallbackSchedule
+      ? translateScheduleText(rawFallback, lang)
+      : tr(
+          'Chưa xác nhận lịch giảng dạy chính thức',
+          'Official teaching schedule pending'
+        );
+    const isScheduleConfirmed =
+      matched?.scheduleStatus === 'confirmed'
+        ? hasOfficialSchedule || hasFallbackSchedule
+        : !matched?.scheduleStatus && hasOfficialSchedule;
+    return {
+      id: clsId,
+      name: matched?.name
+        ? translateScheduleText(matched.name, lang)
+        : tr(`Lớp ${clsId}`, `Class ${clsId}`),
+      scheduleText,
+      isScheduleConfirmed,
+      currentLesson: matched?.current_lesson ?? 0,
+      totalLessons: matched?.total_lessons ?? 0,
+      studentCount: matched?.studentCount ?? matched?.student_count,
+    };
+  };
+
   useEffect(() => {
-    if (!teacher) return;
+    if (!isDrawerOpen || !teacher) {
+      setInspectingClass(null);
+      setClassAssignSearch('');
+      return;
+    }
+    const initialAssigned = Array.isArray(teacher.assigned_classes)
+      ? teacher.assigned_classes
+      : [];
     setName(teacher.name || '');
     setPhone(teacher.phone || '');
     setSpecialization(teacher.specialization || teacher.specialty || '');
     setBio(teacher.bio || '');
     setNotes(teacher.notes || '');
-    setAssignedClasses(
-      Array.isArray(teacher.assigned_classes) ? teacher.assigned_classes : []
-    );
+    setAssignedClasses(initialAssigned);
     setAssignedCourses(
       Array.isArray(teacher.assigned_courses) ? teacher.assigned_courses : []
     );
@@ -134,9 +214,23 @@ export const TeacherDetailDrawer: React.FC<TeacherDetailDrawerProps> = ({
     setResetPasswordFeedback(null);
     setPointsDeltaInput('5');
     setPointsReasonInput('');
-  }, [teacher?.code, teacher?.email]);
+    setClassAssignSearch('');
+    setEditClassesExpanded(initialAssigned.length === 0);
+    setActiveTab(initialTab || 'info');
 
-  const isDrawerOpen = Boolean(open ?? isOpen);
+    if (initialInspectClassCode) {
+      const target = buildClassSummary(initialInspectClassCode);
+      setInspectingClass({
+        id: target.id,
+        name: target.name,
+        scheduleText: target.scheduleText,
+        studentCount: target.studentCount,
+      });
+    } else {
+      setInspectingClass(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [teacher?.code, teacher?.email, isDrawerOpen, initialTab, initialInspectClassCode]);
 
   if (!isDrawerOpen || !teacher) return null;
 
@@ -156,6 +250,7 @@ export const TeacherDetailDrawer: React.FC<TeacherDetailDrawerProps> = ({
     teacher.recordedClassSessionsCount ??
     0;
   const confirmedTaughtSessionsCount =
+    teacher.confirmedTaughtSessionsCount ??
     teacher.confirmedSessionsCount ??
     teacher.attendanceConfirmedSessionsCount ??
     teacher.stats?.confirmedTaughtSessionsCount ??
@@ -199,45 +294,18 @@ export const TeacherDetailDrawer: React.FC<TeacherDetailDrawerProps> = ({
     0;
   const helpfulVotesCount = teacher.helpfulVotesCount ?? 0;
 
-  const assignedClassDetails = assignedClasses.map((clsId) => {
-    const matched = classesList.find(
-      (c) => c.id.toUpperCase() === String(clsId).toUpperCase()
-    );
-    const rawOfficial = String(matched?.officialScheduleText || '').trim();
-    const hasOfficialSchedule =
-      Boolean(rawOfficial) && rawOfficial !== 'Chưa có lịch học chính thức';
-    const rawFallback = String(
-      matched?.schedule || matched?.legacyScheduleText || ''
-    ).trim();
-    const hasFallbackSchedule =
-      Boolean(rawFallback) && rawFallback !== 'Chưa có lịch học chính thức';
-    const scheduleText = hasOfficialSchedule
-      ? translateScheduleText(rawOfficial, lang)
-      : hasFallbackSchedule
-      ? translateScheduleText(rawFallback, lang)
-      : tr(
-          'Chưa xác nhận lịch giảng dạy chính thức',
-          'Official teaching schedule pending'
-        );
-    const isScheduleConfirmed =
-      matched?.scheduleStatus === 'confirmed'
-        ? hasOfficialSchedule || hasFallbackSchedule
-        : !matched?.scheduleStatus && hasOfficialSchedule;
-    return {
-      id: clsId,
-      name: matched?.name
-        ? translateScheduleText(matched.name, lang)
-        : tr(`Lớp ${clsId}`, `Class ${clsId}`),
-      scheduleText,
-      isScheduleConfirmed,
-      currentLesson: matched?.current_lesson ?? 0,
-      totalLessons: matched?.total_lessons ?? 0,
-    };
-  });
+  const persistedAssignedClasses = Array.isArray(teacher.assigned_classes)
+    ? teacher.assigned_classes
+    : [];
+
+  const assignedClassDetails = assignedClasses.map((clsId) => buildClassSummary(clsId));
 
   const toggleClass = (clsId: string) => {
+    const norm = String(clsId || '').trim().toUpperCase();
     setAssignedClasses((prev) =>
-      prev.includes(clsId) ? prev.filter((x) => x !== clsId) : [...prev, clsId]
+      hasAssignedClass(prev, clsId)
+        ? prev.filter((x) => String(x || '').trim().toUpperCase() !== norm)
+        : [...prev, clsId]
     );
   };
 
@@ -364,100 +432,9 @@ export const TeacherDetailDrawer: React.FC<TeacherDetailDrawerProps> = ({
 
         {/* Body */}
         <div className="flex-1 space-y-4 overflow-y-auto p-4">
-          {/* Quick Reset Password Card (always available when not on Account tab, and rendered inside Account tab when activeTab === 'account') */}
-          {activeTab !== 'account' && (
-            <div className="rounded-xl border border-stone-200 bg-stone-50/70 p-3 shadow-2xs">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
-                  <KeyRound className="h-3.5 w-3.5 text-red-800" />
-                  <span className="font-display text-xs font-bold text-stone-900">
-                    {tr('Mật khẩu đăng nhập', 'Login password')} ({teacher.code || teacher.email})
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <input
-                    type="text"
-                    data-testid="drawer-reset-password-input"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="12345678"
-                    className="w-28 rounded-lg border border-stone-300 bg-white px-2.5 py-1 font-mono text-xs font-bold text-stone-900"
-                  />
-                  <button
-                    type="button"
-                    data-testid="drawer-reset-password-btn"
-                    disabled={
-                      isResettingPassword ||
-                      isSaving ||
-                      (newPassword.trim().length > 0 && newPassword.trim().length < 6)
-                    }
-                    onClick={async () => {
-                      const targetPwd = newPassword.trim() || '12345678';
-                      setIsResettingPassword(true);
-                      setResetPasswordFeedback(null);
-                      try {
-                        const res = await ktnApi.resetUserPassword({
-                          email: teacher.email,
-                          role: 'teacher',
-                          newPassword: targetPwd,
-                        });
-                        setResetPasswordFeedback({
-                          ok: true,
-                          message:
-                            res.message ||
-                            tr(
-                              `Đã đặt lại mật khẩu giáo viên ${teacher.code || teacher.email} thành "${targetPwd}".`,
-                              `Reset password for teacher ${teacher.code || teacher.email} to "${targetPwd}".`
-                            ),
-                        });
-                      } catch (err: unknown) {
-                        setResetPasswordFeedback({
-                          ok: false,
-                          message:
-                            err instanceof Error
-                              ? err.message
-                              : tr(
-                                  'Không thể đặt lại mật khẩu giáo viên.',
-                                  'Could not reset teacher password.'
-                                ),
-                        });
-                      } finally {
-                        setIsResettingPassword(false);
-                      }
-                    }}
-                    className="inline-flex min-h-[30px] items-center gap-1 rounded-lg bg-red-800 px-3 py-1 text-xs font-bold text-white hover:bg-red-900 disabled:opacity-50"
-                  >
-                    {isResettingPassword ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <KeyRound className="h-3.5 w-3.5" />
-                    )}
-                    <span>
-                      {newPassword.trim() && newPassword.trim() !== '12345678'
-                        ? tr(
-                            `Đặt lại mật khẩu (${newPassword.trim()})`,
-                            `Reset password (${newPassword.trim()})`
-                          )
-                        : tr('Đặt lại mật khẩu (12345678)', 'Reset password (12345678)')}
-                    </span>
-                  </button>
-                </div>
-              </div>
-              {resetPasswordFeedback && (
-                <p
-                  data-testid="drawer-reset-password-feedback"
-                  className={`mt-1.5 text-[11px] font-semibold ${
-                    resetPasswordFeedback.ok ? 'text-emerald-800' : 'text-red-800'
-                  }`}
-                >
-                  {resetPasswordFeedback.message}
-                </p>
-              )}
-            </div>
-          )}
-
           {/* TAB 1: THÔNG TIN */}
           {activeTab === 'info' && (
+            <div className="space-y-4">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -549,52 +526,277 @@ export const TeacherDetailDrawer: React.FC<TeacherDetailDrawerProps> = ({
                 </button>
               </div>
             </form>
+
+            {/* Collapsible Quick Reset Password (kept accessible on Info tab without cluttering other tabs) */}
+            <details className="group rounded-xl border border-stone-200 bg-stone-50/70 p-3 shadow-2xs">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-1.5 font-display text-xs font-bold text-stone-700 hover:text-stone-900">
+                <span className="inline-flex items-center gap-1.5">
+                  <KeyRound className="h-3.5 w-3.5 text-red-800" />
+                  <span>
+                    {tr('Đặt lại mật khẩu nhanh', 'Quick password reset')} ({teacher.code || teacher.email})
+                  </span>
+                </span>
+                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-stone-400 transition-transform group-open:rotate-180" />
+              </summary>
+              <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                <input
+                  type="text"
+                  data-testid="drawer-reset-password-input"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="12345678"
+                  className="w-28 rounded-lg border border-stone-300 bg-white px-2.5 py-1 font-mono text-xs font-bold text-stone-900"
+                />
+                <button
+                  type="button"
+                  data-testid="drawer-reset-password-btn"
+                  disabled={
+                    isResettingPassword ||
+                    isSaving ||
+                    (newPassword.trim().length > 0 && newPassword.trim().length < 6)
+                  }
+                  onClick={async () => {
+                    const targetPwd = newPassword.trim() || '12345678';
+                    setIsResettingPassword(true);
+                    setResetPasswordFeedback(null);
+                    try {
+                      const res = await ktnApi.resetUserPassword({
+                        email: teacher.email,
+                        role: 'teacher',
+                        newPassword: targetPwd,
+                      });
+                      setResetPasswordFeedback({
+                        ok: true,
+                        message:
+                          res.message ||
+                          tr(
+                            `Đã đặt lại mật khẩu giáo viên ${teacher.code || teacher.email} thành "${targetPwd}".`,
+                            `Reset password for teacher ${teacher.code || teacher.email} to "${targetPwd}".`
+                          ),
+                      });
+                    } catch (err: unknown) {
+                      setResetPasswordFeedback({
+                        ok: false,
+                        message:
+                          err instanceof Error
+                            ? err.message
+                            : tr(
+                                'Không thể đặt lại mật khẩu giáo viên.',
+                                'Could not reset teacher password.'
+                              ),
+                      });
+                    } finally {
+                      setIsResettingPassword(false);
+                    }
+                  }}
+                  className="inline-flex min-h-[30px] items-center gap-1 rounded-lg bg-red-800 px-3 py-1 text-xs font-bold text-white hover:bg-red-900 disabled:opacity-50"
+                >
+                  {isResettingPassword ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <KeyRound className="h-3.5 w-3.5" />
+                  )}
+                  <span>
+                    {newPassword.trim() && newPassword.trim() !== '12345678'
+                      ? tr(
+                          `Đặt lại mật khẩu (${newPassword.trim()})`,
+                          `Reset password (${newPassword.trim()})`
+                        )
+                      : tr('Đặt lại mật khẩu (12345678)', 'Reset password (12345678)')}
+                  </span>
+                </button>
+              </div>
+              {resetPasswordFeedback && (
+                <p
+                  data-testid="drawer-reset-password-feedback"
+                  className={`mt-1.5 text-[11px] font-semibold ${
+                    resetPasswordFeedback.ok ? 'text-emerald-800' : 'text-red-800'
+                  }`}
+                >
+                  {resetPasswordFeedback.message}
+                </p>
+              )}
+            </details>
+            </div>
           )}
 
           {/* TAB 2: PHÂN CÔNG */}
           {activeTab === 'assignments' && (
             <div className="space-y-4">
-              <div className="rounded-xl border border-stone-200 bg-white p-3.5 shadow-2xs">
-                <h3 className="font-display text-xs font-extrabold uppercase tracking-wide text-stone-700">
-                  {tr(
-                    `Lớp trực tiếp phụ trách (${assignedClasses.length})`,
-                    `Assigned live classes (${assignedClasses.length})`
-                  )}
-                </h3>
-                <p className="mt-0.5 text-[11px] text-stone-500">
-                  {tr(
-                    'Giáo viên chỉ được nhắn tin, giao bài, chấm bài và tạo học viên trong các lớp được phân công.',
-                    'Teachers can only chat, assign, grade, and add students in their assigned classes.'
-                  )}
-                </p>
-
-                <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {classesList
-                    .filter((cls) => cls.active !== false)
-                    .map((cls) => {
-                      const checked = assignedClasses.includes(cls.id);
-                      return (
-                      <label
-                        key={cls.id}
-                        className={`flex cursor-pointer items-center gap-2 rounded-xl border p-2.5 text-xs ${
-                          checked
-                            ? 'border-red-300 bg-red-50/70 font-bold text-red-950'
-                            : 'border-stone-200 bg-stone-50/60 text-stone-700'
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleClass(cls.id)}
-                          className="rounded border-stone-300 text-red-800"
-                        />
-                        <span className="truncate">
-                          {cls.id} · {translateScheduleText(cls.name, lang)}
-                        </span>
-                      </label>
-                    );
-                  })}
+              {/* Block 1: Assigned classes (click to inspect student roster pop-up) */}
+              <div
+                data-testid="teacher-assigned-classes-section"
+                className="rounded-xl border border-stone-200 bg-white p-3.5 shadow-2xs"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="font-display text-xs font-extrabold uppercase tracking-wide text-stone-700">
+                      {tr(
+                        `Các lớp đã phân công (${assignedClassDetails.length})`,
+                        `Assigned classes (${assignedClassDetails.length})`
+                      )}
+                    </h3>
+                    <p className="mt-0.5 text-[11px] text-stone-500">
+                      {tr(
+                        'Bấm vào từng lớp để mở pop-up xem danh sách học viên và tên tài khoản đăng nhập.',
+                        'Click a class to view its enrolled students and login account emails.'
+                      )}
+                    </p>
+                  </div>
                 </div>
+
+                {assignedClassDetails.length === 0 ? (
+                  <div
+                    data-testid="teacher-assigned-classes-empty"
+                    className="mt-3 rounded-xl border border-dashed border-stone-200 bg-stone-50/70 p-4 text-center text-xs text-stone-500"
+                  >
+                    {tr(
+                      'Giáo viên này chưa được phân công lớp trực tiếp nào. Chọn lớp ở phần bên dưới để phân công.',
+                      'No live classes assigned yet. Expand the class selector below to assign classes.'
+                    )}
+                  </div>
+                ) : (
+                  <div className="mt-3 space-y-2">
+                    {assignedClassDetails.map((cls) => {
+                      const isUnsaved = !hasAssignedClass(persistedAssignedClasses, cls.id);
+                      return (
+                        <button
+                          key={cls.id}
+                          type="button"
+                          data-testid={`teacher-assigned-class-btn-${cls.id}`}
+                          onClick={() =>
+                            setInspectingClass({
+                              id: cls.id,
+                              name: cls.name,
+                              scheduleText: cls.scheduleText,
+                              studentCount: cls.studentCount,
+                            })
+                          }
+                          className="flex w-full items-center justify-between gap-2.5 rounded-xl border border-red-200 bg-red-50/40 p-3 text-left transition-all hover:border-red-300 hover:bg-red-50/80 active:scale-[0.99]"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="rounded-md bg-red-800 px-2 py-0.5 font-mono text-[11px] font-extrabold text-white">
+                                {cls.id}
+                              </span>
+                              <span className="truncate text-xs font-extrabold text-stone-900">
+                                {cls.name}
+                              </span>
+                              {typeof cls.studentCount === 'number' && (
+                                <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-stone-700 shadow-2xs">
+                                  {tr(`${cls.studentCount} HV`, `${cls.studentCount} students`)}
+                                </span>
+                              )}
+                              {isUnsaved && (
+                                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                                  {tr('Chưa lưu', 'Unsaved')}
+                                </span>
+                              )}
+                            </div>
+                            <p className="mt-1 truncate text-[11px] text-stone-600">
+                              {cls.scheduleText}
+                            </p>
+                          </div>
+
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-red-900 shadow-2xs">
+                            <Users className="h-3.5 w-3.5" />
+                            <span>{tr('Xem học viên', 'View students')}</span>
+                            <ChevronRight className="h-3.5 w-3.5" />
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Block 2: Collapsible class assignment checklist */}
+              <div
+                data-testid="teacher-edit-assignments-section"
+                className="rounded-xl border border-stone-200 bg-white p-3.5 shadow-2xs"
+              >
+                <button
+                  type="button"
+                  data-testid="teacher-toggle-edit-classes-btn"
+                  aria-expanded={editClassesExpanded}
+                  onClick={() => setEditClassesExpanded((prev) => !prev)}
+                  className="flex w-full items-center justify-between gap-2 text-left"
+                >
+                  <div>
+                    <h3 className="flex items-center gap-1.5 font-display text-xs font-extrabold uppercase tracking-wide text-stone-700">
+                      <SlidersHorizontal className="h-3.5 w-3.5 text-red-800" />
+                      <span>
+                        {tr(
+                          'Chỉnh sửa / Thêm phân công lớp',
+                          'Edit / Add class assignments'
+                        )}
+                      </span>
+                    </h3>
+                    <p className="mt-0.5 text-[11px] text-stone-500">
+                      {tr(
+                        'Giáo viên chỉ được nhắn tin, giao bài, chấm bài và tạo học viên trong các lớp được tick chọn.',
+                        'Teachers can only chat, assign, grade, and add students in selected classes.'
+                      )}
+                    </p>
+                  </div>
+                  <ChevronDown
+                    className={`h-4 w-4 shrink-0 text-stone-500 transition-transform ${
+                      editClassesExpanded ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+
+                {editClassesExpanded && (
+                  <div className="mt-3 space-y-2.5 border-t border-stone-100 pt-3">
+                    <div className="relative">
+                      <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-stone-400" />
+                      <input
+                        type="text"
+                        data-testid="teacher-edit-classes-search"
+                        value={classAssignSearch}
+                        onChange={(e) => setClassAssignSearch(e.target.value)}
+                        placeholder={tr('Tìm mã lớp hoặc tên lớp...', 'Filter class code or name...')}
+                        className="h-8 w-full rounded-lg border border-stone-200 bg-stone-50/70 pr-3 pl-8 text-xs text-stone-900 placeholder:text-stone-400 focus:border-red-800 focus:bg-white focus:outline-none"
+                      />
+                    </div>
+
+                    <div className="grid max-h-60 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+                      {classesList
+                        .filter((cls) => cls.active !== false)
+                        .filter((cls) => {
+                          const q = normalizeVietnameseText(classAssignSearch);
+                          if (!q) return true;
+                          return (
+                            normalizeVietnameseText(cls.id).includes(q) ||
+                            normalizeVietnameseText(cls.name).includes(q)
+                          );
+                        })
+                        .map((cls) => {
+                          const checked = hasAssignedClass(assignedClasses, cls.id);
+                          return (
+                            <label
+                              key={cls.id}
+                              className={`flex cursor-pointer items-center gap-2 rounded-xl border p-2.5 text-xs ${
+                                checked
+                                  ? 'border-red-300 bg-red-50/70 font-bold text-red-950'
+                                  : 'border-stone-200 bg-stone-50/60 text-stone-700'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggleClass(cls.id)}
+                                className="rounded border-stone-300 text-red-800"
+                              />
+                              <span className="truncate">
+                                {cls.id} · {translateScheduleText(cls.name, lang)}
+                              </span>
+                            </label>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="rounded-xl border border-stone-200 bg-white p-3.5 shadow-2xs">
@@ -665,10 +867,7 @@ export const TeacherDetailDrawer: React.FC<TeacherDetailDrawerProps> = ({
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-display text-xs font-extrabold uppercase tracking-wide text-stone-700">
-                  {tr(
-                    'Thống kê buổi dạy thực tế (3 tầng đối chiếu)',
-                    'Actual teaching stats (3-tier reconciliation)'
-                  )}
+                  {tr('Thống kê buổi dạy', 'Teaching summary')}
                 </h3>
 
                 {isTeachingVerified ? (
@@ -678,8 +877,8 @@ export const TeacherDetailDrawer: React.FC<TeacherDetailDrawerProps> = ({
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     {tr(
-                      `Đã xác minh qua điểm danh (${confirmedTaughtSessionsCount} buổi)`,
-                      `Verified via attendance (${confirmedTaughtSessionsCount} sessions)`
+                      `Đã dạy ${confirmedTaughtSessionsCount} buổi`,
+                      `${confirmedTaughtSessionsCount} taught`
                     )}
                   </span>
                 ) : (
@@ -688,10 +887,7 @@ export const TeacherDetailDrawer: React.FC<TeacherDetailDrawerProps> = ({
                     className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900"
                   >
                     <AlertTriangle className="h-3.5 w-3.5" />
-                    {tr(
-                      'Chưa xác minh số buổi thực dạy (Buổi có lịch ≠ Buổi thực dạy)',
-                      'Actual taught sessions unverified (Scheduled ≠ Taught)'
-                    )}
+                    {tr('Chưa chấm công', 'None yet')}
                   </span>
                 )}
               </div>
@@ -702,16 +898,10 @@ export const TeacherDetailDrawer: React.FC<TeacherDetailDrawerProps> = ({
                   className="rounded-xl border border-stone-200 bg-stone-50 p-3"
                 >
                   <p className="text-[11px] font-semibold text-stone-500">
-                    {tr('1. Số buổi theo lịch (Dự kiến)', '1. Scheduled sessions (Est.)')}
+                    {tr('Theo lịch', 'Scheduled')}
                   </p>
                   <p className="mt-1 font-display text-lg font-extrabold text-stone-900">
                     {tr(`${scheduledSessionsCount} buổi`, `${scheduledSessionsCount} sessions`)}
-                  </p>
-                  <p className="mt-0.5 text-[10px] text-stone-500">
-                    {tr(
-                      'Tổng buổi dự kiến theo lịch lớp phụ trách (không tự tính là đã dạy)',
-                      'Total planned sessions per assigned class schedule (not auto-counted as taught)'
-                    )}
                   </p>
                 </div>
 
@@ -720,20 +910,13 @@ export const TeacherDetailDrawer: React.FC<TeacherDetailDrawerProps> = ({
                   className="rounded-xl border border-stone-200 bg-stone-50 p-3"
                 >
                   <p className="text-[11px] font-semibold text-stone-500">
-                    {tr('2. Buổi đã tạo nội dung', '2. Content recorded')}
+                    {tr('Có hoạt động', 'Activity')}
                   </p>
                   <p className="mt-1 font-display text-lg font-extrabold text-blue-900">
                     {tr(
                       `${recordedClassSessionsCount} buổi`,
                       `${recordedClassSessionsCount} sessions`
                     )}
-                  </p>
-                  <p className="mt-0.5 text-[10px] text-stone-500">
-                    {tr(
-                      'Có lưu nội dung/bài tập trên ',
-                      'Has saved content/homework in '
-                    )}
-                    <code className="font-mono">ktn_class_sessions</code>
                   </p>
                 </div>
 
@@ -742,17 +925,13 @@ export const TeacherDetailDrawer: React.FC<TeacherDetailDrawerProps> = ({
                   className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3"
                 >
                   <p className="text-[11px] font-semibold text-emerald-900">
-                    {tr('3. Buổi thực dạy có xác nhận', '3. Confirmed taught sessions')}
+                    {tr('Đã dạy', 'Taught')}
                   </p>
                   <p className="mt-1 font-display text-lg font-extrabold text-emerald-900">
                     {tr(
                       `${confirmedTaughtSessionsCount} buổi`,
                       `${confirmedTaughtSessionsCount} sessions`
                     )}
-                  </p>
-                  <p className="mt-0.5 text-[10px] text-emerald-800">
-                    {tr('Xác thực qua dữ liệu điểm danh ', 'Verified via attendance records in ')}
-                    <code className="font-mono">ktn_attendance</code>
                   </p>
                 </div>
               </div>
@@ -805,10 +984,15 @@ export const TeacherDetailDrawer: React.FC<TeacherDetailDrawerProps> = ({
                         </div>
                         <div className="flex items-center gap-1.5">
                           <span className="rounded bg-stone-100 px-1.5 py-0.5 text-[10px] font-bold text-stone-700">
-                            {tr(
-                              `Buổi ${cls.currentLesson}/${cls.totalLessons}`,
-                              `Session ${cls.currentLesson}/${cls.totalLessons}`
-                            )}
+                            {cls.totalLessons
+                              ? tr(
+                                  `Buổi ${cls.currentLesson}/${cls.totalLessons}`,
+                                  `Session ${cls.currentLesson}/${cls.totalLessons}`
+                                )
+                              : tr(
+                                  `Buổi ${cls.currentLesson}`,
+                                  `Session ${cls.currentLesson}`
+                                )}
                           </span>
                           <span
                             className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
@@ -828,15 +1012,25 @@ export const TeacherDetailDrawer: React.FC<TeacherDetailDrawerProps> = ({
                 )}
 
                 <p className="text-[11px] text-stone-500">
-                  {tr('Lưu ý nguyên tắc đối soát:', 'Reconciliation rule:')}{' '}
-                  <strong>
-                    {tr('Buổi có lịch ≠ Buổi thực dạy', 'Scheduled session ≠ Taught session')}
-                  </strong>
                   {tr(
-                    '. Hệ thống tuyệt đối không tự động quy đổi buổi có lịch thành buổi thực dạy khi chưa có xác nhận điểm danh.',
-                    '. The system never auto-converts scheduled sessions into taught sessions without attendance confirmation.'
+                    'Chỉ buổi bấm Đã dạy mới tính công.',
+                    'Only sessions marked Taught are counted.'
                   )}
                 </p>
+
+                {onOpenMonthlyAttendance && (
+                  <div className="flex justify-end pt-1">
+                    <button
+                      type="button"
+                      data-testid="teacher-drawer-open-monthly-attendance-btn"
+                      onClick={() => onOpenMonthlyAttendance(teacher.email)}
+                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-red-900 hover:bg-amber-100"
+                    >
+                      <Calendar className="h-3.5 w-3.5 text-red-800" />
+                      <span>{tr('Chấm công tháng →', 'Monthly attendance →')}</span>
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -981,9 +1175,37 @@ export const TeacherDetailDrawer: React.FC<TeacherDetailDrawerProps> = ({
                   </strong>
                   .
                 </p>
+
+                {onOpenForumCompetition && (
+                  <div className="mt-2.5 flex justify-end">
+                    <button
+                      type="button"
+                      data-testid="teacher-drawer-open-forum-competition-btn"
+                      onClick={() => onOpenForumCompetition(teacher.email)}
+                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-red-900 hover:bg-amber-100"
+                    >
+                      <Award className="h-3.5 w-3.5 text-red-800" />
+                      <span>{tr('Mở bảng Thi đua Hỏi đáp →', 'Open Q&A Competition →')}</span>
+                    </button>
+                  </div>
+                )}
               </div>
 
-              {/* Admin manual point adjustment / revocation */}
+              {/* Admin manual point adjustment / revocation (Senior Admin only) */}
+              {!isOpsManager && (
+              <details className="group rounded-xl border border-stone-200 bg-white p-3.5 shadow-2xs">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-1.5 font-display text-xs font-bold text-stone-800 hover:text-stone-950">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Award className="h-4 w-4 text-red-800" />
+                    <span>
+                      {tr(
+                        'Điều chỉnh / Thu hồi điểm thủ công',
+                        'Manual points adjustment'
+                      )}
+                    </span>
+                  </span>
+                  <ChevronDown className="h-3.5 w-3.5 shrink-0 text-stone-400 transition-transform group-open:rotate-180" />
+                </summary>
               <form
                 data-testid="admin-adjust-teacher-points-form"
                 onSubmit={async (e) => {
@@ -1006,25 +1228,12 @@ export const TeacherDetailDrawer: React.FC<TeacherDetailDrawerProps> = ({
                     // Error handled by caller mutation handler
                   }
                 }}
-                className="space-y-3 rounded-xl border border-stone-200 bg-white p-4 shadow-2xs"
+                className="mt-3 space-y-3"
               >
-                <div className="flex items-center gap-1.5">
-                  <Award className="h-4 w-4 text-red-800" />
-                  <h4 className="font-display text-xs font-bold text-stone-900">
-                    {tr(
-                      'Điều chỉnh / Thu hồi điểm đóng góp (Ghi nhận kiểm toán)',
-                      'Adjust / Revoke Contribution Points (Audit Logged)'
-                    )}
-                  </h4>
-                </div>
                 <p className="text-[11px] text-stone-500">
-                  {tr('Nhập số dương (VD: ', 'Enter a positive value (e.g. ')}
-                  <code className="font-mono">+10</code>
-                  {tr(') để thưởng thêm hoặc số âm (VD: ', ') to award bonus points or negative (e.g. ')}
-                  <code className="font-mono">-5</code>
                   {tr(
-                    ') để thu hồi điểm khi câu trả lời sơ sài/spam.',
-                    ') to deduct points for low-quality/spam replies.'
+                    'Nhập số dương (+10) để thưởng thêm hoặc số âm (-5) để thu hồi điểm.',
+                    'Enter a positive value (+10) to award bonus points or negative (-5) to deduct.'
                   )}
                 </p>
 
@@ -1078,6 +1287,8 @@ export const TeacherDetailDrawer: React.FC<TeacherDetailDrawerProps> = ({
                   </button>
                 </div>
               </form>
+              </details>
+              )}
             </div>
           )}
 
@@ -1219,40 +1430,51 @@ export const TeacherDetailDrawer: React.FC<TeacherDetailDrawerProps> = ({
                 </div>
               </form>
 
-              <div className="rounded-xl border border-red-200 bg-red-50/50 p-4 shadow-2xs">
-                <div className="flex items-center gap-1.5 text-red-900">
-                  <Trash2 className="h-4 w-4 text-red-700" />
-                  <h3 className="font-display text-xs font-extrabold uppercase tracking-wide text-red-900">
-                    {tr('Xóa tài khoản giáo viên', 'Delete teacher account')}
-                  </h3>
+              {!isOpsManager && (
+                <div className="rounded-xl border border-red-200 bg-red-50/50 p-4 shadow-2xs">
+                  <div className="flex items-center gap-1.5 text-red-900">
+                    <Trash2 className="h-4 w-4 text-red-700" />
+                    <h3 className="font-display text-xs font-extrabold uppercase tracking-wide text-red-900">
+                      {tr('Xóa tài khoản giáo viên', 'Delete teacher account')}
+                    </h3>
+                  </div>
+                  <p className="mt-1 text-xs text-red-700">
+                    {tr(
+                      'Hồ sơ giáo viên sẽ được lưu trữ (soft-delete), vô hiệu hóa quyền truy cập và ngăn các phiên đăng nhập cũ tiếp tục hoạt động. Hệ thống sẽ tự động gỡ phân công giáo viên khỏi các lớp học liên quan và chuyển các lớp đó về trạng thái "Chưa phân công giáo viên". Toàn bộ lịch sử tin nhắn nhóm lớp, bài tập, chấm điểm và điểm danh được bảo toàn nguyên vẹn.',
+                      'The teacher profile will be archived (soft-deleted), disabling access and invalidating existing sessions. Related classes will be automatically unassigned ("No teacher assigned yet"). All class chat, homework, grading, and attendance history remain intact.'
+                    )}
+                  </p>
+                  <div className="mt-3">
+                    <button
+                      type="button"
+                      data-testid="admin-drawer-delete-teacher-btn"
+                      disabled={isSaving || !teacher}
+                      onClick={() => {
+                        if (teacher && onDeleteTeacher) {
+                          onDeleteTeacher(teacher);
+                        }
+                      }}
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-red-700 px-4 py-1.5 text-xs font-bold text-white hover:bg-red-800 disabled:opacity-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>{tr('Xóa giáo viên này', 'Delete this teacher')}</span>
+                    </button>
+                  </div>
                 </div>
-                <p className="mt-1 text-xs text-red-700">
-                  {tr(
-                    'Hồ sơ giáo viên sẽ được lưu trữ (soft-delete), vô hiệu hóa quyền truy cập và ngăn các phiên đăng nhập cũ tiếp tục hoạt động. Hệ thống sẽ tự động gỡ phân công giáo viên khỏi các lớp học liên quan và chuyển các lớp đó về trạng thái "Chưa phân công giáo viên". Toàn bộ lịch sử tin nhắn nhóm lớp, bài tập, chấm điểm và điểm danh được bảo toàn nguyên vẹn.',
-                    'The teacher profile will be archived (soft-deleted), disabling access and invalidating existing sessions. Related classes will be automatically unassigned ("No teacher assigned yet"). All class chat, homework, grading, and attendance history remain intact.'
-                  )}
-                </p>
-                <div className="mt-3">
-                  <button
-                    type="button"
-                    data-testid="admin-drawer-delete-teacher-btn"
-                    disabled={isSaving || !teacher}
-                    onClick={() => {
-                      if (teacher && onDeleteTeacher) {
-                        onDeleteTeacher(teacher);
-                      }
-                    }}
-                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-red-700 px-4 py-1.5 text-xs font-bold text-white hover:bg-red-800 disabled:opacity-50"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    <span>{tr('Xóa giáo viên này', 'Delete this teacher')}</span>
-                  </button>
-                </div>
-              </div>
+              )}
             </div>
           )}
         </div>
       </aside>
+
+      <AssignedClassStudentsModal
+        open={Boolean(inspectingClass)}
+        classInfo={inspectingClass}
+        teacherName={teacher.name}
+        onClose={() => setInspectingClass(null)}
+        onLoadClassStudents={onLoadClassStudents}
+        onOpenStudentProfile={onOpenStudentProfile}
+      />
     </div>
   );
 };

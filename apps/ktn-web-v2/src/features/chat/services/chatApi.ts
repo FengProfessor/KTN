@@ -3,8 +3,16 @@ import type {
   AttachmentKind,
   ChatAttachment,
   ChatMessage,
+  ChatMessageSeenResult,
   ChatPagination,
+  ChatReadReceiptMember,
   ChatRoom,
+  ChatRoomMembersResponse,
+  ChatRoomReadReceiptsResponse,
+  ChatStorageFileItem,
+  ChatStorageLinkItem,
+  ChatStorageMediaItem,
+  LmsSystemCardData,
   PinnedAnnouncement
 } from '@/features/chat/types/chat.types';
 import type { KtnStudentProfile } from '@/types/ktn.types';
@@ -41,6 +49,52 @@ export function normalizeVietnameseSearchText(input?: string | null): string {
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+export function findChatSearchMatchIds(messages: ChatMessage[], searchQuery: string): string[] {
+  const qNorm = normalizeVietnameseSearchText(searchQuery);
+  if (!qNorm) return [];
+  const matches: string[] = [];
+  for (const m of messages || []) {
+    if (!m || m.recalled) continue;
+    const haystack = normalizeVietnameseSearchText(
+      `${m.content || ''} ${m.sender_name || ''} ${m.attachment?.name || ''}`
+    );
+    if (haystack.includes(qNorm)) {
+      matches.push(String(m.id));
+    }
+  }
+  return matches;
+}
+
+export function resolveReplyTargetMessageId(
+  messages: ChatMessage[],
+  targetId?: string | null,
+  replyTarget?: ChatMessage['replyTo']
+): string | null {
+  if (targetId && targetId !== 'quoted') {
+    const direct = (messages || []).find((m) => String(m.id) === String(targetId));
+    if (direct) return direct.id;
+  }
+  if (!replyTarget) return targetId || null;
+  const senderNorm = normalizeVietnameseSearchText(replyTarget.senderName || '');
+  const snippetNorm = normalizeVietnameseSearchText(replyTarget.content || '');
+  if (!snippetNorm) return null;
+  for (let i = (messages || []).length - 1; i >= 0; i -= 1) {
+    const candidate = messages[i];
+    if (!candidate) continue;
+    const candSender = normalizeVietnameseSearchText(candidate.sender_name || '');
+    if (senderNorm && candSender && !candSender.includes(senderNorm) && !senderNorm.includes(candSender)) {
+      continue;
+    }
+    const candContent = normalizeVietnameseSearchText(
+      formatQuotedReplyText(candidate.content, candidate.attachment)
+    );
+    if (candContent && (candContent.includes(snippetNorm) || snippetNorm.includes(candContent))) {
+      return candidate.id;
+    }
+  }
+  return null;
 }
 
 export function isPlaceholderRoomLastMessage(text?: string | null): boolean {
@@ -303,6 +357,14 @@ export function formatRoomPreviewText(
   }
   const imageLabel = trStatic('📷 Hình ảnh', '📷 Image', lang);
   const raw = String(room.lastMessage || '').trim();
+  if (raw === RECALLED_MESSAGE_TOKEN) {
+    const recalledLabel = trStatic('Tin nhắn đã được thu hồi', 'Message recalled', lang);
+    if (room.type !== 'student' && room.lastSenderName) {
+      const senderShort = String(room.lastSenderName).trim();
+      if (senderShort) return `${senderShort}: ${recalledLabel}`;
+    }
+    return recalledLabel;
+  }
   let preview = raw
     .replace(/^\[(?:Trả lời|Reply to) (?:[^\]:]+:\s*"[^\r\n]*"|[^\]]+)\]\s*/i, '↩ ')
     .replace(/\[(?:Đã gửi|Sent) (?:ảnh|hình ảnh|an image|image)(?::\s*[^\r\n]*)?(?:\]|$)/i, imageLabel)
@@ -406,8 +468,8 @@ async function ensureRemoteAttachment(att: ChatAttachment): Promise<ChatAttachme
   if (!uploaded?.fileUrl || !/^https?:\/\//i.test(uploaded.fileUrl)) {
     throw new Error(
       trStatic(
-        'Không nhận được URL lưu trữ hợp lệ sau khi tải tệp lên S3.',
-        'Did not receive a valid storage URL after uploading the file to S3.'
+        'Tải tệp lên chưa thành công. Vui lòng thử lại.',
+        'File upload failed. Please try again.'
       )
     );
   }
@@ -430,6 +492,10 @@ export function parseAttachmentFromUrl(rawUrl?: string | null): ChatAttachment |
   let sizeBytes: number | undefined;
   let mimeType: string | undefined;
   let durationSec: number | undefined;
+  let compressedFromBytes: number | undefined;
+  let retentionDays: number | undefined;
+  let expiresAt: string | undefined;
+  let expired = false;
 
   try {
     const hashIdx = s.indexOf('#');
@@ -442,13 +508,25 @@ export function parseAttachmentFromUrl(rawUrl?: string | null): ChatAttachment |
       if (params.get('bytes')) sizeBytes = Number(params.get('bytes')) || undefined;
       if (params.get('mime')) mimeType = params.get('mime') || undefined;
       if (params.get('dur')) durationSec = Number(params.get('dur')) || undefined;
+      if (params.get('compressedFrom')) {
+        compressedFromBytes = Number(params.get('compressedFrom')) || undefined;
+      }
+      if (params.get('retention')) {
+        retentionDays = Number(params.get('retention')) || undefined;
+      }
+      if (params.get('expiresAt')) {
+        expiresAt = params.get('expiresAt') || undefined;
+      }
+      if (params.get('expired') === '1' || params.get('expired') === 'true') {
+        expired = true;
+      }
     } else if (/^data:image\/|\.(png|jpg|jpeg|webp|gif|svg|bmp|heic)(\?|$)/i.test(s)) {
       kind = 'image';
       const rawFileName = s.split('#')[0].split('?')[0].split('/').pop() || '';
       name = rawFileName && /\.(png|jpg|jpeg|webp|gif|svg|bmp|heic)$/i.test(rawFileName)
         ? rawFileName.replace(/^\d{10,15}-/, '')
         : trStatic('Hình ảnh lớp học', 'Class image');
-    } else if (/\.(mp4|mov|m4v)(\?|$)/i.test(s)) {
+    } else if (/\.(mp4|mov|m4v|webm)(\?|$)/i.test(s)) {
       kind = 'video';
       name = trStatic('Video lớp học', 'Class video');
     } else if (/^data:audio\/|\.(wav|mp3|m4a|webm|ogg)(\?|$)/i.test(s)) {
@@ -464,17 +542,21 @@ export function parseAttachmentFromUrl(rawUrl?: string | null): ChatAttachment |
 
   return {
     kind,
-    url: s.split('#')[0],
+    url: expired ? '' : s.split('#')[0],
     name,
     sizeLabel: sizeLabel || (sizeBytes ? formatFileSize(sizeBytes) : undefined),
     sizeBytes,
     mimeType,
-    durationSec
+    durationSec,
+    ...(compressedFromBytes ? { compressedFromBytes } : {}),
+    ...(retentionDays ? { retentionDays } : {}),
+    ...(expiresAt ? { expiresAt } : {}),
+    ...(expired ? { expired: true } : {}),
   };
 }
 
 export function encodeAttachmentUrl(att: ChatAttachment): string {
-  const baseUrl = String(att.url || '').split('#')[0];
+  const baseUrl = att.expired ? '' : String(att.url || '').split('#')[0];
   const params = new URLSearchParams();
   params.set('kind', att.kind);
   params.set('name', att.name);
@@ -483,6 +565,14 @@ export function encodeAttachmentUrl(att: ChatAttachment): string {
   if (att.sizeBytes && att.sizeBytes > 0) params.set('bytes', String(att.sizeBytes));
   if (att.mimeType) params.set('mime', att.mimeType);
   if (att.durationSec) params.set('dur', String(att.durationSec));
+  if (att.compressedFromBytes && att.compressedFromBytes > 0) {
+    params.set('compressedFrom', String(att.compressedFromBytes));
+  }
+  if (att.retentionDays && att.retentionDays > 0) {
+    params.set('retention', String(att.retentionDays));
+  }
+  if (att.expiresAt) params.set('expiresAt', att.expiresAt);
+  if (att.expired) params.set('expired', '1');
   return `${baseUrl}#${params.toString()}`;
 }
 
@@ -491,20 +581,178 @@ export function extractClientMessageIdFromServerId(serverId: string): string | u
   return match ? match[1] : undefined;
 }
 
+export const RECALLED_MESSAGE_TOKEN = '__KTN_RECALLED__';
+
+export function parseLmsSystemMessage(
+  content?: string | null,
+  fallbackClassCode?: string | null
+): LmsSystemCardData | null {
+  const lines = String(content || '')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length === 0) return null;
+
+  const fallbackCls = String(fallbackClassCode || '')
+    .replace(/^class:/i, '')
+    .trim()
+    .toUpperCase();
+
+  const hwHeader = lines[0].match(/^📚\s*BTVN\s+Buổi\s+(\d+)\s*[—–-]\s*(.+)$/i);
+  if (hwHeader) {
+    const sessionNum = Number(hwHeader[1]) || undefined;
+    let rawTitle = hwHeader[2].trim();
+    let parsedClass = fallbackCls;
+    const trailingCls = rawTitle.match(/^(.*?)\s*\(([A-Z0-9][A-Z0-9_-]{1,24})\)$/);
+    if (trailingCls && trailingCls[1].trim()) {
+      rawTitle = trailingCls[1].trim();
+      parsedClass = trailingCls[2].trim().toUpperCase();
+    }
+    let summary = '';
+    let recordingUrl = '';
+    for (let i = 1; i < lines.length; i += 1) {
+      const line = lines[i];
+      if (/^Nội dung:\s*/i.test(line)) {
+        summary = line.replace(/^Nội dung:\s*/i, '').trim();
+      } else if (/video xem lại buổi học:\s*(https?:\/\/\S+)/i.test(line)) {
+        const vm = line.match(/video xem lại buổi học:\s*(https?:\/\/\S+)/i);
+        if (vm) recordingUrl = vm[1].replace(/[),.;]+$/, '');
+      }
+    }
+    return {
+      kind: 'homework',
+      classCode: parsedClass,
+      sessionNum,
+      title: rawTitle,
+      ...(summary ? { summary } : {}),
+      ...(recordingUrl ? { recordingUrl } : {}),
+    };
+  }
+
+  const postponeHeader = lines[0].match(
+    /^⏸\s*Thông báo hoãn\s+(?:Buổi\s+(\d+)\s+|buổi học\s+)\(([^)]+)\)\s*[—–-]\s*Lớp\s+([A-Za-z0-9_-]+)/i
+  );
+  if (postponeHeader) {
+    const sessionNum = postponeHeader[1] ? Number(postponeHeader[1]) || undefined : undefined;
+    const dateLabel = postponeHeader[2]?.trim() || undefined;
+    const parsedClass = (postponeHeader[3] || fallbackCls).trim().toUpperCase();
+    let reason = '';
+    let makeupLabel = '';
+    for (let i = 1; i < lines.length; i += 1) {
+      const line = lines[i];
+      if (/^Lý do:\s*/i.test(line)) {
+        reason = line.replace(/^Lý do:\s*/i, '').trim();
+      } else if (/^Lịch học bù(?:\s+dự kiến)?:\s*/i.test(line)) {
+        makeupLabel = line.replace(/^Lịch học bù(?:\s+dự kiến)?:\s*/i, '').trim();
+      }
+    }
+    return {
+      kind: 'postpone',
+      classCode: parsedClass,
+      ...(sessionNum ? { sessionNum } : {}),
+      ...(dateLabel ? { dateLabel } : {}),
+      ...(reason ? { reason } : {}),
+      ...(makeupLabel ? { makeupLabel } : {}),
+    };
+  }
+
+  return null;
+}
+
+export function extractRoomStorageItems(messages: ChatMessage[]): {
+  media: ChatStorageMediaItem[];
+  files: ChatStorageFileItem[];
+  links: ChatStorageLinkItem[];
+} {
+  const media: ChatStorageMediaItem[] = [];
+  const files: ChatStorageFileItem[] = [];
+  const links: ChatStorageLinkItem[] = [];
+  const seenUrls = new Set<string>();
+
+  const ordered = [...(messages || [])].sort((a, b) => {
+    const ta = Date.parse(a.created_at || '') || 0;
+    const tb = Date.parse(b.created_at || '') || 0;
+    return tb - ta;
+  });
+
+  for (const msg of ordered) {
+    if (!msg || msg.recalled || msg.status === 'failed') continue;
+    const senderName = msg.sender_name || trStatic('Thành viên KTN', 'KTN Member');
+    const att = msg.attachment;
+
+    if (att) {
+      if (att.kind === 'image' || att.kind === 'video') {
+        if (att.url || att.expired) {
+          media.push({
+            messageId: msg.id,
+            kind: att.kind,
+            url: att.url,
+            name: att.name,
+            sizeLabel: att.sizeLabel,
+            expired: att.expired,
+            expiresAt: att.expiresAt,
+            senderName,
+            createdAt: msg.created_at,
+          });
+        }
+      } else if (att.url) {
+        files.push({
+          messageId: msg.id,
+          kind: att.kind,
+          url: att.url,
+          name: att.name,
+          sizeLabel: att.sizeLabel,
+          senderName,
+          createdAt: msg.created_at,
+        });
+      }
+    }
+
+    const content = String(msg.content || '').trim();
+    if (content && content !== RECALLED_MESSAGE_TOKEN) {
+      const urlMatches = content.match(/https?:\/\/[^\s<>"'`]+/gi) || [];
+      for (const rawMatch of urlMatches) {
+        const cleanUrl = rawMatch.replace(/[),.;!?]+$/, '');
+        if (!cleanUrl || seenUrls.has(cleanUrl)) continue;
+        seenUrls.add(cleanUrl);
+        let domain = cleanUrl;
+        try {
+          domain = new URL(cleanUrl).hostname.replace(/^www\./i, '') || cleanUrl;
+        } catch {
+          // keep fallback
+        }
+        links.push({
+          messageId: msg.id,
+          url: cleanUrl,
+          domain,
+          senderName,
+          createdAt: msg.created_at,
+          contextPreview: content.replace(/\s+/g, ' ').slice(0, 90),
+        });
+      }
+    }
+  }
+
+  return { media, files, links };
+}
+
 export function normalizeServerMessage(raw: Record<string, unknown>): ChatMessage {
   const attUrl = typeof raw.attachment_url === 'string' ? raw.attachment_url : '';
   const rawContent = String(raw.content || raw.text || '').trim();
+  const isRecalled = rawContent === RECALLED_MESSAGE_TOKEN;
   let replyTo: ChatMessage['replyTo'] = null;
-  let cleanContent = rawContent;
+  let cleanContent = isRecalled ? '' : rawContent;
 
-  const replyMatch = rawContent.match(/^\[(?:Trả lời|Reply to) ([^\]:]+): "([^\r\n]*)"\](?:\r?\n|$)([\s\S]*)$/);
-  if (replyMatch) {
-    replyTo = {
-      id: 'quoted',
-      senderName: replyMatch[1],
-      content: replyMatch[2]
-    };
-    cleanContent = replyMatch[3].trim();
+  if (!isRecalled) {
+    const replyMatch = rawContent.match(/^\[(?:Trả lời|Reply to) ([^\]:]+): "([^\r\n]*)"\](?:\r?\n|$)([\s\S]*)$/);
+    if (replyMatch) {
+      replyTo = {
+        id: 'quoted',
+        senderName: replyMatch[1],
+        content: replyMatch[2]
+      };
+      cleanContent = replyMatch[3].trim();
+    }
   }
 
   const serverId = String(raw.id || '');
@@ -524,12 +772,13 @@ export function normalizeServerMessage(raw: Record<string, unknown>): ChatMessag
     sender_name: String(raw.sender_name || trStatic('Thành viên KTN', 'KTN Member')),
     sender_role: (raw.sender_role as ChatMessage['sender_role']) || 'student',
     content: cleanContent,
-    attachment_url: attUrl,
-    attachment: parseAttachmentFromUrl(attUrl),
+    attachment_url: isRecalled ? '' : attUrl,
+    attachment: isRecalled ? null : parseAttachmentFromUrl(attUrl),
     replyTo,
     reactions: [],
     created_at: String(raw.created_at || new Date().toISOString()),
-    status: 'sent'
+    status: 'sent',
+    ...(isRecalled ? { recalled: true } : {}),
   };
 }
 
@@ -679,8 +928,8 @@ export const chatApi = {
     if (!res.persisted || !res.message || !res.message.id) {
       throw new Error(
         trStatic(
-          'Máy chủ chưa xác nhận lưu tin nhắn.',
-          'Server has not confirmed saving the message.'
+          'Chưa gửi được tin nhắn. Vui lòng thử lại.',
+          'Could not send message. Please try again.'
         )
       );
     }
@@ -703,6 +952,35 @@ export const chatApi = {
       body: JSON.stringify({ roomId, content, messageId })
     });
     return res.pinnedMessage;
+  },
+
+  async unpinRoomAnnouncement(roomId: string): Promise<null> {
+    await ktnRequest<{
+      ok: boolean;
+      pinnedMessage: null;
+    }>('/api/ktn/messages/unpin', {
+      method: 'POST',
+      body: JSON.stringify({ roomId })
+    });
+    return null;
+  },
+
+  async recallChatMessage(
+    roomId: string,
+    messageId: string
+  ): Promise<{ messageId: string; recalled: boolean }> {
+    const res = await ktnRequest<{
+      ok: boolean;
+      messageId: string;
+      recalled: boolean;
+    }>('/api/ktn/messages/recall', {
+      method: 'POST',
+      body: JSON.stringify({ roomId, messageId })
+    });
+    return {
+      messageId: res.messageId || messageId,
+      recalled: res.recalled !== false,
+    };
   },
 
   async markRoomRead(roomId: string, lastReadMessageId?: string | null): Promise<void> {
@@ -778,5 +1056,103 @@ export const chatApi = {
         .map((item) => normalizeCandidate(item as unknown as Record<string, unknown>))
         .filter((item): item is KtnStudentProfile => Boolean(item));
     }
-  }
+  },
+
+  async getRoomMembers(roomId: string): Promise<ChatRoomMembersResponse> {
+    const res = await ktnRequest<{ ok: boolean } & ChatRoomMembersResponse>(
+      `/api/ktn/messages/members?roomId=${encodeURIComponent(roomId)}`
+    );
+    return {
+      roomId: res.roomId || roomId,
+      roomType: res.roomType || 'class',
+      classInfo: res.classInfo || null,
+      teachers: Array.isArray(res.teachers) ? res.teachers : [],
+      students: Array.isArray(res.students) ? res.students : [],
+      memberCount:
+        typeof res.memberCount === 'number'
+          ? res.memberCount
+          : (res.teachers?.length || 0) + (res.students?.length || 0),
+      viewerRole: res.viewerRole,
+    };
+  },
+
+  async getRoomReadReceipts(roomId: string): Promise<ChatRoomReadReceiptsResponse> {
+    const res = await ktnRequest<{ ok: boolean } & ChatRoomReadReceiptsResponse>(
+      `/api/ktn/messages/read-receipts?roomId=${encodeURIComponent(roomId)}`
+    );
+    return {
+      roomId: res.roomId || roomId,
+      roomType: res.roomType || 'class',
+      members: Array.isArray(res.members) ? res.members : [],
+      serverTime: res.serverTime,
+    };
+  },
 };
+
+const roleOrderRank = (role?: string): number =>
+  role === 'teacher' ? 0 : role === 'admin' ? 1 : 2;
+
+export function computeMessageSeenState(
+  message: Pick<ChatMessage, 'id' | 'sender_email' | 'created_at' | 'status'> | null | undefined,
+  allMessages: ChatMessage[],
+  receiptMembers: ChatReadReceiptMember[]
+): ChatMessageSeenResult {
+  if (!message || message.status === 'sending' || message.status === 'failed') {
+    return { seenBy: [], unseenBy: [] };
+  }
+  const senderEmail = String(message.sender_email || '').trim().toLowerCase();
+  const msgMs = Date.parse(message.created_at || '');
+  const msgIndexById = new Map<string, number>();
+  for (let i = 0; i < allMessages.length; i += 1) {
+    const mid = String(allMessages[i]?.id || '').trim();
+    if (mid) msgIndexById.set(mid, i);
+  }
+  const targetIdx = msgIndexById.get(String(message.id || '').trim());
+
+  const seenBy: ChatReadReceiptMember[] = [];
+  const unseenBy: ChatReadReceiptMember[] = [];
+
+  for (const r of receiptMembers || []) {
+    const email = String(r?.email || '').trim().toLowerCase();
+    if (!email || email === senderEmail) continue;
+
+    const readMsgId = String(r.lastReadMessageId || '').trim();
+    const readMs = r.lastReadAt ? Date.parse(r.lastReadAt) : NaN;
+
+    let hasSeen = false;
+    if (readMsgId && readMsgId === message.id) {
+      hasSeen = true;
+    } else if (readMsgId && targetIdx !== undefined) {
+      const readIdx = msgIndexById.get(readMsgId);
+      if (readIdx !== undefined && readIdx >= targetIdx) {
+        hasSeen = true;
+      }
+    }
+    if (!hasSeen && Number.isFinite(readMs) && Number.isFinite(msgMs) && readMs >= msgMs - 1000) {
+      hasSeen = true;
+    }
+
+    if (hasSeen) {
+      seenBy.push(r);
+    } else if (r.isRosterMember) {
+      unseenBy.push(r);
+    }
+  }
+
+  seenBy.sort((a, b) => {
+    const ta = a.lastReadAt ? Date.parse(a.lastReadAt) : 0;
+    const tb = b.lastReadAt ? Date.parse(b.lastReadAt) : 0;
+    if (tb !== ta) return tb - ta;
+    const rd = roleOrderRank(a.role) - roleOrderRank(b.role);
+    if (rd !== 0) return rd;
+    return String(a.name || '').localeCompare(String(b.name || ''), 'vi');
+  });
+
+  unseenBy.sort((a, b) => {
+    const rd = roleOrderRank(a.role) - roleOrderRank(b.role);
+    if (rd !== 0) return rd;
+    return String(a.name || '').localeCompare(String(b.name || ''), 'vi');
+  });
+
+  return { seenBy, unseenBy };
+}

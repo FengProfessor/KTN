@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Lora:wght@600;700&family=Noto+Serif+SC:wght@600;700;900&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -16,7 +16,7 @@
     font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     background-color: #faf8f5;
     color: #18181b;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   *:focus-visible {
@@ -218,6 +218,324 @@
   animation: confettiFall 2.1s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
 }
 
+/* Radical Alchemy & Morph Lab animations */
+@keyframes alchemyBurst {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1.02);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+
+.animate-alchemy-burst {
+  animation: alchemyBurst 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Smooth 60fps-ready Game & Mascot Micro-animations */
+@keyframes springCardPop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.92);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(0, -2px, 0) scale(1.025);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-spring-pop {
+  animation: springCardPop 360ms cubic-bezier(0.22, 1.28, 0.36, 1) both;
+}
+
+@keyframes matchShockwave {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.75);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.38);
+  }
+}
+
+.animate-match-shockwave {
+  animation: matchShockwave 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes sheenSweep {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-18deg);
+  }
+}
+
+.animate-sheen-sweep {
+  animation: sheenSweep 1.1s ease-in-out forwards;
+}
+
+@keyframes pinyinToneFlash {
+  0% {
+    transform: scale(1);
+    color: #ffffff;
+    text-shadow: 0 0 0 rgba(251, 191, 36, 0);
+  }
+  30% {
+    transform: scale(1.26);
+    color: #fef08a;
+    text-shadow: 0 0 14px rgba(251, 191, 36, 0.95);
+  }
+  70% {
+    transform: scale(1.14);
+    color: #6ee7b7;
+    text-shadow: 0 0 12px rgba(16, 185, 129, 0.9);
+  }
+  100% {
+    transform: scale(1);
+    color: #fde68a;
+  }
+}
+
+.animate-pinyin-flash {
+  animation: pinyinToneFlash 880ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes tileVanish {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+}
+
+.animate-tile-vanish {
+  animation: tileVanish 280ms ease-in forwards;
+}
+
+/* M1 GPU-composited (translate3d / scale3d / rotate / opacity) mini-game & mascot animations */
+@keyframes balloonGlowPulse {
+  0%, 100% {
+    transform: scale3d(0.96, 0.96, 1);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scale3d(1.06, 1.06, 1);
+    opacity: 0.72;
+  }
+}
+
+.animate-balloon-glow {
+  animation: balloonGlowPulse 2.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes balloonShimmerSweep {
+  0% {
+    transform: translate3d(-130%, 0, 0) rotate(18deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.45;
+  }
+  55% {
+    transform: translate3d(220%, 0, 0) rotate(18deg);
+    opacity: 0.45;
+  }
+  60%, 100% {
+    transform: translate3d(220%, 0, 0) rotate(18deg);
+    opacity: 0;
+  }
+}
+
+.animate-balloon-shimmer {
+  animation: balloonShimmerSweep 3.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes balloonStringFlutter {
+  0% {
+    transform: rotate(-5deg);
+  }
+  100% {
+    transform: rotate(5deg);
+  }
+}
+
+.animate-balloon-string {
+  transform-origin: top center;
+  animation: balloonStringFlutter 1.6s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes skyCloudDrift {
+  0% {
+    transform: translate3d(-14px, 0, 0);
+  }
+  100% {
+    transform: translate3d(14px, 0, 0);
+  }
+}
+
+.animate-sky-cloud {
+  animation: skyCloudDrift 14s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes hitConfirmOk {
+  0% {
+    transform: scale3d(1, 1, 1);
+  }
+  45% {
+    transform: scale3d(1.045, 1.045, 1);
+  }
+  100% {
+    transform: scale3d(1, 1, 1);
+  }
+}
+
+.animate-hit-confirm-ok {
+  animation: hitConfirmOk 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
+}
+
+@keyframes drumShockwaveRing {
+  0% {
+    transform: scale3d(0.7, 0.7, 1);
+    opacity: 0.78;
+  }
+  100% {
+    transform: scale3d(1.55, 1.55, 1);
+    opacity: 0;
+  }
+}
+
+.animate-drum-shockwave {
+  animation: drumShockwaveRing 560ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes feverGlowPulse {
+  0%, 100% {
+    transform: scale3d(0.99, 0.99, 1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale3d(1.015, 1.015, 1);
+    opacity: 0.85;
+  }
+}
+
+.animate-fever-pulse {
+  animation: feverGlowPulse 1.1s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes matchParticleBurst {
+  0% {
+    transform: translate3d(0, 0, 0) scale3d(0.6, 0.6, 1) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--burst-tx, 0px), var(--burst-ty, -24px), 0) scale3d(0.2, 0.2, 1) rotate(var(--burst-rot, 90deg));
+    opacity: 0;
+  }
+}
+
+.animate-match-particle {
+  animation: matchParticleBurst 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes cardIdleSheen {
+  0% {
+    transform: translate3d(-160%, 0, 0) rotate(14deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.35;
+  }
+  45% {
+    transform: translate3d(260%, 0, 0) rotate(14deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(260%, 0, 0) rotate(14deg);
+    opacity: 0;
+  }
+}
+
+.animate-card-idle-sheen {
+  animation: cardIdleSheen 4.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes mascotSparkleFloat {
+  0% {
+    transform: translate3d(0, 6px, 0) scale3d(0.5, 0.5, 1) rotate(-15deg);
+    opacity: 0;
+  }
+  45% {
+    transform: translate3d(0, -4px, 0) scale3d(1.1, 1.1, 1) rotate(10deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, -14px, 0) scale3d(0.4, 0.4, 1) rotate(28deg);
+    opacity: 0;
+  }
+}
+
+.animate-mascot-sparkle {
+  animation: mascotSparkleFloat 1.3s ease-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes mascotAuraPulse {
+  0%, 100% {
+    transform: scale3d(0.88, 0.88, 1);
+    opacity: 0.28;
+  }
+  50% {
+    transform: scale3d(1.08, 1.08, 1);
+    opacity: 0.62;
+  }
+}
+
+.animate-mascot-aura {
+  animation: mascotAuraPulse 1.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes mascotSpeechPop {
+  0% {
+    transform: translate3d(0, 6px, 0) scale3d(0.86, 0.86, 1);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+    opacity: 1;
+  }
+}
+
+.animate-mascot-speech {
+  animation: mascotSpeechPop 220ms cubic-bezier(0.22, 1.28, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -226,5 +544,22 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .animate-balloon-glow,
+  .animate-balloon-shimmer,
+  .animate-sky-cloud,
+  .animate-drum-shockwave,
+  .animate-fever-pulse,
+  .animate-match-particle,
+  .animate-card-idle-sheen,
+  .animate-mascot-sparkle,
+  .animate-mascot-aura {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+
+  .animate-balloon-string {
+    animation: none !important;
   }
 }

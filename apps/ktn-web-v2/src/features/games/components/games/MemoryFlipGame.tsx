@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { Volume2, Sparkles, Flame } from 'lucide-react';
+import { Volume2, Sparkles, Flame, Check } from 'lucide-react';
 import { GameHeaderHud } from '../common/GameHeaderHud';
 import { GameResultModal } from '../common/GameResultModal';
 import {
@@ -14,7 +14,11 @@ import {
 import { useI18n } from '@/i18n';
 import { playSfx, playComboSfx, speakChinese } from '../../services/audioService';
 import { STAGE_MEMORY_BG_IMG } from '../../assets/stageArtAssets';
+import { MascotCheerDuo } from '../common/CheeringMascotRig';
+import { getDifficultyConfig } from '../../arena/difficultyEngine';
+import { recordSoloArenaSession } from '../../arena/arenaClient';
 import type { GameWord, GameSessionResult } from '../../types/game.types';
+import type { DifficultyTier, ScoreBreakdown } from '../../arena/types';
 
 interface MemoryCard {
   uid: string;
@@ -32,10 +36,29 @@ interface FloatingBadgeState {
 
 interface MemoryFlipGameProps {
   levelId: string;
+  difficultyTier?: DifficultyTier;
   onBack: () => void;
+  onArenaComplete?: (breakdown: ScoreBreakdown) => void;
 }
 
-export const MemoryFlipGame: React.FC<MemoryFlipGameProps> = ({ levelId, onBack }) => {
+const MATCH_PARTICLE_OFFSETS = [
+  { tx: '-32px', ty: '-26px', rot: '-45deg', color: '#10B981' },
+  { tx: '0px', ty: '-34px', rot: '18deg', color: '#FBBF24' },
+  { tx: '32px', ty: '-26px', rot: '45deg', color: '#34D399' },
+  { tx: '36px', ty: '0px', rot: '90deg', color: '#FDE047' },
+  { tx: '30px', ty: '28px', rot: '135deg', color: '#6EE7B7' },
+  { tx: '0px', ty: '34px', rot: '180deg', color: '#F59E0B' },
+  { tx: '-30px', ty: '28px', rot: '-135deg', color: '#10B981' },
+  { tx: '-36px', ty: '0px', rot: '-90deg', color: '#FDE047' },
+] as const;
+
+export const MemoryFlipGame: React.FC<MemoryFlipGameProps> = ({
+  levelId,
+  difficultyTier = 1,
+  onBack,
+  onArenaComplete,
+}) => {
+  const tierCfg = getDifficultyConfig(difficultyTier);
   const { lang, isEn, tr } = useI18n();
   const langRef = useRef(lang);
   langRef.current = lang;
@@ -47,8 +70,35 @@ export const MemoryFlipGame: React.FC<MemoryFlipGameProps> = ({ levelId, onBack 
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(0);
   const [mismatchIndices, setMismatchIndices] = useState<number[]>([]);
+  const [burstWordId, setBurstWordId] = useState<string | null>(null);
   const [floatingBadge, setFloatingBadge] = useState<FloatingBadgeState | null>(null);
   const [result, setResult] = useState<GameSessionResult | null>(null);
+  const [arenaBreakdown, setArenaBreakdown] = useState<ScoreBreakdown | null>(null);
+
+  useEffect(() => {
+    if (!result) {
+      setArenaBreakdown(null);
+      return;
+    }
+    let cancelled = false;
+    recordSoloArenaSession({
+      mode: 'memory-flip',
+      difficulty: difficultyTier,
+      levelId,
+      rawScore: result.score,
+      accuracy: result.accuracy,
+      bestCombo: result.streakBest || 0,
+      durationMs: result.timeSpentSeconds * 1000,
+    }).then((res) => {
+      if (!cancelled) {
+        setArenaBreakdown(res.breakdown);
+        onArenaComplete?.(res.breakdown);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [result, difficultyTier, levelId, onArenaComplete]);
 
   const PAIR_COUNT = 6; // 12 cards total, ideal for both mobile and desktop
   const pairCountRef = useRef<number>(PAIR_COUNT);
@@ -137,6 +187,7 @@ export const MemoryFlipGame: React.FC<MemoryFlipGameProps> = ({ levelId, onBack 
     setScore(0);
     setCombo(0);
     setMismatchIndices([]);
+    setBurstWordId(null);
     setFloatingBadge(null);
     setResult(null);
   }, [levelId, clearAllTimeouts]);
@@ -204,6 +255,11 @@ export const MemoryFlipGame: React.FC<MemoryFlipGameProps> = ({ levelId, onBack 
           text: nextCombo >= 2 ? `+${gained} · Combo x${nextCombo}!` : `+${gained}`,
         });
         safeTimeout(() => setFloatingBadge(null), 850);
+
+        setBurstWordId(first.wordId);
+        safeTimeout(() => {
+          setBurstWordId((prev) => (prev === first.wordId ? null : prev));
+        }, 600);
 
         const nextMatched = new Set(matchedIdsRef.current);
         nextMatched.add(first.wordId);
@@ -278,17 +334,21 @@ export const MemoryFlipGame: React.FC<MemoryFlipGameProps> = ({ levelId, onBack 
   return (
     <div
       data-testid="memory-flip-game"
-      className="relative overflow-hidden mx-auto flex w-full max-w-4xl flex-col gap-2 rounded-2xl border-2 border-[#6D4221] p-1.5 shadow-xl sm:gap-3 sm:rounded-3xl sm:p-4"
+      className="relative overflow-hidden mx-auto flex w-full max-w-4xl flex-col gap-2 rounded-2xl border-2 border-[#6D4221] bg-gradient-to-b from-[#4E2A14] via-[#3A1E0D] to-[#2B1508] p-1.5 shadow-xl sm:gap-3 sm:rounded-3xl sm:p-4"
     >
       {/* Painted Rosewood Scholar's Tea-Table Arena */}
       <img
         src={STAGE_MEMORY_BG_IMG}
         alt=""
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+        className="pointer-events-none absolute inset-x-0 top-0 aspect-[16/10] w-full object-cover sm:inset-0 sm:aspect-auto sm:h-full"
       />
       <div
-        className="pointer-events-none absolute inset-0 bg-[#F7EEDC]/35"
+        className="pointer-events-none absolute inset-x-0 top-0 aspect-[16/10] bg-gradient-to-b from-transparent via-transparent to-[#3A1E0D] sm:hidden"
+        aria-hidden="true"
+      />
+      <div
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_58%,rgba(28,12,4,0.34)_100%)]"
         aria-hidden="true"
       />
 
@@ -361,13 +421,14 @@ export const MemoryFlipGame: React.FC<MemoryFlipGameProps> = ({ levelId, onBack 
                 key={card.uid}
                 data-testid={`memory-card-${idx}`}
                 onClick={() => handleCardClick(idx)}
-                className={`perspective-[800px] h-[84px] cursor-pointer select-none sm:h-32 ${
+                style={{ animationDelay: `${idx * 28}ms` }}
+                className={`animate-spring-pop relative perspective-[800px] h-[96px] cursor-pointer select-none sm:h-32 ${
                   isMismatch ? 'animate-shake' : ''
                 }`}
               >
                 <div
-                  className={`relative h-full w-full rounded-xl transition-transform duration-200 transform-style-3d sm:rounded-2xl ${
-                    isOpen ? 'rotate-y-180' : ''
+                  className={`relative h-full w-full rounded-xl transition-transform duration-[420ms] ease-[cubic-bezier(0.22,1.28,0.36,1)] transform-style-3d sm:rounded-2xl ${
+                    isOpen ? 'rotate-y-180' : 'hover:-translate-y-0.5'
                   }`}
                 >
                   {/* BACK OF CARD: 3D Crimson-Rosewood Carved Lacquer Tile */}
@@ -377,6 +438,14 @@ export const MemoryFlipGame: React.FC<MemoryFlipGameProps> = ({ levelId, onBack 
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-x-1 top-0.5 h-1/3 rounded-t-lg bg-gradient-to-b from-white/15 to-transparent"
                     />
+                    {/* Gentle idle card sheen sweep */}
+                    {!isOpen && (
+                      <span
+                        aria-hidden="true"
+                        className="animate-card-idle-sheen pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-amber-200/25 to-transparent"
+                        style={{ animationDelay: `${(idx % 4) * 0.9}s` }}
+                      />
+                    )}
 
                     <div className="relative flex h-full w-full flex-col items-center justify-center rounded-lg border border-amber-300/45 p-1 sm:rounded-xl">
                       {/* Subtle Golden Corner Ruyi SVG Filigree */}
@@ -409,22 +478,42 @@ export const MemoryFlipGame: React.FC<MemoryFlipGameProps> = ({ levelId, onBack 
                     </div>
                   </div>
 
-                  {/* FRONT OF CARD: 3D Mutton-Fat Jade / Ivory Mahjong Tile -> Celadon Jade when matched */}
+                  {/* FRONT OF CARD: 3D Mutton-Fat Jade / Ivory Mahjong Tile -> Calm Settled Jade when matched */}
                   <div
-                    className={`absolute inset-0 flex flex-col items-center justify-center rounded-xl border-2 border-b-[5px] p-1 text-center rotate-y-180 backface-hidden sm:rounded-2xl sm:p-2.5 ${
+                    className={`absolute inset-0 flex flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-b-[5px] p-1 text-center rotate-y-180 backface-hidden sm:rounded-2xl sm:p-2.5 ${
                       card.isMatched
-                        ? 'border-emerald-500 border-b-emerald-800 bg-gradient-to-b from-emerald-50 to-emerald-100/95 text-emerald-950 shadow-[0_5px_10px_rgba(16,60,40,0.22)]'
+                        ? 'opacity-85 border-emerald-500/80 border-b-emerald-700/85 bg-gradient-to-b from-emerald-50/90 to-emerald-100/85 text-emerald-950 shadow-[0_3px_8px_rgba(16,60,40,0.18)]'
                         : 'border-[#CFA355] border-b-[#9A6F25] bg-gradient-to-b from-[#FFFDF9] via-[#FCF5E5] to-[#EFE0C0] text-stone-900 shadow-[0_5px_10px_rgba(25,12,4,0.28)]'
                     }`}
                   >
+                    {card.isMatched && (
+                      <>
+                        <span
+                          aria-hidden="true"
+                          className="animate-match-shockwave pointer-events-none absolute inset-1 rounded-xl border-2 border-emerald-400"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="animate-sheen-sweep pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/75 to-transparent"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-600 text-white shadow-xs"
+                        >
+                          <Check className="h-2.5 w-2.5 stroke-[3]" />
+                        </span>
+                      </>
+                    )}
                     {card.kind === 'zh' ? (
                       <div className="flex flex-col items-center justify-center">
                         <span className="font-hanzi text-2xl font-bold leading-none text-red-900 sm:text-3xl">
                           {card.word.hanzi}
                         </span>
-                        <span className="mt-0.5 font-mono text-[10px] font-bold leading-tight text-stone-600 sm:mt-1 sm:text-xs">
-                          {card.word.pinyin}
-                        </span>
+                        {tierCfg.showPinyin && (
+                          <span className="mt-0.5 font-mono text-[10px] font-bold leading-tight text-stone-600 sm:mt-1 sm:text-xs">
+                            {card.word.pinyin}
+                          </span>
+                        )}
                         <button
                           type="button"
                           onClick={(e) => {
@@ -451,16 +540,63 @@ export const MemoryFlipGame: React.FC<MemoryFlipGameProps> = ({ levelId, onBack 
                     )}
                   </div>
                 </div>
+
+                {/* Radial Jade & Gold Match Burst rendered AFTER .transform-style-3d flipper */}
+                {card.isMatched && burstWordId === card.wordId && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
+                  >
+                    {MATCH_PARTICLE_OFFSETS.map((p, pIdx) => (
+                      <span
+                        key={pIdx}
+                        className="animate-match-particle absolute h-2 w-2 rounded-full shadow-xs"
+                        style={
+                          {
+                            '--burst-tx': p.tx,
+                            '--burst-ty': p.ty,
+                            '--burst-rot': p.rot,
+                            backgroundColor: p.color,
+                          } as React.CSSProperties
+                        }
+                      />
+                    ))}
+                  </span>
+                )}
               </div>
             );
           })}
         </div>
       </div>
 
+      {/* Animated Procedural Cheering Mascots */}
+      <div className="relative z-10">
+        <MascotCheerDuo
+          left="panda"
+          right="dragon"
+          variant="parchment"
+          compact
+          className="border-[#B8893E]/65 backdrop-blur-xs"
+          mood={
+            result
+              ? 'victory'
+              : mismatchIndices.length > 0
+              ? 'oops'
+              : combo >= 2
+              ? 'combo'
+              : floatingBadge
+              ? 'cheer'
+              : 'idle'
+          }
+          combo={combo}
+        />
+      </div>
+
       {/* Result Modal */}
       {result && (
         <GameResultModal
           result={result}
+          arenaBreakdown={arenaBreakdown}
           onReplay={initGame}
           onBackToLobby={onBack}
         />

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   Send,
   Paperclip,
@@ -7,9 +7,9 @@ import {
   X,
   Reply,
   ShieldAlert,
-  Image as ImageIcon,
   FileText,
   Loader2,
+  Upload,
 } from 'lucide-react';
 import { AttachmentKind, ChatAttachment, ChatMessage, SendMessageInput } from '../types/chat.types';
 import {
@@ -18,6 +18,20 @@ import {
   normalizeAudioMimeType,
 } from './VoiceRecorder';
 import { detectDlpViolation, formatFileSize } from '@/lib/utils';
+import {
+  AUTO_COMPRESS_IMAGE_MIN_BYTES,
+  AUTO_COMPRESS_VIDEO_MAX_DURATION_SEC,
+  AUTO_COMPRESS_VIDEO_MIN_BYTES,
+  CHAT_VIDEO_RETENTION_DAYS,
+  LONG_VIDEO_DURATION_SEC,
+  MAX_RAW_VIDEO_BEFORE_COMPRESS_BYTES,
+  compressImageIfNeeded,
+  compressShortVideoIfNeeded,
+  formatVideoDuration,
+  isImageFile,
+  isVideoFile,
+  probeVideoMetadata,
+} from '@/lib/mediaCompression';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useUiStore } from '@/stores/useUiStore';
 import { getStoredSession } from '@/services/api/ktnApiClient';
@@ -31,6 +45,7 @@ interface MessageComposerProps {
   classCode?: string;
   replyingTo: ChatMessage | null;
   isSending: boolean;
+  externalDroppedFile?: { file: File; seq: number } | null;
   onClearReply: () => void;
   onSend: (input: SendMessageInput) => Promise<unknown>;
 }
@@ -40,6 +55,7 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
   classCode,
   replyingTo,
   isSending,
+  externalDroppedFile = null,
   onClearReply,
   onSend,
 }) => {
@@ -62,10 +78,23 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
   const [showEmojiBar, setShowEmojiBar] = useState(false);
   const [showVoiceRecorder, setShowVoiceRecorder] = useState(false);
   const [stagedAttachment, setStagedAttachment] = useState<ChatAttachment | null>(null);
+  const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<{ fileName: string; percent: number } | null>(null);
+  const [compressProgress, setCompressProgress] = useState<{
+    fileName: string;
+    percent: number;
+    originalBytes: number;
+  } | null>(null);
+  const [longVideoConfirm, setLongVideoConfirm] = useState<{
+    file: File;
+    durationSec: number;
+  } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const compressAbortRef = useRef<AbortController | null>(null);
   const submittingRef = useRef<boolean>(false);
+  const lastHandledDropSeqRef = useRef<number>(0);
 
   const dlpCheck = detectDlpViolation(draft);
 
@@ -92,6 +121,10 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
   }, [isSending]);
 
   useEffect(() => {
+    compressAbortRef.current?.abort();
+    compressAbortRef.current = null;
+    setCompressProgress(null);
+    setLongVideoConfirm(null);
     setStagedAttachment((prev) => {
       if (prev?.url?.startsWith('blob:')) {
         try {
@@ -106,38 +139,35 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
     setShowEmojiBar(false);
   }, [roomId]);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  useEffect(() => {
+    return () => {
+      compressAbortRef.current?.abort();
+    };
+  }, []);
 
-    if (file.size > 100 * 1024 * 1024) {
-      addToast({
-        title: tr('Tệp quá lớn', 'File too large'),
-        description: tr(
-          'Vui lòng chọn ảnh, âm thanh, video hoặc tài liệu nhỏ hơn 100MB.',
-          'Please select an image, audio, video, or document smaller than 100MB.'
-        ),
-        variant: 'error',
-      });
-      e.target.value = '';
-      return;
-    }
-
-    const isImage = file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|heic)$/i.test(file.name);
-    const isAudio = file.type.startsWith('audio/') || /\.(wav|mp3|m4a|ogg|aac)$/i.test(file.name);
-    const isVideo = file.type.startsWith('video/') || /\.(mp4|mov|m4v|webm)$/i.test(file.name);
+  const stageProcessedFile = (
+    file: File,
+    opts?: { durationSec?: number | null; compressedFromBytes?: number; isVideo?: boolean }
+  ) => {
+    const isImg = isImageFile(file);
+    const isAud = file.type.startsWith('audio/') || /\.(wav|mp3|m4a|ogg|aac)$/i.test(file.name);
+    const isVid = Boolean(opts?.isVideo) || isVideoFile(file);
     const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
-    const kind: AttachmentKind = isImage
+    const kind: AttachmentKind = isImg
       ? 'image'
-      : isAudio
+      : isAud
       ? 'audio'
-      : isVideo
+      : isVid
       ? 'video'
       : isPdf
       ? 'pdf'
       : 'file';
 
-    const blobUrl = URL.createObjectURL(file);
+    const blobUrl =
+      typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function'
+        ? URL.createObjectURL(file)
+        : '';
+
     setStagedAttachment({
       kind,
       name: file.name,
@@ -146,8 +176,185 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
       file,
       mimeType: file.type || undefined,
       sizeBytes: file.size,
+      ...(opts?.durationSec ? { durationSec: Math.round(opts.durationSec) } : {}),
+      ...(opts?.compressedFromBytes && opts.compressedFromBytes > file.size
+        ? { compressedFromBytes: opts.compressedFromBytes }
+        : {}),
+      ...(kind === 'video' ? { retentionDays: CHAT_VIDEO_RETENTION_DAYS } : {}),
     });
+  };
+
+  const processIncomingFile = useCallback(
+    async (file: File) => {
+      if (!file) return;
+
+      const isImg = isImageFile(file);
+      const isVid = isVideoFile(file);
+
+      if (!isVid && !isImg && file.size > 100 * 1024 * 1024) {
+        addToast({
+          title: tr('Tệp quá lớn', 'File too large'),
+          description: tr(
+            'Vui lòng chọn ảnh, âm thanh hoặc tài liệu nhỏ hơn 100MB.',
+            'Please select an image, audio, or document smaller than 100MB.'
+          ),
+          variant: 'error',
+        });
+        return;
+      }
+
+      if (isImg) {
+        if (file.size <= AUTO_COMPRESS_IMAGE_MIN_BYTES) {
+          stageProcessedFile(file);
+          return;
+        }
+        const res = await compressImageIfNeeded(file);
+        if (res.file.size > 100 * 1024 * 1024) {
+          addToast({
+            title: tr('Ảnh quá lớn', 'Image too large'),
+            description: tr('Vui lòng chọn ảnh nhỏ hơn 100MB.', 'Please select an image smaller than 100MB.'),
+            variant: 'error',
+          });
+          return;
+        }
+        stageProcessedFile(res.file, {
+          compressedFromBytes: res.compressed ? res.originalBytes : undefined,
+        });
+        return;
+      }
+
+      if (isVid) {
+        if (file.size > MAX_RAW_VIDEO_BEFORE_COMPRESS_BYTES) {
+          addToast({
+            title: tr('Video quá lớn (>200MB)', 'Video too large (>200MB)'),
+            description: tr(
+              'Với video bài giảng dài/nặng, vui lòng tải lên Google Drive hoặc VooV Cloud rồi dán link vào chat lớp.',
+              'For large lecture videos, please upload to Google Drive or VooV Cloud and paste the link in chat.'
+            ),
+            variant: 'warning',
+          });
+          return;
+        }
+
+        const meta = await probeVideoMetadata(file);
+        const dur = meta?.durationSec ?? null;
+
+        if (dur !== null && dur > LONG_VIDEO_DURATION_SEC) {
+          setLongVideoConfirm({ file, durationSec: dur });
+          return;
+        }
+
+        if (
+          file.size > AUTO_COMPRESS_VIDEO_MIN_BYTES &&
+          (dur === null || dur <= AUTO_COMPRESS_VIDEO_MAX_DURATION_SEC)
+        ) {
+          compressAbortRef.current?.abort();
+          const ac = new AbortController();
+          compressAbortRef.current = ac;
+          setCompressProgress({
+            fileName: file.name,
+            percent: 1,
+            originalBytes: file.size,
+          });
+
+          const res = await compressShortVideoIfNeeded(file, {
+            signal: ac.signal,
+            onProgress: (pct) => {
+              setCompressProgress((prev) => (prev ? { ...prev, percent: pct } : prev));
+            },
+          });
+          if (compressAbortRef.current === ac) {
+            compressAbortRef.current = null;
+          }
+          setCompressProgress(null);
+
+          const finalFile = res.file;
+          if (finalFile.size > 100 * 1024 * 1024) {
+            addToast({
+              title: tr('Video vượt quá 100MB', 'Video exceeds 100MB'),
+              description: tr(
+                'Video vẫn nặng hơn 100MB sau xử lý. Hãy đăng lên Google Drive hoặc VooV Cloud rồi dán link vào chat.',
+                'Video still exceeds 100MB. Please upload to Google Drive or VooV Cloud and paste the link.'
+              ),
+              variant: 'warning',
+            });
+            return;
+          }
+
+          stageProcessedFile(finalFile, {
+            isVideo: true,
+            durationSec: res.durationSec ?? dur,
+            compressedFromBytes: res.compressed ? res.originalBytes : undefined,
+          });
+          return;
+        }
+
+        if (file.size > 100 * 1024 * 1024) {
+          addToast({
+            title: tr('Video vượt quá 100MB', 'Video exceeds 100MB'),
+            description: tr(
+              'Video dài cần đăng lên Google Drive hoặc VooV Cloud rồi dán link vào chat.',
+              'Large videos should be uploaded to Google Drive or VooV Cloud and shared by link.'
+            ),
+            variant: 'warning',
+          });
+          return;
+        }
+
+        stageProcessedFile(file, { isVideo: true, durationSec: dur });
+        return;
+      }
+
+      stageProcessedFile(file);
+    },
+    [addToast, tr]
+  );
+
+  useEffect(() => {
+    if (!externalDroppedFile || externalDroppedFile.seq <= lastHandledDropSeqRef.current) return;
+    lastHandledDropSeqRef.current = externalDroppedFile.seq;
+    void processIncomingFile(externalDroppedFile.file);
+  }, [externalDroppedFile, processIncomingFile]);
+
+  useEffect(() => {
+    const ta = textareaRef.current;
+    if (!ta) return;
+    ta.style.height = 'auto';
+    const nextHeight = Math.min(120, Math.max(38, ta.scrollHeight));
+    ta.style.height = `${nextHeight}px`;
+  }, [draft]);
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
     e.target.value = '';
+    if (!file) return;
+    await processIncomingFile(file);
+  };
+
+  const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const items = Array.from(e.clipboardData?.items || []);
+    const fileItem = items.find((it) => it.kind === 'file');
+    const rawFile =
+      fileItem?.getAsFile() ||
+      (e.clipboardData?.files && e.clipboardData.files.length > 0 ? e.clipboardData.files[0] : null);
+    if (!rawFile) return;
+    e.preventDefault();
+    const normalizedFile =
+      rawFile.name && rawFile.name.trim()
+        ? rawFile
+        : new File([rawFile], `screenshot-${Date.now()}.png`, {
+            type: rawFile.type || 'image/png',
+          });
+    void processIncomingFile(normalizedFile);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDraggingFile(false);
+    const file = e.dataTransfer?.files?.[0];
+    if (!file) return;
+    void processIncomingFile(file);
   };
 
   const handleSubmit = async (e?: React.FormEvent) => {
@@ -161,11 +368,11 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
 
     if (dlpCheck.blocked) {
       addToast({
-        title: tr('Bảo vệ an toàn lớp học (DLP)', 'Class Safety Guard (DLP)'),
+        title: tr('Không thể gửi nội dung này', 'Cannot send this content'),
         description:
           dlpCheck.reason ||
           tr(
-            'Không được gửi số điện thoại hoặc liên kết ngoài.',
+            'Không gửi số điện thoại hoặc liên kết ngoài.',
             'Sending phone numbers or external links is not allowed.'
           ),
         variant: 'warning',
@@ -230,8 +437,112 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
   return (
     <div
       data-testid="chat-message-composer"
-      className="shrink-0 border-t border-stone-200 bg-white px-3.5 py-2.5"
+      onDragOver={(e) => {
+        if (e.dataTransfer?.types?.includes('Files')) {
+          e.preventDefault();
+          setIsDraggingFile(true);
+        }
+      }}
+      onDragLeave={() => setIsDraggingFile(false)}
+      onDrop={handleDrop}
+      className={`relative shrink-0 border-t border-stone-200 bg-white px-3.5 py-2.5 transition-colors ${
+        isDraggingFile ? 'bg-red-50/70 ring-2 ring-inset ring-red-400' : ''
+      }`}
     >
+      {isDraggingFile && (
+        <div className="mb-2 flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-red-400 bg-red-50 px-3 py-2 text-xs font-semibold text-red-900">
+          <Upload className="h-3.5 w-3.5" />
+          <span>{tr('Thả ảnh, video hoặc tệp vào đây để gửi', 'Drop image, video or file here to attach')}</span>
+        </div>
+      )}
+      {/* Compression Progress Banner */}
+      {compressProgress && (
+        <div
+          data-testid="chat-video-compress-progress"
+          className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950"
+        >
+          <span className="flex min-w-0 flex-1 items-center gap-1.5 font-semibold">
+            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-amber-700" />
+            <span className="truncate">
+              {tr('Đang tự động nén video:', 'Compressing video:')}{' '}
+              {truncateFileName(compressProgress.fileName, 22, lang)} ({compressProgress.percent}%)
+            </span>
+          </span>
+          {compressProgress.originalBytes <= 100 * 1024 * 1024 && (
+            <button
+              type="button"
+              data-testid="chat-video-skip-compress-btn"
+              onClick={() => compressAbortRef.current?.abort()}
+              className="shrink-0 rounded-lg border border-amber-400 bg-white px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100"
+            >
+              {tr('Bỏ qua nén', 'Skip compression')}
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* >30 Min Lecture Video Confirmation Dialog */}
+      {longVideoConfirm && (
+        <div
+          data-testid="long-video-confirm-dialog"
+          role="dialog"
+          aria-modal="false"
+          className="mb-2 rounded-xl border border-red-200 bg-red-50/80 p-3 text-xs text-stone-900"
+        >
+          <p className="font-bold text-red-900">
+            {tr(
+              `Video dài ${formatVideoDuration(longVideoConfirm.durationSec)} (> 30 phút)`,
+              `Video duration is ${formatVideoDuration(longVideoConfirm.durationSec)} (> 30 min)`
+            )}
+          </p>
+          <p className="mt-1 text-stone-700">
+            {tr(
+              'Nên đăng video buổi học lên Google Drive hoặc VooV Cloud rồi dán link vào mục Video xem lại ở trang Lớp học (hoặc dán vào chat lớp) để mở nhanh và không bị xóa sau 60 ngày.',
+              'Tip: upload long class recordings to Google Drive or VooV Cloud and paste the link in Class Replay Video (or chat). Direct chat videos expire automatically after 60 days.'
+            )}
+          </p>
+          {longVideoConfirm.file.size > 100 * 1024 * 1024 && (
+            <p className="mt-1 font-semibold text-red-700">
+              {tr(
+                `Tệp (${formatFileSize(longVideoConfirm.file.size)}) vượt quá mức tải trực tiếp 100MB — vui lòng dùng link Drive/VooV Cloud.`,
+                `File (${formatFileSize(longVideoConfirm.file.size)}) exceeds the 100MB direct limit — please share via Drive/VooV link.`
+              )}
+            </p>
+          )}
+          <div className="mt-2.5 flex flex-wrap items-center justify-end gap-2">
+            <button
+              type="button"
+              data-testid="long-video-cancel-for-drive-btn"
+              onClick={() => {
+                setLongVideoConfirm(null);
+                textareaRef.current?.focus();
+              }}
+              className="rounded-lg bg-red-800 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-red-900"
+            >
+              {tr('Hủy để dán link Drive / VooV', 'Cancel & paste Drive / VooV link')}
+            </button>
+            <button
+              type="button"
+              data-testid="long-video-confirm-direct-btn"
+              disabled={longVideoConfirm.file.size > 100 * 1024 * 1024}
+              onClick={() => {
+                const pending = longVideoConfirm;
+                setLongVideoConfirm(null);
+                if (pending.file.size <= 100 * 1024 * 1024) {
+                  stageProcessedFile(pending.file, {
+                    isVideo: true,
+                    durationSec: pending.durationSec,
+                  });
+                }
+              }}
+              className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-[11px] font-bold text-stone-800 hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              {tr('Vẫn tải lên trực tiếp (lưu 60 ngày)', 'Upload directly (60-day retention)')}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Upload Progress Banner */}
       {isSending && uploadProgress && (
         <div
@@ -241,7 +552,7 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
           <span className="flex min-w-0 flex-1 items-center gap-1.5 font-semibold">
             <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-red-700" />
             <span className="min-w-0 flex-1 truncate">
-              {tr('Đang tải lên S3:', 'Uploading to S3:')}{' '}
+              {tr('Đang tải lên:', 'Uploading:')}{' '}
               {truncateFileName(uploadProgress.fileName, 26, lang)}
             </span>
           </span>
@@ -289,41 +600,84 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
       {stagedAttachment && (
         <div
           data-testid="composer-staged-attachment"
-          className="mb-2 flex min-w-0 items-center justify-between gap-2.5 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2"
+          className="mb-2 flex flex-col gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2"
         >
-          <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            {stagedAttachment.kind === 'image' ? (
-              <img
-                src={stagedAttachment.url}
-                alt={stagedAttachment.name}
-                onClick={() => useUiStore.getState().setActiveLightboxAttachment(stagedAttachment)}
-                className="h-10 w-10 shrink-0 cursor-zoom-in rounded-lg object-cover border border-stone-200 hover:opacity-90"
-              />
-            ) : (
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-red-800 text-white">
-                <FileText className="h-5 w-5" />
+          <div className="flex min-w-0 items-center justify-between gap-2.5">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+              {stagedAttachment.kind === 'image' ? (
+                <img
+                  src={stagedAttachment.url}
+                  alt={stagedAttachment.name}
+                  onClick={() => useUiStore.getState().setActiveLightboxAttachment(stagedAttachment)}
+                  className="h-10 w-10 shrink-0 cursor-zoom-in rounded-lg object-cover border border-stone-200 hover:opacity-90"
+                />
+              ) : (
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-red-800 text-white">
+                  <FileText className="h-5 w-5" />
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <p
+                  title={stagedAttachment.name}
+                  className="truncate text-xs font-semibold text-stone-900"
+                >
+                  {truncateFileName(stagedAttachment.name, 28, lang)}
+                </p>
+                <p className="truncate text-[11px] text-stone-500">
+                  {stagedAttachment.sizeLabel} • {tr('Sẵn sàng gửi', 'Ready to send')}
+                  {stagedAttachment.compressedFromBytes &&
+                    stagedAttachment.sizeBytes &&
+                    stagedAttachment.compressedFromBytes > stagedAttachment.sizeBytes && (
+                      <span
+                        data-testid="chat-video-compressed-badge"
+                        className="ml-1.5 inline-flex items-center rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800"
+                      >
+                        {tr('Đã nén:', 'Compressed:')}{' '}
+                        {formatFileSize(stagedAttachment.compressedFromBytes)} →{' '}
+                        {formatFileSize(stagedAttachment.sizeBytes)} (-
+                        {Math.round(
+                          ((stagedAttachment.compressedFromBytes - stagedAttachment.sizeBytes) /
+                            stagedAttachment.compressedFromBytes) *
+                            100
+                        )}
+                        %)
+                      </span>
+                    )}
+                  {stagedAttachment.kind === 'video' && (
+                    <span
+                      data-testid="chat-video-retention-badge"
+                      className="ml-1.5 inline-flex items-center rounded bg-stone-200 px-1.5 py-0.5 text-[10px] font-semibold text-stone-700"
+                    >
+                      {tr(
+                        `Tự xóa sau ${stagedAttachment.retentionDays || CHAT_VIDEO_RETENTION_DAYS} ngày`,
+                        `Auto-deletes after ${stagedAttachment.retentionDays || CHAT_VIDEO_RETENTION_DAYS}d`
+                      )}
+                    </span>
+                  )}
+                </p>
               </div>
-            )}
-            <div className="min-w-0 flex-1">
-              <p
-                title={stagedAttachment.name}
-                className="truncate text-xs font-semibold text-stone-900"
-              >
-                {truncateFileName(stagedAttachment.name, 28, lang)}
-              </p>
-              <p className="truncate text-[11px] text-stone-500">
-                {stagedAttachment.sizeLabel} • {tr('Sẵn sàng gửi', 'Ready to send')}
-              </p>
             </div>
+            <button
+              type="button"
+              onClick={() => setStagedAttachment(null)}
+              className="shrink-0 rounded-lg p-1 text-stone-500 hover:bg-stone-200"
+              aria-label={tr('Xóa tệp đính kèm', 'Remove attachment')}
+            >
+              <X className="h-4 w-4" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => setStagedAttachment(null)}
-            className="shrink-0 rounded-lg p-1 text-stone-500 hover:bg-stone-200"
-            aria-label={tr('Xóa tệp đính kèm', 'Remove attachment')}
-          >
-            <X className="h-4 w-4" />
-          </button>
+          {stagedAttachment.kind === 'video' &&
+            (stagedAttachment.sizeBytes || stagedAttachment.file?.size || 0) > 30 * 1024 * 1024 && (
+              <p
+                data-testid="chat-large-video-hint"
+                className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] font-medium text-amber-900"
+              >
+                {tr(
+                  '💡 Video lớn (>30MB) vẫn gửi được (tối đa 100MB). Khuyến nghị dán link VooV Cloud / Google Drive để phụ huynh mở nhanh hơn.',
+                  '💡 Large videos (>30MB) still upload up to 100MB. Tip: paste a VooV Cloud / Google Drive link for faster playback.'
+                )}
+              </p>
+            )}
         </div>
       )}
 
@@ -355,8 +709,8 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
                 roomId,
                 classCode,
                 content: tr(
-                  `🎤 Bản thu âm luyện nói tiếng Trung (${durationSec} giây)`,
-                  `🎤 Chinese speaking practice recording (${durationSec}s)`
+                  `🎤 Tin nhắn thoại (${durationSec} giây)`,
+                  `🎤 Voice message (${durationSec}s)`
                 ),
                 attachment: {
                   kind: 'audio',
@@ -409,20 +763,17 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
             <div className="flex shrink-0 items-center gap-0.5 pb-0.5">
               <button
                 type="button"
+                data-testid="chat-attach-btn"
                 onClick={() => fileInputRef.current?.click()}
                 className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-stone-600 transition-colors hover:bg-stone-100 hover:text-red-800"
-                title={tr('Đính kèm ảnh hoặc bài tập PDF', 'Attach image or PDF homework')}
-                aria-label={tr('Đính kèm ảnh hoặc bài tập PDF', 'Attach image or PDF homework')}
-              >
-                <ImageIcon className="h-4 w-4" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-xl text-stone-600 transition-colors hover:bg-stone-100 hover:text-red-800"
-                title={tr('Đính kèm tệp tài liệu', 'Attach document')}
-                aria-label={tr('Đính kèm tệp tài liệu', 'Attach document')}
+                title={tr(
+                  'Đính kèm ảnh, video hoặc tài liệu (Ctrl+V dán ảnh)',
+                  'Attach image, video or document (Ctrl+V to paste image)'
+                )}
+                aria-label={tr(
+                  'Đính kèm ảnh, video hoặc tài liệu',
+                  'Attach image, video or document'
+                )}
               >
                 <Paperclip className="h-4 w-4" />
               </button>
@@ -432,8 +783,8 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
                 data-testid="open-voice-recorder-btn"
                 onClick={() => setShowVoiceRecorder(true)}
                 className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-stone-600 transition-colors hover:bg-red-50 hover:text-red-800"
-                title={tr('Ghi âm giọng nói tiếng Trung', 'Record Chinese voice message')}
-                aria-label={tr('Ghi âm giọng nói tiếng Trung', 'Record Chinese voice message')}
+                title={tr('Ghi âm tin nhắn thoại', 'Record voice message')}
+                aria-label={tr('Ghi âm tin nhắn thoại', 'Record voice message')}
               >
                 <Mic className="h-4 w-4" />
               </button>
@@ -455,23 +806,31 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
 
             <div className="relative flex-1">
               <textarea
+                ref={textareaRef}
                 rows={1}
                 data-testid="chat-composer-input"
                 value={draft}
                 onChange={(e) => handleDraftChange(e.target.value)}
                 onKeyDown={handleKeyDown}
+                onPaste={handlePaste}
                 placeholder={tr(
-                  `Nhắn tới ${classCode || roomId}...`,
-                  `Message ${classCode || roomId}...`
+                  `Nhắn tới ${classCode || roomId}... (Ctrl+V dán ảnh)`,
+                  `Message ${classCode || roomId}... (Ctrl+V paste image)`
                 )}
-                className="max-h-24 min-h-[38px] w-full resize-none rounded-2xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs sm:text-sm text-stone-900 placeholder:text-stone-400 focus:border-red-800 focus:bg-white focus:outline-none"
+                className="max-h-[120px] min-h-[38px] w-full resize-none overflow-y-auto rounded-2xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs sm:text-sm text-stone-900 placeholder:text-stone-400 focus:border-red-800 focus:bg-white focus:outline-none"
               />
             </div>
 
             <button
               type="submit"
               data-testid="chat-send-btn"
-              disabled={isSending || (!draft.trim() && !stagedAttachment) || dlpCheck.blocked}
+              disabled={
+                isSending ||
+                Boolean(compressProgress) ||
+                Boolean(longVideoConfirm) ||
+                (!draft.trim() && !stagedAttachment) ||
+                dlpCheck.blocked
+              }
               className="inline-flex h-[38px] shrink-0 items-center justify-center gap-1 rounded-2xl bg-red-800 px-3.5 text-xs font-bold text-white shadow-2xs transition-all hover:bg-red-900 disabled:cursor-not-allowed disabled:opacity-45"
             >
               {isSending ? (

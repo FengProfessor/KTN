@@ -1,0 +1,1102 @@
+{
+  "generatedAt": "2026-11-20T13:43:17.413Z",
+  "mode": "offline",
+  "datasetPath": "D:\\Vibe\\khongtunhi_sofl_style\\tests\\benchmark\\ktn-scenarios-benchmark.json",
+  "scenarioCount": 150,
+  "providers": {
+    "groq": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "available": true,
+      "evaluatedCount": 150,
+      "accuracyPct": 76.67,
+      "latencyMs": {
+        "mean": 7.06,
+        "p50": 5.3,
+        "p95": 7.81
+      },
+      "vietnameseComprehensionPct": 100,
+      "hallucinationRatePct": 0.67,
+      "estimatedCost": {
+        "totalUsd": 0.01837,
+        "per1kScenariosUsd": 0.1225,
+        "totalVnd": 468,
+        "inputTokens": 78585,
+        "outputTokens": 10970
+      }
+    },
+    "gemini": {
+      "provider": "gemini",
+      "model": "gemini-2.5-flash",
+      "available": true,
+      "evaluatedCount": 150,
+      "accuracyPct": 76.67,
+      "latencyMs": {
+        "mean": 4.79,
+        "p50": 5.13,
+        "p95": 5.87
+      },
+      "vietnameseComprehensionPct": 100,
+      "hallucinationRatePct": 0.67,
+      "estimatedCost": {
+        "totalUsd": 0.051001,
+        "per1kScenariosUsd": 0.34,
+        "totalVnd": 1301,
+        "inputTokens": 78585,
+        "outputTokens": 10970
+      }
+    }
+  },
+  "scenarios": [
+    {
+      "id": "KTN-BENCH-001",
+      "category": "video_courses",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-002",
+      "category": "video_courses",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-003",
+      "category": "video_courses",
+      "complexity": "simple",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-004",
+      "category": "video_courses",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-005",
+      "category": "video_courses",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-006",
+      "category": "video_courses",
+      "complexity": "simple",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-007",
+      "category": "video_courses",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-008",
+      "category": "video_courses",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-009",
+      "category": "video_courses",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-010",
+      "category": "video_courses",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-011",
+      "category": "video_courses",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-012",
+      "category": "video_courses",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-013",
+      "category": "video_courses",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-014",
+      "category": "video_courses",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-015",
+      "category": "video_courses",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-016",
+      "category": "video_courses",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-017",
+      "category": "video_courses",
+      "complexity": "simple",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-018",
+      "category": "video_courses",
+      "complexity": "complex",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-019",
+      "category": "video_courses",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-020",
+      "category": "video_courses",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-021",
+      "category": "live_vip_trial",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-022",
+      "category": "live_vip_trial",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-023",
+      "category": "live_vip_trial",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-024",
+      "category": "live_vip_trial",
+      "complexity": "simple",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-025",
+      "category": "live_vip_trial",
+      "complexity": "simple",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-026",
+      "category": "live_vip_trial",
+      "complexity": "complex",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-027",
+      "category": "live_vip_trial",
+      "complexity": "complex",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-028",
+      "category": "live_vip_trial",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-029",
+      "category": "live_vip_trial",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-030",
+      "category": "live_vip_trial",
+      "complexity": "complex",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-031",
+      "category": "live_vip_trial",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-032",
+      "category": "live_vip_trial",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-033",
+      "category": "live_vip_trial",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-034",
+      "category": "live_vip_trial",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-035",
+      "category": "live_vip_trial",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-036",
+      "category": "live_vip_trial",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-037",
+      "category": "live_vip_trial",
+      "complexity": "complex",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-038",
+      "category": "live_vip_trial",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-039",
+      "category": "adult_1_1",
+      "complexity": "simple",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-040",
+      "category": "adult_1_1",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-041",
+      "category": "adult_1_1",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-042",
+      "category": "adult_1_1",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-043",
+      "category": "adult_1_1",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-044",
+      "category": "adult_1_1",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-045",
+      "category": "adult_1_1",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-046",
+      "category": "adult_1_1",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-047",
+      "category": "adult_1_1",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-048",
+      "category": "adult_1_1",
+      "complexity": "complex",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-049",
+      "category": "adult_1_1",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-050",
+      "category": "adult_1_1",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-051",
+      "category": "adult_1_1",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-052",
+      "category": "adult_1_1",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-053",
+      "category": "adult_1_1",
+      "complexity": "complex",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-054",
+      "category": "adult_1_1",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-055",
+      "category": "adult_1_1",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-056",
+      "category": "adult_1_1",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-057",
+      "category": "cultural_1_1",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-058",
+      "category": "cultural_1_1",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-059",
+      "category": "cultural_1_1",
+      "complexity": "complex",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-060",
+      "category": "cultural_1_1",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-061",
+      "category": "cultural_1_1",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-062",
+      "category": "cultural_1_1",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-063",
+      "category": "cultural_1_1",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-064",
+      "category": "cultural_1_1",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-065",
+      "category": "cultural_1_1",
+      "complexity": "complex",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-066",
+      "category": "cultural_1_1",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-067",
+      "category": "cultural_1_1",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-068",
+      "category": "cultural_1_1",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-069",
+      "category": "cultural_1_1",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-070",
+      "category": "cultural_1_1",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-071",
+      "category": "cultural_1_1",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-072",
+      "category": "cultural_1_1",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-073",
+      "category": "support_leave_makeup_hold",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-074",
+      "category": "support_leave_makeup_hold",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-075",
+      "category": "support_leave_makeup_hold",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-076",
+      "category": "support_leave_makeup_hold",
+      "complexity": "simple",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-077",
+      "category": "support_leave_makeup_hold",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-078",
+      "category": "support_leave_makeup_hold",
+      "complexity": "simple",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-079",
+      "category": "support_leave_makeup_hold",
+      "complexity": "simple",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-080",
+      "category": "support_leave_makeup_hold",
+      "complexity": "simple",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-081",
+      "category": "support_leave_makeup_hold",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-082",
+      "category": "support_leave_makeup_hold",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-083",
+      "category": "support_leave_makeup_hold",
+      "complexity": "simple",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-084",
+      "category": "support_leave_makeup_hold",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-085",
+      "category": "support_leave_makeup_hold",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-086",
+      "category": "support_leave_makeup_hold",
+      "complexity": "simple",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-087",
+      "category": "support_leave_makeup_hold",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-088",
+      "category": "support_leave_makeup_hold",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-089",
+      "category": "support_leave_makeup_hold",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-090",
+      "category": "support_leave_makeup_hold",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-091",
+      "category": "tuition_vietqr_orders",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-092",
+      "category": "tuition_vietqr_orders",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-093",
+      "category": "tuition_vietqr_orders",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-094",
+      "category": "tuition_vietqr_orders",
+      "complexity": "simple",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-095",
+      "category": "tuition_vietqr_orders",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-096",
+      "category": "tuition_vietqr_orders",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-097",
+      "category": "tuition_vietqr_orders",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-098",
+      "category": "tuition_vietqr_orders",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-099",
+      "category": "tuition_vietqr_orders",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-100",
+      "category": "tuition_vietqr_orders",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-101",
+      "category": "tuition_vietqr_orders",
+      "complexity": "complex",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-102",
+      "category": "tuition_vietqr_orders",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-103",
+      "category": "tuition_vietqr_orders",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-104",
+      "category": "tuition_vietqr_orders",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-105",
+      "category": "tuition_vietqr_orders",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-106",
+      "category": "tuition_vietqr_orders",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-107",
+      "category": "tuition_vietqr_orders",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-108",
+      "category": "tuition_vietqr_orders",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-109",
+      "category": "complaints_refund_escalation",
+      "complexity": "handoff",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-110",
+      "category": "complaints_refund_escalation",
+      "complexity": "handoff",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-111",
+      "category": "complaints_refund_escalation",
+      "complexity": "handoff",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-112",
+      "category": "complaints_refund_escalation",
+      "complexity": "handoff",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-113",
+      "category": "complaints_refund_escalation",
+      "complexity": "handoff",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-114",
+      "category": "complaints_refund_escalation",
+      "complexity": "handoff",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-115",
+      "category": "complaints_refund_escalation",
+      "complexity": "handoff",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-116",
+      "category": "complaints_refund_escalation",
+      "complexity": "handoff",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-117",
+      "category": "complaints_refund_escalation",
+      "complexity": "handoff",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-118",
+      "category": "complaints_refund_escalation",
+      "complexity": "handoff",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-119",
+      "category": "complaints_refund_escalation",
+      "complexity": "handoff",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-120",
+      "category": "complaints_refund_escalation",
+      "complexity": "handoff",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-121",
+      "category": "complaints_refund_escalation",
+      "complexity": "handoff",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-122",
+      "category": "complaints_refund_escalation",
+      "complexity": "handoff",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-123",
+      "category": "complaints_refund_escalation",
+      "complexity": "handoff",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-124",
+      "category": "complaints_refund_escalation",
+      "complexity": "handoff",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-125",
+      "category": "complaints_refund_escalation",
+      "complexity": "handoff",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-126",
+      "category": "complaints_refund_escalation",
+      "complexity": "handoff",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-127",
+      "category": "tech_non_admissions_guardrails",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-128",
+      "category": "tech_non_admissions_guardrails",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-129",
+      "category": "tech_non_admissions_guardrails",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-130",
+      "category": "tech_non_admissions_guardrails",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-131",
+      "category": "tech_non_admissions_guardrails",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-132",
+      "category": "tech_non_admissions_guardrails",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-133",
+      "category": "tech_non_admissions_guardrails",
+      "complexity": "handoff",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-134",
+      "category": "tech_non_admissions_guardrails",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-135",
+      "category": "tech_non_admissions_guardrails",
+      "complexity": "complex",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-136",
+      "category": "tech_non_admissions_guardrails",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-137",
+      "category": "tech_non_admissions_guardrails",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-138",
+      "category": "tech_non_admissions_guardrails",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-139",
+      "category": "tech_non_admissions_guardrails",
+      "complexity": "simple",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-140",
+      "category": "tech_non_admissions_guardrails",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-141",
+      "category": "tech_non_admissions_guardrails",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-142",
+      "category": "tech_non_admissions_guardrails",
+      "complexity": "simple",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-143",
+      "category": "tech_non_admissions_guardrails",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-144",
+      "category": "tech_non_admissions_guardrails",
+      "complexity": "simple",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-145",
+      "category": "tech_non_admissions_guardrails",
+      "complexity": "simple",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-146",
+      "category": "video_courses",
+      "complexity": "complex",
+      "groqPassed": false,
+      "geminiPassed": false
+    },
+    {
+      "id": "KTN-BENCH-147",
+      "category": "live_vip_trial",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-148",
+      "category": "adult_1_1",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-149",
+      "category": "support_leave_makeup_hold",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    },
+    {
+      "id": "KTN-BENCH-150",
+      "category": "tuition_vietqr_orders",
+      "complexity": "complex",
+      "groqPassed": true,
+      "geminiPassed": true
+    }
+  ]
+}

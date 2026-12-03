@@ -1152,4 +1152,281 @@ Thứ 5 & Chủ Nhật 18:30-19:30",Cô Nông Linh,Huy,0977679764,Trịnh Kim Ng
       expect(finalJob?.status).toBe('completed');
     });
   });
+
+  describe('Suite 6: Global Session Revocation on Password Change, Admin Reset & Retroactive Credential Metadata', () => {
+    it('revokes all existing browser sessions (including refreshed sessions) when admin changes password, and allows fresh login with new password', async () => {
+      const loginA = await harness.workerModule.fetch(
+        new Request('http://localhost/api/ktn/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: 'quanly@khongtunhi.com',
+            password: harness.env.IZTEACH_ADMIN_PASSWORD,
+          }),
+        }),
+        harness.env
+      );
+      expect(loginA.status).toBe(200);
+      const dataA = await loginA.json();
+      const tokenA = dataA.token;
+
+      await new Promise((r) => setTimeout(r, 10));
+
+      const loginB = await harness.workerModule.fetch(
+        new Request('http://localhost/api/ktn/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: 'quanly@khongtunhi.com',
+            password: harness.env.IZTEACH_ADMIN_PASSWORD,
+          }),
+        }),
+        harness.env
+      );
+      expect(loginB.status).toBe(200);
+      const dataB = await loginB.json();
+      const tokenB = dataB.token;
+
+      await new Promise((r) => setTimeout(r, 10));
+
+      // Browser B refreshes its session before password change (gets new iat, keeps original jti/authTime)
+      const refreshB = await harness.workerModule.fetch(
+        new Request('http://localhost/api/ktn/auth/session', {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${tokenB}` },
+        }),
+        harness.env
+      );
+      expect(refreshB.status).toBe(200);
+      const refreshBData = await refreshB.json();
+      const refreshedTokenB = refreshBData.token;
+      expect(refreshedTokenB).toBeTruthy();
+
+      await new Promise((r) => setTimeout(r, 10));
+
+      // Browser A changes admin password
+      const changeRes = await harness.workerModule.fetch(
+        new Request('http://localhost/api/ktn/auth/change-password', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${tokenA}`,
+          },
+          body: JSON.stringify({
+            currentPassword: harness.env.IZTEACH_ADMIN_PASSWORD,
+            newPassword: 'AdminNewSecret2026!',
+          }),
+        }),
+        harness.env
+      );
+      expect(changeRes.status).toBe(200);
+      const changeData = await changeRes.json();
+      expect(changeData.ok).toBe(true);
+      expect(changeData.sessionRevoked).toBe(true);
+      expect(changeData.requireRelogin).toBe(true);
+      expect(changeRes.headers.get('set-cookie') || '').toContain('Max-Age=0');
+
+      // Browser A, Browser B original, and Browser B refreshed tokens MUST all fail with 401
+      for (const staleTok of [tokenA, tokenB, refreshedTokenB]) {
+        const sessCheck = await harness.workerModule.fetch(
+          new Request('http://localhost/api/ktn/auth/session', {
+            method: 'GET',
+            headers: { Authorization: `Bearer ${staleTok}` },
+          }),
+          harness.env
+        );
+        expect(sessCheck.status).toBe(401);
+
+        const ordersCheck = await harness.workerModule.fetch(
+          new Request('http://localhost/api/ktn/orders', {
+            method: 'GET',
+            headers: { Authorization: `Bearer ${staleTok}` },
+          }),
+          harness.env
+        );
+        expect(ordersCheck.status).toBe(401);
+      }
+
+      // Old password rejected, new password succeeds and yields active session
+      const oldLoginRes = await harness.workerModule.fetch(
+        new Request('http://localhost/api/ktn/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: 'quanly@khongtunhi.com',
+            password: harness.env.IZTEACH_ADMIN_PASSWORD,
+          }),
+        }),
+        harness.env
+      );
+      expect(oldLoginRes.status).toBe(401);
+
+      await new Promise((r) => setTimeout(r, 10));
+
+      const newLoginRes = await harness.workerModule.fetch(
+        new Request('http://localhost/api/ktn/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: 'quanly@khongtunhi.com',
+            password: 'AdminNewSecret2026!',
+          }),
+        }),
+        harness.env
+      );
+      expect(newLoginRes.status).toBe(200);
+      const newLoginData = await newLoginRes.json();
+      expect(newLoginData.token).toBeTruthy();
+
+      const freshSessCheck = await harness.workerModule.fetch(
+        new Request('http://localhost/api/ktn/auth/session', {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${newLoginData.token}` },
+        }),
+        harness.env
+      );
+      expect(freshSessCheck.status).toBe(200);
+    });
+
+    it('retroactively revokes legacy tokens predating ADMIN_CREDENTIAL_META.updatedAt even without REVOKED_BEFORE row', async () => {
+      const now = Date.now();
+      const pwdUpdatedAt = new Date(now - 5_000).toISOString();
+
+      harness.state.tables.ktn_dlp_alerts.push({
+        id: 'ADM_CRED_quanly@khongtunhi.com',
+        room_id: 'ADMIN_CREDENTIAL_META',
+        sender_email: 'quanly@khongtunhi.com',
+        sender_name: 'Ban Quản Lý KTN',
+        sender_role: 'admin',
+        blocked_content: JSON.stringify({
+          email: 'quanly@khongtunhi.com',
+          passwordHmac: 'some-hmac',
+          pwdHmac: 'some-hmac',
+          customPassword: true,
+          updatedAt: pwdUpdatedAt,
+        }),
+        reason: 'ADMIN_CUSTOM_PASSWORD',
+        resolved: true,
+        created_at: pwdUpdatedAt,
+      });
+
+      // Legacy token originally logged in 60s ago, even if refreshed 1s ago (no authTime field)
+      const legacyToken = await signTestSessionToken({
+        id: 'ADMIN-LEGACY-01',
+        email: 'quanly@khongtunhi.com',
+        role: 'admin',
+        roles: ['admin'],
+        jti: `sess_${now - 60_000}_legacy`,
+        iat: now - 1_000,
+      });
+
+      const legacySessRes = await harness.workerModule.fetch(
+        new Request('http://localhost/api/ktn/auth/session', {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${legacyToken}` },
+        }),
+        harness.env
+      );
+      expect(legacySessRes.status).toBe(401);
+
+      const legacyOrdersRes = await harness.workerModule.fetch(
+        new Request('http://localhost/api/ktn/orders', {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${legacyToken}` },
+        }),
+        harness.env
+      );
+      expect(legacyOrdersRes.status).toBe(401);
+
+      // Fresh token minted after pwdUpdatedAt remains valid
+      const freshToken = await signTestSessionToken({
+        id: 'ADMIN-FRESH-01',
+        email: 'quanly@khongtunhi.com',
+        role: 'admin',
+        roles: ['admin'],
+        jti: `sess_${now}_fresh`,
+      });
+      const freshSessRes = await harness.workerModule.fetch(
+        new Request('http://localhost/api/ktn/auth/session', {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${freshToken}` },
+        }),
+        harness.env
+      );
+      expect(freshSessRes.status).toBe(200);
+    });
+
+    it('revokes existing student session immediately when admin resets their password', async () => {
+      // Import a student first
+      const csv = [
+        'LỚP · LỊCH HỌC,GIÁO VIÊN,HỌC SINH,SĐT,PHỤ HUYNH',
+        '"LỘ 2 · Nhóm 1\nT2-T4 20h-21h",Cô Hồng,Nguyễn Minh Khang,0912334455,Mẹ Khang',
+      ].join('\n');
+      const importRes = await harness.workerModule.fetch(
+        new Request('http://localhost/api/ktn/admin/bulk-import', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${adminToken}`,
+          },
+          body: JSON.stringify({ csvText: csv, dryRun: false }),
+        }),
+        harness.env
+      );
+      expect(importRes.status).toBe(200);
+      const imported = await importRes.json();
+      const stu = imported.students[0];
+
+      const stuLogin = await harness.workerModule.fetch(
+        new Request('http://localhost/api/ktn/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ identifier: stu.code, password: '12345678' }),
+        }),
+        harness.env
+      );
+      expect(stuLogin.status).toBe(200);
+      const stuTok = (await stuLogin.json()).token;
+
+      await new Promise((r) => setTimeout(r, 10));
+
+      const resetRes = await harness.workerModule.fetch(
+        new Request('http://localhost/api/ktn/admin/users/reset-password', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${adminToken}`,
+          },
+          body: JSON.stringify({
+            email: stu.email,
+            role: 'student',
+            newPassword: 'ResetPass2026',
+          }),
+        }),
+        harness.env
+      );
+      expect(resetRes.status).toBe(200);
+
+      const staleStuSess = await harness.workerModule.fetch(
+        new Request('http://localhost/api/ktn/auth/session', {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${stuTok}` },
+        }),
+        harness.env
+      );
+      expect(staleStuSess.status).toBe(401);
+
+      await new Promise((r) => setTimeout(r, 10));
+
+      const reloginStu = await harness.workerModule.fetch(
+        new Request('http://localhost/api/ktn/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ identifier: stu.code, password: 'ResetPass2026' }),
+        }),
+        harness.env
+      );
+      expect(reloginStu.status).toBe(200);
+    });
+  });
 });

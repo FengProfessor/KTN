@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -11,9 +11,13 @@ import {
   Clock,
   BellRing,
   Check,
+  CheckCircle2,
   ExternalLink,
   AlertCircle,
+  AlertTriangle,
+  Loader2,
   RotateCcw,
+  Send,
   SlidersHorizontal,
   ShieldCheck,
 } from 'lucide-react';
@@ -33,93 +37,20 @@ import {
   translateNotificationItem,
   useI18n,
 } from '@/i18n';
-
-const DEFAULT_VAPID_PUBLIC_KEY =
-  'BG4yPEa0evkPFiDAtau85Mg90U2WimsmOCRZgvIqeXQzUDzts5yR75wQub8YJCSXk0sK5jN3Jc3Hbp9jIVRECPM';
-
-function urlBase64ToUint8Array(base64String: string): Uint8Array {
-  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
-  const rawData = window.atob(base64);
-  const outputArray = new Uint8Array(rawData.length);
-  for (let i = 0; i < rawData.length; ++i) {
-    outputArray[i] = rawData.charCodeAt(i);
-  }
-  return outputArray;
-}
-
-function hasMatchingApplicationServerKey(
-  sub: PushSubscription | null | undefined,
-  expectedKeyBytes: Uint8Array
-): boolean {
-  try {
-    const rawKey = sub?.options?.applicationServerKey;
-    if (!rawKey) return true;
-    const actual = new Uint8Array(rawKey);
-    if (actual.length !== expectedKeyBytes.length) return false;
-    for (let i = 0; i < actual.length; i++) {
-      if (actual[i] !== expectedKeyBytes[i]) return false;
-    }
-    return true;
-  } catch {
-    return true;
-  }
-}
+import {
+  DEFAULT_VAPID_PUBLIC_KEY,
+  getActiveBrowserPushEndpoint,
+  hasMatchingApplicationServerKey,
+  requestNotificationPermissionCompat,
+  urlBase64ToUint8Array,
+  waitForServiceWorkerReady,
+} from '@/lib/webPushHelpers';
 
 function translateNotificationDisplayItem(
   item: KtnNotification,
   lang: AppLanguage
 ): KtnNotification {
-  if (lang !== 'en') return item;
-  const base = translateNotificationItem(item, lang);
-  let title = String(base.title || '');
-  let body = String(base.body || '');
-  let actionLabel = base.actionLabel ? String(base.actionLabel) : base.actionLabel;
-
-  title = title
-    .replace(/^Bạn được phân công lớp mới(?:\s*(?::|-)\s*(.+))?$/i, (_, rest) =>
-      rest ? `Assigned to a new class: ${rest}` : 'Assigned to a new class'
-    )
-    .replace(/^Bạn đã được thêm vào lớp\s+(.+)$/i, 'You were added to class $1')
-    .replace(/^Thay đổi giáo viên chủ nhiệm(?:\s*(?::|-)\s*(.+))?$/i, (_, rest) =>
-      rest ? `Homeroom teacher changed: ${rest}` : 'Homeroom teacher changed'
-    )
-    .replace(/^Thay đổi phân công(?:\s*(?::|-)\s*(.+))?$/i, (_, rest) =>
-      rest ? `Class assignment updated: ${rest}` : 'Class assignment updated'
-    )
-    .replace(/^Lịch học lớp\s+(.+?)\s+đã cập nhật$/i, 'Schedule for class $1 updated')
-    .replace(/^Sắp đến giờ học(?:\s+lớp\s+(.+))?$/i, (_, cls) =>
-      cls ? `Upcoming class: ${cls}` : 'Upcoming class reminder'
-    )
-    .replace(/^Tin nhắn mới trong\s+(?:Nhóm\s+)?lớp\s+(.+)$/i, 'New message in class $1')
-    .replace(/^Bài tập mới(?:\s+lớp\s+(.+))?$/i, (_, cls) =>
-      cls ? `New homework for class ${cls}` : 'New homework'
-    )
-    .replace(/^Lớp\s+(.+?)\s+sắp bắt đầu$/i, 'Class $1 is starting soon');
-
-  body = body
-    .replace(/\[Đã gửi video:\s*([^\]]+)\]/gi, '[Sent video: $1]')
-    .replace(/\bLớp\s+([A-Z0-9_-]+)/g, 'Class $1')
-    .replace(/\bGiáo viên chủ nhiệm\b/gi, 'Homeroom teacher')
-    .replace(/\bGiáo viên\b/gi, 'Teacher')
-    .replace(/\bHọc viên\b/gi, 'Student')
-    .replace(/\bChủ đề:/gi, 'Topic:')
-    .replace(/\bHạn nộp:/gi, 'Due:');
-
-  if (actionLabel) {
-    actionLabel = actionLabel
-      .replace(/^Mở lớp$/i, 'Open class')
-      .replace(/^Mở nhóm chat$/i, 'Open chat')
-      .replace(/^Làm bài tập$/i, 'Do homework')
-      .replace(/^Mở$/i, 'Open');
-  }
-
-  return {
-    ...base,
-    title,
-    body,
-    actionLabel,
-  };
+  return translateNotificationItem(item, lang);
 }
 
 export const NotificationCenter: React.FC = () => {
@@ -136,6 +67,28 @@ export const NotificationCenter: React.FC = () => {
   const [showPrefsPanel, setShowPrefsPanel] = useState<boolean>(true);
   const [pushEnabled, setPushEnabled] = useState<boolean>(false);
   const [isSubscribingPush, setIsSubscribingPush] = useState<boolean>(false);
+  const [isTestingPush, setIsTestingPush] = useState<boolean>(false);
+  const [permSnapshot, setPermSnapshot] = useState<NotificationPermission>(() =>
+    typeof Notification !== 'undefined' ? Notification.permission : 'default'
+  );
+  const [pushActionFeedback, setPushActionFeedback] = useState<{
+    tone: 'info' | 'warning' | 'error' | 'success';
+    title: string;
+    detail: string;
+  } | null>(null);
+  const [selfTestState, setSelfTestState] = useState<{
+    phase: 'QUEUED' | 'SENT' | 'DELIVERED_ACK' | 'EXPIRED_410' | 'FAILED';
+    eventId?: string;
+    message: string;
+    timedOut?: boolean;
+  } | null>(null);
+  const testPollCancelRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      testPollCancelRef.current?.();
+    };
+  }, []);
   const [demoState, setDemoState] = useState<'unread' | 'all_read' | 'empty'>('unread');
   const [demoLocalReadIds, setDemoLocalReadIds] = useState<Record<string, boolean>>({});
   const [demoSettings, setDemoSettings] = useState<UserNotificationSettings>({
@@ -150,28 +103,72 @@ export const NotificationCenter: React.FC = () => {
   // Verify real browser PushSubscription on mount and bind to current authenticated user — never assume enabled just from permission
   useEffect(() => {
     let cancelled = false;
+    const clearLocalPushFlag = () => {
+      try {
+        localStorage.removeItem('ktn_push_enabled_v2');
+      } catch {
+        // ignore
+      }
+    };
     const onPushSynced = (evt: Event) => {
       const detail = (evt as CustomEvent<{ enabled?: boolean }>)?.detail;
-      if (!cancelled && detail?.enabled) {
-        setPushEnabled(true);
+      if (!cancelled) {
+        if (typeof Notification !== 'undefined') {
+          setPermSnapshot(Notification.permission);
+        }
+        if (typeof detail?.enabled === 'boolean') {
+          setPushEnabled(detail.enabled);
+        }
+      }
+    };
+    const onVisibilityChange = () => {
+      if (cancelled || document.visibilityState !== 'visible') return;
+      if (typeof Notification !== 'undefined') {
+        const perm = Notification.permission;
+        setPermSnapshot(perm);
+        if (perm !== 'granted') {
+          setPushEnabled(false);
+          clearLocalPushFlag();
+        }
       }
     };
     if (typeof window !== 'undefined') {
       window.addEventListener('ktn:push-subscription-synced', onPushSynced);
+      document.addEventListener('visibilitychange', onVisibilityChange);
     }
-    if (typeof window === 'undefined' || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+    if (
+      typeof window === 'undefined' ||
+      !('serviceWorker' in navigator) ||
+      !('PushManager' in window) ||
+      (typeof Notification !== 'undefined' && Notification.permission !== 'granted')
+    ) {
+      if (typeof Notification !== 'undefined') {
+        setPermSnapshot(Notification.permission);
+      }
       setPushEnabled(false);
+      clearLocalPushFlag();
       return () => {
         if (typeof window !== 'undefined') {
           window.removeEventListener('ktn:push-subscription-synced', onPushSynced);
+          document.removeEventListener('visibilitychange', onVisibilityChange);
         }
       };
     }
-    navigator.serviceWorker
-      .getRegistration('/')
-      .then((reg) => reg?.pushManager?.getSubscription())
+    Promise.resolve()
+      .then(async () => {
+        const reg =
+          (await navigator.serviceWorker.getRegistration('/')) ||
+          (await navigator.serviceWorker.getRegistration());
+        return reg?.pushManager?.getSubscription();
+      })
       .then(async (sub) => {
         if (cancelled) return;
+        if (typeof Notification !== 'undefined' && Notification.permission !== 'granted') {
+          setPermSnapshot(Notification.permission);
+          setPushEnabled(false);
+          clearLocalPushFlag();
+          return;
+        }
         const subJson = sub ? sub.toJSON() : null;
         const endpoint = String(subJson?.endpoint || '').trim();
         const p256dh = String(subJson?.keys?.p256dh || '').trim();
@@ -199,11 +196,7 @@ export const NotificationCenter: React.FC = () => {
         );
         if (!hasRealSub) {
           setPushEnabled(false);
-          try {
-            localStorage.removeItem('ktn_push_enabled_v2');
-          } catch {
-            // ignore
-          }
+          clearLocalPushFlag();
           return;
         }
         if (!isDemoMode && user?.email) {
@@ -238,6 +231,7 @@ export const NotificationCenter: React.FC = () => {
     return () => {
       cancelled = true;
       window.removeEventListener('ktn:push-subscription-synced', onPushSynced);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [user?.email, isDemoMode]);
 
@@ -309,9 +303,11 @@ export const NotificationCenter: React.FC = () => {
       }
       return ktnApi.updateNotificationSettings(merged);
     },
-    onSuccess: () => {
+    onSuccess: (saved) => {
+      queryClient.setQueryData(['ktn-notification-settings', user?.email, isDemoMode], saved);
       queryClient.invalidateQueries({ queryKey: ['ktn-notification-settings'] });
       queryClient.invalidateQueries({ queryKey: ['ktn-notifications'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-notifications-summary'] });
       addToast({
         title: trStatic('Đã lưu tùy chọn thông báo', 'Notification preferences saved'),
         description: trStatic(
@@ -319,6 +315,17 @@ export const NotificationCenter: React.FC = () => {
           'Your notification settings have been updated.'
         ),
         variant: 'success',
+      });
+    },
+    onError: () => {
+      queryClient.invalidateQueries({ queryKey: ['ktn-notification-settings'] });
+      addToast({
+        title: trStatic('Chưa lưu được tùy chọn thông báo', 'Could not save notification preferences'),
+        description: trStatic(
+          'Vui lòng kiểm tra kết nối mạng và thử lại.',
+          'Please check your network connection and try again.'
+        ),
+        variant: 'error',
       });
     },
   });
@@ -342,6 +349,17 @@ export const NotificationCenter: React.FC = () => {
       const listKey = isDemoMode
         ? ['ktn-notifications', user?.email, isDemoMode, demoState]
         : ['ktn-notifications', user?.email, isDemoMode];
+      const summaryKey = ['ktn-notifications-summary', user?.email, isDemoMode];
+      const prevList = queryClient.getQueryData<{
+        notifications: KtnNotification[];
+        readIds: string[];
+        settings?: UserNotificationSettings;
+      }>(listKey);
+      const prevSummary = queryClient.getQueryData<{
+        unreadCount: number;
+        totalCount: number;
+        latestAt?: string | null;
+      }>(summaryKey);
       queryClient.setQueryData<{
         notifications: KtnNotification[];
         readIds: string[];
@@ -362,24 +380,45 @@ export const NotificationCenter: React.FC = () => {
       });
       const dec = markedUnreadDelta > 0 ? markedUnreadDelta : ids.length;
       queryClient.setQueryData<{ unreadCount: number; totalCount: number; latestAt?: string | null }>(
-        ['ktn-notifications-summary', user?.email, isDemoMode],
+        summaryKey,
         (old) =>
           old
             ? { ...old, unreadCount: Math.max(0, Number(old.unreadCount || 0) - dec) }
             : old
       );
+      return { prevList, prevSummary, listKey, summaryKey };
+    },
+    onError: (_err, _ids, ctx) => {
+      if (ctx?.prevList !== undefined) {
+        queryClient.setQueryData(ctx.listKey, ctx.prevList);
+      }
+      if (ctx?.prevSummary !== undefined) {
+        queryClient.setQueryData(ctx.summaryKey, ctx.prevSummary);
+      }
+      addToast({
+        title: trStatic('Chưa lưu trạng thái đã đọc', 'Could not mark notifications read'),
+        description: trStatic(
+          'Vui lòng kiểm tra kết nối mạng và thử lại.',
+          'Please check your network connection and try again.'
+        ),
+        variant: 'error',
+      });
     },
     onSuccess: async () => {
+      let summaryRefreshed = false;
       if (!isDemoMode) {
         try {
           const fresh = await ktnApi.getNotificationsSummary({ bust: true });
           queryClient.setQueryData(['ktn-notifications-summary', user?.email, isDemoMode], fresh);
+          summaryRefreshed = true;
         } catch {
-          // ignore
+          // ignore and fall back to invalidation below
         }
       }
       queryClient.invalidateQueries({ queryKey: ['ktn-notifications'] });
-      queryClient.invalidateQueries({ queryKey: ['ktn-notifications-summary'] });
+      if (!summaryRefreshed) {
+        queryClient.invalidateQueries({ queryKey: ['ktn-notifications-summary'] });
+      }
     },
   });
 
@@ -389,18 +428,22 @@ export const NotificationCenter: React.FC = () => {
       if (filterTab === 'schedule') {
         return (
           n.type === 'class_reminder' ||
+          n.type === 'class_schedule_reminder' ||
           n.type === 'schedule_changed' ||
           n.type === 'session_cancelled' ||
+          n.type === 'attendance_alert' ||
           n.type === 'class_created' ||
           n.type === 'class_joined' ||
-          n.type === 'class_teacher_changed'
+          n.type === 'class_teacher_changed' ||
+          n.type === 'teaching_completion_reminder'
         );
       }
       if (filterTab === 'homework') {
         return (
           n.type === 'homework_graded' ||
           n.type === 'homework_submitted' ||
-          n.type === 'homework_assigned'
+          n.type === 'homework_assigned' ||
+          n.type === 'homework_reminder'
         );
       }
       if (filterTab === 'chat') {
@@ -416,10 +459,19 @@ export const NotificationCenter: React.FC = () => {
           n.type === 'announcement_pinned' ||
           n.type === 'class_announcement' ||
           n.type === 'order_pending' ||
+          n.type === 'order_approved' ||
           n.type === 'course_granted' ||
+          n.type === 'course_unlocked' ||
+          n.type === 'course_revoked' ||
+          n.type === 'course_request_pending' ||
+          n.type === 'course_request_reviewed' ||
+          n.type === 'forum_question' ||
+          n.type === 'forum_answer' ||
           n.type === 'class_created' ||
           n.type === 'class_joined' ||
-          n.type === 'class_teacher_changed'
+          n.type === 'class_removed' ||
+          n.type === 'class_teacher_changed' ||
+          n.type === 'teaching_completion_reminder'
         );
       }
       return true;
@@ -428,16 +480,44 @@ export const NotificationCenter: React.FC = () => {
 
   const handleOpenNotification = async (item: KtnNotification, customTarget?: string) => {
     if (!item.read) {
-      await markReadMutation.mutateAsync([item.id]);
+      try {
+        await markReadMutation.mutateAsync([item.id]);
+      } catch {
+        // Error toast + rollback already handled by markReadMutation.onError; do not block navigation
+      }
     }
+    const notifType = String(item.type || (item as { eventType?: string }).eventType || '')
+      .trim()
+      .toLowerCase();
     if (
-      item.type === 'class_created' ||
-      item.type === 'class_joined' ||
-      item.type === 'class_teacher_changed' ||
-      item.type === 'schedule_changed'
+      notifType === 'class_created' ||
+      notifType === 'class_joined' ||
+      notifType === 'class_removed' ||
+      notifType === 'class_teacher_changed' ||
+      notifType === 'schedule_changed' ||
+      notifType === 'session_cancelled' ||
+      notifType === 'course_granted' ||
+      notifType === 'course_unlocked' ||
+      notifType === 'course_revoked' ||
+      notifType === 'order_approved'
     ) {
+      queryClient.invalidateQueries({ queryKey: ['ktn-student-me'] });
       queryClient.invalidateQueries({ queryKey: ['ktn-classes'] });
       queryClient.invalidateQueries({ queryKey: ['chat-rooms'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-courses-catalog'] });
+      if (
+        user?.role === 'student' &&
+        !isDemoMode &&
+        (notifType === 'class_created' ||
+          notifType === 'class_joined' ||
+          notifType === 'class_removed' ||
+          notifType === 'course_granted' ||
+          notifType === 'course_unlocked' ||
+          notifType === 'course_revoked' ||
+          notifType === 'order_approved')
+      ) {
+        void useAuthStore.getState().refreshPermissions?.().catch(() => null);
+      }
     }
     const target = customTarget || resolveNotificationLink(item, user?.role);
     if (/^https:\/\//i.test(target)) {
@@ -464,12 +544,12 @@ export const NotificationCenter: React.FC = () => {
       setPushEnabled(true);
       addToast({
         title: trStatic(
-          'Đã bật thông báo đẩy (Chế độ Demo)',
-          'Push notifications enabled (Demo Mode)'
+          'Đã bật thông báo (Chế độ thử)',
+          'Alerts enabled (Demo Mode)'
         ),
         description: trStatic(
-          'Trên môi trường thật sẽ yêu cầu PushSubscription và VAPID key từ trình duyệt.',
-          'In production, this will request a browser PushSubscription and VAPID key.'
+          'Khi dùng thật, trình duyệt sẽ hỏi quyền gửi thông báo về thiết bị.',
+          'In live mode, your browser will ask permission to send alerts.'
         ),
         variant: 'success',
       });
@@ -477,8 +557,10 @@ export const NotificationCenter: React.FC = () => {
     }
 
     setIsSubscribingPush(true);
+    setPushActionFeedback(null);
     try {
       const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+      const isInAppBrowser = /Zalo|FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\//i.test(ua);
       const isIOS =
         /iPad|iPhone|iPod/.test(ua) ||
         (typeof navigator !== 'undefined' &&
@@ -490,19 +572,33 @@ export const NotificationCenter: React.FC = () => {
           window.matchMedia('(display-mode: standalone)').matches) ||
         Boolean((navigator as unknown as { standalone?: boolean }).standalone);
 
+      if (isInAppBrowser) {
+        setPushEnabled(false);
+        const title = trStatic(
+          'Trình duyệt trong Zalo/Facebook không hỏi được quyền Thông báo',
+          'In-app Zalo/Facebook browser blocks notification prompts'
+        );
+        const detail = trStatic(
+          'Hãy bấm dấu ⋮ (hoặc Chia sẻ) ở góc màn hình → chọn "Mở bằng Chrome" (Android) hoặc "Mở bằng Safari" (iPhone), rồi bấm bật thông báo lại.',
+          'Tap ⋮ (or Share) → choose "Open in Chrome" (Android) or "Open in Safari" (iPhone), then try again.'
+        );
+        setPushActionFeedback({ tone: 'error', title, detail });
+        addToast({ title, description: detail, variant: 'warning' });
+        return;
+      }
+
       if (isIOS && !isStandalone) {
         setPushEnabled(false);
-        addToast({
-          title: trStatic(
-            'iPhone/iPad cần Thêm vào Màn hình chính',
-            'iPhone/iPad requires Add to Home Screen'
-          ),
-          description: trStatic(
-            'iOS chỉ hỗ trợ Web Push khi ứng dụng được Thêm vào Màn hình chính (Add to Home Screen). Bạn vẫn nhận thông báo trực tiếp trong Sổ liên lạc.',
-            'iOS only supports Web Push when added to your Home Screen. You will still receive notifications directly in the app.'
-          ),
-          variant: 'warning',
-        });
+        const title = trStatic(
+          'iPhone/iPad cần Thêm vào Màn hình chính trước',
+          'iPhone/iPad requires Add to Home Screen first'
+        );
+        const detail = trStatic(
+          'Apple chỉ cho hiện hộp thoại hỏi quyền Thông báo khi mở từ biểu tượng Khổng Tử Nhí ngoài Màn hình chính (Safari → Chia sẻ ↑ → Thêm vào Màn hình chính).',
+          'Apple only allows notification prompts when launched from your Home Screen (Safari → Share ↑ → Add to Home Screen).'
+        );
+        setPushActionFeedback({ tone: 'warning', title, detail });
+        addToast({ title, description: detail, variant: 'warning' });
         return;
       }
 
@@ -513,47 +609,91 @@ export const NotificationCenter: React.FC = () => {
         !('Notification' in window)
       ) {
         setPushEnabled(false);
-        addToast({
-          title: trStatic(
-            'Trình duyệt chưa hỗ trợ Web Push',
-            'Browser does not support Web Push'
-          ),
-          description: trStatic(
-            'Trình duyệt hiện tại không hỗ trợ PushManager/Service Worker. Bạn vẫn nhận thông báo trực tiếp trong trung tâm KTN.',
-            'Your current browser does not support PushManager/Service Worker. You will still receive in-app notifications.'
-          ),
-          variant: 'warning',
-        });
+        const title = trStatic(
+          'Trình duyệt chưa hỗ trợ thông báo',
+          'Browser does not support alerts'
+        );
+        const detail = trStatic(
+          'Hãy dùng Chrome trên Android/máy tính, hoặc Safari (đã thêm ra Màn hình chính) trên iPhone.',
+          'Please use Chrome on Android/desktop, or Safari Home Screen app on iPhone.'
+        );
+        setPushActionFeedback({ tone: 'warning', title, detail });
+        addToast({ title, description: detail, variant: 'warning' });
         return;
       }
 
-      let perm = Notification.permission;
-      if (perm === 'default') {
-        perm = await Notification.requestPermission();
+      const initialPerm = Notification.permission;
+      setPermSnapshot(initialPerm);
+      if (initialPerm === 'denied') {
+        setPushEnabled(false);
+        const title = trStatic(
+          'Quyền Thông báo đang bị chặn trên thiết bị này',
+          'Notification permission is blocked on this device'
+        );
+        const detail = isIOS
+          ? trStatic(
+              'Vì đã chặn trước đó nên iPhone không tự hiện lại bảng hỏi. Mở Cài đặt iPhone → Thông báo → Khổng Tử Nhí → bật Cho phép thông báo, rồi quay lại tải lại trang.',
+              'iPhone cannot re-prompt after denial. Open iPhone Settings → Notifications → Khổng Tử Nhí → Allow Notifications, then reload.'
+            )
+          : trStatic(
+              'Vì đã từ chối/chặn trước đó nên điện thoại không tự hiện lại bảng hỏi. Bấm biểu tượng Cài đặt/Ổ khóa bên trái thanh địa chỉ Chrome → Quyền → Thông báo → chọn Cho phép, rồi tải lại trang.',
+              'Chrome cannot re-prompt after denial. Tap the Settings/Lock icon left of the Chrome address bar → Permissions → Notifications → Allow, then reload.'
+            );
+        setPushActionFeedback({ tone: 'error', title, detail });
+        addToast({ title, description: detail, variant: 'warning' });
+        return;
       }
+
+      let perm: NotificationPermission = initialPerm;
+      if (perm === 'default') {
+        setPushActionFeedback({
+          tone: 'info',
+          title: trStatic(
+            'Đang mở hộp thoại xin quyền Thông báo của điện thoại...',
+            'Opening device notification permission prompt...'
+          ),
+          detail: trStatic(
+            'Hãy bấm "Cho phép (Allow)" trên hộp thoại vừa hiện ra.',
+            'Tap "Allow" on the system prompt.'
+          ),
+        });
+        perm = await requestNotificationPermissionCompat();
+        setPermSnapshot(perm);
+      }
+
       if (perm !== 'granted') {
         setPushEnabled(false);
-        addToast({
-          title: trStatic(
-            'Quyền thông báo đang tắt trên trình duyệt',
-            'Notification permission is disabled in browser'
-          ),
-          description: trStatic(
-            'Vui lòng cho phép quyền thông báo trên trình duyệt để nhận thông báo đẩy. Bạn vẫn nhận thông báo trong trung tâm KTN.',
-            'Please allow notification permission in your browser to receive push alerts. You will still receive in-app notifications.'
-          ),
-          variant: 'warning',
-        });
+        const title = trStatic(
+          perm === 'denied'
+            ? 'Bạn vừa từ chối quyền Thông báo'
+            : 'Chưa cấp quyền Thông báo',
+          perm === 'denied'
+            ? 'Notification permission was denied'
+            : 'Notification permission was dismissed'
+        );
+        const detail =
+          perm === 'denied'
+            ? trStatic(
+                'Để bật lại: bấm biểu tượng Cài đặt/Ổ khóa bên trái thanh địa chỉ → Quyền → Thông báo → Cho phép rồi tải lại trang.',
+                'To re-enable: tap the Settings/Lock icon left of the address bar → Permissions → Notifications → Allow, then reload.'
+              )
+            : trStatic(
+                'Hãy bấm lại nút "Bật thông báo trên thiết bị này" và chọn Cho phép khi hộp thoại hiện lên.',
+                'Tap "Enable notifications on this device" again and select Allow when prompted.'
+              );
+        setPushActionFeedback({ tone: 'warning', title, detail });
+        addToast({ title, description: detail, variant: 'warning' });
         return;
       }
 
-      await navigator.serviceWorker.register('/sw.js', { scope: '/' });
-      const readyReg = await navigator.serviceWorker.ready;
+      const wasAlreadyGranted = initialPerm === 'granted';
+      const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+      const readyReg = await waitForServiceWorkerReady(reg, 8000);
       if (!readyReg || !readyReg.pushManager) {
         throw new Error(
           trStatic(
-            'Service Worker PushManager chưa sẵn sàng trên trình duyệt này.',
-            'Service Worker PushManager is not ready on this browser.'
+            'Trình duyệt chưa sẵn sàng nhận thông báo. Vui lòng thử lại.',
+            'Browser is not ready for alerts. Please try again.'
           )
         );
       }
@@ -622,8 +762,8 @@ export const NotificationCenter: React.FC = () => {
       if (!endpoint || !p256dh || !auth) {
         throw new Error(
           trStatic(
-            'Trình duyệt không trả về khóa mã hóa PushSubscription hợp lệ (p256dh/auth).',
-            'Browser did not return valid PushSubscription encryption keys (p256dh/auth).'
+            'Trình duyệt chưa tạo được kết nối thông báo hợp lệ. Vui lòng thử lại.',
+            'Could not set up a valid alert connection. Please try again.'
           )
         );
       }
@@ -641,8 +781,8 @@ export const NotificationCenter: React.FC = () => {
       if (!saveRes.ok) {
         throw new Error(
           trStatic(
-            'Máy chủ chưa xác nhận lưu đăng ký thông báo đẩy.',
-            'Server did not confirm saving the push subscription.'
+            'Chưa lưu được cài đặt thông báo. Vui lòng thử lại.',
+            'Could not save alert settings. Please try again.'
           )
         );
       }
@@ -658,11 +798,23 @@ export const NotificationCenter: React.FC = () => {
         // ignore
       }
       setPushEnabled(true);
+      setSelfTestState(null);
+      const successTitle = trStatic('Đã bật thông báo', 'Notifications enabled');
+      const successDetail = wasAlreadyGranted
+        ? trStatic(
+            'Đã kết nối thiết bị thành công. Bấm "Gửi thử" để kiểm tra.',
+            'Device synced! Tap "Test" to verify.'
+          )
+        : trStatic(
+            'Đã kết nối thiết bị thành công! Bấm "Gửi thử" để kiểm tra.',
+            'Device connected! Tap "Test" to verify.'
+          );
+      setPushActionFeedback({ tone: 'success', title: successTitle, detail: successDetail });
       addToast({
-        title: trStatic('Đã bật thông báo đẩy KTN', 'KTN push notifications enabled'),
+        title: successTitle,
         description: trStatic(
-          'Thiết bị sẽ nhận thông báo đẩy từ máy chủ ngay khi Giáo viên chấm bài hoặc nhắn tin.',
-          'This device will receive push alerts when a teacher grades work or sends a message.'
+          'Bạn sẽ nhận thông báo khi có tin nhắn hoặc bài tập mới.',
+          'You will receive alerts for new messages and homework.'
         ),
         variant: 'success',
       });
@@ -673,15 +825,18 @@ export const NotificationCenter: React.FC = () => {
       } catch {
         // ignore
       }
+      const errDetail =
+        err instanceof Error
+          ? err.message
+          : trStatic(
+              'Không bật được thông báo trên thiết bị này. Bạn vẫn xem được thông báo trong ứng dụng.',
+              'Could not enable device alerts. You will still see alerts inside the app.'
+            );
+      const errTitle = trStatic('Chưa bật được thông báo', 'Could not enable alerts');
+      setPushActionFeedback({ tone: 'error', title: errTitle, detail: errDetail });
       addToast({
-        title: trStatic('Chưa thể bật thông báo đẩy', 'Could not enable push notifications'),
-        description:
-          err instanceof Error
-            ? err.message
-            : trStatic(
-                'Đăng ký PushManager không thành công. Bạn vẫn nhận thông báo trong ứng dụng.',
-                'PushManager registration failed. You will still receive in-app notifications.'
-              ),
+        title: errTitle,
+        description: errDetail,
         variant: 'error',
       });
     } finally {
@@ -690,7 +845,11 @@ export const NotificationCenter: React.FC = () => {
   };
 
   const renderIcon = (type: string) => {
-    if (type === 'class_reminder') {
+    if (
+      type === 'class_reminder' ||
+      type === 'class_schedule_reminder' ||
+      type === 'teaching_completion_reminder'
+    ) {
       return (
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
           <Clock className="h-4 w-4" />
@@ -700,8 +859,10 @@ export const NotificationCenter: React.FC = () => {
     if (
       type === 'schedule_changed' ||
       type === 'session_cancelled' ||
+      type === 'attendance_alert' ||
       type === 'class_created' ||
       type === 'class_joined' ||
+      type === 'class_removed' ||
       type === 'class_teacher_changed'
     ) {
       return (
@@ -721,7 +882,9 @@ export const NotificationCenter: React.FC = () => {
       type === 'chat_message' ||
       type === 'chat_group_message' ||
       type === 'chat_private_message' ||
-      type === 'chat_course_message'
+      type === 'chat_course_message' ||
+      type === 'forum_question' ||
+      type === 'forum_answer'
     ) {
       return (
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-800">
@@ -729,7 +892,7 @@ export const NotificationCenter: React.FC = () => {
         </div>
       );
     }
-    if (type === 'homework_assigned') {
+    if (type === 'homework_assigned' || type === 'homework_reminder') {
       return (
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
           <Calendar className="h-4 w-4" />
@@ -820,7 +983,7 @@ export const NotificationCenter: React.FC = () => {
                 type="button"
                 data-testid={`notif-filter-${tab.id}`}
                 onClick={() => setFilterTab(tab.id)}
-                className={`min-h-[34px] shrink-0 rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
+                className={`min-h-[38px] shrink-0 rounded-lg px-2.5 py-1 text-xs font-bold transition-colors sm:min-h-[34px] ${
                   filterTab === tab.id
                     ? 'bg-red-800 text-white'
                     : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
@@ -845,14 +1008,14 @@ export const NotificationCenter: React.FC = () => {
               type="button"
               data-testid="toggle-notif-prefs-btn"
               onClick={() => setShowPrefsPanel((v) => !v)}
-              className={`inline-flex min-h-[34px] items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors ${
+              className={`inline-flex min-h-[38px] items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors sm:min-h-[34px] ${
                 showPrefsPanel
                   ? 'border-red-300 bg-red-50 text-red-800'
-                  : 'border-stone-300 bg-stone-50 text-stone-700 hover:bg-stone-100'
+                  : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
               }`}
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
-              <span>{tr('Cài đặt thông báo', 'Notification settings')}</span>
+              <span>{tr('Cài đặt', 'Settings')}</span>
             </button>
 
             <button
@@ -860,30 +1023,21 @@ export const NotificationCenter: React.FC = () => {
               data-testid="mark-all-notifications-read-btn"
               disabled={unreadCount === 0 || markReadMutation.isPending}
               onClick={handleMarkAllRead}
-              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-red-800 px-2.5 py-1 text-xs font-bold text-white shadow-2xs hover:bg-red-900 disabled:opacity-40"
+              className="inline-flex min-h-[38px] items-center gap-1 rounded-lg bg-red-800 px-2.5 py-1 text-xs font-bold text-white shadow-2xs hover:bg-red-900 disabled:opacity-40 sm:min-h-[34px]"
             >
               <CheckCheck className="h-3.5 w-3.5" />
-              <span>{tr('Đánh dấu tất cả đã đọc', 'Mark all as read')}</span>
+              <span>{tr('Đã đọc hết', 'Read all')}</span>
             </button>
           </div>
         </div>
 
-        {/* User Notification Preferences Card */}
+        {/* Compact User Notification Preferences Card */}
         {showPrefsPanel && (
           <div
             data-testid="notification-preferences-card"
-            className="mt-3 space-y-2.5 rounded-xl border border-stone-200 bg-stone-50/90 p-3"
+            className="mt-2.5 space-y-2 rounded-xl border border-stone-200 bg-stone-50/80 p-2.5"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-display text-xs font-bold text-stone-900 sm:text-sm">
-                {tr('Cài đặt thông báo', 'Notification settings')}
-              </p>
-              <span className="text-[11px] font-medium text-stone-500">
-                {tr('Đồng bộ theo tài khoản & thiết bị', 'Synced across account & devices')}
-              </span>
-            </div>
-
-            {/* Device Push Status & Opt-in Button */}
+            {/* Device Push Status & 1-Tap Opt-in Row */}
             {(() => {
               const isPushSupported =
                 typeof window !== 'undefined' &&
@@ -892,32 +1046,29 @@ export const NotificationCenter: React.FC = () => {
                 'Notification' in window;
               const isDenied =
                 isPushSupported &&
-                typeof Notification !== 'undefined' &&
-                Notification.permission === 'denied';
+                (permSnapshot === 'denied' ||
+                  (typeof Notification !== 'undefined' && Notification.permission === 'denied'));
               const statusLabel = pushEnabled
-                ? tr('Đã bật', 'Enabled')
+                ? tr('Đã bật', 'On')
                 : !isPushSupported
-                ? tr('Thiết bị không hỗ trợ', 'Unsupported device')
+                ? tr('Chưa hỗ trợ', 'Unsupported')
                 : isDenied
                 ? tr('Bị chặn', 'Blocked')
-                : tr('Chưa bật', 'Not enabled');
+                : tr('Chưa bật', 'Off');
 
               return (
                 <div
                   data-testid="device-push-status-row"
-                  className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-stone-200 bg-white p-3"
+                  className="flex flex-col gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:py-2"
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <p className="text-xs font-bold text-stone-900">
-                        {tr(
-                          'Trạng thái thông báo trên thiết bị hiện tại:',
-                          'Notification status on this device:'
-                        )}
+                        {tr('Thông báo trên máy này', 'Device alerts')}
                       </p>
                       <span
                         data-testid="device-push-status-badge"
-                        className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                        className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold ${
                           pushEnabled
                             ? 'bg-emerald-100 text-emerald-800'
                             : isDenied
@@ -928,85 +1079,312 @@ export const NotificationCenter: React.FC = () => {
                         {statusLabel}
                       </span>
                     </div>
-                    <p
-                      data-testid="iphone-pwa-push-guide"
-                      className="mt-1 text-[11px] leading-relaxed text-stone-600"
-                    >
-                      {tr(
-                        'Trên iPhone/iPad: Nhấn nút Chia sẻ (Share) trên Safari → Thêm vào Màn hình chính (Add to Home Screen), sau đó mở ứng dụng từ màn hình chính để bật thông báo.',
-                        'On iPhone/iPad: Tap Share in Safari → Add to Home Screen, then open the app from your Home Screen to enable notifications.'
-                      )}
-                    </p>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-stone-500">
+                      <span data-testid="iphone-pwa-push-guide">
+                        {tr(
+                          'iPhone: Safari → Chia sẻ → Màn hình chính',
+                          'iPhone: Safari → Share → Home Screen'
+                        )}
+                      </span>
+                      <span className="hidden text-stone-300 sm:inline">·</span>
+                      <span data-testid="android-pwa-push-guide">
+                        {tr(
+                          'Android: Chrome → ⋮ → Cài ứng dụng',
+                          'Android: Chrome → ⋮ → Install app'
+                        )}
+                      </span>
+                    </div>
                   </div>
 
-                  <button
-                    type="button"
-                    data-testid="enable-web-push-btn"
-                    onClick={handleEnableWebPush}
-                    disabled={isSubscribingPush}
-                    className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-colors ${
-                      pushEnabled
-                        ? 'border border-emerald-300 bg-emerald-50 text-emerald-900'
-                        : 'bg-red-800 text-white shadow-2xs hover:bg-red-900'
-                    }`}
-                  >
-                    <BellRing className="h-3.5 w-3.5" />
-                    <span>
-                      {pushEnabled
-                        ? tr(
-                            'Đang nhận thông báo trên thiết bị này',
-                            'Receiving notifications on this device'
-                          )
-                        : tr(
-                            'Bật thông báo trên thiết bị này',
-                            'Enable notifications on this device'
-                          )}
-                    </span>
-                  </button>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      data-testid="enable-web-push-btn"
+                      onClick={handleEnableWebPush}
+                      disabled={isSubscribingPush}
+                      className={`inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-colors disabled:opacity-60 sm:min-h-[34px] ${
+                        pushEnabled
+                          ? 'border border-emerald-300 bg-emerald-50 text-emerald-900'
+                          : 'bg-red-800 text-white shadow-2xs hover:bg-red-900'
+                      }`}
+                    >
+                      {isSubscribingPush ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <BellRing className="h-3.5 w-3.5" />
+                      )}
+                      <span>
+                        {isSubscribingPush
+                          ? tr('Đang bật...', 'Enabling...')
+                          : pushEnabled
+                          ? tr('Đang bật', 'Enabled')
+                          : tr('Bật thông báo', 'Enable alerts')}
+                      </span>
+                    </button>
+
+                    {pushEnabled && !isDemoMode && (
+                      <button
+                        type="button"
+                        data-testid="test-web-push-btn"
+                        disabled={isTestingPush}
+                        onClick={async () => {
+                          if (isTestingPush) return;
+                          testPollCancelRef.current?.();
+                          setIsTestingPush(true);
+                          setSelfTestState({
+                            phase: 'QUEUED',
+                            message: tr('Đang gửi thông báo thử...', 'Sending test alert...'),
+                          });
+
+                          const currentEndpoint = await getActiveBrowserPushEndpoint();
+
+                          try {
+                            const res = await ktnApi.sendSelfTestPush(currentEndpoint);
+                            const firstItem = res.deliveryItems?.[0];
+                            if (
+                              firstItem?.status === 'EXPIRED_410' ||
+                              ((res.expiredRemoved ?? 0) > 0 && (res.delivered ?? 0) === 0)
+                            ) {
+                              setPushEnabled(false);
+                              try {
+                                localStorage.removeItem('ktn_push_enabled_v2');
+                              } catch {
+                                // ignore
+                              }
+                              setSelfTestState({
+                                phase: 'EXPIRED_410',
+                                eventId: res.eventId,
+                                message: tr(
+                                  'Kết nối thông báo đã hết hạn. Vui lòng bấm "Bật thông báo" lại.',
+                                  'Alert connection expired. Please tap "Enable alerts" again.'
+                                ),
+                              });
+                              return;
+                            }
+
+                            if (!res.ok || (res.delivered ?? 0) === 0) {
+                              setSelfTestState({
+                                phase: 'FAILED',
+                                eventId: res.eventId,
+                                message:
+                                  res.message ||
+                                  (res.reason
+                                    ? `${tr('Gửi thử thất bại', 'Test failed')}: ${res.reason}`
+                                    : tr(
+                                        'Chưa tìm thấy thiết bị nhận thông báo.',
+                                        'No active device registration found.'
+                                      )),
+                              });
+                              return;
+                            }
+
+                            const sentEventId = res.eventId || '';
+                            if (res.deviceDisplayConfirmed || firstItem?.status === 'DELIVERED_ACK') {
+                              setSelfTestState({
+                                phase: 'DELIVERED_ACK',
+                                eventId: sentEventId,
+                                message: tr(
+                                  'Thiết bị đã nhận thông báo thử thành công!',
+                                  'Test alert received on this device!'
+                                ),
+                              });
+                              return;
+                            }
+
+                            setSelfTestState({
+                              phase: 'SENT',
+                              eventId: sentEventId,
+                              message: tr(
+                                'Đã gửi thông báo thử, đang chờ thiết bị nhận...',
+                                'Test alert sent, waiting for device...'
+                              ),
+                            });
+
+                            if (sentEventId && typeof window !== 'undefined') {
+                              let stopped = false;
+                              let pollTimer: ReturnType<typeof setTimeout> | null = null;
+                              const onReceived = (evt: Event) => {
+                                const detail = (evt as CustomEvent<{ eventId?: string }>)?.detail;
+                                if (detail?.eventId && detail.eventId === sentEventId && !stopped) {
+                                  cleanup();
+                                  setSelfTestState({
+                                    phase: 'DELIVERED_ACK',
+                                    eventId: sentEventId,
+                                    message: tr(
+                                      'Thiết bị đã nhận thông báo thử thành công!',
+                                      'Test alert received on this device!'
+                                    ),
+                                  });
+                                }
+                              };
+                              const cleanup = () => {
+                                stopped = true;
+                                if (pollTimer) clearTimeout(pollTimer);
+                                window.removeEventListener('ktn:push-received', onReceived);
+                              };
+                              testPollCancelRef.current = cleanup;
+                              window.addEventListener('ktn:push-received', onReceived);
+
+                              let attempt = 0;
+                              const pollAck = async () => {
+                                if (stopped || attempt >= 6) {
+                                  cleanup();
+                                  return;
+                                }
+                                attempt += 1;
+                                try {
+                                  const diag = await ktnApi.getSelfPushDeliveryStatus(sentEventId);
+                                  if (stopped) return;
+                                  const ackedLog = diag.deliveryLogs?.find(
+                                    (l) => l.status === 'DELIVERED_ACK'
+                                  );
+                                  if (diag.deviceDisplayConfirmed || ackedLog) {
+                                    cleanup();
+                                    setSelfTestState({
+                                      phase: 'DELIVERED_ACK',
+                                      eventId: sentEventId,
+                                      message: tr(
+                                        'Thiết bị đã nhận thông báo thử thành công!',
+                                        'Test alert received on this device!'
+                                      ),
+                                    });
+                                    return;
+                                  }
+                                } catch {
+                                  // ignore transient diagnostic polling errors
+                                }
+                                if (!stopped && attempt < 6) {
+                                  pollTimer = setTimeout(pollAck, 1000);
+                                } else if (!stopped) {
+                                  cleanup();
+                                  setSelfTestState((prev) =>
+                                    prev && prev.phase === 'SENT'
+                                      ? {
+                                          ...prev,
+                                          timedOut: true,
+                                          message: tr(
+                                            'Máy chủ đã gửi đi nhưng thiết bị chưa phản hồi. Hãy kiểm tra chế độ Không làm phiền / Cài đặt thông báo của máy rồi thử lại.',
+                                            'Alert was accepted by the push service, but this device did not confirm display yet. Check Focus/Do Not Disturb or OS notification settings.'
+                                          ),
+                                        }
+                                      : prev
+                                  );
+                                }
+                              };
+                              pollTimer = setTimeout(pollAck, 900);
+                            }
+                          } catch (err) {
+                            const errMsg =
+                              err instanceof Error && err.message
+                                ? err.message
+                                : tr(
+                                    'Không kết nối được máy chủ để gửi thử. Vui lòng thử lại.',
+                                    'Could not reach server for test alert. Please try again.'
+                                  );
+                            setSelfTestState({
+                              phase: 'FAILED',
+                              message: errMsg,
+                            });
+                          } finally {
+                            setIsTestingPush(false);
+                          }
+                        }}
+                        className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs font-bold text-stone-700 transition-colors hover:bg-stone-100 disabled:opacity-60 sm:min-h-[34px]"
+                      >
+                        {isTestingPush ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Send className="h-3.5 w-3.5 text-red-700" />
+                        )}
+                        <span>{tr('Gửi thử', 'Test')}</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {pushActionFeedback && (
+                    <div
+                      data-testid="push-action-feedback"
+                      role={pushActionFeedback.tone === 'error' ? 'alert' : 'status'}
+                      className={`flex w-full items-start gap-2 rounded-lg border px-2.5 py-1.5 text-[11px] leading-snug ${
+                        pushActionFeedback.tone === 'success'
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-950'
+                          : pushActionFeedback.tone === 'error'
+                          ? 'border-red-200 bg-red-50 text-red-950'
+                          : pushActionFeedback.tone === 'info'
+                          ? 'border-blue-200 bg-blue-50 text-blue-950'
+                          : 'border-amber-200 bg-amber-50 text-amber-950'
+                      }`}
+                    >
+                      {pushActionFeedback.tone === 'success' ? (
+                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700" />
+                      ) : pushActionFeedback.tone === 'error' ? (
+                        <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-700" />
+                      ) : pushActionFeedback.tone === 'info' ? (
+                        <Loader2 className="mt-0.5 h-3.5 w-3.5 shrink-0 animate-spin text-blue-700" />
+                      ) : (
+                        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="font-bold">{pushActionFeedback.title}</p>
+                        <p className="mt-0.5 opacity-90">{pushActionFeedback.detail}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {selfTestState && (
+                    <div
+                      data-testid="self-test-push-status"
+                      className={`flex w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium ${
+                        selfTestState.phase === 'DELIVERED_ACK'
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                          : selfTestState.phase === 'EXPIRED_410' || selfTestState.phase === 'FAILED'
+                          ? 'border-red-200 bg-red-50 text-red-900'
+                          : 'border-amber-200 bg-amber-50 text-amber-900'
+                      }`}
+                    >
+                      {selfTestState.phase === 'DELIVERED_ACK' ? (
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+                      ) : selfTestState.phase === 'EXPIRED_410' || selfTestState.phase === 'FAILED' ? (
+                        <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-red-700" />
+                      ) : selfTestState.timedOut ? (
+                        <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-700" />
+                      ) : (
+                        <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-amber-700" />
+                      )}
+                      <span className="sr-only">{selfTestState.phase}</span>
+                      <span className="min-w-0 flex-1 leading-snug">{selfTestState.message}</span>
+                    </div>
+                  )}
                 </div>
               );
             })()}
 
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              <label className="flex cursor-pointer items-center justify-between rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs">
-                <div>
-                  <p className="font-bold text-stone-900">{tr('Tin nhắn', 'Messages')}</p>
-                  <p className="text-[11px] text-stone-500">
-                    {tr('Tin nhắn riêng & nhóm lớp', 'Direct & class group messages')}
-                  </p>
-                </div>
+            {/* Compact Single-Line Topic Toggles */}
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-6">
+              <label className="flex min-h-[36px] cursor-pointer items-center justify-between gap-2 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-800 hover:bg-stone-50">
+                <span className="truncate">{tr('Tin nhắn', 'Messages')}</span>
                 <input
                   type="checkbox"
                   data-testid="notif-pref-chat"
                   checked={activeSettings.chat}
                   onChange={(e) => updateSettingsMutation.mutate({ chat: e.target.checked })}
-                  className="h-4 w-4 rounded accent-red-800"
+                  className="h-4 w-4 shrink-0 rounded accent-red-800"
                 />
               </label>
 
-              <label className="flex cursor-pointer items-center justify-between rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs">
-                <div>
-                  <p className="font-bold text-stone-900">{tr('Bài tập', 'Homework')}</p>
-                  <p className="text-[11px] text-stone-500">
-                    {tr('Bài tập mới được giao', 'New homework assignments')}
-                  </p>
-                </div>
+              <label className="flex min-h-[36px] cursor-pointer items-center justify-between gap-2 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-800 hover:bg-stone-50">
+                <span className="truncate">{tr('Bài tập', 'Homework')}</span>
                 <input
                   type="checkbox"
                   data-testid="notif-pref-homework"
                   checked={activeSettings.homework}
                   onChange={(e) => updateSettingsMutation.mutate({ homework: e.target.checked })}
-                  className="h-4 w-4 rounded accent-red-800"
+                  className="h-4 w-4 shrink-0 rounded accent-red-800"
                 />
               </label>
 
-              <label className="flex cursor-pointer items-center justify-between rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs">
-                <div>
-                  <p className="font-bold text-stone-900">{tr('Điểm số', 'Grades')}</p>
-                  <p className="text-[11px] text-stone-500">
-                    {tr('Kết quả giáo viên chấm bài', 'Teacher grading results')}
-                  </p>
-                </div>
+              <label className="flex min-h-[36px] cursor-pointer items-center justify-between gap-2 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-800 hover:bg-stone-50">
+                <span className="truncate">{tr('Điểm số', 'Grades')}</span>
                 <input
                   type="checkbox"
                   data-testid="notif-pref-grades"
@@ -1014,38 +1392,23 @@ export const NotificationCenter: React.FC = () => {
                   onChange={(e) =>
                     updateSettingsMutation.mutate({ grades: e.target.checked })
                   }
-                  className="h-4 w-4 rounded accent-red-800"
+                  className="h-4 w-4 shrink-0 rounded accent-red-800"
                 />
               </label>
 
-              <label className="flex cursor-pointer items-center justify-between rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs">
-                <div>
-                  <p className="font-bold text-stone-900">{tr('Lịch học', 'Schedule')}</p>
-                  <p className="text-[11px] text-stone-500">
-                    {tr('Nhắc trước giờ học & đổi lịch', 'Class reminders & schedule changes')}
-                  </p>
-                </div>
+              <label className="flex min-h-[36px] cursor-pointer items-center justify-between gap-2 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-800 hover:bg-stone-50">
+                <span className="truncate">{tr('Lịch học', 'Schedule')}</span>
                 <input
                   type="checkbox"
                   data-testid="notif-pref-schedule"
                   checked={activeSettings.schedule}
                   onChange={(e) => updateSettingsMutation.mutate({ schedule: e.target.checked })}
-                  className="h-4 w-4 rounded accent-red-800"
+                  className="h-4 w-4 shrink-0 rounded accent-red-800"
                 />
               </label>
 
-              <label className="flex cursor-pointer items-center justify-between rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs sm:col-span-2">
-                <div>
-                  <p className="font-bold text-stone-900">
-                    {tr('Nhắc thêm trước 10 phút', 'Extra 10-minute reminder')}
-                  </p>
-                  <p className="text-[11px] text-stone-500">
-                    {tr(
-                      'Tùy chọn nhắc thêm sát giờ vào lớp',
-                      'Optional reminder shortly before class starts'
-                    )}
-                  </p>
-                </div>
+              <label className="flex min-h-[36px] cursor-pointer items-center justify-between gap-2 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-800 hover:bg-stone-50">
+                <span className="truncate">{tr('Nhắc trước 10p', '10m early')}</span>
                 <input
                   type="checkbox"
                   data-testid="notif-pref-reminder-10m"
@@ -1053,30 +1416,24 @@ export const NotificationCenter: React.FC = () => {
                   onChange={(e) =>
                     updateSettingsMutation.mutate({ reminder10Min: e.target.checked })
                   }
-                  className="h-4 w-4 rounded accent-red-800"
+                  className="h-4 w-4 shrink-0 rounded accent-red-800"
                 />
               </label>
 
               <div
                 data-testid="notif-pref-important"
-                className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs sm:col-span-2"
+                title={tr(
+                  'Thông báo học vụ quan trọng luôn được bật',
+                  'Critical academic notices are always enabled'
+                )}
+                className="flex min-h-[36px] items-center justify-between gap-1 rounded-lg border border-amber-200 bg-amber-50/70 px-2 py-1.5 text-xs"
               >
-                <div className="flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 shrink-0 text-amber-800" />
-                  <div>
-                    <p className="font-bold text-amber-950">
-                      {tr('Thông báo quan trọng từ Quản lý', 'Important announcements from Admin')}
-                    </p>
-                    <p className="text-[11px] text-amber-800">
-                      {tr(
-                        'Luôn được bật để đảm bảo không bỏ lỡ thông báo học vụ quan trọng.',
-                        'Always enabled so you never miss critical academic notices.'
-                      )}
-                    </p>
-                  </div>
-                </div>
-                <span className="shrink-0 rounded-full bg-amber-200/80 px-2 py-0.5 text-[10px] font-bold text-amber-950">
-                  {tr('Luôn bật', 'Always on')}
+                <span className="flex min-w-0 items-center gap-1 font-semibold text-amber-950">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-amber-700" />
+                  <span className="truncate">{tr('Quan trọng', 'Important')}</span>
+                </span>
+                <span className="shrink-0 rounded-full bg-amber-200/80 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-950">
+                  {tr('Bật', 'On')}
                 </span>
               </div>
             </div>
@@ -1109,7 +1466,7 @@ export const NotificationCenter: React.FC = () => {
                 key={item.id}
                 data-testid={`notification-item-${item.id}`}
                 data-read={item.read ? 'true' : 'false'}
-                className={`flex flex-wrap items-start justify-between gap-2.5 rounded-2xl border p-3 transition-all ${
+                className={`flex flex-col gap-2 rounded-2xl border p-3 transition-all sm:flex-row sm:items-center sm:justify-between sm:gap-2.5 ${
                   !item.read
                     ? 'border-red-200 bg-red-50/50 shadow-2xs'
                     : 'border-stone-200 bg-white hover:bg-stone-50'
@@ -1133,12 +1490,12 @@ export const NotificationCenter: React.FC = () => {
                         {displayItem.title}
                       </h3>
                       {!item.read && (
-                        <span className="rounded-full bg-red-600 px-1.5 py-0.2 text-[9.5px] font-bold text-white">
+                        <span className="rounded-full bg-red-600 px-1.5 py-0.5 text-[9.5px] font-bold text-white">
                           {tr('MỚI', 'NEW')}
                         </span>
                       )}
                       {item.coalescedCount && item.coalescedCount > 1 && (
-                        <span className="rounded-full bg-stone-200 px-1.5 py-0.2 text-[9.5px] font-bold text-stone-700">
+                        <span className="rounded-full bg-stone-200 px-1.5 py-0.5 text-[9.5px] font-bold text-stone-700">
                           {tr(`${item.coalescedCount} tin nhắn`, `${item.coalescedCount} messages`)}
                         </span>
                       )}
@@ -1162,7 +1519,7 @@ export const NotificationCenter: React.FC = () => {
                       type="button"
                       data-testid={`mark-single-notif-read-${item.id}`}
                       onClick={() => markReadMutation.mutate([item.id])}
-                      className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-100"
+                      className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-100 sm:min-h-[34px]"
                     >
                       <Check className="h-3.5 w-3.5 text-emerald-700" />
                       <span>{tr('Đã đọc', 'Mark read')}</span>
@@ -1185,7 +1542,7 @@ export const NotificationCenter: React.FC = () => {
                             `/chat?room=${encodeURIComponent(room)}`
                           );
                         }}
-                        className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-bold text-red-800 hover:bg-red-100"
+                        className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-bold text-red-800 hover:bg-red-100 sm:min-h-[34px]"
                       >
                         <MessageSquare className="h-3 w-3" />
                         <span>{tr('Nhóm lớp', 'Class chat')}</span>
@@ -1203,13 +1560,14 @@ export const NotificationCenter: React.FC = () => {
                       item.type === 'schedule_changed' ||
                       item.type === 'class_reminder' ||
                       item.type === 'chat_group_message' ||
-                      item.type === 'homework_assigned'
+                      item.type === 'homework_assigned' ||
+                      item.type === 'teaching_completion_reminder'
                   ) && (
                     <button
                       type="button"
                       data-testid={`open-notif-target-${item.id}`}
                       onClick={() => handleOpenNotification(item)}
-                      className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-red-800 px-2.5 py-1 text-xs font-bold text-white hover:bg-red-900"
+                      className="inline-flex min-h-[44px] items-center gap-1 rounded-lg bg-red-800 px-2.5 py-1 text-xs font-bold text-white hover:bg-red-900 sm:min-h-[34px]"
                     >
                       <span>
                         {displayItem.actionLabel ||
@@ -1222,6 +1580,8 @@ export const NotificationCenter: React.FC = () => {
                             ? tr('Mở nhóm chat', 'Open chat')
                             : item.type === 'homework_assigned'
                             ? tr('Làm bài tập', 'Do homework')
+                            : item.type === 'teaching_completion_reminder'
+                            ? tr('Xác nhận buổi dạy', 'Confirm session')
                             : tr('Mở', 'Open'))}
                       </span>
                       <ExternalLink className="h-3 w-3" />

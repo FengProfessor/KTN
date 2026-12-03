@@ -51,11 +51,11 @@ describe('HSK2 3.0 Worker BFF, Order Resolution, Course Units & Legacy Admin Syn
     expect(hsk2.title).toBe('Khóa học Tiêu Chuẩn New HSK 2 (3.0)');
     expect(hsk2.shortTitle).toBe('HSK2 3.0');
     expect(hsk2.badge).toBe('TIÊU CHUẨN MỚI 3.0');
-    expect(hsk2.lessonsCount).toBe(11);
-    expect(hsk2.description).toContain('11 bài (22 phần)');
+    expect(hsk2.lessonsCount).toBe(15);
+    expect(hsk2.description).toContain('15 bài (30 phần)');
     expect(hsk2.thumb).toBe(HSK2_THUMB);
-    expect(hsk2.price).toBe(890000);
-    expect(hsk2.oldPrice).toBe(1500000);
+    expect(hsk2.price).toBe(360000);
+    expect(hsk2.oldPrice).toBe(600000);
     expect(hsk2.demoVideoUrl).toContain('/api/ktn/media/hls/6af2d9cda658a80002e1990d/playlist.m3u8?mt=');
     expect(hsk2.demoVideoUrl).not.toContain('media.izteach.vn');
 
@@ -121,7 +121,7 @@ describe('HSK2 3.0 Worker BFF, Order Resolution, Course Units & Legacy Admin Syn
     expect(sandbox.__COURSE_CHAT_ALIASES['hsk2-3.0']).toBe(HSK2_ID);
   });
 
-  it('grants HSK2 3.0 via POST /api/ktn/students/courses while preserving HSK1 3.0 and class YCT2-04, and loads 22 flat part units + 11 grouped lessons', async () => {
+  it('grants HSK2 3.0 via POST /api/ktn/students/courses while preserving HSK1 3.0 and class YCT2-04, and loads 30 flat part units + 15 grouped lessons', async () => {
     const grantReq = new Request('http://localhost/api/ktn/students/courses', {
       method: 'POST',
       headers: {
@@ -164,15 +164,15 @@ describe('HSK2 3.0 Worker BFF, Order Resolution, Course Units & Legacy Admin Syn
     const expectedPartNumbers = expectedHsk2Lessons.flatMap((l: any, lIdx: number) =>
       (l.parts || []).map((_: any, pIdx: number) => `${l.num || lIdx + 1}.${pIdx + 1}`)
     );
-    expect(expectedPartUnitIds).toHaveLength(22);
+    expect(expectedPartUnitIds).toHaveLength(30);
 
     expect(unitsRes.status).toBe(200);
     expect(unitsData.ok).toBe(true);
-    expect(unitsData.units).toHaveLength(22);
-    expect(unitsData.lessons).toHaveLength(11);
+    expect(unitsData.units).toHaveLength(30);
+    expect(unitsData.lessons).toHaveLength(15);
 
     const flatUnitIds = unitsData.units.map((u: any) => u.unitId);
-    expect(new Set(flatUnitIds).size).toBe(22);
+    expect(new Set(flatUnitIds).size).toBe(30);
     expect(flatUnitIds).toEqual(expectedPartUnitIds);
     expect(unitsData.units.map((u: any) => u.partNumber)).toEqual(expectedPartNumbers);
     for (const unit of unitsData.units) {
@@ -198,8 +198,8 @@ describe('HSK2 3.0 Worker BFF, Order Resolution, Course Units & Legacy Admin Syn
     const returnedPartUnitIds = unitsData.lessons.flatMap((l: any) =>
       (l.parts || []).map((p: any) => p.unitId)
     );
-    expect(returnedPartUnitIds).toHaveLength(22);
-    expect(new Set(returnedPartUnitIds).size).toBe(22);
+    expect(returnedPartUnitIds).toHaveLength(30);
+    expect(new Set(returnedPartUnitIds).size).toBe(30);
     expect(returnedPartUnitIds).toEqual(expectedPartUnitIds);
     expect(JSON.stringify(unitsData.units)).not.toContain('media.izteach.vn');
     expect(JSON.stringify(unitsData.lessons)).not.toContain('media.izteach.vn');
@@ -230,7 +230,7 @@ describe('HSK2 3.0 Worker BFF, Order Resolution, Course Units & Legacy Admin Syn
     expect(cfkData.lessons).toHaveLength(20);
   });
 
-  it('executes cloudflare-worker-sw-proxy.js in vm sandbox where sandbox.fetch directly returns reversed rawIzUnits (no num/lessonNumber/partNumber) into 22 flat units and 11 lessons while keeping HSK1 & CFK intact', async () => {
+  it('executes cloudflare-worker-sw-proxy.js in vm sandbox where sandbox.fetch directly returns reversed rawIzUnits (no num/lessonNumber/partNumber) into 30 flat units and 15 lessons while keeping HSK1 & CFK intact', async () => {
     const allCoursesData = JSON.parse(
       fs.readFileSync(path.join(REPO_ROOT, 'all_courses_lessons_data.json'), 'utf8')
     );
@@ -418,11 +418,11 @@ describe('HSK2 3.0 Worker BFF, Order Resolution, Course Units & Legacy Admin Syn
     expect(fetchCounts.signin).toBe(1);
     expect(fetchCounts.hsk2ProdUnit).toBe(1);
     expect(hsk2Res.status).toBe(200);
-    expect(hsk2Data.units).toHaveLength(22);
-    expect(hsk2Data.lessons).toHaveLength(11);
+    expect(hsk2Data.units).toHaveLength(30);
+    expect(hsk2Data.lessons).toHaveLength(15);
 
     const flatUnitIds = hsk2Data.units.map((u: any) => u.unitId);
-    expect(new Set(flatUnitIds).size).toBe(22);
+    expect(new Set(flatUnitIds).size).toBe(30);
     expect(flatUnitIds).toEqual(expectedPartUnitIds);
     expect(hsk2Data.units.map((u: any) => u.partNumber)).toEqual(expectedPartNumbers);
     // Verify Part 2 of Lesson 1 was NOT overwritten by Part 1's COURSE_UNIT_MAP ID
@@ -485,7 +485,7 @@ describe('HSK2 3.0 Worker BFF, Order Resolution, Course Units & Legacy Admin Syn
     expect(createData.order.course_id).toBe(HSK2_ID);
     expect(createData.order.course_valid).toBe(true);
     expect(createData.order.amount_valid).toBe(true);
-    expect(createData.order.amount).toBe(890000);
+    expect(createData.order.amount).toBe(360000);
 
     // Mark order paid + called before approval via POST /api/ktn/orders/update
     const patchRes = await harness.workerModule.fetch(
@@ -500,7 +500,7 @@ describe('HSK2 3.0 Worker BFF, Order Resolution, Course Units & Legacy Admin Syn
           contactStatus: 'called',
           paymentDetailedStatus: 'verified_paid',
           paymentTxRef: 'VCB-HSK2-20261117',
-          paymentReceivedAmount: 890000,
+          paymentReceivedAmount: 360000,
         }),
       }),
       harness.env
@@ -565,7 +565,7 @@ describe('HSK2 3.0 Worker BFF, Order Resolution, Course Units & Legacy Admin Syn
     const sortOrders = Array.from(seedBlockMatch![1].matchAll(/,\s*(\d+)\)\s*(?:,|$)/gm)).map((m) =>
       Number(m[1])
     );
-    expect(sortOrders).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(sortOrders).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
   });
 
   it('resolves HSK2 Part-2 unitId and HSK2_Bài 3.1 title without courseId in so-lien-lac-lms.js while preserving HSK1/CFK/Kids', () => {

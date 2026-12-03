@@ -122,17 +122,40 @@ export async function createConsultationOrder({
     throw new RequestError('Nhập họ tên học viên, email nhận hướng dẫn và số điện thoại hợp lệ.');
   }
 
+  const normalizedCourseAlias = /^hsk[-_\s]*mini$/i.test(courseId)
+    ? 'HSK_MINI'
+    : /^combo[-_\s]*6$/i.test(courseId)
+      ? 'BUNDLE_YCT_ALL'
+      : courseId;
+
   const config = await guidance(store);
-  if (!isStaffOrder && !rows(config.course_ids).includes(courseId)) {
+  const allowedCourseIds = rows(config.course_ids);
+  if (!isStaffOrder && !allowedCourseIds.includes(courseId) && !allowedCourseIds.includes(normalizedCourseAlias)) {
     throw new RequestError('Khóa học chưa mở bán qua tư vấn.');
   }
 
-  const course = await deps.resolveServerCoursePrice(env, courseId, { requireActive: true });
-  const resolvedCourseId = course.courseId || courseId;
   const requestedDuration = tidy(input?.durationPreset || input?.duration_preset, 20);
-  const duration = isStaffOrder
+  const initialDuration = isStaffOrder
+    ? (requestedDuration || config.duration_presets?.[normalizedCourseAlias] || config.duration_presets?.[courseId] || '1m')
+    : (config.duration_presets?.[normalizedCourseAlias] || config.duration_presets?.[courseId]);
+
+  let course = await deps.resolveServerCoursePrice(env, normalizedCourseAlias, {
+    requireActive: true,
+    ...(initialDuration ? { durationPreset: initialDuration } : {})
+  });
+  const resolvedCourseId = course.courseId || normalizedCourseAlias;
+  let duration = isStaffOrder
     ? (requestedDuration || config.duration_presets?.[resolvedCourseId] || config.duration_presets?.[courseId] || '1m')
     : (config.duration_presets?.[resolvedCourseId] || config.duration_presets?.[courseId]);
+  if (!duration && course.isBundle) {
+    duration = 'unlimited';
+  }
+  if (duration && duration !== initialDuration) {
+    course = await deps.resolveServerCoursePrice(env, normalizedCourseAlias, {
+      requireActive: true,
+      durationPreset: duration
+    });
+  }
 
   const sandbox = isSepaySandbox(env);
   if (!config.checkout_enabled) {
@@ -141,6 +164,14 @@ export async function createConsultationOrder({
   if (!course.validCourse || !Object.hasOwn(durations, duration || '')) {
     throw new RequestError(
       isStaffOrder ? 'Khóa học hoặc thời hạn không hợp lệ.' : 'Thanh toán đang tạm ngưng. Vui lòng gặp tư vấn viên.',
+      isStaffOrder ? 400 : 503
+    );
+  }
+  if (!course.isBundle && Number(course.monthlyPrice) === 360000 && duration === 'unlimited') {
+    throw new RequestError(
+      isStaffOrder
+        ? 'Khóa video lẻ 360.000đ/tháng không hỗ trợ gói Không giới hạn (chọn 1 tháng hoặc 3 tháng).'
+        : 'Thanh toán đang tạm ngưng. Vui lòng gặp tư vấn viên.',
       isStaffOrder ? 400 : 503
     );
   }

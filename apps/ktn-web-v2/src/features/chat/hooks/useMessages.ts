@@ -9,217 +9,20 @@ import {
 import { useUiStore } from '@/stores/useUiStore';
 import { useAuthStore } from '@/stores/useAuthStore';
 import {
-  DEMO_CHAT_ROOMS,
   DEMO_PINNED_ANNOUNCEMENT,
   DEMO_RICH_MESSAGES,
 } from '@/lib/demoData';
-import { ChatMessage, ChatRoom, PinnedAnnouncement } from '../types/chat.types';
-import type { KtnClassItem } from '@/types/ktn.types';
+import {
+  ChatMessage,
+  ChatRoom,
+  ChatRoomMembersResponse,
+  ChatRoomReadReceiptsResponse,
+  PinnedAnnouncement
+} from '../types/chat.types';
 import { KtnApiError } from '@/services/api/ktnApiClient';
-import { trStatic, translateScheduleText, useI18n } from '@/i18n';
+import { trStatic, useI18n } from '@/i18n';
 
-function reconcileRoomsWithActiveClasses(
-  rooms: ChatRoom[],
-  activeClasses: KtnClassItem[] | undefined,
-  includeMissingActiveClasses: boolean
-): ChatRoom[] {
-  if (!Array.isArray(activeClasses)) {
-    return sortChatRoomsLatestFirst(rooms);
-  }
-  const activeClassMap = new Map<string, KtnClassItem>();
-  for (const cls of activeClasses) {
-    if (cls && cls.active !== false) {
-      const code = String(cls.id || '').trim().toUpperCase();
-      if (code) {
-        activeClassMap.set(code, cls);
-      }
-    }
-  }
-
-  const filteredRooms = rooms
-    .filter((r) => {
-      const rawCode = String(
-        r.classCode || (r.roomId.toLowerCase().startsWith('class:') ? r.roomId.slice(6) : '')
-      )
-        .trim()
-        .toUpperCase();
-      if ((r.type === 'class' || r.roomId.toLowerCase().startsWith('class:')) && rawCode) {
-        return activeClassMap.has(rawCode);
-      }
-      return true;
-    })
-    .map((r) => {
-      const rawCode = String(
-        r.classCode || (r.roomId.toLowerCase().startsWith('class:') ? r.roomId.slice(6) : '')
-      )
-        .trim()
-        .toUpperCase();
-      const matchedCls = rawCode ? activeClassMap.get(rawCode) : undefined;
-      if (matchedCls && (r.type === 'class' || r.roomId.toLowerCase().startsWith('class:'))) {
-        return {
-          ...r,
-          roomId: `class:${rawCode}`,
-          classCode: rawCode,
-          className: matchedCls.name,
-          label: trStatic(
-            `Nhóm Lớp ${rawCode} — ${matchedCls.name}`,
-            `Class Group ${rawCode} — ${translateScheduleText(matchedCls.name, 'en')}`
-          ),
-          shortLabel: trStatic(`Lớp ${rawCode}`, `Class ${rawCode}`),
-          teacherName: matchedCls.teacher_name || r.teacherName,
-          hasMessages: hasRoomRealMessages(r),
-        };
-      }
-      return {
-        ...r,
-        hasMessages: hasRoomRealMessages(r),
-      };
-    });
-
-  if (!includeMissingActiveClasses) {
-    return sortChatRoomsLatestFirst(filteredRooms);
-  }
-
-  const existingCodes = new Set(
-    filteredRooms
-      .map((r) =>
-        String(
-          r.classCode || (r.roomId.toLowerCase().startsWith('class:') ? r.roomId.slice(6) : '')
-        )
-          .trim()
-          .toUpperCase()
-      )
-      .filter(Boolean)
-  );
-
-  const extraClassRooms: ChatRoom[] = [];
-  activeClassMap.forEach((c, code) => {
-    if (!existingCodes.has(code)) {
-      extraClassRooms.push({
-        roomId: `class:${code}`,
-        classCode: code,
-        className: c.name,
-        label: trStatic(
-          `Nhóm Lớp ${code} — ${c.name}`,
-          `Class Group ${code} — ${translateScheduleText(c.name, 'en')}`
-        ),
-        shortLabel: trStatic(`Lớp ${code}`, `Class ${code}`),
-        teacherName: c.teacher_name,
-        type: 'class',
-        unreadCount: 0,
-        lastMessage: '',
-        hasMessages: false,
-        lastMessageAt: null,
-        updatedAt: undefined,
-      });
-    }
-  });
-
-  return sortChatRoomsLatestFirst([...filteredRooms, ...extraClassRooms]);
-}
-
-export function useChatRooms(options?: { refetchInterval?: number | false }) {
-  const isDemoMode = useUiStore((s) => s.isDemoMode);
-  const chatDemoScenario = useUiStore((s) => s.chatDemoScenario);
-  const effectiveScenario = isDemoMode ? chatDemoScenario : 'live_real';
-  const user = useAuthStore((s) => s.user);
-  const queryClient = useQueryClient();
-
-  const effectiveInterval = isDemoMode
-    ? false
-    : options?.refetchInterval !== undefined
-    ? options.refetchInterval
-    : 30000;
-
-  const query = useQuery<ChatRoom[]>({
-    queryKey: ['chat-rooms', user?.email, isDemoMode, effectiveScenario],
-    queryFn: async () => {
-      const cachedClassEntries = queryClient.getQueriesData<KtnClassItem[]>({
-        queryKey: ['ktn-classes'],
-        predicate: (q) => q.queryKey.length < 3 || q.queryKey[2] === isDemoMode,
-      });
-      const activeClasses = cachedClassEntries
-        .map(([, data]) => data)
-        .find((data): data is KtnClassItem[] => Array.isArray(data));
-
-      if (isDemoMode) {
-        let baseRooms = DEMO_CHAT_ROOMS.map((r) => ({
-          ...r,
-          hasMessages: hasRoomRealMessages(r),
-          lastMessageAt: r.updatedAt || null,
-        }));
-        if (effectiveScenario === 'demo_empty') {
-          baseRooms = DEMO_CHAT_ROOMS.map((r) => ({
-            ...r,
-            unreadCount: 0,
-            lastMessage: '',
-            hasMessages: false,
-            lastMessageAt: null,
-            updatedAt: undefined,
-          }));
-        } else if (effectiveScenario === 'demo_unread') {
-          baseRooms = baseRooms.map((r, i) => ({
-            ...r,
-            unreadCount: (r.unreadCount || 0) + (i === 0 ? 5 : 2),
-          }));
-        }
-
-        const reconciled = reconcileRoomsWithActiveClasses(baseRooms, activeClasses, true);
-        return sortChatRoomsLatestFirst(
-          reconciled.filter(
-            (r) =>
-              (r.type !== 'student' && !String(r.roomId || '').toLowerCase().startsWith('student:')) ||
-              hasRoomRealMessages(r)
-          )
-        );
-      }
-      const res = await chatApi.getRooms();
-      queryClient.setQueryData<ChatRoom | null>(
-        ['chat-private-room-meta', user?.email],
-        res.privateRoom || null
-      );
-      const groupRooms =
-        user?.role === 'admin' && Array.isArray(activeClasses)
-          ? reconcileRoomsWithActiveClasses(res.groupRooms || [], activeClasses, true)
-          : res.groupRooms || [];
-      const all: ChatRoom[] = [];
-      const seenRoomIds = new Set<string>();
-      const pushUniqueRoom = (room: ChatRoom) => {
-        const key = String(room.roomId || '').trim().toUpperCase();
-        if (!key || seenRoomIds.has(key)) return;
-        const isStudentDirect =
-          room.type === 'student' || String(room.roomId || '').toLowerCase().startsWith('student:');
-        // 1-1 rooms without real saved messages must not appear in Inbox
-        if (isStudentDirect && !hasRoomRealMessages(room)) {
-          return;
-        }
-        seenRoomIds.add(key);
-        all.push({
-          ...room,
-          hasMessages: hasRoomRealMessages(room),
-        });
-      };
-      for (const r of groupRooms) {
-        pushUniqueRoom(r);
-      }
-      if (res.privateRoom) {
-        pushUniqueRoom(res.privateRoom);
-      }
-      if (res.privateThreads && res.privateThreads.length > 0) {
-        for (const t of res.privateThreads) {
-          pushUniqueRoom(t);
-        }
-      }
-      return sortChatRoomsLatestFirst(all);
-    },
-    enabled: Boolean(user) || isDemoMode,
-    refetchInterval: effectiveInterval,
-    refetchIntervalInBackground: false,
-    staleTime: effectiveInterval === false || Number(effectiveInterval) >= 15000 ? 8000 : 1000,
-  });
-
-  return query;
-}
+export { useChatRooms } from '@/hooks/useChatRooms';
 
 const EMPTY_MESSAGES: ChatMessage[] = [];
 
@@ -246,7 +49,7 @@ function buildMessagesSignature(list: ChatMessage[]): string {
       const rxSig = Array.isArray(m.reactions)
         ? m.reactions.map((r) => `${r.emoji}:${r.count}:${(r.users || []).join(',')}`).join(';')
         : '';
-      return `${m.id}|${m.clientMessageId || ''}|${m.status || 'sent'}|${m.created_at}|${m.content}|${m.attachment?.url || ''}|${rxSig}`;
+      return `${m.id}|${m.clientMessageId || ''}|${m.status || 'sent'}|${m.recalled ? '1' : '0'}|${m.created_at}|${m.content}|${m.attachment?.url || ''}|${rxSig}`;
     })
     .join('~');
 }
@@ -592,8 +395,8 @@ export function useRoomMessages(roomId: string | null) {
           created_at: new Date().toISOString(),
           status: 'failed',
           errorMessage: trStatic(
-            'Mất kết nối máy chủ. Tin nhắn vẫn được lưu trên thiết bị.',
-            'Lost connection to server. Message is still saved on this device.',
+            'Mất kết nối mạng. Tin nhắn vẫn được lưu trên máy.',
+            'Connection lost. Message is saved on this device.',
             lang
           ),
         },
@@ -723,8 +526,28 @@ export function useRoomMessages(roomId: string | null) {
       if (isDemoMode) return;
       return chatApi.markRoomRead(params.roomId, params.lastReadMessageId);
     },
-    onSuccess: () => {
+    onSuccess: (_data, vars) => {
+      queryClient.setQueriesData<ChatRoom[]>(
+        { queryKey: ['chat-rooms'] },
+        (prev) => {
+          if (!Array.isArray(prev)) return prev;
+          const normTarget = String(vars.roomId || '').trim().toUpperCase();
+          return prev.map((r) =>
+            String(r.roomId || '').trim().toUpperCase() === normTarget
+              ? {
+                  ...r,
+                  unreadCount: 0,
+                  unread: false,
+                  lastReadMessageId: vars.lastReadMessageId ?? r.lastReadMessageId,
+                }
+              : r
+          );
+        }
+      );
       queryClient.invalidateQueries({ queryKey: ['chat-rooms'] });
+      if (vars.roomId) {
+        queryClient.invalidateQueries({ queryKey: ['chat-read-receipts', vars.roomId] });
+      }
     },
   });
 
@@ -740,4 +563,187 @@ export function useRoomMessages(roomId: string | null) {
     markRoomRead: markReadMutation.mutate,
     refetch: query.refetch,
   };
+}
+
+export function useRoomMembers(
+  roomId: string | null,
+  options?: { enabled?: boolean }
+) {
+  const isDemoMode = useUiStore((s) => s.isDemoMode);
+  const user = useAuthStore((s) => s.user);
+  const enabled = Boolean(roomId) && (options?.enabled ?? true) && (Boolean(user) || isDemoMode);
+
+  return useQuery<ChatRoomMembersResponse>({
+    queryKey: ['chat-room-members', roomId, user?.email, user?.role, isDemoMode],
+    queryFn: async () => {
+      if (!roomId) {
+        return {
+          roomId: '',
+          roomType: 'class',
+          classInfo: null,
+          teachers: [],
+          students: [],
+          memberCount: 0,
+          viewerRole: user?.role,
+        };
+      }
+      if (isDemoMode) {
+        const classCode = roomId.replace(/^class:/i, '').toUpperCase();
+        const viewerRole = user?.role || 'student';
+        const viewerEmail = String(user?.email || 'hoangngan@khongtunhi.com').toLowerCase();
+        const isStaff = viewerRole === 'teacher' || viewerRole === 'admin';
+        const demoStudents = [
+          {
+            email: 'hoangngan@khongtunhi.com',
+            name: 'Bé Nguyễn Hoàng Ngân',
+            code: 'KTN-HS-01',
+            phone: '0912345601',
+            parentName: 'Chị Lan (PH Hoàng Ngân)',
+            parentPhone: '0912345678',
+            attendance: { present: 16, late: 1, absent: 0, excused: 1, total: 18, lastDate: '2026-11-18', lastStatus: 'present' },
+            notes: 'Phát âm rõ, tích cực giơ tay phát biểu.',
+          },
+          {
+            email: 'minhkhang@khongtunhi.com',
+            name: 'Bé Trần Minh Khang',
+            code: 'KTN-HS-02',
+            phone: '0912345604',
+            parentName: 'Anh Tuấn (PH Minh Khang)',
+            parentPhone: '0987654321',
+            attendance: { present: 15, late: 0, absent: 1, excused: 2, total: 18, lastDate: '2026-11-18', lastStatus: 'present' },
+            notes: 'Cần nhắc nộp bài thu âm đúng hạn.',
+          },
+          {
+            email: 'anman@khongtunhi.com',
+            name: 'Bé Lê An Mẫn',
+            code: 'KTN-HS-04',
+            phone: '0909123456',
+            parentName: 'Chị Hương (PH An Mẫn)',
+            parentPhone: '0909123457',
+            attendance: { present: 18, late: 0, absent: 0, excused: 0, total: 18, lastDate: '2026-11-18', lastStatus: 'present' },
+            notes: '',
+          },
+        ].map((st) => {
+          const canSeeDetail = isStaff || st.email === viewerEmail;
+          return {
+            email: st.email,
+            name: st.name,
+            code: st.code,
+            role: 'student' as const,
+            classCode,
+            isSelf: st.email === viewerEmail,
+            accountStatus: 'active',
+            ...(canSeeDetail
+              ? {
+                  phone: st.phone,
+                  parentName: st.parentName,
+                  parentPhone: st.parentPhone,
+                  enrolledClasses: [classCode],
+                  notes: isStaff ? st.notes : '',
+                  attendance: st.attendance,
+                  canDirectMessage: isStaff,
+                }
+              : { canDirectMessage: false }),
+          };
+        });
+        return {
+          roomId,
+          roomType: 'class',
+          classInfo: {
+            classCode,
+            className: `Lớp ${classCode}`,
+            schedule: '19:30 Thứ 3 & Thứ 6',
+            currentLesson: 18,
+            totalLessons: 25,
+          },
+          teachers: [
+            {
+              email: 'linh.lam@khongtunhi.com',
+              name: 'Cô Lâm Mỹ Linh',
+              code: 'GV-KTN-08',
+              role: 'teacher',
+              isPrimary: true,
+              specialty: 'Chuyên gia YCT & Phản xạ Giao tiếp',
+            },
+          ],
+          students: demoStudents,
+          memberCount: 1 + demoStudents.length,
+          viewerRole,
+        };
+      }
+      return chatApi.getRoomMembers(roomId);
+    },
+    enabled,
+    staleTime: 60_000,
+    retry: 1,
+  });
+}
+
+export function useRoomReadReceipts(
+  roomId: string | null,
+  options?: { enabled?: boolean; refetchInterval?: number | false }
+) {
+  const isDemoMode = useUiStore((s) => s.isDemoMode);
+  const user = useAuthStore((s) => s.user);
+  const enabled = Boolean(roomId) && (options?.enabled ?? true) && (Boolean(user) || isDemoMode);
+
+  return useQuery<ChatRoomReadReceiptsResponse>({
+    queryKey: ['chat-read-receipts', roomId, user?.email, isDemoMode],
+    queryFn: async () => {
+      if (!roomId) {
+        return { roomId: '', roomType: 'class', members: [] };
+      }
+      if (isDemoMode) {
+        return {
+          roomId,
+          roomType: 'class',
+          serverTime: new Date().toISOString(),
+          members: [
+            {
+              email: 'linh.lam@khongtunhi.com',
+              name: 'Cô Lâm Mỹ Linh',
+              role: 'teacher',
+              code: 'GV-KTN-08',
+              lastReadMessageId: 'DEMO-MSG-04',
+              lastReadAt: new Date(Date.now() - 120 * 1000).toISOString(),
+              isRosterMember: true,
+            },
+            {
+              email: 'hoangngan@khongtunhi.com',
+              name: 'Bé Nguyễn Hoàng Ngân',
+              role: 'student',
+              code: 'KTN-HS-01',
+              lastReadMessageId: 'DEMO-MSG-03',
+              lastReadAt: new Date(Date.now() - 1500 * 1000).toISOString(),
+              isRosterMember: true,
+            },
+            {
+              email: 'minhkhang@khongtunhi.com',
+              name: 'Bé Trần Minh Khang',
+              role: 'student',
+              code: 'KTN-HS-02',
+              lastReadMessageId: 'DEMO-MSG-01',
+              lastReadAt: new Date(Date.now() - 80000 * 1000).toISOString(),
+              isRosterMember: true,
+            },
+            {
+              email: 'anman@khongtunhi.com',
+              name: 'Bé Lê An Mẫn',
+              role: 'student',
+              code: 'KTN-HS-04',
+              lastReadMessageId: null,
+              lastReadAt: null,
+              isRosterMember: true,
+            },
+          ],
+        };
+      }
+      return chatApi.getRoomReadReceipts(roomId);
+    },
+    enabled,
+    staleTime: 8_000,
+    refetchInterval: isDemoMode ? false : options?.refetchInterval ?? 15_000,
+    refetchIntervalInBackground: false,
+    retry: 1,
+  });
 }

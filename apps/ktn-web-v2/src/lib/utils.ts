@@ -45,6 +45,13 @@ export function formatDayDividerVi(isoOrMs?: string | number | null): string {
 
 export const formatDateDivider = formatDayDividerVi;
 
+export function formatYmdToDdMmYyyy(ymd?: string | null, fallback = '—'): string {
+  const raw = String(ymd || '').trim();
+  const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return raw || fallback;
+  return `${m[3]}/${m[2]}/${m[1]}`;
+}
+
 export function formatRelativeTimeVi(isoOrMs?: string | number | null): string {
   if (!isoOrMs) return trStatic('Vừa xong', 'Just now');
   const ts = typeof isoOrMs === 'number' ? isoOrMs : Date.parse(isoOrMs);
@@ -94,16 +101,16 @@ export function inspectDlpClient(text: string): DlpCheckResult {
   if (/(?<!\d)(?:\+?84|0)(?:\s*[.-]?\s*\d){8,9}(?!\d)/.test(s)) {
     reasons.push(
       trStatic(
-        'Vì an toàn học đường (DLP), không chia sẻ số điện thoại cá nhân trong nhóm lớp.',
-        'For school safety (DLP), do not share personal phone numbers in class chats.'
+        'Vì an toàn lớp học, không chia sẻ số điện thoại cá nhân trong nhóm lớp.',
+        'For class safety, do not share personal phone numbers in class chats.'
       )
     );
   }
   if (/(?:zalo\.me|facebook\.com|fb\.com|m\.me|t\.me)\//i.test(s)) {
     reasons.push(
       trStatic(
-        'Vì an toàn học đường (DLP), không gửi liên kết mạng xã hội ngoài luồng.',
-        'For school safety (DLP), external social media links are not allowed.'
+        'Vì an toàn lớp học, không gửi liên kết mạng xã hội ngoài luồng.',
+        'For class safety, external social media links are not allowed.'
       )
     );
   }
@@ -166,19 +173,165 @@ export function isTeacherUnassignedNotification(
   );
 }
 
+export function sanitizeMeetingUrl(raw?: string | null): string {
+  const str = String(raw || '').trim();
+  if (!str || !/^https:\/\//i.test(str) || /\s/.test(str) || str.includes('...')) return '';
+  try {
+    const parsed = new URL(str);
+    if (parsed.protocol !== 'https:') return '';
+    const host = String(parsed.hostname || '').toLowerCase();
+    const path = String(parsed.pathname || '').toLowerCase();
+    if (!host || !host.includes('.')) return '';
+    if (
+      host === 'zalo.me' ||
+      host.endsWith('.zalo.me') ||
+      host === 'zaloapp.com' ||
+      host.endsWith('.zaloapp.com') ||
+      host === 'zalo.vn' ||
+      host.endsWith('.zalo.vn')
+    ) {
+      return '';
+    }
+    if (
+      (host === 'voovmeeting.com' || host.endsWith('.voovmeeting.com')) &&
+      (path.includes('/df/') || path.includes('pmi-detail.html'))
+    ) {
+      return '';
+    }
+    return parsed.href;
+  } catch {
+    return '';
+  }
+}
+
+export function extractRecordingUrlFromText(
+  raw?: string | null,
+  lang: 'vi' | 'en' = 'vi'
+): { url: string; error?: string } {
+  const txt = String(raw || '').trim();
+  if (!txt) return { url: '' };
+
+  if (txt.includes('...')) {
+    return {
+      url: '',
+      error:
+        lang === 'en'
+          ? 'This link looks shortened with "...". Please copy and paste the full original URL.'
+          : 'Link đang bị rút gọn dấu "...". Vui lòng sao chép đầy đủ đường dẫn gốc rồi dán lại.',
+    };
+  }
+
+  const httpMatch = txt.match(/http:\/\/[^\s<>"'\])]+/i);
+  const httpsMatch = txt.match(/https:\/\/[^\s<>"'\])]+/i);
+  if (httpMatch && !httpsMatch) {
+    return {
+      url: '',
+      error:
+        lang === 'en'
+          ? 'Replay link must start with https://.'
+          : 'Link video xem lại phải bắt đầu bằng https://.',
+    };
+  }
+
+  let candidate = '';
+  if (httpsMatch) {
+    candidate = httpsMatch[0].replace(/[.,;:!?)\]}]+$/, '');
+  } else {
+    const bareMatch = txt.match(
+      /\b((?:drive\.google\.com|docs\.google\.com|voovmeeting\.com|meeting\.tencent\.com|(?:[a-z0-9-]+\.)?zoom\.us|youtu\.be|youtube\.com|www\.youtube\.com|onedrive\.live\.com)\/[^\s<>"'\])]+)/i
+    );
+    if (bareMatch) {
+      candidate = `https://${bareMatch[1].replace(/[.,;:!?)\]}]+$/, '')}`;
+    } else {
+      candidate = txt;
+    }
+  }
+
+  if (/^https?:\/\//i.test(candidate)) {
+    try {
+      const parsed = new URL(candidate);
+      const host = parsed.hostname.toLowerCase();
+      const path = parsed.pathname.toLowerCase();
+      if (
+        host === 'zalo.me' ||
+        host.endsWith('.zalo.me') ||
+        host === 'zaloapp.com' ||
+        host.endsWith('.zaloapp.com') ||
+        host === 'zalo.vn' ||
+        host.endsWith('.zalo.vn')
+      ) {
+        return {
+          url: '',
+          error:
+            lang === 'en'
+              ? 'Zalo links cannot be used as replay video links. Please paste a Google Drive, VooV, or Zoom link.'
+              : 'Không dùng link Zalo làm link video xem lại. Hãy dùng link Google Drive, VooV hoặc Zoom.',
+        };
+      }
+      if (
+        (host === 'voovmeeting.com' || host.endsWith('.voovmeeting.com')) &&
+        (path.includes('/df/') || path.includes('pmi-detail.html'))
+      ) {
+        return {
+          url: '',
+          error:
+            lang === 'en'
+              ? 'This VooV detail link cannot open the recording. Please paste the recording link (voovmeeting.com/crm/... or Google Drive).'
+              : 'Link trang chi tiết VooV không mở được video xem lại. Vui lòng dán link bản ghi (voovmeeting.com/crm/... hoặc Google Drive).',
+        };
+      }
+    } catch {
+      // fall through
+    }
+  }
+
+  const sanitized = sanitizeMeetingUrl(candidate);
+  if (!sanitized) {
+    return {
+      url: '',
+      error:
+        lang === 'en'
+          ? 'Invalid replay video link (supports Google Drive, VooV, Zoom, YouTube; no Zalo links).'
+          : 'Link video xem lại chưa đúng (hỗ trợ Google Drive, VooV, Zoom, YouTube; không dùng link Zalo).',
+    };
+  }
+  return { url: sanitized };
+}
+
+export function formatRecordingSourceLabel(
+  rawUrl?: string | null,
+  lang: 'vi' | 'en' = 'vi'
+): string {
+  const clean = sanitizeMeetingUrl(rawUrl);
+  if (!clean) return lang === 'en' ? 'Class video' : 'Video buổi học';
+  try {
+    const host = new URL(clean).hostname.toLowerCase().replace(/^www\./, '');
+    if (host.includes('drive.google.com') || host.includes('docs.google.com')) return 'Google Drive';
+    if (host.includes('voovmeeting.com') || host.includes('meeting.tencent.com')) return 'VooV';
+    if (host.includes('zoom.us')) return 'Zoom';
+    if (host.includes('youtube.com') || host.includes('youtu.be')) return 'YouTube';
+    if (host.includes('onedrive.live.com') || host.includes('sharepoint.com')) return 'OneDrive';
+    return lang === 'en' ? 'Class video' : 'Video buổi học';
+  } catch {
+    return lang === 'en' ? 'Class video' : 'Video buổi học';
+  }
+}
+
 export function resolveNotificationLink(
   notif?: NotificationLinkInput | null,
   userRole?: string | null
 ): string {
   if (!notif) return '/';
   const type = String(notif.type || notif.eventType || '').trim();
+  const notifClassCodeRaw =
+    notif.classCode || (notif as { class_code?: string | null }).class_code || '';
   const rawActionUrl = String(notif.actionUrl || notif.action_url || notif.url || '').trim();
   const effectiveRole = String(userRole || notif.userRole || notif.role || '')
     .trim()
     .toLowerCase();
 
   let actionUrl = rawActionUrl;
-  // 0. Valid external meeting room URL (for class_reminder with online room like Zoom/Meet)
+  // 0. Valid external meeting room URL (for class_reminder with online room like Zoom/Meet), blocking zalo.me & junk
   if (/^https?:\/\//i.test(rawActionUrl)) {
     try {
       const parsedUrl = new URL(rawActionUrl);
@@ -189,11 +342,16 @@ export function resolveNotificationLink(
         host === 'localhost' ||
         host === '127.0.0.1';
       if (!isInternalPortal) {
-        return rawActionUrl;
+        const safeMeeting = sanitizeMeetingUrl(rawActionUrl);
+        if (safeMeeting) {
+          return safeMeeting;
+        }
+        actionUrl = '';
+      } else {
+        actionUrl = `${parsedUrl.pathname}${parsedUrl.search}${parsedUrl.hash}`;
       }
-      actionUrl = `${parsedUrl.pathname}${parsedUrl.search}${parsedUrl.hash}`;
     } catch {
-      return rawActionUrl;
+      actionUrl = '';
     }
   }
 
@@ -255,7 +413,7 @@ export function resolveNotificationLink(
             : `class:${fallbackRoom.toUpperCase()}`;
           return `/chat?room=${encodeURIComponent(normRoom)}`;
         }
-        const fallbackCls = normalizeClassCodeValue(notif.classCode || queryClass);
+        const fallbackCls = normalizeClassCodeValue(notifClassCodeRaw || queryClass);
         if (fallbackCls) {
           return `/classrooms?class=${encodeURIComponent(fallbackCls)}`;
         }
@@ -267,21 +425,80 @@ export function resolveNotificationLink(
       }
     } else if (effectiveRole === 'teacher') {
       if (targetRoute.startsWith('/admin')) {
-        const fallbackCls = normalizeClassCodeValue(notif.classCode || queryClass);
+        const fallbackCls = normalizeClassCodeValue(notifClassCodeRaw || queryClass);
         return fallbackCls
           ? `/teacher/classes?class=${encodeURIComponent(fallbackCls)}`
           : '/teacher/classes';
       }
     } else if (effectiveRole === 'advisor') {
-      if (
-        targetRoute.startsWith('/teacher') ||
-        (targetRoute.startsWith('/admin') && !targetRoute.startsWith('/admin/consultations'))
-      ) {
+      const targetPathOnly = String(targetRoute || '').split('?')[0].split('#')[0];
+      const isAdvisorConsultationPath =
+        targetPathOnly === '/' ||
+        targetPathOnly === '/consultations' ||
+        targetPathOnly.startsWith('/consultations/') ||
+        targetPathOnly === '/admin/consultations' ||
+        targetPathOnly.startsWith('/admin/consultations/');
+      if (!isAdvisorConsultationPath) {
         return '/admin/consultations';
+      }
+    } else if (effectiveRole === 'writer') {
+      const targetPathOnly = String(targetRoute || '').split('?')[0].split('#')[0];
+      const isWriterPath =
+        targetPathOnly === '/' ||
+        targetPathOnly === '/writer' ||
+        targetPathOnly.startsWith('/writer/') ||
+        targetPathOnly === '/dang-bai' ||
+        targetPathOnly.startsWith('/dang-bai/');
+      if (!isWriterPath) {
+        return '/writer';
       }
     }
     return targetRoute;
   };
+
+  // 0.4. Direct consultation deep-links (must precede generic /admin catch-all)
+  const cleanRoutePathOnly = cleanRoute.split('?')[0].split('#')[0];
+  if (
+    cleanRoutePathOnly === '/admin/consultations' ||
+    cleanRoutePathOnly.startsWith('/admin/consultations/') ||
+    cleanRoutePathOnly === '/consultations' ||
+    cleanRoutePathOnly.startsWith('/consultations/')
+  ) {
+    return applyRoleSafety(cleanRoute);
+  }
+
+  // 0.45. Tuition Collection & Reminder deep-links across Student / Teacher / Admin
+  if (
+    type === 'tuition_due_soon' ||
+    type === 'tuition_overdue' ||
+    type === 'tuition_paid_confirmed' ||
+    type === 'tuition_class_alert' ||
+    type === 'tuition_admin_summary' ||
+    type === 'tuition_transfer_claimed' ||
+    type === 'tuition_teacher_report'
+  ) {
+    const cls = normalizeClassCodeValue(notifClassCodeRaw || queryClass);
+    if (
+      type === 'tuition_admin_summary' ||
+      type === 'tuition_transfer_claimed' ||
+      type === 'tuition_teacher_report' ||
+      effectiveRole === 'admin'
+    ) {
+      if (effectiveRole === 'admin') {
+        if (cls) return `/admin/classes?tuitionClass=${encodeURIComponent(cls)}`;
+        return '/admin/classes?tuition=attention';
+      }
+    }
+    if (type === 'tuition_class_alert' || effectiveRole === 'teacher') {
+      return cls
+        ? `/teacher/classes?class=${encodeURIComponent(cls)}&tuition=1`
+        : '/teacher/classes';
+    }
+    if (type === 'tuition_paid_confirmed') {
+      return cls ? `/classrooms?class=${encodeURIComponent(cls)}` : '/?tuition=open';
+    }
+    return applyRoleSafety('/?tuition=open');
+  }
 
   // 0.5. Teacher Forum Inbox notification
   if (
@@ -296,7 +513,17 @@ export function resolveNotificationLink(
       : qIndex >= 0
       ? cleanRoute.slice(qIndex)
       : '';
-    return applyRoleSafety(`/teacher/forum${qs}`);
+    return applyRoleSafety(qs ? `/teacher/forum${qs}` : '/teacher/forum');
+  }
+
+  // 0.55. Teacher Lesson Completion Reminder -> opens /teacher?class=<CODE> (or /teacher)
+  if (type === 'teaching_completion_reminder') {
+    const cls = normalizeClassCodeValue(
+      notifClassCodeRaw ||
+        queryClass ||
+        (/^class:/i.test(String(notif.roomId || '')) ? notif.roomId : '')
+    );
+    return applyRoleSafety(cls ? `/teacher?class=${encodeURIComponent(cls)}` : '/teacher');
   }
 
   // 0.6. Class Created / Teacher Reassigned / Course Request Reviewed / Teacher Classes
@@ -323,7 +550,7 @@ export function resolveNotificationLink(
       return applyRoleSafety('/teacher/classes');
     }
     const cls = normalizeClassCodeValue(
-      notif.classCode ||
+      notifClassCodeRaw ||
         queryClass ||
         (/^class:/i.test(String(notif.roomId || '')) ? notif.roomId : '')
     );
@@ -338,7 +565,7 @@ export function resolveNotificationLink(
     const lopJoinMatch = cleanRoute.match(/^\/lop\/([^/?#]+)/i);
     const classroomJoinMatch = cleanRoute.match(/^\/classrooms\/([^/?#]+)/i);
     const cls = normalizeClassCodeValue(
-      notif.classCode ||
+      notifClassCodeRaw ||
         queryClass ||
         lopJoinMatch?.[1] ||
         classroomJoinMatch?.[1] ||
@@ -354,7 +581,21 @@ export function resolveNotificationLink(
       const m = actionUrl.match(/[?&]hwId=([^&#]+)/);
       if (m?.[1]) hwId = decodeURIComponent(m[1]);
     }
-    return applyRoleSafety(hwId ? `/teacher?hwId=${encodeURIComponent(hwId)}` : '/teacher');
+    const clsFromNotif = normalizeClassCodeValue(notifClassCodeRaw || queryClass);
+    let sessFromUrl = '';
+    if (actionUrl.includes('session=')) {
+      const ms = actionUrl.match(/[?&]session=([^&#]+)/);
+      if (ms?.[1]) sessFromUrl = decodeURIComponent(ms[1]);
+    }
+    const rawSessNotif =
+      notif.sessionNum ?? (notif as { session_num?: number | string | null }).session_num;
+    const sessNum = String(rawSessNotif || sessFromUrl || '').trim();
+    const params = new URLSearchParams();
+    if (clsFromNotif) params.set('class', clsFromNotif);
+    if (sessNum) params.set('session', sessNum);
+    if (hwId) params.set('hwId', hwId);
+    const qs = params.toString();
+    return applyRoleSafety(qs ? `/teacher?${qs}` : '/teacher');
   }
 
   // 2. Admin order or teacher approval notification
@@ -399,8 +640,8 @@ export function resolveNotificationLink(
       const m = actionUrl.match(/(?:[?&])(?:room|roomId)=([^&#]+)/);
       if (m?.[1]) room = decodeURIComponent(m[1]);
     }
-    if (!room && (notif.classCode || queryClass)) {
-      const rawCls = String(notif.classCode || queryClass).trim();
+    if (!room && (notifClassCodeRaw || queryClass)) {
+      const rawCls = String(notifClassCodeRaw || queryClass).trim();
       room = /^(?:class:|course:|(?:direct:)?student:)/i.test(rawCls)
         ? rawCls.replace(/^direct:student:/i, 'student:')
         : `class:${rawCls.toUpperCase()}`;
@@ -428,7 +669,7 @@ export function resolveNotificationLink(
     type === 'homework_assigned' &&
     Boolean(rawCourseId) &&
     !isLiveClassCourse &&
-    !notif.classCode &&
+    !notifClassCodeRaw &&
     !queryClass &&
     !lopMatch &&
     !classroomMatch;
@@ -436,9 +677,12 @@ export function resolveNotificationLink(
   if (
     !isOnlineVideoCourseHwAssigned &&
     (type === 'class_reminder' ||
+      type === 'class_schedule_reminder' ||
       type === 'schedule_changed' ||
       type === 'session_cancelled' ||
       type === 'homework_assigned' ||
+      type === 'homework_reminder' ||
+      type === 'attendance_alert' ||
       type === 'class_joined' ||
       isLiveClassCourse ||
       lopMatch ||
@@ -456,7 +700,7 @@ export function resolveNotificationLink(
     }
     const cls = normalizeClassCodeValue(
       (isLiveClassCourse ? rawCourseId.slice(6) : '') ||
-        notif.classCode ||
+        notifClassCodeRaw ||
         queryCls ||
         lopMatch?.[1] ||
         classroomMatch?.[1] ||
@@ -519,10 +763,13 @@ export function resolveNotificationLink(
     return applyRoleSafety(qs ? `/learning?${qs}` : '/learning');
   }
 
+  if (cleanRoute.startsWith('/writer') || cleanRoute.startsWith('/dang-bai')) {
+    return applyRoleSafety(cleanRoute);
+  }
   if (cleanRoute.startsWith('/teacher')) {
     return applyRoleSafety(cleanRoute);
   }
-  return '/notifications';
+  return applyRoleSafety('/notifications');
 }
 
 export function sanitizePostLoginRedirect(
@@ -562,12 +809,29 @@ export function sanitizePostLoginRedirect(
   if (role === 'teacher' && cleaned.startsWith('/admin')) {
     return resolveNotificationLink({ actionUrl: cleaned }, 'teacher');
   }
-  if (
-    role === 'advisor' &&
-    (cleaned.startsWith('/teacher') ||
-      (cleaned.startsWith('/admin') && !cleaned.startsWith('/admin/consultations')))
-  ) {
-    return '/admin/consultations';
+  if (role === 'advisor') {
+    const cleanedPathOnly = String(cleaned || '').split('?')[0].split('#')[0];
+    const isAdvisorAllowed =
+      cleanedPathOnly === '/' ||
+      cleanedPathOnly === '/consultations' ||
+      cleanedPathOnly.startsWith('/consultations/') ||
+      cleanedPathOnly === '/admin/consultations' ||
+      cleanedPathOnly.startsWith('/admin/consultations/');
+    if (!isAdvisorAllowed) {
+      return '/admin/consultations';
+    }
+  }
+  if (role === 'writer') {
+    const cleanedPathOnly = String(cleaned || '').split('?')[0].split('#')[0];
+    const isWriterAllowed =
+      cleanedPathOnly === '/' ||
+      cleanedPathOnly === '/writer' ||
+      cleanedPathOnly.startsWith('/writer/') ||
+      cleanedPathOnly === '/dang-bai' ||
+      cleanedPathOnly.startsWith('/dang-bai/');
+    if (!isWriterAllowed) {
+      return '/writer';
+    }
   }
   return cleaned || '/';
 }
@@ -634,7 +898,7 @@ export const CANONICAL_IZTEACH_COURSE_TITLES: Record<string, CanonicalCourseMeta
   '65e7636a0a1b61000825c2ef': {
     id: '65e7636a0a1b61000825c2ef',
     code: 'MINI-01',
-    title: 'Tiếng Trung Trẻ Em Mini 1 (Khóa học cho bé 4 – 6 tuổi)',
+    title: 'Tiếng Trung Trẻ Em Mini 1 (Khóa học cho bé 5 – 6 tuổi)',
     shortTitle: 'Tiếng Trung Trẻ Em Mini 1'
   },
   '6600fa477c18b80008c53c88': {
@@ -714,6 +978,12 @@ export const CANONICAL_IZTEACH_COURSE_TITLES: Record<string, CanonicalCourseMeta
     code: 'HSK-PREP-EN',
     title: 'Chinese + HSK Exam Preparation (Song ngữ Quốc tế)',
     shortTitle: 'Chinese + HSK Exam Prep'
+  },
+  HSK_MINI: {
+    id: 'HSK_MINI',
+    code: 'HSK-MINI',
+    title: 'Khóa học Tiếng Trung Cấp 2–3 HSK Mini',
+    shortTitle: 'HSK Mini'
   }
 };
 
@@ -1336,6 +1606,21 @@ export function formatExerciseDisplayTitle(
   }
   return `${tr('Bài', 'Ex.')} ${num}: ${cleaned}`;
 }
+
+export function formatShortPersonName(rawName?: string | null): string {
+  const withoutParen = String(rawName || '')
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!withoutParen) return '';
+  if (withoutParen.includes('@')) {
+    return withoutParen.split('@')[0];
+  }
+  const parts = withoutParen.split(' ').filter(Boolean);
+  if (parts.length <= 2) return withoutParen;
+  return `${parts[parts.length - 2]} ${parts[parts.length - 1]}`;
+}
+
 
 
 

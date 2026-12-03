@@ -1,0 +1,380 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  Copy,
+  Check,
+  CreditCard,
+  MessageSquare,
+  Phone,
+  X,
+} from 'lucide-react';
+import { ktnApi } from '@/services/api/ktnApiClient';
+import { useAuthStore } from '@/stores/useAuthStore';
+import { useUiStore } from '@/stores/useUiStore';
+import { useI18n } from '@/i18n';
+import type { KtnStudentSelfTuitionItem } from '@/types/ktn.types';
+import { formatTuitionVnd, getStudentTuitionBadgeMeta } from './tuitionUtils';
+
+const SNOOZE_KEY = 'ktn_tuition_overlay_snoozed_v1';
+
+function readSnoozedFlag(): boolean {
+  try {
+    return typeof sessionStorage !== 'undefined' && sessionStorage.getItem(SNOOZE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export const StudentTuitionReminderOverlay: React.FC = () => {
+  const { tr } = useI18n();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const queryClient = useQueryClient();
+  const user = useAuthStore((s) => s.user);
+  const addToast = useUiStore((s) => s.addToast);
+
+  const isStudent = user?.role === 'student' && Boolean(user?.email);
+  const [snoozed, setSnoozed] = useState<boolean>(() => readSnoozedFlag());
+  const [manualOpen, setManualOpen] = useState<boolean>(false);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [transferNotes, setTransferNotes] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (searchParams.get('tuition') === 'open' && isStudent) {
+      setManualOpen(true);
+    }
+  }, [searchParams, isStudent]);
+
+  const tuitionQuery = useQuery({
+    queryKey: ['ktn-student-my-tuition', user?.email],
+    queryFn: async () => {
+      if (typeof ktnApi?.getMyTuition !== 'function') return null;
+      return ktnApi.getMyTuition();
+    },
+    enabled: isStudent,
+    staleTime: 60_000,
+    retry: false,
+  });
+
+  const claimMutation = useMutation({
+    mutationFn: async (vars: { classCode: string; note?: string }) =>
+      ktnApi.claimMyTuitionTransfer(vars),
+    onSuccess: (_res, vars) => {
+      void queryClient.invalidateQueries({ queryKey: ['ktn-student-my-tuition'] });
+      addToast({
+        title: tr(`Đã báo Quản lý xác nhận chuyển khoản lớp ${vars.classCode}`, 'Notified Admin of transfer'),
+        variant: 'success',
+      });
+    },
+    onError: (err) => {
+      addToast({
+        title: tr('Không gửi được thông báo chuyển khoản', 'Failed to submit transfer notice'),
+        description: err instanceof Error ? err.message : undefined,
+        variant: 'error',
+      });
+    },
+  });
+
+  const data = tuitionQuery.data;
+  const overlayItems = data?.overlayItems || [];
+  const bannerItems = data?.bannerItems || [];
+  const allItems = data?.allItems || [];
+  const strictLock = Boolean(data?.strictLock);
+  const isLearningOrClass =
+    location.pathname.startsWith('/learning') || location.pathname.startsWith('/classrooms');
+
+  const activeModalItems: KtnStudentSelfTuitionItem[] = useMemo(() => {
+    if (strictLock && isLearningOrClass && overlayItems.length > 0) {
+      return overlayItems;
+    }
+    if (manualOpen) {
+      return bannerItems.length > 0 ? bannerItems : allItems;
+    }
+    if (overlayItems.length > 0 && (!snoozed || (strictLock && isLearningOrClass))) {
+      return overlayItems;
+    }
+    return [];
+  }, [manualOpen, bannerItems, allItems, overlayItems, snoozed, strictLock, isLearningOrClass]);
+
+  if (!isStudent || !data || !data.ok) return null;
+
+  const canDismissModal = !(strictLock && isLearningOrClass);
+  const showBanner = bannerItems.length > 0 && activeModalItems.length === 0;
+  const primaryBanner = bannerItems[0];
+
+  const closeManualOrSnooze = () => {
+    if (!canDismissModal) return;
+    setManualOpen(false);
+    setSnoozed(true);
+    try {
+      sessionStorage.setItem(SNOOZE_KEY, '1');
+    } catch {
+      // ignore storage errors
+    }
+    if (searchParams.get('tuition') === 'open') {
+      const next = new URLSearchParams(searchParams);
+      next.delete('tuition');
+      setSearchParams(next, { replace: true });
+    }
+  };
+
+  return (
+    <>
+      {showBanner && primaryBanner && (
+        <div
+          data-testid="student-tuition-banner"
+          className={`mx-auto mt-2 flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-xs shadow-2xs ${
+            primaryBanner.effectiveStatus === 'overdue' || primaryBanner.effectiveStatus === 'due_today'
+              ? 'border-rose-300 bg-rose-50 text-rose-950'
+              : 'border-amber-300 bg-amber-50 text-amber-950'
+          }`}
+        >
+          <div className="flex min-w-0 items-center gap-2">
+            {primaryBanner.effectiveStatus === 'overdue' || primaryBanner.effectiveStatus === 'due_today' ? (
+              <AlertTriangle className="h-4 w-4 shrink-0 text-rose-700" />
+            ) : (
+              <Clock className="h-4 w-4 shrink-0 text-amber-700" />
+            )}
+            <p className="min-w-0 truncate font-semibold">
+              {primaryBanner.effectiveStatus === 'overdue'
+                ? tr(
+                    `Nhắc học phí lớp ${primaryBanner.className}: Đã quá hạn ${Math.abs(primaryBanner.daysUntilDue || 1)} ngày (${formatTuitionVnd(primaryBanner.remainingAmount || primaryBanner.amountDue)}).`,
+                    `Tuition overdue for ${primaryBanner.className}`
+                  )
+                : tr(
+                    `Nhắc nhẹ học phí lớp ${primaryBanner.className}: ${
+                      primaryBanner.daysUntilDue === 0
+                        ? 'Đến hạn hôm nay'
+                        : `Còn ${primaryBanner.daysUntilDue} ngày đến hạn`
+                    } (${formatTuitionVnd(primaryBanner.remainingAmount || primaryBanner.amountDue)}).`,
+                    `Tuition reminder for ${primaryBanner.className}`
+                  )}
+            </p>
+          </div>
+          <button
+            type="button"
+            data-testid="student-tuition-open-modal-btn"
+            onClick={() => setManualOpen(true)}
+            className="shrink-0 rounded-lg bg-red-800 px-3 py-1 text-[11px] font-bold text-white hover:bg-red-900"
+          >
+            {tr('Xem thông tin đóng phí', 'View Payment Info')}
+          </button>
+        </div>
+      )}
+
+      {activeModalItems.length > 0 && (
+        <div
+          data-testid="student-tuition-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label={tr('Nhắc nhở hoàn tất học phí để tiếp tục học', 'Tuition Reminder')}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 backdrop-blur-xs"
+        >
+          <div className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-red-200 bg-white shadow-2xl">
+            <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-red-900 to-red-800 px-4 py-3 text-white">
+              <div className="flex items-center gap-2">
+                <CreditCard className="h-5 w-5 text-amber-300" />
+                <div>
+                  <h2 className="font-display text-sm font-extrabold">
+                    {tr('Nhắc nhở hoàn tất học phí lớp học', 'Class Tuition Reminder')}
+                  </h2>
+                  <p className="text-[11px] text-red-100">
+                    {tr('Hoàn tất học phí đúng hạn để bé tiếp tục tham gia đầy đủ lộ trình.', 'Complete tuition to continue learning seamlessly.')}
+                  </p>
+                </div>
+              </div>
+              {canDismissModal && (
+                <button
+                  type="button"
+                  onClick={closeManualOrSnooze}
+                  aria-label={tr('Đóng', 'Close')}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 text-xs">
+              {activeModalItems.map((item) => {
+                const badge = getStudentTuitionBadgeMeta(item.effectiveStatus, item.daysUntilDue);
+                const amount = item.remainingAmount || item.amountDue;
+                const copyStr = `${item.paymentInfo.bankName} - STK: ${item.paymentInfo.accountNo} - Nội dung: ${item.paymentInfo.transferContent} - Số tiền: ${formatTuitionVnd(amount)}`;
+
+                return (
+                  <div
+                    key={item.classCode}
+                    className="space-y-3 rounded-xl border border-stone-200 bg-stone-50/70 p-3"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <p className="font-display text-sm font-extrabold text-stone-900">
+                          {item.className} ({item.classCode})
+                        </p>
+                        <p className="text-[11px] text-stone-600">
+                          {item.cycleLabel ? `${item.cycleLabel} · ` : ''}
+                          {item.dueDate ? tr(`Hạn đóng: ${item.dueDate}`, `Due: ${item.dueDate}`) : ''}
+                        </p>
+                      </div>
+                      <span className={`rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold ${badge.pillClass}`}>
+                        {badge.labelVi}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between rounded-xl border border-red-200 bg-white px-3 py-2">
+                      <span className="font-semibold text-stone-600">
+                        {tr('Số tiền cần hoàn tất:', 'Amount due:')}
+                      </span>
+                      <span className="font-display text-base font-extrabold text-red-800">
+                        {formatTuitionVnd(amount)}
+                      </span>
+                    </div>
+
+                    {item.bankNote && (
+                      <p className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-950">
+                        {item.bankNote}
+                      </p>
+                    )}
+
+                    {item.paymentInfo.hasBankAccount && item.paymentInfo.qrUrl ? (
+                      <div className="flex flex-col items-center gap-2 rounded-xl border border-stone-200 bg-white p-3 sm:flex-row">
+                        <img
+                          src={item.paymentInfo.qrUrl}
+                          alt="VietQR"
+                          className="h-32 w-32 shrink-0 rounded-lg border border-stone-200 object-contain"
+                        />
+                        <div className="min-w-0 flex-1 space-y-1 text-[11px] text-stone-700">
+                          <p>
+                            {tr('Ngân hàng:', 'Bank:')} <strong>{item.paymentInfo.bankName}</strong>
+                          </p>
+                          <p>
+                            {tr('Số tài khoản:', 'Account:')} <strong className="font-mono">{item.paymentInfo.accountNo}</strong>
+                          </p>
+                          <p>
+                            {tr('Chủ tài khoản:', 'Account name:')} <strong>{item.paymentInfo.accountName}</strong>
+                          </p>
+                          <p>
+                            {tr('Nội dung CK:', 'Memo:')}{' '}
+                            <strong className="font-mono text-red-800">{item.paymentInfo.transferContent}</strong>
+                          </p>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await navigator.clipboard.writeText(copyStr);
+                                setCopiedCode(item.classCode);
+                                addToast({ title: tr('Đã sao chép thông tin chuyển khoản', 'Copied transfer info'), variant: 'success' });
+                              } catch {
+                                addToast({ title: tr('Hãy sao chép thủ công', 'Copy manually'), variant: 'warning' });
+                              }
+                            }}
+                            className="mt-1 inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-stone-50 px-2.5 py-1 text-[11px] font-bold text-stone-800 hover:bg-stone-100"
+                          >
+                            {copiedCode === item.classCode ? <Check className="h-3 w-3 text-emerald-700" /> : <Copy className="h-3 w-3" />}
+                            <span>{tr('Sao chép thông tin CK', 'Copy Payment Info')}</span>
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="rounded-xl border border-amber-200 bg-white p-3 text-[11px] text-stone-700">
+                        <p className="font-bold text-stone-900">
+                          {tr('Hướng dẫn đóng phí:', 'Payment Instructions:')}
+                        </p>
+                        <p className="mt-0.5">
+                          {tr(
+                            `Vui lòng liên hệ Giáo viên lớp hoặc Hotline trung tâm ${item.paymentInfo.hotline} để nhận mã chuyển khoản chính xác (Nội dung: ${item.paymentInfo.transferContent}).`,
+                            `Contact class teacher or hotline ${item.paymentInfo.hotline}.`
+                          )}
+                        </p>
+                      </div>
+                    )}
+
+                    {item.transferClaimedAt ? (
+                      <div className="flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] font-bold text-emerald-900">
+                        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
+                        <span>
+                          {tr('Bạn đã báo đã chuyển khoản — Quản lý đang đối soát và xác nhận.', 'Transfer claim submitted for review.')}
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="space-y-1.5">
+                        <input
+                          type="text"
+                          value={transferNotes[item.classCode] || ''}
+                          onChange={(e) =>
+                            setTransferNotes((prev) => ({ ...prev, [item.classCode]: e.target.value }))
+                          }
+                          placeholder={tr('Ghi chú chuyển khoản (VD: Đã CK lúc 19h MB Bank)...', 'Optional transfer note...')}
+                          className="w-full rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs"
+                        />
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            data-testid="student-tuition-claim-btn"
+                            disabled={claimMutation.isPending}
+                            onClick={() =>
+                              claimMutation.mutate({
+                                classCode: item.classCode,
+                                note: transferNotes[item.classCode],
+                              })
+                            }
+                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-800 disabled:opacity-50"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            <span>{tr('Tôi đã chuyển khoản — Báo Quản lý', 'I Paid — Notify Admin')}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (canDismissModal) closeManualOrSnooze();
+                              navigate(`/chat?room=class:${encodeURIComponent(item.classCode)}`);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-bold text-stone-700 hover:bg-stone-100"
+                          >
+                            <MessageSquare className="h-3.5 w-3.5 text-red-800" />
+                            <span>{tr('Nhắn GV', 'Message Teacher')}</span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-200 bg-stone-50 px-4 py-3 text-xs">
+              <a
+                href={`tel:${(activeModalItems[0]?.paymentInfo?.hotline || '0988974685').replace(/\s+/g, '')}`}
+                className="inline-flex items-center gap-1 font-bold text-red-800 hover:underline"
+              >
+                <Phone className="h-3.5 w-3.5" />
+                <span>Hotline: {activeModalItems[0]?.paymentInfo?.hotline || '0988 974 685'}</span>
+              </a>
+
+              {canDismissModal ? (
+                <button
+                  type="button"
+                  data-testid="student-tuition-snooze-btn"
+                  onClick={closeManualOrSnooze}
+                  className="rounded-xl border border-stone-300 bg-white px-3.5 py-1.5 font-bold text-stone-700 hover:bg-stone-100"
+                >
+                  {tr('Để sau, vào học tiếp', 'Remind later, continue learning')}
+                </button>
+              ) : (
+                <span className="text-[11px] font-semibold text-rose-700">
+                  {tr('Vui lòng xác nhận chuyển khoản hoặc liên hệ trung tâm.', 'Please submit transfer notice or contact center.')}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+};

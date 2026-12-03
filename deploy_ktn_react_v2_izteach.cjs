@@ -316,11 +316,36 @@ function assertCustomPageWriteAllowed(pageId, allowProdOverwrite) {
   }
 }
 
+async function fetchWithRetry(url, init = {}, maxAttempts = 4) {
+  let lastError = null;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      const res = await fetch(url, init);
+      if ((res.status === 429 || res.status >= 500) && attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 500 * attempt));
+        continue;
+      }
+      return res;
+    } catch (err) {
+      lastError = err;
+      if (attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 500 * attempt));
+        continue;
+      }
+      const causeText = err && err.cause ? ` (${err.cause.code || err.cause.message || err.cause})` : '';
+      const wrapped = new Error(`${err.message}${causeText}`);
+      wrapped.cause = err.cause;
+      throw wrapped;
+    }
+  }
+  throw lastError || new Error('fetchWithRetry failed');
+}
+
 async function getSignedUrl(token, s3Key, mimeType) {
   const signEndpoint = `${IZTEACH_API_BASE}/resource/signed-url?key=${encodeURIComponent(
     s3Key
   )}&contentType=${encodeURIComponent(mimeType)}`;
-  const res = await fetch(signEndpoint, { headers: { Authorization: token } });
+  const res = await fetchWithRetry(signEndpoint, { headers: { Authorization: token } });
   if (!res.ok) throw new Error(`Signed URL request failed for ${s3Key}: HTTP ${res.status}`);
   const data = await res.json();
   return typeof data === 'string'
@@ -329,7 +354,7 @@ async function getSignedUrl(token, s3Key, mimeType) {
 }
 
 async function uploadBufferToS3(signedUrl, buffer, mimeType) {
-  const res = await fetch(signedUrl, {
+  const res = await fetchWithRetry(signedUrl, {
     method: 'PUT',
     headers: {
       'Content-Type': mimeType,
@@ -342,7 +367,7 @@ async function uploadBufferToS3(signedUrl, buffer, mimeType) {
 }
 
 async function verifyAssetOnCdn(asset) {
-  const res = await fetch(asset.cdnUrl, {
+  const res = await fetchWithRetry(asset.cdnUrl, {
     method: 'GET',
     headers: { 'Cache-Control': 'no-cache' },
   });
@@ -388,7 +413,7 @@ async function resolveIzTeachAdminToken() {
     if (existing) return existing;
     throw new Error('Missing IZTEACH_ADMIN_TOKEN and IZTEACH_ADMIN_PASSWORD in environment.');
   }
-  const res = await fetch(`${IZTEACH_AUTH_API_BASE}/signin`, {
+  const res = await fetchWithRetry(`${IZTEACH_AUTH_API_BASE}/signin`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -437,7 +462,7 @@ async function fetchCustomPageData(token, pageIdOrSlug, vendorId) {
     'ol-vendor-id': vendorId,
   };
   if (token) headers.Authorization = token;
-  const res = await fetch(url, { headers });
+  const res = await fetchWithRetry(url, { headers });
   if (!res.ok) return null;
   return res.json().catch(() => null);
 }
@@ -527,7 +552,7 @@ async function updateCustomPageVendorSetting(token, payload, existingPage = null
     sections: payload.sections,
   };
 
-  const res = await fetch(url, {
+  const res = await fetchWithRetry(url, {
     method: 'PUT',
     headers: {
       'Content-Type': 'application/json',
@@ -890,6 +915,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error('[KTN-DEPLOY-V3] ❌ ERROR:', err.message);
+  console.error('[KTN-DEPLOY-V3] ❌ ERROR:', err.message, err.cause || '');
   process.exit(1);
 });

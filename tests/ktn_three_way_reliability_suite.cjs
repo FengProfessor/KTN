@@ -887,10 +887,10 @@ async function runSuite() {
     }
 
     record(
-      'A1-CURRICULUM-357',
+      'A1-CURRICULUM-361',
       'GROUP_A',
-      '18 courses / 357 lessons unique 24-hex unitIds, 100% HLS streams, 0 fabricated exercises',
-      totalLessons === 357 && seenUnitIds.size === 357 && fabricatedCount === 0 && missingStreamCount === 0,
+      '18 courses / 361 lessons unique 24-hex unitIds, 100% HLS streams, 0 fabricated exercises',
+      totalLessons === 361 && seenUnitIds.size === 361 && fabricatedCount === 0 && missingStreamCount === 0,
       `courses=${courseIds.length}, lessons=${totalLessons}, uniqueUnits=${seenUnitIds.size}, fabricated=${fabricatedCount}`
     );
   }

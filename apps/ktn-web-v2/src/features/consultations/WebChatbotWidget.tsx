@@ -9,23 +9,31 @@ import {
   CheckCircle2,
   Loader2,
   RefreshCw,
+  ShieldCheck,
+  Ticket,
 } from 'lucide-react';
 import { useI18n } from '@/i18n';
-import { ktnApi } from '@/services/api/ktnApiClient';
+import { getStoredSession, ktnApi } from '@/services/api/ktnApiClient';
+import { useAuthStore } from '@/stores/useAuthStore';
 import { useUiStore } from '@/stores/useUiStore';
 import { formatVnd } from '@/lib/utils';
 import type {
+  ConsultationActiveTicket,
   ConsultationCatalogCourse,
   ConsultationLeadMeta,
   ConsultationMessage,
   ConsultationQuickReply,
   ConsultationStatus,
+  ConsultationSupportCategory,
+  ConsultationVerifiedCustomer,
   KtnVietQrPaymentInfo,
 } from '@/types/ktn.types';
 import {
   buildQuickReplyMenu,
+  getSupportCategoryMeta,
   isSafeVietQrUrl,
   normalizeVnPhone,
+  SUPPORT_CATEGORY_OPTIONS,
   validateVnPhone,
   type WebChatbotMenuKey,
 } from './utils/consultationHelpers';
@@ -54,10 +62,15 @@ function appendUniqueMessage(
 
 interface WebChatbotWidgetProps {
   mode?: 'floating' | 'page';
+  mobileRaised?: boolean;
 }
 
-export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({ mode = 'floating' }) => {
+export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({
+  mode = 'floating',
+  mobileRaised = false,
+}) => {
   const { lang, tr } = useI18n();
+  const authUser = useAuthStore((s) => s.user);
   const isDemoMode = useUiStore((s) => s.isDemoMode);
   const addToast = useUiStore((s) => s.addToast);
 
@@ -79,7 +92,28 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({ mode = 'floa
 
   const [inputText, setInputText] = useState('');
   const [sending, setSending] = useState(false);
+  const [resettingChat, setResettingChat] = useState(false);
   const [creatingOrder, setCreatingOrder] = useState(false);
+
+  // Verified customer & active support ticket
+  const [verifiedCustomer, setVerifiedCustomer] = useState<ConsultationVerifiedCustomer | null>(null);
+  const [activeTicket, setActiveTicket] = useState<ConsultationActiveTicket | null>(null);
+
+  // Inline Customer Phone Verification Form
+  const [showVerifyForm, setShowVerifyForm] = useState(false);
+  const [verifyPhone, setVerifyPhone] = useState('');
+  const [verifyingPhone, setVerifyingPhone] = useState(false);
+  const [verifyFeedback, setVerifyFeedback] = useState<string | null>(null);
+
+  // Inline Support Ticket Form
+  const [showTicketForm, setShowTicketForm] = useState(false);
+  const [ticketCategory, setTicketCategory] = useState<ConsultationSupportCategory>('nghi_hoc');
+  const [ticketSummary, setTicketSummary] = useState('');
+  const [ticketPreferredDate, setTicketPreferredDate] = useState('');
+  const [ticketClassCode, setTicketClassCode] = useState('');
+  const [ticketPhone, setTicketPhone] = useState('');
+  const [creatingTicket, setCreatingTicket] = useState(false);
+  const [ticketError, setTicketError] = useState<string | null>(null);
 
   // Needs & Phone Capture Form
   const [showNeedPhoneForm, setShowNeedPhoneForm] = useState(false);
@@ -134,6 +168,16 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({ mode = 'floa
     [
       { id: 'FLOW_KIDS', label: flow.root_buttons.kids, payload: flow.root_buttons.kids, action: 'FLOW_KIDS' },
       { id: 'FLOW_ADULT', label: flow.root_buttons.adult, payload: flow.root_buttons.adult, action: 'FLOW_ADULT' },
+      {
+        id: 'FLOW_SUPPORT',
+        label:
+          flow.root_buttons.support ||
+          tr('Hỗ trợ học viên (Lịch · Nghỉ · Bù · Học phí)', 'Student Support (Leave · Makeup · Tuition)'),
+        payload:
+          flow.root_buttons.support ||
+          tr('Hỗ trợ học viên (Lịch · Nghỉ · Bù · Học phí)', 'Student Support (Leave · Makeup · Tuition)'),
+        action: 'FLOW_SUPPORT',
+      },
       { id: 'FLOW_TRIAL', label: flow.root_buttons.trial, payload: flow.root_buttons.trial, action: 'FLOW_TRIAL' },
       { id: 'MENU_HANDOFF', label: flow.root_buttons.handoff, payload: flow.root_buttons.handoff, action: 'MENU_HANDOFF' },
     ].filter((item) => Boolean(item.label));
@@ -146,6 +190,8 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({ mode = 'floa
       menu?: ConsultationQuickReply[];
       advisorAssigned?: boolean;
       queuedAt?: string | null;
+      verifiedCustomer?: ConsultationVerifiedCustomer | null;
+      activeTicket?: ConsultationActiveTicket | null;
     },
     token: string,
     allowRetry: boolean
@@ -153,6 +199,15 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({ mode = 'floa
     setStatus(threadRes.status);
     if (threadRes.queuedAt !== undefined) {
       setQueuedAt(threadRes.queuedAt ?? null);
+    }
+    if (threadRes.verifiedCustomer !== undefined) {
+      setVerifiedCustomer(threadRes.verifiedCustomer ?? null);
+      if (threadRes.verifiedCustomer?.classes?.[0]?.code) {
+        setTicketClassCode((prev) => prev || threadRes.verifiedCustomer!.classes[0].code);
+      }
+    }
+    if (threadRes.activeTicket !== undefined) {
+      setActiveTicket(threadRes.activeTicket ?? null);
     }
     if (threadRes.lead_meta?.recommended_course_id) {
       const rec = String(threadRes.lead_meta.recommended_course_id);
@@ -174,7 +229,8 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({ mode = 'floa
       botFlowRef.current &&
       !threadRes.lead_meta?.flow_step &&
       !threadRes.lead_meta?.menu_state &&
-      !threadRes.lead_meta?.recommended_course_id
+      !threadRes.lead_meta?.recommended_course_id &&
+      !(Array.isArray(threadRes.menu) && threadRes.menu.length > 0 && threadRes.messages.length > 0)
     ) {
       pendingMenuGuardRef.current = null;
       setQuickReplies(buildTelegramRootReplies(botFlowRef.current));
@@ -196,7 +252,12 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({ mode = 'floa
             menu.some(
               (m) =>
                 (expected === 'MENU_PAYMENT' &&
-                  (m.action === 'OPEN_ORDER_FORM' || m.id === 'OPEN_ORDER_FORM' || m.id === 'pay_guide')) ||
+                  (m.action === 'FLOW_PRE_CHECKOUT' ||
+                    m.id === 'FLOW_PRE_CHECKOUT' ||
+                    m.id === 'pay_pre_checkout' ||
+                    m.action === 'OPEN_ORDER_FORM' ||
+                    m.id === 'OPEN_ORDER_FORM' ||
+                    m.id === 'pay_guide')) ||
                 (expected === 'MENU_FAQ' && (m.id === 'FAQ_KIDS' || m.id === 'faq_kids')) ||
                 (expected === 'MENU_NEED_PHONE' &&
                   (m.id === 'need_kids' ||
@@ -205,6 +266,8 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({ mode = 'floa
                         (item) =>
                           item.id === 'MENU_PAYMENT' ||
                           item.id === 'root_payment' ||
+                          item.id === 'FLOW_PRE_CHECKOUT' ||
+                          item.id === 'pay_pre_checkout' ||
                           item.id === 'OPEN_ORDER_FORM' ||
                           item.id === 'pay_guide'
                       ))))
@@ -278,12 +341,34 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({ mode = 'floa
           return;
         }
 
+        const activeSession = authUser || getStoredSession();
+        const sessionToken =
+          activeSession?.token && activeSession.token !== 'DEMO-MODE-ONLY'
+            ? activeSession.token
+            : '';
+        const sessionStudentCode = (activeSession as { studentCode?: string } | null)?.studentCode;
+        const hasStudentSession = Boolean(
+          sessionToken &&
+            (sessionStudentCode ||
+              activeSession?.code ||
+              activeSession?.role === 'student' ||
+              activeSession?.email)
+        );
+
         let token = webToken;
         if (!token) {
-          const started = await ktnApi.startWebConsultation();
+          const started = await ktnApi.startWebConsultation({
+            webSessionToken: sessionToken || undefined,
+          });
           if (!active) return;
           token = started.token;
           setWebToken(token);
+          if (started.verifiedCustomer) {
+            setVerifiedCustomer(started.verifiedCustomer);
+            if (started.verifiedCustomer.classes?.[0]?.code) {
+              setTicketClassCode((prev) => prev || started.verifiedCustomer!.classes[0].code);
+            }
+          }
           try {
             localStorage.setItem(WEB_CHAT_TOKEN_KEY, token);
           } catch {
@@ -291,10 +376,31 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({ mode = 'floa
           }
         }
 
-        const [catRes, threadRes] = await Promise.all([
+        let [catRes, threadRes] = await Promise.all([
           ktnApi.getWebConsultationCatalog().catch(() => ({ courses: [], checkoutEnabled: true, botFlow: undefined })),
           ktnApi.getWebConsultationThread(token).catch(() => null),
         ]);
+        if (!active) return;
+        if (!threadRes || (hasStudentSession && !threadRes.verifiedCustomer)) {
+          const restarted = await ktnApi
+            .startWebConsultation({ webSessionToken: sessionToken || undefined })
+            .catch(() => null);
+          if (!active) return;
+          if (restarted?.token) {
+            token = restarted.token;
+            setWebToken(token);
+            if (restarted.verifiedCustomer) {
+              setVerifiedCustomer(restarted.verifiedCustomer);
+            }
+            try {
+              localStorage.setItem(WEB_CHAT_TOKEN_KEY, token);
+            } catch {
+              // ignore storage errors
+            }
+            threadRes = await ktnApi.getWebConsultationThread(token).catch(() => null);
+            if (!active) return;
+          }
+        }
         if (!active) return;
         setCatalog(catRes.courses || []);
         setCheckoutEnabled(catRes.checkoutEnabled);
@@ -413,9 +519,31 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({ mode = 'floa
     try {
       if (isDemoMode) {
         const isHandoff = menuAction === 'MENU_HANDOFF';
+        const isPreCheckout = menuAction === 'FLOW_PRE_CHECKOUT';
         if (isHandoff) {
           setStatus('waiting');
           setQuickReplies([]);
+        } else if (isPreCheckout) {
+          setQuickReplies([
+            {
+              id: 'MENU_HANDOFF',
+              label: tr('Trò chuyện với tư vấn viên trước', 'Talk to advisor first'),
+              payload: 'Trò chuyện với tư vấn viên trước',
+              action: 'MENU_HANDOFF',
+            },
+            {
+              id: 'OPEN_ORDER_FORM',
+              label: tr('Đã rõ · Gửi mã QR chuyển khoản', 'Ready · Show VietQR'),
+              payload: 'OPEN_ORDER_FORM',
+              action: 'OPEN_ORDER_FORM',
+            },
+            {
+              id: 'back_root',
+              label: tr('Menu chính', 'Main menu'),
+              payload: 'MENU_ROOT',
+              action: 'MENU_ROOT',
+            },
+          ]);
         }
         const botMsg: ConsultationMessage = {
           id: nextSyntheticId('demo-bot'),
@@ -423,10 +551,12 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({ mode = 'floa
           bot_mode: menuAction ? 'scripted' : 'ai',
           ai_mode: menuAction ? 'scripted' : 'simulated',
           body: isHandoff
-            ? '[Chuyển tư vấn viên] Em đã chuyển yêu cầu sang tư vấn viên KTN hỗ trợ trực tiếp cho anh/chị ạ.'
+            ? 'Em đã chuyển yêu cầu sang tư vấn viên KTN hỗ trợ trực tiếp cho anh/chị ạ.'
+            : isPreCheckout
+            ? 'Dạ trước khi chuyển khoản đăng ký, anh/chị muốn trò chuyện trực tiếp thêm với tư vấn viên trước khi chuyển khoản, hay anh/chị đã rõ và không còn câu hỏi gì nữa để em gửi mã QR chuyển khoản và đăng ký khóa học tự động luôn ạ?'
             : menuAction
-            ? `[Kịch bản] KTN đã ghi nhận lựa chọn "${clean}". Anh/chị có thể để lại SĐT hoặc chọn mục tiếp theo.`
-            : '[AI · Giả lập] Khổng Tử Nhí có lộ trình cho trẻ em (YCT/Kids) và người đi làm 1:1. Anh/chị có thể để lại SĐT để nhận tư vấn chi tiết.',
+            ? `KTN đã ghi nhận lựa chọn "${clean}". Anh/chị có thể để lại SĐT hoặc chọn mục tiếp theo.`
+            : 'Khổng Tử Nhí có lộ trình cho trẻ em (YCT/Kids) và người đi làm 1:1. Anh/chị có thể để lại SĐT để nhận tư vấn chi tiết.',
           created_at: new Date().toISOString(),
         };
         setMessages((prev) => appendUniqueMessage(prev, botMsg));
@@ -435,9 +565,15 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({ mode = 'floa
 
       let token = webToken;
       if (!token) {
-        const started = await ktnApi.startWebConsultation();
+        const activeSession = authUser || getStoredSession();
+        const sessionToken =
+          activeSession?.token && activeSession.token !== 'DEMO-MODE-ONLY'
+            ? activeSession.token
+            : undefined;
+        const started = await ktnApi.startWebConsultation({ webSessionToken: sessionToken });
         token = started.token;
         setWebToken(token);
+        if (started.verifiedCustomer) setVerifiedCustomer(started.verifiedCustomer);
         try {
           localStorage.setItem(WEB_CHAT_TOKEN_KEY, token);
         } catch {
@@ -510,6 +646,16 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({ mode = 'floa
             : qr.id.startsWith('MENU_FAQ') || qr.id.startsWith('FAQ_')
               ? 'MENU_FAQ'
               : qr.id);
+    if (action === 'OPEN_VERIFY_FORM') {
+      setShowVerifyForm(true);
+      setShowTicketForm(false);
+      return;
+    }
+    if (action === 'OPEN_TICKET_FORM') {
+      setShowTicketForm(true);
+      setShowVerifyForm(false);
+      return;
+    }
     if (action === 'OPEN_ORDER_FORM') {
       if (recommendedCourseId && catalog.some((c) => c.id === recommendedCourseId)) {
         setOrderCourseId(recommendedCourseId);
@@ -607,9 +753,15 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({ mode = 'floa
 
       let token = webToken;
       if (!token) {
-        const started = await ktnApi.startWebConsultation();
+        const activeSession = authUser || getStoredSession();
+        const sessionToken =
+          activeSession?.token && activeSession.token !== 'DEMO-MODE-ONLY'
+            ? activeSession.token
+            : undefined;
+        const started = await ktnApi.startWebConsultation({ webSessionToken: sessionToken });
         token = started.token;
         setWebToken(token);
+        if (started.verifiedCustomer) setVerifiedCustomer(started.verifiedCustomer);
         try {
           localStorage.setItem(WEB_CHAT_TOKEN_KEY, token);
         } catch {
@@ -641,66 +793,284 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({ mode = 'floa
     }
   };
 
+  const ensureActiveWebToken = async (): Promise<string> => {
+    if (webToken) return webToken;
+    const activeSession = authUser || getStoredSession();
+    const sessionToken =
+      activeSession?.token && activeSession.token !== 'DEMO-MODE-ONLY'
+        ? activeSession.token
+        : undefined;
+    const started = await ktnApi.startWebConsultation({ webSessionToken: sessionToken });
+    setWebToken(started.token);
+    if (started.verifiedCustomer) setVerifiedCustomer(started.verifiedCustomer);
+    try {
+      localStorage.setItem(WEB_CHAT_TOKEN_KEY, started.token);
+    } catch {
+      // ignore
+    }
+    return started.token;
+  };
+
+  const handleVerifyCustomerPhone = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (verifyingPhone) return;
+    setVerifyFeedback(null);
+    if (!validateVnPhone(verifyPhone)) {
+      setVerifyFeedback(
+        tr('Số điện thoại Việt Nam chưa hợp lệ (vd: 0912345678).', 'Invalid Vietnamese phone number.')
+      );
+      return;
+    }
+    if (isDemoMode) {
+      setVerifiedCustomer({
+        name: 'Bé Nguyễn Hoàng Ngân',
+        studentCode: 'KTN-2026-089',
+        maskedPhone: `${normalizeVnPhone(verifyPhone).slice(0, 3)}***${normalizeVnPhone(verifyPhone).slice(-4)}`,
+        classes: [{ code: 'YCT2-04', name: 'YCT 2 Nhóm 4', scheduleText: 'T3, T6 · 19:30–20:45' }],
+        onlineCourses: [],
+        recentOrders: [],
+      });
+      setShowVerifyForm(false);
+      return;
+    }
+    setVerifyingPhone(true);
+    try {
+      const token = await ensureActiveWebToken();
+      const res = await ktnApi.verifyWebConsultationPhone(token, {
+        phone: normalizeVnPhone(verifyPhone),
+      });
+      if (res.verified && res.customer) {
+        setVerifiedCustomer(res.customer);
+        if (res.customer.classes?.[0]?.code) {
+          setTicketClassCode((prev) => prev || res.customer!.classes[0].code);
+        }
+        setShowVerifyForm(false);
+        setVerifyPhone('');
+        setVerifyFeedback(null);
+      } else {
+        setVerifyFeedback(
+          res.message ||
+            tr(
+              'Chưa tìm thấy hồ sơ học viên theo SĐT này.',
+              'No student profile matched this phone number.'
+            )
+        );
+      }
+    } catch (err) {
+      setVerifyFeedback(err instanceof Error ? err.message : tr('Xác minh thất bại.', 'Verification failed.'));
+    } finally {
+      setVerifyingPhone(false);
+    }
+  };
+
+  const handleCreateSupportTicket = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (creatingTicket) return;
+    setTicketError(null);
+    const cleanSummary = ticketSummary.trim();
+    if (!cleanSummary) {
+      setTicketError(tr('Vui lòng nhập nội dung yêu cầu hỗ trợ.', 'Please enter support summary.'));
+      return;
+    }
+    if (ticketPhone.trim() && !validateVnPhone(ticketPhone)) {
+      setTicketError(tr('SĐT liên hệ chưa hợp lệ.', 'Invalid phone number.'));
+      return;
+    }
+    if (isDemoMode) {
+      setActiveTicket({
+        ticketCode: 'KTN-DEMO01',
+        category: ticketCategory,
+        priority: ticketCategory === 'khieu_nai' ? 'urgent' : 'normal',
+        status: 'waiting',
+        slaDueAt: new Date(Date.now() + 240 * 60000).toISOString(),
+      });
+      setStatus('waiting');
+      setShowTicketForm(false);
+      setTicketSummary('');
+      return;
+    }
+    setCreatingTicket(true);
+    try {
+      const token = await ensureActiveWebToken();
+      const res = await ktnApi.createWebConsultationTicket(token, {
+        category: ticketCategory,
+        summary: cleanSummary,
+        preferredDate: ticketPreferredDate.trim() || undefined,
+        classCode: ticketClassCode.trim() || undefined,
+        phone: ticketPhone.trim() ? normalizeVnPhone(ticketPhone) : undefined,
+      });
+      setActiveTicket(res.ticket);
+      setStatus((res.ticket.status as ConsultationStatus) || 'waiting');
+      setShowTicketForm(false);
+      setTicketSummary('');
+      const catMeta = getSupportCategoryMeta(res.ticket.category, lang);
+      setMessages((prev) =>
+        appendUniqueMessage(prev, {
+          id: nextSyntheticId('ticket'),
+          sender: 'system',
+          body: tr(
+            `Đã tạo phiếu hỗ trợ ${res.ticket.ticketCode} (${catMeta.label}): "${cleanSummary}". Tư vấn viên sẽ phản hồi sớm nhất ạ.`,
+            `Created support request ${res.ticket.ticketCode} (${catMeta.label}): "${cleanSummary}".`
+          ),
+          created_at: new Date().toISOString(),
+        })
+      );
+      void ktnApi
+        .getWebConsultationThread(token)
+        .then((threadRes) => applyThreadSnapshot(threadRes, token, false))
+        .catch(() => {});
+    } catch (err) {
+      setTicketError(err instanceof Error ? err.message : tr('Không gửi được yêu cầu hỗ trợ.', 'Could not submit request.'));
+    } finally {
+      setCreatingTicket(false);
+    }
+  };
+
+  const handleStartNewConversation = async () => {
+    if (resettingChat || sending) return;
+    setResettingChat(true);
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+    pendingMenuGuardRef.current = null;
+    try {
+      try {
+        localStorage.removeItem(WEB_CHAT_TOKEN_KEY);
+      } catch {
+        // ignore
+      }
+      setWebToken('');
+      setMessages([]);
+      setStatus('bot');
+      setActiveOrder(null);
+      setActiveTicket(null);
+      setVerifiedCustomer(null);
+      setRecommendedCourseId('');
+      setQueuedAt(null);
+      setShowVerifyForm(false);
+      setShowTicketForm(false);
+      setShowNeedPhoneForm(false);
+      setShowOrderForm(false);
+      setVerifyFeedback(null);
+      setTicketError(null);
+      setPhoneError(null);
+      setOrderError(null);
+      setQuickReplies(
+        botFlowRef.current
+          ? buildTelegramRootReplies(botFlowRef.current)
+          : buildQuickReplyMenu('MENU_ROOT', lang)
+      );
+
+      if (isDemoMode) return;
+
+      const activeSession = authUser || getStoredSession();
+      const sessionToken =
+        activeSession?.token && activeSession.token !== 'DEMO-MODE-ONLY'
+          ? activeSession.token
+          : '';
+      const started = await ktnApi.startWebConsultation({
+        webSessionToken: sessionToken || undefined,
+      });
+      if (!mountedRef.current) return;
+      setWebToken(started.token);
+      if (started.verifiedCustomer) {
+        setVerifiedCustomer(started.verifiedCustomer);
+        if (started.verifiedCustomer.classes?.[0]?.code) {
+          setTicketClassCode((prev) => prev || started.verifiedCustomer!.classes[0].code);
+        }
+      }
+      try {
+        localStorage.setItem(WEB_CHAT_TOKEN_KEY, started.token);
+      } catch {
+        // ignore
+      }
+      const threadRes = await ktnApi.getWebConsultationThread(started.token).catch(() => null);
+      if (mountedRef.current && threadRes) {
+        applyThreadSnapshot(threadRes, started.token, false);
+      }
+    } catch (err) {
+      addToast({
+        title: tr('Không thể tạo hội thoại mới', 'Could not start new conversation'),
+        description: err instanceof Error ? err.message : undefined,
+        variant: 'error',
+      });
+    } finally {
+      if (mountedRef.current) setResettingChat(false);
+    }
+  };
+
   const renderBotBadge = (msg: ConsultationMessage) => {
     if (msg.sender !== 'bot') return null;
     if (msg.bot_mode === 'handoff') {
       return (
         <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-950">
-          [Chuyển tư vấn viên]
+          {tr('Đã chuyển tư vấn viên', 'Transferred to advisor')}
         </span>
       );
     }
-    if (msg.bot_mode === 'scripted' || msg.ai_mode === 'scripted') {
-      return (
-        <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold text-emerald-900">
-          [Kịch bản]
-        </span>
-      );
-    }
-    if (msg.ai_mode === 'simulated') {
-      return (
-        <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-[9px] font-bold text-indigo-900">
-          [AI · Giả lập]
-        </span>
-      );
-    }
-    return (
-      <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-[9px] font-bold text-indigo-900">
-        [AI]
-      </span>
-    );
+    return null;
   };
 
   const panelBody = (
     <div
       data-testid="web-chatbot-panel"
-      className={`flex flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-xl ${
-        mode === 'page' ? 'mx-auto h-[82vh] max-w-2xl' : 'h-[520px] w-[350px] sm:w-[390px]'
+      className={`flex min-w-0 max-w-full flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-xl ${
+        mode === 'page'
+          ? 'mx-auto h-[calc(100dvh-16px)] max-h-[820px] w-full max-w-2xl'
+          : mobileRaised
+            ? 'h-[min(540px,calc(100dvh-196px))] lg:h-[min(540px,calc(100dvh-96px))] w-[min(358px,calc(100vw-24px))] sm:w-[390px]'
+            : 'h-[min(540px,calc(100dvh-96px))] w-[min(358px,calc(100vw-24px))] sm:w-[390px]'
       }`}
     >
       {/* Header */}
-      <div className="flex items-center justify-between bg-gradient-to-r from-red-900 to-red-800 px-4 py-3 text-white">
-        <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-400 font-display text-xs font-extrabold text-stone-950">
+      <div className="flex min-w-0 items-center justify-between gap-2 bg-gradient-to-r from-red-900 to-red-800 px-3.5 py-2.5 text-white">
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-400 font-display text-xs font-extrabold text-stone-950">
             KTN
           </div>
-          <div>
-            <p className="font-display text-xs font-extrabold">
-              {tr('Trợ lý Tư vấn KTN', 'KTN Consultation Assistant')}
+          <div className="min-w-0">
+            <p className="truncate font-display text-xs font-extrabold">
+              {tr('Trợ lý Tư vấn & Hỗ trợ KTN', 'KTN Support & Advisory')}
             </p>
-            <p className="text-[10px] text-red-100">
+            <p className="truncate text-[10px] text-red-100">
               {status === 'waiting' || status === 'open'
                 ? tr('Đang kết nối tư vấn viên', 'Connected with advisor')
-                : tr('Kịch bản nhanh + AI hỗ trợ 24/7', 'Scripted Menu + AI Support')}
+                : tr('Hỗ trợ học viên & tuyển sinh 24/7', '24/7 Advisory & Student Support')}
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
+          <button
+            type="button"
+            data-testid="web-chatbot-new-chat-btn"
+            disabled={resettingChat || sending}
+            onClick={() => void handleStartNewConversation()}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-white hover:bg-white/20 disabled:opacity-50"
+            title={tr('Cuộc trò chuyện mới', 'New conversation')}
+            aria-label={tr('Cuộc trò chuyện mới', 'New conversation')}
+          >
+            <RefreshCw className={`h-3.5 w-3.5 shrink-0 ${resettingChat ? 'animate-spin' : ''}`} />
+            <span className="sr-only">{tr('Mới', 'New')}</span>
+          </button>
+          <button
+            type="button"
+            data-testid="web-chatbot-verify-trigger"
+            onClick={() => {
+              setShowVerifyForm((prev) => !prev);
+              setShowTicketForm(false);
+            }}
+            className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/20 bg-white/10 px-2 text-[10px] font-bold text-white hover:bg-white/20"
+            title={tr('Xác minh SĐT học viên', 'Verify phone')}
+          >
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+            <span>{verifiedCustomer ? tr('Đã XM', 'Verified') : tr('Xác minh', 'Verify')}</span>
+          </button>
           <button
             type="button"
             data-testid="web-chatbot-need-phone-toggle"
             onClick={() => setShowNeedPhoneForm((prev) => !prev)}
-            className="rounded-lg p-1 text-red-100 hover:bg-white/15"
+            className="rounded-lg p-1.5 text-red-100 hover:bg-white/15"
             aria-label={tr('Để lại SĐT nếu bận', 'Leave phone if busy')}
             title={tr('Để lại SĐT nếu bận', 'Leave phone if busy')}
           >
@@ -711,8 +1081,8 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({ mode = 'floa
               type="button"
               data-testid="web-chatbot-close-btn"
               onClick={() => setOpen(false)}
-              className="rounded-lg p-1 text-red-100 hover:bg-white/15"
-              aria-label={tr('Đóng chatbot', 'Close chatbot')}
+              className="rounded-lg p-1.5 text-red-100 hover:bg-white/15"
+              aria-label={tr('Đóng', 'Close')}
             >
               <X className="h-4 w-4" />
             </button>
@@ -721,19 +1091,59 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({ mode = 'floa
       </div>
 
       {/* Messages */}
-      <div className="flex-1 space-y-2.5 overflow-y-auto bg-[#FAF8F5] p-3 text-xs">
-        {messages.length === 0 && !activeOrder && !showNeedPhoneForm && !showOrderForm && (
-          <div className="flex justify-start" data-testid="web-chatbot-welcome">
-            <div className="max-w-[88%] rounded-2xl border border-stone-200 bg-white px-3 py-2 text-stone-900 shadow-2xs">
+      <div className="min-w-0 flex-1 space-y-2.5 overflow-x-hidden overflow-y-auto bg-[#FAF8F5] p-3 text-xs">
+        {verifiedCustomer && (
+          <div
+            data-testid="web-chatbot-verified-card"
+            className="min-w-0 max-w-full rounded-xl border border-emerald-200 bg-emerald-50/90 px-3 py-2 text-[11px] text-emerald-950 [overflow-wrap:anywhere]"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-1">
+              <span className="inline-flex items-center gap-1 font-extrabold text-emerald-900">
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                <span>{verifiedCustomer.name}</span>
+              </span>
+              {verifiedCustomer.studentCode && (
+                <span className="rounded border border-emerald-200 bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-900">
+                  {verifiedCustomer.studentCode}
+                </span>
+              )}
+            </div>
+            {verifiedCustomer.classes?.[0] && (
+              <p className="mt-1 text-[10px] font-semibold text-emerald-900">
+                {verifiedCustomer.classes[0].code}
+                {verifiedCustomer.classes[0].scheduleText ? ` · ${verifiedCustomer.classes[0].scheduleText}` : ''}
+              </p>
+            )}
+          </div>
+        )}
+
+        {activeTicket && (
+          <div
+            data-testid="web-chatbot-active-ticket"
+            className="flex min-w-0 max-w-full flex-wrap items-center justify-between gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] text-amber-950 [overflow-wrap:anywhere]"
+          >
+            <span className="inline-flex items-center gap-1 font-bold">
+              <Ticket className="h-3.5 w-3.5 shrink-0 text-amber-800" />
+              <span className="font-mono">{activeTicket.ticketCode}</span>
+            </span>
+            <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
+              {getSupportCategoryMeta(activeTicket.category, lang).label}
+            </span>
+          </div>
+        )}
+
+        {messages.length === 0 && !activeOrder && !showNeedPhoneForm && !showOrderForm && !showVerifyForm && !showTicketForm && (
+          <div className="flex min-w-0 justify-start" data-testid="web-chatbot-welcome">
+            <div className="min-w-0 max-w-[88%] rounded-2xl border border-stone-200 bg-white px-3 py-2 text-stone-900 shadow-2xs [overflow-wrap:anywhere]">
               <div className="mb-1 flex items-center gap-1">
                 <Sparkles className="h-3 w-3 text-red-700" />
-                <span className="text-[10px] font-bold text-stone-600">KTN Bot</span>
+                <span className="text-[10px] font-bold text-stone-600">{tr('Trợ lý KTN', 'KTN Assistant')}</span>
               </div>
               <p className="leading-relaxed">
                 {botFlow?.welcome_message ||
                   tr(
-                    'Xin chào anh/chị! Anh/chị đang tìm khóa học tiếng Trung cho bé hay người đi làm ạ? Hãy chọn mục bên dưới hoặc đặt câu hỏi trực tiếp nhé.',
-                    'Hello! Are you looking for Chinese courses for kids or working adults? Pick an option below or type your question.'
+                    'Xin chào anh/chị! Anh/chị cần tư vấn khóa học hay hỗ trợ lịch học, nghỉ học, học bù, học phí ạ? Nhắn trực tiếp hoặc dùng nút hỗ trợ ngay bên dưới nhé.',
+                    'Hello! Ask about KTN courses or student support directly below.'
                   )}
               </p>
             </div>
@@ -747,10 +1157,10 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({ mode = 'floa
             <div
               key={msg.id}
               data-testid={`web-chatbot-msg-${msg.id}`}
-              className={`flex ${isCustomer ? 'justify-end' : 'justify-start'}`}
+              className={`flex min-w-0 max-w-full ${isCustomer ? 'justify-end' : 'justify-start'}`}
             >
               <div
-                className={`max-w-[85%] rounded-2xl px-3 py-2 shadow-2xs ${
+                className={`min-w-0 max-w-[85%] break-words rounded-2xl px-3 py-2 shadow-2xs [overflow-wrap:anywhere] ${
                   isCustomer
                     ? 'bg-red-800 text-white'
                     : 'border border-stone-200 bg-white text-stone-900'
@@ -760,16 +1170,20 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({ mode = 'floa
                   <div className="mb-1 flex items-center gap-1">
                     <Sparkles className="h-3 w-3 text-red-700" />
                     <span className="text-[10px] font-bold text-stone-600">
-                      {msg.sender === 'bot' ? 'KTN Bot' : tr('Tư vấn viên', 'Advisor')}
+                      {msg.sender === 'bot'
+                        ? tr('Trợ lý KTN', 'KTN Assistant')
+                        : msg.sender === 'system'
+                          ? tr('Thông báo', 'Notice')
+                          : tr('Tư vấn viên', 'Advisor')}
                     </span>
                     {renderBotBadge(msg)}
                   </div>
                 )}
-                <p className="whitespace-pre-wrap leading-relaxed">{msg.body}</p>
+                <p className="whitespace-pre-wrap break-words leading-relaxed [overflow-wrap:anywhere]">{msg.body}</p>
                 {inlineQrUrl && (
                   <img
                     src={inlineQrUrl}
-                    alt="Mã VietQR"
+                    alt="Mã QR chuyển khoản"
                     className="mt-2 h-36 w-36 rounded-xl border border-stone-200 bg-white object-contain p-1"
                   />
                 )}
@@ -805,7 +1219,18 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({ mode = 'floa
               <span className="font-mono font-extrabold text-red-900">{activeOrder.id}</span>
               <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-emerald-900">
                 <CheckCircle2 className="h-3 w-3" />
-                {activeOrder.paymentStatus}
+                <span>
+                  {activeOrder.paymentStatus === 'paid'
+                    ? tr('Đã thanh toán', 'Paid')
+                    : activeOrder.paymentStatus === 'pending_verification'
+                      ? tr('Chờ chuyển khoản', 'Pending')
+                      : activeOrder.paymentStatus === 'refunded'
+                        ? tr('Đã hoàn tiền', 'Refunded')
+                        : activeOrder.paymentStatus === 'cancelled'
+                          ? tr('Đã hủy', 'Cancelled')
+                          : activeOrder.paymentStatus}
+                </span>
+                <span className="sr-only">{activeOrder.paymentStatus}</span>
               </span>
             </div>
             <p className="mt-1 font-bold text-stone-900">{formatVnd(activeOrder.amount)}</p>
@@ -813,7 +1238,7 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({ mode = 'floa
               <div className="mt-2 flex items-center gap-2.5">
                 <img
                   src={activeOrder.payment.qrUrl}
-                  alt={`VietQR ${activeOrder.id}`}
+                  alt={`Mã QR ${activeOrder.id}`}
                   className="h-24 w-24 rounded-xl border border-stone-200 bg-white object-contain p-1"
                 />
                 <div className="space-y-0.5 text-[11px] text-stone-800">
@@ -921,7 +1346,7 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({ mode = 'floa
             <div className="flex items-center justify-between">
               <p className="flex items-center gap-1 font-bold text-stone-900">
                 <QrCode className="h-3.5 w-3.5 text-red-800" />
-                <span>{tr('Tạo đơn thanh toán VietQR', 'Create VietQR Order')}</span>
+                <span>{tr('Đăng ký & nhận mã QR chuyển khoản', 'Register & Get Transfer QR')}</span>
               </p>
               <button
                 type="button"
@@ -973,7 +1398,123 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({ mode = 'floa
               disabled={creatingOrder}
               className="w-full rounded-xl bg-red-800 py-1.5 font-bold text-white hover:bg-red-900 disabled:opacity-50"
             >
-              {tr('Tạo mã QR thanh toán', 'Generate VietQR')}
+              {tr('Tạo mã QR chuyển khoản', 'Generate Transfer QR')}
+            </button>
+          </form>
+        )}
+
+        {/* Direct Phone Verification Form */}
+        {showVerifyForm && (
+          <form
+            onSubmit={handleVerifyCustomerPhone}
+            data-testid="web-chatbot-verify-form"
+            className="min-w-0 max-w-full space-y-2 rounded-2xl border border-stone-200 bg-white p-3"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <p className="flex items-center gap-1 font-bold text-stone-900">
+                <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" />
+                <span>{tr('Xác minh SĐT học viên / phụ huynh', 'Verify Student / Parent Phone')}</span>
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowVerifyForm(false)}
+                className="text-stone-400 hover:text-stone-700"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            {verifyFeedback && <p className="font-semibold text-amber-800">{verifyFeedback}</p>}
+            <input
+              type="tel"
+              data-testid="web-chatbot-verify-phone-input"
+              value={verifyPhone}
+              onChange={(e) => setVerifyPhone(e.target.value)}
+              placeholder="0912345678"
+              className="min-h-[36px] w-full rounded-lg border border-stone-200 px-2.5 py-1.5 text-sm sm:text-xs"
+            />
+            <button
+              type="submit"
+              data-testid="web-chatbot-verify-submit"
+              disabled={verifyingPhone}
+              className="min-h-[36px] w-full rounded-xl bg-emerald-700 py-1.5 font-bold text-white hover:bg-emerald-800 disabled:opacity-50"
+            >
+              {verifyingPhone ? tr('Đang kiểm tra...', 'Verifying...') : tr('Xác minh ngay', 'Verify Now')}
+            </button>
+          </form>
+        )}
+
+        {/* Direct Support Ticket Form */}
+        {showTicketForm && (
+          <form
+            onSubmit={handleCreateSupportTicket}
+            data-testid="web-chatbot-ticket-form"
+            className="min-w-0 max-w-full space-y-2 rounded-2xl border border-stone-200 bg-white p-3"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <p className="flex items-center gap-1 font-bold text-stone-900">
+                <Ticket className="h-3.5 w-3.5 text-red-800" />
+                <span>{tr('Gửi yêu cầu hỗ trợ', 'Support Request')}</span>
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowTicketForm(false)}
+                className="text-stone-400 hover:text-stone-700"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            {ticketError && <p className="font-semibold text-red-700">{ticketError}</p>}
+            <select
+              data-testid="web-chatbot-ticket-category"
+              value={ticketCategory}
+              onChange={(e) => setTicketCategory(e.target.value as ConsultationSupportCategory)}
+              className="min-h-[36px] w-full rounded-lg border border-stone-200 px-2 py-1.5 text-sm sm:text-xs"
+            >
+              {SUPPORT_CATEGORY_OPTIONS.filter((c) => c.value !== 'tuyen_sinh').map((cat) => (
+                <option key={cat.value} value={cat.value}>
+                  {lang === 'en' ? cat.labelEn : cat.labelVi}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              data-testid="web-chatbot-ticket-summary-input"
+              value={ticketSummary}
+              onChange={(e) => setTicketSummary(e.target.value)}
+              placeholder={tr('Ví dụ: Xin nghỉ học tối thứ 6 / cần học bù...', 'E.g. Absence notice or makeup class...')}
+              className="min-h-[36px] w-full rounded-lg border border-stone-200 px-2.5 py-1.5 text-sm sm:text-xs"
+            />
+            <div className="grid grid-cols-2 gap-1.5">
+              <input
+                type="date"
+                value={ticketPreferredDate}
+                onChange={(e) => setTicketPreferredDate(e.target.value)}
+                className="min-h-[34px] w-full min-w-0 rounded-lg border border-stone-200 px-2 py-1 text-xs"
+              />
+              <input
+                type="text"
+                value={ticketClassCode}
+                onChange={(e) => setTicketClassCode(e.target.value)}
+                placeholder={tr('Mã lớp (nếu có)', 'Class code')}
+                className="min-h-[34px] w-full min-w-0 rounded-lg border border-stone-200 px-2 py-1 text-xs"
+              />
+            </div>
+            {!verifiedCustomer && (
+              <input
+                type="tel"
+                value={ticketPhone}
+                onChange={(e) => setTicketPhone(e.target.value)}
+                placeholder={tr('SĐT liên hệ (không bắt buộc)', 'Contact phone (optional)')}
+                className="min-h-[36px] w-full rounded-lg border border-stone-200 px-2.5 py-1.5 text-sm sm:text-xs"
+              />
+            )}
+            <button
+              type="submit"
+              data-testid="web-chatbot-ticket-submit"
+              disabled={creatingTicket}
+              className="min-h-[36px] w-full rounded-xl bg-red-800 py-1.5 font-bold text-white hover:bg-red-900 disabled:opacity-50"
+            >
+              {creatingTicket ? tr('Đang gửi...', 'Submitting...') : tr('Tạo phiếu hỗ trợ', 'Submit Request')}
             </button>
           </form>
         )}
@@ -981,9 +1522,61 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({ mode = 'floa
         <div ref={listEndRef} />
       </div>
 
+      {status === 'closed' && (
+        <div className="flex items-center justify-between gap-2 border-t border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] text-amber-950">
+          <span className="font-medium">{tr('Cuộc trò chuyện trước đã kết thúc.', 'Previous chat ended.')}</span>
+          <button
+            type="button"
+            data-testid="web-chatbot-reopen-new-btn"
+            disabled={resettingChat || sending}
+            onClick={() => void handleStartNewConversation()}
+            className="inline-flex min-h-[28px] shrink-0 items-center gap-1 rounded-full bg-red-800 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-red-900 disabled:opacity-50"
+          >
+            <RefreshCw className="h-3 w-3 shrink-0" />
+            <span>{tr('Bắt đầu cuộc hội thoại mới', 'Start new conversation')}</span>
+          </button>
+        </div>
+      )}
+
+      {/* Compact 1-tap support triggers (Verify & Support Request) */}
+      <div className="flex min-w-0 items-center gap-1.5 border-t border-stone-200 bg-stone-50 px-3 py-1.5">
+        <button
+          type="button"
+          data-testid="web-chatbot-verify-btn"
+          onClick={() => {
+            setShowVerifyForm((prev) => !prev);
+            setShowTicketForm(false);
+          }}
+          className={`inline-flex min-h-[30px] items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold ${
+            showVerifyForm
+              ? 'border-emerald-700 bg-emerald-700 text-white'
+              : 'border-emerald-200 bg-white text-emerald-900 hover:bg-emerald-50'
+          }`}
+        >
+          <ShieldCheck className="h-3 w-3 shrink-0" />
+          <span>{tr('Xác minh SĐT', 'Verify Phone')}</span>
+        </button>
+        <button
+          type="button"
+          data-testid="web-chatbot-ticket-trigger"
+          onClick={() => {
+            setShowTicketForm((prev) => !prev);
+            setShowVerifyForm(false);
+          }}
+          className={`inline-flex min-h-[30px] items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold ${
+            showTicketForm
+              ? 'border-red-800 bg-red-800 text-white'
+              : 'border-red-200 bg-white text-red-900 hover:bg-red-50'
+          }`}
+        >
+          <Ticket className="h-3 w-3 shrink-0" />
+          <span>{tr('Khách mới · Gửi SĐT', 'New Guest / Support')}</span>
+        </button>
+      </div>
+
       {/* Scripted Quick-Reply Menu */}
       {status === 'bot' && quickReplies.length > 0 && (
-        <div className="flex flex-wrap gap-1 border-t border-stone-200 bg-stone-50 px-3 py-2">
+        <div className="flex min-w-0 flex-wrap gap-1 border-t border-stone-200 bg-stone-50 px-3 py-1.5">
           {quickReplies.map((qr) => (
             <button
               key={qr.id}
@@ -1006,7 +1599,7 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({ mode = 'floa
           setInputText('');
           void sendMessage(text);
         }}
-        className="flex items-center gap-2 border-t border-stone-200 bg-white p-2.5"
+        className="flex min-w-0 items-center gap-2 border-t border-stone-200 bg-white p-2.5"
       >
         <input
           type="text"
@@ -1015,13 +1608,13 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({ mode = 'floa
           onChange={(e) => setInputText(e.target.value)}
           maxLength={4000}
           placeholder={tr('Nhắn câu hỏi của anh/chị...', 'Ask your question...')}
-          className="flex-1 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs focus:border-red-800 focus:bg-white focus:outline-none"
+          className="min-h-[38px] min-w-0 flex-1 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm sm:text-xs focus:border-red-800 focus:bg-white focus:outline-none"
         />
         <button
           type="submit"
           data-testid="web-chatbot-send-btn"
           disabled={sending || !inputText.trim()}
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-800 text-white hover:bg-red-900 disabled:opacity-40"
+          className="inline-flex h-9 w-9 min-h-[36px] min-w-[36px] shrink-0 items-center justify-center rounded-xl bg-red-800 text-white hover:bg-red-900 disabled:opacity-40"
           aria-label={tr('Gửi', 'Send')}
         >
           {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
@@ -1032,14 +1625,18 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({ mode = 'floa
 
   if (mode === 'page') {
     return (
-      <div data-testid="web-chatbot-page" className="min-h-screen bg-[#FAF8F5] px-3 py-6">
+      <div data-testid="web-chatbot-page" className="min-h-[100dvh] w-full max-w-full overflow-x-hidden bg-[#FAF8F5] p-2 sm:px-3 sm:py-6">
         {panelBody}
       </div>
     );
   }
 
   return (
-    <div className="fixed bottom-16 right-4 z-40 lg:bottom-5">
+    <div
+      className={`fixed right-3 z-40 sm:right-4 ${
+        mobileRaised ? 'bottom-[172px] md:bottom-[72px] lg:bottom-5' : 'bottom-16 lg:bottom-5'
+      }`}
+    >
       {open ? (
         panelBody
       ) : (
@@ -1047,10 +1644,12 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({ mode = 'floa
           type="button"
           data-testid="web-chatbot-launcher-btn"
           onClick={() => setOpen(true)}
-          className="inline-flex items-center gap-2 rounded-full bg-red-800 px-4 py-2.5 text-xs font-extrabold text-white shadow-lg transition-transform hover:scale-105 hover:bg-red-900"
+          aria-label={tr('Tư vấn KTN', 'KTN Support')}
+          title={tr('Tư vấn KTN', 'KTN Support')}
+          className="inline-flex h-11 w-11 items-center justify-center gap-2 rounded-full bg-red-800 text-xs font-extrabold text-white shadow-lg transition-transform hover:scale-105 hover:bg-red-900 sm:h-auto sm:w-auto sm:px-4 sm:py-2.5"
         >
-          <MessageCircle className="h-4 w-4 text-amber-300" />
-          <span>{tr('Tư vấn KTN', 'KTN Chatbot')}</span>
+          <MessageCircle className="h-5 w-5 text-amber-300 sm:h-4 sm:w-4" />
+          <span className="hidden sm:inline">{tr('Tư vấn KTN', 'KTN Support')}</span>
         </button>
       )}
     </div>

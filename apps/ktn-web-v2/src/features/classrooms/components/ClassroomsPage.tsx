@@ -18,6 +18,8 @@ import {
   Paperclip,
   FileText,
   Download,
+  ExternalLink,
+  Video,
   ZoomIn,
   X,
 } from 'lucide-react';
@@ -30,15 +32,19 @@ import {
 } from '@/services/api/ktnApiClient';
 import { useUiStore } from '@/stores/useUiStore';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { sanitizeMeetingUrl, formatExerciseDisplayTitle, formatRecordingSourceLabel } from '@/lib/utils';
 import { HomeworkPanel } from '@/features/learning/components/HomeworkPanel';
 import {
   DEMO_CLASSES,
   DEMO_CLASS_SESSIONS,
   DEMO_HOMEWORKS,
 } from '@/lib/demoData';
-import { KtnClassItem, KtnClassSession, KtnHomework } from '@/types/ktn.types';
+import { KtnClassItem, KtnClassSession, KtnHomework, KtnStudentRecord } from '@/types/ktn.types';
 import { useI18n, translateScheduleText, translateDayLabel } from '@/i18n';
-import { formatExerciseDisplayTitle } from '@/lib/utils';
+import {
+  resolveStudentEnrolledClassCodes,
+  resolveStudentOnlineCourses,
+} from '@/features/dashboard/utils/studentFlowUtils';
 
 export const ClassroomsPage: React.FC = () => {
   const { lang, isEn, tr } = useI18n();
@@ -67,6 +73,7 @@ export const ClassroomsPage: React.FC = () => {
     return null;
   });
   const [mobileSessionsExpanded, setMobileSessionsExpanded] = useState<boolean>(false);
+  const [showAllRecordings, setShowAllRecordings] = useState<boolean>(false);
   const [previewAttachment, setPreviewAttachment] =
     useState<KtnExerciseAttachment | null>(null);
   const didAutoSelectSessionRef = useRef<boolean>(false);
@@ -84,13 +91,14 @@ export const ClassroomsPage: React.FC = () => {
     }
   }, [searchParams]);
 
-  const classesQuery = useQuery<KtnClassItem[]>({
-    queryKey: ['ktn-classes', user?.email, isDemoMode],
-    queryFn: async () => {
-      if (isDemoMode) return DEMO_CLASSES;
-      return ktnApi.getClasses({ lite: true });
-    },
-    enabled: Boolean(user) || isDemoMode,
+  // Subscribe to authoritative /students/me for students (shares cache with StudentHome)
+  // so cold deep-links like /classrooms?class=<newlyAddedClass> work immediately without false RBAC blocks.
+  const studentMeQuery = useQuery<KtnStudentRecord>({
+    queryKey: ['ktn-student-me', user?.email, isDemoMode],
+    queryFn: async () => ktnApi.getStudentMe(),
+    enabled: user?.role === 'student' && Boolean(user?.email) && !isDemoMode,
+    staleTime: 15_000,
+    retry: false,
   });
 
   const urlClassParam = (
@@ -101,16 +109,26 @@ export const ClassroomsPage: React.FC = () => {
     .trim()
     .toUpperCase();
 
-  const studentOwnClassCode = String(
-    user?.classCode || (isDemoMode ? 'YCT2-04' : '')
-  )
-    .trim()
-    .toUpperCase();
+  const studentEnrolledCodes = resolveStudentEnrolledClassCodes(
+    user,
+    studentMeQuery.data,
+    isDemoMode
+  );
+  const studentOnlineCourses = resolveStudentOnlineCourses(
+    user,
+    studentMeQuery.data,
+    isDemoMode
+  );
+  const studentOwnClassCode = studentEnrolledCodes[0] || '';
+  const isUrlInStudentClasses = Boolean(
+    urlClassParam && studentEnrolledCodes.includes(urlClassParam)
+  );
   const isCrossClassBlockedForStudent =
     user?.role === 'student' &&
     Boolean(urlClassParam) &&
-    Boolean(studentOwnClassCode) &&
-    urlClassParam !== studentOwnClassCode;
+    studentEnrolledCodes.length > 0 &&
+    !isUrlInStudentClasses &&
+    !studentMeQuery.isFetching;
 
   const activeClassCode =
     user?.role === 'teacher' || user?.role === 'admin'
@@ -118,7 +136,20 @@ export const ClassroomsPage: React.FC = () => {
         user?.assignedClasses?.[0] ||
         user?.classCode ||
         (isDemoMode ? 'YCT2-04' : '')
+      : isUrlInStudentClasses
+      ? urlClassParam
       : studentOwnClassCode;
+
+  const classesQuery = useQuery<KtnClassItem[]>({
+    queryKey: ['ktn-classes', user?.email, isDemoMode],
+    queryFn: async () => {
+      if (isDemoMode) return DEMO_CLASSES;
+      return ktnApi.getClasses();
+    },
+    enabled:
+      (user?.role !== 'student' || studentEnrolledCodes.length > 0) &&
+      (Boolean(user) || isDemoMode),
+  });
 
   const getErrStatus = (err: unknown): number => {
     if (err instanceof KtnApiError) return err.status;
@@ -156,7 +187,7 @@ export const ClassroomsPage: React.FC = () => {
       if (isDemoMode) return DEMO_HOMEWORKS;
       return ktnApi.getHomeworks();
     },
-    enabled: Boolean(user) || isDemoMode,
+    enabled: Boolean(activeClassCode) && (Boolean(user) || isDemoMode),
   });
 
   const attendanceQuery = useQuery({
@@ -239,7 +270,8 @@ export const ClassroomsPage: React.FC = () => {
         const visibleExs = (s.exercises || []).filter(
           (ex) => user?.role !== 'student' || ex.status !== 'draft'
         );
-        return visibleExs.length > 0 || Boolean(s.summary);
+        const recUrl = sanitizeMeetingUrl(s.recording_url || s.recordingUrl || '');
+        return visibleExs.length > 0 || Boolean(s.summary) || Boolean(recUrl);
       });
     if (targetSession) {
       const sNum = Number(targetSession.sessionNum || targetSession.session_num || 1);
@@ -254,11 +286,27 @@ export const ClassroomsPage: React.FC = () => {
       studentNote: string;
       file?: File | Blob | null;
       fileName?: string;
+      files?: Array<{ blob: File | Blob; name: string }>;
       submissionMode?: 'file' | 'text';
       textAnswer?: string;
+      onProgress?: (percent: number) => void;
     }) => {
       const liveCourseId = `CLASS_${activeClassCode}`;
+      const filesList =
+        payload.files && payload.files.length > 0
+          ? payload.files.slice(0, 3)
+          : payload.file
+          ? [{ blob: payload.file, name: payload.fileName || `btvn-lop-${activeClassCode}-${payload.lessonNum}.dat` }]
+          : [];
+
       if (isDemoMode) {
+        payload.onProgress?.(100);
+        const demoAtts = filesList.map((f, idx) => ({
+          title: f.name || `Tệp ${idx + 1}`,
+          fileUrl: 'https://d21acfi38wn3iy.cloudfront.net/demo-live.wav',
+          mediaType: 'audio/wav',
+          size: 1024,
+        }));
         return {
           homework: {
             id: 'HW-LIVE-DEMO-' + Date.now(),
@@ -268,8 +316,9 @@ export const ClassroomsPage: React.FC = () => {
             course_id: liveCourseId,
             lesson_num: payload.lessonNum,
             lesson_title: payload.lessonTitle,
-            file_url: payload.file ? 'https://d21acfi38wn3iy.cloudfront.net/demo-live.wav' : '',
-            file_type: payload.file ? 'audio/wav' : 'text/plain',
+            file_url: demoAtts[0]?.fileUrl || '',
+            file_type: demoAtts[0]?.mediaType || 'text/plain',
+            attachments: demoAtts,
             student_note: payload.studentNote,
             status: 'pending' as const,
             score: null,
@@ -281,7 +330,7 @@ export const ClassroomsPage: React.FC = () => {
         };
       }
 
-      if (!payload.file || payload.submissionMode === 'text') {
+      if (filesList.length === 0 || payload.submissionMode === 'text') {
         return ktnApi.submitHomework({
           courseId: liveCourseId,
           lessonNum: payload.lessonNum,
@@ -292,25 +341,40 @@ export const ClassroomsPage: React.FC = () => {
           studentNote: payload.studentNote,
           textAnswer: payload.textAnswer || payload.studentNote,
           submissionMode: 'text',
+          attachments: [],
         });
       }
 
-      const up = await ktnApi.uploadHomeworkFile(
-        payload.file,
-        payload.fileName || `btvn-lop-${activeClassCode}-${payload.lessonNum}.dat`
-      );
-      const uploadedUrl = up.fileUrl;
-      const uploadedType = up.fileType;
+      const uploadedItems: Array<{ title: string; fileUrl: string; mediaType: string; size: number }> = [];
+      for (let i = 0; i < filesList.length; i++) {
+        const f = filesList[i];
+        const up = await ktnApi.uploadHomeworkFile(
+          f.blob,
+          f.name || `btvn-lop-${activeClassCode}-${payload.lessonNum}-${i + 1}.dat`,
+          (pct) => {
+            const overallPct = Math.round(((i + pct / 100) / filesList.length) * 100);
+            payload.onProgress?.(overallPct);
+          }
+        );
+        uploadedItems.push({
+          title: f.name || tr(`Bài nộp Buổi ${payload.lessonNum} (${i + 1})`, `Session ${payload.lessonNum} file (${i + 1})`),
+          fileUrl: up.fileUrl,
+          mediaType: up.fileType,
+          size: up.size,
+        });
+      }
 
+      const primary = uploadedItems[0];
       return ktnApi.submitHomework({
         courseId: liveCourseId,
         lessonNum: payload.lessonNum,
         lessonTitle: payload.lessonTitle,
         classCode: activeClassCode,
-        fileUrl: uploadedUrl,
-        fileType: uploadedType,
+        fileUrl: primary.fileUrl,
+        fileType: primary.mediaType,
         studentNote: payload.studentNote,
         submissionMode: 'file',
+        attachments: uploadedItems,
       });
     },
     onSuccess: () => {
@@ -328,16 +392,47 @@ export const ClassroomsPage: React.FC = () => {
 
   // Never display a fake class if user has no assigned class in live mode
   const assignedClass: KtnClassItem | null = activeClassCode
-    ? (classesQuery.data || []).find((c) => c.id === activeClassCode) ||
-      (isDemoMode ? DEMO_CLASSES.find((c) => c.id === activeClassCode) : null) ||
+    ? (classesQuery.data || []).find(
+        (c) => String(c.id || '').trim().toUpperCase() === activeClassCode
+      ) ||
+      (isDemoMode
+        ? DEMO_CLASSES.find((c) => String(c.id || '').trim().toUpperCase() === activeClassCode)
+        : null) ||
       null
     : null;
 
   const sessions = sessionsQuery.data || [];
+  const recordingSessions = sessions
+    .map((s) => {
+      const sNum = Number(s.sessionNum || s.session_num || 0);
+      const recUrl = sanitizeMeetingUrl(s.recording_url || s.recordingUrl || '');
+      const rawDate = String(s.session_date || s.sessionDate || '').trim().slice(0, 10);
+      const dateMatch = rawDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      const dateDisplay = dateMatch ? `${dateMatch[3]}/${dateMatch[2]}/${dateMatch[1]}` : '';
+      return {
+        session: s,
+        sessionNum: sNum,
+        title: s.title || s.session_title || tr(`Buổi ${sNum}`, `Session ${sNum}`),
+        summary: String(s.summary || '').trim(),
+        dateDisplay,
+        recUrl,
+        sourceLabel: formatRecordingSourceLabel(recUrl, lang === 'en' ? 'en' : 'vi'),
+      };
+    })
+    .filter((item) => item.sessionNum >= 1 && Boolean(item.recUrl))
+    .sort((a, b) => b.sessionNum - a.sessionNum);
+
+  const visibleRecordingSessions = showAllRecordings
+    ? recordingSessions
+    : recordingSessions.slice(0, 5);
+
   const activeSession =
     sessions.find((s) => Number(s.sessionNum || s.session_num) === Number(selectedSessionNum)) ||
     sessions[0] ||
     null;
+  const activeSessionRecUrl = activeSession
+    ? sanitizeMeetingUrl(activeSession.recording_url || activeSession.recordingUrl || '')
+    : '';
 
   const hasApiError =
     !isDemoMode && (classesQuery.isError || sessionsQuery.isError || homeworksQuery.isError);
@@ -380,6 +475,40 @@ export const ClassroomsPage: React.FC = () => {
             <RotateCcw className="h-3 w-3" />
             {tr('Thử lại', 'Retry')}
           </button>
+        </div>
+      )}
+
+      {/* Multi-class switcher pills for students enrolled in > 1 live class */}
+      {user?.role === 'student' && studentEnrolledCodes.length > 1 && (
+        <div
+          data-testid="student-classroom-switcher"
+          className="flex flex-wrap items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 shadow-2xs"
+        >
+          <span className="text-[11px] font-bold text-stone-500">
+            {tr('Lớp của em:', 'My classes:')}
+          </span>
+          {studentEnrolledCodes.map((code) => {
+            const isCurrent = code === activeClassCode;
+            return (
+              <button
+                key={code}
+                type="button"
+                data-testid={`student-classroom-tab-${code}`}
+                onClick={() => {
+                  didAutoSelectSessionRef.current = false;
+                  setActiveExerciseLessonNum(null);
+                  navigate(`/classrooms?class=${encodeURIComponent(code)}`);
+                }}
+                className={`rounded-lg px-2.5 py-1 font-mono text-xs font-bold transition-colors ${
+                  isCurrent
+                    ? 'bg-red-800 text-white shadow-2xs'
+                    : 'border border-stone-200 bg-stone-50 text-stone-700 hover:border-red-300 hover:text-red-800'
+                }`}
+              >
+                {code}
+              </button>
+            );
+          })}
         </div>
       )}
 
@@ -437,28 +566,51 @@ export const ClassroomsPage: React.FC = () => {
                 </div>
               </div>
 
-              {assignedClass.nextSession && (
-                <div
-                  data-testid="student-classroom-next-session-banner"
-                  className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs"
-                >
-                  <div>
-                    <p className="font-bold text-emerald-950">
-                      {tr('Buổi học tiếp theo:', 'Next session:')}{' '}
-                      {translateDayLabel(assignedClass.nextSession.dayLabel, lang)},{' '}
-                      {assignedClass.nextSession.sessionDate} ({assignedClass.nextSession.startTime}–
-                      {assignedClass.nextSession.endTime})
-                    </p>
-                    {assignedClass.nextSession.note && (
-                      <p className="text-[11px] text-emerald-800">
-                        {assignedClass.nextSession.note}
+              {assignedClass.nextSession && (() => {
+                const isNextCancelled =
+                  Boolean(assignedClass.nextSession.isCancelled) ||
+                  assignedClass.nextSession.status === 'postponed' ||
+                  assignedClass.nextSession.status === 'cancelled';
+                const safeMeetUrl = isNextCancelled
+                  ? ''
+                  : sanitizeMeetingUrl(assignedClass.nextSession.meetingUrl);
+                return (
+                  <div
+                    data-testid="student-classroom-next-session-banner"
+                    className={`mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
+                      isNextCancelled
+                        ? 'border-stone-200 bg-stone-50 text-stone-700'
+                        : 'border-emerald-200 bg-emerald-50/70'
+                    }`}
+                  >
+                    <div>
+                      <p
+                        className={`font-bold ${
+                          isNextCancelled ? 'text-stone-700' : 'text-emerald-950'
+                        }`}
+                      >
+                        {isNextCancelled
+                          ? tr('Buổi học tạm hoãn:', 'Session postponed:')
+                          : tr('Buổi học tiếp theo:', 'Next session:')}{' '}
+                        <span className={isNextCancelled ? 'line-through' : undefined}>
+                          {translateDayLabel(assignedClass.nextSession.dayLabel, lang)},{' '}
+                          {assignedClass.nextSession.sessionDate} ({assignedClass.nextSession.startTime}–
+                          {assignedClass.nextSession.endTime})
+                        </span>
                       </p>
-                    )}
-                  </div>
-                  {assignedClass.nextSession.meetingUrl &&
-                    /^https:\/\//i.test(assignedClass.nextSession.meetingUrl) && (
+                      {assignedClass.nextSession.note && (
+                        <p
+                          className={`text-[11px] ${
+                            isNextCancelled ? 'text-stone-600' : 'text-emerald-800'
+                          }`}
+                        >
+                          {assignedClass.nextSession.note}
+                        </p>
+                      )}
+                    </div>
+                    {safeMeetUrl ? (
                       <a
-                        href={assignedClass.nextSession.meetingUrl}
+                        href={safeMeetUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         data-testid="student-classroom-join-meeting-btn"
@@ -466,9 +618,10 @@ export const ClassroomsPage: React.FC = () => {
                       >
                         {tr('Vào phòng học →', 'Join Room →')}
                       </a>
-                    )}
-                </div>
-              )}
+                    ) : null}
+                  </div>
+                );
+              })()}
             </div>
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-2.5">
@@ -508,18 +661,191 @@ export const ClassroomsPage: React.FC = () => {
                 'You are not assigned to a live class yet.'
               )}
             </p>
-            <button
-              type="button"
-              data-testid="unassigned-class-contact-btn"
-              onClick={() => navigate('/chat')}
-              className="mt-3 inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-red-800 px-3.5 py-2 text-xs font-bold text-white hover:bg-red-900"
-            >
-              <MessageSquare className="h-3.5 w-3.5" />
-              {tr('Liên hệ Học vụ', 'Contact Academic Office')}
-            </button>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-testid="unassigned-class-contact-btn"
+                onClick={() => navigate('/chat')}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-red-800 px-3.5 py-2 text-xs font-bold text-white hover:bg-red-900"
+              >
+                <MessageSquare className="h-3.5 w-3.5" />
+                {tr('Liên hệ Học vụ', 'Contact Academic Office')}
+              </button>
+              {studentOnlineCourses.length > 0 && (
+                <button
+                  type="button"
+                  data-testid="unassigned-class-go-learning-btn"
+                  onClick={() => navigate('/learning')}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-950 hover:bg-amber-100"
+                >
+                  <BookOpen className="h-3.5 w-3.5" />
+                  {tr('Học khóa video của em', 'Go to My Video Courses')}
+                </button>
+              )}
+            </div>
           </div>
         )}
       </div>
+
+      {/* Section 1.5: Replay Videos Table (Video xem lại buổi học) */}
+      {assignedClass && (
+        <div
+          data-testid="student-recordings-section"
+          className="rounded-2xl border border-stone-200 bg-white p-3.5 shadow-2xs sm:p-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Video className="h-4 w-4 shrink-0 text-red-800" />
+              <h2 className="font-display text-sm font-bold text-stone-900 sm:text-base">
+                {tr('Video xem lại buổi học', 'Class Replay Videos')}
+              </h2>
+            </div>
+            <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-[11px] font-bold text-red-900">
+              {recordingSessions.length} {tr('video', 'videos')}
+            </span>
+          </div>
+
+          {recordingSessions.length === 0 ? (
+            <p
+              data-testid="student-recordings-empty"
+              className="mt-2 rounded-xl bg-stone-50 px-3 py-2 text-xs text-stone-500"
+            >
+              {tr(
+                'Chưa có video xem lại nào. Khi giáo viên cập nhật link buổi học, danh sách sẽ hiển thị tại đây.',
+                'No replay videos yet. When your teacher adds a replay link, it will appear here.'
+              )}
+            </p>
+          ) : (
+            <>
+              {/* Desktop Table */}
+              <div className="mt-2.5 hidden overflow-x-auto sm:block">
+                <table
+                  data-testid="student-recordings-table"
+                  className="w-full border-collapse text-left text-xs"
+                >
+                  <thead>
+                    <tr className="border-b border-stone-200 bg-stone-50 text-[11px] font-bold uppercase tracking-wide text-stone-600">
+                      <th className="px-3 py-2">{tr('Buổi', 'Session')}</th>
+                      <th className="px-3 py-2">{tr('Ngày học', 'Date')}</th>
+                      <th className="px-3 py-2">{tr('Nội dung buổi học', 'Lesson summary')}</th>
+                      <th className="px-3 py-2 text-right">{tr('Xem video', 'Watch')}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-stone-100">
+                    {visibleRecordingSessions.map((item) => (
+                      <tr key={`rec-row-${item.sessionNum}`} className="hover:bg-stone-50/70">
+                        <td className="whitespace-nowrap px-3 py-2 font-bold text-stone-900">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedSessionNum(item.sessionNum);
+                              setActiveExerciseLessonNum(null);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-md bg-red-50 px-2 py-0.5 text-xs font-bold text-red-900 hover:bg-red-100"
+                          >
+                            {tr(`Buổi ${item.sessionNum}`, `Session ${item.sessionNum}`)}
+                          </button>
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2 font-mono text-[11px] text-stone-600">
+                          {item.dateDisplay || '—'}
+                        </td>
+                        <td className="max-w-md px-3 py-2 text-stone-700">
+                          <p className="truncate font-semibold text-stone-900">{item.title}</p>
+                          {item.summary && (
+                            <p className="truncate text-[11px] text-stone-500">{item.summary}</p>
+                          )}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2 text-right">
+                          <a
+                            href={item.recUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            data-testid={`student-recording-link-${item.sessionNum}`}
+                            className="inline-flex items-center gap-1 rounded-lg bg-red-800 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-red-900"
+                          >
+                            <Video className="h-3 w-3 shrink-0" />
+                            <span>
+                              {tr('Xem video', 'Watch')} ({item.sourceLabel}) →
+                            </span>
+                          </a>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Card List (0 horizontal overflow on 320px/390px) */}
+              <div
+                data-testid="student-recordings-mobile-list"
+                className="mt-2.5 space-y-2 sm:hidden"
+              >
+                {visibleRecordingSessions.map((item) => (
+                  <div
+                    key={`rec-mob-${item.sessionNum}`}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-stone-200 bg-stone-50/70 p-2.5"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedSessionNum(item.sessionNum);
+                            setActiveExerciseLessonNum(null);
+                          }}
+                          className="rounded bg-red-100 px-1.5 py-0.5 text-[11px] font-bold text-red-900"
+                        >
+                          {tr(`Buổi ${item.sessionNum}`, `S${item.sessionNum}`)}
+                        </button>
+                        {item.dateDisplay && (
+                          <span className="font-mono text-[10.5px] text-stone-500">
+                            {item.dateDisplay}
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 truncate text-xs font-bold text-stone-900">
+                        {item.title}
+                      </p>
+                      {item.summary && (
+                        <p className="truncate text-[11px] text-stone-500">{item.summary}</p>
+                      )}
+                    </div>
+                    <a
+                      href={item.recUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid={`student-recording-mobile-link-${item.sessionNum}`}
+                      className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg bg-red-800 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-red-900"
+                    >
+                      <Video className="h-3 w-3 shrink-0" />
+                      <span>{tr('Xem', 'Watch')}</span>
+                      <ExternalLink className="h-3 w-3 shrink-0" />
+                    </a>
+                  </div>
+                ))}
+              </div>
+
+              {recordingSessions.length > 5 && (
+                <div className="mt-2.5 text-center">
+                  <button
+                    type="button"
+                    data-testid="student-recordings-toggle-more-btn"
+                    onClick={() => setShowAllRecordings((prev) => !prev)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-3 py-1 text-xs font-bold text-stone-700 hover:bg-stone-100"
+                  >
+                    {showAllRecordings
+                      ? tr('Thu gọn', 'Show less')
+                      : tr(
+                          `Xem thêm (${recordingSessions.length - 5} buổi)`,
+                          `Show ${recordingSessions.length - 5} more`
+                        )}
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
 
       {/* Section 2: Classroom Sessions & Assigned Exercises */}
       {assignedClass && (
@@ -617,9 +943,17 @@ export const ClassroomsPage: React.FC = () => {
                           mobileSessionsExpanded ? 'block' : 'hidden lg:block'
                         }`}
                       >
-                        <p className="truncate text-xs font-bold text-stone-900">
-                          {session.title || session.session_title}
-                        </p>
+                        <div className="flex items-center gap-1">
+                          <p className="truncate text-xs font-bold text-stone-900">
+                            {session.title || session.session_title}
+                          </p>
+                          {Boolean(sanitizeMeetingUrl(session.recording_url || session.recordingUrl || '')) && (
+                            <Video
+                              className="h-3 w-3 shrink-0 text-red-700"
+                              aria-label={tr('Có video xem lại', 'Has replay video')}
+                            />
+                          )}
+                        </div>
                         <p className="text-[11px] text-stone-500">
                           {(session.exercises || []).filter((ex) => user?.role !== 'student' || ex.status !== 'draft').length} {tr('bài tập', 'exercises')}
                         </p>
@@ -654,6 +988,33 @@ export const ClassroomsPage: React.FC = () => {
                     <p className="mt-1 text-xs leading-relaxed text-stone-700">
                       {activeSession.summary}
                     </p>
+                  )}
+
+                  {activeSessionRecUrl && (
+                    <div
+                      data-testid="student-active-session-recording-card"
+                      className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50/70 px-3 py-2 text-xs"
+                    >
+                      <div className="flex min-w-0 items-center gap-1.5 font-bold text-red-950">
+                        <Video className="h-4 w-4 shrink-0 text-red-700" />
+                        <span className="truncate">
+                          {tr(
+                            `Video xem lại Buổi ${activeSession.sessionNum || activeSession.session_num}`,
+                            `Session ${activeSession.sessionNum || activeSession.session_num} Replay`
+                          )}{' '}
+                          ({formatRecordingSourceLabel(activeSessionRecUrl, lang === 'en' ? 'en' : 'vi')})
+                        </span>
+                      </div>
+                      <a
+                        href={activeSessionRecUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-testid="student-active-session-recording-btn"
+                        className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg bg-red-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-900"
+                      >
+                        <span>{tr('Mở video →', 'Open video →')}</span>
+                      </a>
+                    </div>
                   )}
 
                   {/* Exercises List */}
@@ -930,9 +1291,11 @@ export const ClassroomsPage: React.FC = () => {
                                 onSubmitHomework={async ({
                                   file,
                                   fileName,
+                                  files,
                                   note,
                                   submissionMode,
                                   textAnswer,
+                                  onProgress,
                                 }) => {
                                   await submitLiveClassHwMutation.mutateAsync({
                                     lessonNum: liveLessonNum,
@@ -943,8 +1306,10 @@ export const ClassroomsPage: React.FC = () => {
                                     studentNote: note,
                                     file,
                                     fileName,
+                                    files,
                                     submissionMode,
                                     textAnswer,
+                                    onProgress,
                                   });
                                 }}
                               />

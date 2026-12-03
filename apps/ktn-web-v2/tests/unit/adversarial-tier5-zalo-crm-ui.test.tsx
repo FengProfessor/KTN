@@ -107,15 +107,15 @@ describe('Tier 5 Adversarial Hardening — Domain 2 (Frontend UI & Security)', (
 
     // Immediate stale GET /web/thread must NOT overwrite optimistic MENU_PAYMENT quick replies
     await waitFor(() => expect(getThreadSpy).toHaveBeenCalledTimes(2));
-    expect(screen.getByTestId('web-chatbot-qr-pay_guide')).toBeInTheDocument();
+    expect(screen.getByTestId('web-chatbot-qr-pay_pre_checkout')).toBeInTheDocument();
 
-    // Advance past 350ms retry -> caught-up bot message appears and pay_guide stays mounted
+    // Advance past 350ms retry -> caught-up bot message appears and pay_pre_checkout stays mounted
     await act(async () => {
       await vi.advanceTimersByTimeAsync(400);
     });
     await waitFor(() => expect(getThreadSpy).toHaveBeenCalledTimes(3));
     expect(screen.getByText('Hướng dẫn thanh toán VietQR chính thức tại KTN:')).toBeInTheDocument();
-    expect(screen.getByTestId('web-chatbot-qr-pay_guide')).toBeInTheDocument();
+    expect(screen.getByTestId('web-chatbot-qr-pay_pre_checkout')).toBeInTheDocument();
 
     // Clicking handoff clears all quick-reply chips
     const handoffBtn = screen.getByTestId('web-chatbot-qr-handoff');
@@ -123,7 +123,7 @@ describe('Tier 5 Adversarial Hardening — Domain 2 (Frontend UI & Security)', (
       fireEvent.click(handoffBtn);
     });
     await waitFor(() => {
-      expect(screen.queryByTestId('web-chatbot-qr-pay_guide')).toBeNull();
+      expect(screen.queryByTestId('web-chatbot-qr-pay_pre_checkout')).toBeNull();
       expect(screen.queryByTestId('web-chatbot-qr-root_payment')).toBeNull();
     });
   });
@@ -250,7 +250,7 @@ describe('Tier 5 Adversarial Hardening — Domain 2 (Frontend UI & Security)', (
       resolveMsg!({ accepted: true, status: 'bot', menu: buildQuickReplyMenu('MENU_ROOT', 'vi') });
     });
 
-    // Open Order form via MENU_PAYMENT -> pay_guide
+    // Open Order form via MENU_PAYMENT -> pay_pre_checkout -> OPEN_ORDER_FORM
     const payBtn = await screen.findByTestId('web-chatbot-qr-root_payment');
     fireEvent.click(payBtn);
     await waitFor(() => expect(sendMsgSpy).toHaveBeenCalledTimes(3));
@@ -258,7 +258,32 @@ describe('Tier 5 Adversarial Hardening — Domain 2 (Frontend UI & Security)', (
       resolveMsg!({ accepted: true, status: 'bot', menu: buildQuickReplyMenu('MENU_PAYMENT', 'vi') });
     });
 
-    const openOrderBtn = await screen.findByTestId('web-chatbot-qr-pay_guide');
+    const preCheckoutBtn = await screen.findByTestId('web-chatbot-qr-pay_pre_checkout');
+    fireEvent.click(preCheckoutBtn);
+    await waitFor(() => expect(sendMsgSpy).toHaveBeenCalledTimes(4));
+    await act(async () => {
+      resolveMsg!({
+        accepted: true,
+        status: 'bot',
+        reply: {
+          id: 'bot-pre-gap4',
+          sender: 'bot',
+          bot_mode: 'scripted',
+          body: 'Xác nhận trước khi tạo mã QR',
+          created_at: '2026-11-18T02:00:00Z'
+        },
+        menu: [
+          {
+            id: 'OPEN_ORDER_FORM',
+            label: 'Đã rõ · Gửi mã QR chuyển khoản',
+            payload: 'OPEN_ORDER_FORM',
+            action: 'OPEN_ORDER_FORM'
+          }
+        ]
+      });
+    });
+
+    const openOrderBtn = await screen.findByTestId('web-chatbot-qr-OPEN_ORDER_FORM');
     fireEvent.click(openOrderBtn);
 
     fireEvent.change(await screen.findByTestId('web-chatbot-order-name-input'), {

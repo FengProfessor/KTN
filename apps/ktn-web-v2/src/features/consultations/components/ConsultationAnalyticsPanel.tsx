@@ -76,7 +76,7 @@ export const ConsultationAnalyticsPanel: React.FC<ConsultationAnalyticsPanelProp
 
   const [fromDate, setFromDate] = useState(weekAgo);
   const [toDate, setToDate] = useState(today);
-  const [channel, setChannel] = useState<ConsultationChannel | ''>('');
+  const [channel, setChannel] = useState<ConsultationChannel | ''>('web');
   const [owner, setOwner] = useState('');
   const [drillGroup, setDrillGroup] = useState<
     'conversations' | 'assigned' | 'overdue' | 'paid'
@@ -154,12 +154,12 @@ export const ConsultationAnalyticsPanel: React.FC<ConsultationAnalyticsPanelProp
         URL.revokeObjectURL(url);
       }
       addToast({
-        title: tr('Đã xuất báo cáo CSV', 'CSV report exported'),
+        title: tr('Đã xuất báo cáo Excel', 'Excel report exported'),
         variant: 'success',
       });
     } catch (err) {
       addToast({
-        title: tr('Xuất CSV thất bại', 'CSV export failed'),
+        title: tr('Xuất báo cáo thất bại', 'Report export failed'),
         description: err instanceof Error ? err.message : undefined,
         variant: 'error',
       });
@@ -203,9 +203,7 @@ export const ConsultationAnalyticsPanel: React.FC<ConsultationAnalyticsPanelProp
               className="mt-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs"
             >
               <option value="">{tr('Tất cả kênh', 'All channels')}</option>
-              <option value="zalo_oa">Zalo OA</option>
               <option value="web">Web</option>
-              <option value="messenger">Messenger</option>
             </select>
           </div>
           <div>
@@ -234,7 +232,7 @@ export const ConsultationAnalyticsPanel: React.FC<ConsultationAnalyticsPanelProp
           className="inline-flex items-center gap-1.5 rounded-xl bg-red-800 px-3.5 py-2 text-xs font-bold text-white hover:bg-red-900"
         >
           <Download className="h-3.5 w-3.5" />
-          <span>{tr('Xuất CSV (An toàn Excel)', 'Export CSV')}</span>
+          <span>{tr('Xuất Excel', 'Export Excel')}</span>
         </button>
       </div>
 
@@ -294,79 +292,129 @@ export const ConsultationAnalyticsPanel: React.FC<ConsultationAnalyticsPanelProp
       <div className="rounded-2xl border border-stone-200 bg-white p-3.5 shadow-2xs">
         <h4 className="flex items-center gap-1.5 font-display text-xs font-extrabold uppercase text-stone-800">
           <BarChart3 className="h-4 w-4 text-red-800" />
-          <span>{tr('Chi tiết nhóm:', 'Drilldown:')} {drillGroup}</span>
+          <span>
+            {drillGroup === 'conversations'
+              ? tr('Danh sách hội thoại', 'Conversations')
+              : drillGroup === 'assigned'
+                ? tr('Đã phân công', 'Assigned')
+                : drillGroup === 'overdue'
+                  ? tr('Quá hạn hẹn', 'Overdue')
+                  : tr('Đơn đã thanh toán', 'Paid Orders')}
+          </span>
         </h4>
         <div className="mt-2 divide-y divide-stone-100">
           {drillGroup === 'conversations' &&
-            report.conversations.map((c) => (
-              <div key={c.id} className="flex items-center justify-between py-2">
-                <div>
-                  <span className="font-bold text-stone-900">
-                    {c.customer_name || c.id} ({c.channel})
-                  </span>
-                  <span className="ml-2 text-stone-500">{c.owner_email || 'unassigned'}</span>
+            report.conversations.map((c) => {
+              const chLabel =
+                c.channel === 'zalo_oa'
+                  ? 'Zalo'
+                  : c.channel === 'web'
+                    ? 'Web'
+                    : c.channel === 'messenger'
+                      ? 'Messenger'
+                      : c.channel;
+              return (
+                <div key={c.id} className="flex items-center justify-between py-2">
+                  <div>
+                    <span className="font-bold text-stone-900">
+                      {c.customer_name || c.id} ({chLabel})
+                    </span>
+                    <span className="ml-2 text-stone-500">
+                      {c.owner_email || tr('Chưa giao', 'Unassigned')}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onOpenThread(c.id)}
+                    className="inline-flex items-center gap-1 font-bold text-red-800 hover:underline"
+                  >
+                    <span>{tr('Mở', 'Open')}</span>
+                    <ExternalLink className="h-3 w-3" />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => onOpenThread(c.id)}
-                  className="inline-flex items-center gap-1 font-bold text-red-800 hover:underline"
-                >
-                  <span>{tr('Mở', 'Open')}</span>
-                  <ExternalLink className="h-3 w-3" />
-                </button>
-              </div>
-            ))}
+              );
+            })}
           {drillGroup === 'paid' &&
-            report.paid.map((p) => (
-              <div key={p.order_id} className="flex items-center justify-between py-2">
-                <div>
-                  <span className="font-mono font-bold text-red-900">{p.order_id}</span>
-                  <span className="ml-2 text-stone-800">
-                    {p.course_name} · {formatVnd(p.amount)} ({p.channel})
-                  </span>
-                  <span className="ml-2 text-stone-500">{formatVnDateTime(p.paid_at, lang)}</span>
+            report.paid.map((p) => {
+              const chLabel =
+                p.channel === 'zalo_oa'
+                  ? 'Zalo'
+                  : p.channel === 'web'
+                    ? 'Web'
+                    : p.channel === 'messenger'
+                      ? 'Messenger'
+                      : p.channel;
+              return (
+                <div key={p.order_id} className="flex items-center justify-between py-2">
+                  <div>
+                    <span className="font-mono font-bold text-red-900">{p.order_id}</span>
+                    <span className="ml-2 text-stone-800">
+                      {p.course_name} · {formatVnd(p.amount)} ({chLabel})
+                    </span>
+                    <span className="ml-2 text-stone-500">{formatVnDateTime(p.paid_at, lang)}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onOpenThread(p.consultation_id)}
+                    className="inline-flex items-center gap-1 font-bold text-red-800 hover:underline"
+                  >
+                    <span>{tr('Mở ca', 'Thread')}</span>
+                    <ExternalLink className="h-3 w-3" />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => onOpenThread(p.consultation_id)}
-                  className="inline-flex items-center gap-1 font-bold text-red-800 hover:underline"
-                >
-                  <span>{tr('Mở ca', 'Thread')}</span>
-                  <ExternalLink className="h-3 w-3" />
-                </button>
-              </div>
-            ))}
+              );
+            })}
           {drillGroup === 'assigned' &&
-            report.assigned.map((a) => (
-              <div key={`${a.consultation_id}-${a.assigned_at}`} className="flex items-center justify-between py-2">
-                <span>
-                  {a.owner_email} · {a.channel} · {formatVnDateTime(a.assigned_at, lang)}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => onOpenThread(a.consultation_id)}
-                  className="font-bold text-red-800 hover:underline"
-                >
-                  {tr('Mở ca', 'Thread')}
-                </button>
-              </div>
-            ))}
+            report.assigned.map((a) => {
+              const chLabel =
+                a.channel === 'zalo_oa'
+                  ? 'Zalo'
+                  : a.channel === 'web'
+                    ? 'Web'
+                    : a.channel === 'messenger'
+                      ? 'Messenger'
+                      : a.channel;
+              return (
+                <div key={`${a.consultation_id}-${a.assigned_at}`} className="flex items-center justify-between py-2">
+                  <span>
+                    {a.owner_email} · {chLabel} · {formatVnDateTime(a.assigned_at, lang)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onOpenThread(a.consultation_id)}
+                    className="font-bold text-red-800 hover:underline"
+                  >
+                    {tr('Mở ca', 'Thread')}
+                  </button>
+                </div>
+              );
+            })}
           {drillGroup === 'overdue' &&
-            report.overdue.map((o) => (
-              <div key={o.id} className="flex items-center justify-between py-2">
-                <span>
-                  {o.id} ({o.channel}) · {o.owner_email || 'unassigned'} ·{' '}
-                  {formatVnDateTime(o.follow_up_at, lang)}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => onOpenThread(o.id)}
-                  className="font-bold text-red-800 hover:underline"
-                >
-                  {tr('Mở ca', 'Thread')}
-                </button>
-              </div>
-            ))}
+            report.overdue.map((o) => {
+              const chLabel =
+                o.channel === 'zalo_oa'
+                  ? 'Zalo'
+                  : o.channel === 'web'
+                    ? 'Web'
+                    : o.channel === 'messenger'
+                      ? 'Messenger'
+                      : o.channel;
+              return (
+                <div key={o.id} className="flex items-center justify-between py-2">
+                  <span>
+                    {o.id} ({chLabel}) · {o.owner_email || tr('Chưa giao', 'Unassigned')} ·{' '}
+                    {formatVnDateTime(o.follow_up_at, lang)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onOpenThread(o.id)}
+                    className="font-bold text-red-800 hover:underline"
+                  >
+                    {tr('Mở ca', 'Thread')}
+                  </button>
+                </div>
+              );
+            })}
         </div>
       </div>
     </div>

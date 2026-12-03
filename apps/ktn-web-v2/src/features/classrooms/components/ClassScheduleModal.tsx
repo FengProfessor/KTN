@@ -20,6 +20,7 @@ import type {
   KtnTeacherRecord,
 } from '@/types/ktn.types';
 import { SearchableTeacherCombobox } from './SearchableTeacherCombobox';
+import { sanitizeMeetingUrl } from '@/lib/utils';
 import { useI18n, trStatic, type AppLanguage } from '@/i18n';
 
 function getDayOptions(lang: AppLanguage) {
@@ -206,6 +207,7 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
       setDaysOfWeek([]);
       setStartTime('');
       setEndTime('');
+      setScheduleSlots({});
       setEffectiveFrom(todayStr);
       setEffectiveUntil('');
       setMeetingUrl('');
@@ -230,12 +232,41 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
       setDaysOfWeek(Array.isArray(cfg.daysOfWeek) ? cfg.daysOfWeek : []);
       setStartTime(cfg.startTime || '');
       setEndTime(cfg.endTime || '');
-      setScheduleSlots(
-        cfg.scheduleSlots && typeof cfg.scheduleSlots === 'object' ? cfg.scheduleSlots : {}
-      );
+      const normalizeIncomingSlots = (
+        raw: ClassScheduleConfig['scheduleSlots']
+      ): Record<string, { startTime: string; endTime: string }> => {
+        if (Array.isArray(raw)) {
+          const out: Record<string, { startTime: string; endTime: string }> = {};
+          for (const sl of raw) {
+            const dow = Number(sl?.dayOfWeek);
+            if (Number.isInteger(dow) && dow >= 0 && dow <= 6 && sl?.startTime) {
+              out[String(dow)] = {
+                startTime: String(sl.startTime),
+                endTime: String(sl.endTime || cfg.endTime || '20:30'),
+              };
+            }
+          }
+          return out;
+        }
+        if (raw && typeof raw === 'object') {
+          const out: Record<string, { startTime: string; endTime: string }> = {};
+          for (const [key, val] of Object.entries(raw as Record<string, { startTime?: string; endTime?: string; dayOfWeek?: number }>)) {
+            const dow = Number(val?.dayOfWeek ?? key);
+            if (Number.isInteger(dow) && dow >= 0 && dow <= 6 && val?.startTime) {
+              out[String(dow)] = {
+                startTime: String(val.startTime),
+                endTime: String(val.endTime || cfg.endTime || '20:30'),
+              };
+            }
+          }
+          return out;
+        }
+        return {};
+      };
+      setScheduleSlots(normalizeIncomingSlots(cfg.scheduleSlots));
       setEffectiveFrom(cfg.effectiveFrom || todayStr);
       setEffectiveUntil(cfg.effectiveUntil || '');
-      setMeetingUrl(cfg.meetingUrl || '');
+      setMeetingUrl(sanitizeMeetingUrl(cfg.meetingUrl || ''));
       setStatus(cfg.status || 'confirmed');
       setCustomSessions(Array.isArray(cfg.customSessions) ? cfg.customSessions : []);
       setExceptions(Array.isArray(cfg.exceptions) ? cfg.exceptions : []);
@@ -261,29 +292,28 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
   }, [open, isCreateMode, classItem?.id, classItem?.teacher_email, classItem?.scheduleConfig?.updatedAt, todayStr]);
 
   const toggleDayOfWeek = (day: number) => {
-    setDaysOfWeek((prev) => {
-      if (prev.includes(day)) {
-        setScheduleSlots((slots) => {
-          if (!slots[String(day)]) return slots;
-          const copy = { ...slots };
-          delete copy[String(day)];
-          return copy;
-        });
+    const removing = daysOfWeek.includes(day);
+    const next = removing
+      ? daysOfWeek.filter((d) => d !== day)
+      : [...daysOfWeek, day].sort((a, b) => (DAY_SORT_ORDER[a] || 9) - (DAY_SORT_ORDER[b] || 9));
+    setDaysOfWeek(next);
+    if (removing) {
+      setScheduleSlots((slots) => {
+        if (!slots[String(day)]) return slots;
+        const copy = { ...slots };
+        delete copy[String(day)];
+        return copy;
+      });
+    }
+    if (!statusManuallyChanged) {
+      if (next.length > 0) {
+        if (!startTime) setStartTime('19:30');
+        if (!endTime) setEndTime('20:30');
+        setStatus('confirmed');
+      } else {
+        setStatus('unconfirmed');
       }
-      const next = prev.includes(day)
-        ? prev.filter((d) => d !== day)
-        : [...prev, day].sort((a, b) => (DAY_SORT_ORDER[a] || 9) - (DAY_SORT_ORDER[b] || 9));
-      if (!statusManuallyChanged) {
-        if (next.length > 0) {
-          if (!startTime) setStartTime('19:30');
-          if (!endTime) setEndTime('20:30');
-          setStatus('confirmed');
-        } else {
-          setStatus('unconfirmed');
-        }
-      }
-      return next;
-    });
+    }
   };
 
   const handleApplyLegacySuggestion = () => {
@@ -513,12 +543,24 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
       }
     }
 
-    if (meetingUrl.trim() && !/^https:\/\//i.test(meetingUrl.trim())) {
+    const sanitizedMeetingUrl = sanitizeMeetingUrl(meetingUrl);
+    if (meetingUrl.trim() && !sanitizedMeetingUrl) {
+      const trimmedMeet = meetingUrl.trim();
       setFormError(
-        tr(
-          'Link phòng học trực tuyến phải bắt đầu bằng https:// (hoặc để trống).',
-          'Live classroom URL must start with https:// (or leave blank).'
-        )
+        trimmedMeet.includes('...')
+          ? tr(
+              'Link phòng học đang bị rút gọn dấu "...". Vui lòng sao chép đầy đủ đường dẫn gốc rồi dán lại.',
+              'The meeting link appears truncated with "...". Please paste the full URL.'
+            )
+          : /pmi-detail\.html|voovmeeting\.com\/df\//i.test(trimmedMeet)
+            ? tr(
+                'Đây là link trang chi tiết VooV (pmi-detail.html) khiến học sinh không vào lớp được. Vui lòng copy link mời vào phòng (voovmeeting.com/dm/... hoặc /p/...).',
+                'This VooV detail link cannot be joined directly. Please paste the meeting invite link (voovmeeting.com/dm/... or /p/...).'
+              )
+            : tr(
+                'Link phòng học chưa đúng (dùng Zoom, Google Meet, VooV... và không dùng link Zalo).',
+                'Invalid live classroom link (use Zoom, Google Meet, VooV...; Zalo links are not supported).'
+              )
       );
       return;
     }
@@ -581,7 +623,7 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
           scheduleMode,
           customSessions,
           exceptions,
-          meetingUrl: meetingUrl.trim(),
+          meetingUrl: sanitizedMeetingUrl,
           status,
           notifyMembers,
         },
@@ -672,8 +714,8 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
                   </p>
                   <p className="text-[11px] text-amber-800">
                     {tr(
-                      'Hệ thống không tự động phát thông báo nhắc giờ từ văn bản tự do. Bấm nút bên cạnh để chuyển thành lịch có cấu trúc rồi bấm Lưu.',
-                      'Automatic reminders cannot run on free-text schedules. Click Convert to apply structured times, then click Save.'
+                      'Chưa có lịch chuẩn để nhắc giờ tự động. Bấm chuyển đổi rồi Lưu.',
+                      'Convert to structured times to enable reminders, then Save.'
                     )}
                   </p>
                 </div>
@@ -1065,10 +1107,7 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
             <div>
               <label className="mb-1 block font-bold text-stone-700">
                 <Video className="mr-1 inline h-3.5 w-3.5 text-stone-500" />
-                {tr(
-                  'Link phòng học trực tuyến (Tùy chọn — Để trống nếu mở chi tiết lớp trên Sổ liên lạc)',
-                  'Live Classroom URL (Optional — leave empty to open details on Dashboard)'
-                )}
+                {tr('Link phòng học (tùy chọn)', 'Live classroom link (optional)')}
               </label>
               <input
                 type="url"

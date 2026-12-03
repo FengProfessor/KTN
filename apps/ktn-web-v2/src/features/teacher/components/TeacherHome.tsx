@@ -1,65 +1,88 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Users,
-  FileCheck2,
-  CalendarPlus,
+  ChevronLeft,
+  ChevronRight,
+  Check,
+  Copy,
+  ExternalLink,
+  Link2,
+  PauseCircle,
+  Pencil,
+  ArrowRight,
+  Calendar as CalendarIcon,
   MessageSquare,
-  Clock,
-  CheckCircle2,
-  RotateCcw,
-  AlertCircle,
-  GraduationCap,
+  Trophy,
+  Trash2,
+  UserCheck,
+  Video,
+  X,
 } from 'lucide-react';
-import { ktnApi } from '@/services/api/ktnApiClient';
+import { getServerNowMs, ktnApi } from '@/services/api/ktnApiClient';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useUiStore } from '@/stores/useUiStore';
+import { useI18n } from '@/i18n';
 import { DEMO_CLASSES, DEMO_HOMEWORKS } from '@/lib/demoData';
-import { useChatRooms } from '@/features/chat/hooks/useMessages';
-import { formatRelativeTime } from '@/lib/utils';
-import { translateCourseTitle, translateScheduleText, useI18n } from '@/i18n';
-import { KtnClassItem, KtnHomework } from '@/types/ktn.types';
 import {
-  PrimaryActionCard,
-  QuickActionTile,
-  SectionHeading,
-  CompactListItem,
-  MobileTaskList,
-  EmptyState,
-} from '@/components/shared/CompactUi';
+  buildClassColorMap,
+  classifyCalendarBlockState,
+  computeWeekCalendarBlocks,
+  extractMeetingUrlFromText,
+  filterTeacherAssignedClasses,
+  formatMeetingLinkLabel,
+  formatVnDateShort,
+  getClassColorTheme,
+  getVnNowParts,
+  getVnWeekDays,
+  mergeTeachingAssignmentsIntoBlocks,
+  type CalendarSessionBlock,
+} from '../utils/scheduleCalendarUtils';
+import { GlobalPendingGradingPillAndDrawer } from './GlobalPendingGradingDrawer';
+import { TeacherCompletionAlertBanner } from './TeacherCompletionAlertBanner';
+import {
+  TeacherCompletionProofModal,
+  type CompletionProofSessionTarget,
+} from './TeacherCompletionProofModal';
+import { TeacherGradingPopup } from './TeacherGradingPopup';
+import type {
+  KtnClassItem,
+  KtnClassSession,
+  KtnHomework,
+  KtnPendingCompletionsResponse,
+  KtnTeachingAssignment,
+} from '@/types/ktn.types';
 
 export const TeacherHome: React.FC = () => {
   const { lang, tr } = useI18n();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const isDemoMode = useUiStore((s) => s.isDemoMode);
+  const addToast = useUiStore((s) => s.addToast);
 
-  const [selectedClassFilter, setSelectedClassFilter] = useState<string>('ALL');
+  const serverNowMs = getServerNowMs();
+  const [weekOffset, setWeekOffset] = useState<number>(0);
+  const weekDays = useMemo(() => getVnWeekDays(weekOffset, serverNowMs), [weekOffset, serverNowMs]);
+
+  const initialVnToday = getVnNowParts(serverNowMs).dateStr;
+  const [selectedMobileDay, setSelectedMobileDay] = useState<string>(initialVnToday);
+
+  useEffect(() => {
+    if (!weekDays.some((d) => d.dateStr === selectedMobileDay)) {
+      const todayMatch = weekDays.find((d) => d.isToday);
+      setSelectedMobileDay(todayMatch?.dateStr || weekDays[0]?.dateStr || '');
+    }
+  }, [weekDays, selectedMobileDay]);
 
   const classesQuery = useQuery<KtnClassItem[]>({
     queryKey: ['ktn-classes', user?.email, isDemoMode],
     queryFn: async () => {
       if (isDemoMode) return DEMO_CLASSES;
-      return ktnApi.getClasses({ lite: true });
+      return ktnApi.getClasses();
     },
     enabled: Boolean(user) || isDemoMode,
   });
-
-  const assignedClasses = useMemo(() => {
-    const raw = isDemoMode ? DEMO_CLASSES : classesQuery.data || [];
-    if (isDemoMode || user?.role === 'admin') return raw;
-    if (!user?.email) return [];
-    return raw.filter(
-      (c) =>
-        (c.teacher_email &&
-          c.teacher_email.toLowerCase() === user.email.toLowerCase()) ||
-        (!c.teacher_email &&
-          c.teacher_code &&
-          user.code &&
-          c.teacher_code.toUpperCase() === user.code.toUpperCase())
-    );
-  }, [isDemoMode, classesQuery.data, user?.email, user?.code, user?.role]);
 
   const homeworksQuery = useQuery<KtnHomework[]>({
     queryKey: ['ktn-homeworks', 'teacher-all', user?.email, isDemoMode],
@@ -70,336 +93,2073 @@ export const TeacherHome: React.FC = () => {
     enabled: Boolean(user) || isDemoMode,
   });
 
-  const { data: chatRooms = [] } = useChatRooms();
-  const totalUnreadChat = useMemo(
-    () => chatRooms.reduce((sum, r) => sum + (Number(r.unreadCount) || 0), 0),
-    [chatRooms]
+  const classesList = useMemo(() => {
+    const raw = classesQuery.data ?? (isDemoMode ? DEMO_CLASSES : []);
+    return filterTeacherAssignedClasses(raw, user, isDemoMode);
+  }, [classesQuery.data, isDemoMode, user]);
+
+  const classColorMap = useMemo(
+    () => buildClassColorMap(classesList.map((c) => c.id)),
+    [classesList]
   );
 
-  const forumSummaryQuery = useQuery({
-    queryKey: ['ktn-teacher-forum-summary', user?.email, isDemoMode],
+  // Fetch class sessions for confirmed classes so taught/postponed status syncs cleanly on calendar
+  const confirmedClassCodes = useMemo(
+    () => classesList.map((c) => c.id).filter(Boolean),
+    [classesList]
+  );
+
+  const sessionsMapQuery = useQuery<Record<string, KtnClassSession[]>>({
+    queryKey: ['ktn-teacher-calendar-sessions', confirmedClassCodes.join(','), user?.email, isDemoMode],
     queryFn: async () => {
-      if (isDemoMode) {
-        return { openCount: 1 };
+      if (isDemoMode || confirmedClassCodes.length === 0) return {};
+      const entries = await Promise.all(
+        confirmedClassCodes.map(async (cls) => {
+          try {
+            const list = await ktnApi.getClassSessions(cls);
+            return [cls.toUpperCase(), list] as const;
+          } catch {
+            return [cls.toUpperCase(), [] as KtnClassSession[]] as const;
+          }
+        })
+      );
+      return Object.fromEntries(entries);
+    },
+    enabled: confirmedClassCodes.length > 0 && (Boolean(user) || isDemoMode),
+  });
+
+  const teachingAssignmentsQuery = useQuery<{
+    ok: boolean;
+    incoming: KtnTeachingAssignment[];
+    outgoing: KtnTeachingAssignment[];
+  }>({
+    queryKey: ['ktn-teacher-teaching-assignments', user?.email, isDemoMode],
+    queryFn: async () => {
+      if (isDemoMode || typeof ktnApi?.getTeacherTeachingAssignments !== 'function') {
+        return { ok: true, incoming: [], outgoing: [] };
       }
-      const res = await ktnApi.getForumQuestions({ status: 'open' });
-      return { openCount: Number(res.summary?.openCount || res.questions?.length || 0) };
+      try {
+        return await ktnApi.getTeacherTeachingAssignments();
+      } catch {
+        return { ok: true, incoming: [], outgoing: [] };
+      }
     },
     enabled: Boolean(user) || isDemoMode,
+    staleTime: 30_000,
+    retry: false,
   });
-  const openForumCount = forumSummaryQuery.data?.openCount || 0;
 
-  const assignedClassIds = useMemo(
-    () => new Set(assignedClasses.map((c) => c.id)),
-    [assignedClasses]
-  );
-  const allHomeworks = useMemo(() => {
-    const raw = homeworksQuery.data || [];
-    if (isDemoMode || user?.role === 'admin') return raw;
-    return raw.filter((h) => !h.class_code || assignedClassIds.has(h.class_code));
-  }, [homeworksQuery.data, isDemoMode, user?.role, assignedClassIds]);
-  const filteredHomeworks = useMemo(() => {
-    if (selectedClassFilter === 'ALL') return allHomeworks;
-    return allHomeworks.filter((h) => h.class_code === selectedClassFilter);
-  }, [allHomeworks, selectedClassFilter]);
+  const weekBlocks = useMemo(() => {
+    const rawBlocks = computeWeekCalendarBlocks(
+      classesList,
+      weekDays,
+      sessionsMapQuery.data || {},
+      serverNowMs
+    );
+    return mergeTeachingAssignmentsIntoBlocks(
+      rawBlocks,
+      weekDays,
+      teachingAssignmentsQuery.data?.incoming || [],
+      teachingAssignmentsQuery.data?.outgoing || []
+    );
+  }, [
+    classesList,
+    weekDays,
+    sessionsMapQuery.data,
+    serverNowMs,
+    teachingAssignmentsQuery.data,
+  ]);
+
+  const pendingCompletionsQuery = useQuery<KtnPendingCompletionsResponse | null>({
+    queryKey: ['ktn-teacher-pending-completions', user?.email, isDemoMode],
+    queryFn: async () => {
+      if (isDemoMode || typeof ktnApi?.getTeacherPendingCompletions !== 'function') {
+        return null;
+      }
+      try {
+        return await ktnApi.getTeacherPendingCompletions();
+      } catch {
+        return null;
+      }
+    },
+    enabled:
+      (Boolean(user) || isDemoMode) &&
+      (user?.role === 'teacher' || user?.role === 'admin' || isDemoMode),
+    staleTime: 30_000,
+    retry: false,
+  });
+
+  // Collapse unused empty hours on desktop Google Calendar grid
+  const { startHour, endHour } = useMemo(() => {
+    if (weekBlocks.length === 0) return { startHour: 18, endHour: 22 };
+    let minH = 23;
+    let maxH = 0;
+    for (const b of weekBlocks) {
+      minH = Math.min(minH, Math.floor(b.startMinutes / 60));
+      maxH = Math.max(maxH, Math.ceil(b.endMinutes / 60));
+    }
+    return {
+      startHour: Math.max(6, minH),
+      endHour: Math.min(23, Math.max(minH + 2, maxH)),
+    };
+  }, [weekBlocks]);
+
+  const hoursList = useMemo(() => {
+    const arr: number[] = [];
+    for (let h = startHour; h <= endHour; h++) arr.push(h);
+    return arr;
+  }, [startHour, endHour]);
 
   const pendingHomeworks = useMemo(
-    () => filteredHomeworks.filter((h) => h.status === 'pending'),
-    [filteredHomeworks]
+    () => (homeworksQuery.data || []).filter((h) => h.status === 'pending'),
+    [homeworksQuery.data]
   );
 
-  const hasApiError = !isDemoMode && (classesQuery.isError || homeworksQuery.isError);
+  const tuitionOverviewQuery = useQuery({
+    queryKey: ['ktn-tuition-overview', 'teacher', user?.email, isDemoMode],
+    queryFn: async () => {
+      if (isDemoMode || typeof ktnApi?.getTuitionOverview !== 'function') return null;
+      return ktnApi.getTuitionOverview();
+    },
+    enabled: Boolean(user) && !isDemoMode,
+    staleTime: 60_000,
+    retry: false,
+  });
+
+  const teacherAttentionTuitionClass = useMemo(() => {
+    const list = tuitionOverviewQuery.data?.classes || [];
+    return (
+      list.find(
+        (c) => !c.markedFullyPaid && (Number(c.overdueCount || 0) + Number(c.dueSoonCount || 0) > 0)
+      ) || null
+    );
+  }, [tuitionOverviewQuery.data]);
+
+  const forumSummaryQuery = useQuery({
+    queryKey: ['ktn-teacher-home-forum-summary', user?.email, isDemoMode],
+    queryFn: async () => {
+      if (isDemoMode) {
+        return {
+          unansweredCount: 1,
+          overdue12hCount: 0,
+          warn2hCount: 0,
+          myPoints: 23,
+          myRank: 1,
+        };
+      }
+      const hasForumApi =
+        typeof ktnApi?.getForumLeaderboard === 'function' &&
+        typeof ktnApi?.getForumQuestions === 'function';
+      if (!hasForumApi) return null;
+      const [lbRes, qRes] = await Promise.all([
+        ktnApi.getForumLeaderboard().catch(() => null),
+        ktnApi.getForumQuestions({ status: 'unanswered' }).catch(() => null),
+      ]);
+      const rows = lbRes?.leaderboard || [];
+      const myEmailLower = String(user?.email || '').trim().toLowerCase();
+      const myCodeUpper = String(user?.code || '').trim().toUpperCase();
+      const idx = rows.findIndex((r: any) => {
+        const em = String(r.teacherEmail || '').trim().toLowerCase();
+        const code = String(r.teacherCode || r.teacherId || '').trim().toUpperCase();
+        return (myEmailLower && em === myEmailLower) || (myCodeUpper && code === myCodeUpper);
+      });
+      const myEntry = idx >= 0 ? rows[idx] : null;
+      const qs = qRes?.questions || [];
+      return {
+        unansweredCount: Number(qRes?.summary?.openCount ?? qs.length ?? lbRes?.openQuestionsCount ?? 0) || 0,
+        overdue12hCount: Number(lbRes?.slaOverview?.overdue12hCount ?? 0) || 0,
+        warn2hCount: Number(lbRes?.slaOverview?.warn2hCount ?? 0) || 0,
+        myPoints: Number(myEntry?.periodPoints ?? myEntry?.monthlyPoints ?? 0) || 0,
+        myRank: idx >= 0 ? idx + 1 : null,
+      };
+    },
+    enabled:
+      (Boolean(user) || isDemoMode) &&
+      (user?.role === 'teacher' || user?.role === 'admin' || isDemoMode),
+    staleTime: 60_000,
+    retry: false,
+  });
+
+  // Grading modal triggered from GlobalPendingGradingDrawer
+  const [gradingTargetHw, setGradingTargetHw] = useState<KtnHomework | null>(null);
+
+  // Popover state on block click/hover
+  const [activePopover, setActivePopover] = useState<{
+    block: CalendarSessionBlock;
+    anchorRect: { top: number; left: number; right: number; bottom: number };
+    pinned?: boolean;
+  } | null>(null);
+  const popoverRef = useRef<HTMLDivElement | null>(null);
+  const activePopoverRef = useRef(activePopover);
+  activePopoverRef.current = activePopover;
+  const hoverCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [popoverPos, setPopoverPos] = useState<{ top: number; left: number; isMobileSheet?: boolean }>({
+    top: 16,
+    left: 16,
+    isMobileSheet: false,
+  });
+  const [showPostponeForm, setShowPostponeForm] = useState<boolean>(false);
+  const [postponeReason, setPostponeReason] = useState<string>('');
+  const [makeupDate, setMakeupDate] = useState<string>('');
+  const [makeupTime, setMakeupTime] = useState<string>('');
+  const [showSubstituteForm, setShowSubstituteForm] = useState<boolean>(false);
+  const [substituteReason, setSubstituteReason] = useState<string>('');
+  const [proofModalState, setProofModalState] = useState<{
+    open: boolean;
+    mode: 'complete' | 'edit_record';
+    block: CalendarSessionBlock;
+    sessionNum: number;
+  } | null>(null);
+  const [anchorOverride, setAnchorOverride] = useState<string>('');
+  const [popoverError, setPopoverError] = useState<string>('');
+  const [showLinkEditor, setShowLinkEditor] = useState<boolean>(false);
+  const [linkInputValue, setLinkInputValue] = useState<string>('');
+  const [linkScope, setLinkScope] = useState<'session' | 'class_default'>('session');
+  const [linkPostToChat, setLinkPostToChat] = useState<boolean>(false);
+  const [linkCopied, setLinkCopied] = useState<boolean>(false);
+  const [taughtCountdownSec, setTaughtCountdownSec] = useState<number | null>(null);
+
+  const livePopoverBlock = useMemo(() => {
+    if (!activePopover) return null;
+    return weekBlocks.find((b) => b.id === activePopover.block.id) || activePopover.block;
+  }, [activePopover, weekBlocks]);
+
+  const pinPopover = () => {
+    setActivePopover((prev) => {
+      if (!prev || prev.pinned) return prev;
+      const next = { ...prev, pinned: true };
+      activePopoverRef.current = next;
+      return next;
+    });
+  };
+
+  const closePopover = () => {
+    clearHoverTimer();
+    setTaughtCountdownSec(null);
+    activePopoverRef.current = null;
+    setActivePopover(null);
+  };
+
+  useEffect(() => {
+    if (taughtCountdownSec === null) return;
+    if (taughtCountdownSec <= 0) {
+      closePopover();
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setTaughtCountdownSec((prev) => (prev === null ? null : prev - 1));
+    }, 1000);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [taughtCountdownSec]);
+
+  useEffect(() => {
+    setTaughtCountdownSec(null);
+  }, [activePopover?.block.id]);
+
+  useLayoutEffect(() => {
+    if (!activePopover) return;
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 1024;
+    const vh = typeof window !== 'undefined' ? window.innerHeight : 768;
+    const isMobileSheet = vw < 768;
+    if (isMobileSheet) {
+      setPopoverPos((prev) =>
+        prev.isMobileSheet ? prev : { top: 0, left: 0, isMobileSheet: true }
+      );
+      return;
+    }
+    const w = popoverRef.current?.offsetWidth || 296;
+    const h = popoverRef.current?.offsetHeight || 280;
+    const pad = 12;
+    let left = activePopover.anchorRect.right + 8;
+    if (left + w > vw - pad) {
+      left = Math.max(pad, activePopover.anchorRect.left - w - 8);
+      if (left + w > vw - pad) left = Math.max(pad, vw - w - pad);
+    }
+    let top = activePopover.anchorRect.top;
+    if (top + h > vh - pad) top = Math.max(pad, vh - h - pad);
+    setPopoverPos((prev) =>
+      !prev.isMobileSheet && prev.top === top && prev.left === left
+        ? prev
+        : { top, left, isMobileSheet: false }
+    );
+  }, [activePopover, showPostponeForm, showLinkEditor, showSubstituteForm]);
+
+  const clearHoverTimer = () => {
+    if (hoverCloseTimerRef.current) {
+      clearTimeout(hoverCloseTimerRef.current);
+      hoverCloseTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (hoverCloseTimerRef.current) clearTimeout(hoverCloseTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!activePopover) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closePopover();
+    };
+    const onDocDown = (e: MouseEvent) => {
+      const target = e.target;
+      if (
+        target instanceof Element &&
+        target.closest(
+          '[data-testid="calendar-session-popover"], [data-testid^="calendar-block-"], [data-testid^="calendar-mobile-block-"]'
+        )
+      ) {
+        return;
+      }
+      closePopover();
+    };
+    window.addEventListener('keydown', onKey);
+    document.addEventListener('mousedown', onDocDown);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.removeEventListener('mousedown', onDocDown);
+    };
+  }, [activePopover]);
+
+  const openBlockPopover = (
+    block: CalendarSessionBlock,
+    el: HTMLElement,
+    options?: { pin?: boolean }
+  ) => {
+    clearHoverTimer();
+    const rect = el.getBoundingClientRect();
+    const anchorRect = {
+      top: rect.top,
+      left: rect.left,
+      right: rect.right,
+      bottom: rect.bottom,
+    };
+    setPopoverError('');
+    const currentPop = activePopoverRef.current;
+    const isSameBlock = Boolean(currentPop && currentPop.block.id === block.id);
+    if (!isSameBlock) {
+      setShowPostponeForm(false);
+      setPostponeReason('');
+      setMakeupDate('');
+      setMakeupTime('');
+      setShowSubstituteForm(false);
+      setSubstituteReason('');
+      setAnchorOverride(block.sessionNum > 0 ? String(block.sessionNum) : '');
+      setShowLinkEditor(false);
+      setLinkInputValue('');
+      setLinkScope('session');
+      setLinkPostToChat(false);
+      setLinkCopied(false);
+    }
+    const nextPopover = {
+      block,
+      anchorRect,
+      pinned: Boolean(options?.pin || (isSameBlock && currentPop?.pinned)),
+    };
+    activePopoverRef.current = nextPopover;
+    setActivePopover(nextPopover);
+  };
+
+  const scheduleHoverClose = () => {
+    clearHoverTimer();
+    hoverCloseTimerRef.current = setTimeout(() => {
+      setActivePopover((prev) => {
+        if (prev && !prev.pinned) {
+          activePopoverRef.current = null;
+          return null;
+        }
+        return prev;
+      });
+    }, 220);
+  };
+
+  const sessionActionMutation = useMutation({
+    mutationFn: async (vars: {
+      classCode: string;
+      sessionNum: number;
+      action: 'taught' | 'postponed' | 'set_current_lesson';
+      sessionDate: string;
+      postponeReason?: string;
+      makeupDate?: string;
+      makeupTime?: string;
+      proofImageUrl?: string;
+      recordingUrl?: string;
+      assignmentId?: string;
+    }) => {
+      if (isDemoMode) {
+        return {
+          ok: true,
+          classCode: vars.classCode,
+          action: vars.action,
+          sessionNum: vars.sessionNum,
+          currentLesson: vars.action === 'taught' ? vars.sessionNum + 1 : vars.sessionNum,
+        };
+      }
+      if (vars.action === 'taught' && vars.assignmentId) {
+        const res = await ktnApi.completeTeachingAssignment({
+          assignmentId: vars.assignmentId,
+          proofImageUrl: vars.proofImageUrl,
+          recordingUrl: vars.recordingUrl,
+        });
+        return {
+          ok: Boolean(res?.ok),
+          classCode: vars.classCode,
+          action: vars.action,
+          sessionNum: vars.sessionNum,
+          currentLesson: vars.sessionNum + 1,
+        };
+      }
+      return ktnApi.recordTeacherSessionAction(vars);
+    },
+    onSuccess: (res, vars) => {
+      setProofModalState(null);
+      if (!vars.assignmentId) {
+        queryClient.setQueriesData<KtnClassItem[]>(
+          { queryKey: ['ktn-classes'] },
+          (prev) =>
+            Array.isArray(prev)
+              ? prev.map((c) =>
+                  c.id.toUpperCase() === vars.classCode.toUpperCase()
+                    ? { ...c, current_lesson: res.currentLesson }
+                    : c
+                )
+              : prev
+        );
+      }
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-pending-completions'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-teaching-assignments'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-classes'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-calendar-sessions'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-class-sheet', vars.classCode] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-class-sessions'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-admin-teacher-attendance-summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-admin-teaching-assignments'] });
+      void queryClient.invalidateQueries({ queryKey: ['chat-messages'] });
+      void queryClient.invalidateQueries({ queryKey: ['chat-rooms'] });
+      if (vars.action === 'taught') {
+        setShowPostponeForm(false);
+        setShowSubstituteForm(false);
+        setPopoverError('');
+        pinPopover();
+        setTaughtCountdownSec(3);
+      } else {
+        closePopover();
+        addToast({
+          title:
+            vars.action === 'postponed'
+              ? tr(`Đã hoãn buổi ${vars.sessionDate} & nhắn nhóm lớp`, `Postponed ${vars.sessionDate} & notified class`)
+              : tr(`Đã đặt buổi hiện tại: Buổi ${res.currentLesson}`, `Set current session: ${res.currentLesson}`),
+          variant: 'success',
+        });
+      }
+    },
+    onError: (err) => {
+      addToast({
+        title: tr('Thao tác thất bại', 'Action failed'),
+        description: err instanceof Error ? err.message : undefined,
+        variant: 'error',
+      });
+    },
+  });
+
+  const substituteRequestMutation = useMutation({
+    mutationFn: async (vars: {
+      classCode: string;
+      sessionDate: string;
+      startTime?: string;
+      endTime?: string;
+      sessionNum?: number;
+      reason: string;
+    }) => {
+      return ktnApi.requestSubstituteSession(vars);
+    },
+    onSuccess: (_res, vars) => {
+      setShowSubstituteForm(false);
+      setSubstituteReason('');
+      setPopoverError('');
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-teaching-assignments'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-pending-completions'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-admin-teaching-assignments'] });
+      addToast({
+        title: tr(
+          `Đã gửi yêu cầu dạy thay buổi ${formatVnDateShort(vars.sessionDate)} (${vars.classCode}) tới Quản lý`,
+          `Substitute request sent for ${vars.classCode} (${vars.sessionDate})`
+        ),
+        variant: 'success',
+      });
+    },
+    onError: (err) => {
+      setPopoverError(
+        err instanceof Error && err.message
+          ? err.message
+          : tr('Chưa gửi được yêu cầu dạy thay.', 'Unable to submit substitute request.')
+      );
+    },
+  });
+
+  const meetingLinkMutation = useMutation({
+    mutationFn: async (vars: {
+      classCode: string;
+      dateStr: string;
+      startTime: string;
+      meetingUrl?: string;
+      scope: 'session' | 'class_default';
+      mode: 'set' | 'clear';
+      postToClassChat?: boolean;
+      assignmentId?: string;
+    }) => {
+      if (isDemoMode) {
+        return {
+          ok: true,
+          classCode: vars.classCode,
+          meetingUrl: vars.mode === 'set' ? vars.meetingUrl || '' : '',
+          scope: vars.scope,
+          mode: vars.mode,
+          postedToChat: Boolean(vars.postToClassChat && vars.mode === 'set'),
+        };
+      }
+      if (vars.assignmentId) {
+        const res = await ktnApi.setTeachingAssignmentMeetingLink({
+          assignmentId: vars.assignmentId,
+          meetingUrl: vars.mode === 'set' ? vars.meetingUrl || '' : '',
+          mode: vars.mode,
+        });
+        return {
+          ok: Boolean(res?.ok),
+          classCode: vars.classCode,
+          meetingUrl: vars.mode === 'set' ? (res?.assignment?.meetingUrl || vars.meetingUrl || '') : '',
+          scope: 'session' as const,
+          mode: vars.mode,
+          postedToChat: Boolean(res?.postedToChat),
+        };
+      }
+      return ktnApi.setTeacherSessionMeetingLink(vars);
+    },
+    onSuccess: (res, vars) => {
+      setShowLinkEditor(false);
+      setPopoverError('');
+      queryClient.setQueriesData<KtnClassItem[]>(
+        { queryKey: ['ktn-classes'] },
+        (prev) => {
+          const list = Array.isArray(prev) ? prev : isDemoMode ? DEMO_CLASSES : null;
+          if (!list) return prev;
+          return list.map((c) => {
+            if (c.id.toUpperCase() !== vars.classCode.toUpperCase()) return c;
+            if (res.scheduleConfig) {
+              return {
+                ...c,
+                scheduleConfig: res.scheduleConfig,
+                ...(Array.isArray(res.upcomingSessions) ? { upcomingSessions: res.upcomingSessions } : {}),
+                ...(res.nextSession !== undefined ? { nextSession: res.nextSession } : {}),
+              };
+            }
+            const curCfg = c.scheduleConfig || {
+              classCode: vars.classCode,
+              daysOfWeek: [],
+              startTime: vars.startTime || '19:30',
+              endTime: '20:30',
+              timezone: 'Asia/Ho_Chi_Minh',
+              effectiveFrom: '2026-01-01',
+              effectiveUntil: null,
+              mode: 'weekly' as const,
+              customSessions: [],
+              exceptions: [],
+              status: 'confirmed' as const,
+            };
+            const nextMap = { ...(curCfg.sessionMeetingUrls || {}) };
+            const slotKey = vars.startTime ? `${vars.dateStr}|${vars.startTime}` : vars.dateStr;
+            let nextDefault = curCfg.meetingUrl || '';
+            if (vars.scope === 'class_default') {
+              nextDefault = vars.mode === 'set' ? vars.meetingUrl || '' : '';
+              if (vars.mode === 'set' && nextMap[slotKey] === '__NONE__') delete nextMap[slotKey];
+            } else if (vars.mode === 'clear') {
+              if (nextDefault) nextMap[slotKey] = '__NONE__';
+              else delete nextMap[slotKey];
+            } else if (vars.meetingUrl) {
+              nextMap[slotKey] = vars.meetingUrl;
+            }
+            return {
+              ...c,
+              scheduleConfig: {
+                ...curCfg,
+                meetingUrl: nextDefault,
+                sessionMeetingUrls: nextMap,
+                ...(vars.mode === 'set' && vars.meetingUrl
+                  ? { lastMeetingUrl: vars.meetingUrl, lastMeetingUrlAt: new Date().toISOString() }
+                  : {}),
+              },
+            };
+          });
+        }
+      );
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-pending-completions'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-teaching-assignments'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-classes'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-calendar-sessions'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-class-sheet', vars.classCode] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-class-sessions'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-admin-teacher-attendance-summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-admin-teaching-assignments'] });
+      void queryClient.invalidateQueries({ queryKey: ['chat-messages'] });
+      void queryClient.invalidateQueries({ queryKey: ['chat-rooms'] });
+      addToast({
+        title:
+          vars.mode === 'clear'
+            ? tr('Đã gỡ link phòng học', 'Meeting link removed')
+            : res.postedToChat
+            ? tr('Đã lưu link & gửi vào Chat lớp', 'Link saved & posted to class chat')
+            : tr('Đã gắn link phòng học (tự gửi Chat trước 30p)', 'Meeting link saved (auto-posts 30m before class)'),
+        variant: 'success',
+      });
+    },
+    onError: (err) => {
+      const msg = err instanceof Error ? err.message : tr('Không lưu được link.', 'Unable to save link.');
+      setPopoverError(msg);
+      addToast({
+        title: tr('Lỗi gắn link phòng học', 'Meeting link error'),
+        description: msg,
+        variant: 'error',
+      });
+    },
+  });
+
+  const mobileDayBlocks = useMemo(
+    () => weekBlocks.filter((b) => b.dateStr === selectedMobileDay),
+    [weekBlocks, selectedMobileDay]
+  );
+
+  const weekRangeLabel =
+    weekDays.length === 7 ? `${weekDays[0].dayNumLabel} – ${weekDays[6].dayNumLabel}` : '';
+
+  const unscheduledClasses = useMemo(
+    () => classesList.filter((c) => c.scheduleStatus !== 'confirmed' && !c.upcomingSessions?.length),
+    [classesList]
+  );
+
+  const ROW_PX_PER_HOUR = 64;
 
   return (
-    <div
-      data-testid="teacher-home-page"
-      data-role-home="teacher"
-      className="space-y-3 sm:space-y-4"
-    >
-      {/* Compact Class Filter Strip (when teacher has classes loaded) */}
-      {assignedClasses.length > 0 && (
-        <div
-          data-testid="teacher-class-selector-bar"
-          className="flex items-center gap-1.5 overflow-x-auto rounded-xl border border-stone-200/80 bg-white px-2.5 py-2 shadow-2xs"
-        >
-          <button
-            type="button"
-            onClick={() => setSelectedClassFilter('ALL')}
-            className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
-              selectedClassFilter === 'ALL'
-                ? 'bg-red-800 text-white'
-                : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+    <div data-testid="teacher-home" className="space-y-3">
+      {/* Proactive Unconfirmed Session Alert Banner (in-flow, 0% jargon) */}
+      <TeacherCompletionAlertBanner />
+
+      {/* Compact Lesson Q&A & Competition Pill */}
+      {forumSummaryQuery.data &&
+        (forumSummaryQuery.data.unansweredCount > 0 || forumSummaryQuery.data.myPoints > 0) && (
+          <div
+            data-testid="teacher-home-forum-strip"
+            className={`flex flex-col gap-2 rounded-2xl border px-3 py-2 text-xs shadow-2xs sm:flex-row sm:items-center sm:justify-between sm:px-3.5 ${
+              forumSummaryQuery.data.overdue12hCount > 0
+                ? 'border-rose-200 bg-rose-50/70'
+                : forumSummaryQuery.data.unansweredCount > 0
+                ? 'border-amber-200 bg-amber-50/70'
+                : 'border-stone-200 bg-white'
             }`}
           >
-            {tr(`Tất cả (${assignedClasses.length} lớp)`, `All (${assignedClasses.length})`)}
-          </button>
-          {assignedClasses.map((cls) => (
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+              <span className="inline-flex items-center gap-1.5 font-bold text-stone-900">
+                <MessageSquare className="h-3.5 w-3.5 shrink-0 text-red-800" />
+                {forumSummaryQuery.data.unansweredCount > 0
+                  ? tr(
+                      `${forumSummaryQuery.data.unansweredCount} chờ giải đáp`,
+                      `${forumSummaryQuery.data.unansweredCount} waiting`
+                    )
+                  : tr('Hỏi đáp đã xong', 'Q&A cleared')}
+              </span>
+              {forumSummaryQuery.data.overdue12hCount > 0 && (
+                <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10.5px] font-bold text-rose-900">
+                  {tr(
+                    `${forumSummaryQuery.data.overdue12hCount} tồn >12h (+3đ)`,
+                    `${forumSummaryQuery.data.overdue12hCount} >12h (+3)`
+                  )}
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1 font-semibold text-amber-900">
+                <Trophy className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                {tr(
+                  `${forumSummaryQuery.data.myPoints}đ`,
+                  `${forumSummaryQuery.data.myPoints} pts`
+                )}
+                {forumSummaryQuery.data.myRank
+                  ? ` · #${forumSummaryQuery.data.myRank}`
+                  : ''}
+              </span>
+            </div>
             <button
-              key={cls.id}
               type="button"
-              data-testid={`teacher-filter-class-${cls.id}`}
-              onClick={() => setSelectedClassFilter(cls.id)}
-              className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
-                selectedClassFilter === cls.id
-                  ? 'bg-red-800 text-white'
-                  : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+              data-testid="teacher-home-open-forum-btn"
+              onClick={() => navigate('/teacher?tab=forum')}
+              className="inline-flex min-h-[38px] w-full shrink-0 items-center justify-center gap-1 rounded-xl bg-red-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-900 sm:w-auto"
+            >
+              <span>{tr('Hỏi đáp →', 'Q&A →')}</span>
+            </button>
+          </div>
+        )}
+
+      {/* Compact Header Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-white px-3.5 py-2.5 shadow-2xs">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex items-center rounded-xl border border-stone-200 bg-stone-50 p-0.5">
+            <button
+              type="button"
+              data-testid="calendar-prev-week-btn"
+              onClick={() => setWeekOffset((w) => w - 1)}
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-1.5 text-stone-600 hover:bg-white hover:text-stone-900 md:min-h-[34px] md:min-w-[34px]"
+              aria-label={tr('Tuần trước', 'Previous week')}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              data-testid="calendar-today-btn"
+              onClick={() => setWeekOffset(0)}
+              className="inline-flex min-h-[44px] items-center px-2.5 py-1 text-xs font-bold text-stone-800 hover:text-red-800 md:min-h-[34px]"
+            >
+              {tr('Hôm nay', 'Today')}
+            </button>
+            <button
+              type="button"
+              data-testid="calendar-next-week-btn"
+              onClick={() => setWeekOffset((w) => w + 1)}
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-1.5 text-stone-600 hover:bg-white hover:text-stone-900 md:min-h-[34px] md:min-w-[34px]"
+              aria-label={tr('Tuần sau', 'Next week')}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+          <span
+            data-testid="calendar-week-range"
+            className="inline-flex items-center gap-1.5 text-xs font-extrabold text-stone-800 sm:text-sm"
+          >
+            <CalendarIcon className="h-4 w-4 text-red-800" />
+            {weekRangeLabel}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {teacherAttentionTuitionClass && (
+            <button
+              type="button"
+              data-testid="teacher-tuition-alert-pill"
+              onClick={() =>
+                navigate(
+                  `/teacher/classes?class=${encodeURIComponent(teacherAttentionTuitionClass.classCode)}&tuition=1`
+                )
+              }
+              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border px-3 py-1 text-xs font-bold shadow-2xs transition-colors ${
+                teacherAttentionTuitionClass.overdueCount > 0
+                  ? 'border-rose-300 bg-rose-50 text-rose-900 hover:bg-rose-100'
+                  : 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
               }`}
             >
-              {cls.id}
+              <span>
+                {tr(
+                  `Học phí lớp ${teacherAttentionTuitionClass.classCode}: ${teacherAttentionTuitionClass.overdueCount + teacherAttentionTuitionClass.dueSoonCount} HS sắp/quá hạn`,
+                  `Tuition ${teacherAttentionTuitionClass.classCode}`
+                )}
+              </span>
+            </button>
+          )}
+          <GlobalPendingGradingPillAndDrawer
+            pendingHomeworks={pendingHomeworks}
+            onSelectHomework={(hw) => setGradingTargetHw(hw)}
+          />
+        </div>
+
+        {classesList.length > 1 && (
+          <div
+            data-testid="teacher-calendar-class-legend"
+            className="flex w-full flex-wrap items-center gap-1.5 border-t border-stone-100 pt-2"
+          >
+            {classesList.map((c) => {
+              const theme = getClassColorTheme(c.id, classColorMap);
+              return (
+                <span
+                  key={c.id}
+                  data-class-color={theme.id}
+                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold ${theme.legendClass}`}
+                >
+                  <span className={`h-2 w-2 rounded-full ${theme.dotClass}`} />
+                  <span>{c.id}</span>
+                </span>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Desktop Google Calendar Week Grid (collapses unused empty hours) */}
+      <div
+        data-testid="teacher-calendar-week-grid"
+        className="hidden overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xs md:block"
+      >
+        {/* 7 Day Header */}
+        <div className="grid grid-cols-[56px_repeat(7,minmax(0,1fr))] border-b border-stone-200 bg-stone-50">
+          <div className="border-r border-stone-200 px-1 py-2 text-center text-[10px] font-bold text-stone-400">
+            VN
+          </div>
+          {weekDays.map((wd) => (
+            <div
+              key={wd.dateStr}
+              className={`border-r border-stone-100 px-2 py-2 text-center last:border-r-0 ${
+                wd.isToday ? 'bg-red-50/70' : ''
+              }`}
+            >
+              <p className={`text-[11px] font-bold ${wd.isToday ? 'text-red-800' : 'text-stone-500'}`}>
+                {lang === 'en' ? wd.dayShortEn : wd.dayShortVi}
+              </p>
+              <p className={`text-xs font-extrabold ${wd.isToday ? 'text-red-900' : 'text-stone-800'}`}>
+                {wd.dayNumLabel}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        {/* Hour Grid Body */}
+        <div
+          className="relative grid grid-cols-[56px_repeat(7,minmax(0,1fr))]"
+          style={{ height: hoursList.length * ROW_PX_PER_HOUR }}
+        >
+          {/* Left Time Axis */}
+          <div className="border-r border-stone-200 bg-stone-50/40">
+            {hoursList.map((h) => (
+              <div
+                key={h}
+                style={{ height: ROW_PX_PER_HOUR }}
+                className="border-b border-stone-100 px-1.5 pt-1 text-right font-mono text-[10px] font-semibold text-stone-400"
+              >
+                {String(h).padStart(2, '0')}:00
+              </div>
+            ))}
+          </div>
+
+          {/* Day Columns */}
+          {weekDays.map((wd) => {
+            const dayBlocks = weekBlocks.filter((b) => b.dateStr === wd.dateStr);
+            return (
+              <div
+                key={`col-${wd.dateStr}`}
+                className={`relative border-r border-stone-100 last:border-r-0 ${
+                  wd.isToday ? 'bg-red-50/20' : ''
+                }`}
+              >
+                {hoursList.map((h) => (
+                  <div
+                    key={h}
+                    style={{ height: ROW_PX_PER_HOUR }}
+                    className="border-b border-stone-100/80"
+                  />
+                ))}
+
+                {dayBlocks.map((b) => {
+                  const topPx = Math.max(
+                    0,
+                    ((b.startMinutes - startHour * 60) / 60) * ROW_PX_PER_HOUR
+                  );
+                  const heightPx = Math.max(
+                    54,
+                    ((b.endMinutes - b.startMinutes) / 60) * ROW_PX_PER_HOUR - 2
+                  );
+                  const blockState = classifyCalendarBlockState(b, serverNowMs);
+                  const isPostponed = blockState === 'postponed';
+                  const isTaught = blockState === 'taught';
+                  const isUnconfirmedOverdue = blockState === 'unconfirmed_overdue';
+                  const isHandedOff = Boolean(b.isHandedOff);
+                  const isSub = b.assignmentType === 'substitute' && !isHandedOff;
+                  const isTrial = b.assignmentType === 'trial';
+                  const isPendingSubAssign = !isHandedOff && b.assignmentStatus === 'pending_assign';
+                  const classTheme = getClassColorTheme(b.classCode, classColorMap);
+                  const stateTitle = isHandedOff
+                    ? tr(`${b.assignedTeacherName || 'GV khác'} dạy thay · 0 công`, `Substituted`)
+                    : isUnconfirmedOverdue
+                    ? tr('Chưa chấm công', 'Unconfirmed')
+                    : isTaught
+                    ? tr('✓ Đã dạy', '✓ Taught')
+                    : isPostponed
+                    ? tr('Hoãn', 'Postponed')
+                    : isSub
+                    ? tr('Dạy thay', 'Substitute')
+                    : isTrial
+                    ? tr('Dạy thử', 'Trial')
+                    : b.isMakeup
+                    ? tr('Học bù', 'Makeup')
+                    : tr('Sắp tới', 'Upcoming');
+                  return (
+                    <button
+                      key={b.id}
+                      type="button"
+                      data-testid={`calendar-block-${b.classCode}-${b.dateStr}`}
+                      data-class-color={classTheme.id}
+                      data-completion-state={blockState}
+                      title={`${b.classCode} · ${stateTitle}`}
+                      onMouseEnter={(e) => openBlockPopover(b, e.currentTarget)}
+                      onMouseLeave={scheduleHoverClose}
+                      onClick={(e) => openBlockPopover(b, e.currentTarget, { pin: true })}
+                      style={{ top: topPx + 1, height: heightPx }}
+                      className={`absolute left-1 right-1 overflow-hidden rounded-lg border border-l-[3px] px-1.5 py-0.5 text-left transition-shadow hover:z-10 hover:shadow-md ${
+                        isHandedOff
+                          ? 'border-stone-200 border-l-stone-400 bg-stone-50/85 text-stone-500 opacity-75'
+                          : isPostponed
+                          ? 'border-stone-200 border-l-stone-300 bg-stone-100 text-stone-500 line-through'
+                          : isTaught
+                          ? `border-emerald-300 ${classTheme.accentBorderClass} bg-emerald-50 text-emerald-950`
+                          : isUnconfirmedOverdue
+                          ? 'border-rose-300 border-l-amber-600 bg-amber-50/95 text-rose-950'
+                          : isSub
+                          ? 'border-sky-300 border-l-sky-600 bg-sky-50 text-sky-950'
+                          : isTrial
+                          ? 'border-violet-300 border-l-violet-600 bg-violet-50 text-violet-950'
+                          : b.isMakeup
+                          ? `border-amber-300 ${classTheme.accentBorderClass} bg-amber-50 text-amber-950`
+                          : classTheme.blockClass
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1 text-[10px] font-bold leading-tight">
+                        <span className="truncate">
+                          {b.startTime}–{b.endTime}
+                        </span>
+                        <span
+                          className={`shrink-0 rounded px-1 py-0.5 text-[9px] font-extrabold ${
+                            isHandedOff
+                              ? 'bg-stone-200 text-stone-700'
+                              : isTaught
+                              ? 'bg-emerald-700 text-white'
+                              : isUnconfirmedOverdue
+                              ? 'bg-rose-700 text-white'
+                              : isPostponed
+                              ? 'bg-stone-300 text-stone-700'
+                              : isSub
+                              ? 'bg-sky-700 text-white'
+                              : isTrial
+                              ? 'bg-violet-700 text-white'
+                              : b.isMakeup
+                              ? 'bg-amber-600 text-white'
+                              : classTheme.pillClass
+                          }`}
+                        >
+                          {isTrial
+                            ? tr('Dạy thử', 'Trial')
+                            : b.sessionNum > 0
+                            ? `${tr('Buổi', 'S')} ${b.sessionNum}`
+                            : tr('Chọn buổi', 'Set #')}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 flex items-center justify-between gap-1 font-display text-xs font-extrabold leading-tight">
+                        <span className="truncate">
+                          {isTrial && b.trialStudentName ? `${b.trialStudentName}` : b.classCode}
+                        </span>
+                        {b.meetingUrl && !isPostponed && !isHandedOff && (
+                          <span
+                            data-testid="teacher-calendar-block-has-link"
+                            title={formatMeetingLinkLabel(b.meetingUrl)}
+                            className="inline-flex shrink-0 items-center text-emerald-700"
+                          >
+                            <Video className="h-3 w-3" />
+                          </span>
+                        )}
+                      </p>
+                      {(isHandedOff || isTaught || isUnconfirmedOverdue || isPostponed || isSub || isTrial || isPendingSubAssign || b.isMakeup) && (
+                        <p
+                          className={`mt-0.5 truncate text-[9.5px] font-bold leading-tight ${
+                            isHandedOff
+                              ? 'text-stone-600'
+                              : isTaught
+                              ? 'text-emerald-800'
+                              : isUnconfirmedOverdue
+                              ? 'text-rose-800'
+                              : isPostponed
+                              ? 'text-stone-500'
+                              : isSub
+                              ? 'text-sky-800'
+                              : isTrial
+                              ? 'text-violet-800'
+                              : 'text-amber-800'
+                          }`}
+                        >
+                          {isHandedOff
+                            ? tr(`${b.assignedTeacherName || 'GV khác'} dạy thay · 0 công`, 'Subbed out')
+                            : isTaught
+                            ? isSub
+                              ? tr('✓ Đã dạy thay', '✓ Taught sub')
+                              : isTrial
+                              ? tr('✓ Đã dạy thử', '✓ Taught trial')
+                              : tr('✓ Đã dạy', '✓ Taught')
+                            : isUnconfirmedOverdue
+                            ? tr('Chưa chấm', 'Unconfirmed')
+                            : isPostponed
+                            ? tr('Hoãn', 'Postponed')
+                            : isPendingSubAssign
+                            ? tr('Chờ điều GV thay', 'Waiting sub')
+                            : isSub
+                            ? tr(`Dạy thay${b.originalTeacherName ? ` · ${b.originalTeacherName}` : ''}`, 'Substitute')
+                            : isTrial
+                            ? tr(`Dạy thử · ${b.classCode}`, 'Trial')
+                            : tr('Học bù', 'Makeup')}
+                        </p>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Mobile Day Agenda View */}
+      <div
+        data-testid="teacher-calendar-mobile-agenda"
+        className="space-y-2.5 md:hidden"
+      >
+        <div className="grid grid-cols-7 gap-1 rounded-xl border border-stone-200 bg-white p-1.5">
+          {weekDays.map((wd) => {
+            const active = wd.dateStr === selectedMobileDay;
+            const hasClasses = weekBlocks.some((b) => b.dateStr === wd.dateStr);
+            return (
+              <button
+                key={wd.dateStr}
+                type="button"
+                onClick={() => setSelectedMobileDay(wd.dateStr)}
+                className={`flex min-h-[44px] flex-col items-center justify-center rounded-lg py-1.5 text-[10px] font-bold transition-colors ${
+                  active
+                    ? 'bg-red-800 text-white'
+                    : wd.isToday
+                    ? 'bg-red-50 text-red-900'
+                    : 'text-stone-600 hover:bg-stone-100'
+                }`}
+              >
+                <span>{lang === 'en' ? wd.dayShortEn : wd.dayShortVi}</span>
+                <span className="text-[11px] font-extrabold">{wd.dayNumLabel.slice(0, 2)}</span>
+                {hasClasses && (
+                  <span
+                    className={`mt-0.5 h-1.5 w-1.5 rounded-full ${
+                      active ? 'bg-amber-300' : 'bg-red-700'
+                    }`}
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="space-y-2">
+          {mobileDayBlocks.length === 0 ? (
+            <div className="rounded-xl border border-stone-200 bg-white p-6 text-center text-xs text-stone-500">
+              {tr('Không có lịch dạy trong ngày này.', 'No classes scheduled for this day.')}
+            </div>
+          ) : (
+            mobileDayBlocks.map((b) => {
+              const blockState = classifyCalendarBlockState(b, serverNowMs);
+              const isPostponed = blockState === 'postponed';
+              const isTaught = blockState === 'taught';
+              const isUnconfirmedOverdue = blockState === 'unconfirmed_overdue';
+              const isHandedOff = Boolean(b.isHandedOff);
+              const isSub = b.assignmentType === 'substitute' && !isHandedOff;
+              const isTrial = b.assignmentType === 'trial';
+              const isPendingSubAssign = !isHandedOff && b.assignmentStatus === 'pending_assign';
+              const classTheme = getClassColorTheme(b.classCode, classColorMap);
+              return (
+                <button
+                  key={`mob-${b.id}`}
+                  type="button"
+                  data-testid={`calendar-mobile-block-${b.classCode}-${b.dateStr}`}
+                  data-class-color={classTheme.id}
+                  data-completion-state={blockState}
+                  onClick={(e) => openBlockPopover(b, e.currentTarget, { pin: true })}
+                  className={`flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl border border-l-[3px] px-3.5 py-3 text-left shadow-2xs ${
+                    isHandedOff
+                      ? 'border-stone-200 border-l-stone-400 bg-stone-50/85 text-stone-500 opacity-75'
+                      : isPostponed
+                      ? 'border-stone-200 border-l-stone-300 bg-stone-50 text-stone-500 line-through'
+                      : isTaught
+                      ? `border-emerald-200 ${classTheme.accentBorderClass} bg-emerald-50/70 text-stone-900`
+                      : isUnconfirmedOverdue
+                      ? 'border-rose-300 border-l-amber-600 bg-amber-50/90 text-rose-950'
+                      : isSub
+                      ? 'border-sky-300 border-l-sky-600 bg-sky-50/80 text-sky-950'
+                      : isTrial
+                      ? 'border-violet-300 border-l-violet-600 bg-violet-50/80 text-violet-950'
+                      : b.isMakeup
+                      ? `border-amber-200 ${classTheme.accentBorderClass} bg-amber-50/70 text-stone-900`
+                      : classTheme.mobileClass
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-bold text-stone-500">
+                      {b.startTime} – {b.endTime}
+                    </p>
+                    <p className="flex items-center gap-1.5 font-display text-sm font-extrabold">
+                      <span className="truncate">
+                        {isTrial && b.trialStudentName ? `${b.trialStudentName}` : b.classCode}
+                      </span>
+                      {b.meetingUrl && !isPostponed && !isHandedOff && (
+                        <Video className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+                      )}
+                    </p>
+                    <p className="truncate text-[11px] text-stone-500">{b.className}</p>
+                    {(isHandedOff || isTaught || isUnconfirmedOverdue || isPostponed || isSub || isTrial || isPendingSubAssign || b.isMakeup) && (
+                      <p
+                        className={`mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          isHandedOff
+                            ? 'bg-stone-200 text-stone-700'
+                            : isTaught
+                            ? 'bg-emerald-100 text-emerald-900'
+                            : isUnconfirmedOverdue
+                            ? 'bg-rose-100 text-rose-900'
+                            : isPostponed
+                            ? 'bg-stone-200 text-stone-700'
+                            : isSub
+                            ? 'bg-sky-100 text-sky-800'
+                            : isTrial
+                            ? 'bg-violet-100 text-violet-800'
+                            : 'bg-amber-100 text-amber-900'
+                        }`}
+                      >
+                        {isHandedOff
+                          ? tr(`${b.assignedTeacherName || 'GV khác'} dạy thay · 0 công`, 'Subbed out')
+                          : isTaught
+                          ? tr('✓ Đã dạy', '✓ Taught')
+                          : isUnconfirmedOverdue
+                          ? tr('Chưa chấm công', 'Unconfirmed')
+                          : isPostponed
+                          ? tr('Hoãn', 'Postponed')
+                          : isPendingSubAssign
+                          ? tr('Chờ điều GV thay', 'Waiting sub')
+                          : isSub
+                          ? tr(`Dạy thay${b.originalTeacherName ? ` · ${b.originalTeacherName}` : ''}`, 'Substitute')
+                          : isTrial
+                          ? tr(`Dạy thử · ${b.classCode}`, 'Trial')
+                          : tr('Học bù', 'Makeup')}
+                      </p>
+                    )}
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-extrabold ${
+                      isHandedOff
+                        ? 'bg-stone-200 text-stone-700'
+                        : isTaught
+                        ? 'bg-emerald-700 text-white'
+                        : isUnconfirmedOverdue
+                        ? 'bg-rose-700 text-white'
+                        : isPostponed
+                        ? 'bg-stone-200 text-stone-700'
+                        : isSub
+                        ? 'bg-sky-700 text-white'
+                        : isTrial
+                        ? 'bg-violet-700 text-white'
+                        : b.isMakeup
+                        ? 'bg-amber-600 text-white'
+                        : classTheme.pillClass
+                    }`}
+                  >
+                    {isTrial
+                      ? tr('Dạy thử', 'Trial')
+                      : b.sessionNum > 0
+                      ? `${tr('Buổi', 'Session')} ${b.sessionNum}`
+                      : tr('Chọn buổi', 'Set #')}
+                  </span>
+                </button>
+              );
+            })
+          )}
+        </div>
+      </div>
+
+      {/* Minimal fallback strip only if a class lacks confirmed schedule */}
+      {unscheduledClasses.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-[11px] text-stone-600">
+          <span className="font-bold">
+            {tr('Lớp chưa cài giờ cố định:', 'Unscheduled classes:')}
+          </span>
+          {unscheduledClasses.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => navigate(`/teacher?class=${encodeURIComponent(c.id)}`)}
+              className="rounded-lg border border-stone-300 bg-white px-2 py-0.5 font-bold text-stone-800 hover:border-red-400 hover:text-red-800"
+            >
+              {c.id} →
             </button>
           ))}
         </div>
       )}
 
-      {hasApiError && (
-        <div
-          role="alert"
-          className="flex items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-900"
-        >
-          <div className="flex items-center gap-1.5">
-            <AlertCircle className="h-4 w-4 shrink-0 text-red-700" />
-            <span>{tr('Chưa tải được dữ liệu lớp học.', 'Could not load class data.')}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              classesQuery.refetch();
-              homeworksQuery.refetch();
-            }}
-            className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-red-800"
+      {/* Viewport-Aware Session Popover (Anchored on Desktop / Bottom Sheet on Mobile) */}
+      {livePopoverBlock && (
+        <>
+          {popoverPos.isMobileSheet && (
+            <div
+              data-testid="calendar-popover-backdrop"
+              onClick={closePopover}
+              className="fixed inset-0 z-40 !mt-0 bg-stone-950/35 backdrop-blur-[1px] md:hidden"
+            />
+          )}
+          <div
+            ref={popoverRef}
+            data-testid="calendar-session-popover"
+            onMouseEnter={popoverPos.isMobileSheet ? undefined : clearHoverTimer}
+            onMouseLeave={popoverPos.isMobileSheet ? undefined : scheduleHoverClose}
+            style={
+              popoverPos.isMobileSheet
+                ? undefined
+                : { top: popoverPos.top, left: popoverPos.left }
+            }
+            className={
+              popoverPos.isMobileSheet
+                ? 'fixed inset-x-3 bottom-16 z-50 !mt-0 mx-auto max-w-sm rounded-2xl border border-stone-200 bg-white p-3.5 shadow-2xl'
+                : 'fixed z-50 !mt-0 w-72 max-w-[calc(100vw-24px)] rounded-xl border border-stone-200 bg-white p-3 shadow-2xl'
+            }
           >
-            <RotateCcw className="h-3 w-3" />
-            {tr('Thử lại', 'Retry')}
-          </button>
-        </div>
-      )}
-
-      {/* Khối ưu tiên: Bài chờ chấm */}
-      <PrimaryActionCard
-        testId="teacher-priority-grading-card"
-        eyebrow={tr('Ưu tiên hôm nay', "Today's priority")}
-        title={
-          homeworksQuery.isLoading
-            ? tr('Đang kiểm tra bài nộp...', 'Checking submissions...')
-            : pendingHomeworks.length > 0
-            ? tr(`${pendingHomeworks.length} bài chờ chấm`, `${pendingHomeworks.length} pending grading`)
-            : tr(`Đã chấm hết (${filteredHomeworks.length} bài nộp)`, `All graded (${filteredHomeworks.length})`)
-        }
-        subtitle={
-          selectedClassFilter === 'ALL'
-            ? tr(`Phụ trách ${assignedClasses.length} lớp học`, `Managing ${assignedClasses.length} classes`)
-            : tr(`Lớp ${selectedClassFilter}`, `Class ${selectedClassFilter}`)
-        }
-        ctaLabel={tr('Chấm bài', 'Grade now')}
-        ctaIcon={FileCheck2}
-        ctaTestId="teacher-home-grade-btn"
-        onCtaClick={() =>
-          navigate(
-            selectedClassFilter !== 'ALL'
-              ? `/teacher/grading?class=${encodeURIComponent(selectedClassFilter)}`
-              : '/teacher/grading'
-          )
-        }
-      />
-
-      {/* Quick Actions Grid */}
-      <section
-        data-testid="teacher-quick-actions"
-        className="grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3"
-      >
-        <QuickActionTile
-          icon={Users}
-          label={tr('Lớp của tôi', 'My Classes')}
-          status={tr(`${assignedClasses.length} lớp phụ trách`, `${assignedClasses.length} classes`)}
-          accent="red"
-          testId="teacher-quick-classes"
-          onClick={() => navigate('/teacher/classes')}
-        />
-
-        <QuickActionTile
-          icon={FileCheck2}
-          label={tr('Chấm bài', 'Grading')}
-          status={
-            pendingHomeworks.length > 0
-              ? tr(`${pendingHomeworks.length} chờ chấm`, `${pendingHomeworks.length} pending`)
-              : tr(`${filteredHomeworks.length} đã chấm`, `${filteredHomeworks.length} graded`)
-          }
-          badgeCount={pendingHomeworks.length}
-          accent="emerald"
-          testId="teacher-quick-grading"
-          onClick={() => navigate('/teacher/grading')}
-        />
-
-        <QuickActionTile
-          icon={MessageSquare}
-          label={tr('Hỏi đáp bài học', 'Lesson Q&A')}
-          status={
-            openForumCount > 0
-              ? tr(`${openForumCount} câu chờ giải đáp`, `${openForumCount} open`)
-              : tr('Cộng đồng bài học', 'Lesson community')
-          }
-          badgeCount={openForumCount}
-          accent="amber"
-          testId="teacher-quick-forum"
-          onClick={() => navigate('/teacher/forum')}
-        />
-
-        <QuickActionTile
-          icon={CalendarPlus}
-          label={tr('Giao bài', 'Assign')}
-          status={tr('Cập nhật buổi học', 'Update sessions')}
-          accent="amber"
-          testId="teacher-quick-assign"
-          onClick={() => navigate('/teacher/assign')}
-        />
-
-        <QuickActionTile
-          icon={MessageSquare}
-          label={tr('Tin nhắn', 'Messages')}
-          status={
-            totalUnreadChat > 0
-              ? tr(`${totalUnreadChat} tin chưa đọc`, `${totalUnreadChat} unread`)
-              : tr('Nhắn phụ huynh', 'Message parents')
-          }
-          badgeCount={totalUnreadChat}
-          accent="blue"
-          testId="teacher-quick-chat"
-          onClick={() => navigate('/chat')}
-        />
-      </section>
-
-      {/* Lớp phụ trách (Assigned Classes Compact List) */}
-      <section className="space-y-2">
-        <SectionHeading
-          title={tr('Lớp phụ trách', 'Assigned Classes')}
-          count={assignedClasses.length}
-          actionLabel={tr('Quản lý lớp →', 'Manage classes →')}
-          onAction={() => navigate('/teacher/classes')}
-        />
-
-        {classesQuery.isLoading ? (
-          <div className="rounded-xl border border-stone-200 bg-white p-4 text-xs text-stone-500">
-            {tr('Đang tải danh sách lớp...', 'Loading classes...')}
-          </div>
-        ) : assignedClasses.length === 0 ? (
-          <EmptyState
-            icon={GraduationCap}
-            title={tr('Chưa có lớp được phân công', 'No classes assigned yet')}
-            description={tr(
-              'Khi Học vụ phân công lớp mới, danh sách lớp sẽ hiển thị tại đây.',
-              'Once Academic Admin assigns classes, they will appear here.'
-            )}
-          />
-        ) : (
-          <MobileTaskList testId="teacher-assigned-classes-list">
-            {assignedClasses.map((cls) => {
-              const clsPending = allHomeworks.filter(
-                (h) => h.class_code === cls.id && h.status === 'pending'
-              ).length;
-              return (
-                <CompactListItem
-                  key={cls.id}
-                  testId={`teacher-home-class-${cls.id}`}
-                  icon={
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-800 font-display text-[11px] font-bold text-white">
-                      {cls.id.slice(0, 4)}
-                    </div>
-                  }
-                  title={`${cls.id} · ${translateScheduleText(cls.name || cls.id, lang)}`}
-                  subtitle={tr(
-                    `${translateScheduleText(cls.schedule || '', lang)} · Buổi ${cls.current_lesson ?? 1}/${cls.total_lessons ?? 25}`,
-                    `${translateScheduleText(cls.schedule || '', lang)} · Session ${cls.current_lesson ?? 1}/${cls.total_lessons ?? 25}`
+          <div className="flex items-start justify-between gap-2 border-b border-stone-100 pb-2">
+            <div className="min-w-0">
+              <p className="font-display text-sm font-extrabold text-stone-900">
+                {livePopoverBlock.assignmentType === 'trial' && livePopoverBlock.trialStudentName
+                  ? `${livePopoverBlock.trialStudentName} · ${livePopoverBlock.startTime}–${livePopoverBlock.endTime}`
+                  : `${livePopoverBlock.classCode} · ${livePopoverBlock.startTime}–${livePopoverBlock.endTime}`}
+              </p>
+              <p className="text-[11px] font-medium text-stone-500">
+                {formatVnDateShort(livePopoverBlock.dateStr)} ·{' '}
+                {livePopoverBlock.assignmentType === 'trial'
+                  ? tr('Dạy thử 1 buổi', 'Trial session')
+                  : livePopoverBlock.sessionNum > 0
+                  ? `${tr('Buổi', 'Session')} ${livePopoverBlock.sessionNum}`
+                  : tr('Chưa đặt số buổi', 'Session # unset')}
+              </p>
+              {livePopoverBlock.assignmentType === 'substitute' && !livePopoverBlock.isHandedOff && (
+                <p className="mt-0.5 text-[11px] font-semibold text-sky-800">
+                  {tr(
+                    `Dạy thay${livePopoverBlock.originalTeacherName ? ` cô ${livePopoverBlock.originalTeacherName}` : ''} (+1 công)`,
+                    'Substitute session (+1 credit)'
                   )}
-                  badge={
-                    clsPending > 0 ? (
-                      <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
-                        {tr(`${clsPending} chờ chấm`, `${clsPending} pending`)}
-                      </span>
-                    ) : null
-                  }
-                  onClick={() =>
-                    navigate(`/teacher/classes?class=${encodeURIComponent(cls.id)}`)
-                  }
-                />
-              );
-            })}
-          </MobileTaskList>
-        )}
-      </section>
-
-      {/* Hoạt động gần đây (Recent Student Submissions) */}
-      <section className="space-y-2">
-        <SectionHeading
-          title={tr('Hoạt động gần đây', 'Recent Activity')}
-          count={filteredHomeworks.length}
-          actionLabel={tr('Mở chấm bài →', 'Open grading →')}
-          onAction={() => navigate('/teacher/grading')}
-        />
-
-        {filteredHomeworks.length === 0 ? (
-          <EmptyState
-            icon={FileCheck2}
-            title={tr('Chưa có bài nộp mới', 'No new submissions')}
-            description={tr(
-              'Bài thu âm và ảnh viết chữ của học viên sẽ xuất hiện tại đây.',
-              'Student audio recordings and handwriting photos will appear here.'
-            )}
-          />
-        ) : (
-          <MobileTaskList testId="teacher-recent-submissions-list">
-            {filteredHomeworks.slice(0, 4).map((hw) => (
-              <CompactListItem
-                key={hw.id}
-                testId={`teacher-home-hw-${hw.id}`}
-                unread={hw.status === 'pending'}
-                icon={
-                  <div
-                    className={`flex h-8 w-8 items-center justify-center rounded-lg ${
-                      hw.status === 'pending'
-                        ? 'bg-amber-100 text-amber-800'
-                        : 'bg-emerald-50 text-emerald-700'
+                </p>
+              )}
+              {livePopoverBlock.assignmentType === 'trial' && livePopoverBlock.trialLevelNote && (
+                <p className="mt-0.5 text-[11px] text-violet-800">
+                  {tr('Trình độ:', 'Level:')} {livePopoverBlock.trialLevelNote}
+                </p>
+              )}
+              {(() => {
+                const popState = classifyCalendarBlockState(livePopoverBlock, serverNowMs);
+                if (
+                  popState === 'upcoming' &&
+                  !livePopoverBlock.isMakeup &&
+                  !livePopoverBlock.isHandedOff &&
+                  !livePopoverBlock.assignmentType
+                ) {
+                  return null;
+                }
+                return (
+                  <span
+                    data-testid="calendar-popover-completion-badge"
+                    className={`mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      livePopoverBlock.isHandedOff
+                        ? 'bg-stone-200 text-stone-700'
+                        : popState === 'taught'
+                        ? 'bg-emerald-100 text-emerald-900'
+                        : popState === 'unconfirmed_overdue'
+                        ? 'bg-rose-100 text-rose-900'
+                        : popState === 'postponed'
+                        ? 'bg-stone-200 text-stone-700'
+                        : livePopoverBlock.assignmentType === 'substitute'
+                        ? 'bg-sky-100 text-sky-900'
+                        : livePopoverBlock.assignmentType === 'trial'
+                        ? 'bg-violet-100 text-violet-900'
+                        : 'bg-amber-100 text-amber-900'
                     }`}
                   >
-                    {hw.status === 'pending' ? (
-                      <Clock className="h-4 w-4" />
-                    ) : (
-                      <CheckCircle2 className="h-4 w-4" />
-                    )}
-                  </div>
-                }
-                title={`${hw.student_name || hw.student_email} · ${
-                  hw.lesson_num > 100
-                    ? tr(
-                        `Buổi ${Math.floor(hw.lesson_num / 100)} · Bài ${hw.lesson_num % 100}`,
-                        `Session ${Math.floor(hw.lesson_num / 100)} · Ex ${hw.lesson_num % 100}`
-                      )
-                    : tr(`Bài ${hw.lesson_num}`, `Lesson ${hw.lesson_num}`)
-                }`}
-                subtitle={hw.student_note || translateCourseTitle(hw.lesson_title, lang)}
-                badge={
-                  hw.status === 'pending' ? (
-                    <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
-                      {tr('Chờ chấm', 'Pending')}
-                    </span>
-                  ) : hw.status === 'revision_requested' ? (
-                    <span className="rounded-md bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-900">
-                      {tr('Cần sửa', 'Needs revision')}
-                    </span>
-                  ) : (
-                    <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-900">
-                      {hw.score}/10
-                    </span>
-                  )
-                }
-                meta={formatRelativeTime(hw.submitted_at)}
-                onClick={() =>
-                  navigate(`/teacher/grading?hwId=${encodeURIComponent(hw.id)}`)
-                }
+                    {livePopoverBlock.isHandedOff
+                      ? tr(`${livePopoverBlock.assignedTeacherName || 'GV khác'} dạy thay · 0 công`, 'Subbed out')
+                      : popState === 'taught'
+                      ? tr('✓ Đã dạy', '✓ Taught')
+                      : popState === 'unconfirmed_overdue'
+                      ? tr('Chưa chấm công', 'Unconfirmed')
+                      : popState === 'postponed'
+                      ? tr('Hoãn', 'Postponed')
+                      : livePopoverBlock.assignmentType === 'substitute'
+                      ? tr('Dạy thay', 'Substitute')
+                      : livePopoverBlock.assignmentType === 'trial'
+                      ? tr('Dạy thử', 'Trial')
+                      : tr('Học bù', 'Makeup')}
+                  </span>
+                );
+              })()}
+            </div>
+            <button
+              type="button"
+              onClick={closePopover}
+              className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded p-1 text-stone-400 hover:bg-stone-100"
+              aria-label={tr('Đóng', 'Close')}
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          {/* Anchor / choose starting session number cleanly */}
+          {!livePopoverBlock.assignmentId && !livePopoverBlock.isHandedOff && (
+          <div className="mt-2 space-y-1.5 rounded-lg bg-stone-50 px-2 py-1.5 text-[11px]">
+            <div className="flex items-center gap-1.5">
+              <span className="shrink-0 font-semibold text-stone-600">
+                {tr('Số buổi:', 'Session #:')}
+              </span>
+              <input
+                type="number"
+                min="1"
+                data-testid="calendar-anchor-session-input"
+                value={anchorOverride}
+                onFocus={pinPopover}
+                onChange={(e) => {
+                  setAnchorOverride(e.target.value);
+                  setPopoverError('');
+                }}
+                placeholder="?"
+                className="w-14 rounded border border-stone-300 bg-white px-1.5 py-0.5 text-center text-xs font-bold text-stone-900"
               />
-            ))}
-          </MobileTaskList>
-        )}
-      </section>
+              <button
+                type="button"
+                onClick={() => {
+                  pinPopover();
+                  const n = Math.floor(Number(anchorOverride));
+                  if (!Number.isInteger(n) || n < 1) {
+                    setPopoverError(tr('Nhập số buổi hợp lệ (>= 1).', 'Enter a valid session # (>= 1).'));
+                    return;
+                  }
+                  setPopoverError('');
+                  sessionActionMutation.mutate({
+                    classCode: livePopoverBlock.classCode,
+                    sessionNum: n,
+                    action: 'set_current_lesson',
+                    sessionDate: livePopoverBlock.dateStr || getVnNowParts(serverNowMs).dateStr,
+                  });
+                }}
+                className="min-h-[44px] sm:min-h-[36px] rounded bg-stone-700 px-2.5 py-0.5 text-[10px] font-bold text-white hover:bg-stone-900"
+              >
+                {tr('Đặt', 'Set')}
+              </button>
+            </div>
+            {livePopoverBlock.sessionNum === 0 && !anchorOverride && (() => {
+              const pendingMatch = (pendingCompletionsQuery.data?.items || []).find(
+                (it) =>
+                  it.classCode.toUpperCase() === livePopoverBlock.classCode.toUpperCase() &&
+                  it.sessionDate === livePopoverBlock.dateStr
+              );
+              const classDbList =
+                sessionsMapQuery.data?.[livePopoverBlock.classCode.toUpperCase()] || [];
+              const maxDbSessionNum = classDbList.reduce((acc, s) => {
+                const n = Number(s.session_num || s.sessionNum || 0);
+                return Number.isFinite(n) && n > acc ? n : acc;
+              }, 0);
+              const suggestedSessionNum =
+                pendingMatch?.sessionNum || (maxDbSessionNum >= 1 ? maxDbSessionNum + 1 : 1);
+              return (
+                <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-stone-200/70 pt-1.5">
+                  <span className="text-[10px] text-stone-500">
+                    {tr('Chạm gợi ý hoặc nhập số buổi trước khi bấm Đã dạy', 'Tap suggestion or enter # before Taught')}
+                  </span>
+                    <button
+                      type="button"
+                      data-testid="calendar-quick-session-btn"
+                      onClick={() => {
+                        pinPopover();
+                        setAnchorOverride(String(suggestedSessionNum));
+                        setPopoverError('');
+                      }}
+                      className="inline-flex min-h-[44px] sm:min-h-[36px] items-center rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10.5px] font-bold text-amber-900 hover:bg-amber-100"
+                    >
+                      {tr(`Gợi ý: Buổi ${suggestedSessionNum}`, `Suggest: Session ${suggestedSessionNum}`)}
+                    </button>
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+
+          {/* Per-Session Meeting Link Section + "Reuse previous link" prompt */}
+          {livePopoverBlock.status !== 'postponed' &&
+            livePopoverBlock.status !== 'cancelled' &&
+            livePopoverBlock.status !== 'holiday' &&
+            (() => {
+              const currentUrl = livePopoverBlock.meetingUrl || '';
+              const lastUrl = livePopoverBlock.classItem?.scheduleConfig?.lastMeetingUrl || '';
+              const linkSource = livePopoverBlock.meetingUrlSource || 'none';
+              return (
+                <div
+                  data-testid="teacher-popover-meeting-link-section"
+                  className="mt-2 rounded-lg border border-stone-200 bg-stone-50/70 p-2 text-[11px]"
+                >
+                  {showLinkEditor ? (
+                    <div data-testid="teacher-meeting-link-editor" className="space-y-2">
+                      <input
+                        type="text"
+                        data-testid="teacher-meeting-link-input"
+                        value={linkInputValue}
+                        onFocus={pinPopover}
+                        onChange={(e) => {
+                          setLinkInputValue(e.target.value);
+                          setPopoverError('');
+                        }}
+                        placeholder={tr(
+                          'Dán link Meet / Zoom / VooV...',
+                          'Paste Meet / Zoom / VooV link...'
+                        )}
+                        className="w-full rounded-md border border-stone-300 bg-white px-2 py-1 text-xs text-stone-900"
+                      />
+                      {livePopoverBlock.assignmentId ? (
+                        <p className="rounded bg-sky-50 px-2 py-1 text-[10px] font-medium text-sky-900">
+                          {livePopoverBlock.assignmentType === 'substitute'
+                            ? tr(
+                                'Link phòng học sẽ tự động gửi vào lịch buổi học và nhóm lớp — bạn không cần vào nhóm chat lớp.',
+                                'Link is shared with the class schedule and group automatically.'
+                              )
+                            : tr('Link phòng học cho buổi dạy thử.', 'Meeting link for this trial session.')}
+                        </p>
+                      ) : (
+                        <>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              data-testid="teacher-link-scope-session"
+                              onClick={() => {
+                                pinPopover();
+                                setLinkScope('session');
+                              }}
+                              className={`flex-1 rounded px-2 py-1 text-[10px] font-bold ${
+                                linkScope === 'session'
+                                  ? 'bg-red-800 text-white'
+                                  : 'border border-stone-200 bg-white text-stone-600'
+                              }`}
+                            >
+                              {tr('Chỉ buổi này', 'This session')}
+                            </button>
+                            <button
+                              type="button"
+                              data-testid="teacher-link-scope-class"
+                              onClick={() => {
+                                pinPopover();
+                                setLinkScope('class_default');
+                              }}
+                              className={`flex-1 rounded px-2 py-1 text-[10px] font-bold ${
+                                linkScope === 'class_default'
+                                  ? 'bg-red-800 text-white'
+                                  : 'border border-stone-200 bg-white text-stone-600'
+                              }`}
+                            >
+                              {tr('Mặc định cả lớp', 'Class default')}
+                            </button>
+                          </div>
+                          <label className="flex cursor-pointer items-start gap-1.5 text-[10px] text-stone-600">
+                            <input
+                              type="checkbox"
+                              data-testid="teacher-post-link-chat-checkbox"
+                              checked={linkPostToChat}
+                              onChange={(e) => {
+                                pinPopover();
+                                setLinkPostToChat(e.target.checked);
+                              }}
+                              className="mt-0.5 rounded border-stone-300 text-red-800"
+                            />
+                            <span>
+                              {tr(
+                                'Gửi ngay vào Chat lớp (tự gửi trước 30p)',
+                                'Post to Class Chat now (auto-posts 30m before)'
+                              )}
+                            </span>
+                          </label>
+                        </>
+                      )}
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            pinPopover();
+                            setShowLinkEditor(false);
+                            setPopoverError('');
+                          }}
+                          className="rounded border border-stone-200 bg-white px-2 py-1 text-[10px] font-bold text-stone-600"
+                        >
+                          {tr('Hủy', 'Cancel')}
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="teacher-save-meeting-link-btn"
+                          disabled={meetingLinkMutation.isPending}
+                          onClick={() => {
+                            pinPopover();
+                            const clean = extractMeetingUrlFromText(linkInputValue);
+                            if (!clean) {
+                              const rawTxt = linkInputValue.trim();
+                              setPopoverError(
+                                rawTxt.includes('...')
+                                  ? tr(
+                                      'Link đang bị rút gọn "...". Hãy sao chép đầy đủ link gốc.',
+                                      'Link is truncated with "...". Paste the full URL.'
+                                    )
+                                  : /pmi-detail\.html|voovmeeting\.com\/df\//i.test(rawTxt)
+                                    ? tr(
+                                        'Link trang chi tiết VooV không vào được lớp. Hãy dán link mời vào phòng (voovmeeting.com/dm/... hoặc /p/...).',
+                                        'VooV detail link cannot be joined. Paste the invite link.'
+                                      )
+                                    : tr(
+                                        'Link chưa đúng định dạng (không dùng link Zalo).',
+                                        'Invalid link (Zalo links are not supported).'
+                                      )
+                              );
+                              return;
+                            }
+                            setPopoverError('');
+                            meetingLinkMutation.mutate({
+                              classCode: livePopoverBlock.classCode,
+                              dateStr: livePopoverBlock.dateStr,
+                              startTime: livePopoverBlock.startTime,
+                              meetingUrl: clean,
+                              scope: linkScope,
+                              mode: 'set',
+                              postToClassChat: linkPostToChat,
+                              assignmentId: livePopoverBlock.assignmentId,
+                            });
+                          }}
+                          className="rounded bg-emerald-700 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-emerald-800 disabled:opacity-50"
+                        >
+                          {tr('Lưu link', 'Save')}
+                        </button>
+                      </div>
+                    </div>
+                  ) : currentUrl ? (
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <div className="flex min-w-0 items-center gap-1.5 font-semibold text-emerald-900">
+                          <Video className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+                          <span className="truncate">
+                            {formatMeetingLinkLabel(currentUrl)}
+                          </span>
+                        </div>
+                        <span className="shrink-0 rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold text-emerald-800">
+                          {linkSource === 'class_default'
+                            ? tr('Mặc định lớp', 'Default')
+                            : tr('Buổi này', 'Session')}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <a
+                          href={currentUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          data-testid="teacher-popover-join-meeting-btn"
+                          onClick={pinPopover}
+                          className="inline-flex flex-1 items-center justify-center gap-1 rounded bg-emerald-700 px-2 py-1 text-[10px] font-bold text-white hover:bg-emerald-800"
+                        >
+                          <ExternalLink className="h-3 w-3" />
+                          <span>{tr('Mở phòng', 'Open')}</span>
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            pinPopover();
+                            void navigator.clipboard?.writeText?.(currentUrl);
+                            setLinkCopied(true);
+                            setTimeout(() => setLinkCopied(false), 1800);
+                          }}
+                          className={`inline-flex h-6 w-6 items-center justify-center rounded border transition-colors ${
+                            linkCopied
+                              ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                              : 'border-stone-200 bg-white text-stone-600 hover:bg-stone-100'
+                          }`}
+                          aria-label={linkCopied ? tr('Đã sao chép link', 'Link copied') : tr('Sao chép link', 'Copy link')}
+                          title={linkCopied ? tr('Đã sao chép link', 'Link copied') : tr('Sao chép link', 'Copy link')}
+                        >
+                          {linkCopied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="teacher-edit-meeting-link-btn"
+                          onClick={() => {
+                            pinPopover();
+                            setLinkInputValue(currentUrl);
+                            setLinkScope(
+                              linkSource === 'class_default' ? 'class_default' : 'session'
+                            );
+                            setLinkPostToChat(false);
+                            setShowLinkEditor(true);
+                            setPopoverError('');
+                          }}
+                          className="rounded border border-stone-200 bg-white p-1 text-stone-600 hover:bg-stone-100"
+                          aria-label={tr('Đổi link', 'Edit link')}
+                        >
+                          <Pencil className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="teacher-clear-meeting-link-btn"
+                          disabled={meetingLinkMutation.isPending}
+                          onClick={() => {
+                            pinPopover();
+                            meetingLinkMutation.mutate({
+                              classCode: livePopoverBlock.classCode,
+                              dateStr: livePopoverBlock.dateStr,
+                              startTime: livePopoverBlock.startTime,
+                              scope: 'session',
+                              mode: 'clear',
+                            });
+                          }}
+                          className="rounded border border-stone-200 bg-white p-1 text-stone-500 hover:border-red-300 hover:text-red-700"
+                          aria-label={tr('Gỡ link', 'Remove link')}
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
+                    </div>
+                  ) : lastUrl ? (
+                    <div
+                      data-testid="teacher-reuse-meeting-link-prompt"
+                      className="space-y-1.5"
+                    >
+                      <p className="font-semibold text-stone-700">
+                        {tr(
+                          'Dùng lại link cũ của lớp này?',
+                          "Reuse this class's previous link?"
+                        )}
+                      </p>
+                      <p className="truncate font-mono text-[10px] text-stone-500">
+                        {formatMeetingLinkLabel(lastUrl)} · {lastUrl}
+                      </p>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          data-testid="teacher-reuse-meeting-link-btn"
+                          disabled={meetingLinkMutation.isPending}
+                          onClick={() => {
+                            pinPopover();
+                            meetingLinkMutation.mutate({
+                              classCode: livePopoverBlock.classCode,
+                              dateStr: livePopoverBlock.dateStr,
+                              startTime: livePopoverBlock.startTime,
+                              meetingUrl: lastUrl,
+                              scope: 'session',
+                              mode: 'set',
+                            });
+                          }}
+                          className="flex-1 rounded bg-emerald-700 px-2 py-1 text-[10px] font-bold text-white hover:bg-emerald-800 disabled:opacity-50"
+                        >
+                          ✓ {tr('Dùng lại buổi này', 'Reuse')}
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="teacher-paste-new-link-btn"
+                          onClick={() => {
+                            pinPopover();
+                            setLinkInputValue('');
+                            setLinkScope('session');
+                            setLinkPostToChat(false);
+                            setShowLinkEditor(true);
+                          }}
+                          className="rounded border border-stone-300 bg-white px-2 py-1 text-[10px] font-bold text-stone-700 hover:bg-stone-100"
+                        >
+                          {tr('Dán link mới', 'New link')}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      data-testid="teacher-add-meeting-link-btn"
+                      onClick={() => {
+                        pinPopover();
+                        setLinkInputValue('');
+                        setLinkScope('session');
+                        setLinkPostToChat(false);
+                        setShowLinkEditor(true);
+                      }}
+                      className="flex w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-stone-300 bg-white px-2 py-1.5 text-[11px] font-bold text-stone-700 hover:border-red-400 hover:text-red-800"
+                    >
+                      <Link2 className="h-3.5 w-3.5 text-red-700" />
+                      <span>{tr('Gắn link phòng học', 'Attach meeting link')}</span>
+                    </button>
+                  )}
+                </div>
+              );
+            })()}
+
+          {popoverError && (
+            <p
+              data-testid="calendar-popover-error"
+              role="alert"
+              className="mt-1.5 rounded-md bg-red-50 px-2 py-1 text-[11px] font-semibold text-red-700"
+            >
+              {popoverError}
+            </p>
+          )}
+
+          {taughtCountdownSec !== null ? (
+            <div
+              data-testid="calendar-popover-taught-countdown"
+              className="mt-2.5 space-y-1.5 rounded-xl border border-emerald-200 bg-emerald-50 p-2.5"
+            >
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="inline-flex items-center gap-1.5 font-extrabold text-emerald-900">
+                  <Check className="h-4 w-4 shrink-0 text-emerald-700" />
+                  <span>{tr('Đã chấm công', 'Marked taught')}</span>
+                </span>
+                <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-800">
+                  <span>
+                    {tr(
+                      `Tự tắt sau ${taughtCountdownSec}s`,
+                      `Closing in ${taughtCountdownSec}s`
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    data-testid="calendar-popover-countdown-dismiss-btn"
+                    onClick={closePopover}
+                    aria-label={tr('Đóng ngay', 'Dismiss now')}
+                    className="rounded p-0.5 text-emerald-700 hover:bg-emerald-100"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+              <div className="h-1 w-full overflow-hidden rounded-full bg-emerald-200">
+                <div
+                  className="h-full bg-emerald-600 transition-all duration-700"
+                  style={{
+                    width: `${Math.max(0, Math.min(100, (taughtCountdownSec / 3) * 100))}%`,
+                  }}
+                />
+              </div>
+            </div>
+          ) : livePopoverBlock.isHandedOff ? (
+            <div
+              data-testid="calendar-popover-handed-off-note"
+              className="mt-2.5 rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-[11px] text-stone-700 leading-relaxed"
+            >
+              <p className="font-bold text-stone-900">
+                {tr(
+                  `Đã chuyển cho ${livePopoverBlock.assignedTeacherName || 'giáo viên khác'} dạy thay`,
+                  `Assigned to ${livePopoverBlock.assignedTeacherName || 'another teacher'}`
+                )}
+              </p>
+              <p className="mt-1 text-stone-600">
+                {tr(
+                  'Buổi này không tính công cho bạn (0 công). BTVN lớp 2 cô trao đổi trực tiếp giúp trung tâm nhé.',
+                  'This session is credited to the substitute teacher. Please coordinate homework directly.'
+                )}
+              </p>
+            </div>
+          ) : showSubstituteForm ? (
+            <div data-testid="calendar-substitute-form" className="mt-2.5 space-y-2 rounded-xl border border-sky-200 bg-sky-50/70 p-2.5">
+              <p className="text-[11px] font-bold text-sky-900">
+                {tr('Gửi yêu cầu tìm cô dạy thay tới Quản lý', 'Request substitute teacher')}
+              </p>
+              <input
+                type="text"
+                data-testid="calendar-substitute-reason-input"
+                value={substituteReason}
+                onFocus={pinPopover}
+                onChange={(e) => {
+                  setSubstituteReason(e.target.value);
+                  setPopoverError('');
+                }}
+                placeholder={tr('Lý do bận / cần dạy thay (bắt buộc)...', 'Reason (required)...')}
+                className="min-w-0 w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs text-stone-900"
+              />
+              <div className="flex items-center justify-end gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowSubstituteForm(false);
+                    setPopoverError('');
+                  }}
+                  className="inline-flex min-h-[36px] items-center justify-center rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-600"
+                >
+                  {tr('Hủy', 'Cancel')}
+                </button>
+                <button
+                  type="button"
+                  data-testid="calendar-substitute-submit-btn"
+                  disabled={!substituteReason.trim() || substituteRequestMutation.isPending}
+                  onClick={() => {
+                    const cleanReason = substituteReason.trim();
+                    if (!cleanReason) {
+                      setPopoverError(tr('Vui lòng nhập lý do cần dạy thay.', 'Please enter reason.'));
+                      return;
+                    }
+                    setPopoverError('');
+                    substituteRequestMutation.mutate({
+                      classCode: livePopoverBlock.classCode,
+                      sessionDate: livePopoverBlock.dateStr,
+                      startTime: livePopoverBlock.startTime,
+                      endTime: livePopoverBlock.endTime,
+                      sessionNum: Math.floor(Number(anchorOverride) || livePopoverBlock.sessionNum || 1),
+                      reason: cleanReason,
+                    });
+                  }}
+                  className="inline-flex min-h-[36px] items-center justify-center rounded-lg bg-sky-700 px-3 py-1 text-[11px] font-bold text-white hover:bg-sky-800 disabled:opacity-50"
+                >
+                  {tr('Gửi Quản lý', 'Send to Admin')}
+                </button>
+              </div>
+            </div>
+          ) : !showPostponeForm ? (
+            <div className="mt-2.5 space-y-1.5">
+              <div className={`grid gap-1.5 ${livePopoverBlock.assignmentId ? 'grid-cols-1' : 'grid-cols-3'}`}>
+                <button
+                  type="button"
+                  data-testid="calendar-action-taught-btn"
+                  disabled={sessionActionMutation.isPending}
+                  onClick={() => {
+                    pinPopover();
+                    const sNum = livePopoverBlock.assignmentId
+                      ? livePopoverBlock.sessionNum || 1
+                      : Math.floor(Number(anchorOverride) || livePopoverBlock.sessionNum || 0);
+                    if (!livePopoverBlock.assignmentId && (!Number.isInteger(sNum) || sNum < 1)) {
+                      setPopoverError(
+                        tr(
+                          'Vui lòng nhập số buổi (>= 1) trước khi đánh dấu đã dạy.',
+                          'Please enter a session # (>= 1) first.'
+                        )
+                      );
+                      return;
+                    }
+                    setPopoverError('');
+                    setProofModalState({
+                      open: true,
+                      mode: 'complete',
+                      block: livePopoverBlock,
+                      sessionNum: sNum,
+                    });
+                  }}
+                  className="flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-lg bg-emerald-700 px-2 py-2 text-[11px] font-bold text-white hover:bg-emerald-800 disabled:opacity-60"
+                >
+                  <Check className="h-4 w-4" />
+                  <span>{tr('Đã dạy', 'Taught')}</span>
+                </button>
+
+                {!livePopoverBlock.assignmentId && (
+                  <>
+                    <button
+                      type="button"
+                      data-testid="calendar-action-postpone-btn"
+                      onClick={() => {
+                        pinPopover();
+                        setPopoverError('');
+                        setShowLinkEditor(false);
+                        setShowSubstituteForm(false);
+                        setShowPostponeForm(true);
+                      }}
+                      className="flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2 py-2 text-[11px] font-bold text-amber-900 hover:bg-amber-100"
+                    >
+                      <PauseCircle className="h-4 w-4" />
+                      <span>{tr('Hoãn', 'Postpone')}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      data-testid="calendar-action-enter-class-btn"
+                      onClick={() => {
+                        const cls = livePopoverBlock.classCode;
+                        const sNum = Math.floor(Number(anchorOverride) || livePopoverBlock.sessionNum || 0);
+                        setActivePopover(null);
+                        navigate(
+                          sNum >= 1
+                            ? `/teacher?class=${encodeURIComponent(cls)}&session=${sNum}`
+                            : `/teacher?class=${encodeURIComponent(cls)}`
+                        );
+                      }}
+                      className="flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-lg bg-red-800 px-2 py-2 text-[11px] font-bold text-white hover:bg-red-900"
+                    >
+                      <ArrowRight className="h-4 w-4" />
+                      <span>{tr('Mở lớp', 'Open class')}</span>
+                    </button>
+                  </>
+                )}
+              </div>
+
+              {livePopoverBlock.status === 'taught' && (
+                <button
+                  type="button"
+                  data-testid="calendar-edit-recording-btn"
+                  onClick={() => {
+                    pinPopover();
+                    const sNum = livePopoverBlock.sessionNum || 1;
+                    setProofModalState({
+                      open: true,
+                      mode: 'edit_record',
+                      block: livePopoverBlock,
+                      sessionNum: sNum,
+                    });
+                  }}
+                  className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-[11px] font-bold text-stone-700 hover:bg-stone-100"
+                >
+                  <Video className="h-3.5 w-3.5 text-stone-600" />
+                  <span>
+                    {livePopoverBlock.recordingUrl
+                      ? tr('Sửa link record buổi học', 'Edit recording link')
+                      : tr('Bổ sung link record buổi học', 'Add recording link')}
+                  </span>
+                </button>
+              )}
+
+              {!livePopoverBlock.assignmentId &&
+                livePopoverBlock.status !== 'taught' &&
+                livePopoverBlock.status !== 'postponed' && (
+                  <button
+                    type="button"
+                    data-testid="calendar-action-substitute-btn"
+                    onClick={() => {
+                      pinPopover();
+                      setPopoverError('');
+                      setShowLinkEditor(false);
+                      setShowPostponeForm(false);
+                      setShowSubstituteForm(true);
+                    }}
+                    className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50/70 px-2.5 py-1.5 text-[11px] font-bold text-sky-900 hover:bg-sky-100"
+                  >
+                    <UserCheck className="h-3.5 w-3.5 text-sky-700" />
+                    <span>{tr('Cần dạy thay', 'Need substitute')}</span>
+                  </button>
+                )}
+            </div>
+          ) : (
+            <div data-testid="calendar-postpone-form" className="mt-2.5 space-y-2">
+              <input
+                type="text"
+                data-testid="calendar-postpone-reason-input"
+                value={postponeReason}
+                onChange={(e) => setPostponeReason(e.target.value)}
+                placeholder={tr('Lý do hoãn (bắt buộc)...', 'Postpone reason (required)...')}
+                className="min-w-0 w-full rounded-lg border border-stone-300 px-2.5 py-1.5 text-xs text-stone-900"
+              />
+              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                <label className="block space-y-0.5">
+                  <span className="block text-[10px] font-semibold text-stone-500">
+                    {tr('Ngày dạy bù (tùy chọn)', 'Makeup date (optional)')}
+                  </span>
+                  <input
+                    type="date"
+                    data-testid="calendar-makeup-date-input"
+                    value={makeupDate}
+                    onChange={(e) => setMakeupDate(e.target.value)}
+                    className="min-w-0 w-full rounded-lg border border-stone-300 px-2 py-1 text-[11px]"
+                  />
+                </label>
+                <label className="block space-y-0.5">
+                  <span className="block text-[10px] font-semibold text-stone-500">
+                    {tr('Giờ bắt đầu', 'Start time')}
+                  </span>
+                  <input
+                    type="time"
+                    data-testid="calendar-makeup-time-input"
+                    value={makeupTime}
+                    onChange={(e) => setMakeupTime(e.target.value)}
+                    className="min-w-0 w-full rounded-lg border border-stone-300 px-2 py-1 text-[11px]"
+                  />
+                </label>
+              </div>
+              <div className="flex items-center justify-end gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setShowPostponeForm(false)}
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-stone-200 px-2.5 py-1 text-[11px] font-bold text-stone-600"
+                >
+                  {tr('Hủy', 'Cancel')}
+                </button>
+                <button
+                  type="button"
+                  data-testid="calendar-confirm-postpone-btn"
+                  disabled={!postponeReason.trim() || sessionActionMutation.isPending}
+                  onClick={() => {
+                    const sNum = Math.floor(
+                      Number(anchorOverride) || livePopoverBlock.sessionNum || 0
+                    );
+                    if (!Number.isInteger(sNum) || sNum < 1) {
+                      setPopoverError(
+                        tr(
+                          'Vui lòng nhập số buổi (>= 1) trước khi hoãn.',
+                          'Please enter a session # (>= 1) first.'
+                        )
+                      );
+                      return;
+                    }
+                    setPopoverError('');
+                    sessionActionMutation.mutate({
+                      classCode: livePopoverBlock.classCode,
+                      sessionNum: sNum,
+                      action: 'postponed',
+                      sessionDate: livePopoverBlock.dateStr || getVnNowParts(serverNowMs).dateStr,
+                      postponeReason: postponeReason.trim(),
+                      makeupDate: makeupDate || undefined,
+                      makeupTime: makeupTime || undefined,
+                    });
+                  }}
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-amber-600 px-3 py-1 text-[11px] font-bold text-white hover:bg-amber-700 disabled:opacity-50"
+                >
+                  {tr('Xác nhận hoãn', 'Confirm')}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+        </>
+      )}
+
+      {/* Direct Grading Popup from Pending Drawer */}
+      <TeacherGradingPopup
+        open={Boolean(gradingTargetHw)}
+        onClose={() => setGradingTargetHw(null)}
+        homework={gradingTargetHw}
+        onGradedSuccess={() => {
+          void queryClient.invalidateQueries({ queryKey: ['ktn-homeworks'] });
+          void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-class-sheet'] });
+        }}
+      />
+
+      <TeacherCompletionProofModal
+        open={Boolean(proofModalState?.open)}
+        mode={proofModalState?.mode || 'complete'}
+        target={
+          proofModalState
+            ? ({
+                title:
+                  proofModalState.block.assignmentType === 'trial' &&
+                  proofModalState.block.trialStudentName
+                    ? `${proofModalState.block.trialStudentName} · ${proofModalState.block.classCode}`
+                    : `${proofModalState.block.classCode} — ${tr('Buổi', 'Session')} ${proofModalState.sessionNum}`,
+                subtitle: `${formatVnDateShort(proofModalState.block.dateStr)} · ${proofModalState.block.startTime}–${proofModalState.block.endTime}`,
+                classCode: proofModalState.block.classCode,
+                sessionNum: proofModalState.sessionNum,
+                assignmentId: proofModalState.block.assignmentId,
+                badgeLabel:
+                  proofModalState.block.assignmentType === 'substitute'
+                    ? tr('Dạy thay', 'Substitute')
+                    : proofModalState.block.assignmentType === 'trial'
+                    ? tr('Dạy thử', 'Trial')
+                    : tr('Chính khóa', 'Regular'),
+                badgeTone:
+                  proofModalState.block.assignmentType === 'substitute'
+                    ? 'sky'
+                    : proofModalState.block.assignmentType === 'trial'
+                    ? 'violet'
+                    : 'slate',
+                initialProofImageUrl: proofModalState.block.proofImageUrl,
+                initialRecordingUrl: proofModalState.block.recordingUrl,
+              } satisfies CompletionProofSessionTarget)
+            : null
+        }
+        onClose={() => setProofModalState(null)}
+        onSubmit={async ({ proofImageUrl, recordingUrl }) => {
+          if (!proofModalState) return;
+          await sessionActionMutation.mutateAsync({
+            classCode: proofModalState.block.classCode,
+            sessionNum: proofModalState.sessionNum,
+            action: 'taught',
+            sessionDate:
+              proofModalState.block.dateStr || getVnNowParts(serverNowMs).dateStr,
+            proofImageUrl,
+            recordingUrl: recordingUrl || undefined,
+            assignmentId: proofModalState.block.assignmentId,
+          });
+        }}
+      />
     </div>
   );
 };

@@ -1,10 +1,18 @@
 const common = new Set('a anh ba ban be bo cac can chau chi cho co con cua da dang day de di do duoc em gi hay hoi khong la lam ma me minh mot nao nay neu nha nhieu noi ra roi sao se tai the thi toi tu va vao ve voi'.split(' '));
-const singleTermTopics = new Set(['yct', 'hsk', 'hskk', 'pinyin', 'cantonese', 'mandarin', 'ipad', 'iphone', 'android', 'zoom', 'vietqr']);
+const singleTermTopics = new Set(['yct', 'hsk', 'hskk', 'pinyin', 'cantonese', 'mandarin', 'ipad', 'iphone', 'android', 'zoom', 'vietqr', 'web', 'mini', 'test']);
 export const consultationExampleLimit = 120;
+
+const FOLLOW_UP_PRONOUN_RE =
+  /\b(?:khoa do|lop do|goi do|cai do|khoa nay|lop nay|goi nay|hoc bao lau|bao lau|hoc phi|gia sao|the nao|ra sao|may gio|lich the nao|co khong|duoc khong)\b/;
 
 function normalize(value = '') {
   return String(value).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/đ/g, 'd')
-    .replace(/\b(ko|k|kh)\b/g, 'khong').replace(/\b(nhiu|nhju)\b/g, 'nhieu')
+    .replace(/\b(ko|k|kh)\b/g, 'khong')
+    .replace(/\b(nhiu|nhju)\b/g, 'nhieu')
+    .replace(/\b(bn|bnh)\b/g, 'bao nhieu')
+    .replace(/\bhp\b/g, 'hoc phi')
+    .replace(/\bgv\b/g, 'giao vien')
+    .replace(/\b1k1\b/g, '1 kem 1')
     .replace(/\b(dc|dk)\b/g, word => word === 'dc' ? 'duoc' : 'dang ky')
     .replace(/\b(\d{1,2})t\b/g, '$1 tuoi')
     .replace(/[^a-z0-9]+/g, ' ').trim();
@@ -18,6 +26,10 @@ export function isAdultTutoringRequest(question) {
   if (new RegExp(`\\b(?:cho ${childNoun}|${childNoun} ${possessor}(?:\\d{1,2} tuoi)|tre em|thieu nhi)\\b`).test(text)) return false;
   if (new RegExp(`\\b${childNoun} ${possessor}(?:can|muon|hoc)\\b`).test(text)) return false;
   if (/\bnguoi di lam\b/.test(text)) return true;
+  const isInstallmentZoomContext =
+    /\b(?:dot\s*(?:1|2|dau|sau)|2\s*(?:dot|lan|ky)|chia\s*(?:lam\s*)?2\s*(?:dot|lan|ky)|2\s*tr\s*5|2\s*tr\s*9|4\s*tr\s*5|zoom|lo\s*mini|lo\s*1)\b/.test(text) &&
+    !/\b(?:cong so|thuong mai|963\s?k|nguoi lon|nha cung cap|nhap hang|doi tac)\b/.test(text);
+  if (isInstallmentZoomContext) return false;
   if (/\b(?:tieng trung cong so|giao tiep (?:trong )?cong viec|tieng trung thuong mai|cong so|thuong mai|963\s?k|1500\s?k|1\s?tr\s?5|963\s?k (?:va|voi|vs) 1500\s?k)\b/.test(text)) {
     return true;
   }
@@ -47,10 +59,17 @@ export function consultationExample(item) {
   };
 }
 
-export function retrieveConsultationExamples(examples, question, earlierQuestions = []) {
+export function retrieveConsultationExamples(examples, question, earlierQuestions = [], contextHints = '') {
+  const normQuestion = normalize(question);
   const query = terms(question);
-  if (!query.size) return [];
-  const previous = terms(earlierQuestions.slice(-2).join(' '));
+  const anchors = [
+    ...(Array.isArray(earlierQuestions) ? earlierQuestions.slice(-2) : []),
+    ...(contextHints ? [String(contextHints)] : [])
+  ].filter(Boolean);
+  const previous = terms(anchors.join(' '));
+  if (!query.size && !previous.size) return [];
+
+  const isFollowUp = previous.size > 0 && (FOLLOW_UP_PRONOUN_RE.test(normQuestion) || query.size <= 4);
   const documents = examples.map(consultationExample).filter(item => item.question && item.answer)
     .map(example => ({
       example,
@@ -72,12 +91,17 @@ export function retrieveConsultationExamples(examples, question, earlierQuestion
     return score;
   }
   const scored = documents.map(document => {
-    const direct = [...query].filter(token => document.questions.has(token));
+    const matchTokens = isFollowUp ? new Set([...query, ...previous]) : query;
+    const direct = [...matchTokens].filter(token => document.questions.has(token));
     const relevant = direct.some(token => token.includes(' ') || singleTermTopics.has(token)) ||
       direct.length >= 2;
     const current = matches(query, document);
-    return { example: document.example, relevant, current, score: current + 0.28 * matches(previous, document) };
-  }).filter(item => item.relevant && item.current >= 2.2).sort((left, right) => right.score - left.score);
+    const prevWeight = isFollowUp ? 0.55 : 0.28;
+    const score = current + prevWeight * matches(previous, document);
+    return { example: document.example, relevant, current, score };
+  }).filter(item => item.relevant && (isFollowUp ? item.score >= 2.2 : item.current >= 2.2))
+    .sort((left, right) => right.score - left.score);
+
   const threshold = Math.max(2.2, (scored[0]?.score || 0) * 0.36);
   return scored.filter(item => item.score >= threshold).slice(0, 4)
     .map(({ example }) => ({ question: example.question, answer: example.answer }));

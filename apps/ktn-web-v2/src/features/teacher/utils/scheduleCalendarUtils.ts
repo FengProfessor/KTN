@@ -1,0 +1,900 @@
+import { sanitizeMeetingUrl } from '@/lib/utils';
+import type {
+  ClassScheduleConfig,
+  ClassScheduleException,
+  KtnClassItem,
+  KtnClassSession,
+  KtnTeachingAssignment,
+} from '@/types/ktn.types';
+
+export interface VnWeekDay {
+  dateStr: string;
+  dayOfWeek: number; // 0=Sun..6=Sat
+  dayShortVi: string;
+  dayShortEn: string;
+  dayNumLabel: string;
+  isToday: boolean;
+}
+
+export interface CalendarSessionBlock {
+  id: string;
+  classCode: string;
+  className: string;
+  classItem: KtnClassItem;
+  dateStr: string;
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+  startMinutes: number;
+  endMinutes: number;
+  sessionNum: number; // 0 if unset / unanchored yet
+  status: 'scheduled' | 'taught' | 'postponed' | 'rescheduled' | 'cancelled' | 'holiday';
+  isMakeup?: boolean;
+  originalDate?: string;
+  postponeReason?: string;
+  makeupDate?: string;
+  makeupTime?: string;
+  meetingUrl?: string;
+  meetingUrlSource?: 'session' | 'class_default' | 'none';
+  note?: string;
+  proofImageUrl?: string;
+  recordingUrl?: string;
+  assignmentId?: string;
+  assignmentType?: 'substitute' | 'trial';
+  assignmentStatus?: 'pending_assign' | 'assigned' | 'completed' | 'cancelled';
+  originalTeacherName?: string;
+  assignedTeacherName?: string;
+  trialStudentName?: string;
+  trialLevelNote?: string;
+  isHandedOff?: boolean;
+}
+
+export const MEETING_URL_NONE_SENTINEL = '__NONE__';
+
+export interface CalendarClassColorTheme {
+  id: string;
+  blockClass: string;
+  mobileClass: string;
+  accentBorderClass: string;
+  pillClass: string;
+  dotClass: string;
+  legendClass: string;
+}
+
+export const CALENDAR_CLASS_COLOR_THEMES: readonly CalendarClassColorTheme[] = [
+  {
+    id: 'rose',
+    blockClass: 'border-rose-200 border-l-rose-700 bg-rose-50/90 text-rose-950',
+    mobileClass: 'border-rose-200 border-l-rose-700 bg-rose-50/40 text-stone-900',
+    accentBorderClass: 'border-l-rose-700',
+    pillClass: 'bg-rose-700 text-white',
+    dotClass: 'bg-rose-600',
+    legendClass: 'border-rose-200 bg-rose-50 text-rose-900',
+  },
+  {
+    id: 'sky',
+    blockClass: 'border-sky-200 border-l-sky-700 bg-sky-50/90 text-sky-950',
+    mobileClass: 'border-sky-200 border-l-sky-700 bg-sky-50/40 text-stone-900',
+    accentBorderClass: 'border-l-sky-700',
+    pillClass: 'bg-sky-700 text-white',
+    dotClass: 'bg-sky-600',
+    legendClass: 'border-sky-200 bg-sky-50 text-sky-900',
+  },
+  {
+    id: 'violet',
+    blockClass: 'border-violet-200 border-l-violet-700 bg-violet-50/90 text-violet-950',
+    mobileClass: 'border-violet-200 border-l-violet-700 bg-violet-50/40 text-stone-900',
+    accentBorderClass: 'border-l-violet-700',
+    pillClass: 'bg-violet-700 text-white',
+    dotClass: 'bg-violet-600',
+    legendClass: 'border-violet-200 bg-violet-50 text-violet-900',
+  },
+  {
+    id: 'teal',
+    blockClass: 'border-teal-200 border-l-teal-700 bg-teal-50/90 text-teal-950',
+    mobileClass: 'border-teal-200 border-l-teal-700 bg-teal-50/40 text-stone-900',
+    accentBorderClass: 'border-l-teal-700',
+    pillClass: 'bg-teal-700 text-white',
+    dotClass: 'bg-teal-600',
+    legendClass: 'border-teal-200 bg-teal-50 text-teal-900',
+  },
+  {
+    id: 'orange',
+    blockClass: 'border-orange-200 border-l-orange-600 bg-orange-50/90 text-orange-950',
+    mobileClass: 'border-orange-200 border-l-orange-600 bg-orange-50/40 text-stone-900',
+    accentBorderClass: 'border-l-orange-600',
+    pillClass: 'bg-orange-600 text-white',
+    dotClass: 'bg-orange-500',
+    legendClass: 'border-orange-200 bg-orange-50 text-orange-900',
+  },
+  {
+    id: 'indigo',
+    blockClass: 'border-indigo-200 border-l-indigo-700 bg-indigo-50/90 text-indigo-950',
+    mobileClass: 'border-indigo-200 border-l-indigo-700 bg-indigo-50/40 text-stone-900',
+    accentBorderClass: 'border-l-indigo-700',
+    pillClass: 'bg-indigo-700 text-white',
+    dotClass: 'bg-indigo-600',
+    legendClass: 'border-indigo-200 bg-indigo-50 text-indigo-900',
+  },
+  {
+    id: 'fuchsia',
+    blockClass: 'border-fuchsia-200 border-l-fuchsia-700 bg-fuchsia-50/90 text-fuchsia-950',
+    mobileClass: 'border-fuchsia-200 border-l-fuchsia-700 bg-fuchsia-50/40 text-stone-900',
+    accentBorderClass: 'border-l-fuchsia-700',
+    pillClass: 'bg-fuchsia-700 text-white',
+    dotClass: 'bg-fuchsia-600',
+    legendClass: 'border-fuchsia-200 bg-fuchsia-50 text-fuchsia-900',
+  },
+  {
+    id: 'cyan',
+    blockClass: 'border-cyan-200 border-l-cyan-700 bg-cyan-50/90 text-cyan-950',
+    mobileClass: 'border-cyan-200 border-l-cyan-700 bg-cyan-50/40 text-stone-900',
+    accentBorderClass: 'border-l-cyan-700',
+    pillClass: 'bg-cyan-700 text-white',
+    dotClass: 'bg-cyan-600',
+    legendClass: 'border-cyan-200 bg-cyan-50 text-cyan-900',
+  },
+];
+
+/**
+ * Assigns distinct colors to class codes sequentially without collisions (for up to 8 classes),
+ * sorted alphabetically so colors remain stable across renders.
+ */
+export function buildClassColorMap(classCodes: string[]): Map<string, CalendarClassColorTheme> {
+  const uniqueSorted = Array.from(
+    new Set(
+      (classCodes || [])
+        .map((c) => String(c || '').trim().toUpperCase())
+        .filter(Boolean)
+    )
+  ).sort((a, b) => a.localeCompare(b));
+
+  const map = new Map<string, CalendarClassColorTheme>();
+  uniqueSorted.forEach((code, idx) => {
+    map.set(code, CALENDAR_CLASS_COLOR_THEMES[idx % CALENDAR_CLASS_COLOR_THEMES.length]);
+  });
+  return map;
+}
+
+export function getClassColorTheme(
+  classCode: string,
+  colorMap?: Map<string, CalendarClassColorTheme>
+): CalendarClassColorTheme {
+  const clean = String(classCode || '').trim().toUpperCase();
+  if (colorMap && colorMap.has(clean)) {
+    return colorMap.get(clean)!;
+  }
+  let hash = 0;
+  for (let i = 0; i < clean.length; i++) {
+    hash = (hash * 31 + clean.charCodeAt(i)) >>> 0;
+  }
+  return CALENDAR_CLASS_COLOR_THEMES[hash % CALENDAR_CLASS_COLOR_THEMES.length];
+}
+
+/**
+ * Resolves the effective meeting URL for a specific session occurrence using 3-tier precedence:
+ * 1) `dateStr|startTime` slot override (if `'__NONE__'` -> explicitly suppressed `''`)
+ * 2) `dateStr` day override (if `'__NONE__'` -> explicitly suppressed `''`)
+ * 3) `cfg.meetingUrl` class-level default
+ */
+export function resolveSessionMeetingUrl(
+  cfg: Partial<ClassScheduleConfig> | null | undefined,
+  dateStr: string,
+  startTime = ''
+): { url: string; source: 'session' | 'class_default' | 'none' } {
+  const map =
+    cfg?.sessionMeetingUrls && typeof cfg.sessionMeetingUrls === 'object'
+      ? cfg.sessionMeetingUrls
+      : null;
+
+  const lookup = (key: string): { resolved: true; url: string; source: 'session' | 'none' } | null => {
+    if (!map || !key || !Object.prototype.hasOwnProperty.call(map, key)) return null;
+    const raw = String(map[key] || '').trim();
+    if (!raw) return null;
+    if (raw === MEETING_URL_NONE_SENTINEL) {
+      return { resolved: true, url: '', source: 'none' };
+    }
+    const clean = sanitizeMeetingUrl(raw);
+    return clean ? { resolved: true, url: clean, source: 'session' } : null;
+  };
+
+  if (dateStr && startTime) {
+    const slotMatch = lookup(`${dateStr}|${startTime}`);
+    if (slotMatch) return { url: slotMatch.url, source: slotMatch.source };
+  }
+  if (dateStr) {
+    const dateMatch = lookup(dateStr);
+    if (dateMatch) return { url: dateMatch.url, source: dateMatch.source };
+  }
+
+  const classDefault = sanitizeMeetingUrl(
+    cfg?.meetingUrl || (cfg as { meeting_url?: string } | null | undefined)?.meeting_url || ''
+  );
+  if (classDefault) {
+    return { url: classDefault, source: 'class_default' };
+  }
+  return { url: '', source: 'none' };
+}
+
+function isSessionMeetingUrlCleared(
+  cfg: Partial<ClassScheduleConfig> | null | undefined,
+  dateStr: string,
+  startTime = ''
+): boolean {
+  const map =
+    cfg?.sessionMeetingUrls && typeof cfg.sessionMeetingUrls === 'object'
+      ? cfg.sessionMeetingUrls
+      : null;
+  if (!map) return false;
+  if (dateStr && startTime && map[`${dateStr}|${startTime}`] === MEETING_URL_NONE_SENTINEL) {
+    return true;
+  }
+  if (dateStr && map[dateStr] === MEETING_URL_NONE_SENTINEL) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Extracts a safe https:// meeting URL from a pasted invite snippet or bare Meet/Zoom/VooV/Teams domain.
+ * Returns '' if invalid, non-HTTPS, or Zalo link.
+ */
+export function extractMeetingUrlFromText(raw: string): string {
+  const txt = String(raw || '').trim();
+  if (!txt) return '';
+
+  // Reject explicit insecure http:// URLs instead of silently upgrading them
+  if (/^http:\/\//i.test(txt)) return '';
+
+  const urlMatch = txt.match(/https?:\/\/[^\s<>"'\])]+/i);
+  if (urlMatch) {
+    const cleaned = urlMatch[0].replace(/[.,;:!?)\]}]+$/, '');
+    return sanitizeMeetingUrl(cleaned);
+  }
+
+  const bareMatch = txt.match(
+    /\b((?:meet\.google\.com|(?:[a-z0-9-]+\.)?zoom\.us|voovmeeting\.com|teams\.microsoft\.com)\/[^\s<>"'\])]+)/i
+  );
+  if (bareMatch) {
+    const cleaned = bareMatch[1].replace(/[.,;:!?)\]}]+$/, '');
+    return sanitizeMeetingUrl(`https://${cleaned}`);
+  }
+
+  return sanitizeMeetingUrl(txt);
+}
+
+/**
+ * Formats a compact provider badge label (e.g. "Google Meet", "Zoom", "VooV", hostname).
+ */
+export function formatMeetingLinkLabel(rawUrl: string): string {
+  const clean = sanitizeMeetingUrl(rawUrl);
+  if (!clean) return '';
+  try {
+    const host = new URL(clean).hostname.toLowerCase().replace(/^www\./, '');
+    if (host.includes('meet.google.com')) return 'Google Meet';
+    if (host.includes('zoom.us')) return 'Zoom';
+    if (host.includes('voovmeeting.com')) return 'VooV Meeting';
+    if (host.includes('teams.microsoft.com')) return 'MS Teams';
+    return host;
+  } catch {
+    return clean;
+  }
+}
+
+const DAY_SHORTS_VI: Record<number, string> = {
+  1: 'T2',
+  2: 'T3',
+  3: 'T4',
+  4: 'T5',
+  5: 'T6',
+  6: 'T7',
+  0: 'CN',
+};
+
+const DAY_SHORTS_EN: Record<number, string> = {
+  1: 'Mon',
+  2: 'Tue',
+  3: 'Wed',
+  4: 'Thu',
+  5: 'Fri',
+  6: 'Sat',
+  0: 'Sun',
+};
+
+export type CalendarCompletionState =
+  | 'taught'
+  | 'unconfirmed_overdue'
+  | 'postponed'
+  | 'upcoming';
+
+export function formatVnDateShort(ymd: string): string {
+  const clean = String(ymd || '').trim().slice(0, 10);
+  const m = clean.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return clean;
+  return `${m[3]}/${m[2]}/${m[1]}`;
+}
+
+export function getVnNowParts(nowMs = Date.now()): {
+  year: number;
+  month: number;
+  day: number;
+  dayOfWeek: number;
+  dateStr: string;
+  timeStr: string;
+} {
+  const d = new Date(nowMs + 7 * 3600 * 1000);
+  const year = d.getUTCFullYear();
+  const month = d.getUTCMonth() + 1;
+  const day = d.getUTCDate();
+  const dayOfWeek = d.getUTCDay();
+  const hours = d.getUTCHours();
+  const minutes = d.getUTCMinutes();
+  return {
+    year,
+    month,
+    day,
+    dayOfWeek,
+    dateStr: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+    timeStr: `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`,
+  };
+}
+
+export function getVnWeekDays(weekOffset = 0, nowMs = Date.now()): VnWeekDay[] {
+  const vnNow = getVnNowParts(nowMs);
+  const deltaToMonday = vnNow.dayOfWeek === 0 ? -6 : 1 - vnNow.dayOfWeek;
+  const todayMidnightVnMs = Date.UTC(vnNow.year, vnNow.month - 1, vnNow.day);
+  const mondayMs = todayMidnightVnMs + (deltaToMonday + weekOffset * 7) * 86400 * 1000;
+
+  const days: VnWeekDay[] = [];
+  for (let i = 0; i < 7; i++) {
+    const dt = new Date(mondayMs + i * 86400 * 1000);
+    const y = dt.getUTCFullYear();
+    const m = dt.getUTCMonth() + 1;
+    const d = dt.getUTCDate();
+    const dow = dt.getUTCDay();
+    const dateStr = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    days.push({
+      dateStr,
+      dayOfWeek: dow,
+      dayShortVi: DAY_SHORTS_VI[dow] || '',
+      dayShortEn: DAY_SHORTS_EN[dow] || '',
+      dayNumLabel: `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`,
+      isToday: dateStr === vnNow.dateStr,
+    });
+  }
+  return days;
+}
+
+export function parseTimeToMinutes(hhmm: string, fallback = 19 * 60 + 30): number {
+  const m = String(hhmm || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return fallback;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  if (h < 0 || h > 23 || min < 0 || min > 59) return fallback;
+  return h * 60 + min;
+}
+
+export function classifyCalendarBlockState(
+  block: Pick<CalendarSessionBlock, 'dateStr' | 'endMinutes' | 'status' | 'isHandedOff'>,
+  nowMs = Date.now()
+): CalendarCompletionState {
+  if (block.isHandedOff) return 'upcoming';
+  if (block.status === 'taught') return 'taught';
+  if (
+    block.status === 'postponed' ||
+    block.status === 'cancelled' ||
+    block.status === 'holiday'
+  ) {
+    return 'postponed';
+  }
+  const vnNow = getVnNowParts(nowMs);
+  const nowMinutes = parseTimeToMinutes(vnNow.timeStr, 0);
+  const isEnded =
+    block.dateStr < vnNow.dateStr ||
+    (block.dateStr === vnNow.dateStr && block.endMinutes <= nowMinutes);
+  return isEnded ? 'unconfirmed_overdue' : 'upcoming';
+}
+
+function addOneHourTime(hhmm: string): string {
+  const mins = parseTimeToMinutes(hhmm, 19 * 60 + 30) + 60;
+  const wrapped = mins % (24 * 60);
+  return `${String(Math.floor(wrapped / 60)).padStart(2, '0')}:${String(wrapped % 60).padStart(2, '0')}`;
+}
+
+function normalizeSlotsMap(
+  cfg?: ClassScheduleConfig | null
+): Map<number, { startTime: string; endTime: string }> {
+  const map = new Map<number, { startTime: string; endTime: string }>();
+  const raw = cfg?.scheduleSlots;
+  if (!raw) return map;
+  if (Array.isArray(raw)) {
+    for (const item of raw) {
+      const dow = Number(item?.dayOfWeek);
+      if (!Number.isInteger(dow) || dow < 0 || dow > 6 || !item?.startTime) continue;
+      map.set(dow, {
+        startTime: String(item.startTime),
+        endTime: String(item.endTime || addOneHourTime(item.startTime)),
+      });
+    }
+  } else if (typeof raw === 'object') {
+    for (const [k, val] of Object.entries(raw)) {
+      const dow = Number(k);
+      if (!Number.isInteger(dow) || dow < 0 || dow > 6 || !val?.startTime) continue;
+      map.set(dow, {
+        startTime: String(val.startTime),
+        endTime: String(val.endTime || addOneHourTime(val.startTime)),
+      });
+    }
+  }
+  return map;
+}
+
+/**
+ * Computes weekly occurrences across all confirmed classes (plus upcomingSessions fallback),
+ * attaching strict sessionNum (`current_lesson` or matched `ktn_class_sessions` row by date).
+ */
+export function computeWeekCalendarBlocks(
+  classes: KtnClassItem[],
+  weekDays: VnWeekDay[],
+  sessionsByClass: Record<string, KtnClassSession[]> = {},
+  nowMs = Date.now()
+): CalendarSessionBlock[] {
+  const vnToday = getVnNowParts(nowMs).dateStr;
+  const weekDateSet = new Set(weekDays.map((d) => d.dateStr));
+  const blocks: CalendarSessionBlock[] = [];
+
+  for (const cls of classes) {
+    if (cls.active === false) continue;
+    const classCode = String(cls.id || '').trim().toUpperCase();
+    const cfg = cls.scheduleConfig || null;
+    const dbSessions = Array.isArray(sessionsByClass[classCode]) ? sessionsByClass[classCode] : [];
+    const dbByDate = new Map<string, KtnClassSession[]>();
+    const usedDbSessions = new Set<KtnClassSession>();
+    for (const ds of dbSessions) {
+      let dStr = String(ds.session_date || ds.sessionDate || '').trim().slice(0, 10);
+      if (!dStr) {
+        const rawTaughtAt = ds.taught_at || ds.taughtAt;
+        if (rawTaughtAt) {
+          const parsedMs = Date.parse(String(rawTaughtAt));
+          if (Number.isFinite(parsedMs)) {
+            dStr = getVnNowParts(parsedMs).dateStr;
+          }
+        }
+      }
+      if (!dStr) continue;
+      const list = dbByDate.get(dStr) || [];
+      list.push(ds);
+      dbByDate.set(dStr, list);
+    }
+
+    const baseAnchorNum =
+      typeof cls.current_lesson === 'number' && Number.isFinite(cls.current_lesson)
+        ? Math.max(0, Math.floor(cls.current_lesson))
+        : 0;
+
+    // Collect raw occurrences in this week from scheduleConfig OR fallback upcomingSessions
+    const occByDate: Array<{
+      dateStr: string;
+      dayOfWeek: number;
+      startTime: string;
+      endTime: string;
+      status: CalendarSessionBlock['status'];
+      isMakeup?: boolean;
+      originalDate?: string;
+      postponeReason?: string;
+      makeupDate?: string;
+      makeupTime?: string;
+      note?: string;
+      meetingUrl?: string;
+      meetingUrlSource?: 'session' | 'class_default' | 'none';
+    }> = [];
+
+    if (cfg && cfg.status === 'confirmed') {
+      const slotMap = normalizeSlotsMap(cfg);
+      const daysSet = new Set<number>([
+        ...(Array.isArray(cfg.daysOfWeek) ? cfg.daysOfWeek.map(Number) : []),
+        ...Array.from(slotMap.keys()),
+      ]);
+      const startDefault = cfg.startTime || '19:30';
+      const endDefault = cfg.endTime || addOneHourTime(startDefault);
+      const customMap = new Map<
+        string,
+        Array<{ startTime: string; endTime: string; title?: string; meetingUrl?: string }>
+      >();
+      for (const cs of cfg.customSessions || []) {
+        if (cs?.date) {
+          if (!customMap.has(cs.date)) customMap.set(cs.date, []);
+          customMap.get(cs.date)!.push(cs);
+        }
+      }
+      const upcomingBySlot = new Map<string, string>();
+      const upcomingByDate = new Map<string, string>();
+      for (const up of cls.upcomingSessions || []) {
+        const upDate = String(up?.sessionDate || up?.date || '').trim().slice(0, 10);
+        const upCleanUrl = sanitizeMeetingUrl(up?.meetingUrl || '');
+        if (!upDate || !upCleanUrl) continue;
+        if (up?.startTime) upcomingBySlot.set(`${upDate}|${up.startTime}`, upCleanUrl);
+        if (!upcomingByDate.has(upDate)) upcomingByDate.set(upDate, upCleanUrl);
+      }
+      const nextSessionCleanUrl =
+        cls.nextSession && !cls.nextSession.isCancelled
+          ? sanitizeMeetingUrl(cls.nextSession.meetingUrl || '')
+          : '';
+      const nextSessionDate = String(
+        cls.nextSession?.sessionDate || cls.nextSession?.date || ''
+      )
+        .trim()
+        .slice(0, 10);
+
+      const exByDate = new Map<string, ClassScheduleException>();
+      const makeupByDate = new Map<string, Array<ClassScheduleException & { originalDate: string }>>();
+      for (const ex of cfg.exceptions || []) {
+        const dt = String(ex?.date || '').trim();
+        const st = String(ex?.status || ex?.type || '').toLowerCase();
+        if (!dt || !st) continue;
+        exByDate.set(dt, ex);
+        const mkDate = String(ex?.makeupDate || ex?.newDate || '').trim();
+        if (mkDate && mkDate !== dt && ['postponed', 'rescheduled', 'cancelled'].includes(st)) {
+          if (!makeupByDate.has(mkDate)) makeupByDate.set(mkDate, []);
+          makeupByDate.get(mkDate)!.push({ ...ex, originalDate: dt });
+        }
+      }
+
+      for (const wd of weekDays) {
+        const inWindow =
+          (!cfg.effectiveFrom || wd.dateStr >= cfg.effectiveFrom) &&
+          (!cfg.effectiveUntil || wd.dateStr <= cfg.effectiveUntil);
+        const ex = exByDate.get(wd.dateStr);
+        const exStatus = String(ex?.status || ex?.type || '').toLowerCase();
+        const customList = customMap.get(wd.dateStr) || [];
+        const isScheduledDay =
+          inWindow &&
+          (cfg.mode === 'custom_sessions' || cfg.scheduleMode === 'custom_sessions'
+            ? customList.length > 0
+            : daysSet.has(wd.dayOfWeek));
+
+        if (isScheduledDay || (inWindow && exStatus === 'rescheduled' && !ex?.newDate && !ex?.makeupDate)) {
+          const items =
+            cfg.mode === 'custom_sessions' || cfg.scheduleMode === 'custom_sessions'
+              ? customList
+              : customList.length > 0
+              ? customList
+              : [null];
+          for (const cItem of items) {
+            const slot = slotMap.get(wd.dayOfWeek);
+            const st = cItem?.startTime || ex?.startTime || slot?.startTime || startDefault;
+            const et = cItem?.endTime || ex?.endTime || slot?.endTime || endDefault;
+            const mappedStatus: CalendarSessionBlock['status'] =
+              exStatus === 'postponed' || exStatus === 'cancelled' || exStatus === 'holiday'
+                ? (exStatus as CalendarSessionBlock['status'])
+                : exStatus === 'rescheduled'
+                ? ex?.newDate && ex.newDate !== wd.dateStr
+                  ? 'postponed'
+                  : 'rescheduled'
+                : 'scheduled';
+            const resolvedLink = resolveSessionMeetingUrl(cfg, wd.dateStr, st);
+            let effectiveUrl = resolvedLink.url;
+            let effectiveSource: 'session' | 'class_default' | 'none' = resolvedLink.source;
+            if (!effectiveUrl && !isSessionMeetingUrlCleared(cfg, wd.dateStr, st)) {
+              const fallbackUrl =
+                sanitizeMeetingUrl(cItem?.meetingUrl || '') ||
+                upcomingBySlot.get(`${wd.dateStr}|${st}`) ||
+                upcomingByDate.get(wd.dateStr) ||
+                (nextSessionDate === wd.dateStr ? nextSessionCleanUrl : '');
+              if (fallbackUrl) {
+                effectiveUrl = fallbackUrl;
+                effectiveSource = 'session';
+              }
+            }
+            occByDate.push({
+              dateStr: wd.dateStr,
+              dayOfWeek: wd.dayOfWeek,
+              startTime: st,
+              endTime: et,
+              status: mappedStatus,
+              postponeReason: ex?.note || undefined,
+              makeupDate: ex?.makeupDate || ex?.newDate || undefined,
+              makeupTime: ex?.makeupTime || undefined,
+              note: ex?.note || cItem?.title || undefined,
+              meetingUrl: effectiveUrl || undefined,
+              meetingUrlSource: effectiveSource,
+            });
+          }
+        }
+
+        const makeups = makeupByDate.get(wd.dateStr) || [];
+        for (const mk of makeups) {
+          const slot = slotMap.get(wd.dayOfWeek);
+          const st = mk.makeupTime || mk.startTime || slot?.startTime || startDefault;
+          const et = mk.endTime || addOneHourTime(st);
+          const resolvedMakeupLink = resolveSessionMeetingUrl(cfg, wd.dateStr, st);
+          let effectiveMakeupUrl = resolvedMakeupLink.url;
+          let effectiveMakeupSource: 'session' | 'class_default' | 'none' =
+            resolvedMakeupLink.source;
+          if (!effectiveMakeupUrl && !isSessionMeetingUrlCleared(cfg, wd.dateStr, st)) {
+            const fallbackUrl =
+              upcomingBySlot.get(`${wd.dateStr}|${st}`) ||
+              upcomingByDate.get(wd.dateStr) ||
+              (nextSessionDate === wd.dateStr ? nextSessionCleanUrl : '');
+            if (fallbackUrl) {
+              effectiveMakeupUrl = fallbackUrl;
+              effectiveMakeupSource = 'session';
+            }
+          }
+          occByDate.push({
+            dateStr: wd.dateStr,
+            dayOfWeek: wd.dayOfWeek,
+            startTime: st,
+            endTime: et,
+            status: 'rescheduled',
+            isMakeup: true,
+            originalDate: mk.originalDate,
+            note: mk.note ? `Bù ${mk.originalDate}: ${mk.note}` : `Học bù buổi ${mk.originalDate}`,
+            meetingUrl: effectiveMakeupUrl || undefined,
+            meetingUrlSource: effectiveMakeupSource,
+          });
+        }
+      }
+    } else if (Array.isArray(cls.upcomingSessions) && cls.upcomingSessions.length > 0) {
+      for (const up of cls.upcomingSessions) {
+        const dStr = up.sessionDate || up.date || '';
+        if (!dStr || !weekDateSet.has(dStr)) continue;
+        occByDate.push({
+          dateStr: dStr,
+          dayOfWeek: up.dayOfWeek,
+          startTime: up.startTime || '19:30',
+          endTime: up.endTime || '20:30',
+          status: up.status || 'scheduled',
+          isMakeup: up.isMakeup,
+          originalDate: up.originalDate,
+          postponeReason: up.note,
+          note: up.note,
+          meetingUrl: up.meetingUrl,
+          meetingUrlSource: up.meetingUrlSource || (up.meetingUrl ? 'session' : 'none'),
+        });
+      }
+    } else if (cls.nextSession) {
+      const up = cls.nextSession;
+      const dStr = up.sessionDate || up.date || '';
+      if (dStr && weekDateSet.has(dStr)) {
+        occByDate.push({
+          dateStr: dStr,
+          dayOfWeek: up.dayOfWeek,
+          startTime: up.startTime || '19:30',
+          endTime: up.endTime || '20:30',
+          status: up.status || 'scheduled',
+          note: up.note,
+          meetingUrl: up.meetingUrl,
+          meetingUrlSource: up.meetingUrlSource || (up.meetingUrl ? 'session' : 'none'),
+        });
+      }
+    }
+
+    // Assign strict session numbers across week occurrences:
+    // - If DB ktn_class_sessions has an entry for dateStr -> use its session_num + status ('taught'|'postponed')
+    // - Else non-cancelled upcoming/today occurrences starting from baseAnchorNum advance monotonically within the preview ONLY
+    //   strictly reflecting current_lesson (`old` if teacher forgot to tick previous session; future slots Preview +offset)
+    occByDate.sort((a, b) => a.dateStr.localeCompare(b.dateStr) || a.startTime.localeCompare(b.startTime));
+    let forwardOffset = 0;
+
+    const statusPriority = (st?: string): number =>
+      st === 'taught' ? 3 : st === 'postponed' ? 2 : st === 'scheduled' ? 1 : 0;
+
+    const isCancelledOcc = (st?: CalendarSessionBlock['status']): boolean =>
+      st === 'postponed' || st === 'cancelled' || st === 'holiday';
+
+    // Match active/makeup occurrences first so cancelled/postponed slots cannot steal a 'taught' DB row
+    const matchedDbByIndex = new Array<KtnClassSession | undefined>(occByDate.length);
+    for (let idx = 0; idx < occByDate.length; idx++) {
+      const occ = occByDate[idx];
+      if (isCancelledOcc(occ.status)) continue;
+      const candidates = (dbByDate.get(occ.dateStr) || []).filter((ds) => !usedDbSessions.has(ds));
+      if (candidates.length > 0) {
+        candidates.sort((a, b) => statusPriority(b.status) - statusPriority(a.status));
+        const picked = candidates[0];
+        matchedDbByIndex[idx] = picked;
+        usedDbSessions.add(picked);
+      }
+    }
+
+    // Cancelled/postponed/holiday occurrences only match unused 'postponed' DB rows (never 'taught')
+    for (let idx = 0; idx < occByDate.length; idx++) {
+      const occ = occByDate[idx];
+      if (!isCancelledOcc(occ.status)) continue;
+      const candidates = (dbByDate.get(occ.dateStr) || []).filter(
+        (ds) => !usedDbSessions.has(ds) && ds.status === 'postponed'
+      );
+      if (candidates.length > 0) {
+        const picked = candidates[0];
+        matchedDbByIndex[idx] = picked;
+        usedDbSessions.add(picked);
+      }
+    }
+
+    for (let idx = 0; idx < occByDate.length; idx++) {
+      const occ = occByDate[idx];
+      const matchedDb = matchedDbByIndex[idx];
+      let finalStatus = occ.status;
+      let sessionNum = baseAnchorNum;
+      let postponeReason = occ.postponeReason;
+      let makeupDate = occ.makeupDate;
+      let makeupTime = occ.makeupTime;
+
+      if (matchedDb) {
+        sessionNum = Number(matchedDb.session_num || matchedDb.sessionNum) || baseAnchorNum;
+        if (matchedDb.status === 'taught' || matchedDb.status === 'postponed') {
+          finalStatus = matchedDb.status;
+        }
+        postponeReason = matchedDb.postpone_reason || matchedDb.postponeReason || postponeReason;
+        makeupDate = matchedDb.makeup_date || matchedDb.makeupDate || makeupDate;
+        makeupTime = matchedDb.makeup_time || matchedDb.makeupTime || makeupTime;
+      } else if (baseAnchorNum > 0) {
+        if (finalStatus === 'postponed' || finalStatus === 'cancelled' || finalStatus === 'holiday') {
+          sessionNum = baseAnchorNum + forwardOffset;
+        } else if (occ.dateStr >= vnToday) {
+          sessionNum = baseAnchorNum + forwardOffset;
+          forwardOffset += 1;
+        } else {
+          sessionNum = baseAnchorNum;
+        }
+      }
+
+      blocks.push({
+        id: `${classCode}-${occ.dateStr}-${occ.startTime}${occ.isMakeup ? '-mk' : ''}`,
+        classCode,
+        className: cls.name || classCode,
+        classItem: cls,
+        dateStr: occ.dateStr,
+        dayOfWeek: occ.dayOfWeek,
+        startTime: occ.startTime,
+        endTime: occ.endTime,
+        startMinutes: parseTimeToMinutes(occ.startTime, 19 * 60),
+        endMinutes: parseTimeToMinutes(occ.endTime, 20 * 60),
+        sessionNum,
+        status: finalStatus,
+        isMakeup: occ.isMakeup,
+        originalDate: occ.originalDate,
+        postponeReason,
+        makeupDate,
+        makeupTime,
+        meetingUrl: occ.meetingUrl,
+        meetingUrlSource: occ.meetingUrlSource,
+        note: occ.note,
+        proofImageUrl:
+          matchedDb?.proofImageUrl || matchedDb?.proof_image_url || undefined,
+        recordingUrl:
+          matchedDb?.recordingUrl || matchedDb?.recording_url || undefined,
+      });
+    }
+  }
+
+  return blocks.sort(
+    (a, b) => a.dateStr.localeCompare(b.dateStr) || a.startMinutes - b.startMinutes || a.classCode.localeCompare(b.classCode)
+  );
+}
+
+export function mergeTeachingAssignmentsIntoBlocks(
+  baseBlocks: CalendarSessionBlock[],
+  weekDays: VnWeekDay[],
+  incoming: KtnTeachingAssignment[] = [],
+  outgoing: KtnTeachingAssignment[] = []
+): CalendarSessionBlock[] {
+  const weekDateSet = new Set(weekDays.map((d) => d.dateStr));
+  const outgoingByKey = new Map<string, KtnTeachingAssignment>();
+  for (const out of outgoing || []) {
+    if (!out || out.status === 'cancelled') continue;
+    const key = `${String(out.classCode || '').trim().toUpperCase()}|${out.sessionDate}`;
+    outgoingByKey.set(key, out);
+  }
+
+  const nextBlocks = baseBlocks.map((b) => {
+    const match = outgoingByKey.get(`${String(b.classCode || '').trim().toUpperCase()}|${b.dateStr}`);
+    if (!match) return b;
+    return {
+      ...b,
+      assignmentId: match.id,
+      assignmentType: match.assignmentType,
+      assignmentStatus: match.status,
+      assignedTeacherName: match.assignedTeacherName,
+      isHandedOff: match.status === 'assigned' || match.status === 'completed',
+    };
+  });
+
+  const existingIds = new Set(nextBlocks.map((b) => b.id));
+  for (const inc of incoming || []) {
+    if (!inc || inc.status === 'cancelled' || inc.status === 'pending_assign') continue;
+    if (!inc.sessionDate || !weekDateSet.has(inc.sessionDate)) continue;
+    const blockId = `assign-${inc.id}`;
+    if (existingIds.has(blockId)) continue;
+
+    const dt = new Date(`${inc.sessionDate}T12:00:00Z`);
+    const dayOfWeek = Number.isNaN(dt.getTime()) ? 1 : dt.getUTCDay();
+    const startTime = inc.startTime || '19:30';
+    const endTime = inc.endTime || '20:30';
+    const stubClass: KtnClassItem = {
+      id: inc.classCode,
+      name:
+        inc.assignmentType === 'trial'
+          ? `Dạy thử: ${inc.trialStudentName || 'Học viên mới'}`
+          : inc.className || inc.classCode,
+      teacher_code: '',
+      teacher_name: inc.assignedTeacherName || '',
+      schedule: `${startTime}–${endTime}`,
+      active: true,
+      total_lessons: 1,
+      current_lesson: inc.sessionNum || 1,
+      student_count: 1,
+    };
+
+    nextBlocks.push({
+      id: blockId,
+      classCode: inc.classCode,
+      className: stubClass.name,
+      classItem: stubClass,
+      dateStr: inc.sessionDate,
+      dayOfWeek,
+      startTime,
+      endTime,
+      startMinutes: parseTimeToMinutes(startTime, 19 * 60),
+      endMinutes: parseTimeToMinutes(endTime, 20 * 60),
+      sessionNum: inc.sessionNum || 1,
+      status: inc.status === 'completed' ? 'taught' : 'scheduled',
+      meetingUrl: inc.meetingUrl || undefined,
+      meetingUrlSource: inc.meetingUrl ? 'session' : 'none',
+      note: inc.notes || inc.requestReason || undefined,
+      proofImageUrl: inc.proofImageUrl || undefined,
+      recordingUrl: inc.recordingUrl || undefined,
+      assignmentId: inc.id,
+      assignmentType: inc.assignmentType,
+      assignmentStatus: inc.status,
+      originalTeacherName: inc.originalTeacherName,
+      assignedTeacherName: inc.assignedTeacherName,
+      trialStudentName: inc.trialStudentName,
+      trialLevelNote: inc.trialLevelNote,
+    });
+  }
+
+  return nextBlocks.sort(
+    (a, b) => a.dateStr.localeCompare(b.dateStr) || a.startMinutes - b.startMinutes || a.classCode.localeCompare(b.classCode)
+  );
+}
+
+/**
+ * RBAC scope filter for teacher classes: enforces assignedClasses / classCode / teacher_email
+ * so teachers cannot view or manage unassigned classes even if extra classes are returned or passed via URL.
+ */
+export function filterTeacherAssignedClasses(
+  rawClasses: KtnClassItem[],
+  user: {
+    email?: string | null;
+    role?: string | null;
+    classCode?: string | null;
+    assignedClasses?: string[] | null;
+  } | null | undefined,
+  isDemoMode: boolean
+): KtnClassItem[] {
+  const active = (rawClasses || []).filter((c) => c.active !== false);
+  if (!user || isDemoMode || user.role === 'admin') return active;
+  const emailLower = String(user.email || '').trim().toLowerCase();
+  const explicitSet = new Set(
+    [...(Array.isArray(user.assignedClasses) ? user.assignedClasses : []), user.classCode || '']
+      .map((x) => String(x || '').trim().toUpperCase())
+      .filter(Boolean)
+  );
+  if (explicitSet.size > 0) {
+    return active.filter((c) => {
+      const cid = String(c.id || '').trim().toUpperCase();
+      const cTeacher = String(c.teacher_email || '').trim().toLowerCase();
+      return explicitSet.has(cid) || Boolean(emailLower && cTeacher === emailLower);
+    });
+  }
+  if (Array.isArray(user.assignedClasses)) {
+    return emailLower
+      ? active.filter((c) => String(c.teacher_email || '').trim().toLowerCase() === emailLower)
+      : [];
+  }
+  if (emailLower && active.some((c) => Boolean(c.teacher_email))) {
+    return active.filter((c) => String(c.teacher_email || '').trim().toLowerCase() === emailLower);
+  }
+  return active;
+}

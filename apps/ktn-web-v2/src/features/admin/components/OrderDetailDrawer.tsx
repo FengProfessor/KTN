@@ -22,6 +22,7 @@ import {
   Sparkles,
   QrCode,
   Send,
+  ChevronDown,
 } from 'lucide-react';
 import { getLeadSourceBadgeMeta } from './leadSourceMeta';
 import { isSafeVietQrUrl } from '@/features/consultations/utils/consultationHelpers';
@@ -351,7 +352,7 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
       order?.payment_received_amount !== null &&
         order?.payment_received_amount !== undefined
         ? order.payment_received_amount
-        : order?.amount || 890000
+        : order?.amount || 360000
     )
   );
   const [selectedClassCode, setSelectedClassCode] = useState(
@@ -376,7 +377,7 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
         order?.payment_received_amount !== null &&
           order?.payment_received_amount !== undefined
           ? order.payment_received_amount
-          : order?.amount || 890000
+          : order?.amount || 360000
       )
     );
     setSelectedClassCode(order?.existing_student?.class_code || '');
@@ -393,7 +394,7 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
       setIsEditingCustomerInfo(false);
       setConsultationNote('');
       setTxRefInput('');
-      setReceivedAmountInput('890000');
+      setReceivedAmountInput('360000');
       setSelectedClassCode('');
       setSelectedDurationPreset('unlimited');
       setShowConfirmApproveModal(false);
@@ -412,7 +413,7 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
         order.payment_received_amount !== null &&
           order.payment_received_amount !== undefined
           ? order.payment_received_amount
-          : order.amount || 890000
+          : order.amount || 360000
       )
     );
     setSelectedClassCode(order.existing_student?.class_code || '');
@@ -1094,10 +1095,7 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2">
               <h3 className="flex items-center gap-1.5 font-display text-xs font-bold uppercase tracking-wide text-stone-800">
                 <CreditCard className="h-4 w-4 text-red-800" />
-                {tr(
-                  '3. Xác minh thanh toán & Đối chiếu giao dịch',
-                  '3. Payment Verification & Reconciliation'
-                )}
+                {tr('3. Thanh toán', '3. Payment')}
               </h3>
               <span
                 data-testid="order-payment-detailed-status"
@@ -1236,7 +1234,7 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
                           >
                             <Send className="h-3 w-3" />
                             <span>
-                              {tr('Gửi QR qua Zalo OA / Web Chat', 'Send QR to Zalo OA / Web')}
+                              {tr('Gửi mã QR cho khách', 'Send QR to guest')}
                             </span>
                           </button>
                         )}
@@ -1266,8 +1264,8 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
                               err instanceof Error
                                 ? err.message
                                 : tr(
-                                    'Không thể thử lại SePay provisioning.',
-                                    'Failed to retry SePay provisioning.'
+                                    'Không thể thử kích hoạt lại tự động.',
+                                    'Failed to retry auto-activation.'
                                   );
                             setLocalActionError(msg);
                             useUiStore.getState().addToast({
@@ -1283,7 +1281,7 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
                       >
                         <RefreshCw className={`h-3.5 w-3.5 ${retryingPayment ? 'animate-spin' : ''}`} />
                         <span>
-                          {tr('Thử kích hoạt lại SePay Provisioning', 'Retry SePay Provisioning')}
+                          {tr('Kích hoạt lại tự động', 'Retry auto-activation')}
                         </span>
                       </button>
                       {!hasValidSepayTxRef && (
@@ -1292,8 +1290,8 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
                           className="text-[11px] font-medium text-amber-800"
                         >
                           {tr(
-                            'Cần mã giao dịch SePay hợp lệ (định dạng sepay:<số>) trên đơn hoặc xử lý từ hàng đợi Đối soát SePay.',
-                            'Requires a valid SePay transaction reference (sepay:<id>) on the order, or retry via the SePay Reconciliation queue.'
+                            'Đơn hàng chưa có mã giao dịch tự động hợp lệ. Vui lòng kiểm tra trong mục Kiểm tra chuyển khoản.',
+                            'This order lacks a valid auto-payment transfer ref. Please check the Bank Transfers tab.'
                           )}
                         </p>
                       )}
@@ -1312,13 +1310,13 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
                 <p className="flex items-center gap-1.5 font-bold text-emerald-900">
                   <CheckCircle2 className="h-4 w-4 text-emerald-700" />
                   {tr(
-                    'Bằng chứng thanh toán tự động (Webhook ngân hàng đã đối khớp)',
-                    'Automatic payment proof (Bank webhook matched)'
+                    'Đã tự động xác nhận chuyển khoản',
+                    'Bank transfer auto-verified'
                   )}
                 </p>
                 <div className="mt-1 grid grid-cols-1 gap-1 text-[11px] sm:grid-cols-3">
                   <span>
-                    {tr('Mã GD:', 'Tx ID:')}{' '}
+                    {tr('Mã GD:', 'Transfer ref:')}{' '}
                     <strong className="font-mono">{order.payment_tx_ref || 'AUTO'}</strong>
                   </span>
                   <span>
@@ -1346,10 +1344,7 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
               >
                 <p className="flex items-center gap-1.5 font-bold text-emerald-900">
                   <CheckCircle2 className="h-4 w-4 text-emerald-700" />
-                  {tr(
-                    'Đã xác minh tiền thực nhận (Đối soát thủ công)',
-                    'Payment verified (Manual reconciliation)'
-                  )}
+                  {tr('Đã nhận tiền (xác nhận tay)', 'Payment confirmed (manual)')}
                 </p>
                 <div className="mt-1 grid grid-cols-1 gap-1 text-[11px] sm:grid-cols-3">
                   <span>
@@ -1399,128 +1394,148 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
               </div>
             )}
 
-            {/* Reconciliation Inputs */}
-            <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <div>
-                <label className="block text-[11px] font-bold text-stone-700">
-                  {tr('Số tiền thực nhận (VNĐ) — Chuẩn:', 'Actual amount received (VND) — Expected:')}{' '}
-                  {formatVnd(order.server_course_price ?? order.amount)}
-                </label>
-                <input
-                  type="number"
-                  data-testid="order-payment-received-amount-input"
-                  value={receivedAmountInput}
-                  onChange={(e) => setReceivedAmountInput(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-1.5 text-xs font-bold text-stone-900 focus:border-red-800 focus:bg-white focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-bold text-stone-700">
-                  {tr(
-                    'Mã giao dịch / Tham chiếu NH (Transaction ID)',
-                    'Bank Transaction / Reference ID'
-                  )}
-                </label>
-                <input
-                  type="text"
-                  data-testid="order-payment-tx-ref-input"
-                  value={txRefInput}
-                  onChange={(e) => setTxRefInput(e.target.value)}
-                  placeholder={tr(
-                    'VD: FT26312998811 / VietQR MB...',
-                    'e.g. FT26312998811 / VietQR MB...'
-                  )}
-                  className="mt-1 w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-1.5 font-mono text-xs font-bold text-stone-900 focus:border-red-800 focus:bg-white focus:outline-none"
-                />
-              </div>
-            </div>
+            {/* Reconciliation Inputs & Status Buttons — collapsed by default when already auto-verified */}
+            {(() => {
+              const isAutoVerifiedPaid =
+                order.payment_status === 'paid' && Boolean(order.payment_proof_auto);
+              const controls = (
+                <>
+                  <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    <div>
+                      <label className="block text-[11px] font-bold text-stone-700">
+                        {tr('Số tiền thực nhận (VNĐ) — Chuẩn:', 'Actual amount received (VND) — Expected:')}{' '}
+                        {formatVnd(order.server_course_price ?? order.amount)}
+                      </label>
+                      <input
+                        type="number"
+                        data-testid="order-payment-received-amount-input"
+                        value={receivedAmountInput}
+                        onChange={(e) => setReceivedAmountInput(e.target.value)}
+                        className="mt-1 w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-1.5 text-xs font-bold text-stone-900 focus:border-red-800 focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-stone-700">
+                        {tr('Mã giao dịch ngân hàng', 'Bank Transaction ID')}
+                      </label>
+                      <input
+                        type="text"
+                        data-testid="order-payment-tx-ref-input"
+                        value={txRefInput}
+                        onChange={(e) => setTxRefInput(e.target.value)}
+                        placeholder={tr(
+                          'VD: FT26312998811 / VietQR MB...',
+                          'e.g. FT26312998811 / VietQR MB...'
+                        )}
+                        className="mt-1 w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-1.5 font-mono text-xs font-bold text-stone-900 focus:border-red-800 focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                  </div>
 
-            {/* Distinct Payment Status Action Buttons */}
-            <div className="mt-3 flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                data-testid="order-payment-btn-verified_paid"
-                disabled={isUpdatingOrder}
-                onClick={() => handlePaymentStatusChange('verified_paid')}
-                className={`min-h-[34px] rounded-xl px-3 py-1.5 text-xs font-bold transition-colors ${
-                  paymentDetailedStatus === 'verified_paid'
-                    ? 'bg-emerald-700 text-white'
-                    : 'border border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
-                }`}
-              >
-                {tr('✓ Đã xác minh tiền thực nhận', '✓ Payment verified')}
-              </button>
+                  {/* Distinct Payment Status Action Buttons */}
+                  <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      data-testid="order-payment-btn-verified_paid"
+                      disabled={isUpdatingOrder}
+                      onClick={() => handlePaymentStatusChange('verified_paid')}
+                      className={`min-h-[34px] rounded-xl px-3 py-1.5 text-xs font-bold transition-colors ${
+                        paymentDetailedStatus === 'verified_paid'
+                          ? 'bg-emerald-700 text-white'
+                          : 'border border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
+                      }`}
+                    >
+                      {tr('✓ Đã xác minh tiền thực nhận', '✓ Payment verified')}
+                    </button>
 
-              <button
-                type="button"
-                data-testid="order-payment-btn-verifying_tx"
-                disabled={isUpdatingOrder}
-                onClick={() => handlePaymentStatusChange('verifying_tx')}
-                className={`min-h-[34px] rounded-xl px-2.5 py-1.5 text-xs font-bold transition-colors ${
-                  paymentDetailedStatus === 'verifying_tx'
-                    ? 'bg-sky-700 text-white'
-                    : 'border border-stone-300 bg-stone-50 text-stone-700 hover:bg-stone-100'
-                }`}
-              >
-                {tr('Chờ kiểm tra GD', 'Verifying tx')}
-              </button>
+                    <button
+                      type="button"
+                      data-testid="order-payment-btn-verifying_tx"
+                      disabled={isUpdatingOrder}
+                      onClick={() => handlePaymentStatusChange('verifying_tx')}
+                      className={`min-h-[34px] rounded-xl px-2.5 py-1.5 text-xs font-bold transition-colors ${
+                        paymentDetailedStatus === 'verifying_tx'
+                          ? 'bg-sky-700 text-white'
+                          : 'border border-stone-300 bg-stone-50 text-stone-700 hover:bg-stone-100'
+                      }`}
+                    >
+                      {tr('Chờ kiểm tra GD', 'Verifying tx')}
+                    </button>
 
-              <button
-                type="button"
-                data-testid="order-payment-btn-customer_reported"
-                disabled={isUpdatingOrder}
-                onClick={() => handlePaymentStatusChange('customer_reported')}
-                className={`min-h-[34px] rounded-xl px-2.5 py-1.5 text-xs font-bold transition-colors ${
-                  paymentDetailedStatus === 'customer_reported'
-                    ? 'bg-amber-600 text-white'
-                    : 'border border-stone-300 bg-stone-50 text-stone-700 hover:bg-stone-100'
-                }`}
-              >
-                {tr('Khách báo đã CK', 'Transfer reported')}
-              </button>
+                    <button
+                      type="button"
+                      data-testid="order-payment-btn-customer_reported"
+                      disabled={isUpdatingOrder}
+                      onClick={() => handlePaymentStatusChange('customer_reported')}
+                      className={`min-h-[34px] rounded-xl px-2.5 py-1.5 text-xs font-bold transition-colors ${
+                        paymentDetailedStatus === 'customer_reported'
+                          ? 'bg-amber-600 text-white'
+                          : 'border border-stone-300 bg-stone-50 text-stone-700 hover:bg-stone-100'
+                      }`}
+                    >
+                      {tr('Khách báo đã CK', 'Transfer reported')}
+                    </button>
 
-              <button
-                type="button"
-                data-testid="order-payment-btn-amount_mismatch"
-                disabled={isUpdatingOrder}
-                onClick={() => handlePaymentStatusChange('amount_mismatch')}
-                className={`min-h-[34px] rounded-xl px-2.5 py-1.5 text-xs font-bold transition-colors ${
-                  paymentDetailedStatus === 'amount_mismatch'
-                    ? 'bg-red-700 text-white'
-                    : 'border border-red-200 bg-red-50 text-red-800 hover:bg-red-100'
-                }`}
-              >
-                {tr('Thanh toán sai/thiếu', 'Amount mismatch')}
-              </button>
+                    <button
+                      type="button"
+                      data-testid="order-payment-btn-amount_mismatch"
+                      disabled={isUpdatingOrder}
+                      onClick={() => handlePaymentStatusChange('amount_mismatch')}
+                      className={`min-h-[34px] rounded-xl px-2.5 py-1.5 text-xs font-bold transition-colors ${
+                        paymentDetailedStatus === 'amount_mismatch'
+                          ? 'bg-red-700 text-white'
+                          : 'border border-red-200 bg-red-50 text-red-800 hover:bg-red-100'
+                      }`}
+                    >
+                      {tr('Thanh toán sai/thiếu', 'Amount mismatch')}
+                    </button>
 
-              <button
-                type="button"
-                data-testid="order-payment-btn-unpaid"
-                disabled={isUpdatingOrder}
-                onClick={() => handlePaymentStatusChange('unpaid')}
-                className={`min-h-[34px] rounded-xl px-2.5 py-1.5 text-xs font-bold transition-colors ${
-                  paymentDetailedStatus === 'unpaid'
-                    ? 'bg-stone-800 text-white'
-                    : 'border border-stone-300 bg-stone-50 text-stone-700 hover:bg-stone-100'
-                }`}
-              >
-                {tr('Chưa thanh toán', 'Unpaid')}
-              </button>
+                    <button
+                      type="button"
+                      data-testid="order-payment-btn-unpaid"
+                      disabled={isUpdatingOrder}
+                      onClick={() => handlePaymentStatusChange('unpaid')}
+                      className={`min-h-[34px] rounded-xl px-2.5 py-1.5 text-xs font-bold transition-colors ${
+                        paymentDetailedStatus === 'unpaid'
+                          ? 'bg-stone-800 text-white'
+                          : 'border border-stone-300 bg-stone-50 text-stone-700 hover:bg-stone-100'
+                      }`}
+                    >
+                      {tr('Chưa thanh toán', 'Unpaid')}
+                    </button>
 
-              <button
-                type="button"
-                data-testid="order-payment-btn-refunded"
-                disabled={isUpdatingOrder}
-                onClick={() => handlePaymentStatusChange('refunded')}
-                className={`min-h-[34px] rounded-xl px-2.5 py-1.5 text-xs font-bold transition-colors ${
-                  paymentDetailedStatus === 'refunded'
-                    ? 'bg-purple-700 text-white'
-                    : 'border border-purple-200 bg-purple-50 text-purple-900 hover:bg-purple-100'
-                }`}
-              >
-                {tr('Hoàn tiền / Hủy', 'Refund / Cancel')}
-              </button>
-            </div>
+                    <button
+                      type="button"
+                      data-testid="order-payment-btn-refunded"
+                      disabled={isUpdatingOrder}
+                      onClick={() => handlePaymentStatusChange('refunded')}
+                      className={`min-h-[34px] rounded-xl px-2.5 py-1.5 text-xs font-bold transition-colors ${
+                        paymentDetailedStatus === 'refunded'
+                          ? 'bg-purple-700 text-white'
+                          : 'border border-purple-200 bg-purple-50 text-purple-900 hover:bg-purple-100'
+                      }`}
+                    >
+                      {tr('Hoàn tiền / Hủy', 'Refund / Cancel')}
+                    </button>
+                  </div>
+                </>
+              );
+
+              if (isAutoVerifiedPaid) {
+                return (
+                  <details className="group mt-2.5 rounded-xl border border-stone-200 bg-stone-50/70 px-3 py-2">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-[11px] font-bold text-stone-600 hover:text-stone-900">
+                      <span>
+                        {tr('Sửa trạng thái thanh toán', 'Edit payment status')}
+                      </span>
+                      <ChevronDown className="h-3.5 w-3.5 shrink-0 text-stone-400 transition-transform group-open:rotate-180" />
+                    </summary>
+                    <div className="pb-1">{controls}</div>
+                  </details>
+                );
+              }
+              return controls;
+            })()}
           </section>
 
           {/* SECTION 4: TRẠNG THÁI TÀI KHOẢN & BÀN GIAO MẬT KHẨU */}
@@ -1531,10 +1546,7 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2">
               <h3 className="flex items-center gap-1.5 font-display text-xs font-bold uppercase tracking-wide text-stone-800">
                 <ShieldCheck className="h-4 w-4 text-red-800" />
-                {tr(
-                  '4. Trạng thái tài khoản & Cấp quyền khóa học',
-                  '4. Account Status & Course Provisioning'
-                )}
+                {tr('4. Tài khoản & Mở khóa', '4. Account & Access')}
               </h3>
               <span
                 data-testid="order-account-detailed-status"
@@ -1589,8 +1601,8 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
                   </p>
                   <p className="mt-0.5 text-[11px] text-stone-600">
                     {tr(
-                      'Sau khi bấm “Xác nhận & Kích hoạt khóa học”, hệ thống sẽ tạo tài khoản học viên trên Cognito + izTeach + Supabase và cấp mật khẩu khởi tạo an toàn dùng 1 lần để Học vụ bàn giao cho phụ huynh.',
-                      'After clicking "Confirm & Activate Course", the system creates an account across Cognito + izTeach + Supabase with a one-time initial password for parent handoff.'
+                      'Sau khi bấm “Xác nhận & Kích hoạt khóa học”, hệ thống sẽ tự động tạo tài khoản và cấp mật khẩu khởi tạo dùng 1 lần để bàn giao cho phụ huynh.',
+                      'After clicking "Confirm & Activate Course", the system automatically creates the student account with a one-time initial password for parent handoff.'
                     )}
                   </p>
                 </div>
@@ -1619,8 +1631,8 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
                     >
                       {isPartialProvisioningFailure ||
                       accountDetailedStatus === 'sync_error'
-                        ? tr('Cần hoàn tất đồng bộ thời hạn', 'Duration sync required')
-                        : tr('Đã cấp thành công', 'Provisioned successfully')}
+                        ? tr('Cần hoàn tất đồng bộ thời hạn', 'Duration update required')
+                        : tr('Đã cấp thành công', 'Activated')}
                     </span>
                     <span className="text-[11px] font-bold text-stone-700">
                       {tr('Thời hạn học:', 'Access duration:')}{' '}
@@ -1649,7 +1661,7 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
                     </div>
                     <div className="rounded-lg bg-white p-2 border border-emerald-200">
                       <span className="text-[10px] font-bold uppercase text-stone-500">
-                        {tr('2. Bàn giao đăng nhập', '2. Login Handoff')}
+                        {tr('2. Tài khoản đăng nhập', '2. Login Info')}
                       </span>
                       <p
                         data-testid="order-handoff-stage-text"
@@ -1684,8 +1696,8 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
                       <p className="flex items-center gap-1.5 font-bold text-stone-900">
                         <KeyRound className="h-4 w-4 text-red-800" />
                         {tr(
-                          'Mật khẩu khởi tạo dùng 1 lần (chỉ hiển thị trong phiên này, không lưu vào bảng đơn):',
-                          'One-time initial password (shown only in this session, not stored in orders):'
+                          'Mật khẩu tạm dùng 1 lần (chỉ hiện lúc này):',
+                          'One-time temporary password (shown once):'
                         )}
                       </p>
                       <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
@@ -1936,7 +1948,7 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
                   <span>
                     {isPartialProvisioningFailure ||
                     accountDetailedStatus === 'sync_error'
-                      ? tr('Đồng bộ lại quyền & thời hạn', 'Re-sync access & duration')
+                      ? tr('Cập nhật lại khóa học', 'Refresh course access')
                       : tr('Xác nhận & Kích hoạt khóa học', 'Confirm & Activate Course')}
                   </span>
                 </button>
@@ -1982,8 +1994,8 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
 
               <p className="text-[11px] text-stone-600">
                 {tr(
-                  'Hệ thống sẽ đồng bộ quyền khóa học và thời hạn trên izTeach + Supabase. Nếu email đã có tài khoản, mật khẩu cũ và các khóa hiện có được giữ nguyên.',
-                  'The system will sync course access and expiration on izTeach + Supabase. Existing accounts keep their current password and courses.'
+                  'Hệ thống sẽ tự động kích hoạt khóa học và thời hạn học cho học viên. Nếu email đã có tài khoản, mật khẩu cũ và các khóa hiện có được giữ nguyên.',
+                  'The system will automatically activate course access and expiration. Existing accounts keep their current password and courses.'
                 )}
               </p>
 

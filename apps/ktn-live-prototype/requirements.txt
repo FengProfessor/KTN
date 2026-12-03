@@ -1,0 +1,14 @@
+starlette>=1.0.0,<2.0.0
+uvicorn[standard]>=0.40.0,<1.0.0
+websockets>=15.0,<17.0
+httpx>=0.28.0,<1.0.0
+pydantic>=2.10.0,<3.0.0
+pypinyin>=0.53.0,<1.0.0
+rapidfuzz>=3.10.0,<4.0.0
+pyttsx3>=2.98,<3.0
+edge-tts>=7.0.0,<8.0.0
+kokoro-onnx>=0.4.7,<1.0.0
+soundfile>=0.13.0,<1.0.0
+numpy>=2.2.0,<3.0.0
+pytest>=8.3.0,<10.0.0
+# TikTokLive>=6.0.0  # Optional live TikTok room capture

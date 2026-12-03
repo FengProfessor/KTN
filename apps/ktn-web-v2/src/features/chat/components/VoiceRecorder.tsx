@@ -9,6 +9,7 @@ interface VoiceRecorderProps {
   onClearRecording?: () => void;
   onCancel: () => void;
   submitLabel?: string;
+  context?: 'chat' | 'homework';
 }
 
 function getPreferredSupportedAudioMime(): string {
@@ -73,9 +74,12 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
   onClearRecording,
   onCancel,
   submitLabel,
+  context,
 }) => {
   const { tr } = useI18n();
-  const resolvedSubmitLabel = submitLabel || tr('Gửi thu âm', 'Send recording');
+  const isHomeworkContext = context === 'homework' || (!context && Boolean(onRecordingReady));
+  const resolvedSubmitLabel =
+    submitLabel || (isHomeworkContext ? tr('Dùng bản thu này', 'Use recording') : tr('Gửi thu âm', 'Send voice'));
   const [isRecording, setIsRecording] = useState(false);
   const [durationSec, setDurationSec] = useState(0);
   const [recordedBlob, setRecordedBlob] = useState<Blob | null>(null);
@@ -411,13 +415,17 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
         <div>
           <p className="text-xs font-bold text-red-950">
             {isRecording
-              ? tr('Đang thu âm luyện phát âm...', 'Recording pronunciation practice...')
+              ? isHomeworkContext
+                ? tr('Đang thu âm luyện phát âm...', 'Recording pronunciation practice...')
+                : tr('Đang thu âm tin nhắn thoại...', 'Recording voice message...')
               : micError
               ? tr('Chưa thu được âm thanh từ micro', 'Could not record from microphone')
-              : tr(
+              : isHomeworkContext
+              ? tr(
                   'Đã thu âm xong (bản thu đã sẵn sàng nộp)',
                   'Recording complete (ready to submit)'
-                )}
+                )
+              : tr('Đã thu âm xong, sẵn sàng gửi', 'Recording complete, ready to send')}
           </p>
           {micError ? (
             <p className="mt-0.5 max-w-md text-[11px] font-medium text-amber-800">{micError}</p>

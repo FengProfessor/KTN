@@ -1,0 +1,214 @@
+{
+  "brand": {
+    "name": "Học Viện Khổng Tử Nhí",
+    "short_name": "Khổng Tử Nhí",
+    "web_portal": "khongtunhi.com",
+    "consultation_path": "/tu-van",
+    "sla_text": "5–15 phút (giờ làm việc)",
+    "min_age_years": 5
+  },
+  "tracks": [
+    {
+      "id": "under_min_age",
+      "age_label": "4 tuổi (chưa đủ tuổi chính khóa)",
+      "summary": "Bé 4 tuổi hiện chưa đủ độ tuổi bắt đầu chương trình chính khóa từ 5 tuổi tại Học Viện Khổng Tử Nhí. Ba mẹ có thể đăng ký trên web để nhận tài liệu làm quen nhẹ nhàng trước và đợi bé tròn 5 tuổi để vào lớp hiệu quả nhất ạ."
+    },
+    {
+      "id": "lo_mini",
+      "age_label": "5–6 tuổi",
+      "name": "Lộ Mini",
+      "zoom_price": "2.500.000đ/3 tháng (đóng 2 đợt: 1.500.000đ + 1.000.000đ)",
+      "per_session": "125.000đ/buổi",
+      "class_size": "4–6 bé",
+      "duration": "60 phút/buổi",
+      "vip_price": "4.500.000đ/3 tháng",
+      "summary": "Bé 5–6 tuổi học lớp Lộ Mini trên Zoom (4–6 bé/lớp, 60 phút/buổi), học phí 2.500.000đ/3 tháng (chia 2 đợt 1.500.000đ và 1.000.000đ). Ba mẹ cũng có thể cho bé trải nghiệm gói web 7 ngày trước nhé."
+    },
+    {
+      "id": "lo_1",
+      "age_label": "7–11 tuổi",
+      "name": "Lộ 1 Tiểu học",
+      "zoom_price": "2.900.000đ/3 tháng (đóng 2 đợt: 1.500.000đ + 1.400.000đ)",
+      "per_session": "125.000đ/buổi",
+      "class_size": "4–6 bé",
+      "duration": "75 phút/buổi",
+      "vip_price": "5.000.000đ/3 tháng",
+      "summary": "Bé 7–11 tuổi học lớp Lộ 1 trên Zoom (4–6 bé/lớp, 75 phút/buổi), học phí 2.900.000đ/3 tháng (chia 2 đợt 1.500.000đ và 1.400.000đ), hoặc tự học qua video trên web chỉ từ 360.000đ/tháng ạ."
+    },
+    {
+      "id": "hsk_thieu_nien",
+      "age_label": "12–18 tuổi",
+      "name": "Thiếu niên & HSK Nhập môn",
+      "zoom_price": "5.000.000đ/40 buổi (đóng 2 đợt: 2.500.000đ + 2.500.000đ)",
+      "per_session": "135.000đ/buổi",
+      "class_size": "6–8 bạn",
+      "duration": "90 phút/buổi",
+      "summary": "Các bạn 12–18 tuổi học lộ trình Thiếu niên HSK Nhập môn trên Zoom 5.000.000đ/40 buổi (2 đợt 2.500.000đ), hoặc tự học nền tảng trên web 360.000đ/tháng (gói 3 tháng 1.080.000đ) ạ."
+    }
+  ],
+  "web_plans": {
+    "monthly": "360.000đ/tháng",
+    "quarterly": "1.080.000đ/3 tháng",
+    "combo_6_yct": "2.990.000đ (trọn bộ 6 khóa YCT, giá gốc 6.000.000đ)",
+    "placement_test": "200.000đ (kiểm tra xếp lớp cho bé đã học nơi khác)"
+  },
+  "adult_plans": {
+    "basic_1on1": "963.000đ/tháng (8 buổi/tháng, học 1 kèm 1 giao tiếp công sở, phát âm chuẩn Pinyin)",
+    "sourcing_1on1": "1.500.000đ/tháng (8 buổi/tháng, học 1 kèm 1 chuyên sâu nhập hàng, hỏi giá, đàm phán nhà cung cấp)",
+    "self_paced_hsk1": "360.000đ/tháng (hoặc 1.080.000đ/3 tháng tự học nền tảng HSK mới)"
+  },
+  "trial_and_webinar": {
+    "trial_7_days": "Gói trải nghiệm web 7 ngày giúp làm quen phát âm Pinyin, 214 Bộ thủ và câu chào hỏi cơ bản, có giáo viên đánh giá chấm chữa bài tập trực tiếp 2–3 lần ngay trên web.",
+    "parent_webinar": "Ba mẹ có thể bấm nút Đăng ký trải nghiệm ngay trên màn hình để nhận lịch buổi chia sẻ đồng hành cùng phụ huynh và lộ trình cho con; đội ngũ tư vấn sẽ liên hệ trên web trong 5–15 phút (giờ làm việc)."
+  },
+  "pinyin_tones": [
+    { "tone": 1, "name": "Thanh 1 (ngang cao 55)", "example": "妈 mā (mẹ)", "tip": "Đọc cao đều và giữ hơi thẳng như đang ngân nhẹ." },
+    { "tone": 2, "name": "Thanh 2 (lên cao 35)", "example": "麻 má (cây gai)", "tip": "Lên giọng dứt khoát từ dưới lên giống dấu sắc nhẹ." },
+    { "tone": 3, "name": "Thanh 3 (xuống rồi lên 214)", "example": "马 mǎ (con ngựa)", "tip": "Hạ giọng trầm xuống rồi hơi nhích nhẹ lên ở cuối." },
+    { "tone": 4, "name": "Thanh 4 (đi xuống dứt khoát 51)", "example": "骂 mà (mắng)", "tip": "Đọc gọn, mạnh và rơi nhanh từ trên xuống." }
+  ],
+  "greetings": [
+    { "hanzi": "你好", "pinyin": "nǐ hǎo", "vi": "Xin chào", "tip": "Hai thanh 3 đi liền nhau, chữ 你 đổi đọc thành thanh 2: ní hǎo." },
+    { "hanzi": "老师好", "pinyin": "lǎoshī hǎo", "vi": "Em chào cô / thầy ạ", "tip": "Câu chào lễ phép đầu giờ học cho bé rất dễ nhớ." },
+    { "hanzi": "早上好", "pinyin": "zǎoshang hǎo", "vi": "Chào buổi sáng", "tip": "Chữ 早 đọc hạ giọng thanh 3 rồi lướt nhẹ chữ 上." },
+    { "hanzi": "谢谢", "pinyin": "xièxie", "vi": "Cảm ơn", "tip": "Chữ đầu đọc thanh 4 dứt khoát, chữ sau đọc thanh nhẹ." },
+    { "hanzi": "再见", "pinyin": "zàijiàn", "vi": "Tạm biệt", "tip": "Cả hai chữ đều đọc thanh 4 gọn và rõ âm." }
+  ],
+  "faqs": [
+    {
+      "id": "trial_7_days",
+      "keywords": ["7 ngày", "trải nghiệm", "học thử", "webinar", "đồng hành", "dùng thử", "từ vựng cơ bản", "bộ từ vựng"],
+      "audience": "parent",
+      "answer_parent": "Khổng Tử Nhí có gói trải nghiệm web 7 ngày gồm phát âm Pinyin, 214 Bộ thủ và chào hỏi cơ bản, kèm 2–3 lần giáo viên chấm chữa phát âm trực tiếp ạ. Ba mẹ bấm nút Đăng ký ngay trên màn hình để giữ suất buổi chia sẻ phụ huynh chung, đội ngũ sẽ hỗ trợ trong 5–15 phút (giờ làm việc).",
+      "answer_adult": "Mình có thể trải nghiệm nền tảng 7 ngày với phát âm Pinyin, Bộ thủ và mẫu câu chào hỏi công sở, có giáo viên chấm chữa trực tiếp 2–3 lần ạ. Bạn bấm nút Đăng ký trên màn hình để chọn khung giờ tối phù hợp, bên mình phản hồi trong 5–15 phút (giờ làm việc).",
+      "card": {
+        "type": "trial",
+        "title": "Trải nghiệm Web 7 ngày",
+        "hanzi": "学中文",
+        "pinyin": "xué Zhōngwén",
+        "meaning": "Pinyin + 214 Bộ thủ + Chào hỏi · 2–3 lần giáo viên chấm chữa",
+        "tip": "Bấm nút Đăng ký trên màn hình · Phản hồi trong 5–15 phút (giờ làm việc)"
+      }
+    },
+    {
+      "id": "webinar",
+      "keywords": ["webinar", "hội thảo", "chia sẻ phụ huynh", "gom phụ huynh", "đăng ký tư vấn"],
+      "audience": "parent",
+      "answer_parent": "Cuối tuần Học Viện có buổi chia sẻ đồng hành cùng phụ huynh hướng dẫn cách giúp con 5–18 tuổi tự tin ghép chữ qua 214 Bộ thủ và phát âm chuẩn Pinyin. Ba mẹ điền tên và số điện thoại tại khung Đăng ký trên màn hình, cô giáo sẽ gửi lịch trong 5–15 phút (giờ làm việc) ạ.",
+      "answer_adult": "Bạn có thể để lại thông tin ngay tại nút Đăng ký trên màn hình để nhận lộ trình học tiếng Trung giao tiếp hoặc nhập hàng và xếp lịch test thử buổi tối; tư vấn viên phản hồi trong 5–15 phút (giờ làm việc) nhé.",
+      "card": {
+        "type": "trial",
+        "title": "Buổi chia sẻ Phụ huynh & Lộ trình 7 ngày",
+        "hanzi": "欢迎",
+        "pinyin": "huānyíng",
+        "meaning": "Hoan nghênh ba mẹ tham gia đồng hành cùng con",
+        "tip": "Đăng ký trực tiếp trên web · Hỗ trợ trong 5–15 phút (giờ làm việc)"
+      }
+    },
+    {
+      "id": "age_4",
+      "keywords": ["4 tuổi", "bốn tuổi", "3 tuổi", "ba tuổi"],
+      "audience": "parent",
+      "answer_parent": "Bé 4 tuổi hiện chưa đủ độ tuổi vào lớp chính khóa từ 5 tuổi tại Học Viện Khổng Tử Nhí ạ. Ba mẹ có thể bấm Đăng ký trên màn hình để nhận bộ thẻ nghe nhìn làm quen trước và chuẩn bị cho bé vào lớp Lộ Mini khi tròn 5 tuổi nhé.",
+      "answer_adult": "Chương trình chính khóa cho bé bắt đầu từ 5 tuổi ạ; nếu bạn hỏi lộ trình người lớn tự học hoặc 1 kèm 1 buổi tối thì Khổng Tử Nhí có lớp cơ bản 963.000đ/tháng và chuyên sâu nhập hàng 1.500.000đ/tháng.",
+      "card": {
+        "type": "course",
+        "title": "Lộ trình theo độ tuổi (Từ 5 tuổi)",
+        "hanzi": "五岁",
+        "pinyin": "wǔ suì",
+        "meaning": "Độ tuổi bắt đầu chính khóa: từ 5 tuổi",
+        "tip": "Bé 4 tuổi nhận tài liệu làm quen trước · Chờ tròn 5 tuổi vào Lộ Mini"
+      }
+    },
+    {
+      "id": "age_5_6",
+      "keywords": ["5 tuổi", "6 tuổi", "lộ mini", "mẫu giáo", "tiền tiểu học"],
+      "audience": "parent",
+      "answer_parent": "Với bé 5–6 tuổi, Học Viện có lớp Lộ Mini qua Zoom sĩ số 4–6 bé (60 phút/buổi), học phí 2.500.000đ/3 tháng (đóng 2 đợt 1.500.000đ và 1.000.000đ), hoặc cho bé học thử web 7 ngày kèm 2–3 lần giáo viên chấm chữa trước ạ.",
+      "answer_adult": "Bé 5–6 tuổi phù hợp lớp Lộ Mini 2.500.000đ/3 tháng (4–6 bé/lớp), còn với người đi làm bên mình có lớp 1 kèm 1 cơ bản 963.000đ/tháng (8 buổi).",
+      "card": {
+        "type": "course",
+        "title": "Lộ Mini · Bé 5–6 tuổi",
+        "hanzi": "快乐",
+        "pinyin": "kuàilè",
+        "meaning": "Vui vẻ làm quen âm điệu và bộ thủ",
+        "tip": "Zoom 4–6 bé: 2.500.000đ/3 tháng · Web từ 360.000đ/tháng"
+      }
+    },
+    {
+      "id": "age_7_11",
+      "keywords": ["7 tuổi", "8 tuổi", "9 tuổi", "10 tuổi", "11 tuổi", "tiểu học", "lộ 1", "học phí cho bé", "mới bắt đầu"],
+      "audience": "parent",
+      "answer_parent": "Bé 7–11 tuổi mới bắt đầu học rất tốt với lớp Lộ 1 (4–6 bé/lớp, 75 phút/buổi), học phí Zoom 2.900.000đ/3 tháng (đóng 2 đợt 1.500.000đ và 1.400.000đ), hoặc khóa tự học trên web 360.000đ/tháng (3 tháng 1.080.000đ). Ba mẹ có thể đăng ký trải nghiệm 7 ngày để cô chấm chữa cho bé 2–3 lần trước nhé!",
+      "answer_adult": "Bé 7–11 tuổi học Lộ 1 (2.900.000đ/3 tháng qua Zoom hoặc 360.000đ/tháng qua web). Nếu bạn hỏi cho bản thân đi làm, Khổng Tử Nhí có lớp 1 kèm 1 buổi tối 963.000đ/tháng (8 buổi) ạ.",
+      "card": {
+        "type": "course",
+        "title": "Lộ 1 Tiểu học · 7–11 tuổi",
+        "hanzi": "学习",
+        "pinyin": "xuéxí",
+        "meaning": "Học tập bài bản Pinyin và chữ Hán",
+        "tip": "Zoom 2.900.000đ/3 tháng · Web 360.000đ/tháng · Combo 6 khóa 2.990.000đ"
+      }
+    },
+    {
+      "id": "age_12_18",
+      "keywords": ["12 tuổi", "13 tuổi", "14 tuổi", "15 tuổi", "cấp 2", "cấp 3", "thiếu niên", "hsk"],
+      "audience": "parent",
+      "answer_parent": "Với các bạn 12–18 tuổi, Học Viện có lớp Thiếu niên HSK Nhập môn trên Zoom 5.000.000đ/40 buổi (chia 2 đợt 2.500.000đ), sĩ số 6–8 bạn. Nếu bé từng học nơi khác, có thể đăng ký kiểm tra đầu vào 200.000đ hoặc học thử web 7 ngày trước ạ.",
+      "answer_adult": "Lộ trình HSK nền tảng trên web có giá 360.000đ/tháng (3 tháng 1.080.000đ), phù hợp cả học sinh lớn lẫn người đi làm ôn nền tảng ạ.",
+      "card": {
+        "type": "course",
+        "title": "Thiếu niên & HSK Nhập môn",
+        "hanzi": "汉语",
+        "pinyin": "Hànyǔ",
+        "meaning": "Tiếng Trung hệ thống cho lứa tuổi 12–18",
+        "tip": "Zoom 5.000.000đ/40 buổi · Web 360.000đ/tháng · Xếp lớp 200.000đ"
+      }
+    },
+    {
+      "id": "adult_office",
+      "keywords": ["công sở", "văn phòng", "người lớn", "đi làm", "1 kèm 1", "963", "1500", "1.500", "nhập hàng", "đàm phán", "buổi tối", "sau 20h"],
+      "audience": "adult",
+      "answer_parent": "Khổng Tử Nhí có hai gói 1 kèm 1 dành riêng cho người đi làm (8 buổi/tháng, xếp lịch linh hoạt buổi tối): gói Cơ bản 963.000đ/tháng cho giao tiếp công sở và phát âm Pinyin; gói Chuyên sâu 1.500.000đ/tháng cho nhập hàng, hỏi giá và đàm phán nhà cung cấp ạ.",
+      "answer_adult": "Bên mình có 2 gói 1 kèm 1 rất hợp người đi làm bận rộn (8 buổi/tháng, học tối sau 20h linh hoạt): gói Cơ bản 963.000đ/tháng cho người mới luyện Pinyin và giao tiếp văn phòng; gói Chuyên sâu 1.500.000đ/tháng tập trung từ vựng nhập hàng, báo giá và đàm phán đối tác. Bạn bấm Đăng ký để nhận lịch test và lộ trình trong 5–15 phút (giờ làm việc) nhé!",
+      "card": {
+        "type": "course",
+        "title": "Tiếng Trung Người đi làm 1 kèm 1",
+        "hanzi": "商务",
+        "pinyin": "shāngwù",
+        "meaning": "Giao tiếp công sở · Nhập hàng · Đàm phán",
+        "tip": "Cơ bản 963.000đ/tháng · Chuyên sâu 1.500.000đ/tháng (8 buổi)"
+      }
+    },
+    {
+      "id": "radicals_curriculum",
+      "keywords": ["214 bộ thủ", "bộ thủ là gì", "học bộ thủ", "bộ thủ tiếng trung", "bộ thủ cho bé", "bộ thủ dạy", "nhớ bộ thủ", "cách viết bộ thủ", "bộ thủ cách viết", "bộ thủ có khó", "bộ thủ đầu tiên"],
+      "audience": "both",
+      "answer_parent": "Học Viện Khổng Tử Nhí dạy 214 Bộ thủ qua câu chuyện tượng hình sinh động giúp bé 5–18 tuổi tự nhớ mặt chữ và ghép từ tự nhiên, không học vẹt. Ba mẹ có thể đăng ký trải nghiệm web 7 ngày (làm quen Pinyin, 214 Bộ thủ, chào hỏi kèm 2–3 lần giáo viên chấm chữa trực tiếp), tư vấn viên sẽ hỗ trợ trong 5–15 phút (giờ làm việc) ạ.",
+      "answer_adult": "Khổng Tử Nhí dạy 214 Bộ thủ theo câu chuyện tượng hình giúp người đi làm nhớ nhanh mặt chữ Hán để đọc báo giá và nhắn tin đối tác. Bạn có thể bấm Đăng ký trên màn hình để trải nghiệm nền tảng hoặc xếp lịch lớp 1 kèm 1 buổi tối (cơ bản 963.000đ/tháng, chuyên sâu nhập hàng 1.500.000đ/tháng), bên mình phản hồi trong 5–15 phút (giờ làm việc) ạ.",
+      "card": {
+        "type": "course",
+        "title": "Phương pháp 214 Bộ thủ",
+        "hanzi": "汉字",
+        "pinyin": "Hànzì",
+        "meaning": "Nhớ chữ Hán qua 214 Bộ thủ tượng hình",
+        "tip": "Trải nghiệm web 7 ngày · Hỗ trợ trong 5–15 phút (giờ làm việc)"
+      }
+    },
+    {
+      "id": "pricing_general",
+      "keywords": ["học phí", "bao nhiêu tiền", "giá", "combo", "kiểm tra đầu vào", "đóng tiền"],
+      "audience": "both",
+      "answer_parent": "Học phí web tự học là 360.000đ/tháng, gói 3 tháng 1.080.000đ và trọn bộ 6 khóa YCT là 2.990.000đ. Lớp Zoom trực tiếp là 2.500.000đ/3 tháng (5–6 tuổi), 2.900.000đ/3 tháng (7–11 tuổi) và 5.000.000đ/40 buổi (12–18 tuổi). Ba mẹ bấm Đăng ký trên màn hình để được tư vấn đúng độ tuổi trong 5–15 phút (giờ làm việc) ạ.",
+      "answer_adult": "Với người đi làm, gói 1 kèm 1 là 963.000đ/tháng (cơ bản) và 1.500.000đ/tháng (chuyên sâu nhập hàng, 8 buổi/tháng), còn gói tự học HSK nền tảng trên web là 360.000đ/tháng (1.080.000đ/3 tháng). Bạn đăng ký trên màn hình để nhận tư vấn lịch tối trong 5–15 phút (giờ làm việc) nhé.",
+      "card": {
+        "type": "course",
+        "title": "Bảng học phí Khổng Tử Nhí",
+        "hanzi": "学费",
+        "pinyin": "xuéfèi",
+        "meaning": "Web từ 360.000đ/tháng · Zoom từ 2.500.000đ/3 tháng · 1 kèm 1 từ 963.000đ",
+        "tip": "Tư vấn trực tiếp qua web trong 5–15 phút (giờ làm việc)"
+      }
+    }
+  ]
+}

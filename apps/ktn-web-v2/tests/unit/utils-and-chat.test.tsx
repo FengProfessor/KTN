@@ -26,10 +26,13 @@ import {
   formatRoomPreviewText,
   truncateFileName,
   shouldGroupWithPreviousMessage,
+  computeMessageSeenState,
 } from '../../src/features/chat/services/chatApi';
 import { MessageBubble } from '../../src/features/chat/components/MessageBubble';
 import { ChatImageLightbox } from '../../src/features/chat/components/AttachmentPreview';
 import { MessageComposer } from '../../src/features/chat/components/MessageComposer';
+import { ClassMembersModal } from '../../src/features/chat/components/ClassMembersModal';
+import { MessageSeenByModal } from '../../src/features/chat/components/MessageSeenByModal';
 import {
   ConversationList,
   formatCompactRoomTitle,
@@ -50,7 +53,11 @@ import {
   PAYMENT_STATUS_META,
   ACCOUNT_STATUS_META,
 } from '../../src/features/admin/components/OrderDetailDrawer';
-import type { ChatMessage } from '../../src/features/chat/types/chat.types';
+import type {
+  ChatMessage,
+  ChatReadReceiptMember,
+  ChatRoomMembersResponse,
+} from '../../src/features/chat/types/chat.types';
 
 describe('KTN UI V2 — Unit & State Machine Tests', () => {
   beforeEach(() => {
@@ -308,8 +315,8 @@ describe('KTN UI V2 — Unit & State Machine Tests', () => {
       const adminMobile = roleNavigation.admin.mobile.map((i) => i.label);
 
       expect(studentMobile).toEqual(['Trang chủ', 'Học', 'Lớp', 'Tin nhắn', 'Thông báo']);
-      expect(teacherMobile).toEqual(['Tổng quan', 'Lớp', 'Chấm bài', 'Tin nhắn', 'Thông báo']);
-      expect(adminMobile).toEqual(['Tổng quan', 'Học viên', 'Lớp', 'Đơn hàng', 'Thêm']);
+      expect(teacherMobile).toEqual(['Lịch dạy', 'Lớp học', 'Tin nhắn', 'Hỏi đáp']);
+      expect(adminMobile).toEqual(['Tổng quan', 'Học viên', 'Lớp', 'Đơn hàng', 'Tư vấn', 'Thêm']);
     });
 
     it('formats short greeting names and route-aware compact header titles', () => {
@@ -324,7 +331,7 @@ describe('KTN UI V2 — Unit & State Machine Tests', () => {
       expect(resolveHeaderTitle('/', 'admin', adminUser).title).toBe('Quản lý học vụ');
       expect(resolveHeaderTitle('/learning', 'student', studentUser).title).toBe('Học tiếp');
       expect(resolveHeaderTitle('/chat', 'student', studentUser).title).toBe('Tin nhắn');
-      expect(resolveHeaderTitle('/teacher/classes', 'teacher', teacherUser).title).toBe('Lớp của tôi');
+      expect(resolveHeaderTitle('/teacher/classes', 'teacher', teacherUser).title).toBe('Lớp học');
       expect(resolveHeaderTitle('/admin/orders', 'admin', adminUser).title).toBe('Đơn hàng');
     });
   });
@@ -1646,6 +1653,301 @@ describe('KTN UI V2 — Unit & State Machine Tests', () => {
 
       liveHook.unmount();
       getMessagesSpy.mockRestore();
+    });
+  });
+
+  describe('10. Class Members Quick-Info & Message Read Receipts (Seen-By Desktop Left-Click + Mobile Long-Press)', () => {
+    const sampleMsgs: ChatMessage[] = [
+      {
+        id: 'MSG-1',
+        room_id: 'class:LO6-N01',
+        class_code: 'LO6-N01',
+        sender_email: 'gv023@khongtunhi.com',
+        sender_name: 'Cô Thanh Ngọc',
+        sender_role: 'teacher',
+        content: 'Các con vào học nhé',
+        created_at: '2026-11-20T13:00:00.000Z',
+        status: 'sent',
+      },
+      {
+        id: 'MSG-2',
+        room_id: 'class:LO6-N01',
+        class_code: 'LO6-N01',
+        sender_email: 'gv023@khongtunhi.com',
+        sender_name: 'Cô Thanh Ngọc',
+        sender_role: 'teacher',
+        content: 'Bài tập luyện viết trang 15',
+        created_at: '2026-11-20T14:00:00.000Z',
+        status: 'sent',
+      },
+    ];
+
+    it('computes seenBy and unseenBy accurately by lastReadMessageId, newer message order, and lastReadAt while excluding sender & observers from unseen', () => {
+      const receiptMembers: ChatReadReceiptMember[] = [
+        {
+          email: 'gv023@khongtunhi.com',
+          name: 'Cô Thanh Ngọc',
+          role: 'teacher',
+          lastReadMessageId: 'MSG-2',
+          lastReadAt: '2026-11-20T14:05:00.000Z',
+          isRosterMember: true,
+        },
+        {
+          email: 'hs1@khongtunhi.com',
+          name: 'Bé An',
+          role: 'student',
+          code: '20260181',
+          lastReadMessageId: 'MSG-2',
+          lastReadAt: '2026-11-20T14:02:00.000Z',
+          isRosterMember: true,
+        },
+        {
+          email: 'hs2@khongtunhi.com',
+          name: 'Bé Bình',
+          role: 'student',
+          code: '20260182',
+          lastReadMessageId: null,
+          lastReadAt: '2026-11-20T13:15:00.000Z',
+          isRosterMember: true,
+        },
+        {
+          email: 'hs3@khongtunhi.com',
+          name: 'Bé Chi',
+          role: 'student',
+          code: '20260183',
+          lastReadMessageId: null,
+          lastReadAt: null,
+          isRosterMember: true,
+        },
+        {
+          email: 'quanly@khongtunhi.com',
+          name: 'Quản lý KTN',
+          role: 'admin',
+          lastReadMessageId: null,
+          lastReadAt: null,
+          isRosterMember: false,
+        },
+      ];
+
+      // On MSG-1: hs1 (lastReadMessageId=MSG-2 newer order) + hs2 (lastReadAt 13:15 > 13:00) saw it; hs3 unseen; gv023 excluded as sender; admin excluded from unseen because not roster member
+      const msg1Seen = computeMessageSeenState(sampleMsgs[0], sampleMsgs, receiptMembers);
+      expect(msg1Seen.seenBy.map((m) => m.email)).toEqual(['hs1@khongtunhi.com', 'hs2@khongtunhi.com']);
+      expect(msg1Seen.unseenBy.map((m) => m.email)).toEqual(['hs3@khongtunhi.com']);
+
+      // On MSG-2: only hs1 saw it; hs2 and hs3 unseen
+      const msg2Seen = computeMessageSeenState(sampleMsgs[1], sampleMsgs, receiptMembers);
+      expect(msg2Seen.seenBy.map((m) => m.email)).toEqual(['hs1@khongtunhi.com']);
+      expect(msg2Seen.unseenBy.map((m) => m.email)).toEqual(['hs2@khongtunhi.com', 'hs3@khongtunhi.com']);
+    });
+
+    it('linkifies URLs safely, preserves native copy/selection/context-menu without long-press hijacking, and opens Seen-By via action button', () => {
+      const onInspectSeenBy = vi.fn();
+      const msgWithUrl: ChatMessage = {
+        ...sampleMsgs[0],
+        id: 'MSG-CAPT-URL',
+        sender_email: 'quanly@khongtunhi.com',
+        content: 'Link học hôm nay https://meet.google.com/abc-xyz nhé!',
+        attachment: {
+          kind: 'image',
+          url: 'https://d21acfi38wn3iy.cloudfront.net/resource/homeworks/sample.png',
+          name: 'baitap.png',
+        },
+      };
+
+      const { getByTestId, unmount } = render(
+        <MessageBubble
+          message={msgWithUrl}
+          currentUserEmail="quanly@khongtunhi.com"
+          canManagePin={true}
+          seenCount={2}
+          onReply={() => {}}
+          onReact={() => {}}
+          onPinMessage={() => {}}
+          onInspectSeenBy={onInspectSeenBy}
+        />
+      );
+
+      const bubble = getByTestId('chat-message-bubble');
+      const textEl = getByTestId('chat-message-text');
+
+      // 1. URLs are rendered as safe target="_blank" rel="noopener noreferrer" anchors
+      const link = textEl.querySelector('a') as HTMLAnchorElement;
+      expect(link).toBeTruthy();
+      expect(link.getAttribute('href')).toBe('https://meet.google.com/abc-xyz');
+      expect(link.getAttribute('target')).toBe('_blank');
+      expect(link.getAttribute('rel')).toContain('noopener');
+      expect(link.getAttribute('rel')).toContain('noreferrer');
+
+      // 2. Bubble and text do NOT block native text selection / touch callout / contextmenu
+      expect(bubble.className).not.toContain('[-webkit-touch-callout:none]');
+      expect(textEl.className).toContain('select-text');
+
+      const ctxEv = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+      const dispatchOk = textEl.dispatchEvent(ctxEv);
+      expect(dispatchOk).toBe(true);
+      expect(ctxEv.defaultPrevented).toBe(false);
+
+      // 3. Clicking message text does NOT hijack selection into opening Seen-By
+      fireEvent.click(textEl, { button: 0 });
+      expect(onInspectSeenBy).toHaveBeenCalledTimes(0);
+
+      // 4. Dedicated Seen-By button & Seen pill open Seen-By intentionally
+      fireEvent.click(getByTestId('msg-action-seen-by-btn'));
+      expect(onInspectSeenBy).toHaveBeenCalledTimes(1);
+
+      fireEvent.click(getByTestId('msg-status-seen'));
+      expect(onInspectSeenBy).toHaveBeenCalledTimes(2);
+
+      unmount();
+    });
+
+    it('renders ClassMembersModal with student quick-info card, 1-1 chat action for staff, and strict PII protection for student viewers', () => {
+      const onStartDirectChat = vi.fn();
+      const staffMembersData: ChatRoomMembersResponse = {
+        roomId: 'class:LO6-N01',
+        roomType: 'class',
+        classInfo: {
+          classCode: 'LO6-N01',
+          className: 'LỘ 6 · Nhóm 1',
+          schedule: 'Thứ 4 & Thứ 6 — 19:00–20:00',
+          currentLesson: 1,
+          totalLessons: 25,
+        },
+        teachers: [
+          {
+            email: 'gv023@khongtunhi.com',
+            name: 'Cô Thanh Ngọc',
+            code: 'GV023',
+            role: 'teacher',
+            isPrimary: true,
+          },
+        ],
+        students: [
+          {
+            email: 'hs1@khongtunhi.com',
+            name: 'Bé Minh Anh',
+            code: '20260181',
+            role: 'student',
+            classCode: 'LO6-N01',
+            phone: '0911111222',
+            parentName: 'Chị Hương',
+            parentPhone: '0988777666',
+            enrolledClasses: ['LO6-N01'],
+            attendance: { present: 8, late: 1, absent: 0, excused: 1, total: 10, lastDate: '2026-11-20', lastStatus: 'present' },
+            notes: 'Học tốt',
+            canDirectMessage: true,
+          },
+        ],
+        memberCount: 2,
+        viewerRole: 'teacher',
+      };
+
+      const staffView = render(
+        <ClassMembersModal
+          open={true}
+          onClose={() => {}}
+          membersData={staffMembersData}
+          isLoading={false}
+          onStartDirectChat={onStartDirectChat}
+        />
+      );
+
+      expect(staffView.container.textContent).toContain('Cô Thanh Ngọc');
+      const stuRow = staffView.getByTestId('class-member-student-row');
+      fireEvent.click(stuRow);
+
+      const quickInfo = staffView.getByTestId('chat-student-quick-info');
+      expect(quickInfo.textContent).toContain('Bé Minh Anh');
+      expect(quickInfo.textContent).toContain('20260181');
+      expect(quickInfo.textContent).toContain('Chị Hương');
+      expect(quickInfo.textContent).toContain('0988777666');
+      expect(quickInfo.textContent).toContain('Có mặt 8/10 buổi');
+
+      fireEvent.click(staffView.getByTestId('member-quick-direct-chat-btn'));
+      expect(onStartDirectChat).toHaveBeenCalledWith(expect.objectContaining({ email: 'hs1@khongtunhi.com' }));
+      staffView.unmount();
+
+      // Student viewer sees redacted classmate quick-info without parent/phone/notes
+      const studentViewerData: ChatRoomMembersResponse = {
+        ...staffMembersData,
+        viewerRole: 'student',
+        students: [
+          {
+            email: 'hs1@khongtunhi.com',
+            name: 'Bé Minh Anh',
+            code: '20260181',
+            role: 'student',
+            classCode: 'LO6-N01',
+            isSelf: false,
+            canDirectMessage: false,
+          },
+        ],
+      };
+
+      const studentView = render(
+        <ClassMembersModal
+          open={true}
+          onClose={() => {}}
+          membersData={studentViewerData}
+          isLoading={false}
+          initialSelectedStudentEmail="hs1@khongtunhi.com"
+        />
+      );
+      const classmateInfo = studentView.getByTestId('chat-student-quick-info');
+      expect(classmateInfo.textContent).toContain('Bé Minh Anh');
+      expect(classmateInfo.textContent).toContain('Thông tin liên hệ cá nhân được bảo mật');
+      expect(classmateInfo.textContent).not.toContain('0988777666');
+      expect(classmateInfo.textContent).not.toContain('Chị Hương');
+      expect(studentView.queryByTestId('member-quick-direct-chat-btn')).toBeNull();
+      studentView.unmount();
+    });
+
+    it('renders MessageSeenByModal with Seen and Unread tabs and allows jumping to student quick-info', () => {
+      const onSelectStudent = vi.fn();
+      const receipts: ChatReadReceiptMember[] = [
+        {
+          email: 'hs1@khongtunhi.com',
+          name: 'Bé Minh Anh',
+          role: 'student',
+          code: '20260181',
+          lastReadMessageId: 'MSG-1',
+          lastReadAt: '2026-11-20T13:10:00.000Z',
+          isRosterMember: true,
+        },
+        {
+          email: 'hs2@khongtunhi.com',
+          name: 'Bé Gia Bảo',
+          role: 'student',
+          code: '20260182',
+          lastReadMessageId: null,
+          lastReadAt: null,
+          isRosterMember: true,
+        },
+      ];
+
+      const { getByTestId, container, unmount } = render(
+        <MessageSeenByModal
+          open={true}
+          onClose={() => {}}
+          message={sampleMsgs[0]}
+          allMessages={sampleMsgs}
+          receiptMembers={receipts}
+          isLoading={false}
+          roomType="class"
+          onSelectStudent={onSelectStudent}
+        />
+      );
+
+      expect(getByTestId('seen-by-tab-seen').textContent).toContain('Đã xem (1)');
+      expect(getByTestId('seen-by-tab-unseen').textContent).toContain('Chưa xem (1)');
+      expect(container.textContent).toContain('Bé Minh Anh');
+
+      fireEvent.click(getByTestId('seen-by-tab-unseen'));
+      expect(container.textContent).toContain('Bé Gia Bảo');
+
+      fireEvent.click(getByTestId('seen-by-member-row'));
+      expect(onSelectStudent).toHaveBeenCalledWith('hs2@khongtunhi.com');
+      unmount();
     });
   });
 });

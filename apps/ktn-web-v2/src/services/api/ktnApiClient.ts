@@ -2,6 +2,7 @@ import type {
   ClassScheduleConfig,
   ClassScheduleException,
   ConsultationActor,
+  ConsultationActiveTicket,
   ConsultationAdvisor,
   ConsultationAdvisorRole,
   ConsultationBotFlow,
@@ -16,9 +17,12 @@ import type {
   ConsultationMessage,
   ConsultationQuickReply,
   ConsultationReportResponse,
+  ConsultationStaffAlertsResponse,
   ConsultationStatus,
+  ConsultationSupportCategory,
   ConsultationThread,
   ConsultationThreadOrderLink,
+  ConsultationVerifiedCustomer,
   CourseDurationMode,
   CourseDurationPreset,
   CustomClassSession,
@@ -34,20 +38,25 @@ import type {
   KtnForumAnswer,
   KtnForumAttachment,
   KtnForumLeaderboardEntry,
+  KtnForumLeaderboardResponse,
   KtnForumQuestion,
   KtnHomework,
   KtnHomeworkAssignment,
   KtnLessonUnit,
+  KtnMonthlyAttendanceSummaryResponse,
   KtnNotification,
   KtnOrder,
+  KtnPendingCompletionsResponse,
   KtnProvisionStudentResponse,
   KtnSessionExercise,
   KtnStudentRecord,
   KtnStudentSearchResult,
   KtnSyncStatusResponse,
+  KtnTeacherClassSheetResponse,
   KtnTeacherContributionEvent,
   KtnTeacherRecord,
   KtnTeacherSearchResult,
+  KtnTeachingAssignment,
   KtnUserSession,
   KtnVietQrPaymentInfo,
   OnlineCourseEntitlement,
@@ -61,6 +70,7 @@ import type {
 } from '@/types/ktn.types';
 
 import { normalizeViSearchText, normalizeVietnameseText } from '@/lib/utils';
+import { compressImageIfNeeded } from '@/lib/mediaCompression';
 import { trStatic } from '@/i18n';
 
 export type { KtnExerciseAttachment, KtnSessionExercise, KtnTeacherSearchResult };
@@ -394,6 +404,8 @@ export function getStoredSession(): KtnUserSession | null {
         parsed.role = 'admin';
       } else if (roles.includes('advisor') || parsed.type === 'advisor') {
         parsed.role = 'advisor';
+      } else if (roles.includes('writer') || parsed.type === 'writer') {
+        parsed.role = 'writer';
       } else if (roles.includes('teacher') || parsed.type === 'teacher') {
         parsed.role = 'teacher';
       } else {
@@ -579,22 +591,27 @@ export async function ktnRequest<T>(
   }
 
   if (!res.ok || (data && data.ok === false)) {
+    const errCode =
+      (typeof data?.code === 'string' && data.code) ||
+      (typeof data?.error === 'string' && data.error) ||
+      undefined;
+    const isPasswordVerifyError =
+      path.startsWith('/api/ktn/auth/change-password') &&
+      errCode === 'INVALID_CURRENT_PASSWORD';
+    const isAdvisorLockedError =
+      res.status === 403 && errCode === 'ADVISOR_ACCOUNT_LOCKED';
     if (
-      res.status === 401 &&
+      ((res.status === 401 && !isPasswordVerifyError) || isAdvisorLockedError) &&
       typeof window !== 'undefined' &&
       !path.startsWith('/api/ktn/auth/login') &&
       !path.startsWith('/api/ktn/auth/session')
     ) {
       try {
-        window.dispatchEvent(new CustomEvent('ktn:session-expired', { detail: { path } }));
+        window.dispatchEvent(new CustomEvent('ktn:session-expired', { detail: { path, code: errCode } }));
       } catch {
         // ignore event dispatch errors
       }
     }
-    const errCode =
-      (typeof data?.code === 'string' && data.code) ||
-      (typeof data?.error === 'string' && data.error) ||
-      undefined;
     if (errCode === 'COURSE_EXPIRED' && typeof data?.courseId === 'string') {
       const currentSession = getStoredSession();
       if (currentSession && Array.isArray(currentSession.onlineCourses)) {
@@ -626,7 +643,7 @@ export async function ktnRequest<T>(
     throw new KtnApiError({
       message:
         (typeof data?.message === 'string' && data.message) ||
-        trStatic(`Yêu cầu không thành công (HTTP ${res.status})`, `Request failed (HTTP ${res.status})`),
+        trStatic('Thao tác chưa thành công. Vui lòng thử lại.', 'Request failed. Please try again.'),
       status: res.status || 500,
       code: errCode,
       syncStatus: typeof data?.syncStatus === 'string' ? data.syncStatus : undefined,
@@ -736,15 +753,37 @@ export async function consultationStaffRequest<T>(
   }
 
   if (!res.ok || (data && data.ok === false)) {
+    const errCode =
+      (typeof data?.code === 'string' && data.code) ||
+      (typeof data?.error === 'string' && data.error) ||
+      undefined;
+    const isStaffLoginPath = path.startsWith('/api/ktn/consultations/staff/login');
+    const isAdvisorLockedError =
+      res.status === 403 && errCode === 'ADVISOR_ACCOUNT_LOCKED';
+    const hasStoredStandardSession = Boolean(getStoredSession());
+    const hasStandaloneStaffToken =
+      !hasStoredStandardSession && Boolean(getConsultationStaffToken());
+    const isStandardSessionExpired =
+      res.status === 401 &&
+      !isStaffLoginPath &&
+      !hasStandaloneStaffToken &&
+      (hasStoredStandardSession || errCode === 'SESSION_EXPIRED' || errCode === 'SESSION_REVOKED');
+    if (
+      (isAdvisorLockedError || isStandardSessionExpired) &&
+      typeof window !== 'undefined'
+    ) {
+      try {
+        window.dispatchEvent(new CustomEvent('ktn:session-expired', { detail: { path, code: errCode } }));
+      } catch {
+        // ignore event dispatch errors
+      }
+    }
     throw new KtnApiError({
       message:
         (typeof data?.message === 'string' && data.message) ||
-        trStatic(`Yêu cầu không thành công (HTTP ${res.status})`, `Request failed (HTTP ${res.status})`),
+        trStatic('Thao tác chưa thành công. Vui lòng thử lại.', 'Request failed. Please try again.'),
       status: res.status || 500,
-      code:
-        (typeof data?.code === 'string' && data.code) ||
-        (typeof data?.error === 'string' && data.error) ||
-        undefined
+      code: errCode
     });
   }
 
@@ -807,7 +846,7 @@ export async function consultationWebRequest<T>(
     res = await fetch(`${getApiBase()}${path}`, {
       ...options,
       headers,
-      credentials: 'omit',
+      credentials: options.credentials ?? 'omit',
       signal: controller.signal
     });
   } catch (err) {
@@ -838,19 +877,64 @@ export async function consultationWebRequest<T>(
   }
 
   if (!res.ok || (data && data.ok === false)) {
+    const errCode =
+      (typeof data?.code === 'string' && data.code) ||
+      (typeof data?.error === 'string' && data.error) ||
+      undefined;
     throw new KtnApiError({
       message:
         (typeof data?.message === 'string' && data.message) ||
-        trStatic(`Yêu cầu không thành công (HTTP ${res.status})`, `Request failed (HTTP ${res.status})`),
+        trStatic('Thao tác chưa thành công. Vui lòng thử lại.', 'Request failed. Please try again.'),
       status: res.status || 500,
-      code:
-        (typeof data?.code === 'string' && data.code) ||
-        (typeof data?.error === 'string' && data.error) ||
-        undefined
+      code: errCode
     });
   }
 
   return (data ?? {}) as T;
+}
+
+function normalizeTeachingAssignment(raw: any): KtnTeachingAssignment {
+  const rawType = String(raw?.assignmentType || raw?.type || '').trim().toLowerCase();
+  const rawStatus = String(raw?.status || 'pending_assign').trim().toLowerCase();
+  const status: KtnTeachingAssignment['status'] =
+    rawStatus === 'pending' || rawStatus === 'pending_assign'
+      ? 'pending_assign'
+      : rawStatus === 'assigned'
+      ? 'assigned'
+      : rawStatus === 'completed'
+      ? 'completed'
+      : 'cancelled';
+  return {
+    id: String(raw?.id || ''),
+    assignmentType: rawType === 'trial' ? 'trial' : 'substitute',
+    status,
+    classCode: String(raw?.classCode || ''),
+    className: String(raw?.className || raw?.classCode || ''),
+    sessionNum:
+      raw?.sessionNum !== null && raw?.sessionNum !== undefined && Number(raw.sessionNum) >= 1
+        ? Number(raw.sessionNum)
+        : null,
+    sessionDate: String(raw?.sessionDate || ''),
+    startTime: String(raw?.startTime || '19:30'),
+    endTime: String(raw?.endTime || '20:30'),
+    originalTeacherEmail: String(raw?.originalTeacherEmail || ''),
+    originalTeacherName: String(raw?.originalTeacherName || ''),
+    assignedTeacherEmail: String(raw?.assignedTeacherEmail || ''),
+    assignedTeacherName: String(raw?.assignedTeacherName || ''),
+    requestReason: String(raw?.requestReason || ''),
+    requestedByEmail: String(raw?.requestedByEmail || raw?.createdBy || ''),
+    requestedAt: raw?.requestedAt || raw?.createdAt || null,
+    assignedByEmail: String(raw?.assignedByEmail || raw?.assignedBy || ''),
+    assignedAt: raw?.assignedAt || null,
+    meetingUrl: String(raw?.meetingUrl || ''),
+    proofImageUrl: String(raw?.proofImageUrl || ''),
+    recordingUrl: String(raw?.recordingUrl || ''),
+    completedAt: raw?.completedAt || raw?.taughtAt || null,
+    trialStudentName: String(raw?.trialStudentName || ''),
+    trialLevelNote: String(raw?.trialLevelNote || ''),
+    notes: String(raw?.notes || raw?.completionNotes || ''),
+    updatedAt: raw?.updatedAt || null
+  };
 }
 
 export const ktnApi = {
@@ -1362,6 +1446,7 @@ export const ktnApi = {
     effectiveFrom?: string;
     effectiveUntil?: string | null;
     mode?: 'weekly' | 'custom_sessions';
+    scheduleSlots?: ClassScheduleConfig['scheduleSlots'];
     customSessions?: CustomClassSession[];
     exceptions?: ClassScheduleException[];
     meetingUrl?: string;
@@ -1413,7 +1498,13 @@ export const ktnApi = {
     classCode: string;
     sessionNum: number;
     title: string;
-    mode?: 'append_exercise' | 'update_exercise' | 'upsert';
+    sessionDate?: string;
+    summary?: string;
+    recordingUrl?: string;
+    postToClassChat?: boolean;
+    postRecordingToChat?: boolean;
+    mode?: 'append_exercise' | 'update_exercise' | 'upsert' | 'replace_all';
+    replaceAllExercises?: boolean;
     exercise?: KtnSessionExercise;
     preserveExistingExercises?: boolean;
     preserveDefaultExercises?: boolean;
@@ -1450,16 +1541,20 @@ export const ktnApi = {
     folder?: string;
     classCode?: string;
     sessionNum?: number;
+    scopeHint?: string;
   }): Promise<{
     ok: boolean;
     signedUrl: string;
     fileUrl: string;
+    s3Key?: string;
   }> {
     const folder = payload.folder || 'homework-assignments';
     const isSessionAssignmentUpload =
       Boolean(payload.classCode) &&
       folder !== 'chat' &&
-      folder !== 'forum';
+      folder !== 'forum' &&
+      folder !== 'teaching-proofs' &&
+      payload.scopeHint !== 'teaching_proof';
     const primaryPath = isSessionAssignmentUpload
       ? '/api/ktn/class-sessions/upload-url'
       : '/api/ktn/upload-url';
@@ -1469,6 +1564,7 @@ export const ktnApi = {
         ok: boolean;
         signedUrl: string;
         fileUrl: string;
+        s3Key?: string;
       }>(primaryPath, {
         method: 'POST',
         body: JSON.stringify({
@@ -1644,8 +1740,8 @@ export const ktnApi = {
     if (!uploadRes.ok) {
       throw new KtnApiError({
         message: trStatic(
-          `Không thể tải tệp "${fileName}" lên kho lưu trữ (HTTP ${uploadRes.status}). Vui lòng thử lại.`,
-          `Unable to upload "${fileName}" to storage (HTTP ${uploadRes.status}). Please try again.`
+          `Không thể tải tệp "${fileName}" lên. Vui lòng thử lại.`,
+          `Unable to upload "${fileName}". Please try again.`
         ),
         status: uploadRes.status || 502,
         code: 'STORAGE_UPLOAD_FAILED'
@@ -1848,8 +1944,8 @@ export const ktnApi = {
     if (!presign?.signedUrl || !presign?.fileUrl) {
       throw new KtnApiError({
         message: trStatic(
-          'Không tạo được đường dẫn tải tệp an toàn (Presigned URL).',
-          'Could not generate a secure upload link (Presigned URL).'
+          'Không thể chuẩn bị tải tệp lên. Vui lòng thử lại.',
+          'Could not prepare file upload. Please try again.'
         ),
         status: 502
       });
@@ -1877,8 +1973,8 @@ export const ktnApi = {
               reject(
                 new KtnApiError({
                   message: trStatic(
-                    `Không thể tải tệp đính kèm lên kho lưu trữ (HTTP ${xhr.status}).`,
-                    `Unable to upload attachment to storage (HTTP ${xhr.status}).`
+                    'Không tải được tệp đính kèm. Vui lòng thử lại.',
+                    'Could not upload attachment. Please try again.'
                   ),
                   status: xhr.status || 502
                 })
@@ -1889,8 +1985,8 @@ export const ktnApi = {
             reject(
               new KtnApiError({
                 message: trStatic(
-                  'Lỗi kết nối mạng khi tải tệp lớn lên S3.',
-                  'Network error while uploading large file to storage.'
+                  'Mất kết nối mạng khi tải tệp lên.',
+                  'Network error while uploading file.'
                 ),
                 status: 0,
                 isNetworkError: true
@@ -1967,7 +2063,16 @@ export const ktnApi = {
     score?: number | null;
     status: 'graded' | 'revision_requested';
     teacherFeedback: string;
+    teacherAudioUrl?: string;
     classCode?: string | null;
+    courseId?: string;
+    lessonNum?: number;
+    lessonTitle?: string;
+    studentEmail?: string;
+    studentName?: string;
+    studentCode?: string;
+    submissionMode?: 'offline_graded' | string;
+    allowOfflineUpsert?: boolean;
     expectedFileUrl?: string | null;
   }): Promise<{ homework: KtnHomework; syncStatus: string }> {
     const res = await ktnRequest<{
@@ -1979,6 +2084,334 @@ export const ktnApi = {
       body: JSON.stringify(payload)
     });
     return res;
+  },
+
+  async remindHomework(payload: {
+    classCode: string;
+    sessionNum: number;
+    studentEmail?: string;
+    studentEmails?: string[];
+    homeworkTitle?: string;
+    eventId?: string;
+  }): Promise<{ ok: boolean; remindedCount: number }> {
+    return ktnRequest<{ ok: boolean; remindedCount: number }>('/api/ktn/homeworks/remind', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async getTeacherClassSheet(classCode: string): Promise<KtnTeacherClassSheetResponse> {
+    return ktnRequest<KtnTeacherClassSheetResponse>(
+      `/api/ktn/teacher/class-sheet?classCode=${encodeURIComponent(classCode)}`
+    );
+  },
+
+  async uploadSessionProofImage(
+    file: File,
+    meta?: {
+      classCode?: string;
+      sessionNum?: number;
+      assignmentId?: string;
+    }
+  ): Promise<{
+    proofImageUrl: string;
+    fileName: string;
+    mimeType: string;
+    sizeBytes: number;
+  }> {
+    const comp = await compressImageIfNeeded(file).catch(() => ({
+      file,
+      compressed: false,
+      originalBytes: file.size,
+      finalBytes: file.size
+    }));
+    const finalFile = comp.file || file;
+    const mimeType =
+      (finalFile.type && finalFile.type.split(';')[0].trim()) || 'image/jpeg';
+    const fileName = finalFile.name || `minh-chung-${Date.now()}.jpg`;
+    const sizeBytes = finalFile.size || 2048;
+    const session = getStoredSession();
+
+    if (session?.token === 'DEMO-MODE-ONLY') {
+      const demoUrl = `https://cdn.khongtunhi.com/teaching-proofs/${Date.now()}-${encodeURIComponent(fileName)}`;
+      registerLocalUploadedMediaPreview(demoUrl, finalFile);
+      return { proofImageUrl: demoUrl, fileName, mimeType, sizeBytes };
+    }
+
+    const presign = await this.presignUpload({
+      fileName,
+      fileType: mimeType,
+      fileSize: sizeBytes,
+      folder: 'teaching-proofs',
+      classCode: meta?.classCode,
+      sessionNum: meta?.sessionNum,
+      scopeHint: 'teaching_proof'
+    });
+
+    const uploadRes = await fetch(presign.signedUrl, {
+      method: 'PUT',
+      headers: { 'Content-Type': mimeType },
+      body: finalFile
+    });
+
+    if (!uploadRes.ok) {
+      throw new KtnApiError({
+        message: trStatic(
+          'Không thể tải ảnh minh chứng buổi học lên. Vui lòng thử lại.',
+          'Unable to upload session proof photo. Please try again.'
+        ),
+        status: uploadRes.status || 502,
+        code: 'PROOF_UPLOAD_FAILED'
+      });
+    }
+
+    let proofImageUrl = presign.fileUrl;
+    if (String(presign.signedUrl || '').startsWith('/__local_s3_upload')) {
+      const localKey =
+        new URL(presign.signedUrl, 'http://localhost').searchParams.get('key') ||
+        presign.s3Key ||
+        `teaching-proofs/${fileName}`;
+      proofImageUrl = `/api/ktn/local-media?key=${encodeURIComponent(localKey)}`;
+    }
+    registerLocalUploadedMediaPreview(proofImageUrl, finalFile);
+
+    return {
+      proofImageUrl,
+      fileName,
+      mimeType,
+      sizeBytes
+    };
+  },
+
+  async recordTeacherSessionAction(payload: {
+    classCode: string;
+    sessionNum: number;
+    action: 'taught' | 'postponed' | 'scheduled' | 'set_current_lesson';
+    sessionDate?: string;
+    postponeReason?: string;
+    makeupDate?: string;
+    makeupTime?: string;
+    notes?: string;
+    summary?: string;
+    proofImageUrl?: string;
+    recordingUrl?: string;
+  }): Promise<{
+    ok: boolean;
+    classCode: string;
+    action: string;
+    sessionNum: number;
+    currentLesson: number;
+    sessionItem?: KtnClassSession;
+    notifiedCount?: number;
+  }> {
+    return ktnRequest('/api/ktn/teacher/session-action', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async getTeacherPendingCompletions(params?: {
+    teacherEmail?: string;
+    month?: string;
+  }): Promise<KtnPendingCompletionsResponse> {
+    const sp = new URLSearchParams();
+    if (params?.teacherEmail && params.teacherEmail.trim()) {
+      sp.set('teacherEmail', params.teacherEmail.trim().toLowerCase());
+    }
+    if (params?.month && params.month.trim()) {
+      sp.set('month', params.month.trim());
+    }
+    const qs = sp.toString();
+    return ktnRequest<KtnPendingCompletionsResponse>(
+      `/api/ktn/teacher/pending-completions${qs ? `?${qs}` : ''}`
+    );
+  },
+
+  async getAdminTeacherAttendanceSummary(params: {
+    month?: string;
+    fromDate?: string;
+    toDate?: string;
+    teacherEmail?: string;
+    reconciliationStatus?: 'all' | 'incomplete' | 'complete';
+  }): Promise<KtnMonthlyAttendanceSummaryResponse> {
+    const sp = new URLSearchParams();
+    if (params?.month && params.month.trim()) {
+      sp.set('month', params.month.trim());
+    }
+    if (params?.fromDate && params.fromDate.trim()) {
+      sp.set('fromDate', params.fromDate.trim());
+    }
+    if (params?.toDate && params.toDate.trim()) {
+      sp.set('toDate', params.toDate.trim());
+    }
+    if (params?.teacherEmail && params.teacherEmail.trim()) {
+      sp.set('teacherEmail', params.teacherEmail.trim().toLowerCase());
+    }
+    if (params?.reconciliationStatus && params.reconciliationStatus !== 'all') {
+      sp.set('reconciliationStatus', params.reconciliationStatus);
+    }
+    return ktnRequest<KtnMonthlyAttendanceSummaryResponse>(
+      `/api/ktn/admin/teacher-attendance-summary?${sp.toString()}`
+    );
+  },
+
+  async requestSubstituteSession(payload: {
+    classCode: string;
+    sessionDate: string;
+    startTime?: string;
+    endTime?: string;
+    sessionNum?: number;
+    reason: string;
+  }): Promise<{ ok: boolean; assignment: KtnTeachingAssignment }> {
+    const res = await ktnRequest<{ ok: boolean; assignment: any }>(
+      '/api/ktn/teacher/substitute-request',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      }
+    );
+    return { ...res, assignment: normalizeTeachingAssignment(res?.assignment) };
+  },
+
+  async getTeacherTeachingAssignments(): Promise<{
+    ok: boolean;
+    incoming: KtnTeachingAssignment[];
+    outgoing: KtnTeachingAssignment[];
+  }> {
+    const res = await ktnRequest<{
+      ok: boolean;
+      incoming: any[];
+      outgoing: any[];
+    }>('/api/ktn/teacher/teaching-assignments');
+    return {
+      ok: Boolean(res?.ok),
+      incoming: Array.isArray(res?.incoming) ? res.incoming.map(normalizeTeachingAssignment) : [],
+      outgoing: Array.isArray(res?.outgoing) ? res.outgoing.map(normalizeTeachingAssignment) : []
+    };
+  },
+
+  async setTeachingAssignmentMeetingLink(payload: {
+    assignmentId: string;
+    meetingUrl?: string;
+    mode?: 'set' | 'clear';
+  }): Promise<{
+    ok: boolean;
+    assignment: KtnTeachingAssignment;
+    postedToChat?: boolean;
+    mode?: 'set' | 'clear';
+  }> {
+    const res = await ktnRequest<{ ok: boolean; assignment: any; postedToChat?: boolean; mode?: 'set' | 'clear' }>(
+      '/api/ktn/teacher/teaching-assignments/meeting-link',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      }
+    );
+    return { ...res, assignment: normalizeTeachingAssignment(res?.assignment) };
+  },
+
+  async completeTeachingAssignment(payload: {
+    assignmentId: string;
+    proofImageUrl?: string;
+    recordingUrl?: string;
+    notes?: string;
+  }): Promise<{ ok: boolean; assignment: KtnTeachingAssignment }> {
+    const res = await ktnRequest<{ ok: boolean; assignment: any }>(
+      '/api/ktn/teacher/teaching-assignments/complete',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      }
+    );
+    return { ...res, assignment: normalizeTeachingAssignment(res?.assignment) };
+  },
+
+  async getAdminTeachingAssignments(): Promise<{
+    ok: boolean;
+    items: KtnTeachingAssignment[];
+    pendingSubstituteCount: number;
+  }> {
+    const res = await ktnRequest<{
+      ok: boolean;
+      items: any[];
+      pendingSubstituteCount: number;
+    }>('/api/ktn/admin/teaching-assignments');
+    const items = Array.isArray(res?.items) ? res.items.map(normalizeTeachingAssignment) : [];
+    const pendingSubstituteCount =
+      Number(res?.pendingSubstituteCount) ||
+      items.filter((it) => it.assignmentType === 'substitute' && it.status === 'pending_assign').length;
+    return { ok: Boolean(res?.ok), items, pendingSubstituteCount };
+  },
+
+  async assignSubstituteTeacher(payload: {
+    assignmentId: string;
+    teacherEmail: string;
+  }): Promise<{ ok: boolean; assignment: KtnTeachingAssignment }> {
+    const res = await ktnRequest<{ ok: boolean; assignment: any }>(
+      '/api/ktn/admin/teaching-assignments/assign',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      }
+    );
+    return { ...res, assignment: normalizeTeachingAssignment(res?.assignment) };
+  },
+
+  async createTrialAssignment(payload: {
+    teacherEmail: string;
+    trialStudentName: string;
+    trialLevelNote?: string;
+    sessionDate: string;
+    startTime: string;
+    endTime?: string;
+    meetingUrl?: string;
+  }): Promise<{ ok: boolean; assignment: KtnTeachingAssignment }> {
+    const res = await ktnRequest<{ ok: boolean; assignment: any }>(
+      '/api/ktn/admin/teaching-assignments/trial',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      }
+    );
+    return { ...res, assignment: normalizeTeachingAssignment(res?.assignment) };
+  },
+
+  async cancelTeachingAssignment(payload: {
+    assignmentId: string;
+  }): Promise<{ ok: boolean; assignment: KtnTeachingAssignment }> {
+    const res = await ktnRequest<{ ok: boolean; assignment: any }>(
+      '/api/ktn/admin/teaching-assignments/cancel',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      }
+    );
+    return { ...res, assignment: normalizeTeachingAssignment(res?.assignment) };
+  },
+
+  async setTeacherSessionMeetingLink(payload: {
+    classCode: string;
+    dateStr?: string;
+    startTime?: string;
+    meetingUrl?: string;
+    scope: 'session' | 'class_default';
+    mode?: 'set' | 'clear';
+    postToClassChat?: boolean;
+  }): Promise<{
+    ok: boolean;
+    classCode: string;
+    meetingUrl: string;
+    scope: 'session' | 'class_default';
+    mode: 'set' | 'clear';
+    postedToChat?: boolean;
+    scheduleConfig?: ClassScheduleConfig;
+    upcomingSessions?: UpcomingClassSession[];
+    nextSession?: UpcomingClassSession | null;
+  }> {
+    return ktnRequest('/api/ktn/teacher/session-meeting-link', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
   },
 
   async getLearningProgress(): Promise<{ ok: boolean; email?: string; completedLessons: string[] }> {
@@ -2143,6 +2576,142 @@ export const ktnApi = {
       endpoint: res?.endpoint,
       serverDeliveryConfigured: res?.serverDeliveryConfigured
     };
+  },
+
+  async sendSelfTestPush(
+    targetEndpoint?: string,
+    overrides?: { title?: string; body?: string; actionUrl?: string }
+  ): Promise<{
+    ok: boolean;
+    eventId?: string;
+    delivered?: number;
+    pushAccepted?: number;
+    pushFailed?: number;
+    expiredRemoved?: number;
+    deviceDisplayConfirmed?: boolean;
+    reason?: string;
+    message?: string;
+    deliveryItems?: Array<{
+      userEmail?: string;
+      endpointHash?: string;
+      endpointOrigin?: string;
+      status: string;
+      httpStatus?: number;
+      reason?: string;
+    }>;
+  }> {
+    const session = getStoredSession();
+    const headers = new Headers();
+    headers.set('Content-Type', 'application/json');
+    if (
+      session?.token &&
+      session.token !== 'DEMO-MODE-ONLY' &&
+      !session.token.startsWith('KTN-')
+    ) {
+      headers.set('Authorization', toHttpHeaderSafeValue(`Bearer ${session.token}`));
+    }
+    const eventId = `ktn-self-test-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    let res: Response;
+    try {
+      res = await fetch(`${getApiBase()}/api/ktn/push/send`, {
+        method: 'POST',
+        headers,
+        credentials: 'same-origin',
+        signal: controller.signal,
+        body: JSON.stringify({
+          eventId,
+          eventType: 'self_test_push',
+          title: overrides?.title || trStatic('Thông báo đã sẵn sàng', 'Notifications ready'),
+          body:
+            overrides?.body ||
+            trStatic(
+              'Sẽ báo ngay khi có tin lớp và bài tập mới.',
+              'Instant alerts for class chat and homework are active.'
+            ),
+          actionUrl: overrides?.actionUrl || '/custom-page/so-lien-lac-test#/notifications',
+          ...(targetEndpoint ? { targetEndpoint } : {})
+        })
+      });
+    } catch {
+      clearTimeout(timer);
+      return {
+        ok: false,
+        eventId,
+        reason: 'NETWORK_ERROR',
+        message: trStatic(
+          'Mất kết nối mạng khi gửi thử thông báo.',
+          'Network error while sending test alert.'
+        )
+      };
+    } finally {
+      clearTimeout(timer);
+    }
+
+    let data: Record<string, unknown> | null = null;
+    try {
+      data = (await res.json()) as Record<string, unknown>;
+    } catch {
+      data = null;
+    }
+    if (!res.ok) {
+      return {
+        ok: false,
+        eventId: typeof data?.eventId === 'string' ? data.eventId : eventId,
+        reason:
+          (typeof data?.error === 'string' && data.error) ||
+          (typeof data?.reason === 'string' && data.reason) ||
+          `HTTP_${res.status}`,
+        message:
+          (typeof data?.message === 'string' && data.message) ||
+          trStatic('Không gửi được thông báo thử. Vui lòng thử lại.', 'Could not send test alert. Please try again.'),
+        deliveryItems: Array.isArray(data?.deliveryItems) ? (data.deliveryItems as never[]) : []
+      };
+    }
+    return {
+      ok: Boolean(data?.ok),
+      eventId: typeof data?.eventId === 'string' ? data.eventId : eventId,
+      delivered: typeof data?.delivered === 'number' ? data.delivered : 0,
+      pushAccepted: typeof data?.pushAccepted === 'number' ? data.pushAccepted : 0,
+      pushFailed: typeof data?.pushFailed === 'number' ? data.pushFailed : 0,
+      expiredRemoved: typeof data?.expiredRemoved === 'number' ? data.expiredRemoved : 0,
+      deviceDisplayConfirmed: Boolean(data?.deviceDisplayConfirmed),
+      reason: typeof data?.reason === 'string' ? data.reason : undefined,
+      message: typeof data?.message === 'string' ? data.message : undefined,
+      deliveryItems: Array.isArray(data?.deliveryItems) ? (data.deliveryItems as never[]) : []
+    };
+  },
+
+  async getSelfPushDeliveryStatus(eventId: string): Promise<{
+    ok: boolean;
+    self?: boolean;
+    eventId?: string | null;
+    deviceDisplayConfirmed?: boolean;
+    ackedAt?: string | null;
+    activeSubscriptionCount?: number;
+    selfDevices?: Array<{
+      endpointHash: string;
+      endpointOrigin: string;
+      classCode?: string | null;
+      updatedAt?: string | null;
+      isMobileUa?: boolean;
+    }>;
+    deliveryLogs?: Array<{
+      id: string;
+      event_id: string;
+      status: string;
+      http_status: number;
+      gateway_error?: string;
+      endpoint_hash?: string;
+      endpoint_origin?: string;
+      acked_at?: string | null;
+      sent_at?: string | null;
+    }>;
+  }> {
+    return ktnRequest(
+      `/api/ktn/push/diagnostics?self=1&eventId=${encodeURIComponent(eventId)}`
+    );
   },
 
   async getStudents(classCode?: string): Promise<KtnStudentRecord[]> {
@@ -2721,11 +3290,14 @@ export const ktnApi = {
     status?: string;
     q?: string;
     search?: string;
+    mine?: boolean;
   }): Promise<{
     ok: boolean;
     questions: KtnForumQuestion[];
     totalCount: number;
     openCount: number;
+    courseAccessMode?: 'active' | 'expired_readonly' | string;
+    courseExpiresAt?: string | null;
     summary: {
       total: number;
       openCount: number;
@@ -2741,6 +3313,7 @@ export const ktnApi = {
       sp.set('lessonNum', String(params.lessonNum));
     }
     if (params?.status && params.status !== 'all') sp.set('status', params.status);
+    if (params?.mine) sp.set('mine', '1');
     const searchVal = params?.q || params?.search;
     if (searchVal) sp.set('q', searchVal);
     const qs = sp.toString();
@@ -2749,6 +3322,8 @@ export const ktnApi = {
       questions: KtnForumQuestion[];
       totalCount?: number;
       openCount?: number;
+      courseAccessMode?: 'active' | 'expired_readonly' | string;
+      courseExpiresAt?: string | null;
       summary?: {
         total: number;
         openCount: number;
@@ -2767,6 +3342,8 @@ export const ktnApi = {
       questions: list,
       totalCount: res.totalCount ?? list.length,
       openCount,
+      courseAccessMode: res.courseAccessMode,
+      courseExpiresAt: res.courseExpiresAt,
       summary: res.summary || {
         total: res.totalCount ?? list.length,
         openCount,
@@ -2811,6 +3388,7 @@ export const ktnApi = {
     content: string;
     attachments?: KtnForumAttachment[];
     videoUrl?: string | null;
+    audioUrl?: string | null;
     videoDurationSeconds?: number | null;
     videoFileSize?: number | null;
   }): Promise<{
@@ -2818,6 +3396,9 @@ export const ktnApi = {
     answer: KtnForumAnswer;
     question: KtnForumQuestion;
     pointsAwarded: number;
+    dailyCapReached?: boolean;
+    dailyDirectPointsUsed?: number;
+    dailyDirectPointsCap?: number;
     awardedEvents: KtnTeacherContributionEvent[];
   }> {
     return ktnRequest('/api/ktn/forum/answers', {
@@ -2861,11 +3442,13 @@ export const ktnApi = {
   async moderateForumItem(payload: {
     targetType: 'question' | 'answer';
     targetId: string;
-    action: 'resolve' | 'reopen' | 'hide' | 'unhide' | 'delete';
+    action: 'resolve' | 'reopen' | 'hide' | 'unhide' | 'delete' | 'release_claim';
+    reason?: string;
   }): Promise<{
     ok: boolean;
     question?: KtnForumQuestion;
     answer?: KtnForumAnswer;
+    revokedPoints?: number;
   }> {
     return ktnRequest('/api/ktn/forum/moderate', {
       method: 'POST',
@@ -2878,6 +3461,7 @@ export const ktnApi = {
     teacherId?: string;
     pointsDelta: number;
     reason: string;
+    month?: string;
     questionId?: string;
     answerId?: string;
   }): Promise<{
@@ -2894,15 +3478,51 @@ export const ktnApi = {
     });
   },
 
-  async getForumLeaderboard(month?: string): Promise<{
-    ok: boolean;
+  async getForumLeaderboard(
+    monthOrParams?:
+      | string
+      | {
+          month?: string;
+          period?: 'week' | 'month' | 'all' | string;
+        }
+  ): Promise<KtnForumLeaderboardResponse> {
+    const sp = new URLSearchParams();
+    if (typeof monthOrParams === 'string') {
+      if (monthOrParams) sp.set('month', monthOrParams);
+    } else if (monthOrParams) {
+      if (monthOrParams.month) sp.set('month', monthOrParams.month);
+      if (monthOrParams.period) sp.set('period', monthOrParams.period);
+    }
+    const qs = sp.toString();
+    return ktnRequest<KtnForumLeaderboardResponse>(`/api/ktn/forum/leaderboard${qs ? `?${qs}` : ''}`);
+  },
+
+  async lockForumCompetitionPeriod(payload: {
     month: string;
-    openQuestionsCount: number;
-    totalQuestionsCount: number;
-    leaderboard: KtnForumLeaderboardEntry[];
+    action: 'lock' | 'unlock';
+    lockNote?: string;
+    reason?: string;
+    notifyTopTeachers?: boolean;
+  }): Promise<{
+    ok: boolean;
+    message: string;
+    periodLock: {
+      monthKey: string;
+      status: 'open' | 'locked';
+      locked: boolean;
+      lockedAt?: string | null;
+      lockedByEmail?: string | null;
+      lockedByName?: string | null;
+      lockNote?: string;
+      unlockedAt?: string | null;
+      unlockedByEmail?: string | null;
+      unlockReason?: string;
+    };
   }> {
-    const qs = month ? `?month=${encodeURIComponent(month)}` : '';
-    return ktnRequest(`/api/ktn/forum/leaderboard${qs}`);
+    return ktnRequest('/api/ktn/forum/competition/lock', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
   },
 
   async getOrders(params?: {
@@ -3113,7 +3733,7 @@ export const ktnApi = {
     records: Array<{
       studentEmail: string;
       studentName?: string;
-      status: 'present' | 'absent_excused' | 'absent_unexcused' | 'late';
+      status: 'present' | 'absent' | 'excused' | 'absent_excused' | 'absent_unexcused' | 'late';
       note?: string;
     }>;
   }): Promise<KtnAttendanceResponse> {
@@ -3131,6 +3751,8 @@ export const ktnApi = {
     email?: string;
     role?: string;
     customPassword?: boolean;
+    sessionRevoked?: boolean;
+    requireRelogin?: boolean;
     updatedAt?: string;
     message: string;
   }> {
@@ -3226,12 +3848,68 @@ export const ktnApi = {
 
   // --- Customer Web Consultation Chatbot (/api/ktn/consultations/web/*) ---
 
-  async startWebConsultation(): Promise<{ token: string }> {
-    return consultationWebRequest<{ token: string }>(
-      '/api/ktn/consultations/web/start',
-      null,
-      { method: 'POST', body: JSON.stringify({}) }
-    );
+  async startWebConsultation(opts?: {
+    sourceTag?: string;
+    webSessionToken?: string;
+  }): Promise<{ token: string; verifiedCustomer?: ConsultationVerifiedCustomer | null }> {
+    const stored = getStoredSession();
+    const rawSessionToken = String(opts?.webSessionToken || stored?.token || '').trim();
+    const webSessionToken = rawSessionToken && rawSessionToken !== 'DEMO-MODE-ONLY' ? rawSessionToken : '';
+    const bodyPayload: Record<string, string> = {};
+    if (webSessionToken) bodyPayload.webSessionToken = webSessionToken;
+    if (opts?.sourceTag) bodyPayload.sourceTag = opts.sourceTag;
+    const res = await consultationWebRequest<{
+      token: string;
+      verifiedCustomer?: ConsultationVerifiedCustomer | null;
+    }>('/api/ktn/consultations/web/start', null, {
+      method: 'POST',
+      credentials: 'same-origin',
+      body: JSON.stringify(bodyPayload)
+    });
+    return {
+      token: res.token,
+      verifiedCustomer: res.verifiedCustomer ?? null
+    };
+  },
+
+  async verifyWebConsultationPhone(
+    webToken: string,
+    payload: { phone: string; studentCode?: string }
+  ): Promise<{
+    ok: boolean;
+    verified: boolean;
+    customer: ConsultationVerifiedCustomer | null;
+    message?: string;
+  }> {
+    return consultationWebRequest('/api/ktn/consultations/web/verify-phone', webToken, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async getWebConsultationCustomerContext(webToken: string): Promise<{
+    ok: boolean;
+    verified: boolean;
+    customer: ConsultationVerifiedCustomer | null;
+  }> {
+    return consultationWebRequest('/api/ktn/consultations/web/customer-context', webToken);
+  },
+
+  async createWebConsultationTicket(
+    webToken: string,
+    payload: {
+      category: ConsultationSupportCategory;
+      summary: string;
+      details?: string;
+      preferredDate?: string;
+      classCode?: string;
+      phone?: string;
+    }
+  ): Promise<{ ok: boolean; ticket: ConsultationActiveTicket }> {
+    return consultationWebRequest('/api/ktn/consultations/web/ticket', webToken, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
   },
 
   async getWebConsultationCatalog(): Promise<{
@@ -3258,6 +3936,8 @@ export const ktnApi = {
     menu?: ConsultationQuickReply[];
     advisorAssigned?: boolean;
     queuedAt?: string | null;
+    verifiedCustomer?: ConsultationVerifiedCustomer | null;
+    activeTicket?: ConsultationActiveTicket | null;
   }> {
     const res = await consultationWebRequest<{
       status?: ConsultationStatus;
@@ -3268,6 +3948,8 @@ export const ktnApi = {
       quickReplies?: ConsultationQuickReply[];
       advisorAssigned?: boolean;
       queuedAt?: string | null;
+      verifiedCustomer?: ConsultationVerifiedCustomer | null;
+      activeTicket?: ConsultationActiveTicket | null;
     }>('/api/ktn/consultations/web/thread', webToken);
     const normalizedMenu = Array.isArray(res.menu)
       ? res.menu
@@ -3280,7 +3962,9 @@ export const ktnApi = {
       lead_meta: res.lead_meta || res.leadMeta,
       menu: normalizedMenu,
       ...(typeof res.advisorAssigned === 'boolean' ? { advisorAssigned: res.advisorAssigned } : {}),
-      ...(res.queuedAt !== undefined ? { queuedAt: res.queuedAt } : {})
+      ...(res.queuedAt !== undefined ? { queuedAt: res.queuedAt } : {}),
+      verifiedCustomer: res.verifiedCustomer ?? null,
+      activeTicket: res.activeTicket ?? null
     };
   },
 
@@ -3446,9 +4130,28 @@ export const ktnApi = {
     );
   },
 
+  async getConsultationAlerts(params?: {
+    channel?: ConsultationChannel | '';
+  }): Promise<ConsultationStaffAlertsResponse> {
+    const sp = new URLSearchParams();
+    if (params?.channel) sp.set('channel', params.channel);
+    const qs = sp.toString();
+    const res = await consultationStaffRequest<Partial<ConsultationStaffAlertsResponse>>(
+      `/api/ktn/consultations/staff/alerts${qs ? `?${qs}` : ''}`
+    );
+    return {
+      ok: Boolean(res.ok ?? true),
+      unreadCount: Number(res.unreadCount || 0),
+      overdueCount: Number(res.overdueCount || 0),
+      waitingCount: Number(res.waitingCount || 0),
+      alerts: Array.isArray(res.alerts) ? res.alerts : []
+    };
+  },
+
   async getConsultationInbox(params?: {
     status?: string;
     channel?: ConsultationChannel | '';
+    category?: ConsultationSupportCategory | '';
     owner?: string;
     search?: string;
     offset?: number;
@@ -3456,6 +4159,7 @@ export const ktnApi = {
     const sp = new URLSearchParams();
     if (params?.status) sp.set('status', params.status);
     if (params?.channel) sp.set('channel', params.channel);
+    if (params?.category) sp.set('category', params.category);
     if (params?.owner) sp.set('owner', params.owner);
     if (params?.search) sp.set('search', params.search);
     if (typeof params?.offset === 'number' && params.offset > 0) {
@@ -3477,6 +4181,7 @@ export const ktnApi = {
     offset?: number
   ): Promise<{
     conversation: ConsultationThread;
+    verifiedCustomer?: ConsultationVerifiedCustomer | null;
     messages: ConsultationMessage[];
     hasEarlier: boolean;
     events: ConsultationEvent[];
@@ -3490,6 +4195,7 @@ export const ktnApi = {
     const qs = sp.toString();
     const res = await consultationStaffRequest<{
       conversation: ConsultationThread;
+      verifiedCustomer?: ConsultationVerifiedCustomer | null;
       messages?: ConsultationMessage[];
       hasEarlier?: boolean;
       events?: ConsultationEvent[];
@@ -3498,6 +4204,7 @@ export const ktnApi = {
     }>(`/api/ktn/consultations/staff/thread/${encodeURIComponent(id)}${qs ? `?${qs}` : ''}`);
     return {
       conversation: res.conversation,
+      verifiedCustomer: res.verifiedCustomer ?? null,
       messages: Array.isArray(res.messages) ? res.messages : [],
       hasEarlier: Boolean(res.hasEarlier),
       events: Array.isArray(res.events) ? res.events : [],
@@ -3735,6 +4442,26 @@ export const ktnApi = {
     );
   },
 
+  async learnConsultationExample(payload: {
+    question: string;
+    answer: string;
+    hints?: string[];
+  }): Promise<{
+    ok: boolean;
+    added: boolean;
+    total: number;
+    maxExamples: number;
+    example: ConsultationExample;
+  }> {
+    return consultationStaffRequest(
+      '/api/ktn/consultations/staff/guidance/learn',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      }
+    );
+  },
+
   async getConsultationReport(params?: {
     from?: string;
     to?: string;
@@ -3780,8 +4507,8 @@ export const ktnApi = {
     if (!res.ok) {
       throw new KtnApiError({
         message: trStatic(
-          `Không thể tải báo cáo CSV (HTTP ${res.status})`,
-          `Failed to download CSV report (HTTP ${res.status})`
+          'Không tải được báo cáo. Vui lòng thử lại.',
+          'Could not download report. Please try again.'
         ),
         status: res.status
       });
@@ -3931,6 +4658,614 @@ export const ktnApi = {
   }> {
     return consultationStaffRequest('/api/ktn/consultations/staff/zalo/sandbox', {
       method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async getTuitionOverview(): Promise<import('@/types/ktn.types').KtnTuitionOverviewResponse> {
+    return ktnRequest('/api/ktn/tuition/overview');
+  },
+
+  async getClassTuition(classCode: string): Promise<{
+    ok: boolean;
+    todayYmd: string;
+    paymentConfig: import('@/types/ktn.types').KtnTuitionPaymentInfo;
+    tuition: import('@/types/ktn.types').KtnClassTuitionRollup;
+  }> {
+    return ktnRequest(`/api/ktn/tuition/class/${encodeURIComponent(classCode.trim().toUpperCase())}`);
+  },
+
+  async saveClassTuition(
+    classCode: string,
+    payload: {
+      cycleLabel?: string;
+      defaultAmount?: number;
+      dueDate?: string | null;
+      warnDaysBefore?: number;
+      overlayMode?: import('@/types/ktn.types').KtnTuitionOverlayMode;
+      strictLock?: boolean;
+      markedFullyPaid?: boolean;
+      bankNote?: string;
+      rollNewCycle?: boolean;
+    }
+  ): Promise<{
+    ok: boolean;
+    todayYmd: string;
+    tuition: import('@/types/ktn.types').KtnClassTuitionRollup;
+  }> {
+    return ktnRequest(`/api/ktn/tuition/class/${encodeURIComponent(classCode.trim().toUpperCase())}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async updateStudentTuition(
+    classCode: string,
+    payload: {
+      studentEmail: string;
+      status?: import('@/types/ktn.types').KtnTuitionRecordStatus;
+      amountDue?: number;
+      amountPaid?: number;
+      dueDate?: string | null;
+      paidMethod?: string;
+      note?: string;
+    }
+  ): Promise<{
+    ok: boolean;
+    todayYmd: string;
+    tuition: import('@/types/ktn.types').KtnClassTuitionRollup;
+  }> {
+    return ktnRequest(`/api/ktn/tuition/class/${encodeURIComponent(classCode.trim().toUpperCase())}/student`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async markClassTuitionFull(
+    classCode: string,
+    payload: { markedFullyPaid: boolean; markAllStudentsPaid?: boolean }
+  ): Promise<{
+    ok: boolean;
+    todayYmd: string;
+    tuition: import('@/types/ktn.types').KtnClassTuitionRollup;
+  }> {
+    return ktnRequest(`/api/ktn/tuition/class/${encodeURIComponent(classCode.trim().toUpperCase())}/mark-full`, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async sendTuitionReminders(payload: {
+    classCode: string;
+    studentEmail?: string;
+    customMessage?: string;
+    notifyTeacher?: boolean;
+  }): Promise<{
+    ok: boolean;
+    classCode: string;
+    sentCount: number;
+    teacherNotified: boolean;
+    message?: string;
+    tuition?: import('@/types/ktn.types').KtnClassTuitionRollup;
+  }> {
+    return ktnRequest('/api/ktn/tuition/remind', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async getMyTuition(): Promise<import('@/types/ktn.types').KtnStudentSelfTuitionResponse> {
+    return ktnRequest('/api/ktn/tuition/me');
+  },
+
+  async claimMyTuitionTransfer(payload: {
+    classCode: string;
+    note?: string;
+  }): Promise<{ ok: boolean; classCode: string; transferClaimedAt?: string; message?: string }> {
+    return ktnRequest('/api/ktn/tuition/me/confirm-transfer', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async teacherReportTuitionTransfer(payload: {
+    classCode: string;
+    studentEmail: string;
+    note?: string;
+  }): Promise<{ ok: boolean; classCode: string; studentEmail: string; teacherReportedAt?: string }> {
+    return ktnRequest('/api/ktn/tuition/teacher-report', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async proposeTuitionPaid(payload: {
+    classCode: string;
+    studentEmail: string;
+    amountPaid?: number;
+    note?: string;
+  }): Promise<{
+    ok: boolean;
+    proposalId?: string;
+    classCode: string;
+    studentEmail: string;
+    teacherReportedAt?: string;
+    message?: string;
+  }> {
+    return ktnRequest('/api/ktn/tuition/propose-paid', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async getExecutiveOverview(): Promise<import('@/types/ktn.types').KtnExecutiveOverviewResponse> {
+    return ktnRequest('/api/ktn/admin/executive-overview');
+  },
+
+  async getAdminAuditLogs(): Promise<{
+    ok: boolean;
+    logs: import('@/types/ktn.types').KtnAdminAuditLogEntry[];
+  }> {
+    return ktnRequest('/api/ktn/admin/audit-logs');
+  },
+
+  async listOpsManagers(): Promise<{
+    ok: boolean;
+    managers: import('@/types/ktn.types').KtnOpsManagerRecord[];
+  }> {
+    return ktnRequest('/api/ktn/admin/ops-managers');
+  },
+
+  async saveOpsManager(payload: {
+    email: string;
+    name: string;
+    active?: boolean;
+    password?: string;
+  }): Promise<{
+    ok: boolean;
+    manager?: import('@/types/ktn.types').KtnOpsManagerRecord;
+    managers?: import('@/types/ktn.types').KtnOpsManagerRecord[];
+    message?: string;
+  }> {
+    return ktnRequest('/api/ktn/admin/ops-managers', {
+      method: 'PUT',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async reviewAdminApproval(payload: {
+    id: string;
+    decision: 'approve' | 'reject';
+    amountPaid?: number;
+    reviewNote?: string;
+  }): Promise<{ ok: boolean; id: string; status: string; message?: string }> {
+    return ktnRequest('/api/ktn/admin/approvals/review', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  // --------------------------------------------------------------------------
+  // BLOG SEO & WRITER ACCOUNTS APIs
+  // --------------------------------------------------------------------------
+  async listPublicBlogPosts(params?: {
+    category?: string;
+    limit?: number;
+  }): Promise<{ ok: boolean; posts: import('@/types/ktn.types').KtnBlogPost[] }> {
+    const sp = new URLSearchParams();
+    if (params?.category) sp.set('category', params.category);
+    if (params?.limit) sp.set('limit', String(params.limit));
+    const qs = sp.toString();
+    return ktnRequest(`/api/ktn/blog/public${qs ? `?${qs}` : ''}`);
+  },
+
+  async listBlogPosts(params?: {
+    status?: string;
+    category?: string;
+    source?: string;
+    q?: string;
+  }): Promise<import('@/types/ktn.types').KtnBlogListResponse> {
+    const sp = new URLSearchParams();
+    if (params?.status) sp.set('status', params.status);
+    if (params?.category) sp.set('category', params.category);
+    if (params?.source) sp.set('source', params.source);
+    if (params?.q) sp.set('q', params.q);
+    const qs = sp.toString();
+    return ktnRequest(`/api/ktn/blog/posts${qs ? `?${qs}` : ''}`);
+  },
+
+  async getBlogPost(id: string): Promise<{
+    ok: boolean;
+    post: import('@/types/ktn.types').KtnBlogPost;
+  }> {
+    return ktnRequest(`/api/ktn/blog/posts/${encodeURIComponent(id)}`);
+  },
+
+  async createBlogPost(
+    payload: Partial<import('@/types/ktn.types').KtnBlogPost> & { title: string }
+  ): Promise<{ ok: boolean; post: import('@/types/ktn.types').KtnBlogPost }> {
+    return ktnRequest('/api/ktn/blog/posts', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async updateBlogPost(
+    id: string,
+    payload: Partial<import('@/types/ktn.types').KtnBlogPost>
+  ): Promise<{ ok: boolean; post: import('@/types/ktn.types').KtnBlogPost }> {
+    return ktnRequest(`/api/ktn/blog/posts/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async reviewBlogPost(
+    id: string,
+    payload: {
+      action: 'approve' | 'request_revision' | 'archive' | 'restore_draft';
+      reviewNote?: string;
+      featured?: boolean;
+    }
+  ): Promise<{ ok: boolean; post: import('@/types/ktn.types').KtnBlogPost }> {
+    return ktnRequest(`/api/ktn/blog/posts/${encodeURIComponent(id)}/review`, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async togglePinBlogPost(
+    id: string,
+    featured?: boolean
+  ): Promise<{ ok: boolean; post: import('@/types/ktn.types').KtnBlogPost }> {
+    return ktnRequest(`/api/ktn/blog/posts/${encodeURIComponent(id)}/pin`, {
+      method: 'PATCH',
+      body: JSON.stringify(typeof featured === 'boolean' ? { featured } : {})
+    });
+  },
+
+  async reorderBlogPosts(orderedIds: string[]): Promise<{ ok: boolean; updatedCount: number }> {
+    return ktnRequest('/api/ktn/blog/reorder', {
+      method: 'POST',
+      body: JSON.stringify({ orderedIds })
+    });
+  },
+
+  async importLegacyBlogPosts(): Promise<{
+    ok: boolean;
+    importedCount: number;
+    skippedCount: number;
+    totalRemote: number;
+    importedSlugs?: string[];
+  }> {
+    return ktnRequest('/api/ktn/blog/import-legacy', {
+      method: 'POST',
+      body: JSON.stringify({})
+    });
+  },
+
+  async deleteBlogPost(id: string): Promise<{ ok: boolean; deletedId: string }> {
+    return ktnRequest(`/api/ktn/blog/posts/${encodeURIComponent(id)}`, {
+      method: 'DELETE'
+    });
+  },
+
+  async getBlogAnalytics(
+    days: '7' | '30' | '90' | 'all' = '30'
+  ): Promise<import('@/types/ktn.types').KtnBlogAnalyticsResponse> {
+    return ktnRequest(`/api/ktn/blog/analytics?days=${encodeURIComponent(days)}`);
+  },
+
+  async getBlogAnalyticsSettings(): Promise<{
+    ok: boolean;
+    settings: import('@/types/ktn.types').KtnBlogAnalyticsSettings;
+    canEdit: boolean;
+  }> {
+    return ktnRequest('/api/ktn/blog/analytics/settings');
+  },
+
+  async updateBlogAnalyticsSettings(
+    payload: Partial<import('@/types/ktn.types').KtnBlogAnalyticsSettings>
+  ): Promise<{
+    ok: boolean;
+    settings: import('@/types/ktn.types').KtnBlogAnalyticsSettings;
+  }> {
+    return ktnRequest('/api/ktn/blog/analytics/settings', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async checkBlogSlug(
+    slug: string,
+    excludeId?: string
+  ): Promise<{ ok: boolean; slug: string; available: boolean; suggestedSlug: string }> {
+    const sp = new URLSearchParams({ slug });
+    if (excludeId) sp.set('excludeId', excludeId);
+    return ktnRequest(`/api/ktn/blog/check-slug?${sp.toString()}`);
+  },
+
+  async uploadBlogImage(
+    file: File,
+    altText?: string
+  ): Promise<{
+    fileUrl: string;
+    compressed: boolean;
+    originalBytes: number;
+    finalBytes: number;
+    width?: number;
+    height?: number;
+  }> {
+    const comp = await compressImageIfNeeded(file, {
+      minBytes: 250 * 1024,
+      maxDim: 1600,
+      quality: 0.84,
+      preferWebp: true,
+    }).catch(() => ({
+      file,
+      compressed: false,
+      originalBytes: file.size,
+      finalBytes: file.size,
+      width: undefined,
+      height: undefined,
+    }));
+    const finalFile = comp.file;
+    const fileType = finalFile.type || 'image/webp';
+    const presign = await ktnRequest<{
+      ok: boolean;
+      signedUrl: string;
+      fileUrl: string;
+    }>('/api/ktn/blog/upload-url', {
+      method: 'POST',
+      body: JSON.stringify({
+        fileName: finalFile.name || 'blog-image.webp',
+        fileType,
+        fileSize: finalFile.size
+      })
+    });
+    const uploadRes = await fetch(presign.signedUrl, {
+      method: 'PUT',
+      headers: { 'Content-Type': fileType },
+      body: finalFile
+    });
+    if (!uploadRes.ok) {
+      throw new Error('Không thể tải ảnh lên kho lưu trữ. Vui lòng thử lại.');
+    }
+    registerLocalUploadedMediaPreview(presign.fileUrl, finalFile);
+    // Ghi nhận vào Kho Ảnh trung tâm (best-effort, không chặn luồng đăng bài nếu chưa chạy SQL)
+    ktnRequest('/api/ktn/blog/media', {
+      method: 'POST',
+      body: JSON.stringify({
+        fileUrl: presign.fileUrl,
+        fileName: finalFile.name || 'blog-image.webp',
+        altText: altText || '',
+        mimeType: fileType,
+        fileSize: finalFile.size,
+        width: comp.width ?? null,
+        height: comp.height ?? null,
+      })
+    }).catch(() => null);
+    return {
+      fileUrl: presign.fileUrl,
+      compressed: comp.compressed,
+      originalBytes: comp.originalBytes,
+      finalBytes: comp.finalBytes,
+      width: comp.width,
+      height: comp.height,
+    };
+  },
+
+  async mirrorBlogImage(
+    imageUrl: string,
+    alt?: string
+  ): Promise<{ ok: boolean; fileUrl: string; mimeType?: string; fileSize?: number; message?: string }> {
+    return ktnRequest('/api/ktn/blog/mirror-image', {
+      method: 'POST',
+      body: JSON.stringify({ imageUrl, alt: alt || '' })
+    });
+  },
+
+  async listBlogMedia(q?: string): Promise<{
+    ok: boolean;
+    media: import('@/types/ktn.types').KtnBlogMediaItem[];
+  }> {
+    const qs = q ? `?q=${encodeURIComponent(q)}` : '';
+    return ktnRequest(`/api/ktn/blog/media${qs}`);
+  },
+
+  async registerBlogMedia(payload: {
+    fileUrl: string;
+    fileName?: string;
+    altText?: string;
+    mimeType?: string;
+    fileSize?: number;
+    width?: number | null;
+    height?: number | null;
+  }): Promise<{ ok: boolean; item: import('@/types/ktn.types').KtnBlogMediaItem | null }> {
+    return ktnRequest('/api/ktn/blog/media', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async updateBlogMedia(
+    id: string,
+    payload: { altText?: string; fileName?: string }
+  ): Promise<{ ok: boolean; item: import('@/types/ktn.types').KtnBlogMediaItem | null }> {
+    return ktnRequest(`/api/ktn/blog/media/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async deleteBlogMedia(id: string): Promise<{ ok: boolean; deletedId: string }> {
+    return ktnRequest(`/api/ktn/blog/media/${encodeURIComponent(id)}`, {
+      method: 'DELETE'
+    });
+  },
+
+  async listTrackingLinks(postId?: string): Promise<{
+    ok: boolean;
+    links: import('@/types/ktn.types').KtnTrackingLink[];
+  }> {
+    const qs = postId ? `?postId=${encodeURIComponent(postId)}` : '';
+    return ktnRequest(`/api/ktn/blog/links${qs}`);
+  },
+
+  async saveTrackingLink(payload: {
+    code?: string;
+    postId?: string | null;
+    destinationUrl: string;
+    utmSource?: string;
+    utmMedium?: string;
+    utmCampaign?: string;
+    utmContent?: string;
+    refCode?: string;
+    label?: string;
+    ogTitle?: string;
+    ogDescription?: string;
+    ogImage?: string;
+    active?: boolean;
+    expiresAt?: string | null;
+  }): Promise<{ ok: boolean; link: import('@/types/ktn.types').KtnTrackingLink }> {
+    return ktnRequest('/api/ktn/blog/links', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async deleteTrackingLink(code: string): Promise<{ ok: boolean; deletedCode: string }> {
+    return ktnRequest(`/api/ktn/blog/links/${encodeURIComponent(code)}`, {
+      method: 'DELETE'
+    });
+  },
+
+  async createQuickLinkPack(payload: {
+    postId?: string;
+    slug: string;
+    title?: string;
+    destinationUrl?: string;
+    campaign?: string;
+    channels?: string[];
+  }): Promise<{ ok: boolean; links: import('@/types/ktn.types').KtnQuickPackLink[] }> {
+    return ktnRequest('/api/ktn/blog/links/quick-pack', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async listBlogRedirects(): Promise<{
+    ok: boolean;
+    redirects: import('@/types/ktn.types').KtnBlogRedirectItem[];
+  }> {
+    return ktnRequest('/api/ktn/blog/redirects');
+  },
+
+  async saveBlogRedirect(payload: {
+    oldSlug: string;
+    postId: string;
+  }): Promise<{ ok: boolean; oldSlug: string; postId: string }> {
+    return ktnRequest('/api/ktn/blog/redirects', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async deleteBlogRedirect(oldSlug: string): Promise<{ ok: boolean; deletedOldSlug: string }> {
+    return ktnRequest(`/api/ktn/blog/redirects/${encodeURIComponent(oldSlug)}`, {
+      method: 'DELETE'
+    });
+  },
+
+  async listBlogRevisions(postId: string): Promise<{
+    ok: boolean;
+    revisions: import('@/types/ktn.types').KtnBlogRevisionItem[];
+  }> {
+    return ktnRequest(`/api/ktn/blog/posts/${encodeURIComponent(postId)}/revisions`);
+  },
+
+  async restoreBlogRevision(
+    postId: string,
+    revId: string
+  ): Promise<{ ok: boolean; post: import('@/types/ktn.types').KtnBlogPost }> {
+    return ktnRequest(
+      `/api/ktn/blog/posts/${encodeURIComponent(postId)}/revisions/${encodeURIComponent(revId)}/restore`,
+      { method: 'POST', body: JSON.stringify({}) }
+    );
+  },
+
+  async duplicateBlogPost(postId: string): Promise<{
+    ok: boolean;
+    post: import('@/types/ktn.types').KtnBlogPost;
+  }> {
+    return ktnRequest(`/api/ktn/blog/posts/${encodeURIComponent(postId)}/duplicate`, {
+      method: 'POST',
+      body: JSON.stringify({})
+    });
+  },
+
+  async createBlogPreviewToken(postId: string): Promise<{
+    ok: boolean;
+    token: string;
+    previewUrl: string;
+  }> {
+    return ktnRequest(`/api/ktn/blog/posts/${encodeURIComponent(postId)}/preview-token`, {
+      method: 'POST',
+      body: JSON.stringify({})
+    });
+  },
+
+  async uploadBlogGiftFile(file: File): Promise<{ fileUrl: string; fileName: string; fileSize: number }> {
+    const fileType = file.type || 'application/pdf';
+    const presign = await ktnRequest<{
+      ok: boolean;
+      signedUrl: string;
+      fileUrl: string;
+    }>('/api/ktn/blog/upload-url', {
+      method: 'POST',
+      body: JSON.stringify({
+        kind: 'gift_file',
+        fileName: file.name || 'tai-lieu-ktn.pdf',
+        fileType,
+        fileSize: file.size
+      })
+    });
+    const uploadRes = await fetch(presign.signedUrl, {
+      method: 'PUT',
+      headers: { 'Content-Type': fileType },
+      body: file
+    });
+    if (!uploadRes.ok) {
+      throw new Error('Không thể tải tệp tài liệu lên kho lưu trữ. Vui lòng thử lại.');
+    }
+    return {
+      fileUrl: presign.fileUrl,
+      fileName: file.name || 'tai-lieu-ktn.pdf',
+      fileSize: file.size
+    };
+  },
+
+  async listBlogWriters(): Promise<{
+    ok: boolean;
+    writers: import('@/types/ktn.types').KtnBlogWriterRecord[];
+  }> {
+    return ktnRequest('/api/ktn/admin/writers');
+  },
+
+  async saveBlogWriter(payload: {
+    email: string;
+    name: string;
+    displayAuthorName?: string;
+    authorTitle?: string;
+    active?: boolean;
+    password?: string;
+  }): Promise<{
+    ok: boolean;
+    writers?: import('@/types/ktn.types').KtnBlogWriterRecord[];
+    message?: string;
+  }> {
+    return ktnRequest('/api/ktn/admin/writers', {
+      method: 'PUT',
       body: JSON.stringify(payload)
     });
   }

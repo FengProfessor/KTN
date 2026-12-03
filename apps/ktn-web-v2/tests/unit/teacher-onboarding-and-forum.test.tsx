@@ -146,10 +146,6 @@ describe('Agent C — Teacher Onboarding, Permission Boundaries & Forum UI', () 
 
       renderWithQuery(<TeacherWorkspace />);
 
-      // Switch to Danh sách Lớp & Học viên sub-tab
-      const studentsTabBtn = await screen.findByTestId('teacher-tab-students');
-      fireEvent.click(studentsTabBtn);
-
       const openBtn = await screen.findByTestId('teacher-create-student-btn');
       fireEvent.click(openBtn);
 
@@ -274,7 +270,6 @@ describe('Agent C — Teacher Onboarding, Permission Boundaries & Forum UI', () 
 
       renderWithQuery(<TeacherWorkspace />);
 
-      fireEvent.click(await screen.findByTestId('teacher-tab-students'));
       fireEvent.click(await screen.findByTestId('teacher-create-student-btn'));
 
       fireEvent.change(screen.getByTestId('teacher-create-student-name-input'), {
@@ -661,7 +656,6 @@ describe('Agent C — Teacher Onboarding, Permission Boundaries & Forum UI', () 
 
       renderWithQuery(<TeacherWorkspace />);
 
-      fireEvent.click(await screen.findByTestId('teacher-tab-students'));
       fireEvent.click(await screen.findByTestId('teacher-create-student-btn'));
 
       const warning = await screen.findByTestId('teacher-no-assigned-classes-warning');
@@ -891,11 +885,7 @@ describe('Agent C — Teacher Onboarding, Permission Boundaries & Forum UI', () 
           } as any;
         });
 
-      renderWithQuery(<TeacherWorkspace />, ['/teacher?tab=students']);
-
-      // Verify existing backend snake_case course_title renders in the list
-      const existingReqRow = await screen.findByTestId('teacher-course-request-item-cgr-existing-1');
-      expect(within(existingReqRow).getByText('Khổng Tử Nhí Cấp 1 (Backend SnakeCase)')).toBeInTheDocument();
+      renderWithQuery(<TeacherWorkspace />);
 
       // Create student with blank studentPhone and provided parentPhone
       fireEvent.click(await screen.findByTestId('teacher-create-student-btn'));
@@ -922,12 +912,20 @@ describe('Agent C — Teacher Onboarding, Permission Boundaries & Forum UI', () 
       // Close created student modal
       fireEvent.click(within(banner).getByText('Hoàn tất'));
 
-      const stuRow = await screen.findByTestId('teacher-student-row-baochau@khongtunhi.com');
-      expect(stuRow.textContent).toContain('PH: Anh Tuấn (0909111222)');
-      expect(stuRow.textContent).not.toContain('SĐT: 0909111222');
+      // Verify newly created student appears in Google Sheet and Hover Card preserves parentPhone without duplicating as student phone
+      await screen.findByTestId('teacher-student-row-baochau@khongtunhi.com');
+      fireEvent.click(screen.getByTestId('sheet-student-name-baochau@khongtunhi.com'));
+      const baoChauHover = await screen.findByTestId('student-hover-card');
+      expect(baoChauHover.textContent).toContain('0909111222');
+      expect(baoChauHover.textContent).not.toContain('SĐT: 0909111222');
 
-      // Test Course Grant Request retry idempotency + short reason fallback
-      fireEvent.click(screen.getByTestId('teacher-request-course-for-minhkhoi@khongtunhi.com'));
+      // Open Hover Card for existing student -> click Grant Course -> verify lazy-loaded snake_case request list & retry idempotency
+      fireEvent.click(await screen.findByTestId('sheet-student-name-minhkhoi@khongtunhi.com'));
+      fireEvent.click(await screen.findByTestId('hover-card-grant-minhkhoi@khongtunhi.com'));
+
+      const existingReqRow = await screen.findByTestId('teacher-course-request-item-cgr-existing-1');
+      expect(within(existingReqRow).getByText('Khổng Tử Nhí Cấp 1 (Backend SnakeCase)')).toBeInTheDocument();
+
       fireEvent.change(await screen.findByTestId('teacher-request-course-reason-input'), {
         target: { value: 'ok' }, // < 3 chars, should normalize to default valid reason
       });
@@ -1167,18 +1165,19 @@ describe('Agent C — Teacher Onboarding, Permission Boundaries & Forum UI', () 
 
       renderWithQuery(
         <TeacherWorkspace />,
-        ['/teacher?tab=sessions&class=YCT2-04']
+        ['/teacher?class=YCT2-04']
       );
 
-      // Select existing session 2 cleanly from dropdown (no auto-prefill on open)
-      await screen.findByTestId('teacher-saved-session-card-2');
-      const sessionSelect = await screen.findByTestId('teacher-session-select');
-      fireEvent.change(sessionSelect, { target: { value: '2' } });
+      // Open All-in-One Assign BTVN Popup directly from Session 2 header in Google Sheet
+      const assignBtn = await screen.findByTestId('sheet-assign-hw-btn-2');
+      fireEvent.click(assignBtn);
 
-      // Wait for sessions tab and existing exercises banner
+      const popup = await screen.findByTestId('assign-homework-popup');
+      expect(within(popup).getByTestId('assign-popup-context-badge')).toHaveTextContent('YCT2-04 · Buổi 2');
+      expect(screen.getByTestId('assign-hw-title-input')).toHaveValue('Bài 1: Đọc từ vựng gia đình');
       expect(
-        await screen.findByTestId('teacher-existing-exercises-banner')
-      ).toHaveTextContent('Buổi 2 hiện đã có 1 bài tập');
+        screen.getByTestId('teacher-exercise-attachment-item-tu-vung-buoi-2.pdf')
+      ).toBeInTheDocument();
 
       const fileInput = screen.getByTestId(
         'teacher-exercise-file-input'
@@ -1219,118 +1218,74 @@ describe('Agent C — Teacher Onboarding, Permission Boundaries & Forum UI', () 
 
       await waitFor(() => {
         expect(
-          screen.getByTestId('teacher-exercise-attachment-item-att-de-bai-buoi-2.pdf')
+          screen.getByTestId('teacher-exercise-attachment-item-de-bai-buoi-2.pdf')
         ).toBeInTheDocument();
         expect(
-          screen.getByTestId('teacher-exercise-attachment-item-att-bai-tap-viet.docx')
+          screen.getByTestId('teacher-exercise-attachment-item-bai-tap-viet.docx')
         ).toBeInTheDocument();
         expect(
-          screen.getByTestId('teacher-exercise-attachment-item-att-nghe-mau.mp3')
+          screen.getByTestId('teacher-exercise-attachment-item-nghe-mau.mp3')
         ).toBeInTheDocument();
       });
 
-      // Remove one attachment before assigning
+      // Remove one attachment before saving
       fireEvent.click(
-        screen.getByTestId('teacher-remove-attachment-att-bai-tap-viet.docx')
+        screen.getByTestId('teacher-remove-attachment-bai-tap-viet.docx')
       );
       expect(
-        screen.queryByTestId('teacher-exercise-attachment-item-att-bai-tap-viet.docx')
+        screen.queryByTestId('teacher-exercise-attachment-item-bai-tap-viet.docx')
       ).not.toBeInTheDocument();
 
-      // 4. Create Exercise 2 in Session 2 -> MUST append to Exercise 1 without overwriting Exercise 1
-      fireEvent.change(screen.getByTestId('teacher-exercise-title-input'), {
-        target: { value: 'Bài 2: Viết chữ Hán & nghe file mẫu' },
+      // 4. Verify "Gửi thẻ tóm tắt vào Chat lớp" is checked by default; edit content & save with default suppressDuplicateNotification
+      const postChatCheckbox = screen.getByTestId('assign-hw-post-chat-checkbox') as HTMLInputElement;
+      expect(postChatCheckbox.checked).toBe(true);
+
+      fireEvent.change(screen.getByTestId('assign-hw-title-input'), {
+        target: { value: 'BTVN Buổi 2: Viết chữ Hán & nghe file mẫu' },
       });
-      fireEvent.change(screen.getByTestId('teacher-exercise-prompt-input'), {
+      fireEvent.change(screen.getByTestId('assign-hw-prompt-input'), {
         target: { value: 'Con tải PDF và nghe file MP3 đính kèm để làm bài nhé!' },
       });
-      fireEvent.click(screen.getByTestId('teacher-save-session-btn'));
+      fireEvent.click(screen.getByTestId('assign-hw-submit-btn'));
 
       await waitFor(() => {
         expect(saveSessionSpy).toHaveBeenCalledTimes(1);
       });
 
       const firstCallPayload = saveSessionSpy.mock.calls[0][0];
-      expect(firstCallPayload.mode).toBe('append_exercise');
-      expect(firstCallPayload.preserveExistingExercises).toBe(true);
-      expect(firstCallPayload.exercises).toHaveLength(2);
+      expect(firstCallPayload.mode).toBe('upsert');
+      expect(firstCallPayload.status).toBe('published');
+      expect(firstCallPayload.postToClassChat).toBe(true);
+      expect(firstCallPayload.suppressDuplicateNotification).toBe(true);
+      expect(firstCallPayload.exercises).toHaveLength(1);
       expect(firstCallPayload.exercises[0].id).toBe('ex_YCT2-04_2_1');
-      expect(firstCallPayload.exercises[0].attachments).toHaveLength(1);
-      expect(firstCallPayload.exercises[1].title).toBe(
-        'Bài 2: Viết chữ Hán & nghe file mẫu'
-      );
-      expect(firstCallPayload.exercises[1].attachments).toHaveLength(2);
+      expect(firstCallPayload.exercises[0].title).toBe('BTVN Buổi 2: Viết chữ Hán & nghe file mẫu');
+      expect(firstCallPayload.exercises[0].attachments).toHaveLength(3); // existing PDF + new PDF + MP3
+      expect(uploadSpy).toHaveBeenCalled();
 
-      // 5. Switch to Edit Existing Exercise -> preserves ID, requires confirmation modal before overwriting published exercise, and suppresses duplicate notification
-      fireEvent.click(
-        await screen.findByTestId('teacher-edit-saved-exercise-btn-ex_YCT2-04_2_1')
-      );
-      expect(screen.getByTestId('teacher-exercise-title-input')).toHaveValue(
-        'Bài 1: Đọc từ vựng gia đình'
-      );
-
-      fireEvent.change(screen.getByTestId('teacher-exercise-title-input'), {
-        target: { value: 'Bài 1 (Đã cập nhật): Đọc từ vựng gia đình' },
-      });
-      fireEvent.click(screen.getByTestId('teacher-save-session-btn'));
-
-      // Confirmation modal must appear before overwriting a published exercise
-      expect(
-        await screen.findByTestId('teacher-confirm-overwrite-modal')
-      ).toBeInTheDocument();
-      fireEvent.click(screen.getByTestId('teacher-confirm-overwrite-btn'));
-
+      // 5. Re-open Session 2 popup -> save Draft (never posts to class chat & suppresses notification), then toggle notify checkbox & publish with forceNotify
+      fireEvent.click(await screen.findByTestId('sheet-assign-hw-btn-2'));
+      fireEvent.click(await screen.findByTestId('assign-hw-save-draft-btn'));
       await waitFor(() => {
         expect(saveSessionSpy).toHaveBeenCalledTimes(2);
       });
+      const draftCallPayload = saveSessionSpy.mock.calls[1][0];
+      expect(draftCallPayload.status).toBe('draft');
+      expect(draftCallPayload.postToClassChat).toBe(false);
+      expect(draftCallPayload.suppressDuplicateNotification).toBe(true);
 
-      const secondCallPayload = saveSessionSpy.mock.calls[1][0];
-      expect(secondCallPayload.mode).toBe('update_exercise');
-      expect(secondCallPayload.suppressDuplicateNotification).toBe(true);
-      expect(secondCallPayload.preserveDefaultExercises).toBe(true);
-      expect(secondCallPayload.exercises).toHaveLength(2);
-      expect(secondCallPayload.exercises[0].id).toBe('ex_YCT2-04_2_1');
-      expect(secondCallPayload.exercises[0].title).toBe(
-        'Bài 1 (Đã cập nhật): Đọc từ vựng gia đình'
-      );
-      expect(secondCallPayload.exercises[0].attachments).toEqual(
-        existingEx1.attachments
-      );
-      expect(uploadSpy).toHaveBeenCalled();
-
-      // 6. Switch back to Create Mode, click "Lưu nháp" (draft), then click "Giao bài" (published) ->
-      // MUST update and publish the draft in place (still 3 exercises total, not 4!) and emit notification (suppressDuplicateNotification: false)
-      fireEvent.click(screen.getByTestId('teacher-exercise-mode-create'));
-      fireEvent.change(screen.getByTestId('teacher-exercise-title-input'), {
-        target: { value: 'Bài 3: Tập viết chữ Hán (Lưu nháp trước)' },
-      });
-      fireEvent.change(screen.getByTestId('teacher-exercise-prompt-input'), {
-        target: { value: 'Con viết mỗi chữ 2 dòng vào vở ô ly nhé!' },
-      });
-      fireEvent.click(screen.getByTestId('teacher-save-draft-session-btn'));
-
+      fireEvent.click(await screen.findByTestId('sheet-assign-hw-btn-2'));
+      const forceNotifyCheckbox = await screen.findByTestId('teacher-notify-on-update-checkbox');
+      fireEvent.click(forceNotifyCheckbox);
+      fireEvent.click(screen.getByTestId('assign-hw-submit-btn'));
       await waitFor(() => {
         expect(saveSessionSpy).toHaveBeenCalledTimes(3);
       });
-      const draftPayload = saveSessionSpy.mock.calls[2][0];
-      expect(draftPayload.mode).toBe('append_exercise');
-      expect(draftPayload.status).toBe('draft');
-      expect(draftPayload.suppressDuplicateNotification).toBe(true);
-      expect(draftPayload.exercises).toHaveLength(3);
-      const draftExerciseId = draftPayload.exercises[2].id;
-
-      // Now click "Giao bài" right after saving draft -> publishes that draft without overwrite modal or duplicate exercise
-      fireEvent.click(screen.getByTestId('teacher-save-session-btn'));
-      await waitFor(() => {
-        expect(saveSessionSpy).toHaveBeenCalledTimes(4);
-      });
-      const publishDraftPayload = saveSessionSpy.mock.calls[3][0];
-      expect(publishDraftPayload.mode).toBe('update_exercise');
-      expect(publishDraftPayload.status).toBe('published');
-      expect(publishDraftPayload.suppressDuplicateNotification).toBe(false);
-      expect(publishDraftPayload.exercises).toHaveLength(3);
-      expect(publishDraftPayload.exercises[2].id).toBe(draftExerciseId);
-      expect(publishDraftPayload.exercises[2].status).toBe('published');
+      const notifyPublishPayload = saveSessionSpy.mock.calls[2][0];
+      expect(notifyPublishPayload.status).toBe('published');
+      expect(notifyPublishPayload.postToClassChat).toBe(true);
+      expect(notifyPublishPayload.suppressDuplicateNotification).toBe(false);
+      expect(notifyPublishPayload.forceNotify).toBe(true);
     });
 
     it('C4: renders teacher exercise attachments below prompt in ClassroomsPage with preview/download, hides drafts, keeps HomeworkPanel separate, and blocks student cross-class URL access', async () => {

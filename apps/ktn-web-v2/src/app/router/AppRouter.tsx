@@ -3,16 +3,27 @@ import { Routes, Route, Navigate, useSearchParams, useNavigate, useLocation } fr
 import { ShieldAlert, ArrowLeft, Loader2 } from 'lucide-react';
 import { AppShell } from '../layouts/AppShell';
 import { RoleHome } from '../navigation/RoleHome';
-import { ClassroomsPage } from '@/features/classrooms/components/ClassroomsPage';
-import { ChatLayout } from '@/features/chat/components/ChatLayout';
-import { NotificationCenter } from '@/features/notifications/components/NotificationCenter';
 import { LoginPage } from '@/features/auth/components/LoginPage';
 import { useAuthStore, DEMO_USERS } from '@/stores/useAuthStore';
 import { useUiStore, isDemoAllowedInEnv } from '@/stores/useUiStore';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { resolveNotificationLink } from '@/lib/utils';
-import { useI18n } from '@/i18n';
+import { translateRoleLabel, useI18n } from '@/i18n';
 import type { UserRole } from '@/types/ktn.types';
+
+const ClassroomsPage = lazyWithRetry(() =>
+  import('@/features/classrooms/components/ClassroomsPage').then((m) => ({
+    default: m.ClassroomsPage,
+  }))
+);
+const ChatLayout = lazyWithRetry(() =>
+  import('@/features/chat/components/ChatLayout').then((m) => ({ default: m.ChatLayout }))
+);
+const NotificationCenter = lazyWithRetry(() =>
+  import('@/features/notifications/components/NotificationCenter').then((m) => ({
+    default: m.NotificationCenter,
+  }))
+);
 
 const LearningPage = lazyWithRetry(() =>
   import('@/features/learning/components/LearningPage').then((m) => ({ default: m.LearningPage }))
@@ -26,8 +37,16 @@ const AdminWorkspace = lazyWithRetry(() =>
 const FlashcardsPage = lazyWithRetry(() =>
   import('@/features/flashcards/components/FlashcardsPage').then((m) => ({ default: m.FlashcardsPage }))
 );
+const RadicalsPage = lazyWithRetry(() =>
+  import('@/features/radicals/components/RadicalsPage').then((m) => ({ default: m.RadicalsPage }))
+);
 const GamesPage = lazyWithRetry(() =>
   import('@/features/games/components/GamesPage').then((m) => ({ default: m.GamesPage }))
+);
+const LeaderboardPage = lazyWithRetry(() =>
+  import('@/features/games/components/arena/LeaderboardPage').then((m) => ({
+    default: m.LeaderboardPage,
+  }))
 );
 const ProfilePage = lazyWithRetry(() =>
   import('@/features/profile/components/ProfilePage').then((m) => ({ default: m.ProfilePage }))
@@ -40,6 +59,21 @@ const ConsultationCrmWorkspace = lazyWithRetry(() =>
 const WebChatbotPage = lazyWithRetry(() =>
   import('@/features/consultations/WebChatbotWidget').then((m) => ({
     default: m.WebChatbotPage,
+  }))
+);
+const BlogWorkspace = lazyWithRetry(() =>
+  import('@/features/blog/components/BlogWorkspace').then((m) => ({
+    default: m.BlogWorkspace,
+  }))
+);
+const BlogEditorPage = lazyWithRetry(() =>
+  import('@/features/blog/components/BlogEditorPage').then((m) => ({
+    default: m.BlogEditorPage,
+  }))
+);
+const StandaloneBlogDeskPage = lazyWithRetry(() =>
+  import('@/features/blog/components/StandaloneBlogDeskPage').then((m) => ({
+    default: m.StandaloneBlogDeskPage,
   }))
 );
 
@@ -78,9 +112,10 @@ const LegacyNotificationRedirect: React.FC = () => {
 const RequireRole: React.FC<{
   allowed: UserRole[];
   allowAssignedCourseTeacher?: boolean;
+  seniorAdminOnly?: boolean;
   children: React.ReactNode;
-}> = ({ allowed, allowAssignedCourseTeacher = false, children }) => {
-  const { tr } = useI18n();
+}> = ({ allowed, allowAssignedCourseTeacher = false, seniorAdminOnly = false, children }) => {
+  const { tr, lang } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -112,7 +147,10 @@ const RequireRole: React.FC<{
       (teacherAssignedCourses.length > 0 &&
         (!targetCourseId || teacherAssignedCourses.includes(targetCourseId))));
 
-  if (!allowed.includes(role) && !isAssignedCourseTeacherAllowed) {
+  const isOpsBlocked =
+    seniorAdminOnly && role === 'admin' && user?.adminTier === 'ops';
+
+  if ((!allowed.includes(role) && !isAssignedCourseTeacherAllowed) || isOpsBlocked) {
     return (
       <div
         data-testid="role-forbidden-guard"
@@ -126,10 +164,25 @@ const RequireRole: React.FC<{
           {tr('Không có quyền truy cập khu vực này', 'You do not have access to this section')}
         </h2>
         <p className="mt-1 text-xs text-slate-600">
-          {tr(
-            `Khu vực này dành cho vai trò (${allowed.join(', ')}).`,
-            `This area is restricted to roles: ${allowed.join(', ')}.`
-          )}
+          {isOpsBlocked
+            ? tr(
+                'Khu vực này chỉ dành cho Quản lý cấp cao.',
+                'This area is restricted to Senior Admins.'
+              )
+            : role === 'advisor'
+            ? tr(
+                'Tài khoản Tư vấn viên chỉ được phép truy cập khu vực Tư vấn.',
+                'Advisor accounts can only access the Consultation workspace.'
+              )
+            : role === 'writer'
+            ? tr(
+                'Tài khoản Người viết bài chỉ được phép truy cập khu vực Bài viết.',
+                'Writer accounts can only access the Article Studio.'
+              )
+            : tr(
+                `Khu vực này dành cho vai trò (${allowed.map((r) => translateRoleLabel(r, lang)).join(', ')}).`,
+                `This area is restricted to roles: ${allowed.map((r) => translateRoleLabel(r, lang)).join(', ')}.`
+              )}
         </p>
         <div className="mt-3 flex justify-center">
           <button
@@ -138,7 +191,11 @@ const RequireRole: React.FC<{
             className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-red-800 px-4 py-2 text-xs font-bold text-white hover:bg-red-900"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            {tr('Về Trang chủ', 'Back to Home')}
+            {role === 'advisor'
+              ? tr('Về Hộp thư tư vấn', 'Back to Consultation Inbox')
+              : role === 'writer'
+              ? tr('Về khu vực Bài viết', 'Back to Article Studio')
+              : tr('Về Trang chủ', 'Back to Home')}
           </button>
         </div>
       </div>
@@ -192,6 +249,10 @@ export const AppRouter: React.FC = () => {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/chatbot" element={<WebChatbotPage />} />
+        <Route path="/dang-bai" element={<StandaloneBlogDeskPage view="list" />} />
+        <Route path="/dang-bai/new" element={<StandaloneBlogDeskPage view="new" />} />
+        <Route path="/dang-bai/edit/:id" element={<StandaloneBlogDeskPage view="edit" />} />
+        <Route path="/viet-bai" element={<Navigate to="/dang-bai" replace />} />
         <Route
           path="/"
           element={
@@ -231,10 +292,26 @@ export const AppRouter: React.FC = () => {
             }
           />
           <Route
+            path="radicals"
+            element={
+              <RequireRole allowed={['student', 'teacher', 'admin']}>
+                <RadicalsPage />
+              </RequireRole>
+            }
+          />
+          <Route
             path="games"
             element={
               <RequireRole allowed={['student', 'teacher', 'admin']}>
                 <GamesPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="leaderboard"
+            element={
+              <RequireRole allowed={['student', 'teacher', 'admin']}>
+                <LeaderboardPage />
               </RequireRole>
             }
           />
@@ -246,12 +323,26 @@ export const AppRouter: React.FC = () => {
               </RequireRole>
             }
           />
-          <Route path="chat" element={<ChatLayout />} />
-          <Route path="notifications" element={<NotificationCenter />} />
+          <Route
+            path="chat"
+            element={
+              <RequireRole allowed={['student', 'teacher', 'admin']}>
+                <ChatLayout />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="notifications"
+            element={
+              <RequireRole allowed={['student', 'teacher', 'admin']}>
+                <NotificationCenter />
+              </RequireRole>
+            }
+          />
           <Route
             path="profile"
             element={
-              <RequireRole allowed={['student', 'teacher', 'admin', 'advisor']}>
+              <RequireRole allowed={['student', 'teacher', 'admin']}>
                 <ProfilePage />
               </RequireRole>
             }
@@ -283,7 +374,7 @@ export const AppRouter: React.FC = () => {
           <Route
             path="admin/consultations"
             element={
-              <RequireRole allowed={['admin', 'advisor']}>
+              <RequireRole allowed={['admin', 'advisor']} seniorAdminOnly>
                 <ConsultationCrmWorkspace />
               </RequireRole>
             }
@@ -291,8 +382,72 @@ export const AppRouter: React.FC = () => {
           <Route
             path="consultations"
             element={
-              <RequireRole allowed={['admin', 'advisor']}>
+              <RequireRole allowed={['admin', 'advisor']} seniorAdminOnly>
                 <ConsultationCrmWorkspace />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="admin/blog"
+            element={
+              <RequireRole allowed={['admin']}>
+                <BlogWorkspace />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="admin/blog/new"
+            element={
+              <RequireRole allowed={['admin']}>
+                <BlogEditorPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="admin/blog/edit/:id"
+            element={
+              <RequireRole allowed={['admin']}>
+                <BlogEditorPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="writer"
+            element={
+              <RequireRole allowed={['writer', 'admin']}>
+                <BlogWorkspace />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="writer/new"
+            element={
+              <RequireRole allowed={['writer', 'admin']}>
+                <BlogEditorPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="writer/edit/:id"
+            element={
+              <RequireRole allowed={['writer', 'admin']}>
+                <BlogEditorPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="admin/orders"
+            element={
+              <RequireRole allowed={['admin']} seniorAdminOnly>
+                <AdminWorkspace />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="admin/more"
+            element={
+              <RequireRole allowed={['admin']} seniorAdminOnly>
+                <AdminWorkspace />
               </RequireRole>
             }
           />

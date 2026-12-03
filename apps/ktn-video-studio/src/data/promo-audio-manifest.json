@@ -1,0 +1,296 @@
+{
+  "fps": 30,
+  "totalFrames": 2349,
+  "totalSeconds": 78.3,
+  "sfx": {
+    "bgm": "audio/promo/bgm_cheerful.mp3",
+    "pop": "audio/promo/sfx_pop.mp3",
+    "sparkle": "audio/promo/sfx_sparkle.mp3"
+  },
+  "scenes": [
+    {
+      "id": "p_01_hook",
+      "audioFile": "audio/promo/p_01_hook.mp3",
+      "audioDurationMs": 6573,
+      "audioStartOffsetFrames": 9,
+      "audioDurationFrames": 198,
+      "fromFrame": 0,
+      "durationFrames": 219
+    },
+    {
+      "id": "p_02_schedule",
+      "audioFile": "audio/promo/p_02_schedule.mp3",
+      "audioDurationMs": 6803,
+      "audioStartOffsetFrames": 9,
+      "audioDurationFrames": 205,
+      "fromFrame": 219,
+      "durationFrames": 226
+    },
+    {
+      "id": "p_03_learning_hw",
+      "audioFile": "audio/promo/p_03_learning_hw.mp3",
+      "audioDurationMs": 10205,
+      "audioStartOffsetFrames": 9,
+      "audioDurationFrames": 307,
+      "fromFrame": 445,
+      "durationFrames": 328
+    },
+    {
+      "id": "p_04_radicals",
+      "audioFile": "audio/promo/p_04_radicals.mp3",
+      "audioDurationMs": 8131,
+      "audioStartOffsetFrames": 9,
+      "audioDurationFrames": 244,
+      "fromFrame": 773,
+      "durationFrames": 265
+    },
+    {
+      "id": "p_05_flashcards",
+      "audioFile": "audio/promo/p_05_flashcards.mp3",
+      "audioDurationMs": 5453,
+      "audioStartOffsetFrames": 9,
+      "audioDurationFrames": 164,
+      "fromFrame": 1038,
+      "durationFrames": 185
+    },
+    {
+      "id": "p_06_games_pvp",
+      "audioFile": "audio/promo/p_06_games_pvp.mp3",
+      "audioDurationMs": 6646,
+      "audioStartOffsetFrames": 9,
+      "audioDurationFrames": 200,
+      "fromFrame": 1223,
+      "durationFrames": 221
+    },
+    {
+      "id": "p_07_leaderboard",
+      "audioFile": "audio/promo/p_07_leaderboard.mp3",
+      "audioDurationMs": 5524,
+      "audioStartOffsetFrames": 9,
+      "audioDurationFrames": 166,
+      "fromFrame": 1444,
+      "durationFrames": 187
+    },
+    {
+      "id": "p_08_chat",
+      "audioFile": "audio/promo/p_08_chat.mp3",
+      "audioDurationMs": 5521,
+      "audioStartOffsetFrames": 9,
+      "audioDurationFrames": 166,
+      "fromFrame": 1631,
+      "durationFrames": 187
+    },
+    {
+      "id": "p_09_install_desktop",
+      "audioFile": "audio/promo/p_09_install_desktop.mp3",
+      "audioDurationMs": 7683,
+      "audioStartOffsetFrames": 9,
+      "audioDurationFrames": 231,
+      "fromFrame": 1818,
+      "durationFrames": 252
+    },
+    {
+      "id": "p_10_enable_notif_desktop",
+      "audioFile": "audio/promo/p_10_enable_notif_desktop.mp3",
+      "audioDurationMs": 7901,
+      "audioStartOffsetFrames": 9,
+      "audioDurationFrames": 238,
+      "fromFrame": 2070,
+      "durationFrames": 279
+    }
+  ],
+  "variants": {
+    "desktop": {
+      "totalFrames": 2349,
+      "totalSeconds": 78.3,
+      "scenes": [
+        {
+          "id": "p_01_hook",
+          "audioFile": "audio/promo/p_01_hook.mp3",
+          "audioDurationMs": 6573,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 198,
+          "fromFrame": 0,
+          "durationFrames": 219
+        },
+        {
+          "id": "p_02_schedule",
+          "audioFile": "audio/promo/p_02_schedule.mp3",
+          "audioDurationMs": 6803,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 205,
+          "fromFrame": 219,
+          "durationFrames": 226
+        },
+        {
+          "id": "p_03_learning_hw",
+          "audioFile": "audio/promo/p_03_learning_hw.mp3",
+          "audioDurationMs": 10205,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 307,
+          "fromFrame": 445,
+          "durationFrames": 328
+        },
+        {
+          "id": "p_04_radicals",
+          "audioFile": "audio/promo/p_04_radicals.mp3",
+          "audioDurationMs": 8131,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 244,
+          "fromFrame": 773,
+          "durationFrames": 265
+        },
+        {
+          "id": "p_05_flashcards",
+          "audioFile": "audio/promo/p_05_flashcards.mp3",
+          "audioDurationMs": 5453,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 164,
+          "fromFrame": 1038,
+          "durationFrames": 185
+        },
+        {
+          "id": "p_06_games_pvp",
+          "audioFile": "audio/promo/p_06_games_pvp.mp3",
+          "audioDurationMs": 6646,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 200,
+          "fromFrame": 1223,
+          "durationFrames": 221
+        },
+        {
+          "id": "p_07_leaderboard",
+          "audioFile": "audio/promo/p_07_leaderboard.mp3",
+          "audioDurationMs": 5524,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 166,
+          "fromFrame": 1444,
+          "durationFrames": 187
+        },
+        {
+          "id": "p_08_chat",
+          "audioFile": "audio/promo/p_08_chat.mp3",
+          "audioDurationMs": 5521,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 166,
+          "fromFrame": 1631,
+          "durationFrames": 187
+        },
+        {
+          "id": "p_09_install_desktop",
+          "audioFile": "audio/promo/p_09_install_desktop.mp3",
+          "audioDurationMs": 7683,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 231,
+          "fromFrame": 1818,
+          "durationFrames": 252
+        },
+        {
+          "id": "p_10_enable_notif_desktop",
+          "audioFile": "audio/promo/p_10_enable_notif_desktop.mp3",
+          "audioDurationMs": 7901,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 238,
+          "fromFrame": 2070,
+          "durationFrames": 279
+        }
+      ]
+    },
+    "mobile": {
+      "totalFrames": 2522,
+      "totalSeconds": 84.07,
+      "scenes": [
+        {
+          "id": "p_01_hook",
+          "audioFile": "audio/promo/p_01_hook.mp3",
+          "audioDurationMs": 6573,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 198,
+          "fromFrame": 0,
+          "durationFrames": 219
+        },
+        {
+          "id": "p_02_schedule",
+          "audioFile": "audio/promo/p_02_schedule.mp3",
+          "audioDurationMs": 6803,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 205,
+          "fromFrame": 219,
+          "durationFrames": 226
+        },
+        {
+          "id": "p_03_learning_hw",
+          "audioFile": "audio/promo/p_03_learning_hw.mp3",
+          "audioDurationMs": 10205,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 307,
+          "fromFrame": 445,
+          "durationFrames": 328
+        },
+        {
+          "id": "p_04_radicals",
+          "audioFile": "audio/promo/p_04_radicals.mp3",
+          "audioDurationMs": 8131,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 244,
+          "fromFrame": 773,
+          "durationFrames": 265
+        },
+        {
+          "id": "p_05_flashcards",
+          "audioFile": "audio/promo/p_05_flashcards.mp3",
+          "audioDurationMs": 5453,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 164,
+          "fromFrame": 1038,
+          "durationFrames": 185
+        },
+        {
+          "id": "p_06_games_pvp",
+          "audioFile": "audio/promo/p_06_games_pvp.mp3",
+          "audioDurationMs": 6646,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 200,
+          "fromFrame": 1223,
+          "durationFrames": 221
+        },
+        {
+          "id": "p_07_leaderboard",
+          "audioFile": "audio/promo/p_07_leaderboard.mp3",
+          "audioDurationMs": 5524,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 166,
+          "fromFrame": 1444,
+          "durationFrames": 187
+        },
+        {
+          "id": "p_08_chat",
+          "audioFile": "audio/promo/p_08_chat.mp3",
+          "audioDurationMs": 5521,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 166,
+          "fromFrame": 1631,
+          "durationFrames": 187
+        },
+        {
+          "id": "p_09_install_mobile",
+          "audioFile": "audio/promo/p_09_install_mobile.mp3",
+          "audioDurationMs": 11763,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 353,
+          "fromFrame": 1818,
+          "durationFrames": 374
+        },
+        {
+          "id": "p_10_enable_notif_mobile",
+          "audioFile": "audio/promo/p_10_enable_notif_mobile.mp3",
+          "audioDurationMs": 9614,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 289,
+          "fromFrame": 2192,
+          "durationFrames": 330
+        }
+      ]
+    }
+  }
+}

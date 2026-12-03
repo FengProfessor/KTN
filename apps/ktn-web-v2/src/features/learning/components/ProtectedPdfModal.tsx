@@ -108,7 +108,7 @@ function loadPdfJsFromCdn(): Promise<PdfJsLibGlobal> {
       }
     }
     pdfJsLoadPromise = null;
-    throw new Error('Không tải được trình xem tài liệu PDF từ các máy chủ CDN. Vui lòng thử lại.');
+    throw new Error('Không tải được tài liệu. Vui lòng thử lại.');
   })();
   return pdfJsLoadPromise;
 }
@@ -350,7 +350,7 @@ export const ProtectedPdfModal: React.FC<ProtectedPdfModalProps> = ({
                 <ShieldCheck className="h-3 w-3" />
                 {material.canDownload
                   ? tr('Vở luyện viết · Có thể tải in', 'Practice Sheet · Printable')
-                  : tr('Tài liệu bảo vệ bản quyền', 'Copyright Protected Material')}
+                  : tr('Tài liệu bản quyền', 'Protected Material')}
               </span>
             </div>
             <h3 className="mt-0.5 truncate font-display text-xs font-bold text-white sm:text-sm">
@@ -377,10 +377,11 @@ export const ProtectedPdfModal: React.FC<ProtectedPdfModalProps> = ({
               data-testid="pdf-prev-page-btn"
               disabled={pageNumber <= 1 || isLoadingDoc}
               onClick={() => goToPage(pageNumber - 1)}
-              className="inline-flex h-8 items-center gap-1 rounded-lg border border-stone-700 bg-stone-800 px-2.5 font-bold text-stone-200 hover:bg-stone-700 disabled:opacity-40"
+              aria-label={tr('Trang trước', 'Previous page')}
+              title={tr('Trang trước', 'Previous page')}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-stone-700 bg-stone-800 text-stone-200 hover:bg-stone-700 disabled:opacity-40"
             >
-              <ChevronLeft className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{tr('Trang trước', 'Prev')}</span>
+              <ChevronLeft className="h-4 w-4" />
             </button>
 
             <form
@@ -415,10 +416,11 @@ export const ProtectedPdfModal: React.FC<ProtectedPdfModalProps> = ({
               data-testid="pdf-next-page-btn"
               disabled={(numPages > 0 && pageNumber >= numPages) || isLoadingDoc}
               onClick={() => goToPage(pageNumber + 1)}
-              className="inline-flex h-8 items-center gap-1 rounded-lg border border-stone-700 bg-stone-800 px-2.5 font-bold text-stone-200 hover:bg-stone-700 disabled:opacity-40"
+              aria-label={tr('Trang sau', 'Next page')}
+              title={tr('Trang sau', 'Next page')}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-stone-700 bg-stone-800 text-stone-200 hover:bg-stone-700 disabled:opacity-40"
             >
-              <span className="hidden sm:inline">{tr('Trang sau', 'Next')}</span>
-              <ChevronRight className="h-3.5 w-3.5" />
+              <ChevronRight className="h-4 w-4" />
             </button>
           </div>
 
@@ -526,7 +528,7 @@ export const ProtectedPdfModal: React.FC<ProtectedPdfModalProps> = ({
                 {isRenderingPage && !isLoadingDoc && (
                   <div className="pointer-events-none absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-stone-950/80 px-2.5 py-1 text-[10px] font-semibold text-amber-300">
                     <Loader2 className="h-3 w-3 animate-spin" />
-                    <span>{tr('Đang kết xuất...', 'Rendering...')}</span>
+                    <span>{tr('Đang tải...', 'Loading...')}</span>
                   </div>
                 )}
               </div>

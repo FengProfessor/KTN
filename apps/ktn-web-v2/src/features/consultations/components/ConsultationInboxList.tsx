@@ -1,12 +1,23 @@
-import React from 'react';
-import { Search, UserCheck, Clock, AlertCircle, ChevronLeft, ChevronRight } from 'lucide-react';
+import React, { useState } from 'react';
+import {
+  Search,
+  UserCheck,
+  SlidersHorizontal,
+  X,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
 import { useI18n } from '@/i18n';
 import type {
   ConsultationAdvisor,
   ConsultationChannel,
   ConsultationInboxItem,
+  ConsultationSupportCategory,
 } from '@/types/ktn.types';
-import { formatVnDateTime, getChannelBadgeMeta } from '../utils/consultationHelpers';
+import {
+  getSupportCategoryMeta,
+  SUPPORT_CATEGORY_OPTIONS,
+} from '../utils/consultationHelpers';
 
 interface ConsultationInboxListProps {
   items: ConsultationInboxItem[];
@@ -15,6 +26,7 @@ interface ConsultationInboxListProps {
   selectedId: string | null;
   channelFilter: ConsultationChannel | '';
   statusFilter: string;
+  categoryFilter: ConsultationSupportCategory | '';
   ownerFilter: string;
   searchQuery: string;
   offset: number;
@@ -23,6 +35,7 @@ interface ConsultationInboxListProps {
   advisors: ConsultationAdvisor[];
   onChannelChange: (channel: ConsultationChannel | '') => void;
   onStatusChange: (status: string) => void;
+  onCategoryChange: (category: ConsultationSupportCategory | '') => void;
   onOwnerChange: (owner: string) => void;
   onSearchChange: (q: string) => void;
   onPageChange: (nextOffset: number) => void;
@@ -50,21 +63,57 @@ export function formatConsultationLeadTitle(
   return `${chLabel} #${item.id.slice(-4)}`;
 }
 
+function getLeadInitials(name: string): string {
+  const words = String(name || '')
+    .replace(/[#()\d·_-]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (words.length >= 2) {
+    return `${words[0][0]}${words[words.length - 1][0]}`.toUpperCase();
+  }
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return 'KW';
+}
+
+function formatCompactTime(iso?: string | null): string {
+  if (!iso) return '';
+  const ts = Date.parse(iso);
+  if (!Number.isFinite(ts)) return '';
+  const d = new Date(ts);
+  const now = new Date();
+  const fmtDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+  if (fmtDate.format(d) === fmtDate.format(now)) {
+    return new Intl.DateTimeFormat('vi-VN', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(d);
+  }
+  return new Intl.DateTimeFormat('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    day: '2-digit',
+    month: '2-digit',
+  }).format(d);
+}
+
 export const ConsultationInboxList: React.FC<ConsultationInboxListProps> = ({
   items,
   hasMore,
   isLoading,
   selectedId,
-  channelFilter,
+  channelFilter: _channelFilter,
   statusFilter,
+  categoryFilter,
   ownerFilter,
   searchQuery,
   offset,
   isManager,
   currentEmail,
   advisors,
-  onChannelChange,
+  onChannelChange: _onChannelChange,
   onStatusChange,
+  onCategoryChange,
   onOwnerChange,
   onSearchChange,
   onPageChange,
@@ -73,33 +122,31 @@ export const ConsultationInboxList: React.FC<ConsultationInboxListProps> = ({
   claimingId,
 }) => {
   const { lang, tr } = useI18n();
-
-  const channels: Array<{ value: ConsultationChannel | ''; label: string }> = [
-    { value: '', label: tr('Tất cả', 'All') },
-    { value: 'zalo_oa', label: 'Zalo OA' },
-    { value: 'web', label: 'Web' },
-    { value: 'messenger', label: 'Messenger' },
-  ];
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
 
   const statuses: Array<{ value: string; label: string }> = [
-    { value: '', label: tr('Mọi trạng thái', 'All') },
-    { value: 'needs_attention', label: tr('🔥 Cần xử lý', 'Needs Attention') },
+    { value: '', label: tr('Mọi trạng thái', 'All statuses') },
+    { value: 'needs_attention', label: tr('Cần xử lý', 'Needs Attention') },
     { value: 'waiting', label: tr('Chờ nhận', 'Waiting') },
     { value: 'unanswered', label: tr('Chưa trả lời', 'Unanswered') },
-    { value: 'overdue', label: tr('Quá hạn hẹn', 'Overdue') },
-    { value: 'open', label: tr('Đang xử lý', 'Open') },
-    { value: 'paid_pending', label: tr('Đã trả · Chờ duyệt', 'Paid pending') },
-    { value: 'bot', label: 'Bot' },
+    { value: 'overdue', label: tr('Quá hạn', 'Overdue') },
+    { value: 'open', label: tr('Đang tư vấn', 'Open') },
+    { value: 'paid_pending', label: tr('Đã TT · Chờ duyệt', 'Paid pending') },
+    { value: 'bot', label: tr('Tự động', 'Auto') },
     { value: 'closed', label: tr('Đã đóng', 'Closed') },
   ];
 
   const quickStatusPills: Array<{ value: string; label: string }> = [
     { value: '', label: tr('Tất cả', 'All') },
-    { value: 'needs_attention', label: tr('🔥 Cần xử lý', 'Needs Attention') },
-    { value: 'open', label: tr('💬 Đang tư vấn', 'Open') },
-    { value: 'bot', label: tr('🤖 Bot tự tiếp', 'Bot') },
-    { value: 'closed', label: tr('✅ Đã đóng', 'Closed') },
+    { value: 'needs_attention', label: tr('Cần xử lý', 'Action') },
+    { value: 'bot', label: tr('Tự động', 'Auto') },
+    { value: 'closed', label: tr('Đã đóng', 'Done') },
   ];
+
+  const isCustomStatusFilter =
+    Boolean(statusFilter) && !quickStatusPills.some((p) => p.value === statusFilter);
+  const activeAdvancedCount =
+    (categoryFilter ? 1 : 0) + (ownerFilter ? 1 : 0) + (isCustomStatusFilter ? 1 : 0);
 
   const sortedItems =
     statusFilter === '' || statusFilter === 'needs_attention'
@@ -117,20 +164,56 @@ export const ConsultationInboxList: React.FC<ConsultationInboxListProps> = ({
       : items;
 
   return (
-    <div className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xs">
-      <div className="space-y-2 border-b border-stone-200 p-3">
-        {/* Quick Status Filter Pills */}
-        <div className="flex flex-wrap gap-1" data-testid="crm-quick-status-pills">
+    <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xs">
+      {/* Meta-style 2-row compact header: Row 1 Search + Filter button, Row 2 4 Smart Folders */}
+      <div className="shrink-0 space-y-2 border-b border-stone-200 p-2.5">
+        <div className="flex items-center gap-1.5">
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-stone-400" />
+            <input
+              type="text"
+              data-testid="crm-inbox-search-input"
+              value={searchQuery}
+              onChange={(e) => onSearchChange(e.target.value)}
+              placeholder={tr('Tìm khách, SĐT, mã phiếu...', 'Search name, phone, code...')}
+              className="h-8 w-full rounded-xl border border-stone-200 bg-stone-50 pl-8 pr-2.5 text-xs text-stone-900 placeholder:text-stone-400 focus:border-red-800 focus:bg-white focus:outline-none"
+            />
+          </div>
+          <button
+            type="button"
+            data-testid="crm-toggle-filters-btn"
+            onClick={() => setShowAdvancedFilters((prev) => !prev)}
+            className={`relative inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-xl border text-xs font-bold transition-colors ${
+              activeAdvancedCount > 0 ? 'px-2' : 'w-8'
+            } ${
+              showAdvancedFilters || activeAdvancedCount > 0
+                ? 'border-red-300 bg-red-50 text-red-900'
+                : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
+            }`}
+            title={tr('Bộ lọc', 'Filters')}
+            aria-label={tr('Bộ lọc', 'Filters')}
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+            {activeAdvancedCount > 0 && (
+              <span className="rounded-full bg-red-700 px-1.5 text-[10px] font-extrabold text-white">
+                {activeAdvancedCount}
+              </span>
+            )}
+          </button>
+        </div>
+
+        {/* 4 Smart Folders (Meta Business Suite style) */}
+        <div className="grid grid-cols-4 gap-1 rounded-xl bg-stone-100 p-0.5" data-testid="crm-quick-status-pills">
           {quickStatusPills.map((s) => (
             <button
               key={s.value || 'all-status'}
               type="button"
               data-testid={`crm-quick-status-${s.value || 'all'}`}
               onClick={() => onStatusChange(s.value)}
-              className={`rounded-full border px-2 py-0.5 text-[10px] font-bold transition-colors ${
+              className={`truncate rounded-lg px-1.5 py-1 text-[11px] font-bold transition-colors ${
                 statusFilter === s.value
-                  ? 'border-amber-700 bg-amber-100 text-amber-950'
-                  : 'border-stone-200 bg-white text-stone-600 hover:bg-stone-100'
+                  ? 'bg-white text-red-900 shadow-2xs'
+                  : 'text-stone-600 hover:text-stone-900'
               }`}
             >
               {s.label}
@@ -138,74 +221,112 @@ export const ConsultationInboxList: React.FC<ConsultationInboxListProps> = ({
           ))}
         </div>
 
-        {/* Channel filter pills */}
-        <div className="flex flex-wrap gap-1">
-          {channels.map((c) => (
-            <button
-              key={c.value || 'all'}
-              type="button"
-              data-testid={`crm-channel-filter-${c.value || 'all'}`}
-              onClick={() => onChannelChange(c.value)}
-              className={`rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ${
-                channelFilter === c.value
-                  ? 'border-red-800 bg-red-800 text-white'
-                  : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
-              }`}
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
+        {/* Active Advanced Filter Chips (when collapsed) */}
+        {!showAdvancedFilters && activeAdvancedCount > 0 && (
+          <div className="flex flex-wrap items-center gap-1 text-[10px]">
+            {categoryFilter && (
+              <button
+                type="button"
+                onClick={() => onCategoryChange('')}
+                className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-stone-100 px-2 py-0.5 font-semibold text-stone-800 hover:bg-stone-200"
+              >
+                <span>{getSupportCategoryMeta(categoryFilter, lang).label}</span>
+                <X className="h-2.5 w-2.5" />
+              </button>
+            )}
+            {ownerFilter && (
+              <button
+                type="button"
+                onClick={() => onOwnerChange('')}
+                className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-stone-100 px-2 py-0.5 font-semibold text-stone-800 hover:bg-stone-200"
+              >
+                <span className="max-w-[110px] truncate">{ownerFilter === 'unassigned' ? tr('Chưa phân công', 'Unassigned') : ownerFilter}</span>
+                <X className="h-2.5 w-2.5" />
+              </button>
+            )}
+            {isCustomStatusFilter && (
+              <button
+                type="button"
+                onClick={() => onStatusChange('')}
+                className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2 py-0.5 font-semibold text-red-900 hover:bg-red-100"
+              >
+                <span>{statuses.find((s) => s.value === statusFilter)?.label || statusFilter}</span>
+                <X className="h-2.5 w-2.5" />
+              </button>
+            )}
+          </div>
+        )}
 
-        {/* Status & Owner filters */}
-        <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-          <select
-            data-testid="crm-status-filter"
-            value={statusFilter}
-            onChange={(e) => onStatusChange(e.target.value)}
-            className="w-full min-w-0 rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs font-semibold text-stone-800"
-          >
-            {statuses.map((s) => (
-              <option key={s.value || 'all'} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </select>
+        {/* Collapsible Advanced Filters */}
+        {showAdvancedFilters && (
+          <div className="space-y-1.5 rounded-xl border border-stone-200 bg-stone-50 p-2">
+            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              <select
+                data-testid="crm-category-filter"
+                value={categoryFilter}
+                onChange={(e) => onCategoryChange(e.target.value as ConsultationSupportCategory | '')}
+                className="w-full min-w-0 rounded-lg border border-stone-200 bg-white px-2 py-1 text-[11px] font-semibold text-stone-800"
+              >
+                <option value="">{tr('Mọi phân loại hỗ trợ', 'All categories')}</option>
+                {SUPPORT_CATEGORY_OPTIONS.map((c) => (
+                  <option key={c.value} value={c.value}>
+                    {lang === 'en' ? c.labelEn : c.labelVi}
+                  </option>
+                ))}
+              </select>
 
-          {isManager && (
-            <select
-              data-testid="crm-owner-filter"
-              value={ownerFilter}
-              onChange={(e) => onOwnerChange(e.target.value)}
-              className="w-full min-w-0 rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs font-semibold text-stone-800"
-            >
-              <option value="">{tr('Mọi nhân viên', 'All advisors')}</option>
-              <option value="unassigned">{tr('Chưa phân công', 'Unassigned')}</option>
-              {advisors.map((a) => (
-                <option key={a.email} value={a.email}>
-                  {a.name || a.email}
-                </option>
-              ))}
-            </select>
-          )}
-        </div>
+              <select
+                data-testid="crm-status-filter"
+                value={statusFilter}
+                onChange={(e) => onStatusChange(e.target.value)}
+                className="w-full min-w-0 rounded-lg border border-stone-200 bg-white px-2 py-1 text-[11px] font-semibold text-stone-800"
+              >
+                {statuses.map((s) => (
+                  <option key={s.value || 'all'} value={s.value}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
 
-        {/* Search */}
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-stone-400" />
-          <input
-            type="text"
-            data-testid="crm-inbox-search-input"
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder={tr('Tìm tên khách, SĐT, zalo_user_id, nội dung...', 'Search name, phone, zalo_user_id...')}
-            className="w-full rounded-xl border border-stone-200 bg-stone-50 py-1.5 pl-8 pr-3 text-xs text-stone-900 focus:border-red-800 focus:bg-white focus:outline-none"
-          />
-        </div>
+              {isManager && (
+                <select
+                  data-testid="crm-owner-filter"
+                  value={ownerFilter}
+                  onChange={(e) => onOwnerChange(e.target.value)}
+                  className="w-full min-w-0 rounded-lg border border-stone-200 bg-white px-2 py-1 text-[11px] font-semibold text-stone-800 sm:col-span-2"
+                >
+                  <option value="">{tr('Mọi nhân viên', 'All advisors')}</option>
+                  <option value="unassigned">{tr('Chưa phân công', 'Unassigned')}</option>
+                  {advisors.map((a) => (
+                    <option key={a.email} value={a.email}>
+                      {a.name || a.email}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+
+            {activeAdvancedCount > 0 && (
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onCategoryChange('');
+                    onOwnerChange('');
+                    if (isCustomStatusFilter) onStatusChange('');
+                  }}
+                  className="text-[11px] font-bold text-red-800 hover:underline"
+                >
+                  {tr('Xóa bộ lọc nâng cao', 'Clear filters')}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* List */}
-      <div className="flex-1 divide-y divide-stone-100 overflow-y-auto">
+      {/* Compact Scannable Threads List */}
+      <div className="min-h-0 flex-1 divide-y divide-stone-100 overflow-y-auto">
         {isLoading && sortedItems.length === 0 ? (
           <div className="p-6 text-center text-xs text-stone-500">
             {tr('Đang tải hộp thư...', 'Loading inbox...')}
@@ -216,7 +337,6 @@ export const ConsultationInboxList: React.FC<ConsultationInboxListProps> = ({
           </div>
         ) : (
           sortedItems.map((item) => {
-            const channelMeta = getChannelBadgeMeta(item.channel);
             const isSelected = selectedId === item.id;
             const isUnassigned = !item.owner_email;
             const isLockedForAdvisor =
@@ -227,6 +347,15 @@ export const ConsultationInboxList: React.FC<ConsultationInboxListProps> = ({
               !isManager &&
               isUnassigned &&
               (item.status === 'waiting' || item.status === 'bot');
+            const displayTitle = formatConsultationLeadTitle(item);
+            const initials = getLeadInitials(displayTitle);
+            const avatarTone =
+              item.is_overdue || item.category === 'khieu_nai'
+                ? 'bg-red-100 text-red-900'
+                : item.student_code || item.verified_student_code
+                  ? 'bg-emerald-100 text-emerald-900'
+                  : 'bg-stone-200 text-stone-800';
+            const catMeta = getSupportCategoryMeta(item.category || 'tuyen_sinh', lang);
 
             return (
               <div
@@ -237,7 +366,7 @@ export const ConsultationInboxList: React.FC<ConsultationInboxListProps> = ({
                     onSelect(item);
                   }
                 }}
-                className={`p-3 transition-colors ${
+                className={`flex items-start gap-2.5 px-3 py-2.5 transition-colors ${
                   needsClaimFirst || isLockedForAdvisor ? 'cursor-default' : 'cursor-pointer'
                 } ${
                   isSelected
@@ -245,101 +374,102 @@ export const ConsultationInboxList: React.FC<ConsultationInboxListProps> = ({
                     : 'hover:bg-stone-50'
                 }`}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1">
-                      <span
-                        data-testid={`crm-inbox-channel-${item.id}`}
-                        className={`rounded border px-1.5 py-0.5 text-[10px] font-bold ${channelMeta.badgeClass}`}
-                      >
-                        {channelMeta.label}
+                {/* Avatar + Unread/Pending Dot */}
+                <div className="relative mt-0.5 shrink-0">
+                  <div
+                    className={`flex h-9 w-9 items-center justify-center rounded-full text-[11px] font-extrabold ${avatarTone}`}
+                  >
+                    {initials}
+                  </div>
+                  {item.reply_pending && item.status !== 'closed' && (
+                    <span
+                      title={tr('Chờ trả lời', 'Pending reply')}
+                      className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-red-600"
+                    />
+                  )}
+                </div>
+
+                {/* Main Content (3 compact rows) */}
+                <div className="min-w-0 flex-1">
+                  {/* Row 1: Title + Short Time */}
+                  <div className="flex items-baseline justify-between gap-2">
+                    <p
+                      className={`truncate text-[13px] ${
+                        item.reply_pending ? 'font-extrabold text-stone-950' : 'font-semibold text-stone-800'
+                      }`}
+                    >
+                      {displayTitle}
+                    </p>
+                    <span className="shrink-0 text-[10px] font-medium text-stone-400">
+                      {formatCompactTime(item.updated_at)}
+                    </span>
+                  </div>
+
+                  {/* Row 2: 1-line preview */}
+                  <p className="mt-0.5 truncate text-xs text-stone-500">
+                    {item.last_message_preview ? (
+                      <>
+                        <span className="font-medium text-stone-600">
+                          {item.last_message_sender === 'customer' || item.last_message_sender === 'external'
+                            ? tr('Khách: ', 'Guest: ')
+                            : item.last_message_sender === 'bot'
+                              ? tr('Trợ lý: ', 'Assistant: ')
+                              : item.last_message_sender === 'note'
+                                ? tr('Ghi chú: ', 'Note: ')
+                                : tr('Bạn: ', 'You: ')}
+                        </span>
+                        {item.last_message_preview}
+                      </>
+                    ) : (
+                      item.customer_phone || item.owner_email || tr('Hội thoại Web', 'Web conversation')
+                    )}
+                  </p>
+
+                  {/* Row 3: Category pill + secondary code/flag + ghost claim */}
+                  <div className="mt-1.5 flex items-center justify-between gap-1.5">
+                    <div className="flex min-w-0 flex-wrap items-center gap-1">
+                      <span className={`rounded border px-1.5 py-0 text-[10px] font-bold leading-4 ${catMeta.badgeClass}`}>
+                        {catMeta.label}
                       </span>
-                      <span className="rounded bg-stone-100 px-1.5 py-0.5 text-[10px] font-bold text-stone-700">
-                        {item.status}
-                      </span>
-                      {item.source_tag && (
-                        <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
-                          {item.source_tag}
+                      {item.ticket_code && (
+                        <span className="rounded bg-stone-100 px-1.5 py-0 font-mono text-[10px] font-semibold text-stone-700 leading-4">
+                          {item.ticket_code}
                         </span>
                       )}
-                      {item.reply_pending && (
-                        <span className="rounded-full bg-red-600 px-1.5 py-0.5 text-[9px] font-bold text-white">
-                          {tr('Chờ rep', 'Pending')}
+                      {item.is_overdue && (
+                        <span className="rounded bg-red-600 px-1.5 py-0 text-[9px] font-bold text-white leading-4">
+                          {tr('Quá hạn', 'Overdue')}
                         </span>
                       )}
-                      {item.has_paid_pending && (
-                        <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9px] font-bold text-white">
+                      {!item.is_overdue && item.has_paid_pending && (
+                        <span className="rounded bg-emerald-600 px-1.5 py-0 text-[9px] font-bold text-white leading-4">
                           {tr('Đã TT', 'Paid')}
+                        </span>
+                      )}
+                      {!item.is_overdue && !item.has_paid_pending && item.status === 'bot' && (
+                        <span className="rounded bg-indigo-50 px-1.5 py-0 text-[9px] font-bold text-indigo-800 leading-4">
+                          {tr('Tự động', 'Auto')}
                         </span>
                       )}
                     </div>
 
-                    <p className="mt-1 truncate text-xs font-bold text-stone-900">
-                      {formatConsultationLeadTitle(item)}
-                    </p>
-                    <p className="truncate text-[11px] text-stone-500">
-                      {item.customer_phone || tr('Chưa có SĐT', 'No phone')} ·{' '}
-                      {item.owner_email || tr('Chưa nhận', 'Unassigned')}
-                    </p>
-                    {item.last_message_preview && (
-                      <p className="mt-0.5 truncate text-[11px] text-stone-600">
-                        <span className="font-semibold text-stone-700">
-                          {item.last_message_sender === 'customer' || item.last_message_sender === 'external'
-                            ? tr('Khách: ', 'Guest: ')
-                            : item.last_message_sender === 'bot'
-                              ? 'Bot: '
-                              : item.last_message_sender === 'note'
-                                ? tr('Ghi chú: ', 'Note: ')
-                                : tr('TVV: ', 'Staff: ')}
-                        </span>
-                        {item.last_message_preview}
-                      </p>
+                    {(isUnassigned || needsClaimFirst) && (
+                      <button
+                        type="button"
+                        data-testid={`crm-claim-btn-${item.id}`}
+                        disabled={claimingId === item.id}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void onClaim(item.id);
+                        }}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-red-300 bg-white px-2 py-0.5 text-[10px] font-bold text-red-800 hover:bg-red-50 disabled:opacity-50"
+                      >
+                        <UserCheck className="h-2.5 w-2.5" />
+                        <span>{tr('Nhận ca', 'Claim')}</span>
+                      </button>
                     )}
                   </div>
-
-                  <span className="shrink-0 text-[10px] text-stone-400">
-                    {formatVnDateTime(item.updated_at, lang)}
-                  </span>
                 </div>
-
-                {item.student_code && (
-                  <div className="mt-1">
-                    <span className="inline-block rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-900">
-                      HV: {item.student_code}
-                    </span>
-                  </div>
-                )}
-
-                {item.follow_up_at && (
-                  <p className="mt-1 flex items-center gap-1 text-[10px] font-semibold text-amber-800">
-                    <Clock className="h-3 w-3" />
-                    {tr('Hẹn:', 'Follow-up:')} {formatVnDateTime(item.follow_up_at, lang)}
-                  </p>
-                )}
-
-                {(isUnassigned || needsClaimFirst) && (
-                  <div className="mt-2 flex items-center justify-between gap-2">
-                    {needsClaimFirst && (
-                      <span className="flex items-center gap-1 text-[10px] font-semibold text-amber-800">
-                        <AlertCircle className="h-3 w-3" />
-                        {tr('Nhận ca để xem chi tiết', 'Claim to read')}
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      data-testid={`crm-claim-btn-${item.id}`}
-                      disabled={claimingId === item.id}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        void onClaim(item.id);
-                      }}
-                      className="ml-auto inline-flex items-center gap-1 rounded-lg bg-red-800 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-red-900 disabled:opacity-50"
-                    >
-                      <UserCheck className="h-3 w-3" />
-                      <span>{tr('Nhận ca', 'Claim')}</span>
-                    </button>
-                  </div>
-                )}
               </div>
             );
           })
@@ -353,10 +483,11 @@ export const ConsultationInboxList: React.FC<ConsultationInboxListProps> = ({
             type="button"
             disabled={offset === 0}
             onClick={() => onPageChange(Math.max(0, offset - 50))}
-            className="inline-flex items-center gap-1 rounded-lg border border-stone-200 px-2.5 py-1 font-bold text-stone-700 disabled:opacity-40"
+            aria-label={tr('Trang trước', 'Previous page')}
+            title={tr('Trang trước', 'Previous page')}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-stone-200 text-stone-700 hover:bg-stone-50 disabled:opacity-40"
           >
-            <ChevronLeft className="h-3.5 w-3.5" />
-            {tr('Trước', 'Prev')}
+            <ChevronLeft className="h-4 w-4" />
           </button>
           <span className="text-[11px] text-stone-500">
             {offset + 1} – {offset + items.length}
@@ -365,10 +496,11 @@ export const ConsultationInboxList: React.FC<ConsultationInboxListProps> = ({
             type="button"
             disabled={!hasMore}
             onClick={() => onPageChange(offset + 50)}
-            className="inline-flex items-center gap-1 rounded-lg border border-stone-200 px-2.5 py-1 font-bold text-stone-700 disabled:opacity-40"
+            aria-label={tr('Trang sau', 'Next page')}
+            title={tr('Trang sau', 'Next page')}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-stone-200 text-stone-700 hover:bg-stone-50 disabled:opacity-40"
           >
-            {tr('Sau', 'Next')}
-            <ChevronRight className="h-3.5 w-3.5" />
+            <ChevronRight className="h-4 w-4" />
           </button>
         </div>
       )}

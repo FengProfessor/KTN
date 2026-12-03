@@ -25,7 +25,11 @@ import {
   applyJiangshiPoseToDom,
   type JiangshiPartHandles,
 } from './JiangshiPuppet';
+import { CheeringMascotRig } from '../common/CheeringMascotRig';
+import { getDifficultyConfig, selectTieredDistractors } from '../../arena/difficultyEngine';
+import { recordSoloArenaSession } from '../../arena/arenaClient';
 import type { GameWord, GameSessionResult } from '../../types/game.types';
+import type { DifficultyTier, ScoreBreakdown } from '../../arena/types';
 
 const getNowMs = () =>
   typeof performance !== 'undefined' && typeof performance.now === 'function'
@@ -34,7 +38,9 @@ const getNowMs = () =>
 
 interface ZombieDefenderGameProps {
   levelId: string;
+  difficultyTier?: DifficultyTier;
   onBack: () => void;
+  onArenaComplete?: (breakdown: ScoreBreakdown) => void;
 }
 
 interface ZombieLaneItem {
@@ -65,7 +71,15 @@ const HIT_SHARD_OFFSETS = [
   { tx: '0px', ty: '26px', color: '#FB7185' },
 ] as const;
 
-export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({ levelId, onBack }) => {
+export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({
+  levelId,
+  difficultyTier,
+  onBack,
+  onArenaComplete,
+}) => {
+  const effectiveTier: DifficultyTier = difficultyTier ?? 1;
+  const tierCfg = getDifficultyConfig(effectiveTier);
+  const speedScale = difficultyTier ? tierCfg.baseSpeedFactor : 1.0;
   const { lang, isEn, tr } = useI18n();
   const langRef = useRef(lang);
   langRef.current = lang;
@@ -77,15 +91,42 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({ levelId,
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [defenderLane, setDefenderLane] = useState<number>(1);
   const [projectile, setProjectile] = useState<{ targetLane: number; targetX: number } | null>(null);
   const [hitBurst, setHitBurst] = useState<HitBurstEffect | null>(null);
   const [bambooDamaged, setBambooDamaged] = useState(false);
   const [result, setResult] = useState<GameSessionResult | null>(null);
+  const [arenaBreakdown, setArenaBreakdown] = useState<ScoreBreakdown | null>(null);
+  const arenaRecordedRef = useRef(false);
+  const isShooting = Boolean(projectile);
+
+  useEffect(() => {
+    if (!result) {
+      arenaRecordedRef.current = false;
+      setArenaBreakdown(null);
+      return;
+    }
+    if (arenaRecordedRef.current) return;
+    arenaRecordedRef.current = true;
+    recordSoloArenaSession({
+      mode: 'zombie-defender',
+      difficulty: effectiveTier,
+      levelId,
+      rawScore: result.score,
+      accuracy: result.accuracy,
+      bestCombo: result.streakBest || 0,
+      durationMs: result.timeSpentSeconds * 1000,
+    }).then((res) => {
+      setArenaBreakdown(res.breakdown);
+      onArenaComplete?.(res.breakdown);
+    });
+  }, [result, effectiveTier, levelId, onArenaComplete]);
 
   const TOTAL_WAVES = 12;
   const wordsPoolRef = useRef<GameWord[]>([]);
   const poolIdxRef = useRef<number>(0);
   const animationFrameRef = useRef<number | null>(null);
+  const lastRafTimeRef = useRef<number | null>(null);
   const lastTickTimeRef = useRef<number>(getNowMs());
   const lastDateTimeRef = useRef<number>(Date.now());
   const elapsedAnimSecRef = useRef<number>(0);
@@ -204,7 +245,10 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({ levelId,
 
       // Get 2 distractor meanings
       const activeLang = langRef.current;
-      const distractors = getDistractorWords(target, 2, levelId, activeLang);
+      const distractors =
+        effectiveTier >= 3
+          ? selectTieredDistractors(target, 2, effectiveTier, levelId)
+          : getDistractorWords(target, 2, levelId, activeLang);
       const rawOptions = [
         { text: getWordDisplayMeaning(target, activeLang), word: target, isCorrect: true },
         ...distractors.slice(0, 2).map((distWord) => ({
@@ -217,7 +261,7 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({ levelId,
       const shuffled = shuffleArray(rawOptions);
       waveSeqRef.current += 1;
       const newZombies: ZombieLaneItem[] = shuffled.map((opt, laneIdx) => {
-        const spawnX = 67 + Math.random() * 3;
+        const spawnX = 73 + Math.random() * 3;
         return {
           id: `zombie_r${waveSeqRef.current}_w${waveNumber}_lane${laneIdx}`,
           laneIndex: laneIdx,
@@ -235,8 +279,10 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({ levelId,
       elapsedAnimSecRef.current = 0;
       zombiesRef.current = newZombies;
       setZombies(newZombies);
+      setDefenderLane(1);
       setProjectile(null);
       setHitBurst(null);
+      lastRafTimeRef.current = null;
       lastTickTimeRef.current = getNowMs();
       lastDateTimeRef.current = Date.now();
     },
@@ -245,10 +291,6 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({ levelId,
 
   const initGame = useCallback(() => {
     clearAllTimeouts();
-    if (animationFrameRef.current) {
-      cancelAnimationFrame(animationFrameRef.current);
-      animationFrameRef.current = null;
-    }
     isWaveResolvedRef.current = false;
     if (seenLevelRef.current !== levelId) {
       seenWordIdsRef.current.clear();
@@ -275,6 +317,7 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({ levelId,
     setScore(0);
     setStreak(0);
     setIsPaused(false);
+    setDefenderLane(1);
     setProjectile(null);
     setHitBurst(null);
     setBambooDamaged(false);
@@ -304,6 +347,10 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({ levelId,
         zombiesRef.current.forEach((z) => {
           const unitEl = unitRefs.current[z.laneIndex];
           if (unitEl) {
+            const anchorLeft = `${z.spawnXPercent}%`;
+            if (unitEl.style.left !== anchorLeft) {
+              unitEl.style.left = anchorLeft;
+            }
             const dxPx = ((z.xPercent - z.spawnXPercent) / 100) * widthPx;
             unitEl.style.transform = `translate3d(${dxPx.toFixed(2)}px, -50%, 0)`;
           }
@@ -334,139 +381,151 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({ levelId,
     };
   }, [initGame, clearAllTimeouts]);
 
-  // Game loop: 60/120fps GPU compositor updates via direct DOM transform + kinematic rig
+  // Game loop: 60/120fps vsync-paced GPU compositor updates via direct DOM transform + kinematic rig
   useEffect(() => {
     if (isPaused || result) return;
 
     let cancelled = false;
+    lastRafTimeRef.current = null;
     lastTickTimeRef.current = getNowMs();
     lastDateTimeRef.current = Date.now();
 
-    const tick = () => {
-      if (cancelled || isWaveResolvedRef.current) return;
+    const tick = (rafTimestamp?: number) => {
+      if (cancelled) return;
 
       const perfNow = getNowMs();
       const dateNow = Date.now();
-      const perfDeltaMs = Math.max(0, perfNow - lastTickTimeRef.current);
       const dateDeltaMs = Math.max(0, dateNow - lastDateTimeRef.current);
-      // Use sub-ms performance.now() on real 60/120Hz displays; seamlessly follow Date.now() if fake timers advance Date without faking performance
+      const hasValidRafTs = typeof rafTimestamp === 'number' && Number.isFinite(rafTimestamp);
+      const primaryDeltaMs =
+        hasValidRafTs && lastRafTimeRef.current !== null && rafTimestamp >= lastRafTimeRef.current
+          ? rafTimestamp - lastRafTimeRef.current
+          : Math.max(0, perfNow - lastTickTimeRef.current);
+      // Use vsync-aligned RAF delta on real 60/120Hz displays; follow Date.now() if fake timers advance Date without faking performance/RAF
       const effectiveDeltaMs =
-        dateDeltaMs >= 4 && perfDeltaMs < dateDeltaMs * 0.4 ? dateDeltaMs : perfDeltaMs;
+        dateDeltaMs >= 4 && primaryDeltaMs < dateDeltaMs * 0.4 ? dateDeltaMs : primaryDeltaMs;
       // Clamp deltaSec to prevent teleporting when unpausing or lagging
-      const deltaSec = Math.min(0.08, Math.max(0, effectiveDeltaMs / 1000));
+      const deltaSec = Math.min(0.05, Math.max(0, effectiveDeltaMs / 1000));
+      lastRafTimeRef.current = hasValidRafTs ? rafTimestamp : null;
       lastTickTimeRef.current = perfNow;
       lastDateTimeRef.current = dateNow;
-      elapsedAnimSecRef.current += deltaSec;
 
-      // Average movement speed (% per second, gentle and child-friendly)
-      const speedPercent = 3.6;
-      let breachDetected = false;
-      const widthPx = stageWidthRef.current || battlefieldRef.current?.clientWidth || 0;
-      if (widthPx > 0) stageWidthRef.current = widthPx;
+      if (!isWaveResolvedRef.current) {
+        elapsedAnimSecRef.current += deltaSec;
 
-      const updated = zombiesRef.current.map((z) => {
-        if (z.isDefeated) return z;
+        // Average movement speed (% per second, scaled by cognitive tier & 73-76% spawn)
+        const speedPercent = 4.05 * speedScale;
+        let breachDetected = false;
+        const widthPx = stageWidthRef.current || battlefieldRef.current?.clientWidth || 0;
+        if (widthPx > 0) stageWidthRef.current = widthPx;
 
-        const pose = computeJiangshiKinematics(
-          elapsedAnimSecRef.current,
-          z.laneIndex,
-          reducedMotionRef.current
-        );
-        const nextX = z.xPercent - speedPercent * pose.strideMultiplier * deltaSec;
+        const list = zombiesRef.current;
+        for (let i = 0; i < list.length; i++) {
+          const z = list[i];
+          if (z.isDefeated) continue;
 
-        const unitEl = unitRefs.current[z.laneIndex];
-        if (unitEl) {
-          if (widthPx > 0) {
-            const dxPx = ((nextX - z.spawnXPercent) / 100) * widthPx;
-            unitEl.style.transform = `translate3d(${dxPx.toFixed(2)}px, -50%, 0)`;
-          } else {
-            // jsdom test environment fallback where clientWidth === 0
-            unitEl.style.left = `${nextX}%`;
-          }
-          unitEl.dataset.xPercent = nextX.toFixed(3);
-        }
+          const pose = computeJiangshiKinematics(
+            elapsedAnimSecRef.current,
+            z.laneIndex,
+            reducedMotionRef.current
+          );
+          const nextX = z.xPercent - speedPercent * pose.strideMultiplier * deltaSec;
+          z.xPercent = nextX;
 
-        applyJiangshiPoseToDom(partHandlesRef.current[z.laneIndex] ?? undefined, pose);
-
-        // Bamboo fence is at ~18% on the left
-        if (nextX <= 18) {
-          breachDetected = true;
-        }
-        return nextX === z.xPercent ? z : { ...z, xPercent: nextX };
-      });
-
-      zombiesRef.current = updated;
-
-      if (breachDetected && !isWaveResolvedRef.current && !cancelled) {
-        // Lock wave immediately so only 1 heart is lost and no multiple triggers fire
-        isWaveResolvedRef.current = true;
-        setZombies(updated);
-        playSfx('err');
-        streakRef.current = 0;
-        setStreak(0);
-        setBambooDamaged(true);
-        safeTimeout(() => setBambooDamaged(false), 350);
-
-        const nextHearts = Math.max(0, heartsRef.current - 1);
-        heartsRef.current = nextHearts;
-        setHearts(nextHearts);
-
-        if (nextHearts <= 0) {
-          // Game Over
-          safeTimeout(() => {
-            playSfx('gameover');
-            const currentScore = scoreRef.current;
-            const currentCorrect = correctCountRef.current;
-            const duration = Math.max(1, Math.round((Date.now() - startTimeRef.current) / 1000));
-            const isNew = currentScore > 0 ? saveHighScore('zombie-defender', levelId, currentScore) : false;
-            setResult({
-              modeId: 'zombie-defender',
-              levelId,
-              score: currentScore,
-              stars: 1,
-              correctCount: currentCorrect,
-              totalQuestions: waveRef.current,
-              accuracy: Math.round((currentCorrect / waveRef.current) * 100),
-              timeSpentSeconds: duration,
-              streakBest: bestStreakRef.current,
-              isNewRecord: isNew,
-            });
-          }, 200);
-        } else {
-          // Advance to next wave so player can continue with remaining hearts
-          safeTimeout(() => {
-            const nextW = waveRef.current + 1;
-            waveRef.current = nextW;
-            setWave(nextW);
-
-            if (nextW <= TOTAL_WAVES) {
-              setupWave(nextW);
+          const unitEl = unitRefs.current[z.laneIndex];
+          if (unitEl) {
+            if (widthPx > 0) {
+              const anchorLeft = `${z.spawnXPercent}%`;
+              if (unitEl.style.left !== anchorLeft) {
+                unitEl.style.left = anchorLeft;
+              }
+              const dxPx = ((nextX - z.spawnXPercent) / 100) * widthPx;
+              unitEl.style.transform = `translate3d(${dxPx.toFixed(2)}px, -50%, 0)`;
             } else {
-              // Reached end of waves
-              playSfx('win');
+              // jsdom test environment fallback where clientWidth === 0
+              unitEl.style.left = `${nextX}%`;
+            }
+          }
+
+          applyJiangshiPoseToDom(partHandlesRef.current[z.laneIndex] ?? undefined, pose);
+
+          // Bamboo fence is at ~18% on the left
+          if (nextX <= 18) {
+            breachDetected = true;
+          }
+        }
+
+        if (breachDetected && !isWaveResolvedRef.current && !cancelled) {
+          // Lock wave immediately so only 1 heart is lost and no multiple triggers fire
+          isWaveResolvedRef.current = true;
+          setZombies(list.map((z) => ({ ...z })));
+          playSfx('err');
+          streakRef.current = 0;
+          setStreak(0);
+          setBambooDamaged(true);
+          safeTimeout(() => setBambooDamaged(false), 350);
+
+          const nextHearts = Math.max(0, heartsRef.current - 1);
+          heartsRef.current = nextHearts;
+          setHearts(nextHearts);
+
+          if (nextHearts <= 0) {
+            // Game Over
+            safeTimeout(() => {
+              playSfx('gameover');
               const currentScore = scoreRef.current;
               const currentCorrect = correctCountRef.current;
-              const isNew = saveHighScore('zombie-defender', levelId, currentScore);
               const duration = Math.max(1, Math.round((Date.now() - startTimeRef.current) / 1000));
-              const stars: 1 | 2 | 3 = nextHearts === 3 ? 3 : nextHearts === 2 ? 2 : 1;
+              const isNew = currentScore > 0 ? saveHighScore('zombie-defender', levelId, currentScore) : false;
               setResult({
                 modeId: 'zombie-defender',
                 levelId,
                 score: currentScore,
-                stars,
+                stars: 1,
                 correctCount: currentCorrect,
-                totalQuestions: TOTAL_WAVES,
-                accuracy: Math.round((currentCorrect / TOTAL_WAVES) * 100),
+                totalQuestions: waveRef.current,
+                accuracy: Math.round((currentCorrect / waveRef.current) * 100),
                 timeSpentSeconds: duration,
                 streakBest: bestStreakRef.current,
                 isNewRecord: isNew,
               });
-            }
-          }, 500);
+            }, 200);
+          } else {
+            // Advance to next wave so player can continue with remaining hearts
+            safeTimeout(() => {
+              const nextW = waveRef.current + 1;
+              waveRef.current = nextW;
+              setWave(nextW);
+
+              if (nextW <= TOTAL_WAVES) {
+                setupWave(nextW);
+              } else {
+                // Reached end of waves
+                playSfx('win');
+                const currentScore = scoreRef.current;
+                const currentCorrect = correctCountRef.current;
+                const isNew = saveHighScore('zombie-defender', levelId, currentScore);
+                const duration = Math.max(1, Math.round((Date.now() - startTimeRef.current) / 1000));
+                const stars: 1 | 2 | 3 = nextHearts === 3 ? 3 : nextHearts === 2 ? 2 : 1;
+                setResult({
+                  modeId: 'zombie-defender',
+                  levelId,
+                  score: currentScore,
+                  stars,
+                  correctCount: currentCorrect,
+                  totalQuestions: TOTAL_WAVES,
+                  accuracy: Math.round((currentCorrect / TOTAL_WAVES) * 100),
+                  timeSpentSeconds: duration,
+                  streakBest: bestStreakRef.current,
+                  isNewRecord: isNew,
+                });
+              }
+            }, 500);
+          }
         }
       }
 
-      if (!cancelled && !isWaveResolvedRef.current) {
+      if (!cancelled) {
         animationFrameRef.current = requestAnimationFrame(tick);
       }
     };
@@ -475,7 +534,10 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({ levelId,
 
     return () => {
       cancelled = true;
-      if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
+        animationFrameRef.current = null;
+      }
     };
   }, [isPaused, result, levelId, setupWave, safeTimeout]);
 
@@ -490,7 +552,8 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({ levelId,
       playSfx('shoot');
       if (currentWord) speakChinese(currentWord.hanzi);
 
-      // Trigger projectile animation toward live zombie coordinate
+      // Aim Scholar Defender toward target lane and launch talisman bolt
+      setDefenderLane(liveZombie.laneIndex);
       setProjectile({ targetLane: liveZombie.laneIndex, targetX: liveZombie.xPercent });
 
       safeTimeout(() => {
@@ -612,14 +675,18 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({ levelId,
   return (
     <div
       data-testid="zombie-defender-game"
-      className="relative overflow-hidden mx-auto flex w-full max-w-3xl flex-col gap-2 rounded-2xl border-2 border-[#8B5E34]/60 p-1.5 shadow-xl sm:gap-2.5 sm:rounded-3xl sm:p-3.5"
+      className="relative overflow-hidden mx-auto flex w-full max-w-3xl flex-col gap-2 rounded-2xl border-2 border-[#8B5E34]/60 bg-gradient-to-b from-[#FAF2E1] via-[#F5E6CA] to-[#EAD4AF] p-1.5 shadow-xl sm:gap-2.5 sm:rounded-3xl sm:p-3.5"
     >
       {/* Scenic Oriental Temple-Garden Outer Frame */}
       <img
         src={ZOMBIE_OUTER_BG_IMG}
         alt=""
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+        className="pointer-events-none absolute inset-x-0 top-0 aspect-[16/10] w-full object-cover sm:inset-0 sm:aspect-auto sm:h-full"
+      />
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 aspect-[16/10] bg-gradient-to-b from-transparent via-transparent to-[#F5E6CA] sm:hidden"
+        aria-hidden="true"
       />
       <div
         className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#FFFDF8]/[0.72] via-[#FAF2E1]/[0.68] to-[#F3E4CA]/[0.78]"
@@ -734,13 +801,15 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({ levelId,
           </div>
 
           <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
-            <span
-              data-testid="zombie-target-pinyin"
-              className="font-mono text-xs font-extrabold text-[#5C3718] sm:text-sm"
-            >
-              {currentWord.pinyin}
-            </span>
-            {!isEn && currentWord.hanViet && (
+            {(!difficultyTier || tierCfg.showPinyin) && (
+              <span
+                data-testid="zombie-target-pinyin"
+                className="font-mono text-xs font-extrabold text-[#5C3718] sm:text-sm"
+              >
+                {currentWord.pinyin}
+              </span>
+            )}
+            {(!difficultyTier || tierCfg.showPinyin) && !isEn && currentWord.hanViet && (
               <span className="font-sans text-[10.5px] font-bold text-[#4A2511] sm:text-xs">
                 HV: {currentWord.hanViet}
               </span>
@@ -779,7 +848,7 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({ levelId,
         {/* Left Boundary: Multi-Stalk Vertical SVG Bamboo Palisade */}
         <div
           data-testid="zombie-bamboo-fence"
-          className={`pointer-events-none absolute top-0 bottom-0 left-0 z-20 w-8 overflow-hidden border-r-2 border-[#33691E]/75 shadow-md transition-all duration-150 sm:w-14 ${
+          className={`pointer-events-none absolute top-0 bottom-0 left-0 z-20 w-6 overflow-hidden border-r-2 border-[#33691E]/75 shadow-md transition-all duration-150 sm:w-11 ${
             bambooDamaged ? 'animate-shake ring-2 ring-red-500' : ''
           }`}
         >
@@ -851,6 +920,76 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({ levelId,
           )}
         </div>
 
+        {/* Scholar Defender (Tiểu Hùng) guarding the bamboo palisade & casting golden talisman bolts */}
+        <div
+          data-testid="zombie-defender-scholar"
+          data-shooting={isShooting ? '1' : '0'}
+          className="pointer-events-none absolute left-2.5 z-[21] transition-[top,transform] duration-150 ease-out sm:left-4"
+          style={{
+            top: `${(defenderLane + 0.5) * 33.33}%`,
+            transform: isShooting
+              ? 'translate3d(4px, -50%, 0) rotate(-6deg) scale(1.05)'
+              : 'translate3d(0px, -50%, 0)',
+          }}
+        >
+          <div className="relative flex items-center">
+            <CheeringMascotRig
+              kind="panda"
+              side="left"
+              size="xs"
+              mood={
+                isShooting
+                  ? 'cheer'
+                  : bambooDamaged
+                  ? 'oops'
+                  : streak >= 2
+                  ? 'combo'
+                  : 'idle'
+              }
+              combo={streak}
+            />
+
+            {/* Forward-aiming golden talisman & hand-seal recoil SVG */}
+            <svg
+              viewBox="0 0 28 24"
+              aria-hidden="true"
+              className={`pointer-events-none absolute -right-2.5 top-[52%] h-6 w-7 -translate-y-1/2 drop-shadow-sm transition-transform duration-150 ${
+                isShooting ? 'translate-x-1.5 -rotate-12 scale-110' : 'translate-x-0 rotate-0'
+              }`}
+              fill="none"
+            >
+              {/* Red-lacquer talisman scroll tip */}
+              <rect
+                x="2"
+                y="7"
+                width="14"
+                height="9"
+                rx="2"
+                fill="#FEF08A"
+                stroke="#B45309"
+                strokeWidth="1.4"
+              />
+              <path d="M5 11.5 H13" stroke="#B91C1C" strokeWidth="1.5" strokeLinecap="round" />
+              {/* Forward golden spark focus */}
+              <polygon
+                points="19,11.5 23,8 27,11.5 23,15"
+                fill="#FBBF24"
+                stroke="#92400E"
+                strokeWidth="1"
+              />
+            </svg>
+
+            {/* Golden cast ring flash when bolt fires */}
+            {isShooting && (
+              <span
+                data-testid="zombie-defender-cast-flash"
+                aria-hidden="true"
+                className="animate-drum-shockwave pointer-events-none absolute -right-3 top-1/2 h-8 w-8 -translate-y-1/2 rounded-full border-2 border-amber-300 bg-amber-400/30 shadow-[0_0_12px_rgba(251,191,36,0.75)]"
+              />
+            )}
+          </div>
+        </div>
+
         {/* Projectile animation (if shooting): preserves exact .bg-gradient-to-r.from-amber-400.to-red-600 */}
         {projectile && (
           <div
@@ -858,10 +997,10 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({ levelId,
             style={
               {
                 top: `${(projectile.targetLane + 0.5) * 33.33}%`,
-                left: `${Math.min(Math.max(projectile.targetX, 18), 75)}%`,
+                left: `${Math.min(Math.max(projectile.targetX, 18), 76)}%`,
                 '--bolt-from-x': `${-Math.max(
                   48,
-                  ((Math.min(Math.max(projectile.targetX, 18), 75) - 12) / 100) *
+                  ((Math.min(Math.max(projectile.targetX, 18), 76) - 12) / 100) *
                     (stageWidthRef.current || battlefieldRef.current?.clientWidth || 320)
                 )}px`,
               } as React.CSSProperties
@@ -926,7 +1065,7 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({ levelId,
                 willChange: 'transform',
               }}
             >
-              <div className="-translate-x-[38%] transition-transform duration-150 group-hover:scale-105 group-active:scale-95 sm:-translate-x-[28%] lg:-translate-x-[24%]">
+              <div className="-translate-x-[45%] transition-transform duration-150 group-hover:scale-105 group-active:scale-95 sm:-translate-x-[30%] lg:-translate-x-[24%]">
                 <div
                   className={`relative flex items-center ${
                     zombie.isDefeated
@@ -989,7 +1128,7 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({ levelId,
                   >
                     <div
                       data-testid={`zombie-bubble-${idx}`}
-                      className="flex min-h-[34px] max-w-[104px] items-center rounded-xl border-2 border-[#B8893E] bg-gradient-to-b from-[#FFFDF8] to-[#F5E6C8] px-2 py-1 shadow-[0_3px_0_rgba(110,70,25,0.25)] transition-colors group-hover:border-amber-600 group-hover:from-amber-50 group-hover:to-amber-100 sm:min-h-[38px] sm:max-w-[176px] sm:rounded-2xl sm:px-3 sm:py-1.5"
+                      className="flex min-h-[34px] max-w-[122px] items-center rounded-xl border-2 border-[#B8893E] bg-gradient-to-b from-[#FFFDF8] to-[#F5E6C8] px-2 py-1 shadow-[0_3px_0_rgba(110,70,25,0.25)] transition-colors group-hover:border-amber-600 group-hover:from-amber-50 group-hover:to-amber-100 sm:min-h-[38px] sm:max-w-[184px] sm:rounded-2xl sm:px-3 sm:py-1.5"
                     >
                       <span className="line-clamp-2 font-sans text-[11px] font-black leading-snug text-stone-950 sm:text-sm">
                         {zombie.word ? getWordDisplayMeaning(zombie.word, lang) : zombie.text}
@@ -1016,6 +1155,7 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({ levelId,
       {result && (
         <GameResultModal
           result={result}
+          arenaBreakdown={arenaBreakdown}
           onReplay={initGame}
           onBackToLobby={onBack}
         />

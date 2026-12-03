@@ -1,0 +1,36 @@
+{
+  "suite": "KTN Student Intro Video Pop-up E2E Verification",
+  "total": 4,
+  "passed": 4,
+  "failed": 0,
+  "results": [
+    {
+      "id": "INTRO-01",
+      "title": "Static Desktop (16:9) & Mobile (9:16) MP4 assets serve HTTP 200 with non-zero bytes",
+      "passed": true,
+      "details": "desk=200 (24199496), mob=200 (18288547)",
+      "timestamp": "2026-12-02T05:25:35.567Z"
+    },
+    {
+      "id": "INTRO-02",
+      "title": "Desktop (1440x900) mandatory watch-once locks X/Escape/skip, decodes 1920x1080 MP4, persists across reload, and reopens via Profile",
+      "passed": true,
+      "details": "{\"deskVideoMeta\":{\"variant\":\"desktop\",\"src\":\"/videos/student-intro-desktop.mp4\",\"videoWidth\":1920,\"videoHeight\":1080,\"duration\":78.314667,\"overflow\":0},\"seekSkipCheck\":{\"clampedBack\":true,\"currentTime\":0,\"ackDisabled\":true},\"mobileToggleCheck\":{\"variant\":\"mobile\",\"videoWidth\":1080,\"videoHeight\":1920},\"reopenedOnReload\":false}",
+      "timestamp": "2026-12-02T05:25:45.439Z"
+    },
+    {
+      "id": "INTRO-03",
+      "title": "Mobile (390x844 & 320x568) decodes 1080x1920 9:16 video, keeps CTA above the fold with zero horizontal overflow, and routes \"Bật thông báo ngay\" to /notifications",
+      "passed": true,
+      "details": "{\"mobMeta390\":{\"variant\":\"mobile\",\"src\":\"/videos/student-intro-mobile.mp4\",\"videoWidth\":1080,\"videoHeight\":1920,\"duration\":84.074667,\"overflow390\":0,\"ackVisibleInside390\":true},\"mobMeta320\":{\"overflow320\":0,\"ackVisibleInside320\":true}}",
+      "timestamp": "2026-12-02T05:25:47.208Z"
+    },
+    {
+      "id": "INTRO-04",
+      "title": "Admin role never sees student intro pop-up or student rewatch button on Profile",
+      "passed": true,
+      "details": "adminSawIntro=false, adminHasStudentRewatch=false",
+      "timestamp": "2026-12-02T05:25:49.160Z"
+    }
+  ]
+}

@@ -1,0 +1,2252 @@
+import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  Check,
+  Clock,
+  CreditCard,
+  ExternalLink,
+  Pencil,
+  Plus,
+  MessageSquare,
+  FilePlus2,
+  CheckCheck,
+  Video,
+  UserPlus,
+  X,
+} from 'lucide-react';
+import { useI18n } from '@/i18n';
+import { useUiStore } from '@/stores/useUiStore';
+import { useAuthStore, DEMO_USERS } from '@/stores/useAuthStore';
+import { getServerNowMs, KtnApiError, ktnApi, resolveMediaUrl } from '@/services/api/ktnApiClient';
+import { DEMO_CLASS_SESSIONS, DEMO_HOMEWORKS } from '@/lib/demoData';
+import {
+  extractRecordingUrlFromText,
+  formatRecordingSourceLabel,
+  getHoChiMinhCalendarDateString,
+  sanitizeMeetingUrl,
+} from '@/lib/utils';
+import { lazyWithRetry } from '@/lib/lazyWithRetry';
+import { getStudentTuitionBadgeMeta } from '@/features/tuition/tuitionUtils';
+import { formatVnDateShort, getVnNowParts } from '../utils/scheduleCalendarUtils';
+import { StudentHoverCard } from './StudentHoverCard';
+import { TeacherCompletionProofModal } from './TeacherCompletionProofModal';
+import type {
+  KtnClassItem,
+  KtnClassSession,
+  KtnHomework,
+  KtnPendingCompletionsResponse,
+  KtnTeacherClassSheetResponse,
+  KtnTeacherSheetStudent,
+} from '@/types/ktn.types';
+
+const TeacherTuitionModal = lazyWithRetry(() =>
+  import('@/features/tuition/TeacherTuitionModal').then((m) => ({
+    default: m.TeacherTuitionModal,
+  }))
+);
+
+export interface TeacherClassSheetProps {
+  classCode: string;
+  classItem?: KtnClassItem | null;
+  focusSessionNum?: number;
+  onOpenAssignPopup: (sessionNum: number, existingSession: KtnClassSession | null) => void;
+  onOpenGradingPopup: (payload: {
+    homework?: KtnHomework | null;
+    unsubmittedContext?: {
+      classCode: string;
+      sessionNum: number;
+      homeworkTitle?: string;
+      student: KtnTeacherSheetStudent;
+    } | null;
+    orderedSiblings?: Array<{
+      homework?: KtnHomework | null;
+      student: KtnTeacherSheetStudent;
+      sessionNum: number;
+      homeworkTitle?: string;
+    }>;
+  }) => void;
+  onRequestCourse: (student: KtnTeacherSheetStudent) => void;
+  onOpenCreateStudent?: () => void;
+  extraStudents?: KtnTeacherSheetStudent[];
+}
+
+type AttStatus = 'present' | 'late' | 'absent_excused' | 'absent_unexcused';
+
+function normalizeAttCode(raw?: string | null): AttStatus | null {
+  const s = String(raw || '').trim().toLowerCase();
+  if (s === 'present') return 'present';
+  if (s === 'late') return 'late';
+  if (s === 'excused' || s === 'absent_excused') return 'absent_excused';
+  if (s === 'absent' || s === 'absent_unexcused') return 'absent_unexcused';
+  return null;
+}
+
+export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
+  classCode,
+  classItem,
+  focusSessionNum,
+  onOpenAssignPopup,
+  onOpenGradingPopup,
+  onRequestCourse,
+  onOpenCreateStudent,
+  extraStudents,
+}) => {
+  const { lang, tr } = useI18n();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const queryClient = useQueryClient();
+  const isDemoMode = useUiStore((s) => s.isDemoMode);
+  const addToast = useUiStore((s) => s.addToast);
+  const user = useAuthStore((s) => s.user);
+
+  const [tuitionModalOpen, setTuitionModalOpen] = useState(false);
+  const [focusedTuitionEmail, setFocusedTuitionEmail] = useState<string | null>(null);
+
+  const [extraSessions, setExtraSessions] = useState<number[]>([]);
+  const [anchorInput, setAnchorInput] = useState<string>('');
+  const [newSessionInput, setNewSessionInput] = useState<string>('');
+  const [sessionPopoverOpen, setSessionPopoverOpen] = useState(false);
+  const [selectedSessionNum, setSelectedSessionNum] = useState<number>(
+    focusSessionNum && focusSessionNum >= 1 ? focusSessionNum : 0
+  );
+  const [showSheetPostponeForm, setShowSheetPostponeForm] = useState(false);
+  const [sheetPostponeReason, setSheetPostponeReason] = useState('');
+  const [sheetMakeupDate, setSheetMakeupDate] = useState('');
+  const [sheetMakeupTime, setSheetMakeupTime] = useState('');
+  const [sheetPostponeError, setSheetPostponeError] = useState('');
+  const [taughtCountdownSec, setTaughtCountdownSec] = useState<number | null>(null);
+  const [taughtCountdownSessionNum, setTaughtCountdownSessionNum] = useState<number | null>(null);
+  const [proofModalOpen, setProofModalOpen] = useState(false);
+  const [recordingInputValue, setRecordingInputValue] = useState<string>('');
+  const [recordingEditorOpen, setRecordingEditorOpen] = useState<boolean>(false);
+  const [recordingPostToChat, setRecordingPostToChat] = useState<boolean>(true);
+  const [recordingError, setRecordingError] = useState<string>('');
+  const recordingInputRef = useRef<HTMLInputElement | null>(null);
+  const pendingRecordingOpenSessionRef = useRef<number | null>(null);
+  const sessionPopoverRef = useRef<HTMLDivElement | null>(null);
+  const sessionHeaderRefs = useRef<Record<number, HTMLTableCellElement | null>>({});
+
+  // Attendance mini-menu anchored to clicked cell
+  const [attMenuState, setAttMenuState] = useState<{
+    student: KtnTeacherSheetStudent;
+    sessionNum: number;
+    anchorRect: { top: number; left: number; right: number; bottom: number };
+  } | null>(null);
+  const attMenuRef = useRef<HTMLDivElement | null>(null);
+  const [attMenuPos, setAttMenuPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
+
+  // Student Hover/Tap Card
+  const [hoverStudent, setHoverStudent] = useState<{
+    student: KtnTeacherSheetStudent;
+    anchorRect: { top: number; left: number; right: number; bottom: number };
+    pinned?: boolean;
+  } | null>(null);
+  const hoverCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearHoverTimer = () => {
+    if (hoverCloseTimerRef.current) {
+      clearTimeout(hoverCloseTimerRef.current);
+      hoverCloseTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (hoverCloseTimerRef.current) clearTimeout(hoverCloseTimerRef.current);
+    };
+  }, []);
+
+  const openStudentHover = (
+    student: KtnTeacherSheetStudent,
+    el: HTMLElement,
+    options?: { togglePin?: boolean }
+  ) => {
+    clearHoverTimer();
+    const rect = el.getBoundingClientRect();
+    const anchorRect = {
+      top: rect.top,
+      left: rect.left,
+      right: rect.right,
+      bottom: rect.bottom,
+    };
+    setHoverStudent((prev) => {
+      const prevKey = prev
+        ? String(prev.student.email || prev.student.code || '').trim().toLowerCase()
+        : '';
+      const nextKey = String(student.email || student.code || '').trim().toLowerCase();
+      const sameStudent = Boolean(prev && prevKey && prevKey === nextKey);
+
+      if (options?.togglePin) {
+        if (sameStudent && prev?.pinned) {
+          return null;
+        }
+        return {
+          student,
+          anchorRect,
+          pinned: true,
+        };
+      }
+      if (prev && prev.pinned && !sameStudent) {
+        return prev;
+      }
+      if (sameStudent && prev) {
+        return {
+          student,
+          anchorRect,
+          pinned: Boolean(prev.pinned),
+        };
+      }
+      return {
+        student,
+        anchorRect,
+        pinned: false,
+      };
+    });
+  };
+
+  const scheduleHoverClose = () => {
+    clearHoverTimer();
+    hoverCloseTimerRef.current = setTimeout(() => {
+      setHoverStudent((prev) => (prev && !prev.pinned ? null : prev));
+    }, 220);
+  };
+
+  const scrolledFocusKeyRef = useRef<string>('');
+
+  useEffect(() => {
+    clearHoverTimer();
+    setExtraSessions([]);
+    setAttMenuState(null);
+    setHoverStudent(null);
+    setSessionPopoverOpen(false);
+    scrolledFocusKeyRef.current = '';
+    setNewSessionInput('');
+    setSelectedSessionNum(focusSessionNum && focusSessionNum >= 1 ? focusSessionNum : 0);
+    setShowSheetPostponeForm(false);
+    setSheetPostponeReason('');
+    setSheetMakeupDate('');
+    setSheetMakeupTime('');
+    setSheetPostponeError('');
+    setTaughtCountdownSec(null);
+    setTaughtCountdownSessionNum(null);
+    setRecordingInputValue('');
+    setRecordingEditorOpen(false);
+    setRecordingPostToChat(true);
+    setRecordingError('');
+  }, [classCode]);
+
+  useEffect(() => {
+    if (taughtCountdownSec === null || taughtCountdownSec <= 0) return;
+    const timer = window.setInterval(() => {
+      setTaughtCountdownSec((prev) => {
+        if (prev === null || prev <= 1) return null;
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [taughtCountdownSec !== null && taughtCountdownSec > 0]);
+
+  useEffect(() => {
+    if (focusSessionNum && focusSessionNum >= 1) {
+      setSelectedSessionNum(focusSessionNum);
+    }
+  }, [focusSessionNum]);
+
+  useEffect(() => {
+    setTaughtCountdownSec(null);
+    setTaughtCountdownSessionNum(null);
+  }, [selectedSessionNum]);
+
+  useEffect(() => {
+    if (!sessionPopoverOpen) return;
+    const onDocDown = (e: MouseEvent) => {
+      if (sessionPopoverRef.current && !sessionPopoverRef.current.contains(e.target as Node)) {
+        setSessionPopoverOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSessionPopoverOpen(false);
+    };
+    document.addEventListener('mousedown', onDocDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDocDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [sessionPopoverOpen]);
+
+  useEffect(() => {
+    if (!hoverStudent) return;
+    const onDocDown = (e: MouseEvent) => {
+      const target = e.target;
+      if (
+        target instanceof Element &&
+        target.closest(
+          '[data-testid="student-hover-card"], [data-testid^="sheet-student-cell-"], [data-testid^="sheet-student-name-"]'
+        )
+      ) {
+        return;
+      }
+      clearHoverTimer();
+      setHoverStudent(null);
+    };
+    document.addEventListener('mousedown', onDocDown);
+    return () => document.removeEventListener('mousedown', onDocDown);
+  }, [hoverStudent]);
+
+  const sheetQuery = useQuery<KtnTeacherClassSheetResponse>({
+    queryKey: ['ktn-teacher-class-sheet', classCode, user?.email, isDemoMode],
+    queryFn: async () => {
+      if (isDemoMode) {
+        const students: KtnTeacherSheetStudent[] = Object.values(DEMO_USERS)
+          .filter(
+            (u) =>
+              u.role === 'student' &&
+              String(u.classCode || '').toUpperCase() === classCode
+          )
+          .map((u) => ({
+            code: u.code || u.id,
+            email: u.email,
+            name: u.name,
+            class_code: u.classCode || classCode,
+            has_live_class: Boolean(u.hasLiveClass),
+            has_online_courses: Boolean(u.hasOnlineCourses),
+            online_courses: u.onlineCourses || [],
+            studentCase: (u.studentCase || 'sll_only') as KtnTeacherSheetStudent['studentCase'],
+            attendanceRate: 95,
+            homeworkRate: 85,
+          }));
+        const sessions = DEMO_CLASS_SESSIONS.filter(
+          (s) => String(s.classCode || '').toUpperCase() === classCode
+        );
+        const homeworks = DEMO_HOMEWORKS.filter(
+          (h) => String(h.class_code || '').toUpperCase() === classCode
+        );
+        return {
+          ok: true,
+          classCode,
+          classInfo: classItem || null,
+          students,
+          sessions,
+          attendance: [],
+          homeworks,
+        };
+      }
+      try {
+        return await ktnApi.getTeacherClassSheet(classCode);
+      } catch (err) {
+        // Fallback only for unit-test mocks or legacy pre-endpoint backends (never bypass 401/403)
+        if (err instanceof KtnApiError && (err.status === 401 || err.status === 403)) {
+          throw err;
+        }
+        const [students, sessions, attRes, homeworks] = await Promise.all([
+          ktnApi.getStudents(classCode).catch(() => []),
+          ktnApi.getClassSessions(classCode).catch(() => []),
+          ktnApi.getAttendance({ classCode }).catch(() => ({ records: [] })),
+          ktnApi.getHomeworks(classCode).catch(() => []),
+        ]);
+        const filteredStudents = (students || []).filter(
+          (s) => String(s.class_code || '').toUpperCase() === classCode || (s.enrolledClasses || []).includes(classCode)
+        );
+        return {
+          ok: true,
+          classCode,
+          classInfo: classItem || null,
+          students: filteredStudents,
+          sessions: sessions || [],
+          attendance: Array.isArray((attRes as { records?: unknown[] }).records)
+            ? ((attRes as { records: KtnTeacherClassSheetResponse['attendance'] }).records)
+            : [],
+          homeworks: homeworks || [],
+        };
+      }
+    },
+    enabled: Boolean(classCode) && (Boolean(user) || isDemoMode),
+  });
+
+  const classTuitionQuery = useQuery({
+    queryKey: ['ktn-tuition-class', classCode, user?.email, isDemoMode],
+    queryFn: async () => {
+      if (isDemoMode || typeof ktnApi?.getClassTuition !== 'function') return null;
+      return ktnApi.getClassTuition(classCode);
+    },
+    enabled: Boolean(classCode) && Boolean(user) && !isDemoMode,
+    staleTime: 60_000,
+    retry: false,
+  });
+
+  const pendingCompletionsQuery = useQuery<KtnPendingCompletionsResponse | null>({
+    queryKey: ['ktn-teacher-pending-completions', user?.email, isDemoMode],
+    queryFn: async () => {
+      if (isDemoMode || typeof ktnApi?.getTeacherPendingCompletions !== 'function') {
+        return null;
+      }
+      try {
+        return await ktnApi.getTeacherPendingCompletions();
+      } catch {
+        return null;
+      }
+    },
+    enabled:
+      (Boolean(user) || isDemoMode) &&
+      (user?.role === 'teacher' || user?.role === 'admin' || isDemoMode),
+    staleTime: 30_000,
+    retry: false,
+  });
+
+  const classPendingItems = useMemo(() => {
+    const raw = Array.isArray(pendingCompletionsQuery.data?.items)
+      ? pendingCompletionsQuery.data.items
+      : [];
+    const upper = String(classCode || '').trim().toUpperCase();
+    return raw
+      .filter((it) => String(it.classCode || '').trim().toUpperCase() === upper)
+      .sort(
+        (a, b) =>
+          String(a.sessionDate || '').localeCompare(String(b.sessionDate || '')) ||
+          a.sessionNum - b.sessionNum
+      );
+  }, [pendingCompletionsQuery.data?.items, classCode]);
+
+  const tuitionRollup = classTuitionQuery.data?.tuition || null;
+  const tuitionByEmail = useMemo(() => {
+    const map = new Map<string, NonNullable<typeof tuitionRollup>['students'][number]>();
+    if (tuitionRollup?.students) {
+      for (const s of tuitionRollup.students) {
+        map.set(s.email.toLowerCase(), s);
+      }
+    }
+    return map;
+  }, [tuitionRollup]);
+
+  useEffect(() => {
+    if (searchParams.get('tuition') === '1' && tuitionRollup) {
+      setTuitionModalOpen(true);
+    }
+  }, [searchParams, tuitionRollup]);
+
+  useLayoutEffect(() => {
+    if (!attMenuState) return;
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 1024;
+    const vh = typeof window !== 'undefined' ? window.innerHeight : 768;
+    const w = attMenuRef.current?.offsetWidth || 180;
+    const h = attMenuRef.current?.offsetHeight || 168;
+    const pad = 10;
+    let left = attMenuState.anchorRect.left;
+    if (left + w > vw - pad) left = Math.max(pad, vw - w - pad);
+    let top = attMenuState.anchorRect.bottom + 4;
+    if (top + h > vh - pad) top = Math.max(pad, attMenuState.anchorRect.top - h - 4);
+    setAttMenuPos((prev) => (prev.top === top && prev.left === left ? prev : { top, left }));
+  }, [attMenuState]);
+
+  useEffect(() => {
+    if (!attMenuState) return;
+    const onDocDown = (e: MouseEvent) => {
+      if (attMenuRef.current && !attMenuRef.current.contains(e.target as Node)) {
+        setAttMenuState(null);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAttMenuState(null);
+    };
+    document.addEventListener('mousedown', onDocDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDocDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [attMenuState]);
+
+  const sheetData = sheetQuery.data;
+  const students = useMemo(() => {
+    const base = sheetData?.students || [];
+    if (!extraStudents || extraStudents.length === 0) return base;
+    const extraForClass = extraStudents.filter(
+      (s) => String(s.class_code || '').toUpperCase() === classCode
+    );
+    if (extraForClass.length === 0) return base;
+    const merged = [...extraForClass];
+    for (const s of base) {
+      if (!merged.some((m) => String(m.email).toLowerCase() === String(s.email).toLowerCase())) {
+        merged.push(s);
+      }
+    }
+    return merged;
+  }, [sheetData?.students, extraStudents, classCode]);
+  const sessions = sheetData?.sessions || [];
+  const attendanceList = sheetData?.attendance || [];
+  const homeworksList = sheetData?.homeworks || [];
+  const effectiveClassInfo = sheetData?.classInfo || classItem;
+  const syncedCurrentLesson = effectiveClassInfo?.current_lesson;
+
+  useEffect(() => {
+    setAnchorInput(
+      syncedCurrentLesson && syncedCurrentLesson >= 1 ? String(syncedCurrentLesson) : ''
+    );
+  }, [classCode, syncedCurrentLesson]);
+
+  const sessionMap = useMemo(() => {
+    const map = new Map<number, KtnClassSession>();
+    for (const s of sessions) {
+      const n = Number(s.session_num || s.sessionNum);
+      if (Number.isInteger(n) && n >= 1) map.set(n, s);
+    }
+    return map;
+  }, [sessions]);
+
+  const sessionNumbers = useMemo(() => {
+    const nums = new Set<number>(extraSessions);
+    for (const s of sessions) {
+      const n = Number(s.session_num || s.sessionNum);
+      if (Number.isInteger(n) && n >= 1) nums.add(n);
+    }
+    for (const a of attendanceList) {
+      const n = Number(a.session_num || a.lesson_num);
+      if (Number.isInteger(n) && n >= 1) nums.add(n);
+    }
+    for (const h of homeworksList) {
+      const ln = Number(h.lesson_num || 0);
+      const n = ln >= 100 ? Math.floor(ln / 100) : ln;
+      if (Number.isInteger(n) && n >= 1) nums.add(n);
+    }
+    const anchor = Number(effectiveClassInfo?.current_lesson || 0);
+    if (Number.isInteger(anchor) && anchor >= 1) nums.add(anchor);
+    if (focusSessionNum && Number.isInteger(focusSessionNum) && focusSessionNum >= 1) {
+      nums.add(focusSessionNum);
+    }
+    return Array.from(nums).sort((a, b) => a - b);
+  }, [
+    extraSessions,
+    sessions,
+    attendanceList,
+    homeworksList,
+    effectiveClassInfo?.current_lesson,
+    focusSessionNum,
+  ]);
+
+  const sessionKey = sessionNumbers.join(',');
+
+  useEffect(() => {
+    if (!focusSessionNum || focusSessionNum < 1) return;
+    const focusKey = `${classCode}:${focusSessionNum}`;
+    if (scrolledFocusKeyRef.current === focusKey) return;
+    const el = sessionHeaderRefs.current[focusSessionNum];
+    if (el && typeof el.scrollIntoView === 'function') {
+      scrolledFocusKeyRef.current = focusKey;
+      el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+  }, [classCode, focusSessionNum, sessionKey]);
+
+  // Index attendance by `${email}|${sNum}`
+  const attendanceMap = useMemo(() => {
+    const map = new Map<string, AttStatus>();
+    for (const r of attendanceList) {
+      const em = String(r.student_email || '').trim().toLowerCase();
+      const sNum = Number(r.session_num || r.lesson_num || 0);
+      const st = normalizeAttCode(r.status);
+      if (em && sNum >= 1 && st) {
+        map.set(`${em}|${sNum}`, st);
+      }
+    }
+    return map;
+  }, [attendanceList]);
+
+  // Index homeworks by `${email}|${sNum}` (keep most recent / highest priority)
+  const homeworkMap = useMemo(() => {
+    const map = new Map<string, KtnHomework>();
+    for (const hw of homeworksList) {
+      const em = String(hw.student_email || '').trim().toLowerCase();
+      const ln = Number(hw.lesson_num || 0);
+      const sNum = ln >= 100 ? Math.floor(ln / 100) : ln;
+      if (!em || sNum < 1) continue;
+      const key = `${em}|${sNum}`;
+      if (!map.has(key)) map.set(key, hw);
+    }
+    return map;
+  }, [homeworksList]);
+
+  const saveSingleAttMutation = useMutation({
+    mutationFn: async (vars: {
+      student: KtnTeacherSheetStudent;
+      sessionNum: number;
+      status: AttStatus;
+    }) => {
+      const vnToday = getHoChiMinhCalendarDateString();
+      if (isDemoMode) {
+        return {
+          ok: true,
+          classCode,
+          sessionNum: vars.sessionNum,
+          records: [
+            {
+              class_code: classCode,
+              student_email: vars.student.email,
+              student_name: vars.student.name,
+              session_num: vars.sessionNum,
+              date: vnToday,
+              status: vars.status,
+            },
+          ],
+        };
+      }
+      return ktnApi.saveAttendance({
+        classCode,
+        sessionNum: vars.sessionNum,
+        date: vnToday,
+        records: [
+          {
+            studentEmail: vars.student.email,
+            studentName: vars.student.name,
+            status: vars.status,
+          },
+        ],
+      });
+    },
+    onMutate: async (vars) => {
+      const qKey = ['ktn-teacher-class-sheet', classCode, user?.email, isDemoMode];
+      await queryClient.cancelQueries({ queryKey: qKey });
+      const prev = queryClient.getQueryData<KtnTeacherClassSheetResponse>(qKey);
+      const vnToday = getHoChiMinhCalendarDateString();
+      if (prev) {
+        const emLower = vars.student.email.trim().toLowerCase();
+        const filtered = prev.attendance.filter(
+          (r) =>
+            !(
+              String(r.student_email || '').trim().toLowerCase() === emLower &&
+              Number(r.session_num || r.lesson_num) === vars.sessionNum
+            )
+        );
+        queryClient.setQueryData<KtnTeacherClassSheetResponse>(qKey, {
+          ...prev,
+          attendance: [
+            ...filtered,
+            {
+              class_code: classCode,
+              student_email: vars.student.email,
+              student_name: vars.student.name,
+              session_num: vars.sessionNum,
+              lesson_num: vars.sessionNum,
+              date: vnToday,
+              status: vars.status,
+            },
+          ],
+        });
+      }
+      return { prev, qKey };
+    },
+    onError: (err, _vars, ctx) => {
+      if (ctx?.prev && ctx?.qKey) {
+        queryClient.setQueryData(ctx.qKey, ctx.prev);
+      }
+      addToast({
+        title: tr('Không lưu được điểm danh', 'Could not save attendance'),
+        description: err instanceof Error ? err.message : undefined,
+        variant: 'error',
+      });
+    },
+    onSuccess: (_data, vars) => {
+      if (vars.status === 'absent_unexcused' || vars.status === 'late') {
+        addToast({
+          title: tr('Đã lưu & gửi thông báo', 'Saved & notified student'),
+          description: `${vars.student.name}`,
+          variant: 'success',
+        });
+      }
+    },
+  });
+
+  const markAllPresentMutation = useMutation({
+    mutationFn: async (sessionNum: number) => {
+      const vnToday = getHoChiMinhCalendarDateString();
+      if (isDemoMode) {
+        return { ok: true };
+      }
+      return ktnApi.saveAttendance({
+        classCode,
+        sessionNum,
+        date: vnToday,
+        records: students.map((s) => ({
+          studentEmail: s.email,
+          studentName: s.name,
+          status: 'present',
+        })),
+      });
+    },
+    onMutate: async (sessionNum) => {
+      const qKey = ['ktn-teacher-class-sheet', classCode, user?.email, isDemoMode];
+      await queryClient.cancelQueries({ queryKey: qKey });
+      const prev = queryClient.getQueryData<KtnTeacherClassSheetResponse>(qKey);
+      const vnToday = getHoChiMinhCalendarDateString();
+      if (prev) {
+        const rest = prev.attendance.filter(
+          (r) => Number(r.session_num || r.lesson_num) !== sessionNum
+        );
+        const allPresent = students.map((s) => ({
+          class_code: classCode,
+          student_email: s.email,
+          student_name: s.name,
+          session_num: sessionNum,
+          lesson_num: sessionNum,
+          date: vnToday,
+          status: 'present',
+        }));
+        queryClient.setQueryData<KtnTeacherClassSheetResponse>(qKey, {
+          ...prev,
+          attendance: [...rest, ...allPresent],
+        });
+      }
+      return { prev, qKey };
+    },
+    onError: (err, _sNum, ctx) => {
+      if (ctx?.prev && ctx?.qKey) queryClient.setQueryData(ctx.qKey, ctx.prev);
+      addToast({
+        title: tr('Lưu điểm danh thất bại', 'Attendance save failed'),
+        description: err instanceof Error ? err.message : undefined,
+        variant: 'error',
+      });
+    },
+    onSuccess: (_res, sNum) => {
+      addToast({
+        title: tr(`Cả lớp có mặt · Buổi ${sNum}`, `All Present · Session ${sNum}`),
+        variant: 'success',
+      });
+    },
+  });
+
+  const handleSetCurrentLesson = async () => {
+    const num = Math.floor(Number(anchorInput));
+    if (!Number.isInteger(num) || num < 1) return;
+    if (!sessionNumbers.includes(num)) {
+      setExtraSessions((prev) => [...prev, num]);
+    }
+    try {
+      if (!isDemoMode) {
+        await ktnApi.recordTeacherSessionAction({
+          classCode,
+          sessionNum: num,
+          action: 'set_current_lesson',
+        });
+        await queryClient.invalidateQueries({ queryKey: ['ktn-teacher-pending-completions'] });
+        await queryClient.invalidateQueries({ queryKey: ['ktn-classes'] });
+        await queryClient.invalidateQueries({ queryKey: ['ktn-teacher-calendar-sessions'] });
+        await queryClient.invalidateQueries({ queryKey: ['ktn-teacher-class-sheet', classCode] });
+        await queryClient.invalidateQueries({ queryKey: ['ktn-class-sessions'] });
+        await queryClient.invalidateQueries({ queryKey: ['ktn-admin-teacher-attendance-summary'] });
+        await queryClient.invalidateQueries({ queryKey: ['ktn-admin-teaching-assignments'] });
+        await queryClient.invalidateQueries({ queryKey: ['chat-messages'] });
+        await queryClient.invalidateQueries({ queryKey: ['chat-rooms'] });
+      }
+      setSessionPopoverOpen(false);
+      addToast({
+        title: tr(`Đã đặt buổi hiện tại: Buổi ${num}`, `Set current session: Session ${num}`),
+        variant: 'success',
+      });
+    } catch (err) {
+      addToast({
+        title: tr('Không đặt được buổi hiện tại', 'Could not update current session'),
+        description: err instanceof Error ? err.message : undefined,
+        variant: 'error',
+      });
+    }
+  };
+
+  const sessionCompletionMutation = useMutation({
+    mutationFn: async (vars: {
+      action: 'taught' | 'postponed';
+      sessionNum: number;
+      sessionDate: string;
+      postponeReason?: string;
+      makeupDate?: string;
+      makeupTime?: string;
+      proofImageUrl?: string;
+      recordingUrl?: string;
+    }) => {
+      if (isDemoMode) {
+        return {
+          ok: true,
+          classCode,
+          action: vars.action,
+          sessionNum: vars.sessionNum,
+          currentLesson: vars.action === 'taught' ? vars.sessionNum + 1 : vars.sessionNum,
+        };
+      }
+      return ktnApi.recordTeacherSessionAction({
+        classCode,
+        sessionNum: vars.sessionNum,
+        action: vars.action,
+        sessionDate: vars.sessionDate,
+        postponeReason: vars.postponeReason,
+        makeupDate: vars.makeupDate,
+        makeupTime: vars.makeupTime,
+        proofImageUrl: vars.proofImageUrl,
+        recordingUrl: vars.recordingUrl,
+      });
+    },
+    onSuccess: (_res, vars) => {
+      setProofModalOpen(false);
+      setShowSheetPostponeForm(false);
+      setSheetPostponeReason('');
+      setSheetMakeupDate('');
+      setSheetMakeupTime('');
+      setSheetPostponeError('');
+      if (vars.action === 'taught') {
+        setTaughtCountdownSec(3);
+        setTaughtCountdownSessionNum(vars.sessionNum);
+      } else {
+        setTaughtCountdownSec(null);
+        setTaughtCountdownSessionNum(null);
+        addToast({
+          title: tr(
+            `Đã hoãn Buổi ${vars.sessionNum} (${formatVnDateShort(vars.sessionDate)})`,
+            `Postponed Session ${vars.sessionNum} (${formatVnDateShort(vars.sessionDate)})`
+          ),
+          variant: 'success',
+        });
+      }
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-pending-completions'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-classes'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-calendar-sessions'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-class-sheet', classCode] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-class-sessions'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-admin-teacher-attendance-summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-admin-teaching-assignments'] });
+      void queryClient.invalidateQueries({ queryKey: ['chat-messages'] });
+      void queryClient.invalidateQueries({ queryKey: ['chat-rooms'] });
+    },
+    onError: (err) => {
+      addToast({
+        title: tr('Không lưu được trạng thái buổi dạy', 'Could not update session status'),
+        description: err instanceof Error ? err.message : undefined,
+        variant: 'error',
+      });
+    },
+  });
+
+  const currentLessonNum = Number(syncedCurrentLesson || 0);
+  const nextSessionNum =
+    sessionNumbers.length > 0
+      ? sessionNumbers[sessionNumbers.length - 1] + 1
+      : currentLessonNum >= 1
+      ? currentLessonNum
+      : 1;
+
+  const activeSessionNum = useMemo(() => {
+    if (selectedSessionNum >= 1) return selectedSessionNum;
+    if (focusSessionNum && focusSessionNum >= 1) return focusSessionNum;
+    if (classPendingItems.length > 0 && classPendingItems[0].sessionNum >= 1) {
+      return classPendingItems[0].sessionNum;
+    }
+    if (currentLessonNum >= 1) return currentLessonNum;
+    if (sessionNumbers.length > 0) return sessionNumbers[sessionNumbers.length - 1];
+    return 0;
+  }, [selectedSessionNum, focusSessionNum, classPendingItems, currentLessonNum, sessionNumbers]);
+
+  const activeSessionObj = activeSessionNum >= 1 ? sessionMap.get(activeSessionNum) || null : null;
+  const activeRecordingUrl = sanitizeMeetingUrl(
+    activeSessionObj?.recording_url || activeSessionObj?.recordingUrl || ''
+  );
+
+  const previousRecordingMatch = useMemo(() => {
+    const sorted = [...sessions]
+      .filter((s) => {
+        const n = Number(s.session_num || s.sessionNum || 0);
+        const url = sanitizeMeetingUrl(s.recording_url || s.recordingUrl || '');
+        return n >= 1 && n !== activeSessionNum && Boolean(url);
+      })
+      .sort(
+        (a, b) =>
+          Number(b.session_num || b.sessionNum || 0) -
+          Number(a.session_num || a.sessionNum || 0)
+      );
+    if (sorted.length === 0) return null;
+    const latest = sorted[0];
+    const url = sanitizeMeetingUrl(latest.recording_url || latest.recordingUrl || '');
+    const sessionNum = Number(latest.session_num || latest.sessionNum || 1);
+    return {
+      sessionNum,
+      url,
+      isDriveFolder: /drive\.google\.com\/drive\/folders\//i.test(url),
+    };
+  }, [sessions, activeSessionNum]);
+
+  useEffect(() => {
+    setRecordingInputValue(activeRecordingUrl);
+    if (pendingRecordingOpenSessionRef.current === activeSessionNum) {
+      pendingRecordingOpenSessionRef.current = null;
+      setRecordingEditorOpen(true);
+    } else {
+      setRecordingEditorOpen(false);
+    }
+    setRecordingPostToChat(!activeRecordingUrl);
+    setRecordingError('');
+  }, [activeSessionNum, activeRecordingUrl]);
+
+  const saveRecordingMutation = useMutation({
+    mutationFn: async (vars: {
+      sessionNum: number;
+      sessionDate: string;
+      title: string;
+      recordingUrl: string;
+      postToChat: boolean;
+    }) => {
+      if (isDemoMode) {
+        return {
+          id: `${classCode}-B${vars.sessionNum}`,
+          classCode,
+          session_num: vars.sessionNum,
+          sessionNum: vars.sessionNum,
+          session_title: vars.title,
+          title: vars.title,
+          session_date: vars.sessionDate,
+          recording_url: vars.recordingUrl,
+          recordingUrl: vars.recordingUrl,
+          exercises: activeSessionObj?.exercises || [],
+        } as KtnClassSession;
+      }
+      return ktnApi.saveClassSession({
+        classCode,
+        sessionNum: vars.sessionNum,
+        title: vars.title,
+        sessionDate: vars.sessionDate,
+        recordingUrl: vars.recordingUrl,
+        postToClassChat: vars.postToChat,
+        postRecordingToChat: vars.postToChat,
+        mode: 'upsert',
+        exercises: [],
+      });
+    },
+    onSuccess: (savedSession, vars) => {
+      setRecordingEditorOpen(false);
+      setRecordingError('');
+      queryClient.setQueryData<KtnTeacherClassSheetResponse>(
+        ['ktn-teacher-class-sheet', classCode, user?.email, isDemoMode],
+        (prev) => {
+          if (!prev) return prev;
+          const prevList = prev.sessions || [];
+          const idx = prevList.findIndex(
+            (s) => Number(s.session_num || s.sessionNum) === vars.sessionNum
+          );
+          const nextItem: KtnClassSession = {
+            ...(idx >= 0 ? prevList[idx] : {}),
+            ...(savedSession || {}),
+            classCode,
+            session_num: vars.sessionNum,
+            sessionNum: vars.sessionNum,
+            recording_url: vars.recordingUrl,
+            recordingUrl: vars.recordingUrl,
+          };
+          const nextSessions =
+            idx >= 0
+              ? prevList.map((item, i) => (i === idx ? nextItem : item))
+              : [...prevList, nextItem];
+          return { ...prev, sessions: nextSessions };
+        }
+      );
+      if (!isDemoMode) {
+        void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-class-sheet', classCode] });
+        void queryClient.invalidateQueries({ queryKey: ['ktn-class-sessions'] });
+        void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-calendar-sessions'] });
+        void queryClient.invalidateQueries({ queryKey: ['chat-messages'] });
+        void queryClient.invalidateQueries({ queryKey: ['chat-rooms'] });
+      }
+      addToast({
+        title: vars.recordingUrl
+          ? tr(
+              `Đã lưu video xem lại Buổi ${vars.sessionNum}`,
+              `Saved replay video for Session ${vars.sessionNum}`
+            )
+          : tr(
+              `Đã gỡ video xem lại Buổi ${vars.sessionNum}`,
+              `Removed replay video for Session ${vars.sessionNum}`
+            ),
+        variant: 'success',
+      });
+    },
+    onError: (err) => {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : tr('Chưa lưu được link video xem lại.', 'Could not save replay link.');
+      setRecordingError(msg);
+    },
+  });
+
+  const handleSaveRecording = () => {
+    if (activeSessionNum < 1) return;
+    const raw = recordingInputValue.trim();
+    const res = extractRecordingUrlFromText(raw, lang === 'en' ? 'en' : 'vi');
+    if (raw && res.error) {
+      setRecordingError(res.error);
+      return;
+    }
+    setRecordingError('');
+    saveRecordingMutation.mutate({
+      sessionNum: activeSessionNum,
+      sessionDate: resolvedSessionDate,
+      title:
+        activeSessionObj?.title ||
+        activeSessionObj?.session_title ||
+        `Buổi ${activeSessionNum}`,
+      recordingUrl: res.url,
+      postToChat: Boolean(res.url && recordingPostToChat),
+    });
+  };
+  const activePendingMatch =
+    activeSessionNum >= 1
+      ? classPendingItems.find((it) => it.sessionNum === activeSessionNum) || null
+      : null;
+
+  const vnTodayStr = getVnNowParts(getServerNowMs()).dateStr;
+  const resolvedSessionDate = useMemo(() => {
+    const fromDb = String(
+      activeSessionObj?.session_date || activeSessionObj?.sessionDate || ''
+    )
+      .trim()
+      .slice(0, 10);
+    if (fromDb) return fromDb;
+    const fromPending = String(activePendingMatch?.sessionDate || '').trim().slice(0, 10);
+    if (fromPending) return fromPending;
+    const upcomingList = Array.isArray(effectiveClassInfo?.upcomingSessions)
+      ? effectiveClassInfo.upcomingSessions
+      : [];
+    const fromUpcoming = String(
+      upcomingList[0]?.sessionDate || upcomingList[0]?.date || ''
+    )
+      .trim()
+      .slice(0, 10);
+    if (fromUpcoming) return fromUpcoming;
+    const fromNext = String(
+      effectiveClassInfo?.nextSession?.sessionDate || effectiveClassInfo?.nextSession?.date || ''
+    )
+      .trim()
+      .slice(0, 10);
+    if (fromNext) return fromNext;
+    return getHoChiMinhCalendarDateString();
+  }, [activeSessionObj, activePendingMatch, effectiveClassInfo]);
+
+  const openOrAddSessionColumn = (targetNum: number) => {
+    if (!Number.isInteger(targetNum) || targetNum < 1) return;
+    if (!sessionNumbers.includes(targetNum)) {
+      setExtraSessions((prev) => [...prev, targetNum]);
+    }
+    requestAnimationFrame(() => {
+      const el = sessionHeaderRefs.current[targetNum];
+      if (el && typeof el.scrollIntoView === 'function') {
+        el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+    });
+  };
+
+  const handleAddNextSessionColumn = () => {
+    openOrAddSessionColumn(nextSessionNum);
+  };
+
+  const handleAddCustomSessionColumn = () => {
+    const parsed = Math.floor(Number(newSessionInput));
+    if (!Number.isInteger(parsed) || parsed < 1) return;
+    openOrAddSessionColumn(parsed);
+    setNewSessionInput('');
+    setSessionPopoverOpen(false);
+  };
+
+  const renderAttBadge = (st: AttStatus | null) => {
+    if (st === 'present') {
+      return (
+        <span className="inline-flex items-center gap-0.5 rounded-md bg-emerald-100 px-1.5 py-0.5 text-[11px] font-bold text-emerald-800">
+          <Check className="h-3 w-3" />
+          {tr('Có', 'OK')}
+        </span>
+      );
+    }
+    if (st === 'late') {
+      return (
+        <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-100 px-1.5 py-0.5 text-[11px] font-bold text-amber-800">
+          {tr('Muộn', 'Late')}
+        </span>
+      );
+    }
+    if (st === 'absent_excused') {
+      return (
+        <span className="inline-flex items-center rounded-md bg-stone-200 px-1.5 py-0.5 text-[11px] font-bold text-stone-700">
+          {tr('Phép', 'Exc')}
+        </span>
+      );
+    }
+    if (st === 'absent_unexcused') {
+      return (
+        <span className="inline-flex items-center rounded-md bg-red-100 px-1.5 py-0.5 text-[11px] font-bold text-red-800">
+          {tr('Vắng', 'Abs')}
+        </span>
+      );
+    }
+    return <span className="text-xs font-bold text-stone-300">—</span>;
+  };
+
+  return (
+    <div data-testid="teacher-class-sheet" className="space-y-2.5">
+      {/* Compact Sheet Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2.5 shadow-2xs">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="font-display text-sm font-extrabold text-stone-900 sm:text-base">
+              {classCode}
+            </h2>
+            {effectiveClassInfo?.name && (
+              <span className="truncate text-xs font-medium text-stone-500">
+                {effectiveClassInfo.name}
+              </span>
+            )}
+            <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[11px] font-bold text-stone-700">
+              {students.length} {tr('học sinh', 'students')}
+            </span>
+          </div>
+          {effectiveClassInfo?.schedule && (
+            <p className="text-[11px] text-stone-500">{effectiveClassInfo.schedule}</p>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {/* Compact current-session pill -> opens popover only when adjusting anchor or opening custom session # */}
+          <div ref={sessionPopoverRef} className="relative">
+            <button
+              type="button"
+              data-testid="sheet-current-session-pill"
+              onClick={() => setSessionPopoverOpen((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                sessionPopoverOpen
+                  ? 'border-red-300 bg-red-50 text-red-900'
+                  : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
+              }`}
+              title={tr('Chỉnh buổi hiện tại hoặc mở buổi học bất kỳ', 'Set current session or open any session')}
+            >
+              <span>
+                {currentLessonNum >= 1
+                  ? tr(`Đang ở: Buổi ${currentLessonNum}`, `Current: S${currentLessonNum}`)
+                  : tr('Đặt buổi hiện tại', 'Set current session')}
+              </span>
+              <Pencil className="h-3 w-3 text-stone-500" />
+            </button>
+
+            {sessionPopoverOpen && (
+              <div
+                data-testid="sheet-session-popover"
+                className="absolute left-0 top-full z-40 mt-1.5 w-72 max-w-[calc(100vw-24px)] rounded-xl border border-stone-200 bg-white p-3 shadow-xl sm:left-auto sm:right-0"
+              >
+                <div className="space-y-2.5">
+                  <div>
+                    <p className="text-[11px] font-bold text-stone-800">
+                      {tr('Buổi hiện tại', 'Current session')}
+                    </p>
+                    <p className="mt-0.5 text-[10.5px] text-stone-500">
+                      {tr('Chỉ cần chỉnh khi lớp bắt đầu từ buổi giữa khóa.', 'Adjust only when jumping mid-course.')}
+                    </p>
+                    <div className="mt-1.5 flex items-center gap-1.5">
+                      <input
+                        type="number"
+                        min="1"
+                        data-testid="sheet-anchor-session-input"
+                        value={anchorInput}
+                        onChange={(e) => setAnchorInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            void handleSetCurrentLesson();
+                          }
+                        }}
+                        placeholder={tr('VD: 12', 'e.g. 12')}
+                        className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-900 focus:border-red-700 focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        data-testid="sheet-anchor-session-btn"
+                        onClick={handleSetCurrentLesson}
+                        className="shrink-0 rounded-lg bg-stone-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-stone-950"
+                      >
+                        {tr('Lưu', 'Save')}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="border-t border-stone-100 pt-2.5">
+                    <p className="text-[11px] font-bold text-stone-800">
+                      {tr('Mở cột buổi bất kỳ', 'Open specific session column')}
+                    </p>
+                    <div className="mt-1.5 flex items-center gap-1.5">
+                      <input
+                        type="number"
+                        min="1"
+                        data-testid="sheet-add-session-input"
+                        value={newSessionInput}
+                        onChange={(e) => setNewSessionInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleAddCustomSessionColumn();
+                          }
+                        }}
+                        placeholder={tr('Nhập số buổi (VD: 15)', 'Session # (e.g. 15)')}
+                        className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-900 focus:border-red-700 focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        data-testid="sheet-add-custom-session-btn"
+                        onClick={handleAddCustomSessionColumn}
+                        className="shrink-0 rounded-lg bg-red-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-900"
+                      >
+                        {tr('Mở cột', 'Open')}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* 1-tap Next Session Column Button */}
+          <button
+            type="button"
+            data-testid="sheet-add-session-btn"
+            onClick={handleAddNextSessionColumn}
+            className="inline-flex items-center gap-1 rounded-lg bg-red-800 px-2.5 py-1.5 text-xs font-bold text-white shadow-2xs transition-colors hover:bg-red-900"
+            title={tr(`Mở thêm cột Buổi ${nextSessionNum}`, `Add Session ${nextSessionNum} column`)}
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>{tr(`Buổi ${nextSessionNum}`, `Session ${nextSessionNum}`)}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate(`/chat?room=class:${encodeURIComponent(classCode)}`)}
+            className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-100"
+          >
+            <MessageSquare className="h-3.5 w-3.5 text-red-800" />
+            {tr('Chat lớp', 'Chat')}
+          </button>
+
+          {tuitionRollup && (() => {
+            const st = tuitionRollup.classStatus;
+            const needCount = tuitionRollup.overdueCount + tuitionRollup.dueSoonCount;
+            const btnStyle =
+              st === 'overdue'
+                ? 'border-rose-300 bg-rose-50 text-rose-900 hover:bg-rose-100'
+                : st === 'due_soon'
+                  ? 'border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100'
+                  : st === 'paid_full'
+                    ? 'border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
+                    : st === 'collecting'
+                      ? 'border-sky-200 bg-sky-50/70 text-sky-900 hover:bg-sky-100'
+                      : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-100';
+            const subText =
+              st === 'overdue'
+                ? tr(`${tuitionRollup.overdueCount} quá hạn`, `${tuitionRollup.overdueCount} overdue`)
+                : st === 'due_soon'
+                  ? tr(`${needCount} sắp hạn`, `${needCount} due soon`)
+                  : st === 'paid_full'
+                    ? tr('Đã thu đủ', 'Paid')
+                    : st === 'collecting'
+                      ? `${tuitionRollup.paidCount}/${tuitionRollup.totalStudents}`
+                      : '';
+            const badgeClass =
+              st === 'overdue'
+                ? 'bg-rose-200/80 text-rose-950'
+                : st === 'due_soon'
+                  ? 'bg-amber-200/80 text-amber-950'
+                  : st === 'paid_full'
+                    ? 'bg-emerald-200/80 text-emerald-950'
+                    : 'bg-sky-200/70 text-sky-950';
+            return (
+              <button
+                type="button"
+                data-testid="sheet-tuition-btn"
+                onClick={() => {
+                  setFocusedTuitionEmail(null);
+                  setTuitionModalOpen(true);
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-colors ${btnStyle}`}
+                title={tr('Xem tình hình học phí lớp và gửi nhắc phụ huynh', 'View class tuition and remind parents')}
+              >
+                <CreditCard className="h-3.5 w-3.5 shrink-0" />
+                <span>{tr('Học phí', 'Tuition')}</span>
+                {subText && (
+                  <span className={`rounded-full px-1.5 py-0 text-[10px] font-extrabold ${badgeClass}`}>
+                    {subText}
+                  </span>
+                )}
+              </button>
+            );
+          })()}
+
+          {onOpenCreateStudent && (
+            <button
+              type="button"
+              data-testid="sheet-create-student-btn"
+              onClick={onOpenCreateStudent}
+              className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-100"
+            >
+              <UserPlus className="h-3.5 w-3.5 text-red-800" />
+              {tr('+ Học viên', '+ Student')}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Single Compact Completion Control Bar for Active / Selected Session */}
+      {activeSessionNum >= 1 && (() => {
+        const isCountdownActive =
+          taughtCountdownSec !== null &&
+          taughtCountdownSec > 0 &&
+          taughtCountdownSessionNum === activeSessionNum;
+        const isActivePastUnconfirmed =
+          !isCountdownActive &&
+          activeSessionObj?.status !== 'taught' &&
+          activeSessionObj?.status !== 'postponed' &&
+          (Boolean(activePendingMatch) || resolvedSessionDate < vnTodayStr);
+        return (
+          <div
+            data-testid="sheet-session-completion-bar"
+            className={`rounded-xl border px-3 py-2 shadow-2xs transition-colors ${
+              isCountdownActive
+                ? 'border-emerald-200 bg-emerald-50/80'
+                : isActivePastUnconfirmed
+                ? 'border-amber-200 bg-amber-50/70'
+                : 'border-stone-200 bg-white'
+            }`}
+          >
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-display text-xs font-extrabold text-stone-900 sm:text-sm">
+                    {tr('Buổi', 'Session')} {activeSessionNum}
+                  </span>
+                  <span className="text-xs font-medium text-stone-500">
+                    · {formatVnDateShort(resolvedSessionDate)}
+                  </span>
+                  {isCountdownActive ? (
+                    <span
+                      data-testid="sheet-taught-countdown"
+                      className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-900"
+                    >
+                      <span>
+                        ✓ {tr(`Đã chấm công · Tự tắt sau ${taughtCountdownSec}s`, `Marked taught · ${taughtCountdownSec}s`)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setTaughtCountdownSec(null)}
+                        aria-label={tr('Đóng ngay', 'Dismiss now')}
+                        className="rounded p-0.5 text-emerald-800 hover:bg-emerald-200"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </span>
+                  ) : activeSessionObj?.status === 'taught' ? (
+                    <span
+                      data-testid="sheet-active-session-status-badge"
+                      className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-900"
+                    >
+                      ✓ {tr('Đã dạy', 'Taught')}
+                    </span>
+                  ) : activeSessionObj?.status === 'postponed' ? (
+                    <span
+                      data-testid="sheet-active-session-status-badge"
+                      className="inline-flex items-center rounded-full bg-stone-200 px-2 py-0.5 text-[11px] font-bold text-stone-700"
+                    >
+                      {tr('Hoãn', 'Postponed')}
+                    </span>
+                  ) : isActivePastUnconfirmed ? (
+                    <span
+                      data-testid="sheet-active-session-status-badge"
+                      className="inline-flex items-center rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-rose-800"
+                    >
+                      {tr('Chưa chấm công', 'Unconfirmed')}
+                    </span>
+                  ) : null}
+
+                  {classPendingItems.length > 1 && (
+                    <div className="flex flex-wrap items-center gap-1">
+                      {classPendingItems.map((it) => (
+                        <button
+                          key={`${it.classCode}-${it.sessionDate}-${it.sessionNum}`}
+                          type="button"
+                          onClick={() => {
+                            setSelectedSessionNum(it.sessionNum);
+                            setTaughtCountdownSec(null);
+                            openOrAddSessionColumn(it.sessionNum);
+                          }}
+                          className={`rounded-md px-1.5 py-0.5 text-[10.5px] font-bold transition-colors ${
+                            it.sessionNum === activeSessionNum
+                              ? 'bg-amber-600 text-white'
+                              : 'border border-amber-300 bg-white text-amber-900 hover:bg-amber-100'
+                          }`}
+                        >
+                          B{it.sessionNum}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {isActivePastUnconfirmed && (
+                  <p className="text-[11px] text-stone-600">
+                    {tr('Chỉ buổi bấm Đã dạy mới tính công.', 'Only sessions marked Taught are counted.')}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(activeSessionObj?.proofImageUrl || activeSessionObj?.proof_image_url) && (
+                  <a
+                    href={resolveMediaUrl(activeSessionObj?.proofImageUrl || activeSessionObj?.proof_image_url || '')}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="sheet-proof-image-link"
+                    className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-100"
+                  >
+                    <span>{tr('Xem ảnh minh chứng', 'View proof')}</span>
+                    <ExternalLink className="h-3 w-3 shrink-0" />
+                  </a>
+                )}
+
+                <button
+                  type="button"
+                  data-testid="sheet-confirm-taught-btn"
+                  disabled={sessionCompletionMutation.isPending}
+                  onClick={() => setProofModalOpen(true)}
+                  className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold shadow-2xs transition-colors disabled:opacity-60 ${
+                    isCountdownActive || activeSessionObj?.status === 'taught'
+                      ? 'border border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
+                      : 'bg-emerald-700 text-white hover:bg-emerald-800'
+                  }`}
+                >
+                  <Check className="h-3.5 w-3.5 shrink-0" />
+                  <span>{tr('Đã dạy', 'Taught')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="sheet-postpone-toggle-btn"
+                  disabled={sessionCompletionMutation.isPending}
+                  onClick={() => {
+                    setShowSheetPostponeForm((prev) => !prev);
+                    setSheetPostponeError('');
+                  }}
+                  className={`inline-flex min-h-[38px] items-center justify-center rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    showSheetPostponeForm
+                      ? 'bg-amber-200/80 text-amber-950'
+                      : 'text-stone-600 hover:bg-amber-100'
+                  }`}
+                >
+                  <span>{tr('Hoãn', 'Postpone')}</span>
+                </button>
+              </div>
+            </div>
+            {isCountdownActive && (
+              <div className="mt-2 h-0.5 w-full overflow-hidden rounded-full bg-emerald-200">
+                <div
+                  className="h-full bg-emerald-600 transition-all duration-700"
+                  style={{ width: `${Math.max(0, Math.min(100, ((taughtCountdownSec || 0) / 3) * 100))}%` }}
+                />
+              </div>
+            )}
+
+            {/* Compact Replay Video Link Row for Active Session */}
+            <div
+              data-testid="sheet-recording-bar"
+              className="mt-2 border-t border-stone-100 pt-2"
+            >
+              {activeRecordingUrl && !recordingEditorOpen ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 font-semibold text-stone-700">
+                      <Video className="h-3.5 w-3.5 shrink-0 text-red-700" />
+                      {tr('Video xem lại:', 'Replay video:')}
+                    </span>
+                    <a
+                      href={activeRecordingUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid="sheet-recording-open-link"
+                      className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50/70 px-2.5 py-1 text-xs font-bold text-red-900 hover:bg-red-100"
+                    >
+                      <span>{formatRecordingSourceLabel(activeRecordingUrl, lang === 'en' ? 'en' : 'vi')}</span>
+                      <ExternalLink className="h-3 w-3 shrink-0" />
+                    </a>
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="sheet-recording-edit-btn"
+                    onClick={() => {
+                      setRecordingInputValue(activeRecordingUrl);
+                      setRecordingPostToChat(false);
+                      setRecordingError('');
+                      setRecordingEditorOpen(true);
+                      requestAnimationFrame(() => recordingInputRef.current?.focus());
+                    }}
+                    className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-xs font-bold text-stone-700 hover:bg-stone-100"
+                  >
+                    <Pencil className="h-3 w-3" />
+                    <span>{tr('Sửa', 'Edit')}</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="relative min-w-0 flex-1 basis-[220px]">
+                      <input
+                        ref={recordingInputRef}
+                        type="text"
+                        data-testid="sheet-recording-url-input"
+                        value={recordingInputValue}
+                        onChange={(e) => {
+                          setRecordingInputValue(e.target.value);
+                          if (recordingError) setRecordingError('');
+                        }}
+                        onPaste={(e) => {
+                          const pasted = e.clipboardData?.getData('text') || '';
+                          if (!pasted.trim()) return;
+                          const extracted = extractRecordingUrlFromText(
+                            pasted,
+                            lang === 'en' ? 'en' : 'vi'
+                          );
+                          if (extracted.url) {
+                            e.preventDefault();
+                            setRecordingInputValue(extracted.url);
+                            setRecordingError('');
+                          } else if (extracted.error) {
+                            e.preventDefault();
+                            setRecordingInputValue(pasted.replace(/[\r\n]+/g, ' ').trim());
+                            setRecordingError(extracted.error);
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleSaveRecording();
+                          }
+                        }}
+                        placeholder={tr(
+                          'Dán link video xem lại (Google Drive, VooV, Zoom...)',
+                          'Paste replay video link (Google Drive, VooV, Zoom...)'
+                        )}
+                        className="w-full min-w-0 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs text-stone-900 focus:border-red-700 focus:outline-none"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      data-testid="sheet-recording-save-btn"
+                      disabled={saveRecordingMutation.isPending}
+                      onClick={handleSaveRecording}
+                      className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg bg-red-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-900 disabled:opacity-60"
+                    >
+                      <Video className="h-3.5 w-3.5" />
+                      <span>{tr('Lưu', 'Save')}</span>
+                    </button>
+                    {activeRecordingUrl && (
+                      <button
+                        type="button"
+                        data-testid="sheet-recording-cancel-btn"
+                        onClick={() => {
+                          setRecordingEditorOpen(false);
+                          setRecordingError('');
+                          setRecordingInputValue(activeRecordingUrl);
+                        }}
+                        className="inline-flex min-h-[34px] shrink-0 items-center rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-600 hover:bg-stone-100"
+                      >
+                        {tr('Hủy', 'Cancel')}
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 text-stone-600">
+                      <input
+                        type="checkbox"
+                        data-testid="sheet-recording-post-chat"
+                        checked={recordingPostToChat}
+                        onChange={(e) => setRecordingPostToChat(e.target.checked)}
+                        className="h-3.5 w-3.5 rounded border-stone-300 text-red-800 focus:ring-red-700"
+                      />
+                      <span>{tr('Gửi vào chat lớp', 'Post to class chat')}</span>
+                    </label>
+
+                    {previousRecordingMatch &&
+                      recordingInputValue.trim() !== previousRecordingMatch.url && (
+                        <button
+                          type="button"
+                          data-testid="sheet-recording-reuse-btn"
+                          onClick={() => {
+                            setRecordingInputValue(previousRecordingMatch.url);
+                            setRecordingError('');
+                          }}
+                          className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-900 hover:bg-amber-100"
+                        >
+                          <Video className="h-3 w-3" />
+                          <span>
+                            {previousRecordingMatch.isDriveFolder
+                              ? tr('Dùng lại thư mục Drive buổi trước', 'Reuse Drive folder')
+                              : tr(
+                                  `Dùng lại link Buổi ${previousRecordingMatch.sessionNum}`,
+                                  `Reuse Session ${previousRecordingMatch.sessionNum} link`
+                                )}
+                          </span>
+                        </button>
+                      )}
+                  </div>
+
+                  {recordingError && (
+                    <p
+                      role="alert"
+                      data-testid="sheet-recording-error"
+                      className="rounded-md bg-red-50 px-2 py-1 text-[11px] font-semibold text-red-700"
+                    >
+                      {recordingError}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+
+          {showSheetPostponeForm && (
+            <div
+              data-testid="sheet-postpone-form"
+              className="mt-2.5 space-y-2 border-t border-stone-100 pt-2.5"
+            >
+              <input
+                type="text"
+                data-testid="sheet-postpone-reason-input"
+                value={sheetPostponeReason}
+                onChange={(e) => {
+                  setSheetPostponeReason(e.target.value);
+                  if (sheetPostponeError) setSheetPostponeError('');
+                }}
+                placeholder={tr(
+                  'Lý do hoãn (bắt buộc)...',
+                  'Postpone reason (required)...'
+                )}
+                className="min-w-0 w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-xs text-stone-900 focus:border-amber-600 focus:outline-none"
+              />
+              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                <input
+                  type="date"
+                  aria-label={tr('Ngày học bù (tùy chọn)', 'Makeup date (optional)')}
+                  value={sheetMakeupDate}
+                  onChange={(e) => setSheetMakeupDate(e.target.value)}
+                  className="min-w-0 w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs text-stone-900"
+                />
+                <input
+                  type="time"
+                  aria-label={tr('Giờ học bù (tùy chọn)', 'Makeup time (optional)')}
+                  value={sheetMakeupTime}
+                  onChange={(e) => setSheetMakeupTime(e.target.value)}
+                  className="min-w-0 w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs text-stone-900"
+                />
+              </div>
+              {sheetPostponeError && (
+                <p
+                  role="alert"
+                  data-testid="sheet-postpone-error"
+                  className="text-[11px] font-semibold text-red-700"
+                >
+                  {sheetPostponeError}
+                </p>
+              )}
+              <div className="flex flex-wrap items-center justify-end gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowSheetPostponeForm(false);
+                    setSheetPostponeError('');
+                  }}
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-bold text-stone-600 hover:bg-stone-50"
+                >
+                  {tr('Hủy', 'Cancel')}
+                </button>
+                <button
+                  type="button"
+                  data-testid="sheet-confirm-postpone-btn"
+                  disabled={sessionCompletionMutation.isPending}
+                  onClick={() => {
+                    const reason = sheetPostponeReason.trim();
+                    if (!reason) {
+                      setSheetPostponeError(
+                        tr('Vui lòng nhập lý do hoãn.', 'Please enter a reason.')
+                      );
+                      return;
+                    }
+                    sessionCompletionMutation.mutate({
+                      action: 'postponed',
+                      sessionNum: activeSessionNum,
+                      sessionDate: resolvedSessionDate,
+                      postponeReason: reason,
+                      makeupDate: sheetMakeupDate || undefined,
+                      makeupTime: sheetMakeupTime || undefined,
+                    });
+                  }}
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-amber-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-60"
+                >
+                  {tr('Xác nhận hoãn', 'Confirm postpone')}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+        );
+      })()}
+
+      {/* Sheet Table */}
+      <div className="overflow-hidden rounded-xl border border-stone-200 bg-white shadow-2xs">
+        {sheetQuery.isLoading ? (
+          <div className="p-8 text-center text-xs text-stone-500">
+            {tr('Đang tải bảng lớp học...', 'Loading class sheet...')}
+          </div>
+        ) : sessionNumbers.length === 0 ? (
+          <div>
+            <div
+              data-testid="sheet-empty-sessions-state"
+              className="border-b border-stone-200 bg-stone-50/70 p-6 text-center space-y-2"
+            >
+              <p className="text-sm font-bold text-stone-800">
+                {tr('Lớp chưa mở buổi học nào', 'No sessions opened yet')}
+              </p>
+              <p className="text-xs text-stone-500">
+                {tr(
+                  'Bấm nút bên dưới để mở buổi đầu tiên, hoặc bấm "Đặt buổi hiện tại" nếu lớp bắt đầu từ giữa khóa.',
+                  'Tap below to open your first session, or tap "Set current session" if starting mid-course.'
+                )}
+              </p>
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={handleAddNextSessionColumn}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-red-800 px-3.5 py-2 text-xs font-bold text-white shadow-2xs hover:bg-red-900"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>{tr(`Mở Buổi ${nextSessionNum}`, `Open Session ${nextSessionNum}`)}</span>
+                </button>
+              </div>
+            </div>
+            {students.length > 0 && (
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-stone-200 bg-stone-50">
+                      <th className="sticky left-0 z-20 min-w-[160px] border-r border-stone-200 bg-stone-50 px-3 py-2 font-display text-xs font-extrabold text-stone-900">
+                        {tr('Học sinh', 'Student')}
+                      </th>
+                      <th className="px-3 py-2 text-[11px] font-semibold text-stone-500">
+                        {tr('Chưa mở buổi học', 'No open sessions yet')}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-stone-100">
+                    {students.map((stu) => (
+                      <tr
+                        key={stu.email || stu.code}
+                        data-testid={`teacher-student-row-${stu.email}`}
+                        className="hover:bg-stone-50/60"
+                      >
+                        <td
+                          data-testid={`sheet-student-cell-${stu.email}`}
+                          className="sticky left-0 z-10 border-r border-stone-200 bg-white px-3 py-2"
+                          onMouseEnter={(e) => openStudentHover(stu, e.currentTarget)}
+                          onMouseLeave={scheduleHoverClose}
+                        >
+                          <button
+                            type="button"
+                            data-testid={`sheet-student-name-${stu.email}`}
+                            onClick={(e) =>
+                              openStudentHover(stu, e.currentTarget.closest('td') || e.currentTarget, {
+                                togglePin: true,
+                              })
+                            }
+                            className="max-w-[168px] truncate text-left text-xs font-bold text-stone-900 hover:text-red-800 hover:underline"
+                          >
+                            {stu.name}
+                          </button>
+                        </td>
+                        <td className="px-3 py-2 text-[11px] text-stone-400">
+                          {tr('Nhập số buổi ở trên để bắt đầu', 'Enter a session # above to begin')}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left text-xs">
+              <thead>
+                {/* Row 1: Session grouped headers */}
+                <tr className="border-b border-stone-200 bg-stone-50">
+                  <th
+                    rowSpan={2}
+                    className="sticky left-0 z-20 min-w-[140px] sm:min-w-[180px] border-r border-stone-200 bg-stone-50 px-3 py-2 text-left font-display text-xs font-extrabold text-stone-900"
+                  >
+                    {tr('Học sinh', 'Student')}
+                  </th>
+                  {sessionNumbers.map((sNum) => {
+                    const sObj = sessionMap.get(sNum) || null;
+                    const hasPublishedEx = Boolean(
+                      sObj && Array.isArray(sObj.exercises) && sObj.exercises.some((ex) => ex.status !== 'draft')
+                    );
+                    const recUrl = sObj?.recording_url || sObj?.recordingUrl;
+                    const isFocused = focusSessionNum === sNum;
+                    const isSelected = activeSessionNum === sNum;
+                    const sDate = String(sObj?.session_date || sObj?.sessionDate || '').trim().slice(0, 10);
+                    const isPastUnconfirmed =
+                      sObj?.status !== 'taught' &&
+                      sObj?.status !== 'postponed' &&
+                      (classPendingItems.some((it) => it.sessionNum === sNum) ||
+                        Boolean(sDate && sDate < vnTodayStr));
+                    return (
+                      <th
+                        key={`h-sess-${sNum}`}
+                        ref={(el) => {
+                          sessionHeaderRefs.current[sNum] = el;
+                        }}
+                        data-testid={`sheet-session-header-${sNum}`}
+                        data-focused={isFocused ? 'true' : undefined}
+                        data-selected={isSelected ? 'true' : undefined}
+                        colSpan={2}
+                        className={`min-w-[168px] border-r border-stone-200 px-2 py-1.5 text-center transition-colors ${
+                          isFocused
+                            ? 'bg-amber-50 ring-2 ring-inset ring-amber-400'
+                            : isSelected
+                            ? 'bg-red-50/40 ring-1 ring-inset ring-red-300'
+                            : ''
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-center justify-center gap-1">
+                          <button
+                            type="button"
+                            data-testid={`sheet-select-session-btn-${sNum}`}
+                            onClick={() => {
+                              setSelectedSessionNum(sNum);
+                              setShowSheetPostponeForm(false);
+                              setSheetPostponeError('');
+                            }}
+                            className="rounded px-1 py-0.5 font-display text-xs font-extrabold text-stone-900 hover:bg-stone-200/70"
+                            title={tr(`Chọn Buổi ${sNum} để xác nhận hoàn thành`, `Select Session ${sNum}`)}
+                          >
+                            {tr('Buổi', 'S')} {sNum}
+                          </button>
+                          {sObj?.status === 'taught' && (
+                            <span className="rounded bg-emerald-100 px-1 py-0.5 text-[9px] font-bold text-emerald-800">
+                              ✓ {tr('Đã dạy', 'Taught')}
+                            </span>
+                          )}
+                          {sObj?.status === 'postponed' && (
+                            <span className="rounded bg-stone-200 px-1 py-0.5 text-[9px] font-bold text-stone-600">
+                              {tr('Hoãn', 'Postponed')}
+                            </span>
+                          )}
+                          {isPastUnconfirmed && (
+                            <span className="rounded bg-rose-100 px-1 py-0.5 text-[9px] font-bold text-rose-800">
+                              {tr('Chưa chấm', 'Unconfirmed')}
+                            </span>
+                          )}
+                          {recUrl && (
+                            <a
+                              href={recUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title={tr('Video xem lại', 'Replay video')}
+                              className="text-red-700 hover:text-red-900"
+                            >
+                              <Video className="h-3 w-3" />
+                            </a>
+                          )}
+                        </div>
+                        <div className="mt-1 flex flex-wrap items-center justify-center gap-1">
+                          <button
+                            type="button"
+                            data-testid={`sheet-assign-hw-btn-${sNum}`}
+                            onClick={() => onOpenAssignPopup(sNum, sObj)}
+                            className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-bold transition-colors ${
+                              hasPublishedEx
+                                ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                                : 'border-red-200 bg-red-50 text-red-800 hover:bg-red-100'
+                            }`}
+                          >
+                            <FilePlus2 className="h-3 w-3" />
+                            {hasPublishedEx ? tr('Sửa BTVN', 'Edit BTVN') : tr('Giao BTVN', 'Assign BTVN')}
+                          </button>
+                          <button
+                            type="button"
+                            data-testid={`sheet-session-recording-btn-${sNum}`}
+                            onClick={() => {
+                              pendingRecordingOpenSessionRef.current = sNum;
+                              setSelectedSessionNum(sNum);
+                              setShowSheetPostponeForm(false);
+                              setSheetPostponeError('');
+                              setRecordingInputValue(recUrl ? sanitizeMeetingUrl(recUrl) || recUrl : '');
+                              setRecordingPostToChat(!recUrl);
+                              setRecordingError('');
+                              setRecordingEditorOpen(true);
+                              requestAnimationFrame(() => recordingInputRef.current?.focus());
+                            }}
+                            className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-bold transition-colors ${
+                              recUrl
+                                ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                                : 'border-stone-200 bg-white text-stone-600 hover:border-red-300 hover:text-red-800'
+                            }`}
+                            title={
+                              recUrl
+                                ? tr(`Sửa link video xem lại Buổi ${sNum}`, `Edit Session ${sNum} replay video`)
+                                : tr(`Gắn link video xem lại Buổi ${sNum}`, `Attach Session ${sNum} replay video`)
+                            }
+                          >
+                            <Video className="h-3 w-3" />
+                            <span>{recUrl ? tr('Video', 'Video') : tr('+ Video', '+ Video')}</span>
+                          </button>
+                        </div>
+                      </th>
+                    );
+                  })}
+                </tr>
+
+                {/* Row 2: Sub-columns Điểm danh + BTVN */}
+                <tr className="border-b border-stone-200 bg-stone-50/70 text-[10px] font-bold uppercase tracking-wide text-stone-600">
+                  {sessionNumbers.map((sNum) => (
+                    <React.Fragment key={`sub-${sNum}`}>
+                      <th className="w-[84px] border-r border-stone-100 px-1.5 py-1 text-center">
+                        <div className="flex flex-col items-center gap-0.5">
+                          <span>{tr('Điểm danh', 'Attend')}</span>
+                          {students.length > 0 && (
+                            <button
+                              type="button"
+                              data-testid={`sheet-all-present-btn-${sNum}`}
+                              disabled={markAllPresentMutation.isPending}
+                              onClick={() => markAllPresentMutation.mutate(sNum)}
+                              className="inline-flex items-center gap-0.5 rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold normal-case text-emerald-800 hover:bg-emerald-200"
+                              title={tr('Đánh dấu cả lớp có mặt', 'Mark entire class present')}
+                            >
+                              <CheckCheck className="h-2.5 w-2.5" />
+                              {tr('Tất cả', 'All')}
+                            </button>
+                          )}
+                        </div>
+                      </th>
+                      <th className="w-[84px] border-r border-stone-200 px-1.5 py-1 text-center">
+                        {tr('BTVN', 'HW')}
+                      </th>
+                    </React.Fragment>
+                  ))}
+                </tr>
+              </thead>
+
+              <tbody className="divide-y divide-stone-100">
+                {students.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={1 + sessionNumbers.length * 2}
+                      className="p-6 text-center text-xs text-stone-500"
+                    >
+                      {tr('Chưa có học viên nào trong lớp này.', 'No students enrolled in this class yet.')}
+                    </td>
+                  </tr>
+                ) : (
+                  students.map((stu) => {
+                    const stuEmLower = String(stu.email || '').trim().toLowerCase();
+                    const stuTuition = tuitionByEmail.get(stuEmLower);
+                    const stuTuitionMeta =
+                      stuTuition && stuTuition.effectiveStatus !== 'unconfigured'
+                        ? getStudentTuitionBadgeMeta(stuTuition.effectiveStatus, stuTuition.daysUntilDue)
+                        : null;
+                    return (
+                      <tr
+                        key={stu.email || stu.code}
+                        data-testid={`teacher-student-row-${stu.email}`}
+                        className="hover:bg-stone-50/60"
+                      >
+                        <td
+                          data-testid={`sheet-student-cell-${stu.email}`}
+                          className="sticky left-0 z-10 border-r border-stone-200 bg-white px-3 py-2"
+                          onMouseEnter={(e) => openStudentHover(stu, e.currentTarget)}
+                          onMouseLeave={scheduleHoverClose}
+                        >
+                          <div className="flex flex-col items-start gap-0.5">
+                            <button
+                              type="button"
+                              data-testid={`sheet-student-name-${stu.email}`}
+                              onClick={(e) =>
+                                openStudentHover(stu, e.currentTarget.closest('td') || e.currentTarget, {
+                                  togglePin: true,
+                                })
+                              }
+                              className="max-w-[130px] sm:max-w-[168px] truncate text-left text-xs font-bold text-stone-900 hover:text-red-800 hover:underline"
+                              title={stu.name}
+                            >
+                              {stu.name}
+                            </button>
+                            {stuTuitionMeta && stuTuition && (() => {
+                              const eff = String(stuTuition.effectiveStatus || '');
+                              const compactFeeLabel =
+                                eff === 'paid' || eff === 'exempt' || eff === 'waived'
+                                  ? tr('Đã đóng phí', 'Paid')
+                                  : eff === 'transfer_claimed'
+                                    ? tr('Đã báo CK', 'Claimed')
+                                    : eff === 'partial'
+                                      ? tr('Phí: Đóng 1 phần', 'Fee: Partial')
+                                      : eff === 'overdue'
+                                        ? tr(`Phí: Quá hạn ${Math.abs(stuTuition.daysUntilDue || 1)}n`, `Overdue ${Math.abs(stuTuition.daysUntilDue || 1)}d`)
+                                        : eff === 'due_today'
+                                          ? tr('Phí: Hạn hôm nay', 'Fee: Due today')
+                                          : eff === 'due_soon'
+                                            ? tr(`Phí: Còn ${stuTuition.daysUntilDue ?? 1} ngày`, `Fee: ${stuTuition.daysUntilDue ?? 1}d left`)
+                                            : tr(`Phí: ${stuTuitionMeta.labelVi}`, `Fee: ${stuTuitionMeta.labelVi}`);
+                              return (
+                                <button
+                                  type="button"
+                                  data-testid={`sheet-student-tuition-badge-${stu.email}`}
+                                  onClick={() => {
+                                    setFocusedTuitionEmail(stuEmLower);
+                                    setTuitionModalOpen(true);
+                                  }}
+                                  title={tr('Bấm để xem hoặc nhắc học phí học viên này', 'Click to view or remind tuition for this student')}
+                                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold transition hover:brightness-95 ${stuTuitionMeta.pillClass}`}
+                                >
+                                  <CreditCard className="h-2.5 w-2.5 shrink-0" />
+                                  <span>{compactFeeLabel}</span>
+                                </button>
+                              );
+                            })()}
+                          </div>
+                        </td>
+
+                        {sessionNumbers.map((sNum) => {
+                          const sObj = sessionMap.get(sNum) || null;
+                          const publishedEx = sObj?.exercises?.find((ex) => ex.status !== 'draft') || null;
+                          const attSt = attendanceMap.get(`${stuEmLower}|${sNum}`) || null;
+                          const hw = homeworkMap.get(`${stuEmLower}|${sNum}`) || null;
+
+                          return (
+                            <React.Fragment key={`${stuEmLower}-s${sNum}`}>
+                              {/* Attendance Cell */}
+                              <td className="border-r border-stone-100 p-1 text-center">
+                                <button
+                                  type="button"
+                                  data-testid={`sheet-att-cell-${stu.email}-S${sNum}`}
+                                  onClick={(e) => {
+                                    const rect = e.currentTarget.getBoundingClientRect();
+                                    clearHoverTimer();
+                                    setHoverStudent(null);
+                                    setAttMenuState({
+                                      student: stu,
+                                      sessionNum: sNum,
+                                      anchorRect: {
+                                        top: rect.top,
+                                        left: rect.left,
+                                        right: rect.right,
+                                        bottom: rect.bottom,
+                                      },
+                                    });
+                                  }}
+                                  className="inline-flex min-h-[28px] w-full items-center justify-center rounded-md hover:bg-stone-100"
+                                >
+                                  {renderAttBadge(attSt)}
+                                </button>
+                              </td>
+
+                              {/* BTVN Cell */}
+                              <td className="border-r border-stone-200 p-1 text-center">
+                                {!publishedEx && !hw ? (
+                                  <button
+                                    type="button"
+                                    data-testid={`sheet-hw-cell-${stu.email}-S${sNum}`}
+                                    data-status="not_assigned"
+                                    onClick={() => onOpenAssignPopup(sNum, sObj)}
+                                    title={tr('Chưa giao BTVN buổi này — bấm để giao', 'No BTVN assigned — click to assign')}
+                                    className="inline-flex min-h-[28px] w-full items-center justify-center rounded-md text-xs font-bold text-stone-300 hover:bg-stone-50 hover:text-stone-500"
+                                  >
+                                    ·
+                                  </button>
+                                ) : hw ? (
+                                  <button
+                                    type="button"
+                                    data-testid={`sheet-hw-cell-${stu.email}-S${sNum}`}
+                                    data-status={hw.status}
+                                    onClick={() => {
+                                      const siblings = students.map((st) => ({
+                                        homework: homeworkMap.get(`${String(st.email).toLowerCase()}|${sNum}`) || null,
+                                        student: st,
+                                        sessionNum: sNum,
+                                        homeworkTitle: publishedEx?.title || `BTVN Buổi ${sNum}`,
+                                      }));
+                                      onOpenGradingPopup({
+                                        homework: hw,
+                                        orderedSiblings: siblings,
+                                      });
+                                    }}
+                                    className={`inline-flex min-h-[28px] w-full items-center justify-center gap-0.5 rounded-md px-1.5 py-0.5 text-[11px] font-bold transition-colors ${
+                                      hw.status === 'graded'
+                                        ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+                                        : 'bg-amber-100 text-amber-900 hover:bg-amber-200'
+                                    }`}
+                                  >
+                                    {hw.status === 'graded' ? (
+                                      <>
+                                        <Check className="h-3 w-3 shrink-0" />
+                                        {hw.score !== null && hw.score !== undefined ? hw.score : ''}
+                                      </>
+                                    ) : (
+                                      <Clock className="h-3.5 w-3.5 shrink-0" />
+                                    )}
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    data-testid={`sheet-hw-cell-${stu.email}-S${sNum}`}
+                                    data-status="unsubmitted"
+                                    onClick={() => {
+                                      const siblings = students.map((st) => ({
+                                        homework: homeworkMap.get(`${String(st.email).toLowerCase()}|${sNum}`) || null,
+                                        student: st,
+                                        sessionNum: sNum,
+                                        homeworkTitle: publishedEx?.title || `BTVN Buổi ${sNum}`,
+                                      }));
+                                      onOpenGradingPopup({
+                                        unsubmittedContext: {
+                                          classCode,
+                                          sessionNum: sNum,
+                                          homeworkTitle: publishedEx?.title || `BTVN Buổi ${sNum}`,
+                                          student: stu,
+                                        },
+                                        orderedSiblings: siblings,
+                                      });
+                                    }}
+                                    className="inline-flex min-h-[28px] w-full items-center justify-center rounded-md bg-stone-200 px-1.5 py-0.5 text-xs font-extrabold text-stone-600 hover:bg-stone-300"
+                                    title={tr('Chưa nộp bài', 'Not submitted')}
+                                  >
+                                    -
+                                  </button>
+                                )}
+                              </td>
+                            </React.Fragment>
+                          );
+                        })}
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Viewport Collision-Aware 4-Button Attendance Mini-Menu */}
+      {attMenuState && (
+        <div
+          ref={attMenuRef}
+          data-testid="att-cell-menu"
+          style={{ top: attMenuPos.top, left: attMenuPos.left }}
+          className="fixed z-50 !mt-0 w-44 rounded-xl border border-stone-200 bg-white p-1.5 shadow-xl"
+        >
+          <p className="truncate px-2 py-1 text-[10px] font-bold text-stone-500">
+            {attMenuState.student.name} · {tr('Buổi', 'S')} {attMenuState.sessionNum}
+          </p>
+          <div className="grid grid-cols-2 gap-1">
+            {(
+              [
+                { status: 'present', label: tr('Có mặt', 'Present'), cls: 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100' },
+                { status: 'late', label: tr('Muộn', 'Late'), cls: 'bg-amber-50 text-amber-800 hover:bg-amber-100' },
+                { status: 'absent_excused', label: tr('Phép', 'Excused'), cls: 'bg-stone-100 text-stone-700 hover:bg-stone-200' },
+                { status: 'absent_unexcused', label: tr('Vắng', 'Absent'), cls: 'bg-red-50 text-red-800 hover:bg-red-100' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.status}
+                type="button"
+                data-testid={`att-menu-btn-${opt.status}`}
+                onClick={() => {
+                  const target = attMenuState;
+                  setAttMenuState(null);
+                  saveSingleAttMutation.mutate({
+                    student: target.student,
+                    sessionNum: target.sessionNum,
+                    status: opt.status,
+                  });
+                }}
+                className={`rounded-lg px-2 py-1.5 text-xs font-bold transition-colors ${opt.cls}`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Student Hover/Tap Info Popover */}
+      <StudentHoverCard
+        student={hoverStudent?.student || null}
+        anchorRect={hoverStudent?.anchorRect || null}
+        onClose={() => {
+          clearHoverTimer();
+          setHoverStudent(null);
+        }}
+        onMouseEnter={clearHoverTimer}
+        onMouseLeave={scheduleHoverClose}
+        onMessageStudent={(st) => {
+          clearHoverTimer();
+          setHoverStudent(null);
+          navigate(`/chat?room=student:${encodeURIComponent(st.email)}`);
+        }}
+        onRequestCourse={(st) => {
+          clearHoverTimer();
+          setHoverStudent(null);
+          onRequestCourse(st);
+        }}
+      />
+
+      {tuitionModalOpen && tuitionRollup && (
+        <Suspense fallback={null}>
+          <TeacherTuitionModal
+            rollup={tuitionRollup}
+            focusStudentEmail={focusedTuitionEmail}
+            onClose={() => {
+              setTuitionModalOpen(false);
+              setFocusedTuitionEmail(null);
+              if (searchParams.get('tuition') === '1') {
+                const next = new URLSearchParams(searchParams);
+                next.delete('tuition');
+                setSearchParams(next, { replace: true });
+              }
+            }}
+          />
+        </Suspense>
+      )}
+      <TeacherCompletionProofModal
+        open={proofModalOpen && activeSessionNum >= 1}
+        target={
+          activeSessionNum >= 1
+            ? {
+                title: `${classCode} — ${tr('Buổi', 'Session')} ${activeSessionNum}`,
+                subtitle: formatVnDateShort(resolvedSessionDate || vnTodayStr),
+                classCode,
+                sessionNum: activeSessionNum,
+                badgeLabel: tr('Chính khóa', 'Regular'),
+                badgeTone: 'slate',
+                initialProofImageUrl:
+                  activeSessionObj?.proofImageUrl || activeSessionObj?.proof_image_url || undefined,
+                initialRecordingUrl:
+                  activeSessionObj?.recordingUrl || activeSessionObj?.recording_url || undefined,
+              }
+            : null
+        }
+        onClose={() => setProofModalOpen(false)}
+        onSubmit={async ({ proofImageUrl, recordingUrl }) => {
+          await sessionCompletionMutation.mutateAsync({
+            action: 'taught',
+            sessionNum: activeSessionNum,
+            sessionDate: resolvedSessionDate || vnTodayStr,
+            proofImageUrl,
+            recordingUrl: recordingUrl || undefined,
+          });
+        }}
+      />
+    </div>
+  );
+};

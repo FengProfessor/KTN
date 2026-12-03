@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pin, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
+import { Pin, PinOff, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
 import { PinnedAnnouncement } from '../types/chat.types';
 import { formatChatTimestamp } from '@/lib/utils';
 import { useI18n } from '@/i18n';
@@ -7,12 +7,17 @@ import { useI18n } from '@/i18n';
 interface PinnedMessageProps {
   pinnedMessage: PinnedAnnouncement | null;
   canManagePin: boolean;
+  isUnpinning?: boolean;
   onJumpToMessage?: (messageId: string) => void;
+  onUnpin?: () => void;
 }
 
 export const PinnedMessage: React.FC<PinnedMessageProps> = ({
   pinnedMessage,
+  canManagePin,
+  isUnpinning = false,
   onJumpToMessage,
+  onUnpin,
 }) => {
   const { tr } = useI18n();
   const [expanded, setExpanded] = useState(false);
@@ -45,7 +50,7 @@ export const PinnedMessage: React.FC<PinnedMessageProps> = ({
                 expanded ? 'flex-col items-start' : 'items-center min-w-0'
               }`}
             >
-              <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-amber-600/15 px-1.5 py-0.2 text-[10px] font-bold uppercase tracking-wider text-amber-900">
+              <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-amber-600/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-900">
                 <Sparkles className="h-2.5 w-2.5" />
                 {tr('Ghim', 'Pinned')}
               </span>
@@ -70,6 +75,19 @@ export const PinnedMessage: React.FC<PinnedMessageProps> = ({
         </button>
 
         <div className="flex shrink-0 items-center gap-1">
+          {canManagePin && onUnpin && (
+            <button
+              type="button"
+              data-testid="unpin-announcement-btn"
+              disabled={isUnpinning}
+              onClick={onUnpin}
+              className="inline-flex items-center gap-1 rounded-md border border-amber-300/80 bg-white/80 px-2 py-0.5 text-[11px] font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50"
+              title={tr('Bỏ ghim thông báo', 'Unpin announcement')}
+            >
+              <PinOff className="h-3 w-3" />
+              <span className="hidden sm:inline">{tr('Bỏ ghim', 'Unpin')}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setExpanded((prev) => !prev)}

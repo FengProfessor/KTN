@@ -13,9 +13,11 @@ import {
 } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import type { GameSessionResult } from '../../types/game.types';
+import type { ScoreBreakdown } from '../../arena/types';
 
 interface GameResultModalProps {
   result: GameSessionResult;
+  arenaBreakdown?: ScoreBreakdown | null;
   onReplay: () => void;
   onBackToLobby: () => void;
 }
@@ -37,6 +39,7 @@ const CONFETTI_PARTICLES = [
 
 export const GameResultModal: React.FC<GameResultModalProps> = ({
   result,
+  arenaBreakdown,
   onReplay,
   onBackToLobby,
 }) => {
@@ -174,6 +177,28 @@ export const GameResultModal: React.FC<GameResultModalProps> = ({
             )}
           </div>
         </div>
+
+        {/* Arena Points (AP) Fair Scoring Badge */}
+        {arenaBreakdown && (
+          <div
+            data-testid="game-result-arena-ap"
+            className="relative z-10 mt-3 rounded-2xl border border-amber-200 bg-amber-50/90 px-3 py-2 text-left"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-extrabold text-amber-900">
+                🏆 Điểm BXH Online (Tầng {arenaBreakdown.difficulty} · {arenaBreakdown.difficultyMultiplier}×)
+              </span>
+              <span className="font-mono text-sm font-black text-emerald-700">
+                +{arenaBreakdown.finalArenaPoints} AP
+              </span>
+            </div>
+            {arenaBreakdown.notes[0] && (
+              <p className="mt-0.5 text-[10px] font-medium text-stone-600">
+                {arenaBreakdown.notes[0]}
+              </p>
+            )}
+          </div>
+        )}
 
         {/* Action Buttons */}
         <div className="relative z-10 mt-5 flex flex-col gap-2">

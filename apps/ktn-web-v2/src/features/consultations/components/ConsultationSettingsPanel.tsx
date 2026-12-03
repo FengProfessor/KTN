@@ -6,17 +6,19 @@ import {
   Trash2,
   BookOpen,
   Users,
-  FlaskConical,
   AlertCircle,
   Bot,
   Eye,
   KeyRound,
   RotateCcw,
+  ChevronDown,
+  Copy,
+  Check,
+  X,
 } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { ktnApi } from '@/services/api/ktnApiClient';
 import { useUiStore } from '@/stores/useUiStore';
-import { isSandboxSimulatorAllowed } from '@/features/admin/components/leadSourceMeta';
 import type {
   ConsultationAdvisor,
   ConsultationAdvisorRole,
@@ -47,65 +49,69 @@ const DEFAULT_GUIDANCE: ConsultationGuidanceConfig = {
 
 const DEFAULT_BOT_FLOW: ConsultationBotFlow = {
   welcome_message:
-    'Chào anh/chị! Em là Trợ lý tư vấn Học Viện Khổng Tử Nhí (KTN). Gia đình mình đang tìm hiểu lộ trình nào dưới đây ạ?',
+    'Chào anh/chị! Em là Trợ lý Tư vấn & Hỗ trợ Học Viện Khổng Tử Nhí (KTN). Anh/chị cần tìm khóa học hay hỗ trợ lịch học, nghỉ học, học bù, học phí ạ?',
   root_buttons: {
-    kids: 'Tìm khóa cho bé (4–18 tuổi)',
+    kids: 'Tìm khóa cho bé (5–18 tuổi)',
     adult: 'Tiếng Trung người đi làm',
+    support: 'Hỗ trợ học viên (Lịch · Nghỉ · Bù · Học phí)',
     trial: 'Học thử & Cách học',
     handoff: 'Chat trực tiếp với tư vấn viên',
   },
+  support_intro:
+    'Em hỗ trợ ngay cho học viên & phụ huynh KTN ạ! Anh/chị chọn "Xác minh SĐT" để tra lịch học/đơn hàng, hoặc chọn "Tạo phiếu hỗ trợ" để gửi yêu cầu nghỉ học, học bù, bảo lưu, học phí, kỹ thuật nhé.',
   kids_intro:
-    'KTN chia lộ trình riêng theo từng độ tuổi của bé (làm quen nghe nói tự nhiên → nhận mặt chữ → thi chứng chỉ YCT/HSK). Bé nhà mình đang ở nhóm tuổi nào ạ?',
+    'KTN chia lộ trình riêng theo từng độ tuổi (5–6 tuổi: Lộ Mini · Tiểu học từ 7 tuổi: Lộ 1 · Cấp 2–3: HSK Mini; bé 4 tuổi chưa đủ tuổi sẽ được tư vấn thời điểm phù hợp). Bé nhà mình đang ở nhóm tuổi nào ạ?',
   kids_branches: {
     age_4_6: {
-      label: 'Bé 4–6 tuổi (Mầm non · Mới bắt đầu)',
+      label: 'Bé 5–6 tuổi (Mầm non · Lộ Mini)',
       reply:
-        'Với bé 4–6 tuổi mới làm quen, KTN thiết kế bài giảng video ngắn vui nhộn qua hình ảnh & trò chơi giúp bé yêu thích tiếng Trung và bật phản xạ nghe nói tự nhiên trên Web/iPad.',
-      course_id: '65e7704a9ea90c00080d5195',
+        'Với bé 5–6 tuổi mới làm quen, KTN tư vấn Lộ Mini (làm quen nghe nói, phản xạ tự nhiên):\n• Học Web tự học: 360.000đ/tháng (combo 3 tháng 1.080.000đ), có video mẫu, giáo trình, tài liệu và nộp bài trên hệ thống để cô chấm/nhận xét.\n• Học Zoom trực tiếp cùng cô (sửa phát âm, tương tác 2 chiều): 2.500.000đ/3 tháng (chia 2 đợt: 1.500.000đ + 1.000.000đ) · VIP Lộ Mini: 4.500.000đ/3 tháng (2.500.000đ + 2.000.000đ).\n• Lưu ý: bé 4 tuổi hiện chưa đủ tuổi bắt đầu chính khóa, anh/chị nhắn tuổi bé để em tư vấn thời điểm phù hợp ạ.',
+      course_id: '65e7636a0a1b61000825c2ef',
     },
     age_7_11: {
-      label: 'Bé 7–11 tuổi (Tiểu học)',
+      label: 'Bé 7–11 tuổi (Tiểu học · Lộ 1)',
       reply:
-        'Với các bé 7–11 tuổi, lộ trình kết hợp nghe nói phản xạ, chuẩn phát âm thanh điệu và làm quen nhận mặt chữ Hán vững chắc, có hướng ôn thi chứng chỉ thiếu nhi YCT.',
-      course_id: '678d14b960eae20002ddf8fe',
+        'Với bé tiểu học từ 7 tuổi trở lên mới bắt đầu, KTN tư vấn bắt đầu từ Lộ 1 (nền tảng Pinyin phát âm chuẩn, giao tiếp phản xạ rồi làm quen chữ Hán):\n• Học Web tự học: 360.000đ/tháng (combo 3 tháng 1.080.000đ), có giáo trình, tài liệu và bài tập nộp trên hệ thống để giáo viên chấm & nhận xét.\n• Học Zoom trực tiếp cùng cô (nhắc nhở, tương tác & sửa phát âm trực tiếp): 2.900.000đ/3 tháng (chia 2 đợt: 1.500.000đ + 1.400.000đ); hoặc lớp VIP Lộ 1: 5.000.000đ/3 tháng (chia 2 đợt: 2.500.000đ + 2.500.000đ). Nếu bé đã từng học nơi khác, có thể làm bài kiểm tra đầu vào (phí test 200.000đ).',
+      course_id: '65e769bd637339000870618f',
     },
     age_12_15: {
-      label: 'Bé 12–18 tuổi (THCS–THPT · HSK/YCT)',
+      label: 'Bé 12–18 tuổi (Cấp 2–3 · HSK Mini)',
       reply:
-        'Ở độ tuổi 12–18, KTN tập trung xây nền tảng ngữ pháp hệ thống, mở rộng vốn từ giao tiếp học thuật và luyện thi chứng chỉ YCT / HSK phục vụ học tập.',
-      course_id: '6adadba969897b0002482ca5',
+        'Với học sinh cấp 2–3 mới bắt đầu, KTN tư vấn lộ trình HSK Mini / HSK nhập môn (hệ thống Pinyin, từ vựng, ngữ pháp giao tiếp & nền tảng chứng chỉ HSK):\n• Học Web tự học: 360.000đ/tháng (combo 3 tháng 1.080.000đ), có giáo trình, tài liệu và bài tập nộp giáo viên chấm/nhận xét.\n• Học Zoom trực tiếp cùng giảng viên: 5.000.000đ/40 buổi (chia 2 đợt: 2.500.000đ + 2.500.000đ).',
+      course_id: 'HSK_MINI',
     },
   },
   adult_intro:
     'Khổng Tử Nhí tư vấn trực tiếp ngay trên Web theo đúng mục tiêu công việc của anh/chị (kèm 1:1 linh hoạt buổi tối/cuối tuần hoặc khóa video nền tảng HSK). Anh/chị ưu tiên mục tiêu nào ạ?',
   adult_branches: {
     office: {
-      label: 'Giao tiếp công việc / Văn phòng',
+      label: 'Giao tiếp công sở · Gói Cơ bản 963k',
       reply:
-        'Lộ trình Giao tiếp công việc 1:1 tập trung phản xạ hội thoại thực tế với đồng nghiệp/sếp, từ vựng văn phòng và sắp xếp lịch học linh hoạt buổi tối hoặc cuối tuần.',
+        '• Gói Cơ bản 1 kèm 1 (963.000đ/tháng · 8 buổi/tháng): phù hợp người mới bắt đầu hoặc mất gốc muốn xây nền tảng phát âm, pinyin và giao tiếp công sở đều đặn.\n• Có buổi trải nghiệm 1:1 trực tiếp với giáo viên trước khi xếp lớp. Bấm "Chat với tư vấn viên xếp lịch 1:1" ngay bên dưới để em kiểm tra giờ trống (tối/cuối tuần) trên Web luôn ạ.',
     },
     trade: {
-      label: 'Đàm phán / Đánh hàng Trung Quốc',
+      label: 'Nhập hàng · Đàm phán đối tác (1.500k)',
       reply:
-        'Lộ trình Đàm phán & Nguồn hàng bám sát mẫu câu hỏi giá, đặt cọc, vận chuyển và trao đổi trực tiếp với xưởng/nhà cung cấp Trung Quốc.',
+        '• Gói Chuyên sâu 1 kèm 1 (1.500.000đ/tháng · 8 buổi/tháng): tập trung tình huống thực tế trao đổi nhà cung cấp, báo giá nhập hàng, từ vựng ngành & xử lý công việc nhanh với đối tác.\n• Bấm "Chat với tư vấn viên xếp lịch 1:1" ngay trên Web để cô kiểm tra ca trống khớp giờ rảnh của anh/chị ạ.',
     },
     hsk: {
-      label: 'Thi chứng chỉ HSK (HSK 1–3)',
+      label: 'Tự học nền tảng / Chứng chỉ HSK 3.0',
       reply:
-        'Anh/chị có thể học chủ động qua khóa Video New HSK 1 (3.0) kết hợp luyện đề chuẩn cấu trúc mới hoặc kết hợp kèm sửa phát âm trực tiếp cùng giáo viên.',
+        'Nếu anh/chị muốn chủ động học ngoài giờ trên điện thoại hoặc máy tính trước khi lên 1:1, khóa Video Tiêu Chuẩn New HSK (3.0) giúp nắm chắc từ vựng, phát âm và cấu trúc câu theo chuẩn mới (gói Web 360.000đ/tháng · combo 3 tháng 1.080.000đ).',
       course_id: '6adadba969897b0002482ca5',
     },
   },
-  trial_intro: 'Tại KTN hiện có 2 hình thức học linh hoạt. Anh/chị muốn xem chi tiết hình thức nào ạ?',
+  trial_intro:
+    'Tại KTN hiện có 2 hình thức học: Web tự học linh hoạt (360.000đ/tháng · combo 3 tháng 1.080.000đ) và lớp Zoom trực tiếp theo ca cố định cùng giáo viên. Anh/chị muốn xem chi tiết hình thức nào ạ?',
   trial_video: {
-    label: 'Khóa Video tự học trên Web / iPad',
+    label: 'Học Web tự học (Xem bài mẫu · 360k/tháng)',
     reply:
-      'Khóa Video tự học mở được mọi lúc trên điện thoại, iPad và máy tính kèm hệ thống bài tập và Flashcard ôn từ vựng. Anh/chị chọn độ tuổi hoặc bấm nút bên dưới để chọn khóa & tạo mã VietQR ngay ạ.',
+      'Khóa Web tự học mở linh hoạt mọi lúc trên điện thoại, iPad và máy tính: có video bài giảng mẫu để bé nghe luyện theo, đầy đủ giáo trình, tài liệu và bài tập nộp trên hệ thống để giáo viên chấm & nhận xét theo quyền lợi gói (360.000đ/tháng hoặc combo 3 tháng 1.080.000đ). Nếu bé cần cô sửa phát âm và nhắc nhở trực tiếp trong buổi học thì nên chọn lớp Zoom ạ.',
   },
   trial_live: {
-    label: 'Học thử 1:1 cùng cô (Trực tiếp online)',
+    label: 'Học thử Zoom 0đ cùng cô (Trực tiếp online)',
     reply:
-      'Lớp trực tiếp có giáo viên kèm sửa phát âm, khẩu hình và tương tác 2 chiều theo lịch linh hoạt. Anh/chị bấm nút bên dưới để nối Live Chat với tư vấn viên xếp buổi học thử ngay trên Web ạ.',
+      'Lớp Zoom có giáo viên tương tác 2 chiều, khuyến khích nói, nhắc nhở tập trung và sửa phát âm trực tiếp theo ca cố định. KTN hỗ trợ 1 buổi học thử 0đ (kèm đánh giá phát âm/năng khiếu miễn phí) cho bé mới bắt đầu. Anh/chị bấm nút bên dưới để nối tư vấn viên xếp lịch học thử ngay trên Web ạ.',
   },
 };
 
@@ -114,6 +120,7 @@ function mergeBotFlow(raw?: ConsultationBotFlow | null): ConsultationBotFlow {
   return {
     welcome_message: raw.welcome_message || DEFAULT_BOT_FLOW.welcome_message,
     root_buttons: { ...DEFAULT_BOT_FLOW.root_buttons, ...(raw.root_buttons || {}) },
+    support_intro: raw.support_intro || DEFAULT_BOT_FLOW.support_intro,
     kids_intro: raw.kids_intro || DEFAULT_BOT_FLOW.kids_intro,
     kids_branches: {
       age_4_6: { ...DEFAULT_BOT_FLOW.kids_branches.age_4_6, ...(raw.kids_branches?.age_4_6 || {}) },
@@ -152,7 +159,7 @@ export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps>
   advisors,
   courses,
   onAdvisorsChanged,
-  onSandboxEventTriggered,
+  onSandboxEventTriggered: _onSandboxEventTriggered,
 }) => {
   const { tr } = useI18n();
   const addToast = useUiStore((s) => s.addToast);
@@ -171,12 +178,13 @@ export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps>
   const [editingPwdEmail, setEditingPwdEmail] = useState<string | null>(null);
   const [editingPwdValue, setEditingPwdValue] = useState('');
   const [savingAdv, setSavingAdv] = useState(false);
-
-  const [zaloSandboxUserId, setZaloSandboxUserId] = useState('zalo-sandbox-001');
-  const [zaloSandboxName, setZaloSandboxName] = useState('Phụ huynh Zalo Test');
-  const [zaloSandboxBody, setZaloSandboxBody] = useState('Chào KTN, cho mình hỏi khóa học cho bé 7 tuổi');
-  const [zaloSandboxTag, setZaloSandboxTag] = useState('zalo_oa');
-  const [sendingZaloSandbox, setSendingZaloSandbox] = useState(false);
+  const [lastCreatedCredentials, setLastCreatedCredentials] = useState<{
+    email: string;
+    name: string;
+    role: ConsultationAdvisorRole;
+    password: string;
+  } | null>(null);
+  const [copiedCredentials, setCopiedCredentials] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -256,7 +264,7 @@ export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps>
       return;
     }
     if (guidance.course_ids.length > 10) {
-      setPiiError(tr('Tối đa 10 khóa học trong catalog bot.', 'Max 10 catalog courses.'));
+      setPiiError(tr('Tối đa 10 khóa học tư vấn.', 'Max 10 courses.'));
       return;
     }
 
@@ -268,7 +276,7 @@ export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps>
         setPiiError(
           tr(
             `Mẫu #${i + 1} chứa thông tin nhạy cảm (${pii.reasons.join(', ')}) — vui lòng xóa email, SĐT hoặc link trước khi lưu.`,
-            `Example #${i + 1} contains PII (${pii.reasons.join(', ')}) — remove email, phone, or URL before saving.`
+            `Example #${i + 1} contains personal info (${pii.reasons.join(', ')}) — remove email, phone, or URL before saving.`
           )
         );
         return;
@@ -292,8 +300,8 @@ export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps>
     if (flowPii.hasPii) {
       setPiiError(
         tr(
-          `Kịch bản Bot chứa thông tin nhạy cảm (${flowPii.reasons.join(', ')}) — vui lòng xóa email, SĐT hoặc link trước khi lưu.`,
-          `Bot flow contains PII (${flowPii.reasons.join(', ')}) — remove email, phone, or URL before saving.`
+          `Kịch bản trả lời tự động chứa thông tin cá nhân (${flowPii.reasons.join(', ')}) — vui lòng xóa email, SĐT hoặc link trước khi lưu.`,
+          `Auto-reply flow contains personal info (${flowPii.reasons.join(', ')}) — remove email, phone, or link before saving.`
         )
       );
       return;
@@ -317,7 +325,7 @@ export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps>
         }
       }
       addToast({
-        title: tr('Đã lưu cấu hình bot & tri thức tư vấn', 'Saved guidance & kill-switches'),
+        title: tr('Đã lưu cài đặt tư vấn', 'Consultation settings saved'),
         variant: 'success',
       });
     } catch (err) {
@@ -339,6 +347,15 @@ export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps>
       if (!isDemoMode) {
         await ktnApi.saveConsultationAdvisor(payload);
       }
+      if (payload.password && payload.password.trim()) {
+        setLastCreatedCredentials({
+          email: payload.email,
+          name: payload.name,
+          role: payload.role,
+          password: payload.password.trim(),
+        });
+        setCopiedCredentials(false);
+      }
       onAdvisorsChanged();
       addToast({
         title: tr(`Đã cập nhật nhân sự ${payload.email}`, `Saved advisor ${payload.email}`),
@@ -352,34 +369,6 @@ export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps>
       });
     } finally {
       setSavingAdv(false);
-    }
-  };
-
-  const handleTriggerZaloSandbox = async () => {
-    setSendingZaloSandbox(true);
-    try {
-      if (!isDemoMode) {
-        await ktnApi.triggerZaloSandboxEvent({
-          event_name: 'user_send_text',
-          zalo_user_id: zaloSandboxUserId.trim(),
-          customer_name: zaloSandboxName.trim(),
-          body: zaloSandboxBody.trim(),
-          source_tag: zaloSandboxTag.trim() || 'zalo_oa',
-        });
-      }
-      onSandboxEventTriggered?.();
-      addToast({
-        title: tr('Đã gửi sự kiện Zalo OA Sandbox', 'Zalo OA Sandbox event triggered'),
-        variant: 'success',
-      });
-    } catch (err) {
-      addToast({
-        title: tr('Lỗi giả lập Zalo OA', 'Zalo sandbox error'),
-        description: err instanceof Error ? err.message : undefined,
-        variant: 'error',
-      });
-    } finally {
-      setSendingZaloSandbox(false);
     }
   };
 
@@ -403,12 +392,320 @@ export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps>
 
   return (
     <div data-testid="crm-settings-panel" className="min-w-0 max-w-full space-y-4 overflow-x-hidden text-xs">
+      {/* Advisors Management */}
+      <section
+        data-testid="crm-advisor-staff-section"
+        className="rounded-2xl border border-stone-200 bg-white p-4 shadow-2xs"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="flex items-center gap-1.5 font-display text-sm font-extrabold text-stone-900">
+            <Users className="h-4 w-4 text-red-800" />
+            <span>{tr('Nhân sự tư vấn & Phân quyền', 'Consultation Staff & Permissions')}</span>
+          </h3>
+          <span className="text-[11px] text-stone-500">
+            {tr(
+              'Tư vấn viên: đăng nhập chỉ thấy Hộp thư Tư vấn · Quản lý: toàn quyền',
+              'Advisor: Consultation Inbox only · Manager: Full access'
+            )}
+          </span>
+        </div>
+
+        <div className="mt-2.5 flex flex-wrap gap-2">
+          <input
+            type="email"
+            data-testid="crm-new-advisor-email"
+            value={newAdvEmail}
+            onChange={(e) => setNewAdvEmail(e.target.value)}
+            placeholder="advisor@khongtunhi.com"
+            className="min-w-[170px] flex-1 rounded-xl border border-stone-200 px-3 py-1.5 text-xs"
+          />
+          <input
+            type="text"
+            data-testid="crm-new-advisor-name"
+            value={newAdvName}
+            onChange={(e) => setNewAdvName(e.target.value)}
+            placeholder={tr('Họ tên nhân viên', 'Advisor name')}
+            className="min-w-[140px] flex-1 rounded-xl border border-stone-200 px-3 py-1.5 text-xs"
+          />
+          <select
+            value={newAdvRole}
+            onChange={(e) => setNewAdvRole(e.target.value as ConsultationAdvisorRole)}
+            className="rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-xs"
+          >
+            <option value="advisor">{tr('Tư vấn viên', 'Advisor')}</option>
+            <option value="manager">{tr('Quản lý', 'Manager')}</option>
+          </select>
+          <input
+            type="password"
+            data-testid="crm-new-advisor-password"
+            value={newAdvPassword}
+            onChange={(e) => setNewAdvPassword(e.target.value)}
+            placeholder={tr(
+              newAdvRole === 'manager' ? 'Mật khẩu Web (>=8 ký tự)' : 'Mật khẩu Web (>=6 ký tự)',
+              'Web Password'
+            )}
+            className="min-w-[165px] rounded-xl border border-stone-200 px-3 py-1.5 text-xs"
+          />
+          <button
+            type="button"
+            data-testid="crm-add-advisor-btn"
+            disabled={!newAdvEmail.trim() || savingAdv}
+            onClick={async () => {
+              const pwd = newAdvPassword.trim();
+              const minLen = newAdvRole === 'manager' ? 8 : 6;
+              if (pwd && pwd.length < minLen) {
+                addToast({
+                  title: tr(`Mật khẩu phải từ ${minLen} ký tự trở lên.`, `Password must be at least ${minLen} chars.`),
+                  variant: 'error',
+                });
+                return;
+              }
+              await handleSaveAdvisor({
+                email: newAdvEmail.trim(),
+                name: newAdvName.trim() || newAdvEmail.trim(),
+                active: true,
+                role: newAdvRole,
+                ...(pwd ? { password: pwd } : {}),
+              });
+              setNewAdvEmail('');
+              setNewAdvName('');
+              setNewAdvPassword('');
+            }}
+            className="rounded-xl bg-red-800 px-3 py-1.5 font-bold text-white hover:bg-red-900 disabled:opacity-40"
+          >
+            {tr('Thêm / Cập nhật', 'Save Advisor')}
+          </button>
+        </div>
+
+        {lastCreatedCredentials && (
+          <div
+            data-testid="crm-advisor-credentials-banner"
+            className="mt-3 rounded-xl border border-emerald-300 bg-emerald-50/90 p-3 text-xs text-emerald-950"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="space-y-1">
+                <p className="font-bold text-emerald-950">
+                  {tr(
+                    `Đã lưu thông tin đăng nhập cho ${lastCreatedCredentials.name}`,
+                    `Saved login credentials for ${lastCreatedCredentials.name}`
+                  )}
+                </p>
+                <p className="text-[11px] text-emerald-900">
+                  {tr('Link đăng nhập:', 'Login link:')}{' '}
+                  <span className="font-mono font-semibold select-all">
+                    {typeof window !== 'undefined'
+                      ? window.location.hash
+                        ? `${window.location.origin}${window.location.pathname}#/login`
+                        : `${window.location.origin}/login`
+                      : 'https://khongtunhi.com/custom-page/so-lien-lac-test#/login'}
+                  </span>
+                </p>
+                <p className="text-[11px] text-emerald-900">
+                  Email: <span className="font-mono font-bold select-all">{lastCreatedCredentials.email}</span> ·{' '}
+                  {tr('Mật khẩu:', 'Password:')}{' '}
+                  <span className="font-mono font-bold select-all">{lastCreatedCredentials.password}</span> ·{' '}
+                  {tr('Quyền:', 'Role:')}{' '}
+                  <strong>
+                    {lastCreatedCredentials.role === 'manager'
+                      ? tr('Quản lý', 'Manager')
+                      : tr('Tư vấn viên (chỉ thấy Tư vấn)', 'Advisor (Consultation only)')}
+                  </strong>
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  data-testid="crm-copy-advisor-credentials-btn"
+                  onClick={async () => {
+                    const loginUrl =
+                      typeof window !== 'undefined'
+                        ? window.location.hash
+                          ? `${window.location.origin}${window.location.pathname}#/login`
+                          : `${window.location.origin}/login`
+                        : 'https://khongtunhi.com/custom-page/so-lien-lac-test#/login';
+                    const roleLabel =
+                      lastCreatedCredentials.role === 'manager'
+                        ? 'Quản lý Tư vấn'
+                        : 'Tư vấn viên (chỉ mở Hộp thư Tư vấn)';
+                    const msg =
+                      `Tài khoản Tư vấn KTN (${lastCreatedCredentials.name}):\n` +
+                      `• Link đăng nhập: ${loginUrl}\n` +
+                      `• Email: ${lastCreatedCredentials.email}\n` +
+                      `• Mật khẩu: ${lastCreatedCredentials.password}\n` +
+                      `• Quyền: ${roleLabel}\n` +
+                      `Lưu ý: Sau khi đăng nhập, hãy bấm nút "Bật TB máy" ở thanh trên để nhận thông báo khi có lượt tư vấn mới.`;
+                    try {
+                      await navigator.clipboard.writeText(msg);
+                      setCopiedCredentials(true);
+                      addToast({
+                        title: tr('Đã sao chép thông tin bàn giao cho nhân viên', 'Copied credentials to clipboard'),
+                        variant: 'success',
+                      });
+                    } catch {
+                      addToast({
+                        title: tr('Hãy bôi đen sao chép thủ công', 'Please copy the text manually'),
+                        variant: 'warning',
+                      });
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-emerald-400 bg-white px-2.5 py-1 text-[11px] font-bold text-emerald-900 hover:bg-emerald-100"
+                >
+                  {copiedCredentials ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-700" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5 text-emerald-700" />
+                  )}
+                  <span>
+                    {copiedCredentials
+                      ? tr('Đã sao chép', 'Copied')
+                      : tr('Sao chép gửi nhân viên', 'Copy for Staff')}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  aria-label={tr('Đóng', 'Close')}
+                  onClick={() => setLastCreatedCredentials(null)}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-emerald-200 bg-white text-emerald-800 hover:bg-emerald-100"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="mt-3 divide-y divide-stone-100">
+          {advisors.map((adv) => (
+            <div key={adv.email} className="space-y-2 py-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <p className="font-bold text-stone-900">
+                    {adv.name} <span className="font-mono text-stone-500">({adv.email})</span>
+                  </p>
+                  <span className="rounded bg-stone-100 px-1.5 py-0.5 text-[10px] font-bold text-stone-700">
+                    {adv.role === 'manager' ? tr('Quản lý', 'Manager') : tr('Tư vấn viên', 'Advisor')}
+                  </span>
+                  {adv.has_custom_password ? (
+                    <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-bold text-sky-900">
+                      {tr('Đã đặt mật khẩu Web', 'Web Password Set')}
+                    </span>
+                  ) : (
+                    <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
+                      {tr('Chưa đặt MK riêng', 'No Web Password')}
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <select
+                    aria-label={tr('Vai trò nhân sự', 'Staff role')}
+                    data-testid={`crm-advisor-role-select-${adv.email}`}
+                    disabled={savingAdv}
+                    value={adv.role === 'manager' ? 'manager' : 'advisor'}
+                    onChange={(e) =>
+                      void handleSaveAdvisor({
+                        email: adv.email,
+                        name: adv.name,
+                        active: adv.active !== false,
+                        role: e.target.value as ConsultationAdvisorRole,
+                      })
+                    }
+                    className="rounded-lg border border-stone-200 bg-white px-2 py-1 text-[11px] font-bold text-stone-700"
+                  >
+                    <option value="advisor">{tr('Tư vấn viên (chỉ Tư vấn)', 'Advisor (Consult only)')}</option>
+                    <option value="manager">{tr('Quản lý', 'Manager')}</option>
+                  </select>
+                  <button
+                    type="button"
+                    data-testid={`crm-change-pwd-btn-${adv.email}`}
+                    onClick={() => {
+                      if (editingPwdEmail === adv.email) {
+                        setEditingPwdEmail(null);
+                        setEditingPwdValue('');
+                      } else {
+                        setEditingPwdEmail(adv.email);
+                        setEditingPwdValue('');
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-700 hover:bg-stone-50"
+                  >
+                    <KeyRound className="h-3 w-3 text-red-800" />
+                    <span>{tr('Đặt / Đổi MK', 'Set Password')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={savingAdv}
+                    onClick={() =>
+                      void handleSaveAdvisor({
+                        email: adv.email,
+                        name: adv.name,
+                        active: !(adv.active !== false),
+                        role: adv.role || 'advisor',
+                      })
+                    }
+                    className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold ${
+                      adv.active !== false
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                        : 'border-stone-200 bg-stone-100 text-stone-600'
+                    }`}
+                  >
+                    {adv.active !== false ? tr('Đang hoạt động', 'Active') : tr('Tạm khóa', 'Inactive')}
+                  </button>
+                </div>
+              </div>
+
+              {editingPwdEmail === adv.email && (
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-stone-200 bg-stone-50 p-2">
+                  <input
+                    type="password"
+                    data-testid={`crm-inline-pwd-input-${adv.email}`}
+                    value={editingPwdValue}
+                    onChange={(e) => setEditingPwdValue(e.target.value)}
+                    placeholder={tr(
+                      adv.role === 'manager' ? 'Nhập mật khẩu mới (>=8 ký tự)...' : 'Nhập mật khẩu mới (>=6 ký tự)...',
+                      'New password...'
+                    )}
+                    className="min-w-[200px] flex-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-xs"
+                  />
+                  <button
+                    type="button"
+                    disabled={savingAdv || !editingPwdValue.trim()}
+                    onClick={async () => {
+                      const pwd = editingPwdValue.trim();
+                      const minLen = adv.role === 'manager' ? 8 : 6;
+                      if (pwd.length < minLen) {
+                        addToast({
+                          title: tr(`Mật khẩu phải từ ${minLen} ký tự trở lên.`, `Password must be at least ${minLen} chars.`),
+                          variant: 'error',
+                        });
+                        return;
+                      }
+                      await handleSaveAdvisor({
+                        email: adv.email,
+                        name: adv.name,
+                        active: adv.active !== false,
+                        role: adv.role || 'advisor',
+                        password: pwd,
+                      });
+                      setEditingPwdEmail(null);
+                      setEditingPwdValue('');
+                    }}
+                    className="rounded-lg bg-red-800 px-3 py-1 text-[11px] font-bold text-white hover:bg-red-900 disabled:opacity-40"
+                  >
+                    {tr('Lưu mật khẩu', 'Save Password')}
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Kill-switches & Guidance */}
       <section className="rounded-2xl border border-stone-200 bg-white p-4 shadow-2xs">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2.5">
           <h3 className="flex items-center gap-1.5 font-display text-sm font-extrabold text-stone-900">
             <Shield className="h-4 w-4 text-red-800" />
-            <span>{tr('Điều khiển Bot, Thanh toán & Tri thức 72+ ca', 'Bot Kill-Switches, Catalog & 72+ Examples')}</span>
+            <span>{tr('Cài đặt tự động & Khóa học tư vấn', 'Auto-Reply & Courses')}</span>
           </h3>
           <div className="flex flex-wrap gap-2">
             <button
@@ -418,7 +715,7 @@ export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps>
               className="inline-flex items-center gap-1 rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 font-bold text-stone-800 hover:bg-stone-100"
             >
               <BookOpen className="h-3.5 w-3.5 text-red-800" />
-              <span>{tr('Nạp bộ mẫu nghiên cứu (72+)', 'Load 72+ Draft')}</span>
+              <span>{tr('Nạp bộ câu hỏi mẫu', 'Load Sample Q&A')}</span>
             </button>
             <button
               type="button"
@@ -428,7 +725,7 @@ export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps>
               className="inline-flex items-center gap-1 rounded-xl bg-red-800 px-3.5 py-1.5 font-bold text-white hover:bg-red-900 disabled:opacity-50"
             >
               <Save className="h-3.5 w-3.5" />
-              <span>{tr('Lưu cấu hình', 'Save Guidance')}</span>
+              <span>{tr('Lưu cấu hình', 'Save Settings')}</span>
             </button>
           </div>
         </div>
@@ -447,9 +744,9 @@ export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps>
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="flex items-center justify-between rounded-xl border border-stone-200 bg-stone-50 p-3">
             <div>
-              <p className="font-bold text-stone-900">{tr('Bật AI Chatbot tự động', 'Enable Auto Chatbot')}</p>
+              <p className="font-bold text-stone-900">{tr('Bật Trợ lý tư vấn tự động', 'Enable Auto-Reply')}</p>
               <p className="text-[11px] text-stone-500">
-                {tr('Tắt khi cần tạm dừng bot Web & Zalo OA', 'Pause Web & Zalo OA bot replies')}
+                {tr('Tạm dừng phản hồi tự động khi cần', 'Pause automated web replies')}
               </p>
             </div>
             <input
@@ -467,7 +764,7 @@ export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps>
             <div>
               <p className="font-bold text-stone-900">{tr('Cho phép tạo đơn VietQR mới', 'Enable New VietQR Orders')}</p>
               <p className="text-[11px] text-stone-500">
-                {tr('Tắt chỉ chặn đơn mới, webhook SePay vẫn chạy', 'Blocks new orders; SePay webhook stays active')}
+                {tr('Tạm ngừng tạo đơn mới (đơn đã tạo vẫn xác nhận tự động)', 'Pause new orders (existing transfers still auto-verify)')}
               </p>
             </div>
             <input
@@ -482,23 +779,10 @@ export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps>
           </label>
         </div>
 
-        {/* Policy */}
-        <div className="mt-3">
-          <label className="block font-bold text-stone-700">
-            {tr('Chính sách & Rào chắn hệ thống', 'System Policy & Guardrails')}
-          </label>
-          <textarea
-            rows={3}
-            value={guidance.policy}
-            onChange={(e) => setGuidance((prev) => ({ ...prev, policy: e.target.value }))}
-            className="mt-1 w-full rounded-xl border border-stone-200 p-2.5 text-xs"
-          />
-        </div>
-
         {/* Course Catalog & Duration Presets (<= 10) */}
         <div className="mt-3">
           <p className="font-bold text-stone-700">
-            {tr('Khóa học được phép tư vấn & tạo đơn', 'Enabled Catalog Courses')} (
+            {tr('Khóa học được phép tư vấn & tạo đơn', 'Active Courses')} (
             {guidance.course_ids.length}/10)
           </p>
           <div className="mt-1.5 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
@@ -532,12 +816,12 @@ export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps>
                       }
                       className="rounded border border-stone-200 px-1.5 py-0.5 text-[11px]"
                     >
-                      <option value="1w">1w</option>
-                      <option value="2w">2w</option>
-                      <option value="1m">1m</option>
-                      <option value="2m">2m</option>
-                      <option value="3m">3m</option>
-                      <option value="unlimited">unlimited</option>
+                      <option value="1w">{tr('1 tuần', '1 week')}</option>
+                      <option value="2w">{tr('2 tuần', '2 weeks')}</option>
+                      <option value="1m">{tr('1 tháng', '1 month')}</option>
+                      <option value="2m">{tr('2 tháng', '2 months')}</option>
+                      <option value="3m">{tr('3 tháng', '3 months')}</option>
+                      <option value="unlimited">{tr('Không giới hạn', 'Unlimited')}</option>
                     </select>
                   )}
                 </div>
@@ -546,118 +830,149 @@ export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps>
           </div>
         </div>
 
-        {/* Examples (<= 120) */}
-        <div className="mt-4">
-          <div className="flex items-center justify-between">
-            <p className="font-bold text-stone-700">
-              {tr('Mẫu Q&A đã ẩn danh (không PII)', 'Anonymized Q&A Examples (No PII)')} (
-              {guidance.examples.length}/{maxExamples})
-            </p>
-            <button
-              type="button"
-              data-testid="crm-add-example-btn"
-              disabled={guidance.examples.length >= maxExamples}
-              onClick={() =>
-                setGuidance((prev) => ({
-                  ...prev,
-                  examples: [...prev.examples, { question: '', answer: '', hints: [] }],
-                }))
-              }
-              className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1 font-bold text-stone-800 hover:bg-stone-100 disabled:opacity-40"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>{tr('Thêm mẫu', 'Add Example')}</span>
-            </button>
+        {/* Advanced AI Policy & Sample Q&A (collapsed by default so daily operations stay clean) */}
+        <details className="group mt-4 rounded-xl border border-stone-200 bg-stone-50/70 p-3">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-bold text-stone-700 hover:text-stone-950">
+            <span>
+              {tr(
+                `Nâng cao: Nguyên tắc trả lời & Câu hỏi mẫu (${guidance.examples.length}/${maxExamples})`,
+                `Advanced: Reply Guidelines & Sample Q&A (${guidance.examples.length}/${maxExamples})`
+              )}
+            </span>
+            <ChevronDown className="h-4 w-4 shrink-0 text-stone-400 transition-transform group-open:rotate-180" />
+          </summary>
+
+          {/* Policy */}
+          <div className="mt-3">
+            <label className="block font-bold text-stone-700">
+              {tr('Nguyên tắc trả lời tự động', 'Auto-Reply Guidelines')}
+            </label>
+            <textarea
+              rows={3}
+              value={guidance.policy}
+              onChange={(e) => setGuidance((prev) => ({ ...prev, policy: e.target.value }))}
+              className="mt-1 w-full rounded-xl border border-stone-200 bg-white p-2.5 text-xs"
+            />
           </div>
 
-          <div className="mt-2 max-h-72 space-y-2 overflow-y-auto">
-            {guidance.examples.map((ex, idx) => (
-              <div
-                key={idx}
-                className="space-y-1.5 rounded-xl border border-stone-200 bg-stone-50 p-2.5"
+          {/* Examples (<= 120) */}
+          <div className="mt-3">
+            <div className="flex items-center justify-between">
+              <p className="font-bold text-stone-700">
+                {tr('Câu hỏi & trả lời mẫu (không chứa thông tin cá nhân)', 'Sample Q&A (No personal info)')} (
+                {guidance.examples.length}/{maxExamples})
+              </p>
+              <button
+                type="button"
+                data-testid="crm-add-example-btn"
+                disabled={guidance.examples.length >= maxExamples}
+                onClick={() =>
+                  setGuidance((prev) => ({
+                    ...prev,
+                    examples: [...prev.examples, { question: '', answer: '', hints: [] }],
+                  }))
+                }
+                className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 font-bold text-stone-800 hover:bg-stone-100 disabled:opacity-40"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-stone-600">#{idx + 1}</span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setGuidance((prev) => ({
-                        ...prev,
-                        examples: prev.examples.filter((_, i) => i !== idx),
-                      }))
-                    }
-                    className="text-red-700 hover:text-red-900"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                <Plus className="h-3.5 w-3.5" />
+                <span>{tr('Thêm mẫu', 'Add Example')}</span>
+              </button>
+            </div>
+
+            <div className="mt-2 max-h-72 space-y-2 overflow-y-auto">
+              {guidance.examples.map((ex, idx) => (
+                <div
+                  key={idx}
+                  className="space-y-1.5 rounded-xl border border-stone-200 bg-white p-2.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-stone-600">#{idx + 1}</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setGuidance((prev) => ({
+                          ...prev,
+                          examples: prev.examples.filter((_, i) => i !== idx),
+                        }))
+                      }
+                      className="text-red-700 hover:text-red-900"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    data-testid={`crm-example-question-${idx}`}
+                    value={ex.question}
+                    onChange={(e) => {
+                      const next = [...guidance.examples];
+                      next[idx] = { ...ex, question: e.target.value };
+                      setGuidance((prev) => ({ ...prev, examples: next }));
+                    }}
+                    placeholder={tr('Câu hỏi khách...', 'Customer question...')}
+                    className="w-full rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-xs"
+                  />
+                  <textarea
+                    rows={2}
+                    data-testid={`crm-example-answer-${idx}`}
+                    value={ex.answer}
+                    onChange={(e) => {
+                      const next = [...guidance.examples];
+                      next[idx] = { ...ex, answer: e.target.value };
+                      setGuidance((prev) => ({ ...prev, examples: next }));
+                    }}
+                    placeholder={tr('Câu trả lời mẫu...', 'Sample answer...')}
+                    className="w-full rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-xs"
+                  />
                 </div>
-                <input
-                  type="text"
-                  data-testid={`crm-example-question-${idx}`}
-                  value={ex.question}
-                  onChange={(e) => {
-                    const next = [...guidance.examples];
-                    next[idx] = { ...ex, question: e.target.value };
-                    setGuidance((prev) => ({ ...prev, examples: next }));
-                  }}
-                  placeholder={tr('Câu hỏi khách...', 'Customer question...')}
-                  className="w-full rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-xs"
-                />
-                <textarea
-                  rows={2}
-                  data-testid={`crm-example-answer-${idx}`}
-                  value={ex.answer}
-                  onChange={(e) => {
-                    const next = [...guidance.examples];
-                    next[idx] = { ...ex, answer: e.target.value };
-                    setGuidance((prev) => ({ ...prev, examples: next }));
-                  }}
-                  placeholder={tr('Câu trả lời mẫu...', 'Sample answer...')}
-                  className="w-full rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-xs"
-                />
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
+        </details>
       </section>
 
-      {/* Visual Bot Flow Editor & Live Chat Preview */}
-      <section
+      {/* Visual Bot Flow Editor & Live Chat Preview (collapsed by default) */}
+      <details
         data-testid="crm-bot-flow-editor"
-        className="rounded-2xl border border-stone-200 bg-white p-4 shadow-2xs"
+        className="group rounded-2xl border border-stone-200 bg-white p-4 shadow-2xs"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2.5">
-          <h3 className="flex items-center gap-1.5 font-display text-sm font-extrabold text-stone-900">
+        <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2">
+          <span className="flex items-center gap-1.5 font-display text-sm font-extrabold text-stone-900">
             <Bot className="h-4 w-4 text-red-800" />
             <span>
               {tr(
-                'Thiết kế Kịch bản Bot (Kiểu Telegram) & Xem thử trực tiếp',
-                'Visual Bot Flow Designer & Live Preview'
+                'Kịch bản trả lời tự động & Xem trước',
+                'Auto-Reply Flow & Live Preview'
               )}
             </span>
-          </h3>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setBotFlow(DEFAULT_BOT_FLOW);
-                setPreviewStep('ROOT');
-              }}
-              className="inline-flex items-center gap-1 rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-1 text-[11px] font-bold text-stone-700 hover:bg-stone-100"
-            >
-              <RotateCcw className="h-3 w-3" />
-              <span>{tr('Khôi phục mặc định', 'Reset Default')}</span>
-            </button>
-            <button
-              type="button"
-              disabled={savingGuidance}
-              onClick={() => void handleSaveGuidance()}
-              className="inline-flex items-center gap-1 rounded-xl bg-red-800 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-red-900 disabled:opacity-50"
-            >
-              <Save className="h-3 w-3" />
-              <span>{tr('Lưu kịch bản Bot', 'Save Bot Flow')}</span>
-            </button>
-          </div>
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-stone-500">
+            <span>{tr('Chỉnh sửa kịch bản', 'Edit flow')}</span>
+            <ChevronDown className="h-4 w-4 shrink-0 text-stone-400 transition-transform group-open:rotate-180" />
+          </span>
+        </summary>
+
+        <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-stone-100 pt-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              setBotFlow(DEFAULT_BOT_FLOW);
+              setPreviewStep('ROOT');
+            }}
+            className="inline-flex items-center gap-1 rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-1 text-[11px] font-bold text-stone-700 hover:bg-stone-100"
+          >
+            <RotateCcw className="h-3 w-3" />
+            <span>{tr('Khôi phục mặc định', 'Reset Default')}</span>
+          </button>
+          <button
+            type="button"
+            disabled={savingGuidance}
+            onClick={() => void handleSaveGuidance()}
+            className="inline-flex items-center gap-1 rounded-xl bg-red-800 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-red-900 disabled:opacity-50"
+          >
+            <Save className="h-3 w-3" />
+            <span>{tr('Lưu kịch bản', 'Save Flow')}</span>
+          </button>
         </div>
 
         <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -673,9 +988,16 @@ export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps>
                 className="w-full rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs"
               />
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {(['kids', 'adult', 'trial', 'handoff'] as const).map((key) => (
+                {(
+                  [
+                    { key: 'kids', label: tr('Nhánh trẻ em', 'Kids') },
+                    { key: 'adult', label: tr('Nhánh người đi làm', 'Adults') },
+                    { key: 'trial', label: tr('Nhánh học thử', 'Trial') },
+                    { key: 'handoff', label: tr('Gặp tư vấn viên', 'Talk to advisor') },
+                  ] as const
+                ).map(({ key, label }) => (
                   <div key={key}>
-                    <label className="block text-[10px] font-bold uppercase text-stone-500">{key}</label>
+                    <label className="block text-[10px] font-bold text-stone-600">{label}</label>
                     <input
                       type="text"
                       value={botFlow.root_buttons[key]}
@@ -693,7 +1015,7 @@ export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps>
             </div>
 
             <div className="rounded-xl border border-stone-200 bg-stone-50/70 p-3 space-y-2">
-              <p className="font-bold text-stone-800">2. {tr('Nhánh Trẻ em (4–18 tuổi) & Khóa học gợi ý', 'Kids Branches & Linked Courses')}</p>
+              <p className="font-bold text-stone-800">2. {tr('Nhánh Trẻ em (5–18 tuổi) & Khóa học gợi ý', 'Kids Branches (5–18) & Linked Courses')}</p>
               <input
                 type="text"
                 value={botFlow.kids_intro}
@@ -919,12 +1241,14 @@ export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps>
                     ];
                   } else if (previewStep === 'HANDOFF') {
                     botBubble = 'Em đã chuyển cuộc trò chuyện sang tư vấn viên KTN hỗ trợ trực tiếp trên Web cho anh/chị rồi ạ.';
-                    buttons = [{ label: '← Quay lại kịch bản bot', next: 'ROOT' }];
+                    buttons = [{ label: '← Quay lại từ đầu', next: 'ROOT' }];
                   }
                   return (
                     <>
                       <div className="rounded-2xl border border-stone-200 bg-white p-3 text-xs text-stone-900 shadow-2xs">
-                        <p className="mb-1 text-[10px] font-bold text-red-800">KTN Bot · Telegram Preview</p>
+                        <p className="mb-1 text-[10px] font-bold text-red-800">
+                          {tr('Trợ lý KTN · Xem trước', 'KTN Assistant · Preview')}
+                        </p>
                         <p className="whitespace-pre-wrap leading-relaxed">{botBubble}</p>
                         {linkedCourse && (
                           <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-950">
@@ -951,241 +1275,7 @@ export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps>
             </div>
           </div>
         </div>
-      </section>
-
-      {/* Advisors Management */}
-      <section className="rounded-2xl border border-stone-200 bg-white p-4 shadow-2xs">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="flex items-center gap-1.5 font-display text-sm font-extrabold text-stone-900">
-            <Users className="h-4 w-4 text-red-800" />
-            <span>{tr('Phân quyền & Mật khẩu nhân viên tư vấn (ktn_advisors)', 'Multi-Staff Advisors & Web Passwords')}</span>
-          </h3>
-          <span className="text-[11px] text-stone-500">
-            {tr('Tư vấn viên: chỉ xem Hộp thư tư vấn · Quản lý: toàn quyền', 'Advisor: Inbox only · Manager: Full CRM & Admin')}
-          </span>
-        </div>
-
-        <div className="mt-2.5 flex flex-wrap gap-2">
-          <input
-            type="email"
-            data-testid="crm-new-advisor-email"
-            value={newAdvEmail}
-            onChange={(e) => setNewAdvEmail(e.target.value)}
-            placeholder="advisor@khongtunhi.com"
-            className="min-w-[170px] flex-1 rounded-xl border border-stone-200 px-3 py-1.5 text-xs"
-          />
-          <input
-            type="text"
-            data-testid="crm-new-advisor-name"
-            value={newAdvName}
-            onChange={(e) => setNewAdvName(e.target.value)}
-            placeholder={tr('Họ tên nhân viên', 'Advisor name')}
-            className="min-w-[140px] flex-1 rounded-xl border border-stone-200 px-3 py-1.5 text-xs"
-          />
-          <select
-            value={newAdvRole}
-            onChange={(e) => setNewAdvRole(e.target.value as ConsultationAdvisorRole)}
-            className="rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-xs"
-          >
-            <option value="advisor">advisor</option>
-            <option value="manager">manager</option>
-          </select>
-          <input
-            type="password"
-            data-testid="crm-new-advisor-password"
-            value={newAdvPassword}
-            onChange={(e) => setNewAdvPassword(e.target.value)}
-            placeholder={tr(
-              newAdvRole === 'manager' ? 'Mật khẩu Web (>=8 ký tự)' : 'Mật khẩu Web (>=6 ký tự)',
-              'Web Password'
-            )}
-            className="min-w-[165px] rounded-xl border border-stone-200 px-3 py-1.5 text-xs"
-          />
-          <button
-            type="button"
-            data-testid="crm-add-advisor-btn"
-            disabled={!newAdvEmail.trim() || savingAdv}
-            onClick={async () => {
-              const pwd = newAdvPassword.trim();
-              const minLen = newAdvRole === 'manager' ? 8 : 6;
-              if (pwd && pwd.length < minLen) {
-                addToast({
-                  title: tr(`Mật khẩu phải từ ${minLen} ký tự trở lên.`, `Password must be at least ${minLen} chars.`),
-                  variant: 'error',
-                });
-                return;
-              }
-              await handleSaveAdvisor({
-                email: newAdvEmail.trim(),
-                name: newAdvName.trim() || newAdvEmail.trim(),
-                active: true,
-                role: newAdvRole,
-                ...(pwd ? { password: pwd } : {}),
-              });
-              setNewAdvEmail('');
-              setNewAdvName('');
-              setNewAdvPassword('');
-            }}
-            className="rounded-xl bg-red-800 px-3 py-1.5 font-bold text-white hover:bg-red-900 disabled:opacity-40"
-          >
-            {tr('Thêm / Cập nhật', 'Save Advisor')}
-          </button>
-        </div>
-
-        <div className="mt-3 divide-y divide-stone-100">
-          {advisors.map((adv) => (
-            <div key={adv.email} className="space-y-2 py-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <p className="font-bold text-stone-900">
-                    {adv.name} <span className="font-mono text-stone-500">({adv.email})</span>
-                  </p>
-                  <span className="rounded bg-stone-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-stone-700">
-                    {adv.role || 'advisor'}
-                  </span>
-                  {adv.has_custom_password && (
-                    <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-bold text-sky-900">
-                      {tr('Đã đặt mật khẩu Web', 'Web Password Set')}
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    data-testid={`crm-change-pwd-btn-${adv.email}`}
-                    onClick={() => {
-                      if (editingPwdEmail === adv.email) {
-                        setEditingPwdEmail(null);
-                        setEditingPwdValue('');
-                      } else {
-                        setEditingPwdEmail(adv.email);
-                        setEditingPwdValue('');
-                      }
-                    }}
-                    className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-700 hover:bg-stone-50"
-                  >
-                    <KeyRound className="h-3 w-3 text-red-800" />
-                    <span>{tr('Đặt / Đổi MK', 'Set Password')}</span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={savingAdv}
-                    onClick={() =>
-                      void handleSaveAdvisor({
-                        email: adv.email,
-                        name: adv.name,
-                        active: !(adv.active !== false),
-                        role: adv.role || 'advisor',
-                      })
-                    }
-                    className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold ${
-                      adv.active !== false
-                        ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                        : 'border-stone-200 bg-stone-100 text-stone-600'
-                    }`}
-                  >
-                    {adv.active !== false ? tr('Đang hoạt động', 'Active') : tr('Tạm khóa', 'Inactive')}
-                  </button>
-                </div>
-              </div>
-
-              {editingPwdEmail === adv.email && (
-                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-stone-200 bg-stone-50 p-2">
-                  <input
-                    type="password"
-                    data-testid={`crm-inline-pwd-input-${adv.email}`}
-                    value={editingPwdValue}
-                    onChange={(e) => setEditingPwdValue(e.target.value)}
-                    placeholder={tr(
-                      adv.role === 'manager' ? 'Nhập mật khẩu mới (>=8 ký tự)...' : 'Nhập mật khẩu mới (>=6 ký tự)...',
-                      'New password...'
-                    )}
-                    className="min-w-[200px] flex-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-xs"
-                  />
-                  <button
-                    type="button"
-                    disabled={savingAdv || !editingPwdValue.trim()}
-                    onClick={async () => {
-                      const pwd = editingPwdValue.trim();
-                      const minLen = adv.role === 'manager' ? 8 : 6;
-                      if (pwd.length < minLen) {
-                        addToast({
-                          title: tr(`Mật khẩu phải từ ${minLen} ký tự trở lên.`, `Password must be at least ${minLen} chars.`),
-                          variant: 'error',
-                        });
-                        return;
-                      }
-                      await handleSaveAdvisor({
-                        email: adv.email,
-                        name: adv.name,
-                        active: adv.active !== false,
-                        role: adv.role || 'advisor',
-                        password: pwd,
-                      });
-                      setEditingPwdEmail(null);
-                      setEditingPwdValue('');
-                    }}
-                    className="rounded-lg bg-red-800 px-3 py-1 text-[11px] font-bold text-white hover:bg-red-900 disabled:opacity-40"
-                  >
-                    {tr('Lưu mật khẩu', 'Save Password')}
-                  </button>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Non-Prod Zalo OA Sandbox Simulator */}
-      {(isSandboxSimulatorAllowed() || isDemoMode) && (
-        <section
-          data-testid="crm-zalo-sandbox-panel"
-          className="rounded-2xl border border-sky-200 bg-sky-50/60 p-4 shadow-2xs"
-        >
-          <h3 className="flex items-center gap-1.5 font-display text-sm font-extrabold text-sky-950">
-            <FlaskConical className="h-4 w-4 text-sky-700" />
-            <span>{tr('Zalo OA Sandbox Simulator (Kiểm thử không chạm production)', 'Zalo OA Sandbox Simulator')}</span>
-          </h3>
-          <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-4">
-            <input
-              type="text"
-              value={zaloSandboxUserId}
-              onChange={(e) => setZaloSandboxUserId(e.target.value)}
-              placeholder="zalo_user_id"
-              className="rounded-xl border border-sky-200 bg-white px-2.5 py-1.5 text-xs"
-            />
-            <input
-              type="text"
-              value={zaloSandboxName}
-              onChange={(e) => setZaloSandboxName(e.target.value)}
-              placeholder={tr('Tên khách Zalo', 'Zalo Name')}
-              className="rounded-xl border border-sky-200 bg-white px-2.5 py-1.5 text-xs"
-            />
-            <input
-              type="text"
-              value={zaloSandboxTag}
-              onChange={(e) => setZaloSandboxTag(e.target.value)}
-              placeholder="source_tag (vd: ad_963k)"
-              className="rounded-xl border border-sky-200 bg-white px-2.5 py-1.5 text-xs"
-            />
-            <button
-              type="button"
-              data-testid="crm-zalo-sandbox-trigger-btn"
-              disabled={sendingZaloSandbox}
-              onClick={() => void handleTriggerZaloSandbox()}
-              className="rounded-xl bg-sky-700 px-3 py-1.5 font-bold text-white hover:bg-sky-800 disabled:opacity-50"
-            >
-              {tr('Bắn tin nhắn Zalo giả lập', 'Trigger Zalo Event')}
-            </button>
-          </div>
-          <input
-            type="text"
-            value={zaloSandboxBody}
-            onChange={(e) => setZaloSandboxBody(e.target.value)}
-            className="mt-2 w-full rounded-xl border border-sky-200 bg-white px-2.5 py-1.5 text-xs"
-          />
-        </section>
-      )}
+      </details>
     </div>
   );
 };

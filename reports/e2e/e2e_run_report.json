@@ -1,0 +1,58 @@
+{
+  "suite": "Khổng Tử Nhí E2E Dual-Track Test Suite",
+  "timestamp": "2026-11-23T18:12:06.271Z",
+  "isLive": false,
+  "totalTimeSec": "2.20",
+  "summary": {
+    "totalPassed": 112,
+    "totalFailed": 0,
+    "totalTests": 112
+  },
+  "tierReports": [
+    {
+      "tier": "Tier 1",
+      "name": "Feature Coverage (Happy Path)",
+      "features": "F1 - F8",
+      "passed": 42,
+      "failed": 0,
+      "total": 42,
+      "duration": "0.40s"
+    },
+    {
+      "tier": "Tier 2",
+      "name": "Boundary & Corner Cases",
+      "features": "F1 - F8",
+      "passed": 42,
+      "failed": 0,
+      "total": 42,
+      "duration": "0.35s"
+    },
+    {
+      "tier": "Tier 3",
+      "name": "Cross-Feature Combinations",
+      "features": "F1 - F8",
+      "passed": 16,
+      "failed": 0,
+      "total": 16,
+      "duration": "0.37s"
+    },
+    {
+      "tier": "Tier 4",
+      "name": "Real-World Workloads",
+      "features": "S1 - S6",
+      "passed": 6,
+      "failed": 0,
+      "total": 6,
+      "duration": "0.15s"
+    },
+    {
+      "tier": "Tier 5",
+      "name": "Adversarial Hardening",
+      "features": "TC-T5-01..06",
+      "passed": 6,
+      "failed": 0,
+      "total": 6,
+      "duration": "0.81s"
+    }
+  ]
+}

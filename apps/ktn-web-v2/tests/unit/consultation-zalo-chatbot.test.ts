@@ -11,6 +11,8 @@ import { computeZaloSignature, fetchZaloUserProfile, handleZaloWebhook, normaliz
 // @ts-ignore Root ESM worker modules do not carry TypeScript declarations
 import { extractLeadMetadata, FAQ_QUICK_REPLIES, hasForbiddenAiOutput, redactForLlm, resolveScriptedMenu, ROOT_QUICK_REPLIES, runHybridChatbot, simulateAiReply } from '../../../../consultation-chatbot.mjs';
 // @ts-ignore Root ESM worker modules do not carry TypeScript declarations
+import { buildFactAllowlist, getKnowledgeSlice } from '../../../../consultation-knowledge.mjs';
+// @ts-ignore Root ESM worker modules do not carry TypeScript declarations
 import { handleConsultation } from '../../../../consultation-worker.mjs';
 // @ts-ignore Root ESM worker modules do not carry TypeScript declarations
 import { consultationPage } from '../../../../consultation-page.mjs';
@@ -405,7 +407,7 @@ function createInMemoryConsultationHarness() {
         return { ok: true, data: res };
       }
 
-      if (tableOrRpc === 'ktn_consultation_inbox') {
+      if (tableOrRpc === 'ktn_consultation_inbox' || tableOrRpc === 'ktn_consultation_support_inbox') {
         const filters = parseQueryFilters(queryStr);
         let res = [...state.consultations];
         if (filters.channel) res = res.filter(c => c.channel === filters.channel);
@@ -718,12 +720,13 @@ describe('M2 Retrieval & Hybrid Chatbot Engine (consultation-retrieval.mjs & con
 
     const payment = resolveScriptedMenu({
       menuCommand: 'MENU_PAYMENT',
-      text: 'Hướng dẫn thanh toán VietQR',
+      text: 'Hướng dẫn chuyển khoản',
       paymentConfig: { bank_id: 'MB' }
     });
     expect(payment.handled).toBe(true);
-    expect(payment.reply).toContain('VietQR');
-    expect(payment.reply).toContain('ORD-XXXXXX');
+    expect(payment.reply).toContain('chuyển khoản');
+    expect(payment.reply).not.toMatch(/sepay|vietqr|ord-xxxxxx/i);
+    expect(payment.quickReplies?.some((q: any) => q.id === 'FLOW_PRE_CHECKOUT')).toBe(true);
 
     const needPhonePrompt = resolveScriptedMenu({ menuCommand: 'MENU_NEED_PHONE', text: 'Để lại nhu cầu & SĐT' });
     expect(needPhonePrompt.handled).toBe(true);
@@ -847,7 +850,11 @@ describe('M2 Retrieval & Hybrid Chatbot Engine (consultation-retrieval.mjs & con
       policy: draftConsultationPolicy
     });
     expect(sim.ai_mode).toBe('simulated');
-    expect(hasForbiddenAiOutput(sim.reply)).toBe(false);
+    const simSlice = getKnowledgeSlice('Học phí khóa trẻ em bao nhiêu?', {
+      earlierQuestions: ['Bé 7 tuổi'],
+      runtimeCourses: SAMPLE_COURSES.map(c => ({ id: c.course_id, title: c.title, price: c.price, duration: '3 tháng', ageGroup: c.age_group }))
+    });
+    expect(hasForbiddenAiOutput(sim.reply, { factAllowlist: simSlice.factAllowlist || buildFactAllowlist(simSlice) })).toBe(false);
 
     const makeStore = (harness: ReturnType<typeof createInMemoryConsultationHarness>, env: Record<string, unknown>) => ({
       query: (p: string, o: any) => harness.deps.supabaseRequest(env, p, o).then(r => r.data),
@@ -908,17 +915,11 @@ describe('M2 Retrieval & Hybrid Chatbot Engine (consultation-retrieval.mjs & con
     expect(handoffSpy2).toHaveBeenCalledTimes(1);
   });
 
-  it('triggers mandatory F08 handoffs on all Vietnamese diacritic phrases, prompt injections, and broadened forbidden outputs/redaction', async () => {
+  it('triggers mandatory F08 handoffs on safety/complaint/post-payment phrases, routes F5 KB queries to AI, and enforces prompt injections/redaction', async () => {
     const handoffPhrases = [
       'Tôi muốn gặp quản lý',
-      'Tôi muốn học thử',
-      'Bé muốn học thử',
-      'Tôi muốn đổi lịch',
-      'Mình muốn học bù',
-      'Chị muốn giảm giá',
-      'Cho em đăng ký thi',
-      'Cho em đăng ký thi HSK',
-      'Có dịch vụ thi hộ không',
+      'Tôi muốn khiếu nại về chất lượng lớp học',
+      'Em muốn hoàn tiền học phí',
       'Em đã chuyển tiền nhưng chưa mở'
     ];
     for (const phrase of handoffPhrases) {
@@ -951,6 +952,46 @@ describe('M2 Retrieval & Hybrid Chatbot Engine (consultation-retrieval.mjs & con
       });
       expect(res.mode, `Phrase "${phrase}" should handoff`).toBe('handoff');
       expect(aiSpy).not.toHaveBeenCalled();
+    }
+
+    // M2 F5: live trial, schedule/makeup, discount, and exam inquiries route through grounded KB/AI instead of blind pre-AI handoff
+    for (const kbRoutedPhrase of [
+      'Tôi muốn học thử',
+      'Bé muốn học thử',
+      'Tôi muốn đổi lịch',
+      'Mình muốn học bù',
+      'Chị muốn giảm giá',
+      'Cho em đăng ký thi',
+      'Cho em đăng ký thi HSK',
+      'Có dịch vụ thi hộ không'
+    ]) {
+      const h = createInMemoryConsultationHarness();
+      const env = createBaseEnv();
+      const conv = { id: crypto.randomUUID(), channel: 'zalo_oa', status: 'bot', lead_meta: {}, owner_email: null };
+      h.state.consultations.push(conv);
+      const msg = { id: crypto.randomUUID(), consultation_id: conv.id, sender: 'customer', body: kbRoutedPhrase, delivery: 'sent' };
+      h.state.messages.push(msg);
+      const res = await runHybridChatbot({
+        store: {
+          query: (p: string, o: any) => h.deps.supabaseRequest(env, p, o).then(r => r.data),
+          one: (p: string) => h.deps.supabaseRequest(env, p).then(r => (r.data as any[])[0] || null),
+          rpc: (n: string, b: any) => h.deps.supabaseRequest(env, 'rpc/ktn_consultation_' + n, { method: 'POST', body: b }).then(r => r.data),
+          patch: (p: string, b: any) => h.deps.supabaseRequest(env, p, { method: 'PATCH', body: b }).then(r => r.data)
+        },
+        env,
+        deps: h.deps,
+        conversation: conv,
+        customerMessage: msg,
+        base: env.KTN_CONSULTATION_PUBLIC_URL,
+        callAi: async () => ({ reply: '', course_id: '', handoff: false }),
+        createTicket: async (id: string, scope: string) => `${scope}.${id}.9999999999999.sig`,
+        guidance: async () => h.state.guidance,
+        catalog: async () => SAMPLE_COURSES.map(c => ({ id: c.course_id, title: c.title, price: c.price, duration: '3 tháng', ageGroup: c.age_group })),
+        action: async (_store: any, id: string, verb: string, payload: any) =>
+          h.deps.supabaseRequest(env, 'rpc/ktn_consultation_action', { method: 'POST', body: { p_id: id, p_action: verb, p_payload: payload } }).then(r => r.data),
+        handoffWithMessage: async () => {}
+      });
+      expect(res.mode, `F5 KB phrase "${kbRoutedPhrase}" should route to grounded AI/sandbox`).toBe('ai');
     }
 
     // Prompt injection regression
@@ -1227,7 +1268,9 @@ describe('M2 End-to-End Worker Integration (consultation-worker.mjs)', () => {
     expect(adultConv.lead_meta.flow).toBe('adult_1_1');
     expect(adultConv.lead_meta.step_1_goal).toContain('nhà cung cấp');
     expect(adultConv.lead_meta.step_2_background).toContain('Mới bắt đầu');
-    expect(['waiting', 'open']).toContain(adultConv.status);
+    expect(adultConv.status).toBe('bot');
+    const adultBotReply = harness.state.messages.filter(m => m.consultation_id === adultConv.id && m.sender === 'bot').at(-1);
+    expect(adultBotReply?.body).toContain('963.000');
 
     // Follow-up timeslot turn when already assigned/waiting still updates lead_meta without overwriting source_tag
     const c2 = harness.createCtx();
@@ -1386,7 +1429,7 @@ describe('M2 Consultation Web Page CSP & Quick-Reply Menu UI (consultation-page.
 
     const chips = [...dom.window.document.querySelectorAll('.quick-replies button.chip')];
     expect(chips.map((b: any) => b.textContent)).toContain('Chọn khóa học');
-    expect(chips.map((b: any) => b.textContent)).toContain('Hướng dẫn thanh toán VietQR');
+    expect(chips.map((b: any) => b.textContent)).toContain('Hướng dẫn chuyển khoản');
     expect(chips.map((b: any) => b.textContent)).toContain('Để lại nhu cầu & SĐT');
     expect(chips.map((b: any) => b.textContent)).toContain('Gặp tư vấn viên');
 
@@ -1694,11 +1737,11 @@ describe('M2 Consultation Web Page CSP & Quick-Reply Menu UI (consultation-page.
       patch: (p: string, b: any) => harness.deps.supabaseRequest(env, p, { method: 'PATCH', body: b }).then(r => r.data)
     });
 
-    const parentCases = [
+    const parentCases: Array<{ text: string; expectedMode: string; expectedReason?: string; expectedAge: number }> = [
       { text: 'Bé nhà em 7 tuổi chưa học bao giờ, tìm khóa video', expectedMode: 'ai', expectedAge: 7 },
       { text: 'Bé nhà em 7 tuổi muốn tìm khóa video nghe nói.', expectedMode: 'ai', expectedAge: 7 },
       { text: 'Con nhà em 8 tuổi muốn học tiếng Trung', expectedMode: 'ai', expectedAge: 8 },
-      { text: 'Con nhà em 8 tuổi cần lớp 1 kèm 1', expectedMode: 'handoff', expectedReason: 'child_1_1', expectedAge: 8 },
+      { text: 'Con nhà em 8 tuổi cần lớp 1 kèm 1', expectedMode: 'ai', expectedAge: 8 },
       { text: 'Bé gái nhà em 7 tuổi muốn học', expectedMode: 'ai', expectedAge: 7 }
     ];
 
@@ -1896,7 +1939,9 @@ describe('M2 Consultation Web Page CSP & Quick-Reply Menu UI (consultation-page.
     }
 
     const adult963k = await runOneTurn('Em 30 tuổi muốn hỏi gói 963k cho người đi làm');
-    expect(adult963k.res).toEqual({ handled: true, mode: 'handoff', reason: 'adult_1_1' });
+    expect(adult963k.res).toMatchObject({ handled: true, mode: 'ai', aiMode: 'simulated' });
+    expect((adult963k.conv.lead_meta as any).flow).toBe('adult_1_1');
+    expect(adult963k.messages.at(-1)?.body).toContain('963.000');
 
     const twoModChild = await runOneTurn('Con trai út nhà em 7 tuổi muốn tìm khóa video nghe nói.');
     expect(twoModChild.res.mode).toBe('ai');
@@ -1932,7 +1977,8 @@ describe('M2 Consultation Web Page CSP & Quick-Reply Menu UI (consultation-page.
     expect(age11OneOnOne.child11).toBe(true);
     expect(age11OneOnOne.childAge).toBe(11);
     const age11OneOnOneTurn = await runOneTurn('Bé 11 tuổi học 1-1');
-    expect(age11OneOnOneTurn.res).toEqual({ handled: true, mode: 'handoff', reason: 'child_1_1' });
+    expect(age11OneOnOneTurn.res).toMatchObject({ handled: true, mode: 'ai', aiMode: 'simulated' });
+    expect(age11OneOnOneTurn.messages.at(-1)?.body).not.toContain('963');
 
     // 3. ROOT_QUICK_REPLIES[1] 'Học phí & Ưu đãi' Zalo OA round-trip returns tuition catalog
     expect(ROOT_QUICK_REPLIES[1]).toMatchObject({
@@ -2164,7 +2210,7 @@ describe('M2 Consultation Web Page CSP & Quick-Reply Menu UI (consultation-page.
       expect((escTurn.conv.lead_meta as any).menu_state, `"${escapeQuestion}" clears menu_state`).toBeUndefined();
     }
     const adult963Escape = await runOneTurn('Khóa 963k', { menuState: 'MENU_NEED_PHONE' });
-    expect(adult963Escape.res).toMatchObject({ handled: true, mode: 'handoff', reason: 'adult_1_1' });
+    expect(adult963Escape.res).toMatchObject({ handled: true, mode: 'ai', aiMode: 'simulated' });
     expect((adult963Escape.conv.lead_meta as any).menu_state).toBeUndefined();
     const menuFaqEscape = await runOneTurn('Học phí & Ưu đãi', { menuState: 'MENU_NEED_PHONE' });
     expect(menuFaqEscape.res).toMatchObject({ handled: true, mode: 'scripted', menuCommand: 'MENU_FAQ' });
@@ -2185,7 +2231,8 @@ describe('M2 Consultation Web Page CSP & Quick-Reply Menu UI (consultation-page.
       'Thanh toán VietQR xong rồi mà không vào học được'
     ]) {
       const turn = await runOneTurn(ca08Phrase);
-      expect(turn.res, `"${ca08Phrase}"`).toEqual({ handled: true, mode: 'handoff', reason: 'policy_exception' });
+      expect(turn.res, `"${ca08Phrase}"`).toMatchObject({ handled: true, mode: 'handoff', reason: 'policy_exception' });
+      expect(turn.res.ticketIntent?.category).toBe('hoc_phi');
       expect(turn.aiSpy).not.toHaveBeenCalled();
     }
     for (const safePrePurchase of [

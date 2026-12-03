@@ -16,13 +16,19 @@ import {
 import { useI18n } from '@/i18n';
 import { playSfx, playComboSfx, speakChinese } from '../../services/audioService';
 import { STAGE_BALLOON_BG_IMG } from '../../assets/stageArtAssets';
+import { MascotCheerDuo, type MascotMood } from '../common/CheeringMascotRig';
+import { getDifficultyConfig, selectTieredDistractors } from '../../arena/difficultyEngine';
+import { recordSoloArenaSession } from '../../arena/arenaClient';
 import type { GameWord, GameSessionResult } from '../../types/game.types';
+import type { DifficultyTier, ScoreBreakdown } from '../../arena/types';
 
 interface BalloonTheme {
   body: string;
   knot: string;
   burstRing: string;
   shardColor: string;
+  glowClass: string;
+  swagColor: string;
   textShadowClass: string;
 }
 
@@ -42,7 +48,9 @@ interface BalloonItem {
 
 interface BalloonPopGameProps {
   levelId: string;
+  difficultyTier?: DifficultyTier;
   onBack: () => void;
+  onArenaComplete?: (breakdown: ScoreBreakdown) => void;
 }
 
 interface ShardVector {
@@ -62,11 +70,11 @@ const LANE_PATTERNS: readonly [number, number, number, number][] = [
   [3, 1, 2, 0],
 ];
 
-const INITIAL_Y_START = 112;
-const STAGGER_Y_GAP = 46;
-const SPEED_PERCENT_PER_SEC = 22;
+const INITIAL_Y_START = 100;
+const STAGGER_Y_GAP = 32;
+const SPEED_PERCENT_PER_SEC = 20;
 const TOP_EXIT_Y = -22;
-const RESPAWN_MIN_Y = 118;
+const RESPAWN_MIN_Y = 108;
 
 // 8 fixed radial vectors (0°, 45°, ..., 315°) for crisp latex shard burst on pop
 const POP_SHARD_VECTORS: readonly ShardVector[] = [
@@ -82,9 +90,9 @@ const POP_SHARD_VECTORS: readonly ShardVector[] = [
 
 function getBalloonTextSizeClass(text: string): string {
   const len = text.trim().length;
-  if (len <= 14) return 'text-[11.5px] sm:text-[13.5px]';
-  if (len <= 22) return 'text-[10.5px] sm:text-[12.5px]';
-  return 'text-[10.5px] sm:text-[11.5px]';
+  if (len <= 14) return 'text-[11px] sm:text-[13px]';
+  if (len <= 22) return 'text-[10px] sm:text-[12px]';
+  return 'text-[9.5px] sm:text-[11px]';
 }
 
 const BALLOON_THEMES: BalloonTheme[] = [
@@ -93,6 +101,8 @@ const BALLOON_THEMES: BalloonTheme[] = [
     knot: 'bg-amber-400 border-amber-700',
     burstRing: 'border-rose-400 bg-rose-200/50',
     shardColor: '#F43F5E',
+    glowClass: 'bg-rose-400/35',
+    swagColor: '#BE123C',
     textShadowClass: 'drop-shadow-[0_1px_1px_rgba(0,0,0,0.32)]',
   },
   {
@@ -100,6 +110,8 @@ const BALLOON_THEMES: BalloonTheme[] = [
     knot: 'bg-amber-500 border-amber-700',
     burstRing: 'border-amber-400 bg-amber-200/50',
     shardColor: '#F59E0B',
+    glowClass: 'bg-amber-300/40',
+    swagColor: '#B45309',
     textShadowClass: '',
   },
   {
@@ -107,6 +119,8 @@ const BALLOON_THEMES: BalloonTheme[] = [
     knot: 'bg-amber-400 border-amber-700',
     burstRing: 'border-sky-400 bg-sky-200/50',
     shardColor: '#0EA5E9',
+    glowClass: 'bg-sky-400/35',
+    swagColor: '#0369A1',
     textShadowClass: 'drop-shadow-[0_1px_1px_rgba(0,0,0,0.32)]',
   },
   {
@@ -114,6 +128,8 @@ const BALLOON_THEMES: BalloonTheme[] = [
     knot: 'bg-amber-400 border-amber-700',
     burstRing: 'border-emerald-400 bg-emerald-200/50',
     shardColor: '#10B981',
+    glowClass: 'bg-emerald-400/35',
+    swagColor: '#047857',
     textShadowClass: 'drop-shadow-[0_1px_1px_rgba(0,0,0,0.32)]',
   },
   {
@@ -121,6 +137,8 @@ const BALLOON_THEMES: BalloonTheme[] = [
     knot: 'bg-amber-400 border-amber-700',
     burstRing: 'border-purple-400 bg-purple-200/50',
     shardColor: '#A855F7',
+    glowClass: 'bg-purple-400/35',
+    swagColor: '#6D28D9',
     textShadowClass: 'drop-shadow-[0_1px_1px_rgba(0,0,0,0.32)]',
   },
   {
@@ -128,6 +146,8 @@ const BALLOON_THEMES: BalloonTheme[] = [
     knot: 'bg-amber-400 border-amber-700',
     burstRing: 'border-pink-400 bg-pink-200/50',
     shardColor: '#EC4899',
+    glowClass: 'bg-pink-400/35',
+    swagColor: '#BE185D',
     textShadowClass: 'drop-shadow-[0_1px_1px_rgba(0,0,0,0.32)]',
   },
 ];
@@ -161,8 +181,8 @@ const BalloonSkyScenery = React.memo(function BalloonSkyScenery() {
         <polygon points="620,0 740,0 560,140 440,140" fill="url(#guilin-sunbeam)" />
         <polygon points="665,0 785,0 695,140 595,140" fill="url(#guilin-sunbeam)" opacity="0.7" />
 
-        {/* Soft silk cloud wisps */}
-        <g opacity="0.55">
+        {/* Soft silk cloud wisps drifting on GPU compositor */}
+        <g className="animate-sky-cloud" opacity="0.62" style={{ animationDuration: '14s' }}>
           <path
             d="M110 46 Q142 30 184 36 Q216 26 244 42 Q266 44 268 52 Q210 54 110 52 Z"
             fill="#FFFFFF"
@@ -175,9 +195,23 @@ const BalloonSkyScenery = React.memo(function BalloonSkyScenery() {
             opacity="0.7"
           />
         </g>
-        <g opacity="0.45">
+        <g
+          className="animate-sky-cloud"
+          opacity="0.5"
+          style={{ animationDuration: '18s', animationDelay: '-5s' }}
+        >
           <path
             d="M474 70 Q502 58 534 62 Q558 54 580 65 Q598 67 600 73 Q534 74 474 73 Z"
+            fill="#FFFFFF"
+          />
+        </g>
+        <g
+          className="animate-sky-cloud"
+          opacity="0.4"
+          style={{ animationDuration: '21s', animationDelay: '-9s' }}
+        >
+          <path
+            d="M312 34 Q336 22 362 27 Q382 19 402 30 Q416 32 418 37 Q364 38 312 37 Z"
             fill="#FFFFFF"
           />
         </g>
@@ -210,7 +244,15 @@ const BalloonSkyScenery = React.memo(function BalloonSkyScenery() {
   );
 });
 
-export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({ levelId, onBack }) => {
+export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
+  levelId,
+  difficultyTier,
+  onBack,
+  onArenaComplete,
+}) => {
+  const effectiveTier: DifficultyTier = difficultyTier ?? 1;
+  const tierCfg = getDifficultyConfig(effectiveTier);
+  const speedScale = difficultyTier ? tierCfg.baseSpeedFactor : 1.0;
   const { lang, isEn, tr } = useI18n();
   const langRef = useRef(lang);
   langRef.current = lang;
@@ -222,7 +264,32 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({ levelId, onBack 
   const [streak, setStreak] = useState(0);
   const [round, setRound] = useState(1);
   const [isPaused, setIsPaused] = useState(false);
+  const [mascotMood, setMascotMood] = useState<MascotMood>('idle');
   const [result, setResult] = useState<GameSessionResult | null>(null);
+  const [arenaBreakdown, setArenaBreakdown] = useState<ScoreBreakdown | null>(null);
+  const arenaRecordedRef = useRef(false);
+
+  useEffect(() => {
+    if (!result) {
+      arenaRecordedRef.current = false;
+      setArenaBreakdown(null);
+      return;
+    }
+    if (arenaRecordedRef.current) return;
+    arenaRecordedRef.current = true;
+    recordSoloArenaSession({
+      mode: 'balloon-pop',
+      difficulty: effectiveTier,
+      levelId,
+      rawScore: result.score,
+      accuracy: result.accuracy,
+      bestCombo: result.streakBest || 0,
+      durationMs: result.timeSpentSeconds * 1000,
+    }).then((res) => {
+      setArenaBreakdown(res.breakdown);
+      onArenaComplete?.(res.breakdown);
+    });
+  }, [result, effectiveTier, levelId, onArenaComplete]);
 
   const TOTAL_ROUNDS = 10;
   const wordsPoolRef = useRef<GameWord[]>([]);
@@ -241,7 +308,12 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({ levelId, onBack 
   const timeoutsRef = useRef<NodeJS.Timeout[]>([]);
   const animationFrameRef = useRef<number | null>(null);
   const lastTickTimeRef = useRef<number>(Date.now());
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const stageHeightRef = useRef<number>(0);
+  const reducedMotionRef = useRef<boolean>(false);
   const balloonElsRef = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const balloonInnerRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const balloonTasselRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const seenWordIdsRef = useRef<Set<string>>(new Set());
   const seenLevelRef = useRef<string>(levelId);
   const lastTargetIdRef = useRef<string | null>(null);
@@ -292,7 +364,10 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({ levelId, onBack 
 
     // Pick 3 distractors -> 4 balloons rising sequentially from bottom to top
     const activeLang = langRef.current;
-    const distractors = getDistractorWords(target, 3, levelId, activeLang);
+    const distractors =
+      effectiveTier >= 3
+        ? selectTieredDistractors(target, 3, effectiveTier, levelId)
+        : getDistractorWords(target, 3, levelId, activeLang);
     const rawOptions = [
       { text: getWordDisplayMeaning(target, activeLang), word: target, isCorrect: true },
       ...distractors.map((distWord) => ({
@@ -369,6 +444,53 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({ levelId, onBack 
   }, [levelId, setupRound, clearAllTimeouts]);
 
   useEffect(() => {
+    const mq =
+      typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-reduced-motion: reduce)')
+        : null;
+    let cleanupMq: (() => void) | undefined;
+    if (mq) {
+      reducedMotionRef.current = mq.matches;
+      const onMqChange = (e: MediaQueryListEvent) => {
+        reducedMotionRef.current = e.matches;
+      };
+      mq.addEventListener?.('change', onMqChange);
+      cleanupMq = () => mq.removeEventListener?.('change', onMqChange);
+    }
+
+    const syncStageHeight = () => {
+      const heightPx = stageRef.current?.clientHeight || 0;
+      stageHeightRef.current = heightPx;
+      if (heightPx > 0) {
+        balloonsRef.current.forEach((b) => {
+          const el = balloonElsRef.current.get(b.id);
+          if (el) {
+            if (el.style.top !== '0px') {
+              el.style.top = '0px';
+            }
+            const yPx = (b.yPercent / 100) * heightPx;
+            el.style.transform = `translate3d(-50%, calc(${yPx.toFixed(2)}px - 50%), 0)`;
+          }
+        });
+      }
+    };
+
+    syncStageHeight();
+    const ro =
+      typeof ResizeObserver !== 'undefined' && stageRef.current
+        ? new ResizeObserver(syncStageHeight)
+        : null;
+    if (ro && stageRef.current) {
+      ro.observe(stageRef.current);
+    }
+
+    return () => {
+      cleanupMq?.();
+      ro?.disconnect();
+    };
+  }, []);
+
+  useEffect(() => {
     initGame();
     return () => {
       clearAllTimeouts();
@@ -379,7 +501,7 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({ levelId, onBack 
     };
   }, [initGame, clearAllTimeouts]);
 
-  // Continuous bottom-to-top sequential flight loop via requestAnimationFrame
+  // Continuous bottom-to-top sequential flight loop via GPU-composited translate3d
   useEffect(() => {
     if (isPaused || result) return;
 
@@ -399,7 +521,7 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({ levelId, onBack 
           if (b.isPopping) return b;
           return {
             ...b,
-            yPercent: b.yPercent - SPEED_PERCENT_PER_SEC * deltaSec,
+            yPercent: b.yPercent - SPEED_PERCENT_PER_SEC * speedScale * deltaSec,
           };
         });
 
@@ -425,12 +547,45 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({ levelId, onBack 
         balloonsRef.current = nextBalloons;
         if (hasExitedTop) {
           setBalloons(nextBalloons);
-        } else {
-          for (let i = 0; i < nextBalloons.length; i++) {
-            const b = nextBalloons[i];
-            const el = balloonElsRef.current.get(b.id);
-            if (el) {
+        }
+
+        const heightPx = stageHeightRef.current || stageRef.current?.clientHeight || 0;
+        if (heightPx > 0) stageHeightRef.current = heightPx;
+
+        for (let i = 0; i < nextBalloons.length; i++) {
+          const b = nextBalloons[i];
+          const el = balloonElsRef.current.get(b.id);
+          if (el) {
+            if (heightPx > 0) {
+              if (el.style.top !== '0px') {
+                el.style.top = '0px';
+              }
+              const yPx = (b.yPercent / 100) * heightPx;
+              el.style.transform = `translate3d(-50%, calc(${yPx.toFixed(2)}px - 50%), 0)`;
+            } else {
+              // JSDOM test environment fallback where clientHeight === 0
               el.style.top = `${b.yPercent}%`;
+              el.style.transform = 'translate3d(-50%, -50%, 0)';
+            }
+          }
+
+          const inner = balloonInnerRefs.current.get(b.id);
+          const tassel = balloonTasselRefs.current.get(b.id);
+          if (reducedMotionRef.current) {
+            if (inner) inner.style.transform = 'translate3d(0px, 0, 0)';
+            if (tassel) tassel.style.transform = 'rotate(0deg)';
+          } else {
+            // 60fps procedural sway, organic squash-stretch & rigging tilt
+            const phase = b.swayPhase + b.yPercent * 0.065;
+            const swayPx = Math.sin(phase) * 9.5;
+            const tiltDeg = Math.cos(phase) * 4.6;
+            const breathX = 1 + Math.sin(phase * 1.4) * 0.025;
+            const breathY = 1 - Math.sin(phase * 1.4) * 0.025;
+            if (inner) {
+              inner.style.transform = `translate3d(${swayPx.toFixed(1)}px, 0, 0) rotate(${tiltDeg.toFixed(2)}deg) scale(${breathX.toFixed(3)}, ${breathY.toFixed(3)})`;
+            }
+            if (tassel) {
+              tassel.style.transform = `rotate(${(-tiltDeg * 1.4).toFixed(1)}deg)`;
             }
           }
         }
@@ -450,7 +605,7 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({ levelId, onBack 
         animationFrameRef.current = null;
       }
     };
-  }, [isPaused, result]);
+  }, [isPaused, result, speedScale]);
 
   const handlePopBalloon = (balloon: BalloonItem) => {
     if (
@@ -474,6 +629,8 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({ levelId, onBack 
       streakRef.current = nextStreak;
       bestStreakRef.current = Math.max(bestStreakRef.current, nextStreak);
       setStreak(nextStreak);
+      setMascotMood(nextStreak >= 2 ? 'combo' : 'cheer');
+      safeTimeout(() => setMascotMood('idle'), 900);
 
       // Strict first-hit invariant: streak 1 -> 100, streak >= 2 -> 125, 150, 175...
       const earned = nextStreak === 1 ? 100 : 100 + (nextStreak - 1) * 25;
@@ -533,6 +690,8 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({ levelId, onBack 
     } else {
       // Wrong balloon popped! Reset streak and mark popped so it cannot be tapped repeatedly
       playSfx('err');
+      setMascotMood('oops');
+      safeTimeout(() => setMascotMood('idle'), 850);
       streakRef.current = 0;
       setStreak(0);
       wrongTapsRef.current += 1;
@@ -656,9 +815,11 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({ levelId, onBack 
             </button>
           </div>
 
-          <span className="mt-1 font-mono text-xs font-extrabold text-[#5C3718] sm:text-sm">
-            {currentWord.pinyin}
-          </span>
+          {(!difficultyTier || tierCfg.showPinyin) && (
+            <span className="mt-1 font-mono text-xs font-extrabold text-[#5C3718] sm:text-sm">
+              {currentWord.pinyin}
+            </span>
+          )}
 
           <button
             type="button"
@@ -674,17 +835,22 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({ levelId, onBack 
 
       {/* Balloon Stage (Sequential Bottom-to-Top Rising Eastern Sky Canvas) */}
       <div
+        ref={stageRef}
         data-testid="balloon-stage"
-        className="relative h-[360px] w-full overflow-hidden rounded-2xl border-[3px] border-[#7C4D25]/60 bg-gradient-to-b from-[#BFE3FA] via-[#E5F4FD] to-[#E6F7EE] shadow-xl sm:h-[430px] sm:rounded-3xl"
+        className="relative aspect-[4/3] min-h-[268px] w-full overflow-hidden rounded-2xl border-[3px] border-[#7C4D25]/60 bg-gradient-to-b from-[#BFE3FA] via-[#E5F4FD] to-[#E6F7EE] shadow-xl sm:aspect-auto sm:h-[430px] sm:rounded-3xl"
       >
         <BalloonSkyScenery />
 
-        {/* Rising 3D Glossy Silk Festival Lantern-Balloons */}
+        {/* Rising Ornate Silk-Banded Festival Hot-Air Lantern Balloons */}
         {balloons.map((balloon, idx) => {
           const leftPercent = LANES_X_PERCENT[balloon.laneIndex] ?? LANES_X_PERCENT[idx % 4];
-          const phase = balloon.swayPhase + balloon.yPercent * 0.065;
-          const swayPx = Math.round(Math.sin(phase) * 9 * 2) / 2;
-          const tiltDeg = Math.cos(phase) * 4.2;
+          const liveB = balloonsRef.current.find((rb) => rb.id === balloon.id) ?? balloon;
+          const stageHeightPx = stageHeightRef.current || stageRef.current?.clientHeight || 0;
+          const yPx = stageHeightPx > 0 ? (liveB.yPercent / 100) * stageHeightPx : 0;
+          const phase = liveB.swayPhase + liveB.yPercent * 0.065;
+          const swayPx = reducedMotionRef.current ? 0 : Math.round(Math.sin(phase) * 9 * 2) / 2;
+          const tiltDeg = reducedMotionRef.current ? 0 : Math.cos(phase) * 4.2;
+          const meaningText = balloon.word ? getWordDisplayMeaning(balloon.word, lang) : balloon.text;
 
           return (
             <button
@@ -696,23 +862,32 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({ levelId, onBack 
               }}
               data-testid={`balloon-item-${idx}`}
               onClick={() => handlePopBalloon(balloon)}
-              className={`group absolute z-10 flex -translate-x-1/2 -translate-y-1/2 appearance-none flex-col items-center border-0 bg-transparent p-0 focus:outline-none ${
+              className={`group absolute z-10 flex appearance-none flex-col items-center border-0 bg-transparent p-0 focus:outline-none ${
                 balloon.isPopping ? 'pointer-events-none' : 'cursor-pointer active:scale-90'
               }`}
               style={{
-                top: `${balloon.yPercent}%`,
+                top: stageHeightPx > 0 ? '0px' : `${liveB.yPercent}%`,
                 left: `${leftPercent}%`,
+                transform:
+                  stageHeightPx > 0
+                    ? `translate3d(-50%, calc(${yPx.toFixed(2)}px - 50%), 0)`
+                    : 'translate3d(-50%, -50%, 0)',
+                willChange: 'transform',
               }}
             >
               <div
-                className="relative flex flex-col items-center"
+                ref={(el) => {
+                  if (el) balloonInnerRefs.current.set(balloon.id, el);
+                  else balloonInnerRefs.current.delete(balloon.id);
+                }}
+                className="relative flex flex-col items-center will-change-transform"
                 style={{
-                  transform: `translateX(${swayPx}px) rotate(${tiltDeg.toFixed(2)}deg)`,
+                  transform: `translate3d(${swayPx}px, 0, 0) rotate(${tiltDeg.toFixed(2)}deg)`,
                 }}
               >
                 {/* Pop Burst Ring, 8 Radial Shards & Feedback Badge */}
                 {balloon.isPopping && (
-                  <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex h-[94px] items-center justify-center sm:h-[116px]">
+                  <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex h-[86px] items-center justify-center sm:h-[116px]">
                     <span
                       className={`h-20 w-20 animate-ping rounded-full border-4 sm:h-24 sm:w-24 ${balloon.theme.burstRing}`}
                     />
@@ -763,73 +938,157 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({ levelId, onBack 
                   <line x1="11" y1="11.5" x2="25" y2="11.5" stroke="#FDE68A" strokeWidth="1.1" />
                 </svg>
 
-                {/* Balloon Teardrop Body with Curved Lantern-Rib Overlay */}
-                <div
-                  className={`relative flex h-[94px] w-[80px] items-center justify-center overflow-hidden rounded-[50%_50%_46%_46%/56%_56%_44%_44%] border-2 bg-gradient-to-br px-2 pt-2 pb-3 text-center transition-all duration-300 group-hover:scale-105 sm:h-[116px] sm:w-[100px] sm:px-2.5 sm:pt-2.5 sm:pb-3.5 ${
-                    balloon.theme.body
-                  } ${
-                    balloon.isPopping
-                      ? 'pointer-events-none scale-125 opacity-0'
-                      : 'scale-100 opacity-100'
-                  }`}
-                >
-                  {/* Delicate Curved Vertical Lantern-Rib SVG Overlay */}
-                  <svg
-                    viewBox="0 0 100 116"
-                    preserveAspectRatio="none"
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 z-0 h-full w-full opacity-30"
-                    fill="none"
-                  >
-                    <path d="M50 2 V114" stroke="#FFFFFF" strokeWidth="1.2" />
-                    <path d="M50 2 C26 24 24 88 50 114" stroke="#FFFFFF" strokeWidth="1.2" />
-                    <path d="M50 2 C74 24 76 88 50 114" stroke="#78350F" strokeWidth="1.1" opacity="0.45" />
-                    <path d="M50 2 C12 28 12 84 50 114" stroke="#FFFFFF" strokeWidth="1" opacity="0.7" />
-                    <path d="M50 2 C88 28 88 84 50 114" stroke="#78350F" strokeWidth="1" opacity="0.4" />
-                  </svg>
+                {/* Balloon Dome + Soft Luminous Halo + Silk Swag Band + Ivory Meaning Plaque */}
+                <div className="relative flex items-center justify-center">
+                  {!balloon.isPopping && (
+                    <div
+                      aria-hidden="true"
+                      className={`animate-balloon-glow pointer-events-none absolute -inset-1.5 z-0 rounded-full blur-md ${balloon.theme.glowClass}`}
+                    />
+                  )}
 
-                  {/* Glossy 3D dual specular reflection highlights */}
-                  <div className="pointer-events-none absolute top-2 left-2.5 z-0 h-5 w-2 -rotate-[24deg] rounded-full bg-white/55 blur-[0.3px] sm:top-2.5 sm:left-3 sm:h-6 sm:w-2.5" />
-                  <div className="pointer-events-none absolute top-6 left-2 z-0 h-1.5 w-1.5 rounded-full bg-white/40 sm:top-8 sm:left-2.5 sm:h-2" />
-
-                  <span
-                    className={`relative z-10 line-clamp-3 break-words font-sans font-extrabold leading-tight ${getBalloonTextSizeClass(
-                      balloon.word ? getWordDisplayMeaning(balloon.word, lang) : balloon.text
-                    )} ${balloon.theme.textShadowClass}`}
+                  <div
+                    className={`relative z-10 flex h-[86px] w-[78px] items-center justify-center overflow-hidden rounded-[50%_50%_46%_46%/56%_56%_44%_44%] border-2 bg-gradient-to-br px-1.5 pt-2 pb-3 text-center transition-all duration-300 group-hover:scale-105 sm:h-[116px] sm:w-[104px] sm:px-2 sm:pt-2.5 sm:pb-4 ${
+                      balloon.theme.body
+                    } ${
+                      balloon.isPopping
+                        ? 'pointer-events-none scale-125 opacity-0'
+                        : 'scale-100 opacity-100'
+                    }`}
                   >
-                    {balloon.word ? getWordDisplayMeaning(balloon.word, lang) : balloon.text}
-                  </span>
+                    {/* Crisp 3D Gore Ribbing & Silk Sheen Sweep */}
+                    <svg
+                      viewBox="0 0 100 116"
+                      preserveAspectRatio="none"
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 z-0 h-full w-full opacity-45"
+                      fill="none"
+                    >
+                      <path d="M50 2 V114" stroke="#FFFFFF" strokeWidth="1.3" />
+                      <path d="M50 2 C26 24 24 88 50 114" stroke="#FFFFFF" strokeWidth="1.2" />
+                      <path d="M50 2 C74 24 76 88 50 114" stroke="#78350F" strokeWidth="1.1" opacity="0.5" />
+                      <path d="M50 2 C12 28 12 84 50 114" stroke="#FFFFFF" strokeWidth="1.1" opacity="0.7" />
+                      <path d="M50 2 C88 28 88 84 50 114" stroke="#78350F" strokeWidth="1.1" opacity="0.45" />
+                    </svg>
+
+                    <div
+                      aria-hidden="true"
+                      className="animate-balloon-shimmer pointer-events-none absolute inset-y-0 -left-1/3 z-0 w-1/2 bg-gradient-to-r from-transparent via-white/40 to-transparent"
+                    />
+
+                    {/* Glossy 3D dual specular reflection highlights */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-2 left-2.5 z-0 h-5 w-2 -rotate-[24deg] rounded-full bg-white/55 blur-[0.3px] sm:top-2.5 sm:left-3 sm:h-6 sm:w-2.5"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-6 left-2 z-0 h-1.5 w-1.5 rounded-full bg-white/40 sm:top-8 sm:left-2.5 sm:h-2"
+                    />
+
+                    {/* Scalloped Gold & Silk Embroidery Swag Band matching hub-balloon.webp */}
+                    <svg
+                      viewBox="0 0 100 32"
+                      preserveAspectRatio="none"
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-6 w-full sm:h-8"
+                      fill="none"
+                    >
+                      <path
+                        d="M0 4 Q12.5 14 25 4 Q37.5 14 50 4 Q62.5 14 75 4 Q87.5 14 100 4 L100 32 L0 32 Z"
+                        fill={balloon.theme.swagColor}
+                        fillOpacity="0.88"
+                      />
+                      <path
+                        d="M0 4 Q12.5 14 25 4 Q37.5 14 50 4 Q62.5 14 75 4 Q87.5 14 100 4"
+                        stroke="#FDE68A"
+                        strokeWidth="2.2"
+                      />
+                      <path
+                        d="M0 9 Q12.5 19 25 9 Q37.5 19 50 9 Q62.5 19 75 9 Q87.5 19 100 9"
+                        stroke="#F59E0B"
+                        strokeWidth="1.2"
+                        opacity="0.85"
+                      />
+                      {[12.5, 37.5, 62.5, 87.5].map((cx) => (
+                        <circle
+                          key={cx}
+                          cx={cx}
+                          cy={13}
+                          r="2.1"
+                          fill="#FEF08A"
+                          stroke="#92400E"
+                          strokeWidth="0.7"
+                        />
+                      ))}
+                    </svg>
+
+                    {/* High-Contrast Ivory Parchment Meaning Plaque (>=7:1 contrast) */}
+                    <span
+                      className={`relative z-10 line-clamp-3 max-w-full break-words rounded-xl border border-[#C6923A] bg-[#FFFDF8]/95 px-1.5 py-0.5 font-sans font-extrabold leading-tight text-stone-900 shadow-sm sm:px-2 sm:py-1 ${getBalloonTextSizeClass(
+                        meaningText
+                      )}`}
+                    >
+                      {meaningText}
+                    </span>
+                  </div>
                 </div>
 
-                {/* Carved Gold Collar & Gently Swaying Crimson-and-Gold Silk Lantern Tassel */}
+                {/* 4-Cord Rigging, Woven Bamboo Mini-Basket & Crimson-Gold Tassel */}
                 <div
-                  className={`flex flex-col items-center transition-all duration-200 ${
+                  ref={(el) => {
+                    if (el) balloonTasselRefs.current.set(balloon.id, el);
+                    else balloonTasselRefs.current.delete(balloon.id);
+                  }}
+                  className={`flex flex-col items-center origin-top transition-all duration-200 will-change-transform ${
                     balloon.isPopping
                       ? 'pointer-events-none scale-125 opacity-0'
                       : 'opacity-100'
                   }`}
+                  style={{
+                    transform: `rotate(${(-tiltDeg * 0.8).toFixed(2)}deg)`,
+                  }}
                 >
-                  <div
-                    className={`-mt-0.5 h-2 w-4 rounded-xs border-b ${balloon.theme.knot} shadow-xs`}
-                    style={{ clipPath: 'polygon(18% 0%, 82% 0%, 100% 100%, 0% 100%)' }}
-                  />
                   <svg
-                    viewBox="0 0 24 34"
-                    className="pointer-events-none -mt-0.5 h-6 w-4 origin-top sm:h-7 sm:w-5"
-                    style={{
-                      transform: `rotate(${(-tiltDeg * 0.8).toFixed(2)}deg)`,
-                    }}
+                    viewBox="0 0 44 38"
+                    className="animate-balloon-string pointer-events-none -mt-0.5 h-7 w-8 sm:h-9 sm:w-10"
                     fill="none"
                     aria-hidden="true"
                   >
-                    {/* Gold Collar Bead */}
-                    <rect x="8" y="0.5" width="8" height="3.5" rx="1.5" fill="#F59E0B" stroke="#92400E" strokeWidth="0.9" />
-                    {/* Crimson Knot */}
-                    <circle cx="12" cy="7" r="2.6" fill="#B91C1C" stroke="#FBBF24" strokeWidth="0.9" />
-                    {/* Swaying Crimson & Gold Silk Tassel Strands */}
-                    <path d="M12 9.5 Q10 19 8.5 31" stroke="#DC2626" strokeWidth="1.7" strokeLinecap="round" />
-                    <path d="M12 9.5 Q12 20 12 32.5" stroke="#B91C1C" strokeWidth="1.9" strokeLinecap="round" />
-                    <path d="M12 9.5 Q14 19 15.5 31" stroke="#F59E0B" strokeWidth="1.4" strokeLinecap="round" />
+                    {/* 4 Angled Rigging Cords */}
+                    <line x1="11" y1="0" x2="16" y2="11" stroke="#92400E" strokeWidth="1.2" />
+                    <line x1="18" y1="0" x2="19.5" y2="11" stroke="#B45309" strokeWidth="1.1" />
+                    <line x1="26" y1="0" x2="24.5" y2="11" stroke="#B45309" strokeWidth="1.1" />
+                    <line x1="33" y1="0" x2="28" y2="11" stroke="#92400E" strokeWidth="1.2" />
+
+                    {/* Woven Bamboo Mini-Basket Rim & Body */}
+                    <rect
+                      x="14"
+                      y="10.5"
+                      width="16"
+                      height="3"
+                      rx="1.2"
+                      fill="#92400E"
+                      stroke="#451A03"
+                      strokeWidth="0.9"
+                    />
+                    <path
+                      d="M15.5 13.5 L28.5 13.5 L27 22.5 L17 22.5 Z"
+                      fill="#D97706"
+                      stroke="#78350F"
+                      strokeWidth="1.1"
+                      strokeLinejoin="round"
+                    />
+                    <line x1="16.2" y1="16.5" x2="27.8" y2="16.5" stroke="#78350F" strokeWidth="0.9" />
+                    <line x1="16.6" y1="19.5" x2="27.4" y2="19.5" stroke="#78350F" strokeWidth="0.9" />
+                    <line x1="20" y1="13.5" x2="20.5" y2="22.5" stroke="#92400E" strokeWidth="0.8" />
+                    <line x1="24" y1="13.5" x2="23.5" y2="22.5" stroke="#92400E" strokeWidth="0.8" />
+
+                    {/* Crimson-and-Gold Silk Tassel Below Basket */}
+                    <circle cx="22" cy="24.5" r="2" fill="#B91C1C" stroke="#FBBF24" strokeWidth="0.8" />
+                    <path d="M22 26.5 Q20.5 31 19.5 36" stroke="#DC2626" strokeWidth="1.4" strokeLinecap="round" />
+                    <path d="M22 26.5 Q22 32 22 37" stroke="#B91C1C" strokeWidth="1.6" strokeLinecap="round" />
+                    <path d="M22 26.5 Q23.5 31 24.5 36" stroke="#F59E0B" strokeWidth="1.2" strokeLinecap="round" />
                   </svg>
                 </div>
               </div>
@@ -847,10 +1106,21 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({ levelId, onBack 
         )}
       </div>
 
+      {/* Animated Procedural Cheering Mascots */}
+      <MascotCheerDuo
+        left="panda"
+        right="rabbit"
+        variant="sky"
+        compact
+        mood={result ? 'victory' : mascotMood}
+        combo={streak}
+      />
+
       {/* Result Modal */}
       {result && (
         <GameResultModal
           result={result}
+          arenaBreakdown={arenaBreakdown}
           onReplay={initGame}
           onBackToLobby={onBack}
         />

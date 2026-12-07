@@ -502,7 +502,7 @@ export function parseKtnCenterBulkCsv(
           if (n > maxStudentSeq) maxStudentSeq = n;
         }
       }
-      if (!options.startStudentSeq && s?.name && (mCode || mEmail)) {
+      if (!options.startStudentSeq && s?.name && (codeStr || emailStr)) {
         const resolvedCode = codeStr || (mEmail ? `2026${mEmail[1]}` : '');
         const resolvedEmail = emailStr || (resolvedCode ? `${resolvedCode.toLowerCase()}@khongtunhi.com` : '');
         const clsCode = String(s?.class_code || s?.classCode || '').trim().toUpperCase();
@@ -511,7 +511,7 @@ export function parseKtnCenterBulkCsv(
           .replace(/[^a-z0-9]+/g, ' ')
           .trim();
         const cleanPhone = cleanBulkPhoneValue(String(s?.phone || ''), lang).phone;
-        if (resolvedCode && resolvedEmail && normName) {
+        if (resolvedEmail && normName) {
           existingStudentCandidates.push({
             code: resolvedCode,
             email: resolvedEmail,
@@ -759,6 +759,8 @@ export function parseKtnCenterBulkCsv(
   }
 
   const candidatesByClassAndName = new Map<string, typeof existingStudentCandidates>();
+  const candidatesByPhoneAndName = new Map<string, typeof existingStudentCandidates>();
+  const candidatesByEmail = new Map<string, (typeof existingStudentCandidates)[number]>();
   for (const c of existingStudentCandidates) {
     const mapKey = `${c.classCode}|${c.normName}`;
     let list = candidatesByClassAndName.get(mapKey);
@@ -767,6 +769,20 @@ export function parseKtnCenterBulkCsv(
       candidatesByClassAndName.set(mapKey, list);
     }
     list.push(c);
+
+    if (c.cleanPhone) {
+      const phoneKey = `${c.cleanPhone}|${c.normName}`;
+      let phoneList = candidatesByPhoneAndName.get(phoneKey);
+      if (!phoneList) {
+        phoneList = [];
+        candidatesByPhoneAndName.set(phoneKey, phoneList);
+      }
+      phoneList.push(c);
+    }
+
+    if (c.email && !candidatesByEmail.has(c.email)) {
+      candidatesByEmail.set(c.email, c);
+    }
   }
 
   let nextStudentSeq = maxStudentSeq + 1;
@@ -777,11 +793,31 @@ export function parseKtnCenterBulkCsv(
       .replace(/[^a-z0-9]+/g, ' ')
       .trim();
     const stuPhone = String(stu.phone || '').trim();
+    const rowEmailProbe = [stu.phone, stu.parentName]
+      .map((v) => String(v || '').trim().toLowerCase())
+      .find((v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v));
     const candidateBucket = candidatesByClassAndName.get(`${stuClass}|${stuNormName}`) || [];
+    const crossClassPhoneBucket = stuPhone
+      ? candidatesByPhoneAndName.get(`${stuPhone}|${stuNormName}`) || []
+      : [];
 
-    let matchedCand = candidateBucket.find(
-      (c) => !c.used && c.cleanPhone === stuPhone
-    );
+    let matchedCand: (typeof existingStudentCandidates)[number] | undefined;
+    if (rowEmailProbe) {
+      const byEmail = candidatesByEmail.get(rowEmailProbe);
+      if (byEmail && !byEmail.used) {
+        matchedCand = byEmail;
+      }
+    }
+    if (!matchedCand && stuPhone) {
+      matchedCand = candidateBucket.find(
+        (c) => !c.used && c.cleanPhone === stuPhone
+      );
+    }
+    if (!matchedCand && stuPhone) {
+      matchedCand = crossClassPhoneBucket.find(
+        (c) => !c.used && c.cleanPhone === stuPhone
+      );
+    }
     if (!matchedCand) {
       matchedCand = candidateBucket.find(
         (c) => !c.used && (!c.cleanPhone || !stuPhone)
@@ -792,8 +828,13 @@ export function parseKtnCenterBulkCsv(
     let email = '';
     if (matchedCand) {
       matchedCand.used = true;
-      code = matchedCand.code;
       email = matchedCand.email;
+      if (matchedCand.code) {
+        code = matchedCand.code;
+      } else {
+        code = `2026${String(nextStudentSeq).padStart(4, '0')}`;
+        nextStudentSeq += 1;
+      }
     } else {
       code = `2026${String(nextStudentSeq).padStart(4, '0')}`;
       email = `${code}@khongtunhi.com`;

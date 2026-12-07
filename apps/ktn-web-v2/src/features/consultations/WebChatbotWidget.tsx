@@ -167,6 +167,12 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({
   const buildTelegramRootReplies = (flow: BotFlowShape): ConsultationQuickReply[] =>
     [
       { id: 'FLOW_KIDS', label: flow.root_buttons.kids, payload: flow.root_buttons.kids, action: 'FLOW_KIDS' },
+      {
+        id: 'FLOW_GIASU',
+        label: flow.root_buttons.giasu || tr('Gia sư 1:1 (Lớp 1→12)', '1-on-1 Tutoring (Grades 1–12)'),
+        payload: flow.root_buttons.giasu || tr('Gia sư 1:1 (Lớp 1→12)', '1-on-1 Tutoring (Grades 1–12)'),
+        action: 'FLOW_GIASU',
+      },
       { id: 'FLOW_ADULT', label: flow.root_buttons.adult, payload: flow.root_buttons.adult, action: 'FLOW_ADULT' },
       {
         id: 'FLOW_SUPPORT',

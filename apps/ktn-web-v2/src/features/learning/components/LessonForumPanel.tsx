@@ -124,11 +124,14 @@ interface LessonForumPanelProps {
   currentUser?: any;
   onClose?: () => void;
   initialTimestampSeconds?: number | null;
+  initialDraftTitle?: string | null;
+  initialTopicTag?: string | null;
   highlightQuestionId?: string | null;
   courseAccessMode?: 'active' | 'expired' | 'unentitled';
   courseExpiresAt?: string | null;
   onRequestConsultOrRenew?: () => void;
   onClearInitialTimestamp?: () => void;
+  onClearInitialDraft?: () => void;
   onSeekVideoTimestamp?: (seconds: number) => void;
   onSeekToTimestamp?: (seconds: number) => void;
 }
@@ -142,11 +145,14 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
   currentUser: _currentUser,
   onClose: _onClose,
   initialTimestampSeconds,
+  initialDraftTitle,
+  initialTopicTag,
   highlightQuestionId,
   courseAccessMode = 'active',
   courseExpiresAt,
   onRequestConsultOrRenew,
   onClearInitialTimestamp,
+  onClearInitialDraft,
   onSeekVideoTimestamp,
   onSeekToTimestamp,
 }) => {
@@ -166,6 +172,7 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
 
   // Ask question form states
   const [questionTitle, setQuestionTitle] = useState('');
+  const [selectedTopicTag, setSelectedTopicTag] = useState<string>('');
   const [questionContent, setQuestionContent] = useState('');
   const [timestampInput, setTimestampInput] = useState<string>('');
   const [questionAttachments, setQuestionAttachments] = useState<KtnForumAttachment[]>([]);
@@ -274,6 +281,16 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
       );
     }
   }, [initialTimestampSeconds, lessonNumber, tr]);
+
+  // Auto-open ask form when user clicks "Ask about SBT homework"
+  useEffect(() => {
+    if (initialDraftTitle && initialDraftTitle.trim()) {
+      setShowAskForm(true);
+      setQuestionTitle(initialDraftTitle);
+      if (initialTopicTag) setSelectedTopicTag(initialTopicTag);
+      onClearInitialDraft?.();
+    }
+  }, [initialDraftTitle, initialTopicTag, onClearInitialDraft]);
 
   useEffect(() => {
     if (highlightQuestionId) {
@@ -1381,6 +1398,37 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
                 </button>
               </span>
             )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5" data-testid="forum-topic-pills">
+            {[
+              tr('Bài giảng', 'Lesson'),
+              tr('Nghe SBT', 'Listening'),
+              tr('Đọc · Viết SBT', 'Reading · Writing'),
+              tr('Phát âm', 'Pronunciation'),
+            ].map((tag) => {
+              const active = selectedTopicTag === tag;
+              return (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() => {
+                    setSelectedTopicTag(tag);
+                    setQuestionTitle((prev) => {
+                      const stripped = prev.replace(/^\[[^\]]+\]\s*/, '');
+                      return `[${tag}] ${stripped}`;
+                    });
+                  }}
+                  className={`min-h-[30px] rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                    active
+                      ? 'bg-red-800 text-white'
+                      : 'border border-stone-200 bg-white text-stone-700 hover:border-red-300 hover:text-red-900'
+                  }`}
+                >
+                  {tag}
+                </button>
+              );
+            })}
           </div>
 
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">

@@ -1,0 +1,2635 @@
+{
+  "key": "6adadba969897b0002482ca5:14",
+  "courseId": "6adadba969897b0002482ca5",
+  "lessonNum": 14,
+  "overlay": {
+    "key": "6adadba969897b0002482ca5:14",
+    "courseId": "6adadba969897b0002482ca5",
+    "lessonNum": 14,
+    "titleVi": "Bài 14: 我看了一个电影 — Sách bài tập trang 103–110",
+    "pages": [
+      {
+        "pdfPage": 114,
+        "printedPage": 102,
+        "skill": "listening",
+        "sectionBadge": "Trang 102 · Nghe Ngữ âm Bài 14 (语音)",
+        "sectionGuideVi": "Bấm Nghe ngữ âm rồi chọn đáp án ngay trên sách (không che chữ).",
+        "cropY": {
+          "top": 32.0,
+          "bottom": 67.5
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk1-l14-yy-top",
+            "label": "Nghe Ngữ âm",
+            "align": "left",
+            "pos": {
+              "x": 49.0,
+              "y": 35.3
+            },
+            "trackMatch": "语音",
+            "startSec": 43.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk1-l14-yy-m1-2-line",
+            "trackMatch": "语音",
+            "startSec": 69.0,
+            "endSec": 76.3,
+            "rect": {
+              "x": 59.04,
+              "y": 52.54,
+              "w": 5.36,
+              "h": 1.5
+            },
+            "speaker": "Câu P1.2",
+            "textZh": "女儿",
+            "pinyin": "nǚ'ér",
+            "textVi": "Nghe và đánh số thứ tự cụm từ nghe được.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l14-yy-m1-3-line",
+            "trackMatch": "语音",
+            "startSec": 76.4,
+            "endSec": 83.7,
+            "rect": {
+              "x": 56.93,
+              "y": 54.81,
+              "w": 7.47,
+              "h": 1.5
+            },
+            "speaker": "Câu P1.3",
+            "textZh": "好玩儿",
+            "pinyin": "hǎowánr",
+            "textVi": "Nghe và đánh số thứ tự cụm từ nghe được.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l14-yy-m1-4-line",
+            "trackMatch": "语音",
+            "startSec": 83.8,
+            "endSec": 91.1,
+            "rect": {
+              "x": 57.02,
+              "y": 57.15,
+              "w": 7.49,
+              "h": 1.5
+            },
+            "speaker": "Câu P1.4",
+            "textZh": "没关系",
+            "pinyin": "méi guānxi",
+            "textVi": "Nghe và đánh số thứ tự cụm từ nghe được.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l14-yy-m1-5-line",
+            "trackMatch": "语音",
+            "startSec": 91.2,
+            "endSec": 98.5,
+            "rect": {
+              "x": 57.19,
+              "y": 59.42,
+              "w": 7.32,
+              "h": 1.5
+            },
+            "speaker": "Câu P1.5",
+            "textZh": "男朋友",
+            "pinyin": "nánpéngyou",
+            "textVi": "Nghe và đánh số thứ tự cụm từ nghe được.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l14-yy-m1-6-line",
+            "trackMatch": "语音",
+            "startSec": 98.6,
+            "endSec": 105.9,
+            "rect": {
+              "x": 57.02,
+              "y": 61.76,
+              "w": 7.49,
+              "h": 1.5
+            },
+            "speaker": "Câu P1.6",
+            "textZh": "不客气",
+            "pinyin": "bú kèqi",
+            "textVi": "Nghe và đánh số thứ tự cụm từ nghe được.",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": [
+          {
+            "questionId": "hsk1-l14-yy-m1-2",
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 64.95,
+              "y": 52.46,
+              "w": 5.42,
+              "h": 1.8
+            },
+            "pickChoices": [
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "playPos": {
+              "x": 57.1,
+              "y": 53.23
+            },
+            "infoPos": {
+              "x": 73.97,
+              "y": 53.23
+            }
+          },
+          {
+            "questionId": "hsk1-l14-yy-m1-3",
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 64.95,
+              "y": 54.75,
+              "w": 5.42,
+              "h": 1.8
+            },
+            "pickChoices": [
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "playPos": {
+              "x": 55.01,
+              "y": 55.52
+            },
+            "infoPos": {
+              "x": 73.97,
+              "y": 55.52
+            }
+          },
+          {
+            "questionId": "hsk1-l14-yy-m1-4",
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 65.06,
+              "y": 56.96,
+              "w": 5.31,
+              "h": 1.8
+            },
+            "pickChoices": [
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "playPos": {
+              "x": 55.12,
+              "y": 57.77
+            },
+            "infoPos": {
+              "x": 73.97,
+              "y": 57.77
+            }
+          },
+          {
+            "questionId": "hsk1-l14-yy-m1-5",
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 65.06,
+              "y": 59.25,
+              "w": 5.31,
+              "h": 1.8
+            },
+            "pickChoices": [
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "playPos": {
+              "x": 55.45,
+              "y": 60.06
+            },
+            "infoPos": {
+              "x": 73.97,
+              "y": 60.06
+            }
+          },
+          {
+            "questionId": "hsk1-l14-yy-m1-6",
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 65.06,
+              "y": 61.54,
+              "w": 5.31,
+              "h": 1.8
+            },
+            "pickChoices": [
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "playPos": {
+              "x": 55.23,
+              "y": 62.35
+            },
+            "infoPos": {
+              "x": 73.97,
+              "y": 62.35
+            }
+          }
+        ]
+      },
+      {
+        "pdfPage": 115,
+        "printedPage": 103,
+        "skill": "writing",
+        "sectionBadge": "Trang 103 · Ngữ điệu (Mục 2) & Luyện viết Bài 14",
+        "sectionGuideVi": "Nghe & chọn A/B cho câu (2)–(6) ở nửa trên; tô nét viết chữ Hán ở nửa dưới và chụp ảnh vở nộp chung.",
+        "questionOverlays": [
+          {
+            "questionId": "hsk1-l14-yy-m2-2",
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 81.45,
+              "y": 26.58,
+              "w": 5.42,
+              "h": 1.86
+            },
+            "pickChoices": [
+              "A",
+              "B"
+            ],
+            "playPos": {
+              "x": 17.8,
+              "y": 27.51
+            },
+            "infoPos": {
+              "x": 92.4,
+              "y": 27.51
+            }
+          },
+          {
+            "questionId": "hsk1-l14-yy-m2-3",
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 81.45,
+              "y": 28.86,
+              "w": 5.42,
+              "h": 1.8
+            },
+            "pickChoices": [
+              "A",
+              "B"
+            ],
+            "playPos": {
+              "x": 17.8,
+              "y": 29.71
+            },
+            "infoPos": {
+              "x": 92.4,
+              "y": 29.71
+            }
+          },
+          {
+            "questionId": "hsk1-l14-yy-m2-4",
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 81.45,
+              "y": 31.23,
+              "w": 5.53,
+              "h": 1.8
+            },
+            "pickChoices": [
+              "A",
+              "B"
+            ],
+            "playPos": {
+              "x": 17.8,
+              "y": 32.0
+            },
+            "infoPos": {
+              "x": 92.4,
+              "y": 32.0
+            }
+          },
+          {
+            "questionId": "hsk1-l14-yy-m2-5",
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 81.45,
+              "y": 33.44,
+              "w": 5.53,
+              "h": 1.8
+            },
+            "pickChoices": [
+              "A",
+              "B"
+            ],
+            "playPos": {
+              "x": 17.8,
+              "y": 34.25
+            },
+            "infoPos": {
+              "x": 92.4,
+              "y": 34.25
+            }
+          },
+          {
+            "questionId": "hsk1-l14-yy-m2-6",
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 81.45,
+              "y": 35.73,
+              "w": 5.53,
+              "h": 1.86
+            },
+            "pickChoices": [
+              "A",
+              "B"
+            ],
+            "playPos": {
+              "x": 17.8,
+              "y": 36.66
+            },
+            "infoPos": {
+              "x": 92.4,
+              "y": 36.66
+            }
+          }
+        ],
+        "sectionAudioPins": [
+          {
+            "id": "hsk1-l14-yy-m2-top",
+            "label": "Nghe Mục 2",
+            "align": "left",
+            "pos": {
+              "x": 78.0,
+              "y": 20.6
+            },
+            "trackMatch": "语音",
+            "startSec": 110.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk1-l14-yy-m2-2-line",
+            "trackMatch": "语音",
+            "startSec": 132.0,
+            "endSec": 139.03,
+            "rect": {
+              "x": 23.57,
+              "y": 26.85,
+              "w": 6.58,
+              "h": 1.5
+            },
+            "speaker": "Câu P2.2",
+            "textZh": "Nǐ shì nǎ guó rén?",
+            "textVi": "Bạn là người nước nào?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l14-yy-m2-3-line",
+            "trackMatch": "语音",
+            "startSec": 139.13,
+            "endSec": 146.16,
+            "rect": {
+              "x": 23.57,
+              "y": 29.12,
+              "w": 6.58,
+              "h": 1.5
+            },
+            "speaker": "Câu P2.3",
+            "textZh": "Wǒ jiào Lǐ Wén.",
+            "textVi": "Tôi tên là Lý Văn.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l14-yy-m2-4-line",
+            "trackMatch": "语音",
+            "startSec": 146.26,
+            "endSec": 153.3,
+            "rect": {
+              "x": 23.57,
+              "y": 31.39,
+              "w": 6.58,
+              "h": 1.5
+            },
+            "speaker": "Câu P2.4",
+            "textZh": "Jīntiān wǒ xiūxi.",
+            "textVi": "Hôm nay tôi nghỉ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l14-yy-m2-5-line",
+            "trackMatch": "语音",
+            "startSec": 153.4,
+            "endSec": 160.43,
+            "rect": {
+              "x": 23.57,
+              "y": 33.73,
+              "w": 6.58,
+              "h": 1.5
+            },
+            "speaker": "Câu P2.5",
+            "textZh": "Shéi shì lǎoshī?",
+            "textVi": "Ai là giáo viên?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l14-yy-m2-6-line",
+            "trackMatch": "语音",
+            "startSec": 160.53,
+            "endSec": 167.56,
+            "rect": {
+              "x": 23.57,
+              "y": 35.94,
+              "w": 6.58,
+              "h": 1.5
+            },
+            "speaker": "Câu P2.6",
+            "textZh": "Wǒ xiǎng qù chāoshì mǎi dōngxi.",
+            "textVi": "Tôi muốn đi siêu thị mua đồ.",
+            "style": "underline"
+          }
+        ],
+        "cropY": {
+          "top": 11.5,
+          "bottom": 95.5
+        }
+      },
+      {
+        "pdfPage": 116,
+        "printedPage": 104,
+        "skill": "writing",
+        "sectionBadge": "Trang 104 · Luyện viết chữ Hán Bài 14",
+        "sectionGuideVi": "Tô theo nét mẫu trong sách bài tập, chú ý thứ tự ngang trước sổ sau, trên trước dưới sau; chụp ảnh vở đính kèm ngay bên dưới để nộp chung 1 lần.",
+        "questionOverlays": [],
+        "inlineAction": "photo_writing"
+      },
+      {
+        "pdfPage": 117,
+        "printedPage": 105,
+        "skill": "listening",
+        "sectionBadge": "Trang 105 · Nghe mô phỏng Phần 1 (Câu 1–3)",
+        "sectionGuideVi": "Bấm ▶ cạnh loa Phần nghe để phát cả bài, hoặc bấm ▶ riêng bên cạnh Câu 1–3 rồi chạm thẳng vào ảnh A/B/C trên sách.",
+        "sectionAudioPins": [
+          {
+            "id": "hsk1-l14-f2-p1",
+            "label": "Nghe Phần 1",
+            "align": "left",
+            "pos": {
+              "x": 72.41,
+              "y": 20.43
+            },
+            "trackMatch": "模拟测练",
+            "startSec": 0.25,
+            "endSec": 83.22
+          }
+        ],
+        "questionOverlays": [
+          {
+            "questionId": "hsk1-l14-q1",
+            "playPos": {
+              "x": 9.87,
+              "y": 59.84
+            },
+            "infoPos": {
+              "x": 95.18,
+              "y": 59.84
+            },
+            "kind": "image_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 20.45,
+                  "y": 53.49,
+                  "w": 23.31,
+                  "h": 12.69
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 44.0,
+                  "y": 53.49,
+                  "w": 23.27,
+                  "h": 12.69
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 67.51,
+                  "y": 53.49,
+                  "w": 23.35,
+                  "h": 12.69
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk1-l14-q2",
+            "playPos": {
+              "x": 9.87,
+              "y": 72.66
+            },
+            "infoPos": {
+              "x": 95.18,
+              "y": 72.66
+            },
+            "kind": "image_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 20.45,
+                  "y": 66.34,
+                  "w": 23.31,
+                  "h": 12.65
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 44.0,
+                  "y": 66.34,
+                  "w": 23.27,
+                  "h": 12.65
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 67.51,
+                  "y": 66.34,
+                  "w": 23.35,
+                  "h": 12.65
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk1-l14-q3",
+            "playPos": {
+              "x": 9.87,
+              "y": 85.47
+            },
+            "infoPos": {
+              "x": 95.18,
+              "y": 85.47
+            },
+            "kind": "image_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 20.45,
+                  "y": 79.15,
+                  "w": 23.31,
+                  "h": 12.63
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 44.0,
+                  "y": 79.15,
+                  "w": 23.27,
+                  "h": 12.63
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 67.51,
+                  "y": 79.15,
+                  "w": 23.35,
+                  "h": 12.63
+                }
+              }
+            ]
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk1-l14-q1-line",
+            "trackMatch": "模拟测练",
+            "startSec": 40.45,
+            "endSec": 48.33,
+            "rect": {
+              "x": 13.7,
+              "y": 60.56,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 1",
+            "textZh": "不要说话",
+            "pinyin": "búyào shuōhuà",
+            "textVi": "đừng nói chuyện",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l14-q2-line",
+            "trackMatch": "模拟测练",
+            "startSec": 58.11,
+            "endSec": 65.57,
+            "rect": {
+              "x": 13.78,
+              "y": 73.37,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 2",
+            "textZh": "写汉字",
+            "pinyin": "xiě Hànzì",
+            "textVi": "viết chữ Hán",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l14-q3-line",
+            "trackMatch": "模拟测练",
+            "startSec": 75.22,
+            "endSec": 83.22,
+            "rect": {
+              "x": 13.87,
+              "y": 86.19,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 3",
+            "textZh": "在火车上",
+            "pinyin": "zài huǒchē shàng",
+            "textVi": "ở trên tàu hỏa",
+            "style": "underline"
+          }
+        ]
+      },
+      {
+        "pdfPage": 118,
+        "printedPage": 106,
+        "skill": "listening",
+        "sectionBadge": "Trang 106 · Nghe Phần 2 (Câu 4–5) & Ảnh Phần 3",
+        "sectionGuideVi": "Bấm ▶ bên trái Câu 4, 5 để nghe câu hỏi rồi chạm chọn đáp án A/B/C ngay trên sách. Bên dưới là bộ 4 ảnh A–D cho Câu 6–8.",
+        "sectionAudioPins": [
+          {
+            "id": "hsk1-l14-f2-p2",
+            "label": "Nghe Phần 2",
+            "align": "left",
+            "pos": {
+              "x": 59.21,
+              "y": 9.06
+            },
+            "trackMatch": "模拟测练",
+            "startSec": 93.19,
+            "endSec": 172.32
+          },
+          {
+            "id": "hsk1-l14-f2-p3",
+            "label": "Nghe Phần 3",
+            "align": "left",
+            "pos": {
+              "x": 59.56,
+              "y": 48.86
+            },
+            "trackMatch": "模拟测练",
+            "startSec": 187.53,
+            "endSec": 330.23
+          }
+        ],
+        "questionOverlays": [
+          {
+            "questionId": "hsk1-l14-q4",
+            "playPos": {
+              "x": 5.92,
+              "y": 38.29
+            },
+            "infoPos": {
+              "x": 92.8,
+              "y": 38.29
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 18.31,
+                  "y": 35.48,
+                  "w": 9.6,
+                  "h": 3.66
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 41.37,
+                  "y": 35.48,
+                  "w": 12.41,
+                  "h": 3.66
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 64.35,
+                  "y": 35.48,
+                  "w": 15.49,
+                  "h": 3.66
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk1-l14-q5",
+            "playPos": {
+              "x": 6.01,
+              "y": 42.33
+            },
+            "infoPos": {
+              "x": 92.8,
+              "y": 42.33
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 18.31,
+                  "y": 39.71,
+                  "w": 8.63,
+                  "h": 3.54
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 41.37,
+                  "y": 39.71,
+                  "w": 9.51,
+                  "h": 3.54
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 64.44,
+                  "y": 39.71,
+                  "w": 13.64,
+                  "h": 3.54
+                }
+              }
+            ]
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk1-l14-q4-line",
+            "trackMatch": "模拟测练",
+            "startSec": 136.18,
+            "endSec": 147.81,
+            "rect": {
+              "x": 10.08,
+              "y": 37.83,
+              "w": 3.64,
+              "h": 1.5
+            },
+            "speaker": "Câu 4",
+            "textZh": "这些汉字你都会写了吗？",
+            "pinyin": "Zhèxiē Hànzì nǐ dōu huì xiě le ma?",
+            "textVi": "Những chữ Hán này bạn đều biết viết hết chưa?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l14-q5-line",
+            "trackMatch": "模拟测练",
+            "startSec": 162.56,
+            "endSec": 172.32,
+            "rect": {
+              "x": 10.16,
+              "y": 41.93,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 5",
+            "textZh": "你下了班去哪里？",
+            "pinyin": "Nǐ xiàle bān qù nǎlǐ?",
+            "textVi": "Bạn tan làm xong thì đi đâu?",
+            "style": "underline"
+          }
+        ]
+      },
+      {
+        "pdfPage": 119,
+        "printedPage": 107,
+        "skill": "listening",
+        "sectionBadge": "Trang 107 · Nghe Phần 3 (Câu 6–8) & Phần 4 (Câu 9–10)",
+        "sectionGuideVi": "Chạm vào ô vuông ☐ của Câu 6–8 để ghép với ảnh A–D ở trang trước, và chạm chọn A/B/C cho Câu 9–10.",
+        "sectionAudioPins": [
+          {
+            "id": "hsk1-l14-f2-p4",
+            "label": "Nghe Phần 4",
+            "align": "left",
+            "pos": {
+              "x": 63.08,
+              "y": 39.18
+            },
+            "trackMatch": "模拟测练",
+            "startSec": 345.13,
+            "endSec": 475.15
+          }
+        ],
+        "questionOverlays": [
+          {
+            "questionId": "hsk1-l14-q6",
+            "playPos": {
+              "x": 8.94,
+              "y": 23.77
+            },
+            "infoPos": {
+              "x": 81.38,
+              "y": 23.77
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 86.18,
+              "y": 22.66,
+              "w": 3.26,
+              "h": 2.21
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          {
+            "questionId": "hsk1-l14-q7",
+            "playPos": {
+              "x": 9.03,
+              "y": 27.78
+            },
+            "infoPos": {
+              "x": 81.38,
+              "y": 27.78
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 86.18,
+              "y": 26.64,
+              "w": 3.26,
+              "h": 2.27
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          {
+            "questionId": "hsk1-l14-q8",
+            "playPos": {
+              "x": 9.03,
+              "y": 31.82
+            },
+            "infoPos": {
+              "x": 81.38,
+              "y": 31.82
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 86.18,
+              "y": 30.68,
+              "w": 3.26,
+              "h": 2.27
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          {
+            "questionId": "hsk1-l14-q9",
+            "playPos": {
+              "x": 8.83,
+              "y": 74.78
+            },
+            "infoPos": {
+              "x": 92.8,
+              "y": 74.78
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 19.72,
+                  "y": 72.29,
+                  "w": 12.15,
+                  "h": 3.47
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 42.69,
+                  "y": 72.29,
+                  "w": 13.91,
+                  "h": 3.47
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 65.76,
+                  "y": 72.29,
+                  "w": 12.94,
+                  "h": 3.47
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk1-l14-q10",
+            "playPos": {
+              "x": 7.6,
+              "y": 79.51
+            },
+            "infoPos": {
+              "x": 92.8,
+              "y": 79.51
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 19.63,
+                  "y": 77.02,
+                  "w": 10.65,
+                  "h": 3.54
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 42.69,
+                  "y": 77.02,
+                  "w": 11.0,
+                  "h": 3.54
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 65.76,
+                  "y": 77.02,
+                  "w": 20.95,
+                  "h": 3.54
+                }
+              }
+            ]
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk1-l14-q6-line",
+            "trackMatch": "模拟测练",
+            "startSec": 237.8,
+            "endSec": 260.33,
+            "rect": {
+              "x": 12.98,
+              "y": 23.06,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 6",
+            "textZh": "你在火车上睡觉了吗？ — 没睡觉，我在手机上看了个电影。",
+            "pinyin": "Nǐ zài huǒchē shang shuìjiào le ma? — Méi shuìjiào, wǒ zài shǒujī shang kànle gè diànyǐng.",
+            "textVi": "Bạn có ngủ trên tàu hỏa không? — Không ngủ, mình xem một bộ phim trên điện thoại.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l14-q7-line",
+            "trackMatch": "模拟测练",
+            "startSec": 275.13,
+            "endSec": 295.62,
+            "rect": {
+              "x": 12.98,
+              "y": 27.1,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 7",
+            "textZh": "你能写一下这两个汉字吗？ — 可以，我都会写。",
+            "pinyin": "Nǐ néng xiě yíxià zhè liǎng gè Hànzì ma? — Kěyǐ, wǒ dōu huì xiě.",
+            "textVi": "Bạn có thể viết thử hai chữ Hán này không? — Được chứ, tôi đều biết viết cả.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l14-q8-line",
+            "trackMatch": "模拟测练",
+            "startSec": 310.47,
+            "endSec": 330.23,
+            "rect": {
+              "x": 12.98,
+              "y": 31.2,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 8",
+            "textZh": "我下班了，现在想休息一下。 — 好的，你休息吧。",
+            "pinyin": "Wǒ xiàbān le, xiànzài xiǎng xiūxi yíxià. — Hǎo de, nǐ xiūxi ba.",
+            "textVi": "Tôi tan làm rồi, giờ muốn nghỉ ngơi một chút. — Ừ, bạn nghỉ ngơi đi nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l14-q9-line",
+            "trackMatch": "模拟测练",
+            "startSec": 406.9,
+            "endSec": 431.1,
+            "rect": {
+              "x": 12.98,
+              "y": 74.32,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 9",
+            "textZh": "下课后，我去了商店。问：说话人什么时候去了商店？",
+            "pinyin": "Xiàkè hòu, wǒ qùle shāngdiàn. Wèn: Shuōhuàrén shénme shíhou qùle shāngdiàn?",
+            "textVi": "Sau khi tan học, tôi đã đi cửa hàng. Hỏi: Người nói đi cửa hàng vào lúc nào?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l14-q10-line",
+            "trackMatch": "模拟测练",
+            "startSec": 445.8,
+            "endSec": 475.15,
+            "rect": {
+              "x": 11.75,
+              "y": 79.12,
+              "w": 4.88,
+              "h": 1.5
+            },
+            "speaker": "Câu 10",
+            "textZh": "弟弟有一只小狗，他还想要一只小猫。问：说话人的弟弟有什么？",
+            "pinyin": "Dìdi yǒu yì zhī xiǎo gǒu, tā hái xiǎng yào yì zhī xiǎo māo. Wèn: Shuōhuàrén de dìdi yǒu shénme?",
+            "textVi": "Em trai có một chú chó con, em ấy còn muốn có thêm một chú mèo con nữa. Hỏi: Em trai của người nói có con gì?",
+            "style": "underline"
+          }
+        ]
+      },
+      {
+        "pdfPage": 120,
+        "printedPage": 108,
+        "skill": "reading",
+        "sectionBadge": "Trang 108 · Đọc hiểu Phần 1 (Câu 11–13)",
+        "sectionGuideVi": "Đọc từng câu 11–13 rồi chạm vào ô vuông ☐ bên phải để ghép với tranh A, B, C hoặc D. Bấm 💬 xem Vietsub & gợi ý.",
+        "questionOverlays": [
+          {
+            "questionId": "hsk1-l14-q11",
+            "infoPos": {
+              "x": 81.91,
+              "y": 57.23
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 86.71,
+              "y": 56.06,
+              "w": 3.26,
+              "h": 2.34
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          {
+            "questionId": "hsk1-l14-q12",
+            "infoPos": {
+              "x": 82.08,
+              "y": 62.72
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 86.88,
+              "y": 61.55,
+              "w": 3.17,
+              "h": 2.34
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          {
+            "questionId": "hsk1-l14-q13",
+            "infoPos": {
+              "x": 82.17,
+              "y": 68.21
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 86.97,
+              "y": 67.05,
+              "w": 3.26,
+              "h": 2.34
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 121,
+        "printedPage": 109,
+        "skill": "reading",
+        "sectionBadge": "Trang 109 · Đọc Phần 2 (Câu 14–16) & Phần 3 (Câu 17–18)",
+        "sectionGuideVi": "Chạm vào ô ☐ chọn câu nối A–D (Câu 14–16) và chạm dấu ngoặc ( ) để chọn từ A/B/C điền vào chỗ trống.",
+        "questionOverlays": [
+          {
+            "questionId": "hsk1-l14-q14",
+            "infoPos": {
+              "x": 81.64,
+              "y": 16.98
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 86.44,
+              "y": 15.85,
+              "w": 3.17,
+              "h": 2.27
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          {
+            "questionId": "hsk1-l14-q15",
+            "infoPos": {
+              "x": 81.64,
+              "y": 22.47
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 86.44,
+              "y": 21.34,
+              "w": 3.17,
+              "h": 2.27
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          {
+            "questionId": "hsk1-l14-q16",
+            "infoPos": {
+              "x": 81.64,
+              "y": 27.97
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 86.44,
+              "y": 26.83,
+              "w": 3.26,
+              "h": 2.27
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          {
+            "questionId": "hsk1-l14-q17",
+            "infoPos": {
+              "x": 92.0,
+              "y": 61.99
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 36.27,
+              "y": 61.17,
+              "w": 5.63,
+              "h": 1.64
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C"
+            ]
+          },
+          {
+            "questionId": "hsk1-l14-q18",
+            "infoPos": {
+              "x": 92.0,
+              "y": 71.56
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 48.06,
+              "y": 70.71,
+              "w": 5.63,
+              "h": 1.7
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C"
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 122,
+        "printedPage": 110,
+        "skill": "reading",
+        "sectionBadge": "Trang 110 · Đọc Phần 4 (Câu 19–20)",
+        "sectionGuideVi": "Chọn đáp án A/B/C đúng nhất cho câu đọc hiểu, sau đó bấm \"Kiểm tra & Nộp bài\" ở cuối trang.",
+        "questionOverlays": [
+          {
+            "questionId": "hsk1-l14-q19",
+            "infoPos": {
+              "x": 92.2,
+              "y": 51.39
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 21.39,
+                  "y": 49.49,
+                  "w": 9.15,
+                  "h": 3.79
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 42.08,
+                  "y": 49.49,
+                  "w": 12.06,
+                  "h": 3.79
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 65.05,
+                  "y": 49.49,
+                  "w": 11.97,
+                  "h": 3.79
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk1-l14-q20",
+            "infoPos": {
+              "x": 92.2,
+              "y": 66.09
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 21.74,
+                  "y": 64.2,
+                  "w": 12.76,
+                  "h": 3.79
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 42.25,
+                  "y": 64.2,
+                  "w": 13.56,
+                  "h": 3.79
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 65.23,
+                  "y": 64.2,
+                  "w": 12.15,
+                  "h": 3.79
+                }
+              }
+            ]
+          }
+        ],
+        "cropY": {
+          "top": 0.0,
+          "bottom": 72.5
+        }
+      }
+    ],
+    "subtitleVi": "Tương tác trực tiếp trên trang sách bài tập 103–110: luyện viết chữ Hán, bấm nghe từng câu 1–10 và làm bài đọc 11–20 ngay trên trang."
+  },
+  "worksheet": {
+    "key": "6adadba969897b0002482ca5:14",
+    "courseId": "6adadba969897b0002482ca5",
+    "lessonNum": 14,
+    "titleZh": "我看了一个电影",
+    "titleVi": "Bài 14: Tôi đã xem một bộ phim",
+    "subtitleVi": "Làm trực tiếp 20 câu Nghe & Đọc (trang 105–110 SBT) có sẵn Vietsub, file nghe cắt sẵn theo từng câu và chấm điểm ngay.",
+    "sections": [
+      {
+        "id": "hsk1-l14-yuyin",
+        "partLabel": "Ngữ âm Bài 14 (语音)",
+        "skill": "listening",
+        "titleVi": "Bài tập Nghe – Ngữ âm đầu bài",
+        "audioTrackMatch": "语音",
+        "questions": [
+          {
+            "id": "hsk1-l14-yy-m1-2",
+            "num": "P1.2",
+            "type": "listen_mcq",
+            "pageNum": "102",
+            "transcriptZh": "女儿",
+            "transcriptPinyin": "nǚ'ér",
+            "transcriptVi": "Số (5) đọc: nǚ'ér — 女儿.",
+            "audioSlice": {
+              "trackMatch": "语音",
+              "startSec": 69.0,
+              "endSec": 76.3
+            },
+            "options": [
+              {
+                "key": "2",
+                "labelZh": "2"
+              },
+              {
+                "key": "3",
+                "labelZh": "3"
+              },
+              {
+                "key": "4",
+                "labelZh": "4"
+              },
+              {
+                "key": "5",
+                "labelZh": "5"
+              },
+              {
+                "key": "6",
+                "labelZh": "6"
+              }
+            ],
+            "acceptedAnswers": [
+              "5"
+            ],
+            "hintVi": "Nghe âm tiết mang số (2)–(6) rồi chạm vào dấu ngoặc trống để chọn đúng số tương ứng.",
+            "explanationVi": "Đáp án chuẩn: 女儿 (nǚ'ér) là số (5)."
+          },
+          {
+            "id": "hsk1-l14-yy-m1-3",
+            "num": "P1.3",
+            "type": "listen_mcq",
+            "pageNum": "102",
+            "transcriptZh": "好玩儿",
+            "transcriptPinyin": "hǎowánr",
+            "transcriptVi": "Số (6) đọc: hǎowánr — 好玩儿.",
+            "audioSlice": {
+              "trackMatch": "语音",
+              "startSec": 76.4,
+              "endSec": 83.7
+            },
+            "options": [
+              {
+                "key": "2",
+                "labelZh": "2"
+              },
+              {
+                "key": "3",
+                "labelZh": "3"
+              },
+              {
+                "key": "4",
+                "labelZh": "4"
+              },
+              {
+                "key": "5",
+                "labelZh": "5"
+              },
+              {
+                "key": "6",
+                "labelZh": "6"
+              }
+            ],
+            "acceptedAnswers": [
+              "6"
+            ],
+            "hintVi": "Nghe âm tiết mang số (2)–(6) rồi chạm vào dấu ngoặc trống để chọn đúng số tương ứng.",
+            "explanationVi": "Đáp án chuẩn: 好玩儿 (hǎowánr) là số (6)."
+          },
+          {
+            "id": "hsk1-l14-yy-m1-4",
+            "num": "P1.4",
+            "type": "listen_mcq",
+            "pageNum": "102",
+            "transcriptZh": "没关系",
+            "transcriptPinyin": "méi guānxi",
+            "transcriptVi": "Số (2) đọc: méi guānxi — 没关系.",
+            "audioSlice": {
+              "trackMatch": "语音",
+              "startSec": 83.8,
+              "endSec": 91.1
+            },
+            "options": [
+              {
+                "key": "2",
+                "labelZh": "2"
+              },
+              {
+                "key": "3",
+                "labelZh": "3"
+              },
+              {
+                "key": "4",
+                "labelZh": "4"
+              },
+              {
+                "key": "5",
+                "labelZh": "5"
+              },
+              {
+                "key": "6",
+                "labelZh": "6"
+              }
+            ],
+            "acceptedAnswers": [
+              "2"
+            ],
+            "hintVi": "Nghe âm tiết mang số (2)–(6) rồi chạm vào dấu ngoặc trống để chọn đúng số tương ứng.",
+            "explanationVi": "Đáp án chuẩn: 没关系 (méi guānxi) là số (2)."
+          },
+          {
+            "id": "hsk1-l14-yy-m1-5",
+            "num": "P1.5",
+            "type": "listen_mcq",
+            "pageNum": "102",
+            "transcriptZh": "男朋友",
+            "transcriptPinyin": "nánpéngyou",
+            "transcriptVi": "Số (3) đọc: nánpéngyou — 男朋友.",
+            "audioSlice": {
+              "trackMatch": "语音",
+              "startSec": 91.2,
+              "endSec": 98.5
+            },
+            "options": [
+              {
+                "key": "2",
+                "labelZh": "2"
+              },
+              {
+                "key": "3",
+                "labelZh": "3"
+              },
+              {
+                "key": "4",
+                "labelZh": "4"
+              },
+              {
+                "key": "5",
+                "labelZh": "5"
+              },
+              {
+                "key": "6",
+                "labelZh": "6"
+              }
+            ],
+            "acceptedAnswers": [
+              "3"
+            ],
+            "hintVi": "Nghe âm tiết mang số (2)–(6) rồi chạm vào dấu ngoặc trống để chọn đúng số tương ứng.",
+            "explanationVi": "Đáp án chuẩn: 男朋友 (nánpéngyou) là số (3)."
+          },
+          {
+            "id": "hsk1-l14-yy-m1-6",
+            "num": "P1.6",
+            "type": "listen_mcq",
+            "pageNum": "102",
+            "transcriptZh": "不客气",
+            "transcriptPinyin": "bú kèqi",
+            "transcriptVi": "Số (4) đọc: bú kèqi — 不客气.",
+            "audioSlice": {
+              "trackMatch": "语音",
+              "startSec": 98.6,
+              "endSec": 105.9
+            },
+            "options": [
+              {
+                "key": "2",
+                "labelZh": "2"
+              },
+              {
+                "key": "3",
+                "labelZh": "3"
+              },
+              {
+                "key": "4",
+                "labelZh": "4"
+              },
+              {
+                "key": "5",
+                "labelZh": "5"
+              },
+              {
+                "key": "6",
+                "labelZh": "6"
+              }
+            ],
+            "acceptedAnswers": [
+              "4"
+            ],
+            "hintVi": "Nghe âm tiết mang số (2)–(6) rồi chạm vào dấu ngoặc trống để chọn đúng số tương ứng.",
+            "explanationVi": "Đáp án chuẩn: 不客气 (bú kèqi) là số (4)."
+          },
+          {
+            "id": "hsk1-l14-yy-m2-2",
+            "num": "P2.2",
+            "type": "listen_mcq",
+            "pageNum": "103",
+            "transcriptZh": "Nǐ shì nǎ guó rén?",
+            "transcriptVi": "Bạn là người nước nào? (Nghi vấn → B)",
+            "audioSlice": {
+              "trackMatch": "语音",
+              "startSec": 132.0,
+              "endSec": 139.03
+            },
+            "options": [
+              {
+                "key": "A",
+                "labelZh": "A"
+              },
+              {
+                "key": "B",
+                "labelZh": "B"
+              }
+            ],
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Nghe ngữ điệu cuối câu rồi chạm vào dấu ngoặc trống để chọn A/B.",
+            "explanationVi": "Bạn là người nước nào? (Nghi vấn → B)"
+          },
+          {
+            "id": "hsk1-l14-yy-m2-3",
+            "num": "P2.3",
+            "type": "listen_mcq",
+            "pageNum": "103",
+            "transcriptZh": "Wǒ jiào Lǐ Wén.",
+            "transcriptVi": "Tôi tên là Lý Văn. (Trần thuật → A)",
+            "audioSlice": {
+              "trackMatch": "语音",
+              "startSec": 139.13,
+              "endSec": 146.16
+            },
+            "options": [
+              {
+                "key": "A",
+                "labelZh": "A"
+              },
+              {
+                "key": "B",
+                "labelZh": "B"
+              }
+            ],
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Nghe ngữ điệu cuối câu rồi chạm vào dấu ngoặc trống để chọn A/B.",
+            "explanationVi": "Tôi tên là Lý Văn. (Trần thuật → A)"
+          },
+          {
+            "id": "hsk1-l14-yy-m2-4",
+            "num": "P2.4",
+            "type": "listen_mcq",
+            "pageNum": "103",
+            "transcriptZh": "Jīntiān wǒ xiūxi.",
+            "transcriptVi": "Hôm nay tôi nghỉ. (Trần thuật → A)",
+            "audioSlice": {
+              "trackMatch": "语音",
+              "startSec": 146.26,
+              "endSec": 153.3
+            },
+            "options": [
+              {
+                "key": "A",
+                "labelZh": "A"
+              },
+              {
+                "key": "B",
+                "labelZh": "B"
+              }
+            ],
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Nghe ngữ điệu cuối câu rồi chạm vào dấu ngoặc trống để chọn A/B.",
+            "explanationVi": "Hôm nay tôi nghỉ. (Trần thuật → A)"
+          },
+          {
+            "id": "hsk1-l14-yy-m2-5",
+            "num": "P2.5",
+            "type": "listen_mcq",
+            "pageNum": "103",
+            "transcriptZh": "Shéi shì lǎoshī?",
+            "transcriptVi": "Ai là giáo viên? (Nghi vấn → B)",
+            "audioSlice": {
+              "trackMatch": "语音",
+              "startSec": 153.4,
+              "endSec": 160.43
+            },
+            "options": [
+              {
+                "key": "A",
+                "labelZh": "A"
+              },
+              {
+                "key": "B",
+                "labelZh": "B"
+              }
+            ],
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Nghe ngữ điệu cuối câu rồi chạm vào dấu ngoặc trống để chọn A/B.",
+            "explanationVi": "Ai là giáo viên? (Nghi vấn → B)"
+          },
+          {
+            "id": "hsk1-l14-yy-m2-6",
+            "num": "P2.6",
+            "type": "listen_mcq",
+            "pageNum": "103",
+            "transcriptZh": "Wǒ xiǎng qù chāoshì mǎi dōngxi.",
+            "transcriptVi": "Tôi muốn đi siêu thị mua đồ. (Trần thuật → A)",
+            "audioSlice": {
+              "trackMatch": "语音",
+              "startSec": 160.53,
+              "endSec": 167.56
+            },
+            "options": [
+              {
+                "key": "A",
+                "labelZh": "A"
+              },
+              {
+                "key": "B",
+                "labelZh": "B"
+              }
+            ],
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Nghe ngữ điệu cuối câu rồi chạm vào dấu ngoặc trống để chọn A/B.",
+            "explanationVi": "Tôi muốn đi siêu thị mua đồ. (Trần thuật → A)"
+          }
+        ],
+        "guideVi": "Nghe băng và chọn đúng âm tiết, thanh điệu hoặc kiểu câu tương ứng với từng câu."
+      },
+      {
+        "id": "hsk1-l14-listen-1",
+        "skill": "listening",
+        "badge": "Nghe · Phần 1 · Tr.105",
+        "titleVi": "Nghe cụm từ, chọn tranh đúng",
+        "titleZh": "一、听力 第一部分（第1—3题）",
+        "pageRange": "105",
+        "audioTrackMatch": "模拟测练",
+        "guideVi": "Mỗi câu băng đọc 2 lần. Hãy bấm \"Nghe câu\" để nghe đúng đoạn ghi âm của từng câu, sau đó chạm trực tiếp vào bức ảnh phù hợp.",
+        "example": {
+          "promptZh": "三个苹果",
+          "promptPinyin": "sān gè píngguǒ",
+          "promptVi": "ba quả táo",
+          "answerLabel": "Đáp án mẫu: Ảnh C (ba quả táo đỏ)"
+        },
+        "questions": [
+          {
+            "id": "hsk1-l14-q1",
+            "num": 1,
+            "type": "listen_image_mcq",
+            "pageNum": 105,
+            "audioSlice": {
+              "trackMatch": "模拟测练",
+              "startSec": 40.45,
+              "endSec": 48.33
+            },
+            "transcriptZh": "不要说话",
+            "transcriptPinyin": "búyào shuōhuà",
+            "transcriptVi": "đừng nói chuyện",
+            "options": [
+              {
+                "key": "A",
+                "vietsub": "Người đàn ông lớn tuổi ngồi viết bài bên bàn đèn vàng"
+              },
+              {
+                "key": "B",
+                "vietsub": "Nhóm bốn người bạn ngồi trò chuyện sôi nổi trên ghế sofa"
+              },
+              {
+                "key": "C",
+                "vietsub": "Cô gái đưa ngón tay trỏ lên môi ra hiệu giữ im lặng"
+              }
+            ],
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Nghe cụm phủ định mệnh lệnh 不要 (đừng) + 说话 (nói chuyện).",
+            "explanationVi": "Băng đọc \"búyào shuōhuà\" (đừng nói chuyện / giữ im lặng). Ảnh B mọi người đang trò chuyện, ảnh C cô gái đặt ngón tay lên môi ra hiệu im lặng → chọn C."
+          },
+          {
+            "id": "hsk1-l14-q2",
+            "num": 2,
+            "type": "listen_image_mcq",
+            "pageNum": 105,
+            "audioSlice": {
+              "trackMatch": "模拟测练",
+              "startSec": 58.11,
+              "endSec": 65.57
+            },
+            "transcriptZh": "写汉字",
+            "transcriptPinyin": "xiě Hànzì",
+            "transcriptVi": "viết chữ Hán",
+            "options": [
+              {
+                "key": "A",
+                "vietsub": "Cô gái ngồi trên sàn cạnh sofa đánh đàn nhỏ"
+              },
+              {
+                "key": "B",
+                "vietsub": "Ba người bạn ngồi quán nước cùng xem điện thoại"
+              },
+              {
+                "key": "C",
+                "vietsub": "Đôi tay cầm bút viết chữ Hán vào giấy ô vuông"
+              }
+            ],
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Chú ý động từ 写 (xiě — viết) và danh từ 汉字 (Hànzì — chữ Hán).",
+            "explanationVi": "\"Xiě Hànzì\" nghĩa là viết chữ Hán. Ảnh C chụp cận cảnh tay cầm bút nắn nót viết chữ Hán lên giấy ô vuông → chọn C."
+          },
+          {
+            "id": "hsk1-l14-q3",
+            "num": 3,
+            "type": "listen_image_mcq",
+            "pageNum": 105,
+            "audioSlice": {
+              "trackMatch": "模拟测练",
+              "startSec": 75.22,
+              "endSec": 83.22
+            },
+            "transcriptZh": "在火车上",
+            "transcriptPinyin": "zài huǒchē shàng",
+            "transcriptVi": "ở trên tàu hỏa",
+            "options": [
+              {
+                "key": "A",
+                "vietsub": "Hai người đội mũ bảo hiểm đạp xe trên đường rợp bóng cây"
+              },
+              {
+                "key": "B",
+                "vietsub": "Người đàn ông ngồi ghế tàu hỏa có bàn nhỏ bên cửa sổ ngắm cảnh cây xanh"
+              },
+              {
+                "key": "C",
+                "vietsub": "Cô gái đeo tai nghe ngồi trên hàng ghế vàng của tàu điện ngầm xem điện thoại"
+              }
+            ],
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Phân biệt 火车 (tàu hỏa đường dài có ghế ngồi và bàn cạnh cửa sổ) với xe đạp và tàu điện ngầm.",
+            "explanationVi": "\"Zài huǒchē shàng\" là ở trên tàu hỏa. Ảnh A đi xe đạp, ảnh C là tàu điện ngầm nội đô, ảnh B là khoang tàu hỏa có ghế tựa xanh và bàn gập bên cửa sổ lớn → chọn B."
+          }
+        ]
+      },
+      {
+        "id": "hsk1-l14-listen-2",
+        "skill": "listening",
+        "badge": "Nghe · Phần 2 · Tr.106",
+        "titleVi": "Nghe câu hỏi, chọn câu trả lời đúng",
+        "titleZh": "第二部分（第4—5题）",
+        "pageRange": "106",
+        "audioTrackMatch": "模拟测练",
+        "guideVi": "Chú ý nghe kỹ từ khóa hành động hoặc địa điểm trong câu hỏi (写 chữ Hán hay 去哪里 đi đâu) để chọn đáp án khớp nghĩa.",
+        "example": {
+          "promptZh": "今天天气怎么样？",
+          "promptPinyin": "Jīntiān tiānqì zěnmeyàng?",
+          "promptVi": "Hôm nay thời tiết thế nào?",
+          "answerLabel": "Đáp án mẫu: A 非常热 (rất nóng)"
+        },
+        "questions": [
+          {
+            "id": "hsk1-l14-q4",
+            "num": 4,
+            "type": "listen_mcq",
+            "pageNum": 106,
+            "audioSlice": {
+              "trackMatch": "模拟测练",
+              "startSec": 136.18,
+              "endSec": 147.81
+            },
+            "transcriptZh": "这些汉字你都会写了吗？",
+            "transcriptPinyin": "Zhèxiē Hànzì nǐ dōu huì xiě le ma?",
+            "transcriptVi": "Những chữ Hán này bạn đều biết viết hết chưa?",
+            "options": [
+              {
+                "key": "A",
+                "labelZh": "都写",
+                "pinyin": "dōu xiě",
+                "vietsub": "đều viết"
+              },
+              {
+                "key": "B",
+                "labelZh": "听见了",
+                "pinyin": "tīngjiàn le",
+                "vietsub": "nghe thấy rồi"
+              },
+              {
+                "key": "C",
+                "labelZh": "都会写了",
+                "pinyin": "dōu huì xiě le",
+                "vietsub": "đều biết viết rồi"
+              }
+            ],
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Câu hỏi dùng động từ năng nguyện 会 (biết làm gì) và trợ từ 了 ở cuối.",
+            "explanationVi": "Câu hỏi \"都……了吗？\" (đã... hết chưa?) cần câu trả lời lặp lại đúng cụm \"都会写了\" (đều biết viết rồi) → chọn C."
+          },
+          {
+            "id": "hsk1-l14-q5",
+            "num": 5,
+            "type": "listen_mcq",
+            "pageNum": 106,
+            "audioSlice": {
+              "trackMatch": "模拟测练",
+              "startSec": 162.56,
+              "endSec": 172.32
+            },
+            "transcriptZh": "你下了班去哪里？",
+            "transcriptPinyin": "Nǐ xiàle bān qù nǎlǐ?",
+            "transcriptVi": "Bạn tan làm xong thì đi đâu?",
+            "options": [
+              {
+                "key": "A",
+                "labelZh": "学习",
+                "pinyin": "xuéxí",
+                "vietsub": "học tập"
+              },
+              {
+                "key": "B",
+                "labelZh": "超市",
+                "pinyin": "chāoshì",
+                "vietsub": "siêu thị"
+              },
+              {
+                "key": "C",
+                "labelZh": "买面包",
+                "pinyin": "mǎi miànbāo",
+                "vietsub": "mua bánh mì"
+              }
+            ],
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "\"去哪里？\" hỏi về địa điểm, không hỏi hành động.",
+            "explanationVi": "Câu hỏi có từ để hỏi \"哪里\" (ở đâu) nên đáp án phải là danh từ chỉ nơi chốn: B \"超市\" (siêu thị). Đáp án A và C chỉ hoạt động → chọn B."
+          }
+        ]
+      },
+      {
+        "id": "hsk1-l14-listen-3",
+        "skill": "listening",
+        "badge": "Nghe · Phần 3 · Tr.106–107",
+        "titleVi": "Nghe hội thoại, ghép với tranh A–D",
+        "titleZh": "第三部分（第6—8题）",
+        "pageRange": "106–107",
+        "audioTrackMatch": "模拟测练",
+        "guideVi": "Xem trước 4 bức ảnh A–D ở trang 106 rồi bấm nghe từng hội thoại câu 6–8. Ảnh A đã dùng cho ví dụ mẫu.",
+        "example": {
+          "promptZh": "女：你好！ — 男：你好！很高兴认识你。",
+          "promptPinyin": "Nǐ hǎo! — Nǐ hǎo! Hěn gāoxìng rènshi nǐ.",
+          "promptVi": "Xin chào! Rất vui được gặp bạn.",
+          "answerLabel": "Đáp án mẫu: Ảnh A (hai người bắt tay chào nhau)"
+        },
+        "sharedBank": [
+          {
+            "key": "A",
+            "vietsub": "Hai người mặc vest bắt tay chào nhau (Ví dụ)"
+          },
+          {
+            "key": "B",
+            "vietsub": "Chàng trai ngồi bàn học cầm bút viết bài bên cạnh máy tính xách tay"
+          },
+          {
+            "key": "C",
+            "vietsub": "Người trẻ đeo tai nghe vươn vai nghỉ ngơi thư giãn trên ghế"
+          },
+          {
+            "key": "D",
+            "vietsub": "Cô gái đội mũ len đeo tai nghe ngồi trên xe xem điện thoại"
+          }
+        ],
+        "questions": [
+          {
+            "id": "hsk1-l14-q6",
+            "num": 6,
+            "type": "listen_image_match",
+            "pageNum": 107,
+            "audioSlice": {
+              "trackMatch": "模拟测练",
+              "startSec": 237.8,
+              "endSec": 260.33
+            },
+            "transcriptZh": "你在火车上睡觉了吗？ — 没睡觉，我在手机上看了个电影。",
+            "transcriptPinyin": "Nǐ zài huǒchē shang shuìjiào le ma? — Méi shuìjiào, wǒ zài shǒujī shang kànle gè diànyǐng.",
+            "transcriptVi": "Bạn có ngủ trên tàu hỏa không? — Không ngủ, mình xem một bộ phim trên điện thoại.",
+            "options": [
+              {
+                "key": "A",
+                "vietsub": "Ảnh A"
+              },
+              {
+                "key": "B",
+                "vietsub": "Ảnh B"
+              },
+              {
+                "key": "C",
+                "vietsub": "Ảnh C"
+              },
+              {
+                "key": "D",
+                "vietsub": "Ảnh D"
+              }
+            ],
+            "acceptedAnswers": [
+              "D"
+            ],
+            "hintVi": "Nghe cụm \"在手机上看了个电影\" (xem phim trên điện thoại).",
+            "explanationVi": "Người trả lời nói không ngủ mà xem phim trên điện thoại khi đi tàu xe → khớp ảnh D (cô gái ngồi trên xe đeo tai nghe xem điện thoại)."
+          },
+          {
+            "id": "hsk1-l14-q7",
+            "num": 7,
+            "type": "listen_image_match",
+            "pageNum": 107,
+            "audioSlice": {
+              "trackMatch": "模拟测练",
+              "startSec": 275.13,
+              "endSec": 295.62
+            },
+            "transcriptZh": "你能写一下这两个汉字吗？ — 可以，我都会写。",
+            "transcriptPinyin": "Nǐ néng xiě yíxià zhè liǎng gè Hànzì ma? — Kěyǐ, wǒ dōu huì xiě.",
+            "transcriptVi": "Bạn có thể viết thử hai chữ Hán này không? — Được chứ, tôi đều biết viết cả.",
+            "options": [
+              {
+                "key": "A",
+                "vietsub": "Ảnh A"
+              },
+              {
+                "key": "B",
+                "vietsub": "Ảnh B"
+              },
+              {
+                "key": "C",
+                "vietsub": "Ảnh C"
+              },
+              {
+                "key": "D",
+                "vietsub": "Ảnh D"
+              }
+            ],
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Tìm bức ảnh người đang cầm bút viết trên bàn.",
+            "explanationVi": "Hội thoại nói về việc viết chữ Hán (\"写一下这两个汉字\") → ảnh B chụp chàng trai đang cầm bút viết vào vở trên bàn học là chuẩn xác."
+          },
+          {
+            "id": "hsk1-l14-q8",
+            "num": 8,
+            "type": "listen_image_match",
+            "pageNum": 107,
+            "audioSlice": {
+              "trackMatch": "模拟测练",
+              "startSec": 310.47,
+              "endSec": 330.23
+            },
+            "transcriptZh": "我下班了，现在想休息一下。 — 好的，你休息吧。",
+            "transcriptPinyin": "Wǒ xiàbān le, xiànzài xiǎng xiūxi yíxià. — Hǎo de, nǐ xiūxi ba.",
+            "transcriptVi": "Tôi tan làm rồi, giờ muốn nghỉ ngơi một chút. — Ừ, bạn nghỉ ngơi đi nhé.",
+            "options": [
+              {
+                "key": "A",
+                "vietsub": "Ảnh A"
+              },
+              {
+                "key": "B",
+                "vietsub": "Ảnh B"
+              },
+              {
+                "key": "C",
+                "vietsub": "Ảnh C"
+              },
+              {
+                "key": "D",
+                "vietsub": "Ảnh D"
+              }
+            ],
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Chú ý động từ 休息 (xiūxi — nghỉ ngơi thư giãn).",
+            "explanationVi": "Nhân vật muốn nghỉ ngơi thư giãn sau giờ làm → khớp ảnh C (ngồi ghế vươn hai tay thư giãn, nghe nhạc)."
+          }
+        ]
+      },
+      {
+        "id": "hsk1-l14-listen-4",
+        "skill": "listening",
+        "badge": "Nghe · Phần 4 · Tr.107",
+        "titleVi": "Nghe đoạn ngắn và câu hỏi, chọn đáp án đúng",
+        "titleZh": "第四部分（第9—10题）",
+        "pageRange": "107",
+        "audioTrackMatch": "模拟测练",
+        "guideVi": "Chú ý mốc thời gian (下课后 sau tan học) và phân biệt thứ \"đã có\" (有) với thứ \"muốn có thêm\" (想要).",
+        "example": {
+          "promptZh": "下午我去超市，我想买一些水果。★ 说话人下午去哪里？",
+          "promptPinyin": "Xiàwǔ wǒ qù chāoshì, wǒ xiǎng mǎi yìxiē shuǐguǒ. Shuōhuàrén xiàwǔ qù nǎlǐ?",
+          "promptVi": "Buổi chiều tôi đi siêu thị, tôi muốn mua một ít trái cây. ★ Buổi chiều nay người nói đi đâu?",
+          "answerLabel": "Đáp án mẫu: A 超市 (siêu thị)"
+        },
+        "questions": [
+          {
+            "id": "hsk1-l14-q9",
+            "num": 9,
+            "type": "listen_mcq",
+            "pageNum": 107,
+            "audioSlice": {
+              "trackMatch": "模拟测练",
+              "startSec": 406.9,
+              "endSec": 431.1
+            },
+            "transcriptZh": "下课后，我去了商店。问：说话人什么时候去了商店？",
+            "transcriptPinyin": "Xiàkè hòu, wǒ qùle shāngdiàn. Wèn: Shuōhuàrén shénme shíhou qùle shāngdiàn?",
+            "transcriptVi": "Sau khi tan học, tôi đã đi cửa hàng. Hỏi: Người nói đi cửa hàng vào lúc nào?",
+            "options": [
+              {
+                "key": "A",
+                "labelZh": "下课后",
+                "pinyin": "xiàkè hòu",
+                "vietsub": "Sau khi tan học"
+              },
+              {
+                "key": "B",
+                "labelZh": "上课前",
+                "pinyin": "shàngkè qián",
+                "vietsub": "Trước khi vào học"
+              },
+              {
+                "key": "C",
+                "labelZh": "回家后",
+                "pinyin": "huí jiā hòu",
+                "vietsub": "Sau khi về nhà"
+              }
+            ],
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Nghe ngay cụm chỉ thời gian mở đầu câu.",
+            "explanationVi": "Câu đầu nói rõ \"xiàkè hòu\" (sau khi tan học) đã đi cửa hàng → chọn A."
+          },
+          {
+            "id": "hsk1-l14-q10",
+            "num": 10,
+            "type": "listen_mcq",
+            "pageNum": 107,
+            "audioSlice": {
+              "trackMatch": "模拟测练",
+              "startSec": 445.8,
+              "endSec": 475.15
+            },
+            "transcriptZh": "弟弟有一只小狗，他还想要一只小猫。问：说话人的弟弟有什么？",
+            "transcriptPinyin": "Dìdi yǒu yì zhī xiǎo gǒu, tā hái xiǎng yào yì zhī xiǎo māo. Wèn: Shuōhuàrén de dìdi yǒu shénme?",
+            "transcriptVi": "Em trai có một chú chó con, em ấy còn muốn có thêm một chú mèo con nữa. Hỏi: Em trai của người nói có con gì?",
+            "options": [
+              {
+                "key": "A",
+                "labelZh": "小狗",
+                "pinyin": "xiǎo gǒu",
+                "vietsub": "Chó con"
+              },
+              {
+                "key": "B",
+                "labelZh": "小猫",
+                "pinyin": "xiǎo māo",
+                "vietsub": "Mèo con"
+              },
+              {
+                "key": "C",
+                "labelZh": "小狗和小猫",
+                "pinyin": "xiǎo gǒu hé xiǎo māo",
+                "vietsub": "Chó con và mèo con"
+              }
+            ],
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Phân biệt 有 (đã có) và 还想要 (còn muốn có, hiện chưa có).",
+            "explanationVi": "Câu hỏi hỏi em trai \"hiện có gì\" (有什么): em mới có \"小狗\" (chó con), còn \"小猫\" (mèo con) chỉ là muốn có thêm thôi → chọn A."
+          }
+        ]
+      },
+      {
+        "id": "hsk1-l14-read-1",
+        "skill": "reading",
+        "badge": "Đọc · Phần 1 · Tr.108",
+        "titleVi": "Đọc câu và ghép với hình ảnh đúng",
+        "titleZh": "二、阅读 第一部分（第11—13题）",
+        "pageRange": "108",
+        "guideVi": "Đọc câu và tìm hành động/trạng thái nổi bật (生病 ốm, 火车上 trên tàu hỏa, 打电话叫 bạn tới nhà) rồi ghép với ảnh A–D.",
+        "example": {
+          "promptZh": "我很喜欢这本书。",
+          "promptPinyin": "Wǒ hěn xǐhuan zhè běn shū.",
+          "promptVi": "Tôi rất thích cuốn sách này.",
+          "answerLabel": "Đáp án mẫu: A (cô gái đang đọc sách)"
+        },
+        "sharedBank": [
+          {
+            "key": "A",
+            "vietsub": "Cô gái đang cầm sách đọc (Ví dụ)"
+          },
+          {
+            "key": "B",
+            "vietsub": "Hai ông cháu ngồi trên tàu hỏa: cậu bé đọc sách, ông nhắm mắt ngủ"
+          },
+          {
+            "key": "C",
+            "vietsub": "Anh đàn ông quấn chăn trên ghế đang bị cảm ốm, xì mũi"
+          },
+          {
+            "key": "D",
+            "vietsub": "Cô gái vừa đứng nấu ăn trong bếp vừa nghe gọi điện thoại"
+          }
+        ],
+        "questions": [
+          {
+            "id": "hsk1-l14-q11",
+            "num": 11,
+            "type": "read_image_match",
+            "pageNum": 108,
+            "promptZh": "王先生今天生病了，没来上班。",
+            "promptPinyin": "Wáng xiānsheng jīntiān shēngbìng le, méi lái shàngbān.",
+            "promptVi": "Ông Vương hôm nay bị ốm rồi, không tới đi làm.",
+            "options": [
+              {
+                "key": "A",
+                "vietsub": "Ảnh A"
+              },
+              {
+                "key": "B",
+                "vietsub": "Ảnh B"
+              },
+              {
+                "key": "C",
+                "vietsub": "Ảnh C"
+              },
+              {
+                "key": "D",
+                "vietsub": "Ảnh D"
+              }
+            ],
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "生病 (shēngbìng) nghĩa là bị ốm.",
+            "explanationVi": "Ảnh C chụp một người đàn ông quấn chăn bị cảm cúm → khớp với \"王先生今天生病了\" → chọn C."
+          },
+          {
+            "id": "hsk1-l14-q12",
+            "num": 12,
+            "type": "read_image_match",
+            "pageNum": 108,
+            "promptZh": "火车上，有的人在读书，有的人在睡觉。",
+            "promptPinyin": "Huǒchē shang, yǒude rén zài dúshū, yǒude rén zài shuìjiào.",
+            "promptVi": "Trên tàu hỏa, có người đang đọc sách, có người đang ngủ.",
+            "options": [
+              {
+                "key": "A",
+                "vietsub": "Ảnh A"
+              },
+              {
+                "key": "B",
+                "vietsub": "Ảnh B"
+              },
+              {
+                "key": "C",
+                "vietsub": "Ảnh C"
+              },
+              {
+                "key": "D",
+                "vietsub": "Ảnh D"
+              }
+            ],
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Tìm ảnh ngồi cạnh cửa sổ tàu hỏa có người đọc sách và người ngủ.",
+            "explanationVi": "Ảnh B chụp hai hành khách ngồi trên tàu hỏa, cậu bé đọc sách còn ông cụ đang ngủ → khớp hoàn toàn → chọn B."
+          },
+          {
+            "id": "hsk1-l14-q13",
+            "num": 13,
+            "type": "read_image_match",
+            "pageNum": 108,
+            "promptZh": "喂，他们都来我家了，你也来吧。",
+            "promptPinyin": "Wèi, tāmen dōu lái wǒ jiā le, nǐ yě lái ba.",
+            "promptVi": "A lô, mọi người đều đến nhà tôi rồi, bạn cũng tới đi nhé.",
+            "options": [
+              {
+                "key": "A",
+                "vietsub": "Ảnh A"
+              },
+              {
+                "key": "B",
+                "vietsub": "Ảnh B"
+              },
+              {
+                "key": "C",
+                "vietsub": "Ảnh C"
+              },
+              {
+                "key": "D",
+                "vietsub": "Ảnh D"
+              }
+            ],
+            "acceptedAnswers": [
+              "D"
+            ],
+            "hintVi": "Từ mở đầu \"喂 (wèi — a lô)\" dùng khi đang gọi điện thoại.",
+            "explanationVi": "Câu nói mở đầu bằng \"喂\" (a lô) rủ bạn sang nhà chơi → khớp ảnh D cô gái đang nấu cơm trong bếp và gọi điện thoại → chọn D."
+          }
+        ]
+      },
+      {
+        "id": "hsk1-l14-read-2",
+        "skill": "reading",
+        "badge": "Đọc · Phần 2 · Tr.108–109",
+        "titleVi": "Nối câu hỏi với câu đáp phù hợp",
+        "titleZh": "第二部分（第14—16题）",
+        "pageRange": "108–109",
+        "guideVi": "Chú ý từ để hỏi trong từng câu (谁 ai / 没……吗 không / 都忙了些什么 đã bận những việc gì) để ghép với câu đáp A–D ở trang 108.",
+        "example": {
+          "promptZh": "你喝水吗？",
+          "promptPinyin": "Nǐ hē shuǐ ma?",
+          "promptVi": "Bạn có uống nước không?",
+          "answerLabel": "Đáp án mẫu: D 好的，谢谢！(Vâng, cảm ơn!)"
+        },
+        "sharedBank": [
+          {
+            "key": "A",
+            "labelZh": "是的，我睡了一觉。",
+            "pinyin": "Shì de, wǒ shuìle yí jiào.",
+            "vietsub": "Đúng vậy, tôi đã ngủ một giấc."
+          },
+          {
+            "key": "B",
+            "labelZh": "我们都去了。",
+            "pinyin": "Wǒmen dōu qù le.",
+            "vietsub": "Chúng tôi đều đi cả rồi."
+          },
+          {
+            "key": "C",
+            "labelZh": "写字、看书、吃饭。",
+            "pinyin": "Xiě zì, kàn shū, chī fàn.",
+            "vietsub": "Viết chữ, đọc sách, ăn cơm."
+          },
+          {
+            "key": "D",
+            "labelZh": "好的，谢谢！",
+            "pinyin": "Hǎo de, xièxie!",
+            "vietsub": "Vâng, cảm ơn! (Ví dụ)"
+          }
+        ],
+        "questions": [
+          {
+            "id": "hsk1-l14-q14",
+            "num": 14,
+            "type": "read_sentence_match",
+            "pageNum": 109,
+            "promptZh": "谁去学校了？",
+            "promptPinyin": "Shéi qù xuéxiào le?",
+            "promptVi": "Ai đã đi đến trường rồi?",
+            "options": [
+              {
+                "key": "A",
+                "vietsub": "A"
+              },
+              {
+                "key": "B",
+                "vietsub": "B"
+              },
+              {
+                "key": "C",
+                "vietsub": "C"
+              },
+              {
+                "key": "D",
+                "vietsub": "D"
+              }
+            ],
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "\"谁 (shéi)\" hỏi về người; câu đáp có động từ 去.",
+            "explanationVi": "Hỏi \"Ai đi trường rồi?\" → đáp B \"我们都去了。\" (Chúng tôi đều đi rồi) → chọn B."
+          },
+          {
+            "id": "hsk1-l14-q15",
+            "num": 15,
+            "type": "read_sentence_match",
+            "pageNum": 109,
+            "promptZh": "你下午没去医院吗？",
+            "promptPinyin": "Nǐ xiàwǔ méi qù yīyuàn ma?",
+            "promptVi": "Buổi chiều bạn không đi bệnh viện à?",
+            "options": [
+              {
+                "key": "A",
+                "vietsub": "A"
+              },
+              {
+                "key": "B",
+                "vietsub": "B"
+              },
+              {
+                "key": "C",
+                "vietsub": "C"
+              },
+              {
+                "key": "D",
+                "vietsub": "D"
+              }
+            ],
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Câu hỏi xác nhận đuôi 吗 thường đáp bắt đầu bằng 是的 (Đúng vậy).",
+            "explanationVi": "Hỏi \"Chiều bạn không đi bệnh viện à?\" → đáp A \"是的，我睡了一觉。\" (Đúng vậy, tôi đã ngủ một giấc) → chọn A."
+          },
+          {
+            "id": "hsk1-l14-q16",
+            "num": 16,
+            "type": "read_sentence_match",
+            "pageNum": 109,
+            "promptZh": "你今天上午都忙了些什么？",
+            "promptPinyin": "Nǐ jīntiān shàngwǔ dōu mángle xiē shénme?",
+            "promptVi": "Sáng nay bạn đều bận rộn những việc gì thế?",
+            "options": [
+              {
+                "key": "A",
+                "vietsub": "A"
+              },
+              {
+                "key": "B",
+                "vietsub": "B"
+              },
+              {
+                "key": "C",
+                "vietsub": "C"
+              },
+              {
+                "key": "D",
+                "vietsub": "D"
+              }
+            ],
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "\"都忙了些什么\" hỏi liệt kê nhiều hoạt động.",
+            "explanationVi": "Câu C liệt kê chuỗi hoạt động: \"写字、看书、吃饭。\" (Viết chữ, đọc sách, ăn cơm) → chọn C."
+          }
+        ]
+      },
+      {
+        "id": "hsk1-l14-read-3",
+        "skill": "reading",
+        "badge": "Đọc · Phần 3 · Tr.109",
+        "titleVi": "Chọn từ điền vào chỗ trống",
+        "titleZh": "第三部分（第17—18题）",
+        "pageRange": "109",
+        "guideVi": "Xem từ loại và nghĩa của các từ cho sẵn A, B, C rồi chọn từ phù hợp nhất cho chỗ trống.",
+        "example": {
+          "promptZh": "你叫什么（ C ）？",
+          "promptPinyin": "Nǐ jiào shénme (...)?",
+          "promptVi": "Bạn tên là gì?",
+          "answerLabel": "Đáp án mẫu: C 名字 (tên)"
+        },
+        "sharedBank": [
+          {
+            "key": "A",
+            "labelZh": "都",
+            "pinyin": "dōu",
+            "vietsub": "đều (phó từ đứng trước động từ)"
+          },
+          {
+            "key": "B",
+            "labelZh": "茶",
+            "pinyin": "chá",
+            "vietsub": "trà (danh từ đồ uống)"
+          },
+          {
+            "key": "C",
+            "labelZh": "名字",
+            "pinyin": "míngzi",
+            "vietsub": "tên gọi (danh từ — Ví dụ)"
+          }
+        ],
+        "questions": [
+          {
+            "id": "hsk1-l14-q17",
+            "num": 17,
+            "type": "read_fill_blank",
+            "pageNum": 109,
+            "blankBeforeZh": "我喝了一杯（",
+            "blankAfterZh": "）。",
+            "blankPinyin": "Wǒ hēle yì bēi (...).",
+            "promptVi": "Tôi đã uống một cốc (...).",
+            "options": [
+              {
+                "key": "A",
+                "vietsub": "A · 都 (đều)"
+              },
+              {
+                "key": "B",
+                "vietsub": "B · 茶 (trà)"
+              },
+              {
+                "key": "C",
+                "vietsub": "C · 名字 (tên)"
+              }
+            ],
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Sau lượng từ \"一杯\" (một cốc/tách) cần danh từ chỉ đồ uống.",
+            "explanationVi": "\"喝了一杯茶\" (uống một tách trà) là cụm danh-động từ chuẩn nghĩa → chọn B."
+          },
+          {
+            "id": "hsk1-l14-q18",
+            "num": 18,
+            "type": "read_fill_blank",
+            "pageNum": 109,
+            "blankBeforeZh": "男：上课了，请大家不要说话。\n女：好的，老师，我们（",
+            "blankAfterZh": "）不说话了。",
+            "blankPinyin": "Shàngkè le, qǐng dàjiā búyào shuōhuà. — Hǎo de, lǎoshī, wǒmen (...) bù shuōhuà le.",
+            "promptVi": "Nam: Vào học rồi, mời cả lớp đừng nói chuyện. — Nữ: Vâng ạ thưa thầy, chúng em (...) không nói chuyện nữa.",
+            "options": [
+              {
+                "key": "A",
+                "vietsub": "A · 都 (đều)"
+              },
+              {
+                "key": "B",
+                "vietsub": "B · 茶 (trà)"
+              },
+              {
+                "key": "C",
+                "vietsub": "C · 名字 (tên)"
+              }
+            ],
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Giữa chủ ngữ số nhiều \"我们\" (chúng em) và phủ định \"不说话了\" cần phó từ chỉ tất cả.",
+            "explanationVi": "Phó từ \"都\" (đều) đứng sau chủ ngữ \"我们\" và trước động từ \"不说话了\" → \"我们都不说话了\" → chọn A."
+          }
+        ]
+      },
+      {
+        "id": "hsk1-l14-read-4",
+        "skill": "reading",
+        "badge": "Đọc · Phần 4 · Tr.110",
+        "titleVi": "Đọc câu ngắn, chọn đáp án đúng",
+        "titleZh": "第四部分（第19—20题）",
+        "pageRange": "110",
+        "guideVi": "Đọc đoạn văn ngắn và câu hỏi đánh dấu ★ bên dưới để chọn đáp án chính xác nhất.",
+        "example": {
+          "promptZh": "请问现在几点了？★ 说话人想知道什么？",
+          "promptPinyin": "Qǐngwèn xiànzài jǐ diǎn le?",
+          "promptVi": "Xin hỏi bây giờ mấy giờ rồi? ★ Người nói muốn biết điều gì?",
+          "answerLabel": "Đáp án mẫu: A 时间 (thời gian)"
+        },
+        "questions": [
+          {
+            "id": "hsk1-l14-q19",
+            "num": 19,
+            "type": "read_passage_mcq",
+            "pageNum": 110,
+            "promptZh": "服务员，我想问一下，我们的房间号是多少？",
+            "promptPinyin": "Fúwùyuán, wǒ xiǎng wèn yíxià, wǒmen de fángjiānhào shì duōshao?",
+            "promptVi": "Nhân viên ơi, tôi muốn hỏi một chút, số phòng của chúng tôi là bao nhiêu?",
+            "questionZh": "★ 说话人想知道什么？",
+            "questionPinyin": "Shuōhuàrén xiǎng zhīdào shénme?",
+            "questionVi": "★ Người nói muốn biết điều gì?",
+            "options": [
+              {
+                "key": "A",
+                "labelZh": "时间",
+                "pinyin": "shíjiān",
+                "vietsub": "thời gian"
+              },
+              {
+                "key": "B",
+                "labelZh": "电话号",
+                "pinyin": "diànhuàhào",
+                "vietsub": "số điện thoại"
+              },
+              {
+                "key": "C",
+                "labelZh": "房间号",
+                "pinyin": "fángjiānhào",
+                "vietsub": "số phòng"
+              }
+            ],
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Tìm danh từ đứng ngay trước \"是多少？\" trong lời hỏi nhân viên.",
+            "explanationVi": "Người nói hỏi trực tiếp \"我们的房间号是多少？\" (số phòng của chúng tôi là bao nhiêu) → chọn C."
+          },
+          {
+            "id": "hsk1-l14-q20",
+            "num": 20,
+            "type": "read_passage_mcq",
+            "pageNum": 110,
+            "promptZh": "儿子和女儿都上小学了，他们会写很多字了。",
+            "promptPinyin": "Érzi hé nǚ’ér dōu shàng xiǎoxué le, tāmen huì xiě hěn duō zì le.",
+            "promptVi": "Con trai và con gái đều đi học tiểu học rồi, chúng biết viết rất nhiều chữ rồi.",
+            "questionZh": "★ 说话人的两个孩子是：",
+            "questionPinyin": "Shuōhuàrén de liǎng gè háizi shì:",
+            "questionVi": "★ Hai đứa con của người nói là:",
+            "options": [
+              {
+                "key": "A",
+                "labelZh": "小学生",
+                "pinyin": "xiǎoxuéshēng",
+                "vietsub": "học sinh tiểu học"
+              },
+              {
+                "key": "B",
+                "labelZh": "中学生",
+                "pinyin": "zhōngxuéshēng",
+                "vietsub": "học sinh trung học"
+              },
+              {
+                "key": "C",
+                "labelZh": "大学生",
+                "pinyin": "dàxuéshēng",
+                "vietsub": "sinh viên đại học"
+              }
+            ],
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Cụm \"上小学\" tương ứng với cấp học nào?",
+            "explanationVi": "\"都上小学了\" (đều học tiểu học rồi) đồng nghĩa hai con đều là \"小学生\" (học sinh tiểu học) → chọn A."
+          }
+        ]
+      }
+    ]
+  }
+}

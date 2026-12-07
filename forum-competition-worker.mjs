@@ -380,10 +380,17 @@ export function buildRevokeEventForHiddenAnswer(allEvents, answer, actorSession,
   };
 }
 
+function isSyntheticE2eTeacher(t) {
+  const email = normalizeEmailLocal(t?.email || t?.teacherEmail || '');
+  const code = String(t?.code || t?.teacherCode || t?.id || t?.teacherId || '').trim();
+  const name = String(t?.name || t?.teacherName || '').trim();
+  return /^e2e\./i.test(email) || /^e2e\./i.test(code) || /^e2e\./i.test(name);
+}
+
 export function computeTeacherBadges(entry, rankIndex = -1) {
   const badges = [];
   const points = Number(entry?.periodPoints ?? entry?.monthlyPoints ?? 0) || 0;
-  if (points > 0) {
+  if (points > 0 && !isSyntheticE2eTeacher(entry)) {
     if (rankIndex === 0) {
       badges.push({ id: 'top_1', label: 'Quán quân Hỏi đáp', tone: 'gold' });
     } else if (rankIndex === 1) {
@@ -488,6 +495,9 @@ export function buildForumCompetitionReport({
   const visibleQuestions = (Array.isArray(allQuestions) ? allQuestions : []).filter(
     (q) => q && q.status !== 'hidden'
   );
+  const periodQuestions = visibleQuestions.filter((q) =>
+    isInWindow(q.created_at || q.createdAt, q.month_key)
+  );
   let openCount = 0;
   let claimedCount = 0;
   let warn2hCount = 0;
@@ -495,7 +505,7 @@ export function buildForumCompetitionReport({
   let answeredCount = 0;
   let resolvedCount = 0;
 
-  for (const q of visibleQuestions) {
+  for (const q of periodQuestions) {
     const normQ = normalizeClaimExpiryForQuestion(q, nowMs);
     const qAns = answersByQ.get(String(normQ.id)) || [];
     const sla = computeQuestionSlaMeta(normQ, nowMs, qAns);
@@ -559,13 +569,20 @@ export function buildForumCompetitionReport({
     periodLockRecord.snapshot_leaderboard.length > 0;
 
   let leaderboard;
+  let totalRespMinutes = 0;
+  let totalRespCount = 0;
   if (isLockedMonth) {
-    leaderboard = periodLockRecord.snapshot_leaderboard.map((row, idx) => ({
-      ...row,
-      rank: idx + 1
-    }));
+    leaderboard = periodLockRecord.snapshot_leaderboard
+      .filter((row) => !isSyntheticE2eTeacher(row))
+      .map((row, idx) => ({
+        ...row,
+        rank: idx + 1
+      }));
   } else {
-    const rawRows = (Array.isArray(teachers) ? teachers : []).map((t) => {
+    const rankedTeachers = (Array.isArray(teachers) ? teachers : []).filter(
+      (t) => !isSyntheticE2eTeacher(t)
+    );
+    const rawRows = rankedTeachers.map((t) => {
       const tEmail = normalizeEmailLocal(t.email);
       const tCode = String(t.code || t.id || '').trim();
       const matchTeacher = (emailVal, idVal) => {
@@ -638,9 +655,12 @@ export function buildForumCompetitionReport({
           }
         }
       }
+      const responseSamplesSum = responseSamples.reduce((s, v) => s + v, 0);
+      totalRespMinutes += responseSamplesSum;
+      totalRespCount += responseSamples.length;
       const avgResponseMinutes =
         responseSamples.length > 0
-          ? Math.round(responseSamples.reduce((s, v) => s + v, 0) / responseSamples.length)
+          ? Math.round(responseSamplesSum / responseSamples.length)
           : null;
 
       const acceptedAnswersCount = tPeriodAnswers.filter((a) => Boolean(a.is_accepted)).length;
@@ -706,13 +726,42 @@ export function buildForumCompetitionReport({
     }));
   }
 
-  const allResponseMinutes = leaderboard
-    .map((r) => r.avgResponseMinutes)
-    .filter((v) => typeof v === 'number' && Number.isFinite(v));
-  const avgResponseMinutesAll =
-    allResponseMinutes.length > 0
-      ? Math.round(allResponseMinutes.reduce((s, v) => s + v, 0) / allResponseMinutes.length)
-      : null;
+  let avgResponseMinutesAll = null;
+  if (!isLockedMonth) {
+    avgResponseMinutesAll = totalRespCount > 0 ? Math.round(totalRespMinutes / totalRespCount) : null;
+  } else {
+    let weightedSum = 0;
+    let weightedCount = 0;
+    for (const r of leaderboard) {
+      if (typeof r.avgResponseMinutes === 'number' && Number.isFinite(r.avgResponseMinutes)) {
+        const w = Math.max(1, Number(r.answersCount) || 0);
+        weightedSum += r.avgResponseMinutes * w;
+        weightedCount += w;
+      }
+    }
+    avgResponseMinutesAll = weightedCount > 0 ? Math.round(weightedSum / weightedCount) : null;
+  }
+
+  const hasFrozenSummary =
+    safePeriodType === 'month' &&
+    periodLockRecord?.status === 'locked' &&
+    periodLockRecord.snapshot_summary &&
+    typeof periodLockRecord.snapshot_summary === 'object' &&
+    Object.keys(periodLockRecord.snapshot_summary).length > 0;
+
+  const liveSlaOverview = {
+    totalVisibleQuestions: periodQuestions.length,
+    openUnclaimedCount: openCount,
+    claimedInProgressCount: claimedCount,
+    warn2hCount,
+    overdue12hCount,
+    answeredCount,
+    resolvedCount,
+    avgResponseMinutes: avgResponseMinutesAll
+  };
+  const slaOverview = hasFrozenSummary
+    ? { ...liveSlaOverview, ...periodLockRecord.snapshot_summary }
+    : liveSlaOverview;
 
   return {
     ok: true,
@@ -756,18 +805,10 @@ export function buildForumCompetitionReport({
           unlockedByEmail: null,
           unlockReason: ''
         },
-    openQuestionsCount: openCount + claimedCount,
-    totalQuestionsCount: visibleQuestions.length,
-    slaOverview: {
-      totalVisibleQuestions: visibleQuestions.length,
-      openUnclaimedCount: openCount,
-      claimedInProgressCount: claimedCount,
-      warn2hCount,
-      overdue12hCount,
-      answeredCount,
-      resolvedCount,
-      avgResponseMinutes: avgResponseMinutesAll
-    },
+    openQuestionsCount:
+      Number(slaOverview.openUnclaimedCount || 0) + Number(slaOverview.claimedInProgressCount || 0),
+    totalQuestionsCount: Number(slaOverview.totalVisibleQuestions || 0),
+    slaOverview,
     pointsConfig: FORUM_COMPETITION_CONFIG,
     leaderboard,
     eventDetails

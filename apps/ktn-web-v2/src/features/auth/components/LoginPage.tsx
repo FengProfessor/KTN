@@ -13,11 +13,12 @@ import {
   AlertCircle,
   Loader2,
   Eye,
+  EyeOff,
   Headset,
 } from 'lucide-react';
 import { useAuthStore, DEMO_USERS } from '@/stores/useAuthStore';
 import { useUiStore, isDemoAllowedInEnv } from '@/stores/useUiStore';
-import { sanitizePostLoginRedirect } from '@/lib/utils';
+import { formatShortPersonName, sanitizePostLoginRedirect } from '@/lib/utils';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import type { UserRole } from '@/types/ktn.types';
 
@@ -42,6 +43,14 @@ const DEV_TEST_ACCOUNTS = [
     role: 'student' as const,
     icon: UserCheck,
     badgeColor: 'bg-emerald-100 text-emerald-900',
+  },
+  {
+    label: 'Học sinh mua khóa Web (Tạ Phong)',
+    sub: 'Chỉ mua khóa HSK 1–3, chưa vào lớp',
+    email: 'taphong2002@gmail.com',
+    role: 'student' as const,
+    icon: UserCheck,
+    badgeColor: 'bg-sky-100 text-sky-900',
   },
   {
     label: 'Học sinh (Chưa mở khóa)',
@@ -92,9 +101,16 @@ export const LoginPage: React.FC = () => {
   const addToast = useUiStore((s) => s.addToast);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const consumeRedirectTarget = React.useCallback(
-    (role?: UserRole | string | null) => {
+    (
+      roleOrUser?:
+        | UserRole
+        | string
+        | { role?: string | null; adminTier?: string | null }
+        | null
+    ) => {
       const fromQuery = searchParams.get('redirect') || searchParams.get('next') || '';
       let fromStorage = '';
       try {
@@ -103,14 +119,14 @@ export const LoginPage: React.FC = () => {
       } catch {
         // ignore storage errors
       }
-      return sanitizePostLoginRedirect(fromQuery || fromStorage, role);
+      return sanitizePostLoginRedirect(fromQuery || fromStorage, roleOrUser);
     },
     [searchParams]
   );
 
   React.useEffect(() => {
     if (user && !isRestoring && !isSubmitting) {
-      navigate(consumeRedirectTarget(user.role), { replace: true });
+      navigate(consumeRedirectTarget(user), { replace: true });
     }
   }, [user, isRestoring, isSubmitting, navigate, consumeRedirectTarget]);
 
@@ -144,10 +160,10 @@ export const LoginPage: React.FC = () => {
       const loggedInUser = await login(values.email.trim(), values.password);
       syncModeUser(false);
       addToast({
-        title: `Chào ${loggedInUser.name}!`,
+        title: `Chào ${formatShortPersonName(loggedInUser.name) || loggedInUser.name}!`,
         variant: 'success',
       });
-      navigate(consumeRedirectTarget(loggedInUser.role), { replace: true });
+      navigate(consumeRedirectTarget(loggedInUser), { replace: true });
     } catch {
       // Error is displayed via authError; never fallback to demo identity
     } finally {
@@ -240,7 +256,13 @@ export const LoginPage: React.FC = () => {
                 autoComplete="username"
                 data-testid="login-email-input"
                 placeholder="nhap-email@khongtunhi.com"
-                {...register('email')}
+                {...register('email', {
+                  onChange: () => {
+                    if (useAuthStore.getState().error) {
+                      useAuthStore.setState({ error: null });
+                    }
+                  },
+                })}
                 className="mt-1 w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-base text-stone-900 focus:border-red-800 focus:bg-white focus:outline-none sm:text-sm"
               />
               {errors.email && (
@@ -257,15 +279,36 @@ export const LoginPage: React.FC = () => {
               >
                 Mật khẩu
               </label>
-              <input
-                id="login-password"
-                type="password"
-                autoComplete="current-password"
-                data-testid="login-password-input"
-                placeholder="••••••••"
-                {...register('password')}
-                className="mt-1 w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-base text-stone-900 focus:border-red-800 focus:bg-white focus:outline-none sm:text-sm"
-              />
+              <div className="relative mt-1">
+                <input
+                  id="login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  data-testid="login-password-input"
+                  placeholder="••••••••"
+                  {...register('password', {
+                    onChange: () => {
+                      if (useAuthStore.getState().error) {
+                        useAuthStore.setState({ error: null });
+                      }
+                    },
+                  })}
+                  className="w-full rounded-xl border border-stone-300 bg-stone-50 py-2 pl-3 pr-10 text-base text-stone-900 focus:border-red-800 focus:bg-white focus:outline-none sm:text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  data-testid="toggle-password-visibility-btn"
+                  className="absolute inset-y-0 right-0 flex items-center pr-3 text-stone-400 hover:text-stone-700"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
               {errors.password && (
                 <p className="mt-1 text-xs font-medium text-red-600">
                   {errors.password.message}
@@ -303,9 +346,10 @@ export const LoginPage: React.FC = () => {
                     <button
                       key={acc.email}
                       type="button"
+                      disabled={isSubmitting}
                       data-testid={`quick-login-${acc.email}`}
                       onClick={() => handleQuickLogin(acc)}
-                      className="flex items-center gap-2 rounded-xl border border-stone-200 bg-stone-50/80 p-2 text-left transition-all hover:border-red-300 hover:bg-red-50/50"
+                      className="flex items-center gap-2 rounded-xl border border-stone-200 bg-stone-50/80 p-2 text-left transition-all hover:border-red-300 hover:bg-red-50/50 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <span className={`shrink-0 rounded-lg p-1.5 ${acc.badgeColor}`}>
                         <Icon className="h-3.5 w-3.5" />

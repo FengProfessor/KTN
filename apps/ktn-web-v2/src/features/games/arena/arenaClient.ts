@@ -1,4 +1,5 @@
-import { ktnRequest } from '@/services/api/ktnApiClient';
+import { getStoredSession, ktnRequest } from '@/services/api/ktnApiClient';
+import { useUiStore } from '@/stores/useUiStore';
 import { getPeriodWindow } from './periods';
 import {
   calculatePvPScoreBreakdown,
@@ -204,41 +205,52 @@ const DEMO_FALLBACK_ENTRIES: Array<Omit<LeaderboardEntry, 'rank' | 'rankTier' | 
 ];
 
 function readLocalProfile(user?: { email?: string; name?: string; classCode?: string | null }): ArenaProfile {
+  const normalizedUserEmail = String(user?.email || '').trim().toLowerCase();
   try {
     const raw = localStorage.getItem(LOCAL_PROFILE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as ArenaProfile;
-      return { ...parsed, rankTier: getRankTier(parsed.mmr) };
+      const parsedEmail = String(parsed?.studentEmail || '').trim().toLowerCase();
+      if (!normalizedUserEmail || parsedEmail === normalizedUserEmail) {
+        return { ...parsed, rankTier: getRankTier(parsed.mmr) };
+      }
     }
   } catch {
     // ignore storage errors
   }
-  const mmr = 1465;
+  const isDemoUser = !normalizedUserEmail || normalizedUserEmail === 'hoangngan@khongtunhi.com';
+  const mmr = isDemoUser ? 1465 : 1000;
   return {
     studentEmail: user?.email || 'hoangngan@khongtunhi.com',
-    displayName: user?.name || 'Bé Nguyễn Hoàng Ngân',
-    classCode: user?.classCode || 'YCT2-04',
+    displayName: user?.name || (isDemoUser ? 'Bé Nguyễn Hoàng Ngân' : 'Học viên KTN'),
+    classCode: user?.classCode ?? (isDemoUser ? 'YCT2-04' : ''),
     mmr,
-    rd: 110,
+    rd: isDemoUser ? 110 : 200,
     volatility: 0.06,
-    peakMmr: 1480,
+    peakMmr: mmr,
     rankTier: getRankTier(mmr),
-    pvpWins: 12,
-    pvpLosses: 5,
-    pvpDraws: 1,
-    pvpStreak: 2,
-    bestPvpStreak: 4,
-    soloGamesPlayed: 22,
-    gamesPlayedToday: 2,
-    totalArenaPoints: 3420,
-    bestDifficulty: 4,
+    pvpWins: isDemoUser ? 12 : 0,
+    pvpLosses: isDemoUser ? 5 : 0,
+    pvpDraws: isDemoUser ? 1 : 0,
+    pvpStreak: isDemoUser ? 2 : 0,
+    bestPvpStreak: isDemoUser ? 4 : 0,
+    soloGamesPlayed: isDemoUser ? 22 : 0,
+    gamesPlayedToday: isDemoUser ? 2 : 0,
+    totalArenaPoints: isDemoUser ? 3420 : 0,
+    bestDifficulty: (isDemoUser ? 4 : 1) as DifficultyTier,
     recentEvents: [],
   };
 }
 
 function saveLocalProfile(profile: ArenaProfile) {
   try {
-    localStorage.setItem(LOCAL_PROFILE_KEY, JSON.stringify(profile));
+    localStorage.setItem(
+      LOCAL_PROFILE_KEY,
+      JSON.stringify({
+        ...profile,
+        studentEmail: String(profile.studentEmail || '').trim().toLowerCase(),
+      })
+    );
   } catch {
     // ignore
   }
@@ -294,19 +306,21 @@ export async function fetchArenaLeaderboard(params: {
   track: LeaderboardTrack;
   classCode?: string | null;
   myEmail?: string;
+  nocache?: boolean;
 }): Promise<LeaderboardResponse> {
   const qs = new URLSearchParams({
     period: params.period,
     scope: params.scope,
     track: params.track,
     ...(params.classCode ? { classCode: params.classCode } : {}),
+    ...(params.nocache ? { nocache: '1' } : {}),
   });
 
   try {
     const res = await ktnRequest<LeaderboardResponse>(`/api/ktn/arena/leaderboard?${qs.toString()}`, {
       method: 'GET',
     });
-    if (res && res.ok && Array.isArray(res.entries) && res.entries.length > 0) {
+    if (res && res.ok && Array.isArray(res.entries)) {
       const normalizedEntries = res.entries.map((e) => ({
         ...e,
         rankTier: getRankTier(e.mmr),
@@ -323,7 +337,26 @@ export async function fetchArenaLeaderboard(params: {
       };
     }
   } catch {
-    // fallback below
+    // fallback below when allowed
+  }
+
+  const shouldUseDemoFallback =
+    useUiStore.getState().isDemoMode === true ||
+    (import.meta.env.MODE === 'test' && !getStoredSession());
+  if (!shouldUseDemoFallback) {
+    return {
+      ok: false,
+      period: params.period,
+      window: getPeriodWindow(params.period),
+      scope: params.scope,
+      track: params.track,
+      entries: [],
+      me: null,
+      cohort: null,
+      rival: null,
+      classCup: [],
+      totalPlayers: 0,
+    };
   }
 
   const window = getPeriodWindow(params.period);
@@ -436,16 +469,11 @@ export async function fetchArenaProfile(user?: {
   return readLocalProfile(user);
 }
 
-export async function recordSoloArenaSession(params: {
+export async function startSoloArenaSession(params: {
   mode: ArenaPlayModeId;
   difficulty: DifficultyTier;
   levelId: string;
-  rawScore: number;
-  accuracy: number;
-  bestCombo: number;
-  durationMs: number;
-  user?: { email?: string; name?: string; classCode?: string | null };
-}): Promise<{ breakdown: ScoreBreakdown; profile: ArenaProfile }> {
+}): Promise<string | null> {
   try {
     const startRes = await ktnRequest<{ ok: boolean; sessionId?: string; session?: { id: string } }>(
       '/api/ktn/arena/session/start',
@@ -459,7 +487,33 @@ export async function recordSoloArenaSession(params: {
       }
     );
     const sid = startRes?.sessionId || startRes?.session?.id;
-    if (startRes?.ok && sid) {
+    return startRes?.ok && sid ? sid : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function recordSoloArenaSession(params: {
+  mode: ArenaPlayModeId;
+  difficulty: DifficultyTier;
+  levelId: string;
+  rawScore: number;
+  accuracy: number;
+  bestCombo: number;
+  durationMs: number;
+  sessionId?: string | null;
+  user?: { email?: string; name?: string; classCode?: string | null };
+}): Promise<{ breakdown: ScoreBreakdown; profile: ArenaProfile }> {
+  try {
+    let sid = params.sessionId || null;
+    if (!sid) {
+      sid = await startSoloArenaSession({
+        mode: params.mode,
+        difficulty: params.difficulty,
+        levelId: params.levelId,
+      });
+    }
+    if (sid) {
       const finishRes = await ktnRequest<{
         ok: boolean;
         breakdown: ScoreBreakdown;

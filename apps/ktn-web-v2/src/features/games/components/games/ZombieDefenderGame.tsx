@@ -27,7 +27,8 @@ import {
 } from './JiangshiPuppet';
 import { CheeringMascotRig } from '../common/CheeringMascotRig';
 import { getDifficultyConfig, selectTieredDistractors } from '../../arena/difficultyEngine';
-import { recordSoloArenaSession } from '../../arena/arenaClient';
+import { recordSoloArenaSession, startSoloArenaSession } from '../../arena/arenaClient';
+import { useAuthStore } from '@/stores/useAuthStore';
 import type { GameWord, GameSessionResult } from '../../types/game.types';
 import type { DifficultyTier, ScoreBreakdown } from '../../arena/types';
 
@@ -78,6 +79,7 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({
   onArenaComplete,
 }) => {
   const effectiveTier: DifficultyTier = difficultyTier ?? 1;
+  const user = useAuthStore((s) => s.user);
   const tierCfg = getDifficultyConfig(effectiveTier);
   const speedScale = difficultyTier ? tierCfg.baseSpeedFactor : 1.0;
   const { lang, isEn, tr } = useI18n();
@@ -98,6 +100,8 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({
   const [result, setResult] = useState<GameSessionResult | null>(null);
   const [arenaBreakdown, setArenaBreakdown] = useState<ScoreBreakdown | null>(null);
   const arenaRecordedRef = useRef(false);
+  const arenaSessionIdRef = useRef<string | null>(null);
+  const arenaSessionTokenRef = useRef(0);
   const isShooting = Boolean(projectile);
 
   useEffect(() => {
@@ -116,11 +120,13 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({
       accuracy: result.accuracy,
       bestCombo: result.streakBest || 0,
       durationMs: result.timeSpentSeconds * 1000,
+      sessionId: arenaSessionIdRef.current,
+      user: user ? { email: user.email, name: user.name, classCode: user.classCode } : undefined,
     }).then((res) => {
       setArenaBreakdown(res.breakdown);
       onArenaComplete?.(res.breakdown);
     });
-  }, [result, effectiveTier, levelId, onArenaComplete]);
+  }, [result, effectiveTier, levelId, onArenaComplete, user]);
 
   const TOTAL_WAVES = 12;
   const wordsPoolRef = useRef<GameWord[]>([]);
@@ -142,6 +148,7 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({
   const heartsRef = useRef<number>(3);
   const scoreRef = useRef<number>(0);
   const correctCountRef = useRef<number>(0);
+  const wrongAttemptsRef = useRef<number>(0);
   const streakRef = useRef<number>(0);
   const bestStreakRef = useRef<number>(0);
   const startTimeRef = useRef<number>(Date.now());
@@ -309,9 +316,22 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({
     heartsRef.current = 3;
     scoreRef.current = 0;
     correctCountRef.current = 0;
+    wrongAttemptsRef.current = 0;
     streakRef.current = 0;
     bestStreakRef.current = 0;
     startTimeRef.current = Date.now();
+    arenaRecordedRef.current = false;
+    arenaSessionIdRef.current = null;
+    const token = ++arenaSessionTokenRef.current;
+    startSoloArenaSession({
+      mode: 'zombie-defender',
+      difficulty: effectiveTier,
+      levelId,
+    }).then((sid) => {
+      if (arenaSessionTokenRef.current === token) {
+        arenaSessionIdRef.current = sid;
+      }
+    });
     setWave(1);
     setHearts(3);
     setScore(0);
@@ -323,7 +343,7 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({
     setBambooDamaged(false);
     setResult(null);
     setupWave(1);
-  }, [levelId, setupWave, clearAllTimeouts]);
+  }, [levelId, effectiveTier, setupWave, clearAllTimeouts]);
 
   useEffect(() => {
     const mq =
@@ -465,6 +485,7 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({
           setBambooDamaged(true);
           safeTimeout(() => setBambooDamaged(false), 350);
 
+          wrongAttemptsRef.current += 1;
           const nextHearts = Math.max(0, heartsRef.current - 1);
           heartsRef.current = nextHearts;
           setHearts(nextHearts);
@@ -475,6 +496,7 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({
               playSfx('gameover');
               const currentScore = scoreRef.current;
               const currentCorrect = correctCountRef.current;
+              const totalAttempts = Math.max(1, currentCorrect + wrongAttemptsRef.current);
               const duration = Math.max(1, Math.round((Date.now() - startTimeRef.current) / 1000));
               const isNew = currentScore > 0 ? saveHighScore('zombie-defender', levelId, currentScore) : false;
               setResult({
@@ -483,8 +505,8 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({
                 score: currentScore,
                 stars: 1,
                 correctCount: currentCorrect,
-                totalQuestions: waveRef.current,
-                accuracy: Math.round((currentCorrect / waveRef.current) * 100),
+                totalQuestions: totalAttempts,
+                accuracy: Math.round((currentCorrect / totalAttempts) * 100),
                 timeSpentSeconds: duration,
                 streakBest: bestStreakRef.current,
                 isNewRecord: isNew,
@@ -504,6 +526,7 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({
                 playSfx('win');
                 const currentScore = scoreRef.current;
                 const currentCorrect = correctCountRef.current;
+                const totalAttempts = Math.max(1, currentCorrect + wrongAttemptsRef.current);
                 const isNew = saveHighScore('zombie-defender', levelId, currentScore);
                 const duration = Math.max(1, Math.round((Date.now() - startTimeRef.current) / 1000));
                 const stars: 1 | 2 | 3 = nextHearts === 3 ? 3 : nextHearts === 2 ? 2 : 1;
@@ -513,8 +536,8 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({
                   score: currentScore,
                   stars,
                   correctCount: currentCorrect,
-                  totalQuestions: TOTAL_WAVES,
-                  accuracy: Math.round((currentCorrect / TOTAL_WAVES) * 100),
+                  totalQuestions: totalAttempts,
+                  accuracy: Math.round((currentCorrect / totalAttempts) * 100),
                   timeSpentSeconds: duration,
                   streakBest: bestStreakRef.current,
                   isNewRecord: isNew,
@@ -644,6 +667,7 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({
         setZombies(cleared);
       }, 350);
 
+      wrongAttemptsRef.current += 1;
       const nextHearts = Math.max(0, heartsRef.current - 1);
       heartsRef.current = nextHearts;
       setHearts(nextHearts);
@@ -654,6 +678,7 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({
         playSfx('gameover');
         const currentScore = scoreRef.current;
         const currentCorrect = correctCountRef.current;
+        const totalAttempts = Math.max(1, currentCorrect + wrongAttemptsRef.current);
         const duration = Math.max(1, Math.round((Date.now() - startTimeRef.current) / 1000));
         const isNew = currentScore > 0 ? saveHighScore('zombie-defender', levelId, currentScore) : false;
         setResult({
@@ -662,8 +687,8 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({
           score: currentScore,
           stars: 1,
           correctCount: currentCorrect,
-          totalQuestions: waveRef.current,
-          accuracy: Math.round((currentCorrect / waveRef.current) * 100),
+          totalQuestions: totalAttempts,
+          accuracy: Math.round((currentCorrect / totalAttempts) * 100),
           timeSpentSeconds: duration,
           streakBest: bestStreakRef.current,
           isNewRecord: isNew,

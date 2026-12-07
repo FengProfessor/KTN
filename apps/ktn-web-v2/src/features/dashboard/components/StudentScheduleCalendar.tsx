@@ -134,7 +134,7 @@ export const StudentScheduleCalendar: React.FC<StudentScheduleCalendarProps> = (
     () => currentWeekBlocks.filter((b) => b.dateStr === initialVnToday),
     [currentWeekBlocks, initialVnToday]
   );
-  const todayUpcomingBlocks = useMemo(
+  const todayScheduledBlocks = useMemo(
     () =>
       todayBlocks.filter(
         (b) =>
@@ -144,6 +144,20 @@ export const StudentScheduleCalendar: React.FC<StudentScheduleCalendarProps> = (
           b.status !== 'holiday'
       ),
     [todayBlocks]
+  );
+  const todayUpcomingBlocks = useMemo(
+    () =>
+      todayScheduledBlocks
+        .filter((b) => !(vnNowMinutes >= 0 && b.endMinutes <= vnNowMinutes))
+        .sort((a, b) => a.startMinutes - b.startMinutes),
+    [todayScheduledBlocks, vnNowMinutes]
+  );
+  const todayEndedUntaughtBlocks = useMemo(
+    () =>
+      todayScheduledBlocks
+        .filter((b) => vnNowMinutes >= 0 && b.endMinutes <= vnNowMinutes)
+        .sort((a, b) => a.startMinutes - b.startMinutes),
+    [todayScheduledBlocks, vnNowMinutes]
   );
   const todayTaughtBlocks = useMemo(
     () => todayBlocks.filter((b) => b.status === 'taught'),
@@ -157,22 +171,26 @@ export const StudentScheduleCalendar: React.FC<StudentScheduleCalendarProps> = (
     [todayBlocks]
   );
 
+  const todayBannerBlocks =
+    todayUpcomingBlocks.length > 0 ? todayUpcomingBlocks : todayEndedUntaughtBlocks;
+
   const todayStatus: 'has_class' | 'taught' | 'postponed' | 'no_class' =
     todayUpcomingBlocks.length > 0
       ? 'has_class'
       : todayTaughtBlocks.length > 0
       ? 'taught'
+      : todayEndedUntaughtBlocks.length > 0
+      ? 'has_class'
       : todayPostponedBlocks.length > 0
       ? 'postponed'
       : 'no_class';
 
-  const todayJoinUrl = useMemo(
+  const todayJoinBlock = useMemo(
     () =>
-      todayUpcomingBlocks
-        .map((b) => sanitizeMeetingUrl(b.meetingUrl))
-        .find(Boolean) || '',
+      todayUpcomingBlocks.find((b) => Boolean(sanitizeMeetingUrl(b.meetingUrl))) || null,
     [todayUpcomingBlocks]
   );
+  const todayJoinUrl = todayJoinBlock ? sanitizeMeetingUrl(todayJoinBlock.meetingUrl) : '';
 
   const todayDayFull = useMemo(() => {
     const viNames = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
@@ -599,9 +617,9 @@ export const StudentScheduleCalendar: React.FC<StudentScheduleCalendarProps> = (
               }}
               className="shrink-0 whitespace-nowrap rounded-full bg-amber-300 px-2.5 py-0.5 text-[11px] font-black text-red-950 shadow-2xs"
             >
-              {todayUpcomingBlocks.length > 1
-                ? tr(`Có ${todayUpcomingBlocks.length} buổi hôm nay`, `${todayUpcomingBlocks.length} classes today`)
-                : tr(`Có lịch học · ${todayUpcomingBlocks[0].startTime}`, `Class today · ${todayUpcomingBlocks[0].startTime}`)}
+              {todayBannerBlocks.length > 1
+                ? tr(`Có ${todayBannerBlocks.length} buổi hôm nay`, `${todayBannerBlocks.length} classes today`)
+                : tr(`Có lịch học · ${todayBannerBlocks[0].startTime}`, `Class today · ${todayBannerBlocks[0].startTime}`)}
             </button>
             {todayJoinUrl && (
               <a
@@ -612,7 +630,11 @@ export const StudentScheduleCalendar: React.FC<StudentScheduleCalendarProps> = (
                 className="hidden items-center gap-1 whitespace-nowrap rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow-2xs ring-1 ring-emerald-300/60 hover:bg-emerald-500 md:inline-flex"
               >
                 <ExternalLink className="h-3 w-3 shrink-0" />
-                <span>{tr('Vào học', 'Join')}</span>
+                <span>
+                  {activeClasses.length > 1 && todayJoinBlock?.classCode
+                    ? tr(`Vào học · ${todayJoinBlock.classCode}`, `Join · ${todayJoinBlock.classCode}`)
+                    : tr('Vào học', 'Join')}
+                </span>
               </a>
             )}
           </div>

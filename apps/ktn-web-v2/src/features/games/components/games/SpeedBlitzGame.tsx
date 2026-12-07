@@ -18,7 +18,8 @@ import { playSfx, playComboSfx, speakChinese } from '../../services/audioService
 import { STAGE_BLITZ_BG_IMG } from '../../assets/stageArtAssets';
 import { MascotCheerDuo, useMascotMood } from '../common/CheeringMascotRig';
 import { getDifficultyConfig, selectTieredDistractors } from '../../arena/difficultyEngine';
-import { recordSoloArenaSession } from '../../arena/arenaClient';
+import { recordSoloArenaSession, startSoloArenaSession } from '../../arena/arenaClient';
+import { useAuthStore } from '@/stores/useAuthStore';
 import type { GameWord, GameSessionResult } from '../../types/game.types';
 import type { DifficultyTier, ScoreBreakdown } from '../../arena/types';
 
@@ -47,6 +48,7 @@ export const SpeedBlitzGame: React.FC<SpeedBlitzGameProps> = ({
   onArenaComplete,
 }) => {
   const tierCfg = getDifficultyConfig(difficultyTier);
+  const user = useAuthStore((s) => s.user);
   const { lang, isEn, tr } = useI18n();
   const langRef = useRef(lang);
   langRef.current = lang;
@@ -106,6 +108,8 @@ export const SpeedBlitzGame: React.FC<SpeedBlitzGameProps> = ({
 
   const [arenaBreakdown, setArenaBreakdown] = useState<ScoreBreakdown | null>(null);
   const arenaRecordedRef = useRef(false);
+  const arenaSessionIdRef = useRef<string | null>(null);
+  const arenaSessionTokenRef = useRef(0);
 
   useEffect(() => {
     if (!result) {
@@ -123,11 +127,13 @@ export const SpeedBlitzGame: React.FC<SpeedBlitzGameProps> = ({
       accuracy: result.accuracy,
       bestCombo: result.streakBest || 0,
       durationMs: result.timeSpentSeconds * 1000,
+      sessionId: arenaSessionIdRef.current,
+      user: user ? { email: user.email, name: user.name, classCode: user.classCode } : undefined,
     }).then((res) => {
       setArenaBreakdown(res.breakdown);
       onArenaComplete?.(res.breakdown);
     });
-  }, [result, difficultyTier, levelId, onArenaComplete]);
+  }, [result, difficultyTier, levelId, onArenaComplete, user]);
 
   const finishGame = useCallback(() => {
     if (isFinishedRef.current) return;
@@ -258,9 +264,21 @@ export const SpeedBlitzGame: React.FC<SpeedBlitzGameProps> = ({
     setDrumPulseKey(0);
     setFloatingPopup(null);
     resetMood();
+    arenaRecordedRef.current = false;
+    arenaSessionIdRef.current = null;
+    const token = ++arenaSessionTokenRef.current;
+    startSoloArenaSession({
+      mode: 'speed-blitz',
+      difficulty: difficultyTier,
+      levelId,
+    }).then((sid) => {
+      if (arenaSessionTokenRef.current === token) {
+        arenaSessionIdRef.current = sid;
+      }
+    });
     setSessionKey((k) => k + 1);
     generateNextQuestion();
-  }, [levelId, generateNextQuestion, clearAllTimeouts, resetMood]);
+  }, [levelId, difficultyTier, generateNextQuestion, clearAllTimeouts, resetMood]);
 
   useEffect(() => {
     initGame();

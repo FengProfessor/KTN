@@ -2,7 +2,6 @@ import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { useEditor, EditorContent, Node, mergeAttributes } from '@tiptap/react';
 import { BubbleMenu } from '@tiptap/react/menus';
 import StarterKit from '@tiptap/starter-kit';
-import Image from '@tiptap/extension-image';
 import Placeholder from '@tiptap/extension-placeholder';
 import Highlight from '@tiptap/extension-highlight';
 import TextAlign from '@tiptap/extension-text-align';
@@ -42,8 +41,25 @@ import {
   AlignRight,
   Code2,
   FolderOpen,
+  Columns2,
 } from 'lucide-react';
-import { ktnApi, resolveUploadedMediaUrl } from '@/services/api/ktnApiClient';
+import {
+  KtnImage,
+  KtnMediaText,
+  buildBlogImageLayoutCss,
+  normalizeImageLayout,
+  normalizeMediaTextRatio,
+  resolveImageLayoutAttrs,
+  snapImageWidthPct,
+  type KtnImageLayout,
+  type KtnMediaTextPosition,
+  type KtnMediaTextRatio,
+} from './BlogImageExtensions';
+import {
+  ktnApi,
+  resolveUploadedMediaUrl,
+  restoreRemoteUploadedMediaUrl,
+} from '@/services/api/ktnApiClient';
 import { useUiStore } from '@/stores/useUiStore';
 import { KTN_INTERNAL_LINKS } from '../blogConstants';
 import {
@@ -194,12 +210,16 @@ export const RichArticleEditor: React.FC<RichArticleEditorProps> = ({
   const isDoc = variant === 'document';
   const addToast = useUiStore((s) => s.addToast);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const mediaTextFileInputRef = useRef<HTMLInputElement | null>(null);
   const editorRef = useRef<ReturnType<typeof useEditor> | null>(null);
 
   const [imageModalOpen, setImageModalOpen] = useState(false);
   const [imgUrl, setImgUrl] = useState('');
   const [imgAlt, setImgAlt] = useState('');
   const [imgCaption, setImgCaption] = useState('');
+  const [imgInsertPreset, setImgInsertPreset] = useState<
+    'center-100' | 'center-60' | 'left-60' | 'right-60' | 'wrap-left' | 'wrap-right' | 'media-text'
+  >('center-100');
   const [imgUploading, setImgUploading] = useState(false);
 
   const [linkModalOpen, setLinkModalOpen] = useState(false);
@@ -215,10 +235,19 @@ export const RichArticleEditor: React.FC<RichArticleEditorProps> = ({
   const [ytModalOpen, setYtModalOpen] = useState(false);
   const [ytInput, setYtInput] = useState('');
   const [insertMenuOpen, setInsertMenuOpen] = useState(false);
-  const [mediaLibraryOpen, setMediaLibraryOpen] = useState(false);
+  const [mediaLibraryTarget, setMediaLibraryTarget] = useState<
+    null | { kind: 'insert' } | { kind: 'replaceImage' } | { kind: 'mediaText'; pos: number }
+  >(null);
   const [sourceModalOpen, setSourceModalOpen] = useState(false);
   const [sourceHtmlDraft, setSourceHtmlDraft] = useState('');
   const [slashOpen, setSlashOpen] = useState(false);
+  const [tableModalOpen, setTableModalOpen] = useState(false);
+  const [tableRowsInput, setTableRowsInput] = useState(4);
+  const [tableColsInput, setTableColsInput] = useState(3);
+  const [tableWithHeader, setTableWithHeader] = useState(true);
+  const [tableHoverGrid, setTableHoverGrid] = useState<{ rows: number; cols: number } | null>(null);
+  const [tableBatchCount, setTableBatchCount] = useState(1);
+  const [, setEditorTick] = useState(0);
   const insertMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -244,7 +273,7 @@ export const RichArticleEditor: React.FC<RichArticleEditorProps> = ({
         finalUrl = URL.createObjectURL(file);
       } else {
         const res = await ktnApi.uploadBlogImage(file);
-        finalUrl = resolveUploadedMediaUrl(res.fileUrl);
+        finalUrl = res.fileUrl;
       }
       activeEditor.chain().focus().setImage({ src: finalUrl, alt: defaultAlt }).run();
       addToast({
@@ -259,6 +288,39 @@ export const RichArticleEditor: React.FC<RichArticleEditorProps> = ({
     }
   };
 
+  const uploadFileForMediaText = async (file: File, pos: number) => {
+    const activeEditor = editorRef.current;
+    if (!activeEditor) return;
+    const defaultAlt =
+      file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim() ||
+      'Ảnh minh họa Học Viện Khổng Tử Nhí';
+    try {
+      let finalUrl = '';
+      if (isDemoMode) {
+        finalUrl = URL.createObjectURL(file);
+      } else {
+        const res = await ktnApi.uploadBlogImage(file);
+        finalUrl = res.fileUrl;
+      }
+      const targetNode = activeEditor.state.doc.nodeAt(pos);
+      if (!targetNode || targetNode.type.name !== 'ktnMediaText') return;
+      const tr = activeEditor.state.tr.setNodeMarkup(pos, undefined, {
+        ...targetNode.attrs,
+        src: finalUrl,
+        alt: String(targetNode.attrs.alt || '').trim() || defaultAlt,
+      });
+      activeEditor.view.dispatch(tr);
+      addToast({ title: 'Đã cập nhật ảnh cho khối Nửa ảnh – Nửa chữ.', variant: 'success' });
+    } catch (err) {
+      addToast({
+        title: err instanceof Error ? err.message : 'Chưa tải được ảnh lên.',
+        variant: 'error',
+      });
+    }
+  };
+  const uploadFileForMediaTextRef = useRef(uploadFileForMediaText);
+  uploadFileForMediaTextRef.current = uploadFileForMediaText;
+
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -266,7 +328,11 @@ export const RichArticleEditor: React.FC<RichArticleEditorProps> = ({
         link: { openOnClick: false, autolink: true },
         underline: {},
       }),
-      Image.configure({ inline: false, allowBase64: false }),
+      KtnImage.configure({ inline: false, allowBase64: false }),
+      KtnMediaText.configure({
+        onRequestMediaLibrary: (pos) => setMediaLibraryTarget({ kind: 'mediaText', pos }),
+        onUploadImageFile: (file, pos) => uploadFileForMediaTextRef.current(file, pos),
+      }),
       Placeholder.configure({
         placeholder:
           'Bắt đầu viết bài hoặc dán nội dung đã soạn từ Word, Google Docs, ChatGPT / Gemini vào đây...',
@@ -343,6 +409,9 @@ export const RichArticleEditor: React.FC<RichArticleEditorProps> = ({
       const curText = $from.parent?.textContent || '';
       setSlashOpen(curText.trim() === '/');
       onChange(ed.getHTML(), ed.getJSON() as Record<string, unknown>);
+    },
+    onTransaction() {
+      setEditorTick((t) => (t + 1) % 100000);
     },
   });
 
@@ -441,7 +510,34 @@ export const RichArticleEditor: React.FC<RichArticleEditorProps> = ({
     setLinkModalOpen(false);
   };
 
-  const handleInsertSlashTemplate = (htmlSnippet: string, kind?: 'h2' | 'h3' | 'table' | 'blockquote' | 'media') => {
+  const insertMediaTextBlock = (opts?: { src?: string; alt?: string; bodyText?: string }) => {
+    if (!editor) return;
+    const textVal = opts?.bodyText?.trim() || 'Nhập tiêu đề nhỏ hoặc đoạn nội dung bên cạnh ảnh tại đây...';
+    editor
+      .chain()
+      .focus()
+      .insertContent({
+        type: 'ktnMediaText',
+        attrs: {
+          src: opts?.src || '',
+          alt: opts?.alt || '',
+          position: 'left' as KtnMediaTextPosition,
+          ratio: '50' as KtnMediaTextRatio,
+        },
+        content: [
+          {
+            type: 'paragraph',
+            content: [{ type: 'text', text: textVal }],
+          },
+        ],
+      })
+      .run();
+  };
+
+  const handleInsertSlashTemplate = (
+    htmlSnippet: string,
+    kind?: 'h2' | 'h3' | 'table' | 'blockquote' | 'media' | 'media-text'
+  ) => {
     if (!editor) return;
     const { $from } = editor.state.selection;
     const parentText = $from.parent?.textContent || '';
@@ -455,10 +551,79 @@ export const RichArticleEditor: React.FC<RichArticleEditorProps> = ({
     setSlashOpen(false);
     if (kind === 'h2') editor.chain().focus().toggleHeading({ level: 2 }).run();
     else if (kind === 'h3') editor.chain().focus().toggleHeading({ level: 3 }).run();
-    else if (kind === 'table') editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
+    else if (kind === 'table') setTableModalOpen(true);
     else if (kind === 'blockquote') editor.chain().focus().toggleBlockquote().run();
-    else if (kind === 'media') setMediaLibraryOpen(true);
+    else if (kind === 'media') setMediaLibraryTarget({ kind: 'insert' });
+    else if (kind === 'media-text') insertMediaTextBlock();
     else if (htmlSnippet) editor.chain().focus().insertContent(htmlSnippet).run();
+  };
+
+  const handleInsertCustomTable = (
+    rows: number,
+    cols: number,
+    withHeaderRow: boolean = tableWithHeader
+  ) => {
+    if (!editor) return;
+    const safeRows = Math.max(1, Math.min(30, Math.round(Number(rows) || 1)));
+    const safeCols = Math.max(1, Math.min(12, Math.round(Number(cols) || 1)));
+    editor
+      .chain()
+      .focus()
+      .insertTable({ rows: safeRows, cols: safeCols, withHeaderRow })
+      .run();
+    setTableHoverGrid(null);
+    setTableModalOpen(false);
+  };
+
+  const runTableBatch = (
+    action:
+      | 'addRowBefore'
+      | 'addRowAfter'
+      | 'deleteRow'
+      | 'addColumnBefore'
+      | 'addColumnAfter'
+      | 'deleteColumn',
+    count: number = tableBatchCount
+  ) => {
+    if (!editor) return;
+    const loops = Math.max(1, Math.min(10, Math.round(Number(count) || 1)));
+    for (let i = 0; i < loops; i += 1) {
+      if (!editor.isActive('table')) break;
+      const ok = editor.chain().focus()[action]().run();
+      if (!ok) break;
+    }
+  };
+
+  const getActiveTableDimensions = (): { rows: number; cols: number } => {
+    if (!editor || !editor.isActive('table')) return { rows: 0, cols: 0 };
+    const { $from } = editor.state.selection;
+    for (let d = $from.depth; d > 0; d -= 1) {
+      const node = $from.node(d);
+      if (node.type.name === 'table') {
+        return {
+          rows: node.childCount,
+          cols: node.firstChild ? node.firstChild.childCount : 0,
+        };
+      }
+    }
+    return { rows: 0, cols: 0 };
+  };
+
+  const exitTableBlock = () => {
+    if (!editor) return;
+    const { $from } = editor.state.selection;
+    for (let d = $from.depth; d > 0; d -= 1) {
+      if ($from.node(d).type.name === 'table') {
+        const afterPos = $from.after(d);
+        editor
+          .chain()
+          .focus()
+          .insertContentAt(afterPos, '<p></p>')
+          .setTextSelection(afterPos + 1)
+          .run();
+        return;
+      }
+    }
   };
 
   const handleUploadImageFile = async (file: File) => {
@@ -501,21 +666,53 @@ export const RichArticleEditor: React.FC<RichArticleEditorProps> = ({
       });
       return;
     }
-    const resolvedSrc = resolveUploadedMediaUrl(imgUrl.trim());
-    const safeAlt = imgAlt.trim().replace(/"/g, '&quot;');
-    if (imgCaption.trim()) {
-      const safeCap = imgCaption.trim().replace(/</g, '&lt;');
-      editor
-        .chain()
-        .focus()
-        .insertContent(`<img src="${resolvedSrc}" alt="${safeAlt}" /><p><em>${safeCap}</em></p>`)
-        .run();
+    const permanentSrc = restoreRemoteUploadedMediaUrl(imgUrl.trim());
+    if (imgInsertPreset === 'media-text') {
+      insertMediaTextBlock({
+        src: permanentSrc,
+        alt: imgAlt.trim(),
+        bodyText: imgCaption.trim(),
+      });
     } else {
-      editor.chain().focus().setImage({ src: resolvedSrc, alt: imgAlt.trim() }).run();
+      const presetConfig: Record<
+        'center-100' | 'center-60' | 'left-60' | 'right-60' | 'wrap-left' | 'wrap-right',
+        { widthPct: number; layout: KtnImageLayout }
+      > = {
+        'center-100': { widthPct: 100, layout: 'center' },
+        'center-60': { widthPct: 60, layout: 'center' },
+        'left-60': { widthPct: 60, layout: 'left' },
+        'right-60': { widthPct: 60, layout: 'right' },
+        'wrap-left': { widthPct: 45, layout: 'wrap-left' },
+        'wrap-right': { widthPct: 45, layout: 'wrap-right' },
+      };
+      const { widthPct, layout } = presetConfig[imgInsertPreset];
+      if (imgCaption.trim()) {
+        editor
+          .chain()
+          .focus()
+          .insertContent([
+            { type: 'image', attrs: { src: permanentSrc, alt: imgAlt.trim(), widthPct, layout } },
+            {
+              type: 'paragraph',
+              content: [{ type: 'text', marks: [{ type: 'italic' }], text: imgCaption.trim() }],
+            },
+          ])
+          .run();
+      } else {
+        editor
+          .chain()
+          .focus()
+          .setImage({ src: permanentSrc, alt: imgAlt.trim(), widthPct, layout } as {
+            src: string;
+            alt?: string;
+          })
+          .run();
+      }
     }
     setImgUrl('');
     setImgAlt('');
     setImgCaption('');
+    setImgInsertPreset('center-100');
     setImageModalOpen(false);
   };
 
@@ -553,7 +750,7 @@ export const RichArticleEditor: React.FC<RichArticleEditorProps> = ({
             : 'border border-stone-200 bg-white text-stone-700 hover:bg-stone-100'
         }`;
 
-  const exitCustomBlock = (blockType: 'ktnCallout' | 'ktnInlineCta') => {
+  const exitCustomBlock = (blockType: 'ktnCallout' | 'ktnInlineCta' | 'ktnMediaText') => {
     if (!editor) return;
     const { $from } = editor.state.selection;
     for (let d = $from.depth; d > 0; d -= 1) {
@@ -565,9 +762,93 @@ export const RichArticleEditor: React.FC<RichArticleEditorProps> = ({
     }
   };
 
-  const activeImageAlt = editor.isActive('image')
-    ? String(editor.getAttributes('image').alt || '')
-    : '';
+  const isImageActive = editor.isActive('image');
+  const activeImageAttrs = isImageActive ? editor.getAttributes('image') : null;
+  const activeImageAlt = activeImageAttrs ? String(activeImageAttrs.alt || '') : '';
+  const activeImageWidth = activeImageAttrs ? snapImageWidthPct(activeImageAttrs.widthPct) : 100;
+  const activeImageLayout = normalizeImageLayout(activeImageAttrs?.layout);
+
+  const applyImageWidth = (pct: number) => {
+    const snapped = snapImageWidthPct(pct);
+    if (snapped > 65 && (activeImageLayout === 'wrap-left' || activeImageLayout === 'wrap-right')) {
+      editor.chain().updateAttributes('image', { layout: 'center', widthPct: snapped }).run();
+      return;
+    }
+    editor.chain().updateAttributes('image', { widthPct: snapped }).run();
+  };
+
+  const applyImageLayout = (nextLayout: KtnImageLayout) => {
+    const nextAttrs = resolveImageLayoutAttrs(nextLayout, activeImageWidth);
+    editor.chain().updateAttributes('image', nextAttrs).run();
+  };
+
+  const convertActiveImageToMediaText = () => {
+    if (!isImageActive || !activeImageAttrs) return;
+    const src = restoreRemoteUploadedMediaUrl(String(activeImageAttrs.src || '').trim());
+    const alt = String(activeImageAttrs.alt || '').trim();
+    if (!src) return;
+    editor
+      .chain()
+      .focus()
+      .insertContent({
+        type: 'ktnMediaText',
+        attrs: { src, alt, position: 'left', ratio: '50' },
+        content: [
+          {
+            type: 'paragraph',
+            content: [{ type: 'text', text: 'Nhập nội dung mô tả cạnh ảnh tại đây...' }],
+          },
+        ],
+      })
+      .run();
+  };
+
+  const isMediaTextActive = editor.isActive('ktnMediaText');
+  const getActiveMediaTextPos = (): number | null => {
+    const { $from } = editor.state.selection;
+    for (let d = $from.depth; d > 0; d -= 1) {
+      if ($from.node(d).type.name === 'ktnMediaText') {
+        return $from.before(d);
+      }
+    }
+    return null;
+  };
+  const activeMediaTextPos = isMediaTextActive ? getActiveMediaTextPos() : null;
+  const activeMediaTextAttrs = isMediaTextActive ? editor.getAttributes('ktnMediaText') : null;
+  const activeMediaTextPosSide: KtnMediaTextPosition =
+    activeMediaTextAttrs?.position === 'right' ? 'right' : 'left';
+  const activeMediaTextRatio: KtnMediaTextRatio = normalizeMediaTextRatio(
+    activeMediaTextAttrs?.ratio
+  );
+  const activeMediaTextAlt = String(activeMediaTextAttrs?.alt || '');
+
+  const unwrapActiveMediaText = () => {
+    const pos = getActiveMediaTextPos();
+    if (pos === null) return;
+    const targetNode = editor.state.doc.nodeAt(pos);
+    if (!targetNode || targetNode.type.name !== 'ktnMediaText') return;
+    const src = restoreRemoteUploadedMediaUrl(String(targetNode.attrs.src || '').trim());
+    const alt = String(targetNode.attrs.alt || '').trim();
+    const nextNodes: Array<Record<string, unknown>> = [];
+    if (src) {
+      nextNodes.push({
+        type: 'image',
+        attrs: { src, alt, widthPct: 100, layout: 'center' },
+      });
+    }
+    targetNode.forEach((child) => {
+      nextNodes.push(child.toJSON() as Record<string, unknown>);
+    });
+    if (nextNodes.length === 0) {
+      nextNodes.push({ type: 'paragraph' });
+    }
+    editor
+      .chain()
+      .focus()
+      .insertContentAt({ from: pos, to: pos + targetNode.nodeSize }, nextNodes)
+      .run();
+  };
+
   const activeCalloutVariant = editor.isActive('ktnCallout')
     ? String(editor.getAttributes('ktnCallout').variant || 'tip')
     : '';
@@ -584,6 +865,9 @@ export const RichArticleEditor: React.FC<RichArticleEditorProps> = ({
     return `${p.title} ${p.slug}`.toLowerCase().includes(q);
   });
 
+  const activeTableDims = getActiveTableDimensions();
+  const canMergeOrSplit = Boolean(editor.can().mergeCells() || editor.can().splitCell());
+
   return (
     <div
       className={
@@ -592,9 +876,11 @@ export const RichArticleEditor: React.FC<RichArticleEditorProps> = ({
           : 'rounded-2xl border border-stone-200 bg-white shadow-2xs'
       }
     >
+      {/* Vùng công cụ ghim cố định (thanh chính + thanh chỉnh nhanh bảng/ảnh/hộp) */}
+      <div className={stickyTopClass}>
       {/* Thanh công cụ soạn thảo */}
       <div
-        className={`${stickyTopClass} flex flex-nowrap sm:flex-wrap items-center gap-0.5 overflow-x-auto sm:overflow-visible ${
+        className={`flex flex-nowrap sm:flex-wrap items-center gap-0.5 overflow-x-auto sm:overflow-visible ${
           isDoc
             ? 'border-y border-stone-200/80 bg-white/95 py-1.5 backdrop-blur-xs'
             : 'rounded-t-2xl border-b border-stone-200 bg-stone-50/95 p-2 backdrop-blur-xs'
@@ -648,27 +934,58 @@ export const RichArticleEditor: React.FC<RichArticleEditorProps> = ({
         </button>
         <button
           type="button"
-          onClick={() => editor.chain().focus().setTextAlign('left').run()}
-          className={toolBtn(editor.isActive({ textAlign: 'left' }))}
-          title="Căn trái"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            if (isImageActive) {
+              applyImageLayout('left');
+            } else {
+              editor.chain().focus().setTextAlign('left').run();
+            }
+          }}
+          className={toolBtn(
+            isImageActive
+              ? activeImageLayout === 'left' || activeImageLayout === 'wrap-left'
+              : editor.isActive({ textAlign: 'left' })
+          )}
+          title={isImageActive ? 'Căn ảnh sang trái' : 'Căn trái'}
           aria-label="Căn trái"
         >
           <AlignLeft className="h-3.5 w-3.5" />
         </button>
         <button
           type="button"
-          onClick={() => editor.chain().focus().setTextAlign('center').run()}
-          className={toolBtn(editor.isActive({ textAlign: 'center' }))}
-          title="Căn giữa"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            if (isImageActive) {
+              applyImageLayout('center');
+            } else {
+              editor.chain().focus().setTextAlign('center').run();
+            }
+          }}
+          className={toolBtn(
+            isImageActive ? activeImageLayout === 'center' : editor.isActive({ textAlign: 'center' })
+          )}
+          title={isImageActive ? 'Căn ảnh ra giữa' : 'Căn giữa'}
           aria-label="Căn giữa"
         >
           <AlignCenter className="h-3.5 w-3.5" />
         </button>
         <button
           type="button"
-          onClick={() => editor.chain().focus().setTextAlign('right').run()}
-          className={toolBtn(editor.isActive({ textAlign: 'right' }))}
-          title="Căn phải"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            if (isImageActive) {
+              applyImageLayout('right');
+            } else {
+              editor.chain().focus().setTextAlign('right').run();
+            }
+          }}
+          className={toolBtn(
+            isImageActive
+              ? activeImageLayout === 'right' || activeImageLayout === 'wrap-right'
+              : editor.isActive({ textAlign: 'right' })
+          )}
+          title={isImageActive ? 'Căn ảnh sang phải' : 'Căn phải'}
           aria-label="Căn phải"
         >
           <AlignRight className="h-3.5 w-3.5" />
@@ -728,13 +1045,24 @@ export const RichArticleEditor: React.FC<RichArticleEditorProps> = ({
         </button>
         <button
           type="button"
-          onClick={() => setMediaLibraryOpen(true)}
+          onClick={() => setMediaLibraryTarget({ kind: 'insert' })}
           className={toolBtn(false)}
           title="Chọn lại ảnh từ Kho ảnh dùng chung"
           aria-label="Kho ảnh"
         >
           <FolderOpen className="h-3.5 w-3.5 text-stone-600 sm:mr-1" />
           <span className="hidden md:inline">Kho ảnh</span>
+        </button>
+        <button
+          type="button"
+          data-testid="open-table-picker-btn"
+          onClick={() => setTableModalOpen(true)}
+          className={toolBtn(editor.isActive('table'))}
+          title="Chèn bảng tùy chọn nhiều hàng, nhiều cột"
+          aria-label="Chèn bảng"
+        >
+          <TableIcon className="h-3.5 w-3.5 text-stone-600 sm:mr-1" />
+          <span className="hidden sm:inline">Bảng</span>
         </button>
 
         <div className="relative" ref={insertMenuRef}>
@@ -804,13 +1132,13 @@ export const RichArticleEditor: React.FC<RichArticleEditorProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
                   setInsertMenuOpen(false);
+                  setTableModalOpen(true);
                 }}
                 className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-stone-800 hover:bg-stone-50"
               >
                 <TableIcon className="h-3.5 w-3.5 text-stone-600" />
-                Bảng so sánh (3 cột)
+                Chèn bảng (tùy chọn hàng × cột)
               </button>
               <button
                 type="button"
@@ -866,6 +1194,18 @@ export const RichArticleEditor: React.FC<RichArticleEditorProps> = ({
                 <TableIcon className="h-3.5 w-3.5 text-red-700" />
                 Khối Bảng học phí KTN
               </button>
+              <button
+                type="button"
+                data-testid="insert-media-text-btn"
+                onClick={() => {
+                  insertMediaTextBlock();
+                  setInsertMenuOpen(false);
+                }}
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-stone-800 hover:bg-stone-50"
+              >
+                <Columns2 className="h-3.5 w-3.5 text-red-700" />
+                Nửa ảnh – Nửa chữ (2 cột)
+              </button>
             </div>
           )}
         </div>
@@ -908,70 +1248,361 @@ export const RichArticleEditor: React.FC<RichArticleEditorProps> = ({
 
       {/* Thanh công cụ phụ khi con trỏ nằm trong bảng */}
       {editor.isActive('table') && (
-        <div className="flex flex-wrap items-center gap-1.5 border-b border-gray-200 bg-gray-50 px-3 py-1.5 text-[11px]">
-          <span className="font-bold text-gray-900">Chỉnh bảng:</span>
+        <div
+          data-testid="table-quick-bar"
+          className="flex flex-wrap items-center gap-1.5 border-b border-gray-200 bg-gray-50 px-3 py-2 text-[11px]"
+        >
+          <span
+            data-testid="active-table-size"
+            className="rounded-md border border-gray-200 bg-white px-2 py-0.5 font-bold text-gray-900"
+          >
+            Bảng {activeTableDims.rows}×{activeTableDims.cols}
+          </span>
+
+          <label className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2 py-0.5 font-medium text-gray-700">
+            <span>Số lượng:</span>
+            <select
+              data-testid="table-batch-count"
+              aria-label="Số hàng hoặc cột thêm/xóa mỗi lần bấm"
+              value={tableBatchCount}
+              onChange={(e) => setTableBatchCount(Math.max(1, Math.min(10, Number(e.target.value) || 1)))}
+              className="bg-transparent font-bold text-gray-900 focus:outline-none"
+            >
+              {[1, 2, 3, 4, 5, 6, 8, 10].map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
+
           <button
             type="button"
-            onClick={() => editor.chain().focus().addRowAfter().run()}
+            data-testid="table-add-row-before"
+            onClick={() => runTableBatch('addRowBefore')}
             className="rounded-lg border border-gray-200 bg-white px-2 py-0.5 font-semibold text-gray-800 hover:bg-gray-100"
           >
-            + Thêm hàng
+            + {tableBatchCount > 1 ? `${tableBatchCount} hàng trên` : 'Hàng trên'}
           </button>
           <button
             type="button"
-            onClick={() => editor.chain().focus().addColumnAfter().run()}
+            data-testid="table-add-row-after"
+            onClick={() => runTableBatch('addRowAfter')}
             className="rounded-lg border border-gray-200 bg-white px-2 py-0.5 font-semibold text-gray-800 hover:bg-gray-100"
           >
-            + Thêm cột
+            + {tableBatchCount > 1 ? `${tableBatchCount} hàng dưới` : 'Hàng dưới'}
           </button>
           <button
             type="button"
-            onClick={() => editor.chain().focus().deleteRow().run()}
+            data-testid="table-add-col-before"
+            onClick={() => runTableBatch('addColumnBefore')}
             className="rounded-lg border border-gray-200 bg-white px-2 py-0.5 font-semibold text-gray-800 hover:bg-gray-100"
           >
-            Xóa hàng
+            + {tableBatchCount > 1 ? `${tableBatchCount} cột trái` : 'Cột trái'}
           </button>
           <button
             type="button"
-            onClick={() => editor.chain().focus().deleteColumn().run()}
+            data-testid="table-add-col-after"
+            onClick={() => runTableBatch('addColumnAfter')}
             className="rounded-lg border border-gray-200 bg-white px-2 py-0.5 font-semibold text-gray-800 hover:bg-gray-100"
           >
-            Xóa cột
+            + {tableBatchCount > 1 ? `${tableBatchCount} cột phải` : 'Cột phải'}
+          </button>
+
+          <button
+            type="button"
+            data-testid="table-delete-row"
+            onClick={() => runTableBatch('deleteRow')}
+            className="rounded-lg border border-gray-200 bg-white px-2 py-0.5 font-semibold text-gray-800 hover:bg-gray-100"
+          >
+            Xóa {tableBatchCount > 1 ? `${tableBatchCount} hàng` : 'hàng'}
           </button>
           <button
             type="button"
+            data-testid="table-delete-col"
+            onClick={() => runTableBatch('deleteColumn')}
+            className="rounded-lg border border-gray-200 bg-white px-2 py-0.5 font-semibold text-gray-800 hover:bg-gray-100"
+          >
+            Xóa {tableBatchCount > 1 ? `${tableBatchCount} cột` : 'cột'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => editor.chain().focus().toggleHeaderRow().run()}
+            className="rounded-lg border border-gray-200 bg-white px-2 py-0.5 font-semibold text-gray-800 hover:bg-gray-100"
+          >
+            Hàng tiêu đề
+          </button>
+          {canMergeOrSplit && (
+            <button
+              type="button"
+              onClick={() => editor.chain().focus().mergeOrSplit().run()}
+              className="rounded-lg border border-gray-200 bg-white px-2 py-0.5 font-semibold text-gray-800 hover:bg-gray-100"
+            >
+              Gộp / Tách ô
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={exitTableBlock}
+            className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2 py-0.5 font-semibold text-gray-800 hover:bg-gray-100"
+          >
+            <CornerDownRight className="h-3 w-3" />
+            Xuống dòng ngoài bảng
+          </button>
+          <button
+            type="button"
+            data-testid="table-delete-all"
             onClick={() => editor.chain().focus().deleteTable().run()}
-            className="rounded-lg border border-gray-200 bg-white px-2 py-0.5 font-semibold text-red-700 hover:bg-gray-100"
+            className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2 py-0.5 font-semibold text-red-700 hover:bg-gray-100"
           >
+            <Trash2 className="h-3 w-3" />
             Xóa bảng
           </button>
         </div>
       )}
 
       {/* Thanh chỉnh nhanh khi bấm vào ảnh đã chèn */}
-      {editor.isActive('image') && (
+      {isImageActive && (
         <div
           data-testid="image-quick-bar"
-          className="flex flex-wrap items-center gap-2 border-b border-gray-200 bg-gray-50 px-3 py-1.5 text-[11px]"
+          className="flex flex-col gap-1.5 border-b border-gray-200 bg-gray-50 px-3 py-2 text-[11px]"
         >
-          <span className="font-bold text-gray-900">Mô tả ảnh này:</span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-bold text-gray-800">Kích thước:</span>
+            {[35, 50, 75, 100].map((pct) => {
+              const isSelected = activeImageWidth === pct;
+              return (
+                <button
+                  key={pct}
+                  type="button"
+                  data-testid={`img-size-${pct}`}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => applyImageWidth(pct)}
+                  className={`rounded-lg border px-2 py-0.5 font-semibold transition-colors ${
+                    isSelected
+                      ? 'border-stone-900 bg-stone-900 text-white'
+                      : 'border-gray-200 bg-white text-gray-800 hover:bg-gray-100'
+                  }`}
+                >
+                  {pct}%
+                </button>
+              );
+            })}
+            <input
+              type="range"
+              min={20}
+              max={activeImageLayout === 'wrap-left' || activeImageLayout === 'wrap-right' ? 65 : 100}
+              step={5}
+              value={activeImageWidth}
+              onChange={(e) => applyImageWidth(Number(e.target.value))}
+              data-testid="img-size-slider"
+              aria-label="Tỉ lệ chiều rộng ảnh"
+              className="mx-1 h-1.5 w-24 accent-red-800 cursor-pointer"
+            />
+            <span className="min-w-[32px] font-bold text-stone-700">{activeImageWidth}%</span>
+
+            <span className="mx-0.5 h-4 w-px bg-gray-300" />
+            <span className="font-bold text-gray-800">Bố cục:</span>
+            {(
+              [
+                { id: 'left', label: 'Trái' },
+                { id: 'center', label: 'Giữa' },
+                { id: 'right', label: 'Phải' },
+                { id: 'wrap-left', label: 'Ảnh trái · Chữ ôm' },
+                { id: 'wrap-right', label: 'Ảnh phải · Chữ ôm' },
+              ] as Array<{ id: KtnImageLayout; label: string }>
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                data-testid={`img-layout-${opt.id}`}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => applyImageLayout(opt.id)}
+                className={`rounded-lg border px-2 py-0.5 font-semibold transition-colors ${
+                  activeImageLayout === opt.id
+                    ? 'border-stone-900 bg-stone-900 text-white'
+                    : 'border-gray-200 bg-white text-gray-800 hover:bg-gray-100'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+
+            <button
+              type="button"
+              data-testid="img-convert-media-text"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={convertActiveImageToMediaText}
+              className="ml-auto inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-0.5 font-bold text-red-900 hover:bg-red-100"
+              title="Đổi ảnh thành khối 2 cột: nửa ảnh, nửa chữ"
+            >
+              <Columns2 className="h-3 w-3" />
+              Nửa ảnh · Nửa chữ
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-bold text-gray-900">Mô tả ảnh:</span>
+            <input
+              type="text"
+              value={activeImageAlt}
+              onChange={(e) =>
+                editor.chain().updateAttributes('image', { alt: e.target.value }).run()
+              }
+              placeholder="Nhập mô tả ngắn cho Google hiểu ảnh..."
+              className="min-h-[30px] flex-1 rounded-lg border border-gray-200 bg-white px-2.5 text-xs text-gray-900 focus:border-gray-900 focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => setMediaLibraryTarget({ kind: 'replaceImage' })}
+              className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-gray-200 bg-white px-2.5 font-semibold text-gray-800 hover:bg-gray-100"
+            >
+              <FolderOpen className="h-3 w-3" />
+              Đổi ảnh
+            </button>
+            <button
+              type="button"
+              onClick={() => editor.chain().focus().deleteSelection().run()}
+              className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-gray-200 bg-white px-2.5 font-semibold text-red-700 hover:bg-gray-100"
+            >
+              <Trash2 className="h-3 w-3" />
+              Xóa ảnh
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Thanh chỉnh nhanh khi đang ở trong khối Nửa ảnh – Nửa chữ */}
+      {isMediaTextActive && activeMediaTextPos !== null && (
+        <div
+          data-testid="media-text-quick-bar"
+          className="flex flex-col gap-1.5 border-b border-gray-200 bg-gray-50 px-3 py-2 text-[11px]"
+        >
           <input
-            type="text"
-            value={activeImageAlt}
-            onChange={(e) =>
-              editor.chain().updateAttributes('image', { alt: e.target.value }).run()
-            }
-            placeholder="Nhập mô tả ngắn cho Google hiểu ảnh..."
-            className="min-h-[30px] flex-1 rounded-lg border border-gray-200 bg-white px-2.5 text-xs text-gray-900 focus:border-gray-900 focus:outline-none"
+            ref={mediaTextFileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (file && activeMediaTextPos !== null) {
+                void uploadFileForMediaText(file, activeMediaTextPos);
+              }
+            }}
           />
-          <button
-            type="button"
-            onClick={() => editor.chain().focus().deleteSelection().run()}
-            className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-gray-200 bg-white px-2.5 font-semibold text-red-700 hover:bg-gray-100"
-          >
-            <Trash2 className="h-3 w-3" />
-            Xóa ảnh
-          </button>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-bold text-gray-900">Nửa ảnh – Nửa chữ:</span>
+            <button
+              type="button"
+              data-testid="media-text-pos-left"
+              onClick={() =>
+                editor.chain().focus().updateAttributes('ktnMediaText', { position: 'left' }).run()
+              }
+              className={`rounded-lg border px-2 py-0.5 font-semibold ${
+                activeMediaTextPosSide === 'left'
+                  ? 'border-stone-900 bg-stone-900 text-white'
+                  : 'border-gray-200 bg-white text-gray-800 hover:bg-gray-100'
+              }`}
+            >
+              Ảnh trái · Chữ phải
+            </button>
+            <button
+              type="button"
+              data-testid="media-text-pos-right"
+              onClick={() =>
+                editor.chain().focus().updateAttributes('ktnMediaText', { position: 'right' }).run()
+              }
+              className={`rounded-lg border px-2 py-0.5 font-semibold ${
+                activeMediaTextPosSide === 'right'
+                  ? 'border-stone-900 bg-stone-900 text-white'
+                  : 'border-gray-200 bg-white text-gray-800 hover:bg-gray-100'
+              }`}
+            >
+              Chữ trái · Ảnh phải
+            </button>
+
+            <span className="mx-0.5 h-4 w-px bg-gray-300" />
+            <span className="font-bold text-gray-800">Tỉ lệ:</span>
+            {(
+              [
+                { id: '35', label: '35 / 65' },
+                { id: '50', label: '50 / 50' },
+                { id: '60', label: '60 / 40' },
+              ] as Array<{ id: KtnMediaTextRatio; label: string }>
+            ).map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                data-testid={`media-text-ratio-${r.id}`}
+                onClick={() =>
+                  editor.chain().focus().updateAttributes('ktnMediaText', { ratio: r.id }).run()
+                }
+                className={`rounded-lg border px-2 py-0.5 font-semibold ${
+                  activeMediaTextRatio === r.id
+                    ? 'border-stone-900 bg-stone-900 text-white'
+                    : 'border-gray-200 bg-white text-gray-800 hover:bg-gray-100'
+                }`}
+              >
+                {r.label}
+              </button>
+            ))}
+
+            <button
+              type="button"
+              onClick={() => mediaTextFileInputRef.current?.click()}
+              className="ml-auto inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2 py-0.5 font-semibold text-gray-800 hover:bg-gray-100"
+            >
+              <Upload className="h-3 w-3" />
+              Tải ảnh
+            </button>
+            <button
+              type="button"
+              onClick={() => setMediaLibraryTarget({ kind: 'mediaText', pos: activeMediaTextPos })}
+              className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2 py-0.5 font-semibold text-gray-800 hover:bg-gray-100"
+            >
+              <FolderOpen className="h-3 w-3" />
+              Kho ảnh
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-bold text-gray-800">Mô tả ảnh:</span>
+            <input
+              type="text"
+              value={activeMediaTextAlt}
+              onChange={(e) =>
+                editor.chain().updateAttributes('ktnMediaText', { alt: e.target.value }).run()
+              }
+              placeholder="Nhập mô tả ảnh (Alt)..."
+              className="min-h-[28px] flex-1 rounded-lg border border-gray-200 bg-white px-2.5 text-xs text-gray-900 focus:border-gray-900 focus:outline-none"
+            />
+            <button
+              type="button"
+              data-testid="media-text-unwrap"
+              onClick={unwrapActiveMediaText}
+              className="rounded-lg border border-gray-200 bg-white px-2 py-0.5 font-semibold text-gray-800 hover:bg-gray-100"
+            >
+              Tách về ảnh thường
+            </button>
+            <button
+              type="button"
+              onClick={() => exitCustomBlock('ktnMediaText')}
+              className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2 py-0.5 font-semibold text-gray-800 hover:bg-gray-100"
+            >
+              <CornerDownRight className="h-3 w-3" />
+              Xuống dòng ngoài khối
+            </button>
+            <button
+              type="button"
+              onClick={() => editor.chain().focus().deleteNode('ktnMediaText').run()}
+              className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2 py-0.5 font-semibold text-red-700 hover:bg-gray-100"
+            >
+              <Trash2 className="h-3 w-3" />
+              Xóa khối
+            </button>
+          </div>
         </div>
       )}
 
@@ -1030,6 +1661,7 @@ export const RichArticleEditor: React.FC<RichArticleEditorProps> = ({
           </button>
         </div>
       )}
+      </div>
 
       <style>{`
         .ktn-article-editor-prose h2 { font-size: 1.3rem; font-weight: 800; margin: 1.1rem 0 0.5rem; color: #111827; }
@@ -1043,9 +1675,11 @@ export const RichArticleEditor: React.FC<RichArticleEditorProps> = ({
         .ktn-article-editor-prose a { color: #b91c1c; font-weight: 600; text-decoration: underline; }
         .ktn-article-editor-prose img { max-width: 100%; border-radius: 0.75rem; margin: 0.75rem auto; display: block; border: 1px solid #e5e7eb; cursor: pointer; }
         .ktn-article-editor-prose img.ProseMirror-selectednode { outline: 2px solid #991b1b; outline-offset: 2px; }
-        .ktn-article-editor-prose table { width: 100%; border-collapse: collapse; margin: 0.8rem 0; font-size: 0.85rem; }
-        .ktn-article-editor-prose th { background: #f9fafb; color: #111827; padding: 0.5rem 0.65rem; border: 1px solid #e5e7eb; text-align: left; font-weight: 600; }
-        .ktn-article-editor-prose td { padding: 0.5rem 0.65rem; border: 1px solid #e5e7eb; }
+        .ktn-article-editor-prose .tableWrapper { overflow-x: auto; max-width: 100%; margin: 0.8rem 0; }
+        .ktn-article-editor-prose table { width: 100%; min-width: 100%; border-collapse: collapse; table-layout: auto; margin: 0; font-size: 0.85rem; }
+        .ktn-article-editor-prose th { background: #f9fafb; color: #111827; padding: 0.5rem 0.65rem; border: 1px solid #e5e7eb; text-align: left; font-weight: 600; min-width: 72px; vertical-align: top; }
+        .ktn-article-editor-prose td { padding: 0.5rem 0.65rem; border: 1px solid #e5e7eb; min-width: 72px; vertical-align: top; }
+        .ktn-article-editor-prose .selectedCell { background: rgba(185, 28, 28, 0.08); }
         .ktn-article-editor-prose .ktn-callout { margin: 0.8rem 0; padding: 0.8rem 1rem; border-radius: 0.65rem; border: 1px solid #e5e7eb; border-left: 3px solid #111827; background: #f9fafb; }
         .ktn-article-editor-prose .ktn-callout-expert { border-color: #e5e7eb; border-left: 3px solid #b91c1c; background: #f9fafb; }
         .ktn-article-editor-prose .ktn-inline-cta { margin: 0.85rem 0; padding: 0.8rem 1rem; border-radius: 0.65rem; border: 1px solid #e5e7eb; border-left: 3px solid #b91c1c; background: #f9fafb; }
@@ -1054,6 +1688,7 @@ export const RichArticleEditor: React.FC<RichArticleEditorProps> = ({
         .ktn-article-editor-prose details { border: 1px solid #e5e7eb; border-radius: 0.65rem; padding: 0.65rem 0.85rem; margin: 0.75rem 0; background: #fafafa; }
         .ktn-article-editor-prose summary { font-weight: 700; cursor: pointer; }
         .ktn-article-editor-prose p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: #a8a29e; float: left; height: 0; pointer-events: none; }
+        ${buildBlogImageLayoutCss('.ktn-article-editor-prose')}
       `}</style>
       <BubbleMenu
         editor={editor}
@@ -1109,6 +1744,7 @@ export const RichArticleEditor: React.FC<RichArticleEditorProps> = ({
           <button type="button" onClick={() => handleInsertSlashTemplate('', 'h2')} className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 font-semibold hover:bg-stone-100">Đề mục H2</button>
           <button type="button" onClick={() => handleInsertSlashTemplate('', 'h3')} className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 font-semibold hover:bg-stone-100">Mục nhỏ H3</button>
           <button type="button" onClick={() => handleInsertSlashTemplate('', 'media')} className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 font-semibold hover:bg-stone-100">Ảnh từ Kho</button>
+          <button type="button" onClick={() => handleInsertSlashTemplate('', 'media-text')} className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 font-semibold hover:bg-stone-100">Nửa ảnh · Nửa chữ</button>
           <button type="button" onClick={() => handleInsertSlashTemplate('', 'table')} className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 font-semibold hover:bg-stone-100">Bảng so sánh</button>
           <button type="button" onClick={() => handleInsertSlashTemplate('<div data-ktn-callout="expert" class="ktn-callout ktn-callout-expert"><p><strong>Góc chuyên gia Khổng Tử Nhí:</strong> Nhận định từ giáo viên bộ môn.</p></div>')} className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 font-semibold hover:bg-stone-100">Góc chuyên gia</button>
           <button type="button" onClick={() => handleInsertSlashTemplate(getInlineCtaHtml(ctaPreset))} className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 font-semibold hover:bg-stone-100">Thẻ mời tư vấn</button>
@@ -1224,10 +1860,46 @@ export const RichArticleEditor: React.FC<RichArticleEditorProps> = ({
               />
             </div>
 
+            <div>
+              <label className="mb-1.5 block text-[11px] font-bold text-stone-700">
+                Kiểu hiển thị khi chèn
+              </label>
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                {(
+                  [
+                    { id: 'center-100', label: 'Đầy khung (100%)' },
+                    { id: 'center-60', label: 'Vừa giữa (60%)' },
+                    { id: 'left-60', label: 'Căn trái (60%)' },
+                    { id: 'right-60', label: 'Căn phải (60%)' },
+                    { id: 'wrap-left', label: 'Ảnh trái · Chữ ôm' },
+                    { id: 'wrap-right', label: 'Ảnh phải · Chữ ôm' },
+                    { id: 'media-text', label: 'Nửa ảnh · Nửa chữ' },
+                  ] as const
+                ).map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    data-testid={`img-preset-${preset.id}`}
+                    onClick={() => setImgInsertPreset(preset.id)}
+                    className={`rounded-xl border px-2.5 py-2 text-left text-[11px] font-bold transition ${
+                      imgInsertPreset === preset.id
+                        ? 'border-red-800 bg-red-50 text-red-900'
+                        : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="flex justify-end gap-2 pt-1">
               <button
                 type="button"
-                onClick={() => setImageModalOpen(false)}
+                onClick={() => {
+                  setImgInsertPreset('center-100');
+                  setImageModalOpen(false);
+                }}
                 className="min-h-[38px] rounded-xl border border-stone-300 px-3.5 text-xs font-bold text-stone-700"
               >
                 Hủy
@@ -1460,18 +2132,168 @@ export const RichArticleEditor: React.FC<RichArticleEditorProps> = ({
         </div>
       )}
 
+      {/* Hộp thoại chọn kích thước & chèn bảng nhiều hàng/cột */}
+      {tableModalOpen && (
+        <div
+          data-testid="table-picker-modal"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Chèn bảng nhiều hàng, nhiều cột"
+        >
+          <div className="w-full max-w-sm space-y-3.5 rounded-2xl border border-stone-200 bg-white p-4 shadow-xl">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-extrabold text-stone-900">Chèn bảng nội dung</h3>
+                <p className="text-[11px] text-stone-500">Chọn nhanh bằng ô hoặc nhập số hàng, số cột bất kỳ</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setTableHoverGrid(null);
+                  setTableModalOpen(false);
+                }}
+                aria-label="Đóng"
+                className="rounded-lg p-1 text-stone-500 hover:bg-stone-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Lưới 8×8 chọn nhanh bằng chuột */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] font-semibold text-stone-700">
+                <span>Chọn nhanh:</span>
+                <span className="text-red-700">
+                  {tableHoverGrid
+                    ? `${tableHoverGrid.rows} hàng × ${tableHoverGrid.cols} cột`
+                    : `${tableRowsInput} hàng × ${tableColsInput} cột`}
+                </span>
+              </div>
+              <div
+                onMouseLeave={() => setTableHoverGrid(null)}
+                className="inline-grid grid-cols-8 gap-1 rounded-xl border border-stone-200 bg-stone-50 p-2 w-full"
+              >
+                {Array.from({ length: 8 }, (_, rIdx) =>
+                  Array.from({ length: 8 }, (_, cIdx) => {
+                    const r = rIdx + 1;
+                    const c = cIdx + 1;
+                    const active = tableHoverGrid
+                      ? r <= tableHoverGrid.rows && c <= tableHoverGrid.cols
+                      : false;
+                    return (
+                      <button
+                        key={`${r}-${c}`}
+                        type="button"
+                        onMouseEnter={() => setTableHoverGrid({ rows: r, cols: c })}
+                        onClick={() => handleInsertCustomTable(r, c)}
+                        aria-label={`Chèn bảng ${r} hàng ${c} cột`}
+                        className={`h-5 rounded border transition-colors ${
+                          active
+                            ? 'border-red-700 bg-red-700/15'
+                            : 'border-stone-200 bg-white hover:border-stone-400'
+                        }`}
+                      />
+                    );
+                  })
+                )}
+              </div>
+            </div>
+
+            {/* Nhập số hàng × số cột tùy ý (lên đến 30 hàng × 12 cột) */}
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
+              <div>
+                <label className="mb-1 block text-[11px] font-bold text-stone-700">
+                  Số hàng (1–30)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={30}
+                  data-testid="table-rows-input"
+                  value={tableRowsInput}
+                  onChange={(e) =>
+                    setTableRowsInput(Math.max(1, Math.min(30, Number(e.target.value) || 1)))
+                  }
+                  className="h-9 w-full rounded-xl border border-stone-300 px-3 text-xs font-semibold text-stone-900 focus:border-stone-900 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-bold text-stone-700">
+                  Số cột (1–12)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={12}
+                  data-testid="table-cols-input"
+                  value={tableColsInput}
+                  onChange={(e) =>
+                    setTableColsInput(Math.max(1, Math.min(12, Number(e.target.value) || 1)))
+                  }
+                  className="h-9 w-full rounded-xl border border-stone-300 px-3 text-xs font-semibold text-stone-900 focus:border-stone-900 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-stone-700">
+              <input
+                type="checkbox"
+                checked={tableWithHeader}
+                onChange={(e) => setTableWithHeader(e.target.checked)}
+                className="h-4 w-4 rounded border-stone-300 accent-red-800"
+              />
+              Có hàng tiêu đề ở dòng đầu (in đậm)
+            </label>
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setTableHoverGrid(null);
+                  setTableModalOpen(false);
+                }}
+                className="min-h-[36px] rounded-xl border border-stone-300 px-3.5 text-xs font-bold text-stone-700"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                data-testid="confirm-insert-table-btn"
+                onClick={() => handleInsertCustomTable(tableRowsInput, tableColsInput)}
+                className="min-h-[36px] rounded-xl bg-red-800 px-4 text-xs font-bold text-white hover:bg-red-900"
+              >
+                Chèn bảng ngay
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <Suspense fallback={null}>
-        {mediaLibraryOpen && (
+        {mediaLibraryTarget && (
           <LazyBlogMediaLibraryModal
-            open={mediaLibraryOpen}
-            onClose={() => setMediaLibraryOpen(false)}
+            open={Boolean(mediaLibraryTarget)}
+            onClose={() => setMediaLibraryTarget(null)}
             onSelect={(item) => {
-              const url = resolveUploadedMediaUrl(item.fileUrl);
-              editor
-                .chain()
-                .focus()
-                .setImage({ src: url, alt: item.altText || item.fileName || 'Hình ảnh KTN' })
-                .run();
+              const url = restoreRemoteUploadedMediaUrl(item.fileUrl);
+              const alt = item.altText || item.fileName || 'Hình ảnh KTN';
+              if (mediaLibraryTarget.kind === 'replaceImage') {
+                editor.chain().focus().updateAttributes('image', { src: url, alt }).run();
+              } else if (mediaLibraryTarget.kind === 'mediaText') {
+                const targetNode = editor.state.doc.nodeAt(mediaLibraryTarget.pos);
+                if (targetNode && targetNode.type.name === 'ktnMediaText') {
+                  const tr = editor.state.tr.setNodeMarkup(mediaLibraryTarget.pos, undefined, {
+                    ...targetNode.attrs,
+                    src: url,
+                    alt: String(targetNode.attrs.alt || '').trim() || alt,
+                  });
+                  editor.view.dispatch(tr);
+                }
+              } else {
+                editor.chain().focus().setImage({ src: url, alt }).run();
+              }
+              setMediaLibraryTarget(null);
             }}
           />
         )}

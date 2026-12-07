@@ -66,6 +66,10 @@ export interface KtnCourse {
   lessonsCount: number;
   price: number;
   oldPrice: number;
+  monthlyPrice?: number | null;
+  combo3MonthsPrice?: number | null;
+  isCustomPrice?: boolean;
+  sortOrder?: number;
   thumb?: string | null;
   demoVideoUrl?: string | null;
   demoDurationSeconds?: number;
@@ -105,17 +109,55 @@ export interface KtnLearningMaterial {
   httpStatus?: number;
 }
 
+export interface KtnHomeworkStructuredTask {
+  order: number;
+  skill: 'listening' | 'reading' | 'writing' | 'mock_exam' | string;
+  label: string;
+  audioFileHint?: string | null;
+  audioMatchKey?: string | null;
+  pages: string;
+  startPage?: number;
+  endPage?: number;
+  pdfStartPage?: number;
+  pdfEndPage?: number;
+  exerciseRange?: string;
+  howTo?: string;
+}
+
+export interface KtnHomeworkStudyGuide {
+  steps: string[];
+  tips: string[];
+  submissionGuide?: string;
+}
+
+export interface KtnHomeworkMockExam {
+  title: string;
+  startPage: string;
+  pdfStartPage?: number;
+  pdfEndPage?: number;
+  audioFileHint: string;
+  note?: string;
+}
+
 export interface KtnHomeworkAssignment {
   assigned: boolean;
   mandatory?: boolean;
   title?: string;
   instructions?: string;
   relatedPages?: string | null;
+  sbtStartPage?: number;
+  sbtEndPage?: number;
+  sbtPdfOffset?: number;
+  sbtPdfStartPage?: number;
+  sbtPdfEndPage?: number;
   allowedTypes?: string[];
   maxFiles?: number;
   deadline?: string | null;
   completionCriteria?: string | null;
   sampleAttachmentUrl?: string | null;
+  structuredTasks?: KtnHomeworkStructuredTask[];
+  studyGuide?: KtnHomeworkStudyGuide | null;
+  mockExam?: KtnHomeworkMockExam | null;
   updatedBy?: string;
   updatedAt?: string;
 }
@@ -1484,12 +1526,19 @@ export interface ConsultationBotFlow {
   welcome_message: string;
   root_buttons: {
     kids: string;
+    giasu?: string;
     adult: string;
     support?: string;
     trial: string;
     handoff: string;
   };
   support_intro?: string;
+  giasu_intro?: string;
+  giasu_branches?: {
+    cap1: ConsultationBotFlowBranch;
+    cap2: ConsultationBotFlowBranch;
+    cap3: ConsultationBotFlowBranch;
+  };
   kids_intro: string;
   kids_branches: {
     age_4_6: ConsultationBotFlowBranch;
@@ -1524,6 +1573,9 @@ export interface ConsultationCatalogCourse {
   id: string;
   title: string;
   price: number;
+  monthlyPrice?: number | null;
+  combo3MonthsPrice?: number | null;
+  shortTermMode?: 'full_month' | 'prorate_daily';
   duration?: string;
   ageGroup?: string;
   description?: string;
@@ -2134,6 +2186,64 @@ export interface KtnBlogWriterRecord {
   created_at?: string | null;
   updated_at?: string | null;
   updated_by?: string | null;
+}
+
+export type KtnCoursePriceEntry =
+  | number
+  | {
+      title?: string;
+      price?: number;
+      price_3m?: number;
+      price3m?: number;
+      three_months?: number;
+      threeMonths?: number;
+      short_term_mode?: 'full_month' | 'prorate_daily' | string;
+    };
+
+export interface KtnPaymentConfigRecord {
+  id?: string;
+  bank_id?: string;
+  bank_name?: string;
+  account_no?: string;
+  account_name?: string;
+  default_amount?: number;
+  auto_approve_webhook?: boolean;
+  course_prices?: Record<string, KtnCoursePriceEntry>;
+  updated_at?: string | null;
+  updated_by?: string | null;
+}
+
+export interface KtnStandardPlanPrices {
+  monthly: number;
+  twoMonths: number;
+  threeMonths: number;
+  bundle: number;
+  shortTermMode?: 'full_month' | 'prorate_daily';
+}
+
+export interface KtnAdminCourseCatalogItem {
+  courseId: string;
+  id: string;
+  code: string;
+  title: string;
+  shortTitle: string;
+  badge: string;
+  ageGroup: string;
+  lessonsCount: number;
+  oldPrice: number;
+  thumbUrl: string;
+  isBundle: boolean;
+  bundleCourseIds: string[];
+  active: boolean;
+  sortOrder: number;
+  inDatabase: boolean;
+  customPrice: number | null;
+  customPrice3m: number | null;
+  price: number;
+  monthlyPrice: number | null;
+  combo3MonthsPrice: number | null;
+  isCustomPrice: boolean;
+  updatedAt?: string | null;
 }
 
 

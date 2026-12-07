@@ -198,6 +198,42 @@ async function runTests() {
     results.push('[PASS] T6: resolveTargetUrl resolves hash, relative, and absolute URLs');
   }
 
+  // Test 7: Consecutive 401/403 responses trigger AUTH_BACKOFF and fresh setCredentials clears it
+  {
+    let fetchCount = 0;
+    let returnStatus = 401;
+    const poller = new KtnNotificationPoller({
+      apiBase: 'https://khongtunhi.com',
+      fetchImpl: createMockFetch(() => {
+        fetchCount += 1;
+        if (returnStatus === 200) {
+          return { status: 200, body: { ok: true, unreadCount: 1, notifications: [] } };
+        }
+        return { status: returnStatus, body: { ok: false } };
+      })
+    });
+    poller.setCredentials({ email: 'hs@khongtunhi.com', token: 'expired-1' });
+    const first401 = await poller.pollNow();
+    assert.strictEqual(first401.unauthorized, true);
+    assert.strictEqual(first401.backedOff, false);
+    const second401 = await poller.pollNow();
+    assert.strictEqual(second401.unauthorized, true);
+    assert.strictEqual(second401.backedOff, true);
+    assert.strictEqual(fetchCount, 2);
+
+    const skippedPoll = await poller.pollNow();
+    assert.strictEqual(skippedPoll.skipped, true);
+    assert.strictEqual(skippedPoll.reason, 'AUTH_BACKOFF');
+    assert.strictEqual(fetchCount, 2);
+
+    returnStatus = 200;
+    poller.setCredentials({ email: 'hs@khongtunhi.com', token: 'fresh-jwt' });
+    const recovered = await poller.pollNow();
+    assert.strictEqual(recovered.ok, true);
+    assert.strictEqual(fetchCount, 3);
+    results.push('[PASS] T7: Consecutive 401/403 triggers 10m AUTH_BACKOFF and fresh credentials reset it');
+  }
+
   console.log(results.join('\n'));
   console.log(`\nKTN-DESKTOP POLLER TESTS: ${results.length}/${results.length} PASSED`);
 }

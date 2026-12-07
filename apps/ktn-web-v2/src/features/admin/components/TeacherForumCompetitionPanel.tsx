@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CheckCircle2,
@@ -296,6 +296,12 @@ export const TeacherForumCompetitionPanel: React.FC<TeacherForumCompetitionPanel
   const [selectedMonth, setSelectedMonth] = useState<string>(defaultMonth);
   const [periodType, setPeriodType] = useState<'month' | 'week'>('month');
   const [subView, setSubView] = useState<'leaderboard' | 'moderation' | 'events'>('leaderboard');
+  useEffect(() => {
+    if (isOpsManager && subView === 'moderation') {
+      setSubView('leaderboard');
+    }
+  }, [isOpsManager, subView]);
+  const effectiveSubView = isOpsManager && subView === 'moderation' ? 'leaderboard' : subView;
   const [searchText, setSearchText] = useState<string>(initialTeacherEmail || '');
   const [moderationFilter, setModerationFilter] = useState<'all' | 'unanswered' | 'overdue' | 'claimed' | 'answered' | 'hidden'>('all');
 
@@ -332,7 +338,7 @@ export const TeacherForumCompetitionPanel: React.FC<TeacherForumCompetitionPanel
       }
       return ktnApi.getForumQuestions({ status: 'all' });
     },
-    enabled: subView === 'moderation' || isDemoMode,
+    enabled: !isOpsManager && (effectiveSubView === 'moderation' || isDemoMode),
   });
 
   const emptyReport = useMemo<KtnForumLeaderboardResponse>(
@@ -554,7 +560,7 @@ export const TeacherForumCompetitionPanel: React.FC<TeacherForumCompetitionPanel
   );
   const resolvedPct =
     sla && sla.totalVisibleQuestions > 0
-      ? Math.round((sla.answeredCount / sla.totalVisibleQuestions) * 100)
+      ? Math.round((sla.resolvedCount / sla.totalVisibleQuestions) * 100)
       : 0;
 
   return (
@@ -864,11 +870,15 @@ export const TeacherForumCompetitionPanel: React.FC<TeacherForumCompetitionPanel
                   label: tr(`Xếp hạng (${filteredLeaderboard.length})`, `Leaderboard (${filteredLeaderboard.length})`),
                   icon: Trophy,
                 },
-                {
-                  id: 'moderation',
-                  label: tr('Kiểm duyệt', 'Moderation'),
-                  icon: ShieldCheck,
-                },
+                ...(!isOpsManager
+                  ? [
+                      {
+                        id: 'moderation' as const,
+                        label: tr('Kiểm duyệt', 'Moderation'),
+                        icon: ShieldCheck,
+                      },
+                    ]
+                  : []),
                 {
                   id: 'events',
                   label: tr(`Nhật ký (${filteredEvents.length})`, `Log (${filteredEvents.length})`),
@@ -884,7 +894,7 @@ export const TeacherForumCompetitionPanel: React.FC<TeacherForumCompetitionPanel
                   data-testid={`admin-competition-view-${tab.id}`}
                   onClick={() => setSubView(tab.id)}
                   className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-bold transition-colors ${
-                    subView === tab.id
+                    effectiveSubView === tab.id
                       ? 'bg-red-800 text-white shadow-2xs'
                       : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
                   }`}
@@ -919,7 +929,7 @@ export const TeacherForumCompetitionPanel: React.FC<TeacherForumCompetitionPanel
         </div>
 
         {/* SUB-VIEW 1: LEADERBOARD */}
-        {subView === 'leaderboard' && (
+        {effectiveSubView === 'leaderboard' && (
           <div className="mt-3">
             {reportQuery.isLoading ? (
               <div className="flex items-center justify-center gap-2 py-8 text-xs text-stone-500">
@@ -1119,7 +1129,7 @@ export const TeacherForumCompetitionPanel: React.FC<TeacherForumCompetitionPanel
         )}
 
         {/* SUB-VIEW 2: MODERATION */}
-        {subView === 'moderation' && (
+        {!isOpsManager && effectiveSubView === 'moderation' && (
           <div className="mt-3 space-y-3">
             <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-1">
               {(
@@ -1362,7 +1372,7 @@ export const TeacherForumCompetitionPanel: React.FC<TeacherForumCompetitionPanel
         )}
 
         {/* SUB-VIEW 3: POINT EVENT LOG */}
-        {subView === 'events' && (
+        {effectiveSubView === 'events' && (
           <div className="mt-3">
             {filteredEvents.length === 0 ? (
               <p className="rounded-xl border border-dashed border-stone-200 bg-stone-50 py-8 text-center text-xs text-stone-500">

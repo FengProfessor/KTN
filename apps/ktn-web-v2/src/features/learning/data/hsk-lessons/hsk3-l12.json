@@ -1,0 +1,1864 @@
+{
+  "key": "6b0300000000000000000003:12",
+  "courseId": "6b0300000000000000000003",
+  "lessonNum": 12,
+  "overlay": {
+    "key": "6b0300000000000000000003:12",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 12,
+    "documentMode": "sbt",
+    "titleVi": "Bài 12: 这个季节天气变化很快 — Sách bài tập trang 103–111",
+    "pages": [
+      {
+        "pdfPage": 103,
+        "printedPage": 103,
+        "skill": "writing",
+        "sectionBadge": "Trang 103 · Luyện chữ Hán (Bài 12)",
+        "sectionGuideVi": "Tập viết chuẩn nét các chữ Hán trọng tâm của bài, rồi chụp ảnh vở gửi thầy/cô chấm ngay tại đây.",
+        "cropY": {
+          "top": 5.0,
+          "bottom": 88.0
+        },
+        "inlineAction": "photo_writing",
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 104,
+        "printedPage": 104,
+        "skill": "reading",
+        "sectionBadge": "Trang 104 · Chọn từ điền chỗ trống (Câu 1–5)",
+        "sectionGuideVi": "Chạm trực tiếp vào dấu ngoặc trống để chọn từ thích hợp điền vào câu.",
+        "cropY": {
+          "top": 8.0,
+          "bottom": 89.0
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l12-v1",
+            "infoPos": {
+              "x": 91.5,
+              "y": 72.21
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 36.81,
+              "y": 71.38,
+              "w": 6.64,
+              "h": 1.66
+            },
+            "pickChoices": [
+              "开花",
+              "四季",
+              "街",
+              "变成",
+              "地方"
+            ]
+          },
+          {
+            "questionId": "hsk3-l12-v2",
+            "infoPos": {
+              "x": 91.5,
+              "y": 74.94
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 40.76,
+              "y": 74.11,
+              "w": 6.64,
+              "h": 1.66
+            },
+            "pickChoices": [
+              "开花",
+              "四季",
+              "街",
+              "变成",
+              "地方"
+            ]
+          },
+          {
+            "questionId": "hsk3-l12-v3",
+            "infoPos": {
+              "x": 91.5,
+              "y": 77.67
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 32.69,
+              "y": 76.84,
+              "w": 6.64,
+              "h": 1.66
+            },
+            "pickChoices": [
+              "开花",
+              "四季",
+              "街",
+              "变成",
+              "地方"
+            ]
+          },
+          {
+            "questionId": "hsk3-l12-v4",
+            "infoPos": {
+              "x": 91.5,
+              "y": 80.37
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 56.39,
+              "y": 79.57,
+              "w": 6.64,
+              "h": 1.6
+            },
+            "pickChoices": [
+              "开花",
+              "四季",
+              "街",
+              "变成",
+              "地方"
+            ]
+          },
+          {
+            "questionId": "hsk3-l12-v5",
+            "infoPos": {
+              "x": 91.5,
+              "y": 83.11
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 36.89,
+              "y": 82.3,
+              "w": 6.55,
+              "h": 1.6
+            },
+            "pickChoices": [
+              "开花",
+              "四季",
+              "街",
+              "变成",
+              "地方"
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 105,
+        "printedPage": 105,
+        "skill": "listening",
+        "sectionBadge": "Trang 105 · Nghe Phần 1 (Câu 1–3)",
+        "sectionGuideVi": "Chạm ▶ bên trái từng câu để nghe băng và xem gạch chân đỏ + lời thoại chữ Hán chạy theo giọng đọc, rồi chọn tranh A–D.",
+        "cropY": {
+          "top": 6.0,
+          "bottom": 84.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l12-sbt-p1",
+            "label": "Nghe Phần 1",
+            "align": "left",
+            "pos": {
+              "x": 70.0,
+              "y": 18.2
+            },
+            "trackMatch": "hsk3-sbt-12.mp3",
+            "startSec": 40.75
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l12-sbt-ex1",
+            "trackMatch": "hsk3-sbt-12.mp3",
+            "startSec": 52.75,
+            "endSec": 73.05,
+            "rect": {
+              "x": 22.0,
+              "y": 54.79,
+              "w": 22.0,
+              "h": 1.5
+            },
+            "speaker": "Ví dụ Phần 1",
+            "textZh": "例如：男：喂，请问张经理在吗？\n女：他正在开会，您半个小时以后再打，好吗？",
+            "textVi": "Ví dụ · Nam: A lô, xin hỏi Giám đốc Trương có ở đó không ạ? · Nữ: Anh ấy đang họp, anh gọi lại sau nửa tiếng nữa nhé!",
+            "style": "underline",
+            "pinyin": "Lìrú: Nán: Wèi, qǐngwèn Zhāng jīnglǐ zài ma? / Nǚ: Tā zhèngzài kāihuì, nín bàn ge xiǎoshí yǐhòu zài dǎ, hǎo ma?"
+          },
+          {
+            "id": "hsk3-l12-q1-line",
+            "trackMatch": "hsk3-sbt-12.mp3",
+            "startSec": 79.4,
+            "endSec": 106.8,
+            "rect": {
+              "x": 15.57,
+              "y": 64.0,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 1",
+            "textZh": "好像要下雨了，我没带雨伞。没关系，前面有个商店，咱们去买一把。",
+            "pinyin": "hǎo xiàng yào xià yǔ le ， wǒ méi dài yǔ sǎn 。 méi guān xì ， qián miàn yǒu gè shāng diàn ， zán men qù mǎi yī bǎ 。",
+            "textVi": "Nam: Hình như sắp mưa rồi, mình không mang ô. Nữ: Không sao đâu, phía trước có một cửa hàng, chúng mình qua mua một chiếc.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-q2-line",
+            "trackMatch": "hsk3-sbt-12.mp3",
+            "startSec": 112.6,
+            "endSec": 132.5,
+            "rect": {
+              "x": 15.48,
+              "y": 67.8,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 2",
+            "textZh": "你最喜欢哪个季节？ 春天天气不冷也不热，花也都开了。",
+            "pinyin": "nǐ zuì xǐ huān nǎ ge jì jié ？ chūn tiān tiān qì bù lěng yě bù rè ， huā yě dōu kāi le 。",
+            "textVi": "Nam: Cậu thích nhất mùa nào? · Nữ: Mùa xuân thời tiết không lạnh cũng không nóng, hoa cũng nở rộ cả rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-q3-line",
+            "trackMatch": "hsk3-sbt-12.mp3",
+            "startSec": 138.75,
+            "endSec": 172.1,
+            "rect": {
+              "x": 15.57,
+              "y": 71.48,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 3",
+            "textZh": "你看外面的大太阳，我觉得咱们不能去打球了。别去了，新闻说今天是最热的一天，或者去看电影，或者在家休息吧。",
+            "pinyin": "nǐ kàn wài miàn de dà tài yáng ， wǒ jué de zán men bù néng qù dǎ qiú le 。 bié qù le ， xīn wén shuō jīn tiān shì zuì rè de yī tiān ， huò zhě qù kàn diàn yǐng ， huò zhě zài jiā xiū xī ba 。",
+            "textVi": "Nam: Nhìn nắng gắt ngoài kia kìa, mình thấy chúng mình không đi đánh bóng được đâu. Nữ: Đừng đi nữa, bản tin nói hôm nay là ngày nóng nhất, hoặc là đi xem phim, hoặc là ở nhà nghỉ ngơi đi.",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l12-q1",
+            "playPos": {
+              "x": 13.5,
+              "y": 64.82
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 64.82
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 78.24,
+              "y": 63.72,
+              "w": 2.77,
+              "h": 2.2
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          {
+            "questionId": "hsk3-l12-q2",
+            "playPos": {
+              "x": 13.5,
+              "y": 68.47
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 68.47
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 78.24,
+              "y": 67.4,
+              "w": 2.77,
+              "h": 2.14
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          {
+            "questionId": "hsk3-l12-q3",
+            "playPos": {
+              "x": 13.5,
+              "y": 72.15
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 72.15
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 78.24,
+              "y": 71.08,
+              "w": 2.77,
+              "h": 2.14
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 106,
+        "printedPage": 106,
+        "skill": "listening",
+        "sectionBadge": "Trang 106 · Nghe Phần 2 & 3 (Câu 4–10)",
+        "sectionGuideVi": "Chạm ▶ bên trái từng câu để nghe + xem gạch chân đỏ, rồi chạm thẳng chọn phương án A, B hoặc C trên trang.",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 85.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l12-sbt-p2",
+            "label": "Nghe Phần 2",
+            "align": "left",
+            "pos": {
+              "x": 66.0,
+              "y": 11.2
+            },
+            "trackMatch": "hsk3-sbt-12.mp3",
+            "startSec": 178.4
+          },
+          {
+            "id": "hsk3-l12-sbt-p3",
+            "label": "Nghe Phần 3",
+            "align": "left",
+            "pos": {
+              "x": 66.0,
+              "y": 46.82
+            },
+            "trackMatch": "hsk3-sbt-12.mp3",
+            "startSec": 407.7
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l12-sbt-ex2",
+            "trackMatch": "hsk3-sbt-12.mp3",
+            "startSec": 191.2,
+            "endSec": 220.4,
+            "rect": {
+              "x": 21.0,
+              "y": 19.46,
+              "w": 22.0,
+              "h": 1.5
+            },
+            "speaker": "Ví dụ Phần 2",
+            "textZh": "例如：女：我需要搬一些椅子到楼上办公室，你能来帮忙吗？\n男：没问题，我再叫几个人来帮你。\n问：他们要把椅子搬到哪儿？",
+            "textVi": "Ví dụ · Nữ: Em cần chuyển mấy cái ghế lên văn phòng tầng trên, anh giúp được không? · Nam: Không vấn đề, để anh gọi thêm mấy người. · Hỏi: Họ định chuyển ghế đi đâu?",
+            "style": "underline",
+            "pinyin": "Lìrú: Nǚ: Wǒ xūyào bān yìxiē yǐzi dào lóushàng bàngōngshì, nǐ néng lái bāngmáng ma? / Nán: Méi wèntí, wǒ zài jiào jǐ ge rén lái bāng nǐ. / Wèn: Tāmen yào bǎ yǐzi bān dào nǎr?"
+          },
+          {
+            "id": "hsk3-l12-q4-line",
+            "trackMatch": "hsk3-sbt-12.mp3",
+            "startSec": 232.55,
+            "endSec": 278.45,
+            "rect": {
+              "x": 19.6,
+              "y": 31.16,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 4",
+            "textZh": "风越刮越大，咱们下午还去爬山吗？换个时间吧，工作日的天气总是那么好，一休息就刮风下雨。女的今天为什么不去爬山？",
+            "pinyin": "fēng yuè guā yuè dà ， zán men xià wǔ hái qù pá shān ma ？ huàn gè shí jiān ba ， gōng zuò rì de tiān qì zǒng shì nà me hǎo ， yī xiū xī jiù guā fēng xià yǔ 。 nǚ de jīn tiān wèi shén me bù qù pá shān ？",
+            "textVi": "Nam: Gió thổi càng lúc càng to, chiều nay mình có đi leo núi nữa không? Nữ: Đổi hôm khác đi, ngày đi làm trời lúc nào cũng đẹp, cứ đến ngày nghỉ là lại gió mưa. Câu hỏi: Tại sao hôm nay người nữ không đi leo núi?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-q5-line",
+            "trackMatch": "hsk3-sbt-12.mp3",
+            "startSec": 290.9,
+            "endSec": 337.45,
+            "rect": {
+              "x": 19.68,
+              "y": 34.9,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 5",
+            "textZh": "这里一年只有一个季节，差不多每天都是夏天。北京也是这样吗？不是，北京夏天很热，冬天很冷，一年的每个季节都不一样。关于北京，可以知道什么？",
+            "pinyin": "zhè lǐ yī nián zhǐ yǒu yí gè jì jié ， chà bu duō měi tiān dōu shì xià tiān 。 běi jīng yě shì zhè yàng ma ？ bú shì ， běi jīng xià tiān hěn rè ， dōng tiān hěn lěng ， yī nián de měi gè jì jié dōu bù yí yàng 。 guān yú běi jīng ， kě yǐ zhī dào shén me ？",
+            "textVi": "Nam: Ở đây một năm chỉ có một mùa, hầu như ngày nào cũng như mùa hè. Bắc Kinh cũng vậy à? Nữ: Không phải, mùa hè ở Bắc Kinh rất nóng, mùa đông rất lạnh, mỗi mùa trong năm đều khác nhau. Câu hỏi: Có thể biết được điều gì về Bắc Kinh?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-q6-line",
+            "trackMatch": "hsk3-sbt-12.mp3",
+            "startSec": 350.0,
+            "endSec": 395.3,
+            "rect": {
+              "x": 19.68,
+              "y": 38.64,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 6",
+            "textZh": "你刚才为什么没接电话？你打电话的时候，我正在往家跑。我想告诉你要下雨了，你没带雨伞，早点回家。我知道，雨已经下起来了。男的打电话想做什么？",
+            "pinyin": "nǐ gāng cái wèi shén me méi jiē diàn huà ？ nǐ dǎ diàn huà de shí hòu ， wǒ zhèng zài wǎng jiā pǎo 。 wǒ xiǎng gào sù nǐ yào xià yǔ le ， nǐ méi dài yǔ sǎn ， zǎo diǎn huí jiā 。 wǒ zhī dào ， yǔ yǐ jīng xià qǐ lái le 。 nán de dǎ diàn huà xiǎng zuò shén me ？",
+            "textVi": "Nam: Lúc nãy sao em không nghe điện thoại? Nữ: Lúc anh gọi thì em đang chạy về nhà. Nam: Anh định nhắc em trời sắp mưa rồi, em không mang ô nên về nhà sớm đi. Nữ: Em biết rồi, trời cũng bắt đầu mưa rồi đây. Câu hỏi: Người nam gọi điện thoại muốn làm gì?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-sbt-ex3",
+            "trackMatch": "hsk3-sbt-12.mp3",
+            "startSec": 418.5,
+            "endSec": 446.25,
+            "rect": {
+              "x": 21.0,
+              "y": 58.71,
+              "w": 22.0,
+              "h": 1.5
+            },
+            "speaker": "Ví dụ Phần 3",
+            "textZh": "例如：那个年轻人刚来公司不久，很有工作热情，人也很聪明。\n问：关于那个年轻人，可以知道什么？",
+            "textVi": "Ví dụ · Anh chàng trẻ tuổi kia mới vào công ty chưa lâu, rất nhiệt tình trong công việc và cũng rất thông minh. · Hỏi: Có thể biết gì về chàng trai ấy?",
+            "style": "underline",
+            "pinyin": "Lìrú: Nàge niánqīngrén gāng lái gōngsī bù jiǔ, hěn yǒu gōngzuò rèqíng, rén yě hěn cōngming. / Wèn: Guānyú nàge niánqīngrén, kěyǐ zhīdao shénme?"
+          },
+          {
+            "id": "hsk3-l12-q7-line",
+            "trackMatch": "hsk3-sbt-12.mp3",
+            "startSec": 458.75,
+            "endSec": 499.4,
+            "rect": {
+              "x": 19.68,
+              "y": 68.21,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 7",
+            "textZh": "夏天到了，天气越来越热。我都是太阳下山以后才出去，或者吃晚饭，或者跟朋友一起玩。关于夏天，可以知道什么？",
+            "pinyin": "xià tiān dào le ， tiān qì yuè lái yuè rè 。 wǒ dōu shì tài yáng xià shān yǐ hòu cái chū qù ， huò zhě chī wǎn fàn ， huò zhě gēn péng yǒu yì qǐ wán 。 guān yú xià tiān ， kě yǐ zhī dào shén me ？",
+            "textVi": "Mùa hè đến rồi, thời tiết ngày càng nóng. Tôi toàn đợi sau khi mặt trời lặn mới ra ngoài, hoặc đi ăn tối, hoặc đi chơi cùng bạn bè. Câu hỏi: Có thể biết được điều gì về mùa hè?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-q8-line",
+            "trackMatch": "hsk3-sbt-12.mp3",
+            "startSec": 511.7,
+            "endSec": 543.9,
+            "rect": {
+              "x": 19.77,
+              "y": 72.02,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 8",
+            "textZh": "今天下午突然阴天，刮起大风来了。我以为会下雨，但是很快天就晴了。今天下午的天气怎么样？",
+            "pinyin": "jīn tiān xià wǔ tū rán yīn tiān ， guā qǐ dà fēng lái le 。 wǒ yǐ wéi huì xià yǔ ， dàn shì hěn kuài tiān jiù qíng le 。 jīn tiān xià wǔ de tiān qì zěn me yàng ？",
+            "textVi": "Chiều nay trời bỗng nhiên âm u và nổi gió lớn. Tôi cứ tưởng sẽ mưa, nhưng rất nhanh sau đó trời lại hửng nắng trở lại. Câu hỏi: Thời tiết chiều nay thế nào?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-q9-line",
+            "trackMatch": "hsk3-sbt-12.mp3",
+            "startSec": 556.1,
+            "endSec": 600.2,
+            "rect": {
+              "x": 19.77,
+              "y": 75.82,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 9",
+            "textZh": "王老师已经在这儿住了一年多了。对他来说，这里除了天气以外，别的都很好。他以前住的地方，每天不冷也不热，穿一件衣服就可以出门，早上冷的时候就多穿一件衬衫。但是现在住的地方，一年里有半年的时间都很冷，而且冬天常常刮大风，他觉得不太习惯。",
+            "pinyin": "wáng lǎo shī yǐ jīng zài zhè ér zhù le yī nián duō le 。 duì tā lái shuō ， zhè lǐ chú le tiān qì yǐ wài ， bié de dōu hěn hǎo 。 tā yǐ qián zhù de dì fāng ， měi tiān bù lěng yě bù rè ， chuān yī jiàn yī fú jiù kě yǐ chū mén ， zǎo shàng lěng de shí hòu jiù duō chuān yī jiàn chèn shān 。 dàn shì xiàn zài zhù de dì fāng ， yī nián lǐ yǒu bàn nián de shí jiān dōu hěn lěng ， ér qiě dōng tiān cháng cháng guā dà fēng ， tā jué de bù tài xí guàn 。",
+            "textVi": "Thầy Vương đã sống ở đây hơn một năm rồi. Đối với thầy, ở đây ngoài thời tiết ra thì mọi thứ khác đều rất tốt. Nơi thầy sống trước đây ngày nào cũng không lạnh không nóng, mặc một chiếc áo là ra ngoài được, buổi sáng hơi se lạnh thì khoác thêm một chiếc áo sơ mi. Nhưng nơi ở hiện tại có đến nửa năm trời rất lạnh, hơn nữa mùa đông thường có gió lớn nên thầy cảm thấy chưa quen lắm.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-q10-line",
+            "trackMatch": "hsk3-sbt-12.mp3",
+            "startSec": 612.4,
+            "endSec": 687.54,
+            "rect": {
+              "x": 18.84,
+              "y": 79.56,
+              "w": 4.16,
+              "h": 1.5
+            },
+            "speaker": "Câu 10",
+            "textZh": "王老师已经在这儿住了一年多了。对他来说，这里除了天气以外，别的都很好。他以前住的地方，每天不冷也不热，穿一件衣服就可以出门，早上冷的时候就多穿一件衬衫。但是现在住的地方，一年里有半年的时间都很冷，而且冬天常常刮大风，他觉得不太习惯。关于这里的天气，可以知道什么？",
+            "pinyin": "wáng lǎo shī yǐ jīng zài zhè ér zhù le yī nián duō le 。 duì tā lái shuō ， zhè lǐ chú le tiān qì yǐ wài ， bié de dōu hěn hǎo 。 tā yǐ qián zhù de dì fāng ， měi tiān bù lěng yě bù rè ， chuān yī jiàn yī fú jiù kě yǐ chū mén ， zǎo shàng lěng de shí hòu jiù duō chuān yī jiàn chèn shān 。 dàn shì xiàn zài zhù de dì fāng ， yī nián lǐ yǒu bàn nián de shí jiān dōu hěn lěng ， ér qiě dōng tiān cháng cháng guā dà fēng ， tā jué de bù tài xí guàn 。 guān yú zhè lǐ de tiān qì ， kě yǐ zhī dào shén me ？",
+            "textVi": "Thầy Vương đã sống ở đây hơn một năm rồi. Đối với thầy, ở đây ngoài thời tiết ra thì mọi thứ khác đều rất tốt. Nơi thầy sống trước đây ngày nào cũng không lạnh không nóng, mặc một chiếc áo là ra ngoài được, buổi sáng hơi se lạnh thì khoác thêm một chiếc áo sơ mi. Nhưng nơi ở hiện tại có đến nửa năm trời rất lạnh, hơn nữa mùa đông thường có gió lớn nên thầy cảm thấy chưa quen lắm. Câu hỏi: Có thể biết được điều gì về thời tiết ở đây?",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l12-q4",
+            "playPos": {
+              "x": 13.5,
+              "y": 31.92
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 31.92
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 25.46,
+                  "y": 31.0,
+                  "w": 11.09,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 47.31,
+                  "y": 31.0,
+                  "w": 15.04,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 68.66,
+                  "y": 31.06,
+                  "w": 15.21,
+                  "h": 1.78
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l12-q5",
+            "playPos": {
+              "x": 13.5,
+              "y": 35.63
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 35.63
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 25.46,
+                  "y": 34.68,
+                  "w": 14.96,
+                  "h": 1.9
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 47.31,
+                  "y": 34.68,
+                  "w": 15.13,
+                  "h": 1.9
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 68.66,
+                  "y": 34.68,
+                  "w": 17.31,
+                  "h": 1.9
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l12-q6",
+            "playPos": {
+              "x": 13.5,
+              "y": 39.37
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 39.37
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 25.38,
+                  "y": 38.48,
+                  "w": 15.13,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 47.31,
+                  "y": 38.42,
+                  "w": 16.97,
+                  "h": 1.9
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 68.66,
+                  "y": 38.42,
+                  "w": 19.33,
+                  "h": 1.9
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l12-q7",
+            "playPos": {
+              "x": 13.5,
+              "y": 68.82
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 68.82
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 25.55,
+                  "y": 67.93,
+                  "w": 9.16,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 47.48,
+                  "y": 67.87,
+                  "w": 14.87,
+                  "h": 1.9
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 68.74,
+                  "y": 67.87,
+                  "w": 17.65,
+                  "h": 1.9
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l12-q8",
+            "playPos": {
+              "x": 13.5,
+              "y": 72.68
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 72.68
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 25.55,
+                  "y": 71.79,
+                  "w": 9.16,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 47.48,
+                  "y": 71.73,
+                  "w": 9.24,
+                  "h": 1.9
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 68.74,
+                  "y": 71.73,
+                  "w": 11.51,
+                  "h": 1.84
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l12-q9",
+            "playPos": {
+              "x": 13.5,
+              "y": 76.51
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 76.51
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 25.55,
+                  "y": 75.59,
+                  "w": 11.26,
+                  "h": 1.9
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 47.48,
+                  "y": 75.59,
+                  "w": 13.03,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 68.74,
+                  "y": 75.53,
+                  "w": 13.53,
+                  "h": 1.84
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l12-q10",
+            "playPos": {
+              "x": 13.5,
+              "y": 80.34
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 80.34
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 25.63,
+                  "y": 79.45,
+                  "w": 13.11,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 47.48,
+                  "y": 79.39,
+                  "w": 13.03,
+                  "h": 1.9
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 68.74,
+                  "y": 79.39,
+                  "w": 17.73,
+                  "h": 1.84
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 107,
+        "printedPage": 107,
+        "skill": "reading",
+        "sectionBadge": "Trang 107 · Đọc Phần 1 (Câu 11–15 · Nối câu)",
+        "sectionGuideVi": "Đọc 6 câu trả lời A–F phía trên, rồi chạm trực tiếp vào dấu ngoặc trống ở câu 11–15 để chọn chữ cái phù hợp.",
+        "cropY": {
+          "top": 4.5,
+          "bottom": 86.7
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l12-q11",
+            "infoPos": {
+              "x": 92.0,
+              "y": 65.5
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 75.71,
+              "y": 64.79,
+              "w": 5.04,
+              "h": 1.43
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l12-q12",
+            "infoPos": {
+              "x": 92.0,
+              "y": 69.3
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 75.71,
+              "y": 68.59,
+              "w": 5.04,
+              "h": 1.43
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l12-q13",
+            "infoPos": {
+              "x": 92.0,
+              "y": 73.16
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 75.63,
+              "y": 72.45,
+              "w": 5.04,
+              "h": 1.43
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l12-q14",
+            "infoPos": {
+              "x": 92.0,
+              "y": 76.9
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 75.63,
+              "y": 76.19,
+              "w": 5.04,
+              "h": 1.43
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l12-q15",
+            "infoPos": {
+              "x": 92.0,
+              "y": 80.7
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 75.63,
+              "y": 79.99,
+              "w": 5.04,
+              "h": 1.43
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 108,
+        "printedPage": 108,
+        "skill": "reading",
+        "sectionBadge": "Trang 108 · Đọc Phần 2 (Câu 16–20 · Chọn từ điền câu)",
+        "sectionGuideVi": "Chạm vào dấu ngoặc trống trên từng câu/hội thoại để chọn chữ cái A–F phù hợp với bảng từ vựng phía trên.",
+        "cropY": {
+          "top": 4.5,
+          "bottom": 83.0
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l12-q16",
+            "infoPos": {
+              "x": 91.5,
+              "y": 38.33
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 53.36,
+              "y": 37.65,
+              "w": 4.54,
+              "h": 1.37
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l12-q17",
+            "infoPos": {
+              "x": 91.5,
+              "y": 45.25
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 30.76,
+              "y": 44.54,
+              "w": 4.71,
+              "h": 1.43
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l12-q18",
+            "infoPos": {
+              "x": 91.5,
+              "y": 52.26
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 51.76,
+              "y": 51.54,
+              "w": 4.62,
+              "h": 1.43
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l12-q19",
+            "infoPos": {
+              "x": 91.5,
+              "y": 62.98
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 46.39,
+              "y": 62.29,
+              "w": 4.62,
+              "h": 1.37
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l12-q20",
+            "infoPos": {
+              "x": 91.5,
+              "y": 69.98
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 41.26,
+              "y": 69.3,
+              "w": 4.71,
+              "h": 1.37
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 109,
+        "printedPage": 109,
+        "skill": "reading",
+        "sectionBadge": "Trang 109 · Đọc Phần 3 (Câu 21–24 · Đọc hiểu đoạn văn)",
+        "sectionGuideVi": "Đọc kỹ đoạn văn ngắn rồi chạm trực tiếp vào đáp án A, B hoặc C ngay trên trang sách.",
+        "cropY": {
+          "top": 4.5,
+          "bottom": 84.4
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l12-q21",
+            "infoPos": {
+              "x": 91.5,
+              "y": 39.19
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 16.81,
+                  "y": 38.3,
+                  "w": 9.33,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 39.08,
+                  "y": 38.3,
+                  "w": 11.6,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 61.26,
+                  "y": 38.3,
+                  "w": 15.38,
+                  "h": 1.78
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l12-q22",
+            "infoPos": {
+              "x": 91.5,
+              "y": 51.81
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 16.81,
+                  "y": 50.89,
+                  "w": 13.61,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 39.08,
+                  "y": 50.89,
+                  "w": 15.55,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 61.26,
+                  "y": 50.89,
+                  "w": 17.56,
+                  "h": 1.84
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l12-q23",
+            "infoPos": {
+              "x": 91.5,
+              "y": 73.04
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 16.64,
+                  "y": 72.15,
+                  "w": 7.48,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 38.91,
+                  "y": 72.15,
+                  "w": 9.5,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 61.26,
+                  "y": 72.15,
+                  "w": 17.65,
+                  "h": 1.78
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l12-q24",
+            "infoPos": {
+              "x": 91.5,
+              "y": 79.42
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 16.55,
+                  "y": 78.5,
+                  "w": 17.65,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 38.82,
+                  "y": 78.5,
+                  "w": 17.98,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 61.26,
+                  "y": 78.5,
+                  "w": 17.48,
+                  "h": 1.84
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 110,
+        "printedPage": 110,
+        "skill": "writing",
+        "sectionBadge": "Trang 110 · Viết Phần 1 (Câu 25–27 · Gõ chữ theo Pinyin)",
+        "sectionGuideVi": "Nhìn Pinyin phía trên dấu ngoặc rồi gõ đúng 1 chữ Hán vào ô (chú ý bộ thủ và nét chữ).",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 58.0
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l12-q25",
+            "infoPos": {
+              "x": 91.5,
+              "y": 34.56
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 29.41,
+              "y": 33.7,
+              "w": 10.84,
+              "h": 1.98
+            }
+          },
+          {
+            "questionId": "hsk3-l12-q26",
+            "infoPos": {
+              "x": 91.5,
+              "y": 41.86
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 48.49,
+              "y": 41.0,
+              "w": 9.75,
+              "h": 1.98
+            }
+          },
+          {
+            "questionId": "hsk3-l12-q27",
+            "infoPos": {
+              "x": 91.5,
+              "y": 49.41
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 41.01,
+              "y": 48.54,
+              "w": 11.01,
+              "h": 1.98
+            }
+          }
+        ]
+      },
+      {
+        "pdfPage": 111,
+        "printedPage": 111,
+        "skill": "writing",
+        "sectionBadge": "Trang 111 · Viết Phần 2 (Câu 28–30 · Nhìn tranh đặt câu)",
+        "sectionGuideVi": "Nhìn tranh và từ gợi ý để gõ câu tiếng Trung hoàn chỉnh vào dòng kẻ, hoặc viết ra vở rồi chụp ảnh gửi thầy/cô chấm.",
+        "cropY": {
+          "top": 5.0,
+          "bottom": 87.5
+        },
+        "inlineAction": "photo_writing",
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l12-q28",
+            "infoPos": {
+              "x": 92.5,
+              "y": 47.5
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 48.07,
+              "y": 46.0,
+              "w": 27.98,
+              "h": 2.9
+            }
+          },
+          {
+            "questionId": "hsk3-l12-q29",
+            "infoPos": {
+              "x": 92.5,
+              "y": 62.17
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 47.98,
+              "y": 60.67,
+              "w": 28.07,
+              "h": 2.9
+            }
+          },
+          {
+            "questionId": "hsk3-l12-q30",
+            "infoPos": {
+              "x": 92.5,
+              "y": 76.81
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 47.98,
+              "y": 75.31,
+              "w": 27.9,
+              "h": 2.9
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "worksheet": {
+    "key": "6b0300000000000000000003:12",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 12,
+    "titleZh": "这个季节天气变化很快",
+    "titleVi": "Bài 12: Thời tiết thay đổi rất nhanh vào mùa này",
+    "subtitleVi": "Trọn bộ 35 câu Từ vựng · Nghe (có gạch chân chạy từng câu) · Đọc · Viết trang 103–111 SBT.",
+    "sections": [
+      {
+        "id": "hsk3-l12-vocab",
+        "skill": "reading",
+        "badge": "Tiểu Ngữ giảng đường · Tr.104",
+        "titleVi": "Chọn từ thích hợp điền vào chỗ trống",
+        "titleZh": "二、词语汇聚（第1—5题）",
+        "pageRange": "104",
+        "guideVi": "Đọc ngữ cảnh 5 câu ở trang 104 và chọn đúng từ cần điền.",
+        "questions": [
+          {
+            "id": "hsk3-l12-v1",
+            "num": "TV1",
+            "type": "read_fill_blank",
+            "pageNum": 104,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (1) trên trang 104.",
+            "acceptedAnswers": [
+              "开花"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 104.",
+            "explanationVi": "Cây cối trong công viên đồng loạt \"开花\" (nở hoa) nên làm cảnh quan trở nên đẹp hơn hẳn."
+          },
+          {
+            "id": "hsk3-l12-v2",
+            "num": "TV2",
+            "type": "read_fill_blank",
+            "pageNum": 104,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (2) trên trang 104.",
+            "acceptedAnswers": [
+              "四季"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 104.",
+            "explanationVi": "Cụm \"一年有四季\" (một năm có bốn mùa) liên kết trực tiếp với bốn mùa xuân, hạ, thu, đông được liệt kê ngay phía sau."
+          },
+          {
+            "id": "hsk3-l12-v3",
+            "num": "TV3",
+            "type": "read_fill_blank",
+            "pageNum": 104,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (3) trên trang 104.",
+            "acceptedAnswers": [
+              "街"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 104.",
+            "explanationVi": "Lượng từ \"条\" kết hợp với bối cảnh hai bên có hàng cây cao mát rượi để đi dạo vào mùa hè cho thấy danh từ cần điền là \"街\" (con phố)."
+          },
+          {
+            "id": "hsk3-l12-v4",
+            "num": "TV4",
+            "type": "read_fill_blank",
+            "pageNum": 104,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (4) trên trang 104.",
+            "acceptedAnswers": [
+              "变成"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 104.",
+            "explanationVi": "Lá cây hiện có màu xanh nhưng sang thu sẽ chuyển sang đỏ hoặc vàng, nên dùng động từ \"变成\" (biến thành/chuyển sang)."
+          },
+          {
+            "id": "hsk3-l12-v5",
+            "num": "TV5",
+            "type": "read_fill_blank",
+            "pageNum": 104,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (5) trên trang 104.",
+            "acceptedAnswers": [
+              "地方"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 104.",
+            "explanationVi": "Đại từ chỉ định \"那个\" đứng trước danh từ \"地方\" (nơi/địa điểm) để nhắc đến một khu vực có môi trường đẹp và vườn hoa lớn kế bên."
+          }
+        ]
+      },
+      {
+        "id": "hsk3-l12-listen",
+        "skill": "listening",
+        "badge": "Nghe hiểu · Tr.105–106",
+        "titleVi": "Nghe hiểu (Phần 1, 2, 3 — Câu 1–10)",
+        "titleZh": "一、听力（第1—10题）",
+        "pageRange": "105–106",
+        "guideVi": "Bấm ▶ từng câu để nghe băng và xem gạch chân đỏ + lời thoại, sau đó chọn đáp án.",
+        "questions": [
+          {
+            "id": "hsk3-l12-q1",
+            "num": 1,
+            "type": "listen_image_match",
+            "pageNum": 105,
+            "promptVi": "Câu 1 · Nghe và chọn bức tranh phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-12.mp3",
+              "startSec": 79.4,
+              "endSec": 106.8
+            },
+            "transcriptZh": "好像要下雨了，我没带雨伞。没关系，前面有个商店，咱们去买一把。",
+            "transcriptPinyin": "hǎo xiàng yào xià yǔ le ， wǒ méi dài yǔ sǎn 。 méi guān xì ， qián miàn yǒu gè shāng diàn ， zán men qù mǎi yī bǎ 。",
+            "transcriptVi": "Nam: Hình như sắp mưa rồi, mình không mang ô. Nữ: Không sao đâu, phía trước có một cửa hàng, chúng mình qua mua một chiếc.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 1 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là C: Hội thoại nói trời sắp mưa mà chưa mang ô nên rủ nhau ra cửa hàng phía trước mua một chiếc ô (没带雨伞，去商店买一把)."
+          },
+          {
+            "id": "hsk3-l12-q2",
+            "num": 2,
+            "type": "listen_image_match",
+            "pageNum": 105,
+            "promptVi": "Câu 2 · Nghe và chọn bức tranh phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-12.mp3",
+              "startSec": 112.6,
+              "endSec": 132.5
+            },
+            "transcriptZh": "你最喜欢哪个季节？\n春天天气不冷也不热，花也都开了。",
+            "transcriptPinyin": "nǐ zuì xǐ huān nǎ ge jì jié ？\nchūn tiān tiān qì bù lěng yě bù rè ， huā yě dōu kāi le 。",
+            "transcriptVi": "Nam: Cậu thích nhất mùa nào?\nNữ: Mùa xuân thời tiết không lạnh cũng không nóng, hoa cũng nở rộ cả rồi.",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 2 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là B: Hội thoại khen mùa xuân thời tiết dễ chịu và hoa nở rộ (春天天气不冷也不热，花也都开了), khớp với tranh mùa xuân."
+          },
+          {
+            "id": "hsk3-l12-q3",
+            "num": 3,
+            "type": "listen_image_match",
+            "pageNum": 105,
+            "promptVi": "Câu 3 · Nghe và chọn bức tranh phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-12.mp3",
+              "startSec": 138.75,
+              "endSec": 172.1
+            },
+            "transcriptZh": "你看外面的大太阳，我觉得咱们不能去打球了。别去了，新闻说今天是最热的一天，或者去看电影，或者在家休息吧。",
+            "transcriptPinyin": "nǐ kàn wài miàn de dà tài yáng ， wǒ jué de zán men bù néng qù dǎ qiú le 。 bié qù le ， xīn wén shuō jīn tiān shì zuì rè de yī tiān ， huò zhě qù kàn diàn yǐng ， huò zhě zài jiā xiū xī ba 。",
+            "transcriptVi": "Nam: Nhìn nắng gắt ngoài kia kìa, mình thấy chúng mình không đi đánh bóng được đâu. Nữ: Đừng đi nữa, bản tin nói hôm nay là ngày nóng nhất, hoặc là đi xem phim, hoặc là ở nhà nghỉ ngơi đi.",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 3 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là A: Trời nắng to và là ngày nóng nhất nên hai người bàn nhau không đi đánh bóng mà đi xem phim hoặc ở nhà nghỉ ngơi (今天是最热的一天，去看电影或者在家休息)."
+          },
+          {
+            "id": "hsk3-l12-q4",
+            "num": 4,
+            "type": "listen_mcq",
+            "pageNum": 106,
+            "promptVi": "Câu 4 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-12.mp3",
+              "startSec": 232.55,
+              "endSec": 278.45
+            },
+            "transcriptZh": "风越刮越大，咱们下午还去爬山吗？换个时间吧，工作日的天气总是那么好，一休息就刮风下雨。女的今天为什么不去爬山？",
+            "transcriptPinyin": "fēng yuè guā yuè dà ， zán men xià wǔ hái qù pá shān ma ？ huàn gè shí jiān ba ， gōng zuò rì de tiān qì zǒng shì nà me hǎo ， yī xiū xī jiù guā fēng xià yǔ 。 nǚ de jīn tiān wèi shén me bù qù pá shān ？",
+            "transcriptVi": "Nam: Gió thổi càng lúc càng to, chiều nay mình có đi leo núi nữa không? Nữ: Đổi hôm khác đi, ngày đi làm trời lúc nào cũng đẹp, cứ đến ngày nghỉ là lại gió mưa. Câu hỏi: Tại sao hôm nay người nữ không đi leo núi?",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 4 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là C: Vì gió thổi ngày càng lớn và đúng ngày nghỉ trời lại nổi gió mưa (风越刮越大，一休息就刮风下雨) nên người nữ đề nghị đổi sang hôm khác."
+          },
+          {
+            "id": "hsk3-l12-q5",
+            "num": 5,
+            "type": "listen_mcq",
+            "pageNum": 106,
+            "promptVi": "Câu 5 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-12.mp3",
+              "startSec": 290.9,
+              "endSec": 337.45
+            },
+            "transcriptZh": "这里一年只有一个季节，差不多每天都是夏天。北京也是这样吗？不是，北京夏天很热，冬天很冷，一年的每个季节都不一样。关于北京，可以知道什么？",
+            "transcriptPinyin": "zhè lǐ yī nián zhǐ yǒu yí gè jì jié ， chà bu duō měi tiān dōu shì xià tiān 。 běi jīng yě shì zhè yàng ma ？ bú shì ， běi jīng xià tiān hěn rè ， dōng tiān hěn lěng ， yī nián de měi gè jì jié dōu bù yí yàng 。 guān yú běi jīng ， kě yǐ zhī dào shén me ？",
+            "transcriptVi": "Nam: Ở đây một năm chỉ có một mùa, hầu như ngày nào cũng như mùa hè. Bắc Kinh cũng vậy à? Nữ: Không phải, mùa hè ở Bắc Kinh rất nóng, mùa đông rất lạnh, mỗi mùa trong năm đều khác nhau. Câu hỏi: Có thể biết được điều gì về Bắc Kinh?",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 5 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là A: Thời tiết ở Bắc Kinh phân mùa rõ rệt, mùa hè rất nóng, mùa đông rất lạnh, mỗi mùa trong năm đều khác nhau (夏天很热，冬天很冷，每个季节都不一样)."
+          },
+          {
+            "id": "hsk3-l12-q6",
+            "num": 6,
+            "type": "listen_mcq",
+            "pageNum": 106,
+            "promptVi": "Câu 6 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-12.mp3",
+              "startSec": 350.0,
+              "endSec": 395.3
+            },
+            "transcriptZh": "你刚才为什么没接电话？你打电话的时候，我正在往家跑。我想告诉你要下雨了，你没带雨伞，早点回家。我知道，雨已经下起来了。男的打电话想做什么？",
+            "transcriptPinyin": "nǐ gāng cái wèi shén me méi jiē diàn huà ？ nǐ dǎ diàn huà de shí hòu ， wǒ zhèng zài wǎng jiā pǎo 。 wǒ xiǎng gào sù nǐ yào xià yǔ le ， nǐ méi dài yǔ sǎn ， zǎo diǎn huí jiā 。 wǒ zhī dào ， yǔ yǐ jīng xià qǐ lái le 。 nán de dǎ diàn huà xiǎng zuò shén me ？",
+            "transcriptVi": "Nam: Lúc nãy sao em không nghe điện thoại? Nữ: Lúc anh gọi thì em đang chạy về nhà. Nam: Anh định nhắc em trời sắp mưa rồi, em không mang ô nên về nhà sớm đi. Nữ: Em biết rồi, trời cũng bắt đầu mưa rồi đây. Câu hỏi: Người nam gọi điện thoại muốn làm gì?",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 6 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là B: Người nam gọi điện để nhắc người nữ trời sắp mưa và cô không mang ô nên hãy về nhà sớm (想告诉她要下雨了，没带雨伞，早点回家)."
+          },
+          {
+            "id": "hsk3-l12-q7",
+            "num": 7,
+            "type": "listen_mcq",
+            "pageNum": 106,
+            "promptVi": "Câu 7 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-12.mp3",
+              "startSec": 458.75,
+              "endSec": 499.4
+            },
+            "transcriptZh": "夏天到了，天气越来越热。我都是太阳下山以后才出去，或者吃晚饭，或者跟朋友一起玩。关于夏天，可以知道什么？",
+            "transcriptPinyin": "xià tiān dào le ， tiān qì yuè lái yuè rè 。 wǒ dōu shì tài yáng xià shān yǐ hòu cái chū qù ， huò zhě chī wǎn fàn ， huò zhě gēn péng yǒu yì qǐ wán 。 guān yú xià tiān ， kě yǐ zhī dào shén me ？",
+            "transcriptVi": "Mùa hè đến rồi, thời tiết ngày càng nóng. Tôi toàn đợi sau khi mặt trời lặn mới ra ngoài, hoặc đi ăn tối, hoặc đi chơi cùng bạn bè. Câu hỏi: Có thể biết được điều gì về mùa hè?",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 7 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là A: Mùa hè thời tiết ngày càng nóng, người nói thường đợi sau khi mặt trời lặn mới ra ngoài ăn tối hoặc đi chơi với bạn (天气越来越热，太阳下山以后才出去)."
+          },
+          {
+            "id": "hsk3-l12-q8",
+            "num": 8,
+            "type": "listen_mcq",
+            "pageNum": 106,
+            "promptVi": "Câu 8 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-12.mp3",
+              "startSec": 511.7,
+              "endSec": 543.9
+            },
+            "transcriptZh": "今天下午突然阴天，刮起大风来了。我以为会下雨，但是很快天就晴了。今天下午的天气怎么样？",
+            "transcriptPinyin": "jīn tiān xià wǔ tū rán yīn tiān ， guā qǐ dà fēng lái le 。 wǒ yǐ wéi huì xià yǔ ， dàn shì hěn kuài tiān jiù qíng le 。 jīn tiān xià wǔ de tiān qì zěn me yàng ？",
+            "transcriptVi": "Chiều nay trời bỗng nhiên âm u và nổi gió lớn. Tôi cứ tưởng sẽ mưa, nhưng rất nhanh sau đó trời lại hửng nắng trở lại. Câu hỏi: Thời tiết chiều nay thế nào?",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 8 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là B: Chiều nay trời đột ngột âm u và nổi gió to, tưởng sắp mưa nhưng nhanh chóng hửng nắng trở lại chứ không mưa (阴天、刮大风，但很快天就晴了)."
+          },
+          {
+            "id": "hsk3-l12-q9",
+            "num": 9,
+            "type": "listen_mcq",
+            "pageNum": 106,
+            "promptVi": "Câu 9 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-12.mp3",
+              "startSec": 556.1,
+              "endSec": 600.2
+            },
+            "transcriptZh": "王老师已经在这儿住了一年多了。对他来说，这里除了天气以外，别的都很好。他以前住的地方，每天不冷也不热，穿一件衣服就可以出门，早上冷的时候就多穿一件衬衫。但是现在住的地方，一年里有半年的时间都很冷，而且冬天常常刮大风，他觉得不太习惯。",
+            "transcriptPinyin": "wáng lǎo shī yǐ jīng zài zhè ér zhù le yī nián duō le 。 duì tā lái shuō ， zhè lǐ chú le tiān qì yǐ wài ， bié de dōu hěn hǎo 。 tā yǐ qián zhù de dì fāng ， měi tiān bù lěng yě bù rè ， chuān yī jiàn yī fú jiù kě yǐ chū mén ， zǎo shàng lěng de shí hòu jiù duō chuān yī jiàn chèn shān 。 dàn shì xiàn zài zhù de dì fāng ， yī nián lǐ yǒu bàn nián de shí jiān dōu hěn lěng ， ér qiě dōng tiān cháng cháng guā dà fēng ， tā jué de bù tài xí guàn 。",
+            "transcriptVi": "Thầy Vương đã sống ở đây hơn một năm rồi. Đối với thầy, ở đây ngoài thời tiết ra thì mọi thứ khác đều rất tốt. Nơi thầy sống trước đây ngày nào cũng không lạnh không nóng, mặc một chiếc áo là ra ngoài được, buổi sáng hơi se lạnh thì khoác thêm một chiếc áo sơ mi. Nhưng nơi ở hiện tại có đến nửa năm trời rất lạnh, hơn nữa mùa đông thường có gió lớn nên thầy cảm thấy chưa quen lắm.",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 9 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là B: Thầy Vương thấy mọi thứ ở đây đều tốt chỉ trừ thời tiết không quen vì nửa năm rất lạnh và mùa đông hay có gió to (除了天气以外别的都很好，对这里的天气不太习惯)."
+          },
+          {
+            "id": "hsk3-l12-q10",
+            "num": 10,
+            "type": "listen_mcq",
+            "pageNum": 106,
+            "promptVi": "Câu 10 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-12.mp3",
+              "startSec": 612.4,
+              "endSec": 687.54
+            },
+            "transcriptZh": "王老师已经在这儿住了一年多了。对他来说，这里除了天气以外，别的都很好。他以前住的地方，每天不冷也不热，穿一件衣服就可以出门，早上冷的时候就多穿一件衬衫。但是现在住的地方，一年里有半年的时间都很冷，而且冬天常常刮大风，他觉得不太习惯。关于这里的天气，可以知道什么？",
+            "transcriptPinyin": "wáng lǎo shī yǐ jīng zài zhè ér zhù le yī nián duō le 。 duì tā lái shuō ， zhè lǐ chú le tiān qì yǐ wài ， bié de dōu hěn hǎo 。 tā yǐ qián zhù de dì fāng ， měi tiān bù lěng yě bù rè ， chuān yī jiàn yī fú jiù kě yǐ chū mén ， zǎo shàng lěng de shí hòu jiù duō chuān yī jiàn chèn shān 。 dàn shì xiàn zài zhù de dì fāng ， yī nián lǐ yǒu bàn nián de shí jiān dōu hěn lěng ， ér qiě dōng tiān cháng cháng guā dà fēng ， tā jué de bù tài xí guàn 。 guān yú zhè lǐ de tiān qì ， kě yǐ zhī dào shén me ？",
+            "transcriptVi": "Thầy Vương đã sống ở đây hơn một năm rồi. Đối với thầy, ở đây ngoài thời tiết ra thì mọi thứ khác đều rất tốt. Nơi thầy sống trước đây ngày nào cũng không lạnh không nóng, mặc một chiếc áo là ra ngoài được, buổi sáng hơi se lạnh thì khoác thêm một chiếc áo sơ mi. Nhưng nơi ở hiện tại có đến nửa năm trời rất lạnh, hơn nữa mùa đông thường có gió lớn nên thầy cảm thấy chưa quen lắm. Câu hỏi: Có thể biết được điều gì về thời tiết ở đây?",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 10 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là C: Thời tiết ở nơi hiện tại có nửa năm rất lạnh và mùa đông thường xuyên có gió lớn (一年里有半年的时间都很冷，冬天常常刮大风)."
+          }
+        ]
+      },
+      {
+        "id": "hsk3-l12-read",
+        "skill": "reading",
+        "badge": "Đọc hiểu · Tr.107–109",
+        "titleVi": "Đọc hiểu (Nối câu · Điền từ · Đọc đoạn văn)",
+        "titleZh": "二、阅读（第11—24题）",
+        "pageRange": "107–109",
+        "guideVi": "Hoàn thành 14 câu Đọc hiểu từ câu 11 đến 24 trực tiếp trên trang sách.",
+        "questions": [
+          {
+            "id": "hsk3-l12-q11",
+            "num": 11,
+            "type": "read_sentence_match",
+            "pageNum": 107,
+            "promptVi": "Câu 11 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "D"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 107.",
+            "explanationVi": "Câu 11 hỏi mùa đông ở đây có hay có tuyết rơi không. Câu D trả lời không chắc chắn và dẫn chứng năm ngoái không hề có tuyết."
+          },
+          {
+            "id": "hsk3-l12-q12",
+            "num": 12,
+            "type": "read_sentence_match",
+            "pageNum": 107,
+            "promptVi": "Câu 12 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 107.",
+            "explanationVi": "Câu 12 lo lắng mưa càng lúc càng to thì lát nữa về nhà bằng cách nào. Câu B đưa ra giải pháp vì đã mượn được ô của thầy/cô Lý để đi chung."
+          },
+          {
+            "id": "hsk3-l12-q13",
+            "num": 13,
+            "type": "read_sentence_match",
+            "pageNum": 107,
+            "promptVi": "Câu 13 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 107.",
+            "explanationVi": "Câu 13 nhận xét dạo này trời quá nóng khiến điều hòa sắp bán hết. Câu A đồng tình rằng ngày nào cũng nóng đến mức chỉ muốn ở trong phòng mát."
+          },
+          {
+            "id": "hsk3-l12-q14",
+            "num": 14,
+            "type": "read_sentence_match",
+            "pageNum": 107,
+            "promptVi": "Câu 14 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 107.",
+            "explanationVi": "Câu 14 bày tỏ lo ngại môi trường ngày càng xấu đi và cần nghĩ cách khắc phục. Câu C nối tiếp bằng mong muốn có thêm nhiều người quan tâm đến vấn đề này."
+          },
+          {
+            "id": "hsk3-l12-q15",
+            "num": 15,
+            "type": "read_sentence_match",
+            "pageNum": 107,
+            "promptVi": "Câu 15 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "F"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 107.",
+            "explanationVi": "Câu 15 khuyên sau khi tập thể dục mùa hè không nên uống ngay nhiều nước đá. Câu F đáp rằng bác sĩ cũng khuyên thế nhưng bản thân đã quen rồi."
+          },
+          {
+            "id": "hsk3-l12-q16",
+            "num": 16,
+            "type": "read_fill_blank",
+            "pageNum": 108,
+            "promptVi": "Câu 16 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 108.",
+            "explanationVi": "Sau khi ăn sáng xong, người nói hay đi dạo một mình trong khu vườn yên tĩnh, nên dùng phó từ \"经常\" (thường xuyên) ở đáp án C."
+          },
+          {
+            "id": "hsk3-l12-q17",
+            "num": 17,
+            "type": "read_fill_blank",
+            "pageNum": 108,
+            "promptVi": "Câu 17 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 108.",
+            "explanationVi": "Từ chỉ thời gian \"刚才\" (vừa mới lúc nãy) ở đáp án B làm nổi bật sự thay đổi đột ngột từ trời nắng sang đổ mưa bất chợt."
+          },
+          {
+            "id": "hsk3-l12-q18",
+            "num": 18,
+            "type": "read_fill_blank",
+            "pageNum": 108,
+            "promptVi": "Câu 18 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "D"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 108.",
+            "explanationVi": "Vì sáng nào cũng xem tin tức, anh ấy rất quan tâm đến diễn biến thời tiết, nên điền động từ \"关注\" (quan tâm/theo dõi) ở đáp án D."
+          },
+          {
+            "id": "hsk3-l12-q19",
+            "num": 19,
+            "type": "read_fill_blank",
+            "pageNum": 108,
+            "promptVi": "Câu 19 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 108.",
+            "explanationVi": "Sống nhiều năm đến mức quen thuộc khiến nơi này đã trở thành ngôi nhà thứ hai của người nói, phù hợp với động từ \"变成\" (trở thành) ở đáp án A."
+          },
+          {
+            "id": "hsk3-l12-q20",
+            "num": 20,
+            "type": "read_fill_blank",
+            "pageNum": 108,
+            "promptVi": "Câu 20 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "F"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 108.",
+            "explanationVi": "Cụm \"找个地方休息一会儿\" (tìm một chỗ nghỉ một lát) khớp với lời đáp phía sau về quán cà phê ngay phía trước, nên chọn đáp án F \"地方\"."
+          },
+          {
+            "id": "hsk3-l12-q21",
+            "num": 21,
+            "type": "read_passage_mcq",
+            "pageNum": 109,
+            "promptVi": "Câu 21 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 109.",
+            "explanationVi": "Bài đọc nói vừa ra khỏi nhà đã thấy trời lạnh hơn hôm qua nhiều, đi một lúc trời âm u nên quay về lấy ô chứ chưa hề mưa. Vì vậy đáp án C (\"比昨天冷多了\") là chính xác."
+          },
+          {
+            "id": "hsk3-l12-q22",
+            "num": 22,
+            "type": "read_passage_mcq",
+            "pageNum": 109,
+            "promptVi": "Câu 22 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 109.",
+            "explanationVi": "Sau nhiều ngày mưa, chiều nay có nắng và thời tiết rất dễ chịu nên hai người bạn cùng đi dạo công viên, trùng khớp hoàn toàn với đáp án A (\"天气很舒服\")."
+          },
+          {
+            "id": "hsk3-l12-q23",
+            "num": 23,
+            "type": "read_passage_mcq",
+            "pageNum": 109,
+            "promptVi": "Câu 23 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 109.",
+            "explanationVi": "Tuy là mùa hè nhưng sau khi mặt trời lặn, thời tiết trên núi đặc biệt lạnh và gió lớn, nên đáp án C (\"太阳下山后很冷\") mô tả đúng tình hình."
+          },
+          {
+            "id": "hsk3-l12-q24",
+            "num": 24,
+            "type": "read_passage_mcq",
+            "pageNum": 109,
+            "promptVi": "Câu 24 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 109.",
+            "explanationVi": "Các bạn khác đều mang quần dài hoặc áo khoác, riêng người kể chỉ mặc quần đùi áo sơ mi nên bị lạnh và phải mượn áo mưa mặc tạm. Đáp án B (\"因为他没带大衣\") nêu đúng nguyên nhân."
+          }
+        ]
+      },
+      {
+        "id": "hsk3-l12-write",
+        "skill": "writing",
+        "badge": "Viết chữ & Đặt câu · Tr.110–111",
+        "titleVi": "Viết chữ theo Pinyin & Nhìn tranh đặt câu (Câu 25–30)",
+        "titleZh": "三、书写（第25—30题）",
+        "pageRange": "110–111",
+        "guideVi": "Gõ 1 chữ Hán tương ứng ở câu 25–27; tự đặt câu hoàn chỉnh hoặc chụp ảnh vở ở câu 28–30.",
+        "questions": [
+          {
+            "id": "hsk3-l12-q25",
+            "num": 25,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 110,
+            "promptVi": "Câu 25 · Nhìn Pinyin phía trên chỗ trống để gõ đúng 1 chữ Hán.",
+            "acceptedAnswers": [
+              "风"
+            ],
+            "hintVi": "Đọc kỹ cả câu, kết hợp ngữ cảnh và phiên âm in phía trên để gõ đúng 1 chữ Hán còn thiếu.",
+            "explanationVi": "Chữ Hán chính xác: 风."
+          },
+          {
+            "id": "hsk3-l12-q26",
+            "num": 26,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 110,
+            "promptVi": "Câu 26 · Nhìn Pinyin phía trên chỗ trống để gõ đúng 1 chữ Hán.",
+            "acceptedAnswers": [
+              "季"
+            ],
+            "hintVi": "Đọc kỹ cả câu, kết hợp ngữ cảnh và phiên âm in phía trên để gõ đúng 1 chữ Hán còn thiếu.",
+            "explanationVi": "Chữ Hán chính xác: 季."
+          },
+          {
+            "id": "hsk3-l12-q27",
+            "num": 27,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 110,
+            "promptVi": "Câu 27 · Nhìn Pinyin phía trên chỗ trống để gõ đúng 1 chữ Hán.",
+            "acceptedAnswers": [
+              "凉"
+            ],
+            "hintVi": "Đọc kỹ cả câu, kết hợp ngữ cảnh và phiên âm in phía trên để gõ đúng 1 chữ Hán còn thiếu.",
+            "explanationVi": "Chữ Hán chính xác: 凉."
+          },
+          {
+            "id": "hsk3-l12-q28",
+            "num": 28,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 111,
+            "promptVi": "Câu 28 · Nhìn tranh và từ gợi ý để đặt câu tiếng Trung hoàn chỉnh (giáo viên sẽ chấm trực tiếp).",
+            "acceptedAnswers": [
+              "*"
+            ],
+            "hintVi": "Đặt 1 câu hoàn chỉnh có chứa từ gợi ý và chụp ảnh vở nếu viết tay.",
+            "explanationVi": "Mẫu câu tham khảo dùng 刚才: 刚才还是大晴天，现在突然刮起风来了。 / 我刚才在办公室看见李老师了。 (Học viên tự đặt câu phù hợp với tranh hoặc chụp vở gửi thầy/cô.)"
+          },
+          {
+            "id": "hsk3-l12-q29",
+            "num": 29,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 111,
+            "promptVi": "Câu 29 · Nhìn tranh và từ gợi ý để đặt câu tiếng Trung hoàn chỉnh (giáo viên sẽ chấm trực tiếp).",
+            "acceptedAnswers": [
+              "*"
+            ],
+            "hintVi": "Đặt 1 câu hoàn chỉnh có chứa từ gợi ý và chụp ảnh vở nếu viết tay.",
+            "explanationVi": "Mẫu câu tham khảo dùng 常常: 北京的冬天常常下雪，景色非常漂亮。 / 我下课以后常常去体育馆打羽毛球。 (Học viên tự đặt câu phù hợp với tranh hoặc chụp vở gửi thầy/cô.)"
+          },
+          {
+            "id": "hsk3-l12-q30",
+            "num": 30,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 111,
+            "promptVi": "Câu 30 · Nhìn tranh và từ gợi ý để đặt câu tiếng Trung hoàn chỉnh (giáo viên sẽ chấm trực tiếp).",
+            "acceptedAnswers": [
+              "*"
+            ],
+            "hintVi": "Đặt 1 câu hoàn chỉnh có chứa từ gợi ý và chụp ảnh vở nếu viết tay.",
+            "explanationVi": "Mẫu câu tham khảo dùng 关注: 爸爸每天早上都会看新闻，关注天气变化。 / 大家都很关注这次比赛的结果。 (Học viên tự đặt câu phù hợp với tranh hoặc chụp vở gửi thầy/cô.)"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,1864 @@
+{
+  "key": "6b0300000000000000000003:2",
+  "courseId": "6b0300000000000000000003",
+  "lessonNum": 2,
+  "overlay": {
+    "key": "6b0300000000000000000003:2",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 2,
+    "documentMode": "sbt",
+    "titleVi": "Bài 2: 你们想吃什么就点什么 — Sách bài tập trang 11–19",
+    "pages": [
+      {
+        "pdfPage": 11,
+        "printedPage": 11,
+        "skill": "writing",
+        "sectionBadge": "Trang 11 · Luyện chữ Hán (Bài 2)",
+        "sectionGuideVi": "Tập viết chuẩn nét các chữ Hán trọng tâm của bài, rồi chụp ảnh vở gửi thầy/cô chấm ngay tại đây.",
+        "cropY": {
+          "top": 5.0,
+          "bottom": 88.0
+        },
+        "inlineAction": "photo_writing",
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 12,
+        "printedPage": 12,
+        "skill": "reading",
+        "sectionBadge": "Trang 12 · Chọn từ điền chỗ trống (Câu 1–5)",
+        "sectionGuideVi": "Chạm trực tiếp vào dấu ngoặc trống để chọn từ thích hợp điền vào câu.",
+        "cropY": {
+          "top": 8.0,
+          "bottom": 89.3
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l02-v1",
+            "infoPos": {
+              "x": 91.5,
+              "y": 75.98
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 41.68,
+              "y": 75.12,
+              "w": 6.89,
+              "h": 1.72
+            },
+            "pickChoices": [
+              "碗",
+              "尝",
+              "筷子",
+              "饮料",
+              "菜单"
+            ]
+          },
+          {
+            "questionId": "hsk3-l02-v2",
+            "infoPos": {
+              "x": 91.5,
+              "y": 78.77
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 55.97,
+              "y": 77.91,
+              "w": 6.81,
+              "h": 1.72
+            },
+            "pickChoices": [
+              "碗",
+              "尝",
+              "筷子",
+              "饮料",
+              "菜单"
+            ]
+          },
+          {
+            "questionId": "hsk3-l02-v3",
+            "infoPos": {
+              "x": 91.5,
+              "y": 81.56
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 39.66,
+              "y": 80.7,
+              "w": 6.89,
+              "h": 1.72
+            },
+            "pickChoices": [
+              "碗",
+              "尝",
+              "筷子",
+              "饮料",
+              "菜单"
+            ]
+          },
+          {
+            "questionId": "hsk3-l02-v4",
+            "infoPos": {
+              "x": 91.5,
+              "y": 84.29
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 61.93,
+              "y": 83.43,
+              "w": 6.97,
+              "h": 1.72
+            },
+            "pickChoices": [
+              "碗",
+              "尝",
+              "筷子",
+              "饮料",
+              "菜单"
+            ]
+          },
+          {
+            "questionId": "hsk3-l02-v5",
+            "infoPos": {
+              "x": 91.5,
+              "y": 87.0
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 51.76,
+              "y": 86.16,
+              "w": 6.81,
+              "h": 1.66
+            },
+            "pickChoices": [
+              "碗",
+              "尝",
+              "筷子",
+              "饮料",
+              "菜单"
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 13,
+        "printedPage": 13,
+        "skill": "listening",
+        "sectionBadge": "Trang 13 · Nghe Phần 1 (Câu 1–3)",
+        "sectionGuideVi": "Chạm ▶ bên trái từng câu để nghe băng và xem gạch chân đỏ + lời thoại chữ Hán chạy theo giọng đọc, rồi chọn tranh A–D.",
+        "cropY": {
+          "top": 6.0,
+          "bottom": 84.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l02-sbt-p1",
+            "label": "Nghe Phần 1",
+            "align": "left",
+            "pos": {
+              "x": 70.0,
+              "y": 18.2
+            },
+            "trackMatch": "hsk3-sbt-02.mp3",
+            "startSec": 39.75
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l02-sbt-ex1",
+            "trackMatch": "hsk3-sbt-02.mp3",
+            "startSec": 51.75,
+            "endSec": 72.05,
+            "rect": {
+              "x": 22.0,
+              "y": 56.69,
+              "w": 22.0,
+              "h": 1.5
+            },
+            "speaker": "Ví dụ Phần 1",
+            "textZh": "例如：男：喂，请问张经理在吗？\n女：他正在开会，您半个小时以后再打，好吗？",
+            "textVi": "Ví dụ · Nam: A lô, xin hỏi Giám đốc Trương có ở đó không ạ? · Nữ: Anh ấy đang họp, anh gọi lại sau nửa tiếng nữa nhé!",
+            "style": "underline",
+            "pinyin": "Lìrú: Nán: Wèi, qǐngwèn Zhāng jīnglǐ zài ma? / Nǚ: Tā zhèngzài kāihuì, nín bàn ge xiǎoshí yǐhòu zài dǎ, hǎo ma?"
+          },
+          {
+            "id": "hsk3-l02-q1-line",
+            "trackMatch": "hsk3-sbt-02.mp3",
+            "startSec": 78.25,
+            "endSec": 101.85,
+            "rect": {
+              "x": 17.42,
+              "y": 66.08,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 1",
+            "textZh": "你经常自己做饭吗？ 不是，我什么都不会做，只会做方便面。",
+            "pinyin": "nǐ jīng cháng zì jǐ zuò fàn ma ？ bú shì ， wǒ shén me dōu bú huì zuò ， zhǐ huì zuò fāng biàn miàn 。",
+            "textVi": "- Bạn có thường tự nấu cơm không? · - Không, mình chẳng biết nấu món gì cả, chỉ biết nấu mì gói thôi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-q2-line",
+            "trackMatch": "hsk3-sbt-02.mp3",
+            "startSec": 107.75,
+            "endSec": 127.4,
+            "rect": {
+              "x": 17.25,
+              "y": 69.88,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 2",
+            "textZh": "服务员，请帮我拿一双筷子和一个碗。 好，我马上去，请等一会儿。",
+            "pinyin": "fú wù yuán ， qǐng bāng wǒ ná yī shuāng kuài zi hé yí gè wǎn 。 hǎo ， wǒ mǎ shàng qù ， qǐng děng yī huì er 。",
+            "textVi": "- Phục vụ ơi, lấy giúp tôi một đôi đũa và một cái bát. · - Vâng, tôi đi lấy ngay đây, xin đợi một lát ạ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-q3-line",
+            "trackMatch": "hsk3-sbt-02.mp3",
+            "startSec": 133.65,
+            "endSec": 158.45,
+            "rect": {
+              "x": 17.25,
+              "y": 73.62,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 3",
+            "textZh": "已经半个多小时了，外卖怎么还没送到？ 现在是晚饭时间，点外卖的人多，所以送得慢。",
+            "pinyin": "yǐ jīng bàn gè duō xiǎo shí le ， wài mài zěn me hái méi sòng dào ？ xiàn zài shì wǎn fàn shí jiān ， diǎn wài mài de rén duō ， suǒ yǐ sòng dé màn 。",
+            "textVi": "- Đã hơn nửa tiếng rồi, sao đồ ăn giao tận nơi vẫn chưa tới nhỉ? · - Giờ đang là bữa tối, nhiều người đặt giao đồ ăn nên giao chậm đấy.",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l02-q1",
+            "playPos": {
+              "x": 14.5,
+              "y": 66.95
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 66.95
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 82.86,
+              "y": 65.86,
+              "w": 3.11,
+              "h": 2.2
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          {
+            "questionId": "hsk3-l02-q2",
+            "playPos": {
+              "x": 14.5,
+              "y": 70.64
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 70.64
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 82.86,
+              "y": 69.54,
+              "w": 3.03,
+              "h": 2.2
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          {
+            "questionId": "hsk3-l02-q3",
+            "playPos": {
+              "x": 14.5,
+              "y": 74.38
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 74.38
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 82.86,
+              "y": 73.28,
+              "w": 3.03,
+              "h": 2.2
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 14,
+        "printedPage": 14,
+        "skill": "listening",
+        "sectionBadge": "Trang 14 · Nghe Phần 2 & 3 (Câu 4–10)",
+        "sectionGuideVi": "Chạm ▶ bên trái từng câu để nghe + xem gạch chân đỏ, rồi chạm thẳng chọn phương án A, B hoặc C trên trang.",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 85.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l02-sbt-p2",
+            "label": "Nghe Phần 2",
+            "align": "left",
+            "pos": {
+              "x": 66.0,
+              "y": 11.2
+            },
+            "trackMatch": "hsk3-sbt-02.mp3",
+            "startSec": 164.55
+          },
+          {
+            "id": "hsk3-l02-sbt-p3",
+            "label": "Nghe Phần 3",
+            "align": "left",
+            "pos": {
+              "x": 66.0,
+              "y": 46.62
+            },
+            "trackMatch": "hsk3-sbt-02.mp3",
+            "startSec": 384.35
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l02-sbt-ex2",
+            "trackMatch": "hsk3-sbt-02.mp3",
+            "startSec": 177.35,
+            "endSec": 206.7,
+            "rect": {
+              "x": 21.0,
+              "y": 19.64,
+              "w": 22.0,
+              "h": 1.5
+            },
+            "speaker": "Ví dụ Phần 2",
+            "textZh": "例如：女：我需要搬一些椅子到楼上办公室，你能来帮忙吗？\n男：没问题，我再叫几个人来帮你。\n问：他们要把椅子搬到哪儿？",
+            "textVi": "Ví dụ · Nữ: Em cần chuyển mấy cái ghế lên văn phòng tầng trên, anh giúp được không? · Nam: Không vấn đề, để anh gọi thêm mấy người. · Hỏi: Họ định chuyển ghế đi đâu?",
+            "style": "underline",
+            "pinyin": "Lìrú: Nǚ: Wǒ xūyào bān yìxiē yǐzi dào lóushàng bàngōngshì, nǐ néng lái bāngmáng ma? / Nán: Méi wèntí, wǒ zài jiào jǐ ge rén lái bāng nǐ. / Wèn: Tāmen yào bǎ yǐzi bān dào nǎr?"
+          },
+          {
+            "id": "hsk3-l02-q4-line",
+            "trackMatch": "hsk3-sbt-02.mp3",
+            "startSec": 218.95,
+            "endSec": 259.35,
+            "rect": {
+              "x": 21.11,
+              "y": 31.22,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 4",
+            "textZh": "您做的菜很好吃，我最喜欢吃这个鸡肉。 这也是我儿子最爱吃的菜，你什么时候想吃，就来我家。 下面哪个是对的？",
+            "pinyin": "nín zuò de cài hěn hǎo chī ， wǒ zuì xǐ huān chī zhè ge jī ròu 。 zhè yě shì wǒ ér zi zuì ài chī de cài ， nǐ shén me shí hòu xiǎng chī ， jiù lái wǒ jiā 。 xià miàn nǎ ge shì duì de ？",
+            "textVi": "Nam: Món bác nấu ngon quá, cháu thích ăn nhất là món thịt gà này. · Nữ: Đây cũng là món con trai bác thích ăn nhất đấy. Lúc nào cháu muốn ăn thì cứ sang nhà bác. · Câu hỏi: Câu nào dưới đây là đúng?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-q5-line",
+            "trackMatch": "hsk3-sbt-02.mp3",
+            "startSec": 271.45,
+            "endSec": 312.0,
+            "rect": {
+              "x": 21.2,
+              "y": 34.84,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 5",
+            "textZh": "这个饭馆离你家不近，人还很多，你们为什么来这里吃饭？ 这个饭馆的菜又好吃，又便宜，所以我们每个月都来。 男的为什么来这个饭馆吃饭？",
+            "pinyin": "zhè ge fàn guǎn lí nǐ jiā bù jìn ， rén hái hěn duō ， nǐ men wèi shén me lái zhè lǐ chī fàn ？ zhè ge fàn guǎn de cài yòu hǎo chī ， yòu pián yi ， suǒ yǐ wǒ men měi gè yuè dōu lái 。 nán de wèi shén me lái zhè ge fàn guǎn chī fàn ？",
+            "textVi": "Nữ: Quán ăn này cách nhà anh không gần mà khách lại còn đông, sao các anh lại đến đây ăn vậy? · Nam: Đồ ăn ở quán này vừa ngon lại vừa rẻ, nên tháng nào bọn tôi cũng tới. · Câu hỏi: Tại sao người nam lại đến quán ăn này ăn?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-q6-line",
+            "trackMatch": "hsk3-sbt-02.mp3",
+            "startSec": 324.2,
+            "endSec": 372.25,
+            "rect": {
+              "x": 21.2,
+              "y": 38.58,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 6",
+            "textZh": "家里没什么吃的，我点外卖吧。 已经九点多了，还有饭馆可以送外卖吗？ 什么时间都有外卖，你想吃什么？ 你想吃什么就点什么吧，我今天不太饿。 女的为什么让男的点菜？",
+            "pinyin": "jiā lǐ méi shén me chī de ， wǒ diǎn wài mài ba 。 yǐ jīng jiǔ diǎn duō le ， hái yǒu fàn guǎn kě yǐ sòng wài mài ma ？ shén me shí jiān dōu yǒu wài mài ， nǐ xiǎng chī shén me ？ nǐ xiǎng chī shén me jiù diǎn shén me ba ， wǒ jīn tiān bù tài è 。 nǚ de wèi shén me ràng nán de diǎn cài ？",
+            "textVi": "Nam: Trong nhà chẳng có gì ăn cả, để anh đặt đồ ăn giao tới nhé. · Nữ: Hơn chín giờ rồi, vẫn còn quán cơm giao đồ ăn sao? · Nam: Giờ nào cũng có giao đồ ăn hết, em muốn ăn gì? · Nữ: Anh muốn ăn gì thì cứ đặt món đó đi, hôm nay em không đói lắm. · Câu hỏi: Tại sao người nữ lại bảo người nam tự chọn món?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-sbt-ex3",
+            "trackMatch": "hsk3-sbt-02.mp3",
+            "startSec": 395.15,
+            "endSec": 422.8,
+            "rect": {
+              "x": 21.0,
+              "y": 58.54,
+              "w": 22.0,
+              "h": 1.5
+            },
+            "speaker": "Ví dụ Phần 3",
+            "textZh": "例如：那个年轻人刚来公司不久，很有工作热情，人也很聪明。\n问：关于那个年轻人，可以知道什么？",
+            "textVi": "Ví dụ · Anh chàng trẻ tuổi kia mới vào công ty chưa lâu, rất nhiệt tình trong công việc và cũng rất thông minh. · Hỏi: Có thể biết gì về chàng trai ấy?",
+            "style": "underline",
+            "pinyin": "Lìrú: Nàge niánqīngrén gāng lái gōngsī bù jiǔ, hěn yǒu gōngzuò rèqíng, rén yě hěn cōngming. / Wèn: Guānyú nàge niánqīngrén, kěyǐ zhīdao shénme?"
+          },
+          {
+            "id": "hsk3-l02-q7-line",
+            "trackMatch": "hsk3-sbt-02.mp3",
+            "startSec": 435.1,
+            "endSec": 469.25,
+            "rect": {
+              "x": 21.2,
+              "y": 67.86,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 7",
+            "textZh": "那个饭馆晚上5点到9点不能送外卖，咱们明天中午再点吧。 那个饭馆什么时候不送外卖？",
+            "pinyin": "nà ge fàn guǎn wǎn shàng 5 diǎn dào 9 diǎn bù néng sòng wài mài ， zán men míng tiān zhōng wǔ zài diǎn ba 。 nà ge fàn guǎn shén me shí hòu bù sòng wài mài ？",
+            "textVi": "Quán ăn đó từ 5 giờ đến 9 giờ tối không thể giao đồ ăn, chúng ta trưa mai hãy đặt nhé. · Câu hỏi: Quán ăn đó khi nào thì không giao đồ ăn?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-q8-line",
+            "trackMatch": "hsk3-sbt-02.mp3",
+            "startSec": 481.45,
+            "endSec": 507.45,
+            "rect": {
+              "x": 21.28,
+              "y": 71.72,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 8",
+            "textZh": "饭馆的服务员很热情，我们吃完饭，他还送给我们一些水果。 问：说话人觉得服务员怎么样？",
+            "pinyin": "fàn guǎn de fú wù yuán hěn rè qíng ， wǒ men chī wán fàn ， tā hái sòng gěi wǒ men yī xiē shuǐ guǒ 。 wèn ： shuō huà rén jué de fú wù yuán zěn me yàng ？",
+            "textVi": "Nhân viên phục vụ của quán ăn rất nhiệt tình, sau khi chúng tôi ăn xong, anh ấy còn tặng thêm cho chúng tôi một ít hoa quả. · Hỏi: Người nói cảm thấy nhân viên phục vụ thế nào?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-q9-line",
+            "trackMatch": "hsk3-sbt-02.mp3",
+            "startSec": 519.6,
+            "endSec": 565.9,
+            "rect": {
+              "x": 21.28,
+              "y": 75.52,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 9",
+            "textZh": "今天下了课，我觉得又饿又渴，所以找了一个离学校不远的饭馆吃晚饭。第一次去那个饭馆吃饭，我什么都想尝一尝，所以点了一碗鸡肉面条、五个包子、一杯绿茶和一杯奶茶。服务员很热情，我点完菜，马上给我拿来了两个碗和两双筷子，他问我：“您的朋友还没到吗？” 问：说话人为什么点很多菜？",
+            "pinyin": "jīn tiān xià le kè ， wǒ jué de yòu è yòu kě ， suǒ yǐ zhǎo le yí gè lí xué xiào bù yuǎn de fàn guǎn chī wǎn fàn 。 dì yī cì qù nà ge fàn guǎn chī fàn ， wǒ shén me dōu xiǎng cháng yī cháng ， suǒ yǐ diǎn le yī wǎn jī ròu miàn tiáo 、 wǔ gè bāo zi 、 yī bēi lǜ chá hé yī bēi nǎi chá 。 fú wù yuán hěn rè qíng ， wǒ diǎn wán cài ， mǎ shàng gěi wǒ ná lái le liǎng gè wǎn hé liǎng shuāng kuài zi ， tā wèn wǒ ：“ nín de péng yǒu hái méi dào ma ？” wèn ： shuō huà rén wéi shén me diǎn hěn duō cài ？",
+            "textVi": "Hôm nay tan học, tôi cảm thấy vừa đói vừa khát nên tìm một quán ăn cách trường không xa để ăn tối. Lần đầu tiên đến quán đó ăn, món gì tôi cũng muốn nếm thử một chút, nên gọi một bát mì thịt gà, năm cái bánh bao, một cốc trà xanh và một cốc trà sữa. Nhân viên phục vụ rất nhiệt tình, tôi gọi món xong liền mang ngay hai cái bát và hai đôi đũa rồi hỏi: “Bạn của quý khách vẫn chưa tới à?” · Hỏi: Tại sao người nói gọi nhiều món vậy?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-q10-line",
+            "trackMatch": "hsk3-sbt-02.mp3",
+            "startSec": 578.0,
+            "endSec": 652.09,
+            "rect": {
+              "x": 20.36,
+              "y": 79.26,
+              "w": 4.07,
+              "h": 1.5
+            },
+            "speaker": "Câu 10",
+            "textZh": "今天下了课，我觉得又饿又渴，所以找了一个离学校不远的饭馆吃晚饭。第一次去那个饭馆吃饭，我什么都想尝一尝，所以点了一碗鸡肉面条、五个包子、一杯绿茶和一杯奶茶。服务员很热情，我点完菜，马上给我拿来了两个碗和两双筷子，他问我：“您的朋友还没到吗？” 问：服务员拿来了什么？",
+            "pinyin": "jīn tiān xià le kè ， wǒ jué de yòu è yòu kě ， suǒ yǐ zhǎo le yí gè lí xué xiào bù yuǎn de fàn guǎn chī wǎn fàn 。 dì yī cì qù nà ge fàn guǎn chī fàn ， wǒ shén me dōu xiǎng cháng yī cháng ， suǒ yǐ diǎn le yī wǎn jī ròu miàn tiáo 、 wǔ gè bāo zi 、 yī bēi lǜ chá hé yī bēi nǎi chá 。 fú wù yuán hěn rè qíng ， wǒ diǎn wán cài ， mǎ shàng gěi wǒ ná lái le liǎng gè wǎn hé liǎng shuāng kuài zi ， tā wèn wǒ ：“ nín de péng yǒu hái méi dào ma ？” wèn ： fú wù yuán ná lái le shén me ？",
+            "textVi": "Hôm nay tan học, tôi cảm thấy vừa đói vừa khát nên tìm một quán ăn cách trường không xa để ăn tối. Lần đầu tiên đến quán đó ăn, món gì tôi cũng muốn nếm thử một chút, nên gọi một bát mì thịt gà, năm cái bánh bao, một cốc trà xanh và một cốc trà sữa. Nhân viên phục vụ rất nhiệt tình, tôi gọi món xong liền mang ngay hai cái bát và hai đôi đũa rồi hỏi: “Bạn của quý khách vẫn chưa tới à?” · Hỏi: Nhân viên phục vụ đã mang đến cái gì?",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l02-q4",
+            "playPos": {
+              "x": 13.5,
+              "y": 31.98
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 31.98
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 26.47,
+                  "y": 31.06,
+                  "w": 14.29,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 47.23,
+                  "y": 31.06,
+                  "w": 15.88,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 67.23,
+                  "y": 31.06,
+                  "w": 17.98,
+                  "h": 1.84
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l02-q5",
+            "playPos": {
+              "x": 13.5,
+              "y": 35.6
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 35.6
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 26.47,
+                  "y": 34.68,
+                  "w": 8.74,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 47.23,
+                  "y": 34.74,
+                  "w": 8.57,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 67.23,
+                  "y": 34.68,
+                  "w": 14.29,
+                  "h": 1.84
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l02-q6",
+            "playPos": {
+              "x": 13.5,
+              "y": 39.31
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 39.31
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 26.47,
+                  "y": 38.42,
+                  "w": 10.59,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 47.23,
+                  "y": 38.42,
+                  "w": 14.2,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 67.23,
+                  "y": 38.36,
+                  "w": 16.22,
+                  "h": 1.84
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l02-q7",
+            "playPos": {
+              "x": 13.5,
+              "y": 68.62
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 68.62
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 26.72,
+                  "y": 67.7,
+                  "w": 6.97,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 47.39,
+                  "y": 67.7,
+                  "w": 6.81,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 67.31,
+                  "y": 67.7,
+                  "w": 6.97,
+                  "h": 1.84
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l02-q8",
+            "playPos": {
+              "x": 13.5,
+              "y": 72.42
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 72.42
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 26.72,
+                  "y": 71.5,
+                  "w": 6.97,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 47.39,
+                  "y": 71.5,
+                  "w": 8.66,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 67.39,
+                  "y": 71.5,
+                  "w": 8.66,
+                  "h": 1.84
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l02-q9",
+            "playPos": {
+              "x": 13.5,
+              "y": 76.22
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 76.22
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 26.81,
+                  "y": 75.3,
+                  "w": 10.59,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 47.39,
+                  "y": 75.3,
+                  "w": 10.25,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 67.39,
+                  "y": 75.3,
+                  "w": 14.29,
+                  "h": 1.84
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l02-q10",
+            "playPos": {
+              "x": 13.5,
+              "y": 80.02
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 80.02
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 26.81,
+                  "y": 79.1,
+                  "w": 10.59,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 47.39,
+                  "y": 79.16,
+                  "w": 10.42,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 67.39,
+                  "y": 79.1,
+                  "w": 12.52,
+                  "h": 1.84
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 15,
+        "printedPage": 15,
+        "skill": "reading",
+        "sectionBadge": "Trang 15 · Đọc Phần 1 (Câu 11–15 · Nối câu)",
+        "sectionGuideVi": "Đọc 6 câu trả lời A–F phía trên, rồi chạm trực tiếp vào dấu ngoặc trống ở câu 11–15 để chọn chữ cái phù hợp.",
+        "cropY": {
+          "top": 4.5,
+          "bottom": 86.4
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l02-q11",
+            "infoPos": {
+              "x": 94.5,
+              "y": 65.5
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 80.67,
+              "y": 64.79,
+              "w": 5.21,
+              "h": 1.43
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l02-q12",
+            "infoPos": {
+              "x": 94.5,
+              "y": 69.21
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 80.67,
+              "y": 68.53,
+              "w": 5.21,
+              "h": 1.37
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l02-q13",
+            "infoPos": {
+              "x": 94.5,
+              "y": 72.95
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 80.67,
+              "y": 72.27,
+              "w": 5.21,
+              "h": 1.37
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l02-q14",
+            "infoPos": {
+              "x": 94.5,
+              "y": 76.72
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 80.67,
+              "y": 76.01,
+              "w": 5.29,
+              "h": 1.43
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l02-q15",
+            "infoPos": {
+              "x": 94.5,
+              "y": 80.37
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 80.76,
+              "y": 79.69,
+              "w": 5.29,
+              "h": 1.37
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 16,
+        "printedPage": 16,
+        "skill": "reading",
+        "sectionBadge": "Trang 16 · Đọc Phần 2 (Câu 16–20 · Chọn từ điền câu)",
+        "sectionGuideVi": "Chạm vào dấu ngoặc trống trên từng câu/hội thoại để chọn chữ cái A–F phù hợp với bảng từ vựng phía trên.",
+        "cropY": {
+          "top": 4.5,
+          "bottom": 83.0
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l02-q16",
+            "infoPos": {
+              "x": 91.5,
+              "y": 37.86
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 46.22,
+              "y": 37.11,
+              "w": 5.13,
+              "h": 1.48
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l02-q17",
+            "infoPos": {
+              "x": 91.5,
+              "y": 45.31
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 51.93,
+              "y": 44.54,
+              "w": 5.21,
+              "h": 1.54
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l02-q18",
+            "infoPos": {
+              "x": 91.5,
+              "y": 52.88
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 38.66,
+              "y": 52.08,
+              "w": 6.89,
+              "h": 1.6
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l02-q19",
+            "infoPos": {
+              "x": 91.5,
+              "y": 60.42
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 30.76,
+              "y": 59.62,
+              "w": 6.89,
+              "h": 1.6
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l02-q20",
+            "infoPos": {
+              "x": 91.5,
+              "y": 72.12
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 40.25,
+              "y": 71.38,
+              "w": 5.21,
+              "h": 1.48
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 17,
+        "printedPage": 17,
+        "skill": "reading",
+        "sectionBadge": "Trang 17 · Đọc Phần 3 (Câu 21–24 · Đọc hiểu đoạn văn)",
+        "sectionGuideVi": "Đọc kỹ đoạn văn ngắn rồi chạm trực tiếp vào đáp án A, B hoặc C ngay trên trang sách.",
+        "cropY": {
+          "top": 4.5,
+          "bottom": 86.1
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l02-q21",
+            "infoPos": {
+              "x": 91.5,
+              "y": 42.19
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 24.12,
+                  "y": 41.27,
+                  "w": 7.06,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 44.87,
+                  "y": 41.27,
+                  "w": 7.06,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 65.55,
+                  "y": 41.27,
+                  "w": 10.76,
+                  "h": 1.84
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l02-q22",
+            "infoPos": {
+              "x": 91.5,
+              "y": 55.43
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 24.03,
+                  "y": 54.51,
+                  "w": 12.86,
+                  "h": 1.9
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 44.87,
+                  "y": 54.51,
+                  "w": 12.86,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 65.63,
+                  "y": 54.45,
+                  "w": 16.55,
+                  "h": 1.9
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l02-q23",
+            "infoPos": {
+              "x": 91.5,
+              "y": 74.52
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 23.87,
+                  "y": 73.63,
+                  "w": 11.01,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 44.87,
+                  "y": 73.57,
+                  "w": 14.62,
+                  "h": 1.9
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 65.71,
+                  "y": 73.57,
+                  "w": 16.72,
+                  "h": 1.9
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l02-q24",
+            "infoPos": {
+              "x": 91.5,
+              "y": 81.09
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 23.87,
+                  "y": 80.17,
+                  "w": 11.09,
+                  "h": 1.9
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 44.96,
+                  "y": 80.11,
+                  "w": 16.55,
+                  "h": 1.9
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 65.71,
+                  "y": 80.11,
+                  "w": 16.72,
+                  "h": 1.84
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 18,
+        "printedPage": 18,
+        "skill": "writing",
+        "sectionBadge": "Trang 18 · Viết Phần 1 (Câu 25–27 · Gõ chữ theo Pinyin)",
+        "sectionGuideVi": "Nhìn Pinyin phía trên dấu ngoặc rồi gõ đúng 1 chữ Hán vào ô (chú ý bộ thủ và nét chữ).",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 60.3
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l02-q25",
+            "infoPos": {
+              "x": 91.5,
+              "y": 38.27
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 29.75,
+              "y": 37.38,
+              "w": 10.0,
+              "h": 2.03
+            }
+          },
+          {
+            "questionId": "hsk3-l02-q26",
+            "infoPos": {
+              "x": 91.5,
+              "y": 45.99
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 35.63,
+              "y": 45.1,
+              "w": 10.17,
+              "h": 2.03
+            }
+          },
+          {
+            "questionId": "hsk3-l02-q27",
+            "infoPos": {
+              "x": 91.5,
+              "y": 53.77
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 37.56,
+              "y": 52.88,
+              "w": 10.67,
+              "h": 2.03
+            }
+          }
+        ]
+      },
+      {
+        "pdfPage": 19,
+        "printedPage": 19,
+        "skill": "writing",
+        "sectionBadge": "Trang 19 · Viết Phần 2 (Câu 28–30 · Nhìn tranh đặt câu)",
+        "sectionGuideVi": "Nhìn tranh và từ gợi ý để gõ câu tiếng Trung hoàn chỉnh vào dòng kẻ, hoặc viết ra vở rồi chụp ảnh gửi thầy/cô chấm.",
+        "cropY": {
+          "top": 5.0,
+          "bottom": 87.5
+        },
+        "inlineAction": "photo_writing",
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l02-q28",
+            "infoPos": {
+              "x": 92.5,
+              "y": 47.56
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 51.18,
+              "y": 46.06,
+              "w": 26.89,
+              "h": 2.9
+            }
+          },
+          {
+            "questionId": "hsk3-l02-q29",
+            "infoPos": {
+              "x": 92.5,
+              "y": 62.14
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 51.18,
+              "y": 60.64,
+              "w": 26.89,
+              "h": 2.9
+            }
+          },
+          {
+            "questionId": "hsk3-l02-q30",
+            "infoPos": {
+              "x": 92.5,
+              "y": 76.69
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 51.18,
+              "y": 75.19,
+              "w": 26.89,
+              "h": 2.9
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "worksheet": {
+    "key": "6b0300000000000000000003:2",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 2,
+    "titleZh": "你们想吃什么就点什么",
+    "titleVi": "Bài 2: Các em muốn ăn món gì thì gọi món đó",
+    "subtitleVi": "Trọn bộ 35 câu Từ vựng · Nghe (có gạch chân chạy từng câu) · Đọc · Viết trang 11–19 SBT.",
+    "sections": [
+      {
+        "id": "hsk3-l02-vocab",
+        "skill": "reading",
+        "badge": "Tiểu Ngữ giảng đường · Tr.12",
+        "titleVi": "Chọn từ thích hợp điền vào chỗ trống",
+        "titleZh": "二、词语汇聚（第1—5题）",
+        "pageRange": "12",
+        "guideVi": "Đọc ngữ cảnh 5 câu ở trang 12 và chọn đúng từ cần điền.",
+        "questions": [
+          {
+            "id": "hsk3-l02-v1",
+            "num": "TV1",
+            "type": "read_fill_blank",
+            "pageNum": 12,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (1) trên trang 12.",
+            "acceptedAnswers": [
+              "碗"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 12.",
+            "explanationVi": "Từ cần điền là 碗 (bát): trước chỗ trống có số từ 一 và phía sau là 面条儿 (mì sợi), ghép thành 一碗面条儿 (một bát mì)."
+          },
+          {
+            "id": "hsk3-l02-v2",
+            "num": "TV2",
+            "type": "read_fill_blank",
+            "pageNum": 12,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (2) trên trang 12.",
+            "acceptedAnswers": [
+              "尝"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 12.",
+            "explanationVi": "Từ cần điền là 尝 (nếm thử): vế trước khen chiếc bánh kem ngon quá (太好吃了), nên vế sau hỏi người nghe có muốn 尝一下 (nếm thử một chút) không."
+          },
+          {
+            "id": "hsk3-l02-v3",
+            "num": "TV3",
+            "type": "read_fill_blank",
+            "pageNum": 12,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (3) trên trang 12.",
+            "acceptedAnswers": [
+              "筷子"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 12.",
+            "explanationVi": "Từ cần điền là 筷子 (đũa): vế sau nói khi ăn cơm cô ấy thích dùng thìa (用勺子), đối ứng với việc không quen dùng đũa (不太会用筷子)."
+          },
+          {
+            "id": "hsk3-l02-v4",
+            "num": "TV4",
+            "type": "read_fill_blank",
+            "pageNum": 12,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (4) trên trang 12.",
+            "acceptedAnswers": [
+              "饮料"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 12.",
+            "explanationVi": "Từ cần điền là 饮料 (đồ uống): người nói đã gọi hai cốc trà (两杯茶) và bảo đối phương xem lũ trẻ uống loại đồ uống nào (喝什么饮料)."
+          },
+          {
+            "id": "hsk3-l02-v5",
+            "num": "TV5",
+            "type": "read_fill_blank",
+            "pageNum": 12,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (5) trên trang 12.",
+            "acceptedAnswers": [
+              "菜单"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 12.",
+            "explanationVi": "Từ cần điền là 菜单 (thực đơn): đi cùng động từ 看 (xem) trong ngữ cảnh gọi món trên điện thoại (也可以点菜) nên dùng 看菜单 (xem thực đơn)."
+          }
+        ]
+      },
+      {
+        "id": "hsk3-l02-listen",
+        "skill": "listening",
+        "badge": "Nghe hiểu · Tr.13–14",
+        "titleVi": "Nghe hiểu (Phần 1, 2, 3 — Câu 1–10)",
+        "titleZh": "一、听力（第1—10题）",
+        "pageRange": "13–14",
+        "guideVi": "Bấm ▶ từng câu để nghe băng và xem gạch chân đỏ + lời thoại, sau đó chọn đáp án.",
+        "questions": [
+          {
+            "id": "hsk3-l02-q1",
+            "num": 1,
+            "type": "listen_image_match",
+            "pageNum": 13,
+            "promptVi": "Câu 1 · Nghe và chọn bức tranh phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-02.mp3",
+              "startSec": 78.25,
+              "endSec": 101.85
+            },
+            "transcriptZh": "你经常自己做饭吗？\n不是，我什么都不会做，只会做方便面。",
+            "transcriptPinyin": "nǐ jīng cháng zì jǐ zuò fàn ma ？\nbú shì ， wǒ shén me dōu bú huì zuò ， zhǐ huì zuò fāng biàn miàn 。",
+            "transcriptVi": "- Bạn có thường tự nấu cơm không?\n- Không, mình chẳng biết nấu món gì cả, chỉ biết nấu mì gói thôi.",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 1 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là A: trong đoạn thoại, người trả lời nói mình không biết nấu gì, chỉ biết nấu mì gói (只会做方便面), khớp với hình A đang nấu mì."
+          },
+          {
+            "id": "hsk3-l02-q2",
+            "num": 2,
+            "type": "listen_image_match",
+            "pageNum": 13,
+            "promptVi": "Câu 2 · Nghe và chọn bức tranh phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-02.mp3",
+              "startSec": 107.75,
+              "endSec": 127.4
+            },
+            "transcriptZh": "服务员，请帮我拿一双筷子和一个碗。\n好，我马上去，请等一会儿。",
+            "transcriptPinyin": "fú wù yuán ， qǐng bāng wǒ ná yī shuāng kuài zi hé yí gè wǎn 。\nhǎo ， wǒ mǎ shàng qù ， qǐng děng yī huì er 。",
+            "transcriptVi": "- Phục vụ ơi, lấy giúp tôi một đôi đũa và một cái bát.\n- Vâng, tôi đi lấy ngay đây, xin đợi một lát ạ.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 2 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là C: khách gọi nhân viên phục vụ lấy giúp một đôi đũa và một cái bát (一双筷子和一个碗), khớp với hình C."
+          },
+          {
+            "id": "hsk3-l02-q3",
+            "num": 3,
+            "type": "listen_image_match",
+            "pageNum": 13,
+            "promptVi": "Câu 3 · Nghe và chọn bức tranh phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-02.mp3",
+              "startSec": 133.65,
+              "endSec": 158.45
+            },
+            "transcriptZh": "已经半个多小时了，外卖怎么还没送到？\n现在是晚饭时间，点外卖的人多，所以送得慢。",
+            "transcriptPinyin": "yǐ jīng bàn gè duō xiǎo shí le ， wài mài zěn me hái méi sòng dào ？\nxiàn zài shì wǎn fàn shí jiān ， diǎn wài mài de rén duō ， suǒ yǐ sòng dé màn 。",
+            "transcriptVi": "- Đã hơn nửa tiếng rồi, sao đồ ăn giao tận nơi vẫn chưa tới nhỉ?\n- Giờ đang là bữa tối, nhiều người đặt giao đồ ăn nên giao chậm đấy.",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 3 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là B: đoạn thoại nói về việc đặt đồ ăn giao tận nơi (外卖) vào giờ ăn tối nên giao chậm, khớp với hình B người giao đồ ăn."
+          },
+          {
+            "id": "hsk3-l02-q4",
+            "num": 4,
+            "type": "listen_mcq",
+            "pageNum": 14,
+            "promptVi": "Câu 4 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-02.mp3",
+              "startSec": 218.95,
+              "endSec": 259.35
+            },
+            "transcriptZh": "您做的菜很好吃，我最喜欢吃这个鸡肉。\n这也是我儿子最爱吃的菜，你什么时候想吃，就来我家。\n下面哪个是对的？",
+            "transcriptPinyin": "nín zuò de cài hěn hǎo chī ， wǒ zuì xǐ huān chī zhè ge jī ròu 。\nzhè yě shì wǒ ér zi zuì ài chī de cài ， nǐ shén me shí hòu xiǎng chī ， jiù lái wǒ jiā 。\nxià miàn nǎ ge shì duì de ？",
+            "transcriptVi": "Nam: Món bác nấu ngon quá, cháu thích ăn nhất là món thịt gà này.\nNữ: Đây cũng là món con trai bác thích ăn nhất đấy. Lúc nào cháu muốn ăn thì cứ sang nhà bác.\nCâu hỏi: Câu nào dưới đây là đúng?",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 4 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là B (男的喜欢吃鸡肉 - người nam thích ăn thịt gà): trong lời thoại, người nam nói mình thích ăn nhất món thịt gà này (我最喜欢吃这个鸡肉); người nữ mới là người mời sang nhà ăn, nên C sai."
+          },
+          {
+            "id": "hsk3-l02-q5",
+            "num": 5,
+            "type": "listen_mcq",
+            "pageNum": 14,
+            "promptVi": "Câu 5 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-02.mp3",
+              "startSec": 271.45,
+              "endSec": 312.0
+            },
+            "transcriptZh": "这个饭馆离你家不近，人还很多，你们为什么来这里吃饭？\n这个饭馆的菜又好吃，又便宜，所以我们每个月都来。\n男的为什么来这个饭馆吃饭？",
+            "transcriptPinyin": "zhè ge fàn guǎn lí nǐ jiā bù jìn ， rén hái hěn duō ， nǐ men wèi shén me lái zhè lǐ chī fàn ？\nzhè ge fàn guǎn de cài yòu hǎo chī ， yòu pián yi ， suǒ yǐ wǒ men měi gè yuè dōu lái 。\nnán de wèi shén me lái zhè ge fàn guǎn chī fàn ？",
+            "transcriptVi": "Nữ: Quán ăn này cách nhà anh không gần mà khách lại còn đông, sao các anh lại đến đây ăn vậy?\nNam: Đồ ăn ở quán này vừa ngon lại vừa rẻ, nên tháng nào bọn tôi cũng tới.\nCâu hỏi: Tại sao người nam lại đến quán ăn này ăn?",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 5 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là C (菜好吃还便宜 - món ăn ngon mà lại rẻ): người nam giải thích tháng nào cũng đến quán này vì đồ ăn vừa ngon vừa rẻ (又好吃，又便宜); quán vừa xa nhà vừa đông khách nên A và B đều sai."
+          },
+          {
+            "id": "hsk3-l02-q6",
+            "num": 6,
+            "type": "listen_mcq",
+            "pageNum": 14,
+            "promptVi": "Câu 6 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-02.mp3",
+              "startSec": 324.2,
+              "endSec": 372.25
+            },
+            "transcriptZh": "家里没什么吃的，我点外卖吧。\n已经九点多了，还有饭馆可以送外卖吗？\n什么时间都有外卖，你想吃什么？\n你想吃什么就点什么吧，我今天不太饿。\n女的为什么让男的点菜？",
+            "transcriptPinyin": "jiā lǐ méi shén me chī de ， wǒ diǎn wài mài ba 。\nyǐ jīng jiǔ diǎn duō le ， hái yǒu fàn guǎn kě yǐ sòng wài mài ma ？\nshén me shí jiān dōu yǒu wài mài ， nǐ xiǎng chī shén me ？\nnǐ xiǎng chī shén me jiù diǎn shén me ba ， wǒ jīn tiān bù tài è 。\nnǚ de wèi shén me ràng nán de diǎn cài ？",
+            "transcriptVi": "Nam: Trong nhà chẳng có gì ăn cả, để anh đặt đồ ăn giao tới nhé.\nNữ: Hơn chín giờ rồi, vẫn còn quán cơm giao đồ ăn sao?\nNam: Giờ nào cũng có giao đồ ăn hết, em muốn ăn gì?\nNữ: Anh muốn ăn gì thì cứ đặt món đó đi, hôm nay em không đói lắm.\nCâu hỏi: Tại sao người nữ lại bảo người nam tự chọn món?",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 6 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là A (她不太饿 - cô ấy không đói lắm): cuối đoạn thoại, người nữ nói hôm nay mình không đói lắm (我今天不太饿) nên bảo người nam thích ăn gì cứ đặt món đó."
+          },
+          {
+            "id": "hsk3-l02-q7",
+            "num": 7,
+            "type": "listen_mcq",
+            "pageNum": 14,
+            "promptVi": "Câu 7 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-02.mp3",
+              "startSec": 435.1,
+              "endSec": 469.25
+            },
+            "transcriptZh": "那个饭馆晚上5点到9点不能送外卖，咱们明天中午再点吧。\n那个饭馆什么时候不送外卖？",
+            "transcriptPinyin": "nà ge fàn guǎn wǎn shàng 5 diǎn dào 9 diǎn bù néng sòng wài mài ， zán men míng tiān zhōng wǔ zài diǎn ba 。\nnà ge fàn guǎn shén me shí hòu bù sòng wài mài ？",
+            "transcriptVi": "Quán ăn đó từ 5 giờ đến 9 giờ tối không thể giao đồ ăn, chúng ta trưa mai hãy đặt nhé.\nCâu hỏi: Quán ăn đó khi nào thì không giao đồ ăn?",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 7 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là C (晚上 - buổi tối): câu thoại nêu rõ quán không giao đồ ăn từ 5 giờ đến 9 giờ tối (晚上5点到9点不能送外卖)."
+          },
+          {
+            "id": "hsk3-l02-q8",
+            "num": 8,
+            "type": "listen_mcq",
+            "pageNum": 14,
+            "promptVi": "Câu 8 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-02.mp3",
+              "startSec": 481.45,
+              "endSec": 507.45
+            },
+            "transcriptZh": "饭馆的服务员很热情，我们吃完饭，他还送给我们一些水果。\n问：说话人觉得服务员怎么样？",
+            "transcriptPinyin": "fàn guǎn de fú wù yuán hěn rè qíng ， wǒ men chī wán fàn ， tā hái sòng gěi wǒ men yī xiē shuǐ guǒ 。\nwèn ： shuō huà rén jué de fú wù yuán zěn me yàng ？",
+            "transcriptVi": "Nhân viên phục vụ của quán ăn rất nhiệt tình, sau khi chúng tôi ăn xong, anh ấy còn tặng thêm cho chúng tôi một ít hoa quả.\nHỏi: Người nói cảm thấy nhân viên phục vụ thế nào?",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 8 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là B (很热情 - rất nhiệt tình): đoạn thoại nói thẳng nhân viên phục vụ của quán rất nhiệt tình (饭馆的服务员很热情), ăn xong còn tặng thêm hoa quả."
+          },
+          {
+            "id": "hsk3-l02-q9",
+            "num": 9,
+            "type": "listen_mcq",
+            "pageNum": 14,
+            "promptVi": "Câu 9 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-02.mp3",
+              "startSec": 519.6,
+              "endSec": 565.9
+            },
+            "transcriptZh": "今天下了课，我觉得又饿又渴，所以找了一个离学校不远的饭馆吃晚饭。第一次去那个饭馆吃饭，我什么都想尝一尝，所以点了一碗鸡肉面条、五个包子、一杯绿茶和一杯奶茶。服务员很热情，我点完菜，马上给我拿来了两个碗和两双筷子，他问我：“您的朋友还没到吗？”\n问：说话人为什么点很多菜？",
+            "transcriptPinyin": "jīn tiān xià le kè ， wǒ jué de yòu è yòu kě ， suǒ yǐ zhǎo le yí gè lí xué xiào bù yuǎn de fàn guǎn chī wǎn fàn 。 dì yī cì qù nà ge fàn guǎn chī fàn ， wǒ shén me dōu xiǎng cháng yī cháng ， suǒ yǐ diǎn le yī wǎn jī ròu miàn tiáo 、 wǔ gè bāo zi 、 yī bēi lǜ chá hé yī bēi nǎi chá 。 fú wù yuán hěn rè qíng ， wǒ diǎn wán cài ， mǎ shàng gěi wǒ ná lái le liǎng gè wǎn hé liǎng shuāng kuài zi ， tā wèn wǒ ：“ nín de péng yǒu hái méi dào ma ？”\nwèn ： shuō huà rén wéi shén me diǎn hěn duō cài ？",
+            "transcriptVi": "Hôm nay tan học, tôi cảm thấy vừa đói vừa khát nên tìm một quán ăn cách trường không xa để ăn tối. Lần đầu tiên đến quán đó ăn, món gì tôi cũng muốn nếm thử một chút, nên gọi một bát mì thịt gà, năm cái bánh bao, một cốc trà xanh và một cốc trà sữa. Nhân viên phục vụ rất nhiệt tình, tôi gọi món xong liền mang ngay hai cái bát và hai đôi đũa rồi hỏi: “Bạn của quý khách vẫn chưa tới à?”\nHỏi: Tại sao người nói gọi nhiều món vậy?",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 9 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là C (什么都想尝尝 - món gì cũng muốn nếm thử): người nói giải thích lần đầu tới quán ăn, món gì cũng muốn nếm thử (什么都想尝一尝) nên gọi rất nhiều đồ ăn và thức uống."
+          },
+          {
+            "id": "hsk3-l02-q10",
+            "num": 10,
+            "type": "listen_mcq",
+            "pageNum": 14,
+            "promptVi": "Câu 10 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-02.mp3",
+              "startSec": 578.0,
+              "endSec": 652.09
+            },
+            "transcriptZh": "今天下了课，我觉得又饿又渴，所以找了一个离学校不远的饭馆吃晚饭。第一次去那个饭馆吃饭，我什么都想尝一尝，所以点了一碗鸡肉面条、五个包子、一杯绿茶和一杯奶茶。服务员很热情，我点完菜，马上给我拿来了两个碗和两双筷子，他问我：“您的朋友还没到吗？”\n问：服务员拿来了什么？",
+            "transcriptPinyin": "jīn tiān xià le kè ， wǒ jué de yòu è yòu kě ， suǒ yǐ zhǎo le yí gè lí xué xiào bù yuǎn de fàn guǎn chī wǎn fàn 。 dì yī cì qù nà ge fàn guǎn chī fàn ， wǒ shén me dōu xiǎng cháng yī cháng ， suǒ yǐ diǎn le yī wǎn jī ròu miàn tiáo 、 wǔ gè bāo zi 、 yī bēi lǜ chá hé yī bēi nǎi chá 。 fú wù yuán hěn rè qíng ， wǒ diǎn wán cài ， mǎ shàng gěi wǒ ná lái le liǎng gè wǎn hé liǎng shuāng kuài zi ， tā wèn wǒ ：“ nín de péng yǒu hái méi dào ma ？”\nwèn ： fú wù yuán ná lái le shén me ？",
+            "transcriptVi": "Hôm nay tan học, tôi cảm thấy vừa đói vừa khát nên tìm một quán ăn cách trường không xa để ăn tối. Lần đầu tiên đến quán đó ăn, món gì tôi cũng muốn nếm thử một chút, nên gọi một bát mì thịt gà, năm cái bánh bao, một cốc trà xanh và một cốc trà sữa. Nhân viên phục vụ rất nhiệt tình, tôi gọi món xong liền mang ngay hai cái bát và hai đôi đũa rồi hỏi: “Bạn của quý khách vẫn chưa tới à?”\nHỏi: Nhân viên phục vụ đã mang đến cái gì?",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 10 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là A (两双筷子 - hai đôi đũa): thấy người nói gọi nhiều món, nhân viên phục vụ liền mang ra hai cái bát và hai đôi đũa (拿来了两个碗和两双筷子), còn bánh bao là năm cái và mì là một bát."
+          }
+        ]
+      },
+      {
+        "id": "hsk3-l02-read",
+        "skill": "reading",
+        "badge": "Đọc hiểu · Tr.15–17",
+        "titleVi": "Đọc hiểu (Nối câu · Điền từ · Đọc đoạn văn)",
+        "titleZh": "二、阅读（第11—24题）",
+        "pageRange": "15–17",
+        "guideVi": "Hoàn thành 14 câu Đọc hiểu từ câu 11 đến 24 trực tiếp trên trang sách.",
+        "questions": [
+          {
+            "id": "hsk3-l02-q11",
+            "num": 11,
+            "type": "read_sentence_match",
+            "pageNum": 15,
+            "promptVi": "Câu 11 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "F"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 15.",
+            "explanationVi": "Đáp án F (nhà tôi chỉ có đũa thôi, dùng đũa ăn đi): câu 11 hỏi dùng gì để ăn bánh kem (用什么吃蛋糕), nên F trả lời về dụng cụ ăn uống là khớp ngữ cảnh."
+          },
+          {
+            "id": "hsk3-l02-q12",
+            "num": 12,
+            "type": "read_sentence_match",
+            "pageNum": 15,
+            "promptVi": "Câu 12 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "D"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 15.",
+            "explanationVi": "Đáp án D (mì thịt gà mẹ tôi làm, ai ăn cũng khen ngon): câu 12 hỏi món ngon nhất từng ăn là gì (最好吃的菜是什么), nên D nêu tên món 鸡肉面 (mì thịt gà)."
+          },
+          {
+            "id": "hsk3-l02-q13",
+            "num": 13,
+            "type": "read_sentence_match",
+            "pageNum": 15,
+            "promptVi": "Câu 13 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 15.",
+            "explanationVi": "Đáp án A (đừng vội, giờ đang là bữa trưa nên hơi chậm): câu 13 hỏi sao đồ ăn giao tận nơi vẫn chưa tới (外卖怎么还没送到), nên A giải thích lý do giao chậm."
+          },
+          {
+            "id": "hsk3-l02-q14",
+            "num": 14,
+            "type": "read_sentence_match",
+            "pageNum": 15,
+            "promptVi": "Câu 14 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 15.",
+            "explanationVi": "Đáp án C (không vấn đề gì, món gì tôi cũng biết làm): câu 14 nhờ dạy nấu món Trung Quốc (你可以教我做中国菜吗), nên C nhận lời rất tự nhiên."
+          },
+          {
+            "id": "hsk3-l02-q15",
+            "num": 15,
+            "type": "read_sentence_match",
+            "pageNum": 15,
+            "promptVi": "Câu 15 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 15.",
+            "explanationVi": "Đáp án B (không có, nhưng mỗi món đều có ảnh để xem rồi gọi): câu 15 hỏi có thực đơn tiếng Anh không (有英文菜单吗), nên B phủ định và gợi ý xem ảnh gọi món."
+          },
+          {
+            "id": "hsk3-l02-q16",
+            "num": 16,
+            "type": "read_fill_blank",
+            "pageNum": 16,
+            "promptVi": "Câu 16 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 16.",
+            "explanationVi": "Đáp án B (尝 - nếm thử): bánh kem đã bán hết nên nhân viên mời khách nếm thử bánh mì (尝一下我们的面包)."
+          },
+          {
+            "id": "hsk3-l02-q17",
+            "num": 17,
+            "type": "read_fill_blank",
+            "pageNum": 16,
+            "promptVi": "Câu 17 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 16.",
+            "explanationVi": "Đáp án C (记 - nhớ): ghép với 住 thành cụm 没记住 (không nhớ nổi tên cô nhân viên phục vụ nhiệt tình hôm nay)."
+          },
+          {
+            "id": "hsk3-l02-q18",
+            "num": 18,
+            "type": "read_fill_blank",
+            "pageNum": 16,
+            "promptVi": "Câu 18 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "F"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 16.",
+            "explanationVi": "Đáp án F (简单 - đơn giản): vế sau nói để tôi dạy bạn (我来教你吧), khớp với nhận xét dùng đũa ăn mì rất đơn giản (很简单)."
+          },
+          {
+            "id": "hsk3-l02-q19",
+            "num": 19,
+            "type": "read_fill_blank",
+            "pageNum": 16,
+            "promptVi": "Câu 19 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 16.",
+            "explanationVi": "Đáp án A (好久 - rất lâu): tạo thành cụm 好久没一起吃饭了 (lâu lắm rồi không ăn cơm cùng nhau) để hẹn ngày mai đi ăn."
+          },
+          {
+            "id": "hsk3-l02-q20",
+            "num": 20,
+            "type": "read_fill_blank",
+            "pageNum": 16,
+            "promptVi": "Câu 20 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "D"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 16.",
+            "explanationVi": "Đáp án D (马上 - ngay lập tức): người hỏi thấy đối phương có thể đói nên bảo sẽ đi nấu bữa tối ngay (马上去给你做晚饭)."
+          },
+          {
+            "id": "hsk3-l02-q21",
+            "num": 21,
+            "type": "read_passage_mcq",
+            "pageNum": 17,
+            "promptVi": "Câu 21 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 17.",
+            "explanationVi": "Đáp án C (trưa mai): đoạn văn nêu rõ 明天中午想去尝一尝 (trưa mai muốn đi nếm thử quán ăn mới mở gần cổng trường)."
+          },
+          {
+            "id": "hsk3-l02-q22",
+            "num": 22,
+            "type": "read_passage_mcq",
+            "pageNum": 17,
+            "promptVi": "Câu 22 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 17.",
+            "explanationVi": "Đáp án C (thầy giáo dạy cậu ấy dùng đũa): bài đọc viết thầy Lý mời về nhà ăn cơm và sẽ dạy dùng đũa (他要教我用筷子，我太高兴了)."
+          },
+          {
+            "id": "hsk3-l02-q23",
+            "num": 23,
+            "type": "read_passage_mcq",
+            "pageNum": 17,
+            "promptVi": "Câu 23 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 17.",
+            "explanationVi": "Đáp án B (không biết chọn vị gì): đoạn văn ghi rõ 但是小王不知道选什么 (nhưng Tiểu Vương vẫn chưa biết chọn loại kem nào)."
+          },
+          {
+            "id": "hsk3-l02-q24",
+            "num": 24,
+            "type": "read_passage_mcq",
+            "pageNum": 17,
+            "promptVi": "Câu 24 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 17.",
+            "explanationVi": "Đáp án B (rất nhiều người đều khen ngon): nhân viên giới thiệu kem trà xanh vì 谁吃了都说好吃 (ai ăn rồi cũng khen ngon)."
+          }
+        ]
+      },
+      {
+        "id": "hsk3-l02-write",
+        "skill": "writing",
+        "badge": "Viết chữ & Đặt câu · Tr.18–19",
+        "titleVi": "Viết chữ theo Pinyin & Nhìn tranh đặt câu (Câu 25–30)",
+        "titleZh": "三、书写（第25—30题）",
+        "pageRange": "18–19",
+        "guideVi": "Gõ 1 chữ Hán tương ứng ở câu 25–27; tự đặt câu hoàn chỉnh hoặc chụp ảnh vở ở câu 28–30.",
+        "questions": [
+          {
+            "id": "hsk3-l02-q25",
+            "num": 25,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 18,
+            "promptVi": "Câu 25 · Nhìn Pinyin phía trên chỗ trống để gõ đúng 1 chữ Hán.",
+            "acceptedAnswers": [
+              "渴"
+            ],
+            "hintVi": "Đọc kỹ cả câu, kết hợp ngữ cảnh và phiên âm in phía trên để gõ đúng 1 chữ Hán còn thiếu.",
+            "explanationVi": "Chữ Hán chính xác: 渴."
+          },
+          {
+            "id": "hsk3-l02-q26",
+            "num": 26,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 18,
+            "promptVi": "Câu 26 · Nhìn Pinyin phía trên chỗ trống để gõ đúng 1 chữ Hán.",
+            "acceptedAnswers": [
+              "饮"
+            ],
+            "hintVi": "Đọc kỹ cả câu, kết hợp ngữ cảnh và phiên âm in phía trên để gõ đúng 1 chữ Hán còn thiếu.",
+            "explanationVi": "Chữ Hán chính xác: 饮."
+          },
+          {
+            "id": "hsk3-l02-q27",
+            "num": 27,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 18,
+            "promptVi": "Câu 27 · Nhìn Pinyin phía trên chỗ trống để gõ đúng 1 chữ Hán.",
+            "acceptedAnswers": [
+              "单"
+            ],
+            "hintVi": "Đọc kỹ cả câu, kết hợp ngữ cảnh và phiên âm in phía trên để gõ đúng 1 chữ Hán còn thiếu.",
+            "explanationVi": "Chữ Hán chính xác: 单."
+          },
+          {
+            "id": "hsk3-l02-q28",
+            "num": 28,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 19,
+            "promptVi": "Câu 28 · Nhìn tranh và từ gợi ý để đặt câu tiếng Trung hoàn chỉnh (giáo viên sẽ chấm trực tiếp).",
+            "acceptedAnswers": [
+              "*"
+            ],
+            "hintVi": "Đặt 1 câu hoàn chỉnh có chứa từ gợi ý và chụp ảnh vở nếu viết tay.",
+            "explanationVi": "Mẫu câu tham khảo dùng 马上: 外卖马上就送到了。 / 请等一下，我马上把菜拿来。 (Học viên tự đặt câu phù hợp với tranh hoặc chụp vở gửi thầy/cô.)"
+          },
+          {
+            "id": "hsk3-l02-q29",
+            "num": 29,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 19,
+            "promptVi": "Câu 29 · Nhìn tranh và từ gợi ý để đặt câu tiếng Trung hoàn chỉnh (giáo viên sẽ chấm trực tiếp).",
+            "acceptedAnswers": [
+              "*"
+            ],
+            "hintVi": "Đặt 1 câu hoàn chỉnh có chứa từ gợi ý và chụp ảnh vở nếu viết tay.",
+            "explanationVi": "Mẫu câu tham khảo dùng 热情: 这家饭馆的服务员很热情。 / 他们非常热情地欢迎客人。 (Học viên tự đặt câu phù hợp với tranh hoặc chụp vở gửi thầy/cô.)"
+          },
+          {
+            "id": "hsk3-l02-q30",
+            "num": 30,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 19,
+            "promptVi": "Câu 30 · Nhìn tranh và từ gợi ý để đặt câu tiếng Trung hoàn chỉnh (giáo viên sẽ chấm trực tiếp).",
+            "acceptedAnswers": [
+              "*"
+            ],
+            "hintVi": "Đặt 1 câu hoàn chỉnh có chứa từ gợi ý và chụp ảnh vở nếu viết tay.",
+            "explanationVi": "Mẫu câu tham khảo dùng 选: 他在手机上选想吃的菜。 / 菜单上的菜很多，你慢慢选吧。 (Học viên tự đặt câu phù hợp với tranh hoặc chụp vở gửi thầy/cô.)"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -14,7 +14,7 @@ import {
   type SmartFlashcardItem,
 } from '../../arena/flashcardWordSource';
 import { generateWordCrushBoardAsync } from '../../arena/wordCrushWorkerClient';
-import { recordSoloArenaSession } from '../../arena/arenaClient';
+import { recordSoloArenaSession, startSoloArenaSession } from '../../arena/arenaClient';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { saveHighScore } from '../../services/vocabularyService';
 import { playComboSfx, playSfx, playWordPronunciation } from '../../services/audioService';
@@ -60,6 +60,8 @@ export const WordCrushSoloGame: React.FC<WordCrushSoloGameProps> = ({
   const [arenaBreakdown, setArenaBreakdown] = useState<ScoreBreakdown | null>(null);
 
   const finishedRef = useRef(false);
+  const arenaSessionIdRef = useRef<string | null>(null);
+  const arenaSessionTokenRef = useRef(0);
   const flashcardsRef = useRef<SmartFlashcardItem[]>([]);
   const statsRef = useRef({ score: 0, words: 0, attempts: 0, bestCombo: 0, startMs: Date.now() });
 
@@ -105,6 +107,17 @@ export const WordCrushSoloGame: React.FC<WordCrushSoloGameProps> = ({
         resetMood();
         setBoard(asyncBoard);
         setIsBoardLoading(false);
+        arenaSessionIdRef.current = null;
+        const token = ++arenaSessionTokenRef.current;
+        startSoloArenaSession({
+          mode: 'wordcrush-solo',
+          difficulty: difficultyTier,
+          levelId: flashTrack,
+        }).then((sid) => {
+          if (!cancelled && arenaSessionTokenRef.current === token) {
+            arenaSessionIdRef.current = sid;
+          }
+        });
       }
     });
     return () => {
@@ -144,6 +157,14 @@ export const WordCrushSoloGame: React.FC<WordCrushSoloGameProps> = ({
       accuracy,
       bestCombo: s.bestCombo,
       durationMs: timeSpentSeconds * 1000,
+      sessionId: arenaSessionIdRef.current,
+      user: userRef.current
+        ? {
+            email: userRef.current.email,
+            name: userRef.current.name,
+            classCode: userRef.current.classCode,
+          }
+        : undefined,
     });
     setArenaBreakdown(recorded.breakdown);
     onArenaComplete?.(recorded.breakdown);
@@ -163,6 +184,17 @@ export const WordCrushSoloGame: React.FC<WordCrushSoloGameProps> = ({
     resetMood();
     setResult(null);
     setArenaBreakdown(null);
+    arenaSessionIdRef.current = null;
+    const token = ++arenaSessionTokenRef.current;
+    startSoloArenaSession({
+      mode: 'wordcrush-solo',
+      difficulty: difficultyTier,
+      levelId: flashTrack,
+    }).then((sid) => {
+      if (arenaSessionTokenRef.current === token) {
+        arenaSessionIdRef.current = sid;
+      }
+    });
 
     if (flashcardsRef.current.length > 0) {
       setBoard(

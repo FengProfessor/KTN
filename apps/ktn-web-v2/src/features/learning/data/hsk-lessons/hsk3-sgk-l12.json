@@ -1,0 +1,1535 @@
+{
+  "key": "sgk:6b0300000000000000000003:12",
+  "courseId": "6b0300000000000000000003",
+  "lessonNum": 12,
+  "overlay": {
+    "key": "sgk:6b0300000000000000000003:12",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 12,
+    "documentMode": "sgk",
+    "titleVi": "SGK Bài 12: 这个季节天气变化很快 — Thời tiết thay đổi rất nhanh vào mùa này",
+    "pages": [
+      {
+        "pdfPage": 117,
+        "printedPage": 105,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.105 · Bài khoá 1 & Từ mới 1",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l12-sgk-bk1",
+            "label": "Nghe Bài khoá 1",
+            "align": "center",
+            "pos": {
+              "x": 69.0,
+              "y": 30.16
+            },
+            "trackMatch": "12-1.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l12-sgk-tm1",
+            "label": "Nghe Từ mới 1",
+            "align": "center",
+            "pos": {
+              "x": 80.0,
+              "y": 57.23
+            },
+            "trackMatch": "12-2.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l12-bk1-l1",
+            "trackMatch": "12-1.mp3",
+            "startSec": 1.3099999999999998,
+            "endSec": 3.84,
+            "rect": {
+              "x": 17.7,
+              "y": 35.48,
+              "w": 30.1,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "王老师,您看,这条街上",
+            "pinyin": "wáng lǎo shī , nín kàn , zhè tiáo jiē shàng",
+            "textVi": "Bạch Gia Nguyệt: Cô Vương, cô nhìn kìa! Hàng cây dọc con phố này đã nở hoa rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk1-l2",
+            "trackMatch": "12-1.mp3",
+            "startSec": 3.84,
+            "endSec": 4.99,
+            "rect": {
+              "x": 17.7,
+              "y": 38.0,
+              "w": 17.83,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "的树都开花了",
+            "pinyin": "de shù dōu kāi huā le",
+            "textVi": "Bạch Gia Nguyệt: Cô Vương, cô nhìn kìa! Hàng cây dọc con phố này đã nở hoa rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk1-l3",
+            "trackMatch": "12-1.mp3",
+            "startSec": 4.99,
+            "endSec": 8.5,
+            "rect": {
+              "x": 17.61,
+              "y": 42.22,
+              "w": 28.49,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "上周我去公园坐船了,",
+            "pinyin": "shàng zhōu wǒ qù gōng yuán zuò chuán le ,",
+            "textVi": "Vương Nhất Phi: Tuần trước cô đi thuyền trong công viên, hoa ở đó cũng nở rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk1-l4",
+            "trackMatch": "12-1.mp3",
+            "startSec": 9.0,
+            "endSec": 10.56,
+            "rect": {
+              "x": 17.61,
+              "y": 44.74,
+              "w": 23.29,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "公园里的花也开了",
+            "pinyin": "gōng yuán lǐ de huā yě kāi le",
+            "textVi": "Vương Nhất Phi: Tuần trước cô đi thuyền trong công viên, hoa ở đó cũng nở rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk1-l5",
+            "trackMatch": "12-1.mp3",
+            "startSec": 10.56,
+            "endSec": 14.16,
+            "rect": {
+              "x": 17.7,
+              "y": 48.96,
+              "w": 30.1,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "天气这么好,下午我也",
+            "pinyin": "tiān qì zhè me hǎo , xià wǔ wǒ yě",
+            "textVi": "Bạch Gia Nguyệt: Thời tiết đẹp như vậy, chiều nay em muốn đi chèo thuyền trong công viên.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk1-l6",
+            "trackMatch": "12-1.mp3",
+            "startSec": 14.16,
+            "endSec": 15.18,
+            "rect": {
+              "x": 16.68,
+              "y": 51.54,
+              "w": 16.21,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "想去公园坐船",
+            "pinyin": "xiǎng qù gōng yuán zuò chuán",
+            "textVi": "Bạch Gia Nguyệt: Thời tiết đẹp như vậy, chiều nay em muốn đi chèo thuyền trong công viên.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk1-l7",
+            "trackMatch": "12-1.mp3",
+            "startSec": 15.18,
+            "endSec": 18.52,
+            "rect": {
+              "x": 17.61,
+              "y": 55.77,
+              "w": 30.28,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "去吧,今天是工作日,",
+            "pinyin": "qù ba , jīn tiān shì gōng zuò rì ,",
+            "textVi": "Vương Nhất Phi: Đi đi em! Hôm nay vẫn là ngày làm việc nên chắc sẽ không có nhiều người đâu.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk1-l8",
+            "trackMatch": "12-1.mp3",
+            "startSec": 19.0,
+            "endSec": 19.65,
+            "rect": {
+              "x": 17.61,
+              "y": 58.35,
+              "w": 12.54,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "人应该不",
+            "pinyin": "rén yīng gāi bù",
+            "textVi": "Vương Nhất Phi: Đi đi em! Hôm nay vẫn là ngày làm việc nên chắc sẽ không có nhiều người đâu.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk1-l9",
+            "trackMatch": "12-1.mp3",
+            "startSec": 19.65,
+            "endSec": 23.47,
+            "rect": {
+              "x": 17.79,
+              "y": 62.51,
+              "w": 29.74,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "多。您有时间吗?我想跟",
+            "pinyin": "duō 。 nín yǒu shí jiān ma ? wǒ xiǎng gēn",
+            "textVi": "Bạch Gia Nguyệt: Cô có thời gian không ạ? Em muốn đi cùng cô.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk1-l10",
+            "trackMatch": "12-1.mp3",
+            "startSec": 23.47,
+            "endSec": 24.3,
+            "rect": {
+              "x": 16.98,
+              "y": 65.15,
+              "w": 10.48,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "你一起去",
+            "pinyin": "nǐ yì qǐ qù",
+            "textVi": "Bạch Gia Nguyệt: Cô có thời gian không ạ? Em muốn đi cùng cô.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk1-l11",
+            "trackMatch": "12-1.mp3",
+            "startSec": 24.3,
+            "endSec": 27.98,
+            "rect": {
+              "x": 17.61,
+              "y": 69.25,
+              "w": 30.01,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "我今天下午有课不能去",
+            "pinyin": "wǒ jīn tiān xià wǔ yǒu kè bù néng qù",
+            "textVi": "Vương Nhất Phi: Chiều nay cô có giờ dạy nên không thể đi xa được.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk1-l12",
+            "trackMatch": "12-1.mp3",
+            "startSec": 27.98,
+            "endSec": 28.98,
+            "rect": {
+              "x": 17.7,
+              "y": 71.83,
+              "w": 17.91,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "太远的地方,",
+            "pinyin": "tài yuǎn de dì fāng ,",
+            "textVi": "Vương Nhất Phi: Chiều nay cô có giờ dạy nên không thể đi xa được.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk1-l13",
+            "trackMatch": "12-1.mp3",
+            "startSec": 29.86,
+            "endSec": 31.4,
+            "rect": {
+              "x": 17.79,
+              "y": 75.93,
+              "w": 20.6,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "那咱们换一天去",
+            "pinyin": "nà zán men huàn yī tiān qù",
+            "textVi": "Bạch Gia Nguyệt: Vậy chúng ta để hôm khác đi ạ?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk1-l14",
+            "trackMatch": "12-1.mp3",
+            "startSec": 31.4,
+            "endSec": 35.64,
+            "rect": {
+              "x": 17.61,
+              "y": 80.15,
+              "w": 31.0,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "行,或者明天去,或者后",
+            "pinyin": "xíng , huò zhě míng tiān qù , huò zhě hòu",
+            "textVi": "Vương Nhất Phi: Được, hoặc là ngày mai, hoặc là ngày kia, cô sẽ gọi điện cho em.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk1-l15",
+            "trackMatch": "12-1.mp3",
+            "startSec": 35.64,
+            "endSec": 37.74,
+            "rect": {
+              "x": 17.61,
+              "y": 82.67,
+              "w": 28.76,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "天去,我给你打电话。",
+            "pinyin": "tiān qù , wǒ gěi nǐ dǎ diàn huà 。",
+            "textVi": "Vương Nhất Phi: Được, hoặc là ngày mai, hoặc là ngày kia, cô sẽ gọi điện cho em.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-tm1-w1",
+            "trackMatch": "12-2.mp3",
+            "startSec": 0.32,
+            "endSec": 1.79,
+            "rect": {
+              "x": 50.71,
+              "y": 60.43,
+              "w": 42.49,
+              "h": 3.21
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "街",
+            "pinyin": "jiē",
+            "textVi": "dt. phố, đường phố",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-tm1-w2",
+            "trackMatch": "12-2.mp3",
+            "startSec": 2.19,
+            "endSec": 5.34,
+            "rect": {
+              "x": 50.71,
+              "y": 63.89,
+              "w": 42.49,
+              "h": 2.65
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "船",
+            "pinyin": "chuán",
+            "textVi": "dt. thuyền",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-tm1-w3",
+            "trackMatch": "12-2.mp3",
+            "startSec": 5.62,
+            "endSec": 8.46,
+            "rect": {
+              "x": 50.71,
+              "y": 66.79,
+              "w": 42.49,
+              "h": 2.46
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "工作日",
+            "pinyin": "gōng zuò rì",
+            "textVi": "dt. ngày làm việc",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-tm1-w4",
+            "trackMatch": "12-2.mp3",
+            "startSec": 8.86,
+            "endSec": 11.43,
+            "rect": {
+              "x": 50.71,
+              "y": 69.5,
+              "w": 42.49,
+              "h": 3.65
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "地方",
+            "pinyin": "dì fang",
+            "textVi": "dt. nơi, chỗ, địa phương",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-tm1-w5",
+            "trackMatch": "12-2.mp3",
+            "startSec": 11.75,
+            "endSec": 13.66,
+            "rect": {
+              "x": 50.71,
+              "y": 73.41,
+              "w": 42.49,
+              "h": 3.72
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "地方",
+            "pinyin": "dì fang",
+            "textVi": "dt. nơi, chỗ, địa phương",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 119,
+        "printedPage": 107,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.107 · Bài khoá 2 & Từ mới 2",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l12-sgk-bk2",
+            "label": "Nghe Bài khoá 2",
+            "align": "center",
+            "pos": {
+              "x": 58.0,
+              "y": 5.5
+            },
+            "trackMatch": "12-3.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l12-sgk-tm2",
+            "label": "Nghe Từ mới 2",
+            "align": "center",
+            "pos": {
+              "x": 72.0,
+              "y": 24.5
+            },
+            "trackMatch": "12-4.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l12-bk2-l1",
+            "trackMatch": "12-3.mp3",
+            "startSec": 0.8200000000000001,
+            "endSec": 2.4,
+            "rect": {
+              "x": 17.79,
+              "y": 8.63,
+              "w": 22.04,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "刚才还是大晴天呢",
+            "pinyin": "gāng cái hái shì dà qíng tiān ne",
+            "textVi": "Bạch Gia Nguyệt: Vừa nãy trời còn đang nắng, bỗng nhiên lại nổi gió to thế nhỉ?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk2-l2",
+            "trackMatch": "12-3.mp3",
+            "startSec": 2.4,
+            "endSec": 4.2,
+            "rect": {
+              "x": 17.7,
+              "y": 11.15,
+              "w": 21.95,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "怎么突然就刮起",
+            "pinyin": "zěn me tū rán jiù guā qǐ",
+            "textVi": "Bạch Gia Nguyệt: Vừa nãy trời còn đang nắng, bỗng nhiên lại nổi gió to thế nhỉ?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk2-l3",
+            "trackMatch": "12-3.mp3",
+            "startSec": 4.2,
+            "endSec": 4.76,
+            "rect": {
+              "x": 17.61,
+              "y": 13.67,
+              "w": 12.63,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "风来了?",
+            "pinyin": "fēng lái le ?",
+            "textVi": "Bạch Gia Nguyệt: Vừa nãy trời còn đang nắng, bỗng nhiên lại nổi gió to thế nhỉ?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk2-l4",
+            "trackMatch": "12-3.mp3",
+            "startSec": 5.5,
+            "endSec": 7.42,
+            "rect": {
+              "x": 17.61,
+              "y": 17.96,
+              "w": 22.31,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "好像新闻里说今天",
+            "pinyin": "hǎo xiàng xīn wén lǐ shuō jīn tiān",
+            "textVi": "Vương Nhất Phi: Bản tin hình như nói rằng hôm nay trời sẽ mưa đấy.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk2-l5",
+            "trackMatch": "12-3.mp3",
+            "startSec": 7.42,
+            "endSec": 9.96,
+            "rect": {
+              "x": 17.7,
+              "y": 20.42,
+              "w": 12.63,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "有雨。啊",
+            "pinyin": "yǒu yǔ 。 a",
+            "textVi": "Vương Nhất Phi: Bản tin hình như nói rằng hôm nay trời sẽ mưa đấy.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk2-l6",
+            "trackMatch": "12-3.mp3",
+            "startSec": 9.96,
+            "endSec": 12.38,
+            "rect": {
+              "x": 17.61,
+              "y": 24.64,
+              "w": 22.22,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "我每天书包里都",
+            "pinyin": "wǒ měi tiān shū bāo lǐ dōu",
+            "textVi": "Bạch Gia Nguyệt: Thật ạ? Em thường để ô trong cặp sách, nhưng hôm nay em lại không mang theo.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk2-l7",
+            "trackMatch": "12-3.mp3",
+            "startSec": 12.38,
+            "endSec": 14.1,
+            "rect": {
+              "x": 17.7,
+              "y": 27.16,
+              "w": 22.22,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "放着雨伞,就今天",
+            "pinyin": "fàng zhe yǔ sǎn , jiù jīn tiān",
+            "textVi": "Bạch Gia Nguyệt: Thật ạ? Em thường để ô trong cặp sách, nhưng hôm nay em lại không mang theo.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk2-l8",
+            "trackMatch": "12-3.mp3",
+            "startSec": 14.1,
+            "endSec": 15.68,
+            "rect": {
+              "x": 17.7,
+              "y": 29.68,
+              "w": 12.54,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "没带。我",
+            "pinyin": "méi dài 。 wǒ",
+            "textVi": "Bạch Gia Nguyệt: Thật ạ? Em thường để ô trong cặp sách, nhưng hôm nay em lại không mang theo.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk2-l9",
+            "trackMatch": "12-3.mp3",
+            "startSec": 15.68,
+            "endSec": 17.74,
+            "rect": {
+              "x": 17.79,
+              "y": 33.9,
+              "w": 22.13,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "可以借给你,我车",
+            "pinyin": "kě yǐ jiè gěi nǐ , wǒ chē",
+            "textVi": "Vương Nhất Phi: Cô có thể cho em mượn một cái, trong xe của cô có cả ô và áo mưa.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk2-l10",
+            "trackMatch": "12-3.mp3",
+            "startSec": 17.74,
+            "endSec": 19.68,
+            "rect": {
+              "x": 17.88,
+              "y": 36.42,
+              "w": 22.04,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "里有一把伞和一件",
+            "pinyin": "lǐ yǒu yī bǎ sǎn hé yī jiàn",
+            "textVi": "Vương Nhất Phi: Cô có thể cho em mượn một cái, trong xe của cô có cả ô và áo mưa.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk2-l11",
+            "trackMatch": "12-3.mp3",
+            "startSec": 19.68,
+            "endSec": 22.04,
+            "rect": {
+              "x": 17.79,
+              "y": 39.07,
+              "w": 9.85,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "雨衣。谢",
+            "pinyin": "yǔ yī 。 xiè",
+            "textVi": "Vương Nhất Phi: Cô có thể cho em mượn một cái, trong xe của cô có cả ô và áo mưa.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk2-l12",
+            "trackMatch": "12-3.mp3",
+            "startSec": 22.04,
+            "endSec": 24.0,
+            "rect": {
+              "x": 17.79,
+              "y": 43.23,
+              "w": 22.22,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "谢,希望下午天",
+            "pinyin": "xiè , xī wàng xià wǔ tiān",
+            "textVi": "Bạch Gia Nguyệt: Em cảm ơn cô, hy vọng chiều nay trời sẽ tốt hơn.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk2-l13",
+            "trackMatch": "12-3.mp3",
+            "startSec": 24.0,
+            "endSec": 26.03,
+            "rect": {
+              "x": 17.97,
+              "y": 45.81,
+              "w": 15.05,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "气能变好。这",
+            "pinyin": "qì néng biàn hǎo 。 zhè",
+            "textVi": "Bạch Gia Nguyệt: Em cảm ơn cô, hy vọng chiều nay trời sẽ tốt hơn.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk2-l14",
+            "trackMatch": "12-3.mp3",
+            "startSec": 26.03,
+            "endSec": 27.7,
+            "rect": {
+              "x": 16.86,
+              "y": 49.97,
+              "w": 23.38,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "个季节天气变化很",
+            "pinyin": "gè jì jié tiān qì biàn huà hěn",
+            "textVi": "Vương Nhất Phi: Thời tiết thay đổi rất nhanh vào mùa này.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk2-l15",
+            "trackMatch": "12-3.mp3",
+            "startSec": 27.7,
+            "endSec": 29.22,
+            "rect": {
+              "x": 17.79,
+              "y": 52.61,
+              "w": 7.25,
+              "h": 1.95
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "快,雨",
+            "pinyin": "kuài , yǔ",
+            "textVi": "Vương Nhất Phi: Thời tiết thay đổi rất nhanh vào mùa này.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk2-l16",
+            "trackMatch": "12-3.mp3",
+            "startSec": 29.22,
+            "endSec": 30.3,
+            "rect": {
+              "x": 18.06,
+              "y": 56.71,
+              "w": 20.33,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "已经下起来了,",
+            "pinyin": "yǐ jīng xià qǐ lái le ,",
+            "textVi": "Bạch Gia Nguyệt: Trời đã bắt đầu mưa rồi kìa, mình mau đi thôi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk2-l17",
+            "trackMatch": "12-3.mp3",
+            "startSec": 30.66,
+            "endSec": 31.58,
+            "rect": {
+              "x": 17.97,
+              "y": 59.29,
+              "w": 20.6,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "咱们快点走吧。",
+            "pinyin": "zán men kuài diǎn zǒu ba 。",
+            "textVi": "Bạch Gia Nguyệt: Trời đã bắt đầu mưa rồi kìa, mình mau đi thôi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-tm2-w1",
+            "trackMatch": "12-4.mp3",
+            "startSec": 0.42,
+            "endSec": 2.7,
+            "rect": {
+              "x": 42.83,
+              "y": 28.04,
+              "w": 50.37,
+              "h": 3.53
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "刮",
+            "pinyin": "guā",
+            "textVi": "đgt. thổi (gió)",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-tm2-w2",
+            "trackMatch": "12-4.mp3",
+            "startSec": 3.03,
+            "endSec": 4.48,
+            "rect": {
+              "x": 42.83,
+              "y": 31.82,
+              "w": 50.37,
+              "h": 2.58
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "刮",
+            "pinyin": "guā",
+            "textVi": "đgt. thổi (gió)",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-tm2-w3",
+            "trackMatch": "12-4.mp3",
+            "startSec": 4.85,
+            "endSec": 6.33,
+            "rect": {
+              "x": 42.83,
+              "y": 34.66,
+              "w": 50.37,
+              "h": 2.58
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "新闻",
+            "pinyin": "xīn wén",
+            "textVi": "dt. tin tức",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-tm2-w4",
+            "trackMatch": "12-4.mp3",
+            "startSec": 6.64,
+            "endSec": 8.95,
+            "rect": {
+              "x": 42.83,
+              "y": 37.49,
+              "w": 50.37,
+              "h": 2.65
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "伞",
+            "pinyin": "sǎn",
+            "textVi": "dt. ô, dù",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-tm2-w5",
+            "trackMatch": "12-4.mp3",
+            "startSec": 9.21,
+            "endSec": 11.07,
+            "rect": {
+              "x": 42.83,
+              "y": 40.39,
+              "w": 50.37,
+              "h": 2.58
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "借",
+            "pinyin": "jiè",
+            "textVi": "đgt. mượn",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-tm2-w6",
+            "trackMatch": "12-4.mp3",
+            "startSec": 11.34,
+            "endSec": 12.79,
+            "rect": {
+              "x": 42.83,
+              "y": 43.23,
+              "w": 50.37,
+              "h": 2.58
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "把",
+            "pinyin": "bǎ",
+            "textVi": "lượng. cái, chiếc (vật có tay cầm)",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-tm2-w7",
+            "trackMatch": "12-4.mp3",
+            "startSec": 13.46,
+            "endSec": 15.05,
+            "rect": {
+              "x": 42.83,
+              "y": 46.06,
+              "w": 50.37,
+              "h": 4.03
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "雨衣",
+            "pinyin": "yǔ yī",
+            "textVi": "dt. áo mưa",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-tm2-w8",
+            "trackMatch": "12-4.mp3",
+            "startSec": 15.45,
+            "endSec": 17.47,
+            "rect": {
+              "x": 42.83,
+              "y": 50.35,
+              "w": 50.37,
+              "h": 2.58
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "雨衣",
+            "pinyin": "yǔ yī",
+            "textVi": "dt. áo mưa",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-tm2-w9",
+            "trackMatch": "12-4.mp3",
+            "startSec": 17.79,
+            "endSec": 19.21,
+            "rect": {
+              "x": 42.83,
+              "y": 53.18,
+              "w": 50.37,
+              "h": 2.58
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "变",
+            "pinyin": "biàn",
+            "textVi": "đgt. thay đổi",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-tm2-w10",
+            "trackMatch": "12-4.mp3",
+            "startSec": 19.58,
+            "endSec": 21.78,
+            "rect": {
+              "x": 42.83,
+              "y": 56.02,
+              "w": 50.37,
+              "h": 2.65
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "变化",
+            "pinyin": "biàn huà",
+            "textVi": "đgt./dt. thay đổi, sự thay đổi",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-tm2-w11",
+            "trackMatch": "12-4.mp3",
+            "startSec": 22.27,
+            "endSec": 24.38,
+            "rect": {
+              "x": 42.83,
+              "y": 58.92,
+              "w": 50.37,
+              "h": 4.91
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "变化",
+            "pinyin": "biàn huà",
+            "textVi": "đgt./dt. thay đổi, sự thay đổi",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 120,
+        "printedPage": 108,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.108 · Bài khoá 3 & Từ mới 3",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 95.7
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l12-sgk-bk3",
+            "label": "Nghe Bài khoá 3",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 41.43
+            },
+            "trackMatch": "12-5.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l12-sgk-tm3",
+            "label": "Nghe Từ mới 3",
+            "align": "center",
+            "pos": {
+              "x": 50.0,
+              "y": 63.58
+            },
+            "trackMatch": "12-6.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l12-bk3-l1",
+            "trackMatch": "12-5.mp3",
+            "startSec": 0.9800000000000001,
+            "endSec": 3.02,
+            "rect": {
+              "x": 16.0,
+              "y": 53.31,
+              "w": 30.1,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "您来这里已经一年多了,",
+            "pinyin": "nín lái zhè lǐ yǐ jīng yī nián duō le ,",
+            "textVi": "Bạch Gia Nguyệt: Cô đã đến đây hơn một năm rồi, cô quen với cuộc sống ở đây chưa ạ?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk3-l2",
+            "trackMatch": "12-5.mp3",
+            "startSec": 3.34,
+            "endSec": 3.82,
+            "rect": {
+              "x": 16.18,
+              "y": 55.95,
+              "w": 12.27,
+              "h": 1.95
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "习惯了吧",
+            "pinyin": "xí guàn le ba",
+            "textVi": "Bạch Gia Nguyệt: Cô đã đến đây hơn một năm rồi, cô quen với cuộc sống ở đây chưa ạ?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk3-l3",
+            "trackMatch": "12-5.mp3",
+            "startSec": 3.82,
+            "endSec": 8.1,
+            "rect": {
+              "x": 14.62,
+              "y": 60.11,
+              "w": 33.42,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "别的早就习惯了,就是天",
+            "pinyin": "bié de zǎo jiù xí guàn le , jiù shì tiān",
+            "textVi": "Vương Nhất Phi: Cô đã quen với hầu hết mọi thứ, nhưng cô vẫn chưa quen với thời tiết ở đây.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk3-l4",
+            "trackMatch": "12-5.mp3",
+            "startSec": 8.1,
+            "endSec": 9.7,
+            "rect": {
+              "x": 14.62,
+              "y": 62.57,
+              "w": 24.81,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "气我还不太习惯。",
+            "pinyin": "qì wǒ hái bù tài xí guàn 。",
+            "textVi": "Vương Nhất Phi: Cô đã quen với hầu hết mọi thứ, nhưng cô vẫn chưa quen với thời tiết ở đây.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk3-l5",
+            "trackMatch": "12-5.mp3",
+            "startSec": 11.38,
+            "endSec": 14.1,
+            "rect": {
+              "x": 14.71,
+              "y": 66.79,
+              "w": 33.15,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "为什么?您不喜欢这里的天",
+            "pinyin": "wèi shén me ? nín bù xǐ huān zhè lǐ de tiān",
+            "textVi": "Bạch Gia Nguyệt: Tại sao ạ? Cô không thích thời tiết ở đây sao?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk3-l6",
+            "trackMatch": "12-5.mp3",
+            "startSec": 14.1,
+            "endSec": 16.29,
+            "rect": {
+              "x": 14.71,
+              "y": 69.5,
+              "w": 11.37,
+              "h": 1.95
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "气吗?我",
+            "pinyin": "qì ma ? wǒ",
+            "textVi": "Bạch Gia Nguyệt: Tại sao ạ? Cô không thích thời tiết ở đây sao?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk3-l7",
+            "trackMatch": "12-5.mp3",
+            "startSec": 16.29,
+            "endSec": 20.1,
+            "rect": {
+              "x": 14.71,
+              "y": 73.6,
+              "w": 24.9,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "觉得冬天太冷了。冬",
+            "pinyin": "jué de dōng tiān tài lěng le 。 dōng",
+            "textVi": "Vương Nhất Phi: Cô cảm thấy mùa đông ở đây lạnh quá.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk3-l8",
+            "trackMatch": "12-5.mp3",
+            "startSec": 20.1,
+            "endSec": 22.42,
+            "rect": {
+              "x": 14.71,
+              "y": 77.88,
+              "w": 33.15,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "天虽然冷,但是下雪的时",
+            "pinyin": "tiān suī rán lěng , dàn shì xià xuě de shí",
+            "textVi": "Vương Nhất Phi: Cô cũng thích tuyết. Bắc Kinh thường xuyên có tuyết rơi, nhưng nghe nói năm nay tuyết mới chỉ rơi có một lần thôi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk3-l9",
+            "trackMatch": "12-5.mp3",
+            "startSec": 22.42,
+            "endSec": 24.98,
+            "rect": {
+              "x": 14.71,
+              "y": 80.4,
+              "w": 19.62,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "候特别漂亮。我",
+            "pinyin": "hòu tè bié piào liàng 。 wǒ",
+            "textVi": "Vương Nhất Phi: Cô cũng thích tuyết. Bắc Kinh thường xuyên có tuyết rơi, nhưng nghe nói năm nay tuyết mới chỉ rơi có một lần thôi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk3-l10",
+            "trackMatch": "12-5.mp3",
+            "startSec": 24.98,
+            "endSec": 31.7,
+            "rect": {
+              "x": 14.71,
+              "y": 84.56,
+              "w": 65.23,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "也喜欢雪,北京常常下雪,但听说今年就下了一次。",
+            "pinyin": "yě xǐ huān xuě , běi jīng cháng cháng xià xuě , dàn tīng shuō jīn nián jiù xià le yī cì 。",
+            "textVi": "Bạch Gia Nguyệt: Em không theo dõi thời tiết ở Bắc",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk3-l11",
+            "trackMatch": "12-5.mp3",
+            "startSec": 33.32,
+            "endSec": 38.7,
+            "rect": {
+              "x": 14.71,
+              "y": 88.78,
+              "w": 71.05,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "我没关注过北京的天气,但是新闻里说过,今年冬天很多",
+            "pinyin": "wǒ méi guān zhù guò běi jīng de tiān qì , dàn shì xīn wén lǐ shuō guò , jīn nián dōng tiān hěn duō",
+            "textVi": "Kinh, nhưng tin tức nói rằng, mùa đông năm nay nhiều nơi tuyết rơi rất ít.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk3-l12",
+            "trackMatch": "12-5.mp3",
+            "startSec": 38.7,
+            "endSec": 40.56,
+            "rect": {
+              "x": 14.71,
+              "y": 91.43,
+              "w": 24.81,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "地方雪下得都少了。",
+            "pinyin": "dì fāng xuě xià de dōu shǎo le 。",
+            "textVi": "Kinh, nhưng tin tức nói rằng, mùa đông năm nay nhiều nơi tuyết rơi rất ít.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-tm3-w1",
+            "trackMatch": "12-6.mp3",
+            "startSec": 0.48,
+            "endSec": 1.27,
+            "rect": {
+              "x": 50.71,
+              "y": 72.78,
+              "w": 42.49,
+              "h": 2.33
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "常常",
+            "pinyin": "cháng cháng",
+            "textVi": "phó. thường xuyên",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-tm3-w2",
+            "trackMatch": "12-6.mp3",
+            "startSec": 1.71,
+            "endSec": 2.58,
+            "rect": {
+              "x": 50.71,
+              "y": 75.36,
+              "w": 42.49,
+              "h": 2.33
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "常常",
+            "pinyin": "cháng cháng",
+            "textVi": "phó. thường xuyên",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-tm3-w3",
+            "trackMatch": "12-6.mp3",
+            "startSec": 2.73,
+            "endSec": 3.72,
+            "rect": {
+              "x": 50.71,
+              "y": 77.95,
+              "w": 42.49,
+              "h": 2.33
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "常常",
+            "pinyin": "cháng cháng",
+            "textVi": "phó. thường xuyên",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-tm3-w4",
+            "trackMatch": "12-6.mp3",
+            "startSec": 4.2,
+            "endSec": 5.19,
+            "rect": {
+              "x": 50.71,
+              "y": 80.53,
+              "w": 42.49,
+              "h": 3.21
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "常常",
+            "pinyin": "cháng cháng",
+            "textVi": "phó. thường xuyên",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-tm3-w5",
+            "trackMatch": "12-6.mp3",
+            "startSec": 5.43,
+            "endSec": 6.24,
+            "rect": {
+              "x": 50.71,
+              "y": 83.99,
+              "w": 42.49,
+              "h": 3.09
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "关注",
+            "pinyin": "guān zhù",
+            "textVi": "đgt. quan tâm",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-tm3-w6",
+            "trackMatch": "12-6.mp3",
+            "startSec": 6.66,
+            "endSec": 7.4,
+            "rect": {
+              "x": 50.71,
+              "y": 87.33,
+              "w": 42.49,
+              "h": 6.55
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "关注",
+            "pinyin": "guān zhù",
+            "textVi": "đgt. quan tâm",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 122,
+        "printedPage": 110,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.110 · Bài khoá 4 & Từ mới 4",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l12-sgk-bk4",
+            "label": "Nghe Bài khoá 4",
+            "align": "center",
+            "pos": {
+              "x": 75.0,
+              "y": 7.0
+            },
+            "trackMatch": "12-7.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l12-sgk-tm4",
+            "label": "Nghe Từ mới 4",
+            "align": "left",
+            "pos": {
+              "x": 48.0,
+              "y": 43.0
+            },
+            "trackMatch": "12-8.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l12-bk4-l1",
+            "trackMatch": "12-7.mp3",
+            "startSec": 0.77,
+            "endSec": 7.86,
+            "rect": {
+              "x": 18.42,
+              "y": 24.01,
+              "w": 68.45,
+              "h": 2.27
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "我离开北京到这里工作一年多了。这一年多住下来,我还是更喜欢",
+            "pinyin": "wǒ lí kāi běi jīng dào zhè lǐ gōng zuò yī nián duō le 。 zhè yī nián duō zhù xià lái , wǒ hái shì gèng xǐ huān",
+            "textVi": "Đã hơn một năm kể từ khi tôi rời Bắc Kinh để đến đây làm việc.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk4-l2",
+            "trackMatch": "12-7.mp3",
+            "startSec": 7.86,
+            "endSec": 18.88,
+            "rect": {
+              "x": 12.95,
+              "y": 26.59,
+              "w": 72.39,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "北京的四季。北京的春天最舒服,天气不冷不热。夏天白天很热,但是",
+            "pinyin": "běi jīng de sì jì 。 běi jīng de chūn tiān zuì shū fú , tiān qì bù lěng bù rè 。 xià tiān bái tiān hěn rè , dàn shì",
+            "textVi": "Mùa xuân Bắc Kinh dễ chịu nhất, trời không quá lạnh cũng không quá nóng. Mùa hè ban ngày vô cùng nóng, nhưng buổi tối lại mát mẻ dễ chịu.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk4-l3",
+            "trackMatch": "12-7.mp3",
+            "startSec": 18.88,
+            "endSec": 25.45,
+            "rect": {
+              "x": 13.04,
+              "y": 29.17,
+              "w": 54.38,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "晚上比较凉快。秋天树上的叶子都变成了红色、黄色",
+            "pinyin": "wǎn shàng bǐ jiào liáng kuài 。 qiū tiān shù shàng de yè zi dōu biàn chéng le hóng sè 、 huáng sè",
+            "textVi": "Vào mùa thu,",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk4-l4",
+            "trackMatch": "12-7.mp3",
+            "startSec": 25.45,
+            "endSec": 33.92,
+            "rect": {
+              "x": 13.31,
+              "y": 31.7,
+              "w": 54.12,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "非常漂亮。冬天不但冷,而且风很大,我最不喜欢",
+            "pinyin": "fēi cháng piào liang 。 dōng tiān bú dàn lěng , ér qiě fēng hěn dà , wǒ zuì bù xǐ huan",
+            "textVi": "những chiếc lá chuyển sang sắc đỏ và vàng.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk4-l5",
+            "trackMatch": "12-7.mp3",
+            "startSec": 33.92,
+            "endSec": 41.46,
+            "rect": {
+              "x": 13.13,
+              "y": 34.15,
+              "w": 52.77,
+              "h": 2.27
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "冬天。每个人都有自己最喜欢的季节,你最喜欢哪个",
+            "pinyin": "dōng tiān 。 měi gè rén dōu yǒu zì jǐ zuì xǐ huān de jì jié , nǐ zuì xǐ huān nǎ ge",
+            "textVi": "Mỗi người đều có mùa yêu thích của mình, bạn thích mùa nào nhất?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-bk4-l6",
+            "trackMatch": "12-7.mp3",
+            "startSec": 41.46,
+            "endSec": 42.0,
+            "rect": {
+              "x": 13.13,
+              "y": 36.93,
+              "w": 9.76,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "季节呢。",
+            "pinyin": "jì jié ne 。",
+            "textVi": "Mỗi người đều có mùa yêu thích của mình, bạn thích mùa nào nhất?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-tm4-w1",
+            "trackMatch": "12-8.mp3",
+            "startSec": 0.44,
+            "endSec": 2.45,
+            "rect": {
+              "x": 6.27,
+              "y": 46.31,
+              "w": 38.81,
+              "h": 2.02
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "四季",
+            "pinyin": "sì jì",
+            "textVi": "dt. bốn mùa",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-tm4-w2",
+            "trackMatch": "12-8.mp3",
+            "startSec": 2.5,
+            "endSec": 4.5,
+            "rect": {
+              "x": 6.27,
+              "y": 48.58,
+              "w": 38.81,
+              "h": 2.27
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "春天",
+            "pinyin": "chūn tiān",
+            "textVi": "dt. mùa xuân",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-tm4-w3",
+            "trackMatch": "12-8.mp3",
+            "startSec": 4.55,
+            "endSec": 6.56,
+            "rect": {
+              "x": 6.27,
+              "y": 51.1,
+              "w": 38.81,
+              "h": 2.71
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "夏天",
+            "pinyin": "xià tiān",
+            "textVi": "dt. mùa hè",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-tm4-w4",
+            "trackMatch": "12-8.mp3",
+            "startSec": 6.61,
+            "endSec": 8.62,
+            "rect": {
+              "x": 6.27,
+              "y": 54.06,
+              "w": 38.81,
+              "h": 4.41
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "凉快",
+            "pinyin": "liáng kuai",
+            "textVi": "tt. mát mẻ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-tm4-w5",
+            "trackMatch": "12-8.mp3",
+            "startSec": 8.67,
+            "endSec": 10.68,
+            "rect": {
+              "x": 47.22,
+              "y": 46.31,
+              "w": 44.99,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "秋天",
+            "pinyin": "qiū tiān",
+            "textVi": "dt. mùa thu",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-tm4-w6",
+            "trackMatch": "12-8.mp3",
+            "startSec": 10.73,
+            "endSec": 12.73,
+            "rect": {
+              "x": 47.22,
+              "y": 48.77,
+              "w": 44.99,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "叶子",
+            "pinyin": "yè zi",
+            "textVi": "dt. lá cây",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-tm4-w7",
+            "trackMatch": "12-8.mp3",
+            "startSec": 12.78,
+            "endSec": 14.79,
+            "rect": {
+              "x": 47.22,
+              "y": 51.23,
+              "w": 44.99,
+              "h": 2.02
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "叶子",
+            "pinyin": "yè zi",
+            "textVi": "dt. lá cây",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l12-tm4-w8",
+            "trackMatch": "12-8.mp3",
+            "startSec": 14.84,
+            "endSec": 16.85,
+            "rect": {
+              "x": 47.22,
+              "y": 53.5,
+              "w": 44.99,
+              "h": 2.33
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "变成",
+            "pinyin": "biàn chéng",
+            "textVi": "đgt. biến thành",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      }
+    ]
+  },
+  "worksheet": {
+    "key": "sgk:6b0300000000000000000003:12",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 12,
+    "titleZh": "这个季节天气变化很快",
+    "titleVi": "SGK Bài 12: Thời tiết thay đổi rất nhanh vào mùa này",
+    "subtitleVi": "Nghe 4 bài khoá & 4 bảng từ mới kèm gạch chân đỏ chạy từng dòng theo giọng đọc.",
+    "sections": []
+  }
+}

@@ -484,7 +484,6 @@ describe('D2 — Teacher Management & Session Partition Invariant (Buổi có l�
       'pending_activation',
       'suspended',
       'archived',
-      'deleted',
     ]);
   });
 
@@ -1669,6 +1668,7 @@ describe('C1 & C2 — Class Lifecycle, Auto Chat Group & Safe Soft-Delete UX', (
       <StudentDetailDrawer {...createStudentDrawerProps()} />
     );
     expect(screen.getByTestId('student-reset-password-section')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('drawer-reset-password-btn'));
     fireEvent.click(screen.getByTestId('drawer-reset-password-btn'));
 
     await waitFor(() => {

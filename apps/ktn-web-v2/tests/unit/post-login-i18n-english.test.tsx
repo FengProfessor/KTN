@@ -150,15 +150,15 @@ describe('Post-Login Bilingual i18n (VI <-> EN) Across All Modules & Roles', () 
       renderWithProviders(
         <Routes>
           <Route element={<AppShell />}>
-            <Route path="/learning" element={<div data-testid="dummy-learning">Content</div>} />
+            <Route path="/classrooms" element={<div data-testid="dummy-classrooms">Content</div>} />
           </Route>
         </Routes>,
-        ['/learning']
+        ['/classrooms']
       );
 
       expect(useUiStore.getState().lang).toBe('vi');
       expect(document.documentElement.lang).toBe('vi');
-      expect(screen.getByTestId('header-page-title')).toHaveTextContent('Học tiếp');
+      expect(screen.getByTestId('header-page-title')).toHaveTextContent('Lớp của em');
 
       const langToggle = screen.getByTestId('header-lang-toggle');
       fireEvent.click(langToggle);
@@ -167,7 +167,7 @@ describe('Post-Login Bilingual i18n (VI <-> EN) Across All Modules & Roles', () 
         expect(useUiStore.getState().lang).toBe('en');
         expect(localStorage.getItem(APP_LANGUAGE_STORAGE_KEY)).toBe('en');
         expect(document.documentElement.lang).toBe('en');
-        expect(screen.getByTestId('header-page-title')).toHaveTextContent('Lessons');
+        expect(screen.getByTestId('header-page-title')).toHaveTextContent('My Classrooms');
       });
 
       // Open notification dropdown in English
@@ -195,7 +195,7 @@ describe('Post-Login Bilingual i18n (VI <-> EN) Across All Modules & Roles', () 
         expect(useUiStore.getState().lang).toBe('vi');
         expect(localStorage.getItem(APP_LANGUAGE_STORAGE_KEY)).toBe('vi');
         expect(document.documentElement.lang).toBe('vi');
-        expect(screen.getByTestId('header-page-title')).toHaveTextContent('Học tiếp');
+        expect(screen.getByTestId('header-page-title')).toHaveTextContent('Lớp của em');
       });
     });
   });

@@ -1,5 +1,5 @@
 import React, { Suspense, useState, useEffect, useMemo } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import {
   ShieldCheck,
@@ -87,6 +87,10 @@ import {
   type AdminClassTrackId,
 } from '@/features/admin/components/classTrackFilter';
 import {
+  detectEmailTypoWarning,
+  findSameClassDuplicateStudents,
+} from '@/features/admin/utils/opsInputGuards';
+import {
   getClassTuitionBadgeMeta,
   formatTuitionVnd,
 } from '@/features/tuition/tuitionUtils';
@@ -106,6 +110,16 @@ const SepayReconciliationPanel = lazyWithRetry(() =>
 const OpsManagersPanel = lazyWithRetry(() =>
   import('@/features/admin/components/OpsManagersPanel').then((m) => ({
     default: m.OpsManagersPanel,
+  }))
+);
+const PaymentSettingsPanel = lazyWithRetry(() =>
+  import('@/features/admin/components/PaymentSettingsPanel').then((m) => ({
+    default: m.PaymentSettingsPanel,
+  }))
+);
+const CourseCatalogPanel = lazyWithRetry(() =>
+  import('@/features/admin/components/CourseCatalogPanel').then((m) => ({
+    default: m.CourseCatalogPanel,
   }))
 );
 const BlogWritersPanel = lazyWithRetry(() =>
@@ -199,6 +213,7 @@ export function getOrderFilterOptions(
 export const AdminWorkspace: React.FC = () => {
   const { lang, tr } = useI18n();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { section } = useParams<{ section?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
@@ -207,13 +222,16 @@ export const AdminWorkspace: React.FC = () => {
   const addToast = useUiStore((s) => s.addToast);
   const isOpsManager = user?.role === 'admin' && user?.adminTier === 'ops';
 
+  const pathSectionMatch = pathname.match(/\/admin\/(more|orders)\/?$/i);
+  const resolvedSection = section || (pathSectionMatch ? pathSectionMatch[1].toLowerCase() : undefined);
+
   const activeTab: 'all' | 'students' | 'teachers' | 'classes' | 'orders' | 'more' =
-    section === 'students' ||
-    section === 'teachers' ||
-    section === 'classes' ||
-    section === 'orders' ||
-    section === 'more'
-      ? section
+    resolvedSection === 'students' ||
+    resolvedSection === 'teachers' ||
+    resolvedSection === 'classes' ||
+    resolvedSection === 'orders' ||
+    resolvedSection === 'more'
+      ? resolvedSection
       : 'all';
 
   const [showMobileStudentFilters, setShowMobileStudentFilters] = useState(false);
@@ -528,20 +546,34 @@ export const AdminWorkspace: React.FC = () => {
       let totalStudentCount = 0;
       let maxClassCount = 0;
       let maxTeacherCount = 0;
+      let anyChunkSucceeded = false;
 
-      for (let i = 0; i < chunks.length; i++) {
-        if (chunks.length > 1) {
-          setBulkImportProgress({ current: i + 1, total: chunks.length });
+      try {
+        for (let i = 0; i < chunks.length; i++) {
+          if (chunks.length > 1) {
+            setBulkImportProgress({ current: i + 1, total: chunks.length });
+          }
+          const partRes = await ktnApi.bulkImportCenterData({
+            csvText: chunks[i],
+            dryRun: false,
+            defaultPassword: defaultPw,
+          });
+          anyChunkSucceeded = true;
+          res = partRes;
+          totalStudentCount += Number(partRes.summary?.studentCount || 0);
+          maxClassCount = Math.max(maxClassCount, Number(partRes.summary?.classCount || 0));
+          maxTeacherCount = Math.max(maxTeacherCount, Number(partRes.summary?.teacherCount || 0));
         }
-        const partRes = await ktnApi.bulkImportCenterData({
-          csvText: chunks[i],
-          dryRun: false,
-          defaultPassword: defaultPw,
-        });
-        res = partRes;
-        totalStudentCount += Number(partRes.summary?.studentCount || 0);
-        maxClassCount = Math.max(maxClassCount, Number(partRes.summary?.classCount || 0));
-        maxTeacherCount = Math.max(maxTeacherCount, Number(partRes.summary?.teacherCount || 0));
+      } finally {
+        if (anyChunkSucceeded) {
+          queryClient.invalidateQueries({ queryKey: ['ktn-classes'] });
+          queryClient.invalidateQueries({ queryKey: ['chat-rooms'] });
+          queryClient.invalidateQueries({ queryKey: ['ktn-admin-teachers'] });
+          queryClient.invalidateQueries({ queryKey: ['ktn-admin-teachers-search'] });
+          queryClient.invalidateQueries({ queryKey: ['ktn-admin-teacher-attendance-summary'] });
+          queryClient.invalidateQueries({ queryKey: ['ktn-admin-students'] });
+          queryClient.invalidateQueries({ queryKey: ['ktn-executive-overview'] });
+        }
       }
 
       if (!res) {
@@ -558,13 +590,6 @@ export const AdminWorkspace: React.FC = () => {
           : res.summary.teacherCount;
       const displayStudentCount = chunks.length > 1 ? totalStudentCount : res.summary.studentCount;
 
-      queryClient.invalidateQueries({ queryKey: ['ktn-classes'] });
-      queryClient.invalidateQueries({ queryKey: ['chat-rooms'] });
-      queryClient.invalidateQueries({ queryKey: ['ktn-admin-teachers'] });
-      queryClient.invalidateQueries({ queryKey: ['ktn-admin-teachers-search'] });
-      queryClient.invalidateQueries({ queryKey: ['ktn-admin-teacher-attendance-summary'] });
-      queryClient.invalidateQueries({ queryKey: ['ktn-admin-students'] });
-      queryClient.invalidateQueries({ queryKey: ['ktn-executive-overview'] });
       addToast({
         title: tr('Đã nhập hàng loạt thành công!', 'Bulk import completed!'),
         description:
@@ -659,7 +684,7 @@ export const AdminWorkspace: React.FC = () => {
     if (hasValidEmail) {
       setSelectedStudentEmail(rawEmail);
       // Redirect legacy /admin/more?email=... deep-links to unified /admin/students?email=...
-      if (section === 'more') {
+      if (resolvedSection === 'more') {
         navigate(`/admin/students?email=${encodeURIComponent(rawEmail)}`, {
           replace: true,
         });
@@ -1188,6 +1213,10 @@ export const AdminWorkspace: React.FC = () => {
       setOrderDrawerError(null);
       queryClient.invalidateQueries({ queryKey: ['ktn-admin-orders'] });
       queryClient.invalidateQueries({ queryKey: ['ktn-admin-students'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-admin-class-students'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-tuition-overview'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-tuition-class'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-admin-student-detail-lookup'] });
       queryClient.invalidateQueries({ queryKey: ['ktn-admin-sync-status'] });
       queryClient.invalidateQueries({ queryKey: ['ktn-classes'] });
       queryClient.invalidateQueries({ queryKey: ['chat-rooms'] });
@@ -1254,6 +1283,10 @@ export const AdminWorkspace: React.FC = () => {
       setSelectedStudentSnapshot(res.student);
     }
     queryClient.invalidateQueries({ queryKey: ['ktn-admin-students'] });
+    queryClient.invalidateQueries({ queryKey: ['ktn-admin-class-students'] });
+    queryClient.invalidateQueries({ queryKey: ['ktn-tuition-overview'] });
+    queryClient.invalidateQueries({ queryKey: ['ktn-tuition-class'] });
+    queryClient.invalidateQueries({ queryKey: ['ktn-admin-student-detail-lookup'] });
     queryClient.invalidateQueries({ queryKey: ['ktn-admin-sync-status'] });
     queryClient.invalidateQueries({ queryKey: ['ktn-classes'] });
     queryClient.invalidateQueries({ queryKey: ['chat-rooms'] });
@@ -1735,6 +1768,10 @@ export const AdminWorkspace: React.FC = () => {
         demoStudentOverridesRef.current[res.student.email.toLowerCase()] = res.student;
       }
       queryClient.invalidateQueries({ queryKey: ['ktn-admin-students'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-admin-class-students'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-tuition-overview'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-tuition-class'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-admin-student-detail-lookup'] });
       queryClient.invalidateQueries({ queryKey: ['ktn-admin-sync-status'] });
       queryClient.invalidateQueries({ queryKey: ['ktn-classes'] });
       queryClient.invalidateQueries({ queryKey: ['chat-rooms'] });
@@ -1953,6 +1990,13 @@ export const AdminWorkspace: React.FC = () => {
       }
 
       queryClient.invalidateQueries({ queryKey: ['ktn-admin-students'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-admin-class-students'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-tuition-overview'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-tuition-class'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-admin-student-detail-lookup'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-classes'] });
+      queryClient.invalidateQueries({ queryKey: ['chat-rooms'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-admin-teachers'] });
       queryClient.invalidateQueries({ queryKey: ['ktn-admin-sync-status'] });
       queryClient.invalidateQueries({ queryKey: ['ktn-executive-overview'] });
 
@@ -2177,6 +2221,10 @@ export const AdminWorkspace: React.FC = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['ktn-admin-sync-status'] });
       queryClient.invalidateQueries({ queryKey: ['ktn-admin-students'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-admin-class-students'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-tuition-overview'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-tuition-class'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-admin-student-detail-lookup'] });
       queryClient.invalidateQueries({ queryKey: ['ktn-admin-orders'] });
       addToast({
         title: tr('Đã cập nhật lại dữ liệu!', 'Data refreshed!'),
@@ -2345,6 +2393,13 @@ export const AdminWorkspace: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['ktn-admin-teachers-search'] });
       queryClient.invalidateQueries({ queryKey: ['ktn-admin-teacher-attendance-summary'] });
       queryClient.invalidateQueries({ queryKey: ['ktn-admin-students'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-admin-class-students'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-tuition-overview'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-tuition-class'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-admin-student-detail-lookup'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-classes'] });
+      queryClient.invalidateQueries({ queryKey: ['chat-rooms'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-admin-teachers'] });
       queryClient.invalidateQueries({ queryKey: ['ktn-admin-sync-status'] });
       queryClient.invalidateQueries({ queryKey: ['ktn-executive-overview'] });
 
@@ -2794,7 +2849,11 @@ export const AdminWorkspace: React.FC = () => {
     queryKey: ['ktn-admin-student-detail-lookup', selectedStudentEmail, isDemoMode],
     queryFn: async () => {
       if (!selectedStudentEmail || isDemoMode) return null;
-      const res = await ktnApi.searchStudents({ q: selectedStudentEmail, limit: 10 });
+      const res = await ktnApi.searchStudents({
+        q: selectedStudentEmail,
+        limit: 10,
+        includeArchived: true,
+      });
       const norm = selectedStudentEmail.toLowerCase();
       return (
         (res.items || []).find((s) => (s.email || '').toLowerCase() === norm) || null
@@ -3846,6 +3905,28 @@ export const AdminWorkspace: React.FC = () => {
                 placeholder="hocvien@gmail.com"
                 className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-1.5 text-xs font-semibold"
               />
+              {(() => {
+                const emailWarn = detectEmailTypoWarning(newStuEmail);
+                if (!emailWarn) return null;
+                return (
+                  <div
+                    data-testid="provision-student-email-warning"
+                    className="mt-1.5 flex flex-wrap items-center justify-between gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-950"
+                  >
+                    <span>{emailWarn.message}</span>
+                    {emailWarn.suggestedEmail && (
+                      <button
+                        type="button"
+                        data-testid="provision-student-email-fix-btn"
+                        onClick={() => setNewStuEmail(emailWarn.suggestedEmail!)}
+                        className="rounded-md bg-amber-200/80 px-2 py-0.5 text-[11px] font-bold text-amber-950 hover:bg-amber-300"
+                      >
+                        {tr(`Sửa thành ${emailWarn.suggestedEmail}`, `Fix to ${emailWarn.suggestedEmail}`)}
+                      </button>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
             <div>
               <label className="block text-xs font-bold text-stone-700">
@@ -3893,6 +3974,26 @@ export const AdminWorkspace: React.FC = () => {
                   </option>
                 ))}
               </select>
+              {(() => {
+                const dupes = findSameClassDuplicateStudents(
+                  newStuName,
+                  newStuClassCode,
+                  studentsList,
+                  newStuEmail
+                );
+                if (dupes.length === 0) return null;
+                return (
+                  <div
+                    data-testid="provision-student-duplicate-warning"
+                    className="mt-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-950"
+                  >
+                    {tr(
+                      `Trong lớp ${newStuClassCode} đã có học viên trùng tên (${dupes.map((d) => d.email || d.code).join(', ')}). Nhớ kiểm tra kẻo tạo trùng tài khoản.`,
+                      `Class ${newStuClassCode} already has a student with the same name (${dupes.map((d) => d.email || d.code).join(', ')}).`
+                    )}
+                  </div>
+                );
+              })()}
             </div>
 
             <div>
@@ -4107,6 +4208,28 @@ export const AdminWorkspace: React.FC = () => {
                 placeholder="giaovien@khongtunhi.com"
                 className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-1.5 text-xs font-semibold"
               />
+              {(() => {
+                const emailWarn = detectEmailTypoWarning(newTeacherEmail);
+                if (!emailWarn) return null;
+                return (
+                  <div
+                    data-testid="create-teacher-email-warning"
+                    className="mt-1.5 flex flex-wrap items-center justify-between gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-950"
+                  >
+                    <span>{emailWarn.message}</span>
+                    {emailWarn.suggestedEmail && (
+                      <button
+                        type="button"
+                        data-testid="create-teacher-email-fix-btn"
+                        onClick={() => setNewTeacherEmail(emailWarn.suggestedEmail!)}
+                        className="rounded-md bg-amber-200/80 px-2 py-0.5 text-[11px] font-bold text-amber-950 hover:bg-amber-300"
+                      >
+                        {tr(`Sửa thành ${emailWarn.suggestedEmail}`, `Fix to ${emailWarn.suggestedEmail}`)}
+                      </button>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
             <div>
               <label className="block text-xs font-bold text-stone-700">
@@ -4373,6 +4496,12 @@ export const AdminWorkspace: React.FC = () => {
 
               {activeTab === 'more' && !isOpsManager && (
                 <div className="space-y-4">
+                  <Suspense fallback={null}>
+                    <PaymentSettingsPanel isDemoMode={isDemoMode} />
+                  </Suspense>
+                  <Suspense fallback={null}>
+                    <CourseCatalogPanel isDemoMode={isDemoMode} />
+                  </Suspense>
                   <Suspense fallback={null}>
                     <OpsManagersPanel isDemoMode={isDemoMode} />
                   </Suspense>
@@ -5590,6 +5719,8 @@ export const AdminWorkspace: React.FC = () => {
         role="admin"
         classItem={selectedClassForSchedule}
         teachers={teachersList}
+        allClasses={classesList}
+        allStudents={studentsList}
         isSubmitting={isSavingSchedule}
         onClose={() => setScheduleModalOpen(false)}
         onSaveClassAndSchedule={async ({
@@ -5664,6 +5795,52 @@ export const AdminWorkspace: React.FC = () => {
               schedulePayload.customSessions.length > 0 ||
               Boolean(selectedClassForSchedule?.scheduleConfig);
 
+            const normalizeSlotsForCompare = (
+              raw: unknown
+            ): Record<string, { startTime: string; endTime: string }> => {
+              const out: Record<string, { startTime: string; endTime: string }> = {};
+              if (Array.isArray(raw)) {
+                for (const item of raw) {
+                  if (
+                    item &&
+                    typeof item === 'object' &&
+                    'dayOfWeek' in item &&
+                    'startTime' in item &&
+                    'endTime' in item
+                  ) {
+                    const entry = item as {
+                      dayOfWeek?: number | string;
+                      startTime?: string;
+                      endTime?: string;
+                    };
+                    if (entry.dayOfWeek !== undefined && entry.startTime && entry.endTime) {
+                      out[String(entry.dayOfWeek)] = {
+                        startTime: String(entry.startTime),
+                        endTime: String(entry.endTime),
+                      };
+                    }
+                  }
+                }
+              } else if (raw && typeof raw === 'object') {
+                for (const key of Object.keys(raw).sort()) {
+                  const slot = (raw as Record<string, { startTime?: string; endTime?: string }>)[
+                    key
+                  ];
+                  if (slot && slot.startTime && slot.endTime) {
+                    out[key] = {
+                      startTime: String(slot.startTime),
+                      endTime: String(slot.endTime),
+                    };
+                  }
+                }
+              }
+              const sorted: Record<string, { startTime: string; endTime: string }> = {};
+              for (const key of Object.keys(out).sort()) {
+                sorted[key] = out[key];
+              }
+              return sorted;
+            };
+
             const prevSched = selectedClassForSchedule?.scheduleConfig;
             const didScheduleChange =
               isCreateClass ||
@@ -5675,6 +5852,8 @@ export const AdminWorkspace: React.FC = () => {
               (prevSched.effectiveFrom || null) !== schedulePayload.effectiveFrom ||
               (prevSched.effectiveUntil || null) !== schedulePayload.effectiveUntil ||
               (prevSched.meetingUrl || null) !== schedulePayload.meetingUrl ||
+              JSON.stringify(normalizeSlotsForCompare(prevSched.scheduleSlots)) !==
+                JSON.stringify(normalizeSlotsForCompare(schedulePayload.scheduleSlots)) ||
               JSON.stringify(prevSched.daysOfWeek || []) !==
                 JSON.stringify(schedulePayload.daysOfWeek || []) ||
               JSON.stringify(prevSched.customSessions || []) !==
@@ -7001,7 +7180,6 @@ export const AdminWorkspace: React.FC = () => {
                       <option value="pending_activation">{tr('Chờ kích hoạt', 'Pending activation')}</option>
                       <option value="suspended">{tr('Tạm khóa', 'Suspended')}</option>
                       <option value="archived">{tr('Đã lưu trữ', 'Archived')}</option>
-                      <option value="deleted">{tr('Đã xóa', 'Deleted')}</option>
                     </select>
                   </div>
                 </div>
@@ -7360,35 +7538,49 @@ export const AdminWorkspace: React.FC = () => {
                                 </span>
                               )}
                               {isSyncError ? (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    retrySyncMutation.mutate({
-                                      type: 'student_sync',
-                                      email: stu.email,
-                                    });
-                                  }}
-                                  className="inline-flex items-center gap-1 rounded-md bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-900 hover:bg-red-200"
-                                >
-                                  <AlertCircle className="h-3 w-3" />
-                                  {tr('Chưa cập nhật (Thử lại)', 'Update failed (Retry)')}
-                                </button>
+                                !isOpsManager ? (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      retrySyncMutation.mutate({
+                                        type: 'student_sync',
+                                        email: stu.email,
+                                      });
+                                    }}
+                                    className="inline-flex items-center gap-1 rounded-md bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-900 hover:bg-red-200"
+                                  >
+                                    <AlertCircle className="h-3 w-3" />
+                                    {tr('Chưa cập nhật (Thử lại)', 'Update failed (Retry)')}
+                                  </button>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1 rounded-md bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-900">
+                                    <AlertCircle className="h-3 w-3" />
+                                    {tr('Chưa cập nhật', 'Update failed')}
+                                  </span>
+                                )
                               ) : isPendingActivation ? (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    retrySyncMutation.mutate({
-                                      type: 'student_provision',
-                                      email: stu.email,
-                                    });
-                                  }}
-                                  className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900 hover:bg-amber-200"
-                                >
-                                  <RefreshCw className="h-3 w-3" />
-                                  {tr('Chờ kích hoạt', 'Pending activation')}
-                                </button>
+                                !isOpsManager ? (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      retrySyncMutation.mutate({
+                                        type: 'student_provision',
+                                        email: stu.email,
+                                      });
+                                    }}
+                                    className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900 hover:bg-amber-200"
+                                  >
+                                    <RefreshCw className="h-3 w-3" />
+                                    {tr('Chờ kích hoạt', 'Pending activation')}
+                                  </button>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">
+                                    <RefreshCw className="h-3 w-3" />
+                                    {tr('Chờ kích hoạt', 'Pending activation')}
+                                  </span>
+                                )
                               ) : hasLegacyInvalidClass ? (
                                 <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-800">
                                   <AlertTriangle className="h-3 w-3" />
@@ -7468,6 +7660,7 @@ export const AdminWorkspace: React.FC = () => {
           coursesCatalogQuery.refetch();
         }}
         classesList={classesList}
+        allStudents={studentsList}
         actionError={drawerActionError}
         onClearError={() => setDrawerActionError(null)}
         isGrantingCourse={grantCoursesMutation.isPending}
@@ -7643,6 +7836,11 @@ export const AdminWorkspace: React.FC = () => {
               await ktnApi.retryConsultationPayment(payload);
             }
             await queryClient.invalidateQueries({ queryKey: ['ktn-admin-orders'] });
+            await queryClient.invalidateQueries({ queryKey: ['ktn-admin-students'] });
+            await queryClient.invalidateQueries({ queryKey: ['ktn-admin-class-students'] });
+            await queryClient.invalidateQueries({ queryKey: ['ktn-tuition-overview'] });
+            await queryClient.invalidateQueries({ queryKey: ['ktn-tuition-class'] });
+            await queryClient.invalidateQueries({ queryKey: ['ktn-admin-student-detail-lookup'] });
             await queryClient.invalidateQueries({ queryKey: ['ktn-admin-sepay-reconciliation'] });
             addToast({
               title: tr('Đã thử kích hoạt lại đơn hàng', 'Retried order activation'),

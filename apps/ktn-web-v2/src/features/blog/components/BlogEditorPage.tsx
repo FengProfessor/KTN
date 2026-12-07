@@ -28,7 +28,12 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useUiStore } from '@/stores/useUiStore';
-import { ktnApi, resolveUploadedMediaUrl } from '@/services/api/ktnApiClient';
+import {
+  ktnApi,
+  resolveUploadedMediaUrl,
+  restoreRemoteMediaUrlsInHtml,
+  restoreRemoteUploadedMediaUrl,
+} from '@/services/api/ktnApiClient';
 import type {
   KtnBlogCategoryId,
   KtnBlogCtaPreset,
@@ -623,11 +628,11 @@ export const BlogEditorPage: React.FC<{ standaloneBasePath?: string }> = ({
         category,
         ctaPreset,
         tags,
-        coverImageUrl: coverImageUrl.trim(),
+        coverImageUrl: restoreRemoteUploadedMediaUrl(coverImageUrl.trim()),
         coverImageAlt: coverImageAlt.trim(),
         authorDisplayName: authorDisplayName.trim() || user?.name || 'Ban biên tập KTN',
         authorTitle: authorTitle.trim(),
-        contentHtml,
+        contentHtml: restoreRemoteMediaUrlsInHtml(contentHtml),
         contentJson,
         faqJson: cleanFaqs,
         status: targetStatus,
@@ -2214,7 +2219,7 @@ ${contentHtml}
                 setCoverImageUrl(item.fileUrl);
                 if (item.altText) setCoverImageAlt(item.altText);
               } else {
-                const url = resolveUploadedMediaUrl(item.fileUrl);
+                const url = restoreRemoteUploadedMediaUrl(item.fileUrl);
                 const alt = (item.altText || item.fileName || 'Hình minh họa KTN').replace(/"/g, '&quot;');
                 setContentHtml((prev) => `${prev}\n<figure><img src="${url}" alt="${alt}" loading="lazy" /></figure>`);
               }

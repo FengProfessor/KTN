@@ -18,7 +18,8 @@ import { playSfx, playComboSfx, speakChinese } from '../../services/audioService
 import { STAGE_BALLOON_BG_IMG } from '../../assets/stageArtAssets';
 import { MascotCheerDuo, type MascotMood } from '../common/CheeringMascotRig';
 import { getDifficultyConfig, selectTieredDistractors } from '../../arena/difficultyEngine';
-import { recordSoloArenaSession } from '../../arena/arenaClient';
+import { recordSoloArenaSession, startSoloArenaSession } from '../../arena/arenaClient';
+import { useAuthStore } from '@/stores/useAuthStore';
 import type { GameWord, GameSessionResult } from '../../types/game.types';
 import type { DifficultyTier, ScoreBreakdown } from '../../arena/types';
 
@@ -251,6 +252,7 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
   onArenaComplete,
 }) => {
   const effectiveTier: DifficultyTier = difficultyTier ?? 1;
+  const user = useAuthStore((s) => s.user);
   const tierCfg = getDifficultyConfig(effectiveTier);
   const speedScale = difficultyTier ? tierCfg.baseSpeedFactor : 1.0;
   const { lang, isEn, tr } = useI18n();
@@ -268,6 +270,8 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
   const [result, setResult] = useState<GameSessionResult | null>(null);
   const [arenaBreakdown, setArenaBreakdown] = useState<ScoreBreakdown | null>(null);
   const arenaRecordedRef = useRef(false);
+  const arenaSessionIdRef = useRef<string | null>(null);
+  const arenaSessionTokenRef = useRef(0);
 
   useEffect(() => {
     if (!result) {
@@ -285,11 +289,13 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
       accuracy: result.accuracy,
       bestCombo: result.streakBest || 0,
       durationMs: result.timeSpentSeconds * 1000,
+      sessionId: arenaSessionIdRef.current,
+      user: user ? { email: user.email, name: user.name, classCode: user.classCode } : undefined,
     }).then((res) => {
       setArenaBreakdown(res.breakdown);
       onArenaComplete?.(res.breakdown);
     });
-  }, [result, effectiveTier, levelId, onArenaComplete]);
+  }, [result, effectiveTier, levelId, onArenaComplete, user]);
 
   const TOTAL_ROUNDS = 10;
   const wordsPoolRef = useRef<GameWord[]>([]);
@@ -440,8 +446,20 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
     setRound(1);
     setIsPaused(false);
     setResult(null);
+    arenaRecordedRef.current = false;
+    arenaSessionIdRef.current = null;
+    const token = ++arenaSessionTokenRef.current;
+    startSoloArenaSession({
+      mode: 'balloon-pop',
+      difficulty: effectiveTier,
+      levelId,
+    }).then((sid) => {
+      if (arenaSessionTokenRef.current === token) {
+        arenaSessionIdRef.current = sid;
+      }
+    });
     setupRound();
-  }, [levelId, setupRound, clearAllTimeouts]);
+  }, [levelId, effectiveTier, setupRound, clearAllTimeouts]);
 
   useEffect(() => {
     const mq =

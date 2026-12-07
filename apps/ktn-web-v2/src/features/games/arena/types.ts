@@ -214,6 +214,9 @@ export interface PvPMatchState {
     bestCombo: number;
     accuracy: number;
     done: boolean;
+    forfeited?: boolean;
+    apDelta?: number;
+    mmrDelta?: number;
   };
   player2: {
     email?: string | null;
@@ -225,9 +228,14 @@ export interface PvPMatchState {
     bestCombo: number;
     accuracy: number;
     done: boolean;
+    forfeited?: boolean;
+    apDelta?: number;
+    mmrDelta?: number;
     latestEvent?: string | null;
   };
   winnerEmail?: string | null;
+  winnerSide?: 'p1' | 'p2' | 'draw' | null;
+  mySide?: 'p1' | 'p2';
   myBreakdown?: ScoreBreakdown | null;
 }
 

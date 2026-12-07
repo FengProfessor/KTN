@@ -12,6 +12,7 @@ import { BLOG_CATEGORY_LABELS, BLOG_CTA_OPTIONS } from '../blogConstants';
 import { stripHtmlToPlainText } from '../seoAnalyzer';
 import { resolveUploadedMediaUrl } from '@/services/api/ktnApiClient';
 import { sanitizeClientHtml, scopeCssForPreview } from '../htmlImportUtils';
+import { buildBlogImageLayoutCss } from './BlogImageExtensions';
 
 interface BlogPreviewModalProps {
   open: boolean;
@@ -124,6 +125,7 @@ export const BlogPreviewModal: React.FC<BlogPreviewModalProps> = ({
         .ktn-preview-prose .ktn-callout-expert { border-color: #e5e7eb; border-left: 3px solid #b91c1c; background: #f9fafb; }
         .ktn-preview-prose .ktn-inline-cta { margin: 0.95rem 0; padding: 0.85rem 1rem; border-radius: 0.75rem; border: 1px solid #e5e7eb; border-left: 3px solid #b91c1c; background: #f9fafb; }
         .ktn-preview-prose iframe { width: 100%; aspect-ratio: 16/9; border-radius: 0.85rem; border: 0; margin: 0.9rem 0; }
+        ${buildBlogImageLayoutCss('.ktn-preview-prose', '.ktn-preview-mobile .ktn-preview-prose')}
       `}</style>
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-700 bg-stone-900 px-4 py-2.5 text-white">
@@ -165,7 +167,7 @@ export const BlogPreviewModal: React.FC<BlogPreviewModalProps> = ({
       <div className="flex-1 overflow-y-auto p-3 sm:p-5">
         <div
           className={`mx-auto rounded-2xl border border-gray-200 bg-white p-4 shadow-xl transition-all sm:p-7 ${
-            viewport === 'mobile' ? 'max-w-[390px]' : 'max-w-[820px]'
+            viewport === 'mobile' ? 'ktn-preview-mobile max-w-[390px]' : 'max-w-[820px]'
           }`}
         >
           <span className="inline-flex rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-[11px] font-semibold text-gray-700">

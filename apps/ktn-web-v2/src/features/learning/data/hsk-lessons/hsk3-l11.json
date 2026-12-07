@@ -1,0 +1,1864 @@
+{
+  "key": "6b0300000000000000000003:11",
+  "courseId": "6b0300000000000000000003",
+  "lessonNum": 11,
+  "overlay": {
+    "key": "6b0300000000000000000003:11",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 11,
+    "documentMode": "sbt",
+    "titleVi": "Bài 11: 看来我没办法解决这个问题 — Sách bài tập trang 94–102",
+    "pages": [
+      {
+        "pdfPage": 94,
+        "printedPage": 94,
+        "skill": "writing",
+        "sectionBadge": "Trang 94 · Luyện chữ Hán (Bài 11)",
+        "sectionGuideVi": "Tập viết chuẩn nét các chữ Hán trọng tâm của bài, rồi chụp ảnh vở gửi thầy/cô chấm ngay tại đây.",
+        "cropY": {
+          "top": 5.0,
+          "bottom": 88.0
+        },
+        "inlineAction": "photo_writing",
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 95,
+        "printedPage": 95,
+        "skill": "reading",
+        "sectionBadge": "Trang 95 · Chọn từ điền chỗ trống (Câu 1–5)",
+        "sectionGuideVi": "Chạm trực tiếp vào dấu ngoặc trống để chọn từ thích hợp điền vào câu.",
+        "cropY": {
+          "top": 8.0,
+          "bottom": 89.0
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l11-v1",
+            "infoPos": {
+              "x": 91.5,
+              "y": 75.5
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 47.31,
+              "y": 74.64,
+              "w": 6.47,
+              "h": 1.72
+            },
+            "pickChoices": [
+              "声音",
+              "办公室",
+              "解决",
+              "休假",
+              "开会"
+            ]
+          },
+          {
+            "questionId": "hsk3-l11-v2",
+            "infoPos": {
+              "x": 91.5,
+              "y": 78.27
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 33.78,
+              "y": 77.43,
+              "w": 6.47,
+              "h": 1.66
+            },
+            "pickChoices": [
+              "声音",
+              "办公室",
+              "解决",
+              "休假",
+              "开会"
+            ]
+          },
+          {
+            "questionId": "hsk3-l11-v3",
+            "infoPos": {
+              "x": 91.5,
+              "y": 80.88
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 56.89,
+              "y": 80.05,
+              "w": 6.39,
+              "h": 1.66
+            },
+            "pickChoices": [
+              "声音",
+              "办公室",
+              "解决",
+              "休假",
+              "开会"
+            ]
+          },
+          {
+            "questionId": "hsk3-l11-v4",
+            "infoPos": {
+              "x": 91.5,
+              "y": 83.67
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 35.8,
+              "y": 82.84,
+              "w": 6.47,
+              "h": 1.66
+            },
+            "pickChoices": [
+              "声音",
+              "办公室",
+              "解决",
+              "休假",
+              "开会"
+            ]
+          },
+          {
+            "questionId": "hsk3-l11-v5",
+            "infoPos": {
+              "x": 91.5,
+              "y": 86.34
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 53.03,
+              "y": 85.51,
+              "w": 6.39,
+              "h": 1.66
+            },
+            "pickChoices": [
+              "声音",
+              "办公室",
+              "解决",
+              "休假",
+              "开会"
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 96,
+        "printedPage": 96,
+        "skill": "listening",
+        "sectionBadge": "Trang 96 · Nghe Phần 1 (Câu 1–3)",
+        "sectionGuideVi": "Chạm ▶ bên trái từng câu để nghe băng và xem gạch chân đỏ + lời thoại chữ Hán chạy theo giọng đọc, rồi chọn tranh A–D.",
+        "cropY": {
+          "top": 6.0,
+          "bottom": 84.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l11-sbt-p1",
+            "label": "Nghe Phần 1",
+            "align": "left",
+            "pos": {
+              "x": 70.0,
+              "y": 18.2
+            },
+            "trackMatch": "hsk3-sbt-11.mp3",
+            "startSec": 39.9
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l11-sbt-ex1",
+            "trackMatch": "hsk3-sbt-11.mp3",
+            "startSec": 51.9,
+            "endSec": 72.2,
+            "rect": {
+              "x": 22.0,
+              "y": 54.44,
+              "w": 22.0,
+              "h": 1.5
+            },
+            "speaker": "Ví dụ Phần 1",
+            "textZh": "例如：男：喂，请问张经理在吗？\n女：他正在开会，您半个小时以后再打，好吗？",
+            "textVi": "Ví dụ · Nam: A lô, xin hỏi Giám đốc Trương có ở đó không ạ? · Nữ: Anh ấy đang họp, anh gọi lại sau nửa tiếng nữa nhé!",
+            "style": "underline",
+            "pinyin": "Lìrú: Nán: Wèi, qǐngwèn Zhāng jīnglǐ zài ma? / Nǚ: Tā zhèngzài kāihuì, nín bàn ge xiǎoshí yǐhòu zài dǎ, hǎo ma?"
+          },
+          {
+            "id": "hsk3-l11-q1-line",
+            "trackMatch": "hsk3-sbt-11.mp3",
+            "startSec": 78.55,
+            "endSec": 98.95,
+            "rect": {
+              "x": 19.18,
+              "y": 63.58,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 1",
+            "textZh": "安妮是什么时候离开中国的？她是昨天下午走的。",
+            "pinyin": "ān nī shì shén me shí hòu lí kāi zhōng guó de ？ tā shì zuó tiān xià wǔ zǒu de 。",
+            "textVi": "Nam: Anny rời khỏi Trung Quốc khi nào thế? Nữ: Cô ấy đi vào chiều hôm qua rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-q2-line",
+            "trackMatch": "hsk3-sbt-11.mp3",
+            "startSec": 104.8,
+            "endSec": 119.8,
+            "rect": {
+              "x": 18.93,
+              "y": 67.26,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 2",
+            "textZh": "这是你的新笔记本电脑吗？是的，我上个星期买的。",
+            "pinyin": "zhè shì nǐ de xīn bǐ jì běn diàn nǎo ma ？ shì de ， wǒ shàng gè xīng qī mǎi de 。",
+            "textVi": "Nam: Đây là máy tính xách tay mới của cậu à? Nữ: Đúng rồi, mình mua tuần trước đấy.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-q3-line",
+            "trackMatch": "hsk3-sbt-11.mp3",
+            "startSec": 126.1,
+            "endSec": 150.2,
+            "rect": {
+              "x": 19.01,
+              "y": 70.89,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 3",
+            "textZh": "你看见经理了吗？我找他有点事。他在会议室开会呢。你有急事，就去那儿找他吧。",
+            "pinyin": "nǐ kàn jiàn jīng lǐ le ma ？ wǒ zhǎo tā yǒu diǎn shì 。 tā zài huì yì shì kāi huì ne 。 nǐ yǒu jí shì ， jiù qù nà ér zhǎo tā ba 。",
+            "textVi": "Nam: Cậu có thấy giám đốc đâu không? Mình tìm anh ấy có chút việc. Nữ: Anh ấy đang họp trong phòng họp đấy. Nếu cậu có việc gấp thì qua đó tìm anh ấy đi.",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l11-q1",
+            "playPos": {
+              "x": 14.5,
+              "y": 64.25
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 64.25
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 83.61,
+              "y": 63.12,
+              "w": 2.94,
+              "h": 2.26
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          {
+            "questionId": "hsk3-l11-q2",
+            "playPos": {
+              "x": 14.5,
+              "y": 67.93
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 67.93
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 83.61,
+              "y": 66.81,
+              "w": 2.94,
+              "h": 2.26
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          {
+            "questionId": "hsk3-l11-q3",
+            "playPos": {
+              "x": 14.5,
+              "y": 71.59
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 71.59
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 83.61,
+              "y": 70.49,
+              "w": 2.86,
+              "h": 2.2
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 97,
+        "printedPage": 97,
+        "skill": "listening",
+        "sectionBadge": "Trang 97 · Nghe Phần 2 & 3 (Câu 4–10)",
+        "sectionGuideVi": "Chạm ▶ bên trái từng câu để nghe + xem gạch chân đỏ, rồi chạm thẳng chọn phương án A, B hoặc C trên trang.",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 85.1
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l11-sbt-p2",
+            "label": "Nghe Phần 2",
+            "align": "left",
+            "pos": {
+              "x": 66.0,
+              "y": 11.2
+            },
+            "trackMatch": "hsk3-sbt-11.mp3",
+            "startSec": 156.35
+          },
+          {
+            "id": "hsk3-l11-sbt-p3",
+            "label": "Nghe Phần 3",
+            "align": "left",
+            "pos": {
+              "x": 66.0,
+              "y": 47.54
+            },
+            "trackMatch": "hsk3-sbt-11.mp3",
+            "startSec": 371.1
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l11-sbt-ex2",
+            "trackMatch": "hsk3-sbt-11.mp3",
+            "startSec": 169.15,
+            "endSec": 198.35,
+            "rect": {
+              "x": 21.0,
+              "y": 21.18,
+              "w": 22.0,
+              "h": 1.5
+            },
+            "speaker": "Ví dụ Phần 2",
+            "textZh": "例如：女：我需要搬一些椅子到楼上办公室，你能来帮忙吗？\n男：没问题，我再叫几个人来帮你。\n问：他们要把椅子搬到哪儿？",
+            "textVi": "Ví dụ · Nữ: Em cần chuyển mấy cái ghế lên văn phòng tầng trên, anh giúp được không? · Nam: Không vấn đề, để anh gọi thêm mấy người. · Hỏi: Họ định chuyển ghế đi đâu?",
+            "style": "underline",
+            "pinyin": "Lìrú: Nǚ: Wǒ xūyào bān yìxiē yǐzi dào lóushàng bàngōngshì, nǐ néng lái bāngmáng ma? / Nán: Méi wèntí, wǒ zài jiào jǐ ge rén lái bāng nǐ. / Wèn: Tāmen yào bǎ yǐzi bān dào nǎr?"
+          },
+          {
+            "id": "hsk3-l11-q4-line",
+            "trackMatch": "hsk3-sbt-11.mp3",
+            "startSec": 210.5,
+            "endSec": 249.65,
+            "rect": {
+              "x": 17.25,
+              "y": 32.88,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 4",
+            "textZh": "我有两张音乐会的票，明晚一起去吧？我明晚要参加一个比赛，你再问问别人吧。女的明晚要做什么？",
+            "pinyin": "wǒ yǒu liǎng zhāng yīn yuè huì de piào ， míng wǎn yì qǐ qù ba ？ wǒ míng wǎn yào cān jiā yí gè bǐ sài ， nǐ zài wèn wèn bié rén ba 。 nǚ de míng wǎn yào zuò shén me ？",
+            "textVi": "Nam: Mình có hai vé buổi hòa nhạc, tối mai đi cùng nhé? Nữ: Tối mai mình phải tham gia một cuộc thi rồi, cậu hỏi thử người khác xem. Câu hỏi: Tối mai người nữ phải làm gì?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-q5-line",
+            "trackMatch": "hsk3-sbt-11.mp3",
+            "startSec": 262.0,
+            "endSec": 295.75,
+            "rect": {
+              "x": 17.25,
+              "y": 36.56,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 5",
+            "textZh": "小李今天怎么没来上班？生病了吗？经理，她请假了，今天她姐姐结婚。小李今天为什么请假？",
+            "pinyin": "xiǎo lǐ jīn tiān zěn me méi lái shàng bān ？ shēng bìng le ma ？ jīng lǐ ， tā qǐng jià le ， jīn tiān tā jiě jiě jié hūn 。 xiǎo lǐ jīn tiān wèi shén me qǐng jià ？",
+            "textVi": "Nam: Tiểu Lý sao hôm nay không đi làm? Bị ốm à? Nữ: Thưa giám đốc, cô ấy xin nghỉ phép rồi ạ, hôm nay chị gái cô ấy kết hôn. Câu hỏi: Hôm nay tại sao Tiểu Lý xin nghỉ phép?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-q6-line",
+            "trackMatch": "hsk3-sbt-11.mp3",
+            "startSec": 308.25,
+            "endSec": 358.7,
+            "rect": {
+              "x": 17.33,
+              "y": 40.25,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 6",
+            "textZh": "手机的事情是怎么解决的？他们愿意为我换个新的，让我下午过去拿。看来那个商店的服务还不错。是啊，以后你买手机、电脑什么的，也可以去那儿。女的下午要去做什么？",
+            "pinyin": "shǒu jī de shì qíng shì zěn me jiě jué de ？ tā men yuàn yì wèi wǒ huàn gè xīn de ， ràng wǒ xià wǔ guò qù ná 。 kàn lái nà ge shāng diàn de fú wù hái bú cuò 。 shì a ， yǐ hòu nǐ mǎi shǒu jī 、 diàn nǎo shén me de ， yě kě yǐ qù nà ér 。 nǚ de xià wǔ yào qù zuò shén me ？",
+            "textVi": "Nam: Chuyện cái điện thoại giải quyết thế nào rồi? Nữ: Họ đồng ý đổi cho mình cái mới, bảo chiều nay mình qua lấy. Nam: Xem ra dịch vụ của cửa hàng đó cũng ổn đấy nhỉ. Nữ: Ừ, sau này cậu mua điện thoại, máy tính hay gì đó cũng có thể qua chỗ ấy. Câu hỏi: Chiều nay người nữ sẽ đi làm gì?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-sbt-ex3",
+            "trackMatch": "hsk3-sbt-11.mp3",
+            "startSec": 381.9,
+            "endSec": 409.7,
+            "rect": {
+              "x": 21.0,
+              "y": 59.6,
+              "w": 22.0,
+              "h": 1.5
+            },
+            "speaker": "Ví dụ Phần 3",
+            "textZh": "例如：那个年轻人刚来公司不久，很有工作热情，人也很聪明。\n问：关于那个年轻人，可以知道什么？",
+            "textVi": "Ví dụ · Anh chàng trẻ tuổi kia mới vào công ty chưa lâu, rất nhiệt tình trong công việc và cũng rất thông minh. · Hỏi: Có thể biết gì về chàng trai ấy?",
+            "style": "underline",
+            "pinyin": "Lìrú: Nàge niánqīngrén gāng lái gōngsī bù jiǔ, hěn yǒu gōngzuò rèqíng, rén yě hěn cōngming. / Wèn: Guānyú nàge niánqīngrén, kěyǐ zhīdao shénme?"
+          },
+          {
+            "id": "hsk3-l11-q7-line",
+            "trackMatch": "hsk3-sbt-11.mp3",
+            "startSec": 422.2,
+            "endSec": 462.4,
+            "rect": {
+              "x": 17.16,
+              "y": 68.81,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 7",
+            "textZh": "我妹妹还没结婚，她一点儿也不着急。我给她介绍过几位男同事，她都不太满意。关于说话人的妹妹，可以知道什么？",
+            "pinyin": "wǒ mèi mèi hái méi jié hūn ， tā yì diǎn ér yě bù zháo jí 。 wǒ gěi tā jiè shào guò jǐ wèi nán tóng shì ， tā dōu bù tài mǎn yì 。 guān yú shuō huà rén de mèi mèi ， kě yǐ zhī dào shén me ？",
+            "textVi": "Em gái tôi vẫn chưa kết hôn, nhưng nó chẳng sốt ruột chút nào. Tôi từng giới thiệu cho nó mấy đồng nghiệp nam mà nó đều không ưng ý lắm. Câu hỏi: Có thể biết được điều gì về em gái của người nói?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-q8-line",
+            "trackMatch": "hsk3-sbt-11.mp3",
+            "startSec": 474.85,
+            "endSec": 512.75,
+            "rect": {
+              "x": 17.16,
+              "y": 72.55,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 8",
+            "textZh": "我要先离开了，下午公司有一个很重要的会议，我必须参加。以后有机会，咱们再出来喝茶吧。再见！说话人下午要做什么？",
+            "pinyin": "wǒ yào xiān lí kāi le ， xià wǔ gōng sī yǒu yí gè hěn zhòng yào de huì yì ， wǒ bì xū cān jiā 。 yǐ hòu yǒu jī huì ， zán men zài chū lái hē chá ba 。 zài jiàn ！ shuō huà rén xià wǔ yào zuò shén me ？",
+            "textVi": "Tôi phải đi trước đây, buổi chiều công ty có một cuộc họp rất quan trọng, tôi bắt buộc phải tham dự. Sau này có dịp, chúng ta lại ra ngoài uống trà nhé. Tạm biệt! Câu hỏi: Buổi chiều người nói phải làm gì?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-q9-line",
+            "trackMatch": "hsk3-sbt-11.mp3",
+            "startSec": 525.1,
+            "endSec": 575.85,
+            "rect": {
+              "x": 17.16,
+              "y": 76.23,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 9",
+            "textZh": "我晚上睡觉前喜欢把笔记本电脑放在床上，看看电影、上上网。虽然工作了一天挺累的，但是有时候越看越想看，经常一两点才睡觉，特别影响休息。昨晚我又看了两个电影，每个都特别有意思，看完都三点多了。今天早上我觉得不太舒服，只能给经理发一封邮件请假。以后我一定要早点休息，不影响上班。关于说话人，可以知道什么？",
+            "pinyin": "wǒ wǎn shàng shuì jiào qián xǐ huān bǎ bǐ jì běn diàn nǎo fàng zài chuáng shàng ， kàn kàn diàn yǐng 、 shàng shàng wǎng 。 suī rán gōng zuò le yī tiān tǐng lèi de ， dàn shì yǒu shí hòu yuè kàn yuè xiǎng kàn ， jīng cháng yī liǎng diǎn cái shuì jiào ， tè bié yǐng xiǎng xiū xī 。 zuó wǎn wǒ yòu kàn le liǎng gè diàn yǐng ， měi gè dōu tè bié yǒu yì si ， kàn wán dōu sān diǎn duō le 。 jīn tiān zǎo shàng wǒ jué de bù tài shū fú ， zhǐ néng gěi jīng lǐ fà yī fēng yóu jiàn qǐng jià 。 yǐ hòu wǒ yí dìng yào zǎo diǎn xiū xī ， bù yǐng xiǎng shàng bān 。 guān yú shuō huà rén ， kě yǐ zhī dào shén me ？",
+            "textVi": "Buổi tối trước khi đi ngủ, tôi thích đặt máy tính xách tay lên giường để xem phim, lướt mạng. Dù làm việc cả ngày khá mệt nhưng đôi lúc càng xem càng cuốn, thường một hai giờ sáng mới ngủ, ảnh hưởng rất nhiều đến việc nghỉ ngơi. Tối qua tôi lại xem liền hai bộ phim, phim nào cũng rất hay, xem xong đã hơn ba giờ sáng. Sáng nay tôi thấy trong người không khỏe, đành phải gửi email cho giám đốc xin nghỉ phép. Sau này tôi nhất định phải đi ngủ sớm, không để ảnh hưởng đến công việc. Câu hỏi: Có thể biết được điều gì về người nói?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-q10-line",
+            "trackMatch": "hsk3-sbt-11.mp3",
+            "startSec": 588.0,
+            "endSec": 668.71,
+            "rect": {
+              "x": 16.41,
+              "y": 79.91,
+              "w": 3.81,
+              "h": 1.5
+            },
+            "speaker": "Câu 10",
+            "textZh": "我晚上睡觉前喜欢把笔记本电脑放在床上，看看电影、上上网。虽然工作了一天挺累的，但是有时候越看越想看，经常一两点才睡觉，特别影响休息。昨晚我又看了两个电影，每个都特别有意思，看完都三点多了。今天早上我觉得不太舒服，只能给经理发一封邮件请假。以后我一定要早点休息，不影响上班。",
+            "pinyin": "wǒ wǎn shàng shuì jiào qián xǐ huān bǎ bǐ jì běn diàn nǎo fàng zài chuáng shàng ， kàn kàn diàn yǐng 、 shàng shàng wǎng 。 suī rán gōng zuò le yī tiān tǐng lèi de ， dàn shì yǒu shí hòu yuè kàn yuè xiǎng kàn ， jīng cháng yī liǎng diǎn cái shuì jiào ， tè bié yǐng xiǎng xiū xī 。 zuó wǎn wǒ yòu kàn le liǎng gè diàn yǐng ， měi gè dōu tè bié yǒu yì si ， kàn wán dōu sān diǎn duō le 。 jīn tiān zǎo shàng wǒ jué de bù tài shū fú ， zhǐ néng gěi jīng lǐ fà yī fēng yóu jiàn qǐng jià 。 yǐ hòu wǒ yí dìng yào zǎo diǎn xiū xī ， bù yǐng xiǎng shàng bān 。",
+            "textVi": "Buổi tối trước khi đi ngủ, tôi thích đặt máy tính xách tay lên giường để xem phim, lướt mạng. Dù làm việc cả ngày khá mệt nhưng đôi lúc càng xem càng cuốn, thường một hai giờ sáng mới ngủ, ảnh hưởng rất nhiều đến việc nghỉ ngơi. Tối qua tôi lại xem liền hai bộ phim, phim nào cũng rất hay, xem xong đã hơn ba giờ sáng. Sáng nay tôi thấy trong người không khỏe, đành phải gửi email cho giám đốc xin nghỉ phép. Sau này tôi nhất định phải đi ngủ sớm, không để ảnh hưởng đến công việc.",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l11-q4",
+            "playPos": {
+              "x": 13.5,
+              "y": 33.64
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 33.64
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 22.27,
+                  "y": 32.72,
+                  "w": 10.17,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 42.44,
+                  "y": 32.72,
+                  "w": 10.5,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 62.27,
+                  "y": 32.78,
+                  "w": 11.93,
+                  "h": 1.78
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l11-q5",
+            "playPos": {
+              "x": 13.5,
+              "y": 37.26
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 37.26
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 22.27,
+                  "y": 36.34,
+                  "w": 9.92,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 42.44,
+                  "y": 36.4,
+                  "w": 12.35,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 62.27,
+                  "y": 36.4,
+                  "w": 11.85,
+                  "h": 1.78
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l11-q6",
+            "playPos": {
+              "x": 13.5,
+              "y": 40.88
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 40.88
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 22.27,
+                  "y": 39.96,
+                  "w": 8.32,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 42.44,
+                  "y": 40.02,
+                  "w": 8.66,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 62.18,
+                  "y": 40.02,
+                  "w": 8.49,
+                  "h": 1.78
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l11-q7",
+            "playPos": {
+              "x": 13.5,
+              "y": 69.54
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 69.54
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 22.18,
+                  "y": 68.65,
+                  "w": 10.17,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 42.35,
+                  "y": 68.65,
+                  "w": 12.27,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 62.02,
+                  "y": 68.65,
+                  "w": 13.87,
+                  "h": 1.78
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l11-q8",
+            "playPos": {
+              "x": 13.5,
+              "y": 73.25
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 73.25
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 22.18,
+                  "y": 72.33,
+                  "w": 10.0,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 42.44,
+                  "y": 72.33,
+                  "w": 10.42,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 62.02,
+                  "y": 72.33,
+                  "w": 12.1,
+                  "h": 1.78
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l11-q9",
+            "playPos": {
+              "x": 13.5,
+              "y": 76.93
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 76.93
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 22.18,
+                  "y": 76.07,
+                  "w": 13.78,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 42.44,
+                  "y": 76.01,
+                  "w": 14.03,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 62.1,
+                  "y": 76.01,
+                  "w": 15.55,
+                  "h": 1.78
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l11-q10",
+            "playPos": {
+              "x": 13.5,
+              "y": 80.61
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 80.61
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 22.18,
+                  "y": 79.75,
+                  "w": 8.4,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 42.44,
+                  "y": 79.75,
+                  "w": 10.42,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 62.1,
+                  "y": 79.69,
+                  "w": 12.02,
+                  "h": 1.72
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 98,
+        "printedPage": 98,
+        "skill": "reading",
+        "sectionBadge": "Trang 98 · Đọc Phần 1 (Câu 11–15 · Nối câu)",
+        "sectionGuideVi": "Đọc 6 câu trả lời A–F phía trên, rồi chạm trực tiếp vào dấu ngoặc trống ở câu 11–15 để chọn chữ cái phù hợp.",
+        "cropY": {
+          "top": 4.5,
+          "bottom": 86.8
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l11-q11",
+            "infoPos": {
+              "x": 92.0,
+              "y": 65.88
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 79.33,
+              "y": 65.2,
+              "w": 5.13,
+              "h": 1.37
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l11-q12",
+            "infoPos": {
+              "x": 92.0,
+              "y": 69.63
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 79.33,
+              "y": 68.94,
+              "w": 5.13,
+              "h": 1.37
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l11-q13",
+            "infoPos": {
+              "x": 92.0,
+              "y": 73.34
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 79.33,
+              "y": 72.62,
+              "w": 5.13,
+              "h": 1.43
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l11-q14",
+            "infoPos": {
+              "x": 92.0,
+              "y": 77.05
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 79.24,
+              "y": 76.37,
+              "w": 5.21,
+              "h": 1.37
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l11-q15",
+            "infoPos": {
+              "x": 92.0,
+              "y": 80.76
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 79.24,
+              "y": 80.05,
+              "w": 5.21,
+              "h": 1.43
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 99,
+        "printedPage": 99,
+        "skill": "reading",
+        "sectionBadge": "Trang 99 · Đọc Phần 2 (Câu 16–20 · Chọn từ điền câu)",
+        "sectionGuideVi": "Chạm vào dấu ngoặc trống trên từng câu/hội thoại để chọn chữ cái A–F phù hợp với bảng từ vựng phía trên.",
+        "cropY": {
+          "top": 4.5,
+          "bottom": 83.0
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l11-q16",
+            "infoPos": {
+              "x": 91.5,
+              "y": 38.63
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 46.81,
+              "y": 37.95,
+              "w": 4.71,
+              "h": 1.37
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l11-q17",
+            "infoPos": {
+              "x": 91.5,
+              "y": 45.58
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 24.03,
+              "y": 44.89,
+              "w": 4.71,
+              "h": 1.37
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l11-q18",
+            "infoPos": {
+              "x": 91.5,
+              "y": 52.46
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 48.74,
+              "y": 51.78,
+              "w": 4.71,
+              "h": 1.37
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l11-q19",
+            "infoPos": {
+              "x": 91.5,
+              "y": 59.41
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 34.37,
+              "y": 58.73,
+              "w": 4.62,
+              "h": 1.37
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l11-q20",
+            "infoPos": {
+              "x": 91.5,
+              "y": 69.92
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 46.3,
+              "y": 69.24,
+              "w": 6.97,
+              "h": 1.37
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 100,
+        "printedPage": 100,
+        "skill": "reading",
+        "sectionBadge": "Trang 100 · Đọc Phần 3 (Câu 21–24 · Đọc hiểu đoạn văn)",
+        "sectionGuideVi": "Đọc kỹ đoạn văn ngắn rồi chạm trực tiếp vào đáp án A, B hoặc C ngay trên trang sách.",
+        "cropY": {
+          "top": 4.5,
+          "bottom": 86.7
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l11-q21",
+            "infoPos": {
+              "x": 91.5,
+              "y": 41.75
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 26.81,
+                  "y": 40.8,
+                  "w": 13.45,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 45.63,
+                  "y": 40.8,
+                  "w": 15.21,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 64.62,
+                  "y": 40.86,
+                  "w": 16.72,
+                  "h": 1.84
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l11-q22",
+            "infoPos": {
+              "x": 91.5,
+              "y": 54.33
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 26.81,
+                  "y": 53.44,
+                  "w": 13.45,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 45.63,
+                  "y": 53.44,
+                  "w": 13.53,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 64.54,
+                  "y": 53.38,
+                  "w": 15.21,
+                  "h": 1.84
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l11-q23",
+            "infoPos": {
+              "x": 91.5,
+              "y": 75.42
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 26.81,
+                  "y": 74.52,
+                  "w": 10.0,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 45.63,
+                  "y": 74.52,
+                  "w": 10.08,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 64.62,
+                  "y": 74.52,
+                  "w": 10.17,
+                  "h": 1.78
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l11-q24",
+            "infoPos": {
+              "x": 91.5,
+              "y": 81.71
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 26.81,
+                  "y": 80.76,
+                  "w": 8.24,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 45.55,
+                  "y": 80.76,
+                  "w": 8.32,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 64.62,
+                  "y": 80.82,
+                  "w": 10.17,
+                  "h": 1.84
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 101,
+        "printedPage": 101,
+        "skill": "writing",
+        "sectionBadge": "Trang 101 · Viết Phần 1 (Câu 25–27 · Gõ chữ theo Pinyin)",
+        "sectionGuideVi": "Nhìn Pinyin phía trên dấu ngoặc rồi gõ đúng 1 chữ Hán vào ô (chú ý bộ thủ và nét chữ).",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 58.0
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l11-q25",
+            "infoPos": {
+              "x": 91.5,
+              "y": 34.74
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 26.13,
+              "y": 33.88,
+              "w": 11.6,
+              "h": 1.98
+            }
+          },
+          {
+            "questionId": "hsk3-l11-q26",
+            "infoPos": {
+              "x": 91.5,
+              "y": 42.22
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 44.87,
+              "y": 41.36,
+              "w": 9.58,
+              "h": 1.98
+            }
+          },
+          {
+            "questionId": "hsk3-l11-q27",
+            "infoPos": {
+              "x": 91.5,
+              "y": 49.7
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 29.83,
+              "y": 48.84,
+              "w": 9.58,
+              "h": 1.98
+            }
+          }
+        ]
+      },
+      {
+        "pdfPage": 102,
+        "printedPage": 102,
+        "skill": "writing",
+        "sectionBadge": "Trang 102 · Viết Phần 2 (Câu 28–30 · Nhìn tranh đặt câu)",
+        "sectionGuideVi": "Nhìn tranh và từ gợi ý để gõ câu tiếng Trung hoàn chỉnh vào dòng kẻ, hoặc viết ra vở rồi chụp ảnh gửi thầy/cô chấm.",
+        "cropY": {
+          "top": 5.0,
+          "bottom": 87.5
+        },
+        "inlineAction": "photo_writing",
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l11-q28",
+            "infoPos": {
+              "x": 92.5,
+              "y": 46.46
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 58.15,
+              "y": 44.96,
+              "w": 29.58,
+              "h": 2.9
+            }
+          },
+          {
+            "questionId": "hsk3-l11-q29",
+            "infoPos": {
+              "x": 92.5,
+              "y": 61.22
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 58.24,
+              "y": 59.72,
+              "w": 29.74,
+              "h": 2.9
+            }
+          },
+          {
+            "questionId": "hsk3-l11-q30",
+            "infoPos": {
+              "x": 92.5,
+              "y": 76.3
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 58.32,
+              "y": 74.8,
+              "w": 29.75,
+              "h": 2.9
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "worksheet": {
+    "key": "6b0300000000000000000003:11",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 11,
+    "titleZh": "看来我没办法解决这个问题",
+    "titleVi": "Bài 11: Xem ra em không thể giải quyết vấn đề này",
+    "subtitleVi": "Trọn bộ 35 câu Từ vựng · Nghe (có gạch chân chạy từng câu) · Đọc · Viết trang 94–102 SBT.",
+    "sections": [
+      {
+        "id": "hsk3-l11-vocab",
+        "skill": "reading",
+        "badge": "Tiểu Ngữ giảng đường · Tr.95",
+        "titleVi": "Chọn từ thích hợp điền vào chỗ trống",
+        "titleZh": "二、词语汇聚（第1—5题）",
+        "pageRange": "95",
+        "guideVi": "Đọc ngữ cảnh 5 câu ở trang 95 và chọn đúng từ cần điền.",
+        "questions": [
+          {
+            "id": "hsk3-l11-v1",
+            "num": "TV1",
+            "type": "read_fill_blank",
+            "pageNum": 95,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (1) trên trang 95.",
+            "acceptedAnswers": [
+              "声音"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 95.",
+            "explanationVi": "Câu hỏi \"Bạn nói gì thế?\" kết hợp với \"听不到\" (không nghe thấy) cho thấy cần điền danh từ \"声音\" (âm thanh/giọng nói)."
+          },
+          {
+            "id": "hsk3-l11-v2",
+            "num": "TV2",
+            "type": "read_fill_blank",
+            "pageNum": 95,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (2) trên trang 95.",
+            "acceptedAnswers": [
+              "办公室"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 95.",
+            "explanationVi": "Vế sau giải thích giám đốc đã đi nhà vệ sinh, nên nơi ông ấy không có mặt lúc này là \"办公室\" (văn phòng)."
+          },
+          {
+            "id": "hsk3-l11-v3",
+            "num": "TV3",
+            "type": "read_fill_blank",
+            "pageNum": 95,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (3) trên trang 95.",
+            "acceptedAnswers": [
+              "解决"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 95.",
+            "explanationVi": "Cụm động-tân cố định \"解决问题\" (giải quyết vấn đề) phù hợp với nhận xét vấn đề này quá khó nên không ai trong công ty xử lý được."
+          },
+          {
+            "id": "hsk3-l11-v4",
+            "num": "TV4",
+            "type": "read_fill_blank",
+            "pageNum": 95,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (4) trên trang 95.",
+            "acceptedAnswers": [
+              "休假"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 95.",
+            "explanationVi": "Để thực hiện kế hoạch đi du lịch Bắc Kinh vào tuần tới, người nói cần điền động từ \"休假\" (nghỉ phép)."
+          },
+          {
+            "id": "hsk3-l11-v5",
+            "num": "TV5",
+            "type": "read_fill_blank",
+            "pageNum": 95,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (5) trên trang 95.",
+            "acceptedAnswers": [
+              "开会"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 95.",
+            "explanationVi": "Lời thông báo mời mọi người đến phòng họp số 1 vào lúc 10 giờ nhằm bắt đầu cuộc họp, nên điền \"开会\" (họp)."
+          }
+        ]
+      },
+      {
+        "id": "hsk3-l11-listen",
+        "skill": "listening",
+        "badge": "Nghe hiểu · Tr.96–97",
+        "titleVi": "Nghe hiểu (Phần 1, 2, 3 — Câu 1–10)",
+        "titleZh": "一、听力（第1—10题）",
+        "pageRange": "96–97",
+        "guideVi": "Bấm ▶ từng câu để nghe băng và xem gạch chân đỏ + lời thoại, sau đó chọn đáp án.",
+        "questions": [
+          {
+            "id": "hsk3-l11-q1",
+            "num": 1,
+            "type": "listen_image_match",
+            "pageNum": 96,
+            "promptVi": "Câu 1 · Nghe và chọn bức tranh phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-11.mp3",
+              "startSec": 78.55,
+              "endSec": 98.95
+            },
+            "transcriptZh": "安妮是什么时候离开中国的？她是昨天下午走的。",
+            "transcriptPinyin": "ān nī shì shén me shí hòu lí kāi zhōng guó de ？ tā shì zuó tiān xià wǔ zǒu de 。",
+            "transcriptVi": "Nam: Anny rời khỏi Trung Quốc khi nào thế? Nữ: Cô ấy đi vào chiều hôm qua rồi.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 1 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là C: Hội thoại cho biết Anny đã rời khỏi Trung Quốc vào chiều hôm qua (昨天下午走的)."
+          },
+          {
+            "id": "hsk3-l11-q2",
+            "num": 2,
+            "type": "listen_image_match",
+            "pageNum": 96,
+            "promptVi": "Câu 2 · Nghe và chọn bức tranh phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-11.mp3",
+              "startSec": 104.8,
+              "endSec": 119.8
+            },
+            "transcriptZh": "这是你的新笔记本电脑吗？是的，我上个星期买的。",
+            "transcriptPinyin": "zhè shì nǐ de xīn bǐ jì běn diàn nǎo ma ？ shì de ， wǒ shàng gè xīng qī mǎi de 。",
+            "transcriptVi": "Nam: Đây là máy tính xách tay mới của cậu à? Nữ: Đúng rồi, mình mua tuần trước đấy.",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 2 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là B: Hội thoại nhắc đến chiếc máy tính xách tay mới mua tuần trước (新笔记本电脑)."
+          },
+          {
+            "id": "hsk3-l11-q3",
+            "num": 3,
+            "type": "listen_image_match",
+            "pageNum": 96,
+            "promptVi": "Câu 3 · Nghe và chọn bức tranh phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-11.mp3",
+              "startSec": 126.1,
+              "endSec": 150.2
+            },
+            "transcriptZh": "你看见经理了吗？我找他有点事。他在会议室开会呢。你有急事，就去那儿找他吧。",
+            "transcriptPinyin": "nǐ kàn jiàn jīng lǐ le ma ？ wǒ zhǎo tā yǒu diǎn shì 。 tā zài huì yì shì kāi huì ne 。 nǐ yǒu jí shì ， jiù qù nà ér zhǎo tā ba 。",
+            "transcriptVi": "Nam: Cậu có thấy giám đốc đâu không? Mình tìm anh ấy có chút việc. Nữ: Anh ấy đang họp trong phòng họp đấy. Nếu cậu có việc gấp thì qua đó tìm anh ấy đi.",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 3 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là A: Giám đốc đang họp trong phòng họp (在会议室开会呢)."
+          },
+          {
+            "id": "hsk3-l11-q4",
+            "num": 4,
+            "type": "listen_mcq",
+            "pageNum": 97,
+            "promptVi": "Câu 4 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-11.mp3",
+              "startSec": 210.5,
+              "endSec": 249.65
+            },
+            "transcriptZh": "我有两张音乐会的票，明晚一起去吧？我明晚要参加一个比赛，你再问问别人吧。女的明晚要做什么？",
+            "transcriptPinyin": "wǒ yǒu liǎng zhāng yīn yuè huì de piào ， míng wǎn yì qǐ qù ba ？ wǒ míng wǎn yào cān jiā yí gè bǐ sài ， nǐ zài wèn wèn bié rén ba 。 nǚ de míng wǎn yào zuò shén me ？",
+            "transcriptVi": "Nam: Mình có hai vé buổi hòa nhạc, tối mai đi cùng nhé? Nữ: Tối mai mình phải tham gia một cuộc thi rồi, cậu hỏi thử người khác xem. Câu hỏi: Tối mai người nữ phải làm gì?",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 4 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là A: Người nữ từ chối đi nghe hòa nhạc vì tối mai cô phải tham gia một cuộc thi (明晚要参加一个比赛)."
+          },
+          {
+            "id": "hsk3-l11-q5",
+            "num": 5,
+            "type": "listen_mcq",
+            "pageNum": 97,
+            "promptVi": "Câu 5 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-11.mp3",
+              "startSec": 262.0,
+              "endSec": 295.75
+            },
+            "transcriptZh": "小李今天怎么没来上班？生病了吗？经理，她请假了，今天她姐姐结婚。小李今天为什么请假？",
+            "transcriptPinyin": "xiǎo lǐ jīn tiān zěn me méi lái shàng bān ？ shēng bìng le ma ？ jīng lǐ ， tā qǐng jià le ， jīn tiān tā jiě jiě jié hūn 。 xiǎo lǐ jīn tiān wèi shén me qǐng jià ？",
+            "transcriptVi": "Nam: Tiểu Lý sao hôm nay không đi làm? Bị ốm à? Nữ: Thưa giám đốc, cô ấy xin nghỉ phép rồi ạ, hôm nay chị gái cô ấy kết hôn. Câu hỏi: Hôm nay tại sao Tiểu Lý xin nghỉ phép?",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 5 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là C: Tiểu Lý xin nghỉ phép không phải vì bị ốm mà vì hôm nay chị gái cô ấy kết hôn (今天她姐姐结婚)."
+          },
+          {
+            "id": "hsk3-l11-q6",
+            "num": 6,
+            "type": "listen_mcq",
+            "pageNum": 97,
+            "promptVi": "Câu 6 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-11.mp3",
+              "startSec": 308.25,
+              "endSec": 358.7
+            },
+            "transcriptZh": "手机的事情是怎么解决的？他们愿意为我换个新的，让我下午过去拿。看来那个商店的服务还不错。是啊，以后你买手机、电脑什么的，也可以去那儿。女的下午要去做什么？",
+            "transcriptPinyin": "shǒu jī de shì qíng shì zěn me jiě jué de ？ tā men yuàn yì wèi wǒ huàn gè xīn de ， ràng wǒ xià wǔ guò qù ná 。 kàn lái nà ge shāng diàn de fú wù hái bú cuò 。 shì a ， yǐ hòu nǐ mǎi shǒu jī 、 diàn nǎo shén me de ， yě kě yǐ qù nà ér 。 nǚ de xià wǔ yào qù zuò shén me ？",
+            "transcriptVi": "Nam: Chuyện cái điện thoại giải quyết thế nào rồi? Nữ: Họ đồng ý đổi cho mình cái mới, bảo chiều nay mình qua lấy. Nam: Xem ra dịch vụ của cửa hàng đó cũng ổn đấy nhỉ. Nữ: Ừ, sau này cậu mua điện thoại, máy tính hay gì đó cũng có thể qua chỗ ấy. Câu hỏi: Chiều nay người nữ sẽ đi làm gì?",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 6 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là A: Cửa hàng đồng ý đổi cho người nữ một chiếc điện thoại mới nên chiều nay cô sẽ qua cửa hàng lấy (换个新的，下午过去拿)."
+          },
+          {
+            "id": "hsk3-l11-q7",
+            "num": 7,
+            "type": "listen_mcq",
+            "pageNum": 97,
+            "promptVi": "Câu 7 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-11.mp3",
+              "startSec": 422.2,
+              "endSec": 462.4
+            },
+            "transcriptZh": "我妹妹还没结婚，她一点儿也不着急。我给她介绍过几位男同事，她都不太满意。关于说话人的妹妹，可以知道什么？",
+            "transcriptPinyin": "wǒ mèi mèi hái méi jié hūn ， tā yì diǎn ér yě bù zháo jí 。 wǒ gěi tā jiè shào guò jǐ wèi nán tóng shì ， tā dōu bù tài mǎn yì 。 guān yú shuō huà rén de mèi mèi ， kě yǐ zhī dào shén me ？",
+            "transcriptVi": "Em gái tôi vẫn chưa kết hôn, nhưng nó chẳng sốt ruột chút nào. Tôi từng giới thiệu cho nó mấy đồng nghiệp nam mà nó đều không ưng ý lắm. Câu hỏi: Có thể biết được điều gì về em gái của người nói?",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 7 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là A: Em gái của người nói chưa kết hôn và không hề vội vàng, đã được giới thiệu vài đồng nghiệp nam nhưng đều chưa hài lòng (还没结婚，一点儿也不着急，都不太满意)."
+          },
+          {
+            "id": "hsk3-l11-q8",
+            "num": 8,
+            "type": "listen_mcq",
+            "pageNum": 97,
+            "promptVi": "Câu 8 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-11.mp3",
+              "startSec": 474.85,
+              "endSec": 512.75
+            },
+            "transcriptZh": "我要先离开了，下午公司有一个很重要的会议，我必须参加。以后有机会，咱们再出来喝茶吧。再见！说话人下午要做什么？",
+            "transcriptPinyin": "wǒ yào xiān lí kāi le ， xià wǔ gōng sī yǒu yí gè hěn zhòng yào de huì yì ， wǒ bì xū cān jiā 。 yǐ hòu yǒu jī huì ， zán men zài chū lái hē chá ba 。 zài jiàn ！ shuō huà rén xià wǔ yào zuò shén me ？",
+            "transcriptVi": "Tôi phải đi trước đây, buổi chiều công ty có một cuộc họp rất quan trọng, tôi bắt buộc phải tham dự. Sau này có dịp, chúng ta lại ra ngoài uống trà nhé. Tạm biệt! Câu hỏi: Buổi chiều người nói phải làm gì?",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 8 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là B: Buổi chiều công ty có một cuộc họp rất quan trọng mà người nói bắt buộc phải tham gia (下午公司有一个很重要的会议，必须参加)."
+          },
+          {
+            "id": "hsk3-l11-q9",
+            "num": 9,
+            "type": "listen_mcq",
+            "pageNum": 97,
+            "promptVi": "Câu 9 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-11.mp3",
+              "startSec": 525.1,
+              "endSec": 575.85
+            },
+            "transcriptZh": "我晚上睡觉前喜欢把笔记本电脑放在床上，看看电影、上上网。虽然工作了一天挺累的，但是有时候越看越想看，经常一两点才睡觉，特别影响休息。昨晚我又看了两个电影，每个都特别有意思，看完都三点多了。今天早上我觉得不太舒服，只能给经理发一封邮件请假。以后我一定要早点休息，不影响上班。关于说话人，可以知道什么？",
+            "transcriptPinyin": "wǒ wǎn shàng shuì jiào qián xǐ huān bǎ bǐ jì běn diàn nǎo fàng zài chuáng shàng ， kàn kàn diàn yǐng 、 shàng shàng wǎng 。 suī rán gōng zuò le yī tiān tǐng lèi de ， dàn shì yǒu shí hòu yuè kàn yuè xiǎng kàn ， jīng cháng yī liǎng diǎn cái shuì jiào ， tè bié yǐng xiǎng xiū xī 。 zuó wǎn wǒ yòu kàn le liǎng gè diàn yǐng ， měi gè dōu tè bié yǒu yì si ， kàn wán dōu sān diǎn duō le 。 jīn tiān zǎo shàng wǒ jué de bù tài shū fú ， zhǐ néng gěi jīng lǐ fà yī fēng yóu jiàn qǐng jià 。 yǐ hòu wǒ yí dìng yào zǎo diǎn xiū xī ， bù yǐng xiǎng shàng bān 。 guān yú shuō huà rén ， kě yǐ zhī dào shén me ？",
+            "transcriptVi": "Buổi tối trước khi đi ngủ, tôi thích đặt máy tính xách tay lên giường để xem phim, lướt mạng. Dù làm việc cả ngày khá mệt nhưng đôi lúc càng xem càng cuốn, thường một hai giờ sáng mới ngủ, ảnh hưởng rất nhiều đến việc nghỉ ngơi. Tối qua tôi lại xem liền hai bộ phim, phim nào cũng rất hay, xem xong đã hơn ba giờ sáng. Sáng nay tôi thấy trong người không khỏe, đành phải gửi email cho giám đốc xin nghỉ phép. Sau này tôi nhất định phải đi ngủ sớm, không để ảnh hưởng đến công việc. Câu hỏi: Có thể biết được điều gì về người nói?",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 9 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là A: Người nói hay dùng máy tính xách tay trên giường để xem phim và lướt mạng trước khi ngủ, thường thức đến một hai giờ sáng mới ngủ nên ảnh hưởng đến việc nghỉ ngơi (喜欢睡前看电影上网，经常一两点才睡觉)."
+          },
+          {
+            "id": "hsk3-l11-q10",
+            "num": 10,
+            "type": "listen_mcq",
+            "pageNum": 97,
+            "promptVi": "Câu 10 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-11.mp3",
+              "startSec": 588.0,
+              "endSec": 668.71
+            },
+            "transcriptZh": "我晚上睡觉前喜欢把笔记本电脑放在床上，看看电影、上上网。虽然工作了一天挺累的，但是有时候越看越想看，经常一两点才睡觉，特别影响休息。昨晚我又看了两个电影，每个都特别有意思，看完都三点多了。今天早上我觉得不太舒服，只能给经理发一封邮件请假。以后我一定要早点休息，不影响上班。",
+            "transcriptPinyin": "wǒ wǎn shàng shuì jiào qián xǐ huān bǎ bǐ jì běn diàn nǎo fàng zài chuáng shàng ， kàn kàn diàn yǐng 、 shàng shàng wǎng 。 suī rán gōng zuò le yī tiān tǐng lèi de ， dàn shì yǒu shí hòu yuè kàn yuè xiǎng kàn ， jīng cháng yī liǎng diǎn cái shuì jiào ， tè bié yǐng xiǎng xiū xī 。 zuó wǎn wǒ yòu kàn le liǎng gè diàn yǐng ， měi gè dōu tè bié yǒu yì si ， kàn wán dōu sān diǎn duō le 。 jīn tiān zǎo shàng wǒ jué de bù tài shū fú ， zhǐ néng gěi jīng lǐ fà yī fēng yóu jiàn qǐng jià 。 yǐ hòu wǒ yí dìng yào zǎo diǎn xiū xī ， bù yǐng xiǎng shàng bān 。",
+            "transcriptVi": "Buổi tối trước khi đi ngủ, tôi thích đặt máy tính xách tay lên giường để xem phim, lướt mạng. Dù làm việc cả ngày khá mệt nhưng đôi lúc càng xem càng cuốn, thường một hai giờ sáng mới ngủ, ảnh hưởng rất nhiều đến việc nghỉ ngơi. Tối qua tôi lại xem liền hai bộ phim, phim nào cũng rất hay, xem xong đã hơn ba giờ sáng. Sáng nay tôi thấy trong người không khỏe, đành phải gửi email cho giám đốc xin nghỉ phép. Sau này tôi nhất định phải đi ngủ sớm, không để ảnh hưởng đến công việc.",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 10 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là A: Do tối qua thức đến hơn ba giờ sáng xem phim nên sáng nay người nói thấy không khỏe, đành phải gửi email cho giám đốc xin nghỉ phép (今天早上不太舒服，给经理发邮件请假)."
+          }
+        ]
+      },
+      {
+        "id": "hsk3-l11-read",
+        "skill": "reading",
+        "badge": "Đọc hiểu · Tr.98–100",
+        "titleVi": "Đọc hiểu (Nối câu · Điền từ · Đọc đoạn văn)",
+        "titleZh": "二、阅读（第11—24题）",
+        "pageRange": "98–100",
+        "guideVi": "Hoàn thành 14 câu Đọc hiểu từ câu 11 đến 24 trực tiếp trên trang sách.",
+        "questions": [
+          {
+            "id": "hsk3-l11-q11",
+            "num": 11,
+            "type": "read_sentence_match",
+            "pageNum": 98,
+            "promptVi": "Câu 11 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 98.",
+            "explanationVi": "Câu 11 nhắc Tiểu Vương đã ghi sai địa điểm họp. Câu C xin lỗi ngay và hỏi lại xem cuộc họp nên tổ chức ở đâu."
+          },
+          {
+            "id": "hsk3-l11-q12",
+            "num": 12,
+            "type": "read_sentence_match",
+            "pageNum": 98,
+            "promptVi": "Câu 12 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "D"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 98.",
+            "explanationVi": "Câu 12 nhận xét đối phương có vẻ rất thích khu dân cư này. Câu D đồng tình và giải thích rằng vì sinh hoạt tiện lợi, môi trường tốt nên rất hài lòng."
+          },
+          {
+            "id": "hsk3-l11-q13",
+            "num": 13,
+            "type": "read_sentence_match",
+            "pageNum": 98,
+            "promptVi": "Câu 13 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "F"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 98.",
+            "explanationVi": "Câu 13 hỏi nơi cần mang máy tính xách tay tới giao. Câu F chỉ rõ phòng 901 hoặc 902 vì bên trong đều đang có đồng nghiệp."
+          },
+          {
+            "id": "hsk3-l11-q14",
+            "num": 14,
+            "type": "read_sentence_match",
+            "pageNum": 98,
+            "promptVi": "Câu 14 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 98.",
+            "explanationVi": "Câu 14 hỏi điều quan trọng nhất khi đi tìm việc làm. Câu A trả lời thẳng vào tiêu chí ưu tiên của bản thân là sự vui vẻ."
+          },
+          {
+            "id": "hsk3-l11-q15",
+            "num": 15,
+            "type": "read_sentence_match",
+            "pageNum": 98,
+            "promptVi": "Câu 15 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 98.",
+            "explanationVi": "Câu 15 hỏi bạn có sẵn sàng rời nơi này để về thành phố nơi người nhà đang sống không. Câu B nêu lựa chọn ngược lại là sẽ đón người nhà lên ở cùng mình."
+          },
+          {
+            "id": "hsk3-l11-q16",
+            "num": 16,
+            "type": "read_fill_blank",
+            "pageNum": 99,
+            "promptVi": "Câu 16 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 99.",
+            "explanationVi": "Cụm \"去上海工作的机会\" (cơ hội đi Thượng Hải làm việc) đi với động từ \"得到\" (nhận được/có được) diễn tả niềm vui khi có cơ hội tốt, nên chọn đáp án C."
+          },
+          {
+            "id": "hsk3-l11-q17",
+            "num": 17,
+            "type": "read_fill_blank",
+            "pageNum": 99,
+            "promptVi": "Câu 17 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "F"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 99.",
+            "explanationVi": "Vì hai ngày tới không thể làm xong công việc nên người nói đề nghị giao cho người khác, mốc thời gian hợp lý ở đầu câu là đáp án F \"后天\" (ngày kia)."
+          },
+          {
+            "id": "hsk3-l11-q18",
+            "num": 18,
+            "type": "read_fill_blank",
+            "pageNum": 99,
+            "promptVi": "Câu 18 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 99.",
+            "explanationVi": "Đồng nghiệp đều đã nhận được thư điện tử của công ty gửi tới, còn người nói kiểm tra nhưng không thấy trong \"邮箱\" (hòm thư) của mình, nên chọn đáp án B."
+          },
+          {
+            "id": "hsk3-l11-q19",
+            "num": 19,
+            "type": "read_fill_blank",
+            "pageNum": 99,
+            "promptVi": "Câu 19 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 99.",
+            "explanationVi": "Câu trả lời nhắc đến địa danh Bắc Kinh, nên câu hỏi dùng đáp án A \"城市\" (thành phố) để hỏi xem đối phương đã đi qua những thành phố nào."
+          },
+          {
+            "id": "hsk3-l11-q20",
+            "num": 20,
+            "type": "read_fill_blank",
+            "pageNum": 99,
+            "promptVi": "Câu 20 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "D"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 99.",
+            "explanationVi": "Khi máy tính phòng họp bị hỏng, người A hỏi xem đối phương có cách xử lý nào không, tương ứng với danh từ \"办法\" (cách/biện pháp) ở đáp án D."
+          },
+          {
+            "id": "hsk3-l11-q21",
+            "num": 21,
+            "type": "read_passage_mcq",
+            "pageNum": 100,
+            "promptVi": "Câu 21 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 100.",
+            "explanationVi": "Đoạn văn giải thích rõ lý do người nói thích dạy học sinh tiểu học là vì thế giới của trẻ em rất đơn giản, đúng như đáp án C."
+          },
+          {
+            "id": "hsk3-l11-q22",
+            "num": 22,
+            "type": "read_passage_mcq",
+            "pageNum": 100,
+            "promptVi": "Câu 22 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 100.",
+            "explanationVi": "Dù các đồng nghiệp thấy cách thứ nhất hay, người nói lại đánh giá cách thứ hai tốt hơn vì nó giải quyết vấn đề nhanh hơn, khớp với đáp án C."
+          },
+          {
+            "id": "hsk3-l11-q23",
+            "num": 23,
+            "type": "read_passage_mcq",
+            "pageNum": 100,
+            "promptVi": "Câu 23 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 100.",
+            "explanationVi": "Người hướng dẫn dặn rất rõ ngay trong thông báo là tối nay mọi người phải chuẩn bị sẵn hành lý (\"大家今晚就把行李准备好\"), nên đáp án A (\"今天晚上\") là đúng."
+          },
+          {
+            "id": "hsk3-l11-q24",
+            "num": 24,
+            "type": "read_passage_mcq",
+            "pageNum": 100,
+            "promptVi": "Câu 24 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 100.",
+            "explanationVi": "Thông báo cho phép ăn sáng tại khách sạn hoặc khi tới ga tàu cao tốc, nhưng cấm ăn trên xe ô tô (\"不能在汽车上吃\"), nên chọn đáp án B."
+          }
+        ]
+      },
+      {
+        "id": "hsk3-l11-write",
+        "skill": "writing",
+        "badge": "Viết chữ & Đặt câu · Tr.101–102",
+        "titleVi": "Viết chữ theo Pinyin & Nhìn tranh đặt câu (Câu 25–30)",
+        "titleZh": "三、书写（第25—30题）",
+        "pageRange": "101–102",
+        "guideVi": "Gõ 1 chữ Hán tương ứng ở câu 25–27; tự đặt câu hoàn chỉnh hoặc chụp ảnh vở ở câu 28–30.",
+        "questions": [
+          {
+            "id": "hsk3-l11-q25",
+            "num": 25,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 101,
+            "promptVi": "Câu 25 · Nhìn Pinyin phía trên chỗ trống để gõ đúng 1 chữ Hán.",
+            "acceptedAnswers": [
+              "声"
+            ],
+            "hintVi": "Đọc kỹ cả câu, kết hợp ngữ cảnh và phiên âm in phía trên để gõ đúng 1 chữ Hán còn thiếu.",
+            "explanationVi": "Chữ Hán chính xác: 声."
+          },
+          {
+            "id": "hsk3-l11-q26",
+            "num": 26,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 101,
+            "promptVi": "Câu 26 · Nhìn Pinyin phía trên chỗ trống để gõ đúng 1 chữ Hán.",
+            "acceptedAnswers": [
+              "假"
+            ],
+            "hintVi": "Đọc kỹ cả câu, kết hợp ngữ cảnh và phiên âm in phía trên để gõ đúng 1 chữ Hán còn thiếu.",
+            "explanationVi": "Chữ Hán chính xác: 假."
+          },
+          {
+            "id": "hsk3-l11-q27",
+            "num": 27,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 101,
+            "promptVi": "Câu 27 · Nhìn Pinyin phía trên chỗ trống để gõ đúng 1 chữ Hán.",
+            "acceptedAnswers": [
+              "怕"
+            ],
+            "hintVi": "Đọc kỹ cả câu, kết hợp ngữ cảnh và phiên âm in phía trên để gõ đúng 1 chữ Hán còn thiếu.",
+            "explanationVi": "Chữ Hán chính xác: 怕."
+          },
+          {
+            "id": "hsk3-l11-q28",
+            "num": 28,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 102,
+            "promptVi": "Câu 28 · Nhìn tranh và từ gợi ý để đặt câu tiếng Trung hoàn chỉnh (giáo viên sẽ chấm trực tiếp).",
+            "acceptedAnswers": [
+              "*"
+            ],
+            "hintVi": "Đặt 1 câu hoàn chỉnh có chứa từ gợi ý và chụp ảnh vở nếu viết tay.",
+            "explanationVi": "Mẫu câu tham khảo dùng 城市: 北京是一座历史悠久的大城市。 / 他很喜欢现在工作的这个城市，不想离开。 (Học viên tự đặt câu phù hợp với tranh hoặc chụp vở gửi thầy/cô.)"
+          },
+          {
+            "id": "hsk3-l11-q29",
+            "num": 29,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 102,
+            "promptVi": "Câu 29 · Nhìn tranh và từ gợi ý để đặt câu tiếng Trung hoàn chỉnh (giáo viên sẽ chấm trực tiếp).",
+            "acceptedAnswers": [
+              "*"
+            ],
+            "hintVi": "Đặt 1 câu hoàn chỉnh có chứa từ gợi ý và chụp ảnh vở nếu viết tay.",
+            "explanationVi": "Mẫu câu tham khảo dùng 声音: 你的声音有点儿小，我听不太清楚。 / 房间里的音乐声音太大了，请关小一点儿。 (Học viên tự đặt câu phù hợp với tranh hoặc chụp vở gửi thầy/cô.)"
+          },
+          {
+            "id": "hsk3-l11-q30",
+            "num": 30,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 102,
+            "promptVi": "Câu 30 · Nhìn tranh và từ gợi ý để đặt câu tiếng Trung hoàn chỉnh (giáo viên sẽ chấm trực tiếp).",
+            "acceptedAnswers": [
+              "*"
+            ],
+            "hintVi": "Đặt 1 câu hoàn chỉnh có chứa từ gợi ý và chụp ảnh vở nếu viết tay.",
+            "explanationVi": "Mẫu câu tham khảo dùng 笔记本电脑: 我明天开会要用自己的笔记本电脑。 / 哥哥买了一台新的笔记本电脑来学习。 (Học viên tự đặt câu phù hợp với tranh hoặc chụp vở gửi thầy/cô.)"
+          }
+        ]
+      }
+    ]
+  }
+}

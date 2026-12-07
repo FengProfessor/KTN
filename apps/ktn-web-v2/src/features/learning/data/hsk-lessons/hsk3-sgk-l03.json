@@ -1,0 +1,1433 @@
+{
+  "key": "sgk:6b0300000000000000000003:3",
+  "courseId": "6b0300000000000000000003",
+  "lessonNum": 3,
+  "overlay": {
+    "key": "sgk:6b0300000000000000000003:3",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 3,
+    "documentMode": "sgk",
+    "titleVi": "SGK Bài 3: 这个小区挺好的 — Khu dân cư này khá tốt",
+    "pages": [
+      {
+        "pdfPage": 32,
+        "printedPage": 20,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.020 · Bài khoá 1 & Từ mới 1",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 94.7
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l03-sgk-bk1",
+            "label": "Nghe Bài khoá 1",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 25.64
+            },
+            "trackMatch": "03-1.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l03-sgk-tm1",
+            "label": "Nghe Từ mới 1",
+            "align": "left",
+            "pos": {
+              "x": 76.0,
+              "y": 66.87
+            },
+            "trackMatch": "03-2.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l03-bk1-l1",
+            "trackMatch": "03-1.mp3",
+            "startSec": 0.77,
+            "endSec": 3.74,
+            "rect": {
+              "x": 14.47,
+              "y": 34.09,
+              "w": 36.1,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "小雪的初中离家有点远,咱们",
+            "pinyin": "xiǎo xuě de chū zhōng lí jiā yǒu diǎn yuǎn , zán men",
+            "textVi": "Vương Nhất Tuyết: Trường cấp 2 của Tiểu Tuyết khá xa nhà, chúng ta hãy chuyển nhà đến gần đó hơn đi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk1-l2",
+            "trackMatch": "03-1.mp3",
+            "startSec": 3.74,
+            "endSec": 7.13,
+            "rect": {
+              "x": 14.47,
+              "y": 36.67,
+              "w": 35.57,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "换一个近点的房子吧。好啊",
+            "pinyin": "huàn yí gè jìn diǎn de fáng zi ba 。 hǎo a",
+            "textVi": "Vương Nhất Tuyết: Trường cấp 2 của Tiểu Tuyết khá xa nhà, chúng ta hãy chuyển nhà đến gần đó hơn đi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk1-l3",
+            "trackMatch": "03-1.mp3",
+            "startSec": 7.13,
+            "endSec": 11.72,
+            "rect": {
+              "x": 14.35,
+              "y": 41.21,
+              "w": 37.9,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "我上网看看,你觉得这个小区",
+            "pinyin": "wǒ shàng wǎng kàn kan , nǐ jué de zhè ge xiǎo qū",
+            "textVi": "Lưu Minh: Được em nhé, anh sẽ lên mạng xem. Em thấy khu dân cư này thế nào?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk1-l4",
+            "trackMatch": "03-1.mp3",
+            "startSec": 11.72,
+            "endSec": 14.4,
+            "rect": {
+              "x": 14.35,
+              "y": 43.73,
+              "w": 21.41,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "怎么样?环境挺",
+            "pinyin": "zěn me yàng ? huán jìng tǐng",
+            "textVi": "Lưu Minh: Được em nhé, anh sẽ lên mạng xem. Em thấy khu dân cư này thế nào?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk1-l5",
+            "trackMatch": "03-1.mp3",
+            "startSec": 14.4,
+            "endSec": 18.74,
+            "rect": {
+              "x": 14.62,
+              "y": 48.2,
+              "w": 36.82,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "好的,离地铁站还不远。房子",
+            "pinyin": "hǎo de , lí dì tiě zhàn hái bù yuǎn 。 fáng zi",
+            "textVi": "Vương Nhất Tuyết: Môi trường khá ổn, cũng không xa ga tàu điện ngầm lắm.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk1-l6",
+            "trackMatch": "03-1.mp3",
+            "startSec": 18.74,
+            "endSec": 25.2,
+            "rect": {
+              "x": 14.44,
+              "y": 52.8,
+              "w": 53.22,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "里面也不错,空调和洗衣机都是新的。是不",
+            "pinyin": "lǐ miàn yě bù cuò , kōng tiáo hé xǐ yī jī dōu shì xīn de 。 shì bù",
+            "textVi": "Lưu Minh: Bên trong căn hộ trông cũng không tồi, điều hòa và máy giặt đều là đồ mới.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk1-l7",
+            "trackMatch": "03-1.mp3",
+            "startSec": 25.2,
+            "endSec": 29.09,
+            "rect": {
+              "x": 14.44,
+              "y": 57.4,
+              "w": 38.26,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "错,但是我不喜欢住一层。这",
+            "pinyin": "cuò , dàn shì wǒ bù xǐ huān zhù yī céng 。 zhè",
+            "textVi": "Vương Nhất Tuyết: Cũng khá ổn đấy, nhưng em không thích sống ở tầng một.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk1-l8",
+            "trackMatch": "03-1.mp3",
+            "startSec": 29.09,
+            "endSec": 33.66,
+            "rect": {
+              "x": 15.64,
+              "y": 62.0,
+              "w": 58.77,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "个一层带一个小花园,我觉得咱们可以去看看。",
+            "pinyin": "gè yī céng dài yí gè xiǎo huā yuán , wǒ jué de zán men kě yǐ qù kàn kàn 。",
+            "textVi": "Lưu Minh: Căn hộ tầng một này có một khu vườn nhỏ, anh nghĩ chúng ta nên đến xem thử.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-tm1-w1",
+            "trackMatch": "03-2.mp3",
+            "startSec": 0.5,
+            "endSec": 2.39,
+            "rect": {
+              "x": 6.27,
+              "y": 70.07,
+              "w": 39.53,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "初中",
+            "pinyin": "chūzhōng",
+            "textVi": "dt. trung học cơ sở, cấp hai",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-tm1-w2",
+            "trackMatch": "03-2.mp3",
+            "startSec": 2.44,
+            "endSec": 4.33,
+            "rect": {
+              "x": 6.27,
+              "y": 72.53,
+              "w": 39.53,
+              "h": 2.46
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "初中",
+            "pinyin": "chūzhōng",
+            "textVi": "dt. trung học cơ sở, cấp hai",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-tm1-w3",
+            "trackMatch": "03-2.mp3",
+            "startSec": 4.38,
+            "endSec": 6.28,
+            "rect": {
+              "x": 6.27,
+              "y": 75.24,
+              "w": 39.53,
+              "h": 2.77
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "咱们",
+            "pinyin": "zánmen",
+            "textVi": "đt. chúng ta",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-tm1-w4",
+            "trackMatch": "03-2.mp3",
+            "startSec": 6.33,
+            "endSec": 8.22,
+            "rect": {
+              "x": 6.27,
+              "y": 78.26,
+              "w": 39.53,
+              "h": 2.39
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "换",
+            "pinyin": "huàn",
+            "textVi": "đgt. thay, thay đổi, đổi",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-tm1-w5",
+            "trackMatch": "03-2.mp3",
+            "startSec": 8.27,
+            "endSec": 10.16,
+            "rect": {
+              "x": 6.27,
+              "y": 80.91,
+              "w": 39.53,
+              "h": 2.84
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "房子",
+            "pinyin": "fángzi",
+            "textVi": "dt. nhà, căn nhà",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-tm1-w6",
+            "trackMatch": "03-2.mp3",
+            "startSec": 10.21,
+            "endSec": 12.1,
+            "rect": {
+              "x": 6.27,
+              "y": 83.99,
+              "w": 39.53,
+              "h": 3.02
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "房子",
+            "pinyin": "fángzi",
+            "textVi": "dt. nhà, căn nhà",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-tm1-w7",
+            "trackMatch": "03-2.mp3",
+            "startSec": 12.15,
+            "endSec": 14.04,
+            "rect": {
+              "x": 6.27,
+              "y": 87.27,
+              "w": 39.53,
+              "h": 2.39
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "小区",
+            "pinyin": "xiǎoqū",
+            "textVi": "dt. khu dân cư, khu nhà ở",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-tm1-w8",
+            "trackMatch": "03-2.mp3",
+            "startSec": 14.09,
+            "endSec": 15.99,
+            "rect": {
+              "x": 6.27,
+              "y": 89.92,
+              "w": 39.53,
+              "h": 2.96
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "环境",
+            "pinyin": "huánjìng",
+            "textVi": "dt. môi trường",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-tm1-w9",
+            "trackMatch": "03-2.mp3",
+            "startSec": 16.04,
+            "endSec": 17.93,
+            "rect": {
+              "x": 47.93,
+              "y": 73.03,
+              "w": 44.28,
+              "h": 2.08
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "挺",
+            "pinyin": "tǐng",
+            "textVi": "phó. khá, rất",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-tm1-w10",
+            "trackMatch": "03-2.mp3",
+            "startSec": 17.98,
+            "endSec": 19.87,
+            "rect": {
+              "x": 47.93,
+              "y": 75.36,
+              "w": 44.28,
+              "h": 2.84
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "空调",
+            "pinyin": "kōngtiáo",
+            "textVi": "dt. máy điều hòa",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-tm1-w11",
+            "trackMatch": "03-2.mp3",
+            "startSec": 19.92,
+            "endSec": 21.81,
+            "rect": {
+              "x": 47.93,
+              "y": 78.45,
+              "w": 44.28,
+              "h": 2.02
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "洗衣机",
+            "pinyin": "xǐyījī",
+            "textVi": "dt. máy giặt",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-tm1-w12",
+            "trackMatch": "03-2.mp3",
+            "startSec": 21.86,
+            "endSec": 23.76,
+            "rect": {
+              "x": 47.93,
+              "y": 80.72,
+              "w": 44.28,
+              "h": 3.02
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "洗衣机",
+            "pinyin": "xǐyījī",
+            "textVi": "dt. máy giặt",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-tm1-w13",
+            "trackMatch": "03-2.mp3",
+            "startSec": 23.81,
+            "endSec": 25.7,
+            "rect": {
+              "x": 47.93,
+              "y": 83.99,
+              "w": 44.28,
+              "h": 3.34
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "层",
+            "pinyin": "céng",
+            "textVi": "lượng. tầng",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-tm1-w14",
+            "trackMatch": "03-2.mp3",
+            "startSec": 25.75,
+            "endSec": 27.64,
+            "rect": {
+              "x": 47.93,
+              "y": 87.59,
+              "w": 44.28,
+              "h": 2.14
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "花园",
+            "pinyin": "huāyuán",
+            "textVi": "dt. vườn hoa",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 34,
+        "printedPage": 22,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.022 · Bài khoá 2 & Từ mới 2",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l03-sgk-bk2",
+            "label": "Nghe Bài khoá 2",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 5.5
+            },
+            "trackMatch": "03-3.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l03-sgk-tm2",
+            "label": "Nghe Từ mới 2",
+            "align": "center",
+            "pos": {
+              "x": 75.0,
+              "y": 28.0
+            },
+            "trackMatch": "03-4.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l03-bk2-l1",
+            "trackMatch": "03-3.mp3",
+            "startSec": 1.0999999999999999,
+            "endSec": 2.61,
+            "rect": {
+              "x": 14.53,
+              "y": 8.7,
+              "w": 26.43,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "我今天早上来的时候",
+            "pinyin": "wǒ jīn tiān zǎo shàng lái de shí hòu",
+            "textVi": "Vương Nhất Tuyết: Sáng nay khi em tới, đèn vẫn còn bật.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk2-l2",
+            "trackMatch": "03-3.mp3",
+            "startSec": 2.61,
+            "endSec": 3.87,
+            "rect": {
+              "x": 15.64,
+              "y": 11.28,
+              "w": 12.09,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "灯还开着",
+            "pinyin": "dēng hái kāi zhe",
+            "textVi": "Vương Nhất Tuyết: Sáng nay khi em tới, đèn vẫn còn bật.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk2-l3",
+            "trackMatch": "03-3.mp3",
+            "startSec": 3.87,
+            "endSec": 6.48,
+            "rect": {
+              "x": 14.35,
+              "y": 15.75,
+              "w": 25.89,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "我这几天忙坏了,",
+            "pinyin": "wǒ zhè jǐ tiān máng huài le ,",
+            "textVi": "Lưu Minh: Mấy ngày nay anh bận tối mắt tối mũi, chắc lúc đi quên tắt đèn rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk2-l4",
+            "trackMatch": "03-3.mp3",
+            "startSec": 6.96,
+            "endSec": 8.95,
+            "rect": {
+              "x": 14.35,
+              "y": 18.27,
+              "w": 27.14,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "可能走的时候忘关了",
+            "pinyin": "kě néng zǒu de shí hòu wàng guān le",
+            "textVi": "Lưu Minh: Mấy ngày nay anh bận tối mắt tối mũi, chắc lúc đi quên tắt đèn rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk2-l5",
+            "trackMatch": "03-3.mp3",
+            "startSec": 8.95,
+            "endSec": 12.5,
+            "rect": {
+              "x": 14.53,
+              "y": 22.81,
+              "w": 27.23,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "冰箱不能用,这些吃",
+            "pinyin": "bīng xiāng bù néng yòng , zhè xiē chī",
+            "textVi": "Vương Nhất Tuyết: Tủ lạnh không dùng được, đống đồ ăn này giờ phải để đâu đây? Lưu Minh: Không thể nào! Tủ lạnh vừa mới mua mà, để anh xem thử.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk2-l6",
+            "trackMatch": "03-3.mp3",
+            "startSec": 12.5,
+            "endSec": 13.64,
+            "rect": {
+              "x": 14.53,
+              "y": 25.33,
+              "w": 22.13,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "的东西放在哪。",
+            "pinyin": "de dōng xī fàng zài nǎ 。",
+            "textVi": "Vương Nhất Tuyết: Tủ lạnh không dùng được, đống đồ ăn này giờ phải để đâu đây? Lưu Minh: Không thể nào! Tủ lạnh vừa mới mua mà, để anh xem thử.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk2-l7",
+            "trackMatch": "03-3.mp3",
+            "startSec": 14.7,
+            "endSec": 17.24,
+            "rect": {
+              "x": 14.35,
+              "y": 29.8,
+              "w": 27.77,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "不可能吧,冰箱是新买",
+            "pinyin": "bù kě néng ba , bīng xiāng shì xīn mǎi",
+            "textVi": "Vương Nhất Tuyết: Có phải máy giặt cũng hỏng rồi không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk2-l8",
+            "trackMatch": "03-3.mp3",
+            "startSec": 17.24,
+            "endSec": 18.7,
+            "rect": {
+              "x": 14.35,
+              "y": 32.33,
+              "w": 17.91,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "的,我来看看。",
+            "pinyin": "de , wǒ lái kàn kàn 。",
+            "textVi": "Vương Nhất Tuyết: Có phải máy giặt cũng hỏng rồi không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk2-l9",
+            "trackMatch": "03-3.mp3",
+            "startSec": 19.88,
+            "endSec": 21.21,
+            "rect": {
+              "x": 14.35,
+              "y": 36.99,
+              "w": 21.14,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "洗衣机也坏了吗",
+            "pinyin": "xǐ yī jī yě huài le ma",
+            "textVi": "Lưu Minh: Không, nhưng phòng vệ sinh vẫn chưa dọn sạch nên chưa thể giặt đồ được.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk2-l10",
+            "trackMatch": "03-3.mp3",
+            "startSec": 21.21,
+            "endSec": 24.82,
+            "rect": {
+              "x": 14.35,
+              "y": 41.52,
+              "w": 27.32,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "没坏,但是卫生间没",
+            "pinyin": "méi huài , dàn shì wèi shēng jiān méi",
+            "textVi": "Vương Nhất Tuyết: Liệu Chủ nhật này chúng ta có thể dọn đến đây không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk2-l11",
+            "trackMatch": "03-3.mp3",
+            "startSec": 24.82,
+            "endSec": 27.04,
+            "rect": {
+              "x": 14.35,
+              "y": 44.11,
+              "w": 28.82,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "打扫好,还不能洗衣服",
+            "pinyin": "dǎ sǎo hǎo , hái bù néng xǐ yī fú",
+            "textVi": "Vương Nhất Tuyết: Liệu Chủ nhật này chúng ta có thể dọn đến đây không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk2-l12",
+            "trackMatch": "03-3.mp3",
+            "startSec": 27.04,
+            "endSec": 29.42,
+            "rect": {
+              "x": 14.35,
+              "y": 48.58,
+              "w": 26.16,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "星期天我们真的能",
+            "pinyin": "xīng qī tiān wǒ men zhēn de néng",
+            "textVi": "Vương Nhất Tuyết: Tháng này đã tiêu khá nhiều tiền rồi đấy.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk2-l13",
+            "trackMatch": "03-3.mp3",
+            "startSec": 29.42,
+            "endSec": 30.02,
+            "rect": {
+              "x": 14.35,
+              "y": 51.17,
+              "w": 11.91,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "搬家吗?",
+            "pinyin": "bān jiā ma ?",
+            "textVi": "Vương Nhất Tuyết: Tháng này đã tiêu khá nhiều tiền rồi đấy.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-tm2-w1",
+            "trackMatch": "03-4.mp3",
+            "startSec": 0.46,
+            "endSec": 2.07,
+            "rect": {
+              "x": 44.62,
+              "y": 33.77,
+              "w": 48.58,
+              "h": 3.02
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "灯",
+            "pinyin": "dēng",
+            "textVi": "dt. đèn",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-tm2-w2",
+            "trackMatch": "03-4.mp3",
+            "startSec": 2.55,
+            "endSec": 4.26,
+            "rect": {
+              "x": 44.62,
+              "y": 37.05,
+              "w": 48.58,
+              "h": 3.02
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "关",
+            "pinyin": "guān",
+            "textVi": "đgt. tắt, đóng",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-tm2-w3",
+            "trackMatch": "03-4.mp3",
+            "startSec": 4.67,
+            "endSec": 6.79,
+            "rect": {
+              "x": 44.62,
+              "y": 40.33,
+              "w": 48.58,
+              "h": 2.52
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "冰箱",
+            "pinyin": "bīngxiāng",
+            "textVi": "dt. tủ lạnh",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-tm2-w4",
+            "trackMatch": "03-4.mp3",
+            "startSec": 7.42,
+            "endSec": 9.97,
+            "rect": {
+              "x": 44.62,
+              "y": 43.1,
+              "w": 48.58,
+              "h": 3.02
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "卫生间",
+            "pinyin": "wèishēngjiān",
+            "textVi": "dt. nhà vệ sinh",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-tm2-w5",
+            "trackMatch": "03-4.mp3",
+            "startSec": 10.43,
+            "endSec": 13.23,
+            "rect": {
+              "x": 44.62,
+              "y": 46.38,
+              "w": 48.58,
+              "h": 2.33
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "打扫",
+            "pinyin": "dǎsǎo",
+            "textVi": "đgt. dọn dẹp, quét dọn",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-tm2-w6",
+            "trackMatch": "03-4.mp3",
+            "startSec": 13.4,
+            "endSec": 15.68,
+            "rect": {
+              "x": 44.62,
+              "y": 48.96,
+              "w": 48.58,
+              "h": 4.79
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "搬家",
+            "pinyin": "bānjiā",
+            "textVi": "đgt. chuyển nhà",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 35,
+        "printedPage": 23,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.023 · Bài khoá 3 & Từ mới 3",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 95.7
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l03-sgk-bk3",
+            "label": "Nghe Bài khoá 3",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 42.33
+            },
+            "trackMatch": "03-5.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l03-sgk-tm3",
+            "label": "Nghe Từ mới 3",
+            "align": "center",
+            "pos": {
+              "x": 80.0,
+              "y": 65.54
+            },
+            "trackMatch": "03-6.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l03-bk3-l1",
+            "trackMatch": "03-5.mp3",
+            "startSec": 0.72,
+            "endSec": 2.48,
+            "rect": {
+              "x": 18.06,
+              "y": 49.15,
+              "w": 23.29,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "这个月花了不少钱?",
+            "pinyin": "zhè ge yuè huā le bù shǎo qián ?",
+            "textVi": "Lưu Minh: Đúng vậy, mình đã mua rất nhiều thứ để dùng khi chuyển nhà mà.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk3-l2",
+            "trackMatch": "03-5.mp3",
+            "startSec": 3.04,
+            "endSec": 5.88,
+            "rect": {
+              "x": 18.06,
+              "y": 53.69,
+              "w": 30.55,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "是的,我们买了很多搬家",
+            "pinyin": "shì de , wǒ men mǎi le hěn duō bān jiā",
+            "textVi": "Vương Nhất Tuyết: Chúng ta hãy làm thẻ tín dụng",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk3-l3",
+            "trackMatch": "03-5.mp3",
+            "startSec": 5.88,
+            "endSec": 7.14,
+            "rect": {
+              "x": 18.24,
+              "y": 56.27,
+              "w": 17.83,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "时要用的东西。",
+            "pinyin": "shí yào yòng de dōng xī 。",
+            "textVi": "Vương Nhất Tuyết: Chúng ta hãy làm thẻ tín dụng",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk3-l4",
+            "trackMatch": "03-5.mp3",
+            "startSec": 7.64,
+            "endSec": 10.22,
+            "rect": {
+              "x": 18.15,
+              "y": 60.81,
+              "w": 30.37,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "咱们办张信用卡吧,花的",
+            "pinyin": "zán men bàn zhāng xìn yòng kǎ ba , huā de",
+            "textVi": "đi, như vậy tiền tiêu có thể trả dần được. Nghe nói dịch vụ của Ngân hàng Trung Quốc khá tốt, lại còn được giảm giá khi mua sắm bằng thẻ tín dụng nữa.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk3-l5",
+            "trackMatch": "03-5.mp3",
+            "startSec": 10.22,
+            "endSec": 12.82,
+            "rect": {
+              "x": 18.06,
+              "y": 63.39,
+              "w": 30.37,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "钱可以慢慢还。听说中国",
+            "pinyin": "qián kě yǐ màn màn hái 。 tīng shuō zhōng guó",
+            "textVi": "đi, như vậy tiền tiêu có thể trả dần được. Nghe nói dịch vụ của Ngân hàng Trung Quốc khá tốt, lại còn được giảm giá khi mua sắm bằng thẻ tín dụng nữa.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk3-l6",
+            "trackMatch": "03-5.mp3",
+            "startSec": 12.82,
+            "endSec": 15.04,
+            "rect": {
+              "x": 18.06,
+              "y": 65.91,
+              "w": 30.28,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "银行的服务不错,办了信用",
+            "pinyin": "yín háng de fú wù bù cuò , bàn le xìn yòng",
+            "textVi": "đi, như vậy tiền tiêu có thể trả dần được. Nghe nói dịch vụ của Ngân hàng Trung Quốc khá tốt, lại còn được giảm giá khi mua sắm bằng thẻ tín dụng nữa.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk3-l7",
+            "trackMatch": "03-5.mp3",
+            "startSec": 15.04,
+            "endSec": 16.9,
+            "rect": {
+              "x": 18.06,
+              "y": 68.43,
+              "w": 28.85,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "卡,买东西还能便宜。",
+            "pinyin": "kǎ , mǎi dōng xī hái néng pián yi 。",
+            "textVi": "đi, như vậy tiền tiêu có thể trả dần được. Nghe nói dịch vụ của Ngân hàng Trung Quốc khá tốt, lại còn được giảm giá khi mua sắm bằng thẻ tín dụng nữa.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk3-l8",
+            "trackMatch": "03-5.mp3",
+            "startSec": 17.22,
+            "endSec": 20.12,
+            "rect": {
+              "x": 18.06,
+              "y": 72.97,
+              "w": 29.29,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "好啊,中国银行很近,走",
+            "pinyin": "hǎo a , zhōng guó yín háng hěn jìn , zǒu",
+            "textVi": "Lưu Minh: Tuyệt! Ngân hàng Trung Quốc rất gần đây, chỉ mất vài phút đi bộ thôi. Khi nào chúng ta đi?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk3-l9",
+            "trackMatch": "03-5.mp3",
+            "startSec": 20.12,
+            "endSec": 22.34,
+            "rect": {
+              "x": 18.15,
+              "y": 75.55,
+              "w": 30.64,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "路几分钟就能到。咱们什么",
+            "pinyin": "lù jǐ fēn zhōng jiù néng dào 。 zán men shén me",
+            "textVi": "Lưu Minh: Tuyệt! Ngân hàng Trung Quốc rất gần đây, chỉ mất vài phút đi bộ thôi. Khi nào chúng ta đi?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk3-l10",
+            "trackMatch": "03-5.mp3",
+            "startSec": 22.34,
+            "endSec": 23.62,
+            "rect": {
+              "x": 18.15,
+              "y": 78.07,
+              "w": 15.41,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "时候去?今",
+            "pinyin": "shí hòu qù ? jīn",
+            "textVi": "Lưu Minh: Tuyệt! Ngân hàng Trung Quốc rất gần đây, chỉ mất vài phút đi bộ thôi. Khi nào chúng ta đi?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk3-l11",
+            "trackMatch": "03-5.mp3",
+            "startSec": 23.62,
+            "endSec": 25.08,
+            "rect": {
+              "x": 18.15,
+              "y": 82.67,
+              "w": 12.72,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "天下午。我",
+            "pinyin": "tiān xià wǔ 。 wǒ",
+            "textVi": "Vương Nhất Tuyết: Chiều nay thì sao?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk3-l12",
+            "trackMatch": "03-5.mp3",
+            "startSec": 25.08,
+            "endSec": 27.62,
+            "rect": {
+              "x": 18.24,
+              "y": 87.21,
+              "w": 38.61,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "下午要去医院,很晚才能回来。",
+            "pinyin": "xià wǔ yào qù yī yuàn , hěn wǎn cái néng huí lái 。",
+            "textVi": "Lưu Minh: Chiều nay anh phải đến bệnh viện, phải khá muộn anh mới về được.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk3-l13",
+            "trackMatch": "03-5.mp3",
+            "startSec": 28.0,
+            "endSec": 29.66,
+            "rect": {
+              "x": 18.42,
+              "y": 91.81,
+              "w": 23.2,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "那我下午自己去吧?",
+            "pinyin": "nà wǒ xià wǔ zì jǐ qù ba ?",
+            "textVi": "Vương Nhất Tuyết: Vậy chiều nay em sẽ tự đi vậy.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-tm3-w1",
+            "trackMatch": "03-6.mp3",
+            "startSec": 0.47,
+            "endSec": 2.55,
+            "rect": {
+              "x": 50.89,
+              "y": 67.74,
+              "w": 42.31,
+              "h": 3.65
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "办",
+            "pinyin": "bàn",
+            "textVi": "đgt. làm, xử lý",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-tm3-w2",
+            "trackMatch": "03-6.mp3",
+            "startSec": 2.6,
+            "endSec": 4.67,
+            "rect": {
+              "x": 50.89,
+              "y": 71.64,
+              "w": 42.31,
+              "h": 2.46
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "信用卡",
+            "pinyin": "xìnyòngkǎ",
+            "textVi": "dt. thẻ tín dụng",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-tm3-w3",
+            "trackMatch": "03-6.mp3",
+            "startSec": 4.72,
+            "endSec": 6.8,
+            "rect": {
+              "x": 50.89,
+              "y": 74.35,
+              "w": 42.31,
+              "h": 2.39
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "还",
+            "pinyin": "huán",
+            "textVi": "đgt. trả, hoàn trả",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-tm3-w4",
+            "trackMatch": "03-6.mp3",
+            "startSec": 6.85,
+            "endSec": 8.92,
+            "rect": {
+              "x": 50.89,
+              "y": 77.0,
+              "w": 42.31,
+              "h": 2.46
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "听说",
+            "pinyin": "tīngshuō",
+            "textVi": "đgt. nghe nói",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-tm3-w5",
+            "trackMatch": "03-6.mp3",
+            "startSec": 8.97,
+            "endSec": 11.05,
+            "rect": {
+              "x": 50.89,
+              "y": 79.71,
+              "w": 42.31,
+              "h": 2.46
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "银行",
+            "pinyin": "yínháng",
+            "textVi": "dt. ngân hàng",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-tm3-w6",
+            "trackMatch": "03-6.mp3",
+            "startSec": 11.1,
+            "endSec": 13.17,
+            "rect": {
+              "x": 50.89,
+              "y": 82.42,
+              "w": 42.31,
+              "h": 2.65
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "才",
+            "pinyin": "cái",
+            "textVi": "phó. (mãi) mới",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-tm3-w7",
+            "trackMatch": "03-6.mp3",
+            "startSec": 13.22,
+            "endSec": 15.3,
+            "rect": {
+              "x": 50.89,
+              "y": 85.32,
+              "w": 42.31,
+              "h": 4.28
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "才",
+            "pinyin": "cái",
+            "textVi": "phó. (mãi) mới",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 37,
+        "printedPage": 25,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.025 · Bài khoá 4 & Từ mới 4",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l03-sgk-bk4",
+            "label": "Nghe Bài khoá 4",
+            "align": "center",
+            "pos": {
+              "x": 64.0,
+              "y": 5.5
+            },
+            "trackMatch": "03-7.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l03-sgk-tm4",
+            "label": "Nghe Từ mới 4",
+            "align": "center",
+            "pos": {
+              "x": 42.0,
+              "y": 19.5
+            },
+            "trackMatch": "03-8.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l03-bk4-l1",
+            "trackMatch": "03-7.mp3",
+            "startSec": 0.38,
+            "endSec": 3.4,
+            "rect": {
+              "x": 18.06,
+              "y": 8.19,
+              "w": 36.64,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "我觉得这个星期就能搬家,我",
+            "pinyin": "wǒ jué de zhè ge xīng qī jiù néng bān jiā , wǒ",
+            "textVi": "Lưu Minh: Anh nghĩ chúng ta có thể chuyển nhà trong tuần này. Ngày mai anh sẽ mua một ít thùng giấy, chuẩn bị một lát là xong ngay. Vào ngày chuyển nhà, anh định nhờ vài người bạn đến giúp, nhiều nhất chỉ mất một ngày là chuyển xong.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk4-l2",
+            "trackMatch": "03-7.mp3",
+            "startSec": 3.4,
+            "endSec": 6.48,
+            "rect": {
+              "x": 18.24,
+              "y": 10.78,
+              "w": 36.55,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "明天去买一些纸箱,很快就能",
+            "pinyin": "míng tiān qù mǎi yī xiē zhǐ xiāng , hěn kuài jiù néng",
+            "textVi": "Lưu Minh: Anh nghĩ chúng ta có thể chuyển nhà trong tuần này. Ngày mai anh sẽ mua một ít thùng giấy, chuẩn bị một lát là xong ngay. Vào ngày chuyển nhà, anh định nhờ vài người bạn đến giúp, nhiều nhất chỉ mất một ngày là chuyển xong.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk4-l3",
+            "trackMatch": "03-7.mp3",
+            "startSec": 6.48,
+            "endSec": 9.74,
+            "rect": {
+              "x": 18.24,
+              "y": 13.23,
+              "w": 36.64,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "准备好。搬家那天,我想请几",
+            "pinyin": "zhǔn bèi hǎo 。 bān jiā nà tiān , wǒ xiǎng qǐng jǐ",
+            "textVi": "Lưu Minh: Anh nghĩ chúng ta có thể chuyển nhà trong tuần này. Ngày mai anh sẽ mua một ít thùng giấy, chuẩn bị một lát là xong ngay. Vào ngày chuyển nhà, anh định nhờ vài người bạn đến giúp, nhiều nhất chỉ mất một ngày là chuyển xong.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk4-l4",
+            "trackMatch": "03-7.mp3",
+            "startSec": 9.74,
+            "endSec": 13.04,
+            "rect": {
+              "x": 18.15,
+              "y": 15.82,
+              "w": 36.64,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "位朋友来帮忙,最多一天就能搬",
+            "pinyin": "wèi péng yǒu lái bāng máng , zuì duō yī tiān jiù néng bān",
+            "textVi": "Lưu Minh: Anh nghĩ chúng ta có thể chuyển nhà trong tuần này. Ngày mai anh sẽ mua một ít thùng giấy, chuẩn bị một lát là xong ngay. Vào ngày chuyển nhà, anh định nhờ vài người bạn đến giúp, nhiều nhất chỉ mất một ngày là chuyển xong.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk4-l5",
+            "trackMatch": "03-7.mp3",
+            "startSec": 13.04,
+            "endSec": 14.68,
+            "rect": {
+              "x": 17.13,
+              "y": 18.46,
+              "w": 8.6,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "完。我",
+            "pinyin": "wán 。 wǒ",
+            "textVi": "Lưu Minh: Anh nghĩ chúng ta có thể chuyển nhà trong tuần này. Ngày mai anh sẽ mua một ít thùng giấy, chuẩn bị một lát là xong ngay. Vào ngày chuyển nhà, anh định nhờ vài người bạn đến giúp, nhiều nhất chỉ mất một ngày là chuyển xong.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk4-l6",
+            "trackMatch": "03-7.mp3",
+            "startSec": 14.68,
+            "endSec": 18.14,
+            "rect": {
+              "x": 18.24,
+              "y": 24.45,
+              "w": 36.37,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "觉得下个月才能搬家。这周开",
+            "pinyin": "jué de xià gè yuè cái néng bān jiā 。 zhè zhōu kāi",
+            "textVi": "Vương Nhất Tuyết: Em nghĩ phải tháng sau chúng ta mới có thể chuyển nhà được. Tuần này mình bắt đầu chuẩn bị, tuần sau dọn dẹp nhà mới. Bao nhiêu việc phải làm nên chúng ta cần ít nhất hai tuần để hoàn tất mọi thứ. Vào ngày chuyển nhà, chúng ta nên thuê một công ty chuyển nhà.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk4-l7",
+            "trackMatch": "03-7.mp3",
+            "startSec": 18.14,
+            "endSec": 20.82,
+            "rect": {
+              "x": 18.33,
+              "y": 26.97,
+              "w": 35.03,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "始准备,下周去打扫新家。",
+            "pinyin": "shǐ zhǔn bèi , xià zhōu qù dǎ sǎo xīn jiā 。",
+            "textVi": "Vương Nhất Tuyết: Em nghĩ phải tháng sau chúng ta mới có thể chuyển nhà được. Tuần này mình bắt đầu chuẩn bị, tuần sau dọn dẹp nhà mới. Bao nhiêu việc phải làm nên chúng ta cần ít nhất hai tuần để hoàn tất mọi thứ. Vào ngày chuyển nhà, chúng ta nên thuê một công ty chuyển nhà.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk4-l8",
+            "trackMatch": "03-7.mp3",
+            "startSec": 21.4,
+            "endSec": 24.24,
+            "rect": {
+              "x": 18.33,
+              "y": 29.49,
+              "w": 36.55,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "这么多事情最少需要两个星期才",
+            "pinyin": "zhè me duō shì qíng zuì shǎo xū yào liǎng gè xīng qī cái",
+            "textVi": "Vương Nhất Tuyết: Em nghĩ phải tháng sau chúng ta mới có thể chuyển nhà được. Tuần này mình bắt đầu chuẩn bị, tuần sau dọn dẹp nhà mới. Bao nhiêu việc phải làm nên chúng ta cần ít nhất hai tuần để hoàn tất mọi thứ. Vào ngày chuyển nhà, chúng ta nên thuê một công ty chuyển nhà.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk4-l9",
+            "trackMatch": "03-7.mp3",
+            "startSec": 24.24,
+            "endSec": 27.24,
+            "rect": {
+              "x": 18.42,
+              "y": 32.01,
+              "w": 36.46,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "能做完。搬家那天,我们应该",
+            "pinyin": "néng zuò wán 。 bān jiā nà tiān , wǒ men yīng gāi",
+            "textVi": "Vương Nhất Tuyết: Em nghĩ phải tháng sau chúng ta mới có thể chuyển nhà được. Tuần này mình bắt đầu chuẩn bị, tuần sau dọn dẹp nhà mới. Bao nhiêu việc phải làm nên chúng ta cần ít nhất hai tuần để hoàn tất mọi thứ. Vào ngày chuyển nhà, chúng ta nên thuê một công ty chuyển nhà.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-bk4-l10",
+            "trackMatch": "03-7.mp3",
+            "startSec": 27.24,
+            "endSec": 29.54,
+            "rect": {
+              "x": 18.33,
+              "y": 34.59,
+              "w": 25.98,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "找一家搬家公司。我",
+            "pinyin": "zhǎo yī jiā bān jiā gōng sī 。 wǒ",
+            "textVi": "Vương Nhất Tuyết: Em nghĩ phải tháng sau chúng ta mới có thể chuyển nhà được. Tuần này mình bắt đầu chuẩn bị, tuần sau dọn dẹp nhà mới. Bao nhiêu việc phải làm nên chúng ta cần ít nhất hai tuần để hoàn tất mọi thứ. Vào ngày chuyển nhà, chúng ta nên thuê một công ty chuyển nhà.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-tm4-w1",
+            "trackMatch": "03-8.mp3",
+            "startSec": 0.49,
+            "endSec": 2.33,
+            "rect": {
+              "x": 57.88,
+              "y": 25.02,
+              "w": 35.32,
+              "h": 4.03
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "纸",
+            "pinyin": "zhǐ",
+            "textVi": "dt. giấy",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-tm4-w2",
+            "trackMatch": "03-8.mp3",
+            "startSec": 2.76,
+            "endSec": 4.38,
+            "rect": {
+              "x": 57.88,
+              "y": 29.3,
+              "w": 35.32,
+              "h": 4.47
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "搬",
+            "pinyin": "bān",
+            "textVi": "đgt. chuyển, mang, bê",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l03-tm4-w3",
+            "trackMatch": "03-8.mp3",
+            "startSec": 4.7,
+            "endSec": 6.88,
+            "rect": {
+              "x": 57.88,
+              "y": 34.03,
+              "w": 35.32,
+              "h": 5.8
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "需要",
+            "pinyin": "xūyào",
+            "textVi": "đgt./dt. cần, cần thiết, nhu cầu",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      }
+    ]
+  },
+  "worksheet": {
+    "key": "sgk:6b0300000000000000000003:3",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 3,
+    "titleZh": "这个小区挺好的",
+    "titleVi": "SGK Bài 3: Khu dân cư này khá tốt",
+    "subtitleVi": "Nghe 4 bài khoá & 4 bảng từ mới kèm gạch chân đỏ chạy từng dòng theo giọng đọc.",
+    "sections": []
+  }
+}

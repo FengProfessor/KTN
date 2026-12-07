@@ -72,6 +72,7 @@ export const MODE_BASE_NORM: Record<ArenaPlayModeId, number> = {
   'speed-blitz': 46,
   'balloon-pop': 46,
   'zombie-defender': 50,
+  'thien-thu': 52,
 };
 
 export const MODE_EXPECTED_MS: Record<ArenaPlayModeId, number> = {
@@ -81,10 +82,12 @@ export const MODE_EXPECTED_MS: Record<ArenaPlayModeId, number> = {
   'speed-blitz': 55000,
   'balloon-pop': 55000,
   'zombie-defender': 65000,
+  'thien-thu': 90000,
 };
 
 export function getRankTier(mmr: number): RankTierInfo {
-  const safe = Math.max(0, Math.round(mmr || 1000));
+  const n = Number(mmr);
+  const safe = Number.isFinite(n) ? Math.max(0, Math.round(n)) : 1000;
   return (
     KTN_RANK_TIERS.find((t) => safe >= t.minMmr && safe <= t.maxMmr) ||
     KTN_RANK_TIERS[KTN_RANK_TIERS.length - 1]

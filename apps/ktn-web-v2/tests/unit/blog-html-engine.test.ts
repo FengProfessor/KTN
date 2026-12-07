@@ -153,4 +153,49 @@ describe('blog-html-engine & blog-public-page security/render invariants', () =>
     expect(rss).toContain('<rss version="2.0"');
     expect(rss).toContain('Lộ trình &amp; Học liệu &lt;2026&gt;');
   });
+
+  it('preserves safe image width/layout attributes & ktnMediaText 2-col blocks while stripping unsafe values', () => {
+    const htmlWithLayouts = `
+      <p>Đoạn mở đầu.</p>
+      <img src="https://d21acfi38wn3iy.cloudfront.net/resource/blog/a.webp" alt="Ảnh ôm chữ" data-ktn-width="50" data-ktn-layout="wrap-left" class="evil-cls" style="position:fixed" onerror="alert(1)" />
+      <img src="https://d21acfi38wn3iy.cloudfront.net/resource/blog/b.webp" alt="Ảnh xấu" data-ktn-width="999" data-ktn-layout="evil" />
+      <div data-ktn-media-text="right" data-ktn-ratio="60" style="position:fixed">
+        <div data-ktn-media-slot="image"><img src="https://d21acfi38wn3iy.cloudfront.net/resource/blog/c.webp" alt="Ảnh 2 cột" /></div>
+        <div data-ktn-media-slot="body"><p>Nội dung bên cạnh ảnh.</p></div>
+      </div>
+    `;
+
+    const cleaned = sanitizeBlogHtmlV2(htmlWithLayouts, { mode: 'editorial' });
+    expect(cleaned).toContain('data-ktn-width="50"');
+    expect(cleaned).toContain('data-ktn-layout="wrap-left"');
+    expect(cleaned).toContain('class="ktn-img ktn-img-wrap-left"');
+    expect(cleaned).not.toContain('evil-cls');
+    expect(cleaned).not.toContain('position:fixed');
+    expect(cleaned).not.toContain('onerror');
+    expect(cleaned).not.toContain('data-ktn-width="999"');
+    expect(cleaned).not.toContain('data-ktn-layout="evil"');
+
+    expect(cleaned).toContain('data-ktn-media-text="right"');
+    expect(cleaned).toContain('data-ktn-ratio="60"');
+    expect(cleaned).toContain('class="ktn-media-text ktn-media-text-right ktn-media-ratio-60"');
+    expect(cleaned).toContain('data-ktn-media-slot="image"');
+    expect(cleaned).toContain('data-ktn-media-slot="body"');
+
+    const renderedSsr = renderBlogDetailHtml({
+      post: {
+        id: 'TEST-IMG-LAYOUT',
+        slug: 'test-img-layout',
+        title: 'Bài test bố cục ảnh',
+        category: 'tieng-trung-tre-em',
+        content_html: cleaned,
+        author_display_name: 'KTN Team',
+        status: 'published',
+      },
+      nonce: 'nonce_layout_123',
+    });
+    expect(renderedSsr).toContain('.article-prose .ktn-media-text');
+    expect(renderedSsr).toContain('.article-prose img.ktn-img-wrap-left');
+    expect(renderedSsr).toContain('data-ktn-media-text="right"');
+    expect(renderedSsr).toContain('data-ktn-layout="wrap-left"');
+  });
 });

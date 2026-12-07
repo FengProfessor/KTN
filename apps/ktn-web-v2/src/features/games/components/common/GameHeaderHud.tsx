@@ -37,6 +37,7 @@ const MODE_ICONS: Record<GameModeId, React.ReactNode> = {
   'balloon-pop': <Sparkles className="h-4 w-4" />,
   'zombie-defender': <Crosshair className="h-4 w-4" />,
   'wordcrush-solo': <Grid3X3 className="h-4 w-4" />,
+  'thien-thu': <Sparkles className="h-4 w-4" />,
 };
 
 export const GameHeaderHud: React.FC<GameHeaderHudProps> = ({

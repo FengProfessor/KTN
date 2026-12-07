@@ -70,6 +70,8 @@ class KtnNotificationPoller {
     this.initializedEmails = new Set();
     this.isPolling = false;
     this.timer = null;
+    this.consecutiveUnauthorized = 0;
+    this.authPausedUntil = 0;
 
     this._loadState();
   }
@@ -113,6 +115,9 @@ class KtnNotificationPoller {
     const token = String(next.token || '').trim();
     const cookieHeader = String(next.cookieHeader || '').trim();
 
+    this.consecutiveUnauthorized = 0;
+    this.authPausedUntil = 0;
+
     if (!email && !token && !cookieHeader) {
       this.credentials = { email: '', token: '', cookieHeader: '' };
       this.onUnreadCountChange(0);
@@ -147,6 +152,9 @@ class KtnNotificationPoller {
     if (!this.hasCredentials()) {
       return { ok: false, skipped: true, reason: 'NO_CREDENTIALS' };
     }
+    if (this.authPausedUntil > Date.now()) {
+      return { ok: false, skipped: true, reason: 'AUTH_BACKOFF', retryAt: this.authPausedUntil };
+    }
     if (typeof this.fetchImpl !== 'function') {
       return { ok: false, skipped: true, reason: 'NO_FETCH' };
     }
@@ -171,13 +179,25 @@ class KtnNotificationPoller {
       });
 
       if (!res || res.status === 401 || res.status === 403) {
+        this.consecutiveUnauthorized += 1;
+        if (this.consecutiveUnauthorized >= 2) {
+          this.authPausedUntil = Date.now() + 10 * 60 * 1000;
+        }
         this.onUnreadCountChange(0);
-        return { ok: false, status: res ? res.status : 0, unauthorized: true };
+        return {
+          ok: false,
+          status: res ? res.status : 0,
+          unauthorized: true,
+          backedOff: this.authPausedUntil > Date.now()
+        };
       }
 
       if (!res.ok) {
         return { ok: false, status: res.status };
       }
+
+      this.consecutiveUnauthorized = 0;
+      this.authPausedUntil = 0;
 
       const data = await res.json().catch(() => null);
       const list = Array.isArray(data?.notifications) ? data.notifications : [];

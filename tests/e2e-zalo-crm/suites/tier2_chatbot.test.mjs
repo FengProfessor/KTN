@@ -857,14 +857,14 @@ describe('Tier 2 — F09 Knowledge Base Validation, RBAC & Mode Guardrails', () 
     });
     assertHttpStatus(resMissing, 400, 'Nonexistent course_id');
 
-    // (c) Invalid duration_preset '6m'
+    // (c) Invalid duration_preset 'abc'
     const resDur = await world.staffReq('staff/guidance', {
       actor: STAFF_ACTORS.manager,
       method: 'PUT',
       json: {
         ...base,
         course_ids: [DEFAULT_COURSE_IDS[0]],
-        duration_presets: { [DEFAULT_COURSE_IDS[0]]: '6m' }
+        duration_presets: { [DEFAULT_COURSE_IDS[0]]: 'abc' }
       }
     });
     assertHttpStatus(resDur, 400, 'Invalid duration preset');

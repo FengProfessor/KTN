@@ -281,6 +281,14 @@ export const StudentHome: React.FC = () => {
   }, [primaryCourseExpInfo.statusKey]);
 
   useEffect(() => {
+    if (!flowState.hasLiveClass || primaryCourseExpInfo.statusKey === 'expiring_soon') return;
+    const timer = window.setInterval(() => {
+      setNowMs(getServerNowMs());
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [flowState.hasLiveClass, primaryCourseExpInfo.statusKey]);
+
+  useEffect(() => {
     const onVisibilityOrFocus = () => {
       if (document.visibilityState === 'visible') {
         setNowMs(getServerNowMs());
@@ -974,7 +982,12 @@ export const StudentHome: React.FC = () => {
                     if (!notif.read) {
                       markReadMutation.mutate(notif.id);
                     }
-                    navigate(resolveNotificationLink(notif));
+                    const target = resolveNotificationLink(notif, user?.role);
+                    if (/^https?:\/\//i.test(target)) {
+                      window.open(target, '_blank', 'noopener,noreferrer');
+                    } else {
+                      navigate(target);
+                    }
                   }}
                 />
               );

@@ -1035,15 +1035,17 @@ export const AppShell: React.FC = () => {
     const logoutPromise = logout();
     navigate('/login', { replace: true });
     await logoutPromise;
-    queryClient.clear();
-    resetSessionUiState();
-    try {
-      sessionStorage.removeItem('ktn_post_login_redirect');
-      localStorage.removeItem('ktn_push_enabled_v2');
-    } catch {
-      // ignore
+    if (!useAuthStore.getState().user) {
+      queryClient.clear();
+      resetSessionUiState();
+      try {
+        sessionStorage.removeItem('ktn_post_login_redirect');
+        localStorage.removeItem('ktn_push_enabled_v2');
+      } catch {
+        // ignore
+      }
+      navigate('/login', { replace: true });
     }
-    navigate('/login', { replace: true });
   };
 
   const headerInfo = isRestoringLiveSession
@@ -1061,6 +1063,8 @@ export const AppShell: React.FC = () => {
   const gamesPath = location.pathname.toLowerCase();
   const isGamesRoute =
     gamesPath === '/games' || gamesPath.startsWith('/games/');
+  const isLearningRoute =
+    location.pathname === '/learning' || location.pathname.startsWith('/learning/');
   const introUserKey = getStudentIntroStorageKey(user);
   const storedIntroStatus = useMemo(() => loadStudentIntroStatus(user), [user]);
   const hasAcknowledgedIntro = Boolean(
@@ -1099,6 +1103,7 @@ export const AppShell: React.FC = () => {
     !isChatRoute &&
     !isFlashcardsRoute &&
     !isRadicalsRoute &&
+    !isLearningRoute &&
     (mobileInstallEnv.isAndroid || mobileInstallEnv.isIOS);
 
   return (
@@ -1110,8 +1115,8 @@ export const AppShell: React.FC = () => {
       <DemoControlBar />
 
       <div className={`flex flex-1 ${isChatRoute ? 'min-h-0 overflow-hidden' : ''}`}>
-        {/* Role-Specific Desktop Navigation (hidden while restoring unverified live session) */}
-        {!isRestoringLiveSession && (
+        {/* Role-Specific Desktop Navigation (hidden while restoring unverified live session or in Focus Classroom) */}
+        {!isRestoringLiveSession && !isLearningRoute && (
           <RoleDesktopNavigation
             role={effectiveRole}
             user={user}
@@ -1127,8 +1132,8 @@ export const AppShell: React.FC = () => {
             isChatRoute ? 'min-h-0 overflow-hidden' : ''
           }`}
         >
-          {/* Compact Top App Bar (hidden on standalone full-focus Radicals studio so only <- Back bar shows) */}
-          {!isRadicalsRoute && (
+          {/* Compact Top App Bar (hidden on Radicals studio and Learning Focus Classroom so only its single-row header shows) */}
+          {!isRadicalsRoute && !isLearningRoute && (
             <header
               data-testid="compact-top-header"
               className="sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between gap-2 border-b border-stone-200 bg-white/95 px-3 backdrop-blur-md sm:h-[52px] sm:px-5"
@@ -1478,16 +1483,18 @@ export const AppShell: React.FC = () => {
 
           {/* Main Page Outlet */}
           <main
-            className={`mx-auto w-full max-w-[1440px] flex-1 ${
-              isChatRoute
-                ? 'flex min-h-0 flex-col overflow-hidden px-2 pt-1.5 pb-[calc(3.75rem+env(safe-area-inset-bottom,0px))] sm:px-4 sm:pt-3 lg:pb-4'
+            className={`mx-auto w-full flex-1 ${
+              isLearningRoute
+                ? 'max-w-[1600px] px-0 pt-0 pb-20 lg:pb-4'
+                : isChatRoute
+                ? 'max-w-[1440px] flex min-h-0 flex-col overflow-hidden px-2 pt-1.5 pb-[calc(3.75rem+env(safe-area-inset-bottom,0px))] sm:px-4 sm:pt-3 lg:pb-4'
                 : isRadicalsRoute
-                  ? 'px-2.5 pt-1.5 pb-6 sm:px-4 sm:pt-3'
+                  ? 'max-w-[1440px] px-2.5 pt-1.5 pb-6 sm:px-4 sm:pt-3'
                   : isAdvisor
-                    ? 'px-3 py-2.5 pb-4 sm:px-4 sm:pt-4 lg:pb-6'
+                    ? 'max-w-[1440px] px-3 py-2.5 pb-4 sm:px-4 sm:pt-4 lg:pb-6'
                     : showMobileAutoInstallBanner
-                      ? 'px-3 py-2.5 pb-44 sm:px-4 sm:pt-4 md:pb-20 lg:pb-6'
-                      : 'px-3 py-2.5 pb-20 sm:px-4 sm:pt-4 sm:pb-16 md:pb-20 lg:pb-6'
+                      ? 'max-w-[1440px] px-3 py-2.5 pb-44 sm:px-4 sm:pt-4 md:pb-20 lg:pb-6'
+                      : 'max-w-[1440px] px-3 py-2.5 pb-20 sm:px-4 sm:pt-4 sm:pb-16 md:pb-20 lg:pb-6'
             }`}
           >
             <RouteErrorBoundary key={location.pathname}>

@@ -220,6 +220,7 @@ function browser(staffMode, full) {
       if (!rb) return null;
       const items = [
         [rb.kids, 'FLOW_KIDS'],
+        [rb.giasu || 'Gia sư 1:1 (Lớp 1→12)', 'FLOW_GIASU'],
         [rb.adult, 'FLOW_ADULT'],
         [rb.support || 'Hỗ trợ học viên (Lịch · Nghỉ · Bù · Học phí)', 'FLOW_SUPPORT'],
         [rb.trial, 'FLOW_TRIAL'],
@@ -267,10 +268,13 @@ function browser(staffMode, full) {
     let snapshot = '';
     const begin = async () => {
       let sourceTag = '';
+      let initialFlowStep = '';
       let attribution = null;
       try {
         const sp = new URLSearchParams(window.location.search || '');
         const nguon = sp.get('nguon') || '';
+        const flowParam = (sp.get('flow') || '').toLowerCase().trim();
+        const capParam = (sp.get('cap') || '').toLowerCase().trim();
         const bai = sp.get('bai') || '';
         const ref = sp.get('ref') || '';
         const rawAttr = localStorage.getItem('ktn_attr_v1');
@@ -289,8 +293,18 @@ function browser(staffMode, full) {
         } else if (sp.get('utm_source')) {
           sourceTag = `${sp.get('utm_source')}${sp.get('utm_campaign') ? ':' + sp.get('utm_campaign') : ''}`.slice(0, 140);
         }
+        if (nguon.toLowerCase() === 'gia-su' || flowParam === 'giasu' || flowParam === 'gia-su') {
+          if (capParam === 'cap1' || capParam === 'tieu-hoc') initialFlowStep = 'FLOW_GIASU_CAP1';
+          else if (capParam === 'cap2' || capParam === 'thcs') initialFlowStep = 'FLOW_GIASU_CAP2';
+          else if (capParam === 'cap3' || capParam === 'thpt') initialFlowStep = 'FLOW_GIASU_CAP3';
+          else initialFlowStep = 'FLOW_GIASU';
+        }
       } catch {}
-      const result = await call('web/start', 'POST', { sourceTag, attribution });
+      const result = await call('web/start', 'POST', {
+        sourceTag,
+        attribution,
+        ...(initialFlowStep ? { initialFlowStep } : {})
+      });
       token = result.token;
       localStorage.setItem('ktn_consult_web', token);
     };
@@ -1060,10 +1074,29 @@ export function consultationPublicWidgetScript() {
       '.ktn-chat-close:hover{background:rgba(255,255,255,.28)}' +
       '.ktn-chat-body{flex:1 1 auto;min-height:0;background:#fbf7f0}' +
       '.ktn-chat-iframe{width:100%;height:100%;border:0;display:block;background:#fff}' +
-      '@media(max-width:640px){.ktn-chat-wrap{left:8px;right:8px;bottom:max(10px,env(safe-area-inset-bottom,10px));align-items:flex-end}.ktn-chat-fab{margin-right:48px;min-height:42px;padding:0 14px;font-size:13px}.ktn-chat-panel{width:100%;max-width:none;height:min(80vh,620px)}}';
+      '@media(max-width:640px){.ktn-chat-wrap{left:8px;right:8px;bottom:max(10px,env(safe-area-inset-bottom,10px));align-items:flex-end}.ktn-chat-wrap.is-giasu{display:none!important}.ktn-chat-fab{margin-right:48px;min-height:42px;padding:0 14px;font-size:13px}.ktn-chat-panel{width:100%;max-width:none;height:min(80vh,620px)}}';
+
+    function isGiaSuPath(pathname) {
+      var p = String(pathname || '/').toLowerCase();
+      return p.indexOf('/gia-su') === 0 || p.indexOf('/giao-vien/gia-su') === 0;
+    }
+
+    function buildConsultHref(embedMode) {
+      var qs = [];
+      if (embedMode) qs.push('embed=1');
+      if (isGiaSuPath(window.location.pathname)) {
+        qs.push('nguon=gia-su');
+        try {
+          var sp = new URLSearchParams(window.location.search || '');
+          var cap = sp.get('cap');
+          if (cap) qs.push('cap=' + encodeURIComponent(cap));
+        } catch (e) {}
+      }
+      return '/tu-van' + (qs.length ? '?' + qs.join('&') : '');
+    }
 
     var wrap = document.createElement('div');
-    wrap.className = 'ktn-chat-wrap';
+    wrap.className = 'ktn-chat-wrap' + (isGiaSuPath(window.location.pathname) ? ' is-giasu' : '');
 
     var panel = document.createElement('section');
     panel.className = 'ktn-chat-panel';
@@ -1080,7 +1113,7 @@ export function consultationPublicWidgetScript() {
 
     var expand = document.createElement('a');
     expand.className = 'ktn-chat-expand';
-    expand.href = '/tu-van';
+    expand.href = buildConsultHref(false);
     expand.target = '_blank';
     expand.rel = 'noopener noreferrer';
     expand.textContent = 'Mở rộng ↗';
@@ -1112,7 +1145,7 @@ export function consultationPublicWidgetScript() {
         iframeMounted = true;
         var frame = document.createElement('iframe');
         frame.className = 'ktn-chat-iframe';
-        frame.src = '/tu-van?embed=1';
+        frame.src = buildConsultHref(true);
         frame.title = 'Tư vấn & Hỗ trợ Khổng Tử Nhí';
         frame.setAttribute('allow', 'clipboard-write');
         body.appendChild(frame);
@@ -1141,6 +1174,8 @@ export function consultationPublicWidgetScript() {
       lastPath = curPath;
       var allowed = isAllowedPath(curPath);
       host.style.display = allowed ? '' : 'none';
+      wrap.classList.toggle('is-giasu', isGiaSuPath(curPath));
+      expand.href = buildConsultHref(false);
       if (!allowed && isOpen) setOpen(false);
     }
 

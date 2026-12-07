@@ -430,6 +430,21 @@ export function resolveNotificationLink(
           ? `/teacher/classes?class=${encodeURIComponent(fallbackCls)}`
           : '/teacher/classes';
       }
+      const isTeacherScheduleOrClassNotif =
+        type === 'class_reminder' ||
+        type === 'class_schedule_reminder' ||
+        type === 'schedule_changed' ||
+        type === 'session_cancelled' ||
+        type === 'class_created' ||
+        type === 'class_teacher_changed';
+      if (isTeacherScheduleOrClassNotif && targetRoute.startsWith('/classrooms')) {
+        const qPart = targetRoute.includes('?') ? targetRoute.slice(targetRoute.indexOf('?') + 1) : '';
+        const sp = new URLSearchParams(qPart);
+        const cls = normalizeClassCodeValue(
+          sp.get('class') || sp.get('classCode') || notifClassCodeRaw || queryClass
+        );
+        return cls ? `/teacher?class=${encodeURIComponent(cls)}` : '/teacher';
+      }
     } else if (effectiveRole === 'advisor') {
       const targetPathOnly = String(targetRoute || '').split('?')[0].split('#')[0];
       const isAdvisorConsultationPath =
@@ -774,8 +789,20 @@ export function resolveNotificationLink(
 
 export function sanitizePostLoginRedirect(
   rawRedirect?: string | null,
-  userRole?: string | null
+  userRoleOrUser?:
+    | string
+    | { role?: string | null; adminTier?: string | null }
+    | null,
+  adminTier?: string | null
 ): string {
+  const resolvedRoleRaw =
+    typeof userRoleOrUser === 'object' && userRoleOrUser !== null
+      ? userRoleOrUser.role
+      : userRoleOrUser;
+  const resolvedAdminTierRaw =
+    typeof userRoleOrUser === 'object' && userRoleOrUser !== null
+      ? userRoleOrUser.adminTier
+      : adminTier;
   const raw = String(rawRedirect || '').trim();
   if (!raw) return '/';
   let cleaned = raw;
@@ -800,14 +827,30 @@ export function sanitizePostLoginRedirect(
     cleaned.includes('view=grade') ||
     cleaned.includes('view=orders')
   ) {
-    cleaned = resolveNotificationLink({ actionUrl: `#${cleaned}` }, userRole);
+    cleaned = resolveNotificationLink({ actionUrl: `#${cleaned}` }, resolvedRoleRaw);
   }
-  const role = String(userRole || '').trim().toLowerCase();
+  const role = String(resolvedRoleRaw || '').trim().toLowerCase();
+  const tier = String(resolvedAdminTierRaw || '').trim().toLowerCase();
   if (role === 'student' && (cleaned.startsWith('/admin') || cleaned.startsWith('/teacher'))) {
     return resolveNotificationLink({ actionUrl: cleaned }, 'student');
   }
   if (role === 'teacher' && cleaned.startsWith('/admin')) {
     return resolveNotificationLink({ actionUrl: cleaned }, 'teacher');
+  }
+  if (role === 'admin' && tier === 'ops') {
+    const cleanedPathOnly = String(cleaned || '').split('?')[0].split('#')[0];
+    const isOpsBlocked =
+      cleanedPathOnly === '/admin/orders' ||
+      cleanedPathOnly.startsWith('/admin/orders/') ||
+      cleanedPathOnly === '/admin/more' ||
+      cleanedPathOnly.startsWith('/admin/more/') ||
+      cleanedPathOnly === '/admin/consultations' ||
+      cleanedPathOnly.startsWith('/admin/consultations/') ||
+      cleanedPathOnly === '/consultations' ||
+      cleanedPathOnly.startsWith('/consultations/');
+    if (isOpsBlocked) {
+      return '/admin/students';
+    }
   }
   if (role === 'advisor') {
     const cleanedPathOnly = String(cleaned || '').split('?')[0].split('#')[0];
@@ -882,6 +925,12 @@ export const CANONICAL_IZTEACH_COURSE_TITLES: Record<string, CanonicalCourseMeta
     code: 'HSK2-30',
     title: 'Khóa học Tiêu Chuẩn New HSK 2 (3.0)',
     shortTitle: 'HSK2 3.0'
+  },
+  '6b0300000000000000000003': {
+    id: '6b0300000000000000000003',
+    code: 'HSK3-30',
+    title: 'Khóa học Tiêu Chuẩn New HSK 3 (3.0)',
+    shortTitle: 'HSK3 3.0'
   },
   '65e7704a9ea90c00080d5195': {
     id: '65e7704a9ea90c00080d5195',
@@ -1377,6 +1426,55 @@ export function formatCourseDurationPresetLabel(
     `${parsed.value} ${parsed.value === 1 ? 'month' : 'months'}`,
     lang
   );
+}
+
+export function estimateCourseDurationAmount({
+  monthlyPrice = 360000,
+  threeMonthsPrice,
+  isBundle = false,
+  bundlePrice,
+  preset = '',
+  shortTermMode = 'full_month',
+}: {
+  monthlyPrice?: number | null;
+  threeMonthsPrice?: number | null;
+  isBundle?: boolean;
+  bundlePrice?: number | null;
+  preset?: string | null;
+  shortTermMode?: 'full_month' | 'prorate_daily' | string;
+}): number {
+  const mPrice =
+    typeof monthlyPrice === 'number' && Number.isFinite(monthlyPrice) && monthlyPrice > 0
+      ? Math.trunc(monthlyPrice)
+      : 360000;
+  if (isBundle) {
+    const bPrice =
+      typeof bundlePrice === 'number' && Number.isFinite(bundlePrice) && bundlePrice > 0
+        ? Math.trunc(bundlePrice)
+        : mPrice;
+    return bPrice;
+  }
+  const tPrice =
+    typeof threeMonthsPrice === 'number' && Number.isFinite(threeMonthsPrice) && threeMonthsPrice > 0
+      ? Math.trunc(threeMonthsPrice)
+      : mPrice * 3;
+  const s = String(preset || '').trim().toLowerCase();
+  if (!s || s === 'unlimited' || s === 'forever' || s === 'permanent' || s === 'vinh_vien') {
+    return mPrice;
+  }
+  const match = s.match(/^([1-9]\d{0,2})([dwm])$/);
+  if (!match) return mPrice;
+  const count = Math.min(365, Math.max(1, Number(match[1])));
+  const unit = match[2];
+  if (unit === 'm') {
+    return count === 3 ? tPrice : mPrice * count;
+  }
+  const days = unit === 'w' ? count * 7 : count;
+  if (shortTermMode === 'prorate_daily') {
+    return Math.max(1000, Math.round((mPrice * days) / 30 / 1000) * 1000);
+  }
+  const months = Math.ceil(days / 30);
+  return months === 3 ? tPrice : mPrice * months;
 }
 
 export function getHoChiMinhCalendarDateString(nowMs: number = Date.now()): string {

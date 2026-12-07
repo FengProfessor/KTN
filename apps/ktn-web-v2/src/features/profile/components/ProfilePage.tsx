@@ -210,9 +210,11 @@ export const ProfilePage: React.FC = () => {
     const logoutPromise = logout();
     navigate('/login', { replace: true });
     await logoutPromise;
-    queryClient.clear();
-    resetSessionUiState();
-    navigate('/login', { replace: true });
+    if (!useAuthStore.getState().user) {
+      queryClient.clear();
+      resetSessionUiState();
+      navigate('/login', { replace: true });
+    }
   };
 
   return (

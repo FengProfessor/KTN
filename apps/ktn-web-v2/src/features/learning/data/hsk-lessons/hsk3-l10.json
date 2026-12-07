@@ -1,0 +1,1865 @@
+{
+  "key": "6b0300000000000000000003:10",
+  "courseId": "6b0300000000000000000003",
+  "lessonNum": 10,
+  "overlay": {
+    "key": "6b0300000000000000000003:10",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 10,
+    "documentMode": "sbt",
+    "titleVi": "Bài 10: 你明天再把书还给我 — Sách bài tập trang 85–93",
+    "pages": [
+      {
+        "pdfPage": 85,
+        "printedPage": 85,
+        "skill": "writing",
+        "sectionBadge": "Trang 85 · Luyện chữ Hán (Bài 10)",
+        "sectionGuideVi": "Tập viết chuẩn nét các chữ Hán trọng tâm của bài, rồi chụp ảnh vở gửi thầy/cô chấm ngay tại đây.",
+        "cropY": {
+          "top": 5.0,
+          "bottom": 88.0
+        },
+        "inlineAction": "photo_writing",
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 86,
+        "printedPage": 86,
+        "skill": "reading",
+        "sectionBadge": "Trang 86 · Chọn từ điền chỗ trống (Câu 1–5)",
+        "sectionGuideVi": "Chạm trực tiếp vào dấu ngoặc trống để chọn từ thích hợp điền vào câu.",
+        "cropY": {
+          "top": 8.0,
+          "bottom": 89.6
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l10-v1",
+            "infoPos": {
+              "x": 91.5,
+              "y": 76.48
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 52.61,
+              "y": 75.65,
+              "w": 6.72,
+              "h": 1.66
+            },
+            "pickChoices": [
+              "年级",
+              "课本",
+              "纸",
+              "成绩",
+              "遍"
+            ]
+          },
+          {
+            "questionId": "hsk3-l10-v2",
+            "infoPos": {
+              "x": 91.5,
+              "y": 79.25
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 44.62,
+              "y": 78.38,
+              "w": 6.72,
+              "h": 1.72
+            },
+            "pickChoices": [
+              "年级",
+              "课本",
+              "纸",
+              "成绩",
+              "遍"
+            ]
+          },
+          {
+            "questionId": "hsk3-l10-v3",
+            "infoPos": {
+              "x": 91.5,
+              "y": 81.92
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 68.66,
+              "y": 81.12,
+              "w": 6.81,
+              "h": 1.6
+            },
+            "pickChoices": [
+              "年级",
+              "课本",
+              "纸",
+              "成绩",
+              "遍"
+            ]
+          },
+          {
+            "questionId": "hsk3-l10-v4",
+            "infoPos": {
+              "x": 91.5,
+              "y": 84.68
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 44.71,
+              "y": 83.85,
+              "w": 6.64,
+              "h": 1.66
+            },
+            "pickChoices": [
+              "年级",
+              "课本",
+              "纸",
+              "成绩",
+              "遍"
+            ]
+          },
+          {
+            "questionId": "hsk3-l10-v5",
+            "infoPos": {
+              "x": 91.5,
+              "y": 87.32
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 54.62,
+              "y": 86.58,
+              "w": 6.72,
+              "h": 1.48
+            },
+            "pickChoices": [
+              "年级",
+              "课本",
+              "纸",
+              "成绩",
+              "遍"
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 87,
+        "printedPage": 87,
+        "skill": "listening",
+        "sectionBadge": "Trang 87 · Nghe Phần 1 (Câu 1–3)",
+        "sectionGuideVi": "Chạm ▶ bên trái từng câu để nghe băng và xem gạch chân đỏ + lời thoại chữ Hán chạy theo giọng đọc, rồi chọn tranh A–D.",
+        "cropY": {
+          "top": 6.0,
+          "bottom": 84.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l10-sbt-p1",
+            "label": "Nghe Phần 1",
+            "align": "left",
+            "pos": {
+              "x": 70.0,
+              "y": 18.2
+            },
+            "trackMatch": "hsk3-sbt-10.mp3",
+            "startSec": 39.6
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l10-sbt-ex1",
+            "trackMatch": "hsk3-sbt-10.mp3",
+            "startSec": 51.6,
+            "endSec": 71.9,
+            "rect": {
+              "x": 22.0,
+              "y": 54.91,
+              "w": 22.0,
+              "h": 1.5
+            },
+            "speaker": "Ví dụ Phần 1",
+            "textZh": "例如：男：喂，请问张经理在吗？\n女：他正在开会，您半个小时以后再打，好吗？",
+            "textVi": "Ví dụ · Nam: A lô, xin hỏi Giám đốc Trương có ở đó không ạ? · Nữ: Anh ấy đang họp, anh gọi lại sau nửa tiếng nữa nhé!",
+            "style": "underline",
+            "pinyin": "Lìrú: Nán: Wèi, qǐngwèn Zhāng jīnglǐ zài ma? / Nǚ: Tā zhèngzài kāihuì, nín bàn ge xiǎoshí yǐhòu zài dǎ, hǎo ma?"
+          },
+          {
+            "id": "hsk3-l10-q1-line",
+            "trackMatch": "hsk3-sbt-10.mp3",
+            "startSec": 78.25,
+            "endSec": 102.6,
+            "rect": {
+              "x": 18.68,
+              "y": 64.3,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 1",
+            "textZh": "你今天除了数学课，还上什么课？上午还有历史课和外语课。",
+            "pinyin": "nǐ jīn tiān chú le shù xué kè ， hái shàng shén me kè ？ shàng wǔ hái yǒu lì shǐ kè hé wài yǔ kè 。",
+            "textVi": "Nam: Hôm nay ngoài môn Toán, cậu còn học môn gì nữa? Nữ: Buổi sáng còn có môn Lịch sử và môn Ngoại ngữ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l10-q2-line",
+            "trackMatch": "hsk3-sbt-10.mp3",
+            "startSec": 108.6,
+            "endSec": 128.95,
+            "rect": {
+              "x": 18.51,
+              "y": 67.98,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 2",
+            "textZh": "今天中文考试难不难？ 有点难，有几个题我没看懂，不知道写对了没有。",
+            "pinyin": "jīn tiān zhōng wén kǎo shì nán bù nán ？ yǒu diǎn nán ， yǒu jǐ gè tí wǒ méi kàn dǒng ， bù zhī dào xiě duì le méi yǒu 。",
+            "textVi": "Nam: Bài thi tiếng Trung hôm nay có khó không? · Nữ: Hơi khó một chút, có mấy câu mình đọc chưa hiểu, không biết viết đúng chưa nữa.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l10-q3-line",
+            "trackMatch": "hsk3-sbt-10.mp3",
+            "startSec": 135.2,
+            "endSec": 154.1,
+            "rect": {
+              "x": 18.51,
+              "y": 71.66,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 3",
+            "textZh": "你为什么在教室门口站着？ 我在等王老师呢，我要把课本还给他。",
+            "pinyin": "nǐ wèi shén me zài jiào shì mén kǒu zhàn zhe ？ wǒ zài děng wáng lǎo shī ne ， wǒ yào bǎ kè běn huán gěi tā 。",
+            "textVi": "Nam: Sao cậu lại đứng ở cửa lớp học thế? · Nữ: Mình đang đợi thầy Vương, mình cần trả lại sách giáo khoa cho thầy.",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l10-q1",
+            "playPos": {
+              "x": 14.5,
+              "y": 64.99
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 64.99
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 79.16,
+              "y": 63.9,
+              "w": 2.61,
+              "h": 2.2
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          {
+            "questionId": "hsk3-l10-q2",
+            "playPos": {
+              "x": 14.5,
+              "y": 68.65
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 68.65
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 79.16,
+              "y": 67.58,
+              "w": 2.61,
+              "h": 2.14
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          {
+            "questionId": "hsk3-l10-q3",
+            "playPos": {
+              "x": 14.5,
+              "y": 72.27
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 72.27
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 79.08,
+              "y": 71.2,
+              "w": 2.61,
+              "h": 2.14
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 88,
+        "printedPage": 88,
+        "skill": "listening",
+        "sectionBadge": "Trang 88 · Nghe Phần 2 & 3 (Câu 4–10)",
+        "sectionGuideVi": "Chạm ▶ bên trái từng câu để nghe + xem gạch chân đỏ, rồi chạm thẳng chọn phương án A, B hoặc C trên trang.",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 85.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l10-sbt-p2",
+            "label": "Nghe Phần 2",
+            "align": "left",
+            "pos": {
+              "x": 66.0,
+              "y": 11.2
+            },
+            "trackMatch": "hsk3-sbt-10.mp3",
+            "startSec": 160.25
+          },
+          {
+            "id": "hsk3-l10-sbt-p3",
+            "label": "Nghe Phần 3",
+            "align": "left",
+            "pos": {
+              "x": 66.0,
+              "y": 47.09
+            },
+            "trackMatch": "hsk3-sbt-10.mp3",
+            "startSec": 388.2
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l10-sbt-ex2",
+            "trackMatch": "hsk3-sbt-10.mp3",
+            "startSec": 173.05,
+            "endSec": 202.3,
+            "rect": {
+              "x": 21.0,
+              "y": 20.71,
+              "w": 22.0,
+              "h": 1.5
+            },
+            "speaker": "Ví dụ Phần 2",
+            "textZh": "例如：女：我需要搬一些椅子到楼上办公室，你能来帮忙吗？\n男：没问题，我再叫几个人来帮你。\n问：他们要把椅子搬到哪儿？",
+            "textVi": "Ví dụ · Nữ: Em cần chuyển mấy cái ghế lên văn phòng tầng trên, anh giúp được không? · Nam: Không vấn đề, để anh gọi thêm mấy người. · Hỏi: Họ định chuyển ghế đi đâu?",
+            "style": "underline",
+            "pinyin": "Lìrú: Nǚ: Wǒ xūyào bān yìxiē yǐzi dào lóushàng bàngōngshì, nǐ néng lái bāngmáng ma? / Nán: Méi wèntí, wǒ zài jiào jǐ ge rén lái bāng nǐ. / Wèn: Tāmen yào bǎ yǐzi bān dào nǎr?"
+          },
+          {
+            "id": "hsk3-l10-q4-line",
+            "trackMatch": "hsk3-sbt-10.mp3",
+            "startSec": 214.45,
+            "endSec": 264.15,
+            "rect": {
+              "x": 20.02,
+              "y": 32.35,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 4",
+            "textZh": "你是怎么提高历史成绩的？你每天读历史书吗？我没时间每天读历史书，但是我上课会认真听课，也会认真记笔记。女的是怎么提高历史成绩的？",
+            "pinyin": "nǐ shì zěn me tí gāo lì shǐ chéng jì de ？ nǐ měi tiān dú lì shǐ shū ma ？ wǒ méi shí jiān měi tiān dú lì shǐ shū ， dàn shì wǒ shàng kè huì rèn zhēn tīng kè ， yě huì rèn zhēn jì bǐ jì 。 nǚ de shì zěn me tí gāo lì shǐ chéng jì de ？",
+            "textVi": "Nam: Cậu làm thế nào để nâng cao điểm môn Lịch sử vậy? Cậu có đọc sách lịch sử mỗi ngày không? Nữ: Mình không có thời gian đọc sách lịch sử hằng ngày, nhưng trên lớp mình chăm chú nghe giảng và ghi chép cẩn thận. Câu hỏi: Người nữ nâng cao thành tích môn Lịch sử bằng cách nào?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l10-q5-line",
+            "trackMatch": "hsk3-sbt-10.mp3",
+            "startSec": 276.65,
+            "endSec": 318.65,
+            "rect": {
+              "x": 20.1,
+              "y": 36.03,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 5",
+            "textZh": "今天数学考试的第一题太难了，你做对了吗？我觉得不太难，我做对了。老师上课讲过，我昨天把笔记复习了一遍。关于那个题，可以知道什么？",
+            "pinyin": "jīn tiān shù xué kǎo shì de dì yī tí tài nán le ， nǐ zuò duì le ma ？ wǒ jué de bù tài nán ， wǒ zuò duì le 。 lǎo shī shàng kè jiǎng guò ， wǒ zuó tiān bǎ bǐ jì fù xí le yī biàn 。 guān yú nà ge tí ， kě yǐ zhī dào shén me ？",
+            "textVi": "Nam: Câu đầu tiên của bài thi Toán hôm nay khó quá, cậu làm đúng không? Nữ: Mình thấy không khó lắm, mình làm đúng rồi. Thầy giáo có giảng trên lớp, hôm qua mình đã ôn lại vở ghi một lượt. Câu hỏi: Có thể biết được điều gì về câu hỏi đó?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l10-q6-line",
+            "trackMatch": "hsk3-sbt-10.mp3",
+            "startSec": 331.2,
+            "endSec": 375.95,
+            "rect": {
+              "x": 20.02,
+              "y": 39.71,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 6",
+            "textZh": "听说这次考试你考得很好。在老师的帮助下，我的成绩提高了不少。为了准备这次考试，你每天复习多长时间？差不多三个小时。关于女的，可以知道什么？",
+            "pinyin": "tīng shuō zhè cì kǎo shì nǐ kǎo dé hěn hǎo 。 zài lǎo shī de bāng zhù xià ， wǒ de chéng jì tí gāo le bù shǎo 。 wèi le zhǔn bèi zhè cì kǎo shì ， nǐ měi tiān fù xí duō zhǎng shí jiān ？ chà bu duō sān gè xiǎo shí 。 guān yú nǚ de ， kě yǐ zhī dào shén me ？",
+            "textVi": "Nam: Nghe nói kỳ thi lần này cậu làm bài rất tốt. Nữ: Nhờ sự giúp đỡ của thầy cô, điểm số của mình đã tiến bộ khá nhiều. Nam: Để chuẩn bị cho kỳ thi này, mỗi ngày cậu ôn tập bao lâu? Nữ: Khoảng ba tiếng đồng hồ. Câu hỏi: Có thể biết được điều gì về người nữ?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l10-sbt-ex3",
+            "trackMatch": "hsk3-sbt-10.mp3",
+            "startSec": 399.0,
+            "endSec": 426.65,
+            "rect": {
+              "x": 21.0,
+              "y": 59.13,
+              "w": 22.0,
+              "h": 1.5
+            },
+            "speaker": "Ví dụ Phần 3",
+            "textZh": "例如：那个年轻人刚来公司不久，很有工作热情，人也很聪明。\n问：关于那个年轻人，可以知道什么？",
+            "textVi": "Ví dụ · Anh chàng trẻ tuổi kia mới vào công ty chưa lâu, rất nhiệt tình trong công việc và cũng rất thông minh. · Hỏi: Có thể biết gì về chàng trai ấy?",
+            "style": "underline",
+            "pinyin": "Lìrú: Nàge niánqīngrén gāng lái gōngsī bù jiǔ, hěn yǒu gōngzuò rèqíng, rén yě hěn cōngming. / Wèn: Guānyú nàge niánqīngrén, kěyǐ zhīdao shénme?"
+          },
+          {
+            "id": "hsk3-l10-q7-line",
+            "trackMatch": "hsk3-sbt-10.mp3",
+            "startSec": 439.1,
+            "endSec": 473.55,
+            "rect": {
+              "x": 19.85,
+              "y": 68.33,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 7",
+            "textZh": "张明在学习上总是很认真，他每天做完作业以后还要再检查一遍。关于张明，可以知道什么？",
+            "pinyin": "zhāng míng zài xué xí shàng zǒng shì hěn rèn zhēn ， tā měi tiān zuò wán zuò yè yǐ hòu hái yào zài jiǎn chá yī biàn 。 guān yú zhāng míng ， kě yǐ zhī dào shén me ？",
+            "textVi": "Trương Minh lúc nào cũng rất chăm chỉ trong học tập, ngày nào làm xong bài tập cậu ấy cũng kiểm tra lại một lượt nữa. Câu hỏi: Có thể biết được điều gì về Trương Minh?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l10-q8-line",
+            "trackMatch": "hsk3-sbt-10.mp3",
+            "startSec": 485.85,
+            "endSec": 518.2,
+            "rect": {
+              "x": 19.94,
+              "y": 72.07,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 8",
+            "textZh": "我最喜欢中文课。在中文课上，老师会给我们讲中国历史，还会教我们唱中文歌。中文老师上课会教什么？",
+            "pinyin": "wǒ zuì xǐ huān zhōng wén kè 。 zài zhōng wén kè shàng ， lǎo shī huì gěi wǒ men jiǎng zhōng guó lì shǐ ， hái huì jiào wǒ men chàng zhōng wén gē 。 zhōng wén lǎo shī shàng kè huì jiào shén me ？",
+            "textVi": "Tôi thích nhất là tiết tiếng Trung. Trong giờ tiếng Trung, thầy cô thường kể cho chúng tôi nghe về lịch sử Trung Quốc, còn dạy chúng tôi hát bài hát tiếng Trung nữa. Câu hỏi: Giáo viên tiếng Trung dạy gì trên lớp?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l10-q9-line",
+            "trackMatch": "hsk3-sbt-10.mp3",
+            "startSec": 530.55,
+            "endSec": 576.0,
+            "rect": {
+              "x": 19.94,
+              "y": 75.82,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 9",
+            "textZh": "姐姐今年高三。为了考一个好大学，她学习很认真。她每天早上六点起床，七点到学校，晚上七点才回家。吃完晚饭后，她还要看两个小时的书。在姐姐的影响下，弟弟学习也越来越认真，每天做完作业都要读十几页书。他说，希望也能跟姐姐一样，努力学习得到一个好成绩。关于姐姐，可以知道什么？",
+            "pinyin": "jiě jiě jīn nián gāo sān 。 wèi le kǎo yí gè hǎo dà xué ， tā xué xí hěn rèn zhēn 。 tā měi tiān zǎo shàng liù diǎn qǐ chuáng ， qī diǎn dào xué xiào ， wǎn shàng qī diǎn cái huí jiā 。 chī wán wǎn fàn hòu ， tā hái yào kàn liǎng gè xiǎo shí de shū 。 zài jiě jiě de yǐng xiǎng xià ， dì di xué xí yě yuè lái yuè rèn zhēn ， měi tiān zuò wán zuò yè dōu yào dú shí jǐ yè shū 。 tā shuō ， xī wàng yě néng gēn jiě jiě yī yàng ， nǔ lì xué xí dé dào yí gè hǎo chéng jì 。 guān yú jiě jiě ， kě yǐ zhī dào shén me ？",
+            "textVi": "Chị gái năm nay học lớp 12. Để thi đỗ một trường đại học tốt, chị học rất chăm chỉ. Ngày nào chị cũng dậy lúc sáu giờ sáng, bảy giờ đến trường, bảy giờ tối mới về nhà. Ăn tối xong, chị vẫn đọc sách thêm hai tiếng nữa. Dưới ảnh hưởng của chị gái, em trai cũng học hành ngày càng chăm chỉ hơn, mỗi ngày làm xong bài tập đều đọc thêm hơn chục trang sách. Cậu bé nói hy vọng cũng giống như chị, cố gắng học tập để đạt kết quả tốt. Câu hỏi: Có thể biết được điều gì về người chị gái?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l10-q10-line",
+            "trackMatch": "hsk3-sbt-10.mp3",
+            "startSec": 588.2,
+            "endSec": 663.95,
+            "rect": {
+              "x": 19.1,
+              "y": 79.5,
+              "w": 4.06,
+              "h": 1.5
+            },
+            "speaker": "Câu 10",
+            "textZh": "姐姐今年高三。为了考一个好大学，她学习很认真。她每天早上六点起床，七点到学校，晚上七点才回家。吃完晚饭后，她还要看两个小时的书。在姐姐的影响下，弟弟学习也越来越认真，每天做完作业都要读十几页书。他说，希望也能跟姐姐一样，努力学习得到一个好成绩。",
+            "pinyin": "jiě jiě jīn nián gāo sān 。 wèi le kǎo yí gè hǎo dà xué ， tā xué xí hěn rèn zhēn 。 tā měi tiān zǎo shàng liù diǎn qǐ chuáng ， qī diǎn dào xué xiào ， wǎn shàng qī diǎn cái huí jiā 。 chī wán wǎn fàn hòu ， tā hái yào kàn liǎng gè xiǎo shí de shū 。 zài jiě jiě de yǐng xiǎng xià ， dì di xué xí yě yuè lái yuè rèn zhēn ， měi tiān zuò wán zuò yè dōu yào dú shí jǐ yè shū 。 tā shuō ， xī wàng yě néng gēn jiě jiě yī yàng ， nǔ lì xué xí dé dào yí gè hǎo chéng jì 。",
+            "textVi": "Chị gái năm nay học lớp 12. Để thi đỗ một trường đại học tốt, chị học rất chăm chỉ. Ngày nào chị cũng dậy lúc sáu giờ sáng, bảy giờ đến trường, bảy giờ tối mới về nhà. Ăn tối xong, chị vẫn đọc sách thêm hai tiếng nữa. Dưới ảnh hưởng của chị gái, em trai cũng học hành ngày càng chăm chỉ hơn, mỗi ngày làm xong bài tập đều đọc thêm hơn chục trang sách. Cậu bé nói hy vọng cũng giống như chị, cố gắng học tập để đạt kết quả tốt.",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l10-q4",
+            "playPos": {
+              "x": 13.5,
+              "y": 33.14
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 33.14
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 25.29,
+                  "y": 32.24,
+                  "w": 14.03,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 45.8,
+                  "y": 32.24,
+                  "w": 14.29,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 65.97,
+                  "y": 32.24,
+                  "w": 14.12,
+                  "h": 1.78
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l10-q5",
+            "playPos": {
+              "x": 13.5,
+              "y": 36.82
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 36.82
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 25.29,
+                  "y": 35.87,
+                  "w": 12.27,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 45.8,
+                  "y": 35.93,
+                  "w": 12.27,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 65.97,
+                  "y": 35.99,
+                  "w": 16.05,
+                  "h": 1.78
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l10-q6",
+            "playPos": {
+              "x": 13.5,
+              "y": 40.5
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 40.5
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 25.29,
+                  "y": 39.55,
+                  "w": 10.42,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 45.8,
+                  "y": 39.55,
+                  "w": 12.44,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 65.97,
+                  "y": 39.67,
+                  "w": 12.27,
+                  "h": 1.78
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l10-q7",
+            "playPos": {
+              "x": 13.5,
+              "y": 69.09
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 69.09
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 25.21,
+                  "y": 68.17,
+                  "w": 12.44,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 45.88,
+                  "y": 68.17,
+                  "w": 12.52,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 66.13,
+                  "y": 68.17,
+                  "w": 16.72,
+                  "h": 1.84
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l10-q8",
+            "playPos": {
+              "x": 13.5,
+              "y": 72.83
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 72.83
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 25.21,
+                  "y": 71.97,
+                  "w": 6.89,
+                  "h": 1.72
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 45.88,
+                  "y": 71.91,
+                  "w": 8.82,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 66.13,
+                  "y": 71.91,
+                  "w": 10.84,
+                  "h": 1.84
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l10-q9",
+            "playPos": {
+              "x": 13.5,
+              "y": 76.57
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 76.57
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 25.29,
+                  "y": 75.71,
+                  "w": 10.42,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 45.88,
+                  "y": 75.65,
+                  "w": 10.67,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 66.13,
+                  "y": 75.65,
+                  "w": 14.71,
+                  "h": 1.84
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l10-q10",
+            "playPos": {
+              "x": 13.5,
+              "y": 80.31
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 80.31
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 25.29,
+                  "y": 79.39,
+                  "w": 12.18,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 45.88,
+                  "y": 79.39,
+                  "w": 14.37,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 66.13,
+                  "y": 79.39,
+                  "w": 14.71,
+                  "h": 1.84
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 89,
+        "printedPage": 89,
+        "skill": "reading",
+        "sectionBadge": "Trang 89 · Đọc Phần 1 (Câu 11–15 · Nối câu)",
+        "sectionGuideVi": "Đọc 6 câu trả lời A–F phía trên, rồi chạm trực tiếp vào dấu ngoặc trống ở câu 11–15 để chọn chữ cái phù hợp.",
+        "cropY": {
+          "top": 4.5,
+          "bottom": 88.4
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l10-q11",
+            "infoPos": {
+              "x": 92.0,
+              "y": 67.43
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 76.47,
+              "y": 66.75,
+              "w": 4.79,
+              "h": 1.37
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l10-q12",
+            "infoPos": {
+              "x": 92.0,
+              "y": 71.14
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 76.47,
+              "y": 70.43,
+              "w": 4.79,
+              "h": 1.43
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l10-q13",
+            "infoPos": {
+              "x": 92.0,
+              "y": 74.94
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 76.47,
+              "y": 74.23,
+              "w": 4.79,
+              "h": 1.43
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l10-q14",
+            "infoPos": {
+              "x": 92.0,
+              "y": 78.68
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 76.47,
+              "y": 77.97,
+              "w": 4.71,
+              "h": 1.43
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l10-q15",
+            "infoPos": {
+              "x": 92.0,
+              "y": 82.42
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 76.47,
+              "y": 81.71,
+              "w": 4.71,
+              "h": 1.43
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 90,
+        "printedPage": 90,
+        "skill": "reading",
+        "sectionBadge": "Trang 90 · Đọc Phần 2 (Câu 16–20 · Chọn từ điền câu)",
+        "sectionGuideVi": "Chạm vào dấu ngoặc trống trên từng câu/hội thoại để chọn chữ cái A–F phù hợp với bảng từ vựng phía trên.",
+        "cropY": {
+          "top": 4.5,
+          "bottom": 83.0
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l10-q16",
+            "infoPos": {
+              "x": 91.5,
+              "y": 36.13
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 41.18,
+              "y": 35.45,
+              "w": 8.24,
+              "h": 1.37
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l10-q17",
+            "infoPos": {
+              "x": 91.5,
+              "y": 43.26
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 39.41,
+              "y": 42.52,
+              "w": 6.22,
+              "h": 1.48
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l10-q18",
+            "infoPos": {
+              "x": 91.5,
+              "y": 50.39
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 43.28,
+              "y": 49.64,
+              "w": 5.04,
+              "h": 1.48
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l10-q19",
+            "infoPos": {
+              "x": 91.5,
+              "y": 61.37
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 29.66,
+              "y": 60.63,
+              "w": 5.13,
+              "h": 1.48
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l10-q20",
+            "infoPos": {
+              "x": 91.5,
+              "y": 68.74
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 33.78,
+              "y": 67.99,
+              "w": 5.04,
+              "h": 1.48
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 91,
+        "printedPage": 91,
+        "skill": "reading",
+        "sectionBadge": "Trang 91 · Đọc Phần 3 (Câu 21–24 · Đọc hiểu đoạn văn)",
+        "sectionGuideVi": "Đọc kỹ đoạn văn ngắn rồi chạm trực tiếp vào đáp án A, B hoặc C ngay trên trang sách.",
+        "cropY": {
+          "top": 4.5,
+          "bottom": 85.0
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l10-q21",
+            "infoPos": {
+              "x": 91.5,
+              "y": 40.44
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 21.93,
+                  "y": 39.55,
+                  "w": 10.5,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 42.02,
+                  "y": 39.55,
+                  "w": 14.29,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 62.1,
+                  "y": 39.55,
+                  "w": 15.97,
+                  "h": 1.78
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l10-q22",
+            "infoPos": {
+              "x": 91.5,
+              "y": 52.91
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 21.85,
+                  "y": 52.02,
+                  "w": 10.5,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 42.02,
+                  "y": 52.02,
+                  "w": 10.5,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 62.18,
+                  "y": 52.02,
+                  "w": 12.27,
+                  "h": 1.78
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l10-q23",
+            "infoPos": {
+              "x": 91.5,
+              "y": 73.81
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 21.93,
+                  "y": 72.86,
+                  "w": 14.03,
+                  "h": 1.9
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 41.85,
+                  "y": 72.86,
+                  "w": 16.22,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 62.02,
+                  "y": 72.86,
+                  "w": 17.9,
+                  "h": 1.84
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l10-q24",
+            "infoPos": {
+              "x": 91.5,
+              "y": 79.96
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 21.93,
+                  "y": 79.04,
+                  "w": 8.57,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 41.85,
+                  "y": 79.04,
+                  "w": 14.29,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 62.02,
+                  "y": 79.04,
+                  "w": 14.12,
+                  "h": 1.78
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 92,
+        "printedPage": 92,
+        "skill": "writing",
+        "sectionBadge": "Trang 92 · Viết Phần 1 (Câu 25–27 · Gõ chữ theo Pinyin)",
+        "sectionGuideVi": "Nhìn Pinyin phía trên dấu ngoặc rồi gõ đúng 1 chữ Hán vào ô (chú ý bộ thủ và nét chữ).",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 58.0
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l10-q25",
+            "infoPos": {
+              "x": 91.5,
+              "y": 36.34
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 31.76,
+              "y": 35.48,
+              "w": 8.66,
+              "h": 1.98
+            }
+          },
+          {
+            "questionId": "hsk3-l10-q26",
+            "infoPos": {
+              "x": 91.5,
+              "y": 43.5
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 48.99,
+              "y": 42.66,
+              "w": 8.74,
+              "h": 1.92
+            }
+          },
+          {
+            "questionId": "hsk3-l10-q27",
+            "infoPos": {
+              "x": 91.5,
+              "y": 51.01
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 28.4,
+              "y": 50.15,
+              "w": 8.57,
+              "h": 1.98
+            }
+          }
+        ]
+      },
+      {
+        "pdfPage": 93,
+        "printedPage": 93,
+        "skill": "writing",
+        "sectionBadge": "Trang 93 · Viết Phần 2 (Câu 28–30 · Nhìn tranh đặt câu)",
+        "sectionGuideVi": "Nhìn tranh và từ gợi ý để gõ câu tiếng Trung hoàn chỉnh vào dòng kẻ, hoặc viết ra vở rồi chụp ảnh gửi thầy/cô chấm.",
+        "cropY": {
+          "top": 5.0,
+          "bottom": 87.5
+        },
+        "inlineAction": "photo_writing",
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l10-q28",
+            "infoPos": {
+              "x": 92.5,
+              "y": 46.85
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 49.66,
+              "y": 45.35,
+              "w": 28.66,
+              "h": 2.9
+            }
+          },
+          {
+            "questionId": "hsk3-l10-q29",
+            "infoPos": {
+              "x": 92.5,
+              "y": 61.63
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 49.75,
+              "y": 60.13,
+              "w": 28.65,
+              "h": 2.9
+            }
+          },
+          {
+            "questionId": "hsk3-l10-q30",
+            "infoPos": {
+              "x": 92.5,
+              "y": 76.66
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 49.66,
+              "y": 75.16,
+              "w": 28.74,
+              "h": 2.9
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "worksheet": {
+    "key": "6b0300000000000000000003:10",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 10,
+    "titleZh": "你明天再把书还给我",
+    "titleVi": "Bài 10: Ngày mai em trả lại sách cho cô nhé",
+    "subtitleVi": "Trọn bộ 35 câu Từ vựng · Nghe (có gạch chân chạy từng câu) · Đọc · Viết trang 85–93 SBT.",
+    "sections": [
+      {
+        "id": "hsk3-l10-vocab",
+        "skill": "reading",
+        "badge": "Tiểu Ngữ giảng đường · Tr.86",
+        "titleVi": "Chọn từ thích hợp điền vào chỗ trống",
+        "titleZh": "二、词语汇聚（第1—5题）",
+        "pageRange": "86",
+        "guideVi": "Đọc ngữ cảnh 5 câu ở trang 86 và chọn đúng từ cần điền.",
+        "questions": [
+          {
+            "id": "hsk3-l10-v1",
+            "num": "TV1",
+            "type": "read_fill_blank",
+            "pageNum": 86,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (1) trên trang 86.",
+            "acceptedAnswers": [
+              "年级"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 86.",
+            "explanationVi": "Bé gái 7 tuổi năm nay bắt đầu học lớp 2 tiểu học, nên dùng danh từ \"年级\" (lớp/khối) trong cụm \"小学二年级\"."
+          },
+          {
+            "id": "hsk3-l10-v2",
+            "num": "TV2",
+            "type": "read_fill_blank",
+            "pageNum": 86,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (2) trên trang 86.",
+            "acceptedAnswers": [
+              "课本",
+              "作业"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 86.",
+            "explanationVi": "Viết tên lên đồ dùng học tập môn lịch sử giúp tránh nhầm lẫn, nên có thể điền \"课本\" (sách giáo khoa) hoặc \"作业\" (vở bài tập)."
+          },
+          {
+            "id": "hsk3-l10-v3",
+            "num": "TV3",
+            "type": "read_fill_blank",
+            "pageNum": 86,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (3) trên trang 86.",
+            "acceptedAnswers": [
+              "纸"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 86.",
+            "explanationVi": "Lượng từ \"张\" (tờ) đi trực tiếp với danh từ \"纸\" (giấy) trong lời dặn mang bút chì và vài tờ giấy nháp cho kỳ thi ngày mai."
+          },
+          {
+            "id": "hsk3-l10-v4",
+            "num": "TV4",
+            "type": "read_fill_blank",
+            "pageNum": 86,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (4) trên trang 86.",
+            "acceptedAnswers": [
+              "成绩"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 86.",
+            "explanationVi": "Cụm \"学习成绩提高\" (thành tích học tập được nâng cao) diễn đạt tự nhiên sự tiến bộ rõ rệt của học sinh trong mấy tháng qua."
+          },
+          {
+            "id": "hsk3-l10-v5",
+            "num": "TV5",
+            "type": "read_fill_blank",
+            "pageNum": 86,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (5) trên trang 86.",
+            "acceptedAnswers": [
+              "遍"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 86.",
+            "explanationVi": "Cuốn sách quá hay khiến người đọc muốn đọc lại thêm một lượt từ đầu đến cuối, nên dùng lượng từ động tác \"遍\" (lượt/lần) trong cụm \"再读一遍\"."
+          }
+        ]
+      },
+      {
+        "id": "hsk3-l10-listen",
+        "skill": "listening",
+        "badge": "Nghe hiểu · Tr.87–88",
+        "titleVi": "Nghe hiểu (Phần 1, 2, 3 — Câu 1–10)",
+        "titleZh": "一、听力（第1—10题）",
+        "pageRange": "87–88",
+        "guideVi": "Bấm ▶ từng câu để nghe băng và xem gạch chân đỏ + lời thoại, sau đó chọn đáp án.",
+        "questions": [
+          {
+            "id": "hsk3-l10-q1",
+            "num": 1,
+            "type": "listen_image_match",
+            "pageNum": 87,
+            "promptVi": "Câu 1 · Nghe và chọn bức tranh phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-10.mp3",
+              "startSec": 78.25,
+              "endSec": 102.6
+            },
+            "transcriptZh": "你今天除了数学课，还上什么课？上午还有历史课和外语课。",
+            "transcriptPinyin": "nǐ jīn tiān chú le shù xué kè ， hái shàng shén me kè ？ shàng wǔ hái yǒu lì shǐ kè hé wài yǔ kè 。",
+            "transcriptVi": "Nam: Hôm nay ngoài môn Toán, cậu còn học môn gì nữa? Nữ: Buổi sáng còn có môn Lịch sử và môn Ngoại ngữ.",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 1 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là A: Hội thoại nhắc đến các tiết học hôm nay gồm môn Toán, môn Lịch sử và môn Ngoại ngữ (数学课、历史课和外语课)."
+          },
+          {
+            "id": "hsk3-l10-q2",
+            "num": 2,
+            "type": "listen_image_match",
+            "pageNum": 87,
+            "promptVi": "Câu 2 · Nghe và chọn bức tranh phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-10.mp3",
+              "startSec": 108.6,
+              "endSec": 128.95
+            },
+            "transcriptZh": "今天中文考试难不难？\n有点难，有几个题我没看懂，不知道写对了没有。",
+            "transcriptPinyin": "jīn tiān zhōng wén kǎo shì nán bù nán ？\nyǒu diǎn nán ， yǒu jǐ gè tí wǒ méi kàn dǒng ， bù zhī dào xiě duì le méi yǒu 。",
+            "transcriptVi": "Nam: Bài thi tiếng Trung hôm nay có khó không?\nNữ: Hơi khó một chút, có mấy câu mình đọc chưa hiểu, không biết viết đúng chưa nữa.",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 2 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là B: Hội thoại nói về việc làm bài thi tiếng Trung có vài câu khó (中文考试有点难), khớp với bức tranh tương ứng."
+          },
+          {
+            "id": "hsk3-l10-q3",
+            "num": 3,
+            "type": "listen_image_match",
+            "pageNum": 87,
+            "promptVi": "Câu 3 · Nghe và chọn bức tranh phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-10.mp3",
+              "startSec": 135.2,
+              "endSec": 154.1
+            },
+            "transcriptZh": "你为什么在教室门口站着？\n我在等王老师呢，我要把课本还给他。",
+            "transcriptPinyin": "nǐ wèi shén me zài jiào shì mén kǒu zhàn zhe ？\nwǒ zài děng wáng lǎo shī ne ， wǒ yào bǎ kè běn huán gěi tā 。",
+            "transcriptVi": "Nam: Sao cậu lại đứng ở cửa lớp học thế?\nNữ: Mình đang đợi thầy Vương, mình cần trả lại sách giáo khoa cho thầy.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 3 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là C: Người nói đứng đợi ở cửa lớp để trả lại sách giáo khoa cho thầy Vương (等王老师把课本还给他)."
+          },
+          {
+            "id": "hsk3-l10-q4",
+            "num": 4,
+            "type": "listen_mcq",
+            "pageNum": 88,
+            "promptVi": "Câu 4 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-10.mp3",
+              "startSec": 214.45,
+              "endSec": 264.15
+            },
+            "transcriptZh": "你是怎么提高历史成绩的？你每天读历史书吗？我没时间每天读历史书，但是我上课会认真听课，也会认真记笔记。女的是怎么提高历史成绩的？",
+            "transcriptPinyin": "nǐ shì zěn me tí gāo lì shǐ chéng jì de ？ nǐ měi tiān dú lì shǐ shū ma ？ wǒ méi shí jiān měi tiān dú lì shǐ shū ， dàn shì wǒ shàng kè huì rèn zhēn tīng kè ， yě huì rèn zhēn jì bǐ jì 。 nǚ de shì zěn me tí gāo lì shǐ chéng jì de ？",
+            "transcriptVi": "Nam: Cậu làm thế nào để nâng cao điểm môn Lịch sử vậy? Cậu có đọc sách lịch sử mỗi ngày không? Nữ: Mình không có thời gian đọc sách lịch sử hằng ngày, nhưng trên lớp mình chăm chú nghe giảng và ghi chép cẩn thận. Câu hỏi: Người nữ nâng cao thành tích môn Lịch sử bằng cách nào?",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 4 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là B: Người nữ không có thời gian đọc sách lịch sử hằng ngày mà nâng cao điểm số nhờ trên lớp chăm chú nghe giảng và ghi chép cẩn thận (上课认真听课，也会认真记笔记)."
+          },
+          {
+            "id": "hsk3-l10-q5",
+            "num": 5,
+            "type": "listen_mcq",
+            "pageNum": 88,
+            "promptVi": "Câu 5 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-10.mp3",
+              "startSec": 276.65,
+              "endSec": 318.65
+            },
+            "transcriptZh": "今天数学考试的第一题太难了，你做对了吗？我觉得不太难，我做对了。老师上课讲过，我昨天把笔记复习了一遍。关于那个题，可以知道什么？",
+            "transcriptPinyin": "jīn tiān shù xué kǎo shì de dì yī tí tài nán le ， nǐ zuò duì le ma ？ wǒ jué de bù tài nán ， wǒ zuò duì le 。 lǎo shī shàng kè jiǎng guò ， wǒ zuó tiān bǎ bǐ jì fù xí le yī biàn 。 guān yú nà ge tí ， kě yǐ zhī dào shén me ？",
+            "transcriptVi": "Nam: Câu đầu tiên của bài thi Toán hôm nay khó quá, cậu làm đúng không? Nữ: Mình thấy không khó lắm, mình làm đúng rồi. Thầy giáo có giảng trên lớp, hôm qua mình đã ôn lại vở ghi một lượt. Câu hỏi: Có thể biết được điều gì về câu hỏi đó?",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 5 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là C: Câu đầu tiên trong bài thi Toán đã được thầy giáo giảng qua trên lớp, nhờ ôn lại vở ghi nên người nữ làm đúng (老师上课讲过)."
+          },
+          {
+            "id": "hsk3-l10-q6",
+            "num": 6,
+            "type": "listen_mcq",
+            "pageNum": 88,
+            "promptVi": "Câu 6 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-10.mp3",
+              "startSec": 331.2,
+              "endSec": 375.95
+            },
+            "transcriptZh": "听说这次考试你考得很好。在老师的帮助下，我的成绩提高了不少。为了准备这次考试，你每天复习多长时间？差不多三个小时。关于女的，可以知道什么？",
+            "transcriptPinyin": "tīng shuō zhè cì kǎo shì nǐ kǎo dé hěn hǎo 。 zài lǎo shī de bāng zhù xià ， wǒ de chéng jì tí gāo le bù shǎo 。 wèi le zhǔn bèi zhè cì kǎo shì ， nǐ měi tiān fù xí duō zhǎng shí jiān ？ chà bu duō sān gè xiǎo shí 。 guān yú nǚ de ， kě yǐ zhī dào shén me ？",
+            "transcriptVi": "Nam: Nghe nói kỳ thi lần này cậu làm bài rất tốt. Nữ: Nhờ sự giúp đỡ của thầy cô, điểm số của mình đã tiến bộ khá nhiều. Nam: Để chuẩn bị cho kỳ thi này, mỗi ngày cậu ôn tập bao lâu? Nữ: Khoảng ba tiếng đồng hồ. Câu hỏi: Có thể biết được điều gì về người nữ?",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 6 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là C: Nhờ sự giúp đỡ của thầy cô và ôn tập khoảng ba tiếng mỗi ngày, thành tích của người nữ đã cải thiện rõ rệt (在老师的帮助下，成绩提高了不少，每天复习差不多三个小时)."
+          },
+          {
+            "id": "hsk3-l10-q7",
+            "num": 7,
+            "type": "listen_mcq",
+            "pageNum": 88,
+            "promptVi": "Câu 7 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-10.mp3",
+              "startSec": 439.1,
+              "endSec": 473.55
+            },
+            "transcriptZh": "张明在学习上总是很认真，他每天做完作业以后还要再检查一遍。关于张明，可以知道什么？",
+            "transcriptPinyin": "zhāng míng zài xué xí shàng zǒng shì hěn rèn zhēn ， tā měi tiān zuò wán zuò yè yǐ hòu hái yào zài jiǎn chá yī biàn 。 guān yú zhāng míng ， kě yǐ zhī dào shén me ？",
+            "transcriptVi": "Trương Minh lúc nào cũng rất chăm chỉ trong học tập, ngày nào làm xong bài tập cậu ấy cũng kiểm tra lại một lượt nữa. Câu hỏi: Có thể biết được điều gì về Trương Minh?",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 7 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là A: Trương Minh học tập rất nghiêm túc, mỗi ngày làm xong bài tập đều kiểm tra lại thêm một lượt (每天做完作业以后还要再检查一遍)."
+          },
+          {
+            "id": "hsk3-l10-q8",
+            "num": 8,
+            "type": "listen_mcq",
+            "pageNum": 88,
+            "promptVi": "Câu 8 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-10.mp3",
+              "startSec": 485.85,
+              "endSec": 518.2
+            },
+            "transcriptZh": "我最喜欢中文课。在中文课上，老师会给我们讲中国历史，还会教我们唱中文歌。中文老师上课会教什么？",
+            "transcriptPinyin": "wǒ zuì xǐ huān zhōng wén kè 。 zài zhōng wén kè shàng ， lǎo shī huì gěi wǒ men jiǎng zhōng guó lì shǐ ， hái huì jiào wǒ men chàng zhōng wén gē 。 zhōng wén lǎo shī shàng kè huì jiào shén me ？",
+            "transcriptVi": "Tôi thích nhất là tiết tiếng Trung. Trong giờ tiếng Trung, thầy cô thường kể cho chúng tôi nghe về lịch sử Trung Quốc, còn dạy chúng tôi hát bài hát tiếng Trung nữa. Câu hỏi: Giáo viên tiếng Trung dạy gì trên lớp?",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 8 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là B: Trong tiết tiếng Trung, giáo viên kể về lịch sử Trung Quốc và dạy học sinh hát các bài hát tiếng Trung (讲中国历史，教唱中文歌)."
+          },
+          {
+            "id": "hsk3-l10-q9",
+            "num": 9,
+            "type": "listen_mcq",
+            "pageNum": 88,
+            "promptVi": "Câu 9 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-10.mp3",
+              "startSec": 530.55,
+              "endSec": 576.0
+            },
+            "transcriptZh": "姐姐今年高三。为了考一个好大学，她学习很认真。她每天早上六点起床，七点到学校，晚上七点才回家。吃完晚饭后，她还要看两个小时的书。在姐姐的影响下，弟弟学习也越来越认真，每天做完作业都要读十几页书。他说，希望也能跟姐姐一样，努力学习得到一个好成绩。关于姐姐，可以知道什么？",
+            "transcriptPinyin": "jiě jiě jīn nián gāo sān 。 wèi le kǎo yí gè hǎo dà xué ， tā xué xí hěn rèn zhēn 。 tā měi tiān zǎo shàng liù diǎn qǐ chuáng ， qī diǎn dào xué xiào ， wǎn shàng qī diǎn cái huí jiā 。 chī wán wǎn fàn hòu ， tā hái yào kàn liǎng gè xiǎo shí de shū 。 zài jiě jiě de yǐng xiǎng xià ， dì di xué xí yě yuè lái yuè rèn zhēn ， měi tiān zuò wán zuò yè dōu yào dú shí jǐ yè shū 。 tā shuō ， xī wàng yě néng gēn jiě jiě yī yàng ， nǔ lì xué xí dé dào yí gè hǎo chéng jì 。 guān yú jiě jiě ， kě yǐ zhī dào shén me ？",
+            "transcriptVi": "Chị gái năm nay học lớp 12. Để thi đỗ một trường đại học tốt, chị học rất chăm chỉ. Ngày nào chị cũng dậy lúc sáu giờ sáng, bảy giờ đến trường, bảy giờ tối mới về nhà. Ăn tối xong, chị vẫn đọc sách thêm hai tiếng nữa. Dưới ảnh hưởng của chị gái, em trai cũng học hành ngày càng chăm chỉ hơn, mỗi ngày làm xong bài tập đều đọc thêm hơn chục trang sách. Cậu bé nói hy vọng cũng giống như chị, cố gắng học tập để đạt kết quả tốt. Câu hỏi: Có thể biết được điều gì về người chị gái?",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 9 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là B: Chị gái học lớp 12, vì muốn đỗ đại học tốt nên học rất chăm chỉ, tối về ăn cơm xong còn đọc sách thêm hai tiếng (为了考一个好大学学习很认真，吃完晚饭后还要看两个小时的书)."
+          },
+          {
+            "id": "hsk3-l10-q10",
+            "num": 10,
+            "type": "listen_mcq",
+            "pageNum": 88,
+            "promptVi": "Câu 10 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-10.mp3",
+              "startSec": 588.2,
+              "endSec": 663.95
+            },
+            "transcriptZh": "姐姐今年高三。为了考一个好大学，她学习很认真。她每天早上六点起床，七点到学校，晚上七点才回家。吃完晚饭后，她还要看两个小时的书。在姐姐的影响下，弟弟学习也越来越认真，每天做完作业都要读十几页书。他说，希望也能跟姐姐一样，努力学习得到一个好成绩。",
+            "transcriptPinyin": "jiě jiě jīn nián gāo sān 。 wèi le kǎo yí gè hǎo dà xué ， tā xué xí hěn rèn zhēn 。 tā měi tiān zǎo shàng liù diǎn qǐ chuáng ， qī diǎn dào xué xiào ， wǎn shàng qī diǎn cái huí jiā 。 chī wán wǎn fàn hòu ， tā hái yào kàn liǎng gè xiǎo shí de shū 。 zài jiě jiě de yǐng xiǎng xià ， dì di xué xí yě yuè lái yuè rèn zhēn ， měi tiān zuò wán zuò yè dōu yào dú shí jǐ yè shū 。 tā shuō ， xī wàng yě néng gēn jiě jiě yī yàng ， nǔ lì xué xí dé dào yí gè hǎo chéng jì 。",
+            "transcriptVi": "Chị gái năm nay học lớp 12. Để thi đỗ một trường đại học tốt, chị học rất chăm chỉ. Ngày nào chị cũng dậy lúc sáu giờ sáng, bảy giờ đến trường, bảy giờ tối mới về nhà. Ăn tối xong, chị vẫn đọc sách thêm hai tiếng nữa. Dưới ảnh hưởng của chị gái, em trai cũng học hành ngày càng chăm chỉ hơn, mỗi ngày làm xong bài tập đều đọc thêm hơn chục trang sách. Cậu bé nói hy vọng cũng giống như chị, cố gắng học tập để đạt kết quả tốt.",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 10 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là B: Dưới ảnh hưởng của chị gái, người em trai học tập ngày càng chăm chỉ, mỗi ngày làm xong bài tập đều đọc thêm hơn chục trang sách và mong đạt thành tích tốt như chị (在姐姐的影响下，弟弟学习越来越认真，每天做完作业都要读十几页书)."
+          }
+        ]
+      },
+      {
+        "id": "hsk3-l10-read",
+        "skill": "reading",
+        "badge": "Đọc hiểu · Tr.89–91",
+        "titleVi": "Đọc hiểu (Nối câu · Điền từ · Đọc đoạn văn)",
+        "titleZh": "二、阅读（第11—24题）",
+        "pageRange": "89–91",
+        "guideVi": "Hoàn thành 14 câu Đọc hiểu từ câu 11 đến 24 trực tiếp trên trang sách.",
+        "questions": [
+          {
+            "id": "hsk3-l10-q11",
+            "num": 11,
+            "type": "read_sentence_match",
+            "pageNum": 89,
+            "promptVi": "Câu 11 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "D"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 89.",
+            "explanationVi": "Câu 11 bày tỏ muốn hỏi thầy Lý vài câu nhưng chưa biết lúc nào tiện. Câu D báo thầy hiện đang ở văn phòng và rủ bạn cùng đi gặp thầy ngay."
+          },
+          {
+            "id": "hsk3-l10-q12",
+            "num": 12,
+            "type": "read_sentence_match",
+            "pageNum": 89,
+            "promptVi": "Câu 12 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 89.",
+            "explanationVi": "Câu 12 hỏi lý do mỗi ngày đều dành nhiều thời gian học ngoại ngữ. Câu A trả lời mục tiêu muốn nâng cao trình độ trước khi ra nước ngoài."
+          },
+          {
+            "id": "hsk3-l10-q13",
+            "num": 13,
+            "type": "read_sentence_match",
+            "pageNum": 89,
+            "promptVi": "Câu 13 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "F"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 89.",
+            "explanationVi": "Câu 13 hỏi hai chị em có học cùng một trường không. Câu F xác nhận đúng và nói thêm người chị học lớp ba còn em gái học lớp hai."
+          },
+          {
+            "id": "hsk3-l10-q14",
+            "num": 14,
+            "type": "read_sentence_match",
+            "pageNum": 89,
+            "promptVi": "Câu 14 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 89.",
+            "explanationVi": "Câu 14 than phiền hay quên cách viết một chữ Hán. Câu C gợi ý cách ghi nhớ hiệu quả là chép vào vở và viết vài lượt mỗi ngày."
+          },
+          {
+            "id": "hsk3-l10-q15",
+            "num": 15,
+            "type": "read_sentence_match",
+            "pageNum": 89,
+            "promptVi": "Câu 15 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 89.",
+            "explanationVi": "Câu 15 rủ bạn cùng ôn tập vì sắp đến kỳ thi. Câu B tán thành và đề xuất hai người hỗ trợ qua lại ở hai môn toán và lịch sử."
+          },
+          {
+            "id": "hsk3-l10-q16",
+            "num": 16,
+            "type": "read_fill_blank",
+            "pageNum": 90,
+            "promptVi": "Câu 16 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "D"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 90.",
+            "explanationVi": "Ngữ cảnh tình cờ gặp lại thầy giáo thể dục cũ ở cổng trường cần động từ \"遇到\" (gặp phải/tình cờ gặp) ở đáp án D."
+          },
+          {
+            "id": "hsk3-l10-q17",
+            "num": 17,
+            "type": "read_fill_blank",
+            "pageNum": 90,
+            "promptVi": "Câu 17 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 90.",
+            "explanationVi": "Vế sau giải thích nguyên nhân là do không ôn tập cẩn thận, nên kết quả thi lần này rất kém, điền \"差\" (kém) ở đáp án A trong cụm \"考得很差\"."
+          },
+          {
+            "id": "hsk3-l10-q18",
+            "num": 18,
+            "type": "read_fill_blank",
+            "pageNum": 90,
+            "promptVi": "Câu 18 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "F"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 90.",
+            "explanationVi": "Vì đứng ở ngoài lớp học nên người nói không nghe rõ lời thầy giảng, chỗ trống điền \"清楚\" (rõ ràng) ở đáp án F để tạo cụm \"听不清楚\"."
+          },
+          {
+            "id": "hsk3-l10-q19",
+            "num": 19,
+            "type": "read_fill_blank",
+            "pageNum": 90,
+            "promptVi": "Câu 19 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 90.",
+            "explanationVi": "Khi được nhờ trả giúp sách cho thầy Lý, đáp án C \"当然\" (đương nhiên) ghép thành \"当然可以\" thể hiện sự đồng ý nhiệt tình."
+          },
+          {
+            "id": "hsk3-l10-q20",
+            "num": 20,
+            "type": "read_fill_blank",
+            "pageNum": 90,
+            "promptVi": "Câu 20 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 90.",
+            "explanationVi": "Thầy dặn học sinh ngày mai mang vở ghi các câu làm sai nộp cho thầy, nên dùng động từ \"要求\" (yêu cầu) ở đáp án B."
+          },
+          {
+            "id": "hsk3-l10-q21",
+            "num": 21,
+            "type": "read_passage_mcq",
+            "pageNum": 91,
+            "promptVi": "Câu 21 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 91.",
+            "explanationVi": "Đoạn văn cho biết thầy Trương dạy ngoại ngữ (không phải dạy nhạc), giảng bài rất dễ hiểu và hay cho nghe nhạc lúc giải lao nên học sinh đều quý thầy, khớp với đáp án C."
+          },
+          {
+            "id": "hsk3-l10-q22",
+            "num": 22,
+            "type": "read_passage_mcq",
+            "pageNum": 91,
+            "promptVi": "Câu 22 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 91.",
+            "explanationVi": "Hôm nay có tiết lịch sử nhưng người nói quên mang sách giáo khoa nên phải nhìn chung với bạn, vì vậy đáp án A (\"没带课本\") là đúng nhất."
+          },
+          {
+            "id": "hsk3-l10-q23",
+            "num": 23,
+            "type": "read_passage_mcq",
+            "pageNum": 91,
+            "promptVi": "Câu 23 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 91.",
+            "explanationVi": "Người kể tìm đến thầy Lý vì có mấy câu làm sai trong bài tập hôm qua chưa hiểu rõ và muốn hỏi lại, đúng với đáp án B (\"他有不明白的题\")."
+          },
+          {
+            "id": "hsk3-l10-q24",
+            "num": 24,
+            "type": "read_passage_mcq",
+            "pageNum": 91,
+            "promptVi": "Câu 24 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 91.",
+            "explanationVi": "Khi bước vào văn phòng, người kể thấy thầy Lý đang giảng bài cho mấy bạn học sinh khác, nên đáp án C (\"在给学生讲题\") mô tả chính xác việc thầy đang làm."
+          }
+        ]
+      },
+      {
+        "id": "hsk3-l10-write",
+        "skill": "writing",
+        "badge": "Viết chữ & Đặt câu · Tr.92–93",
+        "titleVi": "Viết chữ theo Pinyin & Nhìn tranh đặt câu (Câu 25–30)",
+        "titleZh": "三、书写（第25—30题）",
+        "pageRange": "92–93",
+        "guideVi": "Gõ 1 chữ Hán tương ứng ở câu 25–27; tự đặt câu hoàn chỉnh hoặc chụp ảnh vở ở câu 28–30.",
+        "questions": [
+          {
+            "id": "hsk3-l10-q25",
+            "num": 25,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 92,
+            "promptVi": "Câu 25 · Nhìn Pinyin phía trên chỗ trống để gõ đúng 1 chữ Hán.",
+            "acceptedAnswers": [
+              "把"
+            ],
+            "hintVi": "Đọc kỹ cả câu, kết hợp ngữ cảnh và phiên âm in phía trên để gõ đúng 1 chữ Hán còn thiếu.",
+            "explanationVi": "Chữ Hán chính xác: 把."
+          },
+          {
+            "id": "hsk3-l10-q26",
+            "num": 26,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 92,
+            "promptVi": "Câu 26 · Nhìn Pinyin phía trên chỗ trống để gõ đúng 1 chữ Hán.",
+            "acceptedAnswers": [
+              "复"
+            ],
+            "hintVi": "Đọc kỹ cả câu, kết hợp ngữ cảnh và phiên âm in phía trên để gõ đúng 1 chữ Hán còn thiếu.",
+            "explanationVi": "Chữ Hán chính xác: 复."
+          },
+          {
+            "id": "hsk3-l10-q27",
+            "num": 27,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 92,
+            "promptVi": "Câu 27 · Nhìn Pinyin phía trên chỗ trống để gõ đúng 1 chữ Hán.",
+            "acceptedAnswers": [
+              "句"
+            ],
+            "hintVi": "Đọc kỹ cả câu, kết hợp ngữ cảnh và phiên âm in phía trên để gõ đúng 1 chữ Hán còn thiếu.",
+            "explanationVi": "Chữ Hán chính xác: 句."
+          },
+          {
+            "id": "hsk3-l10-q28",
+            "num": 28,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 93,
+            "promptVi": "Câu 28 · Nhìn tranh và từ gợi ý để đặt câu tiếng Trung hoàn chỉnh (giáo viên sẽ chấm trực tiếp).",
+            "acceptedAnswers": [
+              "*"
+            ],
+            "hintVi": "Đặt 1 câu hoàn chỉnh có chứa từ gợi ý và chụp ảnh vở nếu viết tay.",
+            "explanationVi": "Mẫu câu tham khảo dùng 努力: 她学习一直很努力，成绩提高得很快。 / 只要努力练习，你的汉语水平一定会提高。 (Học viên tự đặt câu phù hợp với tranh hoặc chụp vở gửi thầy/cô.)"
+          },
+          {
+            "id": "hsk3-l10-q29",
+            "num": 29,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 93,
+            "promptVi": "Câu 29 · Nhìn tranh và từ gợi ý để đặt câu tiếng Trung hoàn chỉnh (giáo viên sẽ chấm trực tiếp).",
+            "acceptedAnswers": [
+              "*"
+            ],
+            "hintVi": "Đặt 1 câu hoàn chỉnh có chứa từ gợi ý và chụp ảnh vở nếu viết tay.",
+            "explanationVi": "Mẫu câu tham khảo dùng 后年: 我弟弟今年上初一，后年就要考高中了。 / 他们打算后年一起去北京留学。 (Học viên tự đặt câu phù hợp với tranh hoặc chụp vở gửi thầy/cô.)"
+          },
+          {
+            "id": "hsk3-l10-q30",
+            "num": 30,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 93,
+            "promptVi": "Câu 30 · Nhìn tranh và từ gợi ý để đặt câu tiếng Trung hoàn chỉnh (giáo viên sẽ chấm trực tiếp).",
+            "acceptedAnswers": [
+              "*"
+            ],
+            "hintVi": "Đặt 1 câu hoàn chỉnh có chứa từ gợi ý và chụp ảnh vở nếu viết tay.",
+            "explanationVi": "Mẫu câu tham khảo dùng 对话: 请大家先听一遍录音，再读下面的对话。 / 书上第五页的这个对话不太难，我已经看懂了。 (Học viên tự đặt câu phù hợp với tranh hoặc chụp vở gửi thầy/cô.)"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,1603 @@
+{
+  "key": "sgk:6b0300000000000000000003:11",
+  "courseId": "6b0300000000000000000003",
+  "lessonNum": 11,
+  "overlay": {
+    "key": "sgk:6b0300000000000000000003:11",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 11,
+    "documentMode": "sgk",
+    "titleVi": "SGK Bài 11: 看来我没办法解决这个问题 — Xem ra em không thể giải quyết vấn đề này",
+    "pages": [
+      {
+        "pdfPage": 108,
+        "printedPage": 96,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.096 · Bài khoá 1 & Từ mới 1",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 96.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l11-sgk-bk1",
+            "label": "Nghe Bài khoá 1",
+            "align": "center",
+            "pos": {
+              "x": 78.0,
+              "y": 33.5
+            },
+            "trackMatch": "11-1.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l11-sgk-tm1",
+            "label": "Nghe Từ mới 1",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 53.25
+            },
+            "trackMatch": "11-2.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l11-bk1-l1",
+            "trackMatch": "11-1.mp3",
+            "startSec": 0.7,
+            "endSec": 2.24,
+            "rect": {
+              "x": 14.74,
+              "y": 38.88,
+              "w": 23.38,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "会议下午几点",
+            "pinyin": "huì yì xià wǔ jǐ diǎn",
+            "textVi": "Vương Nhất Tuyết: Chiều nay mấy giờ bắt đầu cuộc họp nhỉ?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk1-l2",
+            "trackMatch": "11-1.mp3",
+            "startSec": 2.24,
+            "endSec": 4.84,
+            "rect": {
+              "x": 14.74,
+              "y": 43.6,
+              "w": 23.38,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "开始。今天下",
+            "pinyin": "kāi shǐ 。 jīn tiān xià",
+            "textVi": "Vương Nhất Tuyết: Chiều nay mấy giờ bắt đầu cuộc họp nhỉ?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk1-l3",
+            "trackMatch": "11-1.mp3",
+            "startSec": 4.84,
+            "endSec": 5.5,
+            "rect": {
+              "x": 14.83,
+              "y": 46.19,
+              "w": 12.72,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "午经理",
+            "pinyin": "wǔ jīng lǐ",
+            "textVi": "Vương Nhất Tuyết: Chiều nay mấy giờ bắt đầu cuộc họp nhỉ?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk1-l4",
+            "trackMatch": "11-1.mp3",
+            "startSec": 5.5,
+            "endSec": 7.08,
+            "rect": {
+              "x": 14.92,
+              "y": 50.98,
+              "w": 20.42,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "不在,不开会",
+            "pinyin": "bù zài , bù kāi huì",
+            "textVi": "Dương Đồng Lạc: Chiều nay giám đốc không có ở công ty nên không họp nữa.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk1-l5",
+            "trackMatch": "11-1.mp3",
+            "startSec": 7.08,
+            "endSec": 9.26,
+            "rect": {
+              "x": 14.65,
+              "y": 55.77,
+              "w": 21.86,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "了。那什么",
+            "pinyin": "le 。 nà shén me",
+            "textVi": "Dương Đồng Lạc: Chiều nay giám đốc không có ở công ty nên không họp nữa.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk1-l6",
+            "trackMatch": "11-1.mp3",
+            "startSec": 9.26,
+            "endSec": 11.48,
+            "rect": {
+              "x": 14.74,
+              "y": 58.29,
+              "w": 22.31,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "时候开会?后",
+            "pinyin": "shí hòu kāi huì ? hòu",
+            "textVi": "Dương Đồng Lạc: Chiều nay giám đốc không có ở công ty nên không họp nữa.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk1-l7",
+            "trackMatch": "11-1.mp3",
+            "startSec": 11.48,
+            "endSec": 12.84,
+            "rect": {
+              "x": 14.65,
+              "y": 60.81,
+              "w": 22.48,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "天上午十点,",
+            "pinyin": "tiān shàng wǔ shí diǎn ,",
+            "textVi": "Dương Đồng Lạc: Chiều nay giám đốc không có ở công ty nên không họp nữa.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk1-l8",
+            "trackMatch": "11-1.mp3",
+            "startSec": 13.22,
+            "endSec": 14.18,
+            "rect": {
+              "x": 14.92,
+              "y": 63.33,
+              "w": 14.87,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "会议地点",
+            "pinyin": "huì yì dì diǎn",
+            "textVi": "Dương Đồng Lạc: Chiều nay giám đốc không có ở công ty nên không họp nữa.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk1-l9",
+            "trackMatch": "11-1.mp3",
+            "startSec": 14.18,
+            "endSec": 15.44,
+            "rect": {
+              "x": 14.83,
+              "y": 68.05,
+              "w": 24.37,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "换到第一会议",
+            "pinyin": "huàn dào dì yī huì yì",
+            "textVi": "Vương Nhất Tuyết: Vậy khi nào sẽ họp đấy? Dương Đồng Lạc: 10 giờ sáng ngày kia, địa điểm họp đã được dời sang Phòng họp số 1. Em đang gửi email cho mọi người đây. Vương Nhất Tuyết: Trong cuộc họp, chúng ta dùng máy tính của phòng họp hay máy tính cá nhân vậy? Dương Đồng Lạc: Máy tính của phòng họp hay máy tính cá nhân đều được. Vương Nhất Tuyết: Vậy tới khi đó, chúng ta hãy tới sớm một chút, em kết nối máy tính hộ chị được không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk1-l10",
+            "trackMatch": "11-1.mp3",
+            "startSec": 15.44,
+            "endSec": 17.06,
+            "rect": {
+              "x": 14.65,
+              "y": 70.57,
+              "w": 24.99,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "室,我正在给大",
+            "pinyin": "shì , wǒ zhèng zài gěi dà",
+            "textVi": "Vương Nhất Tuyết: Vậy khi nào sẽ họp đấy? Dương Đồng Lạc: 10 giờ sáng ngày kia, địa điểm họp đã được dời sang Phòng họp số 1. Em đang gửi email cho mọi người đây. Vương Nhất Tuyết: Trong cuộc họp, chúng ta dùng máy tính của phòng họp hay máy tính cá nhân vậy? Dương Đồng Lạc: Máy tính của phòng họp hay máy tính cá nhân đều được. Vương Nhất Tuyết: Vậy tới khi đó, chúng ta hãy tới sớm một chút, em kết nối máy tính hộ chị được không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk1-l11",
+            "trackMatch": "11-1.mp3",
+            "startSec": 17.06,
+            "endSec": 19.24,
+            "rect": {
+              "x": 15.19,
+              "y": 73.09,
+              "w": 22.84,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "家发邮件。开",
+            "pinyin": "jiā fā yóu jiàn 。 kāi",
+            "textVi": "Vương Nhất Tuyết: Vậy khi nào sẽ họp đấy? Dương Đồng Lạc: 10 giờ sáng ngày kia, địa điểm họp đã được dời sang Phòng họp số 1. Em đang gửi email cho mọi người đây. Vương Nhất Tuyết: Trong cuộc họp, chúng ta dùng máy tính của phòng họp hay máy tính cá nhân vậy? Dương Đồng Lạc: Máy tính của phòng họp hay máy tính cá nhân đều được. Vương Nhất Tuyết: Vậy tới khi đó, chúng ta hãy tới sớm một chút, em kết nối máy tính hộ chị được không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk1-l12",
+            "trackMatch": "11-1.mp3",
+            "startSec": 19.24,
+            "endSec": 20.38,
+            "rect": {
+              "x": 14.65,
+              "y": 77.82,
+              "w": 24.9,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "会的时候,我",
+            "pinyin": "huì de shí hòu , wǒ",
+            "textVi": "Vương Nhất Tuyết: Vậy khi nào sẽ họp đấy? Dương Đồng Lạc: 10 giờ sáng ngày kia, địa điểm họp đã được dời sang Phòng họp số 1. Em đang gửi email cho mọi người đây. Vương Nhất Tuyết: Trong cuộc họp, chúng ta dùng máy tính của phòng họp hay máy tính cá nhân vậy? Dương Đồng Lạc: Máy tính của phòng họp hay máy tính cá nhân đều được. Vương Nhất Tuyết: Vậy tới khi đó, chúng ta hãy tới sớm một chút, em kết nối máy tính hộ chị được không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk1-l13",
+            "trackMatch": "11-1.mp3",
+            "startSec": 20.38,
+            "endSec": 21.48,
+            "rect": {
+              "x": 15.19,
+              "y": 80.34,
+              "w": 22.75,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "们用会议室的",
+            "pinyin": "men yòng huì yì shì de",
+            "textVi": "Vương Nhất Tuyết: Vậy khi nào sẽ họp đấy? Dương Đồng Lạc: 10 giờ sáng ngày kia, địa điểm họp đã được dời sang Phòng họp số 1. Em đang gửi email cho mọi người đây. Vương Nhất Tuyết: Trong cuộc họp, chúng ta dùng máy tính của phòng họp hay máy tính cá nhân vậy? Dương Đồng Lạc: Máy tính của phòng họp hay máy tính cá nhân đều được. Vương Nhất Tuyết: Vậy tới khi đó, chúng ta hãy tới sớm một chút, em kết nối máy tính hộ chị được không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk1-l14",
+            "trackMatch": "11-1.mp3",
+            "startSec": 21.48,
+            "endSec": 25.98,
+            "rect": {
+              "x": 14.74,
+              "y": 84.75,
+              "w": 67.83,
+              "h": 2.46
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "电脑还是自己的笔记本电脑。会议室的电",
+            "pinyin": "diàn nǎo hái shì zì jǐ de bǐ jì běn diàn nǎo 。 huì yì shì de diàn",
+            "textVi": "Vương Nhất Tuyết: Vậy khi nào sẽ họp đấy? Dương Đồng Lạc: 10 giờ sáng ngày kia, địa điểm họp đã được dời sang Phòng họp số 1. Em đang gửi email cho mọi người đây. Vương Nhất Tuyết: Trong cuộc họp, chúng ta dùng máy tính của phòng họp hay máy tính cá nhân vậy? Dương Đồng Lạc: Máy tính của phòng họp hay máy tính cá nhân đều được. Vương Nhất Tuyết: Vậy tới khi đó, chúng ta hãy tới sớm một chút, em kết nối máy tính hộ chị được không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk1-l15",
+            "trackMatch": "11-1.mp3",
+            "startSec": 25.98,
+            "endSec": 30.4,
+            "rect": {
+              "x": 14.56,
+              "y": 87.08,
+              "w": 71.05,
+              "h": 5.61
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "脑或者自己的电脑都可以。那到时候咱们",
+            "pinyin": "nǎo huò zhě zì jǐ de diàn nǎo dōu kě yǐ 。 nà dào shí hòu zán men",
+            "textVi": "Vương Nhất Tuyết: Vậy khi nào sẽ họp đấy? Dương Đồng Lạc: 10 giờ sáng ngày kia, địa điểm họp đã được dời sang Phòng họp số 1. Em đang gửi email cho mọi người đây. Vương Nhất Tuyết: Trong cuộc họp, chúng ta dùng máy tính của phòng họp hay máy tính cá nhân vậy? Dương Đồng Lạc: Máy tính của phòng họp hay máy tính cá nhân đều được. Vương Nhất Tuyết: Vậy tới khi đó, chúng ta hãy tới sớm một chút, em kết nối máy tính hộ chị được không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk1-l16",
+            "trackMatch": "11-1.mp3",
+            "startSec": 30.4,
+            "endSec": 33.56,
+            "rect": {
+              "x": 15.73,
+              "y": 92.88,
+              "w": 57.34,
+              "h": 1.57
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "早点过去,你帮我把电脑接好吧。",
+            "pinyin": "zǎo diǎn guò qù , nǐ bāng wǒ bǎ diàn nǎo jiē hǎo ba 。",
+            "textVi": "Vương Nhất Tuyết: Vậy khi nào sẽ họp đấy? Dương Đồng Lạc: 10 giờ sáng ngày kia, địa điểm họp đã được dời sang Phòng họp số 1. Em đang gửi email cho mọi người đây. Vương Nhất Tuyết: Trong cuộc họp, chúng ta dùng máy tính của phòng họp hay máy tính cá nhân vậy? Dương Đồng Lạc: Máy tính của phòng họp hay máy tính cá nhân đều được. Vương Nhất Tuyết: Vậy tới khi đó, chúng ta hãy tới sớm một chút, em kết nối máy tính hộ chị được không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm1-w1",
+            "trackMatch": "11-2.mp3",
+            "startSec": 0.45,
+            "endSec": 2.41,
+            "rect": {
+              "x": 41.48,
+              "y": 55.45,
+              "w": 51.72,
+              "h": 2.14
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "会议",
+            "pinyin": "huì yì",
+            "textVi": "dt. cuộc họp, hội nghị",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm1-w2",
+            "trackMatch": "11-2.mp3",
+            "startSec": 2.46,
+            "endSec": 4.42,
+            "rect": {
+              "x": 41.48,
+              "y": 57.84,
+              "w": 51.72,
+              "h": 2.33
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "经理",
+            "pinyin": "jīng lǐ",
+            "textVi": "dt. giám đốc",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm1-w3",
+            "trackMatch": "11-2.mp3",
+            "startSec": 4.47,
+            "endSec": 6.43,
+            "rect": {
+              "x": 41.48,
+              "y": 60.43,
+              "w": 51.72,
+              "h": 2.65
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "开会",
+            "pinyin": "kāi huì",
+            "textVi": "đgt. họp",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm1-w4",
+            "trackMatch": "11-2.mp3",
+            "startSec": 6.48,
+            "endSec": 8.43,
+            "rect": {
+              "x": 41.48,
+              "y": 63.33,
+              "w": 51.72,
+              "h": 2.65
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "后天",
+            "pinyin": "hòu tiān",
+            "textVi": "dt. ngày kia",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm1-w5",
+            "trackMatch": "11-2.mp3",
+            "startSec": 8.48,
+            "endSec": 10.44,
+            "rect": {
+              "x": 41.48,
+              "y": 66.23,
+              "w": 51.72,
+              "h": 2.71
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "后天",
+            "pinyin": "hòu tiān",
+            "textVi": "dt. ngày kia",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm1-w6",
+            "trackMatch": "11-2.mp3",
+            "startSec": 10.49,
+            "endSec": 12.45,
+            "rect": {
+              "x": 41.48,
+              "y": 69.19,
+              "w": 51.72,
+              "h": 2.65
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "地点",
+            "pinyin": "dì diǎn",
+            "textVi": "dt. địa điểm",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm1-w7",
+            "trackMatch": "11-2.mp3",
+            "startSec": 12.5,
+            "endSec": 14.46,
+            "rect": {
+              "x": 41.48,
+              "y": 72.09,
+              "w": 51.72,
+              "h": 2.65
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "发",
+            "pinyin": "fā",
+            "textVi": "đgt. gửi",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm1-w8",
+            "trackMatch": "11-2.mp3",
+            "startSec": 14.51,
+            "endSec": 16.47,
+            "rect": {
+              "x": 41.48,
+              "y": 74.98,
+              "w": 51.72,
+              "h": 2.65
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "笔记本电脑",
+            "pinyin": "bǐ jì běn diàn nǎo",
+            "textVi": "dt. máy tính xách tay",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm1-w9",
+            "trackMatch": "11-2.mp3",
+            "startSec": 16.52,
+            "endSec": 18.47,
+            "rect": {
+              "x": 41.48,
+              "y": 77.88,
+              "w": 51.72,
+              "h": 2.65
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "笔记本电脑",
+            "pinyin": "bǐ jì běn diàn nǎo",
+            "textVi": "dt. máy tính xách tay",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm1-w10",
+            "trackMatch": "11-2.mp3",
+            "startSec": 18.52,
+            "endSec": 20.48,
+            "rect": {
+              "x": 41.48,
+              "y": 80.78,
+              "w": 51.72,
+              "h": 3.59
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "或者",
+            "pinyin": "huò zhě",
+            "textVi": "liên. hoặc, hoặc là",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm1-w11",
+            "trackMatch": "11-2.mp3",
+            "startSec": 20.53,
+            "endSec": 22.49,
+            "rect": {
+              "x": 41.48,
+              "y": 84.63,
+              "w": 51.72,
+              "h": 6.93
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "或者",
+            "pinyin": "huò zhě",
+            "textVi": "liên. hoặc, hoặc là",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm1-w12",
+            "trackMatch": "11-2.mp3",
+            "startSec": 22.54,
+            "endSec": 24.5,
+            "rect": {
+              "x": 41.48,
+              "y": 91.81,
+              "w": 51.72,
+              "h": 2.84
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "或者",
+            "pinyin": "huò zhě",
+            "textVi": "liên. hoặc, hoặc là",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 110,
+        "printedPage": 98,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.098 · Bài khoá 2 & Từ mới 2",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l11-sgk-bk2",
+            "label": "Nghe Bài khoá 2",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 5.5
+            },
+            "trackMatch": "11-3.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l11-sgk-tm2",
+            "label": "Nghe Từ mới 2",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 29.13
+            },
+            "trackMatch": "11-4.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l11-bk2-l1",
+            "trackMatch": "11-3.mp3",
+            "startSec": 0.56,
+            "endSec": 1.71,
+            "rect": {
+              "x": 15.37,
+              "y": 8.44,
+              "w": 17.74,
+              "h": 1.95
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "电脑接好了吗",
+            "pinyin": "diàn nǎo jiē hǎo le ma",
+            "textVi": "Vương Nhất Tuyết: Máy tính đã kết nối xong chưa?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk2-l2",
+            "trackMatch": "11-3.mp3",
+            "startSec": 1.71,
+            "endSec": 5.35,
+            "rect": {
+              "x": 15.46,
+              "y": 12.73,
+              "w": 28.04,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "已经接好了。您开机看",
+            "pinyin": "yǐ jīng jiē hǎo le 。 nín kāi jī kàn",
+            "textVi": "Dương Đồng Lạc: Kết nối xong rồi. Chị thử bật lên xem có vấn đề gì không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk2-l3",
+            "trackMatch": "11-3.mp3",
+            "startSec": 5.35,
+            "endSec": 6.78,
+            "rect": {
+              "x": 15.19,
+              "y": 15.12,
+              "w": 20.51,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "看有没有问题。",
+            "pinyin": "kàn yǒu méi yǒu wèn tí 。",
+            "textVi": "Dương Đồng Lạc: Kết nối xong rồi. Chị thử bật lên xem có vấn đề gì không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk2-l4",
+            "trackMatch": "11-3.mp3",
+            "startSec": 8.32,
+            "endSec": 9.59,
+            "rect": {
+              "x": 15.1,
+              "y": 19.34,
+              "w": 23.29,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "现在什么都看不见",
+            "pinyin": "xiàn zài shén me dōu kàn bú jiàn",
+            "textVi": "Vương Nhất Tuyết: Hiện tại chị không nhìn thấy gì cả.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk2-l5",
+            "trackMatch": "11-3.mp3",
+            "startSec": 9.59,
+            "endSec": 13.44,
+            "rect": {
+              "x": 15.1,
+              "y": 23.63,
+              "w": 28.22,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "我检查一下哪里出问题",
+            "pinyin": "wǒ jiǎn chá yí xià nǎ lǐ chū wèn tí",
+            "textVi": "Dương Đồng Lạc: Để em kiểm tra xem chỗ nào có vấn đề. Chị hãy thử lại một lần nữa xem.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk2-l6",
+            "trackMatch": "11-3.mp3",
+            "startSec": 13.44,
+            "endSec": 16.14,
+            "rect": {
+              "x": 15.46,
+              "y": 26.21,
+              "w": 22.84,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "了。您再试一下。",
+            "pinyin": "le 。 nín zài shì yī xià 。",
+            "textVi": "Dương Đồng Lạc: Để em kiểm tra xem chỗ nào có vấn đề. Chị hãy thử lại một lần nữa xem.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk2-l7",
+            "trackMatch": "11-3.mp3",
+            "startSec": 17.24,
+            "endSec": 19.45,
+            "rect": {
+              "x": 15.1,
+              "y": 30.37,
+              "w": 29.47,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "看见了,但是听不见声音",
+            "pinyin": "kàn jiàn le , dàn shì tīng bú jiàn shēng yīn",
+            "textVi": "Vương Nhất Tuyết: Nhìn thấy rồi, nhưng không nghe thấy tiếng.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk2-l8",
+            "trackMatch": "11-3.mp3",
+            "startSec": 19.45,
+            "endSec": 21.46,
+            "rect": {
+              "x": 15.01,
+              "y": 34.59,
+              "w": 9.85,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "现在",
+            "pinyin": "xiàn zài",
+            "textVi": "Dương Đồng Lạc: Bây giờ thì sao?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk2-l9",
+            "trackMatch": "11-3.mp3",
+            "startSec": 21.46,
+            "endSec": 24.86,
+            "rect": {
+              "x": 15.1,
+              "y": 38.82,
+              "w": 28.13,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "呢?听得见声音,但是",
+            "pinyin": "ne ? tīng de jiàn shēng yīn , dàn shì",
+            "textVi": "Vương Nhất Tuyết: Chị có thể nghe thấy rồi, nhưng âm thanh quá nhỏ không nghe rõ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk2-l10",
+            "trackMatch": "11-3.mp3",
+            "startSec": 24.86,
+            "endSec": 26.92,
+            "rect": {
+              "x": 15.01,
+              "y": 41.4,
+              "w": 25.89,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "声音有点小,听不清楚",
+            "pinyin": "shēng yīn yǒu diǎn xiǎo , tīng bù qīng chǔ",
+            "textVi": "Vương Nhất Tuyết: Chị có thể nghe thấy rồi, nhưng âm thanh quá nhỏ không nghe rõ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk2-l11",
+            "trackMatch": "11-3.mp3",
+            "startSec": 26.92,
+            "endSec": 30.89,
+            "rect": {
+              "x": 15.01,
+              "y": 45.49,
+              "w": 29.03,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "看来我没办法解决这",
+            "pinyin": "kàn lái wǒ méi bàn fǎ jiě jué zhè",
+            "textVi": "Dương Đồng Lạc: Xem ra em không thể giải quyết được vấn đề này rồi, chỉ có thể nhờ người khác giúp thôi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk2-l12",
+            "trackMatch": "11-3.mp3",
+            "startSec": 30.89,
+            "endSec": 33.64,
+            "rect": {
+              "x": 15.19,
+              "y": 48.08,
+              "w": 28.85,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "个问题,只能找别人来帮",
+            "pinyin": "gè wèn tí , zhǐ néng zhǎo bié rén lái bāng",
+            "textVi": "Dương Đồng Lạc: Xem ra em không thể giải quyết được vấn đề này rồi, chỉ có thể nhờ người khác giúp thôi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk2-l13",
+            "trackMatch": "11-3.mp3",
+            "startSec": 33.64,
+            "endSec": 34.26,
+            "rect": {
+              "x": 15.01,
+              "y": 50.6,
+              "w": 12.36,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "帮忙了。",
+            "pinyin": "bāng máng le 。",
+            "textVi": "Dương Đồng Lạc: Xem ra em không thể giải quyết được vấn đề này rồi, chỉ có thể nhờ người khác giúp thôi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm2-w1",
+            "trackMatch": "11-4.mp3",
+            "startSec": 0.55,
+            "endSec": 2.86,
+            "rect": {
+              "x": 46.41,
+              "y": 32.33,
+              "w": 46.79,
+              "h": 2.27
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "看来",
+            "pinyin": "kàn lái",
+            "textVi": "đgt. xem ra, dường như, có vẻ như",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm2-w2",
+            "trackMatch": "11-4.mp3",
+            "startSec": 3.22,
+            "endSec": 5.47,
+            "rect": {
+              "x": 46.41,
+              "y": 34.85,
+              "w": 46.79,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "办法",
+            "pinyin": "bàn fǎ",
+            "textVi": "dt. biện pháp, cách",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm2-w3",
+            "trackMatch": "11-4.mp3",
+            "startSec": 5.92,
+            "endSec": 6.79,
+            "rect": {
+              "x": 46.41,
+              "y": 37.3,
+              "w": 46.79,
+              "h": 2.33
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "办法",
+            "pinyin": "bàn fǎ",
+            "textVi": "dt. biện pháp, cách",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm2-w4",
+            "trackMatch": "11-4.mp3",
+            "startSec": 7.18,
+            "endSec": 8.17,
+            "rect": {
+              "x": 46.41,
+              "y": 39.89,
+              "w": 46.79,
+              "h": 2.14
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "解决",
+            "pinyin": "jiě jué",
+            "textVi": "đgt. giải quyết",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm2-w5",
+            "trackMatch": "11-4.mp3",
+            "startSec": 8.45,
+            "endSec": 10.78,
+            "rect": {
+              "x": 46.41,
+              "y": 42.28,
+              "w": 46.79,
+              "h": 2.9
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "解决",
+            "pinyin": "jiě jué",
+            "textVi": "đgt. giải quyết",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm2-w6",
+            "trackMatch": "11-4.mp3",
+            "startSec": 11.16,
+            "endSec": 13.34,
+            "rect": {
+              "x": 46.41,
+              "y": 45.43,
+              "w": 46.79,
+              "h": 2.77
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "别人",
+            "pinyin": "bié rén",
+            "textVi": "đt. người khác",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm2-w7",
+            "trackMatch": "11-4.mp3",
+            "startSec": 13.71,
+            "endSec": 15.81,
+            "rect": {
+              "x": 46.41,
+              "y": 48.46,
+              "w": 46.79,
+              "h": 4.79
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "别人",
+            "pinyin": "bié rén",
+            "textVi": "đt. người khác",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 111,
+        "printedPage": 99,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.099 · Bài khoá 3 & Từ mới 3",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 96.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l11-sgk-bk3",
+            "label": "Nghe Bài khoá 3",
+            "align": "center",
+            "pos": {
+              "x": 69.0,
+              "y": 41.88
+            },
+            "trackMatch": "11-5.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l11-sgk-tm3",
+            "label": "Nghe Từ mới 3",
+            "align": "center",
+            "pos": {
+              "x": 46.0,
+              "y": 55.0
+            },
+            "trackMatch": "11-6.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l11-bk3-l1",
+            "trackMatch": "11-5.mp3",
+            "startSec": 0.78,
+            "endSec": 2.9,
+            "rect": {
+              "x": 19.67,
+              "y": 47.13,
+              "w": 27.32,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "同乐,你看见老张了吗",
+            "pinyin": "tóng lè , nǐ kàn jiàn lǎo zhāng le ma",
+            "textVi": "Vương Nhất Tuyết: Đồng Lạc, em có nhìn thấy anh Trương đâu không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk3-l2",
+            "trackMatch": "11-5.mp3",
+            "startSec": 2.9,
+            "endSec": 5.94,
+            "rect": {
+              "x": 19.49,
+              "y": 51.48,
+              "w": 31.27,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "老张没来,他说家里有点",
+            "pinyin": "lǎo zhāng méi lái , tā shuō jiā lǐ yǒu diǎn",
+            "textVi": "Dương Đồng Lạc: Anh Trương chưa đến. Anh ấy nói gia đình có một số việc cần phải giải quyết nên đã xin nghỉ phép rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk3-l3",
+            "trackMatch": "11-5.mp3",
+            "startSec": 5.94,
+            "endSec": 7.9,
+            "rect": {
+              "x": 19.49,
+              "y": 54.0,
+              "w": 20.6,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "事,所以请假了。",
+            "pinyin": "shì , suǒ yǐ qǐng jià le 。",
+            "textVi": "Dương Đồng Lạc: Anh Trương chưa đến. Anh ấy nói gia đình có một số việc cần phải giải quyết nên đã xin nghỉ phép rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk3-l4",
+            "trackMatch": "11-5.mp3",
+            "startSec": 8.58,
+            "endSec": 11.5,
+            "rect": {
+              "x": 19.4,
+              "y": 58.41,
+              "w": 31.36,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "好几个同事都休假了。开会",
+            "pinyin": "hǎo jǐ gè tóng shì dōu xiū jià le 。 kāi huì",
+            "textVi": "Vương Nhất Tuyết: Mấy đồng nghiệp đều nghỉ phép hết rồi, e rằng chị sẽ không thể hoàn thành tất cả công việc này trước cuộc họp mất.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk3-l5",
+            "trackMatch": "11-5.mp3",
+            "startSec": 11.5,
+            "endSec": 13.78,
+            "rect": {
+              "x": 19.4,
+              "y": 61.0,
+              "w": 30.55,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "前这么多工作,我怕干不",
+            "pinyin": "qián zhè me duō gōng zuò , wǒ pà gàn bù",
+            "textVi": "Vương Nhất Tuyết: Mấy đồng nghiệp đều nghỉ phép hết rồi, e rằng chị sẽ không thể hoàn thành tất cả công việc này trước cuộc họp mất.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk3-l6",
+            "trackMatch": "11-5.mp3",
+            "startSec": 13.78,
+            "endSec": 16.96,
+            "rect": {
+              "x": 19.49,
+              "y": 65.41,
+              "w": 31.27,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "完。12点多了,咱们先去",
+            "pinyin": "wán 。12 diǎn duō le , zán men xiān qù",
+            "textVi": "Dương Đồng Lạc: Đã hơn 12 giờ rồi, chúng ta đi ăn trưa trước đi. Sau khi ăn xong, em sẽ cùng chị hoàn thành những công việc này.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk3-l7",
+            "trackMatch": "11-5.mp3",
+            "startSec": 16.96,
+            "endSec": 19.81,
+            "rect": {
+              "x": 19.4,
+              "y": 67.99,
+              "w": 31.36,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "吃饭吧。吃完饭,我跟您一",
+            "pinyin": "chī fàn ba 。 chī wán fàn , wǒ gēn nín yī",
+            "textVi": "Dương Đồng Lạc: Đã hơn 12 giờ rồi, chúng ta đi ăn trưa trước đi. Sau khi ăn xong, em sẽ cùng chị hoàn thành những công việc này.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk3-l8",
+            "trackMatch": "11-5.mp3",
+            "startSec": 19.81,
+            "endSec": 22.92,
+            "rect": {
+              "x": 19.49,
+              "y": 70.51,
+              "w": 25.98,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "起把这些工作做完。你",
+            "pinyin": "qǐ bǎ zhè xiē gōng zuò zuò wán 。 nǐ",
+            "textVi": "Dương Đồng Lạc: Đã hơn 12 giờ rồi, chúng ta đi ăn trưa trước đi. Sau khi ăn xong, em sẽ cùng chị hoàn thành những công việc này.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk3-l9",
+            "trackMatch": "11-5.mp3",
+            "startSec": 22.92,
+            "endSec": 25.26,
+            "rect": {
+              "x": 19.49,
+              "y": 74.86,
+              "w": 31.53,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "先去吃,我想再干一会儿。",
+            "pinyin": "xiān qù chī , wǒ xiǎng zài gàn yī huì er 。",
+            "textVi": "Dương Đồng Lạc: Chị chưa xem email à? Giám đốc vẫn chưa về nên cuộc họp đã được dời sang tuần sau rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk3-l10",
+            "trackMatch": "11-5.mp3",
+            "startSec": 26.14,
+            "endSec": 28.44,
+            "rect": {
+              "x": 19.67,
+              "y": 77.44,
+              "w": 30.91,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "明天开会前要发到公司的",
+            "pinyin": "míng tiān kāi huì qián yào fā dào gōng sī de",
+            "textVi": "Dương Đồng Lạc: Chị chưa xem email à? Giám đốc vẫn chưa về nên cuộc họp đã được dời sang tuần sau rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk3-l11",
+            "trackMatch": "11-5.mp3",
+            "startSec": 28.44,
+            "endSec": 29.08,
+            "rect": {
+              "x": 19.58,
+              "y": 80.03,
+              "w": 9.76,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "邮箱里。",
+            "pinyin": "yóu xiāng lǐ 。",
+            "textVi": "Dương Đồng Lạc: Chị chưa xem email à? Giám đốc vẫn chưa về nên cuộc họp đã được dời sang tuần sau rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk3-l12",
+            "trackMatch": "11-5.mp3",
+            "startSec": 29.08,
+            "endSec": 32.72,
+            "rect": {
+              "x": 19.58,
+              "y": 84.37,
+              "w": 31.36,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "您没看到邮件吗?经理还没",
+            "pinyin": "nín méi kàn dào yóu jiàn ma ? jīng lǐ hái méi",
+            "textVi": "Vương Nhất Tuyết: Thế thì không phải vội nữa rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk3-l13",
+            "trackMatch": "11-5.mp3",
+            "startSec": 32.72,
+            "endSec": 34.9,
+            "rect": {
+              "x": 19.58,
+              "y": 86.89,
+              "w": 30.19,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "回来呢,下周才能开会。",
+            "pinyin": "huí lái ne , xià zhōu cái néng kāi huì 。",
+            "textVi": "Vương Nhất Tuyết: Thế thì không phải vội nữa rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk3-l14",
+            "trackMatch": "11-5.mp3",
+            "startSec": 35.86,
+            "endSec": 38.66,
+            "rect": {
+              "x": 19.67,
+              "y": 91.24,
+              "w": 30.64,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "那不着急了,走,吃饭去。",
+            "pinyin": "nà bù zháo jí le , zǒu , chī fàn qù 。",
+            "textVi": "Nào, đi ăn thôi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm3-w1",
+            "trackMatch": "11-6.mp3",
+            "startSec": 0.39,
+            "endSec": 1.33,
+            "rect": {
+              "x": 53.85,
+              "y": 65.22,
+              "w": 39.35,
+              "h": 3.65
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "请假",
+            "pinyin": "qǐng jià",
+            "textVi": "đgt. xin nghỉ, xin nghỉ phép",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm3-w2",
+            "trackMatch": "11-6.mp3",
+            "startSec": 1.79,
+            "endSec": 4.03,
+            "rect": {
+              "x": 53.85,
+              "y": 69.12,
+              "w": 39.35,
+              "h": 3.21
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "同事",
+            "pinyin": "tóng shì",
+            "textVi": "dt. đồng nghiệp",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm3-w3",
+            "trackMatch": "11-6.mp3",
+            "startSec": 4.39,
+            "endSec": 6.53,
+            "rect": {
+              "x": 53.85,
+              "y": 72.59,
+              "w": 39.35,
+              "h": 4.03
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "休假",
+            "pinyin": "xiū jià",
+            "textVi": "đgt. nghỉ phép",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm3-w4",
+            "trackMatch": "11-6.mp3",
+            "startSec": 6.86,
+            "endSec": 8.68,
+            "rect": {
+              "x": 53.85,
+              "y": 76.87,
+              "w": 39.35,
+              "h": 2.58
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "怕",
+            "pinyin": "pà",
+            "textVi": "đgt. sợ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm3-w5",
+            "trackMatch": "11-6.mp3",
+            "startSec": 9.15,
+            "endSec": 9.72,
+            "rect": {
+              "x": 53.85,
+              "y": 79.71,
+              "w": 39.35,
+              "h": 2.58
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "邮箱",
+            "pinyin": "yóu xiāng",
+            "textVi": "dt. hộp thư điện tử",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm3-w6",
+            "trackMatch": "11-6.mp3",
+            "startSec": 10.03,
+            "endSec": 10.96,
+            "rect": {
+              "x": 53.85,
+              "y": 82.55,
+              "w": 39.35,
+              "h": 2.08
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "老张",
+            "pinyin": "Lǎo Zhāng",
+            "textVi": "danh từ riêng. ông Trương, anh Trương",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm3-w7",
+            "trackMatch": "11-6.mp3",
+            "startSec": 11.25,
+            "endSec": 12.14,
+            "rect": {
+              "x": 53.85,
+              "y": 84.88,
+              "w": 39.35,
+              "h": 2.52
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "老张",
+            "pinyin": "Lǎo Zhāng",
+            "textVi": "danh từ riêng. ông Trương, anh Trương",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm3-w8",
+            "trackMatch": "11-6.mp3",
+            "startSec": 12.46,
+            "endSec": 14.57,
+            "rect": {
+              "x": 53.85,
+              "y": 87.65,
+              "w": 39.35,
+              "h": 6.74
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "老张",
+            "pinyin": "Lǎo Zhāng",
+            "textVi": "danh từ riêng. ông Trương, anh Trương",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 113,
+        "printedPage": 101,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.101 · Bài khoá 4 & Từ mới 4",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 4.4,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l11-sgk-bk4",
+            "label": "Nghe Bài khoá 4",
+            "align": "center",
+            "pos": {
+              "x": 72.0,
+              "y": 7.5
+            },
+            "trackMatch": "11-7.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l11-sgk-tm4",
+            "label": "Nghe Từ mới 4",
+            "align": "left",
+            "pos": {
+              "x": 76.0,
+              "y": 30.48
+            },
+            "trackMatch": "11-8.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l11-bk4-l1",
+            "trackMatch": "11-7.mp3",
+            "startSec": 0.93,
+            "endSec": 5.36,
+            "rect": {
+              "x": 22.09,
+              "y": 11.97,
+              "w": 44.44,
+              "h": 1.89
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "前几天上海的同事来北京了。一起吃",
+            "pinyin": "qián jǐ tiān shàng hǎi de tóng shì lái běi jīng le 。 yì qǐ chī",
+            "textVi": "Vài ngày trước, một số đồng nghiệp ở Thượng Hải đã đến Bắc Kinh.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk4-l2",
+            "trackMatch": "11-7.mp3",
+            "startSec": 5.36,
+            "endSec": 9.46,
+            "rect": {
+              "x": 16.45,
+              "y": 14.18,
+              "w": 49.99,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "饭时,他们跟我说,最近有不少同事去上",
+            "pinyin": "fàn shí , tā men gēn wǒ shuō , zuì jìn yǒu bù shǎo tóng shì qù shàng",
+            "textVi": "Lúc dùng bữa cùng nhau,",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk4-l3",
+            "trackMatch": "11-7.mp3",
+            "startSec": 9.46,
+            "endSec": 13.54,
+            "rect": {
+              "x": 16.54,
+              "y": 16.76,
+              "w": 48.56,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "海工作了。问我愿意不愿意,也去上海。",
+            "pinyin": "hǎi gōng zuò le 。 wèn wǒ yuàn yì bù yuàn yì , yě qù shàng hǎi 。",
+            "textVi": "họ nói với tôi rằng, gần đây rất nhiều đồng nghiệp đã chuyển đến Thượng Hải làm việc, hỏi tôi liệu có muốn đi Thượng Hải không.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk4-l4",
+            "trackMatch": "11-7.mp3",
+            "startSec": 14.7,
+            "endSec": 19.46,
+            "rect": {
+              "x": 16.54,
+              "y": 19.22,
+              "w": 49.99,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "我是这样想的。现在丈夫和孩子都在北京",
+            "pinyin": "wǒ shì zhè yàng xiǎng de 。 xiàn zài zhàng fū hé hái zi dōu zài běi jīng",
+            "textVi": "Tôi nghĩ như thế này: Hiện giờ, chồng và con tôi đều đang ở Bắc Kinh, công việc của Lưu Minh cực kì bận rộn,",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk4-l5",
+            "trackMatch": "11-7.mp3",
+            "startSec": 19.46,
+            "endSec": 26.82,
+            "rect": {
+              "x": 16.63,
+              "y": 21.68,
+              "w": 71.59,
+              "h": 2.27
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "刘明的工作很忙,小雪和小明也还小。我去别的城市工作",
+            "pinyin": "liú míng de gōng zuò hěn máng , xiǎo xuě hé xiǎo míng yě hái xiǎo 。 wǒ qù bié de chéng shì gōng zuò",
+            "textVi": "Tiểu Tuyết và Tiểu Minh vẫn còn nhỏ, nếu tôi đến thành phố khác làm việc thì buộc phải rời xa các con.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk4-l6",
+            "trackMatch": "11-7.mp3",
+            "startSec": 26.82,
+            "endSec": 34.04,
+            "rect": {
+              "x": 16.71,
+              "y": 24.2,
+              "w": 71.68,
+              "h": 2.27
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "就要离开他们。虽然去上海可能会有更好的机会,但是对我",
+            "pinyin": "jiù yào lí kāi tā men 。 suī rán qù shàng hǎi kě néng huì yǒu gèng hǎo de jī huì , dàn shì duì wǒ",
+            "textVi": "Mặc dù Thượng Hải có thể mang lại cơ hội nghề nghiệp tốt hơn,",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-bk4-l7",
+            "trackMatch": "11-7.mp3",
+            "startSec": 34.04,
+            "endSec": 40.58,
+            "rect": {
+              "x": 16.63,
+              "y": 26.78,
+              "w": 68.81,
+              "h": 2.27
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "来说,生活也很重要,我不愿意为工作或学习离开家人。",
+            "pinyin": "lái shuō , shēng huó yě hěn zhòng yào , wǒ bù yuàn yì wèi gōng zuò huò xué xí lí kāi jiā rén 。",
+            "textVi": "tôi không muốn vì công việc hay việc học mà phải rời xa gia đình.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm4-w1",
+            "trackMatch": "11-8.mp3",
+            "startSec": 0.55,
+            "endSec": 2.78,
+            "rect": {
+              "x": 9.31,
+              "y": 37.18,
+              "w": 39.35,
+              "h": 4.85
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "城市",
+            "pinyin": "chéng shì",
+            "textVi": "dt. thành phố",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm4-w2",
+            "trackMatch": "11-8.mp3",
+            "startSec": 3.03,
+            "endSec": 5.33,
+            "rect": {
+              "x": 9.31,
+              "y": 42.28,
+              "w": 39.35,
+              "h": 2.65
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "离开",
+            "pinyin": "lí kāi",
+            "textVi": "đgt. rời khỏi",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm4-w3",
+            "trackMatch": "11-8.mp3",
+            "startSec": 5.55,
+            "endSec": 7.69,
+            "rect": {
+              "x": 9.31,
+              "y": 45.18,
+              "w": 39.35,
+              "h": 2.65
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "机会",
+            "pinyin": "jī huì",
+            "textVi": "dt. cơ hội",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm4-w4",
+            "trackMatch": "11-8.mp3",
+            "startSec": 7.98,
+            "endSec": 10.14,
+            "rect": {
+              "x": 9.31,
+              "y": 48.08,
+              "w": 39.35,
+              "h": 4.22
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "生活",
+            "pinyin": "shēng huó",
+            "textVi": "dt./đgt. cuộc sống; sinh sống",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm4-w5",
+            "trackMatch": "11-8.mp3",
+            "startSec": 10.49,
+            "endSec": 12.87,
+            "rect": {
+              "x": 50.8,
+              "y": 37.18,
+              "w": 41.41,
+              "h": 4.66
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "生活",
+            "pinyin": "shēng huó",
+            "textVi": "dt./đgt. cuộc sống; sinh sống",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm4-w6",
+            "trackMatch": "11-8.mp3",
+            "startSec": 13.2,
+            "endSec": 14.73,
+            "rect": {
+              "x": 50.8,
+              "y": 42.09,
+              "w": 41.41,
+              "h": 2.65
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "或",
+            "pinyin": "huò",
+            "textVi": "liên. hoặc, hoặc là",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l11-tm4-w7",
+            "trackMatch": "11-8.mp3",
+            "startSec": 14.99,
+            "endSec": 16.44,
+            "rect": {
+              "x": 50.8,
+              "y": 44.99,
+              "w": 41.41,
+              "h": 2.65
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "或",
+            "pinyin": "huò",
+            "textVi": "liên. hoặc, hoặc là",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      }
+    ]
+  },
+  "worksheet": {
+    "key": "sgk:6b0300000000000000000003:11",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 11,
+    "titleZh": "看来我没办法解决这个问题",
+    "titleVi": "SGK Bài 11: Xem ra em không thể giải quyết vấn đề này",
+    "subtitleVi": "Nghe 4 bài khoá & 4 bảng từ mới kèm gạch chân đỏ chạy từng dòng theo giọng đọc.",
+    "sections": []
+  }
+}

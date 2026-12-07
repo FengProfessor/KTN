@@ -751,7 +751,7 @@ export const KTN_CULTURAL_1_1_PROGRAMS = deepFreeze({
   levels: {
     THPT: {
       classesCount: 6,
-      subjects: ['Sinh Học 10', 'Lịch Sử 10', 'Hóa Học 12', 'Toán 11', 'Hóa Học 10', 'Tiếng Anh 11'],
+      subjects: ['Toán', 'Ngữ văn', 'Tiếng Anh', 'Vật lý', 'Hóa học', 'Sinh học', 'Lịch sử', 'Ôn thi THPT'],
       classCodes: [
         'THPT-SINH10-01',
         'THPT-SU10-01',
@@ -760,25 +760,27 @@ export const KTN_CULTURAL_1_1_PROGRAMS = deepFreeze({
         'THPT-HOA10-01',
         'THPT-ANH11-01'
       ],
-      pricingTiers: {
-        firstMonthVnd: 1530000,
-        combo2MonthsPerMonthVnd: 1400000,
-        combo3MonthsPerMonthVnd: 820000
+      perSessionPricing: {
+        onlineStudentVndRange: '135.000đ – 160.000đ/buổi (60–75p)',
+        homeStudentVndRange: '200.000đ – 220.000đ/buổi (90p)',
+        bachelorTeacherVndRange: '220.000đ – 260.000đ/buổi (90p)',
+        seniorTeacherMasterVndRange: '270.000đ – 320.000đ/buổi (90–120p)'
       }
     },
     THCS: {
       classesCount: 4,
-      subjects: ['Toán 6', 'Toán 8', 'Ngữ Văn 7', 'Ngữ Văn 6'],
+      subjects: ['Toán', 'Ngữ văn', 'Tiếng Anh', 'Vật lý', 'Hóa học', 'KHTN', 'Ôn thi vào 10'],
       classCodes: ['CT11-TOAN6-01', 'CT11-TOAN8-01', 'CT11-VAN7-01', 'CT11-VAN6-01'],
-      pricingTiers: {
-        firstMonthVnd: 1250000,
-        combo2MonthsPerMonthVnd: 1100000,
-        combo3MonthsPerMonthVnd: 750000
+      perSessionPricing: {
+        onlineStudentVndRange: '125.000đ – 145.000đ/buổi (60–75p)',
+        homeStudentVndRange: '170.000đ – 190.000đ/buổi (90p)',
+        bachelorTeacherVndRange: '190.000đ – 230.000đ/buổi (90p)',
+        seniorTeacherMasterVndRange: '240.000đ – 280.000đ/buổi (90–120p)'
       }
     },
     TIEU_HOC: {
       classesCount: 6,
-      subjects: ['Toán 5', 'Tiếng Việt 4', 'Toán & Tiếng Việt 2', 'Tiếng Việt 2', 'Ngữ Văn 3'],
+      subjects: ['Toán', 'Tiếng Việt', 'Tiếng Anh', 'Ôn vào lớp 6'],
       classCodes: [
         'CT11-TOAN5-01',
         'CT11-TV4-01',
@@ -787,17 +789,18 @@ export const KTN_CULTURAL_1_1_PROGRAMS = deepFreeze({
         'CT11-TV2-01',
         'CT11-VAN3-01'
       ],
-      pricingTiers: {
-        firstMonthVnd: 1250000,
-        combo2MonthsPerMonthVnd: 1100000,
-        combo3MonthsPerMonthVnd: 750000
+      perSessionPricing: {
+        onlineStudentVndRange: '115.000đ – 130.000đ/buổi (60–75p)',
+        homeStudentVndRange: '150.000đ – 170.000đ/buổi (90p)',
+        bachelorTeacherVndRange: '180.000đ – 210.000đ/buổi (90p)',
+        seniorTeacherMasterVndRange: '220.000đ – 250.000đ/buổi (90–120p)'
       }
     }
   },
   scheduleStorage: 'ktn_classes + ktn_dlp_alerts (SCHED_CFG_{classCode}, Asia/Ho_Chi_Minh)',
   priceVnd: null,
   requiresAdvisorConfirmation: false,
-  note: 'Biểu giá chính thức lớp Văn hóa 1 kèm 1: THPT tháng đầu 1.530.000đ (combo 2 tháng mỗi tháng 1.400.000đ, combo 3 tháng mỗi tháng 820.000đ); THCS & Tiểu học tháng đầu 1.250.000đ (combo 2 tháng mỗi tháng 1.100.000đ, combo 3 tháng mỗi tháng 750.000đ). Tư vấn viên hỗ trợ kiểm tra môn học và khung giờ trống phù hợp.'
+  note: 'Biểu giá chuẩn Gia sư 1:1 Văn hóa (Lớp 1–12) theo buổi: Tiểu học (1–5) từ 115.000đ/buổi Online SV (150k–250k tại nhà/GV); THCS (6–9) từ 125.000đ/buổi Online SV (170k–280k tại nhà/GV); THPT (10–12) từ 135.000đ/buổi Online SV (200k–320k tại nhà/GV). Học thử buổi đầu miễn phí 45–60 phút, gửi ảnh thẻ SV/bằng cấp duyệt trước và đổi gia sư miễn phí nếu chưa hợp.'
 });
 
 export const KTN_POLICIES = deepFreeze({

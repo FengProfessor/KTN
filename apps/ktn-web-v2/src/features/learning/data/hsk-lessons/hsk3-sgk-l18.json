@@ -1,0 +1,1670 @@
+{
+  "key": "sgk:6b0300000000000000000003:18",
+  "courseId": "6b0300000000000000000003",
+  "lessonNum": 18,
+  "overlay": {
+    "key": "sgk:6b0300000000000000000003:18",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 18,
+    "documentMode": "sgk",
+    "titleVi": "SGK Bài 18: 我学会了包饺子 — Cháu đã học được cách gói sủi cảo",
+    "pages": [
+      {
+        "pdfPage": 176,
+        "printedPage": 164,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.164 · Bài khoá 1 & Từ mới 1",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 94.9
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l18-sgk-bk1",
+            "label": "Nghe Bài khoá 1",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 26.64
+            },
+            "trackMatch": "18-1.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l18-sgk-tm1",
+            "label": "Nghe Từ mới 1",
+            "align": "center",
+            "pos": {
+              "x": 72.0,
+              "y": 49.86
+            },
+            "trackMatch": "18-2.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l18-bk1-l1",
+            "trackMatch": "18-1.mp3",
+            "startSec": 0.7100000000000001,
+            "endSec": 2.86,
+            "rect": {
+              "x": 12.5,
+              "y": 33.59,
+              "w": 27.77,
+              "h": 2.27
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "我要在中国过年真开心",
+            "pinyin": "wǒ yào zài zhōng guó guò nián zhēn kāi xīn",
+            "textVi": "Bạch Gia Nguyệt: Em sẽ đón Tết Nguyên đán ở Trung Quốc, thật vui quá!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk1-l2",
+            "trackMatch": "18-1.mp3",
+            "startSec": 2.86,
+            "endSec": 4.12,
+            "rect": {
+              "x": 12.68,
+              "y": 36.48,
+              "w": 6.98,
+              "h": 1.89
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "第",
+            "pinyin": "dì",
+            "textVi": "Bạch Gia Nguyệt: Em sẽ đón Tết Nguyên đán ở Trung Quốc, thật vui quá!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk1-l3",
+            "trackMatch": "18-1.mp3",
+            "startSec": 4.12,
+            "endSec": 6.1,
+            "rect": {
+              "x": 12.77,
+              "y": 40.71,
+              "w": 27.59,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "一次请外国朋友来家里",
+            "pinyin": "yī cì qǐng wài guó péng yǒu lái jiā lǐ",
+            "textVi": "Lý Văn: Đây là lần đầu tiên anh mời một người bạn nước ngoài về nhà ăn Tết. Anh cũng thực sự rất vui. Bạch Gia Nguyệt: Các anh thường đón Tết như thế nào?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk1-l4",
+            "trackMatch": "18-1.mp3",
+            "startSec": 6.1,
+            "endSec": 8.0,
+            "rect": {
+              "x": 12.95,
+              "y": 43.29,
+              "w": 27.5,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "过春节,我也很高兴",
+            "pinyin": "guò chūn jié , wǒ yě hěn gāo xìng",
+            "textVi": "Lý Văn: Đây là lần đầu tiên anh mời một người bạn nước ngoài về nhà ăn Tết. Anh cũng thực sự rất vui. Bạch Gia Nguyệt: Các anh thường đón Tết như thế nào?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk1-l5",
+            "trackMatch": "18-1.mp3",
+            "startSec": 8.0,
+            "endSec": 9.48,
+            "rect": {
+              "x": 12.95,
+              "y": 45.94,
+              "w": 6.89,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "你们",
+            "pinyin": "nǐ men",
+            "textVi": "Lý Văn: Đây là lần đầu tiên anh mời một người bạn nước ngoài về nhà ăn Tết. Anh cũng thực sự rất vui. Bạch Gia Nguyệt: Các anh thường đón Tết như thế nào?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk1-l6",
+            "trackMatch": "18-1.mp3",
+            "startSec": 9.48,
+            "endSec": 11.78,
+            "rect": {
+              "x": 12.77,
+              "y": 50.47,
+              "w": 18.0,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "怎样过节?春",
+            "pinyin": "zěn yàng guò jié ? chūn",
+            "textVi": "Lý Văn: Tết Nguyên đán là ngày lễ quan trọng nhất ở Trung Quốc, bọn anh thường về nhà ăn Tết với gia đình.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk1-l7",
+            "trackMatch": "18-1.mp3",
+            "startSec": 11.78,
+            "endSec": 13.88,
+            "rect": {
+              "x": 12.86,
+              "y": 54.95,
+              "w": 27.59,
+              "h": 2.27
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "节是中国最重要的节日",
+            "pinyin": "jié shì zhōng guó zuì zhòng yào de jié rì",
+            "textVi": "Bạch Gia Nguyệt: Vậy anh và người thân thường làm gì vậy?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk1-l8",
+            "trackMatch": "18-1.mp3",
+            "startSec": 13.88,
+            "endSec": 16.42,
+            "rect": {
+              "x": 13.04,
+              "y": 57.47,
+              "w": 27.77,
+              "h": 2.27
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "我们一般会回家跟",
+            "pinyin": "wǒ men yì bān huì huí jiā gēn",
+            "textVi": "Bạch Gia Nguyệt: Vậy anh và người thân thường làm gì vậy?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk1-l9",
+            "trackMatch": "18-1.mp3",
+            "startSec": 16.42,
+            "endSec": 19.34,
+            "rect": {
+              "x": 12.95,
+              "y": 60.11,
+              "w": 17.91,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "家人一起过。那",
+            "pinyin": "jiā rén yì qǐ guò 。 nà",
+            "textVi": "Bạch Gia Nguyệt: Vậy anh và người thân thường làm gì vậy?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk1-l10",
+            "trackMatch": "18-1.mp3",
+            "startSec": 19.34,
+            "endSec": 21.03,
+            "rect": {
+              "x": 13.22,
+              "y": 64.59,
+              "w": 27.59,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "你跟家人会一起做什",
+            "pinyin": "nǐ gēn jiā rén huì yì qǐ zuò shén",
+            "textVi": "Lý Văn: Bọn anh sẽ vừa gói sủi cảo, vừa xem chương trình Gala Đêm hội mùa xuân, sau 12 giờ đêm thì mới đi ngủ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk1-l11",
+            "trackMatch": "18-1.mp3",
+            "startSec": 21.03,
+            "endSec": 22.92,
+            "rect": {
+              "x": 13.13,
+              "y": 67.36,
+              "w": 7.16,
+              "h": 1.89
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "么?我",
+            "pinyin": "me ? wǒ",
+            "textVi": "Lý Văn: Bọn anh sẽ vừa gói sủi cảo, vừa xem chương trình Gala Đêm hội mùa xuân, sau 12 giờ đêm thì mới đi ngủ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk1-l12",
+            "trackMatch": "18-1.mp3",
+            "startSec": 22.92,
+            "endSec": 25.28,
+            "rect": {
+              "x": 11.93,
+              "y": 71.77,
+              "w": 27.68,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "们家会一边包饺子,一",
+            "pinyin": "men jiā huì yī biān bāo jiǎo zi , yī",
+            "textVi": "Lý Văn: Bọn anh sẽ vừa gói sủi cảo, vừa xem chương trình Gala Đêm hội mùa xuân, sau 12 giờ đêm thì mới đi ngủ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk1-l13",
+            "trackMatch": "18-1.mp3",
+            "startSec": 25.28,
+            "endSec": 27.14,
+            "rect": {
+              "x": 13.22,
+              "y": 74.29,
+              "w": 25.98,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "边看春节联欢晚会,",
+            "pinyin": "biān kàn chūn jié lián huān wǎn huì ,",
+            "textVi": "Lý Văn: Bọn anh sẽ vừa gói sủi cảo, vừa xem chương trình Gala Đêm hội mùa xuân, sau 12 giờ đêm thì mới đi ngủ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk1-l14",
+            "trackMatch": "18-1.mp3",
+            "startSec": 27.66,
+            "endSec": 29.74,
+            "rect": {
+              "x": 11.93,
+              "y": 76.75,
+              "w": 29.03,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "一直到12点以后才睡",
+            "pinyin": "yì zhí dào 12 diǎn yǐ hòu cái shuì",
+            "textVi": "Lý Văn: Bọn anh sẽ vừa gói sủi cảo, vừa xem chương trình Gala Đêm hội mùa xuân, sau 12 giờ đêm thì mới đi ngủ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk1-l15",
+            "trackMatch": "18-1.mp3",
+            "startSec": 29.74,
+            "endSec": 31.68,
+            "rect": {
+              "x": 11.93,
+              "y": 79.46,
+              "w": 8.6,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "觉。听",
+            "pinyin": "jiào 。 tīng",
+            "textVi": "Lý Văn: Bọn anh sẽ vừa gói sủi cảo, vừa xem chương trình Gala Đêm hội mùa xuân, sau 12 giờ đêm thì mới đi ngủ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk1-l16",
+            "trackMatch": "18-1.mp3",
+            "startSec": 31.68,
+            "endSec": 34.04,
+            "rect": {
+              "x": 13.49,
+              "y": 83.81,
+              "w": 27.14,
+              "h": 2.27
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "起来很有意思,春节",
+            "pinyin": "qǐ lái hěn yǒu yì si , chūn jié",
+            "textVi": "Bạch Gia Nguyệt: Nghe có vẻ rất thú vị. Các anh được nghỉ Tết bao nhiêu ngày vậy?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk1-l17",
+            "trackMatch": "18-1.mp3",
+            "startSec": 34.04,
+            "endSec": 34.98,
+            "rect": {
+              "x": 12.2,
+              "y": 86.64,
+              "w": 14.06,
+              "h": 1.83
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "放几天假。",
+            "pinyin": "fàng jǐ tiān jià 。",
+            "textVi": "Bạch Gia Nguyệt: Nghe có vẻ rất thú vị. Các anh được nghỉ Tết bao nhiêu ngày vậy?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk1-l18",
+            "trackMatch": "18-1.mp3",
+            "startSec": 35.78,
+            "endSec": 37.04,
+            "rect": {
+              "x": 12.29,
+              "y": 91.18,
+              "w": 16.75,
+              "h": 1.95
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "大概七八天。",
+            "pinyin": "dà gài qī bā tiān 。",
+            "textVi": "Lý Văn: Khoảng 7, 8 ngày.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-tm1-w1",
+            "trackMatch": "18-2.mp3",
+            "startSec": 0.34,
+            "endSec": 2.73,
+            "rect": {
+              "x": 43.72,
+              "y": 53.06,
+              "w": 49.48,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "怎样",
+            "pinyin": "zěn yàng",
+            "textVi": "đại. thế nào",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-tm1-w2",
+            "trackMatch": "18-2.mp3",
+            "startSec": 3.4,
+            "endSec": 4.7,
+            "rect": {
+              "x": 43.72,
+              "y": 55.51,
+              "w": 49.48,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "过节",
+            "pinyin": "guò jié",
+            "textVi": "đgt. đón lễ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-tm1-w3",
+            "trackMatch": "18-2.mp3",
+            "startSec": 4.98,
+            "endSec": 5.92,
+            "rect": {
+              "x": 43.72,
+              "y": 57.97,
+              "w": 49.48,
+              "h": 4.28
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "节",
+            "pinyin": "jié",
+            "textVi": "dt. lễ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-tm1-w4",
+            "trackMatch": "18-2.mp3",
+            "startSec": 6.44,
+            "endSec": 8.18,
+            "rect": {
+              "x": 43.72,
+              "y": 62.51,
+              "w": 49.48,
+              "h": 2.65
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "节日",
+            "pinyin": "jié rì",
+            "textVi": "dt. ngày lễ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-tm1-w5",
+            "trackMatch": "18-2.mp3",
+            "startSec": 8.82,
+            "endSec": 11.05,
+            "rect": {
+              "x": 43.72,
+              "y": 65.41,
+              "w": 49.48,
+              "h": 2.58
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "联欢",
+            "pinyin": "lián huān",
+            "textVi": "đgt. liên hoan",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-tm1-w6",
+            "trackMatch": "18-2.mp3",
+            "startSec": 11.69,
+            "endSec": 12.56,
+            "rect": {
+              "x": 43.72,
+              "y": 68.24,
+              "w": 49.48,
+              "h": 2.71
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "大概",
+            "pinyin": "dà gài",
+            "textVi": "phó. khoảng, đại khái, chung chung",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-tm1-w7",
+            "trackMatch": "18-2.mp3",
+            "startSec": 12.73,
+            "endSec": 14.07,
+            "rect": {
+              "x": 43.72,
+              "y": 71.2,
+              "w": 49.48,
+              "h": 4.47
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "大概",
+            "pinyin": "dà gài",
+            "textVi": "phó. khoảng, đại khái, chung chung",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-tm1-w8",
+            "trackMatch": "18-2.mp3",
+            "startSec": 14.78,
+            "endSec": 17.23,
+            "rect": {
+              "x": 43.72,
+              "y": 75.93,
+              "w": 49.48,
+              "h": 2.39
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "春节",
+            "pinyin": "Chūn jié",
+            "textVi": "dt riêng. tết Nguyên đán",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-tm1-w9",
+            "trackMatch": "18-2.mp3",
+            "startSec": 17.72,
+            "endSec": 20.43,
+            "rect": {
+              "x": 43.72,
+              "y": 78.58,
+              "w": 49.48,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "春节",
+            "pinyin": "Chūn jié",
+            "textVi": "dt riêng. tết Nguyên đán",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 178,
+        "printedPage": 166,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.166 · Bài khoá 2 & Từ mới 2",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l18-sgk-bk2",
+            "label": "Nghe Bài khoá 2",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 5.5
+            },
+            "trackMatch": "18-3.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l18-sgk-tm2",
+            "label": "Nghe Từ mới 2",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 23.0
+            },
+            "trackMatch": "18-4.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l18-bk2-l1",
+            "trackMatch": "18-3.mp3",
+            "startSec": 0.86,
+            "endSec": 2.99,
+            "rect": {
+              "x": 14.56,
+              "y": 9.01,
+              "w": 28.67,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "张阿姨李叔叔,过年好",
+            "pinyin": "zhāng ā yí lǐ shū shū , guò nián hǎo",
+            "textVi": "Bạch Gia Nguyệt: Chúc mừng năm mới cô Trương và chú Lý ạ! Đây là quà cháu chuẩn bị cho cô chú, mong cô chú nhận giúp ạ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk2-l2",
+            "trackMatch": "18-3.mp3",
+            "startSec": 2.99,
+            "endSec": 5.1,
+            "rect": {
+              "x": 14.47,
+              "y": 11.59,
+              "w": 27.23,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "这是我准备的礼物,",
+            "pinyin": "zhè shì wǒ zhǔn bèi de lǐ wù ,",
+            "textVi": "Bạch Gia Nguyệt: Chúc mừng năm mới cô Trương và chú Lý ạ! Đây là quà cháu chuẩn bị cho cô chú, mong cô chú nhận giúp ạ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk2-l3",
+            "trackMatch": "18-3.mp3",
+            "startSec": 5.28,
+            "endSec": 5.94,
+            "rect": {
+              "x": 14.47,
+              "y": 14.24,
+              "w": 9.76,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "请收下。",
+            "pinyin": "qǐng shōu xià 。",
+            "textVi": "Bạch Gia Nguyệt: Chúc mừng năm mới cô Trương và chú Lý ạ! Đây là quà cháu chuẩn bị cho cô chú, mong cô chú nhận giúp ạ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk2-l4",
+            "trackMatch": "18-3.mp3",
+            "startSec": 7.52,
+            "endSec": 10.6,
+            "rect": {
+              "x": 13.37,
+              "y": 18.46,
+              "w": 29.65,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "谢谢佳月,你太客气了",
+            "pinyin": "xiè xiè jiā yuè , nǐ tài kè qì le",
+            "textVi": "Chú Lý: Cảm ơn Gia Nguyệt. Cháu thật khách sáo quá.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk2-l5",
+            "trackMatch": "18-3.mp3",
+            "startSec": 10.6,
+            "endSec": 15.12,
+            "rect": {
+              "x": 14.92,
+              "y": 22.87,
+              "w": 28.58,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "总听小文说起你,今天",
+            "pinyin": "zǒng tīng Xiǎo Wén shuō qǐ nǐ , jīn tiān",
+            "textVi": "Cô Trương: Tiểu Văn lúc nào cũng nhắc về cháu, hôm nay cuối cùng cũng có dịp gặp nhau rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk2-l6",
+            "trackMatch": "18-3.mp3",
+            "startSec": 15.12,
+            "endSec": 16.83,
+            "rect": {
+              "x": 14.83,
+              "y": 25.52,
+              "w": 23.2,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "终于有机会见面了",
+            "pinyin": "zhōng yú yǒu jī huì jiàn miàn le",
+            "textVi": "Cô Trương: Tiểu Văn lúc nào cũng nhắc về cháu, hôm nay cuối cùng cũng có dịp gặp nhau rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk2-l7",
+            "trackMatch": "18-3.mp3",
+            "startSec": 16.83,
+            "endSec": 19.9,
+            "rect": {
+              "x": 14.74,
+              "y": 29.74,
+              "w": 28.85,
+              "h": 2.33
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "谢谢您和叔叔,请我来",
+            "pinyin": "xiè xie nín hé shū shu , qǐng wǒ lái",
+            "textVi": "Bạch Gia Nguyệt: Cháu cảm ơn cô chú đã mời cháu tới nhà chơi ạ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk2-l8",
+            "trackMatch": "18-3.mp3",
+            "startSec": 19.9,
+            "endSec": 20.42,
+            "rect": {
+              "x": 15.01,
+              "y": 32.51,
+              "w": 9.67,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "家里做",
+            "pinyin": "jiā lǐ zuò",
+            "textVi": "Bạch Gia Nguyệt: Cháu cảm ơn cô chú đã mời cháu tới nhà chơi ạ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk2-l9",
+            "trackMatch": "18-3.mp3",
+            "startSec": 20.42,
+            "endSec": 24.12,
+            "rect": {
+              "x": 15.19,
+              "y": 36.67,
+              "w": 28.58,
+              "h": 2.33
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "客。桌子上有饮料,还",
+            "pinyin": "kè 。 zhuō zi shàng yǒu yǐn liào , hái",
+            "textVi": "Chú Lý: Trên bàn có nước suối và các loại đồ uống, cháu muốn uống gì thì cứ tự nhiên lấy nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk2-l10",
+            "trackMatch": "18-3.mp3",
+            "startSec": 24.12,
+            "endSec": 26.78,
+            "rect": {
+              "x": 15.01,
+              "y": 39.32,
+              "w": 28.85,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "有矿泉水,你想喝什么,",
+            "pinyin": "yǒu kuàng quán shuǐ , nǐ xiǎng hē shén me ,",
+            "textVi": "Chú Lý: Trên bàn có nước suối và các loại đồ uống, cháu muốn uống gì thì cứ tự nhiên lấy nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk2-l11",
+            "trackMatch": "18-3.mp3",
+            "startSec": 27.32,
+            "endSec": 27.86,
+            "rect": {
+              "x": 15.64,
+              "y": 41.9,
+              "w": 9.22,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "就自己",
+            "pinyin": "jiù zì jǐ",
+            "textVi": "Chú Lý: Trên bàn có nước suối và các loại đồ uống, cháu muốn uống gì thì cứ tự nhiên lấy nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk2-l12",
+            "trackMatch": "18-3.mp3",
+            "startSec": 27.86,
+            "endSec": 31.66,
+            "rect": {
+              "x": 15.19,
+              "y": 46.25,
+              "w": 27.23,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "拿。你先坐着看会电视",
+            "pinyin": "ná 。 nǐ xiān zuò zhe kàn huì diàn shì",
+            "textVi": "Cô Trương: Cháu ngồi xuống xem ti vi một lát. Sủi cảo sẽ gói xong ngay bây giờ thôi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk2-l13",
+            "trackMatch": "18-3.mp3",
+            "startSec": 31.66,
+            "endSec": 34.16,
+            "rect": {
+              "x": 15.19,
+              "y": 48.9,
+              "w": 23.29,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "饺子很快就包好",
+            "pinyin": "jiǎo zi hěn kuài jiù bāo hǎo",
+            "textVi": "Cô Trương: Cháu ngồi xuống xem ti vi một lát. Sủi cảo sẽ gói xong ngay bây giờ thôi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk2-l14",
+            "trackMatch": "18-3.mp3",
+            "startSec": 34.16,
+            "endSec": 37.04,
+            "rect": {
+              "x": 14.08,
+              "y": 53.12,
+              "w": 29.92,
+              "h": 2.27
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "了。我刚刚看视频学会了",
+            "pinyin": "le 。 wǒ gāng gāng kàn shì pín xué huì le",
+            "textVi": "Bạch Gia Nguyệt: Cháu đã học cách gói sủi cảo qua video, để cháu gói cùng cô chú nhé!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk2-l15",
+            "trackMatch": "18-3.mp3",
+            "startSec": 37.04,
+            "endSec": 39.38,
+            "rect": {
+              "x": 15.64,
+              "y": 55.7,
+              "w": 28.67,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "包饺子,我跟你们一起包",
+            "pinyin": "bāo jiǎo zi , wǒ gēn nǐ men yì qǐ bāo",
+            "textVi": "Bạch Gia Nguyệt: Cháu đã học cách gói sủi cảo qua video, để cháu gói cùng cô chú nhé!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk2-l16",
+            "trackMatch": "18-3.mp3",
+            "startSec": 39.38,
+            "endSec": 40.1,
+            "rect": {
+              "x": 15.73,
+              "y": 58.48,
+              "w": 6.8,
+              "h": 1.95
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "吧。",
+            "pinyin": "ba 。",
+            "textVi": "Bạch Gia Nguyệt: Cháu đã học cách gói sủi cảo qua video, để cháu gói cùng cô chú nhé!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-tm2-w1",
+            "trackMatch": "18-4.mp3",
+            "startSec": 0.9,
+            "endSec": 2.83,
+            "rect": {
+              "x": 46.68,
+              "y": 25.2,
+              "w": 46.52,
+              "h": 2.14
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "叔叔",
+            "pinyin": "shū shu",
+            "textVi": "dt. chú",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-tm2-w2",
+            "trackMatch": "18-4.mp3",
+            "startSec": 2.88,
+            "endSec": 4.81,
+            "rect": {
+              "x": 46.68,
+              "y": 27.6,
+              "w": 46.52,
+              "h": 2.39
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "叔叔",
+            "pinyin": "shū shu",
+            "textVi": "dt. chú",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-tm2-w3",
+            "trackMatch": "18-4.mp3",
+            "startSec": 4.86,
+            "endSec": 6.78,
+            "rect": {
+              "x": 46.68,
+              "y": 30.25,
+              "w": 46.52,
+              "h": 2.08
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "总",
+            "pinyin": "zǒng",
+            "textVi": "phó. luôn luôn",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-tm2-w4",
+            "trackMatch": "18-4.mp3",
+            "startSec": 6.83,
+            "endSec": 8.76,
+            "rect": {
+              "x": 46.68,
+              "y": 32.58,
+              "w": 46.52,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "起",
+            "pinyin": "qǐ",
+            "textVi": "đgt. (nói) đến (dùng sau động từ chỉ người hoặc vật liên quan)",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-tm2-w5",
+            "trackMatch": "18-4.mp3",
+            "startSec": 8.81,
+            "endSec": 10.74,
+            "rect": {
+              "x": 46.68,
+              "y": 35.03,
+              "w": 46.52,
+              "h": 12.67
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "见面",
+            "pinyin": "jiàn miàn",
+            "textVi": "đgt. gặp mặt",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-tm2-w6",
+            "trackMatch": "18-4.mp3",
+            "startSec": 10.79,
+            "endSec": 12.72,
+            "rect": {
+              "x": 46.68,
+              "y": 47.95,
+              "w": 46.52,
+              "h": 2.14
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "见面",
+            "pinyin": "jiàn miàn",
+            "textVi": "đgt. gặp mặt",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-tm2-w7",
+            "trackMatch": "18-4.mp3",
+            "startSec": 12.77,
+            "endSec": 14.69,
+            "rect": {
+              "x": 46.68,
+              "y": 50.35,
+              "w": 46.52,
+              "h": 2.58
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "矿泉水",
+            "pinyin": "kuàng quán shuǐ",
+            "textVi": "dt. nước khoáng, nước suối",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-tm2-w8",
+            "trackMatch": "18-4.mp3",
+            "startSec": 14.74,
+            "endSec": 16.67,
+            "rect": {
+              "x": 46.68,
+              "y": 53.18,
+              "w": 46.52,
+              "h": 3.09
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "刚刚",
+            "pinyin": "gāng gāng",
+            "textVi": "phó. vừa mới",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-tm2-w9",
+            "trackMatch": "18-4.mp3",
+            "startSec": 16.72,
+            "endSec": 18.65,
+            "rect": {
+              "x": 46.68,
+              "y": 56.52,
+              "w": 46.52,
+              "h": 4.03
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "刚刚",
+            "pinyin": "gāng gāng",
+            "textVi": "phó. vừa mới",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 180,
+        "printedPage": 168,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.168 · Bài khoá 3 & Từ mới 3",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l18-sgk-bk3",
+            "label": "Nghe Bài khoá 3",
+            "align": "center",
+            "pos": {
+              "x": 34.0,
+              "y": 5.8
+            },
+            "trackMatch": "18-5.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l18-sgk-tm3",
+            "label": "Nghe Từ mới 3",
+            "align": "center",
+            "pos": {
+              "x": 78.0,
+              "y": 7.2
+            },
+            "trackMatch": "18-6.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l18-bk3-l1",
+            "trackMatch": "18-5.mp3",
+            "startSec": 0.7100000000000001,
+            "endSec": 3.2,
+            "rect": {
+              "x": 14.3,
+              "y": 8.76,
+              "w": 29.47,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "这张照片是李文出国前照",
+            "pinyin": "zhè zhāng zhào piān shì lǐ wén chū guó qián zhào",
+            "textVi": "Bạch Gia Nguyệt: Có phải bức ảnh này được chụp trước khi Lý Văn ra nước ngoài không ạ?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk3-l2",
+            "trackMatch": "18-5.mp3",
+            "startSec": 3.2,
+            "endSec": 3.5,
+            "rect": {
+              "x": 14.38,
+              "y": 11.47,
+              "w": 9.76,
+              "h": 1.95
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "的吗?",
+            "pinyin": "de ma ?",
+            "textVi": "Bạch Gia Nguyệt: Có phải bức ảnh này được chụp trước khi Lý Văn ra nước ngoài không ạ?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk3-l3",
+            "trackMatch": "18-5.mp3",
+            "startSec": 4.08,
+            "endSec": 7.24,
+            "rect": {
+              "x": 14.56,
+              "y": 16.07,
+              "w": 30.1,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "对,这是他从北京出发时,",
+            "pinyin": "duì , zhè shì tā cóng běi jīng chū fā shí ,",
+            "textVi": "Cô Trương: Đúng vậy, đây là bức ảnh được chụp ở sân bay Bắc Kinh khi cả gia đình cô tiễn Lý Văn.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk3-l4",
+            "trackMatch": "18-5.mp3",
+            "startSec": 7.52,
+            "endSec": 10.74,
+            "rect": {
+              "x": 14.74,
+              "y": 18.59,
+              "w": 29.74,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "我们全家在机场照的。那",
+            "pinyin": "wǒ men quán jiā zài jī chǎng zhào de 。 nà",
+            "textVi": "Cô Trương: Đúng vậy, đây là bức ảnh được chụp ở sân bay Bắc Kinh khi cả gia đình cô tiễn Lý Văn.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk3-l5",
+            "trackMatch": "18-5.mp3",
+            "startSec": 10.74,
+            "endSec": 12.77,
+            "rect": {
+              "x": 13.19,
+              "y": 23.38,
+              "w": 22.31,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "是三四年前吧。是",
+            "pinyin": "shì sān sì nián qián ba 。 shì",
+            "textVi": "Bạch Gia Nguyệt: Là khoảng ba hoặc bốn năm trước rồi phải không ạ?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk3-l6",
+            "trackMatch": "18-5.mp3",
+            "startSec": 12.77,
+            "endSec": 15.96,
+            "rect": {
+              "x": 14.65,
+              "y": 28.1,
+              "w": 30.82,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "啊,时间过得真快,好像",
+            "pinyin": "a , shí jiān guò de zhēn kuài , hǎo xiàng",
+            "textVi": "Cô Trương: Đúng vậy, thời gian trôi nhanh thật đấy, cứ như mới ngày hôm qua vậy.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk3-l7",
+            "trackMatch": "18-5.mp3",
+            "startSec": 15.96,
+            "endSec": 17.98,
+            "rect": {
+              "x": 14.65,
+              "y": 30.69,
+              "w": 25.98,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "是不久前发生的一样。",
+            "pinyin": "shì bù jiǔ qián fā shēng de yī yàng 。",
+            "textVi": "Cô Trương: Đúng vậy, thời gian trôi nhanh thật đấy, cứ như mới ngày hôm qua vậy.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk3-l8",
+            "trackMatch": "18-5.mp3",
+            "startSec": 19.06,
+            "endSec": 21.04,
+            "rect": {
+              "x": 14.65,
+              "y": 35.41,
+              "w": 25.98,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "您一定特别想李文吧",
+            "pinyin": "nín yí dìng tè bié xiǎng lǐ wén ba",
+            "textVi": "Bạch Gia Nguyệt: Cô chắc nhớ Lý Văn lắm phải không ạ?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk3-l9",
+            "trackMatch": "18-5.mp3",
+            "startSec": 21.04,
+            "endSec": 28.0,
+            "rect": {
+              "x": 14.56,
+              "y": 40.08,
+              "w": 69.17,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "他刚离开家时,我很不习惯,只要几天不跟他视频就很想",
+            "pinyin": "tā gāng lí kāi jiā shí , wǒ hěn bù xí guàn , zhǐ yào jǐ tiān bù gēn tā shì pín jiù hěn xiǎng",
+            "textVi": "Cô Trương: Lúc nó mới đi xa nhà, cô không quen lắm, chỉ cần vài ngày không gọi video cho nó là cô rất nhớ nó.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk3-l10",
+            "trackMatch": "18-5.mp3",
+            "startSec": 28.0,
+            "endSec": 29.85,
+            "rect": {
+              "x": 14.74,
+              "y": 42.97,
+              "w": 6.98,
+              "h": 1.89
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "他。还",
+            "pinyin": "tā 。 hái",
+            "textVi": "Cô Trương: Lúc nó mới đi xa nhà, cô không quen lắm, chỉ cần vài ngày không gọi video cho nó là cô rất nhớ nó.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk3-l11",
+            "trackMatch": "18-5.mp3",
+            "startSec": 29.85,
+            "endSec": 34.54,
+            "rect": {
+              "x": 14.65,
+              "y": 47.39,
+              "w": 60.93,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "有最后一个学期就要毕业了,他很快就会回来了。",
+            "pinyin": "yǒu zuì hòu yí gè xué qī jiù yào bì yè le , tā hěn kuài jiù huì huí lái le 。",
+            "textVi": "Bạch Gia Nguyệt: Chỉ còn một học kỳ nữa thôi là anh ấy tốt nghiệp rồi. Anh ấy sẽ sớm trở về thôi ạ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-tm3-w1",
+            "trackMatch": "18-6.mp3",
+            "startSec": 0.68,
+            "endSec": 2.31,
+            "rect": {
+              "x": 46.86,
+              "y": 12.85,
+              "w": 46.34,
+              "h": 2.39
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "出发",
+            "pinyin": "chū fā",
+            "textVi": "đgt. xuất phát",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-tm3-w2",
+            "trackMatch": "18-6.mp3",
+            "startSec": 2.36,
+            "endSec": 3.99,
+            "rect": {
+              "x": 46.86,
+              "y": 15.5,
+              "w": 46.34,
+              "h": 2.52
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "不久",
+            "pinyin": "bù jiǔ",
+            "textVi": "cụm từ. không lâu",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-tm3-w3",
+            "trackMatch": "18-6.mp3",
+            "startSec": 4.04,
+            "endSec": 5.67,
+            "rect": {
+              "x": 46.86,
+              "y": 18.27,
+              "w": 46.34,
+              "h": 3.28
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "发生",
+            "pinyin": "fā shēng",
+            "textVi": "đgt. xảy ra",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-tm3-w4",
+            "trackMatch": "18-6.mp3",
+            "startSec": 5.72,
+            "endSec": 7.35,
+            "rect": {
+              "x": 46.86,
+              "y": 21.8,
+              "w": 46.34,
+              "h": 2.96
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "刚",
+            "pinyin": "gāng",
+            "textVi": "phó. vừa, vừa mới",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-tm3-w5",
+            "trackMatch": "18-6.mp3",
+            "startSec": 7.4,
+            "endSec": 9.04,
+            "rect": {
+              "x": 46.86,
+              "y": 25.02,
+              "w": 46.34,
+              "h": 2.46
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "只要",
+            "pinyin": "zhǐ yào",
+            "textVi": "liên. chỉ cần",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-tm3-w6",
+            "trackMatch": "18-6.mp3",
+            "startSec": 9.09,
+            "endSec": 10.72,
+            "rect": {
+              "x": 46.86,
+              "y": 27.73,
+              "w": 46.34,
+              "h": 2.46
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "学期",
+            "pinyin": "xué qī",
+            "textVi": "dt. học kỳ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-tm3-w7",
+            "trackMatch": "18-6.mp3",
+            "startSec": 10.77,
+            "endSec": 12.4,
+            "rect": {
+              "x": 46.86,
+              "y": 30.43,
+              "w": 46.34,
+              "h": 8.7
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "学期",
+            "pinyin": "xué qī",
+            "textVi": "dt. học kỳ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-tm3-w8",
+            "trackMatch": "18-6.mp3",
+            "startSec": 12.45,
+            "endSec": 14.08,
+            "rect": {
+              "x": 46.86,
+              "y": 39.38,
+              "w": 46.34,
+              "h": 5.73
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "毕业",
+            "pinyin": "bì yè",
+            "textVi": "đgt. tốt nghiệp",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-tm3-w9",
+            "trackMatch": "18-6.mp3",
+            "startSec": 14.13,
+            "endSec": 15.76,
+            "rect": {
+              "x": 46.86,
+              "y": 45.37,
+              "w": 46.34,
+              "h": 4.6
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "毕业",
+            "pinyin": "bì yè",
+            "textVi": "đgt. tốt nghiệp",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 181,
+        "printedPage": 169,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.169 · Bài khoá 4",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l18-sgk-bk4",
+            "label": "Nghe Bài khoá 4",
+            "align": "center",
+            "pos": {
+              "x": 72.0,
+              "y": 66.83
+            },
+            "trackMatch": "18-7.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l18-bk4-l1",
+            "trackMatch": "18-7.mp3",
+            "startSec": 0.52,
+            "endSec": 3.64,
+            "rect": {
+              "x": 22.18,
+              "y": 71.33,
+              "w": 35.93,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "这次来中国,我最高兴的是认",
+            "pinyin": "zhè cì lái zhōng guó , wǒ zuì gāo xìng de shì rèn",
+            "textVi": "Lần này đến Trung Quốc, điều khiến tôi hạnh phúc nhất là được làm quen với bố mẹ của Lý Văn. Họ đã cho tôi xem những bức ảnh chụp khi Lý Văn mới chào đời, còn kể cho tôi nghe nhiều câu chuyện thuở xưa của anh ấy.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk4-l2",
+            "trackMatch": "18-7.mp3",
+            "startSec": 3.64,
+            "endSec": 6.8,
+            "rect": {
+              "x": 16.18,
+              "y": 73.91,
+              "w": 41.39,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "识了李文的父母。他们给我看了李",
+            "pinyin": "shí le lǐ wén de fù mǔ 。 tā men gěi wǒ kàn le lǐ",
+            "textVi": "Khi còn học trung học phổ thông, Lý Văn muốn học ngành y nên đã học tập rất chăm chỉ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk4-l3",
+            "trackMatch": "18-7.mp3",
+            "startSec": 6.8,
+            "endSec": 10.08,
+            "rect": {
+              "x": 16.36,
+              "y": 76.43,
+              "w": 41.75,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "文出生时的照片,还给我讲了很多",
+            "pinyin": "wén chū shēng shí de zhào piān , hái gěi wǒ jiǎng le hěn duō",
+            "textVi": "Khi còn học trung học phổ thông, Lý Văn muốn học ngành y nên đã học tập rất chăm chỉ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk4-l4",
+            "trackMatch": "18-7.mp3",
+            "startSec": 10.08,
+            "endSec": 13.78,
+            "rect": {
+              "x": 16.54,
+              "y": 78.95,
+              "w": 41.48,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "他过去的故事。李文高中的时候想",
+            "pinyin": "tā guò qù de gù shì 。 lǐ wén gāo zhōng de shí hòu xiǎng",
+            "textVi": "Vào năm lớp 12, anh ấy giành được cơ hội đi du học nhờ thành tích học tập đặc biệt xuất sắc của mình.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk4-l5",
+            "trackMatch": "18-7.mp3",
+            "startSec": 13.78,
+            "endSec": 18.4,
+            "rect": {
+              "x": 16.36,
+              "y": 81.47,
+              "w": 41.48,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "学医,从那时起就努力学习。高三",
+            "pinyin": "xué yī , cóng nà shí qǐ jiù nǔ lì xué xí 。 gāo sān",
+            "textVi": "Vào năm lớp 12, anh ấy giành được cơ hội đi du học nhờ thành tích học tập đặc biệt xuất sắc của mình.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk4-l6",
+            "trackMatch": "18-7.mp3",
+            "startSec": 18.4,
+            "endSec": 21.95,
+            "rect": {
+              "x": 16.27,
+              "y": 83.99,
+              "w": 41.84,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "的时候,因为成绩特别好,他得到",
+            "pinyin": "de shí hòu , yīn wèi chéng jì tè bié hǎo , tā dé dào",
+            "textVi": "Qua câu chuyện của anh ấy,",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk4-l7",
+            "trackMatch": "18-7.mp3",
+            "startSec": 21.95,
+            "endSec": 28.66,
+            "rect": {
+              "x": 12.95,
+              "y": 86.52,
+              "w": 73.2,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "了出国留学的机会。在他身上我懂得了,只要一直坚持,就",
+            "pinyin": "le chū guó liú xué de jī huì 。 zài tā shēn shàng wǒ dǒng de le , zhǐ yào yì zhí jiān chí , jiù",
+            "textVi": "tôi học được rằng, chỉ cần luôn kiên trì, bạn có thể đạt được mục tiêu của mình.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-bk4-l8",
+            "trackMatch": "18-7.mp3",
+            "startSec": 28.66,
+            "endSec": 34.26,
+            "rect": {
+              "x": 16.27,
+              "y": 89.04,
+              "w": 68.36,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "能完成自己的目标。我相信,他以后一定会发展得更好。",
+            "pinyin": "néng wán chéng zì jǐ de mù biāo 。 wǒ xiāng xìn , tā yǐ hòu yí dìng huì fā zhǎn de gèng hǎo 。",
+            "textVi": "Tôi tin rằng, sau này anh ấy sẽ còn đạt được những điều tuyệt vời hơn nữa.",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 182,
+        "printedPage": 170,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.170 · Từ mới 4",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l18-sgk-tm4",
+            "label": "Nghe Từ mới 4",
+            "align": "left",
+            "pos": {
+              "x": 30.75,
+              "y": 6.8
+            },
+            "trackMatch": "18-8.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l18-tm4-w1",
+            "trackMatch": "18-8.mp3",
+            "startSec": 0.39,
+            "endSec": 2.5,
+            "rect": {
+              "x": 6.27,
+              "y": 11.22,
+              "w": 40.69,
+              "h": 2.02
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "过去",
+            "pinyin": "guò qù",
+            "textVi": "dt. quá khứ, trước kia",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-tm4-w2",
+            "trackMatch": "18-8.mp3",
+            "startSec": 2.89,
+            "endSec": 4.87,
+            "rect": {
+              "x": 6.27,
+              "y": 13.48,
+              "w": 40.69,
+              "h": 2.14
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "过去",
+            "pinyin": "guò qù",
+            "textVi": "dt. quá khứ, trước kia",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-tm4-w3",
+            "trackMatch": "18-8.mp3",
+            "startSec": 5.24,
+            "endSec": 6.95,
+            "rect": {
+              "x": 6.27,
+              "y": 15.88,
+              "w": 40.69,
+              "h": 2.39
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "懂得",
+            "pinyin": "dǒng de",
+            "textVi": "đgt. hiểu",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-tm4-w4",
+            "trackMatch": "18-8.mp3",
+            "startSec": 7.46,
+            "endSec": 9.54,
+            "rect": {
+              "x": 6.27,
+              "y": 18.53,
+              "w": 40.69,
+              "h": 3.97
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "完成",
+            "pinyin": "wán chéng",
+            "textVi": "đgt. hoàn thành",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-tm4-w5",
+            "trackMatch": "18-8.mp3",
+            "startSec": 9.85,
+            "endSec": 11.91,
+            "rect": {
+              "x": 49.1,
+              "y": 11.22,
+              "w": 43.11,
+              "h": 2.9
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "完成",
+            "pinyin": "wán chéng",
+            "textVi": "đgt. hoàn thành",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-tm4-w6",
+            "trackMatch": "18-8.mp3",
+            "startSec": 12.2,
+            "endSec": 14.22,
+            "rect": {
+              "x": 49.1,
+              "y": 14.37,
+              "w": 43.11,
+              "h": 2.27
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "发展",
+            "pinyin": "fā zhǎn",
+            "textVi": "đgt. phát triển",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l18-tm4-w7",
+            "trackMatch": "18-8.mp3",
+            "startSec": 14.49,
+            "endSec": 16.44,
+            "rect": {
+              "x": 49.1,
+              "y": 16.89,
+              "w": 43.11,
+              "h": 2.27
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "发展",
+            "pinyin": "fā zhǎn",
+            "textVi": "đgt. phát triển",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      }
+    ]
+  },
+  "worksheet": {
+    "key": "sgk:6b0300000000000000000003:18",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 18,
+    "titleZh": "我学会了包饺子",
+    "titleVi": "SGK Bài 18: Cháu đã học được cách gói sủi cảo",
+    "subtitleVi": "Nghe 4 bài khoá & 4 bảng từ mới kèm gạch chân đỏ chạy từng dòng theo giọng đọc.",
+    "sections": []
+  }
+}

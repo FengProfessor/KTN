@@ -46,27 +46,33 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
   const [loading, setLoading] = useState(false);
   const [showFairRulesModal, setShowFairRulesModal] = useState(false);
 
-  const loadLeaderboard = useCallback(async () => {
+  const activeClassCode = String(user?.classCode || profile?.classCode || '').trim();
+  const hasClassCode = Boolean(activeClassCode);
+
+  const loadLeaderboard = useCallback(async (opts?: { nocache?: boolean }) => {
     setLoading(true);
     try {
       const res = await fetchArenaLeaderboard({
         period,
         scope,
         track,
-        classCode: user?.classCode || profile?.classCode,
+        classCode: activeClassCode || undefined,
         myEmail: user?.email || profile?.studentEmail,
+        nocache: opts?.nocache,
       });
       setData(res);
     } finally {
       setLoading(false);
     }
-  }, [period, scope, track, user?.classCode, user?.email, profile?.classCode, profile?.studentEmail]);
+  }, [period, scope, track, activeClassCode, user?.email, profile?.studentEmail]);
 
   useEffect(() => {
     loadLeaderboard();
-  }, [loadLeaderboard]);
+  }, [loadLeaderboard, profile?.totalArenaPoints, profile?.mmr]);
 
   const entries = data?.entries || [];
+  const me = data?.me || null;
+  const meInEntries = Boolean(me && entries.some((e) => e.isMe || e.studentEmail === me.studentEmail));
   const cohort = data?.cohort || null;
   const rival = data?.rival || null;
   const classCup = data?.classCup || [];
@@ -111,7 +117,7 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
             </button>
             <button
               type="button"
-              onClick={loadLeaderboard}
+              onClick={() => loadLeaderboard({ nocache: true })}
               className="inline-flex items-center gap-1 rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -201,13 +207,15 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
             <button
               type="button"
               data-testid="lb-scope-class"
-              onClick={() => setScope('class')}
+              disabled={!hasClassCode}
+              title={!hasClassCode ? 'Tài khoản chưa gắn lớp học' : undefined}
+              onClick={() => hasClassCode && setScope('class')}
               className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 ${
                 scope === 'class' ? 'bg-amber-100 text-amber-950' : 'text-stone-600'
-              }`}
+              } ${!hasClassCode ? 'cursor-not-allowed opacity-50' : ''}`}
             >
               <Users className="h-3.5 w-3.5 shrink-0" />
-              Lớp {user?.classCode || profile?.classCode || 'của bạn'}
+              Lớp {activeClassCode || 'của bạn'}
             </button>
           </div>
 
@@ -257,7 +265,7 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
               Người bạn xếp ngay trên (#{rival.rank}):{' '}
               <strong className="text-red-900">{rival.displayName}</strong> — Chỉ cần thêm{' '}
               <span className="rounded bg-emerald-100 px-1.5 py-0.5 font-mono font-black text-emerald-800">
-                +{rival.gapPoints} điểm
+                {track === 'pvp' ? `+${rival.gapMmr} Khoa Bảng` : `+${rival.gapPoints} điểm`}
               </span>{' '}
               để vượt lên!
             </span>
@@ -571,13 +579,49 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
                   {entries.length === 0 && (
                     <tr>
                       <td colSpan={6} className="px-4 py-8 text-center text-sm text-stone-500">
-                        Chưa có lượt thi đấu trong kỳ này. Hãy là người đầu tiên ghi tên lên Bảng Vàng!
+                        {scope === 'class' && !hasClassCode
+                          ? 'Tài khoản của bạn chưa gắn lớp học nên chưa có bảng xếp hạng theo lớp.'
+                          : 'Chưa có lượt thi đấu trong kỳ này. Hãy là người đầu tiên ghi tên lên Bảng Vàng!'}
                       </td>
                     </tr>
                   )}
                 </tbody>
               </table>
             </div>
+
+            {me && !meInEntries && (
+              <div
+                data-testid="leaderboard-my-pinned-row"
+                className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-amber-300 bg-amber-50/90 px-3 py-2.5 text-sm sm:px-4"
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="font-mono font-black text-red-900">#{me.rank}</span>
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-red-100 text-[11px] font-black text-red-900">
+                    {me.avatarInitials}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate font-bold text-stone-900">
+                      {me.displayName}{' '}
+                      <span className="ml-1 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-800">
+                        Hạng của bạn
+                      </span>
+                    </p>
+                    <p className="truncate text-[11px] text-stone-600">
+                      {me.classCode || 'KTN'} · {me.rankTier.emoji} {me.rankTier.nameVi} · {me.mmr}
+                    </p>
+                  </div>
+                </div>
+                <div className="shrink-0 text-right">
+                  <p className="font-mono text-sm font-black text-red-900">{me.arenaPoints} điểm</p>
+                  <p className="font-mono text-[11px] text-stone-600">
+                    Cấp {me.bestDifficulty}
+                    {me.pvpWins + me.pvpLosses > 0
+                      ? ` · ${me.pvpWins} thắng / ${me.pvpLosses} thua`
+                      : ''}
+                  </p>
+                </div>
+              </div>
+            )}
 
             {onChallengePvP && (
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-200 bg-[#FAF6F0] px-4 py-3">

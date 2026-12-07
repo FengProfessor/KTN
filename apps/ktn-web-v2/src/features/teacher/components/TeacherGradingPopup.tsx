@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { ktnApi, resolveUploadedMediaUrl } from '@/services/api/ktnApiClient';
+import { CANONICAL_IZTEACH_COURSE_TITLES } from '@/lib/utils';
 import { useUiStore } from '@/stores/useUiStore';
 import type { KtnHomework, KtnStudentRecord } from '@/types/ktn.types';
 
@@ -113,6 +114,11 @@ export const TeacherGradingPopup: React.FC<TeacherGradingPopupProps> = ({
   const sessionNum =
     unsubmittedContext?.sessionNum ||
     (homework ? (homework.lesson_num >= 100 ? Math.floor(homework.lesson_num / 100) : homework.lesson_num) : 1);
+  const webCourseShortTitle =
+    !classCode && homework?.course_id
+      ? CANONICAL_IZTEACH_COURSE_TITLES[String(homework.course_id).toLowerCase()]?.shortTitle ||
+        tr('Khóa học Web', 'Web Course')
+      : '';
 
   const submittedAttachments = (() => {
     if (!homework) return [];
@@ -306,10 +312,16 @@ export const TeacherGradingPopup: React.FC<TeacherGradingPopupProps> = ({
               <span className="truncate font-display text-sm font-extrabold text-stone-900">
                 {studentName}
               </span>
-              {classCode && (
+              {classCode ? (
                 <span className="rounded bg-stone-200 px-1.5 py-0.5 text-[10px] font-bold text-stone-700">
                   {classCode} · {tr('Buổi', 'Session')} {sessionNum}
                 </span>
+              ) : (
+                webCourseShortTitle && (
+                  <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
+                    {webCourseShortTitle} · {tr('Bài', 'Lesson')} {sessionNum}
+                  </span>
+                )
               )}
               {homework ? (
                 homework.status === 'graded' ? (
@@ -472,11 +484,12 @@ export const TeacherGradingPopup: React.FC<TeacherGradingPopupProps> = ({
                   {textAnswer && (
                     <p className="whitespace-pre-wrap font-medium text-stone-900">{textAnswer}</p>
                   )}
-                  {homework.student_note && (
-                    <p className="mt-1 text-[11px] text-stone-600">
-                      <strong>{tr('Ghi chú HS:', 'Note:')}</strong> {homework.student_note}
-                    </p>
-                  )}
+                  {homework.student_note &&
+                    homework.student_note.trim() !== textAnswer.trim() && (
+                      <p className="mt-1 text-[11px] text-stone-600">
+                        <strong>{tr('Ghi chú HS:', 'Note:')}</strong> {homework.student_note}
+                      </p>
+                    )}
                 </div>
               )}
             </div>

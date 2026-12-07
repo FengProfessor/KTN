@@ -37,6 +37,8 @@ export const DEMO_USERS: Record<string, KtnUserSession> = {
     hasOnlineCourses: true,
     onlineCourses: [
       { id: '6adadba969897b0002482ca5', code: 'HSK1-30', title: 'Khóa học Tiêu Chuẩn New HSK 1 (3.0)', shortTitle: 'HSK1 3.0' },
+      { id: '6af2d9719a8b000002ad4bc0', code: 'HSK2-30', title: 'Khóa học Tiêu Chuẩn New HSK 2 (3.0)', shortTitle: 'HSK2 3.0' },
+      { id: '6b0300000000000000000003', code: 'HSK3-30', title: 'Khóa học Tiêu Chuẩn New HSK 3 (3.0)', shortTitle: 'HSK3 3.0' },
       { id: '65e7704a9ea90c00080d5195', code: 'CFK-01', title: 'Chinese For Kids (Khóa học cho bé 5 – 6 tuổi)', shortTitle: 'Chinese For Kids' }
     ],
     studentCase: 'both'
@@ -53,6 +55,8 @@ export const DEMO_USERS: Record<string, KtnUserSession> = {
     hasOnlineCourses: true,
     onlineCourses: [
       { id: '6adadba969897b0002482ca5', code: 'HSK1-30', title: 'Khóa học Tiêu Chuẩn New HSK 1 (3.0)', shortTitle: 'HSK1 3.0' },
+      { id: '6af2d9719a8b000002ad4bc0', code: 'HSK2-30', title: 'Khóa học Tiêu Chuẩn New HSK 2 (3.0)', shortTitle: 'HSK2 3.0' },
+      { id: '6b0300000000000000000003', code: 'HSK3-30', title: 'Khóa học Tiêu Chuẩn New HSK 3 (3.0)', shortTitle: 'HSK3 3.0' },
       { id: '65e7704a9ea90c00080d5195', code: 'CFK-01', title: 'Chinese For Kids (Khóa học cho bé 5 – 6 tuổi)', shortTitle: 'Chinese For Kids' }
     ],
     studentCase: 'online_only'
@@ -173,7 +177,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   async logout() {
-    ++authEpoch;
+    const logoutEpoch = ++authEpoch;
     restoreInFlight = null;
     const tokenToRevoke =
       getStoredSession()?.token || get().authUser?.token || get().user?.token || '';
@@ -195,21 +199,23 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       await ktnApi.logout(tokenToRevoke || undefined);
     } finally {
-      clearStoredSession();
-      clearConsultationStaffToken();
-      useUiStore.getState().resetSessionUiState();
-      try {
-        sessionStorage.removeItem('ktn_post_login_redirect');
-      } catch {
-        // ignore
+      if (logoutEpoch === authEpoch) {
+        clearStoredSession();
+        clearConsultationStaffToken();
+        useUiStore.getState().resetSessionUiState();
+        try {
+          sessionStorage.removeItem('ktn_post_login_redirect');
+        } catch {
+          // ignore
+        }
+        set({
+          user: null,
+          authUser: null,
+          isLoading: false,
+          isRestoring: false,
+          error: null
+        });
       }
-      set({
-        user: null,
-        authUser: null,
-        isLoading: false,
-        isRestoring: false,
-        error: null
-      });
     }
   },
 
@@ -252,7 +258,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       try {
         const verified = await ktnApi.verifySession();
         if (epochAtStart !== authEpoch || get().isLoading) {
-          set({ isRestoring: false });
+          if (epochAtStart === authEpoch) {
+            set({ isRestoring: false });
+          }
           return get().user;
         }
         set({
@@ -261,7 +269,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           isRestoring: false
         });
         return verified;
+      } catch {
+        if (epochAtStart === authEpoch) {
+          set({ isRestoring: false });
+        }
+        return null;
       } finally {
+        if (epochAtStart === authEpoch && get().isRestoring) {
+          set({ isRestoring: false });
+        }
         if (restoreInFlight === currentPromise) {
           restoreInFlight = null;
         }

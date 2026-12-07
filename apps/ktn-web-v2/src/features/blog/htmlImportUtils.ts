@@ -407,6 +407,7 @@ export async function sanitizeClientHtml(
             'href', 'target', 'rel', 'src', 'alt', 'title', 'width', 'height',
             'loading', 'decoding', 'colspan', 'rowspan', 'open', 'frameborder',
             'allow', 'allowfullscreen', 'sandbox', 'class', 'data-ktn-callout', 'data-ktn-cta',
+            'data-ktn-width', 'data-ktn-layout', 'data-ktn-media-text', 'data-ktn-ratio', 'data-ktn-media-slot',
           ],
           FORBID_TAGS: ['script', 'style', 'object', 'embed', 'form', 'input'],
         })

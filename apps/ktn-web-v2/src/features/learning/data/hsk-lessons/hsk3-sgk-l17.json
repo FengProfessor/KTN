@@ -1,0 +1,1364 @@
+{
+  "key": "sgk:6b0300000000000000000003:17",
+  "courseId": "6b0300000000000000000003",
+  "lessonNum": 17,
+  "overlay": {
+    "key": "sgk:6b0300000000000000000003:17",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 17,
+    "documentMode": "sgk",
+    "titleVi": "SGK Bài 17: 我要多向认真的人学习 — Mình sẽ học hỏi từ những người cẩn thận",
+    "pages": [
+      {
+        "pdfPage": 167,
+        "printedPage": 155,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.155 · Bài khoá 1 & Từ mới 1",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l17-sgk-bk1",
+            "label": "Nghe Bài khoá 1",
+            "align": "center",
+            "pos": {
+              "x": 75.0,
+              "y": 10.0
+            },
+            "trackMatch": "17-1.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l17-sgk-tm1",
+            "label": "Nghe Từ mới 1",
+            "align": "center",
+            "pos": {
+              "x": 80.0,
+              "y": 57.35
+            },
+            "trackMatch": "17-2.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l17-bk1-l1",
+            "trackMatch": "17-1.mp3",
+            "startSec": 0.92,
+            "endSec": 4.25,
+            "rect": {
+              "x": 18.33,
+              "y": 33.59,
+              "w": 50.08,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "别再向前走了。李老师的办公室已经到",
+            "pinyin": "bié zài xiàng qián zǒu le 。 lǐ lǎo shī de bàn gōng shì yǐ jīng dào",
+            "textVi": "Lưu Tiểu Tuyết: Đừng đi về phía trước nữa, chúng ta đã tới văn phòng cô Lý rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk1-l2",
+            "trackMatch": "17-1.mp3",
+            "startSec": 4.25,
+            "endSec": 10.5,
+            "rect": {
+              "x": 18.33,
+              "y": 37.68,
+              "w": 58.15,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "了。你进去吧。我在楼梯那儿等你。我害怕",
+            "pinyin": "le 。 nǐ jìn qù ba 。 wǒ zài lóu tī nà ér děng nǐ 。 wǒ hài pà",
+            "textVi": "Bạn cùng lớp: Bạn vào đi, mình sẽ đợi bạn ở chỗ cầu thang. Mình sợ gặp cô Lý lắm.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk1-l3",
+            "trackMatch": "17-1.mp3",
+            "startSec": 10.5,
+            "endSec": 11.18,
+            "rect": {
+              "x": 18.42,
+              "y": 41.9,
+              "w": 12.45,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "见了李老",
+            "pinyin": "jiàn le lǐ lǎo",
+            "textVi": "Lưu Tiểu Tuyết: Có chuyện gì vậy?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk1-l4",
+            "trackMatch": "17-1.mp3",
+            "startSec": 11.18,
+            "endSec": 16.7,
+            "rect": {
+              "x": 18.42,
+              "y": 46.0,
+              "w": 28.4,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "师。怎么回事?最近我",
+            "pinyin": "shī 。 zěn me huí shì ? zuì jìn wǒ",
+            "textVi": "Bạn cùng lớp: Gần đây mình làm sai một số việc, mình sợ cô Lý sẽ bực mình.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk1-l5",
+            "trackMatch": "17-1.mp3",
+            "startSec": 16.7,
+            "endSec": 18.13,
+            "rect": {
+              "x": 18.33,
+              "y": 48.65,
+              "w": 20.51,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "做错了好几件事",
+            "pinyin": "zuò cuò le hǎo jǐ jiàn shì",
+            "textVi": "Bạn cùng lớp: Gần đây mình làm sai một số việc, mình sợ cô Lý sẽ bực mình.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk1-l6",
+            "trackMatch": "17-1.mp3",
+            "startSec": 18.13,
+            "endSec": 21.94,
+            "rect": {
+              "x": 18.33,
+              "y": 52.74,
+              "w": 30.28,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "我怕李老师生气。你",
+            "pinyin": "wǒ pà Lǐ lǎo shī shēng qì 。 nǐ",
+            "textVi": "Lưu Tiểu Tuyết: Bạn nghĩ nhiều quá rồi, làm sai cũng là chuyện thường tình thôi mà.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk1-l7",
+            "trackMatch": "17-1.mp3",
+            "startSec": 21.94,
+            "endSec": 22.59,
+            "rect": {
+              "x": 18.42,
+              "y": 55.39,
+              "w": 9.76,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "想多了",
+            "pinyin": "xiǎng duō le",
+            "textVi": "Lưu Tiểu Tuyết: Bạn nghĩ nhiều quá rồi, làm sai cũng là chuyện thường tình thôi mà.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk1-l8",
+            "trackMatch": "17-1.mp3",
+            "startSec": 22.59,
+            "endSec": 24.9,
+            "rect": {
+              "x": 18.33,
+              "y": 59.42,
+              "w": 29.47,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "做错事情是很常见的",
+            "pinyin": "zuò cuò shì qing shì hěn cháng jiàn de",
+            "textVi": "Bạn cùng lớp: Nhưng ngay cả những việc rất đơn giản, mình cũng đã làm sai. Cô Lý chắc hẳn nghĩ mình không cẩn thận.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk1-l9",
+            "trackMatch": "17-1.mp3",
+            "startSec": 24.9,
+            "endSec": 29.04,
+            "rect": {
+              "x": 18.51,
+              "y": 62.0,
+              "w": 30.91,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "我把简单的事情做错",
+            "pinyin": "wǒ bǎ jiǎn dān de shì qing zuò cuò",
+            "textVi": "Bạn cùng lớp: Nhưng ngay cả những việc rất đơn giản, mình cũng đã làm sai. Cô Lý chắc hẳn nghĩ mình không cẩn thận.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk1-l10",
+            "trackMatch": "17-1.mp3",
+            "startSec": 29.04,
+            "endSec": 31.19,
+            "rect": {
+              "x": 18.42,
+              "y": 66.23,
+              "w": 30.28,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "了。李老师一定觉得我",
+            "pinyin": "le 。 lǐ lǎo shī yí dìng jué de wǒ",
+            "textVi": "Lưu Tiểu Tuyết: Có những người mặc dù họ rất thông minh, nhưng vẫn làm sai những việc đơn giản nhất, vì họ nghĩ những việc đó quá dễ nên không làm một cách cẩn thận.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk1-l11",
+            "trackMatch": "17-1.mp3",
+            "startSec": 31.19,
+            "endSec": 35.26,
+            "rect": {
+              "x": 18.42,
+              "y": 68.68,
+              "w": 28.58,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "不认真。有的人虽然很",
+            "pinyin": "bù rèn zhēn 。 yǒu de rén suī rán hěn",
+            "textVi": "Lưu Tiểu Tuyết: Có những người mặc dù họ rất thông minh, nhưng vẫn làm sai những việc đơn giản nhất, vì họ nghĩ những việc đó quá dễ nên không làm một cách cẩn thận.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk1-l12",
+            "trackMatch": "17-1.mp3",
+            "startSec": 35.26,
+            "endSec": 37.1,
+            "rect": {
+              "x": 18.78,
+              "y": 71.2,
+              "w": 28.22,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "聪明,但是会在简单",
+            "pinyin": "cōng míng , dàn shì huì zài jiǎn dān",
+            "textVi": "Lưu Tiểu Tuyết: Có những người mặc dù họ rất thông minh, nhưng vẫn làm sai những việc đơn giản nhất, vì họ nghĩ những việc đó quá dễ nên không làm một cách cẩn thận.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk1-l13",
+            "trackMatch": "17-1.mp3",
+            "startSec": 37.1,
+            "endSec": 38.91,
+            "rect": {
+              "x": 17.4,
+              "y": 73.79,
+              "w": 24.81,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "的事情中出错。因",
+            "pinyin": "de shì qíng zhōng chū cuò 。 yīn",
+            "textVi": "Lưu Tiểu Tuyết: Có những người mặc dù họ rất thông minh, nhưng vẫn làm sai những việc đơn giản nhất, vì họ nghĩ những việc đó quá dễ nên không làm một cách cẩn thận.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk1-l14",
+            "trackMatch": "17-1.mp3",
+            "startSec": 38.91,
+            "endSec": 40.92,
+            "rect": {
+              "x": 18.51,
+              "y": 77.82,
+              "w": 30.28,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "为他们认为事情简单就",
+            "pinyin": "wèi tā men rèn wéi shì qíng jiǎn dān jiù",
+            "textVi": "Bạn cùng lớp: Người mà bạn nói đó chính là mình đấy. Từ giờ trở đi, mình sẽ học hỏi từ những người cẩn thận.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk1-l15",
+            "trackMatch": "17-1.mp3",
+            "startSec": 40.92,
+            "endSec": 42.2,
+            "rect": {
+              "x": 18.87,
+              "y": 80.4,
+              "w": 22.93,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "不会认真去做了。",
+            "pinyin": "bú huì rèn zhēn qù zuò le 。",
+            "textVi": "Bạn cùng lớp: Người mà bạn nói đó chính là mình đấy. Từ giờ trở đi, mình sẽ học hỏi từ những người cẩn thận.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-tm1-w1",
+            "trackMatch": "17-2.mp3",
+            "startSec": 0.51,
+            "endSec": 2.07,
+            "rect": {
+              "x": 51.61,
+              "y": 60.55,
+              "w": 41.59,
+              "h": 2.9
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "楼梯",
+            "pinyin": "lóu tī",
+            "textVi": "dt. cầu thang bộ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-tm1-w2",
+            "trackMatch": "17-2.mp3",
+            "startSec": 2.61,
+            "endSec": 4.58,
+            "rect": {
+              "x": 51.61,
+              "y": 63.71,
+              "w": 41.59,
+              "h": 2.14
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "害怕",
+            "pinyin": "hài pà",
+            "textVi": "đgt. sợ, sợ hãi",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-tm1-w3",
+            "trackMatch": "17-2.mp3",
+            "startSec": 5.45,
+            "endSec": 7.42,
+            "rect": {
+              "x": 51.61,
+              "y": 66.1,
+              "w": 41.59,
+              "h": 2.65
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "害怕",
+            "pinyin": "hài pà",
+            "textVi": "đgt. sợ, sợ hãi",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-tm1-w4",
+            "trackMatch": "17-2.mp3",
+            "startSec": 7.79,
+            "endSec": 9.96,
+            "rect": {
+              "x": 51.61,
+              "y": 69.0,
+              "w": 41.59,
+              "h": 3.21
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "常见",
+            "pinyin": "cháng jiàn",
+            "textVi": "tính. thường thấy",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-tm1-w5",
+            "trackMatch": "17-2.mp3",
+            "startSec": 10.24,
+            "endSec": 12.49,
+            "rect": {
+              "x": 51.61,
+              "y": 72.46,
+              "w": 41.59,
+              "h": 3.59
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "聪明",
+            "pinyin": "cōng ming",
+            "textVi": "tính. thông minh",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-tm1-w6",
+            "trackMatch": "17-2.mp3",
+            "startSec": 12.88,
+            "endSec": 15.1,
+            "rect": {
+              "x": 51.61,
+              "y": 76.31,
+              "w": 41.59,
+              "h": 3.91
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "聪明",
+            "pinyin": "cōng ming",
+            "textVi": "tính. thông minh",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-tm1-w7",
+            "trackMatch": "17-2.mp3",
+            "startSec": 15.45,
+            "endSec": 17.12,
+            "rect": {
+              "x": 51.61,
+              "y": 80.47,
+              "w": 41.59,
+              "h": 2.27
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "认为",
+            "pinyin": "rèn wéi",
+            "textVi": "đgt. cho rằng, nhận thấy",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-tm1-w8",
+            "trackMatch": "17-2.mp3",
+            "startSec": 17.58,
+            "endSec": 19.57,
+            "rect": {
+              "x": 51.61,
+              "y": 82.99,
+              "w": 41.59,
+              "h": 2.39
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "认为",
+            "pinyin": "rèn wéi",
+            "textVi": "đgt. cho rằng, nhận thấy",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 169,
+        "printedPage": 157,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.157 · Bài khoá 2 & Từ mới 2",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l17-sgk-bk2",
+            "label": "Nghe Bài khoá 2",
+            "align": "center",
+            "pos": {
+              "x": 34.0,
+              "y": 5.8
+            },
+            "trackMatch": "17-3.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l17-sgk-tm2",
+            "label": "Nghe Từ mới 2",
+            "align": "center",
+            "pos": {
+              "x": 78.0,
+              "y": 7.2
+            },
+            "trackMatch": "17-4.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l17-bk2-l1",
+            "trackMatch": "17-3.mp3",
+            "startSec": 0.9800000000000001,
+            "endSec": 2.8,
+            "rect": {
+              "x": 17.7,
+              "y": 8.19,
+              "w": 23.29,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "太阳从西边出来了。",
+            "pinyin": "tài yáng cóng xī biān chū lái le 。",
+            "textVi": "Bạch Gia Nguyệt: Mặt trời mọc ở hướng tây sao? Dạo này ngày nào mình cũng thấy bạn ở thư viện vậy?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk2-l2",
+            "trackMatch": "17-3.mp3",
+            "startSec": 3.34,
+            "endSec": 5.24,
+            "rect": {
+              "x": 17.61,
+              "y": 10.71,
+              "w": 22.04,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "这几天怎么总是在",
+            "pinyin": "zhè jǐ tiān zěn me zǒng shì zài",
+            "textVi": "Bạch Gia Nguyệt: Mặt trời mọc ở hướng tây sao? Dạo này ngày nào mình cũng thấy bạn ở thư viện vậy?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk2-l3",
+            "trackMatch": "17-3.mp3",
+            "startSec": 5.24,
+            "endSec": 6.39,
+            "rect": {
+              "x": 17.88,
+              "y": 13.3,
+              "w": 17.74,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "图书馆看见你",
+            "pinyin": "tú shū guǎn kàn jiàn nǐ",
+            "textVi": "Bạch Gia Nguyệt: Mặt trời mọc ở hướng tây sao? Dạo này ngày nào mình cũng thấy bạn ở thư viện vậy?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk2-l4",
+            "trackMatch": "17-3.mp3",
+            "startSec": 6.39,
+            "endSec": 9.58,
+            "rect": {
+              "x": 17.7,
+              "y": 17.58,
+              "w": 23.47,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "这有什么奇怪的?",
+            "pinyin": "zhè yǒu shén me qí guài de ?",
+            "textVi": "Trần Thiên Trung: Có gì lạ đâu cơ chứ? Mình đến đây để học mà.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk2-l5",
+            "trackMatch": "17-3.mp3",
+            "startSec": 10.08,
+            "endSec": 11.16,
+            "rect": {
+              "x": 17.7,
+              "y": 20.1,
+              "w": 17.91,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "我是来学习的",
+            "pinyin": "wǒ shì lái xué xí de",
+            "textVi": "Trần Thiên Trung: Có gì lạ đâu cơ chứ? Mình đến đây để học mà.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk2-l6",
+            "trackMatch": "17-3.mp3",
+            "startSec": 11.16,
+            "endSec": 14.68,
+            "rect": {
+              "x": 17.79,
+              "y": 24.51,
+              "w": 23.92,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "你怎么还来图书馆",
+            "pinyin": "nǐ zěn me hái lái tú shū guǎn",
+            "textVi": "Bạch Gia Nguyệt: Tại sao bạn vẫn đến thư viện học thế? Các bạn khác đều đang đi khắp nơi tìm việc làm rồi kìa.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk2-l7",
+            "trackMatch": "17-3.mp3",
+            "startSec": 14.68,
+            "endSec": 17.28,
+            "rect": {
+              "x": 17.97,
+              "y": 27.03,
+              "w": 23.74,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "学习?同学们都在到",
+            "pinyin": "xué xí ? tóng xué men dōu zài dào",
+            "textVi": "Bạch Gia Nguyệt: Tại sao bạn vẫn đến thư viện học thế? Các bạn khác đều đang đi khắp nơi tìm việc làm rồi kìa.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk2-l8",
+            "trackMatch": "17-3.mp3",
+            "startSec": 17.28,
+            "endSec": 18.38,
+            "rect": {
+              "x": 17.79,
+              "y": 29.68,
+              "w": 17.91,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "处找工作呢?",
+            "pinyin": "chù zhǎo gōng zuò ne ?",
+            "textVi": "Bạch Gia Nguyệt: Tại sao bạn vẫn đến thư viện học thế? Các bạn khác đều đang đi khắp nơi tìm việc làm rồi kìa.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk2-l9",
+            "trackMatch": "17-3.mp3",
+            "startSec": 20.08,
+            "endSec": 27.2,
+            "rect": {
+              "x": 17.79,
+              "y": 33.77,
+              "w": 69.8,
+              "h": 2.33
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "我不想现在就工作,还想继续学习,我爸妈也同意,可我还",
+            "pinyin": "wǒ bù xiǎng xiàn zài jiù gōng zuò , hái xiǎng jì xù xué xí , wǒ bà mā yě tóng yì , kě wǒ hái",
+            "textVi": "Bạch Gia Nguyệt: Tại sao bạn vẫn đến thư viện học thế? Các bạn khác đều đang đi khắp nơi tìm việc làm rồi kìa.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk2-l10",
+            "trackMatch": "17-3.mp3",
+            "startSec": 27.2,
+            "endSec": 30.68,
+            "rect": {
+              "x": 17.79,
+              "y": 36.42,
+              "w": 44.89,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "没想好学什么,所以来图书馆看看。",
+            "pinyin": "méi xiǎng hǎo xué shén me , suǒ yǐ lái tú shū guǎn kàn kàn 。",
+            "textVi": "Bạch Gia Nguyệt: Tại sao bạn vẫn đến thư viện học thế? Các bạn khác đều đang đi khắp nơi tìm việc làm rồi kìa.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk2-l11",
+            "trackMatch": "17-3.mp3",
+            "startSec": 32.4,
+            "endSec": 38.3,
+            "rect": {
+              "x": 17.97,
+              "y": 40.71,
+              "w": 66.3,
+              "h": 2.27
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "你不是喜欢玩电脑吗?你可以去看看跟电脑有关系的书。",
+            "pinyin": "nǐ bú shì xǐ huān wán diàn nǎo ma ? nǐ kě yǐ qù kàn kàn gēn diàn nǎo yǒu guān xì de shū 。",
+            "textVi": "Trần Thiên Trung: Giờ mình chưa muốn đi làm, mình vẫn muốn tiếp tục học nữa, bố mẹ mình cũng đồng ý rồi. Nhưng mình vẫn chưa quyết định sẽ học ngành gì, nên đến đây để xem.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk2-l12",
+            "trackMatch": "17-3.mp3",
+            "startSec": 40.6,
+            "endSec": 47.04,
+            "rect": {
+              "x": 17.97,
+              "y": 44.99,
+              "w": 69.8,
+              "h": 2.33
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "你说的对,我记得那个屋子里有些跟电脑有关的书,我去",
+            "pinyin": "nǐ shuō de duì , wǒ jì de nà ge wū zi lǐ yǒu xiē gēn diàn nǎo yǒu guān de shū , wǒ qù",
+            "textVi": "Bạch Gia Nguyệt: Chẳng phải bạn thích mày mò máy tính sao? Bạn có thể đọc sách liên quan đến máy tính xem.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk2-l13",
+            "trackMatch": "17-3.mp3",
+            "startSec": 47.04,
+            "endSec": 47.52,
+            "rect": {
+              "x": 17.97,
+              "y": 47.95,
+              "w": 7.16,
+              "h": 1.89
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "找找。",
+            "pinyin": "zhǎo zhǎo 。",
+            "textVi": "Bạch Gia Nguyệt: Chẳng phải bạn thích mày mò máy tính sao? Bạn có thể đọc sách liên quan đến máy tính xem.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-tm2-w1",
+            "trackMatch": "17-4.mp3",
+            "startSec": 0.91,
+            "endSec": 2.78,
+            "rect": {
+              "x": 44.62,
+              "y": 10.4,
+              "w": 48.58,
+              "h": 3.47
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "到处",
+            "pinyin": "dào chù",
+            "textVi": "phó. mọi nơi, khắp nơi",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-tm2-w2",
+            "trackMatch": "17-4.mp3",
+            "startSec": 2.83,
+            "endSec": 4.71,
+            "rect": {
+              "x": 44.62,
+              "y": 14.11,
+              "w": 48.58,
+              "h": 2.58
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "继续",
+            "pinyin": "jì xù",
+            "textVi": "đgt. tiếp tục",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-tm2-w3",
+            "trackMatch": "17-4.mp3",
+            "startSec": 4.76,
+            "endSec": 6.63,
+            "rect": {
+              "x": 44.62,
+              "y": 16.95,
+              "w": 48.58,
+              "h": 2.65
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "同意",
+            "pinyin": "tóng yì",
+            "textVi": "đgt. đồng ý",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-tm2-w4",
+            "trackMatch": "17-4.mp3",
+            "startSec": 6.68,
+            "endSec": 8.55,
+            "rect": {
+              "x": 44.62,
+              "y": 19.85,
+              "w": 48.58,
+              "h": 2.58
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "屋子",
+            "pinyin": "wū zi",
+            "textVi": "dt. phòng, căn phòng, ngôi nhà",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-tm2-w5",
+            "trackMatch": "17-4.mp3",
+            "startSec": 8.6,
+            "endSec": 10.47,
+            "rect": {
+              "x": 44.62,
+              "y": 22.68,
+              "w": 48.58,
+              "h": 4.54
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "屋子",
+            "pinyin": "wū zi",
+            "textVi": "dt. phòng, căn phòng, ngôi nhà",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-tm2-w6",
+            "trackMatch": "17-4.mp3",
+            "startSec": 10.52,
+            "endSec": 12.4,
+            "rect": {
+              "x": 44.62,
+              "y": 27.47,
+              "w": 48.58,
+              "h": 5.04
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "有关",
+            "pinyin": "yǒu guān",
+            "textVi": "đgt./giới. liên quan, có liên quan",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-tm2-w7",
+            "trackMatch": "17-4.mp3",
+            "startSec": 12.45,
+            "endSec": 14.32,
+            "rect": {
+              "x": 44.62,
+              "y": 32.77,
+              "w": 48.58,
+              "h": 2.58
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "有关",
+            "pinyin": "yǒu guān",
+            "textVi": "đgt./giới. liên quan, có liên quan",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 170,
+        "printedPage": 158,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.158 · Bài khoá 3",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 93.9
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l17-sgk-bk3",
+            "label": "Nghe Bài khoá 3",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 47.69
+            },
+            "trackMatch": "17-5.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l17-bk3-l1",
+            "trackMatch": "17-5.mp3",
+            "startSec": 0.43000000000000005,
+            "endSec": 2.6,
+            "rect": {
+              "x": 12.65,
+              "y": 54.69,
+              "w": 35.75,
+              "h": 2.33
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "天中,你的手机怎么关机了?",
+            "pinyin": "tiān zhōng , nǐ de shǒu jī zěn me guān jī le ?",
+            "textVi": "Thiên Trung: Bạn nói đúng, mình nhớ ở trong phòng kia có một vài đầu sách liên quan đến máy tính, mình đi tìm thử xem nhé. Lý Văn: Thiên Trung, sao bạn lại tắt điện thoại thế?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk3-l2",
+            "trackMatch": "17-5.mp3",
+            "startSec": 3.34,
+            "endSec": 6.53,
+            "rect": {
+              "x": 12.74,
+              "y": 59.23,
+              "w": 39.87,
+              "h": 2.33
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "我的手机没电了,你找我有事吗",
+            "pinyin": "wǒ de shǒu jī méi diàn le , nǐ zhǎo wǒ yǒu shì ma",
+            "textVi": "Thiên Trung: Điện thoại mình hết pin rồi. Bạn tìm mình có chuyện gì không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk3-l3",
+            "trackMatch": "17-5.mp3",
+            "startSec": 6.53,
+            "endSec": 8.08,
+            "rect": {
+              "x": 12.74,
+              "y": 62.0,
+              "w": 8.69,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "前天",
+            "pinyin": "qián tiān",
+            "textVi": "Thiên Trung: Điện thoại mình hết pin rồi. Bạn tìm mình có chuyện gì không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk3-l4",
+            "trackMatch": "17-5.mp3",
+            "startSec": 8.08,
+            "endSec": 10.96,
+            "rect": {
+              "x": 12.92,
+              "y": 66.35,
+              "w": 39.6,
+              "h": 2.33
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "我看见佳月了,她告诉我,你打",
+            "pinyin": "wǒ kàn jiàn jiā yuè le , tā gào sù wǒ , nǐ dǎ",
+            "textVi": "Lý Văn: Hôm kia mình đã gặp Gia Nguyệt, cô ấy nói với mình là bạn đang có kế hoạch tiếp tục học lên.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk3-l5",
+            "trackMatch": "17-5.mp3",
+            "startSec": 10.96,
+            "endSec": 13.36,
+            "rect": {
+              "x": 12.92,
+              "y": 69.06,
+              "w": 19.44,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "算继续留学。是",
+            "pinyin": "suàn jì xù liú xué 。 shì",
+            "textVi": "Lý Văn: Hôm kia mình đã gặp Gia Nguyệt, cô ấy nói với mình là bạn đang có kế hoạch tiếp tục học lên.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk3-l6",
+            "trackMatch": "17-5.mp3",
+            "startSec": 13.36,
+            "endSec": 18.48,
+            "rect": {
+              "x": 12.92,
+              "y": 73.47,
+              "w": 62.45,
+              "h": 2.27
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "可是我还没想好学什么,更没想好去哪个国家?",
+            "pinyin": "kě shì wǒ hái méi xiǎng hǎo xué shén me , gèng méi xiǎng hǎo qù nǎ ge guó jiā ?",
+            "textVi": "Thiên Trung: Đúng vậy, nhưng mình vẫn chưa quyết định học ngành gì, cũng chưa quyết định sẽ học ở nước nào.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk3-l7",
+            "trackMatch": "17-5.mp3",
+            "startSec": 19.36,
+            "endSec": 24.9,
+            "rect": {
+              "x": 12.92,
+              "y": 77.95,
+              "w": 71.32,
+              "h": 2.39
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "你可以去中国学中文,比如可以去北京、上海这样的大城",
+            "pinyin": "nǐ kě yǐ qù zhōng guó xué zhōng wén , bǐ rú kě yǐ qù běi jīng 、 shàng hǎi zhè yàng de dà chéng",
+            "textVi": "Lý Văn: Bạn có thể đến Trung Quốc để học tiếng Trung Quốc. Những thành phố lớn như Bắc Kinh và Thượng Hải có nhiều trường đại học tốt, cũng có rất nhiều lưu học sinh.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk3-l8",
+            "trackMatch": "17-5.mp3",
+            "startSec": 24.9,
+            "endSec": 30.92,
+            "rect": {
+              "x": 12.92,
+              "y": 80.59,
+              "w": 54.29,
+              "h": 2.33
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "市,那里有很多好大学,也有很多留学生。好",
+            "pinyin": "shì , nà lǐ yǒu hěn duō hǎo dà xué , yě yǒu hěn duō liú xué shēng 。 hǎo",
+            "textVi": "Lý Văn: Bạn có thể đến Trung Quốc để học tiếng Trung Quốc. Những thành phố lớn như Bắc Kinh và Thượng Hải có nhiều trường đại học tốt, cũng có rất nhiều lưu học sinh.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk3-l9",
+            "trackMatch": "17-5.mp3",
+            "startSec": 30.92,
+            "endSec": 33.0,
+            "rect": {
+              "x": 13.1,
+              "y": 85.38,
+              "w": 27.59,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "那我上网查一查。",
+            "pinyin": "nà wǒ shàng wǎng chá yì chá 。",
+            "textVi": "Thiên Trung: Được, mình sẽ lên mạng tra cứu.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk3-l10",
+            "trackMatch": "17-5.mp3",
+            "startSec": 34.22,
+            "endSec": 36.56,
+            "rect": {
+              "x": 13.19,
+              "y": 89.92,
+              "w": 35.66,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "我给你介绍几个有用的网站。",
+            "pinyin": "wǒ gěi nǐ jiè shào jǐ gè yǒu yòng de wǎng zhàn 。",
+            "textVi": "Lý Văn: Mình có thể gợi ý cho bạn vài trang web hữu ích.",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 171,
+        "printedPage": 159,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.159 · Từ mới 3",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l17-sgk-tm3",
+            "label": "Nghe Từ mới 3",
+            "align": "left",
+            "pos": {
+              "x": 60.0,
+              "y": 8.0
+            },
+            "trackMatch": "17-6.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l17-tm3-w1",
+            "trackMatch": "17-6.mp3",
+            "startSec": 0.61,
+            "endSec": 2.69,
+            "rect": {
+              "x": 9.31,
+              "y": 9.96,
+              "w": 41.68,
+              "h": 3.34
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "前天",
+            "pinyin": "qián tiān",
+            "textVi": "dt. hôm kia",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-tm3-w2",
+            "trackMatch": "17-6.mp3",
+            "startSec": 3.1,
+            "endSec": 5.33,
+            "rect": {
+              "x": 9.31,
+              "y": 13.55,
+              "w": 41.68,
+              "h": 2.39
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "留学",
+            "pinyin": "liú xué",
+            "textVi": "đgt. du học",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-tm3-w3",
+            "trackMatch": "17-6.mp3",
+            "startSec": 5.62,
+            "endSec": 7.89,
+            "rect": {
+              "x": 9.31,
+              "y": 16.19,
+              "w": 41.68,
+              "h": 2.39
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "国家",
+            "pinyin": "guó jiā",
+            "textVi": "dt. quốc gia, đất nước",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-tm3-w4",
+            "trackMatch": "17-6.mp3",
+            "startSec": 8.19,
+            "endSec": 10.21,
+            "rect": {
+              "x": 9.31,
+              "y": 18.84,
+              "w": 41.68,
+              "h": 3.72
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "国家",
+            "pinyin": "guó jiā",
+            "textVi": "dt. quốc gia, đất nước",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-tm3-w5",
+            "trackMatch": "17-6.mp3",
+            "startSec": 10.54,
+            "endSec": 12.67,
+            "rect": {
+              "x": 53.13,
+              "y": 9.96,
+              "w": 39.08,
+              "h": 3.21
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "比如",
+            "pinyin": "bǐ rú",
+            "textVi": "đgt. ví dụ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-tm3-w6",
+            "trackMatch": "17-6.mp3",
+            "startSec": 12.93,
+            "endSec": 14.56,
+            "rect": {
+              "x": 53.13,
+              "y": 13.42,
+              "w": 39.08,
+              "h": 2.39
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "有用",
+            "pinyin": "yǒu yòng",
+            "textVi": "tính. hữu ích",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-tm3-w7",
+            "trackMatch": "17-6.mp3",
+            "startSec": 14.86,
+            "endSec": 16.65,
+            "rect": {
+              "x": 53.13,
+              "y": 16.07,
+              "w": 39.08,
+              "h": 2.39
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "有用",
+            "pinyin": "yǒu yòng",
+            "textVi": "tính. hữu ích",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 172,
+        "printedPage": 160,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.160 · Bài khoá 4 & Từ mới 4",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l17-sgk-bk4",
+            "label": "Nghe Bài khoá 4",
+            "align": "center",
+            "pos": {
+              "x": 79.0,
+              "y": 7.0
+            },
+            "trackMatch": "17-7.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l17-sgk-tm4",
+            "label": "Nghe Từ mới 4",
+            "align": "left",
+            "pos": {
+              "x": 32.09,
+              "y": 41.61
+            },
+            "trackMatch": "17-8.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l17-bk4-l1",
+            "trackMatch": "17-7.mp3",
+            "startSec": 0.79,
+            "endSec": 14.3,
+            "rect": {
+              "x": 12.14,
+              "y": 30.37,
+              "w": 70.33,
+              "h": 2.64
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "大学生活马上就要结束了。我最近经常被问到一个问题,你以后想做什么。这个问题真不容易回答。我也问了几个同",
+            "pinyin": "dà xué shēng huó mǎ shàng jiù yào jié shù le 。 wǒ zuì jìn jīng cháng bèi wèn dào yí gè wèn tí , nǐ yǐ hòu xiǎng zuò shén me 。 zhè ge wèn tí zhēn bù róng yì huí dá 。 wǒ yě wèn le jǐ gè tóng",
+            "textVi": "Cuộc sống sinh viên của tôi sắp kết thúc rồi, gần đây tôi thường xuyên bị hỏi một câu rằng: \"Khi tốt nghiệp bạn sẽ làm gì?\"",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk4-l2",
+            "trackMatch": "17-7.mp3",
+            "startSec": 14.3,
+            "endSec": 29.33,
+            "rect": {
+              "x": 12.14,
+              "y": 32.96,
+              "w": 69.17,
+              "h": 2.52
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "学,大家选择的方向都不同。有的想继续在学校学习,有的打算出国留学,还有的决定先找工作。我认为只有想清",
+            "pinyin": "xué , dà jiā xuǎn zé de fāng xiàng dōu bù tóng 。 yǒu de xiǎng jì xù zài xué xiào xué xí , yǒu de dǎ suàn chū guó liú xué , hái yǒu de jué dìng xiān zhǎo gōng zuò 。 wǒ rèn wéi zhǐ yǒu xiǎng qīng",
+            "textVi": "Tôi cũng đã hỏi vài người bạn, mỗi người đều chọn một hướng đi khác nhau.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-bk4-l3",
+            "trackMatch": "17-7.mp3",
+            "startSec": 29.33,
+            "endSec": 40.26,
+            "rect": {
+              "x": 12.14,
+              "y": 35.6,
+              "w": 55.82,
+              "h": 2.46
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "楚自己真正喜欢什么才能做出最合适的选择。对我来说,想清楚真正喜欢什么,是个难题。",
+            "pinyin": "chǔ zì jǐ zhēn zhèng xǐ huān shén me cái néng zuò chū zuì hé shì de xuǎn zé 。 duì wǒ lái shuō , xiǎng qīng chǔ zhēn zhèng xǐ huān shén me , shì gè nán tí 。",
+            "textVi": "Tôi cho rằng, chỉ khi nào bạn nghĩ kĩ bạn thực sự thích gì, bạn mới có thể đưa ra quyết định phù hợp nhất.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-tm4-w1",
+            "trackMatch": "17-8.mp3",
+            "startSec": 0.55,
+            "endSec": 2.65,
+            "rect": {
+              "x": 6.27,
+              "y": 46.0,
+              "w": 36.21,
+              "h": 2.14
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "容易",
+            "pinyin": "róng yì",
+            "textVi": "tính. dễ, dễ dàng",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-tm4-w2",
+            "trackMatch": "17-8.mp3",
+            "startSec": 2.97,
+            "endSec": 4.95,
+            "rect": {
+              "x": 6.27,
+              "y": 48.39,
+              "w": 36.21,
+              "h": 3.21
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "回答",
+            "pinyin": "huí dá",
+            "textVi": "đgt. trả lời",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-tm4-w3",
+            "trackMatch": "17-8.mp3",
+            "startSec": 5.7,
+            "endSec": 7.58,
+            "rect": {
+              "x": 6.27,
+              "y": 51.86,
+              "w": 36.21,
+              "h": 5.73
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "方向",
+            "pinyin": "fāng xiàng",
+            "textVi": "dt. phương hướng",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-tm4-w4",
+            "trackMatch": "17-8.mp3",
+            "startSec": 7.92,
+            "endSec": 10.3,
+            "rect": {
+              "x": 44.62,
+              "y": 46.0,
+              "w": 47.59,
+              "h": 2.08
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "只有",
+            "pinyin": "zhǐ yǒu",
+            "textVi": "liên. chỉ có",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-tm4-w5",
+            "trackMatch": "17-8.mp3",
+            "startSec": 10.46,
+            "endSec": 12.59,
+            "rect": {
+              "x": 44.62,
+              "y": 51.29,
+              "w": 47.59,
+              "h": 3.21
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "难题",
+            "pinyin": "nán tí",
+            "textVi": "dt. vấn đề khó, vấn đề nan giải",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l17-tm4-w6",
+            "trackMatch": "17-8.mp3",
+            "startSec": 12.94,
+            "endSec": 15.12,
+            "rect": {
+              "x": 44.62,
+              "y": 54.76,
+              "w": 47.59,
+              "h": 2.84
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "难题",
+            "pinyin": "nán tí",
+            "textVi": "dt. vấn đề khó, vấn đề nan giải",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      }
+    ]
+  },
+  "worksheet": {
+    "key": "sgk:6b0300000000000000000003:17",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 17,
+    "titleZh": "我要多向认真的人学习",
+    "titleVi": "SGK Bài 17: Mình sẽ học hỏi từ những người cẩn thận",
+    "subtitleVi": "Nghe 4 bài khoá & 4 bảng từ mới kèm gạch chân đỏ chạy từng dòng theo giọng đọc.",
+    "sections": []
+  }
+}

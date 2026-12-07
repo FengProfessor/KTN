@@ -17,6 +17,11 @@ import {
   X,
 } from 'lucide-react';
 import { useI18n } from '@/i18n';
+import {
+  buildCourseDurationPreset,
+  getCourseDurationUnitOptions,
+  parseCourseDurationPreset,
+} from '@/lib/utils';
 import { ktnApi } from '@/services/api/ktnApiClient';
 import { useUiStore } from '@/stores/useUiStore';
 import type {
@@ -26,6 +31,7 @@ import type {
   ConsultationExample,
   ConsultationGuidanceConfig,
   CourseDurationPreset,
+  CourseDurationUnit,
   KtnCourse,
 } from '@/types/ktn.types';
 import { detectConsultationExamplePii } from '../utils/consultationHelpers';
@@ -165,6 +171,7 @@ export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps>
   const addToast = useUiStore((s) => s.addToast);
 
   const [guidance, setGuidance] = useState<ConsultationGuidanceConfig>(DEFAULT_GUIDANCE);
+  const [customDurationCourses, setCustomDurationCourses] = useState<Record<string, boolean>>({});
   const [botFlow, setBotFlow] = useState<ConsultationBotFlow>(DEFAULT_BOT_FLOW);
   const [previewStep, setPreviewStep] = useState<PreviewFlowStep>('ROOT');
   const [maxExamples, setMaxExamples] = useState(120);
@@ -802,28 +809,108 @@ export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps>
                     />
                     <span className="truncate font-semibold text-stone-800">{c.title}</span>
                   </label>
-                  {checked && (
-                    <select
-                      value={guidance.duration_presets[c.id] || '1m'}
-                      onChange={(e) =>
-                        setGuidance((prev) => ({
-                          ...prev,
-                          duration_presets: {
-                            ...prev.duration_presets,
-                            [c.id]: e.target.value as CourseDurationPreset,
-                          },
-                        }))
-                      }
-                      className="rounded border border-stone-200 px-1.5 py-0.5 text-[11px]"
-                    >
-                      <option value="1w">{tr('1 tuần', '1 week')}</option>
-                      <option value="2w">{tr('2 tuần', '2 weeks')}</option>
-                      <option value="1m">{tr('1 tháng', '1 month')}</option>
-                      <option value="2m">{tr('2 tháng', '2 months')}</option>
-                      <option value="3m">{tr('3 tháng', '3 months')}</option>
-                      <option value="unlimited">{tr('Không giới hạn', 'Unlimited')}</option>
-                    </select>
-                  )}
+                  {checked && (() => {
+                    const isBundleCourse = c.id === 'BUNDLE_YCT_ALL' || Boolean(c.isBundle);
+                    const currentPreset =
+                      guidance.duration_presets[c.id] || (isBundleCourse ? 'unlimited' : '1m');
+                    const isFixed = ['1w', '2w', '1m', '2m', '3m', 'unlimited'].includes(currentPreset);
+                    const isCustomMode = Boolean(customDurationCourses[c.id]) || !isFixed;
+                    const parsedDur = parseCourseDurationPreset(currentPreset);
+                    const customUnit = parsedDur.unit === 'unlimited' ? 'm' : parsedDur.unit;
+                    return (
+                      <div className="flex flex-wrap items-center justify-end gap-1.5">
+                        <select
+                          data-testid={`guidance-duration-select-${c.id}`}
+                          value={isCustomMode ? 'custom' : currentPreset}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            if (val === 'custom') {
+                              setCustomDurationCourses((prev) => ({ ...prev, [c.id]: true }));
+                              if (currentPreset === 'unlimited' || !isFixed) {
+                                setGuidance((prev) => ({
+                                  ...prev,
+                                  duration_presets: {
+                                    ...prev.duration_presets,
+                                    [c.id]: '1m',
+                                  },
+                                }));
+                              }
+                              return;
+                            }
+                            setCustomDurationCourses((prev) => ({ ...prev, [c.id]: false }));
+                            setGuidance((prev) => ({
+                              ...prev,
+                              duration_presets: {
+                                ...prev.duration_presets,
+                                [c.id]: val as CourseDurationPreset,
+                              },
+                            }));
+                          }}
+                          className="rounded border border-stone-200 px-1.5 py-0.5 text-[11px]"
+                        >
+                          <option value="1w">{tr('1 tuần', '1 week')}</option>
+                          <option value="2w">{tr('2 tuần', '2 weeks')}</option>
+                          <option value="1m">{tr('1 tháng', '1 month')}</option>
+                          <option value="2m">{tr('2 tháng', '2 months')}</option>
+                          <option value="3m">{tr('3 tháng', '3 months')}</option>
+                          {isBundleCourse && (
+                            <option value="unlimited">{tr('Không giới hạn', 'Unlimited')}</option>
+                          )}
+                          <option value="custom">{tr('Tự nhập…', 'Custom…')}</option>
+                        </select>
+                        {isCustomMode && (
+                          <div className="flex items-center gap-1">
+                            <input
+                              type="number"
+                              min={1}
+                              max={365}
+                              step={1}
+                              data-testid={`guidance-duration-value-${c.id}`}
+                              value={parsedDur.unit === 'unlimited' ? 1 : parsedDur.value}
+                              onChange={(e) =>
+                                setGuidance((prev) => ({
+                                  ...prev,
+                                  duration_presets: {
+                                    ...prev.duration_presets,
+                                    [c.id]: buildCourseDurationPreset(
+                                      e.target.value,
+                                      customUnit
+                                    ) as CourseDurationPreset,
+                                  },
+                                }))
+                              }
+                              className="w-14 rounded border border-stone-200 px-1.5 py-0.5 text-[11px] font-semibold"
+                            />
+                            <select
+                              data-testid={`guidance-duration-unit-${c.id}`}
+                              value={customUnit}
+                              onChange={(e) =>
+                                setGuidance((prev) => ({
+                                  ...prev,
+                                  duration_presets: {
+                                    ...prev.duration_presets,
+                                    [c.id]: buildCourseDurationPreset(
+                                      parsedDur.value || 1,
+                                      e.target.value as CourseDurationUnit
+                                    ) as CourseDurationPreset,
+                                  },
+                                }))
+                              }
+                              className="rounded border border-stone-200 px-1.5 py-0.5 text-[11px]"
+                            >
+                              {getCourseDurationUnitOptions()
+                                .filter((u) => u.id !== 'unlimited')
+                                .map((u) => (
+                                  <option key={u.id} value={u.id}>
+                                    {u.label}
+                                  </option>
+                                ))}
+                            </select>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
               );
             })}

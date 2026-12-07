@@ -1,0 +1,1415 @@
+{
+  "key": "sgk:6b0300000000000000000003:5",
+  "courseId": "6b0300000000000000000003",
+  "lessonNum": 5,
+  "overlay": {
+    "key": "sgk:6b0300000000000000000003:5",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 5,
+    "documentMode": "sgk",
+    "titleVi": "SGK Bài 5: 这样的照片才好看 — Những bức ảnh như thế này mới đẹp",
+    "pages": [
+      {
+        "pdfPage": 51,
+        "printedPage": 39,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.039 · Bài khoá 1 & Từ mới 1",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l05-sgk-bk1",
+            "label": "Nghe Bài khoá 1",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 28.54
+            },
+            "trackMatch": "05-1.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l05-sgk-tm1",
+            "label": "Nghe Từ mới 1",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 54.39
+            },
+            "trackMatch": "05-2.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l05-bk1-l1",
+            "trackMatch": "05-1.mp3",
+            "startSec": 0.56,
+            "endSec": 3.01,
+            "rect": {
+              "x": 17.16,
+              "y": 36.93,
+              "w": 25.8,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "这个星期总是阴天,今",
+            "pinyin": "zhè ge xīng qī zǒng shì yīn tiān , jīn",
+            "textVi": "Bạch Gia Nguyệt: Cả tuần nay trời đều âm u, cuối cùng hôm nay hửng nắng lên rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk1-l2",
+            "trackMatch": "05-1.mp3",
+            "startSec": 3.01,
+            "endSec": 4.3,
+            "rect": {
+              "x": 17.07,
+              "y": 39.38,
+              "w": 18.0,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "天终于晴了。",
+            "pinyin": "tiān zhōng yú qíng le 。",
+            "textVi": "Bạch Gia Nguyệt: Cả tuần nay trời đều âm u, cuối cùng hôm nay hửng nắng lên rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk1-l3",
+            "trackMatch": "05-1.mp3",
+            "startSec": 5.1,
+            "endSec": 7.42,
+            "rect": {
+              "x": 17.16,
+              "y": 43.98,
+              "w": 27.41,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "现在天气好得很,我们",
+            "pinyin": "xiàn zài tiān qì hǎo de hěn , wǒ men",
+            "textVi": "Lý Văn: Thời tiết bây giờ thật tuyệt vời! Hôm nay chúng mình đi leo núi, em thấy thế nào?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk1-l4",
+            "trackMatch": "05-1.mp3",
+            "startSec": 7.42,
+            "endSec": 8.38,
+            "rect": {
+              "x": 17.25,
+              "y": 46.57,
+              "w": 18.0,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "去爬山怎么样。",
+            "pinyin": "qù pá shān zěn me yàng 。",
+            "textVi": "Lý Văn: Thời tiết bây giờ thật tuyệt vời! Hôm nay chúng mình đi leo núi, em thấy thế nào?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk1-l5",
+            "trackMatch": "05-1.mp3",
+            "startSec": 9.0,
+            "endSec": 11.14,
+            "rect": {
+              "x": 16.63,
+              "y": 51.04,
+              "w": 26.52,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "好啊,又能锻炼身体,",
+            "pinyin": "hǎo a , yòu néng duàn liàn shēn tǐ ,",
+            "textVi": "Bạch Gia Nguyệt: Được nhé! Vừa có thể tập thể dục vừa có thể chụp được ảnh đẹp.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk1-l6",
+            "trackMatch": "05-1.mp3",
+            "startSec": 11.46,
+            "endSec": 12.84,
+            "rect": {
+              "x": 17.43,
+              "y": 53.69,
+              "w": 23.2,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "又能照好看的照片。",
+            "pinyin": "yòu néng zhào hǎo kàn de zhào piān 。",
+            "textVi": "Bạch Gia Nguyệt: Được nhé! Vừa có thể tập thể dục vừa có thể chụp được ảnh đẹp.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk1-l7",
+            "trackMatch": "05-1.mp3",
+            "startSec": 13.68,
+            "endSec": 15.86,
+            "rect": {
+              "x": 17.43,
+              "y": 58.29,
+              "w": 25.8,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "那我带点水和吃的,",
+            "pinyin": "nà wǒ dài diǎn shuǐ hé chī de ,",
+            "textVi": "Lý Văn: Vậy anh sẽ mang theo một ít nước và đồ ăn nhé. Chúng mình đi luôn bây giờ à?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk1-l8",
+            "trackMatch": "05-1.mp3",
+            "startSec": 16.34,
+            "endSec": 17.5,
+            "rect": {
+              "x": 17.43,
+              "y": 60.81,
+              "w": 17.91,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "咱们现在就去。",
+            "pinyin": "zán men xiàn zài jiù qù 。",
+            "textVi": "Lý Văn: Vậy anh sẽ mang theo một ít nước và đồ ăn nhé. Chúng mình đi luôn bây giờ à?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk1-l9",
+            "trackMatch": "05-1.mp3",
+            "startSec": 18.28,
+            "endSec": 20.44,
+            "rect": {
+              "x": 17.43,
+              "y": 65.28,
+              "w": 27.59,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "我回去穿上运动鞋,拿",
+            "pinyin": "wǒ huí qù chuān shàng yùn dòng xié , ná",
+            "textVi": "Bạch Gia Nguyệt: Em quay về thay giày thể thao, lấy áo khoác. Chúng mình có nên rủ chị Nhất Tuyết đi cùng không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk1-l10",
+            "trackMatch": "05-1.mp3",
+            "startSec": 20.44,
+            "endSec": 22.9,
+            "rect": {
+              "x": 17.43,
+              "y": 67.93,
+              "w": 27.41,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "上大衣,要不要叫一雪",
+            "pinyin": "shàng dà yī , yào bù yào jiào yī xuě",
+            "textVi": "Bạch Gia Nguyệt: Em quay về thay giày thể thao, lấy áo khoác. Chúng mình có nên rủ chị Nhất Tuyết đi cùng không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk1-l11",
+            "trackMatch": "05-1.mp3",
+            "startSec": 22.9,
+            "endSec": 23.82,
+            "rect": {
+              "x": 17.34,
+              "y": 70.51,
+              "w": 12.72,
+              "h": 1.95
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "姐一起去。",
+            "pinyin": "jiě yì qǐ qù 。",
+            "textVi": "Bạch Gia Nguyệt: Em quay về thay giày thể thao, lấy áo khoác. Chúng mình có nên rủ chị Nhất Tuyết đi cùng không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk1-l12",
+            "trackMatch": "05-1.mp3",
+            "startSec": 25.0,
+            "endSec": 27.26,
+            "rect": {
+              "x": 17.43,
+              "y": 75.05,
+              "w": 27.59,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "好主意,给她打个电话",
+            "pinyin": "hǎo zhǔ yì , gěi tā dǎ gè diàn huà",
+            "textVi": "Lý Văn: Ý kiến hay đó. Hãy gọi điện cho chị ấy đi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk1-l13",
+            "trackMatch": "05-1.mp3",
+            "startSec": 27.26,
+            "endSec": 27.52,
+            "rect": {
+              "x": 17.52,
+              "y": 77.88,
+              "w": 4.38,
+              "h": 1.76
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "吧。",
+            "pinyin": "ba 。",
+            "textVi": "Lý Văn: Ý kiến hay đó. Hãy gọi điện cho chị ấy đi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-tm1-w1",
+            "trackMatch": "05-2.mp3",
+            "startSec": 0.56,
+            "endSec": 2.81,
+            "rect": {
+              "x": 48.02,
+              "y": 57.59,
+              "w": 45.17,
+              "h": 3.47
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "总是",
+            "pinyin": "zǒngshì",
+            "textVi": "phó. luôn luôn",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-tm1-w2",
+            "trackMatch": "05-2.mp3",
+            "startSec": 3.17,
+            "endSec": 5.45,
+            "rect": {
+              "x": 48.02,
+              "y": 61.31,
+              "w": 45.17,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "终于",
+            "pinyin": "zhōngyú",
+            "textVi": "phó. cuối cùng",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-tm1-w3",
+            "trackMatch": "05-2.mp3",
+            "startSec": 5.77,
+            "endSec": 7.34,
+            "rect": {
+              "x": 48.02,
+              "y": 63.77,
+              "w": 45.17,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "爬",
+            "pinyin": "pá",
+            "textVi": "đgt. leo, leo trèo",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-tm1-w4",
+            "trackMatch": "05-2.mp3",
+            "startSec": 7.63,
+            "endSec": 9.17,
+            "rect": {
+              "x": 48.02,
+              "y": 66.23,
+              "w": 45.17,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "山",
+            "pinyin": "shān",
+            "textVi": "dt. núi đồi",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-tm1-w5",
+            "trackMatch": "05-2.mp3",
+            "startSec": 9.76,
+            "endSec": 11.69,
+            "rect": {
+              "x": 48.02,
+              "y": 68.68,
+              "w": 45.17,
+              "h": 4.03
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "锻炼",
+            "pinyin": "duànliàn",
+            "textVi": "đgt. tập luyện, tập thể dục",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-tm1-w6",
+            "trackMatch": "05-2.mp3",
+            "startSec": 12.27,
+            "endSec": 13.71,
+            "rect": {
+              "x": 48.02,
+              "y": 72.97,
+              "w": 45.17,
+              "h": 2.14
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "照",
+            "pinyin": "zhào",
+            "textVi": "đgt. chụp (ảnh)",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-tm1-w7",
+            "trackMatch": "05-2.mp3",
+            "startSec": 14.16,
+            "endSec": 15.82,
+            "rect": {
+              "x": 48.02,
+              "y": 75.36,
+              "w": 45.17,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "鞋",
+            "pinyin": "xié",
+            "textVi": "dt. giày",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-tm1-w8",
+            "trackMatch": "05-2.mp3",
+            "startSec": 16.24,
+            "endSec": 18.24,
+            "rect": {
+              "x": 48.02,
+              "y": 77.82,
+              "w": 45.17,
+              "h": 3.97
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "大衣",
+            "pinyin": "dàyī",
+            "textVi": "dt. áo khoác",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 53,
+        "printedPage": 41,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.041 · Bài khoá 2 & Từ mới 2",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l05-sgk-bk2",
+            "label": "Nghe Bài khoá 2",
+            "align": "center",
+            "pos": {
+              "x": 34.0,
+              "y": 5.8
+            },
+            "trackMatch": "05-3.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l05-sgk-tm2",
+            "label": "Nghe Từ mới 2",
+            "align": "center",
+            "pos": {
+              "x": 78.0,
+              "y": 7.2
+            },
+            "trackMatch": "05-4.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l05-bk2-l1",
+            "trackMatch": "05-3.mp3",
+            "startSec": 0.73,
+            "endSec": 2.74,
+            "rect": {
+              "x": 18.15,
+              "y": 8.63,
+              "w": 23.38,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "这些照片是谁给您照",
+            "pinyin": "zhè xiē zhào piān shì shuí gěi nín zhào",
+            "textVi": "Bạch Gia Nguyệt: Ai đã chụp những bức ảnh này cho chị vậy? Tấm nào trông cũng đẹp.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk2-l2",
+            "trackMatch": "05-3.mp3",
+            "startSec": 2.74,
+            "endSec": 4.84,
+            "rect": {
+              "x": 18.24,
+              "y": 11.09,
+              "w": 23.38,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "的,张张都非常好",
+            "pinyin": "de , zhāng zhāng dōu fēi cháng hǎo",
+            "textVi": "Bạch Gia Nguyệt: Ai đã chụp những bức ảnh này cho chị vậy? Tấm nào trông cũng đẹp.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk2-l3",
+            "trackMatch": "05-3.mp3",
+            "startSec": 4.84,
+            "endSec": 7.04,
+            "rect": {
+              "x": 18.06,
+              "y": 13.74,
+              "w": 7.25,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "看。一",
+            "pinyin": "kàn 。 yī",
+            "textVi": "Bạch Gia Nguyệt: Ai đã chụp những bức ảnh này cho chị vậy? Tấm nào trông cũng đẹp.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk2-l4",
+            "trackMatch": "05-3.mp3",
+            "startSec": 7.04,
+            "endSec": 9.54,
+            "rect": {
+              "x": 18.24,
+              "y": 18.21,
+              "w": 23.47,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "飞,他对拍照一直",
+            "pinyin": "fēi , tā duì pāi zhào yì zhí",
+            "textVi": "Vương Nhất Tuyết: Nhất Phi đấy. Em ấy luôn hứng thú với nhiếp ảnh và thường xuyên chụp ảnh cho chị.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk2-l5",
+            "trackMatch": "05-3.mp3",
+            "startSec": 9.54,
+            "endSec": 11.7,
+            "rect": {
+              "x": 18.15,
+              "y": 20.67,
+              "w": 23.47,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "很感兴趣,经常给我",
+            "pinyin": "hěn gǎn xìng qù , jīng cháng gěi wǒ",
+            "textVi": "Vương Nhất Tuyết: Nhất Phi đấy. Em ấy luôn hứng thú với nhiếp ảnh và thường xuyên chụp ảnh cho chị.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk2-l6",
+            "trackMatch": "05-3.mp3",
+            "startSec": 11.7,
+            "endSec": 12.16,
+            "rect": {
+              "x": 18.33,
+              "y": 23.38,
+              "w": 6.89,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "照相。",
+            "pinyin": "zhào xiàng 。",
+            "textVi": "Vương Nhất Tuyết: Nhất Phi đấy. Em ấy luôn hứng thú với nhiếp ảnh và thường xuyên chụp ảnh cho chị.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk2-l7",
+            "trackMatch": "05-3.mp3",
+            "startSec": 13.58,
+            "endSec": 15.24,
+            "rect": {
+              "x": 18.24,
+              "y": 27.85,
+              "w": 23.56,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "我喜欢您大笑的这",
+            "pinyin": "wǒ xǐ huān nín dà xiào de zhè",
+            "textVi": "Bạch Gia Nguyệt: Em thực sự thích tấm chị đang cười to này, trông chị rất xinh.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk2-l8",
+            "trackMatch": "05-3.mp3",
+            "startSec": 15.24,
+            "endSec": 17.32,
+            "rect": {
+              "x": 18.42,
+              "y": 30.37,
+              "w": 23.2,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "张,看起来很漂亮。",
+            "pinyin": "zhāng , kàn qǐ lái hěn piào liàng 。",
+            "textVi": "Bạch Gia Nguyệt: Em thực sự thích tấm chị đang cười to này, trông chị rất xinh.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk2-l9",
+            "trackMatch": "05-3.mp3",
+            "startSec": 18.88,
+            "endSec": 24.0,
+            "rect": {
+              "x": 18.33,
+              "y": 34.78,
+              "w": 66.48,
+              "h": 2.33
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "我觉得这张有点难看,那时候我不知道他在给我照相。",
+            "pinyin": "wǒ jué de zhè zhāng yǒu diǎn nán kàn , nà shí hòu wǒ bù zhī dào tā zài gěi wǒ zhào xiàng 。",
+            "textVi": "Vương Nhất Tuyết: Chị cảm thấy tấm này hơi xấu, lúc đó chị không biết Nhất Phi đang chụp ảnh chị.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk2-l10",
+            "trackMatch": "05-3.mp3",
+            "startSec": 25.46,
+            "endSec": 32.0,
+            "rect": {
+              "x": 18.42,
+              "y": 39.38,
+              "w": 69.89,
+              "h": 2.27
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "这样的照片才好看,我也喜欢拍照,爬山的时候我给您照几",
+            "pinyin": "zhè yàng de zhào piān cái hǎo kàn , wǒ yě xǐ huān pāi zhào , pá shān de shí hòu wǒ gěi nín zhào jǐ",
+            "textVi": "Bạch Gia Nguyệt: Những bức ảnh như thế này mới đẹp ạ. Em cũng thích chụp ảnh, khi đi leo núi em sẽ chụp vài tấm cho chị nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk2-l11",
+            "trackMatch": "05-3.mp3",
+            "startSec": 32.0,
+            "endSec": 34.48,
+            "rect": {
+              "x": 18.51,
+              "y": 42.22,
+              "w": 15.14,
+              "h": 1.95
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "张照片吧。好",
+            "pinyin": "zhāng zhào piān ba 。 hǎo",
+            "textVi": "Bạch Gia Nguyệt: Những bức ảnh như thế này mới đẹp ạ. Em cũng thích chụp ảnh, khi đi leo núi em sẽ chụp vài tấm cho chị nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk2-l12",
+            "trackMatch": "05-3.mp3",
+            "startSec": 34.48,
+            "endSec": 38.68,
+            "rect": {
+              "x": 18.42,
+              "y": 46.63,
+              "w": 50.26,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "我可以比较一下你们两个谁的水平高。",
+            "pinyin": "wǒ kě yǐ bǐ jiào yí xià nǐ men liǎng gè shéi de shuǐ píng gāo 。",
+            "textVi": "Vương Nhất Tuyết: Được, vậy chị có thể so sánh xem ai trong hai em có trình độ chụp ảnh cao hơn.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-tm2-w1",
+            "trackMatch": "05-4.mp3",
+            "startSec": 0.59,
+            "endSec": 2.57,
+            "rect": {
+              "x": 44.62,
+              "y": 10.71,
+              "w": 48.58,
+              "h": 3.78
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "拍照",
+            "pinyin": "pāizhào",
+            "textVi": "đgt. chụp ảnh",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-tm2-w2",
+            "trackMatch": "05-4.mp3",
+            "startSec": 2.62,
+            "endSec": 4.6,
+            "rect": {
+              "x": 44.62,
+              "y": 14.74,
+              "w": 48.58,
+              "h": 4.28
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "感兴趣",
+            "pinyin": "gǎn xìngqù",
+            "textVi": "cụm đgt. hứng thú, có hứng thú (với)",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-tm2-w3",
+            "trackMatch": "05-4.mp3",
+            "startSec": 4.65,
+            "endSec": 6.63,
+            "rect": {
+              "x": 44.62,
+              "y": 19.28,
+              "w": 48.58,
+              "h": 2.9
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "照相",
+            "pinyin": "zhàoxiàng",
+            "textVi": "đgt. chụp ảnh",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-tm2-w4",
+            "trackMatch": "05-4.mp3",
+            "startSec": 6.68,
+            "endSec": 8.65,
+            "rect": {
+              "x": 44.62,
+              "y": 22.43,
+              "w": 48.58,
+              "h": 2.9
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "难看",
+            "pinyin": "nánkàn",
+            "textVi": "tt. xấu, khó coi",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-tm2-w5",
+            "trackMatch": "05-4.mp3",
+            "startSec": 8.71,
+            "endSec": 10.68,
+            "rect": {
+              "x": 44.62,
+              "y": 25.58,
+              "w": 48.58,
+              "h": 3.91
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "比较",
+            "pinyin": "bǐjiào",
+            "textVi": "đgt./phó. so sánh, tương đối",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-tm2-w6",
+            "trackMatch": "05-4.mp3",
+            "startSec": 10.73,
+            "endSec": 12.71,
+            "rect": {
+              "x": 44.62,
+              "y": 29.74,
+              "w": 48.58,
+              "h": 3.59
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "水平",
+            "pinyin": "shuǐpíng",
+            "textVi": "dt. trình độ, mức",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-tm2-w7",
+            "trackMatch": "05-4.mp3",
+            "startSec": 12.76,
+            "endSec": 14.74,
+            "rect": {
+              "x": 44.62,
+              "y": 33.59,
+              "w": 48.58,
+              "h": 4.28
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "水平",
+            "pinyin": "shuǐpíng",
+            "textVi": "dt. trình độ, mức",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-tm2-w8",
+            "trackMatch": "05-4.mp3",
+            "startSec": 14.79,
+            "endSec": 16.77,
+            "rect": {
+              "x": 44.62,
+              "y": 38.12,
+              "w": 48.58,
+              "h": 6.3
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "水平",
+            "pinyin": "shuǐpíng",
+            "textVi": "dt. trình độ, mức",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 54,
+        "printedPage": 42,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.042 · Bài khoá 3 & Từ mới 3",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l05-sgk-bk3",
+            "label": "Nghe Bài khoá 3",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 40.99
+            },
+            "trackMatch": "05-5.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l05-sgk-tm3",
+            "label": "Nghe Từ mới 3",
+            "align": "center",
+            "pos": {
+              "x": 55.0,
+              "y": 65.0
+            },
+            "trackMatch": "05-6.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l05-bk3-l1",
+            "trackMatch": "05-5.mp3",
+            "startSec": 0.7100000000000001,
+            "endSec": 4.76,
+            "rect": {
+              "x": 14.89,
+              "y": 46.44,
+              "w": 51.7,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "家月,这里挺漂亮的,咱们在这里拍照吧。",
+            "pinyin": "jiā yuè , zhè lǐ tǐng piào liàng de , zán men zài zhè lǐ pāi zhào ba 。",
+            "textVi": "Vương Nhất Tuyết: Gia Nguyệt, ở đây đẹp thật đấy, mình chụp vài tấm ở đây đi. Bạch Gia Nguyệt: Bên này không có nắng, mình qua bên kia đi. Vương Nhất Tuyết: Được thôi. Em thấy chị đứng giữa những cái cây này thì thế nào? Bạch Gia Nguyệt: Đẹp đấy. Chị đợi một lát, phía sau chị có hai người đang đi qua. Vương Nhất Tuyết: Chị sẵn sàng rồi, hãy nói cho chị biết khi nào em chụp nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk3-l2",
+            "trackMatch": "05-5.mp3",
+            "startSec": 6.22,
+            "endSec": 9.63,
+            "rect": {
+              "x": 14.89,
+              "y": 50.6,
+              "w": 38.17,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "这边没有太阳,咱们去那边吧",
+            "pinyin": "zhè biān méi yǒu tài yáng , zán men qù nà biān ba",
+            "textVi": "Vương Nhất Tuyết: Gia Nguyệt, ở đây đẹp thật đấy, mình chụp vài tấm ở đây đi. Bạch Gia Nguyệt: Bên này không có nắng, mình qua bên kia đi. Vương Nhất Tuyết: Được thôi. Em thấy chị đứng giữa những cái cây này thì thế nào? Bạch Gia Nguyệt: Đẹp đấy. Chị đợi một lát, phía sau chị có hai người đang đi qua. Vương Nhất Tuyết: Chị sẵn sàng rồi, hãy nói cho chị biết khi nào em chụp nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk3-l3",
+            "trackMatch": "05-5.mp3",
+            "startSec": 9.63,
+            "endSec": 14.91,
+            "rect": {
+              "x": 14.89,
+              "y": 54.82,
+              "w": 42.2,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "好,你觉得我站在这些树中间怎",
+            "pinyin": "hǎo , nǐ jué de wǒ zhàn zài zhè xiē shù zhōng jiān zěn",
+            "textVi": "Bạch Gia Nguyệt: Chị không cần phải nhìn em đâu, làm gì thấy tự nhiên nhất là được.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk3-l4",
+            "trackMatch": "05-5.mp3",
+            "startSec": 14.91,
+            "endSec": 15.24,
+            "rect": {
+              "x": 14.89,
+              "y": 57.47,
+              "w": 8.69,
+              "h": 1.95
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "么样?",
+            "pinyin": "me yàng ?",
+            "textVi": "Bạch Gia Nguyệt: Chị không cần phải nhìn em đâu, làm gì thấy tự nhiên nhất là được.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk3-l5",
+            "trackMatch": "05-5.mp3",
+            "startSec": 16.42,
+            "endSec": 20.8,
+            "rect": {
+              "x": 14.89,
+              "y": 61.63,
+              "w": 42.11,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "挺好的,等一下,后边走过去两个人",
+            "pinyin": "tǐng hǎo de , děng yí xià , hòu biān zǒu guò qù liǎng gè rén",
+            "textVi": "Vương Nhất Tuyết: Có mấy con chim vừa bay tới trên cây, vậy chị sẽ ngắm chúng nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk3-l6",
+            "trackMatch": "05-5.mp3",
+            "startSec": 20.8,
+            "endSec": 23.12,
+            "rect": {
+              "x": 14.89,
+              "y": 64.21,
+              "w": 8.6,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "我准",
+            "pinyin": "wǒ zhǔn",
+            "textVi": "Vương Nhất Tuyết: Có mấy con chim vừa bay tới trên cây, vậy chị sẽ ngắm chúng nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk3-l7",
+            "trackMatch": "05-5.mp3",
+            "startSec": 23.12,
+            "endSec": 27.42,
+            "rect": {
+              "x": 16.0,
+              "y": 68.43,
+              "w": 39.42,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "备好了,你照的时候告诉我。你",
+            "pinyin": "bèi hǎo le , nǐ zhào de shí hòu gào sù wǒ 。 nǐ",
+            "textVi": "Vương Nhất Tuyết: Có mấy con chim vừa bay tới trên cây, vậy chị sẽ ngắm chúng nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk3-l8",
+            "trackMatch": "05-5.mp3",
+            "startSec": 27.42,
+            "endSec": 32.22,
+            "rect": {
+              "x": 14.8,
+              "y": 72.59,
+              "w": 41.03,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "不用看着我,想干什么都可以。树",
+            "pinyin": "bù yòng kàn zhe wǒ , xiǎng gàn shén me dōu kě yǐ 。 shù",
+            "textVi": "Vương Nhất Tuyết: Có mấy con chim vừa bay tới trên cây, vậy chị sẽ ngắm chúng nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk3-l9",
+            "trackMatch": "05-5.mp3",
+            "startSec": 32.22,
+            "endSec": 35.16,
+            "rect": {
+              "x": 14.8,
+              "y": 76.87,
+              "w": 43.18,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "上飞来了几只鸟,我就看他们吧。",
+            "pinyin": "shàng fēi lái le jǐ zhī niǎo , wǒ jiù kàn tā men ba 。",
+            "textVi": "Bạch Gia Nguyệt: Ôi, điện thoại hết pin mất rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk3-l10",
+            "trackMatch": "05-5.mp3",
+            "startSec": 36.92,
+            "endSec": 38.68,
+            "rect": {
+              "x": 14.8,
+              "y": 81.16,
+              "w": 22.22,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "啊,手机没电了。",
+            "pinyin": "a , shǒu jī méi diàn le 。",
+            "textVi": "Bạch Gia Nguyệt: Ôi, điện thoại hết pin mất rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-tm3-w1",
+            "trackMatch": "05-6.mp3",
+            "startSec": 0.57,
+            "endSec": 3.2,
+            "rect": {
+              "x": 59.85,
+              "y": 71.2,
+              "w": 33.35,
+              "h": 2.27
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "太阳",
+            "pinyin": "tàiyáng",
+            "textVi": "dt. mặt trời",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-tm3-w2",
+            "trackMatch": "05-6.mp3",
+            "startSec": 3.96,
+            "endSec": 5.6,
+            "rect": {
+              "x": 59.85,
+              "y": 73.72,
+              "w": 33.35,
+              "h": 2.71
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "树",
+            "pinyin": "shù",
+            "textVi": "dt. cây",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-tm3-w3",
+            "trackMatch": "05-6.mp3",
+            "startSec": 6.49,
+            "endSec": 7.95,
+            "rect": {
+              "x": 59.85,
+              "y": 76.69,
+              "w": 33.35,
+              "h": 2.33
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "干",
+            "pinyin": "gàn",
+            "textVi": "đgt. làm",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-tm3-w4",
+            "trackMatch": "05-6.mp3",
+            "startSec": 8.56,
+            "endSec": 10.11,
+            "rect": {
+              "x": 59.85,
+              "y": 79.27,
+              "w": 33.35,
+              "h": 4.41
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "电",
+            "pinyin": "diàn",
+            "textVi": "dt. điện",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 55,
+        "printedPage": 43,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.043 · Bài khoá 4",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 94.1
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l05-sgk-bk4",
+            "label": "Nghe Bài khoá 4",
+            "align": "center",
+            "pos": {
+              "x": 72.0,
+              "y": 67.48
+            },
+            "trackMatch": "05-7.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l05-bk4-l1",
+            "trackMatch": "05-7.mp3",
+            "startSec": 0.6900000000000001,
+            "endSec": 3.94,
+            "rect": {
+              "x": 22.63,
+              "y": 74.98,
+              "w": 36.46,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "家月,我收到了你的那封郵件,也",
+            "pinyin": "jiā yuè , wǒ shōu dào le nǐ de nà fēng yóu jiàn , yě",
+            "textVi": "Chào Gia Nguyệt, chị đã nhận được email của em và xem những bức ảnh em chụp cho chị, tấm nào cũng đẹp cả.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk4-l2",
+            "trackMatch": "05-7.mp3",
+            "startSec": 3.94,
+            "endSec": 7.48,
+            "rect": {
+              "x": 16.98,
+              "y": 77.5,
+              "w": 43.9,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "看到了你给我照的照片,张张都很漂亮。",
+            "pinyin": "kàn dào le nǐ gěi wǒ zhào de zhào piān , zhāng zhāng dōu hěn piào liàng 。",
+            "textVi": "Chị đã nói với Nhất Phi rằng trình độ chụp ảnh của em tốt hơn cô ấy,",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk4-l3",
+            "trackMatch": "05-7.mp3",
+            "startSec": 8.38,
+            "endSec": 11.72,
+            "rect": {
+              "x": 17.16,
+              "y": 80.09,
+              "w": 43.54,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "我已经告诉了一飞,你的拍照水平比他",
+            "pinyin": "wǒ yǐ jīng gào sù le yī fēi , nǐ de pāi zhào shuǐ píng bǐ tā",
+            "textVi": "cô ấy rất buồn về chuyện đó đấy, ha ha.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk4-l4",
+            "trackMatch": "05-7.mp3",
+            "startSec": 11.72,
+            "endSec": 16.3,
+            "rect": {
+              "x": 17.07,
+              "y": 82.61,
+              "w": 42.2,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "高,他难过得很哈哈。不知道你对中国的",
+            "pinyin": "gāo , tā nán guò dé hěn hā hā 。 bù zhī dào nǐ duì zhōng guó de",
+            "textVi": "Không biết em có hứng thú với âm nhạc Trung Hoa không.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk4-l5",
+            "trackMatch": "05-7.mp3",
+            "startSec": 16.3,
+            "endSec": 20.1,
+            "rect": {
+              "x": 17.16,
+              "y": 85.07,
+              "w": 42.29,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "音乐有没有兴趣?我送你一张明天下午",
+            "pinyin": "yīn yuè yǒu méi yǒu xìng qù ? wǒ sòng nǐ yī zhāng míng tiān xià wǔ",
+            "textVi": "Chị tặng em một chiếc vé vào cửa của buổi hòa nhạc chiều mai.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk4-l6",
+            "trackMatch": "05-7.mp3",
+            "startSec": 20.1,
+            "endSec": 24.16,
+            "rect": {
+              "x": 17.07,
+              "y": 87.65,
+              "w": 42.29,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "音乐会的门票。音乐会七点多结束,你",
+            "pinyin": "yīn yuè huì de mén piào 。 yīn yuè huì qī diǎn duō jié shù , nǐ",
+            "textVi": "Buổi hòa nhạc hơn 7 giờ mới kết thúc, nghe xong buổi hòa nhạc thì em đến nhà chị ăn cơm nhé, thưởng thức món ăn Trung Quốc do chị nấu.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-bk4-l7",
+            "trackMatch": "05-7.mp3",
+            "startSec": 24.16,
+            "endSec": 30.06,
+            "rect": {
+              "x": 17.07,
+              "y": 89.98,
+              "w": 70.87,
+              "h": 2.33
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "听完了音乐会就来我家吃饭,尝尝我做的中国菜。你觉得怎么样?",
+            "pinyin": "tīng wán le yīn yuè huì jiù lái wǒ jiā chī fàn , cháng cháng wǒ zuò de zhōng guó cài 。 nǐ jué de zěn me yàng ?",
+            "textVi": "Buổi hòa nhạc hơn 7 giờ mới kết thúc, nghe xong buổi hòa nhạc thì em đến nhà chị ăn cơm nhé, thưởng thức món ăn Trung Quốc do chị nấu.",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 56,
+        "printedPage": 44,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.044 · Từ mới 4",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l05-sgk-tm4",
+            "label": "Nghe Từ mới 4",
+            "align": "left",
+            "pos": {
+              "x": 33.44,
+              "y": 6.65
+            },
+            "trackMatch": "05-8.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l05-tm4-w1",
+            "trackMatch": "05-8.mp3",
+            "startSec": 0.58,
+            "endSec": 2.73,
+            "rect": {
+              "x": 6.27,
+              "y": 11.03,
+              "w": 45.8,
+              "h": 3.02
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "收到",
+            "pinyin": "shōudào",
+            "textVi": "đgt. nhận được",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-tm4-w2",
+            "trackMatch": "05-8.mp3",
+            "startSec": 2.78,
+            "endSec": 4.93,
+            "rect": {
+              "x": 6.27,
+              "y": 14.3,
+              "w": 45.8,
+              "h": 2.14
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "封",
+            "pinyin": "fēng",
+            "textVi": "lượng. bức, lá (thư)",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-tm4-w3",
+            "trackMatch": "05-8.mp3",
+            "startSec": 4.98,
+            "endSec": 7.13,
+            "rect": {
+              "x": 6.27,
+              "y": 16.7,
+              "w": 45.8,
+              "h": 3.59
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "邮件",
+            "pinyin": "yóujiàn",
+            "textVi": "dt. email, thư điện tử",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-tm4-w4",
+            "trackMatch": "05-8.mp3",
+            "startSec": 7.18,
+            "endSec": 9.33,
+            "rect": {
+              "x": 6.27,
+              "y": 20.54,
+              "w": 45.8,
+              "h": 2.14
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "难过",
+            "pinyin": "nánguò",
+            "textVi": "tt. buồn, buồn rầu",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-tm4-w5",
+            "trackMatch": "05-8.mp3",
+            "startSec": 9.38,
+            "endSec": 11.54,
+            "rect": {
+              "x": 6.27,
+              "y": 22.94,
+              "w": 45.8,
+              "h": 2.27
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "哈哈",
+            "pinyin": "hāhā",
+            "textVi": "từ tượng thanh: ha ha (tiếng cười)",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-tm4-w6",
+            "trackMatch": "05-8.mp3",
+            "startSec": 11.59,
+            "endSec": 13.74,
+            "rect": {
+              "x": 54.21,
+              "y": 11.03,
+              "w": 38.01,
+              "h": 2.02
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "音乐",
+            "pinyin": "yīnyuè",
+            "textVi": "dt. âm nhạc",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-tm4-w7",
+            "trackMatch": "05-8.mp3",
+            "startSec": 13.79,
+            "endSec": 15.94,
+            "rect": {
+              "x": 54.21,
+              "y": 13.3,
+              "w": 38.01,
+              "h": 2.02
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "兴趣",
+            "pinyin": "xìngqù",
+            "textVi": "dt. hứng thú",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-tm4-w8",
+            "trackMatch": "05-8.mp3",
+            "startSec": 15.99,
+            "endSec": 18.14,
+            "rect": {
+              "x": 54.21,
+              "y": 15.56,
+              "w": 38.01,
+              "h": 2.27
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "会",
+            "pinyin": "huì",
+            "textVi": "dt. buổi gặp mặt, bữa tiệc",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-tm4-w9",
+            "trackMatch": "05-8.mp3",
+            "startSec": 18.19,
+            "endSec": 20.34,
+            "rect": {
+              "x": 54.21,
+              "y": 18.08,
+              "w": 38.01,
+              "h": 2.27
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "结束",
+            "pinyin": "jiéshù",
+            "textVi": "đgt. kết thúc",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l05-tm4-w10",
+            "trackMatch": "05-8.mp3",
+            "startSec": 20.39,
+            "endSec": 22.54,
+            "rect": {
+              "x": 54.21,
+              "y": 20.6,
+              "w": 38.01,
+              "h": 4.6
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "结束",
+            "pinyin": "jiéshù",
+            "textVi": "đgt. kết thúc",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      }
+    ]
+  },
+  "worksheet": {
+    "key": "sgk:6b0300000000000000000003:5",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 5,
+    "titleZh": "这样的照片才好看",
+    "titleVi": "SGK Bài 5: Những bức ảnh như thế này mới đẹp",
+    "subtitleVi": "Nghe 4 bài khoá & 4 bảng từ mới kèm gạch chân đỏ chạy từng dòng theo giọng đọc.",
+    "sections": []
+  }
+}

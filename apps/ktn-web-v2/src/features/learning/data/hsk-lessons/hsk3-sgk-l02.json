@@ -1,0 +1,1466 @@
+{
+  "key": "sgk:6b0300000000000000000003:2",
+  "courseId": "6b0300000000000000000003",
+  "lessonNum": 2,
+  "overlay": {
+    "key": "sgk:6b0300000000000000000003:2",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 2,
+    "documentMode": "sgk",
+    "titleVi": "SGK Bài 2: 你们想吃什么就点什么 — Các em muốn ăn món gì thì gọi món đó",
+    "pages": [
+      {
+        "pdfPage": 23,
+        "printedPage": 11,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.011 · Bài khoá 1 & Từ mới 1",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 96.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l02-sgk-bk1",
+            "label": "Nghe Bài khoá 1",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 45.1
+            },
+            "trackMatch": "02-1.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l02-sgk-tm1",
+            "label": "Nghe Từ mới 1",
+            "align": "center",
+            "pos": {
+              "x": 56.0,
+              "y": 64.96
+            },
+            "trackMatch": "02-2.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l02-bk1-l1",
+            "trackMatch": "02-1.mp3",
+            "startSec": 0.48,
+            "endSec": 3.74,
+            "rect": {
+              "x": 19.22,
+              "y": 51.86,
+              "w": 28.31,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "家月,李文,你们看看菜",
+            "pinyin": "jiā yuè , lǐ wén , nǐ men kàn kàn cài",
+            "textVi": "Vương Nhất Tuyết: Gia Nguyệt, Lý Văn, hai em xem thực đơn đi, muốn ăn món gì vậy?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk1-l2",
+            "trackMatch": "02-1.mp3",
+            "startSec": 3.74,
+            "endSec": 7.08,
+            "rect": {
+              "x": 19.13,
+              "y": 54.51,
+              "w": 25.89,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "单,想吃点什么?谢谢",
+            "pinyin": "dān , xiǎng chī diǎn shén me ? xiè xiè",
+            "textVi": "Vương Nhất Tuyết: Gia Nguyệt, Lý Văn, hai em xem thực đơn đi, muốn ăn món gì vậy?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk1-l3",
+            "trackMatch": "02-1.mp3",
+            "startSec": 7.08,
+            "endSec": 9.44,
+            "rect": {
+              "x": 18.95,
+              "y": 58.73,
+              "w": 28.49,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "谢谢一雪姐，我都可以，",
+            "pinyin": "xiè xie yī xuě jiě , wǒ dōu kě yǐ ,",
+            "textVi": "Lý Văn: Cảm ơn chị Nhất Tuyết, em ăn gì cũng được, chị gọi món đi ạ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk1-l4",
+            "trackMatch": "02-1.mp3",
+            "startSec": 9.44,
+            "endSec": 10.91,
+            "rect": {
+              "x": 19.04,
+              "y": 61.44,
+              "w": 12.54,
+              "h": 1.95
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "你们点吧。",
+            "pinyin": "nǐ men diǎn ba 。",
+            "textVi": "Lý Văn: Cảm ơn chị Nhất Tuyết, em ăn gì cũng được, chị gọi món đi ạ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk1-l5",
+            "trackMatch": "02-1.mp3",
+            "startSec": 10.91,
+            "endSec": 13.46,
+            "rect": {
+              "x": 19.13,
+              "y": 65.53,
+              "w": 28.67,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "飞了这么远，现在还真",
+            "pinyin": "fēi le zhè me yuǎn , xiàn zài hái zhēn",
+            "textVi": "Bạch Gia Nguyệt: Sau chuyến bay dài như vậy, em thực sự vừa đói vừa khát.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk1-l6",
+            "trackMatch": "02-1.mp3",
+            "startSec": 13.46,
+            "endSec": 15.27,
+            "rect": {
+              "x": 19.13,
+              "y": 68.24,
+              "w": 15.14,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "是又饿又渴。",
+            "pinyin": "shì yòu è yòu kě 。",
+            "textVi": "Bạch Gia Nguyệt: Sau chuyến bay dài như vậy, em thực sự vừa đói vừa khát.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk1-l7",
+            "trackMatch": "02-1.mp3",
+            "startSec": 15.27,
+            "endSec": 17.92,
+            "rect": {
+              "x": 19.31,
+              "y": 72.46,
+              "w": 27.05,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "那多点点儿，别客气。",
+            "pinyin": "nà duō diǎn diǎnr , bié kè qi 。",
+            "textVi": "Vương Nhất Tuyết: Vậy thì hãy gọi nhiều một chút, đừng ngại nhé. Các em muốn uống gì nào?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk1-l8",
+            "trackMatch": "02-1.mp3",
+            "startSec": 17.92,
+            "endSec": 20.4,
+            "rect": {
+              "x": 19.22,
+              "y": 74.98,
+              "w": 20.6,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "你们喝什么饮料？",
+            "pinyin": "nǐ men hē shén me yǐn liào ?",
+            "textVi": "Vương Nhất Tuyết: Vậy thì hãy gọi nhiều một chút, đừng ngại nhé. Các em muốn uống gì nào?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk1-l9",
+            "trackMatch": "02-1.mp3",
+            "startSec": 20.4,
+            "endSec": 22.82,
+            "rect": {
+              "x": 19.13,
+              "y": 79.33,
+              "w": 28.85,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "好久没喝中国茶，也",
+            "pinyin": "hǎo jiǔ méi hē zhōng guó chá , yě",
+            "textVi": "Bạch Gia Nguyệt: Lâu rồi em không được uống trà Trung Quốc, cũng lâu lắm rồi không được ăn sủi cảo. Em muốn uống trà xanh và ăn sủi cảo, có được không chị?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk1-l10",
+            "trackMatch": "02-1.mp3",
+            "startSec": 23.4,
+            "endSec": 26.04,
+            "rect": {
+              "x": 19.13,
+              "y": 81.85,
+              "w": 28.67,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "好久没吃饺子了。我想喝",
+            "pinyin": "hǎo jiǔ méi chī jiǎo zi le 。 wǒ xiǎng hē",
+            "textVi": "Bạch Gia Nguyệt: Lâu rồi em không được uống trà Trung Quốc, cũng lâu lắm rồi không được ăn sủi cảo. Em muốn uống trà xanh và ăn sủi cảo, có được không chị?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk1-l11",
+            "trackMatch": "02-1.mp3",
+            "startSec": 26.04,
+            "endSec": 29.08,
+            "rect": {
+              "x": 19.22,
+              "y": 84.5,
+              "w": 26.7,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "绿茶、吃饺子，可以吗？",
+            "pinyin": "lǜ chá 、 chī jiǎo zi , kě yǐ ma ?",
+            "textVi": "Bạch Gia Nguyệt: Lâu rồi em không được uống trà Trung Quốc, cũng lâu lắm rồi không được ăn sủi cảo. Em muốn uống trà xanh và ăn sủi cảo, có được không chị?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk1-l12",
+            "trackMatch": "02-1.mp3",
+            "startSec": 29.08,
+            "endSec": 30.25,
+            "rect": {
+              "x": 19.31,
+              "y": 88.85,
+              "w": 28.31,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "没问题。你们看看还想",
+            "pinyin": "méi wèn tí 。 nǐ men kàn kàn hái xiǎng",
+            "textVi": "Vương Nhất Tuyết: Không vấn đề gì. Các em xem có còn muốn dùng thêm gì nữa không nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk1-l13",
+            "trackMatch": "02-1.mp3",
+            "startSec": 30.25,
+            "endSec": 30.8,
+            "rect": {
+              "x": 19.31,
+              "y": 91.56,
+              "w": 9.85,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "吃什么。",
+            "pinyin": "chī shén me 。",
+            "textVi": "Vương Nhất Tuyết: Không vấn đề gì. Các em xem có còn muốn dùng thêm gì nữa không nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-tm1-w1",
+            "trackMatch": "02-2.mp3",
+            "startSec": 0.42,
+            "endSec": 2.74,
+            "rect": {
+              "x": 50.71,
+              "y": 73.16,
+              "w": 42.49,
+              "h": 2.65
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "菜单",
+            "pinyin": "càidān",
+            "textVi": "dt. thực đơn",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-tm1-w2",
+            "trackMatch": "02-2.mp3",
+            "startSec": 3.29,
+            "endSec": 4.61,
+            "rect": {
+              "x": 50.71,
+              "y": 76.06,
+              "w": 42.49,
+              "h": 3.21
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "又",
+            "pinyin": "yòu",
+            "textVi": "phó. lại, vừa",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-tm1-w3",
+            "trackMatch": "02-2.mp3",
+            "startSec": 5.1,
+            "endSec": 6.44,
+            "rect": {
+              "x": 50.71,
+              "y": 79.52,
+              "w": 42.49,
+              "h": 2.33
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "饿",
+            "pinyin": "è",
+            "textVi": "tt. đói",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-tm1-w4",
+            "trackMatch": "02-2.mp3",
+            "startSec": 6.79,
+            "endSec": 8.49,
+            "rect": {
+              "x": 50.71,
+              "y": 82.1,
+              "w": 42.49,
+              "h": 2.27
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "渴",
+            "pinyin": "kě",
+            "textVi": "tt. khát",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-tm1-w5",
+            "trackMatch": "02-2.mp3",
+            "startSec": 8.87,
+            "endSec": 10.65,
+            "rect": {
+              "x": 50.71,
+              "y": 84.63,
+              "w": 42.49,
+              "h": 3.91
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "客气",
+            "pinyin": "kèqi",
+            "textVi": "đgt./tt. khách sáo, khách khí",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-tm1-w6",
+            "trackMatch": "02-2.mp3",
+            "startSec": 11.08,
+            "endSec": 12.99,
+            "rect": {
+              "x": 50.71,
+              "y": 88.78,
+              "w": 42.49,
+              "h": 2.27
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "饮料",
+            "pinyin": "yǐnliào",
+            "textVi": "dt. đồ uống",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-tm1-w7",
+            "trackMatch": "02-2.mp3",
+            "startSec": 13.43,
+            "endSec": 15.71,
+            "rect": {
+              "x": 50.71,
+              "y": 91.3,
+              "w": 42.49,
+              "h": 3.34
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "好久",
+            "pinyin": "hǎojiǔ",
+            "textVi": "tt. lâu, rất lâu",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 25,
+        "printedPage": 13,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.013 · Bài khoá 2 & Từ mới 2",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l02-sgk-bk2",
+            "label": "Nghe Bài khoá 2",
+            "align": "center",
+            "pos": {
+              "x": 58.0,
+              "y": 5.5
+            },
+            "trackMatch": "02-3.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l02-sgk-tm2",
+            "label": "Nghe Từ mới 2",
+            "align": "center",
+            "pos": {
+              "x": 44.0,
+              "y": 21.0
+            },
+            "trackMatch": "02-4.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l02-bk2-l1",
+            "trackMatch": "02-3.mp3",
+            "startSec": 0.66,
+            "endSec": 3.1,
+            "rect": {
+              "x": 18.24,
+              "y": 8.44,
+              "w": 30.19,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "服务员,再给我们拿一双",
+            "pinyin": "fú wù yuán , zài gěi wǒ men ná yī shuāng",
+            "textVi": "Vương Nhất Tuyết: Em ơi, cho chị xin thêm một đôi đũa, một cái thìa và một cái bát nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk2-l2",
+            "trackMatch": "02-3.mp3",
+            "startSec": 3.1,
+            "endSec": 5.56,
+            "rect": {
+              "x": 18.42,
+              "y": 11.03,
+              "w": 30.01,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "筷子,一个勺子和一个",
+            "pinyin": "kuài zi , yí gè sháo zi hé yí gè",
+            "textVi": "Vương Nhất Tuyết: Em ơi, cho chị xin thêm một đôi đũa, một cái thìa và một cái bát nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk2-l3",
+            "trackMatch": "02-3.mp3",
+            "startSec": 5.56,
+            "endSec": 6.83,
+            "rect": {
+              "x": 18.51,
+              "y": 13.67,
+              "w": 7.25,
+              "h": 1.95
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "碗。好",
+            "pinyin": "wǎn 。 hǎo",
+            "textVi": "Vương Nhất Tuyết: Em ơi, cho chị xin thêm một đôi đũa, một cái thìa và một cái bát nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk2-l4",
+            "trackMatch": "02-3.mp3",
+            "startSec": 6.83,
+            "endSec": 9.18,
+            "rect": {
+              "x": 18.33,
+              "y": 17.71,
+              "w": 30.19,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "的,请等一下,我马上",
+            "pinyin": "de , qǐng děng yí xià , wǒ mǎ shàng",
+            "textVi": "Nhân viên phục vụ: Vâng ạ. Xin vui lòng đợi một lát, em sẽ mang ra ngay.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk2-l5",
+            "trackMatch": "02-3.mp3",
+            "startSec": 9.18,
+            "endSec": 10.72,
+            "rect": {
+              "x": 18.42,
+              "y": 20.29,
+              "w": 11.91,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "去拿。这",
+            "pinyin": "qù ná 。 zhè",
+            "textVi": "Nhân viên phục vụ: Vâng ạ. Xin vui lòng đợi một lát, em sẽ mang ra ngay.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk2-l6",
+            "trackMatch": "02-3.mp3",
+            "startSec": 10.72,
+            "endSec": 13.12,
+            "rect": {
+              "x": 18.51,
+              "y": 24.45,
+              "w": 30.37,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "家饭馆的服务很热情,菜",
+            "pinyin": "jiā fàn guǎn de fú wù hěn rè qíng , cài",
+            "textVi": "Vương Nhất Tuyết: Nhà hàng này phục vụ rất nhiệt tình, các món ăn đều rất ngon. Các em ăn thử đi, xem có thích những món ăn này không.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk2-l7",
+            "trackMatch": "02-3.mp3",
+            "startSec": 13.12,
+            "endSec": 15.56,
+            "rect": {
+              "x": 18.69,
+              "y": 27.03,
+              "w": 31.53,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "也都做得很好吃。你们尝",
+            "pinyin": "yě dōu zuò dé hěn hǎo chī 。 nǐ men cháng",
+            "textVi": "Vương Nhất Tuyết: Nhà hàng này phục vụ rất nhiệt tình, các món ăn đều rất ngon. Các em ăn thử đi, xem có thích những món ăn này không.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk2-l8",
+            "trackMatch": "02-3.mp3",
+            "startSec": 15.56,
+            "endSec": 18.92,
+            "rect": {
+              "x": 18.69,
+              "y": 29.49,
+              "w": 30.28,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "尝看喜不喜欢这些菜。哪",
+            "pinyin": "cháng kàn xǐ bù xǐ huān zhè xiē cài 。 nǎ",
+            "textVi": "Vương Nhất Tuyết: Nhà hàng này phục vụ rất nhiệt tình, các món ăn đều rất ngon. Các em ăn thử đi, xem có thích những món ăn này không.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk2-l9",
+            "trackMatch": "02-3.mp3",
+            "startSec": 18.92,
+            "endSec": 21.22,
+            "rect": {
+              "x": 18.51,
+              "y": 33.65,
+              "w": 29.92,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "个菜都好吃。您点的这",
+            "pinyin": "gè cài dōu hǎo chī 。 nín diǎn de zhè",
+            "textVi": "Bạch Gia Nguyệt: Món nào cũng ngon cả. Những món chị gọi thực sự rất tuyệt.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk2-l10",
+            "trackMatch": "02-3.mp3",
+            "startSec": 21.22,
+            "endSec": 23.38,
+            "rect": {
+              "x": 18.6,
+              "y": 36.23,
+              "w": 17.83,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "些菜真不错。这",
+            "pinyin": "xiē cài zhēn bù cuò 。 zhè",
+            "textVi": "Bạch Gia Nguyệt: Món nào cũng ngon cả. Những món chị gọi thực sự rất tuyệt.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk2-l11",
+            "trackMatch": "02-3.mp3",
+            "startSec": 23.38,
+            "endSec": 25.49,
+            "rect": {
+              "x": 18.6,
+              "y": 40.45,
+              "w": 30.37,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "里的饭菜又便宜,又好",
+            "pinyin": "lǐ de fàn cài yòu pián yi , yòu hǎo",
+            "textVi": "Vương Nhất Tuyết: Đồ ăn ở đây vừa rẻ lại vừa ngon, bọn chị thường xuyên đến đây nên nhân viên phục vụ đều nhớ rõ các món yêu thích của bọn chị.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk2-l12",
+            "trackMatch": "02-3.mp3",
+            "startSec": 25.49,
+            "endSec": 28.1,
+            "rect": {
+              "x": 18.51,
+              "y": 42.97,
+              "w": 29.92,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "吃,我们经常来。服务员",
+            "pinyin": "chī , wǒ men jīng cháng lái 。 fú wù yuán",
+            "textVi": "Vương Nhất Tuyết: Đồ ăn ở đây vừa rẻ lại vừa ngon, bọn chị thường xuyên đến đây nên nhân viên phục vụ đều nhớ rõ các món yêu thích của bọn chị.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk2-l13",
+            "trackMatch": "02-3.mp3",
+            "startSec": 28.1,
+            "endSec": 29.89,
+            "rect": {
+              "x": 18.6,
+              "y": 45.49,
+              "w": 28.76,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "都记住我们爱吃的菜了",
+            "pinyin": "dōu jì zhù wǒ men ài chī de cài le",
+            "textVi": "Vương Nhất Tuyết: Đồ ăn ở đây vừa rẻ lại vừa ngon, bọn chị thường xuyên đến đây nên nhân viên phục vụ đều nhớ rõ các món yêu thích của bọn chị.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk2-l14",
+            "trackMatch": "02-3.mp3",
+            "startSec": 29.89,
+            "endSec": 33.07,
+            "rect": {
+              "x": 18.69,
+              "y": 49.65,
+              "w": 28.4,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "王姐,您经常来吃饭",
+            "pinyin": "wáng jiě , nín jīng cháng lái chī fàn",
+            "textVi": "Nhân viên phục vụ: Chị Vương ơi, chị thường tới đây dùng bữa, hôm nay nhà hàng xin tặng chị một ít trái cây, chúc chị ngon miệng!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk2-l15",
+            "trackMatch": "02-3.mp3",
+            "startSec": 33.07,
+            "endSec": 35.8,
+            "rect": {
+              "x": 18.6,
+              "y": 52.24,
+              "w": 30.19,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "今天送您一些水果请",
+            "pinyin": "jīn tiān sòng nín yì xiē shuǐ guǒ qǐng",
+            "textVi": "Nhân viên phục vụ: Chị Vương ơi, chị thường tới đây dùng bữa, hôm nay nhà hàng xin tặng chị một ít trái cây, chúc chị ngon miệng!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk2-l16",
+            "trackMatch": "02-3.mp3",
+            "startSec": 35.8,
+            "endSec": 36.28,
+            "rect": {
+              "x": 18.6,
+              "y": 54.95,
+              "w": 7.16,
+              "h": 1.95
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "慢用。",
+            "pinyin": "màn yòng 。",
+            "textVi": "Nhân viên phục vụ: Chị Vương ơi, chị thường tới đây dùng bữa, hôm nay nhà hàng xin tặng chị một ít trái cây, chúc chị ngon miệng!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-tm2-w1",
+            "trackMatch": "02-4.mp3",
+            "startSec": 0.8,
+            "endSec": 2.92,
+            "rect": {
+              "x": 51.79,
+              "y": 23.44,
+              "w": 41.41,
+              "h": 3.21
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "服务",
+            "pinyin": "fúwù",
+            "textVi": "đgt. phục vụ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-tm2-w2",
+            "trackMatch": "02-4.mp3",
+            "startSec": 2.97,
+            "endSec": 5.08,
+            "rect": {
+              "x": 51.79,
+              "y": 26.91,
+              "w": 41.41,
+              "h": 7.62
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "员",
+            "pinyin": "yuán",
+            "textVi": "htố. đặt sau danh từ hoặc động từ để chỉ người",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-tm2-w3",
+            "trackMatch": "02-4.mp3",
+            "startSec": 5.13,
+            "endSec": 7.25,
+            "rect": {
+              "x": 51.79,
+              "y": 34.78,
+              "w": 41.41,
+              "h": 2.02
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "双",
+            "pinyin": "shuāng",
+            "textVi": "lượng. đôi",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-tm2-w4",
+            "trackMatch": "02-4.mp3",
+            "startSec": 7.3,
+            "endSec": 9.42,
+            "rect": {
+              "x": 51.79,
+              "y": 37.05,
+              "w": 41.41,
+              "h": 2.08
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "筷子",
+            "pinyin": "kuàizi",
+            "textVi": "dt. đũa",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-tm2-w5",
+            "trackMatch": "02-4.mp3",
+            "startSec": 9.47,
+            "endSec": 11.59,
+            "rect": {
+              "x": 51.79,
+              "y": 39.38,
+              "w": 41.41,
+              "h": 2.08
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "勺子",
+            "pinyin": "sháozi",
+            "textVi": "dt. thìa",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-tm2-w6",
+            "trackMatch": "02-4.mp3",
+            "startSec": 11.64,
+            "endSec": 13.75,
+            "rect": {
+              "x": 51.79,
+              "y": 41.71,
+              "w": 41.41,
+              "h": 2.02
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "碗",
+            "pinyin": "wǎn",
+            "textVi": "dt. bát",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-tm2-w7",
+            "trackMatch": "02-4.mp3",
+            "startSec": 13.8,
+            "endSec": 15.92,
+            "rect": {
+              "x": 51.79,
+              "y": 43.98,
+              "w": 41.41,
+              "h": 3.84
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "马上",
+            "pinyin": "mǎshàng",
+            "textVi": "phó. lập tức, ngay lập tức",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-tm2-w8",
+            "trackMatch": "02-4.mp3",
+            "startSec": 15.97,
+            "endSec": 18.09,
+            "rect": {
+              "x": 51.79,
+              "y": 48.08,
+              "w": 41.41,
+              "h": 2.02
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "热情",
+            "pinyin": "rèqíng",
+            "textVi": "tt. nhiệt tình",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-tm2-w9",
+            "trackMatch": "02-4.mp3",
+            "startSec": 18.14,
+            "endSec": 20.26,
+            "rect": {
+              "x": 51.79,
+              "y": 50.35,
+              "w": 41.41,
+              "h": 2.02
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "尝",
+            "pinyin": "cháng",
+            "textVi": "đgt. nếm, thử",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-tm2-w10",
+            "trackMatch": "02-4.mp3",
+            "startSec": 20.31,
+            "endSec": 22.42,
+            "rect": {
+              "x": 51.79,
+              "y": 52.61,
+              "w": 41.41,
+              "h": 2.08
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "记",
+            "pinyin": "jì",
+            "textVi": "đgt. nhớ, ghi nhớ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-tm2-w11",
+            "trackMatch": "02-4.mp3",
+            "startSec": 22.47,
+            "endSec": 24.59,
+            "rect": {
+              "x": 51.79,
+              "y": 54.95,
+              "w": 41.41,
+              "h": 2.14
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "用",
+            "pinyin": "yòng",
+            "textVi": "đgt. dùng, sử dụng",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 26,
+        "printedPage": 14,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.014 · Bài khoá 3",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 95.1
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l02-sgk-bk3",
+            "label": "Nghe Bài khoá 3",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 55.44
+            },
+            "trackMatch": "02-5.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l02-bk3-l1",
+            "trackMatch": "02-5.mp3",
+            "startSec": 0.56,
+            "endSec": 4.62,
+            "rect": {
+              "x": 13.46,
+              "y": 62.51,
+              "w": 49.1,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "这个鸡肉饭太好吃了,我要再来吃一次。",
+            "pinyin": "zhè ge jī ròu fàn tài hǎo chī le , wǒ yào zài lái chī yī cì 。",
+            "textVi": "Bạch Gia Nguyệt: Món cơm gà này ngon quá, em sẽ quay lại ăn một lần nữa.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk3-l2",
+            "trackMatch": "02-5.mp3",
+            "startSec": 5.58,
+            "endSec": 10.68,
+            "rect": {
+              "x": 14.65,
+              "y": 66.67,
+              "w": 55.55,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "你可以拿走这张菜单,看看下次还吃点什么。不",
+            "pinyin": "nǐ kě yǐ ná zǒu zhè zhāng cài dān , kàn kàn xià cì hái chī diǎn shén me 。 bù",
+            "textVi": "Bạch Gia Nguyệt: Món cơm gà này ngon quá, em sẽ quay lại ăn một lần nữa.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk3-l3",
+            "trackMatch": "02-5.mp3",
+            "startSec": 10.68,
+            "endSec": 13.48,
+            "rect": {
+              "x": 14.74,
+              "y": 70.95,
+              "w": 32.79,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "用拿菜单,在手机上就能看",
+            "pinyin": "yòng ná cài dān , zài shǒu jī shàng jiù néng kàn",
+            "textVi": "Lý Văn: Em có thể cầm lấy thực đơn này, xem lần sau còn muốn gọi món gì nữa. Vương Nhất Tuyết: Không cần lấy thực đơn đâu, có thể xem trên điện thoại, cũng có thể chọn xong rồi bảo họ giao hàng tận nơi. Bạch Gia Nguyệt: Quán này có giao đồ ăn tận nơi sao? Vương Nhất Tuyết: Đúng vậy! Ngày nay có rất nhiều nhà hàng cung cấp dịch vụ giao đồ ăn tận nơi, muốn ăn gì thì đặt món đó. Bạch Gia Nguyệt: Vậy thì thật sự quá tiện lợi ạ!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk3-l4",
+            "trackMatch": "02-5.mp3",
+            "startSec": 13.48,
+            "endSec": 16.18,
+            "rect": {
+              "x": 14.74,
+              "y": 73.47,
+              "w": 32.61,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "到,也可以选好了让他们给",
+            "pinyin": "dào , yě kě yǐ xuǎn hǎo le ràng tā men gěi",
+            "textVi": "Lý Văn: Em có thể cầm lấy thực đơn này, xem lần sau còn muốn gọi món gì nữa. Vương Nhất Tuyết: Không cần lấy thực đơn đâu, có thể xem trên điện thoại, cũng có thể chọn xong rồi bảo họ giao hàng tận nơi. Bạch Gia Nguyệt: Quán này có giao đồ ăn tận nơi sao? Vương Nhất Tuyết: Đúng vậy! Ngày nay có rất nhiều nhà hàng cung cấp dịch vụ giao đồ ăn tận nơi, muốn ăn gì thì đặt món đó. Bạch Gia Nguyệt: Vậy thì thật sự quá tiện lợi ạ!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk3-l5",
+            "trackMatch": "02-5.mp3",
+            "startSec": 16.18,
+            "endSec": 16.58,
+            "rect": {
+              "x": 14.65,
+              "y": 76.12,
+              "w": 9.76,
+              "h": 1.95
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "你送。",
+            "pinyin": "nǐ sòng 。",
+            "textVi": "Lý Văn: Em có thể cầm lấy thực đơn này, xem lần sau còn muốn gọi món gì nữa. Vương Nhất Tuyết: Không cần lấy thực đơn đâu, có thể xem trên điện thoại, cũng có thể chọn xong rồi bảo họ giao hàng tận nơi. Bạch Gia Nguyệt: Quán này có giao đồ ăn tận nơi sao? Vương Nhất Tuyết: Đúng vậy! Ngày nay có rất nhiều nhà hàng cung cấp dịch vụ giao đồ ăn tận nơi, muốn ăn gì thì đặt món đó. Bạch Gia Nguyệt: Vậy thì thật sự quá tiện lợi ạ!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk3-l6",
+            "trackMatch": "02-5.mp3",
+            "startSec": 17.78,
+            "endSec": 19.38,
+            "rect": {
+              "x": 14.56,
+              "y": 80.28,
+              "w": 23.38,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "他们家还能送外卖。",
+            "pinyin": "tā men jiā hái néng sòng wài mài 。",
+            "textVi": "Lý Văn: Em có thể cầm lấy thực đơn này, xem lần sau còn muốn gọi món gì nữa. Vương Nhất Tuyết: Không cần lấy thực đơn đâu, có thể xem trên điện thoại, cũng có thể chọn xong rồi bảo họ giao hàng tận nơi. Bạch Gia Nguyệt: Quán này có giao đồ ăn tận nơi sao? Vương Nhất Tuyết: Đúng vậy! Ngày nay có rất nhiều nhà hàng cung cấp dịch vụ giao đồ ăn tận nơi, muốn ăn gì thì đặt món đó. Bạch Gia Nguyệt: Vậy thì thật sự quá tiện lợi ạ!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk3-l7",
+            "trackMatch": "02-5.mp3",
+            "startSec": 20.58,
+            "endSec": 23.66,
+            "rect": {
+              "x": 14.65,
+              "y": 84.56,
+              "w": 32.88,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "对,现在很多饭馆都能送外",
+            "pinyin": "duì , xiàn zài hěn duō fàn guǎn dōu néng sòng wài",
+            "textVi": "Lý Văn: Em có thể cầm lấy thực đơn này, xem lần sau còn muốn gọi món gì nữa. Vương Nhất Tuyết: Không cần lấy thực đơn đâu, có thể xem trên điện thoại, cũng có thể chọn xong rồi bảo họ giao hàng tận nơi. Bạch Gia Nguyệt: Quán này có giao đồ ăn tận nơi sao? Vương Nhất Tuyết: Đúng vậy! Ngày nay có rất nhiều nhà hàng cung cấp dịch vụ giao đồ ăn tận nơi, muốn ăn gì thì đặt món đó. Bạch Gia Nguyệt: Vậy thì thật sự quá tiện lợi ạ!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk3-l8",
+            "trackMatch": "02-5.mp3",
+            "startSec": 23.66,
+            "endSec": 27.72,
+            "rect": {
+              "x": 14.74,
+              "y": 87.08,
+              "w": 31.18,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "卖,想吃什么就点什么。那",
+            "pinyin": "mài , xiǎng chī shén me jiù diǎn shén me 。 nà",
+            "textVi": "Lý Văn: Em có thể cầm lấy thực đơn này, xem lần sau còn muốn gọi món gì nữa. Vương Nhất Tuyết: Không cần lấy thực đơn đâu, có thể xem trên điện thoại, cũng có thể chọn xong rồi bảo họ giao hàng tận nơi. Bạch Gia Nguyệt: Quán này có giao đồ ăn tận nơi sao? Vương Nhất Tuyết: Đúng vậy! Ngày nay có rất nhiều nhà hàng cung cấp dịch vụ giao đồ ăn tận nơi, muốn ăn gì thì đặt món đó. Bạch Gia Nguyệt: Vậy thì thật sự quá tiện lợi ạ!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk3-l9",
+            "trackMatch": "02-5.mp3",
+            "startSec": 27.72,
+            "endSec": 29.02,
+            "rect": {
+              "x": 14.74,
+              "y": 91.24,
+              "w": 20.24,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "真是太方便了。",
+            "pinyin": "zhēn shì tài fāng biàn le 。",
+            "textVi": "Lý Văn: Em có thể cầm lấy thực đơn này, xem lần sau còn muốn gọi món gì nữa. Vương Nhất Tuyết: Không cần lấy thực đơn đâu, có thể xem trên điện thoại, cũng có thể chọn xong rồi bảo họ giao hàng tận nơi. Bạch Gia Nguyệt: Quán này có giao đồ ăn tận nơi sao? Vương Nhất Tuyết: Đúng vậy! Ngày nay có rất nhiều nhà hàng cung cấp dịch vụ giao đồ ăn tận nơi, muốn ăn gì thì đặt món đó. Bạch Gia Nguyệt: Vậy thì thật sự quá tiện lợi ạ!",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 27,
+        "printedPage": 15,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.015 · Từ mới 3",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l02-sgk-tm3",
+            "label": "Nghe Từ mới 3",
+            "align": "left",
+            "pos": {
+              "x": 80.0,
+              "y": 8.0
+            },
+            "trackMatch": "02-6.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l02-tm3-w1",
+            "trackMatch": "02-6.mp3",
+            "startSec": 0.44,
+            "endSec": 2.0,
+            "rect": {
+              "x": 9.04,
+              "y": 10.71,
+              "w": 40.96,
+              "h": 3.21
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "鸡",
+            "pinyin": "jī",
+            "textVi": "dt. gà",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-tm3-w2",
+            "trackMatch": "02-6.mp3",
+            "startSec": 2.44,
+            "endSec": 4.0,
+            "rect": {
+              "x": 9.04,
+              "y": 14.18,
+              "w": 40.96,
+              "h": 5.92
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "张",
+            "pinyin": "zhāng",
+            "textVi": "lượng. tờ, bức (dùng cho giấy, tranh)",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-tm3-w3",
+            "trackMatch": "02-6.mp3",
+            "startSec": 4.36,
+            "endSec": 6.31,
+            "rect": {
+              "x": 9.04,
+              "y": 20.35,
+              "w": 40.96,
+              "h": 5.23
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "不用",
+            "pinyin": "búyòng",
+            "textVi": "phó. không cần",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-tm3-w4",
+            "trackMatch": "02-6.mp3",
+            "startSec": 6.55,
+            "endSec": 8.41,
+            "rect": {
+              "x": 52.14,
+              "y": 10.71,
+              "w": 40.07,
+              "h": 2.96
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "选",
+            "pinyin": "xuǎn",
+            "textVi": "đgt. chọn, lựa chọn",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-tm3-w5",
+            "trackMatch": "02-6.mp3",
+            "startSec": 8.8,
+            "endSec": 10.92,
+            "rect": {
+              "x": 52.14,
+              "y": 13.93,
+              "w": 40.07,
+              "h": 5.92
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "外卖",
+            "pinyin": "wàimài",
+            "textVi": "dt./đgt. đồ ăn giao tận nơi, đặt đồ ăn giao tận nơi",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-tm3-w6",
+            "trackMatch": "02-6.mp3",
+            "startSec": 11.4,
+            "endSec": 13.55,
+            "rect": {
+              "x": 52.14,
+              "y": 20.1,
+              "w": 40.07,
+              "h": 5.48
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "方便",
+            "pinyin": "fāngbiàn",
+            "textVi": "tt. thuận tiện, tiện lợi",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 28,
+        "printedPage": 16,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.016 · Bài khoá 4 & Từ mới 4",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l02-sgk-bk4",
+            "label": "Nghe Bài khoá 4",
+            "align": "center",
+            "pos": {
+              "x": 72.0,
+              "y": 33.32
+            },
+            "trackMatch": "02-7.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l02-sgk-tm4",
+            "label": "Nghe Từ mới 4",
+            "align": "left",
+            "pos": {
+              "x": 33.21,
+              "y": 67.2
+            },
+            "trackMatch": "02-8.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l02-bk4-l1",
+            "trackMatch": "02-7.mp3",
+            "startSec": 1.0499999999999998,
+            "endSec": 4.37,
+            "rect": {
+              "x": 19.13,
+              "y": 39.32,
+              "w": 38.7,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "这些年在国外,我很少自己做饭",
+            "pinyin": "zhè xiē nián zài guó wài , wǒ hěn shǎo zì jǐ zuò fàn",
+            "textVi": "Ở nước ngoài mấy năm nay,",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk4-l2",
+            "trackMatch": "02-7.mp3",
+            "startSec": 4.37,
+            "endSec": 9.32,
+            "rect": {
+              "x": 13.67,
+              "y": 41.84,
+              "w": 45.51,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "早饭我吃一个面包,有时候吃一块蛋",
+            "pinyin": "zǎo fàn wǒ chī yí gè miàn bāo , yǒu shí hòu chī yí kuài dàn",
+            "textVi": "tôi hiếm khi tự nấu ăn sáng,",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk4-l3",
+            "trackMatch": "02-7.mp3",
+            "startSec": 9.32,
+            "endSec": 14.48,
+            "rect": {
+              "x": 13.67,
+              "y": 44.36,
+              "w": 45.42,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "糕,再喝一杯咖啡,午饭和晚饭也都在",
+            "pinyin": "gāo , zài hē yī bēi kā fēi , wǔ fàn hé wǎn fàn yě dōu zài",
+            "textVi": "tôi thường ăn một ổ bánh mì,",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk4-l4",
+            "trackMatch": "02-7.mp3",
+            "startSec": 14.48,
+            "endSec": 19.18,
+            "rect": {
+              "x": 13.58,
+              "y": 46.82,
+              "w": 44.08,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "外面吃。快要考试的时候,又忙又累,",
+            "pinyin": "wài miàn chī 。 kuài yào kǎo shì de shí hòu , yòu máng yòu lèi ,",
+            "textVi": "đôi khi ăn miếng bánh ngọt rồi uống một tách cà phê.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk4-l5",
+            "trackMatch": "02-7.mp3",
+            "startSec": 19.62,
+            "endSec": 23.39,
+            "rect": {
+              "x": 13.67,
+              "y": 49.4,
+              "w": 45.42,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "没时间出去吃饭,家里有什么吃的都没",
+            "pinyin": "méi shí jiān chū qù chī fàn , jiā lǐ yǒu shén me chī de dōu méi",
+            "textVi": "Bữa trưa và bữa tối cũng đều ăn ngoài. Lúc sắp thi cử, vừa bận vừa mệt,",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk4-l6",
+            "trackMatch": "02-7.mp3",
+            "startSec": 23.39,
+            "endSec": 28.24,
+            "rect": {
+              "x": 13.67,
+              "y": 51.92,
+              "w": 45.33,
+              "h": 2.27
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "有,我可能好几天只吃方便面。现在",
+            "pinyin": "yǒu , wǒ kě néng hǎo jǐ tiān zhǐ chī fāng biàn miàn 。 xiàn zài",
+            "textVi": "không có thời gian đi ra ngoài ăn, trong nhà cũng chẳng có gì để ăn, mấy ngày liền chỉ có thể ăn mì ăn liền.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk4-l7",
+            "trackMatch": "02-7.mp3",
+            "startSec": 28.24,
+            "endSec": 34.46,
+            "rect": {
+              "x": 13.67,
+              "y": 54.44,
+              "w": 69.17,
+              "h": 2.39
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "回到中国了,每天能吃到妈妈做的饭,我真是太高兴了。有",
+            "pinyin": "huí dào zhōng guó le , měi tiān néng chī dào mā mā zuò de fàn , wǒ zhēn shì tài gāo xìng le 。 yǒu",
+            "textVi": "Bây giờ về Trung Quốc rồi,",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk4-l8",
+            "trackMatch": "02-7.mp3",
+            "startSec": 34.46,
+            "endSec": 40.28,
+            "rect": {
+              "x": 13.49,
+              "y": 57.03,
+              "w": 70.87,
+              "h": 2.33
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "时候,妈妈只做几个简单的菜,我也非常爱吃,因为什么都",
+            "pinyin": "shí hòu , mā mā zhǐ zuò jǐ gè jiǎn dān de cài , wǒ yě fēi cháng ài chī , yīn wèi shén me dōu",
+            "textVi": "ngày nào cũng được ăn cơm mẹ nấu, tôi thật sự rất hạnh phúc!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-bk4-l9",
+            "trackMatch": "02-7.mp3",
+            "startSec": 40.28,
+            "endSec": 41.9,
+            "rect": {
+              "x": 13.58,
+              "y": 59.61,
+              "w": 25.62,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "没有妈妈做的饭好吃。",
+            "pinyin": "méi yǒu mā mā zuò de fàn hǎo chī 。",
+            "textVi": "Đôi khi mẹ chỉ làm vài món ăn đơn giản, nhưng tôi cũng rất thích ăn, bởi vì không có gì ngon bằng cơm mẹ nấu.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-tm4-w1",
+            "trackMatch": "02-8.mp3",
+            "startSec": 0.41,
+            "endSec": 2.5,
+            "rect": {
+              "x": 6.27,
+              "y": 70.07,
+              "w": 85.94,
+              "h": 2.52
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "蛋糕",
+            "pinyin": "dàngāo",
+            "textVi": "dt. bánh ngọt, bánh kem, bánh ga tô",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-tm4-w2",
+            "trackMatch": "02-8.mp3",
+            "startSec": 2.89,
+            "endSec": 4.61,
+            "rect": {
+              "x": 6.27,
+              "y": 72.84,
+              "w": 85.94,
+              "h": 2.96
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "只",
+            "pinyin": "zhǐ",
+            "textVi": "phó. chỉ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-tm4-w3",
+            "trackMatch": "02-8.mp3",
+            "startSec": 5.22,
+            "endSec": 7.87,
+            "rect": {
+              "x": 6.27,
+              "y": 76.06,
+              "w": 85.94,
+              "h": 2.14
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "方便面",
+            "pinyin": "fāngbiànmiàn",
+            "textVi": "dt. mì ăn liền",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l02-tm4-w4",
+            "trackMatch": "02-8.mp3",
+            "startSec": 8.37,
+            "endSec": 10.49,
+            "rect": {
+              "x": 6.27,
+              "y": 78.45,
+              "w": 85.94,
+              "h": 2.58
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "简单",
+            "pinyin": "jiǎndān",
+            "textVi": "tt. đơn giản",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      }
+    ]
+  },
+  "worksheet": {
+    "key": "sgk:6b0300000000000000000003:2",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 2,
+    "titleZh": "你们想吃什么就点什么",
+    "titleVi": "SGK Bài 2: Các em muốn ăn món gì thì gọi món đó",
+    "subtitleVi": "Nghe 4 bài khoá & 4 bảng từ mới kèm gạch chân đỏ chạy từng dòng theo giọng đọc.",
+    "sections": []
+  }
+}

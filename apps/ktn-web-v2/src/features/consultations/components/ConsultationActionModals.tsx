@@ -4,28 +4,40 @@ import { useI18n } from '@/i18n';
 import { ktnApi } from '@/services/api/ktnApiClient';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useUiStore } from '@/stores/useUiStore';
-import { formatVnd } from '@/lib/utils';
+import {
+  buildCourseDurationPreset,
+  estimateCourseDurationAmount,
+  formatCourseDurationPresetLabel,
+  formatVnd,
+  getCourseDurationUnitOptions,
+  parseCourseDurationPreset,
+} from '@/lib/utils';
 import type {
   ConsultationCatalogCourse,
   ConsultationThread,
   CourseDurationPreset,
+  CourseDurationUnit,
   KtnStudentRecord,
   KtnVietQrPaymentInfo,
 } from '@/types/ktn.types';
 import { isSafeVietQrUrl, validateVnPhone } from '../utils/consultationHelpers';
 
+const FIXED_ORDER_DURATION_PRESETS = new Set(['1w', '2w', '1m', '2m', '3m', 'unlimited']);
+
 function computeConsultationOrderAmount(
   course: ConsultationCatalogCourse | undefined,
   durationPreset: CourseDurationPreset
 ): number {
-  const unitPrice = course?.price || 360000;
   const isBundle = course?.id === 'BUNDLE_YCT_ALL' || Boolean(course?.isBundle);
-  if (!isBundle && unitPrice === 360000) {
-    if (durationPreset === '3m') return 1080000;
-    if (durationPreset === '2m') return 720000;
-    return 360000;
-  }
-  return unitPrice;
+  const monthlyPrice = course?.monthlyPrice ?? course?.price ?? 360000;
+  return estimateCourseDurationAmount({
+    monthlyPrice,
+    threeMonthsPrice: course?.combo3MonthsPrice,
+    isBundle,
+    bundlePrice: course?.price,
+    preset: durationPreset,
+    shortTermMode: course?.shortTermMode || 'full_month',
+  });
 }
 
 interface CreateOrderModalProps {
@@ -54,6 +66,7 @@ export const CreateConsultationOrderModal: React.FC<CreateOrderModalProps> = ({
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState(thread.customer_phone || '');
   const [durationPreset, setDurationPreset] = useState<CourseDurationPreset>('1m');
+  const [customDurationOpen, setCustomDurationOpen] = useState(false);
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
@@ -72,6 +85,7 @@ export const CreateConsultationOrderModal: React.FC<CreateOrderModalProps> = ({
       setPhone(thread.customer_phone || '');
       setEmail('');
       setDurationPreset('1m');
+      setCustomDurationOpen(false);
       setNote('');
       setError(null);
       setCreatedResult(null);
@@ -86,10 +100,20 @@ export const CreateConsultationOrderModal: React.FC<CreateOrderModalProps> = ({
   if (!open) return null;
 
   const selectedCourse = courses.find((c) => c.id === courseId) || courses[0];
+  const isBundleCourse =
+    selectedCourse?.id === 'BUNDLE_YCT_ALL' || Boolean(selectedCourse?.isBundle);
   const computedAmount = computeConsultationOrderAmount(selectedCourse, durationPreset);
-  const supportsMonthlyScaling =
-    !(selectedCourse?.id === 'BUNDLE_YCT_ALL' || Boolean(selectedCourse?.isBundle)) &&
-    (selectedCourse?.price || 360000) === 360000;
+  const unit1m = selectedCourse?.monthlyPrice ?? selectedCourse?.price ?? 360000;
+  const unit2m = unit1m * 2;
+  const unit3m =
+    selectedCourse?.combo3MonthsPrice && selectedCourse.combo3MonthsPrice > 0
+      ? selectedCourse.combo3MonthsPrice
+      : unit1m * 3;
+  const supportsMonthlyScaling = !isBundleCourse;
+  const isCustomDurationMode =
+    customDurationOpen || !FIXED_ORDER_DURATION_PRESETS.has(String(durationPreset || ''));
+  const parsedCustomDuration = parseCourseDurationPreset(durationPreset);
+  const customDurationUnit = parsedCustomDuration.unit === 'unlimited' ? 'm' : parsedCustomDuration.unit;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -299,7 +323,16 @@ export const CreateConsultationOrderModal: React.FC<CreateOrderModalProps> = ({
               <select
                 data-testid="crm-create-order-course-select"
                 value={courseId}
-                onChange={(e) => setCourseId(e.target.value)}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  setCourseId(nextId);
+                  const nextCourse = courses.find((c) => c.id === nextId);
+                  const nextIsBundle =
+                    nextCourse?.id === 'BUNDLE_YCT_ALL' || Boolean(nextCourse?.isBundle);
+                  if (!nextIsBundle && durationPreset === 'unlimited') {
+                    setDurationPreset('1m');
+                  }
+                }}
                 className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs"
               >
                 {courses.map((c) => (
@@ -358,29 +391,93 @@ export const CreateConsultationOrderModal: React.FC<CreateOrderModalProps> = ({
                 </label>
                 <select
                   data-testid="crm-create-order-duration-select"
-                  value={durationPreset}
-                  onChange={(e) => setDurationPreset(e.target.value as CourseDurationPreset)}
+                  value={isCustomDurationMode ? 'custom' : durationPreset}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === 'custom') {
+                      setCustomDurationOpen(true);
+                      if (durationPreset === 'unlimited' || !FIXED_ORDER_DURATION_PRESETS.has(durationPreset)) {
+                        setDurationPreset('1m');
+                      }
+                      return;
+                    }
+                    setCustomDurationOpen(false);
+                    setDurationPreset(val as CourseDurationPreset);
+                  }}
                   className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs"
                 >
-                  <option value="1w">1w</option>
-                  <option value="2w">2w</option>
+                  <option value="1w">
+                    {supportsMonthlyScaling
+                      ? `1w (${tr('1 tuần', '1 wk')} · ${formatVnd(
+                          computeConsultationOrderAmount(selectedCourse, '1w')
+                        )})`
+                      : '1w'}
+                  </option>
+                  <option value="2w">
+                    {supportsMonthlyScaling
+                      ? `2w (${tr('2 tuần', '2 wks')} · ${formatVnd(
+                          computeConsultationOrderAmount(selectedCourse, '2w')
+                        )})`
+                      : '2w'}
+                  </option>
                   <option value="1m">
-                    {supportsMonthlyScaling ? `1m (1 tháng · ${formatVnd(360000)})` : '1m'}
+                    {supportsMonthlyScaling ? `1m (1 tháng · ${formatVnd(unit1m)})` : '1m'}
                   </option>
                   <option value="2m">
-                    {supportsMonthlyScaling ? `2m (2 tháng · ${formatVnd(720000)})` : '2m'}
+                    {supportsMonthlyScaling ? `2m (2 tháng · ${formatVnd(unit2m)})` : '2m'}
                   </option>
                   <option value="3m">
-                    {supportsMonthlyScaling ? `3m (3 tháng · ${formatVnd(1080000)})` : '3m'}
+                    {supportsMonthlyScaling ? `3m (3 tháng · ${formatVnd(unit3m)})` : '3m'}
                   </option>
-                  <option value="unlimited">unlimited</option>
+                  {isBundleCourse && <option value="unlimited">unlimited</option>}
+                  <option value="custom">{tr('Tự nhập số ngày/tuần/tháng…', 'Custom duration…')}</option>
                 </select>
+                {isCustomDurationMode && (
+                  <div className="mt-2 grid grid-cols-2 gap-1.5 rounded-xl border border-stone-200 bg-stone-50 p-2">
+                    <input
+                      type="number"
+                      min={1}
+                      max={365}
+                      step={1}
+                      data-testid="crm-create-order-duration-value-input"
+                      value={parsedCustomDuration.unit === 'unlimited' ? 1 : parsedCustomDuration.value}
+                      onChange={(e) =>
+                        setDurationPreset(buildCourseDurationPreset(e.target.value, customDurationUnit))
+                      }
+                      className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-900"
+                    />
+                    <select
+                      data-testid="crm-create-order-duration-unit-select"
+                      value={customDurationUnit}
+                      onChange={(e) =>
+                        setDurationPreset(
+                          buildCourseDurationPreset(
+                            parsedCustomDuration.value || 1,
+                            e.target.value as CourseDurationUnit
+                          )
+                        )
+                      }
+                      className="w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs font-bold text-stone-900"
+                    >
+                      {getCourseDurationUnitOptions()
+                        .filter((u) => u.id !== 'unlimited')
+                        .map((u) => (
+                          <option key={u.id} value={u.id}>
+                            {u.label}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                )}
                 <p
                   data-testid="crm-create-order-computed-amount"
                   className="mt-1 text-[11px] font-semibold text-red-800"
                 >
                   {tr('Số tiền VietQR dự kiến:', 'Estimated VietQR amount:')}{' '}
-                  {formatVnd(computedAmount)}
+                  {formatVnd(computedAmount)}{' '}
+                  <span className="font-normal text-stone-500">
+                    ({formatCourseDurationPresetLabel(durationPreset)})
+                  </span>
                 </p>
               </div>
             </div>

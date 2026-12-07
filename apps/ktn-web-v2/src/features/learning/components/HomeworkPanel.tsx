@@ -16,12 +16,44 @@ import {
   Trash2,
   Settings2,
   BookOpen,
-  Calendar,
-  CheckSquare,
   X,
   ZoomIn,
+  MessageSquare,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
-import { KtnHomework, KtnHomeworkAssignment } from '@/types/ktn.types';
+import {
+  KtnHomework,
+  KtnHomeworkAssignment,
+  KtnLearningMaterial,
+  KtnUserSession,
+} from '@/types/ktn.types';
+import {
+  InlineSbtWorkbookViewer,
+  type InlineSbtAudioTrack,
+  type InlineSbtContext,
+} from './InlineSbtWorkbookViewer';
+import { InteractiveSbtWorksheet } from './InteractiveSbtWorksheet';
+import type { SbtInteractiveWorksheet } from '../data/hskInteractiveWorksheets';
+import { InteractivePdfOverlayWorkbook } from './InteractivePdfOverlayWorkbook';
+import {
+  HSK2_COURSE_ID,
+  HSK3_COURSE_ID,
+  getCachedHskLessonBundle,
+  getCachedHskMockBundle,
+  getCachedHskSgkBundle,
+  hasHskLessonBundle,
+  hasHskMockBundle,
+  hasHskSgkBundle,
+  loadHskLessonBundle,
+  loadHskMockBundle,
+  loadHskSgkBundle,
+  type HskLessonBundle,
+} from '../data/hskLessonBundles';
+import {
+  getWorkbookRolloutFlags,
+  isCourseOverlayEnabled,
+} from '../config/workbookRolloutConfig';
 import {
   VoiceRecorder,
   getAudioExtensionFromMime,
@@ -43,6 +75,24 @@ import {
 import { useUiStore } from '@/stores/useUiStore';
 import { useI18n, trStatic, type AppLanguage } from '@/i18n';
 
+function canRenderCardMode(ws?: SbtInteractiveWorksheet | null): boolean {
+  if (!ws || !Array.isArray(ws.sections) || ws.sections.length === 0) return false;
+  return ws.sections.every((sec) => {
+    if (Array.isArray(sec.sharedBank) && sec.sharedBank.length > 0) return true;
+    return (
+      sec.questions.length > 0 &&
+      sec.questions.every(
+        (q) =>
+          (Array.isArray(q.options) && q.options.length > 0) ||
+          Boolean(q.promptZh && q.promptZh.trim()) ||
+          Boolean(q.blankBeforeZh && q.blankBeforeZh.trim()) ||
+          Boolean(q.transcriptZh && q.transcriptZh.trim()) ||
+          Boolean(q.acceptedAnswers?.some((a) => String(a || '').trim() === '*'))
+      )
+    );
+  });
+}
+
 interface HomeworkPanelProps {
   courseId: string;
   unitId?: string | null;
@@ -53,6 +103,15 @@ interface HomeworkPanelProps {
   existingSubmission: KtnHomework | null;
   isSubmitting: boolean;
   canManageHomeworkConfig?: boolean;
+  sbtMaterial?: KtnLearningMaterial | null;
+  sgkMaterial?: KtnLearningMaterial | null;
+  preferredBookTab?: 'sbt' | 'sgk' | 'mock';
+  preferredBookNonce?: number;
+  audioTracks?: InlineSbtAudioTrack[];
+  user?: KtnUserSession | null;
+  onOpenFullPdf?: (material: KtnLearningMaterial, pdfPage?: number) => void;
+  onOpenMaterials?: () => void;
+  onAskInForum?: (prefill: { title: string; topicTag?: string }) => void;
   onHomeworkConfigSaved?: (config: KtnHomeworkAssignment) => void;
   onSubmitHomework: (params: {
     file?: File | Blob | null;
@@ -91,6 +150,15 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
   existingSubmission,
   isSubmitting,
   canManageHomeworkConfig = false,
+  sbtMaterial = null,
+  sgkMaterial = null,
+  preferredBookTab = 'sbt',
+  preferredBookNonce = 0,
+  audioTracks = [],
+  user = null,
+  onOpenFullPdf,
+  onOpenMaterials: _onOpenMaterials,
+  onAskInForum,
   onHomeworkConfigSaved,
   onSubmitHomework,
 }) => {
@@ -127,6 +195,29 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
   } | null>(null);
   const [isRevising, setIsRevising] = useState(false);
   const [voluntaryOpen, setVoluntaryOpen] = useState(false);
+  const [studyGuideOpen, setStudyGuideOpen] = useState(false);
+  const [activeSbtCtx, setActiveSbtCtx] = useState<InlineSbtContext | null>(null);
+  const [sbtViewMode, setSbtViewMode] = useState<'auto' | 'overlay' | 'worksheet' | 'pdf'>('auto');
+  const [activeBookTab, setActiveBookTab] = useState<'sbt' | 'sgk' | 'mock'>(preferredBookTab);
+  const [loadedBundle, setLoadedBundle] = useState<HskLessonBundle | null>(() =>
+    getCachedHskLessonBundle(courseId, lessonNum)
+  );
+  const [isLoadingBundle, setIsLoadingBundle] = useState<boolean>(
+    () => hasHskLessonBundle(courseId, lessonNum) && !getCachedHskLessonBundle(courseId, lessonNum)
+  );
+  const [loadedSgkBundle, setLoadedSgkBundle] = useState<HskLessonBundle | null>(() =>
+    getCachedHskSgkBundle(courseId, lessonNum)
+  );
+  const [isLoadingSgkBundle, setIsLoadingSgkBundle] = useState<boolean>(
+    () => hasHskSgkBundle(courseId, lessonNum) && !getCachedHskSgkBundle(courseId, lessonNum)
+  );
+  const [loadedMockBundle, setLoadedMockBundle] = useState<HskLessonBundle | null>(() =>
+    getCachedHskMockBundle(courseId, lessonNum)
+  );
+  const [isLoadingMockBundle, setIsLoadingMockBundle] = useState<boolean>(
+    () => hasHskMockBundle(courseId, lessonNum) && !getCachedHskMockBundle(courseId, lessonNum)
+  );
+  const [showExtraAttachmentForm, setShowExtraAttachmentForm] = useState(false);
   const isSubmittingRef = useRef(false);
   const previewUrlsRef = useRef<Set<string>>(new Set());
 
@@ -171,6 +262,80 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
   }, []);
 
   useEffect(() => {
+    setSbtViewMode('auto');
+    setActiveBookTab(preferredBookTab);
+    const cached = getCachedHskLessonBundle(courseId, lessonNum);
+    setLoadedBundle(cached);
+    if (cached || !hasHskLessonBundle(courseId, lessonNum)) {
+      setIsLoadingBundle(false);
+    } else {
+      let cancelled = false;
+      setIsLoadingBundle(true);
+      loadHskLessonBundle(courseId, lessonNum)
+        .then((bundle) => {
+          if (!cancelled) setLoadedBundle(bundle);
+        })
+        .catch(() => {
+          if (!cancelled) setLoadedBundle(null);
+        })
+        .finally(() => {
+          if (!cancelled) setIsLoadingBundle(false);
+        });
+      return () => {
+        cancelled = true;
+      };
+    }
+  }, [courseId, lessonNum, preferredBookTab, preferredBookNonce]);
+
+  useEffect(() => {
+    const cachedSgk = getCachedHskSgkBundle(courseId, lessonNum);
+    setLoadedSgkBundle(cachedSgk);
+    if (cachedSgk || !hasHskSgkBundle(courseId, lessonNum)) {
+      setIsLoadingSgkBundle(false);
+      return;
+    }
+    let cancelled = false;
+    setIsLoadingSgkBundle(true);
+    loadHskSgkBundle(courseId, lessonNum)
+      .then((bundle) => {
+        if (!cancelled) setLoadedSgkBundle(bundle);
+      })
+      .catch(() => {
+        if (!cancelled) setLoadedSgkBundle(null);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingSgkBundle(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [courseId, lessonNum]);
+
+  useEffect(() => {
+    const cachedMock = getCachedHskMockBundle(courseId, lessonNum);
+    setLoadedMockBundle(cachedMock);
+    if (cachedMock || !hasHskMockBundle(courseId, lessonNum)) {
+      setIsLoadingMockBundle(false);
+      return;
+    }
+    let cancelledMock = false;
+    setIsLoadingMockBundle(true);
+    loadHskMockBundle(courseId, lessonNum)
+      .then((bundle) => {
+        if (!cancelledMock) setLoadedMockBundle(bundle);
+      })
+      .catch(() => {
+        if (!cancelledMock) setLoadedMockBundle(null);
+      })
+      .finally(() => {
+        if (!cancelledMock) setIsLoadingMockBundle(false);
+      });
+    return () => {
+      cancelledMock = true;
+    };
+  }, [courseId, lessonNum]);
+
+  useEffect(() => {
     if (existingSubmission?.student_note) {
       setNote(existingSubmission.student_note);
     } else {
@@ -188,6 +353,8 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
     setUploadProgressPct(null);
     setIsRevising(false);
     setVoluntaryOpen(false);
+    setSbtViewMode('auto');
+    setShowExtraAttachmentForm(false);
     setLocalAssignment(null);
     setIsEditingConfig(false);
     setConfigError(null);
@@ -337,9 +504,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
     setSubmitError(null);
   };
 
-  const handleFilePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const picked = Array.from(e.target.files || []);
-    e.target.value = '';
+  const processPickedFiles = async (picked: File[]) => {
     if (picked.length === 0) return;
 
     const maxAllowed = Math.min(3, Math.max(1, Number(effectiveAssignment.maxFiles || 3)));
@@ -430,6 +595,12 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
 
     setSelectedFiles((prev) => [...prev, ...nextItems].slice(0, maxAllowed));
     setSubmitError(null);
+  };
+
+  const handleFilePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const picked = Array.from(e.target.files || []);
+    e.target.value = '';
+    await processPickedFiles(picked);
   };
 
   const removeSelectedFileAt = (idx: number) => {
@@ -601,6 +772,37 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
     );
   };
 
+  const rolloutFlags = getWorkbookRolloutFlags();
+  const isOverlayCourseAllowed = isCourseOverlayEnabled(courseId, rolloutFlags);
+  const activeBundleKey = `${String(courseId || '').trim().toLowerCase()}:${Number(lessonNum) || 0}`;
+  const matchedBundle = loadedBundle?.key === activeBundleKey ? loadedBundle : null;
+  const matchedSgkBundle = loadedSgkBundle?.key === `sgk:${activeBundleKey}` ? loadedSgkBundle : null;
+  const matchedMockBundle = loadedMockBundle?.key === `mock:${activeBundleKey}` ? loadedMockBundle : null;
+  const hasInteractiveSgk = Boolean(
+    rolloutFlags.enableSgkInteractiveReader &&
+      sgkMaterial?.url &&
+      hasHskSgkBundle(courseId, lessonNum)
+  );
+  const hasInteractiveMock = Boolean(
+    isOverlayCourseAllowed &&
+      sbtMaterial?.url &&
+      hasHskMockBundle(courseId, lessonNum)
+  );
+  const rawOverlayConfig = matchedBundle?.overlay ?? null;
+  const pdfOverlayConfig = isOverlayCourseAllowed ? rawOverlayConfig : null;
+  const interactiveWorksheet = matchedBundle?.worksheet ?? null;
+  const resolvedMode: 'overlay' | 'worksheet' | 'pdf' = (() => {
+    if (sbtViewMode === 'overlay' && pdfOverlayConfig && sbtMaterial?.url) return 'overlay';
+    if (sbtViewMode === 'worksheet' && interactiveWorksheet) return 'worksheet';
+    if (sbtViewMode === 'pdf') return 'pdf';
+    if (pdfOverlayConfig && sbtMaterial?.url) return 'overlay';
+    if (interactiveWorksheet && isOverlayCourseAllowed) return 'worksheet';
+    return 'pdf';
+  })();
+  const isUsingInteractiveWorksheet = Boolean(
+    isAssigned && (resolvedMode === 'overlay' || resolvedMode === 'worksheet')
+  );
+
   const showSubmissionForm =
     (isAssigned || voluntaryOpen) &&
     (status === 'not_submitted' || status === 'revision_requested' || isRevising);
@@ -620,6 +822,20 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
       /\.(png|jpe?g|webp|gif)(\?|$)/i.test(rawSubmittedFileUrl) ||
       /\.(png|jpe?g|webp|gif)(\?|$)/i.test(submittedFileUrl));
 
+  const sbtQuestionCount = interactiveWorksheet
+    ? interactiveWorksheet.sections.reduce((sum, sec) => sum + sec.questions.length, 0)
+    : 0;
+  const cleanCourseId = String(courseId || '').trim().toLowerCase();
+  const isHsk2Course = cleanCourseId === HSK2_COURSE_ID;
+  const isHsk3Course = cleanCourseId === HSK3_COURSE_ID;
+  const mockQuestionCount = matchedMockBundle
+    ? matchedMockBundle.worksheet.sections.reduce((sum, sec) => sum + sec.questions.length, 0)
+    : isHsk3Course
+    ? 70
+    : isHsk2Course
+    ? 60
+    : 40;
+
   return (
     <div
       data-testid="homework-submission-panel"
@@ -638,7 +854,13 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
               </span>
             )}
           </div>
-          <h3 className="mt-0.5 font-display text-sm font-bold text-stone-900 sm:text-base">
+          <h3
+            className={`mt-0.5 font-display text-sm font-bold text-stone-900 sm:text-base ${
+              !isAssigned || !effectiveAssignment.title || effectiveAssignment.title === lessonTitle
+                ? 'hidden sm:block'
+                : ''
+            }`}
+          >
             {isAssigned ? effectiveAssignment.title || lessonTitle : lessonTitle}
           </h3>
         </div>
@@ -831,68 +1053,450 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
         </form>
       )}
 
+      {/* Top Compact Status Banner for Interactive Worksheet when already submitted/graded */}
+      {existingSubmission && isUsingInteractiveWorksheet && (
+        <div
+          data-testid="homework-top-submitted-banner"
+          className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
+            status === 'graded'
+              ? 'border-emerald-200 bg-emerald-50/80 text-emerald-950'
+              : status === 'revision_requested'
+              ? 'border-red-200 bg-red-50/80 text-red-950'
+              : 'border-sky-200 bg-sky-50/80 text-sky-950'
+          }`}
+        >
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+            <span className="font-bold">
+              {status === 'graded'
+                ? tr(
+                    `Đã chấm điểm: ${existingSubmission.score ?? 10}/10`,
+                    `Graded: ${existingSubmission.score ?? 10}/10`
+                  )
+                : status === 'revision_requested'
+                ? tr('Giáo viên nhắc cần sửa và nộp lại', 'Teacher requested revision')
+                : tr(
+                    `Đã nộp bài lúc ${formatChatTimestamp(existingSubmission.submitted_at)} · Chờ giáo viên chấm`,
+                    `Submitted ${formatChatTimestamp(existingSubmission.submitted_at)} · Pending review`
+                  )}
+            </span>
+            {existingSubmission.teacher_feedback && (
+              <span className="truncate font-medium opacity-85">
+                — {existingSubmission.teacher_feedback}
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            data-testid="homework-scroll-to-summary-btn"
+            onClick={() => {
+              document
+                .querySelector('[data-testid="homework-submitted-summary-card"]')
+                ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }}
+            className="shrink-0 rounded-lg border border-current/20 bg-white/80 px-2.5 py-1 text-[11px] font-bold hover:bg-white"
+          >
+            {tr('Xem bài đã nộp ↓', 'View submission ↓')}
+          </button>
+        </div>
+      )}
+
+      {submitError && isUsingInteractiveWorksheet && !showExtraAttachmentForm && resolvedMode === 'worksheet' && (
+        <div
+          data-testid="homework-submit-error"
+          role="alert"
+          className="mt-2.5 flex items-start gap-2 rounded-xl border border-red-300 bg-red-50 p-2.5 text-xs font-medium text-red-900"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" />
+          <span>{submitError}</span>
+        </div>
+      )}
+
       {/* Case 1 vs Case 2 Requirements Section */}
       {isAssigned ? (
         <div
           data-testid="homework-requirements-card"
-          className="mt-3 rounded-xl border border-stone-200 bg-stone-50/80 p-3 text-xs"
+          className="mt-3"
         >
-          <p className="font-bold text-stone-900">
-            {tr('Yêu cầu bài tập:', 'Instructions:')}
-          </p>
-          <p
-            data-testid="homework-instructions-text"
-            className="mt-1 whitespace-pre-line leading-relaxed text-stone-700"
-          >
-            {effectiveAssignment.instructions}
-          </p>
+          {(localAssignment ||
+            effectiveAssignment.updatedBy ||
+            (!effectiveAssignment.structuredTasks?.length && !sbtMaterial?.url && !interactiveWorksheet)) && (
+            <div className="rounded-xl border border-stone-200 bg-stone-50/80 p-3 text-xs">
+              <p className="font-bold text-stone-900">
+                {tr('Yêu cầu bài tập:', 'Instructions:')}
+              </p>
+              <p
+                data-testid="homework-instructions-text"
+                className="mt-1 whitespace-pre-line leading-relaxed text-stone-700"
+              >
+                {effectiveAssignment.instructions}
+              </p>
+            </div>
+          )}
 
-          <div className="mt-2.5 flex flex-wrap items-center gap-2 pt-2 border-t border-stone-200/70 text-[11px] text-stone-600">
-            {effectiveAssignment.relatedPages && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-0.5 font-semibold text-stone-800 border border-stone-200">
-                <BookOpen className="h-3 w-3 text-red-800" />
-                {effectiveAssignment.relatedPages}
+          {(hasInteractiveSgk || hasInteractiveMock) && (
+            <div
+              data-testid="book-mode-switcher"
+              className="mt-2 flex flex-wrap items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 p-1.5"
+            >
+              <button
+                type="button"
+                data-testid="switch-book-sbt-btn"
+                onClick={() => setActiveBookTab('sbt')}
+                className={`inline-flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors ${
+                  activeBookTab === 'sbt'
+                    ? 'bg-red-800 text-white shadow-2xs'
+                    : 'bg-white text-stone-700 hover:bg-red-50 hover:text-red-900'
+                }`}
+              >
+                <BookOpen className="h-3.5 w-3.5" />
+                <span>{sbtQuestionCount > 0 ? `Làm bài tập · ${sbtQuestionCount} câu` : 'Làm bài tập'}</span>
+              </button>
+              {hasInteractiveMock && (
+                <button
+                  type="button"
+                  data-testid="switch-book-mock-btn"
+                  onClick={() => setActiveBookTab('mock')}
+                  className={`inline-flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors ${
+                    activeBookTab === 'mock'
+                      ? 'bg-red-800 text-white shadow-2xs'
+                      : 'bg-white text-stone-700 hover:bg-red-50 hover:text-red-900'
+                  }`}
+                >
+                  <FileText className="h-3.5 w-3.5" />
+                  <span>Đề thi thử cuối khóa ({mockQuestionCount} câu)</span>
+                </button>
+              )}
+              {hasInteractiveSgk && (
+                <button
+                  type="button"
+                  data-testid="switch-book-sgk-btn"
+                  onClick={() => setActiveBookTab('sgk')}
+                  className={`inline-flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors ${
+                    activeBookTab === 'sgk'
+                      ? 'bg-red-800 text-white shadow-2xs'
+                      : 'bg-white text-stone-700 hover:bg-red-50 hover:text-red-900'
+                  }`}
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>Đọc giáo trình nghe theo dòng (SGK)</span>
+                </button>
+              )}
+            </div>
+          )}
+
+          {hasInteractiveMock && activeBookTab === 'mock' ? (
+            isLoadingMockBundle && !matchedMockBundle ? (
+              <div
+                data-testid="hsk-mock-bundle-loading"
+                className="mt-3 flex items-center gap-2.5 rounded-2xl border border-stone-200 bg-stone-50 p-4 text-xs font-semibold text-stone-700"
+              >
+                <Loader2 className="h-4 w-4 animate-spin text-red-800" />
+                <span>Đang tải đề thi thử {mockQuestionCount} câu &amp; file nghe...</span>
+              </div>
+            ) : matchedMockBundle && sbtMaterial?.url ? (
+              <InteractivePdfOverlayWorkbook
+                key={`mock:${activeBundleKey}`}
+                overlayConfig={matchedMockBundle.overlay}
+                worksheet={matchedMockBundle.worksheet}
+                sbtMaterial={sbtMaterial}
+                audioTracks={audioTracks}
+                audioCategoryFilter="mp3_sbt"
+                rolloutFlags={rolloutFlags}
+                user={user}
+                isSubmitting={isSubmitting}
+                submittedAt={existingSubmission?.submitted_at || null}
+                submitError={submitError}
+                attachedFiles={selectedFiles}
+                onPickPhotoFiles={(files) => {
+                  void processPickedFiles(Array.from(files));
+                }}
+                onAttachVoiceRecording={attachVoiceRecording}
+                onRemoveAttachedFile={removeSelectedFileAt}
+                onOpenFullPdf={onOpenFullPdf}
+                onAskInForum={onAskInForum}
+                onSubmitWorksheetResult={async (summaryText) => {
+                  setSubmitError(null);
+                  try {
+                    if (selectedFiles.length > 0) {
+                      await onSubmitHomework({
+                        submissionMode: 'file',
+                        files: selectedFiles.map((f) => ({ blob: f.blob, name: f.name })),
+                        file: selectedFiles[0].blob,
+                        fileName: selectedFiles[0].name,
+                        note: summaryText,
+                        textAnswer: summaryText,
+                      });
+                      clearPreviewUrls();
+                      setSelectedFiles([]);
+                    } else {
+                      await onSubmitHomework({
+                        submissionMode: 'text',
+                        textAnswer: summaryText,
+                        note: summaryText,
+                      });
+                    }
+                  } catch (err) {
+                    setSubmitError(
+                      err instanceof Error
+                        ? err.message
+                        : tr('Chưa nộp được bài tập. Vui lòng thử lại.', 'Could not submit homework. Please try again.')
+                    );
+                    throw err;
+                  }
+                }}
+              />
+            ) : null
+          ) : hasInteractiveSgk && activeBookTab === 'sgk' ? (
+            isLoadingSgkBundle && !matchedSgkBundle ? (
+              <div
+                data-testid="hsk-sgk-bundle-loading"
+                className="mt-3 flex items-center gap-2.5 rounded-2xl border border-stone-200 bg-stone-50 p-4 text-xs font-semibold text-stone-700"
+              >
+                <Loader2 className="h-4 w-4 animate-spin text-red-800" />
+                <span>Đang mở giáo trình luyện nghe theo dòng...</span>
+              </div>
+            ) : matchedSgkBundle && sgkMaterial?.url ? (
+              <InteractivePdfOverlayWorkbook
+                key={`sgk:${activeBundleKey}`}
+                overlayConfig={matchedSgkBundle.overlay}
+                worksheet={matchedSgkBundle.worksheet}
+                sbtMaterial={sgkMaterial}
+                audioTracks={audioTracks}
+                audioCategoryFilter="mp3_sgk"
+                rolloutFlags={rolloutFlags}
+                hideSubmitBar={true}
+                user={user}
+                isSubmitting={isSubmitting}
+                onOpenFullPdf={onOpenFullPdf}
+                onAskInForum={onAskInForum}
+                onSubmitWorksheetResult={async () => {}}
+              />
+            ) : null
+          ) : isLoadingBundle && !pdfOverlayConfig && !interactiveWorksheet ? (
+            <div
+              data-testid="hsk-bundle-loading"
+              className="mt-3 flex items-center gap-2.5 rounded-2xl border border-stone-200 bg-stone-50 p-4 text-xs font-semibold text-stone-700"
+            >
+              <Loader2 className="h-4 w-4 animate-spin text-red-800" />
+              <span>Đang tải bài tập tương tác và âm thanh từng câu...</span>
+            </div>
+          ) : resolvedMode === 'overlay' && pdfOverlayConfig && sbtMaterial?.url ? (
+            <InteractivePdfOverlayWorkbook
+              key={activeBundleKey}
+              overlayConfig={pdfOverlayConfig}
+              worksheet={interactiveWorksheet}
+              sbtMaterial={sbtMaterial}
+              audioTracks={audioTracks}
+              audioCategoryFilter="mp3_sbt"
+              rolloutFlags={rolloutFlags}
+              user={user}
+              isSubmitting={isSubmitting}
+              submittedAt={existingSubmission?.submitted_at || null}
+              submitError={submitError}
+              attachedFiles={selectedFiles}
+              onPickPhotoFiles={(files) => {
+                void processPickedFiles(Array.from(files));
+              }}
+              onAttachVoiceRecording={attachVoiceRecording}
+              onRemoveAttachedFile={removeSelectedFileAt}
+              onOpenFullPdf={onOpenFullPdf}
+              onSwitchToCardMode={
+                canRenderCardMode(interactiveWorksheet)
+                  ? () => setSbtViewMode('worksheet')
+                  : undefined
+              }
+              onAskInForum={onAskInForum}
+              onSubmitWorksheetResult={async (summaryText) => {
+                setSubmitError(null);
+                try {
+                  if (selectedFiles.length > 0) {
+                    await onSubmitHomework({
+                      submissionMode: 'file',
+                      files: selectedFiles.map((f) => ({ blob: f.blob, name: f.name })),
+                      file: selectedFiles[0].blob,
+                      fileName: selectedFiles[0].name,
+                      note: summaryText,
+                      textAnswer: summaryText,
+                    });
+                    clearPreviewUrls();
+                    setSelectedFiles([]);
+                  } else {
+                    await onSubmitHomework({
+                      submissionMode: 'text',
+                      textAnswer: summaryText,
+                      note: summaryText,
+                    });
+                  }
+                } catch (err) {
+                  setSubmitError(
+                    err instanceof Error
+                      ? err.message
+                      : tr('Chưa nộp được bài tập. Vui lòng thử lại.', 'Could not submit homework. Please try again.')
+                  );
+                  throw err;
+                }
+              }}
+            />
+          ) : resolvedMode === 'worksheet' && interactiveWorksheet ? (
+            <div className="space-y-2">
+              {pdfOverlayConfig && sbtMaterial?.url && (
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    data-testid="switch-to-overlay-btn"
+                    onClick={() => setSbtViewMode('overlay')}
+                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-red-800 px-3 py-1 text-xs font-bold text-white hover:bg-red-900"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>Quay lại làm trực tiếp trên trang sách</span>
+                  </button>
+                </div>
+              )}
+              <InteractiveSbtWorksheet
+                key={activeBundleKey}
+                worksheet={interactiveWorksheet}
+                audioTracks={audioTracks}
+                isSubmitting={isSubmitting}
+                onSwitchToPdfMode={() => setSbtViewMode('pdf')}
+                onAskInForum={onAskInForum}
+                onSubmitWorksheetResult={async (summaryText) => {
+                  setSubmitError(null);
+                  try {
+                    await onSubmitHomework({
+                      submissionMode: 'text',
+                      textAnswer: summaryText,
+                      note: summaryText,
+                    });
+                  } catch (err) {
+                    setSubmitError(
+                      err instanceof Error
+                        ? err.message
+                        : tr('Chưa nộp được bài tập. Vui lòng thử lại.', 'Could not submit homework. Please try again.')
+                    );
+                    throw err;
+                  }
+                }}
+              />
+            </div>
+          ) : (
+            (Boolean(effectiveAssignment.structuredTasks?.length) || Boolean(sbtMaterial?.url)) && (
+              <div className="space-y-2">
+                {interactiveWorksheet && sbtViewMode === 'pdf' && (
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      data-testid="switch-to-worksheet-btn"
+                      onClick={() => setSbtViewMode('auto')}
+                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-red-800 px-3 py-1 text-xs font-bold text-white hover:bg-red-900"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>Quay lại bài tập trên trang sách</span>
+                    </button>
+                  </div>
+                )}
+                <InlineSbtWorkbookViewer
+                  courseId={courseId}
+                  lessonNum={lessonNum}
+                  sbtMaterial={sbtMaterial}
+                  audioTracks={audioTracks}
+                  tasks={effectiveAssignment.structuredTasks || []}
+                  mockExam={effectiveAssignment.mockExam}
+                  sbtStartPage={effectiveAssignment.sbtStartPage}
+                  sbtEndPage={effectiveAssignment.sbtEndPage}
+                  sbtPdfOffset={effectiveAssignment.sbtPdfOffset}
+                  user={user}
+                  onOpenFullPdf={onOpenFullPdf}
+                  onActiveContextChange={setActiveSbtCtx}
+                />
+              </div>
+            )
+          )}
+
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+            {effectiveAssignment.studyGuide ? (
+              <button
+                type="button"
+                data-testid="homework-study-guide-toggle"
+                onClick={() => setStudyGuideOpen((prev) => !prev)}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-bold text-stone-800 hover:bg-stone-100"
+              >
+                <BookOpen className="h-3.5 w-3.5 text-red-800" />
+                <span>{tr('Hướng dẫn làm bài', 'Study guide')}</span>
+                {studyGuideOpen ? (
+                  <ChevronUp className="h-3.5 w-3.5 text-stone-500" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5 text-stone-500" />
+                )}
+              </button>
+            ) : (
+              <span className="text-xs font-medium text-stone-500">
+                {effectiveAssignment.relatedPages || ''}
               </span>
             )}
-            <span className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-0.5 font-medium text-stone-700 border border-stone-200">
-              {tr(
-                `Tối đa ${effectiveAssignment.maxFiles || 3} tệp`,
-                `Max ${effectiveAssignment.maxFiles || 3} files`
-              )}
-            </span>
-            {effectiveAssignment.deadline && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 font-semibold text-amber-900 border border-amber-200">
-                <Calendar className="h-3 w-3 text-amber-700" />
-                {tr('Hạn nộp:', 'Due:')} {effectiveAssignment.deadline}
-              </span>
+
+            {onAskInForum && (
+              <button
+                type="button"
+                data-testid="homework-ask-forum-btn"
+                onClick={() => {
+                  const ctxPage = activeSbtCtx?.printedPage;
+                  const ctxTag = activeSbtCtx?.topicTag || tr('Nghe SBT', 'Listening');
+                  const pageSuffix = ctxPage ? ` (Trang ${ctxPage})` : '';
+                  onAskInForum({
+                    title: `[${ctxTag}] Bài ${lessonNum}${pageSuffix}: `,
+                    topicTag: ctxTag,
+                  });
+                }}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-900 hover:bg-red-100"
+              >
+                <MessageSquare className="h-3.5 w-3.5" />
+                <span>
+                  {activeSbtCtx?.printedPage
+                    ? tr(`Hỏi thầy/cô trang ${activeSbtCtx.printedPage}`, `Ask teacher p.${activeSbtCtx.printedPage}`)
+                    : tr('Hỏi giáo viên bài tập này', 'Ask teacher about homework')}
+                </span>
+              </button>
             )}
           </div>
 
-          {Array.isArray(effectiveAssignment.allowedTypes) &&
-            effectiveAssignment.allowedTypes.length > 0 && (
-              <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-semibold text-stone-500">
-                  {tr('Cần nộp:', 'Accepted:')}
-                </span>
-                {effectiveAssignment.allowedTypes.map((typeKey) => (
-                  <span
-                    key={typeKey}
-                    className="rounded-full bg-red-50 px-2.5 py-0.5 text-[11px] font-semibold text-red-900 border border-red-200/70"
-                  >
-                    {allowedTypeLabels[typeKey] || typeKey}
-                  </span>
-                ))}
-              </div>
-            )}
-
-          {effectiveAssignment.completionCriteria && (
-            <p className="mt-2 flex items-start gap-1.5 text-[11px] text-stone-600">
-              <CheckSquare className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700" />
-              <span>
-                <strong>{tr('Tiêu chí:', 'Criteria:')}</strong>{' '}
-                {effectiveAssignment.completionCriteria}
-              </span>
-            </p>
+          {effectiveAssignment.studyGuide && studyGuideOpen && (
+            <div
+              data-testid="homework-study-guide-body"
+              className="mt-2.5 space-y-2 rounded-xl border border-stone-200 bg-stone-50/70 p-3 text-xs leading-relaxed text-stone-700"
+            >
+              {effectiveAssignment.studyGuide.steps.length > 0 && (
+                <div className="space-y-1">
+                  <p className="font-bold text-stone-900">
+                    {tr('Các bước tự luyện:', 'Recommended steps:')}
+                  </p>
+                  <ul className="space-y-1 text-stone-700">
+                    {effectiveAssignment.studyGuide.steps.map((st, idx) => (
+                      <li key={idx} className="flex items-start gap-1.5">
+                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-red-800" />
+                        <span>{st}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {effectiveAssignment.studyGuide.tips.length > 0 && (
+                <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-2 text-amber-950">
+                  <p className="font-bold">{tr('Lưu ý:', 'Tips:')}</p>
+                  <ul className="mt-0.5 space-y-0.5">
+                    {effectiveAssignment.studyGuide.tips.map((tp, idx) => (
+                      <li key={idx}>• {tp}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {effectiveAssignment.studyGuide.submissionGuide && (
+                <p className="text-stone-700">
+                  <strong className="text-stone-900">{tr('Cách nộp:', 'Submission:')}</strong>{' '}
+                  {effectiveAssignment.studyGuide.submissionGuide}
+                </p>
+              )}
+            </div>
           )}
         </div>
       ) : (
@@ -1131,8 +1735,25 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
         );
       })()}
 
-      {/* Submission Form */}
-      {showSubmissionForm && (
+      {/* Submission Form (or compact optional attachment toggle on Interactive Worksheet) */}
+      {showSubmissionForm &&
+        isUsingInteractiveWorksheet &&
+        !showExtraAttachmentForm &&
+        !(resolvedMode === 'overlay' && pdfOverlayConfig?.pages.some((p) => Boolean(p.inlineAction))) && (
+          <div className="mt-2.5 flex justify-end">
+            <button
+              type="button"
+              data-testid="toggle-extra-attachment-btn"
+              onClick={() => setShowExtraAttachmentForm(true)}
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-stone-200 bg-stone-50 px-3 py-1 text-[11px] font-semibold text-stone-600 hover:bg-stone-100"
+            >
+              <Upload className="h-3.5 w-3.5" />
+              <span>{tr('Nộp thêm ảnh vở viết / Thu âm (tùy chọn)', 'Attach notebook photo / audio (optional)')}</span>
+            </button>
+          </div>
+        )}
+
+      {showSubmissionForm && (!isUsingInteractiveWorksheet || showExtraAttachmentForm) && (
         <form onSubmit={handleFormSubmit} className="mt-3 space-y-3">
           {submitError && (
             <div

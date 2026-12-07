@@ -1,0 +1,1466 @@
+{
+  "key": "sgk:6b0300000000000000000003:9",
+  "courseId": "6b0300000000000000000003",
+  "lessonNum": 9,
+  "overlay": {
+    "key": "sgk:6b0300000000000000000003:9",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 9,
+    "documentMode": "sgk",
+    "titleVi": "SGK Bài 9: 打不好没关系 — Chơi không tốt cũng không sao",
+    "pages": [
+      {
+        "pdfPage": 89,
+        "printedPage": 77,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.077 · Bài khoá 1 & Từ mới 1",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 95.2
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l09-sgk-bk1",
+            "label": "Nghe Bài khoá 1",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 28.59
+            },
+            "trackMatch": "09-1.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l09-sgk-tm1",
+            "label": "Nghe Từ mới 1",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 50.49
+            },
+            "trackMatch": "09-2.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l09-bk1-l1",
+            "trackMatch": "09-1.mp3",
+            "startSec": 0.5,
+            "endSec": 3.38,
+            "rect": {
+              "x": 18.42,
+              "y": 35.41,
+              "w": 27.32,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "家月对不起,我昨天忘",
+            "pinyin": "jiā yuè duì bù qǐ , wǒ zuó tiān wàng",
+            "textVi": "Lý Văn: Gia Nguyệt, xin lỗi hôm qua anh đã quên trả thẻ sinh viên cho em.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk1-l2",
+            "trackMatch": "09-1.mp3",
+            "startSec": 3.38,
+            "endSec": 5.68,
+            "rect": {
+              "x": 18.24,
+              "y": 37.93,
+              "w": 23.29,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "了还你校园卡了。没",
+            "pinyin": "le huán nǐ xiào yuán kǎ le 。 méi",
+            "textVi": "Lý Văn: Gia Nguyệt, xin lỗi hôm qua anh đã quên trả thẻ sinh viên cho em.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk1-l3",
+            "trackMatch": "09-1.mp3",
+            "startSec": 5.68,
+            "endSec": 8.06,
+            "rect": {
+              "x": 18.24,
+              "y": 43.48,
+              "w": 27.59,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "关系,你怎么这么快就",
+            "pinyin": "guān xì , nǐ zěn me zhè me kuài jiù",
+            "textVi": "Bạch Gia Nguyệt: Không sao đâu. Sao anh đến đây nhanh thế?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk1-l4",
+            "trackMatch": "09-1.mp3",
+            "startSec": 8.06,
+            "endSec": 10.12,
+            "rect": {
+              "x": 18.24,
+              "y": 46.0,
+              "w": 12.63,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "过来了。我",
+            "pinyin": "guò lái le 。 wǒ",
+            "textVi": "Bạch Gia Nguyệt: Không sao đâu. Sao anh đến đây nhanh thế?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk1-l5",
+            "trackMatch": "09-1.mp3",
+            "startSec": 10.12,
+            "endSec": 12.28,
+            "rect": {
+              "x": 18.33,
+              "y": 51.48,
+              "w": 25.98,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "正在球场打球呢,接",
+            "pinyin": "zhèng zài qiú chǎng dǎ qiú ne , jiē",
+            "textVi": "Lý Văn: Anh đang chơi bóng rổ trên sân, nhận điện thoại của em xong liền chạy tới đây ngay.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk1-l6",
+            "trackMatch": "09-1.mp3",
+            "startSec": 12.28,
+            "endSec": 14.28,
+            "rect": {
+              "x": 18.24,
+              "y": 54.0,
+              "w": 27.77,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "了你的电话就跑过来了。",
+            "pinyin": "le nǐ de diàn huà jiù pǎo guò lái le 。",
+            "textVi": "Lý Văn: Anh đang chơi bóng rổ trên sân, nhận điện thoại của em xong liền chạy tới đây ngay.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk1-l7",
+            "trackMatch": "09-1.mp3",
+            "startSec": 14.9,
+            "endSec": 15.42,
+            "rect": {
+              "x": 18.51,
+              "y": 56.58,
+              "w": 6.98,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "听说",
+            "pinyin": "tīng shuō",
+            "textVi": "Lý Văn: Anh đang chơi bóng rổ trên sân, nhận điện thoại của em xong liền chạy tới đây ngay.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk1-l8",
+            "trackMatch": "09-1.mp3",
+            "startSec": 15.42,
+            "endSec": 17.62,
+            "rect": {
+              "x": 18.6,
+              "y": 62.0,
+              "w": 25.71,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "为了准备运动会,你们",
+            "pinyin": "wèi le zhǔn bèi yùn dòng huì , nǐ men",
+            "textVi": "Bạch Gia Nguyệt: Nghe nói để chuẩn bị cho Đại hội thể dục thể thao, các anh ngày nào cũng tập luyện.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk1-l9",
+            "trackMatch": "09-1.mp3",
+            "startSec": 17.62,
+            "endSec": 19.58,
+            "rect": {
+              "x": 18.42,
+              "y": 64.46,
+              "w": 27.59,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "几个男生每天都练球。",
+            "pinyin": "jǐ gè nán shēng měi tiān dōu liàn qiú 。",
+            "textVi": "Bạch Gia Nguyệt: Nghe nói để chuẩn bị cho Đại hội thể dục thể thao, các anh ngày nào cũng tập luyện.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk1-l10",
+            "trackMatch": "09-1.mp3",
+            "startSec": 20.38,
+            "endSec": 20.76,
+            "rect": {
+              "x": 18.6,
+              "y": 67.17,
+              "w": 6.98,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "是啊,",
+            "pinyin": "shì a ,",
+            "textVi": "Bạch Gia Nguyệt: Nghe nói để chuẩn bị cho Đại hội thể dục thể thao, các anh ngày nào cũng tập luyện.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk1-l11",
+            "trackMatch": "09-1.mp3",
+            "startSec": 21.34,
+            "endSec": 22.9,
+            "rect": {
+              "x": 18.51,
+              "y": 72.53,
+              "w": 27.41,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "你打算参加运动会吗?",
+            "pinyin": "nǐ dǎ suàn cān jiā yùn dòng huì ma ?",
+            "textVi": "Lý Văn: Đúng vậy! Em có định tham gia Đại hội thể dục thể thao không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk1-l12",
+            "trackMatch": "09-1.mp3",
+            "startSec": 23.54,
+            "endSec": 23.98,
+            "rect": {
+              "x": 18.51,
+              "y": 75.24,
+              "w": 7.25,
+              "h": 1.89
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "我想",
+            "pinyin": "wǒ xiǎng",
+            "textVi": "Lý Văn: Đúng vậy! Em có định tham gia Đại hội thể dục thể thao không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk1-l13",
+            "trackMatch": "09-1.mp3",
+            "startSec": 23.98,
+            "endSec": 26.46,
+            "rect": {
+              "x": 18.6,
+              "y": 80.53,
+              "w": 27.59,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "参加网球比赛,最近一直",
+            "pinyin": "cān jiā wǎng qiú bǐ sài , zuì jìn yì zhí",
+            "textVi": "Bạch Gia Nguyệt: Em định tham gia thi quần vợt, gần đây em đã luyện tập liên tục.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk1-l14",
+            "trackMatch": "09-1.mp3",
+            "startSec": 26.46,
+            "endSec": 28.14,
+            "rect": {
+              "x": 18.69,
+              "y": 83.11,
+              "w": 17.91,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "在练习。好,",
+            "pinyin": "zài liàn xí 。 hǎo ,",
+            "textVi": "Bạch Gia Nguyệt: Em định tham gia thi quần vợt, gần đây em đã luyện tập liên tục.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk1-l15",
+            "trackMatch": "09-1.mp3",
+            "startSec": 28.58,
+            "endSec": 29.99,
+            "rect": {
+              "x": 18.69,
+              "y": 88.53,
+              "w": 27.32,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "到时候我去看你的",
+            "pinyin": "dào shí hòu wǒ qù kàn nǐ de",
+            "textVi": "Lý Văn: Tuyệt, tới lúc đó anh sẽ đến xem trận đấu của em nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk1-l16",
+            "trackMatch": "09-1.mp3",
+            "startSec": 29.99,
+            "endSec": 30.34,
+            "rect": {
+              "x": 18.95,
+              "y": 91.18,
+              "w": 6.89,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "比赛。",
+            "pinyin": "bǐ sài 。",
+            "textVi": "Lý Văn: Tuyệt, tới lúc đó anh sẽ đến xem trận đấu của em nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-tm1-w1",
+            "trackMatch": "09-2.mp3",
+            "startSec": 0.49,
+            "endSec": 2.98,
+            "rect": {
+              "x": 48.02,
+              "y": 53.69,
+              "w": 45.17,
+              "h": 5.04
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "卡",
+            "pinyin": "kǎ",
+            "textVi": "dt. thẻ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-tm1-w2",
+            "trackMatch": "09-2.mp3",
+            "startSec": 3.03,
+            "endSec": 5.53,
+            "rect": {
+              "x": 48.02,
+              "y": 58.98,
+              "w": 45.17,
+              "h": 2.65
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "球场",
+            "pinyin": "qiú chǎng",
+            "textVi": "dt. sân bóng",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-tm1-w3",
+            "trackMatch": "09-2.mp3",
+            "startSec": 5.58,
+            "endSec": 8.07,
+            "rect": {
+              "x": 48.02,
+              "y": 61.88,
+              "w": 45.17,
+              "h": 2.65
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "为了",
+            "pinyin": "wèi le",
+            "textVi": "giới. vì, để",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-tm1-w4",
+            "trackMatch": "09-2.mp3",
+            "startSec": 8.12,
+            "endSec": 10.62,
+            "rect": {
+              "x": 48.02,
+              "y": 64.78,
+              "w": 45.17,
+              "h": 2.65
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "运动会",
+            "pinyin": "yùn dòng huì",
+            "textVi": "dt. đại hội thể dục thể thao",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-tm1-w5",
+            "trackMatch": "09-2.mp3",
+            "startSec": 10.67,
+            "endSec": 13.16,
+            "rect": {
+              "x": 48.02,
+              "y": 67.67,
+              "w": 45.17,
+              "h": 4.03
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "运动会",
+            "pinyin": "yùn dòng huì",
+            "textVi": "dt. đại hội thể dục thể thao",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-tm1-w6",
+            "trackMatch": "09-2.mp3",
+            "startSec": 13.21,
+            "endSec": 15.71,
+            "rect": {
+              "x": 48.02,
+              "y": 71.96,
+              "w": 45.17,
+              "h": 4.1
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "男生",
+            "pinyin": "nán shēng",
+            "textVi": "dt. nam sinh, bạn nam",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-tm1-w7",
+            "trackMatch": "09-2.mp3",
+            "startSec": 15.76,
+            "endSec": 18.25,
+            "rect": {
+              "x": 48.02,
+              "y": 76.31,
+              "w": 45.17,
+              "h": 2.65
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "参加",
+            "pinyin": "cān jiā",
+            "textVi": "đgt. tham gia",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-tm1-w8",
+            "trackMatch": "09-2.mp3",
+            "startSec": 18.3,
+            "endSec": 20.8,
+            "rect": {
+              "x": 48.02,
+              "y": 79.21,
+              "w": 45.17,
+              "h": 2.65
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "网球",
+            "pinyin": "wǎng qiú",
+            "textVi": "dt. quần vợt, tennis",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-tm1-w9",
+            "trackMatch": "09-2.mp3",
+            "startSec": 20.85,
+            "endSec": 23.34,
+            "rect": {
+              "x": 48.02,
+              "y": 82.1,
+              "w": 45.17,
+              "h": 2.65
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "比赛",
+            "pinyin": "bǐ sài",
+            "textVi": "dt./đgt. trận đấu; thi đấu",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-tm1-w10",
+            "trackMatch": "09-2.mp3",
+            "startSec": 23.39,
+            "endSec": 25.89,
+            "rect": {
+              "x": 48.02,
+              "y": 85.0,
+              "w": 45.17,
+              "h": 4.03
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "练习",
+            "pinyin": "liàn xí",
+            "textVi": "đgt./dt. luyện tập; bài tập",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-tm1-w11",
+            "trackMatch": "09-2.mp3",
+            "startSec": 25.94,
+            "endSec": 28.43,
+            "rect": {
+              "x": 48.02,
+              "y": 89.29,
+              "w": 45.17,
+              "h": 4.16
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "练习",
+            "pinyin": "liàn xí",
+            "textVi": "đgt./dt. luyện tập; bài tập",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 91,
+        "printedPage": 79,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.079 · Bài khoá 2 & Từ mới 2",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l09-sgk-bk2",
+            "label": "Nghe Bài khoá 2",
+            "align": "center",
+            "pos": {
+              "x": 64.0,
+              "y": 5.5
+            },
+            "trackMatch": "09-3.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l09-sgk-tm2",
+            "label": "Nghe Từ mới 2",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 29.5
+            },
+            "trackMatch": "09-4.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l09-bk2-l1",
+            "trackMatch": "09-3.mp3",
+            "startSec": 1.0599999999999998,
+            "endSec": 3.32,
+            "rect": {
+              "x": 18.33,
+              "y": 8.44,
+              "w": 30.01,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "家月,你跟我们一起打羽",
+            "pinyin": "jiā yuè , nǐ gēn wǒ men yì qǐ dǎ yǔ",
+            "textVi": "Lý Văn: Gia Nguyệt, em đến chơi cầu lông cùng bọn anh nhé?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk2-l2",
+            "trackMatch": "09-3.mp3",
+            "startSec": 3.32,
+            "endSec": 3.98,
+            "rect": {
+              "x": 18.24,
+              "y": 11.09,
+              "w": 12.45,
+              "h": 1.95
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "毛球吧。",
+            "pinyin": "máo qiú ba 。",
+            "textVi": "Lý Văn: Gia Nguyệt, em đến chơi cầu lông cùng bọn anh nhé?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk2-l3",
+            "trackMatch": "09-3.mp3",
+            "startSec": 4.8,
+            "endSec": 6.87,
+            "rect": {
+              "x": 18.15,
+              "y": 16.01,
+              "w": 28.67,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "我好多年没打羽毛球了",
+            "pinyin": "wǒ hǎo duō nián méi dǎ yǔ máo qiú le",
+            "textVi": "Bạch Gia Nguyệt: Đã nhiều năm rồi em không chơi cầu lông, gần như quên mất cách chơi rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk2-l4",
+            "trackMatch": "09-3.mp3",
+            "startSec": 6.87,
+            "endSec": 8.78,
+            "rect": {
+              "x": 18.24,
+              "y": 18.53,
+              "w": 23.29,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "几乎忘了怎么打",
+            "pinyin": "jī hū wàng le zěn me dǎ",
+            "textVi": "Bạch Gia Nguyệt: Đã nhiều năm rồi em không chơi cầu lông, gần như quên mất cách chơi rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk2-l5",
+            "trackMatch": "09-3.mp3",
+            "startSec": 8.78,
+            "endSec": 12.34,
+            "rect": {
+              "x": 18.33,
+              "y": 23.44,
+              "w": 30.37,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "了。不是比赛,打不好没",
+            "pinyin": "le 。 bú shì bǐ sài , dǎ bù hǎo méi",
+            "textVi": "Lý Văn: Có phải thi đấu đâu, chơi không tốt cũng không sao mà.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk2-l6",
+            "trackMatch": "09-3.mp3",
+            "startSec": 12.34,
+            "endSec": 15.24,
+            "rect": {
+              "x": 18.24,
+              "y": 28.48,
+              "w": 30.55,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "关系。这么多同学一起打",
+            "pinyin": "guān xì 。 zhè me duō tóng xué yì qǐ dǎ",
+            "textVi": "Bạch Gia Nguyệt: Nhiều người cùng chơi thế kia, lỡ em không đỡ được quả nào thì ngại lắm.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk2-l7",
+            "trackMatch": "09-3.mp3",
+            "startSec": 15.24,
+            "endSec": 18.04,
+            "rect": {
+              "x": 18.42,
+              "y": 31.0,
+              "w": 30.46,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "如果总是接不住球,就",
+            "pinyin": "rú guǒ zǒng shì jiē bú zhù qiú , jiù",
+            "textVi": "Bạch Gia Nguyệt: Nhiều người cùng chơi thế kia, lỡ em không đỡ được quả nào thì ngại lắm.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk2-l8",
+            "trackMatch": "09-3.mp3",
+            "startSec": 18.04,
+            "endSec": 21.26,
+            "rect": {
+              "x": 18.42,
+              "y": 32.96,
+              "w": 30.28,
+              "h": 2.71
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "太不好意思了。你想得",
+            "pinyin": "tài bù hǎo yì sī le 。 nǐ xiǎng de",
+            "textVi": "Bạch Gia Nguyệt: Nhiều người cùng chơi thế kia, lỡ em không đỡ được quả nào thì ngại lắm.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk2-l9",
+            "trackMatch": "09-3.mp3",
+            "startSec": 21.26,
+            "endSec": 24.06,
+            "rect": {
+              "x": 18.33,
+              "y": 38.5,
+              "w": 30.46,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "太多了,大家打球只是为",
+            "pinyin": "tài duō le , dà jiā dǎ qiú zhǐ shì wèi",
+            "textVi": "Lý Văn: Em nghĩ nhiều quá rồi! Mọi người chơi cầu chỉ để rèn luyện sức khỏe thôi mà.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk2-l10",
+            "trackMatch": "09-3.mp3",
+            "startSec": 24.06,
+            "endSec": 26.54,
+            "rect": {
+              "x": 18.42,
+              "y": 41.02,
+              "w": 23.29,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "了锻炼身体。我先",
+            "pinyin": "le duàn liàn shēn tǐ 。 wǒ xiān",
+            "textVi": "Lý Văn: Em nghĩ nhiều quá rồi! Mọi người chơi cầu chỉ để rèn luyện sức khỏe thôi mà.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk2-l11",
+            "trackMatch": "09-3.mp3",
+            "startSec": 26.54,
+            "endSec": 31.14,
+            "rect": {
+              "x": 18.33,
+              "y": 45.94,
+              "w": 47.66,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "自己练练吧,下周再跟你们一起打。我",
+            "pinyin": "zì jǐ liàn liàn ba , xià zhōu zài gēn nǐ men yì qǐ dǎ 。 wǒ",
+            "textVi": "Bạch Gia Nguyệt: Em sẽ tự tập luyện trước đã, tuần sau em sẽ tham gia cùng các anh.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk2-l12",
+            "trackMatch": "09-3.mp3",
+            "startSec": 31.14,
+            "endSec": 35.5,
+            "rect": {
+              "x": 18.42,
+              "y": 50.85,
+              "w": 58.33,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "在教天中打羽毛球,你可以过来跟我们一起练。",
+            "pinyin": "zài jiāo tiān zhōng dǎ yǔ máo qiú , nǐ kě yǐ guò lái gēn wǒ men yì qǐ liàn 。",
+            "textVi": "Lý Văn: Anh đang dạy Thiên Trung chơi cầu lông, em có thể đến tập cùng bọn anh nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-tm2-w1",
+            "trackMatch": "09-4.mp3",
+            "startSec": 0.52,
+            "endSec": 2.38,
+            "rect": {
+              "x": 51.16,
+              "y": 32.7,
+              "w": 42.04,
+              "h": 2.9
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "几乎",
+            "pinyin": "jī hū",
+            "textVi": "phó. hầu như",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-tm2-w2",
+            "trackMatch": "09-4.mp3",
+            "startSec": 2.43,
+            "endSec": 4.28,
+            "rect": {
+              "x": 51.16,
+              "y": 38.12,
+              "w": 42.04,
+              "h": 5.86
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "几乎",
+            "pinyin": "jī hū",
+            "textVi": "phó. hầu như",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-tm2-w3",
+            "trackMatch": "09-4.mp3",
+            "startSec": 4.33,
+            "endSec": 6.19,
+            "rect": {
+              "x": 51.16,
+              "y": 44.23,
+              "w": 42.04,
+              "h": 4.1
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "只是",
+            "pinyin": "zhǐ shì",
+            "textVi": "phó./liên. chỉ là; nhưng",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-tm2-w4",
+            "trackMatch": "09-4.mp3",
+            "startSec": 6.24,
+            "endSec": 8.09,
+            "rect": {
+              "x": 51.16,
+              "y": 48.58,
+              "w": 42.04,
+              "h": 4.66
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "只是",
+            "pinyin": "zhǐ shì",
+            "textVi": "phó./liên. chỉ là; nhưng",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 92,
+        "printedPage": 80,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.080 · Bài khoá 3",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 94.6
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l09-sgk-bk3",
+            "label": "Nghe Bài khoá 3",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 55.0
+            },
+            "trackMatch": "09-5.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l09-bk3-l1",
+            "trackMatch": "09-5.mp3",
+            "startSec": 0.53,
+            "endSec": 4.0,
+            "rect": {
+              "x": 15.46,
+              "y": 61.88,
+              "w": 37.27,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "足球比赛已经开始了,快过来看",
+            "pinyin": "zú qiú bǐ sài yǐ jīng kāi shǐ le , kuài guò lái kàn",
+            "textVi": "Trần Thiên Trung: Trận đấu bóng đá đã bắt đầu rồi, mau lại đây xem đi!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk3-l2",
+            "trackMatch": "09-5.mp3",
+            "startSec": 4.0,
+            "endSec": 5.56,
+            "rect": {
+              "x": 14.26,
+              "y": 64.46,
+              "w": 8.42,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "吧。你",
+            "pinyin": "ba 。 nǐ",
+            "textVi": "Trần Thiên Trung: Trận đấu bóng đá đã bắt đầu rồi, mau lại đây xem đi!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk3-l3",
+            "trackMatch": "09-5.mp3",
+            "startSec": 5.56,
+            "endSec": 8.66,
+            "rect": {
+              "x": 14.26,
+              "y": 68.68,
+              "w": 38.88,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "们先看,冰箱里有啤酒和饮料,",
+            "pinyin": "men xiān kàn , bīng xiāng lǐ yǒu pí jiǔ hé yǐn liào ,",
+            "textVi": "Lý Văn: Các bạn cứ xem trước đi, trong tủ lạnh có bia và đồ uống, mình đi lấy nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk3-l4",
+            "trackMatch": "09-5.mp3",
+            "startSec": 9.06,
+            "endSec": 11.12,
+            "rect": {
+              "x": 15.37,
+              "y": 71.14,
+              "w": 23.29,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "我去拿一下。今天",
+            "pinyin": "wǒ qù ná yī xià 。 jīn tiān",
+            "textVi": "Lý Văn: Các bạn cứ xem trước đi, trong tủ lạnh có bia và đồ uống, mình đi lấy nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk3-l5",
+            "trackMatch": "09-5.mp3",
+            "startSec": 11.12,
+            "endSec": 14.98,
+            "rect": {
+              "x": 15.37,
+              "y": 75.36,
+              "w": 36.55,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "怎么回事?总是踢不进去。几个",
+            "pinyin": "zěn me huí shì ? zǒng shì tī bù jìn qù 。 jǐ gè",
+            "textVi": "Bạch Gia Nguyệt: Hôm nay bị sao vậy nhỉ? Họ sút mãi mà chẳng vào!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk3-l6",
+            "trackMatch": "09-5.mp3",
+            "startSec": 14.98,
+            "endSec": 20.56,
+            "rect": {
+              "x": 15.46,
+              "y": 79.65,
+              "w": 68.63,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "老球员生病了,新球员第一次参加这么重要的比赛,太紧",
+            "pinyin": "lǎo qiú yuán shēng bìng le , xīn qiú yuán dì yī cì cān jiā zhè me zhòng yào de bǐ sài , tài jǐn",
+            "textVi": "Trần Thiên Trung: Mấy cầu thủ kỳ cựu bị ốm, các cầu thủ mới thì quá căng thẳng vì đây là lần đầu họ tham gia một trận đấu quan trọng.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk3-l7",
+            "trackMatch": "09-5.mp3",
+            "startSec": 20.56,
+            "endSec": 22.1,
+            "rect": {
+              "x": 15.55,
+              "y": 82.29,
+              "w": 12.27,
+              "h": 1.95
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "张了。是",
+            "pinyin": "zhāng le 。 shì",
+            "textVi": "Trần Thiên Trung: Mấy cầu thủ kỳ cựu bị ốm, các cầu thủ mới thì quá căng thẳng vì đây là lần đầu họ tham gia một trận đấu quan trọng.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk3-l8",
+            "trackMatch": "09-5.mp3",
+            "startSec": 22.1,
+            "endSec": 27.64,
+            "rect": {
+              "x": 15.37,
+              "y": 86.45,
+              "w": 69.08,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "啊,主要的球员没参加比赛,所以大家也都受到影响了。",
+            "pinyin": "a , zhǔ yào de qiú yuán méi cān jiā bǐ sài , suǒ yǐ dà jiā yě dōu shòu dào yǐng xiǎng le 。",
+            "textVi": "Lý Văn: Đúng rồi, các cầu thủ chủ lực không thi đấu nên những người khác cũng bị ảnh hưởng theo.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk3-l9",
+            "trackMatch": "09-5.mp3",
+            "startSec": 28.46,
+            "endSec": 33.2,
+            "rect": {
+              "x": 14.26,
+              "y": 90.61,
+              "w": 54.38,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "越看越着急,我不看了,你们告诉我得分吧。",
+            "pinyin": "yuè kàn yuè zháo jí , wǒ bù kàn le , nǐ men gào sù wǒ dé fēn ba 。",
+            "textVi": "Bạch Gia Nguyệt: Càng xem càng thấy sốt ruột. Mình không xem nữa đâu, lát các bạn báo mình tỉ số nhé.",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 93,
+        "printedPage": 81,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.081 · Từ mới 3",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l09-sgk-tm3",
+            "label": "Nghe Từ mới 3",
+            "align": "left",
+            "pos": {
+              "x": 76.0,
+              "y": 8.0
+            },
+            "trackMatch": "09-6.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l09-tm3-w1",
+            "trackMatch": "09-6.mp3",
+            "startSec": 0.57,
+            "endSec": 3.38,
+            "rect": {
+              "x": 9.49,
+              "y": 11.03,
+              "w": 41.59,
+              "h": 4.54
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "回",
+            "pinyin": "huí",
+            "textVi": "lượng. lần, hồi",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-tm3-w2",
+            "trackMatch": "09-6.mp3",
+            "startSec": 3.61,
+            "endSec": 5.16,
+            "rect": {
+              "x": 9.49,
+              "y": 15.82,
+              "w": 41.59,
+              "h": 3.65
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "紧张",
+            "pinyin": "jǐn zhāng",
+            "textVi": "tt. căng thẳng, hồi hộp",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-tm3-w3",
+            "trackMatch": "09-6.mp3",
+            "startSec": 5.56,
+            "endSec": 7.61,
+            "rect": {
+              "x": 9.49,
+              "y": 19.72,
+              "w": 41.59,
+              "h": 3.65
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "紧张",
+            "pinyin": "jǐn zhāng",
+            "textVi": "tt. căng thẳng, hồi hộp",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-tm3-w4",
+            "trackMatch": "09-6.mp3",
+            "startSec": 8.01,
+            "endSec": 10.2,
+            "rect": {
+              "x": 9.49,
+              "y": 23.63,
+              "w": 41.59,
+              "h": 3.34
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "受到",
+            "pinyin": "shòu dào",
+            "textVi": "đgt. nhận được, bị, chịu",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-tm3-w5",
+            "trackMatch": "09-6.mp3",
+            "startSec": 10.57,
+            "endSec": 12.82,
+            "rect": {
+              "x": 53.22,
+              "y": 11.03,
+              "w": 38.99,
+              "h": 4.35
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "受到",
+            "pinyin": "shòu dào",
+            "textVi": "đgt. nhận được, bị, chịu",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-tm3-w6",
+            "trackMatch": "09-6.mp3",
+            "startSec": 13.16,
+            "endSec": 15.76,
+            "rect": {
+              "x": 53.22,
+              "y": 15.63,
+              "w": 38.99,
+              "h": 3.65
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "得分",
+            "pinyin": "dé fēn",
+            "textVi": "đgt./dt. ghi điểm, ghi bàn; tỉ số",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-tm3-w7",
+            "trackMatch": "09-6.mp3",
+            "startSec": 16.05,
+            "endSec": 18.57,
+            "rect": {
+              "x": 53.22,
+              "y": 19.53,
+              "w": 38.99,
+              "h": 3.65
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "得分",
+            "pinyin": "dé fēn",
+            "textVi": "đgt./dt. ghi điểm, ghi bàn; tỉ số",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 94,
+        "printedPage": 82,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.082 · Bài khoá 4 & Từ mới 4",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 5.6,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l09-sgk-bk4",
+            "label": "Nghe Bài khoá 4",
+            "align": "center",
+            "pos": {
+              "x": 72.0,
+              "y": 8.71
+            },
+            "trackMatch": "09-7.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l09-sgk-tm4",
+            "label": "Nghe Từ mới 4",
+            "align": "left",
+            "pos": {
+              "x": 44.32,
+              "y": 34.92
+            },
+            "trackMatch": "09-8.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l09-bk4-l1",
+            "trackMatch": "09-7.mp3",
+            "startSec": 1.1199999999999999,
+            "endSec": 9.28,
+            "rect": {
+              "x": 44.76,
+              "y": 17.71,
+              "w": 39.96,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "我喜欢看体育比赛,最爱看的就是奥运会。奥运会是世界上影响最",
+            "pinyin": "wǒ xǐ huān kàn tǐ yù bǐ sài , zuì ài kàn de jiù shì ào yùn huì 。 ào yùn huì shì shì jiè shàng yǐng xiǎng zuì",
+            "textVi": "Tôi thích xem các trận thi đấu thể thao, thích xem nhất là Thế vận hội Olympic.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk4-l2",
+            "trackMatch": "09-7.mp3",
+            "startSec": 9.28,
+            "endSec": 16.98,
+            "rect": {
+              "x": 44.76,
+              "y": 20.29,
+              "w": 40.05,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "大的体育比赛,从1896年到2024年,每次奥运会都有非常多",
+            "pinyin": "dà de tǐ yù bǐ sài , cóng 1896 nián dào 2024 nián , měi cì ào yùn huì dōu yǒu fēi cháng duō",
+            "textVi": "Từ năm 1896 đến 2024, mỗi kỳ Thế vận hội Olympic đều có rất nhiều vận động viên tham gia.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk4-l3",
+            "trackMatch": "09-7.mp3",
+            "startSec": 16.98,
+            "endSec": 24.62,
+            "rect": {
+              "x": 45.93,
+              "y": 22.75,
+              "w": 38.34,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "的运动员参加。第一位参加奥运会的中国运动员是刘长春。他1",
+            "pinyin": "de yùn dòng yuán cān jiā 。 dì yī wèi cān jiā ào yùn huì de zhōng guó yùn dòng yuán shì liú cháng chūn 。 tā 1",
+            "textVi": "Vận động viên Trung Quốc đầu tiên tham gia Olympic là Lưu Trường Xuân.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk4-l4",
+            "trackMatch": "09-7.mp3",
+            "startSec": 24.62,
+            "endSec": 31.08,
+            "rect": {
+              "x": 44.76,
+              "y": 25.33,
+              "w": 39.96,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "932年参加了100米和200米短跑比赛。虽然他没有得到好",
+            "pinyin": "932 nián cān jiā le 100 mǐ hé 200 mǐ duǎn pǎo bǐ sài 。 suī rán tā méi yǒu dé dào hǎo",
+            "textVi": "Mặc dù ông không đạt được kết quả cao,",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-bk4-l5",
+            "trackMatch": "09-7.mp3",
+            "startSec": 31.08,
+            "endSec": 34.4,
+            "rect": {
+              "x": 44.94,
+              "y": 27.85,
+              "w": 20.6,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "成绩,但是他让世界认识了中国。",
+            "pinyin": "chéng jì , dàn shì tā ràng shì jiè rèn shí le zhōng guó 。",
+            "textVi": "nhưng ông đã khiến cả thế giới biết đến Trung Quốc.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-tm4-w1",
+            "trackMatch": "09-8.mp3",
+            "startSec": 0.44,
+            "endSec": 1.36,
+            "rect": {
+              "x": 6.27,
+              "y": 37.81,
+              "w": 37.2,
+              "h": 2.14
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "世界",
+            "pinyin": "shì jiè",
+            "textVi": "dt. thế giới",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-tm4-w2",
+            "trackMatch": "09-8.mp3",
+            "startSec": 1.8,
+            "endSec": 4.06,
+            "rect": {
+              "x": 6.27,
+              "y": 40.2,
+              "w": 37.2,
+              "h": 2.27
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "世界",
+            "pinyin": "shì jiè",
+            "textVi": "dt. thế giới",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-tm4-w3",
+            "trackMatch": "09-8.mp3",
+            "startSec": 4.39,
+            "endSec": 6.79,
+            "rect": {
+              "x": 6.27,
+              "y": 42.72,
+              "w": 37.2,
+              "h": 2.9
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "运动员",
+            "pinyin": "yùn dòng yuán",
+            "textVi": "dt. vận động viên",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-tm4-w4",
+            "trackMatch": "09-8.mp3",
+            "startSec": 7.18,
+            "endSec": 8.28,
+            "rect": {
+              "x": 6.27,
+              "y": 45.87,
+              "w": 37.2,
+              "h": 2.02
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "运动员",
+            "pinyin": "yùn dòng yuán",
+            "textVi": "dt. vận động viên",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-tm4-w5",
+            "trackMatch": "09-8.mp3",
+            "startSec": 8.68,
+            "endSec": 9.42,
+            "rect": {
+              "x": 6.27,
+              "y": 48.14,
+              "w": 37.2,
+              "h": 2.77
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "得到",
+            "pinyin": "dé dào",
+            "textVi": "đgt. đạt được, nhận được",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-tm4-w6",
+            "trackMatch": "09-8.mp3",
+            "startSec": 9.9,
+            "endSec": 11.87,
+            "rect": {
+              "x": 6.27,
+              "y": 51.17,
+              "w": 37.2,
+              "h": 2.46
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "成绩",
+            "pinyin": "chéng jì",
+            "textVi": "dt. thành tích, kết quả",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-tm4-w7",
+            "trackMatch": "09-8.mp3",
+            "startSec": 12.31,
+            "endSec": 13.26,
+            "rect": {
+              "x": 45.6,
+              "y": 37.81,
+              "w": 46.61,
+              "h": 2.27
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "成绩",
+            "pinyin": "chéng jì",
+            "textVi": "dt. thành tích, kết quả",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-tm4-w8",
+            "trackMatch": "09-8.mp3",
+            "startSec": 13.77,
+            "endSec": 14.84,
+            "rect": {
+              "x": 45.6,
+              "y": 40.33,
+              "w": 46.61,
+              "h": 3.78
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "奥运会",
+            "pinyin": "Ào yùn huì",
+            "textVi": "danh từ riêng. Thế vận hội Olympic",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-tm4-w9",
+            "trackMatch": "09-8.mp3",
+            "startSec": 15.33,
+            "endSec": 16.42,
+            "rect": {
+              "x": 45.6,
+              "y": 44.36,
+              "w": 46.61,
+              "h": 2.77
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "刘长春",
+            "pinyin": "Liú Cháng chūn",
+            "textVi": "danh từ riêng. Lưu Trường Xuân",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-tm4-w10",
+            "trackMatch": "09-8.mp3",
+            "startSec": 16.82,
+            "endSec": 17.99,
+            "rect": {
+              "x": 45.6,
+              "y": 47.39,
+              "w": 46.61,
+              "h": 2.27
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "刘长春",
+            "pinyin": "Liú Cháng chūn",
+            "textVi": "danh từ riêng. Lưu Trường Xuân",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-tm4-w11",
+            "trackMatch": "09-8.mp3",
+            "startSec": 18.44,
+            "endSec": 19.64,
+            "rect": {
+              "x": 45.6,
+              "y": 49.91,
+              "w": 46.61,
+              "h": 3.72
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "刘长春",
+            "pinyin": "Liú Cháng chūn",
+            "textVi": "danh từ riêng. Lưu Trường Xuân",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      }
+    ]
+  },
+  "worksheet": {
+    "key": "sgk:6b0300000000000000000003:9",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 9,
+    "titleZh": "打不好没关系",
+    "titleVi": "SGK Bài 9: Chơi không tốt cũng không sao",
+    "subtitleVi": "Nghe 4 bài khoá & 4 bảng từ mới kèm gạch chân đỏ chạy từng dòng theo giọng đọc.",
+    "sections": []
+  }
+}

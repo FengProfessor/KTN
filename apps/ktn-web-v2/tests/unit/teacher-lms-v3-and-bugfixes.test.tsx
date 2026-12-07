@@ -525,7 +525,7 @@ describe('KTN Teacher LMS V3 & 4 Production Bugfixes Suite', () => {
       harness.env
     );
     expect(remRes.status).toBe(200);
-    const expectedRemKey = `REMIND_YCT2-04_2026-11-24_30_${String(lastStu.email).toLowerCase()}`;
+    const expectedRemKey = `REMIND_YCT2-04_2026-11-24_1905_30_${String(lastStu.email).toLowerCase()}`;
     const lastStuRemLog = (harness.state.tables.ktn_dlp_alerts || []).find(
       (r: any) => r.room_id === 'CLASS_REMINDER_LOG' && r.id === expectedRemKey
     );

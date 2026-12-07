@@ -1,0 +1,1864 @@
+{
+  "key": "6b0300000000000000000003:8",
+  "courseId": "6b0300000000000000000003",
+  "lessonNum": 8,
+  "overlay": {
+    "key": "6b0300000000000000000003:8",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 8,
+    "documentMode": "sbt",
+    "titleVi": "Bài 8: 今天我出院了 — Sách bài tập trang 66–74",
+    "pages": [
+      {
+        "pdfPage": 66,
+        "printedPage": 66,
+        "skill": "writing",
+        "sectionBadge": "Trang 66 · Luyện chữ Hán (Bài 8)",
+        "sectionGuideVi": "Tập viết chuẩn nét các chữ Hán trọng tâm của bài, rồi chụp ảnh vở gửi thầy/cô chấm ngay tại đây.",
+        "cropY": {
+          "top": 5.0,
+          "bottom": 88.0
+        },
+        "inlineAction": "photo_writing",
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 67,
+        "printedPage": 67,
+        "skill": "reading",
+        "sectionBadge": "Trang 67 · Chọn từ điền chỗ trống (Câu 1–5)",
+        "sectionGuideVi": "Chạm trực tiếp vào dấu ngoặc trống để chọn từ thích hợp điền vào câu.",
+        "cropY": {
+          "top": 8.0,
+          "bottom": 89.6
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l08-v1",
+            "infoPos": {
+              "x": 91.5,
+              "y": 76.51
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 51.18,
+              "y": 75.65,
+              "w": 6.81,
+              "h": 1.72
+            },
+            "pickChoices": [
+              "习惯",
+              "药",
+              "出院",
+              "担心",
+              "洗澡"
+            ]
+          },
+          {
+            "questionId": "hsk3-l08-v2",
+            "infoPos": {
+              "x": 91.5,
+              "y": 79.28
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 39.08,
+              "y": 78.44,
+              "w": 6.81,
+              "h": 1.66
+            },
+            "pickChoices": [
+              "习惯",
+              "药",
+              "出院",
+              "担心",
+              "洗澡"
+            ]
+          },
+          {
+            "questionId": "hsk3-l08-v3",
+            "infoPos": {
+              "x": 91.5,
+              "y": 82.04
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 57.23,
+              "y": 81.18,
+              "w": 6.72,
+              "h": 1.72
+            },
+            "pickChoices": [
+              "习惯",
+              "药",
+              "出院",
+              "担心",
+              "洗澡"
+            ]
+          },
+          {
+            "questionId": "hsk3-l08-v4",
+            "infoPos": {
+              "x": 91.5,
+              "y": 84.74
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 65.21,
+              "y": 83.91,
+              "w": 6.81,
+              "h": 1.66
+            },
+            "pickChoices": [
+              "习惯",
+              "药",
+              "出院",
+              "担心",
+              "洗澡"
+            ]
+          },
+          {
+            "questionId": "hsk3-l08-v5",
+            "infoPos": {
+              "x": 91.5,
+              "y": 87.35
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 55.13,
+              "y": 86.64,
+              "w": 6.81,
+              "h": 1.43
+            },
+            "pickChoices": [
+              "习惯",
+              "药",
+              "出院",
+              "担心",
+              "洗澡"
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 68,
+        "printedPage": 68,
+        "skill": "listening",
+        "sectionBadge": "Trang 68 · Nghe Phần 1 (Câu 1–3)",
+        "sectionGuideVi": "Chạm ▶ bên trái từng câu để nghe băng và xem gạch chân đỏ + lời thoại chữ Hán chạy theo giọng đọc, rồi chọn tranh A–D.",
+        "cropY": {
+          "top": 6.0,
+          "bottom": 84.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l08-sbt-p1",
+            "label": "Nghe Phần 1",
+            "align": "left",
+            "pos": {
+              "x": 70.0,
+              "y": 18.2
+            },
+            "trackMatch": "hsk3-sbt-08.mp3",
+            "startSec": 38.95
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l08-sbt-ex1",
+            "trackMatch": "hsk3-sbt-08.mp3",
+            "startSec": 50.95,
+            "endSec": 71.25,
+            "rect": {
+              "x": 22.0,
+              "y": 54.08,
+              "w": 22.0,
+              "h": 1.5
+            },
+            "speaker": "Ví dụ Phần 1",
+            "textZh": "例如：男：喂，请问张经理在吗？\n女：他正在开会，您半个小时以后再打，好吗？",
+            "textVi": "Ví dụ · Nam: A lô, xin hỏi Giám đốc Trương có ở đó không ạ? · Nữ: Anh ấy đang họp, anh gọi lại sau nửa tiếng nữa nhé!",
+            "style": "underline",
+            "pinyin": "Lìrú: Nán: Wèi, qǐngwèn Zhāng jīnglǐ zài ma? / Nǚ: Tā zhèngzài kāihuì, nín bàn ge xiǎoshí yǐhòu zài dǎ, hǎo ma?"
+          },
+          {
+            "id": "hsk3-l08-q1-line",
+            "trackMatch": "hsk3-sbt-08.mp3",
+            "startSec": 77.55,
+            "endSec": 100.8,
+            "rect": {
+              "x": 18.17,
+              "y": 63.4,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 1",
+            "textZh": "你常来体育馆运动吗？对，我每天下午都来打两个小时球。",
+            "pinyin": "nǐ cháng lái tǐ yù guǎn yùn dòng ma ？ duì ， wǒ měi tiān xià wǔ dōu lái dǎ liǎng gè xiǎo shí qiú 。",
+            "textVi": "Nam: Cậu có thường đến nhà thi đấu thể thao tập thể dục không? Nữ: Có chứ, chiều nào mình cũng đến chơi bóng hai tiếng.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-q2-line",
+            "trackMatch": "hsk3-sbt-08.mp3",
+            "startSec": 106.65,
+            "endSec": 124.3,
+            "rect": {
+              "x": 18.0,
+              "y": 67.21,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 2",
+            "textZh": "医生，我昨天跑完步以后，腿一直很疼。我给你检查一下。",
+            "pinyin": "yī shēng ， wǒ zuó tiān pǎo wán bù yǐ hòu ， tuǐ yì zhí hěn téng 。 wǒ gěi nǐ jiǎn chá yī xià 。",
+            "textVi": "Nam: Bác sĩ ơi, hôm qua sau khi chạy bộ xong, chân cháu cứ đau mãi. Nữ: Để bác kiểm tra cho cháu nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-q3-line",
+            "trackMatch": "hsk3-sbt-08.mp3",
+            "startSec": 130.5,
+            "endSec": 148.6,
+            "rect": {
+              "x": 18.0,
+              "y": 70.95,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 3",
+            "textZh": "医生开的几种药，你知道怎么吃吗？ 我都记住了，谢谢你的关心。",
+            "pinyin": "yī shēng kāi de jǐ zhǒng yào ， nǐ zhī dào zěn me chī ma ？ wǒ dōu jì zhù le ， xiè xiè nǐ de guān xīn 。",
+            "textVi": "Nữ: Mấy loại thuốc bác sĩ kê, anh có biết uống thế nào không? · Nam: Tôi nhớ hết rồi, cảm ơn sự quan tâm của cô.",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l08-q1",
+            "playPos": {
+              "x": 14.5,
+              "y": 64.01
+            },
+            "infoPos": {
+              "x": 92.5,
+              "y": 64.01
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 86.3,
+              "y": 62.89,
+              "w": 3.03,
+              "h": 2.26
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          {
+            "questionId": "hsk3-l08-q2",
+            "playPos": {
+              "x": 14.5,
+              "y": 67.76
+            },
+            "infoPos": {
+              "x": 92.5,
+              "y": 67.76
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 86.3,
+              "y": 66.63,
+              "w": 3.03,
+              "h": 2.26
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          {
+            "questionId": "hsk3-l08-q3",
+            "playPos": {
+              "x": 14.5,
+              "y": 71.5
+            },
+            "infoPos": {
+              "x": 92.5,
+              "y": 71.5
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 86.22,
+              "y": 70.37,
+              "w": 3.11,
+              "h": 2.26
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 69,
+        "printedPage": 69,
+        "skill": "listening",
+        "sectionBadge": "Trang 69 · Nghe Phần 2 & 3 (Câu 4–10)",
+        "sectionGuideVi": "Chạm ▶ bên trái từng câu để nghe + xem gạch chân đỏ, rồi chạm thẳng chọn phương án A, B hoặc C trên trang.",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 85.1
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l08-sbt-p2",
+            "label": "Nghe Phần 2",
+            "align": "left",
+            "pos": {
+              "x": 66.0,
+              "y": 11.2
+            },
+            "trackMatch": "hsk3-sbt-08.mp3",
+            "startSec": 154.75
+          },
+          {
+            "id": "hsk3-l08-sbt-p3",
+            "label": "Nghe Phần 3",
+            "align": "left",
+            "pos": {
+              "x": 66.0,
+              "y": 47.57
+            },
+            "trackMatch": "hsk3-sbt-08.mp3",
+            "startSec": 372.2
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l08-sbt-ex2",
+            "trackMatch": "hsk3-sbt-08.mp3",
+            "startSec": 167.55,
+            "endSec": 196.75,
+            "rect": {
+              "x": 21.0,
+              "y": 21.48,
+              "w": 22.0,
+              "h": 1.5
+            },
+            "speaker": "Ví dụ Phần 2",
+            "textZh": "例如：女：我需要搬一些椅子到楼上办公室，你能来帮忙吗？\n男：没问题，我再叫几个人来帮你。\n问：他们要把椅子搬到哪儿？",
+            "textVi": "Ví dụ · Nữ: Em cần chuyển mấy cái ghế lên văn phòng tầng trên, anh giúp được không? · Nam: Không vấn đề, để anh gọi thêm mấy người. · Hỏi: Họ định chuyển ghế đi đâu?",
+            "style": "underline",
+            "pinyin": "Lìrú: Nǚ: Wǒ xūyào bān yìxiē yǐzi dào lóushàng bàngōngshì, nǐ néng lái bāngmáng ma? / Nán: Méi wèntí, wǒ zài jiào jǐ ge rén lái bāng nǐ. / Wèn: Tāmen yào bǎ yǐzi bān dào nǎr?"
+          },
+          {
+            "id": "hsk3-l08-q4-line",
+            "trackMatch": "hsk3-sbt-08.mp3",
+            "startSec": 208.9,
+            "endSec": 244.25,
+            "rect": {
+              "x": 18.76,
+              "y": 33.06,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 4",
+            "textZh": "听说医生让你明天出院？对，我好多了，而且还有很多工作，不能再住下去了。女的明天要做什么？",
+            "pinyin": "tīng shuō yī shēng ràng nǐ míng tiān chū yuàn ？ duì ， wǒ hǎo duō le ， ér qiě hái yǒu hěn duō gōng zuò ， bù néng zài zhù xià qù le 。 nǚ de míng tiān yào zuò shén me ？",
+            "textVi": "Nam: Nghe nói bác sĩ cho cô ngày mai xuất viện à? Nữ: Đúng rồi, tôi đỡ nhiều rồi, hơn nữa còn rất nhiều việc, không thể nằm viện thêm được nữa. Câu hỏi: Ngày mai người nữ sẽ làm gì?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-q5-line",
+            "trackMatch": "hsk3-sbt-08.mp3",
+            "startSec": 256.65,
+            "endSec": 287.0,
+            "rect": {
+              "x": 18.76,
+              "y": 36.74,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 5",
+            "textZh": "你最近身体怎么样？还可以。我上个月生病了，在家休息了几天就好了。男的现在身体怎么样？",
+            "pinyin": "nǐ zuì jìn shēn tǐ zěn me yàng ？ hái kě yǐ 。 wǒ shàng gè yuè shēng bìng le ， zài jiā xiū xī le jǐ tiān jiù hǎo le 。 nán de xiàn zài shēn tǐ zěn me yàng ？",
+            "textVi": "Nữ: Dạo này sức khỏe anh thế nào? Nam: Cũng ổn. Tháng trước tôi bị ốm, ở nhà nghỉ ngơi mấy ngày là khỏi rồi. Câu hỏi: Hiện tại sức khỏe của người nam thế nào?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-q6-line",
+            "trackMatch": "hsk3-sbt-08.mp3",
+            "startSec": 299.55,
+            "endSec": 360.05,
+            "rect": {
+              "x": 18.76,
+              "y": 40.36,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 6",
+            "textZh": "李老师，谢谢您来医院看我。别客气，这是同学们给你写的信。我真想马上回到学校去，但是医生说出院以后还得在家休息一周。别着急，大家都很关心你。我给你照张照片，明天让同学们看看。",
+            "pinyin": "lǐ lǎo shī ， xiè xiè nín lái yī yuàn kàn wǒ 。 bié kè qì ， zhè shì tóng xué men gěi nǐ xiě de xìn 。 wǒ zhēn xiǎng mǎ shàng huí dào xué xiào qù ， dàn shì yī shēng shuō chū yuàn yǐ hòu hái dé zài jiā xiū xī yī zhōu 。 bié zháo jí ， dà jiā dōu hěn guān xīn nǐ 。 wǒ gěi nǐ zhào zhāng zhào piān ， míng tiān ràng tóng xué men kàn kàn 。",
+            "textVi": "Học trò: Thưa thầy Lý, cảm ơn thầy đã đến bệnh viện thăm em. Thầy Lý: Không có gì đâu, đây là thư các bạn trong lớp viết cho em. Học trò: Em thật sự muốn quay lại trường ngay, nhưng bác sĩ bảo sau khi xuất viện vẫn phải nghỉ ngơi ở nhà một tuần nữa. Thầy Lý: Đừng vội, mọi người đều rất quan tâm đến em. Để thầy chụp cho em một tấm ảnh, ngày mai mang về cho các bạn xem.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-sbt-ex3",
+            "trackMatch": "hsk3-sbt-08.mp3",
+            "startSec": 383.0,
+            "endSec": 410.8,
+            "rect": {
+              "x": 21.0,
+              "y": 59.72,
+              "w": 22.0,
+              "h": 1.5
+            },
+            "speaker": "Ví dụ Phần 3",
+            "textZh": "例如：那个年轻人刚来公司不久，很有工作热情，人也很聪明。\n问：关于那个年轻人，可以知道什么？",
+            "textVi": "Ví dụ · Anh chàng trẻ tuổi kia mới vào công ty chưa lâu, rất nhiệt tình trong công việc và cũng rất thông minh. · Hỏi: Có thể biết gì về chàng trai ấy?",
+            "style": "underline",
+            "pinyin": "Lìrú: Nàge niánqīngrén gāng lái gōngsī bù jiǔ, hěn yǒu gōngzuò rèqíng, rén yě hěn cōngming. / Wèn: Guānyú nàge niánqīngrén, kěyǐ zhīdao shénme?"
+          },
+          {
+            "id": "hsk3-l08-q7-line",
+            "trackMatch": "hsk3-sbt-08.mp3",
+            "startSec": 423.25,
+            "endSec": 462.45,
+            "rect": {
+              "x": 18.76,
+              "y": 68.81,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 7",
+            "textZh": "我哥哥以前不喜欢运动。后来他觉得自己有点胖，就开始跑步，还学了游泳。关于说话人的哥哥，可以知道什么？",
+            "pinyin": "wǒ gē gē yǐ qián bù xǐ huān yùn dòng 。 hòu lái tā jué de zì jǐ yǒu diǎn pàng ， jiù kāi shǐ pǎo bù ， hái xué le yóu yǒng 。 guān yú shuō huà rén dī gē gē ， kě yǐ zhī dào shén me ？",
+            "textVi": "Anh trai tôi trước đây không thích vận động. Sau này anh ấy thấy mình hơi béo nên bắt đầu chạy bộ, còn học thêm bơi lội nữa. Câu hỏi: Có thể biết được điều gì về anh trai của người nói?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-q8-line",
+            "trackMatch": "hsk3-sbt-08.mp3",
+            "startSec": 475.15,
+            "endSec": 504.05,
+            "rect": {
+              "x": 18.76,
+              "y": 72.49,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 8",
+            "textZh": "陈老师上个星期生病了，感冒发高烧，休息了一个多星期才回学校。陈老师现在怎么样？",
+            "pinyin": "chén lǎo shī shàng gè xīng qī shēng bìng le ， gǎn mào fā gāo shāo ， xiū xī le yí gè duō xīng qī cái huí xué xiào 。 chén lǎo shī xiàn zài zěn me yàng ？",
+            "textVi": "Thầy Trần tuần trước bị ốm, cảm sốt cao, nghỉ ngơi hơn một tuần mới quay lại trường. Câu hỏi: Thầy Trần hiện giờ thế nào?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-q9-line",
+            "trackMatch": "hsk3-sbt-08.mp3",
+            "startSec": 516.3,
+            "endSec": 560.55,
+            "rect": {
+              "x": 18.76,
+              "y": 76.23,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 9",
+            "textZh": "昨天下午，丽丽游完泳以后，耳朵有点疼。朋友让她去看医生，她没去，回家吃了点药就睡觉了。今天早上，她觉得更不舒服了，不但耳朵疼，而且头也开始疼了。她决定去医院做检查。到医院以后，医生告诉她，下次不舒服应该早一点来医院，不要自己在家吃药。丽丽为什么决定去医院？",
+            "pinyin": "zuó tiān xià wǔ ， lì lì yóu wán yǒng yǐ hòu ， ěr duǒ yǒu diǎn téng 。 péng yǒu ràng tā qù kàn yī shēng ， tā méi qù ， huí jiā chī le diǎn yào jiù shuì jiào le 。 jīn tiān zǎo shàng ， tā jué de gèng bù shū fú le ， bù dàn ěr duǒ téng ， ér qiě tóu yě kāi shǐ téng le 。 tā jué dìng qù yī yuàn zuò jiǎn chá 。 dào yī yuàn yǐ hòu ， yī shēng gào sù tā ， xià cì bù shū fú yīng gāi zǎo yì diǎn lái yī yuàn ， bú yào zì jǐ zài jiā chī yào 。 lì lì wèi shén me jué dìng qù yī yuàn ？",
+            "textVi": "Chiều hôm qua, sau khi bơi xong, Lệ Lệ thấy hơi đau tai. Bạn khuyên cô ấy đi khám bác sĩ nhưng cô ấy không đi, về nhà uống ít thuốc rồi đi ngủ. Sáng nay, cô ấy thấy khó chịu hơn, không những đau tai mà đầu cũng bắt đầu đau. Cô ấy quyết định đến bệnh viện kiểm tra. Đến bệnh viện, bác sĩ dặn cô ấy lần sau thấy không khỏe nên đến bệnh viện sớm hơn, đừng tự ý uống thuốc ở nhà. Câu hỏi: Tại sao Lệ Lệ quyết định đến bệnh viện?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-q10-line",
+            "trackMatch": "hsk3-sbt-08.mp3",
+            "startSec": 572.75,
+            "endSec": 642.56,
+            "rect": {
+              "x": 18.0,
+              "y": 79.91,
+              "w": 3.9,
+              "h": 1.5
+            },
+            "speaker": "Câu 10",
+            "textZh": "昨天下午，丽丽游完泳以后，耳朵有点疼。朋友让她去看医生，她没去，回家吃了点药就睡觉了。今天早上，她觉得更不舒服了，不但耳朵疼，而且头也开始疼了。她决定去医院做检查。到医院以后，医生告诉她，下次不舒服应该早一点来医院，不要自己在家吃药。医生告诉丽丽什么？",
+            "pinyin": "zuó tiān xià wǔ ， lì lì yóu wán yǒng yǐ hòu ， ěr duǒ yǒu diǎn téng 。 péng yǒu ràng tā qù kàn yī shēng ， tā méi qù ， huí jiā chī le diǎn yào jiù shuì jiào le 。 jīn tiān zǎo shàng ， tā jué de gèng bù shū fú le ， bù dàn ěr duǒ téng ， ér qiě tóu yě kāi shǐ téng le 。 tā jué dìng qù yī yuàn zuò jiǎn chá 。 dào yī yuàn yǐ hòu ， yī shēng gào sù tā ， xià cì bù shū fú yīng gāi zǎo yì diǎn lái yī yuàn ， bú yào zì jǐ zài jiā chī yào 。 yī shēng gào sù lì lì shén me ？",
+            "textVi": "Chiều hôm qua, sau khi bơi xong, Lệ Lệ thấy hơi đau tai. Bạn khuyên cô ấy đi khám bác sĩ nhưng cô ấy không đi, về nhà uống ít thuốc rồi đi ngủ. Sáng nay, cô ấy thấy khó chịu hơn, không những đau tai mà đầu cũng bắt đầu đau. Cô ấy quyết định đến bệnh viện kiểm tra. Đến bệnh viện, bác sĩ dặn cô ấy lần sau thấy không khỏe nên đến bệnh viện sớm hơn, đừng tự ý uống thuốc ở nhà. Câu hỏi: Bác sĩ đã dặn Lệ Lệ điều gì?",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l08-q4",
+            "playPos": {
+              "x": 13.5,
+              "y": 33.88
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 33.88
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 23.78,
+                  "y": 33.02,
+                  "w": 6.72,
+                  "h": 1.72
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 43.87,
+                  "y": 33.02,
+                  "w": 6.55,
+                  "h": 1.72
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 62.86,
+                  "y": 33.02,
+                  "w": 6.55,
+                  "h": 1.72
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l08-q5",
+            "playPos": {
+              "x": 13.5,
+              "y": 37.5
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 37.5
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 23.78,
+                  "y": 36.64,
+                  "w": 8.49,
+                  "h": 1.72
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 43.87,
+                  "y": 36.64,
+                  "w": 8.15,
+                  "h": 1.72
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 62.86,
+                  "y": 36.64,
+                  "w": 9.92,
+                  "h": 1.72
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l08-q6",
+            "playPos": {
+              "x": 13.5,
+              "y": 41.09
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 41.09
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 23.78,
+                  "y": 40.2,
+                  "w": 10.25,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 43.78,
+                  "y": 40.2,
+                  "w": 13.61,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 62.86,
+                  "y": 40.2,
+                  "w": 13.45,
+                  "h": 1.78
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l08-q7",
+            "playPos": {
+              "x": 13.5,
+              "y": 69.57
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 69.57
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 23.87,
+                  "y": 68.71,
+                  "w": 10.25,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 43.87,
+                  "y": 68.71,
+                  "w": 13.61,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 62.94,
+                  "y": 68.65,
+                  "w": 16.97,
+                  "h": 1.78
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l08-q8",
+            "playPos": {
+              "x": 13.5,
+              "y": 73.25
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 73.25
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 23.87,
+                  "y": 72.39,
+                  "w": 8.32,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 43.87,
+                  "y": 72.39,
+                  "w": 8.4,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 62.94,
+                  "y": 72.33,
+                  "w": 9.92,
+                  "h": 1.78
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l08-q9",
+            "playPos": {
+              "x": 13.5,
+              "y": 76.96
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 76.96
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 23.87,
+                  "y": 76.13,
+                  "w": 11.85,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 43.87,
+                  "y": 76.07,
+                  "w": 13.45,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 62.94,
+                  "y": 76.01,
+                  "w": 13.53,
+                  "h": 1.78
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l08-q10",
+            "playPos": {
+              "x": 13.5,
+              "y": 80.61
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 80.61
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 23.87,
+                  "y": 79.81,
+                  "w": 12.02,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 43.87,
+                  "y": 79.75,
+                  "w": 11.85,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 62.94,
+                  "y": 79.63,
+                  "w": 13.45,
+                  "h": 1.78
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 70,
+        "printedPage": 70,
+        "skill": "reading",
+        "sectionBadge": "Trang 70 · Đọc Phần 1 (Câu 11–15 · Nối câu)",
+        "sectionGuideVi": "Đọc 6 câu trả lời A–F phía trên, rồi chạm trực tiếp vào dấu ngoặc trống ở câu 11–15 để chọn chữ cái phù hợp.",
+        "cropY": {
+          "top": 4.5,
+          "bottom": 86.5
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l08-q11",
+            "infoPos": {
+              "x": 94.5,
+              "y": 65.44
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 81.01,
+              "y": 64.73,
+              "w": 5.38,
+              "h": 1.43
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l08-q12",
+            "infoPos": {
+              "x": 94.5,
+              "y": 69.21
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 81.01,
+              "y": 68.53,
+              "w": 5.38,
+              "h": 1.37
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l08-q13",
+            "infoPos": {
+              "x": 94.5,
+              "y": 72.98
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 81.01,
+              "y": 72.27,
+              "w": 5.29,
+              "h": 1.43
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l08-q14",
+            "infoPos": {
+              "x": 94.5,
+              "y": 76.78
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 80.92,
+              "y": 76.07,
+              "w": 5.38,
+              "h": 1.43
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l08-q15",
+            "infoPos": {
+              "x": 94.5,
+              "y": 80.55
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 80.92,
+              "y": 79.87,
+              "w": 5.29,
+              "h": 1.37
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 71,
+        "printedPage": 71,
+        "skill": "reading",
+        "sectionBadge": "Trang 71 · Đọc Phần 2 (Câu 16–20 · Chọn từ điền câu)",
+        "sectionGuideVi": "Chạm vào dấu ngoặc trống trên từng câu/hội thoại để chọn chữ cái A–F phù hợp với bảng từ vựng phía trên.",
+        "cropY": {
+          "top": 4.5,
+          "bottom": 83.0
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l08-q16",
+            "infoPos": {
+              "x": 91.5,
+              "y": 38.18
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 39.24,
+              "y": 37.47,
+              "w": 5.46,
+              "h": 1.43
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l08-q17",
+            "infoPos": {
+              "x": 91.5,
+              "y": 45.22
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 25.21,
+              "y": 44.48,
+              "w": 7.06,
+              "h": 1.48
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l08-q18",
+            "infoPos": {
+              "x": 91.5,
+              "y": 52.29
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 42.77,
+              "y": 51.6,
+              "w": 5.38,
+              "h": 1.37
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l08-q19",
+            "infoPos": {
+              "x": 91.5,
+              "y": 59.32
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 33.61,
+              "y": 58.61,
+              "w": 5.38,
+              "h": 1.43
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l08-q20",
+            "infoPos": {
+              "x": 91.5,
+              "y": 70.19
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 47.73,
+              "y": 69.48,
+              "w": 4.62,
+              "h": 1.43
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 72,
+        "printedPage": 72,
+        "skill": "reading",
+        "sectionBadge": "Trang 72 · Đọc Phần 3 (Câu 21–24 · Đọc hiểu đoạn văn)",
+        "sectionGuideVi": "Đọc kỹ đoạn văn ngắn rồi chạm trực tiếp vào đáp án A, B hoặc C ngay trên trang sách.",
+        "cropY": {
+          "top": 4.5,
+          "bottom": 82.0
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l08-q21",
+            "infoPos": {
+              "x": 91.5,
+              "y": 39.64
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 25.71,
+                  "y": 38.78,
+                  "w": 12.27,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 45.63,
+                  "y": 38.72,
+                  "w": 12.35,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 65.8,
+                  "y": 38.72,
+                  "w": 12.1,
+                  "h": 1.84
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l08-q22",
+            "infoPos": {
+              "x": 91.5,
+              "y": 52.35
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 25.8,
+                  "y": 51.48,
+                  "w": 8.49,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 45.63,
+                  "y": 51.48,
+                  "w": 10.42,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 65.71,
+                  "y": 51.37,
+                  "w": 12.35,
+                  "h": 1.84
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l08-q23",
+            "infoPos": {
+              "x": 91.5,
+              "y": 70.69
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 25.71,
+                  "y": 69.77,
+                  "w": 12.27,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 45.55,
+                  "y": 69.77,
+                  "w": 12.35,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 65.63,
+                  "y": 69.77,
+                  "w": 14.2,
+                  "h": 1.84
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l08-q24",
+            "infoPos": {
+              "x": 91.5,
+              "y": 77.05
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 25.71,
+                  "y": 76.13,
+                  "w": 8.49,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 45.55,
+                  "y": 76.19,
+                  "w": 10.42,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 65.63,
+                  "y": 76.13,
+                  "w": 15.8,
+                  "h": 1.84
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 73,
+        "printedPage": 73,
+        "skill": "writing",
+        "sectionBadge": "Trang 73 · Viết Phần 1 (Câu 25–27 · Gõ chữ theo Pinyin)",
+        "sectionGuideVi": "Nhìn Pinyin phía trên dấu ngoặc rồi gõ đúng 1 chữ Hán vào ô (chú ý bộ thủ và nét chữ).",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 58.0
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l08-q25",
+            "infoPos": {
+              "x": 91.5,
+              "y": 36.43
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 32.18,
+              "y": 35.6,
+              "w": 9.24,
+              "h": 1.92
+            }
+          },
+          {
+            "questionId": "hsk3-l08-q26",
+            "infoPos": {
+              "x": 91.5,
+              "y": 43.74
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 42.94,
+              "y": 42.9,
+              "w": 9.08,
+              "h": 1.92
+            }
+          },
+          {
+            "questionId": "hsk3-l08-q27",
+            "infoPos": {
+              "x": 91.5,
+              "y": 51.07
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 42.94,
+              "y": 50.21,
+              "w": 8.99,
+              "h": 1.98
+            }
+          }
+        ]
+      },
+      {
+        "pdfPage": 74,
+        "printedPage": 74,
+        "skill": "writing",
+        "sectionBadge": "Trang 74 · Viết Phần 2 (Câu 28–30 · Nhìn tranh đặt câu)",
+        "sectionGuideVi": "Nhìn tranh và từ gợi ý để gõ câu tiếng Trung hoàn chỉnh vào dòng kẻ, hoặc viết ra vở rồi chụp ảnh gửi thầy/cô chấm.",
+        "cropY": {
+          "top": 5.0,
+          "bottom": 87.5
+        },
+        "inlineAction": "photo_writing",
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l08-q28",
+            "infoPos": {
+              "x": 92.5,
+              "y": 48.63
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 57.31,
+              "y": 47.13,
+              "w": 29.83,
+              "h": 2.9
+            }
+          },
+          {
+            "questionId": "hsk3-l08-q29",
+            "infoPos": {
+              "x": 92.5,
+              "y": 62.64
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 57.23,
+              "y": 61.14,
+              "w": 30.08,
+              "h": 2.9
+            }
+          },
+          {
+            "questionId": "hsk3-l08-q30",
+            "infoPos": {
+              "x": 92.5,
+              "y": 76.93
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 57.23,
+              "y": 75.43,
+              "w": 30.08,
+              "h": 2.9
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "worksheet": {
+    "key": "6b0300000000000000000003:8",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 8,
+    "titleZh": "今天我出院了",
+    "titleVi": "Bài 8: Hôm nay tôi xuất viện rồi",
+    "subtitleVi": "Trọn bộ 35 câu Từ vựng · Nghe (có gạch chân chạy từng câu) · Đọc · Viết trang 66–74 SBT.",
+    "sections": [
+      {
+        "id": "hsk3-l08-vocab",
+        "skill": "reading",
+        "badge": "Tiểu Ngữ giảng đường · Tr.67",
+        "titleVi": "Chọn từ thích hợp điền vào chỗ trống",
+        "titleZh": "二、词语汇聚（第1—5题）",
+        "pageRange": "67",
+        "guideVi": "Đọc ngữ cảnh 5 câu ở trang 67 và chọn đúng từ cần điền.",
+        "questions": [
+          {
+            "id": "hsk3-l08-v1",
+            "num": "TV1",
+            "type": "read_fill_blank",
+            "pageNum": 67,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (1) trên trang 67.",
+            "acceptedAnswers": [
+              "习惯"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 67.",
+            "explanationVi": "Cụm \"早睡早起\" (ngủ sớm dậy sớm) là một thói quen sinh hoạt lành mạnh nên điền \"习惯\" (thói quen) để ghép thành cụm \"好习惯\" (thói quen tốt)."
+          },
+          {
+            "id": "hsk3-l08-v2",
+            "num": "TV2",
+            "type": "read_fill_blank",
+            "pageNum": 67,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (2) trên trang 67.",
+            "acceptedAnswers": [
+              "药"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 67.",
+            "explanationVi": "Động từ \"吃\" (uống/ăn) kết hợp với lượng từ \"这几种\" (mấy loại này) và ngữ cảnh quay lại bệnh viện nếu vẫn chưa khỏe cho thấy danh từ cần điền là \"药\" (thuốc)."
+          },
+          {
+            "id": "hsk3-l08-v3",
+            "num": "TV3",
+            "type": "read_fill_blank",
+            "pageNum": 67,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (3) trên trang 67.",
+            "acceptedAnswers": [
+              "出院"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 67.",
+            "explanationVi": "Sau khi bác sĩ kiểm tra xong thì mới có thể báo cho người bệnh biết thời điểm được \"出院\" (xuất viện), phù hợp với ngữ cảnh nằm viện ở phần từ vựng."
+          },
+          {
+            "id": "hsk3-l08-v4",
+            "num": "TV4",
+            "type": "read_fill_blank",
+            "pageNum": 67,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (4) trên trang 67.",
+            "acceptedAnswers": [
+              "担心"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 67.",
+            "explanationVi": "Vì nhân vật \"他\" vừa không thích vận động vừa không chú ý sức khỏe nên khiến người nói cảm thấy rất \"担心\" (lo lắng)."
+          },
+          {
+            "id": "hsk3-l08-v5",
+            "num": "TV5",
+            "type": "read_fill_blank",
+            "pageNum": 67,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (5) trên trang 67.",
+            "acceptedAnswers": [
+              "洗澡"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 67.",
+            "explanationVi": "Thời tiết dạo này nóng bức nên mỗi ngày trước khi đi làm người nói đều phải \"洗澡\" (tắm rửa) cho thoải mái."
+          }
+        ]
+      },
+      {
+        "id": "hsk3-l08-listen",
+        "skill": "listening",
+        "badge": "Nghe hiểu · Tr.68–69",
+        "titleVi": "Nghe hiểu (Phần 1, 2, 3 — Câu 1–10)",
+        "titleZh": "一、听力（第1—10题）",
+        "pageRange": "68–69",
+        "guideVi": "Bấm ▶ từng câu để nghe băng và xem gạch chân đỏ + lời thoại, sau đó chọn đáp án.",
+        "questions": [
+          {
+            "id": "hsk3-l08-q1",
+            "num": 1,
+            "type": "listen_image_match",
+            "pageNum": 68,
+            "promptVi": "Câu 1 · Nghe và chọn bức tranh phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-08.mp3",
+              "startSec": 77.55,
+              "endSec": 100.8
+            },
+            "transcriptZh": "你常来体育馆运动吗？对，我每天下午都来打两个小时球。",
+            "transcriptPinyin": "nǐ cháng lái tǐ yù guǎn yùn dòng ma ？ duì ， wǒ měi tiān xià wǔ dōu lái dǎ liǎng gè xiǎo shí qiú 。",
+            "transcriptVi": "Nam: Cậu có thường đến nhà thi đấu thể thao tập thể dục không? Nữ: Có chứ, chiều nào mình cũng đến chơi bóng hai tiếng.",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 1 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là A: Hội thoại nhắc đến việc chiều nào cũng đến nhà thi đấu chơi bóng hai tiếng (每天下午都来体育馆打两个小时球), khớp với bức tranh tương ứng."
+          },
+          {
+            "id": "hsk3-l08-q2",
+            "num": 2,
+            "type": "listen_image_match",
+            "pageNum": 68,
+            "promptVi": "Câu 2 · Nghe và chọn bức tranh phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-08.mp3",
+              "startSec": 106.65,
+              "endSec": 124.3
+            },
+            "transcriptZh": "医生，我昨天跑完步以后，腿一直很疼。我给你检查一下。",
+            "transcriptPinyin": "yī shēng ， wǒ zuó tiān pǎo wán bù yǐ hòu ， tuǐ yì zhí hěn téng 。 wǒ gěi nǐ jiǎn chá yī xià 。",
+            "transcriptVi": "Nam: Bác sĩ ơi, hôm qua sau khi chạy bộ xong, chân cháu cứ đau mãi. Nữ: Để bác kiểm tra cho cháu nhé.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 2 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là C: Người nói bị đau chân sau khi chạy bộ nên đến gặp bác sĩ kiểm tra (跑完步以后腿一直很疼，医生给检查一下)."
+          },
+          {
+            "id": "hsk3-l08-q3",
+            "num": 3,
+            "type": "listen_image_match",
+            "pageNum": 68,
+            "promptVi": "Câu 3 · Nghe và chọn bức tranh phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-08.mp3",
+              "startSec": 130.5,
+              "endSec": 148.6
+            },
+            "transcriptZh": "医生开的几种药，你知道怎么吃吗？\n我都记住了，谢谢你的关心。",
+            "transcriptPinyin": "yī shēng kāi de jǐ zhǒng yào ， nǐ zhī dào zěn me chī ma ？\nwǒ dōu jì zhù le ， xiè xiè nǐ de guān xīn 。",
+            "transcriptVi": "Nữ: Mấy loại thuốc bác sĩ kê, anh có biết uống thế nào không?\nNam: Tôi nhớ hết rồi, cảm ơn sự quan tâm của cô.",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 3 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là B: Hội thoại nhắc đến mấy loại thuốc bác sĩ kê và cách uống thuốc (医生开的几种药怎么吃), khớp với bức tranh tương ứng."
+          },
+          {
+            "id": "hsk3-l08-q4",
+            "num": 4,
+            "type": "listen_mcq",
+            "pageNum": 69,
+            "promptVi": "Câu 4 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-08.mp3",
+              "startSec": 208.9,
+              "endSec": 244.25
+            },
+            "transcriptZh": "听说医生让你明天出院？对，我好多了，而且还有很多工作，不能再住下去了。女的明天要做什么？",
+            "transcriptPinyin": "tīng shuō yī shēng ràng nǐ míng tiān chū yuàn ？ duì ， wǒ hǎo duō le ， ér qiě hái yǒu hěn duō gōng zuò ， bù néng zài zhù xià qù le 。 nǚ de míng tiān yào zuò shén me ？",
+            "transcriptVi": "Nam: Nghe nói bác sĩ cho cô ngày mai xuất viện à? Nữ: Đúng rồi, tôi đỡ nhiều rồi, hơn nữa còn rất nhiều việc, không thể nằm viện thêm được nữa. Câu hỏi: Ngày mai người nữ sẽ làm gì?",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 4 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là B: Người nữ xác nhận ngày mai sẽ xuất viện (医生让明天出院) vì đã khỏe hơn nhiều và còn nhiều việc phải làm."
+          },
+          {
+            "id": "hsk3-l08-q5",
+            "num": 5,
+            "type": "listen_mcq",
+            "pageNum": 69,
+            "promptVi": "Câu 5 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-08.mp3",
+              "startSec": 256.65,
+              "endSec": 287.0
+            },
+            "transcriptZh": "你最近身体怎么样？还可以。我上个月生病了，在家休息了几天就好了。男的现在身体怎么样？",
+            "transcriptPinyin": "nǐ zuì jìn shēn tǐ zěn me yàng ？ hái kě yǐ 。 wǒ shàng gè yuè shēng bìng le ， zài jiā xiū xī le jǐ tiān jiù hǎo le 。 nán de xiàn zài shēn tǐ zěn me yàng ？",
+            "transcriptVi": "Nữ: Dạo này sức khỏe anh thế nào? Nam: Cũng ổn. Tháng trước tôi bị ốm, ở nhà nghỉ ngơi mấy ngày là khỏi rồi. Câu hỏi: Hiện tại sức khỏe của người nam thế nào?",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 5 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là A: Người nam cho biết hiện tại sức khỏe vẫn ổn (还可以), tháng trước có bị ốm nhưng nghỉ ở nhà mấy ngày đã khỏi rồi."
+          },
+          {
+            "id": "hsk3-l08-q6",
+            "num": 6,
+            "type": "listen_mcq",
+            "pageNum": 69,
+            "promptVi": "Câu 6 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-08.mp3",
+              "startSec": 299.55,
+              "endSec": 360.05
+            },
+            "transcriptZh": "李老师，谢谢您来医院看我。别客气，这是同学们给你写的信。我真想马上回到学校去，但是医生说出院以后还得在家休息一周。别着急，大家都很关心你。我给你照张照片，明天让同学们看看。",
+            "transcriptPinyin": "lǐ lǎo shī ， xiè xiè nín lái yī yuàn kàn wǒ 。 bié kè qì ， zhè shì tóng xué men gěi nǐ xiě de xìn 。 wǒ zhēn xiǎng mǎ shàng huí dào xué xiào qù ， dàn shì yī shēng shuō chū yuàn yǐ hòu hái dé zài jiā xiū xī yī zhōu 。 bié zháo jí ， dà jiā dōu hěn guān xīn nǐ 。 wǒ gěi nǐ zhào zhāng zhào piān ， míng tiān ràng tóng xué men kàn kàn 。",
+            "transcriptVi": "Học trò: Thưa thầy Lý, cảm ơn thầy đã đến bệnh viện thăm em. Thầy Lý: Không có gì đâu, đây là thư các bạn trong lớp viết cho em. Học trò: Em thật sự muốn quay lại trường ngay, nhưng bác sĩ bảo sau khi xuất viện vẫn phải nghỉ ngơi ở nhà một tuần nữa. Thầy Lý: Đừng vội, mọi người đều rất quan tâm đến em. Để thầy chụp cho em một tấm ảnh, ngày mai mang về cho các bạn xem.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 6 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là C: Thầy Lý đến bệnh viện thăm học trò đang nằm viện, mang theo thư của cả lớp và chụp một tấm ảnh để ngày mai mang về cho các bạn xem (来医院看望，带来同学们写的信并照照片)."
+          },
+          {
+            "id": "hsk3-l08-q7",
+            "num": 7,
+            "type": "listen_mcq",
+            "pageNum": 69,
+            "promptVi": "Câu 7 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-08.mp3",
+              "startSec": 423.25,
+              "endSec": 462.45
+            },
+            "transcriptZh": "我哥哥以前不喜欢运动。后来他觉得自己有点胖，就开始跑步，还学了游泳。关于说话人的哥哥，可以知道什么？",
+            "transcriptPinyin": "wǒ gē gē yǐ qián bù xǐ huān yùn dòng 。 hòu lái tā jué de zì jǐ yǒu diǎn pàng ， jiù kāi shǐ pǎo bù ， hái xué le yóu yǒng 。 guān yú shuō huà rén dī gē gē ， kě yǐ zhī dào shén me ？",
+            "transcriptVi": "Anh trai tôi trước đây không thích vận động. Sau này anh ấy thấy mình hơi béo nên bắt đầu chạy bộ, còn học thêm bơi lội nữa. Câu hỏi: Có thể biết được điều gì về anh trai của người nói?",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 7 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là C: Trước đây anh trai không thích vận động, nhưng sau này vì thấy hơi béo nên đã bắt đầu chạy bộ và học bơi (开始跑步，还学了游泳)."
+          },
+          {
+            "id": "hsk3-l08-q8",
+            "num": 8,
+            "type": "listen_mcq",
+            "pageNum": 69,
+            "promptVi": "Câu 8 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-08.mp3",
+              "startSec": 475.15,
+              "endSec": 504.05
+            },
+            "transcriptZh": "陈老师上个星期生病了，感冒发高烧，休息了一个多星期才回学校。陈老师现在怎么样？",
+            "transcriptPinyin": "chén lǎo shī shàng gè xīng qī shēng bìng le ， gǎn mào fā gāo shāo ， xiū xī le yí gè duō xīng qī cái huí xué xiào 。 chén lǎo shī xiàn zài zěn me yàng ？",
+            "transcriptVi": "Thầy Trần tuần trước bị ốm, cảm sốt cao, nghỉ ngơi hơn một tuần mới quay lại trường. Câu hỏi: Thầy Trần hiện giờ thế nào?",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 8 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là C: Thầy Trần tuần trước bị cảm sốt cao, sau khi nghỉ ngơi hơn một tuần thì nay đã khỏe lại và quay về trường (休息了一个多星期才回学校)."
+          },
+          {
+            "id": "hsk3-l08-q9",
+            "num": 9,
+            "type": "listen_mcq",
+            "pageNum": 69,
+            "promptVi": "Câu 9 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-08.mp3",
+              "startSec": 516.3,
+              "endSec": 560.55
+            },
+            "transcriptZh": "昨天下午，丽丽游完泳以后，耳朵有点疼。朋友让她去看医生，她没去，回家吃了点药就睡觉了。今天早上，她觉得更不舒服了，不但耳朵疼，而且头也开始疼了。她决定去医院做检查。到医院以后，医生告诉她，下次不舒服应该早一点来医院，不要自己在家吃药。丽丽为什么决定去医院？",
+            "transcriptPinyin": "zuó tiān xià wǔ ， lì lì yóu wán yǒng yǐ hòu ， ěr duǒ yǒu diǎn téng 。 péng yǒu ràng tā qù kàn yī shēng ， tā méi qù ， huí jiā chī le diǎn yào jiù shuì jiào le 。 jīn tiān zǎo shàng ， tā jué de gèng bù shū fú le ， bù dàn ěr duǒ téng ， ér qiě tóu yě kāi shǐ téng le 。 tā jué dìng qù yī yuàn zuò jiǎn chá 。 dào yī yuàn yǐ hòu ， yī shēng gào sù tā ， xià cì bù shū fú yīng gāi zǎo yì diǎn lái yī yuàn ， bú yào zì jǐ zài jiā chī yào 。 lì lì wèi shén me jué dìng qù yī yuàn ？",
+            "transcriptVi": "Chiều hôm qua, sau khi bơi xong, Lệ Lệ thấy hơi đau tai. Bạn khuyên cô ấy đi khám bác sĩ nhưng cô ấy không đi, về nhà uống ít thuốc rồi đi ngủ. Sáng nay, cô ấy thấy khó chịu hơn, không những đau tai mà đầu cũng bắt đầu đau. Cô ấy quyết định đến bệnh viện kiểm tra. Đến bệnh viện, bác sĩ dặn cô ấy lần sau thấy không khỏe nên đến bệnh viện sớm hơn, đừng tự ý uống thuốc ở nhà. Câu hỏi: Tại sao Lệ Lệ quyết định đến bệnh viện?",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 9 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là B: Sáng nay Lệ Lệ thấy khó chịu hơn, không chỉ đau tai mà đầu cũng bắt đầu đau nên quyết định đến bệnh viện kiểm tra (不但耳朵疼，而且头也开始疼了)."
+          },
+          {
+            "id": "hsk3-l08-q10",
+            "num": 10,
+            "type": "listen_mcq",
+            "pageNum": 69,
+            "promptVi": "Câu 10 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-08.mp3",
+              "startSec": 572.75,
+              "endSec": 642.56
+            },
+            "transcriptZh": "昨天下午，丽丽游完泳以后，耳朵有点疼。朋友让她去看医生，她没去，回家吃了点药就睡觉了。今天早上，她觉得更不舒服了，不但耳朵疼，而且头也开始疼了。她决定去医院做检查。到医院以后，医生告诉她，下次不舒服应该早一点来医院，不要自己在家吃药。医生告诉丽丽什么？",
+            "transcriptPinyin": "zuó tiān xià wǔ ， lì lì yóu wán yǒng yǐ hòu ， ěr duǒ yǒu diǎn téng 。 péng yǒu ràng tā qù kàn yī shēng ， tā méi qù ， huí jiā chī le diǎn yào jiù shuì jiào le 。 jīn tiān zǎo shàng ， tā jué de gèng bù shū fú le ， bù dàn ěr duǒ téng ， ér qiě tóu yě kāi shǐ téng le 。 tā jué dìng qù yī yuàn zuò jiǎn chá 。 dào yī yuàn yǐ hòu ， yī shēng gào sù tā ， xià cì bù shū fú yīng gāi zǎo yì diǎn lái yī yuàn ， bú yào zì jǐ zài jiā chī yào 。 yī shēng gào sù lì lì shén me ？",
+            "transcriptVi": "Chiều hôm qua, sau khi bơi xong, Lệ Lệ thấy hơi đau tai. Bạn khuyên cô ấy đi khám bác sĩ nhưng cô ấy không đi, về nhà uống ít thuốc rồi đi ngủ. Sáng nay, cô ấy thấy khó chịu hơn, không những đau tai mà đầu cũng bắt đầu đau. Cô ấy quyết định đến bệnh viện kiểm tra. Đến bệnh viện, bác sĩ dặn cô ấy lần sau thấy không khỏe nên đến bệnh viện sớm hơn, đừng tự ý uống thuốc ở nhà. Câu hỏi: Bác sĩ đã dặn Lệ Lệ điều gì?",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 10 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là C: Bác sĩ dặn Lệ Lệ lần sau thấy trong người không khỏe thì nên đến bệnh viện sớm hơn, không nên tự uống thuốc ở nhà (应该早一点来医院，不要自己在家吃药)."
+          }
+        ]
+      },
+      {
+        "id": "hsk3-l08-read",
+        "skill": "reading",
+        "badge": "Đọc hiểu · Tr.70–72",
+        "titleVi": "Đọc hiểu (Nối câu · Điền từ · Đọc đoạn văn)",
+        "titleZh": "二、阅读（第11—24题）",
+        "pageRange": "70–72",
+        "guideVi": "Hoàn thành 14 câu Đọc hiểu từ câu 11 đến 24 trực tiếp trên trang sách.",
+        "questions": [
+          {
+            "id": "hsk3-l08-q11",
+            "num": 11,
+            "type": "read_sentence_match",
+            "pageNum": 70,
+            "promptVi": "Câu 11 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 70.",
+            "explanationVi": "Câu trước khuyên đối phương không nên ăn thêm kem vì ăn nhiều sẽ khó chịu. Câu B (\"好的，我少吃一点儿。\") đáp lại bằng thái độ đồng ý ăn ít lại."
+          },
+          {
+            "id": "hsk3-l08-q12",
+            "num": 12,
+            "type": "read_sentence_match",
+            "pageNum": 70,
+            "promptVi": "Câu 12 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 70.",
+            "explanationVi": "Câu trước thông báo mốc thời gian 3 giờ chiều mai phải đi bệnh viện kiểm tra. Câu A (\"我知道，咱们两点半以前走就行。\") xác nhận đã nắm lịch và hẹn giờ xuất phát trước 2 giờ rưỡi."
+          },
+          {
+            "id": "hsk3-l08-q13",
+            "num": 13,
+            "type": "read_sentence_match",
+            "pageNum": 70,
+            "promptVi": "Câu 13 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "F"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 70.",
+            "explanationVi": "Câu trước chia sẻ việc tập thể dục gần nửa năm giúp cơ thể khỏe hơn nhiều. Câu F nhận xét nối tiếp rằng có thói quen tốt thì sức khỏe chắc chắn sẽ ngày càng tốt lên."
+          },
+          {
+            "id": "hsk3-l08-q14",
+            "num": 14,
+            "type": "read_sentence_match",
+            "pageNum": 70,
+            "promptVi": "Câu 14 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "D"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 70.",
+            "explanationVi": "Câu trước dặn dò cách phân biệt loại thuốc uống trước bữa ăn và sau bữa ăn. Câu D (\"我记住了，我一定不会吃错的。\") khẳng định đã ghi nhớ và sẽ không uống nhầm."
+          },
+          {
+            "id": "hsk3-l08-q15",
+            "num": 15,
+            "type": "read_sentence_match",
+            "pageNum": 70,
+            "promptVi": "Câu 15 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 70.",
+            "explanationVi": "Câu trước nhắc lại lời mẹ hay khuyên phải ăn nhiều cơm thì cơ thể mới khỏe. Câu C (\"她们都喜欢这么说，因为关心我们。\") đồng cảm rằng các mẹ đều hay nói vậy vì quan tâm đến con cái."
+          },
+          {
+            "id": "hsk3-l08-q16",
+            "num": 16,
+            "type": "read_fill_blank",
+            "pageNum": 71,
+            "promptVi": "Câu 16 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 71.",
+            "explanationVi": "Bác sĩ dặn khi uống thuốc cần để ý thời gian và cách dùng, nên động từ \"注意\" (chú ý) ở đáp án C kết hợp tự nhiên với \"时间和方法\"."
+          },
+          {
+            "id": "hsk3-l08-q17",
+            "num": 17,
+            "type": "read_fill_blank",
+            "pageNum": 71,
+            "promptVi": "Câu 17 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "F"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 71.",
+            "explanationVi": "Vế sau trấn an rằng mình không sao, ngủ một giấc sẽ ổn ngay, nên chỗ trống cần \"担心\" (lo lắng) ở đáp án F để tạo thành câu khuyên \"你别担心\" (bạn đừng lo)."
+          },
+          {
+            "id": "hsk3-l08-q18",
+            "num": 18,
+            "type": "read_fill_blank",
+            "pageNum": 71,
+            "promptVi": "Câu 18 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "D"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 71.",
+            "explanationVi": "Vế đầu nói tuy cô ấy không nói ra thành lời nhưng người kể vẫn cảm nhận được nỗi buồn bên trong, nên đáp án D \"心里\" (trong lòng) là chính xác."
+          },
+          {
+            "id": "hsk3-l08-q19",
+            "num": 19,
+            "type": "read_fill_blank",
+            "pageNum": 71,
+            "promptVi": "Câu 19 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 71.",
+            "explanationVi": "Người B xác nhận ngày nào sau giờ học cũng đến chạy bộ một tiếng, nên người A dùng phó từ \"常\" (thường xuyên) ở đáp án B để nói về tần suất hay thấy đối phương đến nhà thi đấu."
+          },
+          {
+            "id": "hsk3-l08-q20",
+            "num": 20,
+            "type": "read_fill_blank",
+            "pageNum": 71,
+            "promptVi": "Câu 20 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 71.",
+            "explanationVi": "Cấu trúc \"除了羽毛球以外\" (ngoài cầu lông ra) đi với \"其他\" (khác) ở đáp án A tạo thành cụm \"其他运动\" (các môn thể thao khác) đúng với câu hỏi mở rộng sở thích."
+          },
+          {
+            "id": "hsk3-l08-q21",
+            "num": 21,
+            "type": "read_passage_mcq",
+            "pageNum": 72,
+            "promptVi": "Câu 21 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 72.",
+            "explanationVi": "Đoạn văn kể mấy hôm trước mẹ bị sốt, mấy ngày nay đau đầu và ngủ không ngon giấc nên sáng nay mới đi khám. Đáp án A (\"一直不舒服\" - cứ khó chịu suốt) nêu đúng nguyên nhân kéo dài nhiều ngày."
+          },
+          {
+            "id": "hsk3-l08-q22",
+            "num": 22,
+            "type": "read_passage_mcq",
+            "pageNum": 72,
+            "promptVi": "Câu 22 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 72.",
+            "explanationVi": "Đoạn văn nêu rõ ông Trương bị cảm nhưng không đi bệnh viện, đã uống thuốc hai ngày và dự định ngày mai đi làm lại. Vì vậy chỉ có đáp án A (\"感冒了\") là đúng sự thật."
+          },
+          {
+            "id": "hsk3-l08-q23",
+            "num": 23,
+            "type": "read_passage_mcq",
+            "pageNum": 72,
+            "promptVi": "Câu 23 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 72.",
+            "explanationVi": "Bác sĩ cảnh báo nếu cứ tăng cân tiếp thì sẽ bị bệnh, nên gần đây bố mới bắt đầu chạy bộ mỗi sáng. Đáp án B (\"他不想生病\") chỉ đúng động lực thay đổi của bố."
+          },
+          {
+            "id": "hsk3-l08-q24",
+            "num": 24,
+            "type": "read_passage_mcq",
+            "pageNum": 72,
+            "promptVi": "Câu 24 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 72.",
+            "explanationVi": "Bố không chỉ tự chạy bộ, ăn tối ít hơn mà còn thường xuyên nhắc cả nhà giữ gìn sức khỏe. Điều này cho thấy bố đã bắt đầu biết chú ý sức khỏe như đáp án C."
+          }
+        ]
+      },
+      {
+        "id": "hsk3-l08-write",
+        "skill": "writing",
+        "badge": "Viết chữ & Đặt câu · Tr.73–74",
+        "titleVi": "Viết chữ theo Pinyin & Nhìn tranh đặt câu (Câu 25–30)",
+        "titleZh": "三、书写（第25—30题）",
+        "pageRange": "73–74",
+        "guideVi": "Gõ 1 chữ Hán tương ứng ở câu 25–27; tự đặt câu hoàn chỉnh hoặc chụp ảnh vở ở câu 28–30.",
+        "questions": [
+          {
+            "id": "hsk3-l08-q25",
+            "num": 25,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 73,
+            "promptVi": "Câu 25 · Nhìn Pinyin phía trên chỗ trống để gõ đúng 1 chữ Hán.",
+            "acceptedAnswers": [
+              "心"
+            ],
+            "hintVi": "Đọc kỹ cả câu, kết hợp ngữ cảnh và phiên âm in phía trên để gõ đúng 1 chữ Hán còn thiếu.",
+            "explanationVi": "Chữ Hán chính xác: 心."
+          },
+          {
+            "id": "hsk3-l08-q26",
+            "num": 26,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 73,
+            "promptVi": "Câu 26 · Nhìn Pinyin phía trên chỗ trống để gõ đúng 1 chữ Hán.",
+            "acceptedAnswers": [
+              "法"
+            ],
+            "hintVi": "Đọc kỹ cả câu, kết hợp ngữ cảnh và phiên âm in phía trên để gõ đúng 1 chữ Hán còn thiếu.",
+            "explanationVi": "Chữ Hán chính xác: 法."
+          },
+          {
+            "id": "hsk3-l08-q27",
+            "num": 27,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 73,
+            "promptVi": "Câu 27 · Nhìn Pinyin phía trên chỗ trống để gõ đúng 1 chữ Hán.",
+            "acceptedAnswers": [
+              "其"
+            ],
+            "hintVi": "Đọc kỹ cả câu, kết hợp ngữ cảnh và phiên âm in phía trên để gõ đúng 1 chữ Hán còn thiếu.",
+            "explanationVi": "Chữ Hán chính xác: 其."
+          },
+          {
+            "id": "hsk3-l08-q28",
+            "num": 28,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 74,
+            "promptVi": "Câu 28 · Nhìn tranh và từ gợi ý để đặt câu tiếng Trung hoàn chỉnh (giáo viên sẽ chấm trực tiếp).",
+            "acceptedAnswers": [
+              "*"
+            ],
+            "hintVi": "Đặt 1 câu hoàn chỉnh có chứa từ gợi ý và chụp ảnh vở nếu viết tay.",
+            "explanationVi": "Mẫu câu tham khảo dùng 差不多: 这两件衣服的价格差不多。 / 我每天差不多七点半去学校。 (Học viên tự đặt câu phù hợp với tranh hoặc chụp vở gửi thầy/cô.)"
+          },
+          {
+            "id": "hsk3-l08-q29",
+            "num": 29,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 74,
+            "promptVi": "Câu 29 · Nhìn tranh và từ gợi ý để đặt câu tiếng Trung hoàn chỉnh (giáo viên sẽ chấm trực tiếp).",
+            "acceptedAnswers": [
+              "*"
+            ],
+            "hintVi": "Đặt 1 câu hoàn chỉnh có chứa từ gợi ý và chụp ảnh vở nếu viết tay.",
+            "explanationVi": "Mẫu câu tham khảo dùng 发烧: 他昨天感冒发烧了，今天在家休息。 / 孩子有点儿发烧，我们带他去医院看看吧。 (Học viên tự đặt câu phù hợp với tranh hoặc chụp vở gửi thầy/cô.)"
+          },
+          {
+            "id": "hsk3-l08-q30",
+            "num": 30,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 74,
+            "promptVi": "Câu 30 · Nhìn tranh và từ gợi ý để đặt câu tiếng Trung hoàn chỉnh (giáo viên sẽ chấm trực tiếp).",
+            "acceptedAnswers": [
+              "*"
+            ],
+            "hintVi": "Đặt 1 câu hoàn chỉnh có chứa từ gợi ý và chụp ảnh vở nếu viết tay.",
+            "explanationVi": "Mẫu câu tham khảo dùng 健康: 每天坚持运动对身体健康很有帮助。 / 多吃蔬菜和水果，身体才会更健康。 (Học viên tự đặt câu phù hợp với tranh hoặc chụp vở gửi thầy/cô.)"
+          }
+        ]
+      }
+    ]
+  }
+}

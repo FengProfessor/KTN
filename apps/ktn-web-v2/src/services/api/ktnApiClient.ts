@@ -252,6 +252,7 @@ export function clearConsultationStaffToken(): void {
 
 const MAX_LOCAL_BLOB_PREVIEWS = 20;
 const localUploadedBlobUrls = new Map<string, string>();
+const localBlobToRemoteUrls = new Map<string, string>();
 
 export function registerLocalUploadedMediaPreview(remoteUrl: string, file: Blob): void {
   if (!remoteUrl || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
@@ -261,6 +262,7 @@ export function registerLocalUploadedMediaPreview(remoteUrl: string, file: Blob)
     const prevUrl = localUploadedBlobUrls.get(remoteUrl);
     if (prevUrl) {
       localUploadedBlobUrls.delete(remoteUrl);
+      localBlobToRemoteUrls.delete(prevUrl);
       try {
         URL.revokeObjectURL(prevUrl);
       } catch {
@@ -273,6 +275,7 @@ export function registerLocalUploadedMediaPreview(remoteUrl: string, file: Blob)
       const oldestUrl = localUploadedBlobUrls.get(oldestKey);
       localUploadedBlobUrls.delete(oldestKey);
       if (oldestUrl) {
+        localBlobToRemoteUrls.delete(oldestUrl);
         try {
           URL.revokeObjectURL(oldestUrl);
         } catch {
@@ -282,6 +285,7 @@ export function registerLocalUploadedMediaPreview(remoteUrl: string, file: Blob)
     }
     const objectUrl = URL.createObjectURL(file);
     localUploadedBlobUrls.set(remoteUrl, objectUrl);
+    localBlobToRemoteUrls.set(objectUrl, remoteUrl);
   } catch {
     // Ignore blob URL creation errors in non-browser runtimes
   }
@@ -291,6 +295,19 @@ export function resolveUploadedMediaUrl(url?: string | null): string {
   const clean = String(url || '').trim();
   if (!clean) return '';
   return localUploadedBlobUrls.get(clean) || clean;
+}
+
+export function restoreRemoteUploadedMediaUrl(url?: string | null): string {
+  const clean = String(url || '').trim();
+  if (!clean) return '';
+  return localBlobToRemoteUrls.get(clean) || clean;
+}
+
+export function restoreRemoteMediaUrlsInHtml(html: string): string {
+  if (!html || localBlobToRemoteUrls.size === 0 || !html.includes('blob:')) {
+    return html;
+  }
+  return html.replace(/blob:[^\s"'<>)]+/g, (match) => localBlobToRemoteUrls.get(match) || match);
 }
 
 export class KtnApiError extends Error {
@@ -598,10 +615,22 @@ export async function ktnRequest<T>(
     const isPasswordVerifyError =
       path.startsWith('/api/ktn/auth/change-password') &&
       errCode === 'INVALID_CURRENT_PASSWORD';
-    const isAdvisorLockedError =
-      res.status === 403 && errCode === 'ADVISOR_ACCOUNT_LOCKED';
+    const ACCOUNT_LOCK_CODES = new Set([
+      'ADVISOR_ACCOUNT_LOCKED',
+      'ADVISOR_INACTIVE',
+      'ACCOUNT_SUSPENDED',
+      'ACCOUNT_ARCHIVED',
+      'ACCOUNT_DELETED',
+      'TEACHER_ACCOUNT_LOCKED',
+      'TEACHER_INACTIVE',
+      'OPS_MANAGER_INACTIVE',
+      'WRITER_ACCOUNT_LOCKED',
+      'WRITER_INACTIVE',
+    ]);
+    const isAccountLockedError =
+      res.status === 403 && Boolean(errCode && ACCOUNT_LOCK_CODES.has(errCode));
     if (
-      ((res.status === 401 && !isPasswordVerifyError) || isAdvisorLockedError) &&
+      ((res.status === 401 && !isPasswordVerifyError) || isAccountLockedError) &&
       typeof window !== 'undefined' &&
       !path.startsWith('/api/ktn/auth/login') &&
       !path.startsWith('/api/ktn/auth/session')
@@ -977,7 +1006,13 @@ export const ktnApi = {
       if (latest?.token && latest.token !== tokenAtStart) {
         return latest;
       }
-      if (err instanceof KtnApiError && (err.status === 401 || err.status === 403)) {
+      if (
+        err instanceof KtnApiError &&
+        (err.status === 401 ||
+          err.status === 403 ||
+          (err.status === 503 &&
+            (err.code === 'ADVISOR_LOOKUP_FAILED' || err.code === 'WRITER_LOOKUP_FAILED')))
+      ) {
         clearStoredSession();
         return null;
       }
@@ -1041,8 +1076,11 @@ export const ktnApi = {
       for (const sub of collectedSubs) {
         await sub.unsubscribe().catch(() => false);
       }
-      clearStoredSession();
-      clearConsultationStaffToken();
+      const currentToken = getStoredSession()?.token;
+      if (!currentToken || currentToken === tokenToRevoke) {
+        clearStoredSession();
+        clearConsultationStaffToken();
+      }
     }
   },
 
@@ -2729,6 +2767,7 @@ export const ktnApi = {
       courseId?: string;
       accountStatus?: string;
       syncStatus?: string;
+      includeArchived?: boolean;
       limit?: number;
       offset?: number;
     },
@@ -2740,6 +2779,7 @@ export const ktnApi = {
     if (params.courseId) sp.set('courseId', params.courseId);
     if (params.accountStatus) sp.set('accountStatus', params.accountStatus);
     if (params.syncStatus) sp.set('syncStatus', params.syncStatus);
+    if (params.includeArchived) sp.set('includeArchived', '1');
     sp.set('limit', String(params.limit ?? 25));
     sp.set('offset', String(params.offset ?? 0));
     return ktnRequest<KtnStudentSearchResult>(
@@ -3662,30 +3702,96 @@ export const ktnApi = {
     });
   },
 
-  async getPaymentConfig(): Promise<{
-    id?: string;
-    bank_id?: string;
-    bank_name?: string;
-    account_no?: string;
-    account_name?: string;
-    default_amount?: number;
-    auto_approve_webhook?: boolean;
-    course_prices?: Record<string, number>;
-  } | null> {
+  async getPaymentConfig(): Promise<import('@/types/ktn.types').KtnPaymentConfigRecord | null> {
     const res = await ktnRequest<{
       ok: boolean;
-      config: {
-        id?: string;
-        bank_id?: string;
-        bank_name?: string;
-        account_no?: string;
-        account_name?: string;
-        default_amount?: number;
-        auto_approve_webhook?: boolean;
-        course_prices?: Record<string, number>;
-      } | null;
+      config: import('@/types/ktn.types').KtnPaymentConfigRecord | null;
     }>('/api/ktn/payment-config');
     return res.config || null;
+  },
+
+  async updatePaymentConfig(payload: {
+    bankId?: string;
+    bankName?: string;
+    accountNo?: string;
+    accountName?: string;
+    defaultAmount?: number;
+    autoApproveWebhook?: boolean;
+    coursePrices?: Record<
+      string,
+      | number
+      | null
+      | {
+          title?: string;
+          price?: number | null;
+          price_3m?: number | null;
+          three_months?: number | null;
+          short_term_mode?: 'full_month' | 'prorate_daily' | null;
+        }
+    >;
+  }): Promise<{
+    ok: boolean;
+    config: import('@/types/ktn.types').KtnPaymentConfigRecord;
+    message?: string;
+  }> {
+    return ktnRequest('/api/ktn/payment-config', {
+      method: 'PUT',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async getCourseCatalog(): Promise<{
+    ok: boolean;
+    courses: import('@/types/ktn.types').KtnAdminCourseCatalogItem[];
+    paymentConfig: import('@/types/ktn.types').KtnPaymentConfigRecord | null;
+    plans: import('@/types/ktn.types').KtnStandardPlanPrices;
+  }> {
+    return ktnRequest('/api/ktn/admin/course-catalog');
+  },
+
+  async updateCourseCatalogItem(
+    courseId: string,
+    payload: {
+      title?: string;
+      shortTitle?: string;
+      badge?: string;
+      ageGroup?: string;
+      lessonsCount?: number;
+      oldPrice?: number;
+      thumbUrl?: string;
+      active?: boolean;
+      sortOrder?: number;
+      customPrice?: number | null;
+      customPrice3m?: number | null;
+    }
+  ): Promise<{
+    ok: boolean;
+    course: import('@/types/ktn.types').KtnAdminCourseCatalogItem;
+    message?: string;
+  }> {
+    return ktnRequest(`/api/ktn/admin/course-catalog/${encodeURIComponent(courseId)}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async addCourseCatalogItem(payload: {
+    courseId: string;
+    title?: string;
+    shortTitle?: string;
+    ageGroup?: string;
+    thumbUrl?: string;
+    badge?: string;
+    lessonsCount?: number;
+  }): Promise<{
+    ok: boolean;
+    course: Record<string, unknown>;
+    message?: string;
+  }> {
+    return ktnRequest('/api/ktn/admin/course-catalog', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
   },
 
   async getSyncStatus(): Promise<KtnSyncStatusResponse> {

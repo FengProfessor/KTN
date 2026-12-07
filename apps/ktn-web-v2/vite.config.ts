@@ -114,6 +114,24 @@ export default defineConfig({
             return 'games-vocab-en';
           }
           if (
+            id.includes('node_modules/three/build/three.core') ||
+            id.includes('node_modules\\three\\build\\three.core')
+          ) {
+            return 'vendor-three-core';
+          }
+          if (
+            id.includes('node_modules/three') ||
+            id.includes('node_modules\\three')
+          ) {
+            return 'vendor-three';
+          }
+          if (
+            id.includes('features/games/thien-thu') ||
+            id.includes('features\\games\\thien-thu')
+          ) {
+            return 'games-thien-thu';
+          }
+          if (
             id.includes('features/games/data') ||
             id.includes('features\\games\\data')
           ) {

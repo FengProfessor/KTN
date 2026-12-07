@@ -92,7 +92,7 @@ export const CTA_PRESETS = {
     description:
       '100% gia sư bám sát 3 bộ sách giáo khoa mới, dạy thử đánh giá năng lực và gửi báo cáo sau từng buổi học. Học phí từ 115.000đ/buổi.',
     primaryLabel: 'Chọn lớp & môn gia sư',
-    primaryHref: '/giao-vien/gia-su',
+    primaryHref: '/gia-su',
     secondaryLabel: 'Tư vấn xếp gia sư',
     secondaryHref: '/tu-van',
   },
@@ -471,7 +471,7 @@ export function renderLlmsTxt({ posts = [], origin = KTN_DEFAULT_ORIGIN } = {}) 
     '## Chương trình & Học phí chuẩn',
     `- Khóa học Video Tiếng Trung trẻ em (từ 360.000đ/tháng) & lớp tương tác nhóm nhỏ: ${cleanOrigin}/course-online`,
     '- Tiếng Trung người đi làm 1:1: Gói Cơ bản 963.000đ · Gói Nhập hàng / Đàm phán thương mại 1.500.000đ',
-    `- Gia sư sư phạm kèm 1:1 lớp 1–12 bám sát 3 bộ SGK mới (từ 115.000đ/buổi): ${cleanOrigin}/giao-vien/gia-su`,
+    `- Gia sư sư phạm kèm 1:1 lớp 1–12 bám sát 3 bộ SGK mới (từ 115.000đ/buổi): ${cleanOrigin}/gia-su`,
     `- Kho sách, giáo trình YCT/HSK, vở tập viết & SGK miễn phí 0đ: ${cleanOrigin}/book-list`,
     `- Cổng tư vấn chọn lộ trình & học thử miễn phí: ${cleanOrigin}/tu-van`,
     '',
@@ -950,7 +950,7 @@ function renderSharedHeader(activePath = '/blog', { consultHref = '/tu-van' } = 
     <nav class="ktn-nav" aria-label="Điều hướng chính">
       <a href="/">Trang chủ</a>
       <a href="/course-online">Khóa học video</a>
-      <a href="/giao-vien/gia-su">Gia sư lớp 1–12</a>
+      <a href="/gia-su">Gia sư lớp 1–12</a>
       <a href="/book-list">Kho tài liệu 0đ</a>
       <a href="/blog" class="${activePath === '/blog' ? 'is-active' : ''}">Cẩm nang</a>
     </nav>
@@ -965,7 +965,7 @@ function renderSharedHeader(activePath = '/blog', { consultHref = '/tu-van' } = 
         <nav class="ktn-mobile-drawer" aria-label="Điều hướng di động">
           <a href="/">Trang chủ</a>
           <a href="/course-online">Khóa học video</a>
-          <a href="/giao-vien/gia-su">Gia sư lớp 1–12</a>
+          <a href="/gia-su">Gia sư lớp 1–12</a>
           <a href="/book-list">Kho tài liệu 0đ</a>
           <a href="/blog" class="${activePath === '/blog' ? 'is-active' : ''}">Cẩm nang</a>
           <div class="ktn-mobile-drawer-actions">
@@ -1002,7 +1002,7 @@ function renderSharedFooter({ consultHref = '/tu-van' } = {}) {
       <ul>
         <li><a href="/">Trang chủ Học Viện Khổng Tử Nhí</a></li>
         <li><a href="/course-online">Khóa học video từ 360.000đ/tháng</a></li>
-        <li><a href="/giao-vien/gia-su">Gia sư kèm 1:1 lớp 1–12</a></li>
+        <li><a href="/gia-su">Gia sư kèm 1:1 lớp 1–12</a></li>
         <li><a href="/book-list">Kho sách & tài liệu miễn phí</a></li>
         <li><a href="${escapeHtml(consultHref)}" data-ktn-track="consult_click">Nhắn tin tư vấn lộ trình</a></li>
       </ul>
@@ -1822,8 +1822,48 @@ export function renderBlogDetailHtml({
       font-size: 17.5px;
       color: var(--ktn-ink);
     }
+    .article-prose::after { content: ""; display: table; clear: both; }
     .article-prose figure { margin: 24px 0; text-align: center; }
-    .article-prose img { border-radius: 12px; margin: 12px auto; display: block; border: 1px solid var(--ktn-line); }
+    .article-prose img { max-width: 100%; height: auto; border-radius: 12px; margin: 12px auto; display: block; border: 1px solid var(--ktn-line); }
+    .article-prose img[data-ktn-width="20"] { width: 20%; }
+    .article-prose img[data-ktn-width="25"] { width: 25%; }
+    .article-prose img[data-ktn-width="30"] { width: 30%; }
+    .article-prose img[data-ktn-width="35"] { width: 35%; }
+    .article-prose img[data-ktn-width="40"] { width: 40%; }
+    .article-prose img[data-ktn-width="45"] { width: 45%; }
+    .article-prose img[data-ktn-width="50"] { width: 50%; }
+    .article-prose img[data-ktn-width="55"] { width: 55%; }
+    .article-prose img[data-ktn-width="60"] { width: 60%; }
+    .article-prose img[data-ktn-width="65"] { width: 65%; }
+    .article-prose img[data-ktn-width="70"] { width: 70%; }
+    .article-prose img[data-ktn-width="75"] { width: 75%; }
+    .article-prose img[data-ktn-width="80"] { width: 80%; }
+    .article-prose img[data-ktn-width="85"] { width: 85%; }
+    .article-prose img[data-ktn-width="90"] { width: 90%; }
+    .article-prose img[data-ktn-width="95"] { width: 95%; }
+    .article-prose img[data-ktn-width="100"] { width: 100%; }
+    .article-prose img[data-ktn-layout="center"], .article-prose img.ktn-img-center { display: block; margin: 16px auto; float: none; }
+    .article-prose img[data-ktn-layout="left"], .article-prose img.ktn-img-left { display: block; margin: 16px auto 16px 0; float: none; }
+    .article-prose img[data-ktn-layout="right"], .article-prose img.ktn-img-right { display: block; margin: 16px 0 16px auto; float: none; }
+    .article-prose img[data-ktn-layout="wrap-left"], .article-prose img.ktn-img-wrap-left { float: left; margin: 6px 22px 14px 0; max-width: 65%; }
+    .article-prose img[data-ktn-layout="wrap-right"], .article-prose img.ktn-img-wrap-right { float: right; margin: 6px 0 14px 22px; max-width: 65%; }
+    .article-prose h2, .article-prose h3, .article-prose h4, .article-prose hr, .article-prose blockquote, .article-prose .ktn-table-wrap, .article-prose .ktn-callout, .article-prose .ktn-inline-cta, .article-prose .ktn-media-text, .article-prose iframe, .article-prose details { clear: both; }
+    .article-prose .ktn-media-text {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 24px;
+      align-items: center;
+      margin: 26px 0;
+    }
+    .article-prose .ktn-media-text-left.ktn-media-ratio-35 { grid-template-columns: minmax(0, 35fr) minmax(0, 65fr); }
+    .article-prose .ktn-media-text-right.ktn-media-ratio-35 { grid-template-columns: minmax(0, 65fr) minmax(0, 35fr); }
+    .article-prose .ktn-media-text-left.ktn-media-ratio-60 { grid-template-columns: minmax(0, 60fr) minmax(0, 40fr); }
+    .article-prose .ktn-media-text-right.ktn-media-ratio-60 { grid-template-columns: minmax(0, 40fr) minmax(0, 60fr); }
+    .article-prose .ktn-media-text-right .ktn-media-text-media { order: 2; }
+    .article-prose .ktn-media-text-right .ktn-media-text-body { order: 1; }
+    .article-prose .ktn-media-text-media img { width: 100%; max-width: 100%; height: auto; margin: 0; border-radius: 12px; display: block; object-fit: cover; border: 1px solid var(--ktn-line); }
+    .article-prose .ktn-media-text-body > :first-child { margin-top: 0; }
+    .article-prose .ktn-media-text-body > :last-child { margin-bottom: 0; }
     .article-prose figcaption { font-size: 13px; color: var(--ktn-muted); margin-top: 8px; }
     .article-prose iframe { width: 100%; aspect-ratio: 16/9; border: 0; border-radius: 12px; margin: 20px 0; }
     .ktn-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; margin: 22px 0; border-radius: 10px; border: 1px solid var(--ktn-line); background: var(--ktn-surface); }
@@ -1833,6 +1873,17 @@ export function renderBlogDetailHtml({
     @media (max-width: 640px) {
       .ktn-table-wrap table { min-width: 100%; font-size: 13.5px; }
       .ktn-table-wrap th, .ktn-table-wrap td { padding: 9px 10px; }
+      .article-prose img[data-ktn-layout="wrap-left"],
+      .article-prose img.ktn-img-wrap-left,
+      .article-prose img[data-ktn-layout="wrap-right"],
+      .article-prose img.ktn-img-wrap-right { float: none; width: 100%; max-width: 100%; margin: 14px auto; }
+      .article-prose .ktn-media-text,
+      .article-prose .ktn-media-text-left.ktn-media-ratio-35,
+      .article-prose .ktn-media-text-right.ktn-media-ratio-35,
+      .article-prose .ktn-media-text-left.ktn-media-ratio-60,
+      .article-prose .ktn-media-text-right.ktn-media-ratio-60 { grid-template-columns: 1fr; gap: 14px; }
+      .article-prose .ktn-media-text-right .ktn-media-text-media,
+      .article-prose .ktn-media-text-right .ktn-media-text-body { order: 0; }
     }
     .ktn-callout { margin: 24px 0; padding: 18px 20px; border-radius: 12px; border: 1px solid var(--ktn-line); border-left: 3px solid var(--ktn-ink); background: var(--ktn-band); }
     .ktn-callout-note { border-left-color: var(--ktn-ink); background: var(--ktn-band); }

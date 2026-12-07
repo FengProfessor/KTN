@@ -1,0 +1,1482 @@
+{
+  "key": "sgk:6b0300000000000000000003:13",
+  "courseId": "6b0300000000000000000003",
+  "lessonNum": 13,
+  "overlay": {
+    "key": "sgk:6b0300000000000000000003:13",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 13,
+    "documentMode": "sgk",
+    "titleVi": "SGK Bài 13: 我的新邻居来自英国 — Hàng xóm mới của tôi đến từ Vương quốc Anh",
+    "pages": [
+      {
+        "pdfPage": 128,
+        "printedPage": 116,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.116 · Bài khoá 1 & Từ mới 1",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 94.7
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l13-sgk-bk1",
+            "label": "Nghe Bài khoá 1",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 29.45
+            },
+            "trackMatch": "13-1.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l13-sgk-tm1",
+            "label": "Nghe Từ mới 1",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 56.16
+            },
+            "trackMatch": "13-2.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l13-bk1-l1",
+            "trackMatch": "13-1.mp3",
+            "startSec": 0.86,
+            "endSec": 3.4,
+            "rect": {
+              "x": 12.38,
+              "y": 33.33,
+              "w": 33.77,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "今天我请客,你们想吃什",
+            "pinyin": "jīn tiān wǒ qǐng kè , nǐ men xiǎng chī shén",
+            "textVi": "Dương Đồng Lạc: Hôm nay mình mời nhé, mọi người muốn ăn món gì thì cứ gọi món đó nhé!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk1-l2",
+            "trackMatch": "13-1.mp3",
+            "startSec": 3.4,
+            "endSec": 4.38,
+            "rect": {
+              "x": 12.38,
+              "y": 35.98,
+              "w": 19.17,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "么就点什么。",
+            "pinyin": "me jiù diǎn shén me 。",
+            "textVi": "Dương Đồng Lạc: Hôm nay mình mời nhé, mọi người muốn ăn món gì thì cứ gọi món đó nhé!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk1-l3",
+            "trackMatch": "13-1.mp3",
+            "startSec": 5.3,
+            "endSec": 8.22,
+            "rect": {
+              "x": 12.38,
+              "y": 40.71,
+              "w": 33.77,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "那我就不客气了。听说这",
+            "pinyin": "nà wǒ jiù bú kè qì le 。 tīng shuō zhè",
+            "textVi": "Vương Nhất Tuyết: Vậy thì chị sẽ không khách sáo đâu. Nghe nói món cá ở nhà hàng này rất đặc biệt. Dương Đồng Lạc: Đúng vậy, cách chế biến các món ăn miền Nam khác với các món miền Bắc. Ngoài món cá ra, mọi người còn muốn ăn gì nữa?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk1-l4",
+            "trackMatch": "13-1.mp3",
+            "startSec": 8.22,
+            "endSec": 10.12,
+            "rect": {
+              "x": 12.38,
+              "y": 43.23,
+              "w": 30.28,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "家饭馆的鱼做得很特别",
+            "pinyin": "jiā fàn guǎn de yú zuò de hěn tè bié",
+            "textVi": "Vương Nhất Tuyết: Vậy thì chị sẽ không khách sáo đâu. Nghe nói món cá ở nhà hàng này rất đặc biệt. Dương Đồng Lạc: Đúng vậy, cách chế biến các món ăn miền Nam khác với các món miền Bắc. Ngoài món cá ra, mọi người còn muốn ăn gì nữa?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk1-l5",
+            "trackMatch": "13-1.mp3",
+            "startSec": 10.12,
+            "endSec": 13.7,
+            "rect": {
+              "x": 12.38,
+              "y": 48.14,
+              "w": 33.69,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "对,南方菜跟你们北方",
+            "pinyin": "duì , nán fāng cài gēn nǐ men běi fāng",
+            "textVi": "Đồng nghiệp: Mình không hay ăn đồ miền Nam, hay các bạn cứ quyết định đi nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk1-l6",
+            "trackMatch": "13-1.mp3",
+            "startSec": 13.7,
+            "endSec": 16.42,
+            "rect": {
+              "x": 12.38,
+              "y": 50.72,
+              "w": 33.51,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "菜的做法不同。除了鱼,",
+            "pinyin": "cài de zuò fǎ bù tóng 。 chú le yú ,",
+            "textVi": "Đồng nghiệp: Mình không hay ăn đồ miền Nam, hay các bạn cứ quyết định đi nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk1-l7",
+            "trackMatch": "13-1.mp3",
+            "startSec": 16.84,
+            "endSec": 17.84,
+            "rect": {
+              "x": 12.38,
+              "y": 53.25,
+              "w": 16.75,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "你们还想吃",
+            "pinyin": "nǐ men hái xiǎng chī",
+            "textVi": "Đồng nghiệp: Mình không hay ăn đồ miền Nam, hay các bạn cứ quyết định đi nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk1-l8",
+            "trackMatch": "13-1.mp3",
+            "startSec": 17.84,
+            "endSec": 20.44,
+            "rect": {
+              "x": 13.49,
+              "y": 58.03,
+              "w": 32.07,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "什么?我不常吃南方菜,",
+            "pinyin": "shén me ? wǒ bù cháng chī nán fāng cài ,",
+            "textVi": "Dương Đồng Lạc: Được, vậy thêm một món gà và một món...",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk1-l9",
+            "trackMatch": "13-1.mp3",
+            "startSec": 20.92,
+            "endSec": 21.64,
+            "rect": {
+              "x": 13.67,
+              "y": 60.68,
+              "w": 9.58,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "还是你",
+            "pinyin": "hái shì nǐ",
+            "textVi": "Dương Đồng Lạc: Được, vậy thêm một món gà và một món...",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk1-l10",
+            "trackMatch": "13-1.mp3",
+            "startSec": 21.64,
+            "endSec": 25.0,
+            "rect": {
+              "x": 12.29,
+              "y": 65.47,
+              "w": 32.07,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "决定吧。好,那再加一",
+            "pinyin": "jué dìng ba 。 hǎo , nà zài jiā yī",
+            "textVi": "Vương Nhất Tuyết: Chỉ có ba người chúng ta thôi mà, đừng gọi nhiều thế.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk1-l11",
+            "trackMatch": "13-1.mp3",
+            "startSec": 25.0,
+            "endSec": 25.68,
+            "rect": {
+              "x": 13.58,
+              "y": 68.05,
+              "w": 11.1,
+              "h": 1.55
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "个鸡肉,",
+            "pinyin": "gè jī ròu ,",
+            "textVi": "Vương Nhất Tuyết: Chỉ có ba người chúng ta thôi mà, đừng gọi nhiều thế.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk1-l12",
+            "trackMatch": "13-1.mp3",
+            "startSec": 26.3,
+            "endSec": 30.74,
+            "rect": {
+              "x": 12.29,
+              "y": 72.9,
+              "w": 34.76,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "一个...别点那么多。",
+            "pinyin": "yí gè ... bié diǎn nà me duō 。",
+            "textVi": "Vương Nhất Tuyết: Chỉ có ba người chúng ta thôi mà, đừng gọi nhiều thế.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk1-l13",
+            "trackMatch": "13-1.mp3",
+            "startSec": 31.5,
+            "endSec": 33.64,
+            "rect": {
+              "x": 12.29,
+              "y": 77.63,
+              "w": 27.5,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "好,那先来这几个菜",
+            "pinyin": "hǎo , nà xiān lái zhè jǐ gè cài",
+            "textVi": "Dương Đồng Lạc: Được, vậy cứ gọi trước những món này nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk1-l14",
+            "trackMatch": "13-1.mp3",
+            "startSec": 33.64,
+            "endSec": 36.72,
+            "rect": {
+              "x": 12.29,
+              "y": 82.55,
+              "w": 31.98,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "对了,下周我儿子过",
+            "pinyin": "duì le , xià zhōu wǒ ér zi guò",
+            "textVi": "Vương Nhất Tuyết: Đúng rồi, tuần tới là sinh nhật con trai mình. Nếu như các bạn có thời gian thì hãy ghé nhà mình chơi, mình sẽ nấu vài món Bắc Kinh mời các bạn.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk1-l15",
+            "trackMatch": "13-1.mp3",
+            "startSec": 36.72,
+            "endSec": 39.14,
+            "rect": {
+              "x": 12.29,
+              "y": 85.07,
+              "w": 33.69,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "生日,你们有时间的话就",
+            "pinyin": "shēng rì , nǐ men yǒu shí jiān de huà jiù",
+            "textVi": "Vương Nhất Tuyết: Đúng rồi, tuần tới là sinh nhật con trai mình. Nếu như các bạn có thời gian thì hãy ghé nhà mình chơi, mình sẽ nấu vài món Bắc Kinh mời các bạn.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk1-l16",
+            "trackMatch": "13-1.mp3",
+            "startSec": 39.14,
+            "endSec": 41.42,
+            "rect": {
+              "x": 12.29,
+              "y": 87.59,
+              "w": 33.69,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "来我家做客,我给你们做",
+            "pinyin": "lái wǒ jiā zuò kè , wǒ gěi nǐ men zuò",
+            "textVi": "Vương Nhất Tuyết: Đúng rồi, tuần tới là sinh nhật con trai mình. Nếu như các bạn có thời gian thì hãy ghé nhà mình chơi, mình sẽ nấu vài món Bắc Kinh mời các bạn.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk1-l17",
+            "trackMatch": "13-1.mp3",
+            "startSec": 41.42,
+            "endSec": 42.12,
+            "rect": {
+              "x": 12.29,
+              "y": 90.17,
+              "w": 11.28,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "北京菜。",
+            "pinyin": "běi jīng cài 。",
+            "textVi": "Vương Nhất Tuyết: Đúng rồi, tuần tới là sinh nhật con trai mình. Nếu như các bạn có thời gian thì hãy ghé nhà mình chơi, mình sẽ nấu vài món Bắc Kinh mời các bạn.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-tm1-w1",
+            "trackMatch": "13-2.mp3",
+            "startSec": 0.38,
+            "endSec": 2.69,
+            "rect": {
+              "x": 48.65,
+              "y": 59.36,
+              "w": 44.55,
+              "h": 2.46
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "请客",
+            "pinyin": "qǐng kè",
+            "textVi": "đgt. đãi khách, mời khách",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-tm1-w2",
+            "trackMatch": "13-2.mp3",
+            "startSec": 3.02,
+            "endSec": 5.03,
+            "rect": {
+              "x": 48.65,
+              "y": 62.07,
+              "w": 44.55,
+              "h": 2.39
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "北方",
+            "pinyin": "běi fāng",
+            "textVi": "dt. miền Bắc",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-tm1-w3",
+            "trackMatch": "13-2.mp3",
+            "startSec": 5.36,
+            "endSec": 6.89,
+            "rect": {
+              "x": 48.65,
+              "y": 64.71,
+              "w": 44.55,
+              "h": 3.78
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "北方",
+            "pinyin": "běi fāng",
+            "textVi": "dt. miền Bắc",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-tm1-w4",
+            "trackMatch": "13-2.mp3",
+            "startSec": 7.02,
+            "endSec": 8.61,
+            "rect": {
+              "x": 48.65,
+              "y": 68.75,
+              "w": 44.55,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "做法",
+            "pinyin": "zuò fǎ",
+            "textVi": "dt. cách làm",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-tm1-w5",
+            "trackMatch": "13-2.mp3",
+            "startSec": 8.96,
+            "endSec": 10.03,
+            "rect": {
+              "x": 48.65,
+              "y": 74.61,
+              "w": 44.55,
+              "h": 3.84
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "不同",
+            "pinyin": "bù tóng",
+            "textVi": "tt. khác nhau",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-tm1-w6",
+            "trackMatch": "13-2.mp3",
+            "startSec": 10.2,
+            "endSec": 12.3,
+            "rect": {
+              "x": 48.65,
+              "y": 78.7,
+              "w": 44.55,
+              "h": 3.72
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "不同",
+            "pinyin": "bù tóng",
+            "textVi": "tt. khác nhau",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-tm1-w7",
+            "trackMatch": "13-2.mp3",
+            "startSec": 12.65,
+            "endSec": 14.01,
+            "rect": {
+              "x": 48.65,
+              "y": 82.67,
+              "w": 44.55,
+              "h": 3.84
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "的话",
+            "pinyin": "de huà",
+            "textVi": "trợ. nếu",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-tm1-w8",
+            "trackMatch": "13-2.mp3",
+            "startSec": 14.88,
+            "endSec": 16.54,
+            "rect": {
+              "x": 48.65,
+              "y": 86.77,
+              "w": 44.55,
+              "h": 3.78
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "的话",
+            "pinyin": "de huà",
+            "textVi": "trợ. nếu",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-tm1-w9",
+            "trackMatch": "13-2.mp3",
+            "startSec": 17.18,
+            "endSec": 19.11,
+            "rect": {
+              "x": 48.65,
+              "y": 90.8,
+              "w": 44.55,
+              "h": 2.08
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "做客",
+            "pinyin": "zuò kè",
+            "textVi": "đgt. làm khách",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 130,
+        "printedPage": 118,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.118 · Bài khoá 2 & Từ mới 2",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l13-sgk-bk2",
+            "label": "Nghe Bài khoá 2",
+            "align": "center",
+            "pos": {
+              "x": 78.0,
+              "y": 12.39
+            },
+            "trackMatch": "13-3.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l13-sgk-tm2",
+            "label": "Nghe Từ mới 2",
+            "align": "center",
+            "pos": {
+              "x": 80.0,
+              "y": 37.69
+            },
+            "trackMatch": "13-4.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l13-bk2-l1",
+            "trackMatch": "13-3.mp3",
+            "startSec": 1.08,
+            "endSec": 3.98,
+            "rect": {
+              "x": 13.01,
+              "y": 17.77,
+              "w": 33.15,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "第一次请新邻居来做客,总",
+            "pinyin": "dì yī cì qǐng xīn lín jū lái zuò kè , zǒng",
+            "textVi": "Vương Nhất Tuyết: Đây là lần đầu tiên chúng ta mời những người hàng xóm mới sang chơi, em cứ lo lắng rằng chúng mình có thể chuẩn bị chưa được đầy đủ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk2-l2",
+            "trackMatch": "13-3.mp3",
+            "startSec": 3.98,
+            "endSec": 5.96,
+            "rect": {
+              "x": 13.01,
+              "y": 20.29,
+              "w": 32.79,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "是担心有什么没准备好。",
+            "pinyin": "shì dān xīn yǒu shén me méi zhǔn bèi hǎo 。",
+            "textVi": "Vương Nhất Tuyết: Đây là lần đầu tiên chúng ta mời những người hàng xóm mới sang chơi, em cứ lo lắng rằng chúng mình có thể chuẩn bị chưa được đầy đủ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk2-l3",
+            "trackMatch": "13-3.mp3",
+            "startSec": 7.68,
+            "endSec": 10.9,
+            "rect": {
+              "x": 13.01,
+              "y": 24.83,
+              "w": 34.94,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "放心吧,我帮你看了,都已",
+            "pinyin": "fàng xīn ba , wǒ bāng nǐ kàn le , dōu yǐ",
+            "textVi": "Vương Nhất Tuyết: Đây là lần đầu tiên chúng ta mời những người hàng xóm mới sang chơi, em cứ lo lắng rằng chúng mình có thể chuẩn bị chưa được đầy đủ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk2-l4",
+            "trackMatch": "13-3.mp3",
+            "startSec": 10.9,
+            "endSec": 14.08,
+            "rect": {
+              "x": 13.01,
+              "y": 27.47,
+              "w": 19.35,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "经准备好了。我",
+            "pinyin": "jīng zhǔn bèi hǎo le 。 wǒ",
+            "textVi": "Vương Nhất Tuyết: Đây là lần đầu tiên chúng ta mời những người hàng xóm mới sang chơi, em cứ lo lắng rằng chúng mình có thể chuẩn bị chưa được đầy đủ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk2-l5",
+            "trackMatch": "13-3.mp3",
+            "startSec": 14.08,
+            "endSec": 16.3,
+            "rect": {
+              "x": 14.21,
+              "y": 32.01,
+              "w": 33.33,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "记得刚才已经把饮料拿出来",
+            "pinyin": "jì de gāng cái yǐ jīng bǎ yǐn liào ná chū lái",
+            "textVi": "Lưu Minh: Yên tâm nhé, anh đã kiểm tra giúp em rồi, chúng ta đều đã chuẩn bị tốt rồi. Vương Nhất Tuyết: Em nhớ vừa xong em đã lấy đồ uống ra rồi, sao không thấy chúng nhỉ? Lưu Minh: Anh đã để tất cả đồ uống và rượu vào tủ lạnh rồi. Khách đến thì chúng ta sẽ lấy chúng ra. Vương Nhất Tuyết: Âm lượng nhạc đã phù hợp chưa?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk2-l6",
+            "trackMatch": "13-3.mp3",
+            "startSec": 16.3,
+            "endSec": 19.92,
+            "rect": {
+              "x": 13.01,
+              "y": 34.53,
+              "w": 27.59,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "了,怎么不见了。我",
+            "pinyin": "le , zěn me bú jiàn le 。 wǒ",
+            "textVi": "Lưu Minh: Yên tâm nhé, anh đã kiểm tra giúp em rồi, chúng ta đều đã chuẩn bị tốt rồi. Vương Nhất Tuyết: Em nhớ vừa xong em đã lấy đồ uống ra rồi, sao không thấy chúng nhỉ? Lưu Minh: Anh đã để tất cả đồ uống và rượu vào tủ lạnh rồi. Khách đến thì chúng ta sẽ lấy chúng ra. Vương Nhất Tuyết: Âm lượng nhạc đã phù hợp chưa?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk2-l7",
+            "trackMatch": "13-3.mp3",
+            "startSec": 19.92,
+            "endSec": 22.69,
+            "rect": {
+              "x": 13.1,
+              "y": 39.13,
+              "w": 34.76,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "把饮料和酒都放进冰箱里了",
+            "pinyin": "bǎ yǐn liào hé jiǔ dōu fàng jìn bīng xiāng lǐ le",
+            "textVi": "Lưu Minh: Yên tâm nhé, anh đã kiểm tra giúp em rồi, chúng ta đều đã chuẩn bị tốt rồi. Vương Nhất Tuyết: Em nhớ vừa xong em đã lấy đồ uống ra rồi, sao không thấy chúng nhỉ? Lưu Minh: Anh đã để tất cả đồ uống và rượu vào tủ lạnh rồi. Khách đến thì chúng ta sẽ lấy chúng ra. Vương Nhất Tuyết: Âm lượng nhạc đã phù hợp chưa?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk2-l8",
+            "trackMatch": "13-3.mp3",
+            "startSec": 22.69,
+            "endSec": 25.08,
+            "rect": {
+              "x": 14.56,
+              "y": 41.65,
+              "w": 28.31,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "客人来了再拿出来。",
+            "pinyin": "kè rén lái le zài ná chū lái 。",
+            "textVi": "Lưu Minh: Yên tâm nhé, anh đã kiểm tra giúp em rồi, chúng ta đều đã chuẩn bị tốt rồi. Vương Nhất Tuyết: Em nhớ vừa xong em đã lấy đồ uống ra rồi, sao không thấy chúng nhỉ? Lưu Minh: Anh đã để tất cả đồ uống và rượu vào tủ lạnh rồi. Khách đến thì chúng ta sẽ lấy chúng ra. Vương Nhất Tuyết: Âm lượng nhạc đã phù hợp chưa?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk2-l9",
+            "trackMatch": "13-3.mp3",
+            "startSec": 26.7,
+            "endSec": 28.32,
+            "rect": {
+              "x": 14.21,
+              "y": 46.25,
+              "w": 23.38,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "音乐的声音合适吗",
+            "pinyin": "yīn yuè de shēng yīn hé shì ma",
+            "textVi": "Lưu Minh: Em bật nhạc hơi to rồi, anh sẽ vặn nhỏ xuống một chút. Vương Nhất Tuyết: Vâng, vậy bây giờ chúng ta đợi khách đến thôi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk2-l10",
+            "trackMatch": "13-3.mp3",
+            "startSec": 28.32,
+            "endSec": 32.78,
+            "rect": {
+              "x": 14.21,
+              "y": 50.79,
+              "w": 32.79,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "你把声音开得太大了,我",
+            "pinyin": "nǐ bǎ shēng yīn kāi de tài dà le , wǒ",
+            "textVi": "Lưu Minh: Em bật nhạc hơi to rồi, anh sẽ vặn nhỏ xuống một chút. Vương Nhất Tuyết: Vâng, vậy bây giờ chúng ta đợi khách đến thôi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk2-l11",
+            "trackMatch": "13-3.mp3",
+            "startSec": 32.78,
+            "endSec": 33.68,
+            "rect": {
+              "x": 13.01,
+              "y": 53.37,
+              "w": 16.66,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "去关小一点。",
+            "pinyin": "qù guān xiǎo yì diǎn 。",
+            "textVi": "Lưu Minh: Em bật nhạc hơi to rồi, anh sẽ vặn nhỏ xuống một chút. Vương Nhất Tuyết: Vâng, vậy bây giờ chúng ta đợi khách đến thôi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk2-l12",
+            "trackMatch": "13-3.mp3",
+            "startSec": 35.54,
+            "endSec": 38.02,
+            "rect": {
+              "x": 13.1,
+              "y": 57.84,
+              "w": 32.88,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "好,我们就等客人来吧。",
+            "pinyin": "hǎo , wǒ men jiù děng kè rén lái ba 。",
+            "textVi": "Lưu Minh: Em bật nhạc hơi to rồi, anh sẽ vặn nhỏ xuống một chút. Vương Nhất Tuyết: Vâng, vậy bây giờ chúng ta đợi khách đến thôi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-tm2-w1",
+            "trackMatch": "13-4.mp3",
+            "startSec": 0.41,
+            "endSec": 2.14,
+            "rect": {
+              "x": 50.44,
+              "y": 39.89,
+              "w": 42.75,
+              "h": 2.77
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "邻居",
+            "pinyin": "lín jū",
+            "textVi": "dt. hàng xóm, láng giềng",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-tm2-w2",
+            "trackMatch": "13-4.mp3",
+            "startSec": 2.19,
+            "endSec": 3.91,
+            "rect": {
+              "x": 50.44,
+              "y": 42.91,
+              "w": 42.75,
+              "h": 2.84
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "放心",
+            "pinyin": "fàng xīn",
+            "textVi": "đgt. yên tâm",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-tm2-w3",
+            "trackMatch": "13-4.mp3",
+            "startSec": 3.96,
+            "endSec": 5.69,
+            "rect": {
+              "x": 50.44,
+              "y": 46.0,
+              "w": 42.75,
+              "h": 2.96
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "酒",
+            "pinyin": "jiǔ",
+            "textVi": "dt. rượu",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-tm2-w4",
+            "trackMatch": "13-4.mp3",
+            "startSec": 5.74,
+            "endSec": 7.47,
+            "rect": {
+              "x": 50.44,
+              "y": 49.21,
+              "w": 42.75,
+              "h": 2.96
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "客人",
+            "pinyin": "kè rén",
+            "textVi": "dt. khách, khách hàng",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-tm2-w5",
+            "trackMatch": "13-4.mp3",
+            "startSec": 7.52,
+            "endSec": 9.24,
+            "rect": {
+              "x": 50.44,
+              "y": 52.43,
+              "w": 42.75,
+              "h": 2.96
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "客人",
+            "pinyin": "kè rén",
+            "textVi": "dt. khách, khách hàng",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-tm2-w6",
+            "trackMatch": "13-4.mp3",
+            "startSec": 9.29,
+            "endSec": 11.02,
+            "rect": {
+              "x": 50.44,
+              "y": 55.64,
+              "w": 42.75,
+              "h": 4.85
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "客人",
+            "pinyin": "kè rén",
+            "textVi": "dt. khách, khách hàng",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 131,
+        "printedPage": 119,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.119 · Bài khoá 3",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 95.8
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l13-sgk-bk3",
+            "label": "Nghe Bài khoá 3",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 47.75
+            },
+            "trackMatch": "13-5.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l13-bk3-l1",
+            "trackMatch": "13-5.mp3",
+            "startSec": 0.52,
+            "endSec": 3.02,
+            "rect": {
+              "x": 17.7,
+              "y": 61.25,
+              "w": 37.81,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "谢谢你们来参加我儿子的生日晚",
+            "pinyin": "xiè xiè nǐ men lái cān jiā wǒ ér zi de shēng rì wǎn",
+            "textVi": "Vương Nhất Tuyết: Cảm ơn tất cả mọi người đã đến tiệc sinh nhật của con trai mình. Mình hy vọng mọi người sẽ có thể chơi thật vui vẻ vào tối nay. Dương Đồng Lạc: Chúc mừng sinh nhật Tiểu Minh! Chú đã chuẩn bị một món quà nhỏ, hy vọng cháu thích. Tiểu Minh: Cháu cảm ơn chú ạ! Cháu có thể mở không ạ? Dương Đồng Lạc: Đương nhiên rồi. Mẹ cháu có nói rằng cháu rất thích vẽ giống như chị mình vậy, đúng không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk3-l2",
+            "trackMatch": "13-5.mp3",
+            "startSec": 3.02,
+            "endSec": 5.82,
+            "rect": {
+              "x": 17.79,
+              "y": 63.83,
+              "w": 36.73,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "会,希望大家今晚玩得开心。",
+            "pinyin": "huì , xī wàng dà jiā jīn wǎn wán de kāi xīn 。",
+            "textVi": "Vương Nhất Tuyết: Cảm ơn tất cả mọi người đã đến tiệc sinh nhật của con trai mình. Mình hy vọng mọi người sẽ có thể chơi thật vui vẻ vào tối nay. Dương Đồng Lạc: Chúc mừng sinh nhật Tiểu Minh! Chú đã chuẩn bị một món quà nhỏ, hy vọng cháu thích. Tiểu Minh: Cháu cảm ơn chú ạ! Cháu có thể mở không ạ? Dương Đồng Lạc: Đương nhiên rồi. Mẹ cháu có nói rằng cháu rất thích vẽ giống như chị mình vậy, đúng không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk3-l3",
+            "trackMatch": "13-5.mp3",
+            "startSec": 6.52,
+            "endSec": 10.22,
+            "rect": {
+              "x": 17.97,
+              "y": 68.43,
+              "w": 38.17,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "小明,生日快乐,我准备了一个",
+            "pinyin": "xiǎo míng , shēng rì kuài lè , wǒ zhǔn bèi le yí gè",
+            "textVi": "Vương Nhất Tuyết: Cảm ơn tất cả mọi người đã đến tiệc sinh nhật của con trai mình. Mình hy vọng mọi người sẽ có thể chơi thật vui vẻ vào tối nay. Dương Đồng Lạc: Chúc mừng sinh nhật Tiểu Minh! Chú đã chuẩn bị một món quà nhỏ, hy vọng cháu thích. Tiểu Minh: Cháu cảm ơn chú ạ! Cháu có thể mở không ạ? Dương Đồng Lạc: Đương nhiên rồi. Mẹ cháu có nói rằng cháu rất thích vẽ giống như chị mình vậy, đúng không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk3-l4",
+            "trackMatch": "13-5.mp3",
+            "startSec": 10.22,
+            "endSec": 12.34,
+            "rect": {
+              "x": 17.97,
+              "y": 70.95,
+              "w": 25.62,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "小礼物,希望你喜欢。",
+            "pinyin": "xiǎo lǐ wù , xī wàng nǐ xǐ huān 。",
+            "textVi": "Vương Nhất Tuyết: Cảm ơn tất cả mọi người đã đến tiệc sinh nhật của con trai mình. Mình hy vọng mọi người sẽ có thể chơi thật vui vẻ vào tối nay. Dương Đồng Lạc: Chúc mừng sinh nhật Tiểu Minh! Chú đã chuẩn bị một món quà nhỏ, hy vọng cháu thích. Tiểu Minh: Cháu cảm ơn chú ạ! Cháu có thể mở không ạ? Dương Đồng Lạc: Đương nhiên rồi. Mẹ cháu có nói rằng cháu rất thích vẽ giống như chị mình vậy, đúng không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk3-l5",
+            "trackMatch": "13-5.mp3",
+            "startSec": 13.26,
+            "endSec": 15.07,
+            "rect": {
+              "x": 17.79,
+              "y": 75.61,
+              "w": 28.85,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "谢谢您,我可以打开吗",
+            "pinyin": "xiè xiè nín , wǒ kě yǐ dǎ kāi ma",
+            "textVi": "Tiểu Minh: Vâng ạ, cháu muốn trở thành một họa sĩ. Ồ, bảng vẽ và bút vẽ, đây chính xác là những gì cháu mong muốn. Cháu thích nó lắm ạ!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk3-l6",
+            "trackMatch": "13-5.mp3",
+            "startSec": 15.07,
+            "endSec": 22.82,
+            "rect": {
+              "x": 18.15,
+              "y": 80.09,
+              "w": 64.78,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "当然可以,你妈妈说你跟姐姐一样都喜欢画画,对吗",
+            "pinyin": "dāng rán kě yǐ , nǐ mā ma shuō nǐ gēn jiě jie yí yàng dōu xǐ huan huà huà , duì ma",
+            "textVi": "Vương Nhất Tuyết: Chị đi lấy đĩa đây, chúng ta vừa ăn bánh kem vừa trò chuyện nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk3-l7",
+            "trackMatch": "13-5.mp3",
+            "startSec": 22.82,
+            "endSec": 30.0,
+            "rect": {
+              "x": 17.97,
+              "y": 84.69,
+              "w": 68.36,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "对,我想做一名画家,画板和画笔,这正是我需要的,",
+            "pinyin": "duì , wǒ xiǎng zuò yì míng huà jiā , huà bǎn hé huà bǐ , zhè zhèng shì wǒ xū yào de ,",
+            "textVi": "Vương Nhất Tuyết: Chị đi lấy đĩa đây, chúng ta vừa ăn bánh kem vừa trò chuyện nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk3-l8",
+            "trackMatch": "13-5.mp3",
+            "startSec": 30.28,
+            "endSec": 31.16,
+            "rect": {
+              "x": 17.88,
+              "y": 87.4,
+              "w": 15.23,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "我太喜欢了。",
+            "pinyin": "wǒ tài xǐ huān le 。",
+            "textVi": "Vương Nhất Tuyết: Chị đi lấy đĩa đây, chúng ta vừa ăn bánh kem vừa trò chuyện nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk3-l9",
+            "trackMatch": "13-5.mp3",
+            "startSec": 32.56,
+            "endSec": 37.16,
+            "rect": {
+              "x": 17.97,
+              "y": 91.87,
+              "w": 63.97,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "我去把盘子拿过来,咱们一边吃蛋糕,一边聊天吧。",
+            "pinyin": "wǒ qù bǎ pán zi ná guò lái , zán men yī biān chī dàn gāo , yī biān liáo tiān ba 。",
+            "textVi": "Vương Nhất Tuyết: Chị đi lấy đĩa đây, chúng ta vừa ăn bánh kem vừa trò chuyện nhé.",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 132,
+        "printedPage": 120,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.120 · Từ mới 3",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l13-sgk-tm3",
+            "label": "Nghe Từ mới 3",
+            "align": "left",
+            "pos": {
+              "x": 32.54,
+              "y": 6.49
+            },
+            "trackMatch": "13-6.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l13-tm3-w1",
+            "trackMatch": "13-6.mp3",
+            "startSec": 0.44,
+            "endSec": 2.62,
+            "rect": {
+              "x": 6.27,
+              "y": 10.9,
+              "w": 39.62,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "晚会",
+            "pinyin": "wǎn huì",
+            "textVi": "dt. dạ hội, buổi giao lưu vào buổi tối",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-tm3-w2",
+            "trackMatch": "13-6.mp3",
+            "startSec": 2.88,
+            "endSec": 4.96,
+            "rect": {
+              "x": 6.27,
+              "y": 13.36,
+              "w": 39.62,
+              "h": 3.47
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "礼物",
+            "pinyin": "lǐ wù",
+            "textVi": "dt. quà, món quà",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-tm3-w3",
+            "trackMatch": "13-6.mp3",
+            "startSec": 5.35,
+            "endSec": 7.51,
+            "rect": {
+              "x": 6.27,
+              "y": 17.08,
+              "w": 39.62,
+              "h": 3.15
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "盘子",
+            "pinyin": "pán zi",
+            "textVi": "dt. đĩa",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-tm3-w4",
+            "trackMatch": "13-6.mp3",
+            "startSec": 7.77,
+            "endSec": 9.8,
+            "rect": {
+              "x": 48.02,
+              "y": 10.9,
+              "w": 44.19,
+              "h": 4.03
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "盘子",
+            "pinyin": "pán zi",
+            "textVi": "dt. đĩa",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-tm3-w5",
+            "trackMatch": "13-6.mp3",
+            "startSec": 10.22,
+            "endSec": 15.08,
+            "rect": {
+              "x": 48.02,
+              "y": 17.9,
+              "w": 44.19,
+              "h": 2.33
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "聊天",
+            "pinyin": "liáo tiān",
+            "textVi": "đgt. trò chuyện, nói chuyện",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 133,
+        "printedPage": 121,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.121 · Bài khoá 4",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l13-sgk-bk4",
+            "label": "Nghe Bài khoá 4",
+            "align": "center",
+            "pos": {
+              "x": 79.0,
+              "y": 63.73
+            },
+            "trackMatch": "13-7.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l13-bk4-l1",
+            "trackMatch": "13-7.mp3",
+            "startSec": 0.81,
+            "endSec": 6.12,
+            "rect": {
+              "x": 21.19,
+              "y": 66.73,
+              "w": 65.32,
+              "h": 2.27
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "我的新邻居是来自英国的夫妻。上周我去他们家做客",
+            "pinyin": "wǒ de xīn lín jū shì lái zì yīng guó de fū qī 。 shàng zhōu wǒ qù tā men jiā zuò kè",
+            "textVi": "Hàng xóm mới của tôi là một cặp vợ chồng từ Vương quốc Anh.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk4-l2",
+            "trackMatch": "13-7.mp3",
+            "startSec": 6.12,
+            "endSec": 13.66,
+            "rect": {
+              "x": 15.82,
+              "y": 69.31,
+              "w": 70.78,
+              "h": 2.27
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "了。他们做了很多好吃的,还准备了英国的红茶。那天我跟",
+            "pinyin": "le 。 tā men zuò le hěn duō hǎo chī de , hái zhǔn bèi le yīng guó de hóng chá 。 nà tiān wǒ gēn",
+            "textVi": "Tuần trước, tôi đã đến thăm họ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk4-l3",
+            "trackMatch": "13-7.mp3",
+            "startSec": 13.66,
+            "endSec": 21.02,
+            "rect": {
+              "x": 15.46,
+              "y": 71.83,
+              "w": 70.87,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "他们一边喝红茶,一边聊天,直到12点多才回家。他们",
+            "pinyin": "tā men yī biān hē hóng chá , yī biān liáo tiān , zhí dào 12 diǎn duō cái huí jiā 。 tā men",
+            "textVi": "còn chuẩn bị trà đen Anh Quốc.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk4-l4",
+            "trackMatch": "13-7.mp3",
+            "startSec": 21.02,
+            "endSec": 27.42,
+            "rect": {
+              "x": 15.55,
+              "y": 74.35,
+              "w": 70.96,
+              "h": 2.27
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "年轻的时候喜欢旅游。他家有一张世界地图,上面每一个",
+            "pinyin": "nián qīng de shí hòu xǐ huān lǚ yóu 。 tā jiā yǒu yī zhāng shì jiè dì tú , shàng miàn měi yí gè",
+            "textVi": "Hôm đó, chúng tôi đã vừa uống trà đen vừa trò chuyện,",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk4-l5",
+            "trackMatch": "13-7.mp3",
+            "startSec": 27.42,
+            "endSec": 34.42,
+            "rect": {
+              "x": 15.64,
+              "y": 76.94,
+              "w": 70.96,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "红点都是他们去过的地方。后来,他们感到东方的文化很特",
+            "pinyin": "hóng diǎn dōu shì tā men qù guò de dì fāng 。 hòu lái , tā men gǎn dào dōng fāng de wén huà hěn tè",
+            "textVi": "Khi còn trẻ, cả hai người bọn họ đều rất thích du lịch, trong nhà họ có một bản đồ thế giới, mỗi chấm đỏ trên bản đồ chính là những nơi họ đã từng ghé thăm.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk4-l6",
+            "trackMatch": "13-7.mp3",
+            "startSec": 34.42,
+            "endSec": 40.98,
+            "rect": {
+              "x": 15.55,
+              "y": 79.4,
+              "w": 70.69,
+              "h": 2.33
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "别,就开始学习中文。今天是小明的生日,我请他们到我",
+            "pinyin": "bié , jiù kāi shǐ xué xí zhōng wén 。 jīn tiān shì xiǎo míng de shēng rì , wǒ qǐng tā men dào wǒ",
+            "textVi": "Sau này, họ cảm thấy văn hoá phương Đông rất đặc biệt và bắt đầu học tiếng Trung Quốc.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-bk4-l7",
+            "trackMatch": "13-7.mp3",
+            "startSec": 40.98,
+            "endSec": 45.22,
+            "rect": {
+              "x": 15.55,
+              "y": 81.98,
+              "w": 52.95,
+              "h": 2.27
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "家玩,来看看中国人的家,也尝尝中国菜。",
+            "pinyin": "jiā wán , lái kàn kàn zhōng guó rén de jiā , yě cháng cháng zhōng guó cài 。",
+            "textVi": "tôi đã mời họ đến nhà chơi, để họ trải nghiệm cuộc sống của một gia đình Trung Quốc, cũng để thưởng thức món ăn Trung Hoa.",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 134,
+        "printedPage": 122,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.122 · Từ mới 4",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l13-sgk-tm4",
+            "label": "Nghe Từ mới 4",
+            "align": "left",
+            "pos": {
+              "x": 33.66,
+              "y": 6.33
+            },
+            "trackMatch": "13-8.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l13-tm4-w1",
+            "trackMatch": "13-8.mp3",
+            "startSec": 0.63,
+            "endSec": 2.92,
+            "rect": {
+              "x": 6.45,
+              "y": 10.71,
+              "w": 39.53,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "夫妻",
+            "pinyin": "fū qī",
+            "textVi": "dt. vợ chồng",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-tm4-w2",
+            "trackMatch": "13-8.mp3",
+            "startSec": 3.18,
+            "endSec": 5.3,
+            "rect": {
+              "x": 6.45,
+              "y": 13.17,
+              "w": 39.53,
+              "h": 2.84
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "直到",
+            "pinyin": "zhí dào",
+            "textVi": "đgt./giới. cho đến, mãi đến",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-tm4-w3",
+            "trackMatch": "13-8.mp3",
+            "startSec": 5.62,
+            "endSec": 7.78,
+            "rect": {
+              "x": 6.45,
+              "y": 16.26,
+              "w": 39.53,
+              "h": 2.71
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "直到",
+            "pinyin": "zhí dào",
+            "textVi": "đgt./giới. cho đến, mãi đến",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-tm4-w4",
+            "trackMatch": "13-8.mp3",
+            "startSec": 8.17,
+            "endSec": 9.06,
+            "rect": {
+              "x": 6.45,
+              "y": 19.22,
+              "w": 39.53,
+              "h": 2.27
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "地图",
+            "pinyin": "dì tú",
+            "textVi": "dt. bản đồ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-tm4-w5",
+            "trackMatch": "13-8.mp3",
+            "startSec": 9.48,
+            "endSec": 11.39,
+            "rect": {
+              "x": 6.45,
+              "y": 21.74,
+              "w": 39.53,
+              "h": 5.1
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "点",
+            "pinyin": "diǎn",
+            "textVi": "dt. điểm, chấm nhỏ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-tm4-w6",
+            "trackMatch": "13-8.mp3",
+            "startSec": 11.74,
+            "endSec": 13.57,
+            "rect": {
+              "x": 48.11,
+              "y": 10.71,
+              "w": 44.1,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "感到",
+            "pinyin": "gǎn dào",
+            "textVi": "đgt. cảm thấy",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-tm4-w7",
+            "trackMatch": "13-8.mp3",
+            "startSec": 13.92,
+            "endSec": 14.75,
+            "rect": {
+              "x": 48.11,
+              "y": 13.17,
+              "w": 44.1,
+              "h": 2.33
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "感到",
+            "pinyin": "gǎn dào",
+            "textVi": "đgt. cảm thấy",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-tm4-w8",
+            "trackMatch": "13-8.mp3",
+            "startSec": 15.1,
+            "endSec": 17.13,
+            "rect": {
+              "x": 48.11,
+              "y": 15.75,
+              "w": 44.1,
+              "h": 3.34
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "文化",
+            "pinyin": "wén huà",
+            "textVi": "dt. văn hóa",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-tm4-w9",
+            "trackMatch": "13-8.mp3",
+            "startSec": 17.48,
+            "endSec": 19.59,
+            "rect": {
+              "x": 48.11,
+              "y": 19.34,
+              "w": 44.1,
+              "h": 2.71
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "英国",
+            "pinyin": "Yīng guó",
+            "textVi": "danh từ riêng. Vương quốc Anh",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l13-tm4-w10",
+            "trackMatch": "13-8.mp3",
+            "startSec": 19.83,
+            "endSec": 22.02,
+            "rect": {
+              "x": 48.11,
+              "y": 22.31,
+              "w": 44.1,
+              "h": 4.54
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "英国",
+            "pinyin": "Yīng guó",
+            "textVi": "danh từ riêng. Vương quốc Anh",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      }
+    ]
+  },
+  "worksheet": {
+    "key": "sgk:6b0300000000000000000003:13",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 13,
+    "titleZh": "我的新邻居来自英国",
+    "titleVi": "SGK Bài 13: Hàng xóm mới của tôi đến từ Vương quốc Anh",
+    "subtitleVi": "Nghe 4 bài khoá & 4 bảng từ mới kèm gạch chân đỏ chạy từng dòng theo giọng đọc.",
+    "sections": []
+  }
+}

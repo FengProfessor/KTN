@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Clock, X, ChevronRight, FileCheck2 } from 'lucide-react';
 import { useI18n } from '@/i18n';
-import { formatChatTimestamp } from '@/lib/utils';
+import { CANONICAL_IZTEACH_COURSE_TITLES, formatChatTimestamp } from '@/lib/utils';
 import type { KtnHomework } from '@/types/ktn.types';
 
 interface GlobalPendingGradingDrawerProps {
@@ -84,6 +84,11 @@ export const GlobalPendingGradingPillAndDrawer: React.FC<GlobalPendingGradingDra
                       : '');
                   const sNum =
                     hw.lesson_num >= 100 ? Math.floor(hw.lesson_num / 100) : hw.lesson_num;
+                  const courseLabel =
+                    !clsCode && hw.course_id
+                      ? CANONICAL_IZTEACH_COURSE_TITLES[String(hw.course_id).toLowerCase()]
+                          ?.shortTitle || tr('Khóa học Web', 'Web Course')
+                      : '';
                   return (
                     <button
                       key={hw.id}
@@ -100,10 +105,16 @@ export const GlobalPendingGradingPillAndDrawer: React.FC<GlobalPendingGradingDra
                           <span className="truncate text-xs font-extrabold text-stone-900">
                             {hw.student_name}
                           </span>
-                          {clsCode && (
+                          {clsCode ? (
                             <span className="rounded bg-stone-200 px-1.5 py-0.5 text-[10px] font-bold text-stone-700">
                               {clsCode} · B{sNum}
                             </span>
+                          ) : (
+                            courseLabel && (
+                              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
+                                {courseLabel} · {tr('Bài', 'L')} {sNum}
+                              </span>
+                            )
                           )}
                         </div>
                         <p className="mt-0.5 truncate text-[11px] font-medium text-stone-600">

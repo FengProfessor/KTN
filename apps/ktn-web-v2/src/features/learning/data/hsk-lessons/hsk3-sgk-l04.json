@@ -1,0 +1,1450 @@
+{
+  "key": "sgk:6b0300000000000000000003:4",
+  "courseId": "6b0300000000000000000003",
+  "lessonNum": 4,
+  "overlay": {
+    "key": "sgk:6b0300000000000000000003:4",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 4,
+    "documentMode": "sgk",
+    "titleVi": "SGK Bài 4: 这家宾馆跟别的都不一样 — Khách sạn này không giống như những khách sạn khác",
+    "pages": [
+      {
+        "pdfPage": 42,
+        "printedPage": 30,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.030 · Bài khoá 1 & Từ mới 1",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l04-sgk-bk1",
+            "label": "Nghe Bài khoá 1",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 28.85
+            },
+            "trackMatch": "04-1.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l04-sgk-tm1",
+            "label": "Nghe Từ mới 1",
+            "align": "center",
+            "pos": {
+              "x": 76.39,
+              "y": 50.19
+            },
+            "trackMatch": "04-2.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l04-bk1-l1",
+            "trackMatch": "04-1.mp3",
+            "startSec": 0.31999999999999995,
+            "endSec": 2.18,
+            "rect": {
+              "x": 14.71,
+              "y": 35.85,
+              "w": 31.89,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "这个假期咱们去哪儿玩",
+            "pinyin": "zhè ge jià qī zán men qù nǎ ér wán",
+            "textVi": "Dương Đồng Lạc: Kỳ nghỉ này mình đi đâu chơi đi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk1-l2",
+            "trackMatch": "04-1.mp3",
+            "startSec": 2.18,
+            "endSec": 3.5,
+            "rect": {
+              "x": 15.82,
+              "y": 38.56,
+              "w": 7.16,
+              "h": 1.89
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "玩吧?",
+            "pinyin": "wán ba ?",
+            "textVi": "Dương Đồng Lạc: Kỳ nghỉ này mình đi đâu chơi đi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk1-l3",
+            "trackMatch": "04-1.mp3",
+            "startSec": 3.72,
+            "endSec": 6.04,
+            "rect": {
+              "x": 14.62,
+              "y": 42.66,
+              "w": 31.71,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "好啊!你想去哪儿咱们",
+            "pinyin": "hǎo a ! nǐ xiǎng qù nǎ ér zán men",
+            "textVi": "Vương Nhất Phi: Được đấy, anh muốn đi đâu thì mình sẽ đi đó.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk1-l4",
+            "trackMatch": "04-1.mp3",
+            "startSec": 6.04,
+            "endSec": 8.24,
+            "rect": {
+              "x": 14.62,
+              "y": 45.18,
+              "w": 14.06,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "去哪儿。你",
+            "pinyin": "qù nǎ ér 。 nǐ",
+            "textVi": "Vương Nhất Phi: Được đấy, anh muốn đi đâu thì mình sẽ đi đó.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk1-l5",
+            "trackMatch": "04-1.mp3",
+            "startSec": 8.24,
+            "endSec": 10.62,
+            "rect": {
+              "x": 14.62,
+              "y": 49.34,
+              "w": 31.89,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "喜欢海?找个海边住几",
+            "pinyin": "xǐ huān hǎi ? zhǎo gè hǎi biān zhù jǐ",
+            "textVi": "Dương Đồng Lạc: Em thích biển, hay là mình tìm chỗ nào gần biển ở lại vài ngày nhé?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk1-l6",
+            "trackMatch": "04-1.mp3",
+            "startSec": 10.62,
+            "endSec": 11.48,
+            "rect": {
+              "x": 15.91,
+              "y": 51.92,
+              "w": 15.14,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "天。怎么呀",
+            "pinyin": "tiān 。 zěn me ya",
+            "textVi": "Dương Đồng Lạc: Em thích biển, hay là mình tìm chỗ nào gần biển ở lại vài ngày nhé?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk1-l7",
+            "trackMatch": "04-1.mp3",
+            "startSec": 11.48,
+            "endSec": 14.89,
+            "rect": {
+              "x": 14.53,
+              "y": 56.08,
+              "w": 27.32,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "现在去海边有点冷",
+            "pinyin": "xiàn zài qù hǎi biān yǒu diǎn lěng",
+            "textVi": "Vương Nhất Phi: Bây giờ mà đi biển thì hơi lạnh.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk1-l8",
+            "trackMatch": "04-1.mp3",
+            "startSec": 14.89,
+            "endSec": 18.95,
+            "rect": {
+              "x": 14.53,
+              "y": 60.3,
+              "w": 31.89,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "那去草原吧。草原一",
+            "pinyin": "nà qù cǎo yuán ba 。 cǎo yuán yì",
+            "textVi": "Dương Đồng Lạc: Vậy đi thảo nguyên đi. Ở vùng thảo nguyên không lạnh chút nào cả.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk1-l9",
+            "trackMatch": "04-1.mp3",
+            "startSec": 18.95,
+            "endSec": 19.57,
+            "rect": {
+              "x": 15.73,
+              "y": 62.95,
+              "w": 9.76,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "点也不冷",
+            "pinyin": "diǎn yě bù lěng",
+            "textVi": "Dương Đồng Lạc: Vậy đi thảo nguyên đi. Ở vùng thảo nguyên không lạnh chút nào cả.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk1-l10",
+            "trackMatch": "04-1.mp3",
+            "startSec": 19.57,
+            "endSec": 23.5,
+            "rect": {
+              "x": 14.44,
+              "y": 67.11,
+              "w": 31.89,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "这个主意好,我好久",
+            "pinyin": "zhè ge zhǔ yi hǎo , wǒ hǎo jiǔ",
+            "textVi": "Vương Nhất Phi: Ý kiến này thật tuyệt! Đã lâu lắm rồi em không được cưỡi ngựa.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk1-l11",
+            "trackMatch": "04-1.mp3",
+            "startSec": 23.5,
+            "endSec": 24.16,
+            "rect": {
+              "x": 14.44,
+              "y": 69.75,
+              "w": 8.69,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "没骑马",
+            "pinyin": "méi qí mǎ",
+            "textVi": "Vương Nhất Phi: Ý kiến này thật tuyệt! Đã lâu lắm rồi em không được cưỡi ngựa.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk1-l12",
+            "trackMatch": "04-1.mp3",
+            "startSec": 24.16,
+            "endSec": 28.8,
+            "rect": {
+              "x": 14.44,
+              "y": 73.85,
+              "w": 31.89,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "了。对!在草原上骑马",
+            "pinyin": "le 。 duì ! zài cǎo yuán shàng qí mǎ",
+            "textVi": "Dương Đồng Lạc: Đúng rồi, cưỡi ngựa, ăn thịt cừu và ngắm trăng trên thảo nguyên chắc chắn sẽ rất tuyệt vời.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk1-l13",
+            "trackMatch": "04-1.mp3",
+            "startSec": 28.8,
+            "endSec": 32.16,
+            "rect": {
+              "x": 14.44,
+              "y": 76.43,
+              "w": 31.89,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "吃羊肉。看月亮一定很有",
+            "pinyin": "chī yáng ròu 。 kàn yuè liàng yí dìng hěn yǒu",
+            "textVi": "Dương Đồng Lạc: Đúng rồi, cưỡi ngựa, ăn thịt cừu và ngắm trăng trên thảo nguyên chắc chắn sẽ rất tuyệt vời.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk1-l14",
+            "trackMatch": "04-1.mp3",
+            "startSec": 32.16,
+            "endSec": 32.52,
+            "rect": {
+              "x": 15.73,
+              "y": 78.95,
+              "w": 7.07,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "意思",
+            "pinyin": "yì si",
+            "textVi": "Dương Đồng Lạc: Đúng rồi, cưỡi ngựa, ăn thịt cừu và ngắm trăng trên thảo nguyên chắc chắn sẽ rất tuyệt vời.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-tm1-w1",
+            "trackMatch": "04-2.mp3",
+            "startSec": 0.46,
+            "endSec": 2.51,
+            "rect": {
+              "x": 49.1,
+              "y": 53.06,
+              "w": 44.1,
+              "h": 2.08
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "假期",
+            "pinyin": "jiàqī",
+            "textVi": "dt. kỳ nghỉ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-tm1-w2",
+            "trackMatch": "04-2.mp3",
+            "startSec": 2.56,
+            "endSec": 4.61,
+            "rect": {
+              "x": 49.1,
+              "y": 55.39,
+              "w": 44.1,
+              "h": 2.46
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "海",
+            "pinyin": "hǎi",
+            "textVi": "dt. biển",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-tm1-w3",
+            "trackMatch": "04-2.mp3",
+            "startSec": 4.66,
+            "endSec": 6.72,
+            "rect": {
+              "x": 49.1,
+              "y": 58.1,
+              "w": 44.1,
+              "h": 3.15
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "草原",
+            "pinyin": "cǎoyuán",
+            "textVi": "dt. thảo nguyên",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-tm1-w4",
+            "trackMatch": "04-2.mp3",
+            "startSec": 6.77,
+            "endSec": 8.82,
+            "rect": {
+              "x": 49.1,
+              "y": 61.5,
+              "w": 44.1,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "主意",
+            "pinyin": "zhǔyi",
+            "textVi": "dt. ý tưởng",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-tm1-w5",
+            "trackMatch": "04-2.mp3",
+            "startSec": 8.87,
+            "endSec": 10.92,
+            "rect": {
+              "x": 49.1,
+              "y": 63.96,
+              "w": 44.1,
+              "h": 2.58
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "骑",
+            "pinyin": "qí",
+            "textVi": "đgt. cưỡi",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-tm1-w6",
+            "trackMatch": "04-2.mp3",
+            "startSec": 10.97,
+            "endSec": 13.02,
+            "rect": {
+              "x": 49.1,
+              "y": 66.79,
+              "w": 44.1,
+              "h": 2.46
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "马",
+            "pinyin": "mǎ",
+            "textVi": "dt. ngựa",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-tm1-w7",
+            "trackMatch": "04-2.mp3",
+            "startSec": 13.07,
+            "endSec": 15.12,
+            "rect": {
+              "x": 49.1,
+              "y": 69.5,
+              "w": 44.1,
+              "h": 2.46
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "羊",
+            "pinyin": "yáng",
+            "textVi": "dt. cừu, dê",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-tm1-w8",
+            "trackMatch": "04-2.mp3",
+            "startSec": 15.17,
+            "endSec": 17.23,
+            "rect": {
+              "x": 49.1,
+              "y": 72.21,
+              "w": 44.1,
+              "h": 2.39
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "月亮",
+            "pinyin": "yuèliang",
+            "textVi": "dt. mặt trăng",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-tm1-w9",
+            "trackMatch": "04-2.mp3",
+            "startSec": 17.28,
+            "endSec": 19.33,
+            "rect": {
+              "x": 49.1,
+              "y": 74.86,
+              "w": 44.1,
+              "h": 2.46
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "一定",
+            "pinyin": "yídìng",
+            "textVi": "phó. nhất định, chắc chắn",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-tm1-w10",
+            "trackMatch": "04-2.mp3",
+            "startSec": 19.38,
+            "endSec": 21.43,
+            "rect": {
+              "x": 49.1,
+              "y": 77.57,
+              "w": 44.1,
+              "h": 4.16
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "一定",
+            "pinyin": "yídìng",
+            "textVi": "phó. nhất định, chắc chắn",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 44,
+        "printedPage": 32,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.032 · Bài khoá 2 & Từ mới 2",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l04-sgk-bk2",
+            "label": "Nghe Bài khoá 2",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 5.5
+            },
+            "trackMatch": "04-3.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l04-sgk-tm2",
+            "label": "Nghe Từ mới 2",
+            "align": "center",
+            "pos": {
+              "x": 80.0,
+              "y": 22.89
+            },
+            "trackMatch": "04-4.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l04-bk2-l1",
+            "trackMatch": "04-3.mp3",
+            "startSec": 0.9500000000000001,
+            "endSec": 2.82,
+            "rect": {
+              "x": 15.64,
+              "y": 8.51,
+              "w": 28.4,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "出去玩的机票买好了吗?",
+            "pinyin": "chū qù wán de jī piào mǎi hǎo le ma ?",
+            "textVi": "Dương Đồng Lạc: Em đã mua vé máy bay cho chuyến đi của chúng ta chưa?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk2-l2",
+            "trackMatch": "04-3.mp3",
+            "startSec": 4.06,
+            "endSec": 7.14,
+            "rect": {
+              "x": 15.46,
+              "y": 13.17,
+              "w": 34.04,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "买好了,星期六上午十点一",
+            "pinyin": "mǎi hǎo le , xīng qī liù shàng wǔ shí diǎn yī",
+            "textVi": "Vương Nhất Phi: Em mua xong rồi ạ. Chuyến bay khởi hành lúc 10 giờ 15 phút sáng thứ Bảy.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk2-l3",
+            "trackMatch": "04-3.mp3",
+            "startSec": 7.14,
+            "endSec": 7.73,
+            "rect": {
+              "x": 15.19,
+              "y": 15.63,
+              "w": 7.16,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "刻起飞",
+            "pinyin": "kè qǐ fēi",
+            "textVi": "Vương Nhất Phi: Em mua xong rồi ạ. Chuyến bay khởi hành lúc 10 giờ 15 phút sáng thứ Bảy.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk2-l4",
+            "trackMatch": "04-3.mp3",
+            "startSec": 7.73,
+            "endSec": 10.55,
+            "rect": {
+              "x": 15.37,
+              "y": 20.23,
+              "w": 20.6,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "宾馆也选好了吗",
+            "pinyin": "bīn guǎn yě xuǎn hǎo le ma",
+            "textVi": "Dương Đồng Lạc: Em đã chọn được khách sạn chưa?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk2-l5",
+            "trackMatch": "04-3.mp3",
+            "startSec": 10.55,
+            "endSec": 14.58,
+            "rect": {
+              "x": 15.19,
+              "y": 24.76,
+              "w": 33.77,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "是的,这家宾馆很特别,",
+            "pinyin": "shì de , zhè jiā bīn guǎn hěn tè bié ,",
+            "textVi": "Vương Nhất Phi: Rồi ạ, khách sạn này không giống những khách sạn khác, nó rất đặc biệt, bước ra khỏi khách sạn là có thể nhìn thấy bò và cừu!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk2-l6",
+            "trackMatch": "04-3.mp3",
+            "startSec": 15.12,
+            "endSec": 18.52,
+            "rect": {
+              "x": 15.28,
+              "y": 27.28,
+              "w": 33.51,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "跟别的都不一样,一出门就能",
+            "pinyin": "gēn bié de dōu bù yí yàng , yī chū mén jiù néng",
+            "textVi": "Vương Nhất Phi: Rồi ạ, khách sạn này không giống những khách sạn khác, nó rất đặc biệt, bước ra khỏi khách sạn là có thể nhìn thấy bò và cừu!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk2-l7",
+            "trackMatch": "04-3.mp3",
+            "startSec": 18.52,
+            "endSec": 19.8,
+            "rect": {
+              "x": 15.28,
+              "y": 29.8,
+              "w": 14.87,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "看见牛和羊。",
+            "pinyin": "kàn jiàn niú hé yáng 。",
+            "textVi": "Vương Nhất Phi: Rồi ạ, khách sạn này không giống những khách sạn khác, nó rất đặc biệt, bước ra khỏi khách sạn là có thể nhìn thấy bò và cừu!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk2-l8",
+            "trackMatch": "04-3.mp3",
+            "startSec": 20.72,
+            "endSec": 23.82,
+            "rect": {
+              "x": 15.37,
+              "y": 34.4,
+              "w": 33.15,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "太好了,你看看要带什么东",
+            "pinyin": "tài hǎo le , nǐ kàn kàn yào dài shén me dōng",
+            "textVi": "Dương Đồng Lạc: Tuyệt quá! Em xem chúng mình cần mang theo những gì nào?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk2-l9",
+            "trackMatch": "04-3.mp3",
+            "startSec": 23.82,
+            "endSec": 25.44,
+            "rect": {
+              "x": 15.46,
+              "y": 36.93,
+              "w": 6.89,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "西?我",
+            "pinyin": "xī ? wǒ",
+            "textVi": "Dương Đồng Lạc: Tuyệt quá! Em xem chúng mình cần mang theo những gì nào?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk2-l10",
+            "trackMatch": "04-3.mp3",
+            "startSec": 25.44,
+            "endSec": 28.36,
+            "rect": {
+              "x": 15.19,
+              "y": 41.52,
+              "w": 33.6,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "们不用带太多东西,别忘了",
+            "pinyin": "men bù yòng dài tài duō dōng xī , bié wàng le",
+            "textVi": "Vương Nhất Phi: Mình không cần mang quá nhiều đồ đâu, đừng quên mang chiếc máy ảnh mới mua là được.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk2-l11",
+            "trackMatch": "04-3.mp3",
+            "startSec": 28.36,
+            "endSec": 31.68,
+            "rect": {
+              "x": 15.55,
+              "y": 44.05,
+              "w": 22.84,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "拿上新买的相机。一",
+            "pinyin": "ná shàng xīn mǎi de xiàng jī 。 yī",
+            "textVi": "Vương Nhất Phi: Mình không cần mang quá nhiều đồ đâu, đừng quên mang chiếc máy ảnh mới mua là được.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk2-l12",
+            "trackMatch": "04-3.mp3",
+            "startSec": 31.68,
+            "endSec": 34.72,
+            "rect": {
+              "x": 15.19,
+              "y": 48.58,
+              "w": 33.6,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "定不会忘带的。我现在就去",
+            "pinyin": "dìng bú huì wàng dài de 。 wǒ xiàn zài jiù qù",
+            "textVi": "Dương Đồng Lạc: Chắc chắn sẽ không quên mang theo đâu. Bây giờ anh đi thu dọn hành lý đây.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk2-l13",
+            "trackMatch": "04-3.mp3",
+            "startSec": 34.72,
+            "endSec": 36.68,
+            "rect": {
+              "x": 15.19,
+              "y": 51.17,
+              "w": 15.05,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "准备行李。这",
+            "pinyin": "zhǔn bèi xíng lǐ 。 zhè",
+            "textVi": "Dương Đồng Lạc: Chắc chắn sẽ không quên mang theo đâu. Bây giờ anh đi thu dọn hành lý đây.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-tm2-w1",
+            "trackMatch": "04-4.mp3",
+            "startSec": 0.06,
+            "endSec": 0.41,
+            "rect": {
+              "x": 51.79,
+              "y": 26.09,
+              "w": 41.41,
+              "h": 3.4
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "刻",
+            "pinyin": "kè",
+            "textVi": "lượng. khắc (15 phút)",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-tm2-w2",
+            "trackMatch": "04-4.mp3",
+            "startSec": 0.48,
+            "endSec": 4.65,
+            "rect": {
+              "x": 51.79,
+              "y": 29.74,
+              "w": 41.41,
+              "h": 3.09
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "起飞",
+            "pinyin": "qǐfēi",
+            "textVi": "đgt. cất cánh",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-tm2-w3",
+            "trackMatch": "04-4.mp3",
+            "startSec": 4.9,
+            "endSec": 8.35,
+            "rect": {
+              "x": 51.79,
+              "y": 33.08,
+              "w": 41.41,
+              "h": 2.46
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "宾馆",
+            "pinyin": "bīnguǎn",
+            "textVi": "dt. khách sạn",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-tm2-w4",
+            "trackMatch": "04-4.mp3",
+            "startSec": 8.64,
+            "endSec": 9.58,
+            "rect": {
+              "x": 51.79,
+              "y": 35.79,
+              "w": 41.41,
+              "h": 3.15
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "特别",
+            "pinyin": "tèbié",
+            "textVi": "tt./phó. đặc biệt, rất, vô cùng",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-tm2-w5",
+            "trackMatch": "04-4.mp3",
+            "startSec": 9.91,
+            "endSec": 10.81,
+            "rect": {
+              "x": 51.79,
+              "y": 39.19,
+              "w": 41.41,
+              "h": 2.46
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "特别",
+            "pinyin": "tèbié",
+            "textVi": "tt./phó. đặc biệt, rất, vô cùng",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-tm2-w6",
+            "trackMatch": "04-4.mp3",
+            "startSec": 11.14,
+            "endSec": 11.91,
+            "rect": {
+              "x": 51.79,
+              "y": 41.9,
+              "w": 41.41,
+              "h": 2.77
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "别的",
+            "pinyin": "biéde",
+            "textVi": "đt. khác",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-tm2-w7",
+            "trackMatch": "04-4.mp3",
+            "startSec": 12.18,
+            "endSec": 13.02,
+            "rect": {
+              "x": 51.79,
+              "y": 44.93,
+              "w": 41.41,
+              "h": 2.77
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "一样",
+            "pinyin": "yíyàng",
+            "textVi": "tt. giống nhau",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-tm2-w8",
+            "trackMatch": "04-4.mp3",
+            "startSec": 13.51,
+            "endSec": 15.17,
+            "rect": {
+              "x": 51.79,
+              "y": 47.95,
+              "w": 41.41,
+              "h": 2.77
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "牛",
+            "pinyin": "niú",
+            "textVi": "dt. bò",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-tm2-w9",
+            "trackMatch": "04-4.mp3",
+            "startSec": 15.64,
+            "endSec": 18.73,
+            "rect": {
+              "x": 51.79,
+              "y": 50.98,
+              "w": 41.41,
+              "h": 2.96
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "相机",
+            "pinyin": "xiàngjī",
+            "textVi": "dt. máy ảnh",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 45,
+        "printedPage": 33,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.033 · Bài khoá 3 & Từ mới 3",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 95.2
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l04-sgk-bk3",
+            "label": "Nghe Bài khoá 3",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 48.82
+            },
+            "trackMatch": "04-5.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l04-sgk-tm3",
+            "label": "Nghe Từ mới 3",
+            "align": "center",
+            "pos": {
+              "x": 78.0,
+              "y": 61.0
+            },
+            "trackMatch": "04-6.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l04-bk3-l1",
+            "trackMatch": "04-5.mp3",
+            "startSec": 0.0,
+            "endSec": 6.88,
+            "rect": {
+              "x": 18.06,
+              "y": 55.7,
+              "w": 66.39,
+              "h": 2.27
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "欢迎你们,我是你们的司机,我姓李,叫我小李就可以。您",
+            "pinyin": "huān yíng nǐ men , wǒ shì nǐ men de sī jī , wǒ xìng lǐ , jiào wǒ xiǎo lǐ jiù kě yǐ 。 nín",
+            "textVi": "Tiểu Lý: Chào mừng quý khách! Em là tài xế của anh chị, em họ Lý, cứ gọi em là Tiểu Lý.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk3-l2",
+            "trackMatch": "04-5.mp3",
+            "startSec": 6.88,
+            "endSec": 12.72,
+            "rect": {
+              "x": 18.15,
+              "y": 60.37,
+              "w": 52.86,
+              "h": 2.27
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "好,不好意思,飞机晚点了,让您久等了。没",
+            "pinyin": "hǎo , bù hǎo yì sī , fēi jī wǎn diǎn le , ràng nín jiǔ děng le 。 méi",
+            "textVi": "Dương Đồng Lạc: Chào em! Xin lỗi vì chuyến bay của chúng tôi bị hoãn nên em đã phải đợi lâu.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk3-l3",
+            "trackMatch": "04-5.mp3",
+            "startSec": 12.72,
+            "endSec": 14.99,
+            "rect": {
+              "x": 18.15,
+              "y": 65.03,
+              "w": 32.7,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "关系,除了这个行李箱以外",
+            "pinyin": "guān xì , chú le zhè ge xíng lǐ xiāng yǐ wài",
+            "textVi": "Tiểu Lý: Không sao ạ. Ngoài chiếc va li này ra, anh chị còn đồ gì khác không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk3-l4",
+            "trackMatch": "04-5.mp3",
+            "startSec": 14.99,
+            "endSec": 18.08,
+            "rect": {
+              "x": 18.42,
+              "y": 67.67,
+              "w": 28.58,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "还有别的东西吗?还有",
+            "pinyin": "hái yǒu bié de dōng xi ma ? hái yǒu",
+            "textVi": "Tiểu Lý: Không sao ạ. Ngoài chiếc va li này ra, anh chị còn đồ gì khác không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk3-l5",
+            "trackMatch": "04-5.mp3",
+            "startSec": 18.08,
+            "endSec": 21.96,
+            "rect": {
+              "x": 18.24,
+              "y": 72.21,
+              "w": 34.4,
+              "h": 2.27
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "一个包,我自己拿就可以。车",
+            "pinyin": "yí gè bāo , wǒ zì jǐ ná jiù kě yǐ 。 chē",
+            "textVi": "Dương Đồng Lạc: Chỉ còn một chiếc túi nữa thôi, anh tự xách được.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk3-l6",
+            "trackMatch": "04-5.mp3",
+            "startSec": 21.96,
+            "endSec": 25.16,
+            "rect": {
+              "x": 18.42,
+              "y": 76.81,
+              "w": 25.89,
+              "h": 2.27
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "在一层,请跟我来。我",
+            "pinyin": "zài yī céng , qǐng gēn wǒ lái 。 wǒ",
+            "textVi": "Tiểu Lý: Xe đang đỗ ở tầng một, mời anh chị đi theo em.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk3-l7",
+            "trackMatch": "04-5.mp3",
+            "startSec": 25.16,
+            "endSec": 29.06,
+            "rect": {
+              "x": 18.33,
+              "y": 81.47,
+              "w": 31.53,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "们住的宾馆离机场远吗?不",
+            "pinyin": "men zhù de bīn guǎn lí jī chǎng yuǎn ma ? bù",
+            "textVi": "Dương Đồng Lạc: Khách sạn của chúng tôi có xa sân bay không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk3-l8",
+            "trackMatch": "04-5.mp3",
+            "startSec": 29.06,
+            "endSec": 31.82,
+            "rect": {
+              "x": 18.51,
+              "y": 86.07,
+              "w": 32.7,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "远,30分钟就能到,两位",
+            "pinyin": "yuǎn ,30 fēn zhōng jiù néng dào , liǎng wèi",
+            "textVi": "Tiểu Lý: Không xa đâu, khoảng ba mươi phút là đến. Sau khi đến nơi, anh chị có thể nghỉ ngơi một lát trước, em sẽ gọi cho anh chị khi đến giờ ăn tối.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk3-l9",
+            "trackMatch": "04-5.mp3",
+            "startSec": 31.82,
+            "endSec": 34.6,
+            "rect": {
+              "x": 18.42,
+              "y": 88.53,
+              "w": 33.06,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "到了,可以先休息休息。晚饭",
+            "pinyin": "dào le , kě yǐ xiān xiū xī xiū xī 。 wǎn fàn",
+            "textVi": "Tiểu Lý: Không xa đâu, khoảng ba mươi phút là đến. Sau khi đến nơi, anh chị có thể nghỉ ngơi một lát trước, em sẽ gọi cho anh chị khi đến giờ ăn tối.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk3-l10",
+            "trackMatch": "04-5.mp3",
+            "startSec": 34.6,
+            "endSec": 35.98,
+            "rect": {
+              "x": 17.4,
+              "y": 91.12,
+              "w": 24.81,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "的时候,我叫你们。",
+            "pinyin": "de shí hòu , wǒ jiào nǐ men 。",
+            "textVi": "Tiểu Lý: Không xa đâu, khoảng ba mươi phút là đến. Sau khi đến nơi, anh chị có thể nghỉ ngơi một lát trước, em sẽ gọi cho anh chị khi đến giờ ăn tối.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-tm3-w1",
+            "trackMatch": "04-6.mp3",
+            "startSec": 0.39,
+            "endSec": 2.73,
+            "rect": {
+              "x": 53.13,
+              "y": 67.17,
+              "w": 40.07,
+              "h": 4.91
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "欢迎",
+            "pinyin": "huānyíng",
+            "textVi": "đgt. chào đón, hoan nghênh",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-tm3-w2",
+            "trackMatch": "04-6.mp3",
+            "startSec": 2.78,
+            "endSec": 5.11,
+            "rect": {
+              "x": 53.13,
+              "y": 72.34,
+              "w": 40.07,
+              "h": 2.77
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "司机",
+            "pinyin": "sījī",
+            "textVi": "dt. tài xế",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-tm3-w3",
+            "trackMatch": "04-6.mp3",
+            "startSec": 5.16,
+            "endSec": 7.5,
+            "rect": {
+              "x": 53.13,
+              "y": 75.36,
+              "w": 40.07,
+              "h": 3.78
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "晚点",
+            "pinyin": "wǎndiǎn",
+            "textVi": "đgt. muộn, muộn giờ, trễ giờ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-tm3-w4",
+            "trackMatch": "04-6.mp3",
+            "startSec": 7.55,
+            "endSec": 9.89,
+            "rect": {
+              "x": 53.13,
+              "y": 79.4,
+              "w": 40.07,
+              "h": 2.71
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "久",
+            "pinyin": "jiǔ",
+            "textVi": "tt. lâu",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-tm3-w5",
+            "trackMatch": "04-6.mp3",
+            "startSec": 9.94,
+            "endSec": 12.28,
+            "rect": {
+              "x": 53.13,
+              "y": 82.36,
+              "w": 40.07,
+              "h": 2.58
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "除了",
+            "pinyin": "chúle",
+            "textVi": "giới. ngoài (ra), trừ (ra)",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-tm3-w6",
+            "trackMatch": "04-6.mp3",
+            "startSec": 12.33,
+            "endSec": 14.66,
+            "rect": {
+              "x": 53.13,
+              "y": 85.19,
+              "w": 40.07,
+              "h": 4.03
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "以外",
+            "pinyin": "yǐwài",
+            "textVi": "dt. ngoài ra",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-tm3-w7",
+            "trackMatch": "04-6.mp3",
+            "startSec": 14.71,
+            "endSec": 17.05,
+            "rect": {
+              "x": 53.13,
+              "y": 89.48,
+              "w": 40.07,
+              "h": 3.91
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "先",
+            "pinyin": "xiān",
+            "textVi": "phó. trước, trước tiên",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 47,
+        "printedPage": 35,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.035 · Bài khoá 4 & Từ mới 4",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l04-sgk-bk4",
+            "label": "Nghe Bài khoá 4",
+            "align": "center",
+            "pos": {
+              "x": 72.0,
+              "y": 32.05
+            },
+            "trackMatch": "04-7.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l04-sgk-tm4",
+            "label": "Nghe Từ mới 4",
+            "align": "left",
+            "pos": {
+              "x": 76.0,
+              "y": 60.17
+            },
+            "trackMatch": "04-8.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l04-bk4-l1",
+            "trackMatch": "04-7.mp3",
+            "startSec": 0.22,
+            "endSec": 2.02,
+            "rect": {
+              "x": 20.48,
+              "y": 36.55,
+              "w": 32.88,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "今天是我们旅游的第",
+            "pinyin": "jīn tiān shì wǒ men lǚ yóu de dì",
+            "textVi": "Hôm nay là ngày đầu tiên của chuyến du lịch.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk4-l2",
+            "trackMatch": "04-7.mp3",
+            "startSec": 2.02,
+            "endSec": 4.62,
+            "rect": {
+              "x": 14.92,
+              "y": 39.07,
+              "w": 39.87,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "一天,我们很早就起床去",
+            "pinyin": "yī tiān , wǒ men hěn zǎo jiù qǐ chuáng qù",
+            "textVi": "Hôm nay là ngày đầu tiên của chuyến du lịch.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk4-l3",
+            "trackMatch": "04-7.mp3",
+            "startSec": 4.62,
+            "endSec": 7.12,
+            "rect": {
+              "x": 15.01,
+              "y": 41.59,
+              "w": 38.17,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "机场了,没想到飞机晚点",
+            "pinyin": "jī chǎng le , méi xiǎng dào fēi jī wǎn diǎn",
+            "textVi": "Chúng tôi đã dậy rất sớm để ra sân bay, nào ngờ đâu chuyến bay lại bị trễ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk4-l4",
+            "trackMatch": "04-7.mp3",
+            "startSec": 7.12,
+            "endSec": 10.0,
+            "rect": {
+              "x": 15.01,
+              "y": 44.11,
+              "w": 39.87,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "了。我们到的时候,天已",
+            "pinyin": "le 。 wǒ men dào de shí hòu , tiān yǐ",
+            "textVi": "Khi chúng tôi tới nơi thì trời đã tối, nhưng tài xế của chúng tôi, Tiểu Lý, vẫn đợi chúng tôi ở sân bay mà không hề tỏ ra mất kiên nhẫn.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk4-l5",
+            "trackMatch": "04-7.mp3",
+            "startSec": 10.0,
+            "endSec": 12.87,
+            "rect": {
+              "x": 14.92,
+              "y": 46.63,
+              "w": 39.96,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "经黑了,但是司机小李一",
+            "pinyin": "jīng hēi le , dàn shì sī jī xiǎo lǐ yī",
+            "textVi": "Khi chúng tôi tới nơi thì trời đã tối, nhưng tài xế của chúng tôi, Tiểu Lý, vẫn đợi chúng tôi ở sân bay mà không hề tỏ ra mất kiên nhẫn.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk4-l6",
+            "trackMatch": "04-7.mp3",
+            "startSec": 12.87,
+            "endSec": 15.56,
+            "rect": {
+              "x": 15.1,
+              "y": 49.15,
+              "w": 39.6,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "直在机场等我们,一点也",
+            "pinyin": "zhí zài jī chǎng děng wǒ men , yì diǎn yě",
+            "textVi": "Tiểu Lý vô cùng nhiệt tình, dọc đường đã kể cho chúng tôi nghe rất nhiều thứ, còn chuẩn bị sẵn một ít trái cây.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk4-l7",
+            "trackMatch": "04-7.mp3",
+            "startSec": 15.56,
+            "endSec": 18.74,
+            "rect": {
+              "x": 14.92,
+              "y": 51.73,
+              "w": 38.43,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "没着急。他特别热情,路",
+            "pinyin": "méi zháo jí 。 tā tè bié rè qíng , lù",
+            "textVi": "Tiểu Lý vô cùng nhiệt tình, dọc đường đã kể cho chúng tôi nghe rất nhiều thứ, còn chuẩn bị sẵn một ít trái cây.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk4-l8",
+            "trackMatch": "04-7.mp3",
+            "startSec": 18.74,
+            "endSec": 20.58,
+            "rect": {
+              "x": 15.1,
+              "y": 54.25,
+              "w": 38.08,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "上给我们介绍了很多东",
+            "pinyin": "shàng gěi wǒ men jiè shào le hěn duō dōng",
+            "textVi": "Phòng khách sạn cũng đẹp đúng như tôi tưởng tượng, vừa rộng rãi, vừa sạch sẽ, tôi rất hài lòng.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-bk4-l9",
+            "trackMatch": "04-7.mp3",
+            "startSec": 20.58,
+            "endSec": 22.58,
+            "rect": {
+              "x": 15.1,
+              "y": 56.77,
+              "w": 30.55,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "西,还准备了水果。",
+            "pinyin": "xī , hái zhǔn bèi le shuǐ guǒ 。",
+            "textVi": "Phòng khách sạn cũng đẹp đúng như tôi tưởng tượng, vừa rộng rãi, vừa sạch sẽ, tôi rất hài lòng.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-tm4-w1",
+            "trackMatch": "04-8.mp3",
+            "startSec": 0.34,
+            "endSec": 2.59,
+            "rect": {
+              "x": 9.04,
+              "y": 68.37,
+              "w": 83.17,
+              "h": 3.28
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "一直",
+            "pinyin": "yìzhí",
+            "textVi": "phó. luôn luôn, suốt",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-tm4-w2",
+            "trackMatch": "04-8.mp3",
+            "startSec": 2.99,
+            "endSec": 5.34,
+            "rect": {
+              "x": 9.04,
+              "y": 71.9,
+              "w": 83.17,
+              "h": 2.39
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "干净",
+            "pinyin": "gānjìng",
+            "textVi": "tt. sạch, sạch sẽ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l04-tm4-w3",
+            "trackMatch": "04-8.mp3",
+            "startSec": 5.66,
+            "endSec": 8.02,
+            "rect": {
+              "x": 9.04,
+              "y": 74.54,
+              "w": 83.17,
+              "h": 4.41
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "满意",
+            "pinyin": "mǎnyì",
+            "textVi": "đgt. hài lòng",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      }
+    ]
+  },
+  "worksheet": {
+    "key": "sgk:6b0300000000000000000003:4",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 4,
+    "titleZh": "这家宾馆跟别的都不一样",
+    "titleVi": "SGK Bài 4: Khách sạn này không giống như những khách sạn khác",
+    "subtitleVi": "Nghe 4 bài khoá & 4 bảng từ mới kèm gạch chân đỏ chạy từng dòng theo giọng đọc.",
+    "sections": []
+  }
+}

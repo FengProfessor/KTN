@@ -7,6 +7,7 @@ import { LoginPage } from '@/features/auth/components/LoginPage';
 import { useAuthStore, DEMO_USERS } from '@/stores/useAuthStore';
 import { useUiStore, isDemoAllowedInEnv } from '@/stores/useUiStore';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
+import { isThienThuEnabled } from '@/lib/featureFlags';
 import { resolveNotificationLink } from '@/lib/utils';
 import { translateRoleLabel, useI18n } from '@/i18n';
 import type { UserRole } from '@/types/ktn.types';
@@ -76,6 +77,39 @@ const StandaloneBlogDeskPage = lazyWithRetry(() =>
     default: m.StandaloneBlogDeskPage,
   }))
 );
+const LazyThienThuAdventureGame = lazyWithRetry(() =>
+  import('@/features/games/thien-thu/components/ThienThuAdventureGame').then((m) => ({
+    default: m.ThienThuAdventureGame,
+  }))
+);
+const LazyThienThuArtifactMuseum = lazyWithRetry(() =>
+  import('@/features/games/thien-thu/components/ThienThuArtifactMuseum').then((m) => ({
+    default: m.ThienThuArtifactMuseum,
+  }))
+);
+
+const StandaloneThienThuPage: React.FC = () => {
+  const navigate = useNavigate();
+  if (!isThienThuEnabled()) return <Navigate to="/games" replace />;
+  return (
+    <LazyThienThuAdventureGame
+      levelId="hsk1"
+      difficultyTier={2}
+      onBack={() => navigate('/games')}
+    />
+  );
+};
+
+const StandaloneThienThuMuseumPage: React.FC = () => {
+  const navigate = useNavigate();
+  if (!isThienThuEnabled()) return <Navigate to="/games" replace />;
+  return (
+    <LazyThienThuArtifactMuseum
+      onBack={() => navigate('/games')}
+      onPlayNow={() => navigate('/thien-thu')}
+    />
+  );
+};
 
 const RouteLoadingFallback: React.FC = () => (
   <div className="flex min-h-[200px] items-center justify-center p-6">
@@ -304,6 +338,22 @@ export const AppRouter: React.FC = () => {
             element={
               <RequireRole allowed={['student', 'teacher', 'admin']}>
                 <GamesPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="thien-thu"
+            element={
+              <RequireRole allowed={['student', 'teacher', 'admin']}>
+                <StandaloneThienThuPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="bao-tang-thien-thu"
+            element={
+              <RequireRole allowed={['student', 'teacher', 'admin']}>
+                <StandaloneThienThuMuseumPage />
               </RequireRole>
             }
           />

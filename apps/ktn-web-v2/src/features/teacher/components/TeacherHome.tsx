@@ -61,7 +61,23 @@ export const TeacherHome: React.FC = () => {
   const isDemoMode = useUiStore((s) => s.isDemoMode);
   const addToast = useUiStore((s) => s.addToast);
 
-  const serverNowMs = getServerNowMs();
+  const [serverNowMs, setServerNowMs] = useState<number>(() => getServerNowMs());
+  useEffect(() => {
+    const syncClock = () => setServerNowMs(getServerNowMs());
+    const timer = window.setInterval(syncClock, 60_000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        syncClock();
+      }
+    };
+    window.addEventListener('focus', syncClock);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', syncClock);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
   const [weekOffset, setWeekOffset] = useState<number>(0);
   const weekDays = useMemo(() => getVnWeekDays(weekOffset, serverNowMs), [weekOffset, serverNowMs]);
 
@@ -1700,6 +1716,7 @@ export const TeacherHome: React.FC = () => {
                               startTime: livePopoverBlock.startTime,
                               scope: 'session',
                               mode: 'clear',
+                              assignmentId: livePopoverBlock.assignmentId,
                             });
                           }}
                           className="rounded border border-stone-200 bg-white p-1 text-stone-500 hover:border-red-300 hover:text-red-700"
@@ -1737,6 +1754,7 @@ export const TeacherHome: React.FC = () => {
                               meetingUrl: lastUrl,
                               scope: 'session',
                               mode: 'set',
+                              assignmentId: livePopoverBlock.assignmentId,
                             });
                           }}
                           className="flex-1 rounded bg-emerald-700 px-2 py-1 text-[10px] font-bold text-white hover:bg-emerald-800 disabled:opacity-50"

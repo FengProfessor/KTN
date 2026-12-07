@@ -629,10 +629,14 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
   }
 
   if (phase === 'playing' && match && board) {
-    const p2Score = match.player2.score;
-    const totalBar = Math.max(100, myScore + p2Score);
+    const amP2 = match.mySide === 'p2';
+    const myPlayer = amP2 ? match.player2 : match.player1;
+    const oppPlayer = amP2 ? match.player1 : match.player2;
+    const oppScore = oppPlayer.score;
+    const totalBar = Math.max(100, myScore + oppScore);
     const myPct = Math.max(15, Math.min(85, Math.round((myScore / totalBar) * 100)));
-    const p2Name = formatBotDisplayName(match.player2.name);
+    const oppName = formatBotDisplayName(oppPlayer.name);
+    const oppLatestEvent = 'latestEvent' in oppPlayer ? oppPlayer.latestEvent : undefined;
 
     return (
       <div className="space-y-3" data-testid="pvp-live-arena">
@@ -645,8 +649,8 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
               </div>
               <div>
                 <p className="text-sm font-extrabold leading-tight">
-                  {match.player1.name}{' '}
-                  <span className="text-amber-300">(Hạng {match.player1.mmr})</span>
+                  {myPlayer.name}{' '}
+                  <span className="text-amber-300">(Hạng {myPlayer.mmr})</span>
                 </p>
                 <p className="font-mono text-lg font-black text-amber-200">{myScore} điểm · {myWords} từ</p>
               </div>
@@ -665,10 +669,10 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
             <div className="flex items-center gap-2.5 text-right">
               <div>
                 <p className="text-sm font-extrabold leading-tight">
-                  {p2Name} <span className="text-sky-200">(Hạng {match.player2.mmr})</span>
+                  {oppName} <span className="text-sky-200">(Hạng {oppPlayer.mmr})</span>
                 </p>
                 <p className="font-mono text-lg font-black text-sky-200">
-                  {match.player2.score} điểm · {match.player2.wordsCrushed} từ
+                  {oppPlayer.score} điểm · {oppPlayer.wordsCrushed} từ
                 </p>
               </div>
               <PvpBotPortraitSvg tier={selectedTier} className="h-10 w-10 shrink-0" />
@@ -697,7 +701,7 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
                 </span>
               )}
               <span className="text-amber-100/90">
-                {formatOpponentEvent(match.player2.latestEvent)}
+                {formatOpponentEvent(oppLatestEvent)}
               </span>
             </div>
             <button
@@ -736,10 +740,20 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
   }
 
   if (phase === 'result' && match) {
+    const amP2 = match.mySide === 'p2';
+    const myPlayer = amP2 ? match.player2 : match.player1;
+    const oppPlayer = amP2 ? match.player1 : match.player2;
+    const mySideKey = amP2 ? 'p2' : 'p1';
     const bd = match.myBreakdown;
-    const isWin = bd ? bd.finalArenaPoints > 0 && bd.mmrDelta >= 0 && myScore >= match.player2.score : myScore > match.player2.score;
-    const isDraw = myScore === match.player2.score && !bd?.notes.some((n) => n.includes('Thoát trận'));
-    const p2Name = formatBotDisplayName(match.player2.name);
+    const isDraw = match.winnerSide
+      ? match.winnerSide === 'draw'
+      : myScore === oppPlayer.score && !bd?.notes.some((n) => n.includes('Thoát trận') || n.includes('Bỏ trận'));
+    const isWin = match.winnerSide
+      ? match.winnerSide === mySideKey
+      : bd
+      ? bd.finalArenaPoints > 0 && bd.mmrDelta >= 0 && myScore >= oppPlayer.score
+      : myScore > oppPlayer.score;
+    const oppName = formatBotDisplayName(oppPlayer.name);
 
     return (
       <div
@@ -786,15 +800,15 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
         {/* Score Comparison */}
         <div className="mt-5 grid grid-cols-2 gap-3 rounded-2xl border border-amber-200 bg-white p-4">
           <div className="rounded-xl bg-amber-50 p-3 text-center">
-            <p className="text-xs font-bold text-stone-500">{match.player1.name}</p>
+            <p className="text-xs font-bold text-stone-500">{myPlayer.name}</p>
             <p className="font-mono text-2xl font-black text-red-900">{myScore}</p>
             <p className="text-xs font-semibold text-stone-600">{myWords} từ · Combo ×{bestCombo}</p>
           </div>
           <div className="rounded-xl bg-sky-50 p-3 text-center">
-            <p className="text-xs font-bold text-stone-500">{p2Name}</p>
-            <p className="font-mono text-2xl font-black text-sky-900">{match.player2.score}</p>
+            <p className="text-xs font-bold text-stone-500">{oppName}</p>
+            <p className="font-mono text-2xl font-black text-sky-900">{oppPlayer.score}</p>
             <p className="text-xs font-semibold text-stone-600">
-              {match.player2.wordsCrushed} từ · {match.player2.accuracy}%
+              {oppPlayer.wordsCrushed} từ · {oppPlayer.accuracy}%
             </p>
           </div>
         </div>

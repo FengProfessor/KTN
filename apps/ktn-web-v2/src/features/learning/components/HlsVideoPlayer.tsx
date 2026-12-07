@@ -98,6 +98,12 @@ interface HlsVideoPlayerProps {
   watermarkLabel?: string;
   isTheaterMode?: boolean;
   onToggleTheaterMode?: () => void;
+  cinemaFrameless?: boolean;
+  onPlaybackTimeChange?: (info: {
+    currentTime: number;
+    duration: number;
+    isPlaying: boolean;
+  }) => void;
 }
 
 export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
@@ -127,6 +133,8 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
   watermarkLabel,
   isTheaterMode = false,
   onToggleTheaterMode,
+  cinemaFrameless = false,
+  onPlaybackTimeChange,
 }) => {
   const { lang, tr } = useI18n();
   const user = useAuthStore((s) => s.user);
@@ -256,6 +264,18 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
   }, [drmEnabled, drmPlayback?.drmToken, drmPlayback?.expiresInSeconds, onRefreshDrmToken]);
 
   const effectiveStatus = statusOverride || internalStatus;
+  const onPlaybackTimeChangeRef = useRef(onPlaybackTimeChange);
+  onPlaybackTimeChangeRef.current = onPlaybackTimeChange;
+  const roundedPlaybackSec = Math.floor(currentTime || 0);
+  const roundedPlaybackDur = Math.floor(duration || 0);
+  const isPlayingNow = effectiveStatus === 'playing';
+  useEffect(() => {
+    onPlaybackTimeChangeRef.current?.({
+      currentTime: roundedPlaybackSec,
+      duration: roundedPlaybackDur,
+      isPlaying: isPlayingNow,
+    });
+  }, [roundedPlaybackSec, roundedPlaybackDur, isPlayingNow]);
   const showWatermark =
     effectiveStatus === 'ready' ||
     effectiveStatus === 'playing' ||
@@ -1073,7 +1093,11 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
       data-testid="video-player-container"
       data-player-status={effectiveStatus}
       onContextMenu={(e) => e.preventDefault()}
-      className="overflow-hidden rounded-2xl border border-stone-200 bg-stone-950 shadow-md"
+      className={
+        cinemaFrameless
+          ? 'overflow-hidden rounded-xl bg-black shadow-2xl ring-1 ring-white/10'
+          : 'overflow-hidden rounded-2xl border border-stone-200 bg-stone-950 shadow-md'
+      }
     >
       {/* Fullscreen Stage Wrapping Both Video + Floating Watermark + Custom Control Strip */}
       <div

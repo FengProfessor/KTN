@@ -222,6 +222,9 @@ const ALLOWED_CTA_IDS = new Set([
   'none',
 ]);
 
+const ALLOWED_IMG_LAYOUTS = new Set(['center', 'left', 'right', 'wrap-left', 'wrap-right']);
+const ALLOWED_MEDIA_TEXT_RATIOS = new Set(['35', '50', '60']);
+
 const SAFE_INLINE_STYLE_PROPS = new Set([
   'color',
   'background',
@@ -522,9 +525,29 @@ export function sanitizeBlogHtmlV2(rawHtml, { mode = 'editorial' } = {}) {
       const dimAttrs =
         (Number.isFinite(wNum) && wNum > 0 && wNum <= 4000 ? ` width="${wNum}"` : '') +
         (Number.isFinite(hNum) && hNum > 0 && hNum <= 4000 ? ` height="${hNum}"` : '');
-      const cls = isScopedMode ? sanitizeSafeClasses(attrs.class) : '';
+
+      const rawLayout = String(attrs['data-ktn-layout'] || '').trim().toLowerCase();
+      const safeLayout = ALLOWED_IMG_LAYOUTS.has(rawLayout) ? rawLayout : '';
+      const rawPct = Number.parseInt(attrs['data-ktn-width'], 10);
+      const snappedPct =
+        Number.isFinite(rawPct) && rawPct >= 20 && rawPct <= 100
+          ? Math.min(100, Math.max(20, Math.round(rawPct / 5) * 5))
+          : null;
+      const widthPctAttr = snappedPct !== null ? ` data-ktn-width="${snappedPct}"` : '';
+      const layoutAttr = safeLayout ? ` data-ktn-layout="${safeLayout}"` : '';
+
+      let cls = '';
+      if (isScopedMode) {
+        cls = sanitizeSafeClasses(attrs.class);
+      } else if (safeLayout || snappedPct !== null) {
+        cls = safeLayout ? `ktn-img ktn-img-${safeLayout}` : 'ktn-img';
+      }
       const clsAttr = cls ? ` class="${escapeHtmlAttrValue(cls)}"` : '';
-      out.push(`<img src="${escapeHtmlAttrValue(safeSrc)}" alt="${alt}"${titleAttr}${dimAttrs}${clsAttr} loading="lazy" decoding="async">`);
+      const styleSafe = isScopedMode ? sanitizeInlineStyle(attrs.style) : '';
+      const styleAttr = styleSafe ? ` style="${escapeHtmlAttrValue(styleSafe)}"` : '';
+      out.push(
+        `<img src="${escapeHtmlAttrValue(safeSrc)}" alt="${alt}"${titleAttr}${dimAttrs}${widthPctAttr}${layoutAttr}${clsAttr}${styleAttr} loading="lazy" decoding="async">`
+      );
       continue;
     }
 
@@ -554,10 +577,25 @@ export function sanitizeBlogHtmlV2(rawHtml, { mode = 'editorial' } = {}) {
     if (tag === 'div') {
       const calloutType = String(attrs['data-ktn-callout'] || '').toLowerCase();
       const ctaType = String(attrs['data-ktn-cta'] || '').toLowerCase();
+      const mediaTextPosRaw = String(attrs['data-ktn-media-text'] || '').toLowerCase();
+      const mediaSlotRaw = String(attrs['data-ktn-media-slot'] || '').toLowerCase();
       if (calloutType === 'tip' || calloutType === 'note' || calloutType === 'expert') {
         attrParts.push(`data-ktn-callout="${calloutType}"`, `class="ktn-callout ktn-callout-${calloutType}"`);
       } else if (ctaType && ALLOWED_CTA_IDS.has(ctaType) && ctaType !== 'none') {
         attrParts.push(`data-ktn-cta="${escapeHtmlAttrValue(ctaType)}"`, 'class="ktn-inline-cta"');
+      } else if (mediaTextPosRaw === 'left' || mediaTextPosRaw === 'right') {
+        const rawRatio = String(attrs['data-ktn-ratio'] || '50').trim();
+        const safeRatio = ALLOWED_MEDIA_TEXT_RATIOS.has(rawRatio) ? rawRatio : '50';
+        attrParts.push(
+          `data-ktn-media-text="${mediaTextPosRaw}"`,
+          `data-ktn-ratio="${safeRatio}"`,
+          `class="ktn-media-text ktn-media-text-${mediaTextPosRaw} ktn-media-ratio-${safeRatio}"`
+        );
+      } else if (mediaSlotRaw === 'image' || mediaSlotRaw === 'body') {
+        attrParts.push(
+          `data-ktn-media-slot="${mediaSlotRaw}"`,
+          `class="ktn-media-text-${mediaSlotRaw === 'image' ? 'media' : 'body'}"`
+        );
       } else if (attrs.class && String(attrs.class).includes('ktn-table-wrap') && !isScopedMode) {
         attrParts.push('class="ktn-table-wrap"');
       }
@@ -772,6 +810,7 @@ export function sanitizeAndScopeCss(rawCss, scopeSelector = '.ktn-scoped-article
 const CONVERSION_INTERNAL_PREFIXES = [
   '/tu-van',
   '/course-online',
+  '/gia-su',
   '/giao-vien/gia-su',
   '/book-list',
   '/flashcards',

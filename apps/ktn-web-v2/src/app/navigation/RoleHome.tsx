@@ -1,4 +1,4 @@
-import React, { Suspense } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -57,6 +57,18 @@ export const RoleHome: React.FC = () => {
   }
 
   const role = user?.role;
+  const isKnownRole =
+    role === 'teacher' ||
+    role === 'admin' ||
+    role === 'advisor' ||
+    role === 'writer' ||
+    role === 'student';
+
+  useEffect(() => {
+    if (!isRestoring && !isDemoMode && user && !isKnownRole) {
+      useAuthStore.getState().clearLocalSessionOnly();
+    }
+  }, [isRestoring, isDemoMode, user, isKnownRole]);
 
   switch (role) {
     case 'teacher':

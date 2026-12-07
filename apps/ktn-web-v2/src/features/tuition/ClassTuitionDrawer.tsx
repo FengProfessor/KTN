@@ -84,6 +84,13 @@ export const ClassTuitionDrawer: React.FC<ClassTuitionDrawerProps> = ({
   const [editAmountPaid, setEditAmountPaid] = useState('');
   const [editDueDate, setEditDueDate] = useState('');
   const [editNote, setEditNote] = useState('');
+  const [confirmNewCycle, setConfirmNewCycle] = useState(false);
+  const [confirmMarkFull, setConfirmMarkFull] = useState(false);
+
+  useEffect(() => {
+    setConfirmNewCycle(false);
+    setConfirmMarkFull(false);
+  }, [cleanCode]);
 
   useEffect(() => {
     if (!rollup) return;
@@ -117,6 +124,9 @@ export const ClassTuitionDrawer: React.FC<ClassTuitionDrawerProps> = ({
       }),
     onSuccess: (res, vars) => {
       invalidateTuition();
+      if (vars?.rollNewCycle) {
+        setConfirmNewCycle(false);
+      }
       addToast({
         title: vars?.rollNewCycle
           ? tr('Đã mở kỳ thu học phí mới cho lớp', 'Started new tuition cycle')
@@ -145,6 +155,9 @@ export const ClassTuitionDrawer: React.FC<ClassTuitionDrawerProps> = ({
       ktnApi.markClassTuitionFull(cleanCode, payload),
     onSuccess: (res, vars) => {
       invalidateTuition();
+      if (vars.markedFullyPaid) {
+        setConfirmMarkFull(false);
+      }
       if (res?.tuition) {
         queryClient.setQueryData(['ktn-tuition-class', cleanCode, isDemoMode], {
           ok: true,
@@ -398,17 +411,42 @@ export const ClassTuitionDrawer: React.FC<ClassTuitionDrawerProps> = ({
                         <RotateCcw className="h-3.5 w-3.5" />
                         <span>{tr('Mở lại theo dõi thu phí', 'Reopen Collection')}</span>
                       </button>
+                    ) : confirmMarkFull ? (
+                      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-2.5 py-1.5">
+                        <span className="text-[11px] font-bold text-emerald-950">
+                          {tr('Xác nhận lớp đã thu đủ & tắt nhắc phí?', 'Confirm paid full & stop reminders?')}
+                        </span>
+                        <button
+                          type="button"
+                          data-testid="tuition-mark-full-confirm-btn"
+                          disabled={markFullMutation.isPending}
+                          onClick={() =>
+                            markFullMutation.mutate({
+                              markedFullyPaid: true,
+                              markAllStudentsPaid: true,
+                            })
+                          }
+                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-800 disabled:opacity-50"
+                        >
+                          <ShieldCheck className="h-3 w-3" />
+                          <span>{tr('Xác nhận đã thu đủ', 'Confirm paid full')}</span>
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="tuition-mark-full-cancel-btn"
+                          disabled={markFullMutation.isPending}
+                          onClick={() => setConfirmMarkFull(false)}
+                          className="rounded-lg border border-stone-300 bg-stone-50 px-2 py-1 text-[11px] font-bold text-stone-700 hover:bg-stone-100 disabled:opacity-50"
+                        >
+                          {tr('Hủy', 'Cancel')}
+                        </button>
+                      </div>
                     ) : (
                       <button
                         type="button"
                         data-testid="tuition-mark-full-btn"
                         disabled={markFullMutation.isPending}
-                        onClick={() =>
-                          markFullMutation.mutate({
-                            markedFullyPaid: true,
-                            markAllStudentsPaid: true,
-                          })
-                        }
+                        onClick={() => setConfirmMarkFull(true)}
                         className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-1.5 font-bold text-white shadow-2xs hover:bg-emerald-800 disabled:opacity-50"
                       >
                         <ShieldCheck className="h-3.5 w-3.5" />
@@ -427,17 +465,44 @@ export const ClassTuitionDrawer: React.FC<ClassTuitionDrawerProps> = ({
                     {tr('Cài đặt kỳ thu phí & chế độ nhắc học sinh', 'Cycle & Student Reminder Mode')}
                   </p>
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <button
-                      type="button"
-                      data-testid="tuition-new-cycle-btn"
-                      disabled={savePlanMutation.isPending}
-                      onClick={() => savePlanMutation.mutate({ rollNewCycle: true })}
-                      className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-700 hover:bg-stone-100 disabled:opacity-50"
-                      title={tr('Đặt lại trạng thái chưa đóng cho kỳ thu mới', 'Reset all non-exempt students for new cycle')}
-                    >
-                      <RotateCcw className="h-3 w-3" />
-                      <span>{tr('+ Mở kỳ thu mới', '+ New Cycle')}</span>
-                    </button>
+                    {confirmNewCycle ? (
+                      <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2 py-1">
+                        <span className="text-[11px] font-bold text-amber-950">
+                          {tr('Đặt lại chưa đóng cho kỳ mới?', 'Reset ledger for new cycle?')}
+                        </span>
+                        <button
+                          type="button"
+                          data-testid="tuition-new-cycle-confirm-btn"
+                          disabled={savePlanMutation.isPending}
+                          onClick={() => savePlanMutation.mutate({ rollNewCycle: true })}
+                          className="inline-flex items-center gap-1 rounded-md bg-amber-700 px-2 py-0.5 text-[11px] font-bold text-white hover:bg-amber-800 disabled:opacity-50"
+                        >
+                          <RotateCcw className="h-3 w-3" />
+                          <span>{tr('Xác nhận mở kỳ mới', 'Confirm new cycle')}</span>
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="tuition-new-cycle-cancel-btn"
+                          disabled={savePlanMutation.isPending}
+                          onClick={() => setConfirmNewCycle(false)}
+                          className="rounded-md border border-stone-300 bg-white px-2 py-0.5 text-[11px] font-bold text-stone-700 hover:bg-stone-100 disabled:opacity-50"
+                        >
+                          {tr('Hủy', 'Cancel')}
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        data-testid="tuition-new-cycle-btn"
+                        disabled={savePlanMutation.isPending}
+                        onClick={() => setConfirmNewCycle(true)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-700 hover:bg-stone-100 disabled:opacity-50"
+                        title={tr('Đặt lại trạng thái chưa đóng cho kỳ thu mới', 'Reset all non-exempt students for new cycle')}
+                      >
+                        <RotateCcw className="h-3 w-3" />
+                        <span>{tr('+ Mở kỳ thu mới', '+ New Cycle')}</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       data-testid="tuition-save-plan-btn"

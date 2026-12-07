@@ -29,6 +29,7 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { getLeadSourceBadgeMeta } from './leadSourceMeta';
+import { findSameClassDuplicateStudents } from '@/features/admin/utils/opsInputGuards';
 import {
   buildCourseDurationPreset,
   computeCourseExpirationInfo,
@@ -61,6 +62,7 @@ export interface StudentDetailDrawerProps {
   catalogLoading: boolean;
   onRetryCatalog: () => void;
   classesList: KtnClassItem[];
+  allStudents?: KtnStudentRecord[];
   actionError: string | null;
   onClearError: () => void;
   isGrantingCourse: boolean;
@@ -126,6 +128,7 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
   catalogLoading,
   onRetryCatalog,
   classesList,
+  allStudents = [],
   actionError,
   onClearError,
   isGrantingCourse,
@@ -151,6 +154,7 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
   isOpsManager = false,
 }) => {
   const { lang, tr } = useI18n();
+  const isDemoMode = useUiStore((s) => s.isDemoMode);
   const durationUnitOptions = useMemo(() => getCourseDurationUnitOptions(lang), [lang]);
   const durationPresetOptions = useMemo(() => getCourseDurationPresetOptions(lang), [lang]);
 
@@ -191,6 +195,7 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
   const [lifecycleReason, setLifecycleReason] = useState('');
   const [deleteConfirmChecked, setDeleteConfirmChecked] = useState(false);
   const [resetPasswordInput, setResetPasswordInput] = useState('12345678');
+  const [confirmResetPwd, setConfirmResetPwd] = useState(false);
   const [isResettingPassword, setIsResettingPassword] = useState(false);
   const [resetPasswordFeedback, setResetPasswordFeedback] = useState<{
     ok: boolean;
@@ -237,6 +242,7 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
     setDeleteConfirmChecked(false);
     setLastLifecycleFeedback(null);
     setResetPasswordInput('12345678');
+    setConfirmResetPwd(false);
     setResetPasswordFeedback(null);
   }, [student?.email]);
 
@@ -586,8 +592,12 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
     }
     onClearError();
     try {
+      const prevPrimary = currentClassCode.toUpperCase();
+      const remainingSecondary = selectedEnrolledClasses
+        .map((c) => c.trim().toUpperCase())
+        .filter((c) => Boolean(c) && c !== prevPrimary);
       const nextEnrolled = Array.from(
-        new Set([selectedClassCode.toUpperCase(), ...selectedEnrolledClasses])
+        new Set([selectedClassCode.toUpperCase(), ...remainingSecondary])
       );
       await onAssignClass({
         email: student.email,
@@ -991,7 +1001,7 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                           </span>
                         )}
                       </div>
-                      {student.consultation_id && onOpenConsultation && (
+                      {!isOpsManager && student.consultation_id && onOpenConsultation && (
                         <button
                           type="button"
                           data-testid="drawer-open-consultation-btn"
@@ -1041,6 +1051,26 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                       onChange={(e) => setEditName(e.target.value)}
                       className="mt-1 w-full rounded-lg border border-stone-300 px-2.5 py-1.5 text-xs font-semibold"
                     />
+                    {(() => {
+                      const dupes = findSameClassDuplicateStudents(
+                        editName,
+                        currentClassCode,
+                        allStudents,
+                        student.email
+                      );
+                      if (dupes.length === 0) return null;
+                      return (
+                        <p
+                          data-testid="drawer-profile-duplicate-warning"
+                          className="mt-1 rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-950"
+                        >
+                          {tr(
+                            `Lớp ${currentClassCode} đã có học viên trùng tên (${dupes.map((d) => d.email || d.code).join(', ')}).`,
+                            `Class ${currentClassCode} already has a student with the same name (${dupes.map((d) => d.email || d.code).join(', ')}).`
+                          )}
+                        </p>
+                      );
+                    })()}
                   </div>
                   <div>
                     <label className="block text-[11px] font-bold text-stone-700">
@@ -1116,20 +1146,22 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                         placeholder={tr('Nhập mã hội thoại...', 'Enter thread ref...')}
                         className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-2 py-1.5 font-mono text-xs font-semibold"
                       />
-                      <button
-                        type="button"
-                        data-testid="drawer-link-consultation-btn"
-                        disabled={
-                          !editConsultationId.trim() ||
-                          !String(student.code || '').trim() ||
-                          isLinkingConsultation
-                        }
-                        onClick={() => void handleLinkConsultationClick()}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-sky-300 bg-sky-100 px-2 py-1 text-[11px] font-bold text-sky-950 hover:bg-sky-200 disabled:opacity-40"
-                      >
-                        <Link2 className="h-3 w-3" />
-                        <span>{tr('Liên kết hội thoại', 'Link thread')}</span>
-                      </button>
+                      {!isOpsManager && (
+                        <button
+                          type="button"
+                          data-testid="drawer-link-consultation-btn"
+                          disabled={
+                            !editConsultationId.trim() ||
+                            !String(student.code || '').trim() ||
+                            isLinkingConsultation
+                          }
+                          onClick={() => void handleLinkConsultationClick()}
+                          className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-sky-300 bg-sky-100 px-2 py-1 text-[11px] font-bold text-sky-950 hover:bg-sky-200 disabled:opacity-40"
+                        >
+                          <Link2 className="h-3 w-3" />
+                          <span>{tr('Liên kết hội thoại', 'Link thread')}</span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -2086,6 +2118,30 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                     <strong>{tr('không thay đổi', 'remain unchanged')}</strong>.
                   </p>
                 )}
+              {(() => {
+                const targetClass =
+                  selectedClassCode && selectedClassCode.toUpperCase() !== currentClassCode.toUpperCase()
+                    ? selectedClassCode
+                    : '';
+                const dupes = findSameClassDuplicateStudents(
+                  student.name,
+                  targetClass,
+                  allStudents,
+                  student.email
+                );
+                if (dupes.length === 0) return null;
+                return (
+                  <p
+                    data-testid="drawer-assign-class-duplicate-warning"
+                    className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-950"
+                  >
+                    {tr(
+                      `Cảnh báo: Lớp ${targetClass} đã có học viên trùng tên "${student.name}" (${dupes.map((d) => d.email || d.code).join(', ')}).`,
+                      `Warning: Class ${targetClass} already has a student named "${student.name}" (${dupes.map((d) => d.email || d.code).join(', ')}).`
+                    )}
+                  </p>
+                );
+              })()}
             </form>
 
             {/* Optional Multi-Class Enrollment Checkboxes */}
@@ -2141,6 +2197,23 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                       );
                     })}
                 </div>
+                {(() => {
+                  const multiDupes = selectedEnrolledClasses.flatMap((cc) =>
+                    findSameClassDuplicateStudents(student.name, cc, allStudents, student.email)
+                  );
+                  if (multiDupes.length === 0) return null;
+                  return (
+                    <p
+                      data-testid="drawer-multiclass-duplicate-warning"
+                      className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-950"
+                    >
+                      {tr(
+                        `Lưu ý: Đã có học viên trùng tên ở lớp ${Array.from(new Set(multiDupes.map((d) => d.classCode))).join(', ')}.`,
+                        `Note: Duplicate student name detected in ${Array.from(new Set(multiDupes.map((d) => d.classCode))).join(', ')}.`
+                      )}
+                    </p>
+                  );
+                })()}
                 <div className="flex justify-end">
                   <button
                     type="button"
@@ -2222,22 +2295,24 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                   {syncBreakdown.classLabel}
                 </span>
               </div>
-              <button
-                type="button"
-                data-testid="drawer-resync-student-btn"
-                disabled={isResyncing}
-                onClick={() => onResyncStudent(student)}
-                className={`inline-flex min-h-[28px] shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
-                  syncBreakdown.needsAttention
-                    ? 'bg-red-800 text-white hover:bg-red-900'
-                    : 'border border-stone-200 bg-white text-stone-700 hover:bg-stone-100'
-                }`}
-              >
-                <RefreshCw
-                  className={`h-3 w-3 ${isResyncing ? 'animate-spin' : ''}`}
-                />
-                <span>{tr('Cập nhật lại', 'Refresh')}</span>
-              </button>
+              {!isOpsManager && (
+                <button
+                  type="button"
+                  data-testid="drawer-resync-student-btn"
+                  disabled={isResyncing}
+                  onClick={() => onResyncStudent(student)}
+                  className={`inline-flex min-h-[28px] shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                    syncBreakdown.needsAttention
+                      ? 'bg-red-800 text-white hover:bg-red-900'
+                      : 'border border-stone-200 bg-white text-stone-700 hover:bg-stone-100'
+                  }`}
+                >
+                  <RefreshCw
+                    className={`h-3 w-3 ${isResyncing ? 'animate-spin' : ''}`}
+                  />
+                  <span>{tr('Cập nhật lại', 'Refresh')}</span>
+                </button>
+              )}
             </div>
 
             {student.last_sync_error && (
@@ -2285,7 +2360,10 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                 type="text"
                 data-testid="drawer-reset-password-input"
                 value={resetPasswordInput}
-                onChange={(e) => setResetPasswordInput(e.target.value)}
+                onChange={(e) => {
+                  setResetPasswordInput(e.target.value);
+                  setConfirmResetPwd(false);
+                }}
                 placeholder="12345678"
                 className="w-full rounded-xl border border-stone-300 px-3 py-1.5 font-mono text-xs font-bold text-stone-900 sm:w-44"
               />
@@ -2297,24 +2375,41 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                   (resetPasswordInput.trim().length > 0 && resetPasswordInput.trim().length < 6)
                 }
                 onClick={async () => {
+                  if (!confirmResetPwd) {
+                    setConfirmResetPwd(true);
+                    setResetPasswordFeedback(null);
+                    return;
+                  }
                   const targetPwd = resetPasswordInput.trim() || '12345678';
                   setIsResettingPassword(true);
                   setResetPasswordFeedback(null);
                   try {
-                    const res = await ktnApi.resetUserPassword({
-                      email: student.email,
-                      role: 'student',
-                      newPassword: targetPwd,
-                    });
-                    setResetPasswordFeedback({
-                      ok: true,
-                      message:
-                        res.message ||
-                        tr(
-                          `Đã đặt lại mật khẩu cho ${student.code || student.email} thành "${targetPwd}".`,
-                          `Password reset for ${student.code || student.email} to "${targetPwd}".`
+                    if (isDemoMode) {
+                      await new Promise((r) => setTimeout(r, 250));
+                      setResetPasswordFeedback({
+                        ok: true,
+                        message: tr(
+                          `[Dùng thử] Đã mô phỏng đặt lại mật khẩu cho ${student.code || student.email} thành "${targetPwd}".`,
+                          `[Demo] Simulated password reset for ${student.code || student.email} to "${targetPwd}".`
                         ),
-                    });
+                      });
+                    } else {
+                      const res = await ktnApi.resetUserPassword({
+                        email: student.email,
+                        role: 'student',
+                        newPassword: targetPwd,
+                      });
+                      setResetPasswordFeedback({
+                        ok: true,
+                        message:
+                          res.message ||
+                          tr(
+                            `Đã đặt lại mật khẩu cho ${student.code || student.email} thành "${targetPwd}".`,
+                            `Password reset for ${student.code || student.email} to "${targetPwd}".`
+                          ),
+                      });
+                    }
+                    setConfirmResetPwd(false);
                   } catch (err: unknown) {
                     setResetPasswordFeedback({
                       ok: false,
@@ -2330,7 +2425,11 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                     setIsResettingPassword(false);
                   }
                 }}
-                className="inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-xl bg-red-800 px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs hover:bg-red-900 disabled:opacity-50"
+                className={`inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs disabled:opacity-50 ${
+                  confirmResetPwd
+                    ? 'bg-amber-700 hover:bg-amber-800'
+                    : 'bg-red-800 hover:bg-red-900'
+                }`}
               >
                 {isResettingPassword ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -2338,7 +2437,9 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                   <KeyRound className="h-3.5 w-3.5" />
                 )}
                 <span>
-                  {resetPasswordInput.trim() && resetPasswordInput.trim() !== '12345678'
+                  {confirmResetPwd
+                    ? tr('Xác nhận đặt lại', 'Confirm reset')
+                    : resetPasswordInput.trim() && resetPasswordInput.trim() !== '12345678'
                     ? tr(
                         `Đặt lại mật khẩu (${resetPasswordInput.trim()})`,
                         `Reset password (${resetPasswordInput.trim()})`
@@ -2346,6 +2447,16 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                     : tr('Đặt lại mật khẩu (12345678)', 'Reset password (12345678)')}
                 </span>
               </button>
+              {confirmResetPwd && !isResettingPassword && (
+                <button
+                  type="button"
+                  data-testid="drawer-reset-password-cancel-btn"
+                  onClick={() => setConfirmResetPwd(false)}
+                  className="inline-flex min-h-[34px] items-center justify-center rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-100"
+                >
+                  {tr('Hủy', 'Cancel')}
+                </button>
+              )}
             </div>
             {resetPasswordFeedback && (
               <div
@@ -2788,6 +2899,9 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                           setPendingLifecycleAction(null);
                           setLifecycleReason('');
                           setDeleteConfirmChecked(false);
+                          if (actionToRun === 'delete') {
+                            onClose();
+                          }
                         } catch {
                           // Error displayed via actionError
                         }

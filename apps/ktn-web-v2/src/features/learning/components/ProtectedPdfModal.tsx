@@ -15,131 +15,13 @@ import { useI18n } from '@/i18n';
 import { useAuthStore } from '@/stores/useAuthStore';
 import type { KtnLearningMaterial } from '@/types/ktn.types';
 import { buildLearnerWatermarkLines } from '../utils/watermark';
-
-const PDFJS_CDN_SOURCES = [
-  {
-    lib: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
-    worker: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
-  },
-  {
-    lib: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',
-    worker: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js',
-  },
-  {
-    lib: 'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js',
-    worker: 'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js',
-  },
-];
-
-const MAX_PDF_CANVAS_PIXELS = 12_582_912;
-
-interface PdfJsPageViewport {
-  width: number;
-  height: number;
-}
-
-interface PdfJsPage {
-  getViewport: (opts: { scale: number }) => PdfJsPageViewport;
-  render: (opts: {
-    canvasContext: CanvasRenderingContext2D;
-    viewport: PdfJsPageViewport;
-  }) => { promise: Promise<void>; cancel?: () => void };
-  cleanup?: () => void;
-}
-
-interface PdfJsDocument {
-  numPages: number;
-  getPage: (pageNumber: number) => Promise<PdfJsPage>;
-  destroy?: () => Promise<void> | void;
-}
-
-interface PdfJsLibGlobal {
-  GlobalWorkerOptions: { workerSrc: string };
-  getDocument: (src: {
-    url: string;
-    rangeChunkSize?: number;
-    disableAutoFetch?: boolean;
-    disableStream?: boolean;
-  }) => { promise: Promise<PdfJsDocument>; destroy?: () => Promise<void> | void };
-}
-
-let pdfJsLoadPromise: Promise<PdfJsLibGlobal> | null = null;
-
-function loadPdfJsScript(libUrl: string, workerUrl: string): Promise<PdfJsLibGlobal> {
-  return new Promise<PdfJsLibGlobal>((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = libUrl;
-    script.async = true;
-    script.crossOrigin = 'anonymous';
-    script.onload = () => {
-      const loaded = (window as unknown as { pdfjsLib?: PdfJsLibGlobal }).pdfjsLib;
-      if (loaded) {
-        loaded.GlobalWorkerOptions.workerSrc = workerUrl;
-        resolve(loaded);
-      } else {
-        reject(new Error('pdfjsLib unavailable after script load'));
-      }
-    };
-    script.onerror = () => {
-      script.remove();
-      reject(new Error(`CDN failed: ${libUrl}`));
-    };
-    document.head.appendChild(script);
-  });
-}
-
-function loadPdfJsFromCdn(): Promise<PdfJsLibGlobal> {
-  if (typeof window === 'undefined') {
-    return Promise.reject(new Error('PDF viewer requires browser environment'));
-  }
-  const existing = (window as unknown as { pdfjsLib?: PdfJsLibGlobal }).pdfjsLib;
-  if (existing) {
-    existing.GlobalWorkerOptions.workerSrc = PDFJS_CDN_SOURCES[0].worker;
-    return Promise.resolve(existing);
-  }
-  if (pdfJsLoadPromise) return pdfJsLoadPromise;
-
-  pdfJsLoadPromise = (async () => {
-    for (const source of PDFJS_CDN_SOURCES) {
-      try {
-        return await loadPdfJsScript(source.lib, source.worker);
-      } catch {
-        // try next fallback CDN mirror
-      }
-    }
-    pdfJsLoadPromise = null;
-    throw new Error('Không tải được tài liệu. Vui lòng thử lại.');
-  })();
-  return pdfJsLoadPromise;
-}
-
-function paintCanvasWatermarks(
-  ctx: CanvasRenderingContext2D,
-  width: number,
-  height: number,
-  primaryLine: string,
-  secondaryLine: string
-) {
-  ctx.save();
-  const baseFont = Math.max(13, Math.round(width / 38));
-  ctx.font = `700 ${baseFont}px sans-serif`;
-  ctx.fillStyle = 'rgba(153, 27, 27, 0.16)';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-
-  const bandYFractions = [0.22, 0.5, 0.78];
-  for (const frac of bandYFractions) {
-    ctx.save();
-    ctx.translate(width / 2, height * frac);
-    ctx.rotate(-0.32);
-    ctx.fillText(`HỌC VIỆN KHỔNG TỬ NHÍ · ${primaryLine}`, 0, -baseFont * 0.65);
-    ctx.fillStyle = 'rgba(28, 25, 23, 0.14)';
-    ctx.font = `600 ${Math.max(11, baseFont - 2)}px monospace`;
-    ctx.fillText(secondaryLine, 0, baseFont * 0.75);
-    ctx.restore();
-  }
-  ctx.restore();
-}
+import {
+  loadCachedPdfDocument,
+  MAX_PDF_CANVAS_PIXELS,
+  paintCanvasWatermarks,
+  type PdfJsDocument,
+  type PdfJsPage,
+} from '../lib/pdfCanvasEngine';
 
 interface ProtectedPdfModalProps {
   material: KtnLearningMaterial | null;
@@ -199,14 +81,7 @@ export const ProtectedPdfModal: React.FC<ProtectedPdfModalProps> = ({
     setIsLoadingDoc(true);
     setErrorMsg(null);
     try {
-      const pdfjsLib = await loadPdfJsFromCdn();
-      const loadingTask = pdfjsLib.getDocument({
-        url: cleanPdfUrl,
-        rangeChunkSize: 65536,
-        disableAutoFetch: true,
-        disableStream: false,
-      });
-      const doc = await loadingTask.promise;
+      const doc = await loadCachedPdfDocument(cleanPdfUrl);
       pdfDocRef.current = doc;
       const total = Math.max(1, Number(doc.numPages || 1));
       setNumPages(total);
@@ -230,11 +105,6 @@ export const ProtectedPdfModal: React.FC<ProtectedPdfModalProps> = ({
     return () => {
       try {
         renderTaskRef.current?.cancel?.();
-      } catch {
-        // ignore
-      }
-      try {
-        pdfDocRef.current?.destroy?.();
       } catch {
         // ignore
       }

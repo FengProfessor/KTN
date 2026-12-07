@@ -7,6 +7,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { TextEncoder as NodeTextEncoder, TextDecoder as NodeTextDecoder } from 'node:util';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { draftConsultationExamples, draftConsultationPolicy } from '../../../consultation-examples.mjs';
+import { HSK3_COURSE_ID, HSK3_SBT_CURRICULUM } from '../../../hsk-homework-curriculum.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -65,6 +66,21 @@ const DEFAULT_LOCAL_CATALOG_COURSES = [
     bundle_course_ids: [],
     active: true,
     sort_order: 2
+  },
+  {
+    course_id: HSK3_COURSE_ID,
+    code: 'HSK3-30',
+    title: 'Khóa học Tiêu Chuẩn New HSK 3 (3.0)',
+    short_title: 'HSK3 3.0',
+    badge: 'TIÊU CHUẨN MỚI 3.0',
+    age_group: 'Mọi lứa tuổi',
+    lessons_count: 18,
+    price: 360000,
+    old_price: 600000,
+    is_bundle: false,
+    bundle_course_ids: [],
+    active: true,
+    sort_order: 3
   },
   {
     course_id: '65e7636a0a1b61000825c2ef',
@@ -260,6 +276,7 @@ const DEFAULT_LOCAL_GUIDANCE_CONFIG = {
   course_ids: [
     '6adadba969897b0002482ca5',
     '6af2d9719a8b000002ad4bc0',
+    HSK3_COURSE_ID,
     '65e7636a0a1b61000825c2ef',
     '65e769bd637339000870618f',
     'HSK_MINI',
@@ -272,6 +289,7 @@ const DEFAULT_LOCAL_GUIDANCE_CONFIG = {
   duration_presets: {
     '6adadba969897b0002482ca5': '3m',
     '6af2d9719a8b000002ad4bc0': '3m',
+    [HSK3_COURSE_ID]: '3m',
     '65e7636a0a1b61000825c2ef': '3m',
     '65e769bd637339000870618f': '3m',
     HSK_MINI: '3m',
@@ -456,6 +474,8 @@ export function createLocalWorkerHarness() {
           has_online_courses: true,
           online_courses: [
             { id: '6adadba969897b0002482ca5', code: 'HSK1-30', title: 'Khóa học Tiêu Chuẩn New HSK 1 (3.0)', shortTitle: 'HSK1 3.0' },
+            { id: '6af2d9719a8b000002ad4bc0', code: 'HSK2-30', title: 'Khóa học Tiêu Chuẩn New HSK 2 (3.0)', shortTitle: 'HSK2 3.0' },
+            { id: HSK3_COURSE_ID, code: 'HSK3-30', title: 'Khóa học Tiêu Chuẩn New HSK 3 (3.0)', shortTitle: 'HSK3 3.0' },
             { id: '65e7704a9ea90c00080d5195', code: 'CFK-01', title: 'Chinese For Kids (Khóa học cho bé 5 – 6 tuổi)', shortTitle: 'Chinese For Kids' }
           ],
           updated_at: new Date().toISOString()
@@ -473,6 +493,8 @@ export function createLocalWorkerHarness() {
           has_online_courses: true,
           online_courses: [
             { id: '6adadba969897b0002482ca5', code: 'HSK1-30', title: 'Khóa học Tiêu Chuẩn New HSK 1 (3.0)', shortTitle: 'HSK1 3.0' },
+            { id: '6af2d9719a8b000002ad4bc0', code: 'HSK2-30', title: 'Khóa học Tiêu Chuẩn New HSK 2 (3.0)', shortTitle: 'HSK2 3.0' },
+            { id: HSK3_COURSE_ID, code: 'HSK3-30', title: 'Khóa học Tiêu Chuẩn New HSK 3 (3.0)', shortTitle: 'HSK3 3.0' },
             { id: '65e7704a9ea90c00080d5195', code: 'CFK-01', title: 'Chinese For Kids (Khóa học cho bé 5 – 6 tuổi)', shortTitle: 'Chinese For Kids' }
           ],
           updated_at: new Date().toISOString()
@@ -515,6 +537,7 @@ export function createLocalWorkerHarness() {
           phone: '0901112233',
           specialty: 'Chuyên gia YCT & Phản xạ Giao tiếp',
           assigned_classes: ['YCT2-04', 'YCT3-02'],
+          assigned_courses: ['6adadba969897b0002482ca5', '6af2d9719a8b000002ad4bc0', HSK3_COURSE_ID, '65e7704a9ea90c00080d5195'],
           active: true
         },
         {
@@ -1320,10 +1343,14 @@ export function createLocalWorkerHarness() {
       permissionsByUid: {
         'a5782fcf-a0a5-469c-89bc-ed79cd2c1f68': [
           '6adadba969897b0002482ca5',
+          '6af2d9719a8b000002ad4bc0',
+          HSK3_COURSE_ID,
           '65e7704a9ea90c00080d5195'
         ],
         'bc21991c-ce9b-465d-b85f-dbb1821e51a9': [
           '6adadba969897b0002482ca5',
+          '6af2d9719a8b000002ad4bc0',
+          HSK3_COURSE_ID,
           '65e7704a9ea90c00080d5195'
         ],
         '22222222-3333-4444-5555-666666666662': [],
@@ -3325,6 +3352,27 @@ export function createLocalWorkerHarness() {
 
       if ((p.endsWith('/prod/unit') || p.endsWith('/prod/courses/units')) && method === 'GET') {
         const cid = u.searchParams.get('course') || '6adadba969897b0002482ca5';
+        if (cid.toLowerCase() === HSK3_COURSE_ID) {
+          const units = HSK3_SBT_CURRICULUM.map((m, idx) => ({
+            _id: `6b03000000000000000001${String(m.lessonNum).padStart(2, '0')}`,
+            id: `6b03000000000000000001${String(m.lessonNum).padStart(2, '0')}`,
+            index: idx,
+            num: m.lessonNum,
+            lessonNumber: m.lessonNum,
+            course: cid,
+            section: '6b03000000000000000000b1',
+            title: `Bài ${m.lessonNum}: ${m.titleZh}`,
+            type: 'video',
+            video: '',
+            videoId: '',
+            streamUrl: '',
+            duration: '15:00'
+          }));
+          return new Response(JSON.stringify(units), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' }
+          });
+        }
         if (cid === '6adadba969897b0002482ca5') {
           if (hsk1MappingTable.length > 0) {
             const units = hsk1MappingTable.map((m, uIdx) => {
@@ -3549,6 +3597,85 @@ export function createLocalWorkerHarness() {
       u.hostname.endsWith('.test') ||
       (u.hostname === 'd21acfi38wn3iy.cloudfront.net' && u.pathname.startsWith('/resource/documents/'))
     ) {
+      if (u.hostname === 'd21acfi38wn3iy.cloudfront.net') {
+        const matchLocalAsset = u.pathname.match(/^\/resource\/documents\/[^/]+\/(hsk[123])-3\.0\/(.+)$/i);
+        if (matchLocalAsset) {
+          const courseFolder = matchLocalAsset[1].toLowerCase();
+          const localBaseDir = path.resolve(REPO_ROOT, 'assets', courseFolder);
+          const relParts = matchLocalAsset[2]
+            .split('/')
+            .filter(Boolean)
+            .map((seg) => {
+              try {
+                return decodeURIComponent(seg);
+              } catch {
+                return seg;
+              }
+            });
+          const candidatePath = path.resolve(localBaseDir, ...relParts);
+          if (candidatePath.startsWith(localBaseDir + path.sep) && fs.existsSync(candidatePath) && fs.statSync(candidatePath).isFile()) {
+            const totalSize = fs.statSync(candidatePath).size;
+            const ext = path.extname(candidatePath).toLowerCase();
+            const contentType = ext === '.pdf' ? 'application/pdf' : ext === '.mp3' ? 'audio/mpeg' : 'application/octet-stream';
+            const cleanInitHeaders =
+              init?.headers && typeof init.headers.entries === 'function'
+                ? Object.fromEntries(init.headers.entries())
+                : (init?.headers || {});
+            const rangeHeader = String(cleanInitHeaders.Range || cleanInitHeaders.range || '').trim();
+            const reqMethod = String(init?.method || 'GET').toUpperCase();
+
+            if (rangeHeader) {
+              const rangeMatch = rangeHeader.match(/^bytes=(\d*)-(\d*)$/i);
+              if (rangeMatch) {
+                let start = rangeMatch[1] ? Number(rangeMatch[1]) : 0;
+                let end = rangeMatch[2] ? Number(rangeMatch[2]) : totalSize - 1;
+                if (!rangeMatch[1] && rangeMatch[2]) {
+                  const suffixLen = Number(rangeMatch[2]);
+                  start = Math.max(0, totalSize - suffixLen);
+                  end = totalSize - 1;
+                }
+                end = Math.min(totalSize - 1, end);
+                if (start < 0 || start >= totalSize || end < start) {
+                  return new Response(null, {
+                    status: 416,
+                    headers: { 'Content-Range': `bytes */${totalSize}` }
+                  });
+                }
+                const chunkLen = end - start + 1;
+                let sliceBuf = null;
+                if (reqMethod !== 'HEAD') {
+                  sliceBuf = Buffer.allocUnsafe(chunkLen);
+                  const fd = fs.openSync(candidatePath, 'r');
+                  try {
+                    fs.readSync(fd, sliceBuf, 0, chunkLen, start);
+                  } finally {
+                    fs.closeSync(fd);
+                  }
+                }
+                return new Response(sliceBuf, {
+                  status: 206,
+                  headers: {
+                    'Content-Type': contentType,
+                    'Content-Length': String(chunkLen),
+                    'Content-Range': `bytes ${start}-${end}/${totalSize}`,
+                    'Accept-Ranges': 'bytes'
+                  }
+                });
+              }
+            }
+
+            const body = reqMethod === 'HEAD' ? null : fs.readFileSync(candidatePath);
+            return new Response(body, {
+              status: 200,
+              headers: {
+                'Content-Type': contentType,
+                'Content-Length': String(totalSize),
+                'Accept-Ranges': 'bytes'
+              }
+            });
+          }
+        }
+      }
       const cleanInit = { ...init };
       delete cleanInit.cf;
       if (cleanInit.headers && typeof cleanInit.headers.entries === 'function') {
@@ -3655,6 +3782,7 @@ export function createLocalWorkerHarness() {
     IZTEACH_ADMIN_EMAIL: 'hocvienkhongtunhi123@gmail.com',
     IZTEACH_ADMIN_PASSWORD: 'Ktn@2026!AdminPassword',
     KTN_STAFF_AND_TEST_PASSWORD: 'Ktn@2026!',
+    KTN_QA_PASS: 'ktn-session-verify',
     KTN_SESSION_SECRET: 'ktn-v2-local-hmac-secret-2026',
     KTN_WEBHOOK_SECRET: 'mock-webhook-secret-2026',
     KTN_CONSULTATIONS_ENABLED: 'true',

@@ -179,6 +179,7 @@ describe('Multi-Role Tuition UI & Notification Deep-Links', () => {
     );
 
     fireEvent.click(screen.getByTestId('tuition-mark-full-btn'));
+    fireEvent.click(screen.getByTestId('tuition-mark-full-confirm-btn'));
     await waitFor(() =>
       expect(markFullSpy).toHaveBeenCalledWith('YCT2-04', {
         markedFullyPaid: true,

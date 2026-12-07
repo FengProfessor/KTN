@@ -1,0 +1,1688 @@
+{
+  "key": "sgk:6b0300000000000000000003:6",
+  "courseId": "6b0300000000000000000003",
+  "lessonNum": 6,
+  "overlay": {
+    "key": "sgk:6b0300000000000000000003:6",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 6,
+    "documentMode": "sgk",
+    "titleVi": "SGK Bài 6: 高铁上还可以点外卖 — Trên tàu cao tốc vẫn có thể đặt đồ ăn giao tận nơi",
+    "pages": [
+      {
+        "pdfPage": 60,
+        "printedPage": 48,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.048 · Bài khoá 1 & Từ mới 1",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l06-sgk-bk1",
+            "label": "Nghe Bài khoá 1",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 29.84
+            },
+            "trackMatch": "06-1.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l06-sgk-tm1",
+            "label": "Nghe Từ mới 1",
+            "align": "center",
+            "pos": {
+              "x": 79.0,
+              "y": 49.0
+            },
+            "trackMatch": "06-2.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l06-bk1-l1",
+            "trackMatch": "06-1.mp3",
+            "startSec": 0.67,
+            "endSec": 2.84,
+            "rect": {
+              "x": 15.73,
+              "y": 35.22,
+              "w": 30.55,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "家月,咱们该买去上海的",
+            "pinyin": "jiā yuè , zán men gāi mǎi qù shàng hǎi de",
+            "textVi": "Lý Văn: Gia Nguyệt, chúng ta nên mua vé đi Thượng Hải rồi. Em dự định đi bằng phương tiện gì?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk1-l2",
+            "trackMatch": "06-1.mp3",
+            "startSec": 2.84,
+            "endSec": 5.3,
+            "rect": {
+              "x": 15.64,
+              "y": 37.68,
+              "w": 30.55,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "票了。你打算怎么去上海",
+            "pinyin": "piào le 。 nǐ dǎ suàn zěn me qù shàng hǎi",
+            "textVi": "Lý Văn: Gia Nguyệt, chúng ta nên mua vé đi Thượng Hải rồi. Em dự định đi bằng phương tiện gì?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk1-l3",
+            "trackMatch": "06-1.mp3",
+            "startSec": 5.3,
+            "endSec": 6.92,
+            "rect": {
+              "x": 15.55,
+              "y": 40.33,
+              "w": 7.16,
+              "h": 1.95
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "我还",
+            "pinyin": "wǒ hái",
+            "textVi": "Lý Văn: Gia Nguyệt, chúng ta nên mua vé đi Thượng Hải rồi. Em dự định đi bằng phương tiện gì?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk1-l4",
+            "trackMatch": "06-1.mp3",
+            "startSec": 6.92,
+            "endSec": 9.62,
+            "rect": {
+              "x": 15.46,
+              "y": 44.8,
+              "w": 30.73,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "没坐过高铁,咱们坐高铁",
+            "pinyin": "méi zuò guò gāo tiě , zán men zuò gāo tiě",
+            "textVi": "Bạch Gia Nguyệt: Em chưa bao giờ đi tàu cao tốc cả. Hay là chúng mình đi bằng tàu cao tốc nhé?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk1-l5",
+            "trackMatch": "06-1.mp3",
+            "startSec": 9.62,
+            "endSec": 11.8,
+            "rect": {
+              "x": 14.26,
+              "y": 47.32,
+              "w": 22.22,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "去怎么样?没问题",
+            "pinyin": "qù zěn me yàng ? méi wèn tí",
+            "textVi": "Bạch Gia Nguyệt: Em chưa bao giờ đi tàu cao tốc cả. Hay là chúng mình đi bằng tàu cao tốc nhé?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk1-l6",
+            "trackMatch": "06-1.mp3",
+            "startSec": 11.8,
+            "endSec": 14.67,
+            "rect": {
+              "x": 15.55,
+              "y": 51.92,
+              "w": 30.46,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "从北京到上海的高铁很",
+            "pinyin": "cóng běi jīng dào shàng hǎi de gāo tiě hěn",
+            "textVi": "Lý Văn: Không vấn đề gì. Có rất nhiều chuyến tàu cao tốc từ Bắc Kinh đi Thượng Hải, rất thuận tiện. Bạch Gia Nguyệt: Được đó. Chúng mình mua vé tàu cao tốc như thế nào?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk1-l7",
+            "trackMatch": "06-1.mp3",
+            "startSec": 14.67,
+            "endSec": 17.18,
+            "rect": {
+              "x": 14.26,
+              "y": 54.44,
+              "w": 27.5,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "多,非常方便。行,",
+            "pinyin": "duō , fēi cháng fāng biàn 。 xíng ,",
+            "textVi": "Lý Văn: Không vấn đề gì. Có rất nhiều chuyến tàu cao tốc từ Bắc Kinh đi Thượng Hải, rất thuận tiện. Bạch Gia Nguyệt: Được đó. Chúng mình mua vé tàu cao tốc như thế nào?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk1-l8",
+            "trackMatch": "06-1.mp3",
+            "startSec": 17.66,
+            "endSec": 20.36,
+            "rect": {
+              "x": 15.46,
+              "y": 59.04,
+              "w": 23.29,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "怎么买高铁票?用手",
+            "pinyin": "zěn me mǎi gāo tiě piào ? yòng shǒu",
+            "textVi": "Lý Văn: Có thể mua trên ứng dụng di động. Đưa hộ chiếu của em đây, anh sẽ mua giúp cho.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk1-l9",
+            "trackMatch": "06-1.mp3",
+            "startSec": 20.36,
+            "endSec": 22.62,
+            "rect": {
+              "x": 15.64,
+              "y": 63.64,
+              "w": 30.46,
+              "h": 2.33
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "机APP就能买,给我你",
+            "pinyin": "jī APP jiù néng mǎi , gěi wǒ nǐ",
+            "textVi": "Lý Văn: Có thể mua trên ứng dụng di động. Đưa hộ chiếu của em đây, anh sẽ mua giúp cho.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk1-l10",
+            "trackMatch": "06-1.mp3",
+            "startSec": 22.62,
+            "endSec": 24.02,
+            "rect": {
+              "x": 15.46,
+              "y": 66.16,
+              "w": 25.89,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "的护照,我帮你买。",
+            "pinyin": "de hù zhào , wǒ bāng nǐ mǎi 。",
+            "textVi": "Lý Văn: Có thể mua trên ứng dụng di động. Đưa hộ chiếu của em đây, anh sẽ mua giúp cho.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk1-l11",
+            "trackMatch": "06-1.mp3",
+            "startSec": 24.84,
+            "endSec": 27.18,
+            "rect": {
+              "x": 15.37,
+              "y": 70.76,
+              "w": 30.73,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "早就听说过高铁,终于可",
+            "pinyin": "zǎo jiù tīng shuō guò gāo tiě , zhōng yú kě",
+            "textVi": "Bạch Gia Nguyệt: Em đã nghe nói về tàu cao tốc từ lâu rồi, cuối cùng cũng được đi tàu cao tốc.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk1-l12",
+            "trackMatch": "06-1.mp3",
+            "startSec": 27.18,
+            "endSec": 29.0,
+            "rect": {
+              "x": 15.55,
+              "y": 73.47,
+              "w": 15.05,
+              "h": 1.89
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "以坐上了。高",
+            "pinyin": "yǐ zuò shàng le 。 gāo",
+            "textVi": "Bạch Gia Nguyệt: Em đã nghe nói về tàu cao tốc từ lâu rồi, cuối cùng cũng được đi tàu cao tốc.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk1-l13",
+            "trackMatch": "06-1.mp3",
+            "startSec": 29.0,
+            "endSec": 31.38,
+            "rect": {
+              "x": 15.64,
+              "y": 77.88,
+              "w": 30.55,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "铁又快又舒服,你一定",
+            "pinyin": "tiě yòu kuài yòu shū fú , nǐ yí dìng",
+            "textVi": "Lý Văn: Tàu cao tốc vừa nhanh vừa thoải mái, chắc chắn em sẽ thích thôi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk1-l14",
+            "trackMatch": "06-1.mp3",
+            "startSec": 31.38,
+            "endSec": 32.16,
+            "rect": {
+              "x": 15.28,
+              "y": 80.47,
+              "w": 12.54,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "会喜欢的。",
+            "pinyin": "huì xǐ huān de 。",
+            "textVi": "Lý Văn: Tàu cao tốc vừa nhanh vừa thoải mái, chắc chắn em sẽ thích thôi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm1-w1",
+            "trackMatch": "06-2.mp3",
+            "startSec": 0.49,
+            "endSec": 1.03,
+            "rect": {
+              "x": 49.1,
+              "y": 52.43,
+              "w": 44.1,
+              "h": 2.46
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "该",
+            "pinyin": "gāi",
+            "textVi": "đtnn. nên",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm1-w2",
+            "trackMatch": "06-2.mp3",
+            "startSec": 1.56,
+            "endSec": 2.09,
+            "rect": {
+              "x": 49.1,
+              "y": 55.14,
+              "w": 44.1,
+              "h": 2.33
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "打算",
+            "pinyin": "dǎsuàn",
+            "textVi": "đgt./dt. dự định, kế hoạch",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm1-w3",
+            "trackMatch": "06-2.mp3",
+            "startSec": 2.48,
+            "endSec": 3.36,
+            "rect": {
+              "x": 49.1,
+              "y": 57.72,
+              "w": 44.1,
+              "h": 2.39
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "打算",
+            "pinyin": "dǎsuàn",
+            "textVi": "đgt./dt. dự định, kế hoạch",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm1-w4",
+            "trackMatch": "06-2.mp3",
+            "startSec": 3.75,
+            "endSec": 4.1,
+            "rect": {
+              "x": 49.1,
+              "y": 60.37,
+              "w": 44.1,
+              "h": 2.65
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "高铁",
+            "pinyin": "gāotiě",
+            "textVi": "dt. tàu cao tốc",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm1-w5",
+            "trackMatch": "06-2.mp3",
+            "startSec": 4.25,
+            "endSec": 4.6,
+            "rect": {
+              "x": 49.1,
+              "y": 63.26,
+              "w": 44.1,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "行",
+            "pinyin": "xíng",
+            "textVi": "đgt./tt. được, có thể",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm1-w6",
+            "trackMatch": "06-2.mp3",
+            "startSec": 4.93,
+            "endSec": 5.9,
+            "rect": {
+              "x": 49.1,
+              "y": 65.72,
+              "w": 44.1,
+              "h": 8.7
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "行",
+            "pinyin": "xíng",
+            "textVi": "đgt./tt. được, có thể",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm1-w7",
+            "trackMatch": "06-2.mp3",
+            "startSec": 6.22,
+            "endSec": 7.33,
+            "rect": {
+              "x": 49.1,
+              "y": 74.67,
+              "w": 44.1,
+              "h": 3.09
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "上在这里不是表示方向，而是表示实现了某个目标或愿望",
+            "pinyin": "shàng zài zhèlǐ bú shì biǎoshì fāngxiàng, érshì biǎoshì shíxiàn le mǒu gè mùbiāo huò yuànwàng",
+            "textVi": "Ghi chú ngữ pháp: từ \"上\" ở đây không biểu thị phương hướng, mà biểu thị đạt được một mục tiêu hoặc mong muốn nào đó",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm1-w8",
+            "trackMatch": "06-2.mp3",
+            "startSec": 7.6,
+            "endSec": 8.19,
+            "rect": {
+              "x": 49.1,
+              "y": 78.01,
+              "w": 44.1,
+              "h": 2.02
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "上在这里不是表示方向，而是表示实现了某个目标或愿望",
+            "pinyin": "shàng zài zhèlǐ bú shì biǎoshì fāngxiàng, érshì biǎoshì shíxiàn le mǒu gè mùbiāo huò yuànwàng",
+            "textVi": "Ghi chú ngữ pháp: từ \"上\" ở đây không biểu thị phương hướng, mà biểu thị đạt được một mục tiêu hoặc mong muốn nào đó",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm1-w9",
+            "trackMatch": "06-2.mp3",
+            "startSec": 8.58,
+            "endSec": 9.16,
+            "rect": {
+              "x": 49.1,
+              "y": 80.28,
+              "w": 44.1,
+              "h": 2.9
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "上在这里不是表示方向，而是表示实现了某个目标或愿望",
+            "pinyin": "shàng zài zhèlǐ bú shì biǎoshì fāngxiàng, érshì biǎoshì shíxiàn le mǒu gè mùbiāo huò yuànwàng",
+            "textVi": "Ghi chú ngữ pháp: từ \"上\" ở đây không biểu thị phương hướng, mà biểu thị đạt được một mục tiêu hoặc mong muốn nào đó",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 62,
+        "printedPage": 50,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.050 · Bài khoá 2 & Từ mới 2",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l06-sgk-bk2",
+            "label": "Nghe Bài khoá 2",
+            "align": "center",
+            "pos": {
+              "x": 34.0,
+              "y": 5.8
+            },
+            "trackMatch": "06-3.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l06-sgk-tm2",
+            "label": "Nghe Từ mới 2",
+            "align": "center",
+            "pos": {
+              "x": 78.0,
+              "y": 7.2
+            },
+            "trackMatch": "06-4.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l06-bk2-l1",
+            "trackMatch": "06-3.mp3",
+            "startSec": 0.78,
+            "endSec": 2.48,
+            "rect": {
+              "x": 16.36,
+              "y": 8.63,
+              "w": 24.64,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "过了前面的路口",
+            "pinyin": "guò le qián miàn de lù kǒu",
+            "textVi": "Lưu Minh: Đi qua giao lộ phía trước là tới ga tàu cao tốc rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk2-l2",
+            "trackMatch": "06-3.mp3",
+            "startSec": 2.48,
+            "endSec": 3.76,
+            "rect": {
+              "x": 16.63,
+              "y": 11.15,
+              "w": 12.27,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "就到高铁",
+            "pinyin": "jiù dào gāo tiě",
+            "textVi": "Lưu Minh: Đi qua giao lộ phía trước là tới ga tàu cao tốc rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk2-l3",
+            "trackMatch": "06-3.mp3",
+            "startSec": 3.76,
+            "endSec": 5.87,
+            "rect": {
+              "x": 16.36,
+              "y": 15.19,
+              "w": 24.64,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "站了。我看见了",
+            "pinyin": "zhàn le 。 wǒ kàn jiàn le",
+            "textVi": "Bạch Gia Nguyệt: Em thấy rồi. Sắp đến nơi rồi, đường này nhiều xe quá, anh đi cẩn thận một chút nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk2-l4",
+            "trackMatch": "06-3.mp3",
+            "startSec": 5.87,
+            "endSec": 7.19,
+            "rect": {
+              "x": 16.71,
+              "y": 17.71,
+              "w": 22.84,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "马上就到了",
+            "pinyin": "mǎ shàng jiù dào le",
+            "textVi": "Bạch Gia Nguyệt: Em thấy rồi. Sắp đến nơi rồi, đường này nhiều xe quá, anh đi cẩn thận một chút nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk2-l5",
+            "trackMatch": "06-3.mp3",
+            "startSec": 7.19,
+            "endSec": 8.82,
+            "rect": {
+              "x": 15.16,
+              "y": 20.29,
+              "w": 16.66,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "这条路车",
+            "pinyin": "zhè tiáo lù chē",
+            "textVi": "Bạch Gia Nguyệt: Em thấy rồi. Sắp đến nơi rồi, đường này nhiều xe quá, anh đi cẩn thận một chút nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk2-l6",
+            "trackMatch": "06-3.mp3",
+            "startSec": 8.82,
+            "endSec": 10.37,
+            "rect": {
+              "x": 14.98,
+              "y": 24.26,
+              "w": 26.07,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "很多,您小心点",
+            "pinyin": "hěn duō , nín xiǎo xīn diǎn",
+            "textVi": "Lưu Minh: Được. Còn một tiếng nữa, nên chắc sẽ không bị muộn đâu.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk2-l7",
+            "trackMatch": "06-3.mp3",
+            "startSec": 10.37,
+            "endSec": 13.23,
+            "rect": {
+              "x": 14.98,
+              "y": 26.84,
+              "w": 27.14,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "好,你们还有一",
+            "pinyin": "hǎo , nǐ men hái yǒu yí",
+            "textVi": "Lưu Minh: Được. Còn một tiếng nữa, nên chắc sẽ không bị muộn đâu.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk2-l8",
+            "trackMatch": "06-3.mp3",
+            "startSec": 13.23,
+            "endSec": 15.0,
+            "rect": {
+              "x": 16.27,
+              "y": 30.81,
+              "w": 23.2,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "个小时,应该不",
+            "pinyin": "gè xiǎo shí , yīng gāi bù",
+            "textVi": "Lưu Minh: Được. Còn một tiếng nữa, nên chắc sẽ không bị muộn đâu.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk2-l9",
+            "trackMatch": "06-3.mp3",
+            "startSec": 15.0,
+            "endSec": 15.73,
+            "rect": {
+              "x": 16.27,
+              "y": 33.46,
+              "w": 15.23,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "会迟到的",
+            "pinyin": "huì chí dào de",
+            "textVi": "Lưu Minh: Được. Còn một tiếng nữa, nên chắc sẽ không bị muộn đâu.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk2-l10",
+            "trackMatch": "06-3.mp3",
+            "startSec": 15.73,
+            "endSec": 18.16,
+            "rect": {
+              "x": 16.27,
+              "y": 30.81,
+              "w": 23.2,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "我发现这条路",
+            "pinyin": "wǒ fā xiàn zhè tiáo lù",
+            "textVi": "Bạch Gia Nguyệt: Em thấy con đường này nhiều xe,",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk2-l11",
+            "trackMatch": "06-3.mp3",
+            "startSec": 18.16,
+            "endSec": 19.3,
+            "rect": {
+              "x": 16.27,
+              "y": 33.46,
+              "w": 15.23,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "车多红绿",
+            "pinyin": "chē duō hóng lǜ",
+            "textVi": "Bạch Gia Nguyệt: Em thấy con đường này nhiều xe,",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk2-l12",
+            "trackMatch": "06-3.mp3",
+            "startSec": 19.3,
+            "endSec": 22.75,
+            "rect": {
+              "x": 16.18,
+              "y": 37.43,
+              "w": 52.86,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "灯也多。是啊,这条路我走过一次",
+            "pinyin": "dēng yě duō 。 shì a , zhè tiáo lù wǒ zǒu guò yī cì",
+            "textVi": "Lưu Minh: Đúng vậy, anh đã đi đường này một lần, về sau không bao giờ đi nữa.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk2-l13",
+            "trackMatch": "06-3.mp3",
+            "startSec": 22.75,
+            "endSec": 26.28,
+            "rect": {
+              "x": 16.36,
+              "y": 41.52,
+              "w": 33.95,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "后来再也不走了。那",
+            "pinyin": "hòu lái zài yě bù zǒu le 。 nà",
+            "textVi": "Bạch Gia Nguyệt: Vậy tại sao hôm nay anh lại đi đường này?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk2-l14",
+            "trackMatch": "06-3.mp3",
+            "startSec": 26.28,
+            "endSec": 30.4,
+            "rect": {
+              "x": 16.18,
+              "y": 45.49,
+              "w": 63.61,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "您今天为什么走了这条路?我一急就走错",
+            "pinyin": "nín jīn tiān wèi shén me zǒu le zhè tiáo lù ? wǒ yī jí jiù zǒu cuò",
+            "textVi": "Bạch Gia Nguyệt: Vậy tại sao hôm nay anh lại đi đường này?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk2-l15",
+            "trackMatch": "06-3.mp3",
+            "startSec": 30.4,
+            "endSec": 34.42,
+            "rect": {
+              "x": 16.18,
+              "y": 45.49,
+              "w": 63.61,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "了,如果没走错,二十分钟以前就到了。",
+            "pinyin": "le , rú guǒ méi zǒu cuò , èr shí fēn zhōng yǐ qián jiù dào le 。",
+            "textVi": "Lưu Minh: Tại anh bị cuống nên đã đi nhầm. Nếu không đi nhầm thì chúng ta đã đến từ 20 phút trước rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm2-w1",
+            "trackMatch": "06-4.mp3",
+            "startSec": 0.33,
+            "endSec": 1.92,
+            "rect": {
+              "x": 43.54,
+              "y": 10.9,
+              "w": 49.65,
+              "h": 2.33
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "路口",
+            "pinyin": "lùkǒu",
+            "textVi": "dt. giao lộ, lối rẽ, đầu đường",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm2-w2",
+            "trackMatch": "06-4.mp3",
+            "startSec": 1.97,
+            "endSec": 3.56,
+            "rect": {
+              "x": 43.54,
+              "y": 13.48,
+              "w": 49.65,
+              "h": 2.39
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "路口",
+            "pinyin": "lùkǒu",
+            "textVi": "dt. giao lộ, lối rẽ, đầu đường",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm2-w3",
+            "trackMatch": "06-4.mp3",
+            "startSec": 3.61,
+            "endSec": 5.2,
+            "rect": {
+              "x": 43.54,
+              "y": 16.13,
+              "w": 49.65,
+              "h": 2.39
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "小心",
+            "pinyin": "xiǎoxīn",
+            "textVi": "đgt./tt. cẩn thận, chú ý",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm2-w4",
+            "trackMatch": "06-4.mp3",
+            "startSec": 5.25,
+            "endSec": 6.83,
+            "rect": {
+              "x": 43.54,
+              "y": 18.78,
+              "w": 49.65,
+              "h": 2.39
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "迟到",
+            "pinyin": "chídào",
+            "textVi": "đgt. đến muộn",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm2-w5",
+            "trackMatch": "06-4.mp3",
+            "startSec": 6.88,
+            "endSec": 8.47,
+            "rect": {
+              "x": 43.54,
+              "y": 21.42,
+              "w": 49.65,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "红绿灯",
+            "pinyin": "hónglǜdēng",
+            "textVi": "dt. đèn giao thông, đèn xanh đèn đỏ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm2-w6",
+            "trackMatch": "06-4.mp3",
+            "startSec": 8.52,
+            "endSec": 10.11,
+            "rect": {
+              "x": 43.54,
+              "y": 23.88,
+              "w": 49.65,
+              "h": 2.02
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "红绿灯",
+            "pinyin": "hónglǜdēng",
+            "textVi": "dt. đèn giao thông, đèn xanh đèn đỏ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm2-w7",
+            "trackMatch": "06-4.mp3",
+            "startSec": 10.16,
+            "endSec": 11.75,
+            "rect": {
+              "x": 43.54,
+              "y": 26.15,
+              "w": 49.65,
+              "h": 2.14
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "后来",
+            "pinyin": "hòulái",
+            "textVi": "dt. sau đó, về sau",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm2-w8",
+            "trackMatch": "06-4.mp3",
+            "startSec": 11.8,
+            "endSec": 13.39,
+            "rect": {
+              "x": 43.54,
+              "y": 28.54,
+              "w": 49.65,
+              "h": 2.08
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "急",
+            "pinyin": "jí",
+            "textVi": "tt./đgt. gấp, lo lắng",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm2-w9",
+            "trackMatch": "06-4.mp3",
+            "startSec": 13.44,
+            "endSec": 15.03,
+            "rect": {
+              "x": 43.54,
+              "y": 30.88,
+              "w": 49.65,
+              "h": 2.39
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "如果",
+            "pinyin": "rúguǒ",
+            "textVi": "liên. nếu",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm2-w10",
+            "trackMatch": "06-4.mp3",
+            "startSec": 15.08,
+            "endSec": 16.66,
+            "rect": {
+              "x": 43.54,
+              "y": 33.52,
+              "w": 49.65,
+              "h": 3.09
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "以前",
+            "pinyin": "yǐqián",
+            "textVi": "dt. trước đây",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm2-w11",
+            "trackMatch": "06-4.mp3",
+            "startSec": 16.71,
+            "endSec": 18.3,
+            "rect": {
+              "x": 43.54,
+              "y": 36.86,
+              "w": 49.65,
+              "h": 3.15
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "以前",
+            "pinyin": "yǐqián",
+            "textVi": "dt. trước đây",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm2-w12",
+            "trackMatch": "06-4.mp3",
+            "startSec": 18.35,
+            "endSec": 19.94,
+            "rect": {
+              "x": 43.54,
+              "y": 40.26,
+              "w": 49.65,
+              "h": 3.78
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "以前",
+            "pinyin": "yǐqián",
+            "textVi": "dt. trước đây",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm2-w13",
+            "trackMatch": "06-4.mp3",
+            "startSec": 19.99,
+            "endSec": 21.58,
+            "rect": {
+              "x": 43.54,
+              "y": 44.3,
+              "w": 49.65,
+              "h": 3.72
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "以前",
+            "pinyin": "yǐqián",
+            "textVi": "dt. trước đây",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 63,
+        "printedPage": 51,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.051 · Bài khoá 3 & Từ mới 3",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 95.7
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l06-sgk-bk3",
+            "label": "Nghe Bài khoá 3",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 42.44
+            },
+            "trackMatch": "06-5.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l06-sgk-tm3",
+            "label": "Nghe Từ mới 3",
+            "align": "center",
+            "pos": {
+              "x": 78.0,
+              "y": 56.91
+            },
+            "trackMatch": "06-6.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l06-bk3-l1",
+            "trackMatch": "06-5.mp3",
+            "startSec": 0.32999999999999996,
+            "endSec": 4.26,
+            "rect": {
+              "x": 18.33,
+              "y": 47.89,
+              "w": 47.48,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "李文,我的耳机没电了,你有充电宝吗?",
+            "pinyin": "lǐ wén , wǒ de ěr jī méi diàn le , nǐ yǒu chōng diàn bǎo ma ?",
+            "textVi": "Bạch Gia Nguyệt: Lý Văn, tai nghe của em hết pin rồi. Anh có sạc dự phòng không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk3-l2",
+            "trackMatch": "06-5.mp3",
+            "startSec": 5.0,
+            "endSec": 10.12,
+            "rect": {
+              "x": 18.33,
+              "y": 52.17,
+              "w": 58.24,
+              "h": 2.27
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "有,这些常用的东西我都放在包里了,我给你拿。",
+            "pinyin": "yǒu , zhè xiē cháng yòng de dōng xī wǒ dōu fàng zài bāo lǐ le , wǒ gěi nǐ ná 。",
+            "textVi": "Lý Văn: Có, những đồ thường dùng anh đều để trong túi, để anh lấy cho em.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk3-l3",
+            "trackMatch": "06-5.mp3",
+            "startSec": 10.72,
+            "endSec": 12.36,
+            "rect": {
+              "x": 18.33,
+              "y": 56.71,
+              "w": 23.29,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "前面的人越来越多。",
+            "pinyin": "qián miàn de rén yuè lái yuè duō 。",
+            "textVi": "Bạch Gia Nguyệt: Phía trước ngày càng có nhiều người hơn.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk3-l4",
+            "trackMatch": "06-5.mp3",
+            "startSec": 13.4,
+            "endSec": 15.92,
+            "rect": {
+              "x": 18.33,
+              "y": 61.12,
+              "w": 24.81,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "对,马上就进高铁站",
+            "pinyin": "duì , mǎ shàng jiù jìn gāo tiě zhàn",
+            "textVi": "Lý Văn: Đúng vậy, chúng mình sắp tới ga tàu cao tốc rồi. Hãy đi cùng nhau, đừng để bị lạc nhau nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk3-l5",
+            "trackMatch": "06-5.mp3",
+            "startSec": 15.92,
+            "endSec": 17.98,
+            "rect": {
+              "x": 18.69,
+              "y": 63.71,
+              "w": 24.28,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "了,咱们一起走,别分",
+            "pinyin": "le , zán men yì qǐ zǒu , bié fēn",
+            "textVi": "Lý Văn: Đúng vậy, chúng mình sắp tới ga tàu cao tốc rồi. Hãy đi cùng nhau, đừng để bị lạc nhau nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk3-l6",
+            "trackMatch": "06-5.mp3",
+            "startSec": 17.98,
+            "endSec": 18.7,
+            "rect": {
+              "x": 18.42,
+              "y": 66.41,
+              "w": 7.07,
+              "h": 1.95
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "开。",
+            "pinyin": "kāi 。",
+            "textVi": "Lý Văn: Đúng vậy, chúng mình sắp tới ga tàu cao tốc rồi. Hãy đi cùng nhau, đừng để bị lạc nhau nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk3-l7",
+            "trackMatch": "06-5.mp3",
+            "startSec": 18.76,
+            "endSec": 21.36,
+            "rect": {
+              "x": 18.33,
+              "y": 70.64,
+              "w": 25.44,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "好,你检查一下,高铁",
+            "pinyin": "hǎo , nǐ jiǎn chá yī xià , gāo tiě",
+            "textVi": "Bạch Gia Nguyệt: Được, anh kiểm tra thử xem vé tàu cao tốc đã mang theo chưa?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk3-l8",
+            "trackMatch": "06-5.mp3",
+            "startSec": 21.36,
+            "endSec": 22.58,
+            "rect": {
+              "x": 18.51,
+              "y": 73.16,
+              "w": 17.91,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "票都拿好了吗?",
+            "pinyin": "piào dōu ná hǎo le ma ?",
+            "textVi": "Bạch Gia Nguyệt: Được, anh kiểm tra thử xem vé tàu cao tốc đã mang theo chưa?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk3-l9",
+            "trackMatch": "06-5.mp3",
+            "startSec": 23.32,
+            "endSec": 25.76,
+            "rect": {
+              "x": 18.51,
+              "y": 77.63,
+              "w": 24.81,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "不用拿票,刷护照就",
+            "pinyin": "bù yòng ná piào , shuā hù zhào jiù",
+            "textVi": "Lý Văn: Không cần cầm vé đâu, chỉ cần quét hộ chiếu của mình để vào ga.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk3-l10",
+            "trackMatch": "06-5.mp3",
+            "startSec": 25.76,
+            "endSec": 26.96,
+            "rect": {
+              "x": 18.6,
+              "y": 80.21,
+              "w": 15.14,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "能检票进站。",
+            "pinyin": "néng jiǎn piào jìn zhàn 。",
+            "textVi": "Lý Văn: Không cần cầm vé đâu, chỉ cần quét hộ chiếu của mình để vào ga.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk3-l11",
+            "trackMatch": "06-5.mp3",
+            "startSec": 27.58,
+            "endSec": 28.7,
+            "rect": {
+              "x": 18.51,
+              "y": 84.56,
+              "w": 15.32,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "去哪里检票?",
+            "pinyin": "qù nǎ lǐ jiǎn piào ?",
+            "textVi": "Bạch Gia Nguyệt: Vậy soát vé ở đâu?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk3-l12",
+            "trackMatch": "06-5.mp3",
+            "startSec": 29.64,
+            "endSec": 31.88,
+            "rect": {
+              "x": 18.51,
+              "y": 88.91,
+              "w": 24.72,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "检票口在二层,我们",
+            "pinyin": "jiǎn piào kǒu zài èr céng , wǒ men",
+            "textVi": "Lý Văn: Cửa soát vé ở tầng hai, lát nữa chúng mình sẽ đi thang máy lên.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk3-l13",
+            "trackMatch": "06-5.mp3",
+            "startSec": 31.88,
+            "endSec": 33.34,
+            "rect": {
+              "x": 18.6,
+              "y": 91.49,
+              "w": 23.29,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "一会儿坐电梯上去。",
+            "pinyin": "yī huì er zuò diàn tī shàng qù 。",
+            "textVi": "Lý Văn: Cửa soát vé ở tầng hai, lát nữa chúng mình sẽ đi thang máy lên.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm3-w1",
+            "trackMatch": "06-6.mp3",
+            "startSec": 0.4,
+            "endSec": 2.57,
+            "rect": {
+              "x": 46.68,
+              "y": 59.11,
+              "w": 46.52,
+              "h": 3.84
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "耳机",
+            "pinyin": "ěrjī",
+            "textVi": "dt. tai nghe",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm3-w2",
+            "trackMatch": "06-6.mp3",
+            "startSec": 2.82,
+            "endSec": 5.61,
+            "rect": {
+              "x": 46.68,
+              "y": 63.2,
+              "w": 46.52,
+              "h": 3.65
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "充电宝",
+            "pinyin": "chōngdiànbǎo",
+            "textVi": "dt. sạc dự phòng",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm3-w3",
+            "trackMatch": "06-6.mp3",
+            "startSec": 5.77,
+            "endSec": 8.13,
+            "rect": {
+              "x": 46.68,
+              "y": 67.11,
+              "w": 46.52,
+              "h": 3.59
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "常用",
+            "pinyin": "chángyòng",
+            "textVi": "tt./đgt. thường dùng",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm3-w4",
+            "trackMatch": "06-6.mp3",
+            "startSec": 8.59,
+            "endSec": 10.17,
+            "rect": {
+              "x": 46.68,
+              "y": 70.95,
+              "w": 46.52,
+              "h": 3.59
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "越",
+            "pinyin": "yuè",
+            "textVi": "phó. càng",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm3-w5",
+            "trackMatch": "06-6.mp3",
+            "startSec": 10.91,
+            "endSec": 13.01,
+            "rect": {
+              "x": 46.68,
+              "y": 74.8,
+              "w": 46.52,
+              "h": 3.59
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "分开",
+            "pinyin": "fēnkāi",
+            "textVi": "đgt. tách ra",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm3-w6",
+            "trackMatch": "06-6.mp3",
+            "startSec": 13.26,
+            "endSec": 15.68,
+            "rect": {
+              "x": 46.68,
+              "y": 78.64,
+              "w": 46.52,
+              "h": 3.59
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "检查",
+            "pinyin": "jiǎnchá",
+            "textVi": "đgt. kiểm tra",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm3-w7",
+            "trackMatch": "06-6.mp3",
+            "startSec": 15.82,
+            "endSec": 17.38,
+            "rect": {
+              "x": 46.68,
+              "y": 82.48,
+              "w": 46.52,
+              "h": 3.65
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "刷",
+            "pinyin": "shuā",
+            "textVi": "đgt. quét (thẻ, mã QR)",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm3-w8",
+            "trackMatch": "06-6.mp3",
+            "startSec": 17.83,
+            "endSec": 20.08,
+            "rect": {
+              "x": 46.68,
+              "y": 86.39,
+              "w": 46.52,
+              "h": 3.59
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "检票",
+            "pinyin": "jiǎnpiào",
+            "textVi": "đgt. kiểm vé",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm3-w9",
+            "trackMatch": "06-6.mp3",
+            "startSec": 20.53,
+            "endSec": 22.72,
+            "rect": {
+              "x": 46.68,
+              "y": 90.23,
+              "w": 46.52,
+              "h": 3.65
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "电梯",
+            "pinyin": "diàntī",
+            "textVi": "dt. thang máy",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 65,
+        "printedPage": 53,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.053 · Bài khoá 4 & Từ mới 4",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 4.4,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l06-sgk-bk4",
+            "label": "Nghe Bài khoá 4",
+            "align": "center",
+            "pos": {
+              "x": 72.0,
+              "y": 7.5
+            },
+            "trackMatch": "06-7.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l06-sgk-tm4",
+            "label": "Nghe Từ mới 4",
+            "align": "left",
+            "pos": {
+              "x": 76.0,
+              "y": 36.36
+            },
+            "trackMatch": "06-8.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l06-bk4-l1",
+            "trackMatch": "06-7.mp3",
+            "startSec": 1.0,
+            "endSec": 4.0,
+            "rect": {
+              "x": 22.99,
+              "y": 11.97,
+              "w": 34.58,
+              "h": 1.89
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "这次放假,我去了北京,还",
+            "pinyin": "zhè cì fàng jià , wǒ qù le běi jīng , hái",
+            "textVi": "Trong kỳ nghỉ lần này,",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk4-l2",
+            "trackMatch": "06-7.mp3",
+            "startSec": 4.0,
+            "endSec": 8.48,
+            "rect": {
+              "x": 17.34,
+              "y": 14.3,
+              "w": 40.14,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "去了上海。我是从北京南站坐高铁",
+            "pinyin": "qù le shàng hǎi 。 wǒ shì cóng běi jīng nán zhàn zuò gāo tiě",
+            "textVi": "tôi đã đến Bắc Kinh và cũng ghé thăm Thượng Hải.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk4-l3",
+            "trackMatch": "06-7.mp3",
+            "startSec": 8.48,
+            "endSec": 12.76,
+            "rect": {
+              "x": 17.52,
+              "y": 16.76,
+              "w": 40.14,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "去的上海。我觉得,坐在高铁上",
+            "pinyin": "qù de shàng hǎi 。 wǒ jué de , zuò zài gāo tiě shàng",
+            "textVi": "Tôi đi tàu cao tốc từ ga Bắc Kinh Nam đến Thượng Hải.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk4-l4",
+            "trackMatch": "06-7.mp3",
+            "startSec": 12.76,
+            "endSec": 16.4,
+            "rect": {
+              "x": 17.34,
+              "y": 19.41,
+              "w": 40.23,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "跟坐在家里的沙发上一样,又安",
+            "pinyin": "gēn zuò zài jiā lǐ de shā fā shàng yī yàng , yòu ān",
+            "textVi": "Tôi cảm thấy, ngồi trên tàu có cảm giác giống hệt như đang ngồi trên ghế sofa ở nhà vậy,",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk4-l5",
+            "trackMatch": "06-7.mp3",
+            "startSec": 16.4,
+            "endSec": 20.36,
+            "rect": {
+              "x": 17.34,
+              "y": 21.93,
+              "w": 38.61,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "静又舒服。坐累了就站一会儿,",
+            "pinyin": "jìng yòu shū fú 。 zuò lèi le jiù zhàn yī huì er ,",
+            "textVi": "vừa yên tĩnh vừa thoải mái.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk4-l6",
+            "trackMatch": "06-7.mp3",
+            "startSec": 20.82,
+            "endSec": 25.08,
+            "rect": {
+              "x": 17.25,
+              "y": 24.45,
+              "w": 38.7,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "饿了就点外卖。对,你没听错。",
+            "pinyin": "è le jiù diǎn wài mài 。 duì , nǐ méi tīng cuò 。",
+            "textVi": "Ngồi mỏi rồi thì đứng dậy một lát,",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk4-l7",
+            "trackMatch": "06-7.mp3",
+            "startSec": 25.82,
+            "endSec": 29.84,
+            "rect": {
+              "x": 17.61,
+              "y": 26.97,
+              "w": 40.05,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "高铁上可以点外卖。只需要选择",
+            "pinyin": "gāo tiě shàng kě yǐ diǎn wài mài 。 zhǐ xū yào xuǎn zé",
+            "textVi": "đói rồi thì đặt đồ ăn giao tận nơi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk4-l8",
+            "trackMatch": "06-7.mp3",
+            "startSec": 29.84,
+            "endSec": 36.8,
+            "rect": {
+              "x": 17.34,
+              "y": 29.43,
+              "w": 72.39,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "好车站和想吃的东西,到站时不用下车。服务员就会给你拿",
+            "pinyin": "hǎo chē zhàn hé xiǎng chī de dōng xī , dào zhàn shí bù yòng xià chē 。 fú wù yuán jiù huì gěi nǐ ná",
+            "textVi": "Đúng rồi, bạn không nghe nhầm đâu, bạn có thể đặt đồ ăn giao tận nơi ở trên tàu cao tốc.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk4-l9",
+            "trackMatch": "06-7.mp3",
+            "startSec": 36.8,
+            "endSec": 43.74,
+            "rect": {
+              "x": 17.43,
+              "y": 31.95,
+              "w": 72.39,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "过来。现在喜欢坐高铁的人越来越多。我爸妈来中国旅游的",
+            "pinyin": "guò lái 。 xiàn zài xǐ huān zuò gāo tiě de rén yuè lái yuè duō 。 wǒ bà mā lái zhōng guó lǚ yóu de",
+            "textVi": "Chỉ cần chọn ga bạn đến và món ăn bạn muốn, bạn không cần phải xuống tàu khi tàu đến ga, nhân viên sẽ mang đến tận chỗ cho bạn.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-bk4-l10",
+            "trackMatch": "06-7.mp3",
+            "startSec": 43.74,
+            "endSec": 47.4,
+            "rect": {
+              "x": 17.52,
+              "y": 34.53,
+              "w": 42.02,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "时候,必须带他们也坐一次高铁。",
+            "pinyin": "shí hòu , bì xū dài tā men yě zuò yī cì gāo tiě 。",
+            "textVi": "Khi bố mẹ tôi đến Trung Quốc chơi, tôi nhất định sẽ đưa họ đi thử tàu cao tốc một chuyến.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm4-w1",
+            "trackMatch": "06-8.mp3",
+            "startSec": 0.45,
+            "endSec": 2.61,
+            "rect": {
+              "x": 9.94,
+              "y": 44.86,
+              "w": 43.56,
+              "h": 3.21
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "放假",
+            "pinyin": "fàngjià",
+            "textVi": "đgt. nghỉ phép, nghỉ lễ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm4-w2",
+            "trackMatch": "06-8.mp3",
+            "startSec": 2.92,
+            "endSec": 5.17,
+            "rect": {
+              "x": 9.94,
+              "y": 48.33,
+              "w": 43.56,
+              "h": 4.03
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "沙发",
+            "pinyin": "shāfā",
+            "textVi": "dt. ghế sofa",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm4-w3",
+            "trackMatch": "06-8.mp3",
+            "startSec": 5.55,
+            "endSec": 7.86,
+            "rect": {
+              "x": 9.94,
+              "y": 52.61,
+              "w": 43.56,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "安静",
+            "pinyin": "ānjìng",
+            "textVi": "tt. yên tĩnh",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm4-w4",
+            "trackMatch": "06-8.mp3",
+            "startSec": 8.1,
+            "endSec": 10.56,
+            "rect": {
+              "x": 55.64,
+              "y": 44.86,
+              "w": 36.57,
+              "h": 3.15
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "选择",
+            "pinyin": "xuǎnzé",
+            "textVi": "đgt. chọn, lựa chọn",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm4-w5",
+            "trackMatch": "06-8.mp3",
+            "startSec": 10.85,
+            "endSec": 13.13,
+            "rect": {
+              "x": 55.64,
+              "y": 48.27,
+              "w": 36.57,
+              "h": 4.03
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "必须",
+            "pinyin": "bìxū",
+            "textVi": "phó. phải, nhất định phải",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l06-tm4-w6",
+            "trackMatch": "06-8.mp3",
+            "startSec": 13.55,
+            "endSec": 17.0,
+            "rect": {
+              "x": 9.94,
+              "y": 55.07,
+              "w": 82.27,
+              "h": 4.85
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "北京南站",
+            "pinyin": "Běijīng Nán Zhàn",
+            "textVi": "dt riêng. ga Bắc Kinh Nam",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      }
+    ]
+  },
+  "worksheet": {
+    "key": "sgk:6b0300000000000000000003:6",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 6,
+    "titleZh": "高铁上还可以点外卖",
+    "titleVi": "SGK Bài 6: Trên tàu cao tốc vẫn có thể đặt đồ ăn giao tận nơi",
+    "subtitleVi": "Nghe 4 bài khoá & 4 bảng từ mới kèm gạch chân đỏ chạy từng dòng theo giọng đọc.",
+    "sections": []
+  }
+}

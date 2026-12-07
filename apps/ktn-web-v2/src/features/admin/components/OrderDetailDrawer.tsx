@@ -362,6 +362,7 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
     () => order?.duration_preset || order?.durationPreset || 'unlimited'
   );
   const [showConfirmApproveModal, setShowConfirmApproveModal] = useState(false);
+  const [confirmRefund, setConfirmRefund] = useState(false);
 
   const currentOrderId = order?.order_id || null;
   if (currentOrderId !== trackedOrderId) {
@@ -383,6 +384,7 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
     setSelectedClassCode(order?.existing_student?.class_code || '');
     setSelectedDurationPreset(order?.duration_preset || order?.durationPreset || 'unlimited');
     setShowConfirmApproveModal(false);
+    setConfirmRefund(false);
     setLocalActionError(null);
   }
 
@@ -398,6 +400,7 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
       setSelectedClassCode('');
       setSelectedDurationPreset('unlimited');
       setShowConfirmApproveModal(false);
+      setConfirmRefund(false);
       setLocalActionError(null);
       return;
     }
@@ -419,6 +422,7 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
     setSelectedClassCode(order.existing_student?.class_code || '');
     setSelectedDurationPreset(order.duration_preset || order.durationPreset || 'unlimited');
     setShowConfirmApproveModal(false);
+    setConfirmRefund(false);
   }, [
     order?.order_id,
     order?.student_email,
@@ -600,8 +604,15 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
   const handleSaveCustomerInfo = async () => {
     const trimmedEmail = editEmail.trim().toLowerCase();
     if (trimmedEmail && !VALID_EMAIL_REGEX.test(trimmedEmail)) {
+      setLocalActionError(
+        tr(
+          'Email học viên không đúng định dạng. Vui lòng kiểm tra lại (VD: phuhuynh@gmail.com).',
+          'Invalid email format. Please check and try again (e.g. parent@example.com).'
+        )
+      );
       return;
     }
+    setLocalActionError(null);
     await onUpdateOrder({
       orderId: order.order_id,
       studentEmail: trimmedEmail,
@@ -629,14 +640,19 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
   const handlePaymentStatusChange = async (
     nextPaymentStatus: OrderPaymentDetailedStatus
   ) => {
-    const parsedAmount = Number(String(receivedAmountInput).replace(/[^\d]/g, ''));
+    const trimmedInput = String(receivedAmountInput).trim();
+    const rawDigits = trimmedInput.replace(/[^\d]/g, '');
+    const parsedAmount = rawDigits ? Number(rawDigits) : NaN;
     await onUpdateOrder({
       orderId: order.order_id,
       paymentDetailedStatus: nextPaymentStatus,
       paymentTxRef: txRefInput.trim(),
-      paymentReceivedAmount: Number.isFinite(parsedAmount)
-        ? parsedAmount
-        : order.amount,
+      paymentReceivedAmount:
+        trimmedInput === ''
+          ? undefined
+          : Number.isFinite(parsedAmount)
+            ? parsedAmount
+            : order.amount,
     });
   };
 
@@ -929,7 +945,10 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
                       readOnly={order.source === 'authenticated_student'}
                       disabled={order.source === 'authenticated_student'}
                       value={editEmail}
-                      onChange={(e) => setEditEmail(e.target.value)}
+                      onChange={(e) => {
+                        setEditEmail(e.target.value);
+                        if (localActionError) setLocalActionError(null);
+                      }}
                       placeholder={tr('phuhuynh@gmail.com', 'parent@example.com')}
                       className={`mt-1 w-full rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${
                         order.source === 'authenticated_student'
@@ -1504,19 +1523,48 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
                       {tr('Chưa thanh toán', 'Unpaid')}
                     </button>
 
-                    <button
-                      type="button"
-                      data-testid="order-payment-btn-refunded"
-                      disabled={isUpdatingOrder}
-                      onClick={() => handlePaymentStatusChange('refunded')}
-                      className={`min-h-[34px] rounded-xl px-2.5 py-1.5 text-xs font-bold transition-colors ${
-                        paymentDetailedStatus === 'refunded'
-                          ? 'bg-purple-700 text-white'
-                          : 'border border-purple-200 bg-purple-50 text-purple-900 hover:bg-purple-100'
-                      }`}
-                    >
-                      {tr('Hoàn tiền / Hủy', 'Refund / Cancel')}
-                    </button>
+                    {confirmRefund ? (
+                      <div className="inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-purple-300 bg-purple-50 px-2.5 py-1">
+                        <span className="text-[11px] font-bold text-purple-950">
+                          {tr('Xác nhận hoàn tiền / hủy đơn?', 'Confirm refund / cancel?')}
+                        </span>
+                        <button
+                          type="button"
+                          data-testid="order-payment-btn-refunded-confirm"
+                          disabled={isUpdatingOrder}
+                          onClick={async () => {
+                            await handlePaymentStatusChange('refunded');
+                            setConfirmRefund(false);
+                          }}
+                          className="min-h-[28px] rounded-lg bg-purple-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-purple-800 disabled:opacity-50"
+                        >
+                          {tr('Xác nhận', 'Confirm')}
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="order-payment-btn-refunded-cancel"
+                          disabled={isUpdatingOrder}
+                          onClick={() => setConfirmRefund(false)}
+                          className="min-h-[28px] rounded-lg border border-stone-300 bg-white px-2 py-1 text-[11px] font-bold text-stone-700 hover:bg-stone-100 disabled:opacity-50"
+                        >
+                          {tr('Hủy bỏ', 'Cancel')}
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        data-testid="order-payment-btn-refunded"
+                        disabled={isUpdatingOrder}
+                        onClick={() => setConfirmRefund(true)}
+                        className={`min-h-[34px] rounded-xl px-2.5 py-1.5 text-xs font-bold transition-colors ${
+                          paymentDetailedStatus === 'refunded'
+                            ? 'bg-purple-700 text-white'
+                            : 'border border-purple-200 bg-purple-50 text-purple-900 hover:bg-purple-100'
+                        }`}
+                      >
+                        {tr('Hoàn tiền / Hủy', 'Refund / Cancel')}
+                      </button>
+                    )}
                   </div>
                 </>
               );
@@ -2013,13 +2061,18 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
                   data-testid="order-final-confirm-activation-btn"
                   disabled={isApprovingOrder}
                   onClick={async () => {
-                    await onApproveOrder({
-                      orderId: order.order_id,
-                      classCode: selectedClassCode || undefined,
-                      studentEmail: effectiveEmail,
-                      durationPreset: selectedDurationPreset,
-                    });
-                    setShowConfirmApproveModal(false);
+                    try {
+                      await onApproveOrder({
+                        orderId: order.order_id,
+                        classCode: selectedClassCode || undefined,
+                        studentEmail: effectiveEmail,
+                        durationPreset: selectedDurationPreset,
+                      });
+                    } catch {
+                      // Error is displayed via order-drawer-error-banner (actionError)
+                    } finally {
+                      setShowConfirmApproveModal(false);
+                    }
                   }}
                   className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-1.5 text-xs font-extrabold text-white hover:bg-emerald-800 disabled:opacity-50"
                 >

@@ -1,0 +1,1865 @@
+{
+  "key": "6b0300000000000000000003:9",
+  "courseId": "6b0300000000000000000003",
+  "lessonNum": 9,
+  "overlay": {
+    "key": "6b0300000000000000000003:9",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 9,
+    "documentMode": "sbt",
+    "titleVi": "Bài 9: 打不好没关系 — Sách bài tập trang 75–84",
+    "pages": [
+      {
+        "pdfPage": 75,
+        "printedPage": 75,
+        "skill": "writing",
+        "sectionBadge": "Trang 75 · Luyện chữ Hán (Bài 9)",
+        "sectionGuideVi": "Tập viết chuẩn nét các chữ Hán trọng tâm của bài, rồi chụp ảnh vở gửi thầy/cô chấm ngay tại đây.",
+        "cropY": {
+          "top": 5.0,
+          "bottom": 88.0
+        },
+        "inlineAction": "photo_writing",
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 77,
+        "printedPage": 77,
+        "skill": "reading",
+        "sectionBadge": "Trang 77 · Chọn từ điền chỗ trống (Câu 1–5)",
+        "sectionGuideVi": "Chạm trực tiếp vào dấu ngoặc trống để chọn từ thích hợp điền vào câu.",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 54.0
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l09-v1",
+            "infoPos": {
+              "x": 91.5,
+              "y": 30.79
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 38.07,
+              "y": 29.93,
+              "w": 6.39,
+              "h": 1.72
+            },
+            "pickChoices": [
+              "比赛",
+              "得分",
+              "运动员",
+              "练",
+              "体育"
+            ]
+          },
+          {
+            "questionId": "hsk3-l09-v2",
+            "infoPos": {
+              "x": 91.5,
+              "y": 33.52
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 49.5,
+              "y": 32.72,
+              "w": 6.47,
+              "h": 1.6
+            },
+            "pickChoices": [
+              "比赛",
+              "得分",
+              "运动员",
+              "练",
+              "体育"
+            ]
+          },
+          {
+            "questionId": "hsk3-l09-v3",
+            "infoPos": {
+              "x": 91.5,
+              "y": 36.16
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 30.5,
+              "y": 35.33,
+              "w": 6.3,
+              "h": 1.66
+            },
+            "pickChoices": [
+              "比赛",
+              "得分",
+              "运动员",
+              "练",
+              "体育"
+            ]
+          },
+          {
+            "questionId": "hsk3-l09-v4",
+            "infoPos": {
+              "x": 91.5,
+              "y": 38.9
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 43.78,
+              "y": 38.06,
+              "w": 6.39,
+              "h": 1.66
+            },
+            "pickChoices": [
+              "比赛",
+              "得分",
+              "运动员",
+              "练",
+              "体育"
+            ]
+          },
+          {
+            "questionId": "hsk3-l09-v5",
+            "infoPos": {
+              "x": 91.5,
+              "y": 41.51
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 57.23,
+              "y": 40.68,
+              "w": 6.47,
+              "h": 1.66
+            },
+            "pickChoices": [
+              "比赛",
+              "得分",
+              "运动员",
+              "练",
+              "体育"
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 78,
+        "printedPage": 78,
+        "skill": "listening",
+        "sectionBadge": "Trang 78 · Nghe Phần 1 (Câu 1–3)",
+        "sectionGuideVi": "Chạm ▶ bên trái từng câu để nghe băng và xem gạch chân đỏ + lời thoại chữ Hán chạy theo giọng đọc, rồi chọn tranh A–D.",
+        "cropY": {
+          "top": 6.0,
+          "bottom": 84.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l09-sbt-p1",
+            "label": "Nghe Phần 1",
+            "align": "left",
+            "pos": {
+              "x": 70.0,
+              "y": 18.2
+            },
+            "trackMatch": "hsk3-sbt-09.mp3",
+            "startSec": 38.7
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l09-sbt-ex1",
+            "trackMatch": "hsk3-sbt-09.mp3",
+            "startSec": 50.7,
+            "endSec": 71.0,
+            "rect": {
+              "x": 22.0,
+              "y": 54.56,
+              "w": 22.0,
+              "h": 1.5
+            },
+            "speaker": "Ví dụ Phần 1",
+            "textZh": "例如：男：喂，请问张经理在吗？\n女：他正在开会，您半个小时以后再打，好吗？",
+            "textVi": "Ví dụ · Nam: A lô, xin hỏi Giám đốc Trương có ở đó không ạ? · Nữ: Anh ấy đang họp, anh gọi lại sau nửa tiếng nữa nhé!",
+            "style": "underline",
+            "pinyin": "Lìrú: Nán: Wèi, qǐngwèn Zhāng jīnglǐ zài ma? / Nǚ: Tā zhèngzài kāihuì, nín bàn ge xiǎoshí yǐhòu zài dǎ, hǎo ma?"
+          },
+          {
+            "id": "hsk3-l09-q1-line",
+            "trackMatch": "hsk3-sbt-09.mp3",
+            "startSec": 77.35,
+            "endSec": 98.2,
+            "rect": {
+              "x": 20.02,
+              "y": 63.82,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 1",
+            "textZh": "这次考试的成绩怎么样？ 考得不错，我非常满意。",
+            "pinyin": "zhè cì kǎo shì de chéng jì zěn me yàng ？ kǎo dé bù cuò ， wǒ fēi cháng mǎn yì 。",
+            "textVi": "Nữ: Thành tích kỳ thi lần này thế nào? · Nam: Thi khá tốt, tôi rất hài lòng.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-q2-line",
+            "trackMatch": "hsk3-sbt-09.mp3",
+            "startSec": 104.0,
+            "endSec": 118.5,
+            "rect": {
+              "x": 19.77,
+              "y": 67.56,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 2",
+            "textZh": "你们班的男生怎么都没在教室？ 他们都在球场踢球呢。",
+            "pinyin": "nǐ men bān de nán shēng zěn me dōu méi zài jiào shì ？ tā men dōu zài qiú chǎng tī qiú ne 。",
+            "textVi": "Nữ: Sao các bạn nam lớp cậu không ai ở trong lớp thế? · Nam: Mọi người đang đá bóng ngoài sân bóng cả rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-q3-line",
+            "trackMatch": "hsk3-sbt-09.mp3",
+            "startSec": 124.4,
+            "endSec": 143.75,
+            "rect": {
+              "x": 19.85,
+              "y": 71.18,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 3",
+            "textZh": "你看，那是我最喜欢的运动员。比赛结束以后，咱们找他拍张照吧。",
+            "pinyin": "nǐ kàn ， nà shì wǒ zuì xǐ huān de yùn dòng yuán 。 bǐ sài jié shù yǐ hòu ， zán men zhǎo tā pāi zhāng zhào ba 。",
+            "textVi": "Nhìn kìa, đó là vận động viên mình thích nhất đấy. Sau khi trận đấu kết thúc, chúng mình qua xin chụp với anh ấy một tấm ảnh nhé.",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l09-q1",
+            "playPos": {
+              "x": 14.5,
+              "y": 64.4
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 64.4
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 83.11,
+              "y": 63.3,
+              "w": 2.77,
+              "h": 2.2
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          {
+            "questionId": "hsk3-l09-q2",
+            "playPos": {
+              "x": 14.5,
+              "y": 68.14
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 68.14
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 83.11,
+              "y": 67.04,
+              "w": 2.77,
+              "h": 2.2
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          {
+            "questionId": "hsk3-l09-q3",
+            "playPos": {
+              "x": 14.5,
+              "y": 71.91
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 71.91
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 83.11,
+              "y": 70.78,
+              "w": 2.77,
+              "h": 2.26
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 79,
+        "printedPage": 79,
+        "skill": "listening",
+        "sectionBadge": "Trang 79 · Nghe Phần 2 & 3 (Câu 4–10)",
+        "sectionGuideVi": "Chạm ▶ bên trái từng câu để nghe + xem gạch chân đỏ, rồi chạm thẳng chọn phương án A, B hoặc C trên trang.",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 85.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l09-sbt-p2",
+            "label": "Nghe Phần 2",
+            "align": "left",
+            "pos": {
+              "x": 66.0,
+              "y": 11.2
+            },
+            "trackMatch": "hsk3-sbt-09.mp3",
+            "startSec": 149.95
+          },
+          {
+            "id": "hsk3-l09-sbt-p3",
+            "label": "Nghe Phần 3",
+            "align": "left",
+            "pos": {
+              "x": 66.0,
+              "y": 45.81
+            },
+            "trackMatch": "hsk3-sbt-09.mp3",
+            "startSec": 372.55
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l09-sbt-ex2",
+            "trackMatch": "hsk3-sbt-09.mp3",
+            "startSec": 162.75,
+            "endSec": 192.0,
+            "rect": {
+              "x": 21.0,
+              "y": 22.67,
+              "w": 22.0,
+              "h": 1.5
+            },
+            "speaker": "Ví dụ Phần 2",
+            "textZh": "例如：女：我需要搬一些椅子到楼上办公室，你能来帮忙吗？\n男：没问题，我再叫几个人来帮你。\n问：他们要把椅子搬到哪儿？",
+            "textVi": "Ví dụ · Nữ: Em cần chuyển mấy cái ghế lên văn phòng tầng trên, anh giúp được không? · Nam: Không vấn đề, để anh gọi thêm mấy người. · Hỏi: Họ định chuyển ghế đi đâu?",
+            "style": "underline",
+            "pinyin": "Lìrú: Nǚ: Wǒ xūyào bān yìxiē yǐzi dào lóushàng bàngōngshì, nǐ néng lái bāngmáng ma? / Nán: Méi wèntí, wǒ zài jiào jǐ ge rén lái bāng nǐ. / Wèn: Tāmen yào bǎ yǐzi bān dào nǎr?"
+          },
+          {
+            "id": "hsk3-l09-q4-line",
+            "trackMatch": "hsk3-sbt-09.mp3",
+            "startSec": 204.15,
+            "endSec": 249.8,
+            "rect": {
+              "x": 11.9,
+              "y": 33.48,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 4",
+            "textZh": "你昨晚看比赛了吗？得分是多少？不知道怎么回事，球员总是踢不进去，我越看越着急，看了一半就没看了。关于女的，可以知道什么？",
+            "pinyin": "nǐ zuó wǎn kàn bǐ sài le ma ？ dé fēn shì duō shǎo ？ bù zhī dào zěn me huí shì ， qiú yuán zǒng shì tī bù jìn qù ， wǒ yuè kàn yuè zháo jí ， kàn le yí bàn jiù méi kàn le 。 guān yú nǚ de ， kě yǐ zhī dào shén me ？",
+            "textVi": "Nam: Tối qua cô có xem trận đấu không? Tỉ số bao nhiêu vậy? Nữ: Không hiểu sao các cầu thủ cứ mãi không sút vào được, tôi càng xem càng sốt ruột, xem được một nửa thì thôi không xem nữa. Câu hỏi: Có thể biết được điều gì về người nữ?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-q5-line",
+            "trackMatch": "hsk3-sbt-09.mp3",
+            "startSec": 262.35,
+            "endSec": 296.3,
+            "rect": {
+              "x": 11.9,
+              "y": 36.86,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 5",
+            "textZh": "我好多天没看到你了，你是去旅游了吗？没有，我出国比赛了，昨天晚上才回家。男的这些天为什么不在家？",
+            "pinyin": "wǒ hǎo duō tiān méi kàn dào nǐ le ， nǐ shì qù lǚ yóu le ma ？ méi yǒu ， wǒ chū guó bǐ sài le ， zuó tiān wǎn shàng cái huí jiā 。 nán de zhè xiē tiān wèi shén me bù zài jiā ？",
+            "textVi": "Nữ: Mấy ngày liền không thấy anh, anh đi du lịch à? Nam: Không, tôi ra nước ngoài thi đấu, tối qua mới về nhà. Câu hỏi: Những ngày qua tại sao người nam không có ở nhà?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-q6-line",
+            "trackMatch": "hsk3-sbt-09.mp3",
+            "startSec": 308.85,
+            "endSec": 360.35,
+            "rect": {
+              "x": 11.9,
+              "y": 40.31,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 6",
+            "textZh": "还有一个星期就要参加运动会了，我真紧张。别担心，你网球打得不错。我一比赛就紧张，一紧张就打不好。别想太多，注意打好每一个球，这样就能得到好成绩。女的让男的怎么做？",
+            "pinyin": "hái yǒu yí gè xīng qī jiù yào cān jiā yùn dòng huì le ， wǒ zhēn jǐn zhāng 。 bié dān xīn ， nǐ wǎng qiú dǎ dé bù cuò 。 wǒ yī bǐ sài jiù jǐn zhāng ， yī jǐn zhāng jiù dǎ bù hǎo 。 bié xiǎng tài duō ， zhù yì dǎ hǎo měi yí gè qiú ， zhè yàng jiù néng dé dào hǎo chéng jì 。 nǚ de ràng nán de zěn me zuò ？",
+            "textVi": "Nam: Còn một tuần nữa là tham gia đại hội thể thao rồi, mình căng thẳng quá. Nữ: Đừng lo, cậu đánh tennis khá lắm mà. Nam: Cứ thi đấu là mình lại căng thẳng, mà hễ căng thẳng là đánh không tốt. Nữ: Đừng nghĩ nhiều quá, tập trung đánh tốt từng đường bóng một, như vậy sẽ đạt được thành tích tốt thôi. Câu hỏi: Người nữ khuyên người nam làm thế nào?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-sbt-ex3",
+            "trackMatch": "hsk3-sbt-09.mp3",
+            "startSec": 383.35,
+            "endSec": 410.95,
+            "rect": {
+              "x": 21.0,
+              "y": 55.69,
+              "w": 22.0,
+              "h": 1.5
+            },
+            "speaker": "Ví dụ Phần 3",
+            "textZh": "例如：那个年轻人刚来公司不久，很有工作热情，人也很聪明。\n问：关于那个年轻人，可以知道什么？",
+            "textVi": "Ví dụ · Anh chàng trẻ tuổi kia mới vào công ty chưa lâu, rất nhiệt tình trong công việc và cũng rất thông minh. · Hỏi: Có thể biết gì về chàng trai ấy?",
+            "style": "underline",
+            "pinyin": "Lìrú: Nàge niánqīngrén gāng lái gōngsī bù jiǔ, hěn yǒu gōngzuò rèqíng, rén yě hěn cōngming. / Wèn: Guānyú nàge niánqīngrén, kěyǐ zhīdao shénme?"
+          },
+          {
+            "id": "hsk3-l09-q7-line",
+            "trackMatch": "hsk3-sbt-09.mp3",
+            "startSec": 423.4,
+            "endSec": 461.5,
+            "rect": {
+              "x": 11.9,
+              "y": 67.03,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 7",
+            "textZh": "我昨天看了奥运会一百米短跑比赛，真是太好看了！没想到中国运动员跑得那么快。说话人昨天做什么了？",
+            "pinyin": "wǒ zuó tiān kàn le ào yùn huì yì bǎi mǐ duǎn pǎo bǐ sài ， zhēn shì tài hǎo kàn le ！ méi xiǎng dào zhōng guó yùn dòng yuán pǎo dé nà me kuài 。 shuō huà rén zuó tiān zuò shén me le ？",
+            "textVi": "Hôm qua tôi đã xem cuộc thi chạy nước rút 100 mét ở Thế vận hội, thật sự quá hay! Không ngờ vận động viên Trung Quốc chạy nhanh đến thế. Câu hỏi: Hôm qua người nói đã làm gì?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-q8-line",
+            "trackMatch": "hsk3-sbt-09.mp3",
+            "startSec": 473.8,
+            "endSec": 507.3,
+            "rect": {
+              "x": 11.9,
+              "y": 70.41,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 8",
+            "textZh": "这个星期六丽丽不能跟我们去打网球了。她准备参加学校的唱歌比赛，周六她想练习一下。丽丽星期六要做什么？",
+            "pinyin": "zhè ge xīng qī liù lì lì bù néng gēn wǒ men qù dǎ wǎng qiú le 。 tā zhǔn bèi cān jiā xué xiào de chàng gē bǐ sài ， zhōu liù tā xiǎng liàn xí yī xià 。 lì lì xīng qī liù yào zuò shén me ？",
+            "textVi": "Thứ Bảy tuần này Lệ Lệ không đi đánh tennis với chúng ta được rồi. Bạn ấy chuẩn bị tham gia cuộc thi hát của trường nên thứ Bảy muốn luyện tập một chút. Câu hỏi: Thứ Bảy Lệ Lệ định làm gì?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-q9-line",
+            "trackMatch": "hsk3-sbt-09.mp3",
+            "startSec": 519.6,
+            "endSec": 556.55,
+            "rect": {
+              "x": 11.9,
+              "y": 73.8,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 9",
+            "textZh": "我女儿从小就喜欢体育运动，游泳、踢球、打球，什么都会。每天下课以后，她都要去体育馆运动一会儿。她还很喜欢参加比赛，几乎每次比赛都能得到好成绩。运动让她身体健康，而且每天都很快乐。说话人的女儿每天下课以后要做什么？",
+            "pinyin": "wǒ nǚ ér cóng xiǎo jiù xǐ huān tǐ yù yùn dòng ， yóu yǒng 、 tī qiú 、 dǎ qiú ， shén me dū huì 。 měi tiān xià kè yǐ hòu ， tā dōu yào qù tǐ yù guǎn yùn dòng yī huì er 。 tā hái hěn xǐ huān cān jiā bǐ sài ， jī hū měi cì bǐ sài dōu néng dé dào hǎo chéng jì 。 yùn dòng ràng tā shēn tǐ jiàn kāng ， ér qiě měi tiān dōu hěn kuài lè 。 shuō huà rén de nǚ ér měi tiān xià kè yǐ hòu yào zuò shén me ？",
+            "textVi": "Con gái tôi từ nhỏ đã thích vận động thể thao, bơi lội, đá bóng, đánh bóng, môn nào cũng biết. Ngày nào sau khi tan học, con bé cũng đến nhà thi đấu thể thao tập luyện một lúc. Nó còn rất thích tham gia thi đấu, hầu như lần nào thi cũng đạt thành tích tốt. Tập thể thao giúp con bé khỏe mạnh, lại luôn vui vẻ mỗi ngày. Câu hỏi: Con gái của người nói mỗi ngày sau khi tan học đều làm gì?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l09-q10-line",
+            "trackMatch": "hsk3-sbt-09.mp3",
+            "startSec": 568.8,
+            "endSec": 636.89,
+            "rect": {
+              "x": 11.9,
+              "y": 77.18,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 10",
+            "textZh": "我女儿从小就喜欢体育运动，游泳、踢球、打球，什么都会。每天下课以后，她都要去体育馆运动一会儿。她还很喜欢参加比赛，几乎每次比赛都能得到好成绩。运动让她身体健康，而且每天都很快乐。关于说话人的女儿，可以知道什么？",
+            "pinyin": "wǒ nǚ ér cóng xiǎo jiù xǐ huān tǐ yù yùn dòng ， yóu yǒng 、 tī qiú 、 dǎ qiú ， shén me dū huì 。 měi tiān xià kè yǐ hòu ， tā dōu yào qù tǐ yù guǎn yùn dòng yī huì er 。 tā hái hěn xǐ huān cān jiā bǐ sài ， jī hū měi cì bǐ sài dōu néng dé dào hǎo chéng jì 。 yùn dòng ràng tā shēn tǐ jiàn kāng ， ér qiě měi tiān dōu hěn kuài lè 。 guān yú shuō huà rén de nǚ ér ， kě yǐ zhī dào shén me ？",
+            "textVi": "Con gái tôi từ nhỏ đã thích vận động thể thao, bơi lội, đá bóng, đánh bóng, môn nào cũng biết. Ngày nào sau khi tan học, con bé cũng đến nhà thi đấu thể thao tập luyện một lúc. Nó còn rất thích tham gia thi đấu, hầu như lần nào thi cũng đạt thành tích tốt. Tập thể thao giúp con bé khỏe mạnh, lại luôn vui vẻ mỗi ngày. Câu hỏi: Có thể biết được điều gì về con gái của người nói?",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l09-q4",
+            "playPos": {
+              "x": 15.5,
+              "y": 34.23
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 34.23
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 17.23,
+                  "y": 33.43,
+                  "w": 14.37,
+                  "h": 1.66
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 41.26,
+                  "y": 33.37,
+                  "w": 14.54,
+                  "h": 1.72
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 64.62,
+                  "y": 33.37,
+                  "w": 14.12,
+                  "h": 1.72
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l09-q5",
+            "playPos": {
+              "x": 15.5,
+              "y": 37.62
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 37.62
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 17.23,
+                  "y": 36.76,
+                  "w": 12.1,
+                  "h": 1.72
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 41.26,
+                  "y": 36.76,
+                  "w": 14.37,
+                  "h": 1.72
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 64.62,
+                  "y": 36.76,
+                  "w": 14.03,
+                  "h": 1.72
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l09-q6",
+            "playPos": {
+              "x": 15.5,
+              "y": 41.03
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 41.03
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 17.31,
+                  "y": 40.14,
+                  "w": 12.35,
+                  "h": 1.72
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 41.34,
+                  "y": 40.14,
+                  "w": 14.12,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 64.62,
+                  "y": 40.14,
+                  "w": 14.03,
+                  "h": 1.78
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l09-q7",
+            "playPos": {
+              "x": 15.5,
+              "y": 67.81
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 67.81
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 17.31,
+                  "y": 66.98,
+                  "w": 7.73,
+                  "h": 1.72
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 41.18,
+                  "y": 66.92,
+                  "w": 12.18,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 64.62,
+                  "y": 66.92,
+                  "w": 12.1,
+                  "h": 1.72
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l09-q8",
+            "playPos": {
+              "x": 15.5,
+              "y": 71.23
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 71.23
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 17.31,
+                  "y": 70.37,
+                  "w": 9.92,
+                  "h": 1.72
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 41.26,
+                  "y": 70.37,
+                  "w": 10.0,
+                  "h": 1.72
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 64.62,
+                  "y": 70.37,
+                  "w": 16.3,
+                  "h": 1.72
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l09-q9",
+            "playPos": {
+              "x": 15.5,
+              "y": 74.61
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 74.61
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 17.31,
+                  "y": 73.75,
+                  "w": 7.73,
+                  "h": 1.72
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 41.26,
+                  "y": 73.75,
+                  "w": 10.0,
+                  "h": 1.72
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 64.62,
+                  "y": 73.75,
+                  "w": 12.02,
+                  "h": 1.72
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l09-q10",
+            "playPos": {
+              "x": 15.5,
+              "y": 77.97
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 77.97
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 17.31,
+                  "y": 77.08,
+                  "w": 14.12,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 41.18,
+                  "y": 77.08,
+                  "w": 14.37,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 64.54,
+                  "y": 77.08,
+                  "w": 16.39,
+                  "h": 1.78
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 80,
+        "printedPage": 80,
+        "skill": "reading",
+        "sectionBadge": "Trang 80 · Đọc Phần 1 (Câu 11–15 · Nối câu)",
+        "sectionGuideVi": "Đọc 6 câu trả lời A–F phía trên, rồi chạm trực tiếp vào dấu ngoặc trống ở câu 11–15 để chọn chữ cái phù hợp.",
+        "cropY": {
+          "top": 4.5,
+          "bottom": 86.6
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l09-q11",
+            "infoPos": {
+              "x": 94.5,
+              "y": 65.74
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 81.6,
+              "y": 65.02,
+              "w": 5.38,
+              "h": 1.43
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l09-q12",
+            "infoPos": {
+              "x": 94.5,
+              "y": 69.39
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 81.51,
+              "y": 68.71,
+              "w": 5.38,
+              "h": 1.37
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l09-q13",
+            "infoPos": {
+              "x": 94.5,
+              "y": 73.07
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 81.51,
+              "y": 72.39,
+              "w": 5.38,
+              "h": 1.37
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l09-q14",
+            "infoPos": {
+              "x": 94.5,
+              "y": 76.81
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 81.51,
+              "y": 76.13,
+              "w": 5.38,
+              "h": 1.37
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l09-q15",
+            "infoPos": {
+              "x": 94.5,
+              "y": 80.58
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 81.51,
+              "y": 79.87,
+              "w": 5.38,
+              "h": 1.43
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 81,
+        "printedPage": 81,
+        "skill": "reading",
+        "sectionBadge": "Trang 81 · Đọc Phần 2 (Câu 16–20 · Chọn từ điền câu)",
+        "sectionGuideVi": "Chạm vào dấu ngoặc trống trên từng câu/hội thoại để chọn chữ cái A–F phù hợp với bảng từ vựng phía trên.",
+        "cropY": {
+          "top": 4.5,
+          "bottom": 83.0
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l09-q16",
+            "infoPos": {
+              "x": 91.5,
+              "y": 37.5
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 36.81,
+              "y": 36.76,
+              "w": 4.96,
+              "h": 1.48
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l09-q17",
+            "infoPos": {
+              "x": 91.5,
+              "y": 44.92
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 40.5,
+              "y": 44.18,
+              "w": 4.87,
+              "h": 1.48
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l09-q18",
+            "infoPos": {
+              "x": 91.5,
+              "y": 52.35
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 38.66,
+              "y": 51.6,
+              "w": 4.87,
+              "h": 1.48
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l09-q19",
+            "infoPos": {
+              "x": 91.5,
+              "y": 59.8
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 31.01,
+              "y": 59.03,
+              "w": 7.23,
+              "h": 1.54
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l09-q20",
+            "infoPos": {
+              "x": 91.5,
+              "y": 71.05
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 40.17,
+              "y": 70.31,
+              "w": 4.96,
+              "h": 1.48
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 82,
+        "printedPage": 82,
+        "skill": "reading",
+        "sectionBadge": "Trang 82 · Đọc Phần 3 (Câu 21–24 · Đọc hiểu đoạn văn)",
+        "sectionGuideVi": "Đọc kỹ đoạn văn ngắn rồi chạm trực tiếp vào đáp án A, B hoặc C ngay trên trang sách.",
+        "cropY": {
+          "top": 4.5,
+          "bottom": 82.8
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l09-q21",
+            "infoPos": {
+              "x": 91.5,
+              "y": 37.5
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 26.64,
+                  "y": 36.58,
+                  "w": 8.49,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 46.05,
+                  "y": 36.58,
+                  "w": 13.87,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 65.63,
+                  "y": 36.58,
+                  "w": 13.7,
+                  "h": 1.84
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l09-q22",
+            "infoPos": {
+              "x": 91.5,
+              "y": 50.24
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 26.72,
+                  "y": 49.35,
+                  "w": 6.55,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 46.05,
+                  "y": 49.41,
+                  "w": 6.64,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 65.63,
+                  "y": 49.29,
+                  "w": 8.49,
+                  "h": 1.84
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l09-q23",
+            "infoPos": {
+              "x": 91.5,
+              "y": 71.5
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 26.64,
+                  "y": 70.55,
+                  "w": 15.55,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 46.05,
+                  "y": 70.55,
+                  "w": 15.71,
+                  "h": 1.9
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 65.63,
+                  "y": 70.55,
+                  "w": 17.56,
+                  "h": 1.9
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l09-q24",
+            "infoPos": {
+              "x": 91.5,
+              "y": 77.82
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 26.64,
+                  "y": 76.84,
+                  "w": 10.08,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 46.05,
+                  "y": 76.9,
+                  "w": 11.85,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 65.63,
+                  "y": 76.9,
+                  "w": 13.95,
+                  "h": 1.9
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 83,
+        "printedPage": 83,
+        "skill": "writing",
+        "sectionBadge": "Trang 83 · Viết Phần 1 (Câu 25–27 · Gõ chữ theo Pinyin)",
+        "sectionGuideVi": "Nhìn Pinyin phía trên dấu ngoặc rồi gõ đúng 1 chữ Hán vào ô (chú ý bộ thủ và nét chữ).",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 58.0
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l09-q25",
+            "infoPos": {
+              "x": 91.5,
+              "y": 36.37
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 28.99,
+              "y": 35.54,
+              "w": 9.24,
+              "h": 1.92
+            }
+          },
+          {
+            "questionId": "hsk3-l09-q26",
+            "infoPos": {
+              "x": 91.5,
+              "y": 43.68
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 46.55,
+              "y": 42.84,
+              "w": 9.33,
+              "h": 1.92
+            }
+          },
+          {
+            "questionId": "hsk3-l09-q27",
+            "infoPos": {
+              "x": 91.5,
+              "y": 50.95
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 19.16,
+              "y": 50.09,
+              "w": 3.87,
+              "h": 1.98
+            }
+          }
+        ]
+      },
+      {
+        "pdfPage": 84,
+        "printedPage": 84,
+        "skill": "writing",
+        "sectionBadge": "Trang 84 · Viết Phần 2 (Câu 28–30 · Nhìn tranh đặt câu)",
+        "sectionGuideVi": "Nhìn tranh và từ gợi ý để gõ câu tiếng Trung hoàn chỉnh vào dòng kẻ, hoặc viết ra vở rồi chụp ảnh gửi thầy/cô chấm.",
+        "cropY": {
+          "top": 5.0,
+          "bottom": 87.5
+        },
+        "inlineAction": "photo_writing",
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l09-q28",
+            "infoPos": {
+              "x": 92.5,
+              "y": 47.44
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 54.54,
+              "y": 45.94,
+              "w": 30.92,
+              "h": 2.9
+            }
+          },
+          {
+            "questionId": "hsk3-l09-q29",
+            "infoPos": {
+              "x": 92.5,
+              "y": 62.08
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 54.37,
+              "y": 60.58,
+              "w": 31.09,
+              "h": 2.9
+            }
+          },
+          {
+            "questionId": "hsk3-l09-q30",
+            "infoPos": {
+              "x": 92.5,
+              "y": 76.87
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 54.37,
+              "y": 75.37,
+              "w": 31.09,
+              "h": 2.9
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "worksheet": {
+    "key": "6b0300000000000000000003:9",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 9,
+    "titleZh": "打不好没关系",
+    "titleVi": "Bài 9: Chơi không tốt cũng không sao",
+    "subtitleVi": "Trọn bộ 35 câu Từ vựng · Nghe (có gạch chân chạy từng câu) · Đọc · Viết trang 75–84 SBT.",
+    "sections": [
+      {
+        "id": "hsk3-l09-vocab",
+        "skill": "reading",
+        "badge": "Tiểu Ngữ giảng đường · Tr.77",
+        "titleVi": "Chọn từ thích hợp điền vào chỗ trống",
+        "titleZh": "二、词语汇聚（第1—5题）",
+        "pageRange": "77",
+        "guideVi": "Đọc ngữ cảnh 5 câu ở trang 77 và chọn đúng từ cần điền.",
+        "questions": [
+          {
+            "id": "hsk3-l09-v1",
+            "num": "TV1",
+            "type": "read_fill_blank",
+            "pageNum": 77,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (1) trên trang 77.",
+            "acceptedAnswers": [
+              "比赛"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 77.",
+            "explanationVi": "Hành động rủ mở tivi lên xem ngay phù hợp với cụm danh từ \"羽毛球比赛\" (trận đấu cầu lông), nên từ cần điền là \"比赛\" (trận thi đấu)."
+          },
+          {
+            "id": "hsk3-l09-v2",
+            "num": "TV2",
+            "type": "read_fill_blank",
+            "pageNum": 77,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (2) trên trang 77.",
+            "acceptedAnswers": [
+              "得分",
+              "成绩"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 77.",
+            "explanationVi": "Sau khi hỏi đại hội thể thao đã kết thúc chưa, người hỏi muốn biết kết quả thi đấu của lớp mình nên điền \"成绩\" (thành tích) hoặc \"得分\" (điểm số)."
+          },
+          {
+            "id": "hsk3-l09-v3",
+            "num": "TV3",
+            "type": "read_fill_blank",
+            "pageNum": 77,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (3) trên trang 77.",
+            "acceptedAnswers": [
+              "运动员"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 77.",
+            "explanationVi": "Lượng từ \"名\" dùng cho người có vai trò hoặc nghề nghiệp cụ thể, kết hợp với \"运动员\" (vận động viên) hợp với tình huống vận động viên thấy mệt cần nghỉ ngơi."
+          },
+          {
+            "id": "hsk3-l09-v4",
+            "num": "TV4",
+            "type": "read_fill_blank",
+            "pageNum": 77,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (4) trên trang 77.",
+            "acceptedAnswers": [
+              "练"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 77.",
+            "explanationVi": "Cụm động-tân \"练球\" (luyện bóng) đi cùng địa điểm \"去球场\" (ra sân bóng) diễn đạt tự nhiên kế hoạch tập luyện sau giờ tan học."
+          },
+          {
+            "id": "hsk3-l09-v5",
+            "num": "TV5",
+            "type": "read_fill_blank",
+            "pageNum": 77,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (5) trên trang 77.",
+            "acceptedAnswers": [
+              "体育"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 77.",
+            "explanationVi": "Người nói thích xem đấu quần vợt và hỏi lại đối phương thích xem loại hình thi đấu nào, nên điền \"体育\" để tạo cụm \"体育比赛\" (thi đấu thể thao)."
+          }
+        ]
+      },
+      {
+        "id": "hsk3-l09-listen",
+        "skill": "listening",
+        "badge": "Nghe hiểu · Tr.78–79",
+        "titleVi": "Nghe hiểu (Phần 1, 2, 3 — Câu 1–10)",
+        "titleZh": "一、听力（第1—10题）",
+        "pageRange": "78–79",
+        "guideVi": "Bấm ▶ từng câu để nghe băng và xem gạch chân đỏ + lời thoại, sau đó chọn đáp án.",
+        "questions": [
+          {
+            "id": "hsk3-l09-q1",
+            "num": 1,
+            "type": "listen_image_match",
+            "pageNum": 78,
+            "promptVi": "Câu 1 · Nghe và chọn bức tranh phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-09.mp3",
+              "startSec": 77.35,
+              "endSec": 98.2
+            },
+            "transcriptZh": "这次考试的成绩怎么样？\n考得不错，我非常满意。",
+            "transcriptPinyin": "zhè cì kǎo shì de chéng jì zěn me yàng ？\nkǎo dé bù cuò ， wǒ fēi cháng mǎn yì 。",
+            "transcriptVi": "Nữ: Thành tích kỳ thi lần này thế nào?\nNam: Thi khá tốt, tôi rất hài lòng.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 1 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là C: Hội thoại nói về kết quả bài thi đạt điểm cao đáng hài lòng (成绩不错、非常满意), khớp với bức tranh C."
+          },
+          {
+            "id": "hsk3-l09-q2",
+            "num": 2,
+            "type": "listen_image_match",
+            "pageNum": 78,
+            "promptVi": "Câu 2 · Nghe và chọn bức tranh phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-09.mp3",
+              "startSec": 104.0,
+              "endSec": 118.5
+            },
+            "transcriptZh": "你们班的男生怎么都没在教室？\n他们都在球场踢球呢。",
+            "transcriptPinyin": "nǐ men bān de nán shēng zěn me dōu méi zài jiào shì ？\ntā men dōu zài qiú chǎng tī qiú ne 。",
+            "transcriptVi": "Nữ: Sao các bạn nam lớp cậu không ai ở trong lớp thế?\nNam: Mọi người đang đá bóng ngoài sân bóng cả rồi.",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 2 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là A: Các bạn nam đều đang đá bóng ngoài sân (都在球场踢球呢), khớp với bức tranh A."
+          },
+          {
+            "id": "hsk3-l09-q3",
+            "num": 3,
+            "type": "listen_image_match",
+            "pageNum": 78,
+            "promptVi": "Câu 3 · Nghe và chọn bức tranh phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-09.mp3",
+              "startSec": 124.4,
+              "endSec": 143.75
+            },
+            "transcriptZh": "你看，那是我最喜欢的运动员。比赛结束以后，咱们找他拍张照吧。",
+            "transcriptPinyin": "nǐ kàn ， nà shì wǒ zuì xǐ huān de yùn dòng yuán 。 bǐ sài jié shù yǐ hòu ， zán men zhǎo tā pāi zhāng zhào ba 。",
+            "transcriptVi": "Nhìn kìa, đó là vận động viên mình thích nhất đấy. Sau khi trận đấu kết thúc, chúng mình qua xin chụp với anh ấy một tấm ảnh nhé.",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 3 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là B: Người nói chỉ vận động viên mình yêu thích và rủ cùng đi chụp ảnh sau khi trận đấu kết thúc (最喜欢的运动员，比赛结束找他拍张照)."
+          },
+          {
+            "id": "hsk3-l09-q4",
+            "num": 4,
+            "type": "listen_mcq",
+            "pageNum": 79,
+            "promptVi": "Câu 4 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-09.mp3",
+              "startSec": 204.15,
+              "endSec": 249.8
+            },
+            "transcriptZh": "你昨晚看比赛了吗？得分是多少？不知道怎么回事，球员总是踢不进去，我越看越着急，看了一半就没看了。关于女的，可以知道什么？",
+            "transcriptPinyin": "nǐ zuó wǎn kàn bǐ sài le ma ？ dé fēn shì duō shǎo ？ bù zhī dào zěn me huí shì ， qiú yuán zǒng shì tī bù jìn qù ， wǒ yuè kàn yuè zháo jí ， kàn le yí bàn jiù méi kàn le 。 guān yú nǚ de ， kě yǐ zhī dào shén me ？",
+            "transcriptVi": "Nam: Tối qua cô có xem trận đấu không? Tỉ số bao nhiêu vậy? Nữ: Không hiểu sao các cầu thủ cứ mãi không sút vào được, tôi càng xem càng sốt ruột, xem được một nửa thì thôi không xem nữa. Câu hỏi: Có thể biết được điều gì về người nữ?",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 4 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là B: Người nữ thấy cầu thủ mãi không ghi bàn nên càng xem càng sốt ruột, chỉ xem được nửa trận rồi bỏ không xem tiếp (看了一半就没看了)."
+          },
+          {
+            "id": "hsk3-l09-q5",
+            "num": 5,
+            "type": "listen_mcq",
+            "pageNum": 79,
+            "promptVi": "Câu 5 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-09.mp3",
+              "startSec": 262.35,
+              "endSec": 296.3
+            },
+            "transcriptZh": "我好多天没看到你了，你是去旅游了吗？没有，我出国比赛了，昨天晚上才回家。男的这些天为什么不在家？",
+            "transcriptPinyin": "wǒ hǎo duō tiān méi kàn dào nǐ le ， nǐ shì qù lǚ yóu le ma ？ méi yǒu ， wǒ chū guó bǐ sài le ， zuó tiān wǎn shàng cái huí jiā 。 nán de zhè xiē tiān wèi shén me bù zài jiā ？",
+            "transcriptVi": "Nữ: Mấy ngày liền không thấy anh, anh đi du lịch à? Nam: Không, tôi ra nước ngoài thi đấu, tối qua mới về nhà. Câu hỏi: Những ngày qua tại sao người nam không có ở nhà?",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 5 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là C: Người nam cho biết mình đi nước ngoài thi đấu (出国比赛了) chứ không phải đi du lịch, tối qua mới về đến nhà."
+          },
+          {
+            "id": "hsk3-l09-q6",
+            "num": 6,
+            "type": "listen_mcq",
+            "pageNum": 79,
+            "promptVi": "Câu 6 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-09.mp3",
+              "startSec": 308.85,
+              "endSec": 360.35
+            },
+            "transcriptZh": "还有一个星期就要参加运动会了，我真紧张。别担心，你网球打得不错。我一比赛就紧张，一紧张就打不好。别想太多，注意打好每一个球，这样就能得到好成绩。女的让男的怎么做？",
+            "transcriptPinyin": "hái yǒu yí gè xīng qī jiù yào cān jiā yùn dòng huì le ， wǒ zhēn jǐn zhāng 。 bié dān xīn ， nǐ wǎng qiú dǎ dé bù cuò 。 wǒ yī bǐ sài jiù jǐn zhāng ， yī jǐn zhāng jiù dǎ bù hǎo 。 bié xiǎng tài duō ， zhù yì dǎ hǎo měi yí gè qiú ， zhè yàng jiù néng dé dào hǎo chéng jì 。 nǚ de ràng nán de zěn me zuò ？",
+            "transcriptVi": "Nam: Còn một tuần nữa là tham gia đại hội thể thao rồi, mình căng thẳng quá. Nữ: Đừng lo, cậu đánh tennis khá lắm mà. Nam: Cứ thi đấu là mình lại căng thẳng, mà hễ căng thẳng là đánh không tốt. Nữ: Đừng nghĩ nhiều quá, tập trung đánh tốt từng đường bóng một, như vậy sẽ đạt được thành tích tốt thôi. Câu hỏi: Người nữ khuyên người nam làm thế nào?",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 6 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là A: Người nữ khuyên người nam đừng suy nghĩ quá nhiều, hãy tập trung đánh tốt từng quả bóng một (别想太多，注意打好每一个球)."
+          },
+          {
+            "id": "hsk3-l09-q7",
+            "num": 7,
+            "type": "listen_mcq",
+            "pageNum": 79,
+            "promptVi": "Câu 7 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-09.mp3",
+              "startSec": 423.4,
+              "endSec": 461.5
+            },
+            "transcriptZh": "我昨天看了奥运会一百米短跑比赛，真是太好看了！没想到中国运动员跑得那么快。说话人昨天做什么了？",
+            "transcriptPinyin": "wǒ zuó tiān kàn le ào yùn huì yì bǎi mǐ duǎn pǎo bǐ sài ， zhēn shì tài hǎo kàn le ！ méi xiǎng dào zhōng guó yùn dòng yuán pǎo dé nà me kuài 。 shuō huà rén zuó tiān zuò shén me le ？",
+            "transcriptVi": "Hôm qua tôi đã xem cuộc thi chạy nước rút 100 mét ở Thế vận hội, thật sự quá hay! Không ngờ vận động viên Trung Quốc chạy nhanh đến thế. Câu hỏi: Hôm qua người nói đã làm gì?",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 7 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là C: Hôm qua người nói đã xem nội dung chạy nước rút 100 mét tại Thế vận hội (看了奥运会一百米短跑比赛)."
+          },
+          {
+            "id": "hsk3-l09-q8",
+            "num": 8,
+            "type": "listen_mcq",
+            "pageNum": 79,
+            "promptVi": "Câu 8 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-09.mp3",
+              "startSec": 473.8,
+              "endSec": 507.3
+            },
+            "transcriptZh": "这个星期六丽丽不能跟我们去打网球了。她准备参加学校的唱歌比赛，周六她想练习一下。丽丽星期六要做什么？",
+            "transcriptPinyin": "zhè ge xīng qī liù lì lì bù néng gēn wǒ men qù dǎ wǎng qiú le 。 tā zhǔn bèi cān jiā xué xiào de chàng gē bǐ sài ， zhōu liù tā xiǎng liàn xí yī xià 。 lì lì xīng qī liù yào zuò shén me ？",
+            "transcriptVi": "Thứ Bảy tuần này Lệ Lệ không đi đánh tennis với chúng ta được rồi. Bạn ấy chuẩn bị tham gia cuộc thi hát của trường nên thứ Bảy muốn luyện tập một chút. Câu hỏi: Thứ Bảy Lệ Lệ định làm gì?",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 8 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là A: Lệ Lệ không đi đánh tennis vì chuẩn bị thi hát ở trường nên thứ Bảy muốn ở lại luyện tập (准备参加唱歌比赛，周六想练习一下)."
+          },
+          {
+            "id": "hsk3-l09-q9",
+            "num": 9,
+            "type": "listen_mcq",
+            "pageNum": 79,
+            "promptVi": "Câu 9 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-09.mp3",
+              "startSec": 519.6,
+              "endSec": 556.55
+            },
+            "transcriptZh": "我女儿从小就喜欢体育运动，游泳、踢球、打球，什么都会。每天下课以后，她都要去体育馆运动一会儿。她还很喜欢参加比赛，几乎每次比赛都能得到好成绩。运动让她身体健康，而且每天都很快乐。说话人的女儿每天下课以后要做什么？",
+            "transcriptPinyin": "wǒ nǚ ér cóng xiǎo jiù xǐ huān tǐ yù yùn dòng ， yóu yǒng 、 tī qiú 、 dǎ qiú ， shén me dū huì 。 měi tiān xià kè yǐ hòu ， tā dōu yào qù tǐ yù guǎn yùn dòng yī huì er 。 tā hái hěn xǐ huān cān jiā bǐ sài ， jī hū měi cì bǐ sài dōu néng dé dào hǎo chéng jì 。 yùn dòng ràng tā shēn tǐ jiàn kāng ， ér qiě měi tiān dōu hěn kuài lè 。 shuō huà rén de nǚ ér měi tiān xià kè yǐ hòu yào zuò shén me ？",
+            "transcriptVi": "Con gái tôi từ nhỏ đã thích vận động thể thao, bơi lội, đá bóng, đánh bóng, môn nào cũng biết. Ngày nào sau khi tan học, con bé cũng đến nhà thi đấu thể thao tập luyện một lúc. Nó còn rất thích tham gia thi đấu, hầu như lần nào thi cũng đạt thành tích tốt. Tập thể thao giúp con bé khỏe mạnh, lại luôn vui vẻ mỗi ngày. Câu hỏi: Con gái của người nói mỗi ngày sau khi tan học đều làm gì?",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 9 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là A: Ngày nào sau khi tan học, con gái của người nói cũng đến nhà thi đấu thể thao vận động một lúc (每天下课以后，她都要去体育馆运动一会儿)."
+          },
+          {
+            "id": "hsk3-l09-q10",
+            "num": 10,
+            "type": "listen_mcq",
+            "pageNum": 79,
+            "promptVi": "Câu 10 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-09.mp3",
+              "startSec": 568.8,
+              "endSec": 636.89
+            },
+            "transcriptZh": "我女儿从小就喜欢体育运动，游泳、踢球、打球，什么都会。每天下课以后，她都要去体育馆运动一会儿。她还很喜欢参加比赛，几乎每次比赛都能得到好成绩。运动让她身体健康，而且每天都很快乐。关于说话人的女儿，可以知道什么？",
+            "transcriptPinyin": "wǒ nǚ ér cóng xiǎo jiù xǐ huān tǐ yù yùn dòng ， yóu yǒng 、 tī qiú 、 dǎ qiú ， shén me dū huì 。 měi tiān xià kè yǐ hòu ， tā dōu yào qù tǐ yù guǎn yùn dòng yī huì er 。 tā hái hěn xǐ huān cān jiā bǐ sài ， jī hū měi cì bǐ sài dōu néng dé dào hǎo chéng jì 。 yùn dòng ràng tā shēn tǐ jiàn kāng ， ér qiě měi tiān dōu hěn kuài lè 。 guān yú shuō huà rén de nǚ ér ， kě yǐ zhī dào shén me ？",
+            "transcriptVi": "Con gái tôi từ nhỏ đã thích vận động thể thao, bơi lội, đá bóng, đánh bóng, môn nào cũng biết. Ngày nào sau khi tan học, con bé cũng đến nhà thi đấu thể thao tập luyện một lúc. Nó còn rất thích tham gia thi đấu, hầu như lần nào thi cũng đạt thành tích tốt. Tập thể thao giúp con bé khỏe mạnh, lại luôn vui vẻ mỗi ngày. Câu hỏi: Có thể biết được điều gì về con gái của người nói?",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 10 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là C: Con gái người nói rất thích tham gia thi đấu và hầu như lần nào cũng đạt thành tích cao, việc tập luyện giúp cô bé khỏe mạnh và vui vẻ mỗi ngày (几乎每次比赛都能得到好成绩，身体健康而且快乐)."
+          }
+        ]
+      },
+      {
+        "id": "hsk3-l09-read",
+        "skill": "reading",
+        "badge": "Đọc hiểu · Tr.80–82",
+        "titleVi": "Đọc hiểu (Nối câu · Điền từ · Đọc đoạn văn)",
+        "titleZh": "二、阅读（第11—24题）",
+        "pageRange": "80–82",
+        "guideVi": "Hoàn thành 14 câu Đọc hiểu từ câu 11 đến 24 trực tiếp trên trang sách.",
+        "questions": [
+          {
+            "id": "hsk3-l09-q11",
+            "num": 11,
+            "type": "read_sentence_match",
+            "pageNum": 80,
+            "promptVi": "Câu 11 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "F"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 80.",
+            "explanationVi": "Câu 11 khen khuôn viên trường rất rộng lớn. Câu F (\"是啊，从南边走到北边要一个小时呢。\") đồng tình và minh họa độ rộng bằng thời gian đi bộ mất cả tiếng."
+          },
+          {
+            "id": "hsk3-l09-q12",
+            "num": 12,
+            "type": "read_sentence_match",
+            "pageNum": 80,
+            "promptVi": "Câu 12 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 80.",
+            "explanationVi": "Câu 12 hỏi lý do bạn không đi học tiết thể dục cùng mọi người. Câu A giải thích rằng do hơi khó chịu trong người nên đã về trước."
+          },
+          {
+            "id": "hsk3-l09-q13",
+            "num": 13,
+            "type": "read_sentence_match",
+            "pageNum": 80,
+            "promptVi": "Câu 13 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 80.",
+            "explanationVi": "Câu 13 hỏi nguyên nhân gần đây Tiểu Lý hay đi làm muộn. Câu C trả lời do anh ấy mới chuyển nhà đến nơi ở rất xa công ty."
+          },
+          {
+            "id": "hsk3-l09-q14",
+            "num": 14,
+            "type": "read_sentence_match",
+            "pageNum": 80,
+            "promptVi": "Câu 14 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 80.",
+            "explanationVi": "Câu 14 hỏi ý kiến gọi đồ uống và rủ uống bia. Câu B từ chối khéo vì buổi tối còn phải lái xe nên đổi sang gọi một ly nước ngọt."
+          },
+          {
+            "id": "hsk3-l09-q15",
+            "num": 15,
+            "type": "read_sentence_match",
+            "pageNum": 80,
+            "promptVi": "Câu 15 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "D"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 80.",
+            "explanationVi": "Câu 15 đưa ra lời hứa tặng máy ảnh nếu kỳ thi này đạt kết quả tốt. Câu D thể hiện sự hào hứng và quyết tâm làm thêm bài tập để thi cho tốt."
+          },
+          {
+            "id": "hsk3-l09-q16",
+            "num": 16,
+            "type": "read_fill_blank",
+            "pageNum": 81,
+            "promptVi": "Câu 16 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "F"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 81.",
+            "explanationVi": "Sau động từ \"参加完\" (tham gia xong) cần một danh từ chỉ sự kiện ở trường là \"运动会\" (đại hội thể thao) ở đáp án F."
+          },
+          {
+            "id": "hsk3-l09-q17",
+            "num": 17,
+            "type": "read_fill_blank",
+            "pageNum": 81,
+            "promptVi": "Câu 17 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 81.",
+            "explanationVi": "Hai vế có sự đối lập giữa việc nghe hiểu tiếng Trung và không đọc hiểu chữ Hán, nên liên từ \"只是\" (chỉ là) ở đáp án B nối ý chuyển nhẹ rất tự nhiên."
+          },
+          {
+            "id": "hsk3-l09-q18",
+            "num": 18,
+            "type": "read_fill_blank",
+            "pageNum": 81,
+            "promptVi": "Câu 18 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "D"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 81.",
+            "explanationVi": "Cấu trúc \"越 A 越 B\" diễn tả mối quan hệ càng luyện tập nhiều thì kết quả đạt được càng tốt, nên động từ \"练习\" (luyện tập) ở đáp án D phù hợp nhất."
+          },
+          {
+            "id": "hsk3-l09-q19",
+            "num": 19,
+            "type": "read_fill_blank",
+            "pageNum": 81,
+            "promptVi": "Câu 19 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 81.",
+            "explanationVi": "Động từ \"打\" dùng cho các môn bóng chơi bằng tay hoặc vợt, kết hợp với \"网球\" (quần vợt) ở đáp án C và khớp với ngữ cảnh xem thi đấu ở câu trả lời."
+          },
+          {
+            "id": "hsk3-l09-q20",
+            "num": 20,
+            "type": "read_fill_blank",
+            "pageNum": 81,
+            "promptVi": "Câu 20 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 81.",
+            "explanationVi": "Cụm \"公交卡\" (thẻ xe buýt) là từ ghép cố định và tương ứng với lượng từ \"两张\" (hai chiếc thẻ) được nhắc đến trong lời đáp của thầy Trương, nên chọn A."
+          },
+          {
+            "id": "hsk3-l09-q21",
+            "num": 21,
+            "type": "read_passage_mcq",
+            "pageNum": 82,
+            "promptVi": "Câu 21 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 82.",
+            "explanationVi": "Trong câu, bố mẹ mới là người lo lắng chứ không phải con trai, và con trai vẫn hay lên mạng xem phim mỗi ngày. Vì thế đáp án C (\"最近总是上网\") nêu đúng thông tin về người con."
+          },
+          {
+            "id": "hsk3-l09-q22",
+            "num": 22,
+            "type": "read_passage_mcq",
+            "pageNum": 82,
+            "promptVi": "Câu 22 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 82.",
+            "explanationVi": "Lời dặn chú ý đường núi càng đi càng khó, càng lên cao càng lạnh cho thấy cả nhóm đang tham gia hoạt động leo núi, tức đáp án A (\"爬山\")."
+          },
+          {
+            "id": "hsk3-l09-q23",
+            "num": 23,
+            "type": "read_passage_mcq",
+            "pageNum": 82,
+            "promptVi": "Câu 23 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 82.",
+            "explanationVi": "Đoạn văn kể để chuẩn bị thi hát, em gái ngày nào sau bữa tối cũng hát cho cả nhà nghe một tiếng suốt hơn một tháng. Do đó đáp án C (\"每天在家练习唱歌\") hoàn toàn chính xác."
+          },
+          {
+            "id": "hsk3-l09-q24",
+            "num": 24,
+            "type": "read_passage_mcq",
+            "pageNum": 82,
+            "promptVi": "Câu 24 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 82.",
+            "explanationVi": "Em gái buồn bã vì nhớ nhầm giờ, khi cô bé đến nơi thì cuộc thi đã kết thúc từ sớm. Như vậy nguyên nhân là do bị muộn giờ thi, tương ứng đáp án B (\"比赛迟到了\")."
+          }
+        ]
+      },
+      {
+        "id": "hsk3-l09-write",
+        "skill": "writing",
+        "badge": "Viết chữ & Đặt câu · Tr.83–84",
+        "titleVi": "Viết chữ theo Pinyin & Nhìn tranh đặt câu (Câu 25–30)",
+        "titleZh": "三、书写（第25—30题）",
+        "pageRange": "83–84",
+        "guideVi": "Gõ 1 chữ Hán tương ứng ở câu 25–27; tự đặt câu hoàn chỉnh hoặc chụp ảnh vở ở câu 28–30.",
+        "questions": [
+          {
+            "id": "hsk3-l09-q25",
+            "num": 25,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 83,
+            "promptVi": "Câu 25 · Nhìn Pinyin phía trên chỗ trống để gõ đúng 1 chữ Hán.",
+            "acceptedAnswers": [
+              "主"
+            ],
+            "hintVi": "Đọc kỹ cả câu, kết hợp ngữ cảnh và phiên âm in phía trên để gõ đúng 1 chữ Hán còn thiếu.",
+            "explanationVi": "Chữ Hán chính xác: 主."
+          },
+          {
+            "id": "hsk3-l09-q26",
+            "num": 26,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 83,
+            "promptVi": "Câu 26 · Nhìn Pinyin phía trên chỗ trống để gõ đúng 1 chữ Hán.",
+            "acceptedAnswers": [
+              "参"
+            ],
+            "hintVi": "Đọc kỹ cả câu, kết hợp ngữ cảnh và phiên âm in phía trên để gõ đúng 1 chữ Hán còn thiếu.",
+            "explanationVi": "Chữ Hán chính xác: 参."
+          },
+          {
+            "id": "hsk3-l09-q27",
+            "num": 27,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 83,
+            "promptVi": "Câu 27 · Nhìn Pinyin phía trên chỗ trống để gõ đúng 1 chữ Hán.",
+            "acceptedAnswers": [
+              "世"
+            ],
+            "hintVi": "Đọc kỹ cả câu, kết hợp ngữ cảnh và phiên âm in phía trên để gõ đúng 1 chữ Hán còn thiếu.",
+            "explanationVi": "Chữ Hán chính xác: 世."
+          },
+          {
+            "id": "hsk3-l09-q28",
+            "num": 28,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 84,
+            "promptVi": "Câu 28 · Nhìn tranh và từ gợi ý để đặt câu tiếng Trung hoàn chỉnh (giáo viên sẽ chấm trực tiếp).",
+            "acceptedAnswers": [
+              "*"
+            ],
+            "hintVi": "Đặt 1 câu hoàn chỉnh có chứa từ gợi ý và chụp ảnh vở nếu viết tay.",
+            "explanationVi": "Mẫu câu tham khảo dùng 校园: 我们学校的校园很大，也很漂亮。 / 春天来了，校园里的花都开了。 (Học viên tự đặt câu phù hợp với tranh hoặc chụp vở gửi thầy/cô.)"
+          },
+          {
+            "id": "hsk3-l09-q29",
+            "num": 29,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 84,
+            "promptVi": "Câu 29 · Nhìn tranh và từ gợi ý để đặt câu tiếng Trung hoàn chỉnh (giáo viên sẽ chấm trực tiếp).",
+            "acceptedAnswers": [
+              "*"
+            ],
+            "hintVi": "Đặt 1 câu hoàn chỉnh có chứa từ gợi ý và chụp ảnh vở nếu viết tay.",
+            "explanationVi": "Mẫu câu tham khảo dùng 练习: 他每天晚上都认真练习打网球。 / 下课以后，我们一起做汉字练习吧。 (Học viên tự đặt câu phù hợp với tranh hoặc chụp vở gửi thầy/cô.)"
+          },
+          {
+            "id": "hsk3-l09-q30",
+            "num": 30,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 84,
+            "promptVi": "Câu 30 · Nhìn tranh và từ gợi ý để đặt câu tiếng Trung hoàn chỉnh (giáo viên sẽ chấm trực tiếp).",
+            "acceptedAnswers": [
+              "*"
+            ],
+            "hintVi": "Đặt 1 câu hoàn chỉnh có chứa từ gợi ý và chụp ảnh vở nếu viết tay.",
+            "explanationVi": "Mẫu câu tham khảo dùng 运动会: 下个月学校要举办运动会，我想参加跑步比赛。 / 同学们正在积极准备今年的运动会。 (Học viên tự đặt câu phù hợp với tranh hoặc chụp vở gửi thầy/cô.)"
+          }
+        ]
+      }
+    ]
+  }
+}

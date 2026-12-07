@@ -1,0 +1,1866 @@
+{
+  "key": "6b0300000000000000000003:16",
+  "courseId": "6b0300000000000000000003",
+  "lessonNum": 16,
+  "overlay": {
+    "key": "6b0300000000000000000003:16",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 16,
+    "documentMode": "sbt",
+    "titleVi": "Bài 16: 我听说有的熊猫出国了 — Sách bài tập trang 139–147",
+    "pages": [
+      {
+        "pdfPage": 139,
+        "printedPage": 139,
+        "skill": "writing",
+        "sectionBadge": "Trang 139 · Luyện chữ Hán (Bài 16)",
+        "sectionGuideVi": "Tập viết chuẩn nét các chữ Hán trọng tâm của bài, rồi chụp ảnh vở gửi thầy/cô chấm ngay tại đây.",
+        "cropY": {
+          "top": 5.0,
+          "bottom": 88.0
+        },
+        "inlineAction": "photo_writing",
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 140,
+        "printedPage": 140,
+        "skill": "reading",
+        "sectionBadge": "Trang 140 · Chọn từ điền chỗ trống (Câu 1–5)",
+        "sectionGuideVi": "Chạm trực tiếp vào dấu ngoặc trống để chọn từ thích hợp điền vào câu.",
+        "cropY": {
+          "top": 8.0,
+          "bottom": 86.4
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l16-v1",
+            "infoPos": {
+              "x": 91.5,
+              "y": 68.47
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 38.82,
+              "y": 67.64,
+              "w": 6.22,
+              "h": 1.66
+            },
+            "pickChoices": [
+              "牛",
+              "动物",
+              "脸",
+              "照顾",
+              "脚"
+            ]
+          },
+          {
+            "questionId": "hsk3-l16-v2",
+            "infoPos": {
+              "x": 91.5,
+              "y": 71.14
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 48.07,
+              "y": 70.31,
+              "w": 6.13,
+              "h": 1.66
+            },
+            "pickChoices": [
+              "牛",
+              "动物",
+              "脸",
+              "照顾",
+              "脚"
+            ]
+          },
+          {
+            "questionId": "hsk3-l16-v3",
+            "infoPos": {
+              "x": 91.5,
+              "y": 73.87
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 46.22,
+              "y": 73.04,
+              "w": 6.22,
+              "h": 1.66
+            },
+            "pickChoices": [
+              "牛",
+              "动物",
+              "脸",
+              "照顾",
+              "脚"
+            ]
+          },
+          {
+            "questionId": "hsk3-l16-v4",
+            "infoPos": {
+              "x": 91.5,
+              "y": 76.51
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 33.36,
+              "y": 75.71,
+              "w": 6.13,
+              "h": 1.6
+            },
+            "pickChoices": [
+              "牛",
+              "动物",
+              "脸",
+              "照顾",
+              "脚"
+            ]
+          },
+          {
+            "questionId": "hsk3-l16-v5",
+            "infoPos": {
+              "x": 91.5,
+              "y": 79.28
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 62.69,
+              "y": 78.44,
+              "w": 6.22,
+              "h": 1.66
+            },
+            "pickChoices": [
+              "牛",
+              "动物",
+              "脸",
+              "照顾",
+              "脚"
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 141,
+        "printedPage": 141,
+        "skill": "listening",
+        "sectionBadge": "Trang 141 · Nghe Phần 1 (Câu 1–3)",
+        "sectionGuideVi": "Chạm ▶ bên trái từng câu để nghe băng và xem gạch chân đỏ + lời thoại chữ Hán chạy theo giọng đọc, rồi chọn tranh A–D.",
+        "cropY": {
+          "top": 6.0,
+          "bottom": 84.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l16-sbt-p1",
+            "label": "Nghe Phần 1",
+            "align": "left",
+            "pos": {
+              "x": 70.0,
+              "y": 18.2
+            },
+            "trackMatch": "hsk3-sbt-16.mp3",
+            "startSec": 40.25
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l16-sbt-ex1",
+            "trackMatch": "hsk3-sbt-16.mp3",
+            "startSec": 52.25,
+            "endSec": 72.55,
+            "rect": {
+              "x": 22.0,
+              "y": 56.75,
+              "w": 22.0,
+              "h": 1.5
+            },
+            "speaker": "Ví dụ Phần 1",
+            "textZh": "例如：男：喂，请问张经理在吗？\n女：他正在开会，您半个小时以后再打，好吗？",
+            "textVi": "Ví dụ · Nam: A lô, xin hỏi Giám đốc Trương có ở đó không ạ? · Nữ: Anh ấy đang họp, anh gọi lại sau nửa tiếng nữa nhé!",
+            "style": "underline",
+            "pinyin": "Lìrú: Nán: Wèi, qǐngwèn Zhāng jīnglǐ zài ma? / Nǚ: Tā zhèngzài kāihuì, nín bàn ge xiǎoshí yǐhòu zài dǎ, hǎo ma?"
+          },
+          {
+            "id": "hsk3-l16-q1-line",
+            "trackMatch": "hsk3-sbt-16.mp3",
+            "startSec": 78.85,
+            "endSec": 108.95,
+            "rect": {
+              "x": 16.41,
+              "y": 66.26,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 1",
+            "textZh": "这只大熊猫一会儿爬上去，一会儿跳下来，真可爱。是呀，我刚才给它拍了很多张照片。",
+            "pinyin": "zhè zhǐ dà xióng māo yī huì er pá shàng qù ， yī huì er tiào xià lái ， zhēn kě ài 。 shì ya ， wǒ gāng cái gěi tā pāi le hěn duō zhāng zhào piān 。",
+            "textVi": "Nữ: Con gấu trúc lớn này lúc thì trèo lên, lúc thì nhảy xuống, đáng yêu thật đấy. Nam: Đúng vậy, vừa nãy mình chụp cho nó rất nhiều ảnh rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-q2-line",
+            "trackMatch": "hsk3-sbt-16.mp3",
+            "startSec": 114.95,
+            "endSec": 138.9,
+            "rect": {
+              "x": 16.15,
+              "y": 70.0,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 2",
+            "textZh": "你想养一只小狗吗？ 非常想，但是妈妈说小狗比小猫难照顾，每天都要带它们出门。",
+            "pinyin": "nǐ xiǎng yǎng yī zhī xiǎo gǒu ma ？ fēi cháng xiǎng ， dàn shì mā mā shuō xiǎo gǒu bǐ xiǎo māo nán zhào gù ， měi tiān dōu yào dài tā men chū mén 。",
+            "textVi": "Nam: Cậu có muốn nuôi một chú cún con không? · Nữ: Muốn lắm chứ, nhưng mẹ bảo chó con khó chăm hơn mèo con, ngày nào cũng phải dắt đi dạo.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-q3-line",
+            "trackMatch": "hsk3-sbt-16.mp3",
+            "startSec": 145.25,
+            "endSec": 165.1,
+            "rect": {
+              "x": 16.15,
+              "y": 73.74,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 3",
+            "textZh": "你买到票了吗？周末人太多，前面还有几个人，一会儿就到我了。",
+            "pinyin": "nǐ mǎi dào piào le ma ？ zhōu mò rén tài duō ， qián miàn hái yǒu jǐ gè rén ， yī huì er jiù dào wǒ le 。",
+            "textVi": "Nam: Bạn mua được vé chưa? Nữ: Cuối tuần đông người quá, phía trước vẫn còn mấy người nữa, lát nữa là đến lượt mình rồi.",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l16-q1",
+            "playPos": {
+              "x": 14.5,
+              "y": 66.48
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 66.48
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 75.97,
+              "y": 65.38,
+              "w": 2.52,
+              "h": 2.2
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          {
+            "questionId": "hsk3-l16-q2",
+            "playPos": {
+              "x": 13.5,
+              "y": 70.13
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 70.13
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 75.88,
+              "y": 69.06,
+              "w": 2.61,
+              "h": 2.14
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          {
+            "questionId": "hsk3-l16-q3",
+            "playPos": {
+              "x": 13.5,
+              "y": 73.75
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 73.75
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 75.88,
+              "y": 72.68,
+              "w": 2.61,
+              "h": 2.14
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 142,
+        "printedPage": 142,
+        "skill": "listening",
+        "sectionBadge": "Trang 142 · Nghe Phần 2 & 3 (Câu 4–10)",
+        "sectionGuideVi": "Chạm ▶ bên trái từng câu để nghe + xem gạch chân đỏ, rồi chạm thẳng chọn phương án A, B hoặc C trên trang.",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 85.3
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l16-sbt-p2",
+            "label": "Nghe Phần 2",
+            "align": "left",
+            "pos": {
+              "x": 66.0,
+              "y": 11.2
+            },
+            "trackMatch": "hsk3-sbt-16.mp3",
+            "startSec": 171.25
+          },
+          {
+            "id": "hsk3-l16-sbt-p3",
+            "label": "Nghe Phần 3",
+            "align": "left",
+            "pos": {
+              "x": 66.0,
+              "y": 47.86
+            },
+            "trackMatch": "hsk3-sbt-16.mp3",
+            "startSec": 413.3
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l16-sbt-ex2",
+            "trackMatch": "hsk3-sbt-16.mp3",
+            "startSec": 184.05,
+            "endSec": 213.3,
+            "rect": {
+              "x": 21.0,
+              "y": 21.84,
+              "w": 22.0,
+              "h": 1.5
+            },
+            "speaker": "Ví dụ Phần 2",
+            "textZh": "例如：女：我需要搬一些椅子到楼上办公室，你能来帮忙吗？\n男：没问题，我再叫几个人来帮你。\n问：他们要把椅子搬到哪儿？",
+            "textVi": "Ví dụ · Nữ: Em cần chuyển mấy cái ghế lên văn phòng tầng trên, anh giúp được không? · Nam: Không vấn đề, để anh gọi thêm mấy người. · Hỏi: Họ định chuyển ghế đi đâu?",
+            "style": "underline",
+            "pinyin": "Lìrú: Nǚ: Wǒ xūyào bān yìxiē yǐzi dào lóushàng bàngōngshì, nǐ néng lái bāngmáng ma? / Nán: Méi wèntí, wǒ zài jiào jǐ ge rén lái bāng nǐ. / Wèn: Tāmen yào bǎ yǐzi bān dào nǎr?"
+          },
+          {
+            "id": "hsk3-l16-q4-line",
+            "trackMatch": "hsk3-sbt-16.mp3",
+            "startSec": 225.45,
+            "endSec": 269.45,
+            "rect": {
+              "x": 20.27,
+              "y": 33.42,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 4",
+            "textZh": "妈妈，我好几个同学都养猫了，咱们也养一只吧。你就要上高中了，没时间照顾它，上大学再养吧。妈妈让儿子什么时候养猫？",
+            "pinyin": "mā mā ， wǒ hǎo jǐ gè tóng xué dōu yǎng māo le ， zán men yě yǎng yī zhī ba 。 nǐ jiù yào shàng gāo zhōng le ， méi shí jiān zhào gù tā ， shàng dà xué zài yǎng ba 。 mā mā ràng ér zi shén me shí hòu yǎng māo ？",
+            "textVi": "Con trai: Mẹ ơi, mấy bạn cùng lớp con đều nuôi mèo rồi, nhà mình cũng nuôi một con đi. Mẹ: Con sắp lên cấp ba rồi, không có thời gian chăm sóc nó đâu, lên đại học rồi hẵng nuôi nhé. Câu hỏi: Người mẹ bảo con trai khi nào mới nuôi mèo?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-q5-line",
+            "trackMatch": "hsk3-sbt-16.mp3",
+            "startSec": 281.95,
+            "endSec": 324.65,
+            "rect": {
+              "x": 20.27,
+              "y": 37.04,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 5",
+            "textZh": "我特别想养猫，可是我工作太忙了，没时间照顾它们。其实你休息的时候可以去小猫咖啡馆，一边喝咖啡，一边跟小猫玩。女的为什么不养猫？",
+            "pinyin": "wǒ tè bié xiǎng yǎng māo ， kě shì wǒ gōng zuò tài máng le ， méi shí jiān zhào gù tā men 。 qí shí nǐ xiū xī de shí hòu kě yǐ qù xiǎo māo kā fēi guǎn ， yī biān hē kā fēi ， yī biān gēn xiǎo māo wán 。 nǚ de wèi shén me bù yǎng māo ？",
+            "textVi": "Nữ: Mình rất muốn nuôi mèo, nhưng công việc bận quá, không có thời gian chăm sóc chúng. Nam: Thật ra lúc nghỉ ngơi bạn có thể đến quán cà phê mèo, vừa uống cà phê vừa chơi với mèo con. Câu hỏi: Vì sao bạn nữ không nuôi mèo?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-q6-line",
+            "trackMatch": "hsk3-sbt-16.mp3",
+            "startSec": 337.15,
+            "endSec": 401.1,
+            "rect": {
+              "x": 20.36,
+              "y": 40.66,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 6",
+            "textZh": "这个周末，我们去野生动物园玩吧。最近天气好，能看到的动物也更多。其实我有点担心，那些动物会不会突然跑过来。放心吧，开车进去挺安全的，我们不影响它们的生活，它们就不会跑过来。好啊，那我们去吧。",
+            "pinyin": "zhè ge zhōu mò ， wǒ men qù yě shēng dòng wù yuán wán ba 。 zuì jìn tiān qì hǎo ， néng kàn dào de dòng wù yě gèng duō 。 qí shí wǒ yǒu diǎn dān xīn ， nà xiē dòng wù huì bú huì tū rán pǎo guò lái 。 fàng xīn ba ， kāi chē jìn qù tǐng ān quán de ， wǒ men bù yǐng xiǎng tā men de shēng huó ， tā men jiù bú huì pǎo guò lái 。 hǎo a ， nà wǒ men qù ba 。",
+            "textVi": "Nam: Cuối tuần này chúng ta đi công viên động vật hoang dã chơi đi. Dạo này thời tiết đẹp, cũng có thể nhìn thấy nhiều động vật hơn. Nữ: Thật ra mình hơi lo, liệu mấy con vật đó có bất ngờ chạy tới không? Nam: Yên tâm đi, lái xe vào trong khá an toàn, chúng ta không làm ảnh hưởng đến cuộc sống của chúng thì chúng sẽ không chạy lại đâu. Nữ: Vậy được, thế chúng ta đi nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-sbt-ex3",
+            "trackMatch": "hsk3-sbt-16.mp3",
+            "startSec": 424.1,
+            "endSec": 451.9,
+            "rect": {
+              "x": 21.0,
+              "y": 59.96,
+              "w": 22.0,
+              "h": 1.5
+            },
+            "speaker": "Ví dụ Phần 3",
+            "textZh": "例如：那个年轻人刚来公司不久，很有工作热情，人也很聪明。\n问：关于那个年轻人，可以知道什么？",
+            "textVi": "Ví dụ · Anh chàng trẻ tuổi kia mới vào công ty chưa lâu, rất nhiệt tình trong công việc và cũng rất thông minh. · Hỏi: Có thể biết gì về chàng trai ấy?",
+            "style": "underline",
+            "pinyin": "Lìrú: Nàge niánqīngrén gāng lái gōngsī bù jiǔ, hěn yǒu gōngzuò rèqíng, rén yě hěn cōngming. / Wèn: Guānyú nàge niánqīngrén, kěyǐ zhīdao shénme?"
+          },
+          {
+            "id": "hsk3-l16-q7-line",
+            "trackMatch": "hsk3-sbt-16.mp3",
+            "startSec": 464.35,
+            "endSec": 505.75,
+            "rect": {
+              "x": 20.36,
+              "y": 69.05,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 7",
+            "textZh": "丽丽很喜欢动物，她经常去动物园，还在家里养了猫和狗。关于动物的问题，你都可以问她。关于丽丽，可以知道什么？",
+            "pinyin": "lì lì hěn xǐ huān dòng wù ， tā jīng cháng qù dòng wù yuán ， hái zài jiā lǐ yǎng le māo hé gǒu 。 guān yú dòng wù de wèn tí ， nǐ dōu kě yǐ wèn tā 。 guān yú lì lì ， kě yǐ zhī dào shén me ？",
+            "textVi": "Lệ Lệ rất thích động vật, cô ấy thường xuyên đến sở thú, lại còn nuôi mèo và chó ở nhà nữa. Những câu hỏi liên quan đến động vật bạn đều có thể hỏi cô ấy. Câu hỏi: Có thể biết được điều gì về Lệ Lệ?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-q8-line",
+            "trackMatch": "hsk3-sbt-16.mp3",
+            "startSec": 518.05,
+            "endSec": 553.55,
+            "rect": {
+              "x": 20.44,
+              "y": 72.73,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 8",
+            "textZh": "大熊猫每天吃东西要吃十几个小时。说话人觉得大熊猫怎么样？",
+            "pinyin": "dà xióng māo měi tiān chī dōng xī yào chī shí jǐ gè xiǎo shí 。 shuō huà rén jué de dà xióng māo zěn me yàng ？",
+            "textVi": "Gấu trúc lớn mỗi ngày ăn mất hơn mười tiếng đồng hồ. Câu hỏi: Người nói cảm thấy gấu trúc lớn thế nào?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-q9-line",
+            "trackMatch": "hsk3-sbt-16.mp3",
+            "startSec": 565.8,
+            "endSec": 601.0,
+            "rect": {
+              "x": 20.44,
+              "y": 76.35,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 9",
+            "textZh": "中国的大熊猫出过国，去过很多地方。它们不是被送给别人的，而是被借出去的。大熊猫在国外生活的时候，人们都特别喜欢去动物园看它们，它们一般会在国外生活十多年，然后就会被送回中国来。关于大熊猫，可以知道什么？",
+            "pinyin": "zhōng guó de dà xióng māo chū guò guó ， qù guò hěn duō dì fāng 。 tā men bú shì bèi sòng gěi bié rén de ， ér shì bèi jiè chū qù de 。 dà xióng māo zài guó wài shēng huó de shí hòu ， rén men dōu tè bié xǐ huān qù dòng wù yuán kàn tā men ， tā men yì bān huì zài guó wài shēng huó shí duō nián ， rán hòu jiù huì bèi sòng huí zhōng guó lái 。 guān yú dà xióng māo ， kě yǐ zhī dào shén me ？",
+            "textVi": "Gấu trúc lớn của Trung Quốc từng ra nước ngoài, đã đi qua rất nhiều nơi. Chúng không phải được đem tặng cho người khác mà là được cho mượn ra nước ngoài. Khi gấu trúc sống ở nước ngoài, mọi người đều đặc biệt thích đến sở thú xem chúng, chúng thường sống ở nước ngoài hơn mười năm rồi sẽ được đưa trở về Trung Quốc. Câu hỏi: Có thể biết được điều gì về gấu trúc lớn?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-q10-line",
+            "trackMatch": "hsk3-sbt-16.mp3",
+            "startSec": 613.25,
+            "endSec": 680.41,
+            "rect": {
+              "x": 19.52,
+              "y": 79.97,
+              "w": 3.98,
+              "h": 1.5
+            },
+            "speaker": "Câu 10",
+            "textZh": "中国的大熊猫出过国，去过很多地方。它们不是被送给别人的，而是被借出去的。大熊猫在国外生活的时候，人们都特别喜欢去动物园看它们，它们一般会在国外生活十多年，然后就会被送回中国来。大熊猫一般在国外住多长时间？",
+            "pinyin": "zhōng guó de dà xióng māo chū guò guó ， qù guò hěn duō dì fāng 。 tā men bú shì bèi sòng gěi bié rén de ， ér shì bèi jiè chū qù de 。 dà xióng māo zài guó wài shēng huó de shí hòu ， rén men dōu tè bié xǐ huān qù dòng wù yuán kàn tā men ， tā men yì bān huì zài guó wài shēng huó shí duō nián ， rán hòu jiù huì bèi sòng huí zhōng guó lái 。 dà xióng māo yì bān zài guó wài zhù duō zhǎng shí jiān ？",
+            "textVi": "Gấu trúc lớn của Trung Quốc từng ra nước ngoài, đã đi qua rất nhiều nơi. Chúng không phải được đem tặng cho người khác mà là được cho mượn ra nước ngoài. Khi gấu trúc sống ở nước ngoài, mọi người đều đặc biệt thích đến sở thú xem chúng, chúng thường sống ở nước ngoài hơn mười năm rồi sẽ được đưa trở về Trung Quốc. Câu hỏi: Gấu trúc lớn thường sống ở nước ngoài bao lâu?",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l16-q4",
+            "playPos": {
+              "x": 13.5,
+              "y": 34.17
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 34.17
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 25.29,
+                  "y": 33.25,
+                  "w": 6.55,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 45.04,
+                  "y": 33.25,
+                  "w": 6.39,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 63.87,
+                  "y": 33.25,
+                  "w": 6.47,
+                  "h": 1.84
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l16-q5",
+            "playPos": {
+              "x": 13.5,
+              "y": 37.8
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 37.8
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 25.38,
+                  "y": 36.88,
+                  "w": 10.17,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 45.04,
+                  "y": 36.88,
+                  "w": 15.13,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 63.87,
+                  "y": 36.88,
+                  "w": 18.4,
+                  "h": 1.84
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l16-q6",
+            "playPos": {
+              "x": 13.5,
+              "y": 41.42
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 41.42
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 25.38,
+                  "y": 40.5,
+                  "w": 8.32,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 45.04,
+                  "y": 40.5,
+                  "w": 9.92,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 63.87,
+                  "y": 40.5,
+                  "w": 9.83,
+                  "h": 1.78
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l16-q7",
+            "playPos": {
+              "x": 13.5,
+              "y": 69.86
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 69.86
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 25.46,
+                  "y": 68.94,
+                  "w": 13.53,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 45.13,
+                  "y": 68.94,
+                  "w": 13.53,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 64.03,
+                  "y": 68.94,
+                  "w": 13.36,
+                  "h": 1.84
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l16-q8",
+            "playPos": {
+              "x": 13.5,
+              "y": 73.52
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 73.52
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 25.46,
+                  "y": 72.62,
+                  "w": 10.08,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 45.13,
+                  "y": 72.62,
+                  "w": 10.0,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 64.03,
+                  "y": 72.62,
+                  "w": 11.68,
+                  "h": 1.78
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l16-q9",
+            "playPos": {
+              "x": 13.5,
+              "y": 77.2
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 77.2
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 25.46,
+                  "y": 76.31,
+                  "w": 13.45,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 45.13,
+                  "y": 76.31,
+                  "w": 13.53,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 64.03,
+                  "y": 76.31,
+                  "w": 15.13,
+                  "h": 1.78
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l16-q10",
+            "playPos": {
+              "x": 13.5,
+              "y": 80.82
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 80.82
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 25.55,
+                  "y": 79.93,
+                  "w": 8.24,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 45.13,
+                  "y": 79.93,
+                  "w": 8.32,
+                  "h": 1.78
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 64.03,
+                  "y": 79.93,
+                  "w": 8.15,
+                  "h": 1.72
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 143,
+        "printedPage": 143,
+        "skill": "reading",
+        "sectionBadge": "Trang 143 · Đọc Phần 1 (Câu 11–15 · Nối câu)",
+        "sectionGuideVi": "Đọc 6 câu trả lời A–F phía trên, rồi chạm trực tiếp vào dấu ngoặc trống ở câu 11–15 để chọn chữ cái phù hợp.",
+        "cropY": {
+          "top": 4.5,
+          "bottom": 89.0
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l16-q11",
+            "infoPos": {
+              "x": 92.0,
+              "y": 68.41
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 72.94,
+              "y": 67.7,
+              "w": 4.62,
+              "h": 1.43
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l16-q12",
+            "infoPos": {
+              "x": 92.0,
+              "y": 72.15
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 72.94,
+              "y": 71.44,
+              "w": 4.62,
+              "h": 1.43
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l16-q13",
+            "infoPos": {
+              "x": 92.0,
+              "y": 75.98
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 72.86,
+              "y": 75.24,
+              "w": 4.79,
+              "h": 1.48
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l16-q14",
+            "infoPos": {
+              "x": 92.0,
+              "y": 79.69
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 72.94,
+              "y": 78.98,
+              "w": 4.71,
+              "h": 1.43
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l16-q15",
+            "infoPos": {
+              "x": 92.0,
+              "y": 83.43
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 72.94,
+              "y": 82.72,
+              "w": 4.71,
+              "h": 1.43
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 144,
+        "printedPage": 144,
+        "skill": "reading",
+        "sectionBadge": "Trang 144 · Đọc Phần 2 (Câu 16–20 · Chọn từ điền câu)",
+        "sectionGuideVi": "Chạm vào dấu ngoặc trống trên từng câu/hội thoại để chọn chữ cái A–F phù hợp với bảng từ vựng phía trên.",
+        "cropY": {
+          "top": 4.5,
+          "bottom": 83.2
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l16-q16",
+            "infoPos": {
+              "x": 91.5,
+              "y": 38.27
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 46.72,
+              "y": 37.59,
+              "w": 4.79,
+              "h": 1.37
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l16-q17",
+            "infoPos": {
+              "x": 91.5,
+              "y": 48.87
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 33.78,
+              "y": 48.16,
+              "w": 4.71,
+              "h": 1.43
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l16-q18",
+            "infoPos": {
+              "x": 91.5,
+              "y": 55.82
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 39.16,
+              "y": 55.11,
+              "w": 6.55,
+              "h": 1.43
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l16-q19",
+            "infoPos": {
+              "x": 91.5,
+              "y": 62.83
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 37.14,
+              "y": 62.11,
+              "w": 4.79,
+              "h": 1.43
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          {
+            "questionId": "hsk3-l16-q20",
+            "infoPos": {
+              "x": 91.5,
+              "y": 77.2
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 53.19,
+              "y": 76.48,
+              "w": 4.71,
+              "h": 1.43
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 145,
+        "printedPage": 145,
+        "skill": "reading",
+        "sectionBadge": "Trang 145 · Đọc Phần 3 (Câu 21–24 · Đọc hiểu đoạn văn)",
+        "sectionGuideVi": "Đọc kỹ đoạn văn ngắn rồi chạm trực tiếp vào đáp án A, B hoặc C ngay trên trang sách.",
+        "cropY": {
+          "top": 4.5,
+          "bottom": 86.5
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l16-q21",
+            "infoPos": {
+              "x": 91.5,
+              "y": 38.51
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 19.83,
+                  "y": 37.53,
+                  "w": 13.78,
+                  "h": 1.9
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 39.24,
+                  "y": 37.59,
+                  "w": 13.61,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 58.49,
+                  "y": 37.59,
+                  "w": 15.46,
+                  "h": 1.9
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l16-q22",
+            "infoPos": {
+              "x": 91.5,
+              "y": 52.17
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 19.83,
+                  "y": 51.19,
+                  "w": 12.1,
+                  "h": 1.96
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 39.33,
+                  "y": 51.19,
+                  "w": 13.7,
+                  "h": 1.96
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 58.66,
+                  "y": 51.19,
+                  "w": 13.7,
+                  "h": 1.96
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l16-q23",
+            "infoPos": {
+              "x": 91.5,
+              "y": 74.85
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 20.0,
+                  "y": 73.99,
+                  "w": 10.25,
+                  "h": 1.84
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 39.41,
+                  "y": 73.93,
+                  "w": 11.85,
+                  "h": 1.9
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 58.66,
+                  "y": 73.87,
+                  "w": 11.6,
+                  "h": 1.84
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk3-l16-q24",
+            "infoPos": {
+              "x": 91.5,
+              "y": 81.53
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 19.92,
+                  "y": 80.64,
+                  "w": 10.25,
+                  "h": 1.96
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 39.41,
+                  "y": 80.64,
+                  "w": 10.17,
+                  "h": 1.9
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 58.66,
+                  "y": 80.46,
+                  "w": 9.92,
+                  "h": 1.9
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 146,
+        "printedPage": 146,
+        "skill": "writing",
+        "sectionBadge": "Trang 146 · Viết Phần 1 (Câu 25–27 · Gõ chữ theo Pinyin)",
+        "sectionGuideVi": "Nhìn Pinyin phía trên dấu ngoặc rồi gõ đúng 1 chữ Hán vào ô (chú ý bộ thủ và nét chữ).",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 58.0
+        },
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l16-q25",
+            "infoPos": {
+              "x": 91.5,
+              "y": 36.34
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 31.93,
+              "y": 35.48,
+              "w": 9.83,
+              "h": 1.98
+            }
+          },
+          {
+            "questionId": "hsk3-l16-q26",
+            "infoPos": {
+              "x": 91.5,
+              "y": 43.65
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 42.86,
+              "y": 42.78,
+              "w": 9.33,
+              "h": 1.98
+            }
+          },
+          {
+            "questionId": "hsk3-l16-q27",
+            "infoPos": {
+              "x": 91.5,
+              "y": 50.98
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 35.63,
+              "y": 50.15,
+              "w": 11.18,
+              "h": 1.92
+            }
+          }
+        ]
+      },
+      {
+        "pdfPage": 147,
+        "printedPage": 147,
+        "skill": "writing",
+        "sectionBadge": "Trang 147 · Viết Phần 2 (Câu 28–30 · Nhìn tranh đặt câu)",
+        "sectionGuideVi": "Nhìn tranh và từ gợi ý để gõ câu tiếng Trung hoàn chỉnh vào dòng kẻ, hoặc viết ra vở rồi chụp ảnh gửi thầy/cô chấm.",
+        "cropY": {
+          "top": 5.0,
+          "bottom": 87.5
+        },
+        "inlineAction": "photo_writing",
+        "questionOverlays": [
+          {
+            "questionId": "hsk3-l16-q28",
+            "infoPos": {
+              "x": 92.5,
+              "y": 48.3
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 47.82,
+              "y": 46.8,
+              "w": 26.8,
+              "h": 2.9
+            }
+          },
+          {
+            "questionId": "hsk3-l16-q29",
+            "infoPos": {
+              "x": 92.5,
+              "y": 62.91
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 47.82,
+              "y": 61.41,
+              "w": 26.72,
+              "h": 2.9
+            }
+          },
+          {
+            "questionId": "hsk3-l16-q30",
+            "infoPos": {
+              "x": 92.5,
+              "y": 77.49
+            },
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 47.82,
+              "y": 75.99,
+              "w": 26.47,
+              "h": 2.9
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "worksheet": {
+    "key": "6b0300000000000000000003:16",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 16,
+    "titleZh": "我听说有的熊猫出国了",
+    "titleVi": "Bài 16: Con nghe nói có một số con gấu trúc đã ra nước ngoài",
+    "subtitleVi": "Trọn bộ 35 câu Từ vựng · Nghe (có gạch chân chạy từng câu) · Đọc · Viết trang 139–147 SBT.",
+    "sections": [
+      {
+        "id": "hsk3-l16-vocab",
+        "skill": "reading",
+        "badge": "Tiểu Ngữ giảng đường · Tr.140",
+        "titleVi": "Chọn từ thích hợp điền vào chỗ trống",
+        "titleZh": "二、词语汇聚（第1—5题）",
+        "pageRange": "140",
+        "guideVi": "Đọc ngữ cảnh 5 câu ở trang 140 và chọn đúng từ cần điền.",
+        "questions": [
+          {
+            "id": "hsk3-l16-v1",
+            "num": "TV1",
+            "type": "read_fill_blank",
+            "pageNum": 140,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (1) trên trang 140.",
+            "acceptedAnswers": [
+              "牛",
+              "羊"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 140.",
+            "explanationVi": "Trong từ vựng của bài, loài động vật ăn cỏ trên thảo nguyên hay bãi cỏ là 牛 (bò) hoặc 羊 (cừu), cả hai đều khớp với ngữ cảnh đang gặm cỏ."
+          },
+          {
+            "id": "hsk3-l16-v2",
+            "num": "TV2",
+            "type": "read_fill_blank",
+            "pageNum": 140,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (2) trên trang 140.",
+            "acceptedAnswers": [
+              "动物"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 140.",
+            "explanationVi": "Trong sở thú (动物园) có rất nhiều loài vật đáng yêu, nên danh từ khái quát 动物 (động vật) hoàn chỉnh câu tự nhiên nhất."
+          },
+          {
+            "id": "hsk3-l16-v3",
+            "num": "TV3",
+            "type": "read_fill_blank",
+            "pageNum": 140,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (3) trên trang 140.",
+            "acceptedAnswers": [
+              "脸"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 140.",
+            "explanationVi": "Bộ phận cơ thể dễ đỏ ửng lên (变红) ngay khi nghe người khác nói đến là 脸 (khuôn mặt)."
+          },
+          {
+            "id": "hsk3-l16-v4",
+            "num": "TV4",
+            "type": "read_fill_blank",
+            "pageNum": 140,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (4) trên trang 140.",
+            "acceptedAnswers": [
+              "照顾",
+              "养"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 140.",
+            "explanationVi": "Động từ 照顾 (chăm sóc) hoặc 养 (nuôi) đều kết hợp tự nhiên với 小猫 để nói về việc nuôi hay chăm sóc mèo con tuy hơi vất vả nhưng vẫn muốn thử."
+          },
+          {
+            "id": "hsk3-l16-v5",
+            "num": "TV5",
+            "type": "read_fill_blank",
+            "pageNum": 140,
+            "promptVi": "Chọn từ thích hợp điền vào chỗ trống (5) trên trang 140.",
+            "acceptedAnswers": [
+              "脚"
+            ],
+            "hintVi": "Xem bảng từ vựng phía trên trang 140.",
+            "explanationVi": "Khi bên ngoài trời mưa và mặt đất bẩn, bộ phận của chú chó bị lấm bẩn cần rửa sạch là 脚 (chân)."
+          }
+        ]
+      },
+      {
+        "id": "hsk3-l16-listen",
+        "skill": "listening",
+        "badge": "Nghe hiểu · Tr.141–142",
+        "titleVi": "Nghe hiểu (Phần 1, 2, 3 — Câu 1–10)",
+        "titleZh": "一、听力（第1—10题）",
+        "pageRange": "141–142",
+        "guideVi": "Bấm ▶ từng câu để nghe băng và xem gạch chân đỏ + lời thoại, sau đó chọn đáp án.",
+        "questions": [
+          {
+            "id": "hsk3-l16-q1",
+            "num": 1,
+            "type": "listen_image_match",
+            "pageNum": 141,
+            "promptVi": "Câu 1 · Nghe và chọn bức tranh phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-16.mp3",
+              "startSec": 78.85,
+              "endSec": 108.95
+            },
+            "transcriptZh": "这只大熊猫一会儿爬上去，一会儿跳下来，真可爱。是呀，我刚才给它拍了很多张照片。",
+            "transcriptPinyin": "zhè zhǐ dà xióng māo yī huì er pá shàng qù ， yī huì er tiào xià lái ， zhēn kě ài 。 shì ya ， wǒ gāng cái gěi tā pāi le hěn duō zhāng zhào piān 。",
+            "transcriptVi": "Nữ: Con gấu trúc lớn này lúc thì trèo lên, lúc thì nhảy xuống, đáng yêu thật đấy. Nam: Đúng vậy, vừa nãy mình chụp cho nó rất nhiều ảnh rồi.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 1 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là C: Lời thoại nhắc đến con gấu trúc lớn lúc trèo lên lúc nhảy xuống (大熊猫一会儿爬上去，一会儿跳下来), khớp với hình C gấu trúc đang bám trên thân cây."
+          },
+          {
+            "id": "hsk3-l16-q2",
+            "num": 2,
+            "type": "listen_image_match",
+            "pageNum": 141,
+            "promptVi": "Câu 2 · Nghe và chọn bức tranh phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-16.mp3",
+              "startSec": 114.95,
+              "endSec": 138.9
+            },
+            "transcriptZh": "你想养一只小狗吗？\n非常想，但是妈妈说小狗比小猫难照顾，每天都要带它们出门。",
+            "transcriptPinyin": "nǐ xiǎng yǎng yī zhī xiǎo gǒu ma ？\nfēi cháng xiǎng ， dàn shì mā mā shuō xiǎo gǒu bǐ xiǎo māo nán zhào gù ， měi tiān dōu yào dài tā men chū mén 。",
+            "transcriptVi": "Nam: Cậu có muốn nuôi một chú cún con không?\nNữ: Muốn lắm chứ, nhưng mẹ bảo chó con khó chăm hơn mèo con, ngày nào cũng phải dắt đi dạo.",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 2 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là C: Hội thoại nhắc tới việc muốn nuôi chó con và phải dắt đi dạo mỗi ngày (养小狗，每天带出门), khớp với tranh C."
+          },
+          {
+            "id": "hsk3-l16-q3",
+            "num": 3,
+            "type": "listen_image_match",
+            "pageNum": 141,
+            "promptVi": "Câu 3 · Nghe và chọn bức tranh phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-16.mp3",
+              "startSec": 145.25,
+              "endSec": 165.1
+            },
+            "transcriptZh": "你买到票了吗？周末人太多，前面还有几个人，一会儿就到我了。",
+            "transcriptPinyin": "nǐ mǎi dào piào le ma ？ zhōu mò rén tài duō ， qián miàn hái yǒu jǐ gè rén ， yī huì er jiù dào wǒ le 。",
+            "transcriptVi": "Nam: Bạn mua được vé chưa? Nữ: Cuối tuần đông người quá, phía trước vẫn còn mấy người nữa, lát nữa là đến lượt mình rồi.",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 3 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là A: Lời thoại nhắc đến việc xếp hàng chờ mua vé cuối tuần đông người (前面还有几个人，一会儿就到我了), khớp với hình A mọi người đang xếp hàng."
+          },
+          {
+            "id": "hsk3-l16-q4",
+            "num": 4,
+            "type": "listen_mcq",
+            "pageNum": 142,
+            "promptVi": "Câu 4 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-16.mp3",
+              "startSec": 225.45,
+              "endSec": 269.45
+            },
+            "transcriptZh": "妈妈，我好几个同学都养猫了，咱们也养一只吧。你就要上高中了，没时间照顾它，上大学再养吧。妈妈让儿子什么时候养猫？",
+            "transcriptPinyin": "mā mā ， wǒ hǎo jǐ gè tóng xué dōu yǎng māo le ， zán men yě yǎng yī zhī ba 。 nǐ jiù yào shàng gāo zhōng le ， méi shí jiān zhào gù tā ， shàng dà xué zài yǎng ba 。 mā mā ràng ér zi shén me shí hòu yǎng māo ？",
+            "transcriptVi": "Con trai: Mẹ ơi, mấy bạn cùng lớp con đều nuôi mèo rồi, nhà mình cũng nuôi một con đi. Mẹ: Con sắp lên cấp ba rồi, không có thời gian chăm sóc nó đâu, lên đại học rồi hẵng nuôi nhé. Câu hỏi: Người mẹ bảo con trai khi nào mới nuôi mèo?",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 4 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là C: Người mẹ bảo con sắp lên cấp ba không có thời gian chăm sóc, đợi lên đại học hãy nuôi (上大学再养吧)."
+          },
+          {
+            "id": "hsk3-l16-q5",
+            "num": 5,
+            "type": "listen_mcq",
+            "pageNum": 142,
+            "promptVi": "Câu 5 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-16.mp3",
+              "startSec": 281.95,
+              "endSec": 324.65
+            },
+            "transcriptZh": "我特别想养猫，可是我工作太忙了，没时间照顾它们。其实你休息的时候可以去小猫咖啡馆，一边喝咖啡，一边跟小猫玩。女的为什么不养猫？",
+            "transcriptPinyin": "wǒ tè bié xiǎng yǎng māo ， kě shì wǒ gōng zuò tài máng le ， méi shí jiān zhào gù tā men 。 qí shí nǐ xiū xī de shí hòu kě yǐ qù xiǎo māo kā fēi guǎn ， yī biān hē kā fēi ， yī biān gēn xiǎo māo wán 。 nǚ de wèi shén me bù yǎng māo ？",
+            "transcriptVi": "Nữ: Mình rất muốn nuôi mèo, nhưng công việc bận quá, không có thời gian chăm sóc chúng. Nam: Thật ra lúc nghỉ ngơi bạn có thể đến quán cà phê mèo, vừa uống cà phê vừa chơi với mèo con. Câu hỏi: Vì sao bạn nữ không nuôi mèo?",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 5 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là B: Bạn nữ nói rất muốn nuôi mèo nhưng công việc quá bận, không có thời gian chăm sóc chúng (工作太忙了，没时间照顾它们)."
+          },
+          {
+            "id": "hsk3-l16-q6",
+            "num": 6,
+            "type": "listen_mcq",
+            "pageNum": 142,
+            "promptVi": "Câu 6 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-16.mp3",
+              "startSec": 337.15,
+              "endSec": 401.1
+            },
+            "transcriptZh": "这个周末，我们去野生动物园玩吧。最近天气好，能看到的动物也更多。其实我有点担心，那些动物会不会突然跑过来。放心吧，开车进去挺安全的，我们不影响它们的生活，它们就不会跑过来。好啊，那我们去吧。",
+            "transcriptPinyin": "zhè ge zhōu mò ， wǒ men qù yě shēng dòng wù yuán wán ba 。 zuì jìn tiān qì hǎo ， néng kàn dào de dòng wù yě gèng duō 。 qí shí wǒ yǒu diǎn dān xīn ， nà xiē dòng wù huì bú huì tū rán pǎo guò lái 。 fàng xīn ba ， kāi chē jìn qù tǐng ān quán de ， wǒ men bù yǐng xiǎng tā men de shēng huó ， tā men jiù bú huì pǎo guò lái 。 hǎo a ， nà wǒ men qù ba 。",
+            "transcriptVi": "Nam: Cuối tuần này chúng ta đi công viên động vật hoang dã chơi đi. Dạo này thời tiết đẹp, cũng có thể nhìn thấy nhiều động vật hơn. Nữ: Thật ra mình hơi lo, liệu mấy con vật đó có bất ngờ chạy tới không? Nam: Yên tâm đi, lái xe vào trong khá an toàn, chúng ta không làm ảnh hưởng đến cuộc sống của chúng thì chúng sẽ không chạy lại đâu. Nữ: Vậy được, thế chúng ta đi nhé.",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 6 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là A: Bạn nữ lo ngại động vật hoang dã có thể bất ngờ chạy lại gần (担心那些动物会不会突然跑过来), tức là lo lắng vấn đề không an toàn; còn thời tiết đẹp và thấy nhiều động vật hơn."
+          },
+          {
+            "id": "hsk3-l16-q7",
+            "num": 7,
+            "type": "listen_mcq",
+            "pageNum": 142,
+            "promptVi": "Câu 7 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-16.mp3",
+              "startSec": 464.35,
+              "endSec": 505.75
+            },
+            "transcriptZh": "丽丽很喜欢动物，她经常去动物园，还在家里养了猫和狗。关于动物的问题，你都可以问她。关于丽丽，可以知道什么？",
+            "transcriptPinyin": "lì lì hěn xǐ huān dòng wù ， tā jīng cháng qù dòng wù yuán ， hái zài jiā lǐ yǎng le māo hé gǒu 。 guān yú dòng wù de wèn tí ， nǐ dōu kě yǐ wèn tā 。 guān yú lì lì ， kě yǐ zhī dào shén me ？",
+            "transcriptVi": "Lệ Lệ rất thích động vật, cô ấy thường xuyên đến sở thú, lại còn nuôi mèo và chó ở nhà nữa. Những câu hỏi liên quan đến động vật bạn đều có thể hỏi cô ấy. Câu hỏi: Có thể biết được điều gì về Lệ Lệ?",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 7 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là B: Lệ Lệ rất thích động vật, nuôi chó mèo và mọi câu hỏi về động vật đều có thể hỏi cô ấy (关于动物的问题，你都可以问她), cho thấy cô rất am hiểu về động vật."
+          },
+          {
+            "id": "hsk3-l16-q8",
+            "num": 8,
+            "type": "listen_mcq",
+            "pageNum": 142,
+            "promptVi": "Câu 8 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-16.mp3",
+              "startSec": 518.05,
+              "endSec": 553.55
+            },
+            "transcriptZh": "大熊猫每天吃东西要吃十几个小时。说话人觉得大熊猫怎么样？",
+            "transcriptPinyin": "dà xióng māo měi tiān chī dōng xī yào chī shí jǐ gè xiǎo shí 。 shuō huà rén jué de dà xióng māo zěn me yàng ？",
+            "transcriptVi": "Gấu trúc lớn mỗi ngày ăn mất hơn mười tiếng đồng hồ. Câu hỏi: Người nói cảm thấy gấu trúc lớn thế nào?",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 8 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là A: Gấu trúc mỗi ngày ăn hơn mười tiếng đồng hồ nên không thể là ăn ít và bài không nói đến chuyện trèo cây, lựa chọn phù hợp với cảm nhận của người nói là rất đáng yêu (非常可爱)."
+          },
+          {
+            "id": "hsk3-l16-q9",
+            "num": 9,
+            "type": "listen_mcq",
+            "pageNum": 142,
+            "promptVi": "Câu 9 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-16.mp3",
+              "startSec": 565.8,
+              "endSec": 601.0
+            },
+            "transcriptZh": "中国的大熊猫出过国，去过很多地方。它们不是被送给别人的，而是被借出去的。大熊猫在国外生活的时候，人们都特别喜欢去动物园看它们，它们一般会在国外生活十多年，然后就会被送回中国来。关于大熊猫，可以知道什么？",
+            "transcriptPinyin": "zhōng guó de dà xióng māo chū guò guó ， qù guò hěn duō dì fāng 。 tā men bú shì bèi sòng gěi bié rén de ， ér shì bèi jiè chū qù de 。 dà xióng māo zài guó wài shēng huó de shí hòu ， rén men dōu tè bié xǐ huān qù dòng wù yuán kàn tā men ， tā men yì bān huì zài guó wài shēng huó shí duō nián ， rán hòu jiù huì bèi sòng huí zhōng guó lái 。 guān yú dà xióng māo ， kě yǐ zhī dào shén me ？",
+            "transcriptVi": "Gấu trúc lớn của Trung Quốc từng ra nước ngoài, đã đi qua rất nhiều nơi. Chúng không phải được đem tặng cho người khác mà là được cho mượn ra nước ngoài. Khi gấu trúc sống ở nước ngoài, mọi người đều đặc biệt thích đến sở thú xem chúng, chúng thường sống ở nước ngoài hơn mười năm rồi sẽ được đưa trở về Trung Quốc. Câu hỏi: Có thể biết được điều gì về gấu trúc lớn?",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 9 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là B: Câu mở đầu nêu rõ gấu trúc lớn từng ra nước ngoài và đi qua rất nhiều nơi (去过很多地方), không phải chỉ sống ở Trung Quốc và được rất nhiều người yêu thích."
+          },
+          {
+            "id": "hsk3-l16-q10",
+            "num": 10,
+            "type": "listen_mcq",
+            "pageNum": 142,
+            "promptVi": "Câu 10 · Nghe và chọn đáp án phù hợp.",
+            "audioSlice": {
+              "trackMatch": "hsk3-sbt-16.mp3",
+              "startSec": 613.25,
+              "endSec": 680.41
+            },
+            "transcriptZh": "中国的大熊猫出过国，去过很多地方。它们不是被送给别人的，而是被借出去的。大熊猫在国外生活的时候，人们都特别喜欢去动物园看它们，它们一般会在国外生活十多年，然后就会被送回中国来。大熊猫一般在国外住多长时间？",
+            "transcriptPinyin": "zhōng guó de dà xióng māo chū guò guó ， qù guò hěn duō dì fāng 。 tā men bú shì bèi sòng gěi bié rén de ， ér shì bèi jiè chū qù de 。 dà xióng māo zài guó wài shēng huó de shí hòu ， rén men dōu tè bié xǐ huān qù dòng wù yuán kàn tā men ， tā men yì bān huì zài guó wài shēng huó shí duō nián ， rán hòu jiù huì bèi sòng huí zhōng guó lái 。 dà xióng māo yì bān zài guó wài zhù duō zhǎng shí jiān ？",
+            "transcriptVi": "Gấu trúc lớn của Trung Quốc từng ra nước ngoài, đã đi qua rất nhiều nơi. Chúng không phải được đem tặng cho người khác mà là được cho mượn ra nước ngoài. Khi gấu trúc sống ở nước ngoài, mọi người đều đặc biệt thích đến sở thú xem chúng, chúng thường sống ở nước ngoài hơn mười năm rồi sẽ được đưa trở về Trung Quốc. Câu hỏi: Gấu trúc lớn thường sống ở nước ngoài bao lâu?",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Nghe kỹ từ khóa chính trong câu 10 (bấm ▶ bên trái).",
+            "explanationVi": "Đáp án chuẩn là B: Đoạn văn nêu rõ gấu trúc thường sống ở nước ngoài hơn mười năm (一般会在国外生活十多年) rồi mới được đưa về Trung Quốc."
+          }
+        ]
+      },
+      {
+        "id": "hsk3-l16-read",
+        "skill": "reading",
+        "badge": "Đọc hiểu · Tr.143–145",
+        "titleVi": "Đọc hiểu (Nối câu · Điền từ · Đọc đoạn văn)",
+        "titleZh": "二、阅读（第11—24题）",
+        "pageRange": "143–145",
+        "guideVi": "Hoàn thành 14 câu Đọc hiểu từ câu 11 đến 24 trực tiếp trên trang sách.",
+        "questions": [
+          {
+            "id": "hsk3-l16-q11",
+            "num": 11,
+            "type": "read_sentence_match",
+            "pageNum": 143,
+            "promptVi": "Câu 11 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 143.",
+            "explanationVi": "Câu hỏi xác nhận bức ảnh có phải chụp ở sở thú Bắc Kinh không, nên phương án C phủ nhận và cho biết ảnh chụp khi đi xem gấu trúc ở Tây Nam Trung Quốc."
+          },
+          {
+            "id": "hsk3-l16-q12",
+            "num": 12,
+            "type": "read_sentence_match",
+            "pageNum": 143,
+            "promptVi": "Câu 12 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 143.",
+            "explanationVi": "Khi được hỏi sao biết con vật vẫn muốn ăn, câu A giải thích hợp lý dựa theo thói quen thường ngày rằng hễ ăn no là nó sẽ đi ngủ."
+          },
+          {
+            "id": "hsk3-l16-q13",
+            "num": 13,
+            "type": "read_sentence_match",
+            "pageNum": 143,
+            "promptVi": "Câu 13 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 143.",
+            "explanationVi": "Trước nhận xét con vật trông hơi lạ và mãi không cử động, câu B đưa ra lời khuyên thiết thực là đưa nó đến bệnh viện ở con phố phía trước để khám."
+          },
+          {
+            "id": "hsk3-l16-q14",
+            "num": 14,
+            "type": "read_sentence_match",
+            "pageNum": 143,
+            "promptVi": "Câu 14 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "F"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 143.",
+            "explanationVi": "Câu hỏi hỏi cuối tuần muốn đi đâu chơi, nên phương án F trả lời trực tiếp hai địa điểm là công viên và sở thú."
+          },
+          {
+            "id": "hsk3-l16-q15",
+            "num": 15,
+            "type": "read_sentence_match",
+            "pageNum": 143,
+            "promptVi": "Câu 15 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "D"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 143.",
+            "explanationVi": "Để giải đáp thắc mắc vì sao tai chú chó con cứ động đậy mãi, câu D giải thích rằng nó vừa cử động tai vừa lắng nghe những âm thanh mà con người không nghe thấy."
+          },
+          {
+            "id": "hsk3-l16-q16",
+            "num": 16,
+            "type": "read_fill_blank",
+            "pageNum": 144,
+            "promptVi": "Câu 16 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 144.",
+            "explanationVi": "Vế sau nêu sự thật vất vả trái ngược với suy nghĩ của mọi người (大家都以为), nên cần liên từ A (其实 - thật ra) để đính chính."
+          },
+          {
+            "id": "hsk3-l16-q17",
+            "num": 17,
+            "type": "read_fill_blank",
+            "pageNum": 144,
+            "promptVi": "Câu 17 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 144.",
+            "explanationVi": "Giới từ C (关于 - về, liên quan đến) đứng trước 大熊猫 để chỉ rõ chủ đề của chương trình mà người nói vừa xem."
+          },
+          {
+            "id": "hsk3-l16-q18",
+            "num": 18,
+            "type": "read_fill_blank",
+            "pageNum": 144,
+            "promptVi": "Câu 18 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "F"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 144.",
+            "explanationVi": "Cụm 在它身边 mang nghĩa ở bên cạnh nó, nên chọn F (身边) để diễn đạt ý dù không thể ngày nào cũng ở bên nhưng hễ rảnh sẽ về thăm."
+          },
+          {
+            "id": "hsk3-l16-q19",
+            "num": 19,
+            "type": "read_fill_blank",
+            "pageNum": 144,
+            "promptVi": "Câu 19 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 144.",
+            "explanationVi": "Vì người nói chỉ phỏng đoán chú mèo phía trước trông giống mèo nhà đối phương rồi được đính chính lại, phó từ B (好像 - hình như, có vẻ như) là chính xác nhất."
+          },
+          {
+            "id": "hsk3-l16-q20",
+            "num": 20,
+            "type": "read_fill_blank",
+            "pageNum": 144,
+            "promptVi": "Câu 20 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "D"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 144.",
+            "explanationVi": "Giải thích lý do chú chó cứ sủa khi thấy chủ sau thời gian dài xa nhà, động từ D (认得 - nhận ra) trong cụm 不认得 (không nhận ra nữa) rất hợp lý."
+          },
+          {
+            "id": "hsk3-l16-q21",
+            "num": 21,
+            "type": "read_passage_mcq",
+            "pageNum": 145,
+            "promptVi": "Câu 21 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 145.",
+            "explanationVi": "Đoạn văn nói mấy chú chim non hiện giờ chưa biết làm gì, chỉ biết há miệng chờ đồ ăn và phải khoảng một tuần sau mới dùng mắt nhìn thế giới được, nên C đúng."
+          },
+          {
+            "id": "hsk3-l16-q22",
+            "num": 22,
+            "type": "read_passage_mcq",
+            "pageNum": 145,
+            "promptVi": "Câu 22 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 145.",
+            "explanationVi": "Câu đầu mô tả loài cá này trông rất kỳ lạ với cái miệng dài như chim và đôi mắt to, còn việc giống làm trò chỉ là ví von, nên phương án C chính xác."
+          },
+          {
+            "id": "hsk3-l16-q23",
+            "num": 23,
+            "type": "read_passage_mcq",
+            "pageNum": 145,
+            "promptVi": "Câu 23 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 145.",
+            "explanationVi": "Khi đến cổng bệnh viện thú y, Lệ Lệ mới biết mùa đông nơi này đóng cửa sớm hơn một tiếng và bác sĩ đã tan làm hết, tức là bệnh viện đã đóng cửa (C)."
+          },
+          {
+            "id": "hsk3-l16-q24",
+            "num": 24,
+            "type": "read_passage_mcq",
+            "pageNum": 145,
+            "promptVi": "Câu 24 · Chọn đáp án đúng trên trang sách.",
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Đọc kỹ ngữ cảnh và đối chiếu lựa chọn trên trang 145.",
+            "explanationVi": "Câu cuối bài đọc ghi rõ Lệ Lệ đành đưa mèo về chăm trước rồi sáng mai (明天早上) mới đưa đi khám lại, nên chọn B."
+          }
+        ]
+      },
+      {
+        "id": "hsk3-l16-write",
+        "skill": "writing",
+        "badge": "Viết chữ & Đặt câu · Tr.146–147",
+        "titleVi": "Viết chữ theo Pinyin & Nhìn tranh đặt câu (Câu 25–30)",
+        "titleZh": "三、书写（第25—30题）",
+        "pageRange": "146–147",
+        "guideVi": "Gõ 1 chữ Hán tương ứng ở câu 25–27; tự đặt câu hoàn chỉnh hoặc chụp ảnh vở ở câu 28–30.",
+        "questions": [
+          {
+            "id": "hsk3-l16-q25",
+            "num": 25,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 146,
+            "promptVi": "Câu 25 · Nhìn Pinyin phía trên chỗ trống để gõ đúng 1 chữ Hán.",
+            "acceptedAnswers": [
+              "饱"
+            ],
+            "hintVi": "Đọc kỹ cả câu, kết hợp ngữ cảnh và phiên âm in phía trên để gõ đúng 1 chữ Hán còn thiếu.",
+            "explanationVi": "Chữ Hán chính xác: 饱."
+          },
+          {
+            "id": "hsk3-l16-q26",
+            "num": 26,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 146,
+            "promptVi": "Câu 26 · Nhìn Pinyin phía trên chỗ trống để gõ đúng 1 chữ Hán.",
+            "acceptedAnswers": [
+              "物"
+            ],
+            "hintVi": "Đọc kỹ cả câu, kết hợp ngữ cảnh và phiên âm in phía trên để gõ đúng 1 chữ Hán còn thiếu.",
+            "explanationVi": "Chữ Hán chính xác: 物."
+          },
+          {
+            "id": "hsk3-l16-q27",
+            "num": 27,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 146,
+            "promptVi": "Câu 27 · Nhìn Pinyin phía trên chỗ trống để gõ đúng 1 chữ Hán.",
+            "acceptedAnswers": [
+              "张"
+            ],
+            "hintVi": "Đọc kỹ cả câu, kết hợp ngữ cảnh và phiên âm in phía trên để gõ đúng 1 chữ Hán còn thiếu.",
+            "explanationVi": "Chữ Hán chính xác: 张."
+          },
+          {
+            "id": "hsk3-l16-q28",
+            "num": 28,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 147,
+            "promptVi": "Câu 28 · Nhìn tranh và từ gợi ý để đặt câu tiếng Trung hoàn chỉnh (giáo viên sẽ chấm trực tiếp).",
+            "acceptedAnswers": [
+              "*"
+            ],
+            "hintVi": "Đặt 1 câu hoàn chỉnh có chứa từ gợi ý và chụp ảnh vở nếu viết tay.",
+            "explanationVi": "Mẫu câu tham khảo dùng 脏: 小狗在外面玩得身上很脏。 / 他的衣服脏了，回家要洗一洗。 (Học viên tự đặt câu phù hợp với tranh hoặc chụp vở gửi thầy/cô.)"
+          },
+          {
+            "id": "hsk3-l16-q29",
+            "num": 29,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 147,
+            "promptVi": "Câu 29 · Nhìn tranh và từ gợi ý để đặt câu tiếng Trung hoàn chỉnh (giáo viên sẽ chấm trực tiếp).",
+            "acceptedAnswers": [
+              "*"
+            ],
+            "hintVi": "Đặt 1 câu hoàn chỉnh có chứa từ gợi ý và chụp ảnh vở nếu viết tay.",
+            "explanationVi": "Mẫu câu tham khảo dùng 脸: 他每天早上起床后都要洗脸。 / 她正在洗手间里洗脸。 (Học viên tự đặt câu phù hợp với tranh hoặc chụp vở gửi thầy/cô.)"
+          },
+          {
+            "id": "hsk3-l16-q30",
+            "num": 30,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 147,
+            "promptVi": "Câu 30 · Nhìn tranh và từ gợi ý để đặt câu tiếng Trung hoàn chỉnh (giáo viên sẽ chấm trực tiếp).",
+            "acceptedAnswers": [
+              "*"
+            ],
+            "hintVi": "Đặt 1 câu hoàn chỉnh có chứa từ gợi ý và chụp ảnh vở nếu viết tay.",
+            "explanationVi": "Mẫu câu tham khảo dùng 照顾: 她每天细心地照顾这些小狗。 / 我姐姐很会照顾小动物。 (Học viên tự đặt câu phù hợp với tranh hoặc chụp vở gửi thầy/cô.)"
+          }
+        ]
+      }
+    ]
+  }
+}

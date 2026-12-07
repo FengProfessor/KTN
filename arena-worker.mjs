@@ -5,10 +5,35 @@
 
 const VN_OFFSET_MS = 7 * 3600 * 1000;
 const LEADERBOARD_CACHE_TTL_MS = 15_000;
+const MAX_DAILY_SOLO_AP = 1200;
 const LEADERBOARD_EDGE_CACHE = new Map();
+const KNOWN_CLASS_CODES_FOR_CACHE = new Set();
 const GHOST_REPLAY_POOL = new Map(); // key: `${levelId}:${difficulty}` -> Array<GhostRecord>
 const ACTIVE_GHOST_MATCHES = new Map(); // matchId -> ghostRecord
 const ROOM_CODE_INDEX = new Map(); // key: 4-digit roomCode -> { matchId, createdAtMs }
+
+const NON_STUDENT_EMAIL_PATTERNS = [
+  /^e2e\./i,
+  /^gv\d+@/i,
+  /^quanly@/i,
+  /^vanhanh/i,
+  /^advisor/i,
+  /^vietbai/i,
+];
+
+function isExcludedLeaderboardEmail(email) {
+  const clean = String(email || '').trim().toLowerCase();
+  if (!clean) return true;
+  return NON_STUDENT_EMAIL_PATTERNS.some((re) => re.test(clean));
+}
+
+function sanitizeLeaderboardDisplayName(rawName) {
+  const cleaned = String(rawName || '')
+    .replace(/\s*\([^)]*\)\s*/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  return cleaned || 'Học viên KTN';
+}
 
 function maskArenaPlayerKey(email) {
   const s = String(email || '').trim().toLowerCase();
@@ -53,7 +78,20 @@ function buildArenaEdgeCacheKey(env, cacheKey) {
   );
 }
 
-function invalidateLeaderboardCache(env = null, ctx = null) {
+function invalidateLeaderboardCache(env = null, ctx = null, extraClassCodes = []) {
+  const classCodesToDelete = new Set(KNOWN_CLASS_CODES_FOR_CACHE);
+  for (const cc of Array.isArray(extraClassCodes) ? extraClassCodes : []) {
+    const clean = String(cc || '').trim().toUpperCase();
+    if (clean) classCodesToDelete.add(clean);
+  }
+  for (const entry of LEADERBOARD_EDGE_CACHE.values()) {
+    if (Array.isArray(entry?.rows)) {
+      for (const r of entry.rows) {
+        const cc = String(r?.classCode || '').trim().toUpperCase();
+        if (cc) classCodesToDelete.add(cc);
+      }
+    }
+  }
   LEADERBOARD_EDGE_CACHE.clear();
   try {
     if (typeof caches === 'undefined' || !caches?.default) return;
@@ -65,8 +103,12 @@ function invalidateLeaderboardCache(env = null, ctx = null) {
     for (const p of periods) {
       const win = getPeriodWindow(p);
       for (const t of tracks) {
-        const key = buildArenaEdgeCacheKey(env, `${p}:global:${t}:*:${win.startIso}`);
-        if (key) deletes.push(caches.default.delete(key).catch(() => false));
+        const globalKey = buildArenaEdgeCacheKey(env, `${p}:global:${t}:*:${win.startIso}`);
+        if (globalKey) deletes.push(caches.default.delete(globalKey).catch(() => false));
+        for (const cc of classCodesToDelete) {
+          const classKey = buildArenaEdgeCacheKey(env, `${p}:class:${t}:${cc}:${win.startIso}`);
+          if (classKey) deletes.push(caches.default.delete(classKey).catch(() => false));
+        }
       }
     }
     if (deletes.length > 0) {
@@ -267,6 +309,7 @@ const MODE_BASE_NORM = {
   'speed-blitz': 46,
   'balloon-pop': 46,
   'zombie-defender': 50,
+  'thien-thu': 52,
 };
 
 const MODE_EXPECTED_MS = {
@@ -279,6 +322,7 @@ const MODE_EXPECTED_MS = {
   'speed-blitz': 55000,
   'balloon-pop': 55000,
   'zombie-defender': 65000,
+  'thien-thu': 90000,
 };
 
 const RANK_TIERS = [
@@ -292,7 +336,8 @@ const RANK_TIERS = [
 ];
 
 export function getRankTier(mmr) {
-  const safe = Math.max(0, Math.round(Number(mmr) || 1000));
+  const n = Number(mmr);
+  const safe = Number.isFinite(n) ? Math.max(0, Math.round(n)) : 1000;
   return RANK_TIERS.find((t) => safe >= t.minMmr && safe <= t.maxMmr) || RANK_TIERS[RANK_TIERS.length - 1];
 }
 
@@ -365,7 +410,8 @@ function getFatigueMultiplier(gamesToday) {
   if (gamesToday < 10) return 1.0;
   if (gamesToday < 20) return 0.6;
   if (gamesToday < 30) return 0.3;
-  return 0.1;
+  if (gamesToday < 40) return 0.1;
+  return 0;
 }
 
 function mmrToTier(mmr) {
@@ -376,9 +422,21 @@ function mmrToTier(mmr) {
   return 1;
 }
 
-function computeSoloBreakdown({ mode, difficulty, rawScore, accuracy, bestCombo, durationMs, gamesPlayedToday, playerMmr }) {
+function computeSoloBreakdown({
+  mode,
+  difficulty,
+  rawScore,
+  accuracy,
+  bestCombo,
+  durationMs,
+  gamesPlayedToday,
+  playerMmr,
+  noSpeedBonus = false,
+  dailySoloApRemaining = MAX_DAILY_SOLO_AP,
+}) {
   const tierMult = DIFFICULTY_MULTIPLIERS[difficulty] || 1.0;
   const basePoints = MODE_BASE_NORM[mode] || 48;
+  const fatigueMultiplier = getFatigueMultiplier(gamesPlayedToday);
   const notes = [];
 
   if (accuracy < 50 || rawScore <= 0) {
@@ -392,7 +450,7 @@ function computeSoloBreakdown({ mode, difficulty, rawScore, accuracy, bestCombo,
       accuracyFactor: 0,
       speedFactor: 1,
       comboFactor: 1,
-      fatigueMultiplier: getFatigueMultiplier(gamesPlayedToday),
+      fatigueMultiplier,
       smurfMultiplier: 1,
       opponentWeight: 1,
       botFactor: 1,
@@ -408,20 +466,35 @@ function computeSoloBreakdown({ mode, difficulty, rawScore, accuracy, bestCombo,
   const accuracyFactor = Number(Math.pow(accRatio, 1.5).toFixed(3));
   const expectedMs = MODE_EXPECTED_MS[mode] || 55000;
   const speedRatio = expectedMs / Math.max(8000, durationMs);
-  const speedFactor = Number(Math.max(0.85, Math.min(1.25, 0.9 + (speedRatio - 1) * 0.2)).toFixed(3));
+  const speedFactor = noSpeedBonus
+    ? 1.0
+    : Number(Math.max(0.85, Math.min(1.25, 0.9 + (speedRatio - 1) * 0.2)).toFixed(3));
   const comboFactor = Number((1 + Math.min(Math.max(0, bestCombo), 10) * 0.025).toFixed(3));
-  const fatigueMultiplier = getFatigueMultiplier(gamesPlayedToday);
   const expectedTier = mmrToTier(playerMmr);
   const smurfMultiplier = difficulty <= expectedTier - 2 ? 0.45 : 1.0;
 
-  const finalArenaPoints = Math.max(
-    1,
-    Math.round(basePoints * tierMult * accuracyFactor * speedFactor * comboFactor * fatigueMultiplier * smurfMultiplier)
-  );
+  let finalArenaPoints = 0;
+  if (fatigueMultiplier <= 0 || dailySoloApRemaining <= 0) {
+    finalArenaPoints = 0;
+  } else {
+    const rawAp = Math.max(
+      1,
+      Math.round(basePoints * tierMult * accuracyFactor * speedFactor * comboFactor * fatigueMultiplier * smurfMultiplier)
+    );
+    finalArenaPoints = Math.min(rawAp, Math.max(0, Math.round(dailySoloApRemaining)));
+  }
 
   notes.push(`Chuẩn ${basePoints} × Tầng ${difficulty} (${tierMult}×)`);
   notes.push(`Chính xác ${Math.round(accuracy)}% (${accuracyFactor}×) · Tốc độ ${speedFactor}× · Combo ${comboFactor}×`);
-  if (fatigueMultiplier < 1) notes.push(`Giảm dần chống cày ván #${gamesPlayedToday + 1}: ${Math.round(fatigueMultiplier * 100)}%`);
+  if (noSpeedBonus) notes.push('Phiên hoàn tất dưới 5 giây: giữ nguyên hệ số tốc độ 1.0×.');
+  if (fatigueMultiplier === 0) {
+    notes.push(`Đã vượt ngưỡng ${gamesPlayedToday + 1} ván/ngày: dừng cộng điểm tự luyện để bảo vệ sức khỏe.`);
+  } else if (fatigueMultiplier < 1) {
+    notes.push(`Giảm dần chống cày ván #${gamesPlayedToday + 1}: ${Math.round(fatigueMultiplier * 100)}%`);
+  }
+  if (dailySoloApRemaining <= 0 || (fatigueMultiplier > 0 && finalArenaPoints < Math.max(1, Math.round(basePoints * tierMult * accuracyFactor * speedFactor * comboFactor * fatigueMultiplier * smurfMultiplier)))) {
+    notes.push(`Áp dụng trần điểm tự luyện trong ngày (${MAX_DAILY_SOLO_AP} điểm).`);
+  }
   if (smurfMultiplier < 1) notes.push(`Giảm điểm do MMR (${playerMmr}) cao hơn nhiều so với Tầng ${difficulty} (×${smurfMultiplier})`);
 
   return {
@@ -445,7 +518,7 @@ function computeSoloBreakdown({ mode, difficulty, rawScore, accuracy, bestCombo,
   };
 }
 
-function computePvPOutcome({ difficulty, myScore, oppScore, myMmr, myRd, oppMmr, oppIsBot, forfeited, oppForfeited }) {
+function computePvPOutcome({ difficulty, myScore, oppScore, myMmr, myRd, oppMmr, oppIsBot, forfeited, oppForfeited, pvpToday = 0 }) {
   const tierMult = DIFFICULTY_MULTIPLIERS[difficulty] || 1.0;
   const notes = [];
   let outcome = 'draw';
@@ -458,7 +531,7 @@ function computePvPOutcome({ difficulty, myScore, oppScore, myMmr, myRd, oppMmr,
   const k = 20 + ((clampedRd - 45) / (350 - 45)) * 24;
   const expected = 1 / (1 + Math.pow(10, (oppMmr - myMmr) / 400));
   const actual = outcome === 'win' ? 1 : outcome === 'draw' ? 0.5 : 0;
-  let mmrDelta = Math.round(k * (actual - expected));
+  let mmrDelta = Math.round(k * (actual - expected) * (oppIsBot ? 0.8 : 1.0));
 
   if (outcome === 'win') {
     if (myMmr - oppMmr > 400) {
@@ -475,21 +548,29 @@ function computePvPOutcome({ difficulty, myScore, oppScore, myMmr, myRd, oppMmr,
   const newMmr = Math.max(400, myMmr + mmrDelta);
   const newRd = Math.max(45, Math.round(clampedRd * 0.92));
   const botFactor = oppIsBot ? 0.85 : 1.0;
+  const bullyCap = myMmr - oppMmr > 400 ? 0.5 : 1.0;
+  const pvpFatigue = pvpToday >= 40 ? 0 : pvpToday >= 25 ? 0.2 : 1.0;
 
   if (outcome === 'win') {
     const maxS = Math.max(100, myScore, oppScore);
     const marginBonus = Number((Math.max(0, Math.min(1, (myScore - oppScore) / maxS)) * 0.35).toFixed(3));
     const oppWeight = Number(Math.max(0.65, Math.min(1.35, 1 + (0.5 - expected) * 0.85)).toFixed(3));
-    const finalArenaPoints = Math.max(5, Math.round(45 * tierMult * (1 + marginBonus) * oppWeight * botFactor));
+    const finalArenaPoints =
+      pvpFatigue === 0
+        ? 0
+        : Math.max(5, Math.round(45 * tierMult * (1 + marginBonus) * oppWeight * botFactor * bullyCap * pvpFatigue));
     notes.push(`Thắng WordCrush Tầng ${difficulty} (${tierMult}×) · Hệ số đối thủ ${oppWeight}×`);
     if (oppIsBot) notes.push('Đấu Bot AI: hệ số 0.85×');
+    if (bullyCap < 1) notes.push('Chênh lệch MMR > 400: giảm 50% AP chống farm điểm.');
+    if (pvpFatigue === 0) notes.push('Đã chạm giới hạn 40 trận PvP nhận điểm hôm nay.');
+    else if (pvpFatigue < 1) notes.push('Giảm dần chống cày PvP (≥25 trận/ngày): còn 20% điểm.');
     return {
       outcome,
       newMmr,
       newRd,
       breakdown: {
         playType: 'pvp', mode: 'wordcrush-pvp', difficulty, basePoints: 45, difficultyMultiplier: tierMult,
-        accuracyFactor: 1 + marginBonus, speedFactor: 1, comboFactor: 1, fatigueMultiplier: 1, smurfMultiplier: 1,
+        accuracyFactor: 1 + marginBonus, speedFactor: 1, comboFactor: 1, fatigueMultiplier: pvpFatigue, smurfMultiplier: bullyCap,
         opponentWeight: oppWeight, botFactor, closeMatchRelief: 1, forfeitMultiplier: 1,
         finalArenaPoints, mmrDelta, notes,
       },
@@ -497,15 +578,18 @@ function computePvPOutcome({ difficulty, myScore, oppScore, myMmr, myRd, oppMmr,
   }
 
   if (outcome === 'draw') {
-    const finalArenaPoints = Math.max(2, Math.round(12 * tierMult * botFactor));
+    const finalArenaPoints =
+      pvpFatigue === 0 ? 0 : Math.max(2, Math.round(12 * tierMult * botFactor * pvpFatigue));
     notes.push('Hòa điểm kịch tính!');
+    if (pvpFatigue === 0) notes.push('Đã chạm giới hạn 40 trận PvP nhận điểm hôm nay.');
+    else if (pvpFatigue < 1) notes.push('Giảm dần chống cày PvP (≥25 trận/ngày): còn 20% điểm.');
     return {
       outcome,
       newMmr,
       newRd,
       breakdown: {
         playType: 'pvp', mode: 'wordcrush-pvp', difficulty, basePoints: 12, difficultyMultiplier: tierMult,
-        accuracyFactor: 1, speedFactor: 1, comboFactor: 1, fatigueMultiplier: 1, smurfMultiplier: 1,
+        accuracyFactor: 1, speedFactor: 1, comboFactor: 1, fatigueMultiplier: pvpFatigue, smurfMultiplier: 1,
         opponentWeight: 1, botFactor, closeMatchRelief: 1, forfeitMultiplier: 1,
         finalArenaPoints, mmrDelta, notes,
       },
@@ -663,6 +747,33 @@ export async function handleArenaRequest(request, env, ctx, deps) {
     const session = await deps.extractSessionFromRequest(request, env).catch(() => null);
     const window = getPeriodWindow(period);
 
+    if (scope === 'class' && !classCode) {
+      const isAuthenticatedViewer = Boolean(session && session.email);
+      return deps.jsonResponse({
+        ok: true,
+        period,
+        window,
+        scope,
+        track,
+        entries: [],
+        me: null,
+        cohort: null,
+        rival: null,
+        classCup: [],
+        totalPlayers: 0,
+        edgeCached: false,
+      }, 200, {
+        'Cache-Control': isAuthenticatedViewer
+          ? 'private, no-store'
+          : 'public, max-age=30, s-maxage=60, stale-while-revalidate=120',
+        'X-KTN-Arena-Cache': 'EMPTY-CLASS',
+      });
+    }
+
+    if (scope === 'class' && classCode) {
+      KNOWN_CLASS_CODES_FOR_CACHE.add(classCode);
+    }
+
     const cacheKey = `${period}:${scope}:${track}:${scope === 'class' ? classCode : '*'}:${window.startIso}`;
     const bypassCache = url.searchParams.get('nocache') === '1';
     const cached = !bypassCache ? LEADERBOARD_EDGE_CACHE.get(cacheKey) : null;
@@ -716,29 +827,30 @@ export async function handleArenaRequest(request, env, ctx, deps) {
       baseRows = [];
       for (const p of profiles) {
         const email = String(p.student_email || '').toLowerCase();
-        if (!email) continue;
+        if (isExcludedLeaderboardEmail(email)) continue;
         const pClass = String(p.class_code || '').toUpperCase();
-        if (scope === 'class' && classCode && pClass !== classCode) continue;
+        if (scope === 'class' && (!classCode || pClass !== classCode)) continue;
         const st = agg.get(email);
-        if (track === 'solo' && (!st || st.games === 0)) continue;
-        const wins = st ? st.wins : Number(p.pvp_wins || 0);
-        const losses = st ? st.losses : Number(p.pvp_losses || 0);
+        if (!st || st.games === 0) continue;
+        const wins = st.wins;
+        const losses = st.losses;
         const totalPvp = wins + losses;
         const mmr = Number(p.mmr || 1000);
+        const cleanName = sanitizeLeaderboardDisplayName(p.display_name);
         baseRows.push({
           _rawEmail: email,
-          displayName: String(p.display_name || 'Học viên KTN'),
-          avatarInitials: toInitials(p.display_name),
+          displayName: cleanName,
+          avatarInitials: toInitials(cleanName),
           classCode: pClass,
           mmr,
           rankTier: getRankTier(mmr),
-          arenaPoints: Math.max(0, Math.round(st ? st.points : 0)),
-          gamesPlayed: st ? st.games : 0,
+          arenaPoints: Math.max(0, Math.round(st.points)),
+          gamesPlayed: st.games,
           pvpWins: wins,
           pvpLosses: losses,
           winRate: totalPvp > 0 ? Math.round((wins / totalPvp) * 100) : 0,
-          bestDifficulty: Math.max(clampTier(p.best_difficulty), st ? st.bestDiff : 1),
-          avgAccuracy: st && st.games > 0 ? Math.round(st.accSum / st.games) : 88,
+          bestDifficulty: Math.max(clampTier(p.best_difficulty), st.bestDiff),
+          avgAccuracy: Math.round(st.accSum / st.games),
         });
       }
 
@@ -821,7 +933,24 @@ export async function handleArenaRequest(request, env, ctx, deps) {
   async function ensureProfile() {
     const res = await deps.supabaseRequest(env, `ktn_arena_profiles?student_email=eq.${encodeURIComponent(email)}&limit=1`);
     const existing = Array.isArray(res?.data) ? res.data[0] : null;
-    if (existing) return existing;
+    if (existing) {
+      const patch = {};
+      if (displayName && displayName !== String(existing.display_name || '').trim()) {
+        patch.display_name = displayName;
+      }
+      if (classCode && classCode !== String(existing.class_code || '').trim().toUpperCase()) {
+        patch.class_code = classCode;
+      }
+      if (Object.keys(patch).length > 0) {
+        patch.updated_at = new Date().toISOString();
+        await deps.supabaseRequest(env, `ktn_arena_profiles?student_email=eq.${encodeURIComponent(email)}`, {
+          method: 'PATCH',
+          body: patch,
+        }).catch(() => null);
+        return { ...existing, ...patch };
+      }
+      return existing;
+    }
     const created = {
       student_email: email,
       display_name: displayName,
@@ -850,6 +979,34 @@ export async function handleArenaRequest(request, env, ctx, deps) {
 
   // 2. GET /api/ktn/arena/profile
   if (path === '/api/ktn/arena/profile' && method === 'GET') {
+    if (session.role !== 'student') {
+      const mmr = 1000;
+      return deps.jsonResponse({
+        ok: true,
+        readOnly: true,
+        profile: {
+          studentEmail: email,
+          displayName,
+          classCode,
+          mmr,
+          rd: 200,
+          peakMmr: mmr,
+          pvpWins: 0,
+          pvpLosses: 0,
+          pvpDraws: 0,
+          pvpStreak: 0,
+          bestPvpStreak: 0,
+          soloGamesPlayed: 0,
+          totalArenaPoints: 0,
+          bestDifficulty: 1,
+          rankTier: getRankTier(mmr),
+          gamesPlayedToday: 0,
+        },
+        rankTier: getRankTier(mmr),
+        todayGamesPlayed: 0,
+        fatigueMultiplier: 1.0,
+      });
+    }
     const prof = await ensureProfile();
     const todayStart = getPeriodWindow('day').startIso;
     const evtRes = await deps.supabaseRequest(
@@ -937,8 +1094,12 @@ export async function handleArenaRequest(request, env, ctx, deps) {
     const difficulty = clampTier(dbSession.difficulty ?? body?.difficulty);
     const levelId = String(dbSession.level_id || body?.levelId || 'hsk1').toLowerCase();
     const dbStartedMs = Date.parse(dbSession.started_at || '');
+    const actualServerElapsedMs = Number.isFinite(dbStartedMs)
+      ? Math.max(0, Date.now() - dbStartedMs)
+      : Number(body?.durationMs || 60000);
+    const noSpeedBonus = Number.isFinite(dbStartedMs) && actualServerElapsedMs < 5000;
     const serverElapsedMs = Number.isFinite(dbStartedMs)
-      ? Math.max(1000, Date.now() - dbStartedMs + 2500)
+      ? Math.max(1000, actualServerElapsedMs + 2500)
       : Number(body?.durationMs || 60000);
     const requestedDurationMs = Number(body?.durationMs || serverElapsedMs);
     const boundedDurationMs = Number.isFinite(requestedDurationMs)
@@ -963,7 +1124,11 @@ export async function handleArenaRequest(request, env, ctx, deps) {
       env,
       `ktn_arena_score_events?student_email=eq.${encodeURIComponent(email)}&created_at=gte.${encodeURIComponent(todayStart)}`
     );
-    const todayGamesPlayed = Array.isArray(evtRes?.data) ? evtRes.data.length : 0;
+    const todayEvents = Array.isArray(evtRes?.data) ? evtRes.data : [];
+    const todayGamesPlayed = todayEvents.length;
+    const todaySoloApEarned = todayEvents
+      .filter((e) => e.play_type === 'solo')
+      .reduce((sum, e) => sum + Math.max(0, Number(e.points_delta || 0)), 0);
 
     const breakdown = computeSoloBreakdown({
       mode,
@@ -974,6 +1139,8 @@ export async function handleArenaRequest(request, env, ctx, deps) {
       durationMs,
       gamesPlayedToday: todayGamesPlayed,
       playerMmr: Number(prof.mmr || 1000),
+      noSpeedBonus,
+      dailySoloApRemaining: Math.max(0, MAX_DAILY_SOLO_AP - todaySoloApEarned),
     });
 
     const nowIso = new Date().toISOString();
@@ -1035,7 +1202,7 @@ export async function handleArenaRequest(request, env, ctx, deps) {
       },
     });
 
-    invalidateLeaderboardCache(env, ctx);
+    invalidateLeaderboardCache(env, ctx, [prof.class_code || classCode]);
 
     return deps.jsonResponse({
       ok: true,
@@ -1415,6 +1582,45 @@ export async function handleArenaRequest(request, env, ctx, deps) {
     const isP2 = String(m.player2_email || '').toLowerCase() === email;
     if (!isP1 && !isP2) return deps.jsonResponse({ ok: false, error: 'FORBIDDEN' }, 403);
 
+    const reconstructMyBreakdown = (row, viewerIsP1) => {
+      if (!row || row.status !== 'finished') return null;
+      const apDelta = Number(viewerIsP1 ? row.player1_ap_delta : row.player2_ap_delta);
+      const mmrDelta = Number(viewerIsP1 ? row.player1_mmr_delta : row.player2_mmr_delta);
+      const safeAp = Number.isFinite(apDelta) ? apDelta : 0;
+      const safeMmr = Number.isFinite(mmrDelta) ? mmrDelta : 0;
+      const diff = clampTier(row.difficulty);
+      const tierMult = DIFFICULTY_MULTIPLIERS[diff] || 1.0;
+      const myForfeited = Boolean(viewerIsP1 ? row.player1_forfeited : row.player2_forfeited);
+      const myScore = Number(viewerIsP1 ? row.player1_score : row.player2_score) || 0;
+      const oppScore = Number(viewerIsP1 ? row.player2_score : row.player1_score) || 0;
+      const isWin = row.winner_side ? row.winner_side === (viewerIsP1 ? 'p1' : 'p2') : myScore > oppScore;
+      const isDraw = row.winner_side ? row.winner_side === 'draw' : myScore === oppScore && !myForfeited;
+      const notes = [];
+      if (isWin) notes.push(`Thắng WordCrush Tầng ${diff} (${tierMult}×)`);
+      else if (isDraw) notes.push('Hòa điểm kịch tính!');
+      else notes.push(`Thua trận PvP Tầng ${diff}: trừ ${Math.abs(safeAp)} AP`);
+      if (myForfeited) notes.push('Bỏ trận giữa chừng: chịu phạt 1.25×.');
+      return {
+        playType: 'pvp',
+        mode: 'wordcrush-pvp',
+        difficulty: diff,
+        basePoints: isWin ? 45 : isDraw ? 12 : 24,
+        difficultyMultiplier: tierMult,
+        accuracyFactor: 1,
+        speedFactor: 1,
+        comboFactor: 1,
+        fatigueMultiplier: 1,
+        smurfMultiplier: 1,
+        opponentWeight: 1,
+        botFactor: row.player2_is_bot ? 0.85 : 1,
+        closeMatchRelief: 1,
+        forfeitMultiplier: myForfeited ? 1.25 : 1,
+        finalArenaPoints: safeAp,
+        mmrDelta: safeMmr,
+        notes,
+      };
+    };
+
     const buildResponseMatch = (row, myBreakdown = null) => {
       const elapsedSec = Math.max(0, (Date.now() - Date.parse(row.started_at)) / 1000);
       const remainingSec = row.status === 'active' ? Math.max(0, Math.ceil(row.duration_sec - elapsedSec)) : 0;
@@ -1440,6 +1646,7 @@ export async function handleArenaRequest(request, env, ctx, deps) {
         p2Acc = sim.accuracy;
         botEventBanner = sim.latestEvent;
       }
+      const resolvedBreakdown = myBreakdown || (row.status === 'finished' ? reconstructMyBreakdown(row, isP1) : null);
       return {
         id: row.id,
         difficulty: clampTier(row.difficulty),
@@ -1471,7 +1678,7 @@ export async function handleArenaRequest(request, env, ctx, deps) {
         },
         botEventBanner,
         mySide: isP1 ? 'p1' : 'p2',
-        myBreakdown,
+        myBreakdown: resolvedBreakdown,
       };
     };
 
@@ -1480,6 +1687,10 @@ export async function handleArenaRequest(request, env, ctx, deps) {
     }
 
     if (method === 'POST') {
+      if (m.status !== 'active') {
+        return deps.jsonResponse({ ok: true, match: buildResponseMatch(m, reconstructMyBreakdown(m, isP1)) });
+      }
+
       const body = await request.json().catch(() => ({}));
       const action = body?.forfeit ? 'forfeit' : body?.done ? 'finish' : String(body?.action || 'progress');
       const elapsedForClampMs = Math.max(2500, Date.now() - Date.parse(m.started_at || new Date().toISOString()));
@@ -1496,207 +1707,235 @@ export async function handleArenaRequest(request, env, ctx, deps) {
       const bestCombo = verifiedPvp.bestCombo;
       const accuracy = Math.max(0, Math.min(100, Math.round(Number(body?.accuracy ?? (isP1 ? m.player1_accuracy : m.player2_accuracy)))));
 
-      const nextRow = { ...m };
-      if (nextRow.status === 'active') {
-        if (isP1) {
-          nextRow.player1_score = Math.max(Number(nextRow.player1_score || 0), score);
-          nextRow.player1_words_crushed = Math.max(Number(nextRow.player1_words_crushed || 0), wordsCrushed);
-          nextRow.player1_best_combo = Math.max(Number(nextRow.player1_best_combo || 0), bestCombo);
-          nextRow.player1_accuracy = accuracy;
-          if (action === 'finish') nextRow.player1_done = true;
-          if (action === 'forfeit') { nextRow.player1_done = true; nextRow.player1_forfeited = true; }
-        } else {
-          nextRow.player2_score = Math.max(Number(nextRow.player2_score || 0), score);
-          nextRow.player2_words_crushed = Math.max(Number(nextRow.player2_words_crushed || 0), wordsCrushed);
-          nextRow.player2_best_combo = Math.max(Number(nextRow.player2_best_combo || 0), bestCombo);
-          nextRow.player2_accuracy = accuracy;
-          if (action === 'finish') nextRow.player2_done = true;
-          if (action === 'forfeit') { nextRow.player2_done = true; nextRow.player2_forfeited = true; }
-        }
-
-        const elapsedSec = Math.max(0, (Date.now() - Date.parse(nextRow.started_at)) / 1000);
-        if (nextRow.player2_is_bot && (nextRow.player1_done || elapsedSec >= nextRow.duration_sec)) {
-          const ghostRef = ACTIVE_GHOST_MATCHES.get(nextRow.id);
-          const botSimSec = nextRow.player1_forfeited
-            ? Math.min(elapsedSec, Number(nextRow.duration_sec))
-            : Number(nextRow.duration_sec);
-          const sim = ghostRef
-            ? simulateGhostProgress(ghostRef, botSimSec, Number(nextRow.duration_sec))
-            : simulateBotProgress(BOT_ROSTER[clampTier(nextRow.player2_bot_tier || nextRow.difficulty)], Number(nextRow.board_seed), botSimSec, Number(nextRow.duration_sec));
-          nextRow.player2_score = sim.score;
-          nextRow.player2_words_crushed = sim.wordsCrushed;
-          nextRow.player2_best_combo = sim.bestCombo;
-          nextRow.player2_accuracy = sim.accuracy;
-          nextRow.player2_done = true;
-        }
-
-        const shouldSettle =
-          nextRow.player1_forfeited ||
-          nextRow.player2_forfeited ||
-          (nextRow.player1_done && nextRow.player2_done) ||
-          elapsedSec >= Number(nextRow.duration_sec) + 2;
-
-        if (shouldSettle) {
-          const nowIso = new Date().toISOString();
-          nextRow.status = 'finished';
-          nextRow.finished_at = nowIso;
-
-          const p1ProfRes = await deps.supabaseRequest(env, `ktn_arena_profiles?student_email=eq.${encodeURIComponent(nextRow.player1_email)}&limit=1`);
-          const p1Prof = (Array.isArray(p1ProfRes?.data) && p1ProfRes.data[0]) || { mmr: nextRow.player1_mmr, rd: 200, pvp_wins: 0, pvp_losses: 0, pvp_draws: 0, pvp_streak: 0, best_pvp_streak: 0, total_arena_points: 0, best_difficulty: 1 };
-
-          const isHumanPvp = !nextRow.player2_is_bot && Boolean(nextRow.player2_email);
-          let p2Prof = null;
-          if (isHumanPvp) {
-            const p2ProfRes = await deps.supabaseRequest(env, `ktn_arena_profiles?student_email=eq.${encodeURIComponent(nextRow.player2_email)}&limit=1`);
-            p2Prof = (Array.isArray(p2ProfRes?.data) && p2ProfRes.data[0]) || { mmr: nextRow.player2_mmr, rd: 200, pvp_wins: 0, pvp_losses: 0, pvp_draws: 0, pvp_streak: 0, best_pvp_streak: 0, total_arena_points: 0, best_difficulty: 1 };
+      const callerPatch = isP1
+        ? {
+            player1_score: Math.max(Number(m.player1_score || 0), score),
+            player1_words_crushed: Math.max(Number(m.player1_words_crushed || 0), wordsCrushed),
+            player1_best_combo: Math.max(Number(m.player1_best_combo || 0), bestCombo),
+            player1_accuracy: accuracy,
+            ...(action === 'finish' ? { player1_done: true } : {}),
+            ...(action === 'forfeit' ? { player1_done: true, player1_forfeited: true } : {}),
           }
+        : {
+            player2_score: Math.max(Number(m.player2_score || 0), score),
+            player2_words_crushed: Math.max(Number(m.player2_words_crushed || 0), wordsCrushed),
+            player2_best_combo: Math.max(Number(m.player2_best_combo || 0), bestCombo),
+            player2_accuracy: accuracy,
+            ...(action === 'finish' ? { player2_done: true } : {}),
+            ...(action === 'forfeit' ? { player2_done: true, player2_forfeited: true } : {}),
+          };
 
-          const p1Out = computePvPOutcome({
-            difficulty: clampTier(nextRow.difficulty),
-            myScore: Number(nextRow.player1_score || 0),
-            oppScore: Number(nextRow.player2_score || 0),
-            myMmr: Number(p1Prof.mmr || 1000),
-            myRd: Number(p1Prof.rd || 200),
-            oppMmr: Number(p2Prof?.mmr || nextRow.player2_mmr || 1000),
-            oppIsBot: Boolean(nextRow.player2_is_bot),
-            forfeited: Boolean(nextRow.player1_forfeited),
-            oppForfeited: Boolean(nextRow.player2_forfeited),
-          });
+      await deps.supabaseRequest(
+        env,
+        `ktn_arena_matches?id=eq.${encodeURIComponent(matchId)}&status=eq.active`,
+        {
+          method: 'PATCH',
+          body: callerPatch,
+        }
+      );
 
-          const p2Out = isHumanPvp
-            ? computePvPOutcome({
-                difficulty: clampTier(nextRow.difficulty),
-                myScore: Number(nextRow.player2_score || 0),
-                oppScore: Number(nextRow.player1_score || 0),
-                myMmr: Number(p2Prof.mmr || 1000),
-                myRd: Number(p2Prof.rd || 200),
-                oppMmr: Number(p1Prof.mmr || nextRow.player1_mmr || 1000),
-                oppIsBot: false,
-                forfeited: Boolean(nextRow.player2_forfeited),
-                oppForfeited: Boolean(nextRow.player1_forfeited),
-              })
-            : null;
+      const freshAfterPatchRes = await deps.supabaseRequest(env, `ktn_arena_matches?id=eq.${encodeURIComponent(matchId)}&limit=1`);
+      const freshRow = (Array.isArray(freshAfterPatchRes?.data) && freshAfterPatchRes.data[0]) || { ...m, ...callerPatch };
+      if (freshRow.status !== 'active') {
+        return deps.jsonResponse({ ok: true, match: buildResponseMatch(freshRow, reconstructMyBreakdown(freshRow, isP1)) });
+      }
 
-          nextRow.player1_ap_delta = p1Out.breakdown.finalArenaPoints;
-          nextRow.player1_mmr_delta = p1Out.breakdown.mmrDelta;
-          if (p2Out) {
-            nextRow.player2_ap_delta = p2Out.breakdown.finalArenaPoints;
-            nextRow.player2_mmr_delta = p2Out.breakdown.mmrDelta;
-          }
-          nextRow.winner_side = p1Out.outcome === 'win' ? 'p1' : p1Out.outcome === 'loss' ? 'p2' : 'draw';
+      const nextRow = { ...freshRow };
+      const elapsedSec = Math.max(0, (Date.now() - Date.parse(nextRow.started_at)) / 1000);
+      if (nextRow.player2_is_bot && (nextRow.player1_done || elapsedSec >= nextRow.duration_sec)) {
+        const ghostRef = ACTIVE_GHOST_MATCHES.get(nextRow.id);
+        const botSimSec = nextRow.player1_forfeited
+          ? Math.min(elapsedSec, Number(nextRow.duration_sec))
+          : Number(nextRow.duration_sec);
+        const sim = ghostRef
+          ? simulateGhostProgress(ghostRef, botSimSec, Number(nextRow.duration_sec))
+          : simulateBotProgress(BOT_ROSTER[clampTier(nextRow.player2_bot_tier || nextRow.difficulty)], Number(nextRow.board_seed), botSimSec, Number(nextRow.duration_sec));
+        nextRow.player2_score = sim.score;
+        nextRow.player2_words_crushed = sim.wordsCrushed;
+        nextRow.player2_best_combo = sim.bestCombo;
+        nextRow.player2_accuracy = sim.accuracy;
+        nextRow.player2_done = true;
+      }
 
-          const settleClaimRes = await deps.supabaseRequest(
+      const shouldSettle =
+        nextRow.player1_forfeited ||
+        nextRow.player2_forfeited ||
+        (nextRow.player1_done && nextRow.player2_done) ||
+        elapsedSec >= Number(nextRow.duration_sec) + 2;
+
+      if (shouldSettle) {
+        const nowIso = new Date().toISOString();
+        nextRow.status = 'finished';
+        nextRow.finished_at = nowIso;
+
+        const isHumanPvp = !nextRow.player2_is_bot && Boolean(nextRow.player2_email);
+        const todayStart = getPeriodWindow('day').startIso;
+        const [p1ProfRes, p2ProfRes, p1EvtRes, p2EvtRes] = await Promise.all([
+          deps.supabaseRequest(env, `ktn_arena_profiles?student_email=eq.${encodeURIComponent(nextRow.player1_email)}&limit=1`),
+          isHumanPvp
+            ? deps.supabaseRequest(env, `ktn_arena_profiles?student_email=eq.${encodeURIComponent(nextRow.player2_email)}&limit=1`)
+            : Promise.resolve({ data: [] }),
+          deps.supabaseRequest(
             env,
-            `ktn_arena_matches?id=eq.${encodeURIComponent(matchId)}&status=eq.active`,
-            {
-              method: 'PATCH',
-              prefer: 'return=representation',
-              body: nextRow,
-            }
-          );
+            `ktn_arena_score_events?student_email=eq.${encodeURIComponent(nextRow.player1_email)}&play_type=eq.pvp&created_at=gte.${encodeURIComponent(todayStart)}`
+          ),
+          isHumanPvp
+            ? deps.supabaseRequest(
+                env,
+                `ktn_arena_score_events?student_email=eq.${encodeURIComponent(nextRow.player2_email)}&play_type=eq.pvp&created_at=gte.${encodeURIComponent(todayStart)}`
+              )
+            : Promise.resolve({ data: [] }),
+        ]);
 
-          if (!settleClaimRes?.ok || !Array.isArray(settleClaimRes.data) || settleClaimRes.data.length === 0) {
-            const freshRes = await deps.supabaseRequest(env, `ktn_arena_matches?id=eq.${encodeURIComponent(matchId)}&limit=1`);
-            const freshRow = (Array.isArray(freshRes?.data) && freshRes.data[0]) || nextRow;
-            return deps.jsonResponse({ ok: true, match: buildResponseMatch(freshRow) });
+        const p1Prof = (Array.isArray(p1ProfRes?.data) && p1ProfRes.data[0]) || { mmr: nextRow.player1_mmr, rd: 200, pvp_wins: 0, pvp_losses: 0, pvp_draws: 0, pvp_streak: 0, best_pvp_streak: 0, total_arena_points: 0, best_difficulty: 1 };
+        const p2Prof = isHumanPvp
+          ? ((Array.isArray(p2ProfRes?.data) && p2ProfRes.data[0]) || { mmr: nextRow.player2_mmr, rd: 200, pvp_wins: 0, pvp_losses: 0, pvp_draws: 0, pvp_streak: 0, best_pvp_streak: 0, total_arena_points: 0, best_difficulty: 1 })
+          : null;
+        const p1PvpToday = Array.isArray(p1EvtRes?.data) ? p1EvtRes.data.length : 0;
+        const p2PvpToday = Array.isArray(p2EvtRes?.data) ? p2EvtRes.data.length : 0;
+
+        const p1Out = computePvPOutcome({
+          difficulty: clampTier(nextRow.difficulty),
+          myScore: Number(nextRow.player1_score || 0),
+          oppScore: Number(nextRow.player2_score || 0),
+          myMmr: Number(p1Prof.mmr || 1000),
+          myRd: Number(p1Prof.rd || 200),
+          oppMmr: Number(p2Prof?.mmr || nextRow.player2_mmr || 1000),
+          oppIsBot: Boolean(nextRow.player2_is_bot),
+          forfeited: Boolean(nextRow.player1_forfeited),
+          oppForfeited: Boolean(nextRow.player2_forfeited),
+          pvpToday: p1PvpToday,
+        });
+
+        const p2Out = isHumanPvp
+          ? computePvPOutcome({
+              difficulty: clampTier(nextRow.difficulty),
+              myScore: Number(nextRow.player2_score || 0),
+              oppScore: Number(nextRow.player1_score || 0),
+              myMmr: Number(p2Prof.mmr || 1000),
+              myRd: Number(p2Prof.rd || 200),
+              oppMmr: Number(p1Prof.mmr || nextRow.player1_mmr || 1000),
+              oppIsBot: false,
+              forfeited: Boolean(nextRow.player2_forfeited),
+              oppForfeited: Boolean(nextRow.player1_forfeited),
+              pvpToday: p2PvpToday,
+            })
+          : null;
+
+        nextRow.player1_ap_delta = p1Out.breakdown.finalArenaPoints;
+        nextRow.player1_mmr_delta = p1Out.breakdown.mmrDelta;
+        if (p2Out) {
+          nextRow.player2_ap_delta = p2Out.breakdown.finalArenaPoints;
+          nextRow.player2_mmr_delta = p2Out.breakdown.mmrDelta;
+        }
+        nextRow.winner_side = p1Out.outcome === 'win' ? 'p1' : p1Out.outcome === 'loss' ? 'p2' : 'draw';
+
+        const settleClaimRes = await deps.supabaseRequest(
+          env,
+          `ktn_arena_matches?id=eq.${encodeURIComponent(matchId)}&status=eq.active`,
+          {
+            method: 'PATCH',
+            prefer: 'return=representation',
+            body: nextRow,
           }
+        );
 
-          const scoreEventsToInsert = [{
+        if (!settleClaimRes?.ok || !Array.isArray(settleClaimRes.data) || settleClaimRes.data.length === 0) {
+          const freshRes = await deps.supabaseRequest(env, `ktn_arena_matches?id=eq.${encodeURIComponent(matchId)}&limit=1`);
+          const freshSettledRow = (Array.isArray(freshRes?.data) && freshRes.data[0]) || nextRow;
+          return deps.jsonResponse({ ok: true, match: buildResponseMatch(freshSettledRow, reconstructMyBreakdown(freshSettledRow, isP1)) });
+        }
+
+        const scoreEventsToInsert = [{
+          id: createId('KTNEVT'),
+          student_email: nextRow.player1_email,
+          session_id: `PVP_${matchId}_P1`,
+          mode: 'wordcrush-pvp',
+          play_type: 'pvp',
+          difficulty: clampTier(nextRow.difficulty),
+          level_id: nextRow.level_id || 'hsk1',
+          points_delta: p1Out.breakdown.finalArenaPoints,
+          mmr_delta: p1Out.breakdown.mmrDelta,
+          raw_score: Number(nextRow.player1_score || 0),
+          accuracy: Number(nextRow.player1_accuracy || 100),
+          is_win: p1Out.outcome === 'draw' ? null : p1Out.outcome === 'win',
+          created_at: nowIso,
+        }];
+
+        if (p2Out && nextRow.player2_email) {
+          scoreEventsToInsert.push({
             id: createId('KTNEVT'),
-            student_email: nextRow.player1_email,
-            session_id: `PVP_${matchId}_P1`,
+            student_email: nextRow.player2_email,
+            session_id: `PVP_${matchId}_P2`,
             mode: 'wordcrush-pvp',
             play_type: 'pvp',
             difficulty: clampTier(nextRow.difficulty),
             level_id: nextRow.level_id || 'hsk1',
-            points_delta: p1Out.breakdown.finalArenaPoints,
-            mmr_delta: p1Out.breakdown.mmrDelta,
-            raw_score: Number(nextRow.player1_score || 0),
-            accuracy: Number(nextRow.player1_accuracy || 100),
-            is_win: p1Out.outcome === 'draw' ? null : p1Out.outcome === 'win',
+            points_delta: p2Out.breakdown.finalArenaPoints,
+            mmr_delta: p2Out.breakdown.mmrDelta,
+            raw_score: Number(nextRow.player2_score || 0),
+            accuracy: Number(nextRow.player2_accuracy || 100),
+            is_win: p2Out.outcome === 'draw' ? null : p2Out.outcome === 'win',
             created_at: nowIso,
-          }];
-
-          if (p2Out && nextRow.player2_email) {
-            scoreEventsToInsert.push({
-              id: createId('KTNEVT'),
-              student_email: nextRow.player2_email,
-              session_id: `PVP_${matchId}_P2`,
-              mode: 'wordcrush-pvp',
-              play_type: 'pvp',
-              difficulty: clampTier(nextRow.difficulty),
-              level_id: nextRow.level_id || 'hsk1',
-              points_delta: p2Out.breakdown.finalArenaPoints,
-              mmr_delta: p2Out.breakdown.mmrDelta,
-              raw_score: Number(nextRow.player2_score || 0),
-              accuracy: Number(nextRow.player2_accuracy || 100),
-              is_win: p2Out.outcome === 'draw' ? null : p2Out.outcome === 'win',
-              created_at: nowIso,
-            });
-          }
-
-          await deps.supabaseRequest(env, 'ktn_arena_score_events', {
-            method: 'POST',
-            prefer: 'resolution=ignore-duplicates',
-            body: scoreEventsToInsert,
-          });
-
-          const applyProfileOutcome = (prof, out, diff) => {
-            const streak = out.outcome === 'win' ? Number(prof.pvp_streak || 0) + 1 : out.outcome === 'loss' ? 0 : Number(prof.pvp_streak || 0);
-            return {
-              mmr: out.newMmr,
-              rd: out.newRd,
-              peak_mmr: Math.max(Number(prof.peak_mmr || 1000), out.newMmr),
-              pvp_wins: Number(prof.pvp_wins || 0) + (out.outcome === 'win' ? 1 : 0),
-              pvp_losses: Number(prof.pvp_losses || 0) + (out.outcome === 'loss' ? 1 : 0),
-              pvp_draws: Number(prof.pvp_draws || 0) + (out.outcome === 'draw' ? 1 : 0),
-              pvp_streak: streak,
-              best_pvp_streak: Math.max(Number(prof.best_pvp_streak || 0), streak),
-              total_arena_points: Math.max(0, Number(prof.total_arena_points || 0) + out.breakdown.finalArenaPoints),
-              best_difficulty: Math.max(clampTier(prof.best_difficulty), clampTier(diff)),
-              updated_at: nowIso,
-            };
-          };
-
-          const profileUpdates = [
-            deps.supabaseRequest(env, `ktn_arena_profiles?student_email=eq.${encodeURIComponent(nextRow.player1_email)}`, {
-              method: 'PATCH',
-              body: applyProfileOutcome(p1Prof, p1Out, nextRow.difficulty),
-            })
-          ];
-          if (p2Out && p2Prof && nextRow.player2_email) {
-            profileUpdates.push(
-              deps.supabaseRequest(env, `ktn_arena_profiles?student_email=eq.${encodeURIComponent(nextRow.player2_email)}`, {
-                method: 'PATCH',
-                body: applyProfileOutcome(p2Prof, p2Out, nextRow.difficulty),
-              })
-            );
-          }
-          await Promise.all(profileUpdates);
-
-          ACTIVE_GHOST_MATCHES.delete(matchId);
-          recordGhostReplay({
-            studentEmail: nextRow.player1_email,
-            displayName: nextRow.player1_name,
-            mmr: p1Out.newMmr,
-            difficulty: nextRow.difficulty,
-            levelId: nextRow.level_id,
-            finalScore: Number(nextRow.player1_score || 0),
-            wordsCrushed: Number(nextRow.player1_words_crushed || 0),
-            bestCombo: Number(nextRow.player1_best_combo || 0),
-            accuracy: Number(nextRow.player1_accuracy || 90),
-          });
-          invalidateLeaderboardCache(env, ctx);
-
-          return deps.jsonResponse({
-            ok: true,
-            match: buildResponseMatch(nextRow, isP1 ? p1Out.breakdown : p2Out?.breakdown || null),
           });
         }
 
-        await deps.supabaseRequest(env, `ktn_arena_matches?id=eq.${encodeURIComponent(matchId)}`, {
-          method: 'PATCH',
-          body: nextRow,
+        await deps.supabaseRequest(env, 'ktn_arena_score_events', {
+          method: 'POST',
+          prefer: 'resolution=ignore-duplicates',
+          body: scoreEventsToInsert,
+        });
+
+        const applyProfileOutcome = (prof, out, diff) => {
+          const streak = out.outcome === 'win' ? Number(prof.pvp_streak || 0) + 1 : out.outcome === 'loss' ? 0 : Number(prof.pvp_streak || 0);
+          return {
+            mmr: out.newMmr,
+            rd: out.newRd,
+            peak_mmr: Math.max(Number(prof.peak_mmr || 1000), out.newMmr),
+            pvp_wins: Number(prof.pvp_wins || 0) + (out.outcome === 'win' ? 1 : 0),
+            pvp_losses: Number(prof.pvp_losses || 0) + (out.outcome === 'loss' ? 1 : 0),
+            pvp_draws: Number(prof.pvp_draws || 0) + (out.outcome === 'draw' ? 1 : 0),
+            pvp_streak: streak,
+            best_pvp_streak: Math.max(Number(prof.best_pvp_streak || 0), streak),
+            total_arena_points: Math.max(0, Number(prof.total_arena_points || 0) + out.breakdown.finalArenaPoints),
+            best_difficulty: Math.max(clampTier(prof.best_difficulty), clampTier(diff)),
+            updated_at: nowIso,
+          };
+        };
+
+        const profileUpdates = [
+          deps.supabaseRequest(env, `ktn_arena_profiles?student_email=eq.${encodeURIComponent(nextRow.player1_email)}`, {
+            method: 'PATCH',
+            body: applyProfileOutcome(p1Prof, p1Out, nextRow.difficulty),
+          })
+        ];
+        if (p2Out && p2Prof && nextRow.player2_email) {
+          profileUpdates.push(
+            deps.supabaseRequest(env, `ktn_arena_profiles?student_email=eq.${encodeURIComponent(nextRow.player2_email)}`, {
+              method: 'PATCH',
+              body: applyProfileOutcome(p2Prof, p2Out, nextRow.difficulty),
+            })
+          );
+        }
+        await Promise.all(profileUpdates);
+
+        ACTIVE_GHOST_MATCHES.delete(matchId);
+        recordGhostReplay({
+          studentEmail: nextRow.player1_email,
+          displayName: nextRow.player1_name,
+          mmr: p1Out.newMmr,
+          difficulty: nextRow.difficulty,
+          levelId: nextRow.level_id,
+          finalScore: Number(nextRow.player1_score || 0),
+          wordsCrushed: Number(nextRow.player1_words_crushed || 0),
+          bestCombo: Number(nextRow.player1_best_combo || 0),
+          accuracy: Number(nextRow.player1_accuracy || 90),
+        });
+        invalidateLeaderboardCache(env, ctx, [p1Prof?.class_code, p2Prof?.class_code]);
+
+        return deps.jsonResponse({
+          ok: true,
+          match: buildResponseMatch(nextRow, isP1 ? p1Out.breakdown : p2Out?.breakdown || null),
         });
       }
 

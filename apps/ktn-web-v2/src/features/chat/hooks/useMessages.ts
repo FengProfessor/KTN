@@ -26,6 +26,47 @@ export { useChatRooms } from '@/hooks/useChatRooms';
 
 const EMPTY_MESSAGES: ChatMessage[] = [];
 
+let __ktnLastUserActivityAt = Date.now();
+let __ktnActivityTrackerBound = false;
+
+function ensureChatActivityTracker(): void {
+  if (__ktnActivityTrackerBound || typeof window === 'undefined' || typeof document === 'undefined') {
+    return;
+  }
+  __ktnActivityTrackerBound = true;
+  let lastMark = 0;
+  const markActive = () => {
+    const now = Date.now();
+    if (now - lastMark < 5000) return;
+    lastMark = now;
+    __ktnLastUserActivityAt = now;
+  };
+  window.addEventListener('pointerdown', markActive, { passive: true });
+  window.addEventListener('keydown', markActive, { passive: true });
+  window.addEventListener('touchstart', markActive, { passive: true });
+  window.addEventListener('focus', markActive, { passive: true });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'hidden') {
+      __ktnLastUserActivityAt = Date.now();
+    }
+  });
+}
+
+function resolveAdaptivePollInterval(activeMs: number, mediumIdleMs: number, deepIdleMs: number): number | false {
+  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+    return false;
+  }
+  const host = typeof window !== 'undefined' ? window.location.hostname.toLowerCase() : '';
+  if (host === 'localhost' || host === '127.0.0.1') {
+    return activeMs;
+  }
+  ensureChatActivityTracker();
+  const idleMs = Date.now() - __ktnLastUserActivityAt;
+  if (idleMs >= 10 * 60 * 1000) return deepIdleMs;
+  if (idleMs >= 2 * 60 * 1000) return mediumIdleMs;
+  return activeMs;
+}
+
 interface RoomOlderHistoryState {
   messages: ChatMessage[];
   cursor: string | null;
@@ -191,10 +232,7 @@ export function useRoomMessages(roomId: string | null) {
     enabled: Boolean(roomId) && (Boolean(user) || isDemoMode),
     refetchInterval: isDemoMode
       ? false
-      : () =>
-          typeof document !== 'undefined' && document.visibilityState === 'hidden'
-            ? false
-            : 3000,
+      : () => resolveAdaptivePollInterval(4000, 15000, 60000),
     refetchIntervalInBackground: false,
     staleTime: 1000,
     retry: (failureCount, err) =>
@@ -742,7 +780,11 @@ export function useRoomReadReceipts(
     },
     enabled,
     staleTime: 8_000,
-    refetchInterval: isDemoMode ? false : options?.refetchInterval ?? 15_000,
+    refetchInterval: isDemoMode
+      ? false
+      : options?.refetchInterval !== undefined
+        ? options.refetchInterval
+        : () => resolveAdaptivePollInterval(20000, 60000, 120000),
     refetchIntervalInBackground: false,
     retry: 1,
   });

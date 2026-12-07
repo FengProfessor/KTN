@@ -20,6 +20,11 @@ import {
 } from './consultation-ai.mjs';
 import { isAdultTutoringRequest, retrieveConsultationExamples } from './consultation-retrieval.mjs';
 import { normalizeVnPhone } from './consultation-zalo.mjs';
+import {
+  applyLivePricing,
+  applyLivePricingDeep,
+  buildLivePricing
+} from './consultation-live-pricing.mjs';
 
 const stripInvisible = input => String(input ?? '').replace(/[\u200B-\u200D\uFEFF\u00AD]/g, '');
 const spaceInvisible = input => String(input ?? '').replace(/[\u200B-\u200D\uFEFF\u00AD]+/g, ' ');
@@ -189,6 +194,7 @@ export const DEFAULT_BOT_FLOW = {
     'Chào anh/chị! Em là Trợ lý Tư vấn & Hỗ trợ Học Viện Khổng Tử Nhí (KTN). Anh/chị cần tìm khóa học hay hỗ trợ lịch học, nghỉ học, học bù, học phí ạ?',
   root_buttons: {
     kids: 'Tìm khóa cho bé (5–18 tuổi)',
+    giasu: 'Gia sư 1:1 (Lớp 1→12)',
     adult: 'Tiếng Trung người đi làm',
     support: 'Hỗ trợ học viên (Lịch · Nghỉ · Bù · Học phí)',
     trial: 'Học thử & Cách học',
@@ -196,6 +202,25 @@ export const DEFAULT_BOT_FLOW = {
   },
   support_intro:
     'Em hỗ trợ ngay cho học viên & phụ huynh KTN ạ! Anh/chị chọn "Xác minh SĐT" để tra lịch học/đơn hàng, hoặc chọn "Tạo phiếu hỗ trợ" để gửi yêu cầu nghỉ học, học bù, bảo lưu, học phí, kỹ thuật nhé.',
+  giasu_intro:
+    'Khổng Tử Nhí nhận dạy kèm 1:1 tại nhà ở Hà Nội và học online qua Zoom cho học sinh từ lớp 1 đến lớp 12 (Toán, Tiếng Việt/Ngữ văn, Tiếng Anh, Vật lý, Hóa học, KHTN & ôn thi chuyển cấp). Buổi đầu học thử miễn phí 45–60 phút và gửi hồ sơ giáo viên để gia đình duyệt trước. Con nhà mình đang học cấp nào ạ?',
+  giasu_branches: {
+    cap1: {
+      label: 'Tiểu học (Lớp 1–5)',
+      reply:
+        'Gia sư 1:1 Tiểu học (Lớp 1–5) các môn Toán, Tiếng Việt, Tiếng Anh, Ôn vào 6:\n• Sinh viên kèm Online (60–75p): 115.000đ – 130.000đ/buổi\n• Sinh viên dạy Tại nhà Hà Nội (90p): 150.000đ – 170.000đ/buổi\n• Cử nhân Sư phạm (90p): 180.000đ – 210.000đ/buổi\n• Giáo viên / Thạc sĩ (90–120p): 220.000đ – 250.000đ/buổi\n\nHọc thử buổi đầu miễn phí 45–60 phút, gửi ảnh thẻ sinh viên / bằng cấp duyệt trước và đổi gia sư miễn phí nếu chưa hợp ạ.'
+    },
+    cap2: {
+      label: 'THCS (Lớp 6–9)',
+      reply:
+        'Gia sư 1:1 THCS (Lớp 6–9) các môn Toán, Ngữ văn, Tiếng Anh, Vật lý, Hóa học, KHTN & Luyện thi vào 10:\n• Sinh viên kèm Online (60–75p): 125.000đ – 145.000đ/buổi\n• Sinh viên dạy Tại nhà Hà Nội (90p): 170.000đ – 190.000đ/buổi\n• Cử nhân Sư phạm (90p): 190.000đ – 230.000đ/buổi\n• Giáo viên / Thạc sĩ (90–120p): 240.000đ – 280.000đ/buổi\n\nHọc thử buổi đầu miễn phí 45–60 phút, gửi hồ sơ gia sư duyệt trước và báo nhận xét từng buổi ạ.'
+    },
+    cap3: {
+      label: 'THPT (Lớp 10–12)',
+      reply:
+        'Gia sư 1:1 THPT (Lớp 10–12) các môn Toán, Ngữ văn, Tiếng Anh, Vật lý, Hóa học, Sinh học & Luyện đề tốt nghiệp THPT:\n• Sinh viên kèm Online (60–75p): 135.000đ – 160.000đ/buổi\n• Sinh viên dạy Tại nhà Hà Nội (90p): 200.000đ – 220.000đ/buổi\n• Cử nhân Sư phạm (90p): 220.000đ – 260.000đ/buổi\n• Giáo viên / Thạc sĩ (90–120p): 270.000đ – 320.000đ/buổi\n\nHọc thử buổi đầu miễn phí 45–60 phút, gửi hồ sơ gia sư duyệt trước khi học chính thức ạ.'
+    }
+  },
   kids_intro:
     'KTN chia lộ trình riêng theo từng độ tuổi (5–6 tuổi: Lộ Mini · Tiểu học từ 7 tuổi: Lộ 1 · Cấp 2–3: HSK Mini; bé 4 tuổi chưa đủ tuổi sẽ được tư vấn thời điểm phù hợp). Bé nhà mình đang ở nhóm tuổi nào ạ?',
   kids_branches: {
@@ -268,6 +293,7 @@ export function normalizeBotFlow(raw) {
   const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
   const rb = src.root_buttons && typeof src.root_buttons === 'object' ? src.root_buttons : {};
   const kb = src.kids_branches && typeof src.kids_branches === 'object' ? src.kids_branches : {};
+  const gb = src.giasu_branches && typeof src.giasu_branches === 'object' ? src.giasu_branches : {};
   const ab = src.adult_branches && typeof src.adult_branches === 'object' ? src.adult_branches : {};
   const tv = src.trial_video && typeof src.trial_video === 'object' ? src.trial_video : {};
   const tl = src.trial_live && typeof src.trial_live === 'object' ? src.trial_live : {};
@@ -276,12 +302,28 @@ export function normalizeBotFlow(raw) {
     welcome_message: cleanFlowString(src.welcome_message, DEFAULT_BOT_FLOW.welcome_message, 500),
     root_buttons: {
       kids: cleanFlowString(rb.kids, DEFAULT_BOT_FLOW.root_buttons.kids, 60),
+      giasu: cleanFlowString(rb.giasu, DEFAULT_BOT_FLOW.root_buttons.giasu, 60),
       adult: cleanFlowString(rb.adult, DEFAULT_BOT_FLOW.root_buttons.adult, 60),
       support: cleanFlowString(rb.support, DEFAULT_BOT_FLOW.root_buttons.support, 60),
       trial: cleanFlowString(rb.trial, DEFAULT_BOT_FLOW.root_buttons.trial, 60),
       handoff: cleanFlowString(rb.handoff, DEFAULT_BOT_FLOW.root_buttons.handoff, 60)
     },
     support_intro: cleanFlowString(src.support_intro, DEFAULT_BOT_FLOW.support_intro, 500),
+    giasu_intro: cleanFlowString(src.giasu_intro, DEFAULT_BOT_FLOW.giasu_intro, 600),
+    giasu_branches: {
+      cap1: {
+        label: cleanFlowString(gb.cap1?.label, DEFAULT_BOT_FLOW.giasu_branches.cap1.label, 60),
+        reply: cleanFlowString(gb.cap1?.reply, DEFAULT_BOT_FLOW.giasu_branches.cap1.reply, 900)
+      },
+      cap2: {
+        label: cleanFlowString(gb.cap2?.label, DEFAULT_BOT_FLOW.giasu_branches.cap2.label, 60),
+        reply: cleanFlowString(gb.cap2?.reply, DEFAULT_BOT_FLOW.giasu_branches.cap2.reply, 900)
+      },
+      cap3: {
+        label: cleanFlowString(gb.cap3?.label, DEFAULT_BOT_FLOW.giasu_branches.cap3.label, 60),
+        reply: cleanFlowString(gb.cap3?.reply, DEFAULT_BOT_FLOW.giasu_branches.cap3.reply, 900)
+      }
+    },
     kids_intro: cleanFlowString(src.kids_intro, DEFAULT_BOT_FLOW.kids_intro, 500),
     kids_branches: {
       age_4_6: {
@@ -399,10 +441,27 @@ export function flowButtonsForState(flowStep = 'FLOW_START', rawBotFlow) {
         { id: 'MENU_HANDOFF', label: 'Khiếu nại / Gặp tư vấn viên', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' },
         { id: 'FLOW_START', label: '← Menu đầu', payload: 'Menu đầu', action: 'FLOW_START' }
       ];
+    case 'FLOW_GIASU':
+      return [
+        btn('FLOW_GIASU_CAP1', bf.giasu_branches.cap1.label),
+        btn('FLOW_GIASU_CAP2', bf.giasu_branches.cap2.label),
+        btn('FLOW_GIASU_CAP3', bf.giasu_branches.cap3.label),
+        { id: 'FLOW_START', label: '← Menu đầu', payload: 'Menu đầu', action: 'FLOW_START' }
+      ];
+    case 'FLOW_GIASU_CAP1':
+    case 'FLOW_GIASU_CAP2':
+    case 'FLOW_GIASU_CAP3':
+      return [
+        { id: 'MENU_HANDOFF', label: 'Chat với tư vấn viên hẹn học thử', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' },
+        { id: 'MENU_NEED_PHONE', label: 'Để lại SĐT & môn học', payload: 'MENU_NEED_PHONE', action: 'MENU_NEED_PHONE' },
+        { id: 'FLOW_GIASU', label: '← Chọn cấp học khác', payload: 'Chọn cấp học khác', action: 'FLOW_GIASU' },
+        { id: 'FLOW_START', label: '← Menu đầu', payload: 'Menu đầu', action: 'FLOW_START' }
+      ];
     case 'FLOW_START':
     default:
       return [
         btn('FLOW_KIDS', bf.root_buttons.kids),
+        btn('FLOW_GIASU', bf.root_buttons.giasu),
         btn('FLOW_ADULT', bf.root_buttons.adult),
         btn('FLOW_SUPPORT', bf.root_buttons.support),
         btn('FLOW_TRIAL', bf.root_buttons.trial),
@@ -434,6 +493,33 @@ export function resolveTelegramFlowStep({ command, botFlow, courses = [], leadMe
       reply: bf.welcome_message,
       quickReplies: flowButtonsForState('FLOW_START', bf),
       leadPatch: {}
+    };
+  }
+  if (cmd === 'FLOW_GIASU') {
+    return {
+      handled: true,
+      command: 'FLOW_GIASU',
+      nextFlowStep: 'FLOW_GIASU',
+      reply: bf.giasu_intro,
+      quickReplies: flowButtonsForState('FLOW_GIASU', bf),
+      leadPatch: { target_group: 'k12_giasu', flow: 'k12_giasu', goal: 'Tìm gia sư 1:1 (Lớp 1–12)' }
+    };
+  }
+  if (cmd === 'FLOW_GIASU_CAP1' || cmd === 'FLOW_GIASU_CAP2' || cmd === 'FLOW_GIASU_CAP3') {
+    const capKey = cmd === 'FLOW_GIASU_CAP1' ? 'cap1' : cmd === 'FLOW_GIASU_CAP2' ? 'cap2' : 'cap3';
+    const branch = bf.giasu_branches[capKey];
+    const goalMap = {
+      cap1: 'Gia sư 1:1 Tiểu học (Lớp 1–5)',
+      cap2: 'Gia sư 1:1 THCS (Lớp 6–9)',
+      cap3: 'Gia sư 1:1 THPT (Lớp 10–12)'
+    };
+    return {
+      handled: true,
+      command: cmd,
+      nextFlowStep: cmd,
+      reply: branch.reply,
+      quickReplies: flowButtonsForState(cmd, bf),
+      leadPatch: { target_group: 'k12_giasu', flow: 'k12_giasu', goal: goalMap[capKey] }
     };
   }
   if (cmd === 'FLOW_KIDS') {
@@ -1711,6 +1797,14 @@ export async function runHybridChatbot({
     return { handled: true, mode: 'handoff', reason: 'config_unavailable' };
   }
 
+  const livePricing = buildLivePricing(paymentConfig, courses);
+  const sendBotMessage = async (bodyText) => {
+    const localizedBody = applyLivePricing(bodyText, livePricing);
+    return action(store, conversation.id, 'bot', { ...after, body: localizedBody }).catch(error => {
+      if (error.status !== 409) throw error;
+    });
+  };
+
   // 3. Deterministic Progressive Flow (`FLOW_*`) & Legacy Menu Layer
   const rawFlowCmd = tidy(menuCommand, 40).toUpperCase();
   if (/^FLOW_[A-Z0-9_]+$/.test(rawFlowCmd)) {
@@ -1733,14 +1827,12 @@ export async function runHybridChatbot({
         },
         leadPayload
       );
-      await action(store, conversation.id, 'bot', { ...after, body: flowResult.reply }).catch(error => {
-        if (error.status !== 409) throw error;
-      });
+      await sendBotMessage(flowResult.reply);
       return {
         handled: true,
         mode: 'scripted',
         menuCommand: flowResult.command,
-        quickReplies: flowResult.quickReplies
+        quickReplies: applyLivePricingDeep(flowResult.quickReplies, livePricing)
       };
     }
   }
@@ -1760,10 +1852,8 @@ export async function runHybridChatbot({
         await handoffWithMessage(store, conversation, after, menuResult.handoffMessage);
         return { handled: true, mode: 'handoff', reason: 'menu_handoff' };
       }
-      await action(store, conversation.id, 'bot', { ...after, body: menuResult.reply }).catch(error => {
-        if (error.status !== 409) throw error;
-      });
-      return { handled: true, mode: 'scripted', menuCommand: menuResult.menuCommand, quickReplies: menuResult.quickReplies };
+      await sendBotMessage(menuResult.reply);
+      return { handled: true, mode: 'scripted', menuCommand: menuResult.menuCommand, quickReplies: applyLivePricingDeep(menuResult.quickReplies, livePricing) };
     }
   }
 
@@ -1776,9 +1866,7 @@ export async function runHybridChatbot({
         const reply =
           'Anh/chị mở đường link đăng ký chính thức của KTN dưới đây để điền thông tin và nhận mã QR chuyển khoản tự động:\n' +
           checkoutUrl;
-        await action(store, conversation.id, 'bot', { ...after, body: reply }).catch(error => {
-          if (error.status !== 409) throw error;
-        });
+        await sendBotMessage(reply);
         return {
           handled: true,
           mode: 'scripted',
@@ -1861,14 +1949,12 @@ export async function runHybridChatbot({
       },
       leadPayload
     );
-    await action(store, conversation.id, 'bot', { ...after, body: flowResult.reply }).catch(error => {
-      if (error.status !== 409) throw error;
-    });
+    await sendBotMessage(flowResult.reply);
     return {
       handled: true,
       mode: 'scripted',
       menuCommand: 'FLOW_PRE_CHECKOUT',
-      quickReplies: flowResult.quickReplies
+      quickReplies: applyLivePricingDeep(flowResult.quickReplies, livePricing)
     };
   }
 
@@ -1884,10 +1970,8 @@ export async function runHybridChatbot({
     });
     if (menuResult.handled) {
       await syncLeadToConversation(store, conversation, lead, menuResult, leadPayload);
-      await action(store, conversation.id, 'bot', { ...after, body: menuResult.reply }).catch(error => {
-        if (error.status !== 409) throw error;
-      });
-      return { handled: true, mode: 'scripted', menuCommand: menuResult.menuCommand, quickReplies: menuResult.quickReplies };
+      await sendBotMessage(menuResult.reply);
+      return { handled: true, mode: 'scripted', menuCommand: menuResult.menuCommand, quickReplies: applyLivePricingDeep(menuResult.quickReplies, livePricing) };
     }
   }
 
@@ -1944,6 +2028,25 @@ export async function runHybridChatbot({
     );
 
     const factAllowlist = knowledgeSlice.factAllowlist || buildFactAllowlist(knowledgeSlice, verifiedCustomer);
+    const liveAllowedValues = [
+      livePricing.monthly,
+      livePricing.monthly * 2,
+      livePricing.threeMonths,
+      livePricing.bundle
+    ];
+    if (livePricing.monthly !== 360000) {
+      factAllowlist.allowedPricesVnd.delete(360000);
+      factAllowlist.allowedPricesVnd.delete(720000);
+    }
+    if (livePricing.threeMonths !== 1080000) {
+      factAllowlist.allowedPricesVnd.delete(1080000);
+    }
+    if (livePricing.bundle !== 2990000) {
+      factAllowlist.allowedPricesVnd.delete(2990000);
+    }
+    for (const v of liveAllowedValues) {
+      if (Number.isFinite(v) && v > 0) factAllowlist.allowedPricesVnd.add(v);
+    }
     const mergedCourses = mergeCatalogWithKnowledge(courses);
     for (const c of courses) {
       if (knowledgeSlice.topics.includes('video_courses') || knowledgeSlice.topics.includes('exams') || knowledgeSlice.topics.includes('sepay_payment')) {
@@ -1961,7 +2064,12 @@ export async function runHybridChatbot({
     }
 
     const knownContext = buildKnownContextSummary(updatedMeta, lead, verifiedCustomer);
-    const promptKnowledge = buildCompactPromptKnowledge(knowledgeSlice, isChild11);
+    const promptKnowledge = applyLivePricingDeep(
+      buildCompactPromptKnowledge(knowledgeSlice, isChild11),
+      livePricing
+    );
+    const liveExamples = applyLivePricingDeep(examples, livePricing);
+    const livePolicy = applyLivePricing(config.policy, livePricing);
     const responseSchema = {
       type: 'object',
       properties: {
@@ -1979,14 +2087,14 @@ export async function runHybridChatbot({
         question: safeQuestion,
         earlierQuestions,
         courses,
-        examples,
-        policy: config.policy,
+        examples: liveExamples,
+        policy: livePolicy,
         knowledgeSlice,
         leadMeta: updatedMeta,
         verifiedCustomer
       });
     } else {
-      const taskPrompt = [
+      const taskPrompt = applyLivePricing([
         'Bạn là trợ lý tư vấn và hỗ trợ khách hàng của Học Viện Khổng Tử Nhí (KTN) bằng tiếng Việt gần gũi, rõ ràng, dễ hiểu cho phụ huynh.',
         'TUYỆT ĐỐI KHÔNG dùng thuật ngữ kỹ thuật/nội bộ với khách hàng: KHÔNG nhắc "SePay", "VietQR", "ORD-XXXXXX", "SKU", "đối soát", "tích hợp webhook", hay "biểu mẫu" — chỉ dùng ngôn ngữ tự nhiên như "mã QR chuyển khoản", "chuyển khoản", "tự động mở khóa học".',
         'CHỈ trả lời và trích dẫn số tiền/thời lượng/quyền lợi có mặt trực tiếp trong `knowledge`, `courses`, `knownContext`, `verifiedCustomer` và `policy` của lượt này. Nếu một khoản phí không có trong `knowledge` thì KHÔNG tự nêu số tiền mà chuyển tư vấn viên xác nhận.',
@@ -1999,15 +2107,15 @@ export async function runHybridChatbot({
         'Chỉ đề xuất `course_id` từ `courses` khi đủ thông tin hoặc khách hỏi rõ khóa video; ngược lại đặt `course_id` là "".',
         'KHÔNG bịa giá, KHÔNG tự hứa giảm giá/khuyến mãi/trả góp/cam kết đầu ra/cam kết mốc thời gian tiến bộ/80% thực hành, KHÔNG đưa số tài khoản ngân hàng hoặc URL lạ.',
         'Đặt handoff=true chỉ khi khách đòi gặp người thật, khiếu nại/đòi hoàn tiền thật sự, chưa đủ 18 tuổi tự mua hoặc dữ liệu không đủ để trả lời.'
-      ].join(' ');
+      ].join(' '), livePricing);
 
       const promptPayload = {
         message: safeQuestion,
-        policy: config.policy,
+        policy: livePolicy,
         knownContext,
         knowledge: promptKnowledge,
         verifiedCustomer: knowledgeSlice.verifiedCustomerFacts,
-        examples,
+        examples: liveExamples,
         courses: courses.map(({ id, title, duration, ageGroup, price, lessonsCount }) => ({
           id,
           title,
@@ -2069,7 +2177,7 @@ export async function runHybridChatbot({
     }
 
     if (aiResult?.handoff) throw new Error('AI requested handoff');
-    reply = tidy(aiResult?.reply, 900);
+    reply = applyLivePricing(tidy(aiResult?.reply, 900), livePricing);
     const rawCourseId = typeof aiResult?.course_id === 'string' ? aiResult.course_id.trim() : '';
     const requestedCourseId = /^(?:|null|none|n\/a|undefined|-)$/i.test(rawCourseId) ? '' : rawCourseId;
     recommendation = requestedCourseId
@@ -2128,9 +2236,7 @@ export async function runHybridChatbot({
     conversation.lead_meta = nextMeta;
   }
 
-  await action(store, conversation.id, 'bot', { ...after, body: reply }).catch(error => {
-    if (error.status !== 409) throw error;
-  });
+  await sendBotMessage(reply);
 
   return {
     handled: true,

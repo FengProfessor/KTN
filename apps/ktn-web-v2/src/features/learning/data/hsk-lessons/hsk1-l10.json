@@ -1,0 +1,2908 @@
+{
+  "key": "6adadba969897b0002482ca5:10",
+  "courseId": "6adadba969897b0002482ca5",
+  "lessonNum": 10,
+  "overlay": {
+    "key": "6adadba969897b0002482ca5:10",
+    "courseId": "6adadba969897b0002482ca5",
+    "lessonNum": 10,
+    "titleVi": "Bài 10: 这儿的苹果真便宜 — Sách bài tập trang 67–74",
+    "pages": [
+      {
+        "pdfPage": 78,
+        "printedPage": 66,
+        "skill": "listening",
+        "sectionBadge": "Trang 66 · Nghe Ngữ âm Bài 10 (语音)",
+        "sectionGuideVi": "Bấm Nghe ngữ âm rồi chọn đáp án ngay trên sách (không che chữ).",
+        "cropY": {
+          "top": 32.0,
+          "bottom": 81.5
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk1-l10-yy-top",
+            "label": "Nghe Ngữ âm",
+            "align": "left",
+            "pos": {
+              "x": 49.0,
+              "y": 35.3
+            },
+            "trackMatch": "语音",
+            "startSec": 43.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk1-l10-yy-m1-1-line",
+            "trackMatch": "语音",
+            "startSec": 61.0,
+            "endSec": 66.28,
+            "rect": {
+              "x": 14.85,
+              "y": 49.13,
+              "w": 3.78,
+              "h": 1.5
+            },
+            "speaker": "Câu P1.1",
+            "textZh": "duì",
+            "textVi": "Nghe kỹ âm tiết và thanh điệu trên dòng này.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l10-yy-m1-2-line",
+            "trackMatch": "语音",
+            "startSec": 66.38,
+            "endSec": 71.65,
+            "rect": {
+              "x": 34.4,
+              "y": 49.01,
+              "w": 3.7,
+              "h": 1.5
+            },
+            "speaker": "Câu P1.2",
+            "textZh": "jiā",
+            "textVi": "Nghe kỹ âm tiết và thanh điệu trên dòng này.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l10-yy-m1-3-line",
+            "trackMatch": "语音",
+            "startSec": 71.75,
+            "endSec": 77.03,
+            "rect": {
+              "x": 51.91,
+              "y": 48.88,
+              "w": 3.69,
+              "h": 1.5
+            },
+            "speaker": "Câu P1.3",
+            "textZh": "guó",
+            "textVi": "Nghe kỹ âm tiết và thanh điệu trên dòng này.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l10-yy-m1-4-line",
+            "trackMatch": "语音",
+            "startSec": 77.12,
+            "endSec": 82.4,
+            "rect": {
+              "x": 69.34,
+              "y": 48.75,
+              "w": 3.75,
+              "h": 1.5
+            },
+            "speaker": "Câu P1.4",
+            "textZh": "xiǎng",
+            "textVi": "Nghe kỹ âm tiết và thanh điệu trên dòng này.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l10-yy-m1-5-line",
+            "trackMatch": "语音",
+            "startSec": 82.5,
+            "endSec": 87.78,
+            "rect": {
+              "x": 14.85,
+              "y": 51.4,
+              "w": 3.78,
+              "h": 1.5
+            },
+            "speaker": "Câu P1.5",
+            "textZh": "chāoshì",
+            "textVi": "Nghe kỹ âm tiết và thanh điệu trên dòng này.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l10-yy-m1-6-line",
+            "trackMatch": "语音",
+            "startSec": 87.88,
+            "endSec": 93.15,
+            "rect": {
+              "x": 34.4,
+              "y": 51.28,
+              "w": 3.81,
+              "h": 1.5
+            },
+            "speaker": "Câu P1.6",
+            "textZh": "niúnǎi",
+            "textVi": "Nghe kỹ âm tiết và thanh điệu trên dòng này.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l10-yy-m1-7-line",
+            "trackMatch": "语音",
+            "startSec": 93.25,
+            "endSec": 98.53,
+            "rect": {
+              "x": 51.91,
+              "y": 51.15,
+              "w": 3.8,
+              "h": 1.5
+            },
+            "speaker": "Câu P1.7",
+            "textZh": "shàngwǔ",
+            "textVi": "Nghe kỹ âm tiết và thanh điệu trên dòng này.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l10-yy-m1-8-line",
+            "trackMatch": "语音",
+            "startSec": 98.62,
+            "endSec": 103.9,
+            "rect": {
+              "x": 69.43,
+              "y": 51.09,
+              "w": 3.77,
+              "h": 1.5
+            },
+            "speaker": "Câu P1.8",
+            "textZh": "diànyǐng",
+            "textVi": "Nghe kỹ âm tiết và thanh điệu trên dòng này.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l10-yy-m2-1-line",
+            "trackMatch": "语音",
+            "startSec": 115.0,
+            "endSec": 127.5,
+            "rect": {
+              "x": 27.59,
+              "y": 65.23,
+              "w": 3.91,
+              "h": 1.5
+            },
+            "speaker": "Câu P2.1",
+            "textZh": "zhuō",
+            "textVi": "Nghe kỹ để chọn đáp án đúng.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l10-yy-m2-2-line",
+            "trackMatch": "语音",
+            "startSec": 127.6,
+            "endSec": 140.09,
+            "rect": {
+              "x": 27.59,
+              "y": 67.5,
+              "w": 3.91,
+              "h": 1.5
+            },
+            "speaker": "Câu P2.2",
+            "textZh": "chá",
+            "textVi": "Nghe kỹ để chọn đáp án đúng.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l10-yy-m2-3-line",
+            "trackMatch": "语音",
+            "startSec": 140.19,
+            "endSec": 152.69,
+            "rect": {
+              "x": 27.68,
+              "y": 69.84,
+              "w": 3.93,
+              "h": 1.5
+            },
+            "speaker": "Câu P2.3",
+            "textZh": "qù",
+            "textVi": "Nghe kỹ để chọn đáp án đúng.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l10-yy-m2-4-line",
+            "trackMatch": "语音",
+            "startSec": 152.79,
+            "endSec": 165.28,
+            "rect": {
+              "x": 27.68,
+              "y": 72.11,
+              "w": 3.93,
+              "h": 1.5
+            },
+            "speaker": "Câu P2.4",
+            "textZh": "yǒu",
+            "textVi": "Nghe kỹ để chọn đáp án đúng.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l10-yy-m2-5-line",
+            "trackMatch": "语音",
+            "startSec": 165.38,
+            "endSec": 177.88,
+            "rect": {
+              "x": 27.68,
+              "y": 74.38,
+              "w": 3.93,
+              "h": 1.5
+            },
+            "speaker": "Câu P2.5",
+            "textZh": "yīyuàn",
+            "textVi": "Nghe kỹ để chọn đáp án đúng.",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": [
+          {
+            "questionId": "hsk1-l10-yy-m1-1",
+            "kind": "blank_pick",
+            "isOverPrintedText": true,
+            "boxRect": {
+              "x": 19.18,
+              "y": 48.29,
+              "w": 3.33,
+              "h": 2.32
+            },
+            "pickChoices": [
+              "duī",
+              "duí",
+              "duǐ",
+              "duì"
+            ],
+            "playPos": {
+              "x": 12.98,
+              "y": 49.45
+            }
+          },
+          {
+            "questionId": "hsk1-l10-yy-m1-2",
+            "kind": "blank_pick",
+            "isOverPrintedText": true,
+            "boxRect": {
+              "x": 38.65,
+              "y": 48.29,
+              "w": 2.78,
+              "h": 2.32
+            },
+            "pickChoices": [
+              "jiā",
+              "jiá",
+              "jiǎ",
+              "jià"
+            ],
+            "playPos": {
+              "x": 32.45,
+              "y": 49.45
+            }
+          },
+          {
+            "questionId": "hsk1-l10-yy-m1-3",
+            "kind": "blank_pick",
+            "isOverPrintedText": true,
+            "boxRect": {
+              "x": 56.15,
+              "y": 48.29,
+              "w": 3.99,
+              "h": 2.32
+            },
+            "pickChoices": [
+              "guō",
+              "guó",
+              "guǒ",
+              "guò"
+            ],
+            "playPos": {
+              "x": 49.95,
+              "y": 49.45
+            }
+          },
+          {
+            "questionId": "hsk1-l10-yy-m1-4",
+            "kind": "blank_pick",
+            "isOverPrintedText": true,
+            "boxRect": {
+              "x": 73.64,
+              "y": 48.29,
+              "w": 5.42,
+              "h": 2.32
+            },
+            "pickChoices": [
+              "xiāng",
+              "xiáng",
+              "xiǎng",
+              "xiàng"
+            ],
+            "playPos": {
+              "x": 67.44,
+              "y": 49.45
+            }
+          },
+          {
+            "questionId": "hsk1-l10-yy-m1-5",
+            "kind": "blank_pick",
+            "isOverPrintedText": true,
+            "boxRect": {
+              "x": 19.18,
+              "y": 50.58,
+              "w": 7.51,
+              "h": 2.24
+            },
+            "pickChoices": [
+              "chāoshì",
+              "cháoshì",
+              "chāoshí",
+              "chàoshì"
+            ],
+            "playPos": {
+              "x": 12.98,
+              "y": 51.7
+            }
+          },
+          {
+            "questionId": "hsk1-l10-yy-m1-6",
+            "kind": "blank_pick",
+            "isOverPrintedText": true,
+            "boxRect": {
+              "x": 38.76,
+              "y": 50.58,
+              "w": 5.97,
+              "h": 2.24
+            },
+            "pickChoices": [
+              "niūnǎi",
+              "niúnǎi",
+              "niǔnǎi",
+              "niùnài"
+            ],
+            "playPos": {
+              "x": 32.56,
+              "y": 51.7
+            }
+          },
+          {
+            "questionId": "hsk1-l10-yy-m1-7",
+            "kind": "blank_pick",
+            "isOverPrintedText": true,
+            "boxRect": {
+              "x": 56.26,
+              "y": 50.58,
+              "w": 8.61,
+              "h": 2.24
+            },
+            "pickChoices": [
+              "shāngwǔ",
+              "shángwǔ",
+              "shǎngwǔ",
+              "shàngwǔ"
+            ],
+            "playPos": {
+              "x": 50.06,
+              "y": 51.7
+            }
+          },
+          {
+            "questionId": "hsk1-l10-yy-m1-8",
+            "kind": "blank_pick",
+            "isOverPrintedText": true,
+            "boxRect": {
+              "x": 73.75,
+              "y": 50.58,
+              "w": 8.17,
+              "h": 2.24
+            },
+            "pickChoices": [
+              "diānyǐng",
+              "diányǐng",
+              "diǎnyǐng",
+              "diànyǐng"
+            ],
+            "playPos": {
+              "x": 67.55,
+              "y": 51.7
+            }
+          },
+          {
+            "questionId": "hsk1-l10-yy-m2-1",
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 32.1,
+                  "y": 64.74,
+                  "w": 6.42,
+                  "h": 2.1
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 48.38,
+                  "y": 64.74,
+                  "w": 4.45,
+                  "h": 2.1
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 62.91,
+                  "y": 64.74,
+                  "w": 7.19,
+                  "h": 2.1
+                }
+              }
+            ],
+            "playPos": {
+              "x": 20.5,
+              "y": 65.79
+            },
+            "infoPos": {
+              "x": 85.0,
+              "y": 65.79
+            }
+          },
+          {
+            "questionId": "hsk1-l10-yy-m2-2",
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 32.1,
+                  "y": 67.02,
+                  "w": 5.87,
+                  "h": 2.1
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 48.38,
+                  "y": 67.02,
+                  "w": 6.21,
+                  "h": 2.1
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 62.91,
+                  "y": 67.02,
+                  "w": 5.1,
+                  "h": 2.1
+                }
+              }
+            ],
+            "playPos": {
+              "x": 20.5,
+              "y": 68.07
+            },
+            "infoPos": {
+              "x": 85.0,
+              "y": 68.07
+            }
+          },
+          {
+            "questionId": "hsk1-l10-yy-m2-3",
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 32.21,
+                  "y": 69.23,
+                  "w": 8.51,
+                  "h": 2.18
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 48.38,
+                  "y": 69.23,
+                  "w": 5.22,
+                  "h": 2.18
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 62.91,
+                  "y": 69.23,
+                  "w": 5.87,
+                  "h": 2.18
+                }
+              }
+            ],
+            "playPos": {
+              "x": 20.5,
+              "y": 70.32
+            },
+            "infoPos": {
+              "x": 85.0,
+              "y": 70.32
+            }
+          },
+          {
+            "questionId": "hsk1-l10-yy-m2-4",
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 32.21,
+                  "y": 71.52,
+                  "w": 6.42,
+                  "h": 2.18
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 48.49,
+                  "y": 71.52,
+                  "w": 6.87,
+                  "h": 2.18
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 62.91,
+                  "y": 71.52,
+                  "w": 5.98,
+                  "h": 2.18
+                }
+              }
+            ],
+            "playPos": {
+              "x": 20.5,
+              "y": 72.61
+            },
+            "infoPos": {
+              "x": 85.0,
+              "y": 72.61
+            }
+          },
+          {
+            "questionId": "hsk1-l10-yy-m2-5",
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 32.21,
+                  "y": 73.81,
+                  "w": 10.16,
+                  "h": 2.1
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 48.49,
+                  "y": 73.81,
+                  "w": 8.41,
+                  "h": 2.1
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 63.02,
+                  "y": 73.81,
+                  "w": 8.95,
+                  "h": 2.1
+                }
+              }
+            ],
+            "playPos": {
+              "x": 20.5,
+              "y": 74.86
+            },
+            "infoPos": {
+              "x": 85.0,
+              "y": 74.86
+            }
+          }
+        ]
+      },
+      {
+        "pdfPage": 79,
+        "printedPage": 67,
+        "skill": "writing",
+        "sectionBadge": "Trang 67 · Luyện viết chữ Hán Bài 10",
+        "sectionGuideVi": "Tô theo nét mẫu trong sách bài tập, chú ý thứ tự ngang trước sổ sau, trên trước dưới sau; chụp ảnh vở đính kèm ngay bên dưới để nộp chung 1 lần.",
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 80,
+        "printedPage": 68,
+        "skill": "writing",
+        "sectionBadge": "Trang 68 · Luyện viết chữ Hán Bài 10",
+        "sectionGuideVi": "Tô theo nét mẫu trong sách bài tập, chú ý thứ tự ngang trước sổ sau, trên trước dưới sau; chụp ảnh vở đính kèm ngay bên dưới để nộp chung 1 lần.",
+        "questionOverlays": [],
+        "inlineAction": "photo_writing",
+        "cropY": {
+          "top": 0.0,
+          "bottom": 46.7
+        }
+      },
+      {
+        "pdfPage": 81,
+        "printedPage": 69,
+        "skill": "listening",
+        "sectionBadge": "Trang 69 · Nghe mô phỏng Phần 1 (Câu 1–3)",
+        "sectionGuideVi": "Bấm ▶ cạnh loa Phần nghe để phát cả bài, hoặc bấm ▶ riêng bên cạnh Câu 1–3 rồi chạm thẳng vào ảnh A/B/C trên sách.",
+        "sectionAudioPins": [
+          {
+            "id": "hsk1-l10-f2-p1",
+            "label": "Nghe Phần 1",
+            "align": "left",
+            "pos": {
+              "x": 72.33,
+              "y": 19.96
+            },
+            "trackMatch": "模拟测练",
+            "startSec": 0.2,
+            "endSec": 87.46
+          }
+        ],
+        "questionOverlays": [
+          {
+            "questionId": "hsk1-l10-q1",
+            "playPos": {
+              "x": 10.04,
+              "y": 60.58
+            },
+            "infoPos": {
+              "x": 95.31,
+              "y": 60.58
+            },
+            "kind": "image_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 20.63,
+                  "y": 54.22,
+                  "w": 23.26,
+                  "h": 12.71
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 44.13,
+                  "y": 54.22,
+                  "w": 23.27,
+                  "h": 12.71
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 67.64,
+                  "y": 54.22,
+                  "w": 23.35,
+                  "h": 12.71
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk1-l10-q2",
+            "playPos": {
+              "x": 10.04,
+              "y": 73.41
+            },
+            "infoPos": {
+              "x": 95.31,
+              "y": 73.41
+            },
+            "kind": "image_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 20.63,
+                  "y": 67.09,
+                  "w": 23.26,
+                  "h": 12.63
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 44.13,
+                  "y": 67.09,
+                  "w": 23.27,
+                  "h": 12.63
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 67.64,
+                  "y": 67.09,
+                  "w": 23.35,
+                  "h": 12.63
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk1-l10-q3",
+            "playPos": {
+              "x": 10.04,
+              "y": 86.2
+            },
+            "infoPos": {
+              "x": 95.31,
+              "y": 86.2
+            },
+            "kind": "image_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 20.63,
+                  "y": 79.88,
+                  "w": 23.26,
+                  "h": 12.65
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 44.13,
+                  "y": 79.88,
+                  "w": 23.27,
+                  "h": 12.65
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 67.64,
+                  "y": 79.88,
+                  "w": 23.35,
+                  "h": 12.65
+                }
+              }
+            ]
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk1-l10-q1-line",
+            "trackMatch": "模拟测练",
+            "startSec": 42.87,
+            "endSec": 51.41,
+            "rect": {
+              "x": 13.82,
+              "y": 60.62,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 1",
+            "textZh": "水果便宜",
+            "pinyin": "shuǐguǒ piányi",
+            "textVi": "hoa quả rẻ / trái cây rẻ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l10-q2-line",
+            "trackMatch": "模拟测练",
+            "startSec": 61.45,
+            "endSec": 69.92,
+            "rect": {
+              "x": 13.96,
+              "y": 73.44,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 2",
+            "textZh": "三件衣服",
+            "pinyin": "sān jiàn yīfu",
+            "textVi": "ba bộ quần áo",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l10-q3-line",
+            "trackMatch": "模拟测练",
+            "startSec": 80.13,
+            "endSec": 87.46,
+            "rect": {
+              "x": 14.13,
+              "y": 86.88,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 3",
+            "textZh": "买杯子",
+            "pinyin": "mǎi bēizi",
+            "textVi": "mua cốc",
+            "style": "underline"
+          }
+        ]
+      },
+      {
+        "pdfPage": 82,
+        "printedPage": 70,
+        "skill": "listening",
+        "sectionBadge": "Trang 70 · Nghe Phần 2 (Câu 4–5) & Ảnh Phần 3",
+        "sectionGuideVi": "Bấm ▶ bên trái Câu 4, 5 để nghe câu hỏi rồi chạm chọn đáp án A/B/C ngay trên sách. Bên dưới là bộ 4 ảnh A–D cho Câu 6–8.",
+        "sectionAudioPins": [
+          {
+            "id": "hsk1-l10-f2-p2",
+            "label": "Nghe Phần 2",
+            "align": "left",
+            "pos": {
+              "x": 56.83,
+              "y": 9.6
+            },
+            "trackMatch": "模拟测练",
+            "startSec": 97.27,
+            "endSec": 176.27
+          },
+          {
+            "id": "hsk1-l10-f2-p3",
+            "label": "Nghe Phần 3",
+            "align": "left",
+            "pos": {
+              "x": 73.12,
+              "y": 48.15
+            },
+            "trackMatch": "模拟测练",
+            "startSec": 191.16,
+            "endSec": 325.11
+          }
+        ],
+        "questionOverlays": [
+          {
+            "questionId": "hsk1-l10-q4",
+            "playPos": {
+              "x": 3.63,
+              "y": 38.92
+            },
+            "infoPos": {
+              "x": 92.8,
+              "y": 38.92
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 16.11,
+                  "y": 36.05,
+                  "w": 9.07,
+                  "h": 4.61
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 39.08,
+                  "y": 36.05,
+                  "w": 13.91,
+                  "h": 4.61
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 62.15,
+                  "y": 36.05,
+                  "w": 12.85,
+                  "h": 4.61
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk1-l10-q5",
+            "playPos": {
+              "x": 3.81,
+              "y": 42.96
+            },
+            "infoPos": {
+              "x": 92.8,
+              "y": 42.96
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 16.11,
+                  "y": 40.34,
+                  "w": 9.6,
+                  "h": 3.47
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 39.08,
+                  "y": 40.34,
+                  "w": 13.2,
+                  "h": 3.47
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 62.24,
+                  "y": 40.34,
+                  "w": 11.09,
+                  "h": 3.47
+                }
+              }
+            ]
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk1-l10-q4-line",
+            "trackMatch": "模拟测练",
+            "startSec": 140.66,
+            "endSec": 150.55,
+            "rect": {
+              "x": 7.79,
+              "y": 38.46,
+              "w": 3.65,
+              "h": 1.5
+            },
+            "speaker": "Câu 4",
+            "textZh": "杯子多少钱一个？",
+            "pinyin": "Bēizi duōshao qián yí gè?",
+            "textVi": "Cốc bao nhiêu tiền một cái?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l10-q5-line",
+            "trackMatch": "模拟测练",
+            "startSec": 165.2,
+            "endSec": 176.27,
+            "rect": {
+              "x": 7.96,
+              "y": 42.57,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 5",
+            "textZh": "我穿这件衣服怎么样？",
+            "pinyin": "Wǒ chuān zhè jiàn yīfu zěnmeyàng?",
+            "textVi": "Tôi mặc bộ quần áo này thế nào?",
+            "style": "underline"
+          }
+        ]
+      },
+      {
+        "pdfPage": 83,
+        "printedPage": 71,
+        "skill": "listening",
+        "sectionBadge": "Trang 71 · Nghe Phần 3 (Câu 6–8) & Phần 4 (Câu 9–10)",
+        "sectionGuideVi": "Chạm vào ô vuông ☐ của Câu 6–8 để ghép với ảnh A–D ở trang trước, và chạm chọn A/B/C cho Câu 9–10.",
+        "sectionAudioPins": [
+          {
+            "id": "hsk1-l10-f2-p4",
+            "label": "Nghe Phần 4",
+            "align": "left",
+            "pos": {
+              "x": 65.46,
+              "y": 39.23
+            },
+            "trackMatch": "模拟测练",
+            "startSec": 340.25,
+            "endSec": 468.43
+          }
+        ],
+        "questionOverlays": [
+          {
+            "questionId": "hsk1-l10-q6",
+            "playPos": {
+              "x": 10.52,
+              "y": 23.55
+            },
+            "infoPos": {
+              "x": 82.96,
+              "y": 23.55
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 87.76,
+              "y": 22.41,
+              "w": 3.17,
+              "h": 2.27
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          {
+            "questionId": "hsk1-l10-q7",
+            "playPos": {
+              "x": 10.52,
+              "y": 27.59
+            },
+            "infoPos": {
+              "x": 82.96,
+              "y": 27.59
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 87.76,
+              "y": 26.45,
+              "w": 3.17,
+              "h": 2.27
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          {
+            "questionId": "hsk1-l10-q8",
+            "playPos": {
+              "x": 10.61,
+              "y": 31.6
+            },
+            "infoPos": {
+              "x": 82.96,
+              "y": 31.6
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 87.76,
+              "y": 30.49,
+              "w": 3.17,
+              "h": 2.21
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          {
+            "questionId": "hsk1-l10-q9",
+            "playPos": {
+              "x": 10.68,
+              "y": 74.81
+            },
+            "infoPos": {
+              "x": 92.8,
+              "y": 74.81
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 21.48,
+                  "y": 72.1,
+                  "w": 10.74,
+                  "h": 3.66
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 44.54,
+                  "y": 72.1,
+                  "w": 10.39,
+                  "h": 3.66
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 67.61,
+                  "y": 72.1,
+                  "w": 12.41,
+                  "h": 3.66
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk1-l10-q10",
+            "playPos": {
+              "x": 9.44,
+              "y": 79.58
+            },
+            "infoPos": {
+              "x": 92.8,
+              "y": 79.58
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 21.65,
+                  "y": 76.89,
+                  "w": 11.0,
+                  "h": 3.6
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 44.63,
+                  "y": 76.89,
+                  "w": 11.97,
+                  "h": 3.6
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 67.61,
+                  "y": 76.89,
+                  "w": 14.61,
+                  "h": 3.6
+                }
+              }
+            ]
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk1-l10-q6-line",
+            "trackMatch": "模拟测练",
+            "startSec": 242.34,
+            "endSec": 259.56,
+            "rect": {
+              "x": 14.48,
+              "y": 23.12,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 6",
+            "textZh": "请问，有杯子吗？ — 有，十二块钱一个。",
+            "pinyin": "Qǐngwèn, yǒu bēizi ma? — Yǒu, shí’èr kuài qián yí gè.",
+            "textVi": "Xin hỏi, có cốc không ạ? — Có, mười hai tệ một cái.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l10-q7-line",
+            "trackMatch": "模拟测练",
+            "startSec": 274.48,
+            "endSec": 292.91,
+            "rect": {
+              "x": 14.48,
+              "y": 27.16,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 7",
+            "textZh": "我喜欢这个手机，多少钱？ — 三千八百元。",
+            "pinyin": "Wǒ xǐhuan zhège shǒujī, duōshao qián? — Sānqiān bābǎi yuán.",
+            "textVi": "Tôi thích chiếc điện thoại này, bao nhiêu tiền vậy? — Ba nghìn tám trăm tệ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l10-q8-line",
+            "trackMatch": "模拟测练",
+            "startSec": 307.81,
+            "endSec": 325.11,
+            "rect": {
+              "x": 14.56,
+              "y": 31.2,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 8",
+            "textZh": "您好，您买点儿什么？ — 我买四个苹果。",
+            "pinyin": "Nínhǎo, nín mǎi diǎnr shénme? — Wǒ mǎi sì gè píngguǒ.",
+            "textVi": "Xin chào, quý khách mua chút gì ạ? — Tôi mua bốn quả táo.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l10-q9-line",
+            "trackMatch": "模拟测练",
+            "startSec": 401.9,
+            "endSec": 428.69,
+            "rect": {
+              "x": 14.83,
+              "y": 74.38,
+              "w": 3.6,
+              "h": 1.5
+            },
+            "speaker": "Câu 9",
+            "textZh": "这家商店衣服真多，还很便宜。问：那家商店的衣服怎么样？",
+            "pinyin": "Zhè jiā shāngdiàn yīfu zhēn duō, hái hěn piányi. Wèn: Nà jiā shāngdiàn de yīfu zěnmeyàng?",
+            "textVi": "Cửa hàng này quần áo thật nhiều, lại còn rất rẻ. Hỏi: Quần áo của cửa hàng kia thế nào?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l10-q10-line",
+            "trackMatch": "模拟测练",
+            "startSec": 443.7,
+            "endSec": 468.43,
+            "rect": {
+              "x": 13.6,
+              "y": 79.18,
+              "w": 4.88,
+              "h": 1.5
+            },
+            "speaker": "Câu 10",
+            "textZh": "这边的杯子六块钱一个，真便宜。问：那边的杯子怎么样？",
+            "pinyin": "Zhèbiān de bēizi liù kuài qián yí gè, zhēn piányi. Wèn: Nàbiān de bēizi zěnmeyàng?",
+            "textVi": "Cốc bên này sáu tệ một cái, thật rẻ. Hỏi: Cốc bên kia thế nào?",
+            "style": "underline"
+          }
+        ]
+      },
+      {
+        "pdfPage": 84,
+        "printedPage": 72,
+        "skill": "reading",
+        "sectionBadge": "Trang 72 · Đọc hiểu Phần 1 (Câu 11–13)",
+        "sectionGuideVi": "Đọc từng câu 11–13 rồi chạm vào ô vuông ☐ bên phải để ghép với tranh A, B, C hoặc D. Bấm 💬 xem Vietsub & gợi ý.",
+        "questionOverlays": [
+          {
+            "questionId": "hsk1-l10-q11",
+            "infoPos": {
+              "x": 78.21,
+              "y": 56.76
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 83.01,
+              "y": 55.62,
+              "w": 3.17,
+              "h": 2.27
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          {
+            "questionId": "hsk1-l10-q12",
+            "infoPos": {
+              "x": 78.21,
+              "y": 62.28
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 83.01,
+              "y": 61.11,
+              "w": 3.17,
+              "h": 2.34
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          {
+            "questionId": "hsk1-l10-q13",
+            "infoPos": {
+              "x": 78.3,
+              "y": 67.74
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 83.1,
+              "y": 66.6,
+              "w": 3.17,
+              "h": 2.27
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 85,
+        "printedPage": 73,
+        "skill": "reading",
+        "sectionBadge": "Trang 73 · Đọc Phần 2 (Câu 14–16) & Phần 3 (Câu 17–18)",
+        "sectionGuideVi": "Chạm vào ô ☐ chọn câu nối A–D (Câu 14–16) và chạm dấu ngoặc ( ) để chọn từ A/B/C điền vào chỗ trống.",
+        "questionOverlays": [
+          {
+            "questionId": "hsk1-l10-q14",
+            "infoPos": {
+              "x": 82.0,
+              "y": 17.42
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 86.8,
+              "y": 16.29,
+              "w": 3.17,
+              "h": 2.27
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          {
+            "questionId": "hsk1-l10-q15",
+            "infoPos": {
+              "x": 82.0,
+              "y": 22.92
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 86.8,
+              "y": 21.78,
+              "w": 3.17,
+              "h": 2.27
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          {
+            "questionId": "hsk1-l10-q16",
+            "infoPos": {
+              "x": 82.08,
+              "y": 28.41
+            },
+            "kind": "square_box",
+            "boxRect": {
+              "x": 86.88,
+              "y": 27.27,
+              "w": 3.17,
+              "h": 2.27
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          {
+            "questionId": "hsk1-l10-q17",
+            "infoPos": {
+              "x": 92.0,
+              "y": 62.44
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 38.2,
+              "y": 61.62,
+              "w": 5.63,
+              "h": 1.64
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C"
+            ]
+          },
+          {
+            "questionId": "hsk1-l10-q18",
+            "infoPos": {
+              "x": 92.0,
+              "y": 71.91
+            },
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 58.45,
+              "y": 71.09,
+              "w": 5.63,
+              "h": 1.64
+            },
+            "pickChoices": [
+              "A",
+              "B",
+              "C"
+            ]
+          }
+        ]
+      },
+      {
+        "pdfPage": 86,
+        "printedPage": 74,
+        "skill": "reading",
+        "sectionBadge": "Trang 74 · Đọc Phần 4 (Câu 19–20)",
+        "sectionGuideVi": "Chọn đáp án A/B/C đúng nhất cho câu đọc hiểu, sau đó bấm \"Kiểm tra & Nộp bài\" ở cuối trang.",
+        "questionOverlays": [
+          {
+            "questionId": "hsk1-l10-q19",
+            "infoPos": {
+              "x": 92.2,
+              "y": 51.55
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 20.16,
+                  "y": 49.75,
+                  "w": 8.71,
+                  "h": 3.6
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 40.76,
+                  "y": 49.75,
+                  "w": 8.89,
+                  "h": 3.6
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 63.82,
+                  "y": 49.75,
+                  "w": 9.6,
+                  "h": 3.6
+                }
+              }
+            ]
+          },
+          {
+            "questionId": "hsk1-l10-q20",
+            "infoPos": {
+              "x": 92.2,
+              "y": 66.26
+            },
+            "kind": "text_zones",
+            "zones": [
+              {
+                "key": "A",
+                "rect": {
+                  "x": 20.16,
+                  "y": 64.46,
+                  "w": 9.42,
+                  "h": 3.6
+                }
+              },
+              {
+                "key": "B",
+                "rect": {
+                  "x": 40.85,
+                  "y": 64.46,
+                  "w": 8.8,
+                  "h": 3.6
+                }
+              },
+              {
+                "key": "C",
+                "rect": {
+                  "x": 63.82,
+                  "y": 64.46,
+                  "w": 9.68,
+                  "h": 3.6
+                }
+              }
+            ]
+          }
+        ],
+        "cropY": {
+          "top": 0.0,
+          "bottom": 72.6
+        }
+      }
+    ],
+    "subtitleVi": "Làm trực tiếp 20 câu Nghe & Đọc (trang 69–74 SBT) có sẵn Vietsub, file nghe cắt sẵn theo từng câu và chấm điểm ngay."
+  },
+  "worksheet": {
+    "key": "6adadba969897b0002482ca5:10",
+    "courseId": "6adadba969897b0002482ca5",
+    "lessonNum": 10,
+    "titleZh": "这儿的苹果真便宜",
+    "titleVi": "Bài 10: Táo ở đây thật rẻ",
+    "subtitleVi": "Làm trực tiếp 20 câu Nghe & Đọc (trang 69–74 SBT) có sẵn Vietsub, file nghe cắt sẵn theo từng câu và chấm điểm ngay.",
+    "sections": [
+      {
+        "id": "hsk1-l10-yuyin",
+        "partLabel": "Ngữ âm Bài 10 (语音)",
+        "skill": "listening",
+        "titleVi": "Bài tập Nghe – Ngữ âm đầu bài",
+        "audioTrackMatch": "语音",
+        "questions": [
+          {
+            "id": "hsk1-l10-yy-m1-1",
+            "num": "P1.1",
+            "type": "listen_mcq",
+            "pageNum": "66",
+            "transcriptZh": "duì",
+            "transcriptVi": "Băng đọc: duì.",
+            "audioSlice": {
+              "trackMatch": "语音",
+              "startSec": 61.0,
+              "endSec": 66.28
+            },
+            "options": [
+              {
+                "key": "duī",
+                "labelZh": "duī"
+              },
+              {
+                "key": "duí",
+                "labelZh": "duí"
+              },
+              {
+                "key": "duǐ",
+                "labelZh": "duǐ"
+              },
+              {
+                "key": "duì",
+                "labelZh": "duì"
+              }
+            ],
+            "acceptedAnswers": [
+              "duì"
+            ],
+            "hintVi": "Chạm vào gạch chấm dưới âm tiết để chọn thanh điệu đúng vừa nghe được.",
+            "explanationVi": "Đáp án chuẩn: duì."
+          },
+          {
+            "id": "hsk1-l10-yy-m1-2",
+            "num": "P1.2",
+            "type": "listen_mcq",
+            "pageNum": "66",
+            "transcriptZh": "jiā",
+            "transcriptVi": "Băng đọc: jiā.",
+            "audioSlice": {
+              "trackMatch": "语音",
+              "startSec": 66.38,
+              "endSec": 71.65
+            },
+            "options": [
+              {
+                "key": "jiā",
+                "labelZh": "jiā"
+              },
+              {
+                "key": "jiá",
+                "labelZh": "jiá"
+              },
+              {
+                "key": "jiǎ",
+                "labelZh": "jiǎ"
+              },
+              {
+                "key": "jià",
+                "labelZh": "jià"
+              }
+            ],
+            "acceptedAnswers": [
+              "jiā"
+            ],
+            "hintVi": "Chạm vào gạch chấm dưới âm tiết để chọn thanh điệu đúng vừa nghe được.",
+            "explanationVi": "Đáp án chuẩn: jiā."
+          },
+          {
+            "id": "hsk1-l10-yy-m1-3",
+            "num": "P1.3",
+            "type": "listen_mcq",
+            "pageNum": "66",
+            "transcriptZh": "guó",
+            "transcriptVi": "Băng đọc: guó.",
+            "audioSlice": {
+              "trackMatch": "语音",
+              "startSec": 71.75,
+              "endSec": 77.03
+            },
+            "options": [
+              {
+                "key": "guō",
+                "labelZh": "guō"
+              },
+              {
+                "key": "guó",
+                "labelZh": "guó"
+              },
+              {
+                "key": "guǒ",
+                "labelZh": "guǒ"
+              },
+              {
+                "key": "guò",
+                "labelZh": "guò"
+              }
+            ],
+            "acceptedAnswers": [
+              "guó"
+            ],
+            "hintVi": "Chạm vào gạch chấm dưới âm tiết để chọn thanh điệu đúng vừa nghe được.",
+            "explanationVi": "Đáp án chuẩn: guó."
+          },
+          {
+            "id": "hsk1-l10-yy-m1-4",
+            "num": "P1.4",
+            "type": "listen_mcq",
+            "pageNum": "66",
+            "transcriptZh": "xiǎng",
+            "transcriptVi": "Băng đọc: xiǎng.",
+            "audioSlice": {
+              "trackMatch": "语音",
+              "startSec": 77.12,
+              "endSec": 82.4
+            },
+            "options": [
+              {
+                "key": "xiāng",
+                "labelZh": "xiāng"
+              },
+              {
+                "key": "xiáng",
+                "labelZh": "xiáng"
+              },
+              {
+                "key": "xiǎng",
+                "labelZh": "xiǎng"
+              },
+              {
+                "key": "xiàng",
+                "labelZh": "xiàng"
+              }
+            ],
+            "acceptedAnswers": [
+              "xiǎng"
+            ],
+            "hintVi": "Chạm vào gạch chấm dưới âm tiết để chọn thanh điệu đúng vừa nghe được.",
+            "explanationVi": "Đáp án chuẩn: xiǎng."
+          },
+          {
+            "id": "hsk1-l10-yy-m1-5",
+            "num": "P1.5",
+            "type": "listen_mcq",
+            "pageNum": "66",
+            "transcriptZh": "chāoshì",
+            "transcriptVi": "Băng đọc: chāoshì.",
+            "audioSlice": {
+              "trackMatch": "语音",
+              "startSec": 82.5,
+              "endSec": 87.78
+            },
+            "options": [
+              {
+                "key": "chāoshì",
+                "labelZh": "chāoshì"
+              },
+              {
+                "key": "cháoshì",
+                "labelZh": "cháoshì"
+              },
+              {
+                "key": "chāoshí",
+                "labelZh": "chāoshí"
+              },
+              {
+                "key": "chàoshì",
+                "labelZh": "chàoshì"
+              }
+            ],
+            "acceptedAnswers": [
+              "chāoshì"
+            ],
+            "hintVi": "Chạm vào gạch chấm dưới âm tiết để chọn thanh điệu đúng vừa nghe được.",
+            "explanationVi": "Đáp án chuẩn: chāoshì."
+          },
+          {
+            "id": "hsk1-l10-yy-m1-6",
+            "num": "P1.6",
+            "type": "listen_mcq",
+            "pageNum": "66",
+            "transcriptZh": "niúnǎi",
+            "transcriptVi": "Băng đọc: niúnǎi.",
+            "audioSlice": {
+              "trackMatch": "语音",
+              "startSec": 87.88,
+              "endSec": 93.15
+            },
+            "options": [
+              {
+                "key": "niūnǎi",
+                "labelZh": "niūnǎi"
+              },
+              {
+                "key": "niúnǎi",
+                "labelZh": "niúnǎi"
+              },
+              {
+                "key": "niǔnǎi",
+                "labelZh": "niǔnǎi"
+              },
+              {
+                "key": "niùnài",
+                "labelZh": "niùnài"
+              }
+            ],
+            "acceptedAnswers": [
+              "niúnǎi"
+            ],
+            "hintVi": "Chạm vào gạch chấm dưới âm tiết để chọn thanh điệu đúng vừa nghe được.",
+            "explanationVi": "Đáp án chuẩn: niúnǎi."
+          },
+          {
+            "id": "hsk1-l10-yy-m1-7",
+            "num": "P1.7",
+            "type": "listen_mcq",
+            "pageNum": "66",
+            "transcriptZh": "shàngwǔ",
+            "transcriptVi": "Băng đọc: shàngwǔ.",
+            "audioSlice": {
+              "trackMatch": "语音",
+              "startSec": 93.25,
+              "endSec": 98.53
+            },
+            "options": [
+              {
+                "key": "shāngwǔ",
+                "labelZh": "shāngwǔ"
+              },
+              {
+                "key": "shángwǔ",
+                "labelZh": "shángwǔ"
+              },
+              {
+                "key": "shǎngwǔ",
+                "labelZh": "shǎngwǔ"
+              },
+              {
+                "key": "shàngwǔ",
+                "labelZh": "shàngwǔ"
+              }
+            ],
+            "acceptedAnswers": [
+              "shàngwǔ"
+            ],
+            "hintVi": "Chạm vào gạch chấm dưới âm tiết để chọn thanh điệu đúng vừa nghe được.",
+            "explanationVi": "Đáp án chuẩn: shàngwǔ."
+          },
+          {
+            "id": "hsk1-l10-yy-m1-8",
+            "num": "P1.8",
+            "type": "listen_mcq",
+            "pageNum": "66",
+            "transcriptZh": "diànyǐng",
+            "transcriptVi": "Băng đọc: diànyǐng.",
+            "audioSlice": {
+              "trackMatch": "语音",
+              "startSec": 98.62,
+              "endSec": 103.9
+            },
+            "options": [
+              {
+                "key": "diānyǐng",
+                "labelZh": "diānyǐng"
+              },
+              {
+                "key": "diányǐng",
+                "labelZh": "diányǐng"
+              },
+              {
+                "key": "diǎnyǐng",
+                "labelZh": "diǎnyǐng"
+              },
+              {
+                "key": "diànyǐng",
+                "labelZh": "diànyǐng"
+              }
+            ],
+            "acceptedAnswers": [
+              "diànyǐng"
+            ],
+            "hintVi": "Chạm vào gạch chấm dưới âm tiết để chọn thanh điệu đúng vừa nghe được.",
+            "explanationVi": "Đáp án chuẩn: diànyǐng."
+          },
+          {
+            "id": "hsk1-l10-yy-m2-1",
+            "num": "P2.1",
+            "type": "listen_mcq",
+            "pageNum": "66",
+            "transcriptZh": "C. zhuō",
+            "transcriptPinyin": "zhuō",
+            "transcriptVi": "Đáp án đúng là phương án C (zhuō).",
+            "audioSlice": {
+              "trackMatch": "语音",
+              "startSec": 115.0,
+              "endSec": 127.5
+            },
+            "options": [
+              {
+                "key": "A",
+                "labelZh": "A"
+              },
+              {
+                "key": "B",
+                "labelZh": "B"
+              },
+              {
+                "key": "C",
+                "labelZh": "C"
+              }
+            ],
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Nghe kỹ từng nhóm A, B, C rồi chạm thẳng vào phương án đúng trên sách.",
+            "explanationVi": "Đáp án chuẩn theo sách: C (zhuō)."
+          },
+          {
+            "id": "hsk1-l10-yy-m2-2",
+            "num": "P2.2",
+            "type": "listen_mcq",
+            "pageNum": "66",
+            "transcriptZh": "B. chá",
+            "transcriptPinyin": "chá",
+            "transcriptVi": "Đáp án đúng là phương án B (chá).",
+            "audioSlice": {
+              "trackMatch": "语音",
+              "startSec": 127.6,
+              "endSec": 140.09
+            },
+            "options": [
+              {
+                "key": "A",
+                "labelZh": "A"
+              },
+              {
+                "key": "B",
+                "labelZh": "B"
+              },
+              {
+                "key": "C",
+                "labelZh": "C"
+              }
+            ],
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Nghe kỹ từng nhóm A, B, C rồi chạm thẳng vào phương án đúng trên sách.",
+            "explanationVi": "Đáp án chuẩn theo sách: B (chá)."
+          },
+          {
+            "id": "hsk1-l10-yy-m2-3",
+            "num": "P2.3",
+            "type": "listen_mcq",
+            "pageNum": "66",
+            "transcriptZh": "B. qù",
+            "transcriptPinyin": "qù",
+            "transcriptVi": "Đáp án đúng là phương án B (qù).",
+            "audioSlice": {
+              "trackMatch": "语音",
+              "startSec": 140.19,
+              "endSec": 152.69
+            },
+            "options": [
+              {
+                "key": "A",
+                "labelZh": "A"
+              },
+              {
+                "key": "B",
+                "labelZh": "B"
+              },
+              {
+                "key": "C",
+                "labelZh": "C"
+              }
+            ],
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Nghe kỹ từng nhóm A, B, C rồi chạm thẳng vào phương án đúng trên sách.",
+            "explanationVi": "Đáp án chuẩn theo sách: B (qù)."
+          },
+          {
+            "id": "hsk1-l10-yy-m2-4",
+            "num": "P2.4",
+            "type": "listen_mcq",
+            "pageNum": "66",
+            "transcriptZh": "A. yǒu",
+            "transcriptPinyin": "yǒu",
+            "transcriptVi": "Đáp án đúng là phương án A (yǒu).",
+            "audioSlice": {
+              "trackMatch": "语音",
+              "startSec": 152.79,
+              "endSec": 165.28
+            },
+            "options": [
+              {
+                "key": "A",
+                "labelZh": "A"
+              },
+              {
+                "key": "B",
+                "labelZh": "B"
+              },
+              {
+                "key": "C",
+                "labelZh": "C"
+              }
+            ],
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Nghe kỹ từng nhóm A, B, C rồi chạm thẳng vào phương án đúng trên sách.",
+            "explanationVi": "Đáp án chuẩn theo sách: A (yǒu)."
+          },
+          {
+            "id": "hsk1-l10-yy-m2-5",
+            "num": "P2.5",
+            "type": "listen_mcq",
+            "pageNum": "66",
+            "transcriptZh": "C. yīyuàn",
+            "transcriptPinyin": "yīyuàn",
+            "transcriptVi": "Đáp án đúng là phương án C (yīyuàn).",
+            "audioSlice": {
+              "trackMatch": "语音",
+              "startSec": 165.38,
+              "endSec": 177.88
+            },
+            "options": [
+              {
+                "key": "A",
+                "labelZh": "A"
+              },
+              {
+                "key": "B",
+                "labelZh": "B"
+              },
+              {
+                "key": "C",
+                "labelZh": "C"
+              }
+            ],
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Nghe kỹ từng nhóm A, B, C rồi chạm thẳng vào phương án đúng trên sách.",
+            "explanationVi": "Đáp án chuẩn theo sách: C (yīyuàn)."
+          }
+        ],
+        "guideVi": "Nghe băng và chọn đúng âm tiết, thanh điệu hoặc kiểu câu tương ứng với từng câu."
+      },
+      {
+        "id": "hsk1-l10-listen-1",
+        "skill": "listening",
+        "badge": "Nghe · Phần 1 · Tr.69",
+        "titleVi": "Nghe cụm từ, chọn tranh đúng",
+        "titleZh": "一、听力 第一部分（第1—3题）",
+        "pageRange": "69",
+        "audioTrackMatch": "模拟测练",
+        "guideVi": "Mỗi câu băng đọc 2 lần. Bấm \"Nghe câu\" để nghe đúng đoạn ghi âm của từng câu, sau đó chọn bức ảnh A, B hoặc C phù hợp.",
+        "example": {
+          "promptZh": "三个苹果",
+          "promptPinyin": "sān gè píngguǒ",
+          "promptVi": "ba quả táo",
+          "answerLabel": "Đáp án mẫu: Ảnh C (ba quả táo đỏ)"
+        },
+        "questions": [
+          {
+            "id": "hsk1-l10-q1",
+            "num": 1,
+            "type": "listen_image_mcq",
+            "pageNum": 69,
+            "audioSlice": {
+              "trackMatch": "模拟测练",
+              "startSec": 42.87,
+              "endSec": 51.41
+            },
+            "transcriptZh": "水果便宜",
+            "transcriptPinyin": "shuǐguǒ piányi",
+            "transcriptVi": "hoa quả rẻ / trái cây rẻ",
+            "options": [
+              {
+                "key": "A",
+                "vietsub": "Một cây cải thảo tươi màu xanh trắng"
+              },
+              {
+                "key": "B",
+                "vietsub": "Quầy bán nhiều rổ trái cây tươi đầy màu sắc (cam, quýt, táo)"
+              },
+              {
+                "key": "C",
+                "vietsub": "Ba ổ bánh mì nướng vàng rắc vừng"
+              }
+            ],
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Nghe danh từ 水果 (shuǐguǒ — hoa quả, trái cây).",
+            "explanationVi": "Băng đọc \"shuǐguǒ piányi\" (hoa quả rẻ). Ảnh A là cải thảo, ảnh C là bánh mì, chỉ có ảnh B là quầy trái cây nhiều loại nên chọn B."
+          },
+          {
+            "id": "hsk1-l10-q2",
+            "num": 2,
+            "type": "listen_image_mcq",
+            "pageNum": 69,
+            "audioSlice": {
+              "trackMatch": "模拟测练",
+              "startSec": 61.45,
+              "endSec": 69.92
+            },
+            "transcriptZh": "三件衣服",
+            "transcriptPinyin": "sān jiàn yīfu",
+            "transcriptVi": "ba bộ quần áo",
+            "options": [
+              {
+                "key": "A",
+                "vietsub": "Đôi giày thể thao màu trắng đặt trên nền xanh"
+              },
+              {
+                "key": "B",
+                "vietsub": "Chồng sách dày buộc nơ ruy-băng vàng"
+              },
+              {
+                "key": "C",
+                "vietsub": "Ba bộ quần áo đang phơi cạnh nhau trên dây ngoài trời"
+              }
+            ],
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Chú ý lượng từ 件 (jiàn) đi với danh từ 衣服 (yīfu — quần áo).",
+            "explanationVi": "Băng đọc \"sān jiàn yīfu\" (ba bộ quần áo). Ảnh A là giày, ảnh B là chồng sách buộc nơ, ảnh C là ba bộ quần áo phơi trên dây nên chọn C."
+          },
+          {
+            "id": "hsk1-l10-q3",
+            "num": 3,
+            "type": "listen_image_mcq",
+            "pageNum": 69,
+            "audioSlice": {
+              "trackMatch": "模拟测练",
+              "startSec": 80.13,
+              "endSec": 87.46
+            },
+            "transcriptZh": "买杯子",
+            "transcriptPinyin": "mǎi bēizi",
+            "transcriptVi": "mua cốc",
+            "options": [
+              {
+                "key": "A",
+                "vietsub": "Đĩa salad rau xanh với bơ và cà chua bi"
+              },
+              {
+                "key": "B",
+                "vietsub": "Cô gái đứng trong cửa hàng cầm xem chiếc cốc trên kệ bày nhiều cốc sứ"
+              },
+              {
+                "key": "C",
+                "vietsub": "Chiếc chăn bông màu trắng gấp gọn"
+              }
+            ],
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Chú ý động từ 买 (mǎi — mua) và danh từ 杯子 (bēizi — cái cốc).",
+            "explanationVi": "Băng đọc \"mǎi bēizi\" (mua cốc). Ảnh B cho thấy cô gái đang chọn mua cốc trên kệ hàng nên chọn B."
+          }
+        ]
+      },
+      {
+        "id": "hsk1-l10-listen-2",
+        "skill": "listening",
+        "badge": "Nghe · Phần 2 · Tr.70",
+        "titleVi": "Nghe câu hỏi, chọn câu trả lời đúng",
+        "titleZh": "第二部分（第4—5题）",
+        "pageRange": "70",
+        "audioTrackMatch": "模拟测练",
+        "guideVi": "Nghe kỹ từ để hỏi về giá tiền 多少钱 (bao nhiêu tiền) và nhận xét 怎么样 (thế nào).",
+        "example": {
+          "promptZh": "今天天气怎么样？",
+          "promptPinyin": "Jīntiān tiānqì zěnmeyàng?",
+          "promptVi": "Hôm nay thời tiết thế nào?",
+          "answerLabel": "Đáp án mẫu: A 非常热 (rất nóng)"
+        },
+        "questions": [
+          {
+            "id": "hsk1-l10-q4",
+            "num": 4,
+            "type": "listen_mcq",
+            "pageNum": 70,
+            "audioSlice": {
+              "trackMatch": "模拟测练",
+              "startSec": 140.66,
+              "endSec": 150.55
+            },
+            "transcriptZh": "杯子多少钱一个？",
+            "transcriptPinyin": "Bēizi duōshao qián yí gè?",
+            "transcriptVi": "Cốc bao nhiêu tiền một cái?",
+            "options": [
+              {
+                "key": "A",
+                "labelZh": "10:00",
+                "pinyin": "shí diǎn",
+                "vietsub": "10 giờ"
+              },
+              {
+                "key": "B",
+                "labelZh": "十块钱",
+                "pinyin": "shí kuài qián",
+                "vietsub": "mười tệ (10 đồng)"
+              },
+              {
+                "key": "C",
+                "labelZh": "十本书",
+                "pinyin": "shí běn shū",
+                "vietsub": "mười cuốn sách"
+              }
+            ],
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Câu hỏi có \"多少钱\" (bao nhiêu tiền) → đáp án phải có đơn vị tiền tệ 块钱.",
+            "explanationVi": "Băng hỏi \"Bēizi duōshao qián yí gè?\" (Cốc bao nhiêu tiền một cái?). Đáp án A là giờ, C là số sách, chỉ có B \"十块钱\" (mười tệ) trả lời đúng về giá tiền."
+          },
+          {
+            "id": "hsk1-l10-q5",
+            "num": 5,
+            "type": "listen_mcq",
+            "pageNum": 70,
+            "audioSlice": {
+              "trackMatch": "模拟测练",
+              "startSec": 165.2,
+              "endSec": 176.27
+            },
+            "transcriptZh": "我穿这件衣服怎么样？",
+            "transcriptPinyin": "Wǒ chuān zhè jiàn yīfu zěnmeyàng?",
+            "transcriptVi": "Tôi mặc bộ quần áo này thế nào?",
+            "options": [
+              {
+                "key": "A",
+                "labelZh": "不贵",
+                "pinyin": "bú guì",
+                "vietsub": "không đắt"
+              },
+              {
+                "key": "B",
+                "labelZh": "很好看",
+                "pinyin": "hěn hǎokàn",
+                "vietsub": "rất đẹp"
+              },
+              {
+                "key": "C",
+                "labelZh": "120 元",
+                "pinyin": "yìbǎi èrshí yuán",
+                "vietsub": "120 tệ"
+              }
+            ],
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Hỏi nhận xét về diện mạo khi mặc đồ (怎么样) chứ không hỏi giá tiền.",
+            "explanationVi": "\"Wǒ chuān zhè jiàn yīfu zěnmeyàng?\" hỏi mặc bộ đồ trông thế nào → lời khen phù hợp là B \"很好看\" (rất đẹp)."
+          }
+        ]
+      },
+      {
+        "id": "hsk1-l10-listen-3",
+        "skill": "listening",
+        "badge": "Nghe · Phần 3 · Tr.70–71",
+        "titleVi": "Nghe hội thoại, ghép với tranh A–D",
+        "titleZh": "第三部分（第6—8题）",
+        "pageRange": "70–71",
+        "audioTrackMatch": "模拟测练",
+        "guideVi": "Quan sát 4 bức ảnh A–D rồi nghe từng hội thoại câu 6–8 để ghép đúng tranh. Ảnh A đã dùng cho ví dụ.",
+        "example": {
+          "promptZh": "女：你好！ — 男：你好！很高兴认识你。",
+          "promptPinyin": "Nǐ hǎo! — Nǐ hǎo! Hěn gāoxìng rènshi nǐ.",
+          "promptVi": "Xin chào! Rất vui được quen biết bạn.",
+          "answerLabel": "Đáp án mẫu: Ảnh A (hai người bắt tay chào nhau)"
+        },
+        "sharedBank": [
+          {
+            "key": "A",
+            "vietsub": "Hai người mặc vest bắt tay chào nhau (Ví dụ)"
+          },
+          {
+            "key": "B",
+            "vietsub": "Đĩa đựng bốn quả táo đỏ tươi"
+          },
+          {
+            "key": "C",
+            "vietsub": "Ba chiếc cốc sứ có quai màu hồng, xanh lá và vàng"
+          },
+          {
+            "key": "D",
+            "vietsub": "Cô gái mỉm cười cầm chiếc điện thoại di động trong cửa hàng"
+          }
+        ],
+        "questions": [
+          {
+            "id": "hsk1-l10-q6",
+            "num": 6,
+            "type": "listen_image_match",
+            "pageNum": 71,
+            "audioSlice": {
+              "trackMatch": "模拟测练",
+              "startSec": 242.34,
+              "endSec": 259.56
+            },
+            "transcriptZh": "请问，有杯子吗？ — 有，十二块钱一个。",
+            "transcriptPinyin": "Qǐngwèn, yǒu bēizi ma? — Yǒu, shí’èr kuài qián yí gè.",
+            "transcriptVi": "Xin hỏi, có cốc không ạ? — Có, mười hai tệ một cái.",
+            "options": [
+              {
+                "key": "A",
+                "vietsub": "Ảnh A"
+              },
+              {
+                "key": "B",
+                "vietsub": "Ảnh B"
+              },
+              {
+                "key": "C",
+                "vietsub": "Ảnh C"
+              },
+              {
+                "key": "D",
+                "vietsub": "Ảnh D"
+              }
+            ],
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Nghe từ khóa 杯子 (bēizi — cái cốc) và giá 十二块钱一个.",
+            "explanationVi": "Hội thoại hỏi mua \"杯子\" (cái cốc) → khớp với ảnh C (ba chiếc cốc sứ nhiều màu)."
+          },
+          {
+            "id": "hsk1-l10-q7",
+            "num": 7,
+            "type": "listen_image_match",
+            "pageNum": 71,
+            "audioSlice": {
+              "trackMatch": "模拟测练",
+              "startSec": 274.48,
+              "endSec": 292.91
+            },
+            "transcriptZh": "我喜欢这个手机，多少钱？ — 三千八百元。",
+            "transcriptPinyin": "Wǒ xǐhuan zhège shǒujī, duōshao qián? — Sānqiān bābǎi yuán.",
+            "transcriptVi": "Tôi thích chiếc điện thoại này, bao nhiêu tiền vậy? — Ba nghìn tám trăm tệ.",
+            "options": [
+              {
+                "key": "A",
+                "vietsub": "Ảnh A"
+              },
+              {
+                "key": "B",
+                "vietsub": "Ảnh B"
+              },
+              {
+                "key": "C",
+                "vietsub": "Ảnh C"
+              },
+              {
+                "key": "D",
+                "vietsub": "Ảnh D"
+              }
+            ],
+            "acceptedAnswers": [
+              "D"
+            ],
+            "hintVi": "Chú ý danh từ 手机 (shǒujī — điện thoại di động).",
+            "explanationVi": "Người nói thích \"这个手机\" (chiếc điện thoại này) và hỏi giá → khớp với ảnh D (cô gái đang cầm xem điện thoại)."
+          },
+          {
+            "id": "hsk1-l10-q8",
+            "num": 8,
+            "type": "listen_image_match",
+            "pageNum": 71,
+            "audioSlice": {
+              "trackMatch": "模拟测练",
+              "startSec": 307.81,
+              "endSec": 325.11
+            },
+            "transcriptZh": "您好，您买点儿什么？ — 我买四个苹果。",
+            "transcriptPinyin": "Nínhǎo, nín mǎi diǎnr shénme? — Wǒ mǎi sì gè píngguǒ.",
+            "transcriptVi": "Xin chào, quý khách mua chút gì ạ? — Tôi mua bốn quả táo.",
+            "options": [
+              {
+                "key": "A",
+                "vietsub": "Ảnh A"
+              },
+              {
+                "key": "B",
+                "vietsub": "Ảnh B"
+              },
+              {
+                "key": "C",
+                "vietsub": "Ảnh C"
+              },
+              {
+                "key": "D",
+                "vietsub": "Ảnh D"
+              }
+            ],
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Nghe cụm 四个苹果 (sì gè píngguǒ — bốn quả táo).",
+            "explanationVi": "Khách nói \"我买四个苹果\" (tôi mua bốn quả táo) → khớp với ảnh B có đúng bốn quả táo đỏ trên đĩa."
+          }
+        ]
+      },
+      {
+        "id": "hsk1-l10-listen-4",
+        "skill": "listening",
+        "badge": "Nghe · Phần 4 · Tr.71",
+        "titleVi": "Nghe đoạn ngắn và câu hỏi, chọn đáp án đúng",
+        "titleZh": "第四部分（第9—10题）",
+        "pageRange": "71",
+        "audioTrackMatch": "模拟测练",
+        "guideVi": "Nghe kỹ các tính từ miêu tả số lượng và giá cả (多 nhiều, 便宜 rẻ) rồi đối chiếu với câu hỏi.",
+        "example": {
+          "promptZh": "下午我去超市，我想买一些水果。★ 说话人下午去哪里？",
+          "promptPinyin": "Xiàwǔ wǒ qù chāoshì, wǒ xiǎng mǎi yìxiē shuǐguǒ. Shuōhuàrén xiàwǔ qù nǎlǐ?",
+          "promptVi": "Buổi chiều tôi đi siêu thị, tôi muốn mua một ít trái cây. ★ Buổi chiều nay người nói đi đâu?",
+          "answerLabel": "Đáp án mẫu: A 超市 (siêu thị)"
+        },
+        "questions": [
+          {
+            "id": "hsk1-l10-q9",
+            "num": 9,
+            "type": "listen_mcq",
+            "pageNum": 71,
+            "audioSlice": {
+              "trackMatch": "模拟测练",
+              "startSec": 401.9,
+              "endSec": 428.69
+            },
+            "transcriptZh": "这家商店衣服真多，还很便宜。问：那家商店的衣服怎么样？",
+            "transcriptPinyin": "Zhè jiā shāngdiàn yīfu zhēn duō, hái hěn piányi. Wèn: Nà jiā shāngdiàn de yīfu zěnmeyàng?",
+            "transcriptVi": "Cửa hàng này quần áo thật nhiều, lại còn rất rẻ. Hỏi: Quần áo của cửa hàng kia thế nào?",
+            "options": [
+              {
+                "key": "A",
+                "labelZh": "很多",
+                "pinyin": "hěn duō",
+                "vietsub": "rất nhiều"
+              },
+              {
+                "key": "B",
+                "labelZh": "真贵",
+                "pinyin": "zhēn guì",
+                "vietsub": "thật đắt"
+              },
+              {
+                "key": "C",
+                "labelZh": "不好看",
+                "pinyin": "bù hǎokàn",
+                "vietsub": "không đẹp"
+              }
+            ],
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Ghi nhớ hai tính từ người nói nhắc tới: 真多 (rất nhiều) và 很便宜 (rất rẻ).",
+            "explanationVi": "Đoạn băng nói quần áo ở cửa hàng \"真多，还很便宜\" (rất nhiều và rất rẻ). Đối chiếu ba đáp án, chỉ có A \"很多\" (rất nhiều) đúng với nội dung."
+          },
+          {
+            "id": "hsk1-l10-q10",
+            "num": 10,
+            "type": "listen_mcq",
+            "pageNum": 71,
+            "audioSlice": {
+              "trackMatch": "模拟测练",
+              "startSec": 443.7,
+              "endSec": 468.43
+            },
+            "transcriptZh": "这边的杯子六块钱一个，真便宜。问：那边的杯子怎么样？",
+            "transcriptPinyin": "Zhèbiān de bēizi liù kuài qián yí gè, zhēn piányi. Wèn: Nàbiān de bēizi zěnmeyàng?",
+            "transcriptVi": "Cốc bên này sáu tệ một cái, thật rẻ. Hỏi: Cốc bên kia thế nào?",
+            "options": [
+              {
+                "key": "A",
+                "labelZh": "很少",
+                "pinyin": "hěn shǎo",
+                "vietsub": "rất ít"
+              },
+              {
+                "key": "B",
+                "labelZh": "很便宜",
+                "pinyin": "hěn piányi",
+                "vietsub": "rất rẻ"
+              },
+              {
+                "key": "C",
+                "labelZh": "很漂亮",
+                "pinyin": "hěn piàoliang",
+                "vietsub": "rất đẹp"
+              }
+            ],
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Nghe nhận xét ngay sau giá tiền 6 tệ: 真便宜 (thật rẻ).",
+            "explanationVi": "Người nói khen cốc \"六块钱一个，真便宜\" (6 tệ một cái, thật rẻ) → chọn B \"很便宜\"."
+          }
+        ]
+      },
+      {
+        "id": "hsk1-l10-read-1",
+        "skill": "reading",
+        "badge": "Đọc · Phần 1 · Tr.72",
+        "titleVi": "Đọc câu và ghép với hình ảnh đúng",
+        "titleZh": "二、阅读 第一部分（第11—13题）",
+        "pageRange": "72",
+        "guideVi": "Đọc từng câu 11–13 rồi chọn bức ảnh A–D tương ứng. Ảnh A đã dùng cho ví dụ.",
+        "example": {
+          "promptZh": "我很喜欢这本书。",
+          "promptPinyin": "Wǒ hěn xǐhuan zhè běn shū.",
+          "promptVi": "Tôi rất thích cuốn sách này.",
+          "answerLabel": "Đáp án mẫu: A (cô gái đang đọc sách)"
+        },
+        "sharedBank": [
+          {
+            "key": "A",
+            "vietsub": "Cô gái ngồi đọc sách (Ví dụ)"
+          },
+          {
+            "key": "B",
+            "vietsub": "Giỏ táo đỏ tươi nhiều quả"
+          },
+          {
+            "key": "C",
+            "vietsub": "Xửng tre đựng ba chiếc bánh bao trắng"
+          },
+          {
+            "key": "D",
+            "vietsub": "Bé trai đứng chọn áo trên giá treo quần áo trong cửa hàng"
+          }
+        ],
+        "questions": [
+          {
+            "id": "hsk1-l10-q11",
+            "num": 11,
+            "type": "read_image_match",
+            "pageNum": 72,
+            "promptZh": "请问，包子多少钱一个？",
+            "promptPinyin": "Qǐngwèn, bāozi duōshao qián yí gè?",
+            "promptVi": "Xin hỏi, bánh bao bao nhiêu tiền một cái?",
+            "options": [
+              {
+                "key": "A",
+                "vietsub": "Ảnh A"
+              },
+              {
+                "key": "B",
+                "vietsub": "Ảnh B"
+              },
+              {
+                "key": "C",
+                "vietsub": "Ảnh C"
+              },
+              {
+                "key": "D",
+                "vietsub": "Ảnh D"
+              }
+            ],
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Tìm danh từ 包子 (bāozi — bánh bao).",
+            "explanationVi": "\"请问，包子多少钱一个？\" hỏi giá bánh bao → khớp với ảnh C (xửng bánh bao trắng)."
+          },
+          {
+            "id": "hsk1-l10-q12",
+            "num": 12,
+            "type": "read_image_match",
+            "pageNum": 72,
+            "promptZh": "这边的苹果真便宜。",
+            "promptPinyin": "Zhèbiān de píngguǒ zhēn piányi.",
+            "promptVi": "Táo ở bên này thật rẻ.",
+            "options": [
+              {
+                "key": "A",
+                "vietsub": "Ảnh A"
+              },
+              {
+                "key": "B",
+                "vietsub": "Ảnh B"
+              },
+              {
+                "key": "C",
+                "vietsub": "Ảnh C"
+              },
+              {
+                "key": "D",
+                "vietsub": "Ảnh D"
+              }
+            ],
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Từ khóa là 苹果 (píngguǒ — quả táo).",
+            "explanationVi": "\"这边的苹果真便宜\" nói về táo → khớp ảnh B (giỏ táo đỏ)."
+          },
+          {
+            "id": "hsk1-l10-q13",
+            "num": 13,
+            "type": "read_image_match",
+            "pageNum": 72,
+            "promptZh": "这些是男孩子穿的衣服。",
+            "promptPinyin": "Zhèxiē shì nán háizi chuān de yīfu.",
+            "promptVi": "Những bộ này là quần áo con trai mặc.",
+            "options": [
+              {
+                "key": "A",
+                "vietsub": "Ảnh A"
+              },
+              {
+                "key": "B",
+                "vietsub": "Ảnh B"
+              },
+              {
+                "key": "C",
+                "vietsub": "Ảnh C"
+              },
+              {
+                "key": "D",
+                "vietsub": "Ảnh D"
+              }
+            ],
+            "acceptedAnswers": [
+              "D"
+            ],
+            "hintVi": "Từ khóa 男孩子 (bé trai) và 衣服 (quần áo).",
+            "explanationVi": "Câu nói về quần áo dành cho bé trai → khớp ảnh D (cậu bé đứng chọn áo bên giá đồ)."
+          }
+        ]
+      },
+      {
+        "id": "hsk1-l10-read-2",
+        "skill": "reading",
+        "badge": "Đọc · Phần 2 · Tr.72–73",
+        "titleVi": "Nối câu hỏi với câu đáp phù hợp",
+        "titleZh": "第二部分（第14—16题）",
+        "pageRange": "72–73",
+        "guideVi": "Nhìn kỹ từ để hỏi trong từng câu (在哪儿 ở đâu / 多少钱 bao nhiêu tiền / 有…吗 có… không) để nối đúng câu đáp A–D.",
+        "example": {
+          "promptZh": "你喝水吗？",
+          "promptPinyin": "Nǐ hē shuǐ ma?",
+          "promptVi": "Bạn có uống nước không?",
+          "answerLabel": "Đáp án mẫu: D 好的，谢谢！(Vâng, cảm ơn!)"
+        },
+        "sharedBank": [
+          {
+            "key": "A",
+            "labelZh": "十块钱。",
+            "pinyin": "Shí kuài qián.",
+            "vietsub": "Mười tệ."
+          },
+          {
+            "key": "B",
+            "labelZh": "对不起，没有。",
+            "pinyin": "Duìbuqǐ, méiyǒu.",
+            "vietsub": "Xin lỗi, không có ạ."
+          },
+          {
+            "key": "C",
+            "labelZh": "在那边。",
+            "pinyin": "Zài nàbiān.",
+            "vietsub": "Ở bên kia ạ."
+          },
+          {
+            "key": "D",
+            "labelZh": "好的，谢谢！",
+            "pinyin": "Hǎo de, xièxie!",
+            "vietsub": "Vâng, cảm ơn! (Ví dụ)"
+          }
+        ],
+        "questions": [
+          {
+            "id": "hsk1-l10-q14",
+            "num": 14,
+            "type": "read_sentence_match",
+            "pageNum": 73,
+            "promptZh": "女孩子的衣服在哪儿？",
+            "promptPinyin": "Nǚ háizi de yīfu zài nǎr?",
+            "promptVi": "Quần áo của con gái ở đâu?",
+            "options": [
+              {
+                "key": "A",
+                "vietsub": "A"
+              },
+              {
+                "key": "B",
+                "vietsub": "B"
+              },
+              {
+                "key": "C",
+                "vietsub": "C"
+              },
+              {
+                "key": "D",
+                "vietsub": "D"
+              }
+            ],
+            "acceptedAnswers": [
+              "C"
+            ],
+            "hintVi": "Câu hỏi vị trí \"在哪儿？\" luôn trả lời bằng \"在 + phương vị từ\".",
+            "explanationVi": "Hỏi vị trí \"quần áo bé gái ở đâu?\" → đáp án chỉ vị trí là C \"在那边。\" (Ở bên kia)."
+          },
+          {
+            "id": "hsk1-l10-q15",
+            "num": 15,
+            "type": "read_sentence_match",
+            "pageNum": 73,
+            "promptZh": "杯子多少钱一个？",
+            "promptPinyin": "Bēizi duōshao qián yí gè?",
+            "promptVi": "Cốc bao nhiêu tiền một cái?",
+            "options": [
+              {
+                "key": "A",
+                "vietsub": "A"
+              },
+              {
+                "key": "B",
+                "vietsub": "B"
+              },
+              {
+                "key": "C",
+                "vietsub": "C"
+              },
+              {
+                "key": "D",
+                "vietsub": "D"
+              }
+            ],
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Hỏi giá tiền \"多少钱\" → chọn câu trả lời có số tiền + 块钱.",
+            "explanationVi": "Hỏi giá tiền cái cốc → đáp án khớp là A \"十块钱。\" (Mười tệ)."
+          },
+          {
+            "id": "hsk1-l10-q16",
+            "num": 16,
+            "type": "read_sentence_match",
+            "pageNum": 73,
+            "promptZh": "请问这儿有牛奶吗？",
+            "promptPinyin": "Qǐngwèn zhèr yǒu niúnǎi ma?",
+            "promptVi": "Xin hỏi ở đây có sữa bò không ạ?",
+            "options": [
+              {
+                "key": "A",
+                "vietsub": "A"
+              },
+              {
+                "key": "B",
+                "vietsub": "B"
+              },
+              {
+                "key": "C",
+                "vietsub": "C"
+              },
+              {
+                "key": "D",
+                "vietsub": "D"
+              }
+            ],
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Câu hỏi \"有…吗？\" (có… không) thường đáp bằng 有 hoặc 没有.",
+            "explanationVi": "Khách hỏi có sữa bò không → câu trả lời lịch sự báo hết/không có là B \"对不起，没有。\" (Xin lỗi, không có ạ)."
+          }
+        ]
+      },
+      {
+        "id": "hsk1-l10-read-3",
+        "skill": "reading",
+        "badge": "Đọc · Phần 3 · Tr.73",
+        "titleVi": "Chọn từ điền vào chỗ trống",
+        "titleZh": "第三部分（第17—18题）",
+        "pageRange": "73",
+        "guideVi": "Xem nghĩa và từ loại của 3 từ cho sẵn A (động từ), B (đơn vị tiền tệ), C (danh từ) để điền chính xác.",
+        "example": {
+          "promptZh": "你叫什么（ ）？",
+          "promptPinyin": "Nǐ jiào shénme (...)?",
+          "promptVi": "Bạn tên là gì?",
+          "answerLabel": "Đáp án mẫu: C 名字 (tên)"
+        },
+        "sharedBank": [
+          {
+            "key": "A",
+            "labelZh": "穿",
+            "pinyin": "chuān",
+            "vietsub": "mặc (động từ)"
+          },
+          {
+            "key": "B",
+            "labelZh": "块",
+            "pinyin": "kuài",
+            "vietsub": "tệ / đồng (đơn vị tiền tệ)"
+          },
+          {
+            "key": "C",
+            "labelZh": "名字",
+            "pinyin": "míngzi",
+            "vietsub": "tên gọi (Ví dụ)"
+          }
+        ],
+        "questions": [
+          {
+            "id": "hsk1-l10-q17",
+            "num": 17,
+            "type": "read_fill_blank",
+            "pageNum": 73,
+            "blankBeforeZh": "那些苹果两（",
+            "blankAfterZh": "）钱一斤，很便宜。",
+            "blankPinyin": "Nàxiē píngguǒ liǎng (...) qián yì jīn, hěn piányi.",
+            "promptVi": "Những quả táo kia hai (...) một cân, rất rẻ.",
+            "options": [
+              {
+                "key": "A",
+                "vietsub": "A · 穿 (mặc)"
+              },
+              {
+                "key": "B",
+                "vietsub": "B · 块 (đồng/tệ)"
+              },
+              {
+                "key": "C",
+                "vietsub": "C · 名字 (tên)"
+              }
+            ],
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Giữa số từ \"两\" (2) và danh từ \"钱\" (tiền) cần đơn vị tiền tệ.",
+            "explanationVi": "Cụm chỉ giá tiền chuẩn là \"两块钱一斤\" (2 tệ một cân) → chọn B \"块\"."
+          },
+          {
+            "id": "hsk1-l10-q18",
+            "num": 18,
+            "type": "read_fill_blank",
+            "pageNum": 73,
+            "blankBeforeZh": "男：这件衣服怎么样？\n女：很好看，10岁的男孩子能（",
+            "blankAfterZh": "）。",
+            "blankPinyin": "Zhè jiàn yīfu zěnmeyàng? — Hěn hǎokàn, shí suì de nán háizi néng (...).",
+            "promptVi": "Nam: Bộ quần áo này thế nào? — Nữ: Rất đẹp, bé trai 10 tuổi có thể (...).",
+            "options": [
+              {
+                "key": "A",
+                "vietsub": "A · 穿 (mặc)"
+              },
+              {
+                "key": "B",
+                "vietsub": "B · 块 (đồng/tệ)"
+              },
+              {
+                "key": "C",
+                "vietsub": "C · 名字 (tên)"
+              }
+            ],
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Sau động từ năng nguyện \"能\" (có thể) cần một động từ chỉ hành động với quần áo.",
+            "explanationVi": "Động từ đi với \"衣服\" (quần áo) là \"穿\" (mặc): \"10岁的男孩子能穿\" (bé trai 10 tuổi mặc vừa/mặc được) → chọn A."
+          }
+        ]
+      },
+      {
+        "id": "hsk1-l10-read-4",
+        "skill": "reading",
+        "badge": "Đọc · Phần 4 · Tr.74",
+        "titleVi": "Đọc câu ngắn, chọn đáp án đúng",
+        "titleZh": "第四部分（第19—20题）",
+        "pageRange": "74",
+        "guideVi": "Đọc câu văn ngắn rồi chọn đáp án đúng cho câu hỏi có dấu ★ bên dưới.",
+        "example": {
+          "promptZh": "请问现在几点了？★ 说话人想知道什么？",
+          "promptPinyin": "Qǐngwèn xiànzài jǐ diǎn le? Shuōhuàrén xiǎng zhīdào shénme?",
+          "promptVi": "Xin hỏi bây giờ là mấy giờ rồi? ★ Người nói muốn biết điều gì?",
+          "answerLabel": "Đáp án mẫu: A 时间 (thời gian)"
+        },
+        "questions": [
+          {
+            "id": "hsk1-l10-q19",
+            "num": 19,
+            "type": "read_passage_mcq",
+            "pageNum": 74,
+            "promptZh": "我没有手机，今天想去商店买一个。",
+            "promptPinyin": "Wǒ méiyǒu shǒujī, jīntiān xiǎng qù shāngdiàn mǎi yí gè.",
+            "promptVi": "Tôi không có điện thoại di động, hôm nay muốn đi cửa hàng mua một chiếc.",
+            "questionZh": "★ 说话人想买什么？",
+            "questionPinyin": "Shuōhuàrén xiǎng mǎi shénme?",
+            "questionVi": "★ Người nói muốn mua gì?",
+            "options": [
+              {
+                "key": "A",
+                "labelZh": "杯子",
+                "pinyin": "bēizi",
+                "vietsub": "cái cốc"
+              },
+              {
+                "key": "B",
+                "labelZh": "手机",
+                "pinyin": "shǒujī",
+                "vietsub": "điện thoại di động"
+              },
+              {
+                "key": "C",
+                "labelZh": "水果",
+                "pinyin": "shuǐguǒ",
+                "vietsub": "hoa quả"
+              }
+            ],
+            "acceptedAnswers": [
+              "B"
+            ],
+            "hintVi": "Chữ \"一个\" ở cuối câu thay thế cho danh từ đã nhắc ở vế đầu.",
+            "explanationVi": "Vế đầu nói \"我没有手机\" (tôi không có điện thoại), vế sau nói muốn đi mua một chiếc → chọn B \"手机\"."
+          },
+          {
+            "id": "hsk1-l10-q20",
+            "num": 20,
+            "type": "read_passage_mcq",
+            "pageNum": 74,
+            "promptZh": "这件衣服很好看，你也能穿，买一件吧。",
+            "promptPinyin": "Zhè jiàn yīfu hěn hǎokàn, nǐ yě néng chuān, mǎi yí jiàn ba.",
+            "promptVi": "Bộ quần áo này rất đẹp, bạn cũng mặc vừa đấy, mua một bộ đi.",
+            "questionZh": "★ 那件衣服：",
+            "questionPinyin": "Nà jiàn yīfu:",
+            "questionVi": "★ Bộ quần áo đó:",
+            "options": [
+              {
+                "key": "A",
+                "labelZh": "好看",
+                "pinyin": "hǎokàn",
+                "vietsub": "đẹp"
+              },
+              {
+                "key": "B",
+                "labelZh": "便宜",
+                "pinyin": "piányi",
+                "vietsub": "rẻ"
+              },
+              {
+                "key": "C",
+                "labelZh": "很贵",
+                "pinyin": "hěn guì",
+                "vietsub": "rất đắt"
+              }
+            ],
+            "acceptedAnswers": [
+              "A"
+            ],
+            "hintVi": "Xem tính từ miêu tả trực tiếp bộ quần áo ngay vế đầu câu.",
+            "explanationVi": "Câu viết rõ \"这件衣服很好看\" (bộ quần áo này rất đẹp), không hề nhắc đến giá cả → chọn A \"好看\"."
+          }
+        ]
+      }
+    ]
+  }
+}

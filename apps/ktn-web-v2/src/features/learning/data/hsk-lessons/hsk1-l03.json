@@ -1,0 +1,2114 @@
+{
+  "key": "6adadba969897b0002482ca5:3",
+  "courseId": "6adadba969897b0002482ca5",
+  "lessonNum": 3,
+  "overlay": {
+    "key": "6adadba969897b0002482ca5:3",
+    "courseId": "6adadba969897b0002482ca5",
+    "lessonNum": 3,
+    "titleVi": "Bài 3: 我是中国人 — Sách bài tập trang 11–12",
+    "pages": [
+      {
+        "pdfPage": 21,
+        "printedPage": 11,
+        "skill": "listening",
+        "sectionBadge": "Trang 11 · Nghe & Luyện viết âm tiết (Mục 1–2)",
+        "sectionGuideVi": "Bấm ▶ Nghe File 1 cạnh loa 3-2 rồi điền thanh mẫu/vận mẫu trực tiếp lên dòng kẻ của Mục 1–2.",
+        "sectionAudioPins": [
+          {
+            "id": "hsk1-l03-f1-top",
+            "label": "Nghe File 1",
+            "align": "left",
+            "pos": {
+              "x": 61.24,
+              "y": 60.64
+            },
+            "trackMatch": "Phần bài tập",
+            "startSec": 0.12,
+            "endSec": 279.58
+          }
+        ],
+        "practicePins": [
+          {
+            "id": "hsk1-l03-p11-m1",
+            "numLabel": "Mục 1 · Nghe viết thanh mẫu z/c/s/zh/ch/sh/r",
+            "playPos": {
+              "x": 8.06,
+              "y": 65.72
+            },
+            "infoPos": {
+              "x": 92.8,
+              "y": 65.72
+            },
+            "trackMatch": "Phần bài tập",
+            "startSec": 3.78,
+            "endSec": 67.87,
+            "titleVi": "Mục 1 · Nghe viết thanh mẫu z/c/s/zh/ch/sh/r",
+            "guideVi": "Bấm ▶ để nghe âm đầu lưỡi/uốn lưỡi chuẩn và điền trực tiếp lên dòng kẻ.",
+            "vietsubNotes": [
+              "Đáp án thanh mẫu z/c/s và zh/ch/sh/r theo từng hàng (từ trái sang phải):",
+              "Hàng 1: (1) s — sān | (2) ch — chī | (3) z — zǒu | (4) zh — zhèng",
+              "Hàng 2: (5) z — zì | (6) ch — chàng | (7) r — rén | (8) s — suì",
+              "Hàng 3: (9) c — cài | (10) sh — shuǐ | (11) r — rì | (12) zh — zhōng",
+              "Mẹo phân biệt: Nhóm z/c/s đầu lưỡi chạm mặt sau răng cửa; nhóm zh/ch/sh/r uốn đầu lưỡi lên ngạc cứng."
+            ]
+          },
+          {
+            "id": "hsk1-l03-p11-m2",
+            "numLabel": "Mục 2 · Nghe viết vận mẫu",
+            "playPos": {
+              "x": 8.15,
+              "y": 80.81
+            },
+            "infoPos": {
+              "x": 92.8,
+              "y": 80.81
+            },
+            "trackMatch": "Phần bài tập",
+            "startSec": 71.43,
+            "endSec": 145.06,
+            "titleVi": "Mục 2 · Nghe viết vận mẫu",
+            "guideVi": "Bấm ▶ để nghe âm đầu lưỡi/uốn lưỡi chuẩn và điền trực tiếp lên dòng kẻ.",
+            "vietsubNotes": [
+              "Đáp án vận mẫu theo từng hàng (từ trái sang phải):",
+              "Hàng 1: (1) ū — zū | (2) ī — zhī | (3) ài — cài | (4) ì — zì | (5) āo — chāo",
+              "Hàng 2: (6) èn — rèn | (7) àng — shàng | (8) ěn — zěn | (9) ì — rì | (10) ān — sān",
+              "Hàng 3: (11) uān — chuān | (12) è — rè | (13) uō — zhuō | (14) óng — cóng | (15) éi — shéi"
+            ]
+          }
+        ],
+        "questionOverlays": [
+          {
+            "questionId": "hsk1-l3-f1-m1-1",
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 15.61,
+              "y": 69.57,
+              "w": 8.93,
+              "h": 2.25
+            }
+          },
+          {
+            "questionId": "hsk1-l3-f1-m1-2",
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 30.4,
+              "y": 69.57,
+              "w": 9.01,
+              "h": 2.25
+            }
+          },
+          {
+            "questionId": "hsk1-l3-f1-m1-3",
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 45.18,
+              "y": 69.5,
+              "w": 8.93,
+              "h": 2.25
+            }
+          },
+          {
+            "questionId": "hsk1-l3-f1-m1-4",
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 59.97,
+              "y": 69.44,
+              "w": 8.93,
+              "h": 2.25
+            }
+          },
+          {
+            "questionId": "hsk1-l3-f1-m1-5",
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 15.61,
+              "y": 71.9,
+              "w": 9.01,
+              "h": 2.25
+            }
+          },
+          {
+            "questionId": "hsk1-l3-f1-m1-6",
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 30.4,
+              "y": 71.84,
+              "w": 9.01,
+              "h": 2.25
+            }
+          },
+          {
+            "questionId": "hsk1-l3-f1-m1-7",
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 45.18,
+              "y": 71.84,
+              "w": 9.01,
+              "h": 2.25
+            }
+          },
+          {
+            "questionId": "hsk1-l3-f1-m1-8",
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 59.97,
+              "y": 71.78,
+              "w": 8.93,
+              "h": 2.25
+            }
+          },
+          {
+            "questionId": "hsk1-l3-f1-m1-9",
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 15.61,
+              "y": 74.18,
+              "w": 9.01,
+              "h": 2.25
+            }
+          },
+          {
+            "questionId": "hsk1-l3-f1-m1-10",
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 30.4,
+              "y": 74.11,
+              "w": 9.01,
+              "h": 2.25
+            }
+          },
+          {
+            "questionId": "hsk1-l3-f1-m1-11",
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 45.18,
+              "y": 74.11,
+              "w": 9.01,
+              "h": 2.25
+            }
+          },
+          {
+            "questionId": "hsk1-l3-f1-m1-12",
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 59.97,
+              "y": 74.05,
+              "w": 8.93,
+              "h": 2.25
+            }
+          },
+          {
+            "questionId": "hsk1-l3-f1-m2-1",
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 17.19,
+              "y": 84.72,
+              "w": 10.25,
+              "h": 2.25
+            }
+          },
+          {
+            "questionId": "hsk1-l3-f1-m2-2",
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 33.04,
+              "y": 84.66,
+              "w": 9.19,
+              "h": 2.25
+            }
+          },
+          {
+            "questionId": "hsk1-l3-f1-m2-3",
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 46.77,
+              "y": 84.59,
+              "w": 10.25,
+              "h": 2.25
+            }
+          },
+          {
+            "questionId": "hsk1-l3-f1-m2-4",
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 61.47,
+              "y": 84.59,
+              "w": 10.25,
+              "h": 2.25
+            }
+          },
+          {
+            "questionId": "hsk1-l3-f1-m2-5",
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 77.4,
+              "y": 84.53,
+              "w": 9.19,
+              "h": 2.25
+            }
+          },
+          {
+            "questionId": "hsk1-l3-f1-m2-6",
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 17.02,
+              "y": 86.99,
+              "w": 10.42,
+              "h": 2.25
+            }
+          },
+          {
+            "questionId": "hsk1-l3-f1-m2-7",
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 33.12,
+              "y": 86.93,
+              "w": 9.1,
+              "h": 2.25
+            }
+          },
+          {
+            "questionId": "hsk1-l3-f1-m2-8",
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 46.77,
+              "y": 86.87,
+              "w": 10.25,
+              "h": 2.25
+            }
+          },
+          {
+            "questionId": "hsk1-l3-f1-m2-9",
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 61.29,
+              "y": 86.87,
+              "w": 10.51,
+              "h": 2.25
+            }
+          },
+          {
+            "questionId": "hsk1-l3-f1-m2-10",
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 76.35,
+              "y": 86.8,
+              "w": 10.25,
+              "h": 2.25
+            }
+          },
+          {
+            "questionId": "hsk1-l3-f1-m2-11",
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 18.34,
+              "y": 89.26,
+              "w": 9.1,
+              "h": 2.25
+            }
+          },
+          {
+            "questionId": "hsk1-l3-f1-m2-12",
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 31.8,
+              "y": 89.2,
+              "w": 10.42,
+              "h": 2.25
+            }
+          },
+          {
+            "questionId": "hsk1-l3-f1-m2-13",
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 47.91,
+              "y": 89.2,
+              "w": 9.1,
+              "h": 2.25
+            }
+          },
+          {
+            "questionId": "hsk1-l3-f1-m2-14",
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 61.56,
+              "y": 89.14,
+              "w": 10.25,
+              "h": 2.25
+            }
+          },
+          {
+            "questionId": "hsk1-l3-f1-m2-15",
+            "kind": "blank_input",
+            "boxRect": {
+              "x": 77.4,
+              "y": 89.07,
+              "w": 9.19,
+              "h": 2.25
+            }
+          }
+        ],
+        "cropY": {
+          "top": 56.0,
+          "bottom": 94.5
+        },
+        "lineCues": [
+          {
+            "id": "hsk1-l03-p11-m1-line",
+            "trackMatch": "Phần bài tập",
+            "startSec": 3.78,
+            "endSec": 67.87,
+            "rect": {
+              "x": 12.2,
+              "y": 67.63,
+              "w": 52.3,
+              "h": 1.5
+            },
+            "speaker": "Mục 1 · Nghe viết thanh mẫu z/c/s/zh/ch/sh/r",
+            "textZh": "Mục 1 · Nghe viết thanh mẫu z/c/s/zh/ch/sh/r",
+            "textVi": "Bấm ▶ để nghe âm đầu lưỡi/uốn lưỡi chuẩn và điền trực tiếp lên dòng kẻ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l03-p11-m2-line",
+            "trackMatch": "Phần bài tập",
+            "startSec": 71.43,
+            "endSec": 145.06,
+            "rect": {
+              "x": 12.2,
+              "y": 82.72,
+              "w": 50.54,
+              "h": 1.5
+            },
+            "speaker": "Mục 2 · Nghe viết vận mẫu",
+            "textZh": "Mục 2 · Nghe viết vận mẫu",
+            "textVi": "Bấm ▶ để nghe âm đầu lưỡi/uốn lưỡi chuẩn và điền trực tiếp lên dòng kẻ.",
+            "style": "underline"
+          }
+        ]
+      },
+      {
+        "pdfPage": 22,
+        "printedPage": 12,
+        "skill": "listening",
+        "sectionBadge": "Trang 12 · Luyện nghe thanh điệu & Hội thoại (Mục 3–4)",
+        "sectionGuideVi": "Chạm từng âm tiết chọn thanh điệu (Mục 3) và chạm ô góc 4 bức ảnh ghép hội thoại ①–④ (Mục 4).",
+        "practicePins": [
+          {
+            "id": "hsk1-l03-p12-m3",
+            "numLabel": "Mục 3 · Nghe viết thanh điệu",
+            "playPos": {
+              "x": 8.68,
+              "y": 8.84
+            },
+            "infoPos": {
+              "x": 92.8,
+              "y": 8.84
+            },
+            "trackMatch": "Phần bài tập",
+            "startSec": 148.83,
+            "endSec": 228.78,
+            "titleVi": "Mục 3 · Nghe viết thanh điệu",
+            "guideVi": "Bấm ▶ nghe phát âm từng âm tiết/hội thoại và bấm 💬 kiểm tra đáp án.",
+            "vietsubNotes": [
+              "Đáp án thanh điệu nghe được (15 âm tiết theo hàng từ trái sang phải):",
+              "Hàng 1: (1) chē (thanh 1) | (2) rén (thanh 2) | (3) chàng (thanh 4) | (4) zǎo (thanh 3) | (5) shǒu (thanh 3)",
+              "Hàng 2: (6) zhēn (thanh 1) | (7) suì (thanh 4) | (8) shēng (thanh 1) | (9) rì (thanh 4) | (10) zhōng (thanh 1)",
+              "Hàng 3: (11) shuǐ (thanh 3) | (12) zuò (thanh 4) | (13) chuáng (thanh 2) | (14) shū (thanh 1) | (15) sì (thanh 4)"
+            ]
+          },
+          {
+            "id": "hsk1-l03-p12-m4-intro",
+            "numLabel": "Mục 4 · Nghe 4 hội thoại làm quen",
+            "playPos": {
+              "x": 8.59,
+              "y": 23.2
+            },
+            "infoPos": {
+              "x": 92.8,
+              "y": 23.2
+            },
+            "trackMatch": "Phần bài tập",
+            "startSec": 232.45,
+            "endSec": 279.58,
+            "titleVi": "Mục 4 · Nghe 4 hội thoại làm quen",
+            "guideVi": "Bấm ▶ nghe phát âm từng âm tiết/hội thoại và bấm 💬 kiểm tra đáp án.",
+            "vietsubNotes": [
+              "Đáp án ghép 4 bức tranh Mục 4 (từ trái sang phải):",
+              "• Tranh 1 (nữ giáo viên mặc áo sơ mi trắng đứng cười) → Hội thoại ③: 王老师是你的中文老师吗？— 是的。",
+              "• Tranh 2 (người đàn ông mặc vest đang nghe điện thoại) → Hội thoại ④: 喂，你工作忙吗？— 我工作不忙。",
+              "• Tranh 3 (hành khách ngồi trên máy bay trò chuyện) → Hội thoại ①: 我是法国人。— 我也是法国人。",
+              "• Tranh 4 (chàng trai giới thiệu bạn gái cho đồng nghiệp) → Hội thoại ②: 这是我女朋友。— 你好，很高兴认识你。"
+            ]
+          },
+          {
+            "id": "hsk1-l03-q1",
+            "numLabel": "Mục 4 · Hội thoại 1",
+            "playPos": {
+              "x": 11.8,
+              "y": 44.89
+            },
+            "infoPos": {
+              "x": 45.0,
+              "y": 44.89
+            },
+            "trackMatch": "Phần bài tập",
+            "startSec": 238.85,
+            "endSec": 246.51,
+            "titleVi": "Mục 4 · Hội thoại 1",
+            "guideVi": "Bấm ▶ nghe hội thoại ngắn theo tranh và bấm 💬 xem Vietsub.",
+            "vietsubNotes": [
+              "Hội thoại ① (khớp Tranh 3 — hai hành khách trò chuyện trên máy bay):",
+              "A: 我是法国人。(Wǒ shì Fǎguórén.) — Tôi là người Pháp.",
+              "B: 我也是法国人。(Wǒ yě shì Fǎguórén.) — Tôi cũng là người Pháp."
+            ]
+          },
+          {
+            "id": "hsk1-l03-q2",
+            "numLabel": "Mục 4 · Hội thoại 2",
+            "playPos": {
+              "x": 54.0,
+              "y": 44.89
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 44.89
+            },
+            "trackMatch": "Phần bài tập",
+            "startSec": 249.37,
+            "endSec": 257.9,
+            "titleVi": "Mục 4 · Hội thoại 2",
+            "guideVi": "Bấm ▶ nghe hội thoại ngắn theo tranh và bấm 💬 xem Vietsub.",
+            "vietsubNotes": [
+              "Hội thoại ② (khớp Tranh 4 — giới thiệu bạn gái và bắt tay làm quen):",
+              "A: 这是我女朋友。(Zhè shì wǒ nǚpéngyou.) — Đây là bạn gái của tôi.",
+              "B: 你好，很高兴认识你。(Nǐ hǎo, hěn gāoxìng rènshi nǐ.) — Xin chào, rất vui được quen biết bạn."
+            ]
+          },
+          {
+            "id": "hsk1-l03-q3",
+            "numLabel": "Mục 4 · Hội thoại 3",
+            "playPos": {
+              "x": 11.8,
+              "y": 52.49
+            },
+            "infoPos": {
+              "x": 33.5,
+              "y": 55.99
+            },
+            "trackMatch": "Phần bài tập",
+            "startSec": 260.78,
+            "endSec": 268.37,
+            "titleVi": "Mục 4 · Hội thoại 3",
+            "guideVi": "Bấm ▶ nghe hội thoại ngắn theo tranh và bấm 💬 xem Vietsub.",
+            "vietsubNotes": [
+              "Hội thoại ③ (khớp Tranh 1 — cô giáo mặc sơ mi trắng đứng lớp):",
+              "A: 王老师是你的中文老师吗？(Wáng lǎoshī shì nǐ de Zhōngwén lǎoshī ma?) — Cô Vương là giáo viên tiếng Trung của bạn phải không?",
+              "B: 是的。(Shì de.) — Đúng vậy."
+            ]
+          },
+          {
+            "id": "hsk1-l03-q4",
+            "numLabel": "Mục 4 · Hội thoại 4",
+            "playPos": {
+              "x": 54.2,
+              "y": 55.99
+            },
+            "infoPos": {
+              "x": 91.5,
+              "y": 52.49
+            },
+            "trackMatch": "Phần bài tập",
+            "startSec": 271.12,
+            "endSec": 279.58,
+            "titleVi": "Mục 4 · Hội thoại 4",
+            "guideVi": "Bấm ▶ nghe hội thoại ngắn theo tranh và bấm 💬 xem Vietsub.",
+            "vietsubNotes": [
+              "Hội thoại ④ (khớp Tranh 2 — người đàn ông nghe điện thoại hỏi thăm công việc):",
+              "A: 喂，你工作忙吗？(Wèi, nǐ gōngzuò máng ma?) — Alo, công việc của bạn có bận không?",
+              "B: 我工作不忙。(Wǒ gōngzuò bù máng.) — Công việc của tôi không bận."
+            ]
+          }
+        ],
+        "questionOverlays": [
+          {
+            "questionId": "hsk1-l3-f1-m3-1",
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 15.03,
+              "y": 12.81,
+              "w": 5.77,
+              "h": 2.15
+            },
+            "pickChoices": [
+              "chē",
+              "ché",
+              "chě",
+              "chè"
+            ],
+            "isOverPrintedText": true
+          },
+          {
+            "questionId": "hsk1-l3-f1-m3-2",
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 29.91,
+              "y": 13.19,
+              "w": 5.33,
+              "h": 2.15
+            },
+            "pickChoices": [
+              "rēn",
+              "rén",
+              "rěn",
+              "rèn"
+            ],
+            "isOverPrintedText": true
+          },
+          {
+            "questionId": "hsk1-l3-f1-m3-3",
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 44.61,
+              "y": 12.87,
+              "w": 7.97,
+              "h": 2.3
+            },
+            "pickChoices": [
+              "chāng",
+              "cháng",
+              "chǎng",
+              "chàng"
+            ],
+            "isOverPrintedText": true
+          },
+          {
+            "questionId": "hsk1-l3-f1-m3-4",
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 59.4,
+              "y": 13.31,
+              "w": 5.68,
+              "h": 2.15
+            },
+            "pickChoices": [
+              "zāo",
+              "záo",
+              "zǎo",
+              "zào"
+            ],
+            "isOverPrintedText": true
+          },
+          {
+            "questionId": "hsk1-l3-f1-m3-5",
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 74.19,
+              "y": 13.06,
+              "w": 6.73,
+              "h": 2.15
+            },
+            "pickChoices": [
+              "shōu",
+              "shóu",
+              "shǒu",
+              "shòu"
+            ],
+            "isOverPrintedText": true
+          },
+          {
+            "questionId": "hsk1-l3-f1-m3-6",
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 15.03,
+              "y": 15.02,
+              "w": 6.73,
+              "h": 2.15
+            },
+            "pickChoices": [
+              "zhēn",
+              "zhén",
+              "zhěn",
+              "zhèn"
+            ],
+            "isOverPrintedText": true
+          },
+          {
+            "questionId": "hsk1-l3-f1-m3-7",
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 29.82,
+              "y": 15.21,
+              "w": 5.06,
+              "h": 2.15
+            },
+            "pickChoices": [
+              "suī",
+              "suí",
+              "suǐ",
+              "suì"
+            ],
+            "isOverPrintedText": true
+          },
+          {
+            "questionId": "hsk1-l3-f1-m3-8",
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 44.61,
+              "y": 15.14,
+              "w": 7.88,
+              "h": 2.3
+            },
+            "pickChoices": [
+              "shēng",
+              "shéng",
+              "shěng",
+              "shèng"
+            ],
+            "isOverPrintedText": true
+          },
+          {
+            "questionId": "hsk1-l3-f1-m3-9",
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 59.49,
+              "y": 15.33,
+              "w": 4.6,
+              "h": 2.15
+            },
+            "pickChoices": [
+              "rī",
+              "rí",
+              "rǐ",
+              "rì"
+            ],
+            "isOverPrintedText": true
+          },
+          {
+            "questionId": "hsk1-l3-f1-m3-10",
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 74.19,
+              "y": 15.27,
+              "w": 7.88,
+              "h": 2.24
+            },
+            "pickChoices": [
+              "zhōng",
+              "zhóng",
+              "zhǒng",
+              "zhòng"
+            ],
+            "isOverPrintedText": true
+          },
+          {
+            "questionId": "hsk1-l3-f1-m3-11",
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 15.03,
+              "y": 17.35,
+              "w": 6.12,
+              "h": 2.15
+            },
+            "pickChoices": [
+              "shuī",
+              "shuí",
+              "shuǐ",
+              "shuì"
+            ],
+            "isOverPrintedText": true
+          },
+          {
+            "questionId": "hsk1-l3-f1-m3-12",
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 29.82,
+              "y": 17.73,
+              "w": 5.68,
+              "h": 2.15
+            },
+            "pickChoices": [
+              "zuō",
+              "zuó",
+              "zuǒ",
+              "zuò"
+            ],
+            "isOverPrintedText": true
+          },
+          {
+            "questionId": "hsk1-l3-f1-m3-13",
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 44.61,
+              "y": 17.48,
+              "w": 9.02,
+              "h": 2.24
+            },
+            "pickChoices": [
+              "chuāng",
+              "chuáng",
+              "chuǎng",
+              "chuàng"
+            ],
+            "isOverPrintedText": true
+          },
+          {
+            "questionId": "hsk1-l3-f1-m3-14",
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 59.4,
+              "y": 17.54,
+              "w": 5.59,
+              "h": 2.15
+            },
+            "pickChoices": [
+              "shū",
+              "shú",
+              "shǔ",
+              "shù"
+            ],
+            "isOverPrintedText": true
+          },
+          {
+            "questionId": "hsk1-l3-f1-m3-15",
+            "kind": "blank_pick",
+            "boxRect": {
+              "x": 74.19,
+              "y": 17.67,
+              "w": 4.6,
+              "h": 2.15
+            },
+            "pickChoices": [
+              "sī",
+              "sí",
+              "sǐ",
+              "sì"
+            ],
+            "isOverPrintedText": true
+          },
+          {
+            "questionId": "hsk1-l3-f1-pic1",
+            "kind": "square_box",
+            "boxRect": {
+              "x": 16.73,
+              "y": 28.6,
+              "w": 2.82,
+              "h": 2.02
+            },
+            "pickChoices": [
+              "①",
+              "②",
+              "③",
+              "④"
+            ]
+          },
+          {
+            "questionId": "hsk1-l3-f1-pic2",
+            "kind": "square_box",
+            "boxRect": {
+              "x": 35.56,
+              "y": 28.66,
+              "w": 2.9,
+              "h": 2.02
+            },
+            "pickChoices": [
+              "①",
+              "②",
+              "③",
+              "④"
+            ]
+          },
+          {
+            "questionId": "hsk1-l3-f1-pic3",
+            "kind": "square_box",
+            "boxRect": {
+              "x": 54.58,
+              "y": 28.72,
+              "w": 2.82,
+              "h": 2.02
+            },
+            "pickChoices": [
+              "①",
+              "②",
+              "③",
+              "④"
+            ]
+          },
+          {
+            "questionId": "hsk1-l3-f1-pic4",
+            "kind": "square_box",
+            "boxRect": {
+              "x": 73.42,
+              "y": 28.79,
+              "w": 2.9,
+              "h": 2.02
+            },
+            "pickChoices": [
+              "①",
+              "②",
+              "③",
+              "④"
+            ]
+          }
+        ],
+        "cropY": {
+          "top": 0.0,
+          "bottom": 62.0
+        },
+        "lineCues": [
+          {
+            "id": "hsk1-l03-p12-m3-line",
+            "trackMatch": "Phần bài tập",
+            "startSec": 148.83,
+            "endSec": 228.78,
+            "rect": {
+              "x": 12.55,
+              "y": 8.35,
+              "w": 39.01,
+              "h": 1.5
+            },
+            "speaker": "Mục 3 · Nghe viết thanh điệu",
+            "textZh": "Mục 3 · Nghe viết thanh điệu",
+            "textVi": "Bấm ▶ nghe phát âm từng âm tiết/hội thoại và bấm 💬 kiểm tra đáp án.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l03-p12-m4-intro-line",
+            "trackMatch": "Phần bài tập",
+            "startSec": 232.45,
+            "endSec": 238.7,
+            "rect": {
+              "x": 12.38,
+              "y": 22.74,
+              "w": 28.44,
+              "h": 1.5
+            },
+            "speaker": "Mục 4 · Nghe 4 hội thoại làm quen",
+            "textZh": "Mục 4 · Nghe 4 hội thoại làm quen",
+            "textVi": "Bấm ▶ nghe phát âm từng âm tiết/hội thoại và bấm 💬 kiểm tra đáp án.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l03-q1-line",
+            "trackMatch": "Phần bài tập",
+            "startSec": 238.85,
+            "endSec": 246.51,
+            "rect": {
+              "x": 13.4,
+              "y": 47.87,
+              "w": 18.0,
+              "h": 1.5
+            },
+            "speaker": "Mục 4 · Hội thoại 1",
+            "textZh": "Mục 4 · Hội thoại 1",
+            "textVi": "Bấm ▶ nghe hội thoại ngắn theo tranh và bấm 💬 xem Vietsub.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l03-q2-line",
+            "trackMatch": "Phần bài tập",
+            "startSec": 249.37,
+            "endSec": 257.9,
+            "rect": {
+              "x": 55.6,
+              "y": 48.12,
+              "w": 18.0,
+              "h": 1.5
+            },
+            "speaker": "Mục 4 · Hội thoại 2",
+            "textZh": "Mục 4 · Hội thoại 2",
+            "textVi": "Bấm ▶ nghe hội thoại ngắn theo tranh và bấm 💬 xem Vietsub.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l03-q3-line",
+            "trackMatch": "Phần bài tập",
+            "startSec": 260.78,
+            "endSec": 268.37,
+            "rect": {
+              "x": 13.4,
+              "y": 55.51,
+              "w": 18.0,
+              "h": 1.5
+            },
+            "speaker": "Mục 4 · Hội thoại 3",
+            "textZh": "Mục 4 · Hội thoại 3",
+            "textVi": "Bấm ▶ nghe hội thoại ngắn theo tranh và bấm 💬 xem Vietsub.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk1-l03-q4-line",
+            "trackMatch": "Phần bài tập",
+            "startSec": 271.12,
+            "endSec": 279.58,
+            "rect": {
+              "x": 55.8,
+              "y": 55.7,
+              "w": 18.0,
+              "h": 1.5
+            },
+            "speaker": "Mục 4 · Hội thoại 4",
+            "textZh": "Mục 4 · Hội thoại 4",
+            "textVi": "Bấm ▶ nghe hội thoại ngắn theo tranh và bấm 💬 xem Vietsub.",
+            "style": "underline"
+          }
+        ]
+      }
+    ],
+    "subtitleVi": "Phân biệt thanh mẫu đầu lưỡi phẳng z/c/s và uốn lưỡi zh/ch/sh/r, luyện vận mẫu, thanh điệu và 4 hội thoại hỏi quốc tịch, công việc ở trang 11–12 SBT."
+  },
+  "worksheet": {
+    "key": "6adadba969897b0002482ca5:3",
+    "courseId": "6adadba969897b0002482ca5",
+    "lessonNum": 3,
+    "titleZh": "我是中国人",
+    "titleVi": "Bài 3: Tôi là người Trung Quốc",
+    "subtitleVi": "Điền thanh mẫu/vận mẫu, chọn thanh điệu và ghép tranh hội thoại trực tiếp trên trang SBT.",
+    "sections": [
+      {
+        "id": "hsk1-l3-sec-m1",
+        "skill": "listening",
+        "badge": "Mục 1 · Trang 11",
+        "titleVi": "Mục 1 · Nghe viết thanh mẫu đầu lưỡi & uốn lưỡi",
+        "titleZh": "听录音，写出听到的声母并大声朗读",
+        "pageRange": "11",
+        "audioTrackMatch": "听读练",
+        "guideVi": "Điền thanh mẫu z/c/s hoặc zh/ch/sh/r nghe được vào chỗ trống.",
+        "questions": [
+          {
+            "id": "hsk1-l3-f1-m1-1",
+            "num": 1,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 11,
+            "blankBeforeZh": "(1) ",
+            "blankAfterZh": "ān",
+            "blankPinyin": "Nghe âm tiết và điền thanh mẫu trước “ān”",
+            "promptZh": "____ ān",
+            "promptVi": "Điền thanh mẫu nghe được trước phần vần “ān”.",
+            "acceptedAnswers": [
+              "s"
+            ],
+            "hintVi": "Chỉ gõ chữ cái thanh mẫu đứng đầu âm tiết (ví dụ: s).",
+            "explanationVi": "Băng đọc “sān” -> thanh mẫu đúng là “s”."
+          },
+          {
+            "id": "hsk1-l3-f1-m1-2",
+            "num": 2,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 11,
+            "blankBeforeZh": "(2) ",
+            "blankAfterZh": "ī",
+            "blankPinyin": "Nghe âm tiết và điền thanh mẫu trước “ī”",
+            "promptZh": "____ ī",
+            "promptVi": "Điền thanh mẫu nghe được trước phần vần “ī”.",
+            "acceptedAnswers": [
+              "ch"
+            ],
+            "hintVi": "Chỉ gõ chữ cái thanh mẫu đứng đầu âm tiết (ví dụ: ch).",
+            "explanationVi": "Băng đọc “chī” -> thanh mẫu đúng là “ch”."
+          },
+          {
+            "id": "hsk1-l3-f1-m1-3",
+            "num": 3,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 11,
+            "blankBeforeZh": "(3) ",
+            "blankAfterZh": "ǒu",
+            "blankPinyin": "Nghe âm tiết và điền thanh mẫu trước “ǒu”",
+            "promptZh": "____ ǒu",
+            "promptVi": "Điền thanh mẫu nghe được trước phần vần “ǒu”.",
+            "acceptedAnswers": [
+              "z"
+            ],
+            "hintVi": "Chỉ gõ chữ cái thanh mẫu đứng đầu âm tiết (ví dụ: z).",
+            "explanationVi": "Băng đọc “zǒu” -> thanh mẫu đúng là “z”."
+          },
+          {
+            "id": "hsk1-l3-f1-m1-4",
+            "num": 4,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 11,
+            "blankBeforeZh": "(4) ",
+            "blankAfterZh": "èng",
+            "blankPinyin": "Nghe âm tiết và điền thanh mẫu trước “èng”",
+            "promptZh": "____ èng",
+            "promptVi": "Điền thanh mẫu nghe được trước phần vần “èng”.",
+            "acceptedAnswers": [
+              "zh"
+            ],
+            "hintVi": "Chỉ gõ chữ cái thanh mẫu đứng đầu âm tiết (ví dụ: zh).",
+            "explanationVi": "Băng đọc “zhèng” -> thanh mẫu đúng là “zh”."
+          },
+          {
+            "id": "hsk1-l3-f1-m1-5",
+            "num": 5,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 11,
+            "blankBeforeZh": "(5) ",
+            "blankAfterZh": "ì",
+            "blankPinyin": "Nghe âm tiết và điền thanh mẫu trước “ì”",
+            "promptZh": "____ ì",
+            "promptVi": "Điền thanh mẫu nghe được trước phần vần “ì”.",
+            "acceptedAnswers": [
+              "z"
+            ],
+            "hintVi": "Chỉ gõ chữ cái thanh mẫu đứng đầu âm tiết (ví dụ: z).",
+            "explanationVi": "Băng đọc “zì” -> thanh mẫu đúng là “z”."
+          },
+          {
+            "id": "hsk1-l3-f1-m1-6",
+            "num": 6,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 11,
+            "blankBeforeZh": "(6) ",
+            "blankAfterZh": "àng",
+            "blankPinyin": "Nghe âm tiết và điền thanh mẫu trước “àng”",
+            "promptZh": "____ àng",
+            "promptVi": "Điền thanh mẫu nghe được trước phần vần “àng”.",
+            "acceptedAnswers": [
+              "ch"
+            ],
+            "hintVi": "Chỉ gõ chữ cái thanh mẫu đứng đầu âm tiết (ví dụ: ch).",
+            "explanationVi": "Băng đọc “chàng” -> thanh mẫu đúng là “ch”."
+          },
+          {
+            "id": "hsk1-l3-f1-m1-7",
+            "num": 7,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 11,
+            "blankBeforeZh": "(7) ",
+            "blankAfterZh": "én",
+            "blankPinyin": "Nghe âm tiết và điền thanh mẫu trước “én”",
+            "promptZh": "____ én",
+            "promptVi": "Điền thanh mẫu nghe được trước phần vần “én”.",
+            "acceptedAnswers": [
+              "r"
+            ],
+            "hintVi": "Chỉ gõ chữ cái thanh mẫu đứng đầu âm tiết (ví dụ: r).",
+            "explanationVi": "Băng đọc “rén” -> thanh mẫu đúng là “r”."
+          },
+          {
+            "id": "hsk1-l3-f1-m1-8",
+            "num": 8,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 11,
+            "blankBeforeZh": "(8) ",
+            "blankAfterZh": "uì",
+            "blankPinyin": "Nghe âm tiết và điền thanh mẫu trước “uì”",
+            "promptZh": "____ uì",
+            "promptVi": "Điền thanh mẫu nghe được trước phần vần “uì”.",
+            "acceptedAnswers": [
+              "s"
+            ],
+            "hintVi": "Chỉ gõ chữ cái thanh mẫu đứng đầu âm tiết (ví dụ: s).",
+            "explanationVi": "Băng đọc “suì” -> thanh mẫu đúng là “s”."
+          },
+          {
+            "id": "hsk1-l3-f1-m1-9",
+            "num": 9,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 11,
+            "blankBeforeZh": "(9) ",
+            "blankAfterZh": "ài",
+            "blankPinyin": "Nghe âm tiết và điền thanh mẫu trước “ài”",
+            "promptZh": "____ ài",
+            "promptVi": "Điền thanh mẫu nghe được trước phần vần “ài”.",
+            "acceptedAnswers": [
+              "c"
+            ],
+            "hintVi": "Chỉ gõ chữ cái thanh mẫu đứng đầu âm tiết (ví dụ: c).",
+            "explanationVi": "Băng đọc “cài” -> thanh mẫu đúng là “c”."
+          },
+          {
+            "id": "hsk1-l3-f1-m1-10",
+            "num": 10,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 11,
+            "blankBeforeZh": "(10) ",
+            "blankAfterZh": "uǐ",
+            "blankPinyin": "Nghe âm tiết và điền thanh mẫu trước “uǐ”",
+            "promptZh": "____ uǐ",
+            "promptVi": "Điền thanh mẫu nghe được trước phần vần “uǐ”.",
+            "acceptedAnswers": [
+              "sh"
+            ],
+            "hintVi": "Chỉ gõ chữ cái thanh mẫu đứng đầu âm tiết (ví dụ: sh).",
+            "explanationVi": "Băng đọc “shuǐ” -> thanh mẫu đúng là “sh”."
+          },
+          {
+            "id": "hsk1-l3-f1-m1-11",
+            "num": 11,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 11,
+            "blankBeforeZh": "(11) ",
+            "blankAfterZh": "ì",
+            "blankPinyin": "Nghe âm tiết và điền thanh mẫu trước “ì”",
+            "promptZh": "____ ì",
+            "promptVi": "Điền thanh mẫu nghe được trước phần vần “ì”.",
+            "acceptedAnswers": [
+              "r"
+            ],
+            "hintVi": "Chỉ gõ chữ cái thanh mẫu đứng đầu âm tiết (ví dụ: r).",
+            "explanationVi": "Băng đọc “rì” -> thanh mẫu đúng là “r”."
+          },
+          {
+            "id": "hsk1-l3-f1-m1-12",
+            "num": 12,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 11,
+            "blankBeforeZh": "(12) ",
+            "blankAfterZh": "ōng",
+            "blankPinyin": "Nghe âm tiết và điền thanh mẫu trước “ōng”",
+            "promptZh": "____ ōng",
+            "promptVi": "Điền thanh mẫu nghe được trước phần vần “ōng”.",
+            "acceptedAnswers": [
+              "zh"
+            ],
+            "hintVi": "Chỉ gõ chữ cái thanh mẫu đứng đầu âm tiết (ví dụ: zh).",
+            "explanationVi": "Băng đọc “zhōng” -> thanh mẫu đúng là “zh”."
+          }
+        ]
+      },
+      {
+        "id": "hsk1-l3-sec-m2",
+        "skill": "listening",
+        "badge": "Mục 2 · Trang 11",
+        "titleVi": "Mục 2 · Nghe viết vận mẫu nghe được",
+        "titleZh": "听录音，写出听到的韵母并大声朗读",
+        "pageRange": "11",
+        "audioTrackMatch": "听读练",
+        "guideVi": "Điền vận mẫu kèm thanh điệu nghe được vào sau mỗi thanh mẫu.",
+        "questions": [
+          {
+            "id": "hsk1-l3-f1-m2-1",
+            "num": 13,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 11,
+            "blankBeforeZh": "(1) z",
+            "blankAfterZh": "",
+            "blankPinyin": "Nghe âm tiết bắt đầu bằng “z” và điền vận mẫu kèm thanh điệu",
+            "promptZh": "z ____",
+            "promptVi": "Điền vận mẫu của âm tiết bắt đầu bằng “z”.",
+            "acceptedAnswers": [
+              "ū",
+              "u1",
+              "u"
+            ],
+            "hintVi": "Có thể gõ kèm dấu thanh (“ū”) hoặc số thanh (“u1”), hoặc không dấu (“u”).",
+            "explanationVi": "Băng đọc “zū” (thanh 1) -> vận mẫu chuẩn là “ū”."
+          },
+          {
+            "id": "hsk1-l3-f1-m2-2",
+            "num": 14,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 11,
+            "blankBeforeZh": "(2) zh",
+            "blankAfterZh": "",
+            "blankPinyin": "Nghe âm tiết bắt đầu bằng “zh” và điền vận mẫu kèm thanh điệu",
+            "promptZh": "zh ____",
+            "promptVi": "Điền vận mẫu của âm tiết bắt đầu bằng “zh”.",
+            "acceptedAnswers": [
+              "ī",
+              "i1",
+              "i"
+            ],
+            "hintVi": "Có thể gõ kèm dấu thanh (“ī”) hoặc số thanh (“i1”), hoặc không dấu (“i”).",
+            "explanationVi": "Băng đọc “zhī” (thanh 1) -> vận mẫu chuẩn là “ī”."
+          },
+          {
+            "id": "hsk1-l3-f1-m2-3",
+            "num": 15,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 11,
+            "blankBeforeZh": "(3) c",
+            "blankAfterZh": "",
+            "blankPinyin": "Nghe âm tiết bắt đầu bằng “c” và điền vận mẫu kèm thanh điệu",
+            "promptZh": "c ____",
+            "promptVi": "Điền vận mẫu của âm tiết bắt đầu bằng “c”.",
+            "acceptedAnswers": [
+              "ài",
+              "ai4",
+              "ai"
+            ],
+            "hintVi": "Có thể gõ kèm dấu thanh (“ài”) hoặc số thanh (“ai4”), hoặc không dấu (“ai”).",
+            "explanationVi": "Băng đọc “cài” (thanh 4) -> vận mẫu chuẩn là “ài”."
+          },
+          {
+            "id": "hsk1-l3-f1-m2-4",
+            "num": 16,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 11,
+            "blankBeforeZh": "(4) z",
+            "blankAfterZh": "",
+            "blankPinyin": "Nghe âm tiết bắt đầu bằng “z” và điền vận mẫu kèm thanh điệu",
+            "promptZh": "z ____",
+            "promptVi": "Điền vận mẫu của âm tiết bắt đầu bằng “z”.",
+            "acceptedAnswers": [
+              "ì",
+              "i4",
+              "i"
+            ],
+            "hintVi": "Có thể gõ kèm dấu thanh (“ì”) hoặc số thanh (“i4”), hoặc không dấu (“i”).",
+            "explanationVi": "Băng đọc “zì” (thanh 4) -> vận mẫu chuẩn là “ì”."
+          },
+          {
+            "id": "hsk1-l3-f1-m2-5",
+            "num": 17,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 11,
+            "blankBeforeZh": "(5) ch",
+            "blankAfterZh": "",
+            "blankPinyin": "Nghe âm tiết bắt đầu bằng “ch” và điền vận mẫu kèm thanh điệu",
+            "promptZh": "ch ____",
+            "promptVi": "Điền vận mẫu của âm tiết bắt đầu bằng “ch”.",
+            "acceptedAnswers": [
+              "āo",
+              "ao1",
+              "ao"
+            ],
+            "hintVi": "Có thể gõ kèm dấu thanh (“āo”) hoặc số thanh (“ao1”), hoặc không dấu (“ao”).",
+            "explanationVi": "Băng đọc “chāo” (thanh 1) -> vận mẫu chuẩn là “āo”."
+          },
+          {
+            "id": "hsk1-l3-f1-m2-6",
+            "num": 18,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 11,
+            "blankBeforeZh": "(6) r",
+            "blankAfterZh": "",
+            "blankPinyin": "Nghe âm tiết bắt đầu bằng “r” và điền vận mẫu kèm thanh điệu",
+            "promptZh": "r ____",
+            "promptVi": "Điền vận mẫu của âm tiết bắt đầu bằng “r”.",
+            "acceptedAnswers": [
+              "èn",
+              "en4",
+              "en"
+            ],
+            "hintVi": "Có thể gõ kèm dấu thanh (“èn”) hoặc số thanh (“en4”), hoặc không dấu (“en”).",
+            "explanationVi": "Băng đọc “rèn” (thanh 4) -> vận mẫu chuẩn là “èn”."
+          },
+          {
+            "id": "hsk1-l3-f1-m2-7",
+            "num": 19,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 11,
+            "blankBeforeZh": "(7) sh",
+            "blankAfterZh": "",
+            "blankPinyin": "Nghe âm tiết bắt đầu bằng “sh” và điền vận mẫu kèm thanh điệu",
+            "promptZh": "sh ____",
+            "promptVi": "Điền vận mẫu của âm tiết bắt đầu bằng “sh”.",
+            "acceptedAnswers": [
+              "àng",
+              "ang4",
+              "ang"
+            ],
+            "hintVi": "Có thể gõ kèm dấu thanh (“àng”) hoặc số thanh (“ang4”), hoặc không dấu (“ang”).",
+            "explanationVi": "Băng đọc “shàng” (thanh 4) -> vận mẫu chuẩn là “àng”."
+          },
+          {
+            "id": "hsk1-l3-f1-m2-8",
+            "num": 20,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 11,
+            "blankBeforeZh": "(8) z",
+            "blankAfterZh": "",
+            "blankPinyin": "Nghe âm tiết bắt đầu bằng “z” và điền vận mẫu kèm thanh điệu",
+            "promptZh": "z ____",
+            "promptVi": "Điền vận mẫu của âm tiết bắt đầu bằng “z”.",
+            "acceptedAnswers": [
+              "ěn",
+              "en3",
+              "en"
+            ],
+            "hintVi": "Có thể gõ kèm dấu thanh (“ěn”) hoặc số thanh (“en3”), hoặc không dấu (“en”).",
+            "explanationVi": "Băng đọc “zěn” (thanh 3) -> vận mẫu chuẩn là “ěn”."
+          },
+          {
+            "id": "hsk1-l3-f1-m2-9",
+            "num": 21,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 11,
+            "blankBeforeZh": "(9) r",
+            "blankAfterZh": "",
+            "blankPinyin": "Nghe âm tiết bắt đầu bằng “r” và điền vận mẫu kèm thanh điệu",
+            "promptZh": "r ____",
+            "promptVi": "Điền vận mẫu của âm tiết bắt đầu bằng “r”.",
+            "acceptedAnswers": [
+              "ì",
+              "i4",
+              "i"
+            ],
+            "hintVi": "Có thể gõ kèm dấu thanh (“ì”) hoặc số thanh (“i4”), hoặc không dấu (“i”).",
+            "explanationVi": "Băng đọc “rì” (thanh 4) -> vận mẫu chuẩn là “ì”."
+          },
+          {
+            "id": "hsk1-l3-f1-m2-10",
+            "num": 22,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 11,
+            "blankBeforeZh": "(10) s",
+            "blankAfterZh": "",
+            "blankPinyin": "Nghe âm tiết bắt đầu bằng “s” và điền vận mẫu kèm thanh điệu",
+            "promptZh": "s ____",
+            "promptVi": "Điền vận mẫu của âm tiết bắt đầu bằng “s”.",
+            "acceptedAnswers": [
+              "ān",
+              "an1",
+              "an"
+            ],
+            "hintVi": "Có thể gõ kèm dấu thanh (“ān”) hoặc số thanh (“an1”), hoặc không dấu (“an”).",
+            "explanationVi": "Băng đọc “sān” (thanh 1) -> vận mẫu chuẩn là “ān”."
+          },
+          {
+            "id": "hsk1-l3-f1-m2-11",
+            "num": 23,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 11,
+            "blankBeforeZh": "(11) ch",
+            "blankAfterZh": "",
+            "blankPinyin": "Nghe âm tiết bắt đầu bằng “ch” và điền vận mẫu kèm thanh điệu",
+            "promptZh": "ch ____",
+            "promptVi": "Điền vận mẫu của âm tiết bắt đầu bằng “ch”.",
+            "acceptedAnswers": [
+              "uān",
+              "uan1",
+              "uan"
+            ],
+            "hintVi": "Có thể gõ kèm dấu thanh (“uān”) hoặc số thanh (“uan1”), hoặc không dấu (“uan”).",
+            "explanationVi": "Băng đọc “chuān” (thanh 1) -> vận mẫu chuẩn là “uān”."
+          },
+          {
+            "id": "hsk1-l3-f1-m2-12",
+            "num": 24,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 11,
+            "blankBeforeZh": "(12) r",
+            "blankAfterZh": "",
+            "blankPinyin": "Nghe âm tiết bắt đầu bằng “r” và điền vận mẫu kèm thanh điệu",
+            "promptZh": "r ____",
+            "promptVi": "Điền vận mẫu của âm tiết bắt đầu bằng “r”.",
+            "acceptedAnswers": [
+              "è",
+              "e4",
+              "e"
+            ],
+            "hintVi": "Có thể gõ kèm dấu thanh (“è”) hoặc số thanh (“e4”), hoặc không dấu (“e”).",
+            "explanationVi": "Băng đọc “rè” (thanh 4) -> vận mẫu chuẩn là “è”."
+          },
+          {
+            "id": "hsk1-l3-f1-m2-13",
+            "num": 25,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 11,
+            "blankBeforeZh": "(13) zh",
+            "blankAfterZh": "",
+            "blankPinyin": "Nghe âm tiết bắt đầu bằng “zh” và điền vận mẫu kèm thanh điệu",
+            "promptZh": "zh ____",
+            "promptVi": "Điền vận mẫu của âm tiết bắt đầu bằng “zh”.",
+            "acceptedAnswers": [
+              "uō",
+              "uo1",
+              "uo"
+            ],
+            "hintVi": "Có thể gõ kèm dấu thanh (“uō”) hoặc số thanh (“uo1”), hoặc không dấu (“uo”).",
+            "explanationVi": "Băng đọc “zhuō” (thanh 1) -> vận mẫu chuẩn là “uō”."
+          },
+          {
+            "id": "hsk1-l3-f1-m2-14",
+            "num": 26,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 11,
+            "blankBeforeZh": "(14) c",
+            "blankAfterZh": "",
+            "blankPinyin": "Nghe âm tiết bắt đầu bằng “c” và điền vận mẫu kèm thanh điệu",
+            "promptZh": "c ____",
+            "promptVi": "Điền vận mẫu của âm tiết bắt đầu bằng “c”.",
+            "acceptedAnswers": [
+              "óng",
+              "ong2",
+              "ong"
+            ],
+            "hintVi": "Có thể gõ kèm dấu thanh (“óng”) hoặc số thanh (“ong2”), hoặc không dấu (“ong”).",
+            "explanationVi": "Băng đọc “cóng” (thanh 2) -> vận mẫu chuẩn là “óng”."
+          },
+          {
+            "id": "hsk1-l3-f1-m2-15",
+            "num": 27,
+            "type": "write_pinyin_hanzi",
+            "pageNum": 11,
+            "blankBeforeZh": "(15) sh",
+            "blankAfterZh": "",
+            "blankPinyin": "Nghe âm tiết bắt đầu bằng “sh” và điền vận mẫu kèm thanh điệu",
+            "promptZh": "sh ____",
+            "promptVi": "Điền vận mẫu của âm tiết bắt đầu bằng “sh”.",
+            "acceptedAnswers": [
+              "éi",
+              "ei2",
+              "ei"
+            ],
+            "hintVi": "Có thể gõ kèm dấu thanh (“éi”) hoặc số thanh (“ei2”), hoặc không dấu (“ei”).",
+            "explanationVi": "Băng đọc “shéi” (thanh 2) -> vận mẫu chuẩn là “éi”."
+          }
+        ]
+      },
+      {
+        "id": "hsk1-l3-sec-m3",
+        "skill": "listening",
+        "badge": "Mục 3 · Trang 12",
+        "titleVi": "Mục 3 · Nghe và chọn thanh điệu đúng",
+        "titleZh": "听录音，写出听到的声调并大声朗读",
+        "pageRange": "12",
+        "audioTrackMatch": "听读练",
+        "guideVi": "Chạm vào từng âm tiết để chọn thanh điệu 1–4 nghe được.",
+        "questions": [
+          {
+            "id": "hsk1-l3-f1-m3-1",
+            "num": 28,
+            "type": "listen_mcq",
+            "pageNum": 12,
+            "transcriptZh": "chē",
+            "transcriptVi": "Băng đọc âm tiết “chē” (thanh 1).",
+            "options": [
+              {
+                "key": "chē",
+                "labelZh": "chē"
+              },
+              {
+                "key": "ché",
+                "labelZh": "ché"
+              },
+              {
+                "key": "chě",
+                "labelZh": "chě"
+              },
+              {
+                "key": "chè",
+                "labelZh": "chè"
+              }
+            ],
+            "acceptedAnswers": [
+              "chē"
+            ],
+            "hintVi": "Nghe cao độ thanh 1 của âm “che” rồi chạm chọn âm có dấu thanh đúng.",
+            "explanationVi": "Băng phát âm “chē” mang thanh 1 (chē)."
+          },
+          {
+            "id": "hsk1-l3-f1-m3-2",
+            "num": 29,
+            "type": "listen_mcq",
+            "pageNum": 12,
+            "transcriptZh": "rén",
+            "transcriptVi": "Băng đọc âm tiết “rén” (thanh 2).",
+            "options": [
+              {
+                "key": "rēn",
+                "labelZh": "rēn"
+              },
+              {
+                "key": "rén",
+                "labelZh": "rén"
+              },
+              {
+                "key": "rěn",
+                "labelZh": "rěn"
+              },
+              {
+                "key": "rèn",
+                "labelZh": "rèn"
+              }
+            ],
+            "acceptedAnswers": [
+              "rén"
+            ],
+            "hintVi": "Nghe cao độ thanh 2 của âm “ren” rồi chạm chọn âm có dấu thanh đúng.",
+            "explanationVi": "Băng phát âm “rén” mang thanh 2 (rén)."
+          },
+          {
+            "id": "hsk1-l3-f1-m3-3",
+            "num": 30,
+            "type": "listen_mcq",
+            "pageNum": 12,
+            "transcriptZh": "chàng",
+            "transcriptVi": "Băng đọc âm tiết “chàng” (thanh 4).",
+            "options": [
+              {
+                "key": "chāng",
+                "labelZh": "chāng"
+              },
+              {
+                "key": "cháng",
+                "labelZh": "cháng"
+              },
+              {
+                "key": "chǎng",
+                "labelZh": "chǎng"
+              },
+              {
+                "key": "chàng",
+                "labelZh": "chàng"
+              }
+            ],
+            "acceptedAnswers": [
+              "chàng"
+            ],
+            "hintVi": "Nghe cao độ thanh 4 của âm “chang” rồi chạm chọn âm có dấu thanh đúng.",
+            "explanationVi": "Băng phát âm “chàng” mang thanh 4 (chàng)."
+          },
+          {
+            "id": "hsk1-l3-f1-m3-4",
+            "num": 31,
+            "type": "listen_mcq",
+            "pageNum": 12,
+            "transcriptZh": "zǎo",
+            "transcriptVi": "Băng đọc âm tiết “zǎo” (thanh 3).",
+            "options": [
+              {
+                "key": "zāo",
+                "labelZh": "zāo"
+              },
+              {
+                "key": "záo",
+                "labelZh": "záo"
+              },
+              {
+                "key": "zǎo",
+                "labelZh": "zǎo"
+              },
+              {
+                "key": "zào",
+                "labelZh": "zào"
+              }
+            ],
+            "acceptedAnswers": [
+              "zǎo"
+            ],
+            "hintVi": "Nghe cao độ thanh 3 của âm “zao” rồi chạm chọn âm có dấu thanh đúng.",
+            "explanationVi": "Băng phát âm “zǎo” mang thanh 3 (zǎo)."
+          },
+          {
+            "id": "hsk1-l3-f1-m3-5",
+            "num": 32,
+            "type": "listen_mcq",
+            "pageNum": 12,
+            "transcriptZh": "shǒu",
+            "transcriptVi": "Băng đọc âm tiết “shǒu” (thanh 3).",
+            "options": [
+              {
+                "key": "shōu",
+                "labelZh": "shōu"
+              },
+              {
+                "key": "shóu",
+                "labelZh": "shóu"
+              },
+              {
+                "key": "shǒu",
+                "labelZh": "shǒu"
+              },
+              {
+                "key": "shòu",
+                "labelZh": "shòu"
+              }
+            ],
+            "acceptedAnswers": [
+              "shǒu"
+            ],
+            "hintVi": "Nghe cao độ thanh 3 của âm “shou” rồi chạm chọn âm có dấu thanh đúng.",
+            "explanationVi": "Băng phát âm “shǒu” mang thanh 3 (shǒu)."
+          },
+          {
+            "id": "hsk1-l3-f1-m3-6",
+            "num": 33,
+            "type": "listen_mcq",
+            "pageNum": 12,
+            "transcriptZh": "zhēn",
+            "transcriptVi": "Băng đọc âm tiết “zhēn” (thanh 1).",
+            "options": [
+              {
+                "key": "zhēn",
+                "labelZh": "zhēn"
+              },
+              {
+                "key": "zhén",
+                "labelZh": "zhén"
+              },
+              {
+                "key": "zhěn",
+                "labelZh": "zhěn"
+              },
+              {
+                "key": "zhèn",
+                "labelZh": "zhèn"
+              }
+            ],
+            "acceptedAnswers": [
+              "zhēn"
+            ],
+            "hintVi": "Nghe cao độ thanh 1 của âm “zhen” rồi chạm chọn âm có dấu thanh đúng.",
+            "explanationVi": "Băng phát âm “zhēn” mang thanh 1 (zhēn)."
+          },
+          {
+            "id": "hsk1-l3-f1-m3-7",
+            "num": 34,
+            "type": "listen_mcq",
+            "pageNum": 12,
+            "transcriptZh": "suì",
+            "transcriptVi": "Băng đọc âm tiết “suì” (thanh 4).",
+            "options": [
+              {
+                "key": "suī",
+                "labelZh": "suī"
+              },
+              {
+                "key": "suí",
+                "labelZh": "suí"
+              },
+              {
+                "key": "suǐ",
+                "labelZh": "suǐ"
+              },
+              {
+                "key": "suì",
+                "labelZh": "suì"
+              }
+            ],
+            "acceptedAnswers": [
+              "suì"
+            ],
+            "hintVi": "Nghe cao độ thanh 4 của âm “sui” rồi chạm chọn âm có dấu thanh đúng.",
+            "explanationVi": "Băng phát âm “suì” mang thanh 4 (suì)."
+          },
+          {
+            "id": "hsk1-l3-f1-m3-8",
+            "num": 35,
+            "type": "listen_mcq",
+            "pageNum": 12,
+            "transcriptZh": "shēng",
+            "transcriptVi": "Băng đọc âm tiết “shēng” (thanh 1).",
+            "options": [
+              {
+                "key": "shēng",
+                "labelZh": "shēng"
+              },
+              {
+                "key": "shéng",
+                "labelZh": "shéng"
+              },
+              {
+                "key": "shěng",
+                "labelZh": "shěng"
+              },
+              {
+                "key": "shèng",
+                "labelZh": "shèng"
+              }
+            ],
+            "acceptedAnswers": [
+              "shēng"
+            ],
+            "hintVi": "Nghe cao độ thanh 1 của âm “sheng” rồi chạm chọn âm có dấu thanh đúng.",
+            "explanationVi": "Băng phát âm “shēng” mang thanh 1 (shēng)."
+          },
+          {
+            "id": "hsk1-l3-f1-m3-9",
+            "num": 36,
+            "type": "listen_mcq",
+            "pageNum": 12,
+            "transcriptZh": "rì",
+            "transcriptVi": "Băng đọc âm tiết “rì” (thanh 4).",
+            "options": [
+              {
+                "key": "rī",
+                "labelZh": "rī"
+              },
+              {
+                "key": "rí",
+                "labelZh": "rí"
+              },
+              {
+                "key": "rǐ",
+                "labelZh": "rǐ"
+              },
+              {
+                "key": "rì",
+                "labelZh": "rì"
+              }
+            ],
+            "acceptedAnswers": [
+              "rì"
+            ],
+            "hintVi": "Nghe cao độ thanh 4 của âm “ri” rồi chạm chọn âm có dấu thanh đúng.",
+            "explanationVi": "Băng phát âm “rì” mang thanh 4 (rì)."
+          },
+          {
+            "id": "hsk1-l3-f1-m3-10",
+            "num": 37,
+            "type": "listen_mcq",
+            "pageNum": 12,
+            "transcriptZh": "zhōng",
+            "transcriptVi": "Băng đọc âm tiết “zhōng” (thanh 1).",
+            "options": [
+              {
+                "key": "zhōng",
+                "labelZh": "zhōng"
+              },
+              {
+                "key": "zhóng",
+                "labelZh": "zhóng"
+              },
+              {
+                "key": "zhǒng",
+                "labelZh": "zhǒng"
+              },
+              {
+                "key": "zhòng",
+                "labelZh": "zhòng"
+              }
+            ],
+            "acceptedAnswers": [
+              "zhōng"
+            ],
+            "hintVi": "Nghe cao độ thanh 1 của âm “zhong” rồi chạm chọn âm có dấu thanh đúng.",
+            "explanationVi": "Băng phát âm “zhōng” mang thanh 1 (zhōng)."
+          },
+          {
+            "id": "hsk1-l3-f1-m3-11",
+            "num": 38,
+            "type": "listen_mcq",
+            "pageNum": 12,
+            "transcriptZh": "shuǐ",
+            "transcriptVi": "Băng đọc âm tiết “shuǐ” (thanh 3).",
+            "options": [
+              {
+                "key": "shuī",
+                "labelZh": "shuī"
+              },
+              {
+                "key": "shuí",
+                "labelZh": "shuí"
+              },
+              {
+                "key": "shuǐ",
+                "labelZh": "shuǐ"
+              },
+              {
+                "key": "shuì",
+                "labelZh": "shuì"
+              }
+            ],
+            "acceptedAnswers": [
+              "shuǐ"
+            ],
+            "hintVi": "Nghe cao độ thanh 3 của âm “shui” rồi chạm chọn âm có dấu thanh đúng.",
+            "explanationVi": "Băng phát âm “shuǐ” mang thanh 3 (shuǐ)."
+          },
+          {
+            "id": "hsk1-l3-f1-m3-12",
+            "num": 39,
+            "type": "listen_mcq",
+            "pageNum": 12,
+            "transcriptZh": "zuò",
+            "transcriptVi": "Băng đọc âm tiết “zuò” (thanh 4).",
+            "options": [
+              {
+                "key": "zuō",
+                "labelZh": "zuō"
+              },
+              {
+                "key": "zuó",
+                "labelZh": "zuó"
+              },
+              {
+                "key": "zuǒ",
+                "labelZh": "zuǒ"
+              },
+              {
+                "key": "zuò",
+                "labelZh": "zuò"
+              }
+            ],
+            "acceptedAnswers": [
+              "zuò"
+            ],
+            "hintVi": "Nghe cao độ thanh 4 của âm “zuo” rồi chạm chọn âm có dấu thanh đúng.",
+            "explanationVi": "Băng phát âm “zuò” mang thanh 4 (zuò)."
+          },
+          {
+            "id": "hsk1-l3-f1-m3-13",
+            "num": 40,
+            "type": "listen_mcq",
+            "pageNum": 12,
+            "transcriptZh": "chuáng",
+            "transcriptVi": "Băng đọc âm tiết “chuáng” (thanh 2).",
+            "options": [
+              {
+                "key": "chuāng",
+                "labelZh": "chuāng"
+              },
+              {
+                "key": "chuáng",
+                "labelZh": "chuáng"
+              },
+              {
+                "key": "chuǎng",
+                "labelZh": "chuǎng"
+              },
+              {
+                "key": "chuàng",
+                "labelZh": "chuàng"
+              }
+            ],
+            "acceptedAnswers": [
+              "chuáng"
+            ],
+            "hintVi": "Nghe cao độ thanh 2 của âm “chuang” rồi chạm chọn âm có dấu thanh đúng.",
+            "explanationVi": "Băng phát âm “chuáng” mang thanh 2 (chuáng)."
+          },
+          {
+            "id": "hsk1-l3-f1-m3-14",
+            "num": 41,
+            "type": "listen_mcq",
+            "pageNum": 12,
+            "transcriptZh": "shū",
+            "transcriptVi": "Băng đọc âm tiết “shū” (thanh 1).",
+            "options": [
+              {
+                "key": "shū",
+                "labelZh": "shū"
+              },
+              {
+                "key": "shú",
+                "labelZh": "shú"
+              },
+              {
+                "key": "shǔ",
+                "labelZh": "shǔ"
+              },
+              {
+                "key": "shù",
+                "labelZh": "shù"
+              }
+            ],
+            "acceptedAnswers": [
+              "shū"
+            ],
+            "hintVi": "Nghe cao độ thanh 1 của âm “shu” rồi chạm chọn âm có dấu thanh đúng.",
+            "explanationVi": "Băng phát âm “shū” mang thanh 1 (shū)."
+          },
+          {
+            "id": "hsk1-l3-f1-m3-15",
+            "num": 42,
+            "type": "listen_mcq",
+            "pageNum": 12,
+            "transcriptZh": "sì",
+            "transcriptVi": "Băng đọc âm tiết “sì” (thanh 4).",
+            "options": [
+              {
+                "key": "sī",
+                "labelZh": "sī"
+              },
+              {
+                "key": "sí",
+                "labelZh": "sí"
+              },
+              {
+                "key": "sǐ",
+                "labelZh": "sǐ"
+              },
+              {
+                "key": "sì",
+                "labelZh": "sì"
+              }
+            ],
+            "acceptedAnswers": [
+              "sì"
+            ],
+            "hintVi": "Nghe cao độ thanh 4 của âm “si” rồi chạm chọn âm có dấu thanh đúng.",
+            "explanationVi": "Băng phát âm “sì” mang thanh 4 (sì)."
+          }
+        ]
+      },
+      {
+        "id": "hsk1-l3-sec-m4",
+        "skill": "listening",
+        "badge": "Mục 4 · Trang 12",
+        "titleVi": "Mục 4 · Xem tranh chọn hội thoại phù hợp",
+        "titleZh": "看图片，选择正确的对话",
+        "pageRange": "12",
+        "audioTrackMatch": "听读练",
+        "guideVi": "Chạm vào ô vuông ở góc trên bên trái mỗi ảnh để chọn hội thoại ①–④.",
+        "questions": [
+          {
+            "id": "hsk1-l3-f1-pic1",
+            "num": 43,
+            "type": "listen_image_match",
+            "pageNum": 12,
+            "promptZh": "图片 1",
+            "promptVi": "Chọn hội thoại phù hợp với bức tranh số 1.",
+            "transcriptZh": "A: 王老师是你的中文老师吗？ / B: 是的。",
+            "transcriptPinyin": "Wáng lǎoshī shì nǐ de Zhōngwén lǎoshī ma? / Shì de.",
+            "transcriptVi": "Thầy/cô Vương có phải giáo viên tiếng Trung của bạn không? / Đúng vậy.",
+            "options": [
+              {
+                "key": "①",
+                "labelZh": "A: 我是法国人。 / B: 我也是法国人。",
+                "pinyin": "Wǒ shì Fǎguó rén. / Wǒ yě shì Fǎguó rén.",
+                "vietsub": "Tôi là người Pháp. / Tôi cũng là người Pháp."
+              },
+              {
+                "key": "②",
+                "labelZh": "A: 这是我女朋友。 / B: 你好，很高兴认识你。",
+                "pinyin": "Zhè shì wǒ nǚpéngyou. / Nǐ hǎo, hěn gāoxìng rènshi nǐ.",
+                "vietsub": "Đây là bạn gái tôi. / Chào bạn, rất vui được quen bạn."
+              },
+              {
+                "key": "③",
+                "labelZh": "A: 王老师是你的中文老师吗？ / B: 是的。",
+                "pinyin": "Wáng lǎoshī shì nǐ de Zhōngwén lǎoshī ma? / Shì de.",
+                "vietsub": "Thầy/cô Vương có phải giáo viên tiếng Trung của bạn không? / Đúng vậy."
+              },
+              {
+                "key": "④",
+                "labelZh": "A: 喂，你工作忙吗？ / B: 我工作不忙。",
+                "pinyin": "Wèi, nǐ gōngzuò máng ma? / Wǒ gōngzuò bù máng.",
+                "vietsub": "Alô, công việc bạn có bận không? / Công việc tôi không bận."
+              }
+            ],
+            "acceptedAnswers": [
+              "③"
+            ],
+            "hintVi": "Bấm nút ▶ ở hội thoại bên dưới tranh rồi đối chiếu với tình huống trong ảnh.",
+            "explanationVi": "Tranh số 1 khớp với hội thoại ③: A: 王老师是你的中文老师吗？ / B: 是的。 (Thầy/cô Vương có phải giáo viên tiếng Trung của bạn không? / Đúng vậy.)."
+          },
+          {
+            "id": "hsk1-l3-f1-pic2",
+            "num": 44,
+            "type": "listen_image_match",
+            "pageNum": 12,
+            "promptZh": "图片 2",
+            "promptVi": "Chọn hội thoại phù hợp với bức tranh số 2.",
+            "transcriptZh": "A: 喂，你工作忙吗？ / B: 我工作不忙。",
+            "transcriptPinyin": "Wèi, nǐ gōngzuò máng ma? / Wǒ gōngzuò bù máng.",
+            "transcriptVi": "Alô, công việc bạn có bận không? / Công việc tôi không bận.",
+            "options": [
+              {
+                "key": "①",
+                "labelZh": "A: 我是法国人。 / B: 我也是法国人。",
+                "pinyin": "Wǒ shì Fǎguó rén. / Wǒ yě shì Fǎguó rén.",
+                "vietsub": "Tôi là người Pháp. / Tôi cũng là người Pháp."
+              },
+              {
+                "key": "②",
+                "labelZh": "A: 这是我女朋友。 / B: 你好，很高兴认识你。",
+                "pinyin": "Zhè shì wǒ nǚpéngyou. / Nǐ hǎo, hěn gāoxìng rènshi nǐ.",
+                "vietsub": "Đây là bạn gái tôi. / Chào bạn, rất vui được quen bạn."
+              },
+              {
+                "key": "③",
+                "labelZh": "A: 王老师是你的中文老师吗？ / B: 是的。",
+                "pinyin": "Wáng lǎoshī shì nǐ de Zhōngwén lǎoshī ma? / Shì de.",
+                "vietsub": "Thầy/cô Vương có phải giáo viên tiếng Trung của bạn không? / Đúng vậy."
+              },
+              {
+                "key": "④",
+                "labelZh": "A: 喂，你工作忙吗？ / B: 我工作不忙。",
+                "pinyin": "Wèi, nǐ gōngzuò máng ma? / Wǒ gōngzuò bù máng.",
+                "vietsub": "Alô, công việc bạn có bận không? / Công việc tôi không bận."
+              }
+            ],
+            "acceptedAnswers": [
+              "④"
+            ],
+            "hintVi": "Bấm nút ▶ ở hội thoại bên dưới tranh rồi đối chiếu với tình huống trong ảnh.",
+            "explanationVi": "Tranh số 2 khớp với hội thoại ④: A: 喂，你工作忙吗？ / B: 我工作不忙。 (Alô, công việc bạn có bận không? / Công việc tôi không bận.)."
+          },
+          {
+            "id": "hsk1-l3-f1-pic3",
+            "num": 45,
+            "type": "listen_image_match",
+            "pageNum": 12,
+            "promptZh": "图片 3",
+            "promptVi": "Chọn hội thoại phù hợp với bức tranh số 3.",
+            "transcriptZh": "A: 我是法国人。 / B: 我也是法国人。",
+            "transcriptPinyin": "Wǒ shì Fǎguó rén. / Wǒ yě shì Fǎguó rén.",
+            "transcriptVi": "Tôi là người Pháp. / Tôi cũng là người Pháp.",
+            "options": [
+              {
+                "key": "①",
+                "labelZh": "A: 我是法国人。 / B: 我也是法国人。",
+                "pinyin": "Wǒ shì Fǎguó rén. / Wǒ yě shì Fǎguó rén.",
+                "vietsub": "Tôi là người Pháp. / Tôi cũng là người Pháp."
+              },
+              {
+                "key": "②",
+                "labelZh": "A: 这是我女朋友。 / B: 你好，很高兴认识你。",
+                "pinyin": "Zhè shì wǒ nǚpéngyou. / Nǐ hǎo, hěn gāoxìng rènshi nǐ.",
+                "vietsub": "Đây là bạn gái tôi. / Chào bạn, rất vui được quen bạn."
+              },
+              {
+                "key": "③",
+                "labelZh": "A: 王老师是你的中文老师吗？ / B: 是的。",
+                "pinyin": "Wáng lǎoshī shì nǐ de Zhōngwén lǎoshī ma? / Shì de.",
+                "vietsub": "Thầy/cô Vương có phải giáo viên tiếng Trung của bạn không? / Đúng vậy."
+              },
+              {
+                "key": "④",
+                "labelZh": "A: 喂，你工作忙吗？ / B: 我工作不忙。",
+                "pinyin": "Wèi, nǐ gōngzuò máng ma? / Wǒ gōngzuò bù máng.",
+                "vietsub": "Alô, công việc bạn có bận không? / Công việc tôi không bận."
+              }
+            ],
+            "acceptedAnswers": [
+              "①"
+            ],
+            "hintVi": "Bấm nút ▶ ở hội thoại bên dưới tranh rồi đối chiếu với tình huống trong ảnh.",
+            "explanationVi": "Tranh số 3 khớp với hội thoại ①: A: 我是法国人。 / B: 我也是法国人。 (Tôi là người Pháp. / Tôi cũng là người Pháp.)."
+          },
+          {
+            "id": "hsk1-l3-f1-pic4",
+            "num": 46,
+            "type": "listen_image_match",
+            "pageNum": 12,
+            "promptZh": "图片 4",
+            "promptVi": "Chọn hội thoại phù hợp với bức tranh số 4.",
+            "transcriptZh": "A: 这是我女朋友。 / B: 你好，很高兴认识你。",
+            "transcriptPinyin": "Zhè shì wǒ nǚpéngyou. / Nǐ hǎo, hěn gāoxìng rènshi nǐ.",
+            "transcriptVi": "Đây là bạn gái tôi. / Chào bạn, rất vui được quen bạn.",
+            "options": [
+              {
+                "key": "①",
+                "labelZh": "A: 我是法国人。 / B: 我也是法国人。",
+                "pinyin": "Wǒ shì Fǎguó rén. / Wǒ yě shì Fǎguó rén.",
+                "vietsub": "Tôi là người Pháp. / Tôi cũng là người Pháp."
+              },
+              {
+                "key": "②",
+                "labelZh": "A: 这是我女朋友。 / B: 你好，很高兴认识你。",
+                "pinyin": "Zhè shì wǒ nǚpéngyou. / Nǐ hǎo, hěn gāoxìng rènshi nǐ.",
+                "vietsub": "Đây là bạn gái tôi. / Chào bạn, rất vui được quen bạn."
+              },
+              {
+                "key": "③",
+                "labelZh": "A: 王老师是你的中文老师吗？ / B: 是的。",
+                "pinyin": "Wáng lǎoshī shì nǐ de Zhōngwén lǎoshī ma? / Shì de.",
+                "vietsub": "Thầy/cô Vương có phải giáo viên tiếng Trung của bạn không? / Đúng vậy."
+              },
+              {
+                "key": "④",
+                "labelZh": "A: 喂，你工作忙吗？ / B: 我工作不忙。",
+                "pinyin": "Wèi, nǐ gōngzuò máng ma? / Wǒ gōngzuò bù máng.",
+                "vietsub": "Alô, công việc bạn có bận không? / Công việc tôi không bận."
+              }
+            ],
+            "acceptedAnswers": [
+              "②"
+            ],
+            "hintVi": "Bấm nút ▶ ở hội thoại bên dưới tranh rồi đối chiếu với tình huống trong ảnh.",
+            "explanationVi": "Tranh số 4 khớp với hội thoại ②: A: 这是我女朋友。 / B: 你好，很高兴认识你。 (Đây là bạn gái tôi. / Chào bạn, rất vui được quen bạn.)."
+          }
+        ]
+      }
+    ]
+  }
+}

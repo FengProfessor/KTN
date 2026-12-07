@@ -1,4 +1,8 @@
 import { normalizeVnPhone } from './consultation-zalo.mjs';
+import {
+  isValidConsultationDuration,
+  normalizeConsultationDuration
+} from './consultation-duration.mjs';
 
 const DEFAULT_SANDBOX_BANK_ID = 'MB';
 const DEFAULT_SANDBOX_BANK_NAME = 'MBBank';
@@ -134,10 +138,14 @@ export async function createConsultationOrder({
     throw new RequestError('Khóa học chưa mở bán qua tư vấn.');
   }
 
-  const requestedDuration = tidy(input?.durationPreset || input?.duration_preset, 20);
+  const rawRequestedDuration = tidy(input?.durationPreset || input?.duration_preset, 20);
+  if (isStaffOrder && rawRequestedDuration && !isValidConsultationDuration(rawRequestedDuration)) {
+    throw new RequestError('Khóa học hoặc thời hạn không hợp lệ.', 400);
+  }
+  const requestedDuration = normalizeConsultationDuration(rawRequestedDuration);
   const initialDuration = isStaffOrder
-    ? (requestedDuration || config.duration_presets?.[normalizedCourseAlias] || config.duration_presets?.[courseId] || '1m')
-    : (config.duration_presets?.[normalizedCourseAlias] || config.duration_presets?.[courseId]);
+    ? (requestedDuration || normalizeConsultationDuration(config.duration_presets?.[normalizedCourseAlias] || config.duration_presets?.[courseId]) || '1m')
+    : normalizeConsultationDuration(config.duration_presets?.[normalizedCourseAlias] || config.duration_presets?.[courseId]);
 
   let course = await deps.resolveServerCoursePrice(env, normalizedCourseAlias, {
     requireActive: true,
@@ -145,8 +153,8 @@ export async function createConsultationOrder({
   });
   const resolvedCourseId = course.courseId || normalizedCourseAlias;
   let duration = isStaffOrder
-    ? (requestedDuration || config.duration_presets?.[resolvedCourseId] || config.duration_presets?.[courseId] || '1m')
-    : (config.duration_presets?.[resolvedCourseId] || config.duration_presets?.[courseId]);
+    ? (requestedDuration || normalizeConsultationDuration(config.duration_presets?.[resolvedCourseId] || config.duration_presets?.[courseId]) || '1m')
+    : normalizeConsultationDuration(config.duration_presets?.[resolvedCourseId] || config.duration_presets?.[courseId]);
   if (!duration && course.isBundle) {
     duration = 'unlimited';
   }
@@ -161,16 +169,16 @@ export async function createConsultationOrder({
   if (!config.checkout_enabled) {
     throw new RequestError('Thanh toán đang tạm ngưng. Vui lòng gặp tư vấn viên.', 503);
   }
-  if (!course.validCourse || !Object.hasOwn(durations, duration || '')) {
+  if (!course.validCourse || !isValidConsultationDuration(duration)) {
     throw new RequestError(
       isStaffOrder ? 'Khóa học hoặc thời hạn không hợp lệ.' : 'Thanh toán đang tạm ngưng. Vui lòng gặp tư vấn viên.',
       isStaffOrder ? 400 : 503
     );
   }
-  if (!course.isBundle && Number(course.monthlyPrice) === 360000 && duration === 'unlimited') {
+  if (!course.isBundle && Number(course.monthlyPrice) > 0 && normalizeConsultationDuration(duration) === 'unlimited') {
     throw new RequestError(
       isStaffOrder
-        ? 'Khóa video lẻ 360.000đ/tháng không hỗ trợ gói Không giới hạn (chọn 1 tháng hoặc 3 tháng).'
+        ? 'Khóa video lẻ không hỗ trợ gói Không giới hạn (hãy nhập số ngày/tuần/tháng).'
         : 'Thanh toán đang tạm ngưng. Vui lòng gặp tư vấn viên.',
       isStaffOrder ? 400 : 503
     );
@@ -365,7 +373,7 @@ export async function processPayments(env, deps, store, orderId = null) {
     let order = null;
     try {
       order = await store.one('ktn_orders?order_id=eq.' + defaultEq(payment.order_id));
-      if (order?.payment_status !== 'paid' || order.approval_status === 'rejected') {
+      if (order?.payment_status !== 'paid' || order.approval_status === 'rejected' || order.approval_status === 'cancelled') {
         await store.patch(updatePath, { status: 'needs_review', error: 'Đơn đã thay đổi trạng thái' });
         await escalateReconciliationNeedsReview(store, payment, order);
         continue;
@@ -787,6 +795,7 @@ export async function retryConsultationPayment({
       Number(payment.attempts) > 0 &&
       order?.payment_status === 'paid' &&
       order?.approval_status !== 'rejected' &&
+      order?.approval_status !== 'cancelled' &&
       Number(payment.amount) === Number(order.amount);
 
     if (!canImmediateRetryPartial) {
@@ -867,12 +876,14 @@ export async function resolveSepayReconciliation({
       Number(payment.attempts) > 0 &&
       targetOrder?.payment_status === 'paid' &&
       targetOrder?.approval_status !== 'rejected' &&
+      targetOrder?.approval_status !== 'cancelled' &&
       Number(payment.amount) === Number(targetOrder.amount);
     const canRetryPartial =
       payment?.status === 'accepted' &&
       Number(payment.attempts) > 0 &&
       targetOrder?.payment_status === 'paid' &&
       targetOrder?.approval_status !== 'rejected' &&
+      targetOrder?.approval_status !== 'cancelled' &&
       Number(payment.amount) === Number(targetOrder.amount);
     if (!canRetryNeedsReview && !canRetryPartial) {
       throw new RequestError('Giao dịch cần đối soát kế toán.', 409);

@@ -21,9 +21,17 @@ import { formatTuitionVnd, getStudentTuitionBadgeMeta } from './tuitionUtils';
 
 const SNOOZE_KEY = 'ktn_tuition_overlay_snoozed_v1';
 
-function readSnoozedFlag(): boolean {
+function getSnoozeStorageKey(email?: string | null): string {
+  const norm = String(email || '').trim().toLowerCase();
+  return norm ? `${SNOOZE_KEY}:${norm}` : SNOOZE_KEY;
+}
+
+function readSnoozedFlag(email?: string | null): boolean {
   try {
-    return typeof sessionStorage !== 'undefined' && sessionStorage.getItem(SNOOZE_KEY) === '1';
+    return (
+      typeof sessionStorage !== 'undefined' &&
+      sessionStorage.getItem(getSnoozeStorageKey(email)) === '1'
+    );
   } catch {
     return false;
   }
@@ -36,10 +44,16 @@ export const StudentTuitionReminderOverlay: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
+  const isDemoMode = useUiStore((s) => s.isDemoMode);
   const addToast = useUiStore((s) => s.addToast);
 
   const isStudent = user?.role === 'student' && Boolean(user?.email);
-  const [snoozed, setSnoozed] = useState<boolean>(() => readSnoozedFlag());
+  const [snoozed, setSnoozed] = useState<boolean>(() => readSnoozedFlag(user?.email));
+
+  useEffect(() => {
+    setSnoozed(readSnoozedFlag(user?.email));
+  }, [user?.email]);
+
   const [manualOpen, setManualOpen] = useState<boolean>(false);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [transferNotes, setTransferNotes] = useState<Record<string, string>>({});
@@ -56,7 +70,7 @@ export const StudentTuitionReminderOverlay: React.FC = () => {
       if (typeof ktnApi?.getMyTuition !== 'function') return null;
       return ktnApi.getMyTuition();
     },
-    enabled: isStudent,
+    enabled: isStudent && !isDemoMode,
     staleTime: 60_000,
     retry: false,
   });
@@ -101,7 +115,7 @@ export const StudentTuitionReminderOverlay: React.FC = () => {
     return [];
   }, [manualOpen, bannerItems, allItems, overlayItems, snoozed, strictLock, isLearningOrClass]);
 
-  if (!isStudent || !data || !data.ok) return null;
+  if (isDemoMode || !isStudent || !data || !data.ok) return null;
 
   const canDismissModal = !(strictLock && isLearningOrClass);
   const showBanner = bannerItems.length > 0 && activeModalItems.length === 0;
@@ -112,7 +126,7 @@ export const StudentTuitionReminderOverlay: React.FC = () => {
     setManualOpen(false);
     setSnoozed(true);
     try {
-      sessionStorage.setItem(SNOOZE_KEY, '1');
+      sessionStorage.setItem(getSnoozeStorageKey(user?.email), '1');
     } catch {
       // ignore storage errors
     }

@@ -16,6 +16,7 @@ import { KtnApiError, ktnApi } from '@/services/api/ktnApiClient';
 import { useAuthStore, DEMO_USERS } from '@/stores/useAuthStore';
 import { useUiStore } from '@/stores/useUiStore';
 import { useI18n, translateCourseTitle } from '@/i18n';
+import { CANONICAL_IZTEACH_COURSE_TITLES, formatChatTimestamp } from '@/lib/utils';
 import {
   DEMO_CLASSES,
   DEMO_COURSES,
@@ -69,12 +70,27 @@ export const TeacherWorkspace: React.FC = () => {
   const urlSessionParam =
     Number.isInteger(rawSessionParam) && rawSessionParam >= 1 ? rawSessionParam : undefined;
   const urlHwIdParam = (searchParams.get('hwId') || '').trim();
+  const urlCourseIdParam = (searchParams.get('courseId') || '').trim().toLowerCase();
+
+  const [workspaceView, setWorkspaceView] = useState<'class' | 'web_courses'>(() =>
+    urlCourseIdParam ? 'web_courses' : 'class'
+  );
+  const [webCourseFilter, setWebCourseFilter] = useState<string>(
+    () => urlCourseIdParam || 'ALL'
+  );
+  const [webStatusFilter, setWebStatusFilter] = useState<
+    'pending' | 'all' | 'graded' | 'revision_requested'
+  >('pending');
 
   useEffect(() => {
-    if (urlClassParam) {
+    if (urlCourseIdParam) {
+      setWorkspaceView('web_courses');
+      setWebCourseFilter(urlCourseIdParam);
+    } else if (urlClassParam) {
       setSelectedClassId(urlClassParam);
+      setWorkspaceView('class');
     }
-  }, [urlClassParam]);
+  }, [urlClassParam, urlCourseIdParam]);
 
   const classesQuery = useQuery<KtnClassItem[]>({
     queryKey: ['ktn-classes', user?.email, isDemoMode],
@@ -115,19 +131,50 @@ export const TeacherWorkspace: React.FC = () => {
   );
 
   const allHomeworks = homeworksQuery.data || [];
+  const webCourseHomeworks = useMemo(
+    () =>
+      allHomeworks
+        .filter((h) => !String(h.course_id || '').trim().toUpperCase().startsWith('CLASS_'))
+        .sort(
+          (a, b) =>
+            (Date.parse(b.submitted_at || '') || 0) - (Date.parse(a.submitted_at || '') || 0)
+        ),
+    [allHomeworks]
+  );
   const pendingHomeworks = useMemo(
     () => allHomeworks.filter((h) => h.status === 'pending'),
     [allHomeworks]
   );
+  const pendingWebCourseCount = useMemo(
+    () => webCourseHomeworks.filter((h) => h.status === 'pending').length,
+    [webCourseHomeworks]
+  );
+  const teacherAssignedCourses = Array.isArray(user?.assignedCourses) ? user.assignedCourses : [];
+  const showWebCourseTab =
+    user?.role === 'admin' ||
+    teacherAssignedCourses.length > 0 ||
+    webCourseHomeworks.length > 0;
+  const effectiveWorkspaceView: 'class' | 'web_courses' =
+    workspaceView === 'web_courses' || (!effectiveClassId && showWebCourseTab)
+      ? 'web_courses'
+      : 'class';
+
+  const didInitWebStatusRef = useRef(false);
+  useEffect(() => {
+    if (didInitWebStatusRef.current || homeworksQuery.isLoading) return;
+    didInitWebStatusRef.current = true;
+    if (pendingWebCourseCount === 0 && webCourseHomeworks.length > 0) {
+      setWebStatusFilter('all');
+    }
+  }, [homeworksQuery.isLoading, pendingWebCourseCount, webCourseHomeworks.length]);
 
   const pendingCountByClass = useMemo(() => {
     const counts = new Map<string, number>();
     for (const h of pendingHomeworks) {
+      const hCid = String(h.course_id || '').trim().toUpperCase();
+      if (hCid && !hCid.startsWith('CLASS_')) continue;
       const cls = String(
-        h.class_code ||
-          (String(h.course_id || '').toUpperCase().startsWith('CLASS_')
-            ? String(h.course_id).slice(6)
-            : '')
+        h.class_code || (hCid.startsWith('CLASS_') ? hCid.slice(6) : '')
       )
         .trim()
         .toUpperCase();
@@ -239,6 +286,41 @@ export const TeacherWorkspace: React.FC = () => {
     },
     enabled: courseRequestModalOpen && (Boolean(user) || isDemoMode),
   });
+
+  const webCourseOptions = useMemo(() => {
+    const ids = new Set<string>();
+    for (const cid of teacherAssignedCourses) {
+      const clean = String(cid || '').trim().toLowerCase();
+      if (clean) ids.add(clean);
+    }
+    for (const hw of webCourseHomeworks) {
+      const clean = String(hw.course_id || '').trim().toLowerCase();
+      if (clean) ids.add(clean);
+    }
+    return Array.from(ids).map((cid) => ({
+      id: cid,
+      label:
+        CANONICAL_IZTEACH_COURSE_TITLES[cid]?.shortTitle ||
+        translateCourseTitle(
+          (coursesQuery.data || DEMO_COURSES).find((c) => c.id.toLowerCase() === cid)?.title ||
+            cid,
+          lang
+        ),
+    }));
+  }, [teacherAssignedCourses, webCourseHomeworks, coursesQuery.data, lang]);
+
+  const filteredWebCourseHomeworks = useMemo(() => {
+    return webCourseHomeworks.filter((h) => {
+      if (webStatusFilter !== 'all' && h.status !== webStatusFilter) return false;
+      if (
+        webCourseFilter !== 'ALL' &&
+        String(h.course_id || '').trim().toLowerCase() !== webCourseFilter
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [webCourseHomeworks, webStatusFilter, webCourseFilter]);
 
   const courseGrantRequestsQuery = useQuery<{
     ok: boolean;
@@ -527,10 +609,25 @@ export const TeacherWorkspace: React.FC = () => {
   const selectClass = (code: string) => {
     const clean = code.trim().toUpperCase();
     setSelectedClassId(clean);
+    setWorkspaceView('class');
     setAssignPopupState((p) => (p.open ? { ...p, open: false } : p));
     setGradingPopupState((p) => (p.open ? { ...p, open: false } : p));
     const nextParams = new URLSearchParams(searchParams);
     nextParams.set('class', clean);
+    nextParams.delete('courseId');
+    nextParams.delete('classCode');
+    nextParams.delete('session');
+    nextParams.delete('sessionNum');
+    nextParams.delete('hwId');
+    setSearchParams(nextParams, { replace: true });
+  };
+
+  const selectWebCoursesView = () => {
+    setWorkspaceView('web_courses');
+    setAssignPopupState((p) => (p.open ? { ...p, open: false } : p));
+    setGradingPopupState((p) => (p.open ? { ...p, open: false } : p));
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete('class');
     nextParams.delete('classCode');
     nextParams.delete('session');
     nextParams.delete('sessionNum');
@@ -600,8 +697,30 @@ export const TeacherWorkspace: React.FC = () => {
         data-testid="teacher-class-chips"
         className="flex gap-1.5 overflow-x-auto pb-1 lg:hidden"
       >
+        {showWebCourseTab && (
+          <button
+            type="button"
+            data-testid="web-courses-chip"
+            onClick={selectWebCoursesView}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-extrabold transition-colors ${
+              effectiveWorkspaceView === 'web_courses'
+                ? 'border-red-800 bg-red-800 text-white'
+                : 'border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100'
+            }`}
+          >
+            <BookOpen className="h-3.5 w-3.5" />
+            <span>{tr('Bài nộp Khóa Web', 'Web Course HW')}</span>
+            {pendingWebCourseCount > 0 && (
+              <span className="rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                {pendingWebCourseCount}
+              </span>
+            )}
+          </button>
+        )}
         {classesList.map((cls) => {
-          const active = cls.id.toUpperCase() === effectiveClassId;
+          const active =
+            effectiveWorkspaceView === 'class' &&
+            cls.id.toUpperCase() === effectiveClassId;
           const pending = pendingCountByClass.get(cls.id.toUpperCase()) || 0;
           const hasToday = Boolean(
             cls.scheduleConfig?.daysOfWeek?.includes(vnNow.dayOfWeek) ||
@@ -652,7 +771,9 @@ export const TeacherWorkspace: React.FC = () => {
               </div>
             ) : (
               classesList.map((cls) => {
-                const active = cls.id.toUpperCase() === effectiveClassId;
+                const active =
+                  effectiveWorkspaceView === 'class' &&
+                  cls.id.toUpperCase() === effectiveClassId;
                 const pending = pendingCountByClass.get(cls.id.toUpperCase()) || 0;
                 const hasToday = Boolean(
                   cls.scheduleConfig?.daysOfWeek?.includes(vnNow.dayOfWeek) ||
@@ -703,12 +824,216 @@ export const TeacherWorkspace: React.FC = () => {
                 );
               })
             )}
+            {showWebCourseTab && (
+              <>
+                <div className="mt-2 border-t border-stone-100 px-2 pt-2 text-[10px] font-extrabold uppercase tracking-wider text-stone-400">
+                  {tr('Khóa học tự học', 'Web Courses')}
+                </div>
+                <button
+                  type="button"
+                  data-testid="web-courses-sidebar-item"
+                  onClick={selectWebCoursesView}
+                  className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition-colors ${
+                    effectiveWorkspaceView === 'web_courses'
+                      ? 'bg-red-800 text-white shadow-2xs'
+                      : 'text-stone-800 hover:bg-amber-50'
+                  }`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <BookOpen className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate font-display text-xs font-extrabold">
+                        {tr('Bài nộp Khóa Web', 'Web Course HW')}
+                      </span>
+                    </div>
+                    <p
+                      className={`truncate text-[10px] ${
+                        effectiveWorkspaceView === 'web_courses' ? 'text-red-100' : 'text-stone-500'
+                      }`}
+                    >
+                      {tr(`${webCourseHomeworks.length} bài đã nộp`, `${webCourseHomeworks.length} submissions`)}
+                    </p>
+                  </div>
+                  {pendingWebCourseCount > 0 && (
+                    <span className="shrink-0 rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                      {pendingWebCourseCount}
+                    </span>
+                  )}
+                </button>
+              </>
+            )}
           </aside>
         )}
 
         {/* Main Google Sheet Area */}
         <div className="min-w-0 flex-1">
-          {!effectiveClassId ? (
+          {effectiveWorkspaceView === 'web_courses' ? (
+            <div
+              data-testid="teacher-web-course-homeworks-panel"
+              className="space-y-3 rounded-2xl border border-stone-200 bg-white p-3.5 shadow-2xs sm:p-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3">
+                <div>
+                  <h2 className="font-display text-sm font-extrabold text-stone-900 sm:text-base">
+                    {tr('Bài tập học viên mua Khóa Web', 'Web Course Student Submissions')}
+                  </h2>
+                  <p className="text-xs text-stone-500">
+                    {tr(
+                      'Theo dõi, xem kết quả làm bài và chấm điểm cho học viên tự học theo khóa video.',
+                      'Review and grade homework submitted by self-paced video course students.'
+                    )}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    aria-label={tr('Lọc theo khóa học', 'Filter by course')}
+                    data-testid="web-course-filter-select"
+                    value={webCourseFilter}
+                    onChange={(e) => setWebCourseFilter(e.target.value)}
+                    className="rounded-xl border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-800"
+                  >
+                    <option value="ALL">{tr('Tất cả khóa học', 'All courses')}</option>
+                    {webCourseOptions.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    ['pending', tr('Chờ chấm', 'Pending'), pendingWebCourseCount],
+                    ['all', tr('Tất cả', 'All'), webCourseHomeworks.length],
+                    [
+                      'graded',
+                      tr('Đã chấm', 'Graded'),
+                      webCourseHomeworks.filter((h) => h.status === 'graded').length,
+                    ],
+                    [
+                      'revision_requested',
+                      tr('Cần sửa', 'Revision'),
+                      webCourseHomeworks.filter((h) => h.status === 'revision_requested').length,
+                    ],
+                  ] as const
+                ).map(([key, label, count]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    data-testid={`web-status-filter-${key}`}
+                    onClick={() => setWebStatusFilter(key)}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition-colors ${
+                      webStatusFilter === key
+                        ? 'border-red-800 bg-red-800 text-white'
+                        : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
+                    }`}
+                  >
+                    <span>{label}</span>
+                    <span
+                      className={`rounded-full px-1.5 py-0.2 text-[10px] ${
+                        webStatusFilter === key
+                          ? 'bg-white/20 text-white'
+                          : 'bg-stone-200 text-stone-700'
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  </button>
+                ))}
+              </div>
+
+              {filteredWebCourseHomeworks.length === 0 ? (
+                <div
+                  data-testid="web-course-homeworks-empty"
+                  className="rounded-xl border border-dashed border-stone-200 bg-stone-50 p-8 text-center text-xs text-stone-500"
+                >
+                  {tr(
+                    'Chưa có bài nộp nào trong mục này.',
+                    'No web-course submissions match this filter.'
+                  )}
+                </div>
+              ) : (
+                <div className="divide-y divide-stone-100 rounded-xl border border-stone-200 bg-white">
+                  {filteredWebCourseHomeworks.map((hw) => {
+                    const cid = String(hw.course_id || '').trim().toLowerCase();
+                    const courseLabel =
+                      CANONICAL_IZTEACH_COURSE_TITLES[cid]?.shortTitle ||
+                      tr('Khóa học Web', 'Web Course');
+                    const attCount = Array.isArray(hw.attachments)
+                      ? hw.attachments.filter((a) => Boolean(a?.fileUrl || a?.cdnUrl)).length
+                      : hw.file_url
+                      ? 1
+                      : 0;
+                    const wbText =
+                      hw.workbook_answers && typeof hw.workbook_answers === 'object'
+                        ? String((hw.workbook_answers as Record<string, unknown>).textAnswer || '')
+                        : '';
+                    const notePreview = (wbText || hw.student_note || '').trim();
+                    return (
+                      <div
+                        key={hw.id}
+                        data-testid={`web-hw-row-${hw.id}`}
+                        className="flex flex-col justify-between gap-3 p-3 sm:flex-row sm:items-center"
+                      >
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-display text-xs font-extrabold text-stone-900 sm:text-sm">
+                              {hw.student_name || hw.student_email}
+                            </span>
+                            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
+                              {courseLabel} · {tr('Bài', 'L')} {hw.lesson_num}
+                            </span>
+                            {hw.status === 'graded' ? (
+                              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-900">
+                                {tr('Đã chấm:', 'Graded:')} {hw.score ?? 10}/10
+                              </span>
+                            ) : hw.status === 'revision_requested' ? (
+                              <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-extrabold text-red-900">
+                                {tr('Cần sửa', 'Revision')}
+                              </span>
+                            ) : (
+                              <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-extrabold text-blue-900">
+                                {tr('Chờ chấm', 'Pending')}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs font-semibold text-stone-700">{hw.lesson_title}</p>
+                          {notePreview && (
+                            <p className="line-clamp-2 text-[11px] text-stone-600">{notePreview}</p>
+                          )}
+                          <p className="text-[10.5px] text-stone-400">
+                            {formatChatTimestamp(hw.submitted_at)}
+                            {attCount > 0 ? ` · ${attCount} ${tr('tệp đính kèm', 'attachment(s)')}` : ''}
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          data-testid={`grade-web-hw-btn-${hw.id}`}
+                          onClick={() =>
+                            setGradingPopupState({
+                              open: true,
+                              homework: hw,
+                              unsubmittedContext: null,
+                              orderedSiblings: [],
+                            })
+                          }
+                          className="inline-flex min-h-[36px] shrink-0 items-center justify-center rounded-xl bg-red-800 px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs hover:bg-red-900"
+                        >
+                          {hw.status === 'graded'
+                            ? tr('Xem / Sửa điểm', 'View / Edit Grade')
+                            : tr('Chấm bài', 'Grade')}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ) : !effectiveClassId ? (
             <div className="rounded-2xl border border-stone-200 bg-white p-10 text-center text-sm text-stone-500">
               <GraduationCap className="mx-auto mb-2 h-8 w-8 text-stone-300" />
               {tr('Chưa có lớp học được phân công.', 'No classes assigned yet.')}

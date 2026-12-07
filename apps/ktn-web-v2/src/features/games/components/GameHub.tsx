@@ -30,6 +30,7 @@ import { ArenaLeaderboardPanel } from './arena/ArenaLeaderboardPanel';
 import { WordCrushPvPArena } from './arena/WordCrushPvPArena';
 import { MascotCheerDuo } from './common/CheeringMascotRig';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { isThienThuEnabled } from '@/lib/featureFlags';
 import { useI18n } from '@/i18n';
 import type { GameModeId, GameModeMeta } from '../types/game.types';
 import type { ArenaProfile, DifficultyTier } from '../arena/types';
@@ -522,6 +523,61 @@ export const GameHub: React.FC<GameHubProps> = ({
               <p className="mt-1.5 truncate text-[11px] font-medium text-stone-600">{tierCfg.subtitleVi}</p>
             </section>
           </div>
+
+          {/* Featured 3D Adventure Pilot Card (Local-only pilot unless VITE_ENABLE_THIEN_THU=true) */}
+          {isThienThuEnabled() && (
+            <section
+              data-testid="thien-thu-pilot-banner"
+              className="relative overflow-hidden rounded-2xl border-2 border-amber-400/80 bg-gradient-to-r from-[#0F2933] via-[#134E4A] to-[#7C2D12] p-3 text-white shadow-md sm:rounded-3xl sm:p-4"
+            >
+              <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-300 px-2.5 py-0.5 text-[10px] font-black text-slate-950">
+                      <Sparkles className="h-3 w-3 shrink-0" />
+                      {tr('Trải Nghiệm 3D Mới · Bản Chơi Thử', 'New 3D Adventure · Pilot')}
+                    </span>
+                    <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold text-amber-100">
+                      {tr('Nước · Đất · Trời', 'Water · Land · Sky')}
+                    </span>
+                  </div>
+                  <h2 className="mt-1.5 font-display text-sm font-black text-amber-100 sm:text-base">
+                    {tr(
+                      'Hành Trình Giữ Chữ 3D — Ngọn Đèn Thiên Thư',
+                      'Guardian of Hanzi 3D — Celestial Lamp'
+                    )}
+                  </h2>
+                  <p className="mt-0.5 text-[11px] leading-snug font-medium text-teal-100/90 sm:text-xs">
+                    {tr(
+                      'Chèo Thuyền Hoa Sen, lái Xe Hươu Gỗ qua cầu gãy và cưỡi Bạch Hạc vớt bộ thủ, đúc chữ giữ sáng xóm làng!',
+                      'Steer a Lotus Boat, drive a Wooden Deer Cart, and soar on a White Crane to craft Hanzi and protect villages!'
+                    )}
+                  </p>
+                </div>
+
+                <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
+                  <button
+                    type="button"
+                    data-testid="open-thien-thu-museum-btn"
+                    onClick={() => navigate('/bao-tang-thien-thu')}
+                    className="inline-flex min-h-[38px] w-full shrink-0 items-center justify-center gap-1.5 rounded-xl border border-amber-300/60 bg-white/10 px-3 py-1.5 text-xs font-extrabold whitespace-nowrap text-amber-100 transition hover:bg-white/20 active:scale-95 sm:w-auto"
+                  >
+                    <span>🏺 {tr('Cổ Vật & Chữ 3D', '3D Artifacts')}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="play-btn-thien-thu"
+                    onClick={() => onSelectGame('thien-thu', selectedLevelId)}
+                    className="inline-flex min-h-[38px] w-full shrink-0 items-center justify-center gap-1.5 rounded-xl bg-amber-400 px-3.5 py-1.5 text-xs font-black whitespace-nowrap text-slate-950 shadow-md transition hover:bg-amber-300 active:scale-95 sm:w-auto"
+                  >
+                    <Play className="h-3.5 w-3.5 fill-slate-950" />
+                    <span>{tr('Khám phá 3D ngay', 'Explore 3D Now')}</span>
+                  </button>
+                </div>
+              </div>
+            </section>
+          )}
 
           {/* Animated Mascot Companion Banner */}
           <MascotCheerDuo

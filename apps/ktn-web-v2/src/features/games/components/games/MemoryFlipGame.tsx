@@ -16,7 +16,8 @@ import { playSfx, playComboSfx, speakChinese } from '../../services/audioService
 import { STAGE_MEMORY_BG_IMG } from '../../assets/stageArtAssets';
 import { MascotCheerDuo } from '../common/CheeringMascotRig';
 import { getDifficultyConfig } from '../../arena/difficultyEngine';
-import { recordSoloArenaSession } from '../../arena/arenaClient';
+import { recordSoloArenaSession, startSoloArenaSession } from '../../arena/arenaClient';
+import { useAuthStore } from '@/stores/useAuthStore';
 import type { GameWord, GameSessionResult } from '../../types/game.types';
 import type { DifficultyTier, ScoreBreakdown } from '../../arena/types';
 
@@ -59,6 +60,7 @@ export const MemoryFlipGame: React.FC<MemoryFlipGameProps> = ({
   onArenaComplete,
 }) => {
   const tierCfg = getDifficultyConfig(difficultyTier);
+  const user = useAuthStore((s) => s.user);
   const { lang, isEn, tr } = useI18n();
   const langRef = useRef(lang);
   langRef.current = lang;
@@ -74,12 +76,18 @@ export const MemoryFlipGame: React.FC<MemoryFlipGameProps> = ({
   const [floatingBadge, setFloatingBadge] = useState<FloatingBadgeState | null>(null);
   const [result, setResult] = useState<GameSessionResult | null>(null);
   const [arenaBreakdown, setArenaBreakdown] = useState<ScoreBreakdown | null>(null);
+  const arenaRecordedRef = useRef(false);
+  const arenaSessionIdRef = useRef<string | null>(null);
+  const arenaSessionTokenRef = useRef(0);
 
   useEffect(() => {
     if (!result) {
+      arenaRecordedRef.current = false;
       setArenaBreakdown(null);
       return;
     }
+    if (arenaRecordedRef.current) return;
+    arenaRecordedRef.current = true;
     let cancelled = false;
     recordSoloArenaSession({
       mode: 'memory-flip',
@@ -89,6 +97,8 @@ export const MemoryFlipGame: React.FC<MemoryFlipGameProps> = ({
       accuracy: result.accuracy,
       bestCombo: result.streakBest || 0,
       durationMs: result.timeSpentSeconds * 1000,
+      sessionId: arenaSessionIdRef.current,
+      user: user ? { email: user.email, name: user.name, classCode: user.classCode } : undefined,
     }).then((res) => {
       if (!cancelled) {
         setArenaBreakdown(res.breakdown);
@@ -98,7 +108,7 @@ export const MemoryFlipGame: React.FC<MemoryFlipGameProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [result, difficultyTier, levelId, onArenaComplete]);
+  }, [result, difficultyTier, levelId, onArenaComplete, user]);
 
   const PAIR_COUNT = 6; // 12 cards total, ideal for both mobile and desktop
   const pairCountRef = useRef<number>(PAIR_COUNT);
@@ -190,7 +200,19 @@ export const MemoryFlipGame: React.FC<MemoryFlipGameProps> = ({
     setBurstWordId(null);
     setFloatingBadge(null);
     setResult(null);
-  }, [levelId, clearAllTimeouts]);
+    arenaRecordedRef.current = false;
+    arenaSessionIdRef.current = null;
+    const token = ++arenaSessionTokenRef.current;
+    startSoloArenaSession({
+      mode: 'memory-flip',
+      difficulty: difficultyTier,
+      levelId,
+    }).then((sid) => {
+      if (arenaSessionTokenRef.current === token) {
+        arenaSessionIdRef.current = sid;
+      }
+    });
+  }, [levelId, difficultyTier, clearAllTimeouts]);
 
   useEffect(() => {
     initGame();

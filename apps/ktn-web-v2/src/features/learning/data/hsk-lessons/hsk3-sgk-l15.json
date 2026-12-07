@@ -1,0 +1,1790 @@
+{
+  "key": "sgk:6b0300000000000000000003:15",
+  "courseId": "6b0300000000000000000003",
+  "lessonNum": 15,
+  "overlay": {
+    "key": "sgk:6b0300000000000000000003:15",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 15,
+    "documentMode": "sgk",
+    "titleVi": "SGK Bài 15: 我是半个南京人 — Em cũng là một nửa người Nam Kinh",
+    "pages": [
+      {
+        "pdfPage": 146,
+        "printedPage": 134,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.134 · Bài khoá 1 & Từ mới 1",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 95.6
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l15-sgk-bk1",
+            "label": "Nghe Bài khoá 1",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 29.1
+            },
+            "trackMatch": "15-1.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l15-sgk-tm1",
+            "label": "Nghe Từ mới 1",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 54.77
+            },
+            "trackMatch": "15-2.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l15-bk1-l1",
+            "trackMatch": "15-1.mp3",
+            "startSec": 0.59,
+            "endSec": 2.76,
+            "rect": {
+              "x": 12.92,
+              "y": 36.11,
+              "w": 29.21,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "您搬到蓝天小区一段时",
+            "pinyin": "nín bān dào lán tiān xiǎo qū yī duàn shí",
+            "textVi": "Dương Đồng Lạc: Chị đã chuyển đến khu dân cư Lam Thiên được một thời gian rồi, chị thấy ở đó thế nào?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk1-l2",
+            "trackMatch": "15-1.mp3",
+            "startSec": 2.76,
+            "endSec": 4.44,
+            "rect": {
+              "x": 14.38,
+              "y": 38.56,
+              "w": 25.8,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "间了。觉得怎么样?",
+            "pinyin": "jiān le 。 jué de zěn me yàng ?",
+            "textVi": "Dương Đồng Lạc: Chị đã chuyển đến khu dân cư Lam Thiên được một thời gian rồi, chị thấy ở đó thế nào?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk1-l3",
+            "trackMatch": "15-1.mp3",
+            "startSec": 5.98,
+            "endSec": 8.18,
+            "rect": {
+              "x": 13.01,
+              "y": 43.23,
+              "w": 29.21,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "小区环境挺好的。附近",
+            "pinyin": "xiǎo qū huán jìng tǐng hǎo de 。 fù jìn",
+            "textVi": "Vương Nhất Tuyết: Môi trường xung quanh khá tốt, mua sắm cũng rất tiện lợi, qua đường là có ngay một cái siêu thị.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk1-l4",
+            "trackMatch": "15-1.mp3",
+            "startSec": 8.18,
+            "endSec": 10.52,
+            "rect": {
+              "x": 13.01,
+              "y": 45.75,
+              "w": 29.12,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "买东西也很方便。过马",
+            "pinyin": "mǎi dōng xī yě hěn fāng biàn 。 guò mǎ",
+            "textVi": "Vương Nhất Tuyết: Môi trường xung quanh khá tốt, mua sắm cũng rất tiện lợi, qua đường là có ngay một cái siêu thị.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk1-l5",
+            "trackMatch": "15-1.mp3",
+            "startSec": 10.52,
+            "endSec": 13.22,
+            "rect": {
+              "x": 13.01,
+              "y": 48.27,
+              "w": 19.35,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "路就是超市。平",
+            "pinyin": "lù jiù shì chāo shì 。 píng",
+            "textVi": "Vương Nhất Tuyết: Môi trường xung quanh khá tốt, mua sắm cũng rất tiện lợi, qua đường là có ngay một cái siêu thị.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk1-l6",
+            "trackMatch": "15-1.mp3",
+            "startSec": 13.22,
+            "endSec": 17.0,
+            "rect": {
+              "x": 13.19,
+              "y": 52.8,
+              "w": 27.59,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "时孩子们在哪玩?小",
+            "pinyin": "shí hái zi men zài nǎ wán ? xiǎo",
+            "textVi": "Vương Nhất Tuyết: Môi trường xung quanh khá tốt, mua sắm cũng rất tiện lợi, qua đường là có ngay một cái siêu thị.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk1-l7",
+            "trackMatch": "15-1.mp3",
+            "startSec": 17.0,
+            "endSec": 19.3,
+            "rect": {
+              "x": 13.1,
+              "y": 57.4,
+              "w": 29.12,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "区里有很多树。孩子们",
+            "pinyin": "qū lǐ yǒu hěn duō shù 。 hái zi men",
+            "textVi": "Dương Đồng Lạc: Bọn trẻ thường chơi ở đâu vậy chị?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk1-l8",
+            "trackMatch": "15-1.mp3",
+            "startSec": 19.3,
+            "endSec": 21.32,
+            "rect": {
+              "x": 14.38,
+              "y": 59.92,
+              "w": 27.68,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "放学后就在树下做游戏",
+            "pinyin": "fàng xué hòu jiù zài shù xià zuò yóu xì",
+            "textVi": "Dương Đồng Lạc: Bọn trẻ thường chơi ở đâu vậy chị?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk1-l9",
+            "trackMatch": "15-1.mp3",
+            "startSec": 21.32,
+            "endSec": 23.34,
+            "rect": {
+              "x": 14.47,
+              "y": 62.44,
+              "w": 25.98,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "你想买房子吗?",
+            "pinyin": "nǐ xiǎng mǎi fáng zi ma ?",
+            "textVi": "Dương Đồng Lạc: Bọn trẻ thường chơi ở đâu vậy chị?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk1-l10",
+            "trackMatch": "15-1.mp3",
+            "startSec": 24.52,
+            "endSec": 27.34,
+            "rect": {
+              "x": 12.92,
+              "y": 67.04,
+              "w": 29.29,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "是。我想买一个大房子。",
+            "pinyin": "shì 。 wǒ xiǎng mǎi yí gè dà fáng zi 。",
+            "textVi": "Vương Nhất Tuyết: Trong khu dân cư có rất nhiều cây xanh, nên sau giờ học, lũ trẻ thường chơi trò chơi dưới gốc cây. Em muốn mua nhà à?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk1-l11",
+            "trackMatch": "15-1.mp3",
+            "startSec": 27.8,
+            "endSec": 29.62,
+            "rect": {
+              "x": 14.47,
+              "y": 69.57,
+              "w": 27.68,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "让我爸妈过来跟我一",
+            "pinyin": "ràng wǒ bà mā guò lái gēn wǒ yī",
+            "textVi": "Vương Nhất Tuyết: Trong khu dân cư có rất nhiều cây xanh, nên sau giờ học, lũ trẻ thường chơi trò chơi dưới gốc cây. Em muốn mua nhà à?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk1-l12",
+            "trackMatch": "15-1.mp3",
+            "startSec": 29.62,
+            "endSec": 30.52,
+            "rect": {
+              "x": 14.47,
+              "y": 72.15,
+              "w": 12.54,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "起居住。",
+            "pinyin": "qǐ jū zhù 。",
+            "textVi": "Vương Nhất Tuyết: Trong khu dân cư có rất nhiều cây xanh, nên sau giờ học, lũ trẻ thường chơi trò chơi dưới gốc cây. Em muốn mua nhà à?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk1-l13",
+            "trackMatch": "15-1.mp3",
+            "startSec": 31.3,
+            "endSec": 33.42,
+            "rect": {
+              "x": 14.56,
+              "y": 76.62,
+              "w": 27.14,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "蓝天小区的老人挺多的",
+            "pinyin": "lán tiān xiǎo qū de lǎo rén tǐng duō de",
+            "textVi": "Dương Đồng Lạc: Vâng, em muốn mua một căn nhà lớn chút để đón bố mẹ qua ở cùng em.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk1-l14",
+            "trackMatch": "15-1.mp3",
+            "startSec": 33.42,
+            "endSec": 35.4,
+            "rect": {
+              "x": 14.65,
+              "y": 79.21,
+              "w": 27.5,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "这几年小区根据他",
+            "pinyin": "zhè jǐ nián xiǎo qū gēn jù tā",
+            "textVi": "Dương Đồng Lạc: Vâng, em muốn mua một căn nhà lớn chút để đón bố mẹ qua ở cùng em.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk1-l15",
+            "trackMatch": "15-1.mp3",
+            "startSec": 35.4,
+            "endSec": 37.28,
+            "rect": {
+              "x": 14.56,
+              "y": 81.66,
+              "w": 27.23,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "们的需要有了很多变",
+            "pinyin": "men de xū yào yǒu le hěn duō biàn",
+            "textVi": "Dương Đồng Lạc: Vâng, em muốn mua một căn nhà lớn chút để đón bố mẹ qua ở cùng em.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk1-l16",
+            "trackMatch": "15-1.mp3",
+            "startSec": 37.28,
+            "endSec": 39.24,
+            "rect": {
+              "x": 14.83,
+              "y": 84.44,
+              "w": 6.89,
+              "h": 1.95
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "化。真",
+            "pinyin": "huà 。 zhēn",
+            "textVi": "Dương Đồng Lạc: Vâng, em muốn mua một căn nhà lớn chút để đón bố mẹ qua ở cùng em.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk1-l17",
+            "trackMatch": "15-1.mp3",
+            "startSec": 39.24,
+            "endSec": 41.9,
+            "rect": {
+              "x": 13.54,
+              "y": 88.72,
+              "w": 29.12,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "不错。过几天我去蓝天",
+            "pinyin": "bù cuò 。 guò jǐ tiān wǒ qù lán tiān",
+            "textVi": "Dương Đồng Lạc: Vâng, em muốn mua một căn nhà lớn chút để đón bố mẹ qua ở cùng em.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk1-l18",
+            "trackMatch": "15-1.mp3",
+            "startSec": 41.9,
+            "endSec": 42.66,
+            "rect": {
+              "x": 14.83,
+              "y": 91.37,
+              "w": 14.96,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "小区看看。",
+            "pinyin": "xiǎo qū kàn kàn 。",
+            "textVi": "Dương Đồng Lạc: Vâng, em muốn mua một căn nhà lớn chút để đón bố mẹ qua ở cùng em.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm1-w1",
+            "trackMatch": "15-2.mp3",
+            "startSec": 0.58,
+            "endSec": 1.22,
+            "rect": {
+              "x": 44.62,
+              "y": 57.97,
+              "w": 48.58,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "蓝",
+            "pinyin": "lán",
+            "textVi": "tính. màu xanh lam, xanh dương",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm1-w2",
+            "trackMatch": "15-2.mp3",
+            "startSec": 1.62,
+            "endSec": 2.21,
+            "rect": {
+              "x": 44.62,
+              "y": 60.43,
+              "w": 48.58,
+              "h": 2.46
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "蓝",
+            "pinyin": "lán",
+            "textVi": "tính. màu xanh lam, xanh dương",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm1-w3",
+            "trackMatch": "15-2.mp3",
+            "startSec": 2.64,
+            "endSec": 3.95,
+            "rect": {
+              "x": 44.62,
+              "y": 63.14,
+              "w": 48.58,
+              "h": 2.27
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "附近",
+            "pinyin": "fù jìn",
+            "textVi": "dt. gần đó, lân cận",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm1-w4",
+            "trackMatch": "15-2.mp3",
+            "startSec": 4.45,
+            "endSec": 5.29,
+            "rect": {
+              "x": 44.62,
+              "y": 65.66,
+              "w": 48.58,
+              "h": 2.84
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "附近",
+            "pinyin": "fù jìn",
+            "textVi": "dt. gần đó, lân cận",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm1-w5",
+            "trackMatch": "15-2.mp3",
+            "startSec": 5.67,
+            "endSec": 11.19,
+            "rect": {
+              "x": 44.62,
+              "y": 68.75,
+              "w": 48.58,
+              "h": 2.02
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "放学",
+            "pinyin": "fàng xué",
+            "textVi": "đgt. tan học",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm1-w6",
+            "trackMatch": "15-2.mp3",
+            "startSec": 11.48,
+            "endSec": 12.53,
+            "rect": {
+              "x": 44.62,
+              "y": 71.01,
+              "w": 48.58,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "放学",
+            "pinyin": "fàng xué",
+            "textVi": "đgt. tan học",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm1-w7",
+            "trackMatch": "15-2.mp3",
+            "startSec": 12.82,
+            "endSec": 13.72,
+            "rect": {
+              "x": 44.62,
+              "y": 73.47,
+              "w": 48.58,
+              "h": 3.47
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "游戏",
+            "pinyin": "yóu xì",
+            "textVi": "dt. trò chơi",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm1-w8",
+            "trackMatch": "15-2.mp3",
+            "startSec": 14.09,
+            "endSec": 15.0,
+            "rect": {
+              "x": 44.62,
+              "y": 77.19,
+              "w": 48.58,
+              "h": 3.34
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "游戏",
+            "pinyin": "yóu xì",
+            "textVi": "dt. trò chơi",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm1-w9",
+            "trackMatch": "15-2.mp3",
+            "startSec": 15.34,
+            "endSec": 16.25,
+            "rect": {
+              "x": 44.62,
+              "y": 80.78,
+              "w": 48.58,
+              "h": 3.09
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "老人",
+            "pinyin": "lǎo rén",
+            "textVi": "dt. người già",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm1-w10",
+            "trackMatch": "15-2.mp3",
+            "startSec": 16.55,
+            "endSec": 17.39,
+            "rect": {
+              "x": 44.62,
+              "y": 84.12,
+              "w": 48.58,
+              "h": 3.28
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "老人",
+            "pinyin": "lǎo rén",
+            "textVi": "dt. người già",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm1-w11",
+            "trackMatch": "15-2.mp3",
+            "startSec": 17.67,
+            "endSec": 18.55,
+            "rect": {
+              "x": 44.62,
+              "y": 87.65,
+              "w": 48.58,
+              "h": 2.65
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "根据",
+            "pinyin": "gēn jù",
+            "textVi": "giới./đgt. căn cứ vào, dựa vào",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm1-w12",
+            "trackMatch": "15-2.mp3",
+            "startSec": 18.95,
+            "endSec": 20.93,
+            "rect": {
+              "x": 44.62,
+              "y": 90.55,
+              "w": 48.58,
+              "h": 3.28
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "根据",
+            "pinyin": "gēn jù",
+            "textVi": "giới./đgt. căn cứ vào, dựa vào",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 148,
+        "printedPage": 136,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.136 · Bài khoá 2 & Từ mới 2",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l15-sgk-bk2",
+            "label": "Nghe Bài khoá 2",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 5.5
+            },
+            "trackMatch": "15-3.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l15-sgk-tm2",
+            "label": "Nghe Từ mới 2",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 29.76
+            },
+            "trackMatch": "15-4.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l15-bk2-l1",
+            "trackMatch": "15-3.mp3",
+            "startSec": 0.76,
+            "endSec": 2.58,
+            "rect": {
+              "x": 14.21,
+              "y": 8.44,
+              "w": 26.61,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "假期我想去南京旅游",
+            "pinyin": "jià qī wǒ xiǎng qù nán jīng lǚ yóu",
+            "textVi": "Vương Nhất Tuyết: Trong khu dân cư Lam Thiên có rất nhiều người lớn tuổi, mấy năm gần đây khu vực này đã thực hiện nhiều thay đổi để phù hợp với nhu cầu của họ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk2-l2",
+            "trackMatch": "15-3.mp3",
+            "startSec": 2.58,
+            "endSec": 4.94,
+            "rect": {
+              "x": 14.3,
+              "y": 10.96,
+              "w": 25.98,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "但是我不太了解那",
+            "pinyin": "dàn shì wǒ bú tài liǎo jiě nà",
+            "textVi": "Vương Nhất Tuyết: Trong khu dân cư Lam Thiên có rất nhiều người lớn tuổi, mấy năm gần đây khu vực này đã thực hiện nhiều thay đổi để phù hợp với nhu cầu của họ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk2-l3",
+            "trackMatch": "15-3.mp3",
+            "startSec": 4.94,
+            "endSec": 7.38,
+            "rect": {
+              "x": 14.3,
+              "y": 15.5,
+              "w": 26.52,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "里。我虽然不是南京人",
+            "pinyin": "lǐ 。 wǒ suī rán bú shì nán jīng rén",
+            "textVi": "Dương Đồng Lạc: Thật tuyệt! Vài ngày nữa em sẽ đến khu dân cư Lam Thiên xem thử.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk2-l4",
+            "trackMatch": "15-3.mp3",
+            "startSec": 7.38,
+            "endSec": 9.52,
+            "rect": {
+              "x": 14.47,
+              "y": 18.08,
+              "w": 27.77,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "可是我是在南京上",
+            "pinyin": "kě shì wǒ shì zài Nán jīng shàng",
+            "textVi": "Dương Đồng Lạc: Thật tuyệt! Vài ngày nữa em sẽ đến khu dân cư Lam Thiên xem thử.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk2-l5",
+            "trackMatch": "15-3.mp3",
+            "startSec": 9.52,
+            "endSec": 11.96,
+            "rect": {
+              "x": 13.19,
+              "y": 20.6,
+              "w": 29.56,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "的大学,可以说是半个",
+            "pinyin": "de dà xué , kě yǐ shuō shì bàn gè",
+            "textVi": "Dương Đồng Lạc: Thật tuyệt! Vài ngày nữa em sẽ đến khu dân cư Lam Thiên xem thử.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk2-l6",
+            "trackMatch": "15-3.mp3",
+            "startSec": 11.96,
+            "endSec": 12.66,
+            "rect": {
+              "x": 13.19,
+              "y": 23.19,
+              "w": 11.19,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "南京人。",
+            "pinyin": "nán jīng rén 。",
+            "textVi": "Dương Đồng Lạc: Thật tuyệt! Vài ngày nữa em sẽ đến khu dân cư Lam Thiên xem thử.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk2-l7",
+            "trackMatch": "15-3.mp3",
+            "startSec": 12.94,
+            "endSec": 15.27,
+            "rect": {
+              "x": 13.19,
+              "y": 27.66,
+              "w": 29.47,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "太好了,一块给我介绍一",
+            "pinyin": "tài hǎo le , yī kuài gěi wǒ jiè shào yī",
+            "textVi": "Vương Nhất Tuyết: Kì nghỉ này chị muốn đi Nam Kinh du lịch, nhưng chị không biết nhiều về nơi đó.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk2-l8",
+            "trackMatch": "15-3.mp3",
+            "startSec": 15.27,
+            "endSec": 15.98,
+            "rect": {
+              "x": 14.38,
+              "y": 30.25,
+              "w": 15.14,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "下南京吧。",
+            "pinyin": "xià nán jīng ba 。",
+            "textVi": "Vương Nhất Tuyết: Kì nghỉ này chị muốn đi Nam Kinh du lịch, nhưng chị không biết nhiều về nơi đó.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk2-l9",
+            "trackMatch": "15-3.mp3",
+            "startSec": 16.56,
+            "endSec": 18.96,
+            "rect": {
+              "x": 13.19,
+              "y": 34.72,
+              "w": 29.47,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "南京有2000年以上",
+            "pinyin": "nán jīng yǒu 2000 nián yǐ shàng",
+            "textVi": "Dương Đồng Lạc: Mặc dù em không phải người Nam Kinh, nhưng em đã học đại học ở đó, có thể coi là một nửa người Nam Kinh.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk2-l10",
+            "trackMatch": "15-3.mp3",
+            "startSec": 18.96,
+            "endSec": 21.86,
+            "rect": {
+              "x": 14.3,
+              "y": 37.3,
+              "w": 28.22,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "的历史,有老城、老街",
+            "pinyin": "de lì shǐ , yǒu lǎo chéng 、 lǎo jiē",
+            "textVi": "Dương Đồng Lạc: Mặc dù em không phải người Nam Kinh, nhưng em đã học đại học ở đó, có thể coi là một nửa người Nam Kinh.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk2-l11",
+            "trackMatch": "15-3.mp3",
+            "startSec": 21.86,
+            "endSec": 24.14,
+            "rect": {
+              "x": 14.3,
+              "y": 39.82,
+              "w": 28.22,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "还有很多有名的景点。",
+            "pinyin": "hái yǒu hěn duō yǒu míng de jǐng diǎn 。",
+            "textVi": "Dương Đồng Lạc: Mặc dù em không phải người Nam Kinh, nhưng em đã học đại học ở đó, có thể coi là một nửa người Nam Kinh.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk2-l12",
+            "trackMatch": "15-3.mp3",
+            "startSec": 24.76,
+            "endSec": 26.5,
+            "rect": {
+              "x": 14.3,
+              "y": 42.34,
+              "w": 27.32,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "每年去旅游的游客特",
+            "pinyin": "měi nián qù lǚ yóu de yóu kè tè",
+            "textVi": "Dương Đồng Lạc: Mặc dù em không phải người Nam Kinh, nhưng em đã học đại học ở đó, có thể coi là một nửa người Nam Kinh.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk2-l13",
+            "trackMatch": "15-3.mp3",
+            "startSec": 26.5,
+            "endSec": 29.69,
+            "rect": {
+              "x": 13.1,
+              "y": 46.88,
+              "w": 29.83,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "别多。除了这些以外,你",
+            "pinyin": "bié duō 。 chú le zhè xiē yǐ wài , nǐ",
+            "textVi": "Dương Đồng Lạc: Mặc dù em không phải người Nam Kinh, nhưng em đã học đại học ở đó, có thể coi là một nửa người Nam Kinh.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk2-l14",
+            "trackMatch": "15-3.mp3",
+            "startSec": 29.69,
+            "endSec": 31.46,
+            "rect": {
+              "x": 14.38,
+              "y": 49.4,
+              "w": 27.86,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "再告诉我一些外地人",
+            "pinyin": "zài gào sù wǒ yī xiē wài dì rén",
+            "textVi": "Dương Đồng Lạc: Mặc dù em không phải người Nam Kinh, nhưng em đã học đại học ở đó, có thể coi là một nửa người Nam Kinh.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk2-l15",
+            "trackMatch": "15-3.mp3",
+            "startSec": 31.46,
+            "endSec": 32.39,
+            "rect": {
+              "x": 14.38,
+              "y": 51.98,
+              "w": 15.14,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "不知道的地方",
+            "pinyin": "bù zhī dào de dì fāng",
+            "textVi": "Dương Đồng Lạc: Mặc dù em không phải người Nam Kinh, nhưng em đã học đại học ở đó, có thể coi là một nửa người Nam Kinh.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk2-l16",
+            "trackMatch": "15-3.mp3",
+            "startSec": 32.39,
+            "endSec": 35.52,
+            "rect": {
+              "x": 13.19,
+              "y": 56.46,
+              "w": 29.65,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "那太多了,我得一点",
+            "pinyin": "nà tài duō le , wǒ děi yì diǎn",
+            "textVi": "Vương Nhất Tuyết: Tốt quá! Em kể thêm cho chị nghe về Nam Kinh đi. Dương Đồng Lạc: Nam Kinh có lịch sử hơn 2000 năm, có thành cổ, phố cổ và rất nhiều địa danh nổi tiếng, hằng năm có rất nhiều du khách đến đây du lịch.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk2-l17",
+            "trackMatch": "15-3.mp3",
+            "startSec": 35.52,
+            "endSec": 36.94,
+            "rect": {
+              "x": 14.38,
+              "y": 59.04,
+              "w": 17.83,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "一点给您讲。",
+            "pinyin": "yì diǎn gěi nín jiǎng 。",
+            "textVi": "Vương Nhất Tuyết: Tốt quá! Em kể thêm cho chị nghe về Nam Kinh đi. Dương Đồng Lạc: Nam Kinh có lịch sử hơn 2000 năm, có thành cổ, phố cổ và rất nhiều địa danh nổi tiếng, hằng năm có rất nhiều du khách đến đây du lịch.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk2-l18",
+            "trackMatch": "15-3.mp3",
+            "startSec": 37.48,
+            "endSec": 40.18,
+            "rect": {
+              "x": 14.3,
+              "y": 63.58,
+              "w": 28.13,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "行,下班后我请你吃晚",
+            "pinyin": "xíng , xià bān hòu wǒ qǐng nǐ chī wǎn",
+            "textVi": "Vương Nhất Tuyết: Ngoài những điểm du lịch trên, em nói cho chị thêm một vài nơi mà người nơi khác không biết đi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk2-l19",
+            "trackMatch": "15-3.mp3",
+            "startSec": 40.18,
+            "endSec": 41.86,
+            "rect": {
+              "x": 14.47,
+              "y": 66.16,
+              "w": 25.89,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "饭,咱们边吃边聊。",
+            "pinyin": "fàn , zán men biān chī biān liáo 。",
+            "textVi": "Vương Nhất Tuyết: Ngoài những điểm du lịch trên, em nói cho chị thêm một vài nơi mà người nơi khác không biết đi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm2-w1",
+            "trackMatch": "15-4.mp3",
+            "startSec": 0.6,
+            "endSec": 1.62,
+            "rect": {
+              "x": 45.51,
+              "y": 32.96,
+              "w": 47.68,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "了解",
+            "pinyin": "liǎo jiě",
+            "textVi": "đgt. hiểu, hiểu rõ, tìm hiểu",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm2-w2",
+            "trackMatch": "15-4.mp3",
+            "startSec": 1.96,
+            "endSec": 5.32,
+            "rect": {
+              "x": 45.51,
+              "y": 35.41,
+              "w": 47.68,
+              "h": 2.33
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "以上",
+            "pinyin": "yǐ shàng",
+            "textVi": "dt. trở lên, trên",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm2-w3",
+            "trackMatch": "15-4.mp3",
+            "startSec": 5.68,
+            "endSec": 7.65,
+            "rect": {
+              "x": 45.51,
+              "y": 38.0,
+              "w": 47.68,
+              "h": 2.65
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "以上",
+            "pinyin": "yǐ shàng",
+            "textVi": "dt. trở lên, trên",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm2-w4",
+            "trackMatch": "15-4.mp3",
+            "startSec": 7.99,
+            "endSec": 10.21,
+            "rect": {
+              "x": 45.51,
+              "y": 40.89,
+              "w": 47.68,
+              "h": 2.65
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "有名",
+            "pinyin": "yǒu míng",
+            "textVi": "tính. nổi tiếng, có tiếng",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm2-w5",
+            "trackMatch": "15-4.mp3",
+            "startSec": 10.61,
+            "endSec": 11.71,
+            "rect": {
+              "x": 45.51,
+              "y": 43.79,
+              "w": 47.68,
+              "h": 2.71
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "景点",
+            "pinyin": "jǐng diǎn",
+            "textVi": "dt. cảnh điểm, điểm du lịch",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm2-w6",
+            "trackMatch": "15-4.mp3",
+            "startSec": 11.97,
+            "endSec": 14.34,
+            "rect": {
+              "x": 45.51,
+              "y": 46.75,
+              "w": 47.68,
+              "h": 2.14
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "游客",
+            "pinyin": "yóu kè",
+            "textVi": "dt. du khách",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm2-w7",
+            "trackMatch": "15-4.mp3",
+            "startSec": 14.66,
+            "endSec": 15.7,
+            "rect": {
+              "x": 45.51,
+              "y": 49.15,
+              "w": 47.68,
+              "h": 2.33
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "游客",
+            "pinyin": "yóu kè",
+            "textVi": "dt. du khách",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm2-w8",
+            "trackMatch": "15-4.mp3",
+            "startSec": 16.02,
+            "endSec": 16.95,
+            "rect": {
+              "x": 45.51,
+              "y": 51.73,
+              "w": 47.68,
+              "h": 2.58
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "聊",
+            "pinyin": "liáo",
+            "textVi": "đgt. trò chuyện, nói chuyện",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm2-w9",
+            "trackMatch": "15-4.mp3",
+            "startSec": 17.27,
+            "endSec": 19.13,
+            "rect": {
+              "x": 45.51,
+              "y": 54.57,
+              "w": 47.68,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "聊",
+            "pinyin": "liáo",
+            "textVi": "đgt. trò chuyện, nói chuyện",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm2-w10",
+            "trackMatch": "15-4.mp3",
+            "startSec": 19.47,
+            "endSec": 20.13,
+            "rect": {
+              "x": 45.51,
+              "y": 57.03,
+              "w": 47.68,
+              "h": 3.28
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "南京",
+            "pinyin": "Nán jīng",
+            "textVi": "dt riêng. Nam Kinh (thủ phủ của tỉnh Giang Tô, Trung Quốc)",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm2-w11",
+            "trackMatch": "15-4.mp3",
+            "startSec": 20.49,
+            "endSec": 21.32,
+            "rect": {
+              "x": 45.51,
+              "y": 60.55,
+              "w": 47.68,
+              "h": 2.46
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "南京",
+            "pinyin": "Nán jīng",
+            "textVi": "dt riêng. Nam Kinh (thủ phủ của tỉnh Giang Tô, Trung Quốc)",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm2-w12",
+            "trackMatch": "15-4.mp3",
+            "startSec": 21.59,
+            "endSec": 22.36,
+            "rect": {
+              "x": 45.51,
+              "y": 65.66,
+              "w": 47.68,
+              "h": 3.09
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "南京",
+            "pinyin": "Nán jīng",
+            "textVi": "dt riêng. Nam Kinh (thủ phủ của tỉnh Giang Tô, Trung Quốc)",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 150,
+        "printedPage": 138,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.138 · Bài khoá 3 & Từ mới 3",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l15-sgk-bk3",
+            "label": "Nghe Bài khoá 3",
+            "align": "center",
+            "pos": {
+              "x": 34.0,
+              "y": 5.8
+            },
+            "trackMatch": "15-5.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l15-sgk-tm3",
+            "label": "Nghe Từ mới 3",
+            "align": "center",
+            "pos": {
+              "x": 78.0,
+              "y": 7.2
+            },
+            "trackMatch": "15-6.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l15-bk3-l1",
+            "trackMatch": "15-5.mp3",
+            "startSec": 0.59,
+            "endSec": 3.42,
+            "rect": {
+              "x": 14.92,
+              "y": 8.63,
+              "w": 28.94,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "小明,中国有一条大河,",
+            "pinyin": "xiǎo míng , zhōng guó yǒu yī tiáo dà hé ,",
+            "textVi": "Dương Đồng Lạc: Vậy thì nhiều lắm, cái này em phải kể từng chút một cho chị.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk3-l2",
+            "trackMatch": "15-5.mp3",
+            "startSec": 3.82,
+            "endSec": 6.05,
+            "rect": {
+              "x": 15.01,
+              "y": 11.15,
+              "w": 28.85,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "它的名字跟颜色有关系",
+            "pinyin": "tā de míng zì gēn yán sè yǒu guān xì",
+            "textVi": "Dương Đồng Lạc: Vậy thì nhiều lắm, cái này em phải kể từng chút một cho chị.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk3-l3",
+            "trackMatch": "15-5.mp3",
+            "startSec": 6.05,
+            "endSec": 8.27,
+            "rect": {
+              "x": 14.83,
+              "y": 13.8,
+              "w": 23.29,
+              "h": 1.95
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "你知道是什么河吗",
+            "pinyin": "nǐ zhī dào shì shén me hé ma",
+            "textVi": "Dương Đồng Lạc: Vậy thì nhiều lắm, cái này em phải kể từng chút một cho chị.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk3-l4",
+            "trackMatch": "15-5.mp3",
+            "startSec": 8.27,
+            "endSec": 10.88,
+            "rect": {
+              "x": 14.83,
+              "y": 18.34,
+              "w": 20.33,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "我知道,是黄",
+            "pinyin": "wǒ zhī dào , shì huáng",
+            "textVi": "Vương Nhất Tuyết: Được nhé. Sau giờ làm chị sẽ mời em ăn tối, chúng ta có thể vừa ăn vừa trò chuyện nhé. Vương Nhất Tuyết: Tiểu Minh, Trung Quốc có một con sông lớn, tên của nó có liên quan đến màu sắc. Con có biết đó là con sông nào không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk3-l5",
+            "trackMatch": "15-5.mp3",
+            "startSec": 10.88,
+            "endSec": 14.58,
+            "rect": {
+              "x": 14.83,
+              "y": 22.87,
+              "w": 29.83,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "河。你说对了,我再问问",
+            "pinyin": "hé 。 nǐ shuō duì le , wǒ zài wèn wèn",
+            "textVi": "Vương Nhất Tuyết: Được nhé. Sau giờ làm chị sẽ mời em ăn tối, chúng ta có thể vừa ăn vừa trò chuyện nhé. Vương Nhất Tuyết: Tiểu Minh, Trung Quốc có một con sông lớn, tên của nó có liên quan đến màu sắc. Con có biết đó là con sông nào không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk3-l6",
+            "trackMatch": "15-5.mp3",
+            "startSec": 14.58,
+            "endSec": 17.58,
+            "rect": {
+              "x": 14.92,
+              "y": 25.46,
+              "w": 31.18,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "你,你知道它为什么叫黄河",
+            "pinyin": "nǐ , nǐ zhī dào tā wèi shén me jiào huáng hé",
+            "textVi": "Vương Nhất Tuyết: Được nhé. Sau giờ làm chị sẽ mời em ăn tối, chúng ta có thể vừa ăn vừa trò chuyện nhé. Vương Nhất Tuyết: Tiểu Minh, Trung Quốc có một con sông lớn, tên của nó có liên quan đến màu sắc. Con có biết đó là con sông nào không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk3-l7",
+            "trackMatch": "15-5.mp3",
+            "startSec": 17.58,
+            "endSec": 24.89,
+            "rect": {
+              "x": 13.63,
+              "y": 29.8,
+              "w": 72.48,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "吗?因为河水看起来是黄色的,所以叫这个名字。黄河是中",
+            "pinyin": "ma ? yīn wèi hé shuǐ kàn qǐ lái shì huáng sè de , suǒ yǐ jiào zhè ge míng zì 。 huáng hé shì zhōng",
+            "textVi": "Tiểu Minh: Con biết ạ, là sông Hoàng Hà! Vương Nhất Tuyết: Con nói đúng rồi đó. Mẹ lại hỏi một câu hỏi khác: Con có biết tại sao nó được gọi là sông Hoàng Hà không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk3-l8",
+            "trackMatch": "15-5.mp3",
+            "startSec": 24.89,
+            "endSec": 25.9,
+            "rect": {
+              "x": 15.01,
+              "y": 32.58,
+              "w": 12.45,
+              "h": 1.89
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "国最长的河",
+            "pinyin": "guó zuì zhǎng de hé",
+            "textVi": "Tiểu Minh: Con biết ạ, là sông Hoàng Hà! Vương Nhất Tuyết: Con nói đúng rồi đó. Mẹ lại hỏi một câu hỏi khác: Con có biết tại sao nó được gọi là sông Hoàng Hà không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk3-l9",
+            "trackMatch": "15-5.mp3",
+            "startSec": 25.9,
+            "endSec": 32.58,
+            "rect": {
+              "x": 15.01,
+              "y": 36.99,
+              "w": 63.52,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "吗?不是,黄河虽然不是最长的河,可是在历史上很",
+            "pinyin": "ma ? bú shì , huáng hé suī rán bú shì zuì zhǎng de hé , kě shì zài lì shǐ shàng hěn",
+            "textVi": "Tiểu Minh: Tại vì nước sông trông có màu vàng nên được gọi cái tên này. Hoàng Hà có phải là con sông dài nhất Trung Quốc không mẹ? Vương Nhất Tuyết: Không, tuy sông Hoàng Hà không phải là con sông dài nhất, nhưng nó cực kỳ quan trọng về mặt lịch sử.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk3-l10",
+            "trackMatch": "15-5.mp3",
+            "startSec": 32.58,
+            "endSec": 38.38,
+            "rect": {
+              "x": 14.92,
+              "y": 41.59,
+              "w": 63.61,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "重要。这个我知道,很久以前很多中国人都住在黄河",
+            "pinyin": "zhòng yào 。 zhè ge wǒ zhī dào , hěn jiǔ yǐ qián hěn duō zhōng guó rén dōu zhù zài huáng hé",
+            "textVi": "Tiểu Minh: Cái này con biết ạ! Từ ngày xửa ngày xưa, rất nhiều người Trung Quốc đã sống dọc bờ sông Hoàng Hà. Vương Nhất Tuyết: Đúng rồi. Đối với người Trung Quốc chúng ta, sông Hoàng Hà giống như người mẹ hiền, đã nuôi dưỡng chúng ta suốt nghìn năm qua.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk3-l11",
+            "trackMatch": "15-5.mp3",
+            "startSec": 38.38,
+            "endSec": 45.58,
+            "rect": {
+              "x": 15.01,
+              "y": 46.19,
+              "w": 70.69,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "边上。对,在我们中国人看来黄河像妈妈一样,养了我们几",
+            "pinyin": "biān shàng 。 duì , zài wǒ men zhōng guó rén kàn lái huáng hé xiàng mā mā yī yàng , yǎng le wǒ men jǐ",
+            "textVi": "Tiểu Minh: Cái này con biết ạ! Từ ngày xửa ngày xưa, rất nhiều người Trung Quốc đã sống dọc bờ sông Hoàng Hà. Vương Nhất Tuyết: Đúng rồi. Đối với người Trung Quốc chúng ta, sông Hoàng Hà giống như người mẹ hiền, đã nuôi dưỡng chúng ta suốt nghìn năm qua.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk3-l12",
+            "trackMatch": "15-5.mp3",
+            "startSec": 45.58,
+            "endSec": 46.12,
+            "rect": {
+              "x": 15.1,
+              "y": 48.9,
+              "w": 6.98,
+              "h": 1.95
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "千年。",
+            "pinyin": "qiān nián 。",
+            "textVi": "Tiểu Minh: Cái này con biết ạ! Từ ngày xửa ngày xưa, rất nhiều người Trung Quốc đã sống dọc bờ sông Hoàng Hà. Vương Nhất Tuyết: Đúng rồi. Đối với người Trung Quốc chúng ta, sông Hoàng Hà giống như người mẹ hiền, đã nuôi dưỡng chúng ta suốt nghìn năm qua.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm3-w1",
+            "trackMatch": "15-6.mp3",
+            "startSec": 0.43,
+            "endSec": 1.39,
+            "rect": {
+              "x": 48.65,
+              "y": 12.92,
+              "w": 44.55,
+              "h": 2.71
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "关系",
+            "pinyin": "guān xì",
+            "textVi": "dt. quan hệ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm3-w2",
+            "trackMatch": "15-6.mp3",
+            "startSec": 1.44,
+            "endSec": 2.4,
+            "rect": {
+              "x": 48.65,
+              "y": 15.88,
+              "w": 44.55,
+              "h": 2.71
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "关系",
+            "pinyin": "guān xì",
+            "textVi": "dt. quan hệ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm3-w3",
+            "trackMatch": "15-6.mp3",
+            "startSec": 2.45,
+            "endSec": 3.4,
+            "rect": {
+              "x": 48.65,
+              "y": 18.84,
+              "w": 44.55,
+              "h": 2.9
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "关系",
+            "pinyin": "guān xì",
+            "textVi": "dt. quan hệ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm3-w4",
+            "trackMatch": "15-6.mp3",
+            "startSec": 3.45,
+            "endSec": 4.41,
+            "rect": {
+              "x": 48.65,
+              "y": 21.99,
+              "w": 44.55,
+              "h": 3.4
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "关系",
+            "pinyin": "guān xì",
+            "textVi": "dt. quan hệ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm3-w5",
+            "trackMatch": "15-6.mp3",
+            "startSec": 4.46,
+            "endSec": 5.42,
+            "rect": {
+              "x": 48.65,
+              "y": 25.65,
+              "w": 44.55,
+              "h": 2.14
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "养",
+            "pinyin": "yǎng",
+            "textVi": "đgt. nuôi dưỡng",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm3-w6",
+            "trackMatch": "15-6.mp3",
+            "startSec": 5.47,
+            "endSec": 6.43,
+            "rect": {
+              "x": 48.65,
+              "y": 28.04,
+              "w": 44.55,
+              "h": 6.87
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "养",
+            "pinyin": "yǎng",
+            "textVi": "đgt. nuôi dưỡng",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm3-w7",
+            "trackMatch": "15-6.mp3",
+            "startSec": 6.48,
+            "endSec": 7.43,
+            "rect": {
+              "x": 48.65,
+              "y": 35.16,
+              "w": 44.55,
+              "h": 4.22
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "黄河",
+            "pinyin": "Huáng Hé",
+            "textVi": "dt riêng. sông Hoàng Hà",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm3-w8",
+            "trackMatch": "15-6.mp3",
+            "startSec": 7.48,
+            "endSec": 8.44,
+            "rect": {
+              "x": 48.65,
+              "y": 39.63,
+              "w": 44.55,
+              "h": 4.35
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "黄河",
+            "pinyin": "Huáng Hé",
+            "textVi": "dt riêng. sông Hoàng Hà",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm3-w9",
+            "trackMatch": "15-6.mp3",
+            "startSec": 8.49,
+            "endSec": 9.45,
+            "rect": {
+              "x": 48.65,
+              "y": 44.23,
+              "w": 44.55,
+              "h": 6.99
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "黄河",
+            "pinyin": "Huáng Hé",
+            "textVi": "dt riêng. sông Hoàng Hà",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 151,
+        "printedPage": 139,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.139 · Bài khoá 4 & Từ mới 4",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 94.5
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l15-sgk-bk4",
+            "label": "Nghe Bài khoá 4",
+            "align": "center",
+            "pos": {
+              "x": 72.0,
+              "y": 49.75
+            },
+            "trackMatch": "15-7.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l15-sgk-tm4",
+            "label": "Nghe Từ mới 4",
+            "align": "left",
+            "pos": {
+              "x": 76.0,
+              "y": 76.06
+            },
+            "trackMatch": "15-8.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l15-bk4-l1",
+            "trackMatch": "15-7.mp3",
+            "startSec": 0.86,
+            "endSec": 3.29,
+            "rect": {
+              "x": 22.18,
+              "y": 54.25,
+              "w": 37.09,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "我小时候住在北京的西北边",
+            "pinyin": "wǒ xiǎo shí hòu zhù zài běi jīng de xī běi biān",
+            "textVi": "Khi còn nhỏ, tôi sống ở vùng tây bắc của Bắc Kinh,",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk4-l2",
+            "trackMatch": "15-7.mp3",
+            "startSec": 3.29,
+            "endSec": 6.77,
+            "rect": {
+              "x": 16.36,
+              "y": 56.84,
+              "w": 43.09,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "有一条非常有名的河经过那里",
+            "pinyin": "yǒu yì tiáo fēi cháng yǒu míng de hé jīng guò nà lǐ",
+            "textVi": "có một con sông rất nổi tiếng chảy qua.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk4-l3",
+            "trackMatch": "15-7.mp3",
+            "startSec": 6.77,
+            "endSec": 12.34,
+            "rect": {
+              "x": 16.36,
+              "y": 59.23,
+              "w": 44.35,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "我家就住在河边。那里有高高的",
+            "pinyin": "wǒ jiā jiù zhù zài hé biān 。 nà lǐ yǒu gāo gāo de",
+            "textVi": "có một con sông rất nổi tiếng chảy qua.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk4-l4",
+            "trackMatch": "15-7.mp3",
+            "startSec": 12.34,
+            "endSec": 17.54,
+            "rect": {
+              "x": 16.54,
+              "y": 61.81,
+              "w": 44.44,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "大树和绿绿的草地。春天河边的",
+            "pinyin": "dà shù hé lǜ lǜ de cǎo dì 。 chūn tiān hé biān de",
+            "textVi": "Nhà tôi ở ngay cạnh dòng sông.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk4-l5",
+            "trackMatch": "15-7.mp3",
+            "startSec": 17.54,
+            "endSec": 22.44,
+            "rect": {
+              "x": 16.36,
+              "y": 64.34,
+              "w": 44.71,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "花都开了,看起来特别漂亮。还记",
+            "pinyin": "huā dōu kāi le , kàn qǐ lái tè bié piào liàng 。 hái jì",
+            "textVi": "Nhà tôi ở ngay cạnh dòng sông.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk4-l6",
+            "trackMatch": "15-7.mp3",
+            "startSec": 22.44,
+            "endSec": 28.24,
+            "rect": {
+              "x": 16.36,
+              "y": 66.92,
+              "w": 57.52,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "得小时候,一到夏天我就去河里游泳。长大",
+            "pinyin": "de xiǎo shí hòu , yī dào xià tiān wǒ jiù qù hé lǐ yóu yǒng 。 zhǎng dà",
+            "textVi": "Ở đó có những hàng cây cao và thảm cỏ xanh mướt.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk4-l7",
+            "trackMatch": "15-7.mp3",
+            "startSec": 28.24,
+            "endSec": 33.2,
+            "rect": {
+              "x": 16.54,
+              "y": 69.31,
+              "w": 73.83,
+              "h": 2.33
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "以后,遇到什么不开心的事情,我就去河边的树下坐着",
+            "pinyin": "yǐ hòu , yù dào shén me bù kāi xīn de shì qíng , wǒ jiù qù hé biān de shù xià zuò zhe",
+            "textVi": "Mùa xuân, hoa dọc theo bờ sông nở rộ, nhìn trông vô cùng đẹp.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk4-l8",
+            "trackMatch": "15-7.mp3",
+            "startSec": 33.2,
+            "endSec": 40.04,
+            "rect": {
+              "x": 16.45,
+              "y": 71.96,
+              "w": 72.48,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "听听鸟叫,看看河水,跟遇见的朋友聊聊天。难过的",
+            "pinyin": "tīng ting niǎo jiào , kàn kan hé shuǐ , gēn yù jiàn de péng you liáo liao tiān 。 nán guò de",
+            "textVi": "Tôi vẫn nhớ khi còn bé, cứ khi hè tới tôi đều đi bơi ở dòng sông ấy. Khi lớn lên, mỗi khi gặp phải những chuyện không vui, tôi thường tới ngồi dưới những tán cây bên bờ sông, lắng nghe tiếng chim hót, ngắm nhìn nước chảy và trò chuyện với những người bạn gặp ở đó, nỗi buồn của tôi sẽ tan biến trong chớp mắt.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-bk4-l9",
+            "trackMatch": "15-7.mp3",
+            "startSec": 40.04,
+            "endSec": 44.34,
+            "rect": {
+              "x": 16.54,
+              "y": 74.48,
+              "w": 61.02,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "事情不一会儿就忘了。那是我最喜欢的地方。",
+            "pinyin": "shì qíng bù yī huì er jiù wàng le 。 nà shì wǒ zuì xǐ huān de dì fāng 。",
+            "textVi": "Đó là nơi mà tôi yêu thích nhất.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm4-w1",
+            "trackMatch": "15-8.mp3",
+            "startSec": 0.32,
+            "endSec": 3.87,
+            "rect": {
+              "x": 9.04,
+              "y": 84.56,
+              "w": 42.22,
+              "h": 3.91
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "经过",
+            "pinyin": "jīng guò",
+            "textVi": "đgt./giới. đi qua, trải qua, trải nghiệm",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm4-w2",
+            "trackMatch": "15-8.mp3",
+            "startSec": 4.21,
+            "endSec": 7.38,
+            "rect": {
+              "x": 9.04,
+              "y": 88.72,
+              "w": 42.22,
+              "h": 4.03
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "草地",
+            "pinyin": "cǎo dì",
+            "textVi": "dt. thảm cỏ, đồng cỏ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm4-w3",
+            "trackMatch": "15-8.mp3",
+            "startSec": 7.75,
+            "endSec": 8.62,
+            "rect": {
+              "x": 53.4,
+              "y": 84.56,
+              "w": 38.81,
+              "h": 3.78
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "遇见",
+            "pinyin": "yù jiàn",
+            "textVi": "đgt. gặp, tình cờ gặp",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l15-tm4-w4",
+            "trackMatch": "15-8.mp3",
+            "startSec": 8.97,
+            "endSec": 9.69,
+            "rect": {
+              "x": 53.4,
+              "y": 88.59,
+              "w": 38.81,
+              "h": 4.16
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "遇见",
+            "pinyin": "yù jiàn",
+            "textVi": "đgt. gặp, tình cờ gặp",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      }
+    ]
+  },
+  "worksheet": {
+    "key": "sgk:6b0300000000000000000003:15",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 15,
+    "titleZh": "我是半个南京人",
+    "titleVi": "SGK Bài 15: Em cũng là một nửa người Nam Kinh",
+    "subtitleVi": "Nghe 4 bài khoá & 4 bảng từ mới kèm gạch chân đỏ chạy từng dòng theo giọng đọc.",
+    "sections": []
+  }
+}

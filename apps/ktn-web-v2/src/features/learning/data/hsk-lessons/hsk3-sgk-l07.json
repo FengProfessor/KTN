@@ -1,0 +1,1535 @@
+{
+  "key": "sgk:6b0300000000000000000003:7",
+  "courseId": "6b0300000000000000000003",
+  "lessonNum": 7,
+  "overlay": {
+    "key": "sgk:6b0300000000000000000003:7",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 7,
+    "documentMode": "sgk",
+    "titleVi": "SGK Bài 7: 那条裙子比短裤更好看 — Chiếc váy đó đẹp hơn quần soóc",
+    "pages": [
+      {
+        "pdfPage": 70,
+        "printedPage": 58,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.058 · Bài khoá 1 & Từ mới 1",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l07-sgk-bk1",
+            "label": "Nghe Bài khoá 1",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 29.22
+            },
+            "trackMatch": "07-1.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l07-sgk-tm1",
+            "label": "Nghe Từ mới 1",
+            "align": "center",
+            "pos": {
+              "x": 80.0,
+              "y": 52.5
+            },
+            "trackMatch": "07-2.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l07-bk1-l1",
+            "trackMatch": "07-1.mp3",
+            "startSec": 1.01,
+            "endSec": 3.26,
+            "rect": {
+              "x": 17.16,
+              "y": 36.11,
+              "w": 32.61,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "这辆自行车是小雪八岁的时",
+            "pinyin": "zhè liàng zì xíng chē shì xiǎo xuě bā suì de shí",
+            "textVi": "Vương Nhất Tuyết: Chiếc xe đạp này mua khi Tiểu Tuyết được 8 tuổi, nhìn cũng hơi cũ rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk1-l2",
+            "trackMatch": "07-1.mp3",
+            "startSec": 3.26,
+            "endSec": 6.14,
+            "rect": {
+              "x": 17.34,
+              "y": 38.56,
+              "w": 32.61,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "候买的,看起来有点旧了。",
+            "pinyin": "hòu mǎi de , kàn qǐ lái yǒu diǎn jiù le 。",
+            "textVi": "Vương Nhất Tuyết: Chiếc xe đạp này mua khi Tiểu Tuyết được 8 tuổi, nhìn cũng hơi cũ rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk1-l3",
+            "trackMatch": "07-1.mp3",
+            "startSec": 6.84,
+            "endSec": 7.16,
+            "rect": {
+              "x": 17.43,
+              "y": 41.34,
+              "w": 6.8,
+              "h": 1.89
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "是啊",
+            "pinyin": "shì a",
+            "textVi": "Vương Nhất Tuyết: Chiếc xe đạp này mua khi Tiểu Tuyết được 8 tuổi, nhìn cũng hơi cũ rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk1-l4",
+            "trackMatch": "07-1.mp3",
+            "startSec": 7.16,
+            "endSec": 10.76,
+            "rect": {
+              "x": 17.16,
+              "y": 46.06,
+              "w": 32.79,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "她现在长高了,这辆车已",
+            "pinyin": "tā xiàn zài zhǎng gāo le , zhè liàng chē yǐ",
+            "textVi": "Lưu Minh: Ừ, con bé cao lên rồi, chiếc xe này giờ bị thấp quá.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk1-l5",
+            "trackMatch": "07-1.mp3",
+            "startSec": 10.76,
+            "endSec": 13.48,
+            "rect": {
+              "x": 17.25,
+              "y": 48.71,
+              "w": 17.83,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "经太矮了。商场",
+            "pinyin": "jīng tài ǎi le 。 shāng chǎng",
+            "textVi": "Lưu Minh: Ừ, con bé cao lên rồi, chiếc xe này giờ bị thấp quá.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk1-l6",
+            "trackMatch": "07-1.mp3",
+            "startSec": 13.48,
+            "endSec": 16.1,
+            "rect": {
+              "x": 17.34,
+              "y": 53.56,
+              "w": 31.0,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "里开了一家自行车店,咱",
+            "pinyin": "lǐ kāi le yī jiā zì xíng chē diàn , zán",
+            "textVi": "Vương Nhất Tuyết: Có cửa hàng xe đạp mới mở trong trung tâm thương mại, mình hãy mua cho con một cái mới đi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk1-l7",
+            "trackMatch": "07-1.mp3",
+            "startSec": 16.1,
+            "endSec": 18.66,
+            "rect": {
+              "x": 17.25,
+              "y": 56.14,
+              "w": 25.89,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "们给他买辆新的吧。好",
+            "pinyin": "men gěi tā mǎi liàng xīn de ba 。 hǎo",
+            "textVi": "Vương Nhất Tuyết: Có cửa hàng xe đạp mới mở trong trung tâm thương mại, mình hãy mua cho con một cái mới đi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk1-l8",
+            "trackMatch": "07-1.mp3",
+            "startSec": 18.66,
+            "endSec": 22.14,
+            "rect": {
+              "x": 17.16,
+              "y": 61.06,
+              "w": 32.88,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "咱们带小雪一起去,让她",
+            "pinyin": "zán men dài xiǎo xuě yì qǐ qù , ràng tā",
+            "textVi": "Lưu Minh: Được, mình hãy đưa Tiểu Tuyết đi cùng để con bé có thể đi thử.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk1-l9",
+            "trackMatch": "07-1.mp3",
+            "startSec": 22.14,
+            "endSec": 22.7,
+            "rect": {
+              "x": 17.16,
+              "y": 63.71,
+              "w": 12.54,
+              "h": 1.95
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "试一下。",
+            "pinyin": "shì yī xià 。",
+            "textVi": "Lưu Minh: Được, mình hãy đưa Tiểu Tuyết đi cùng để con bé có thể đi thử.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk1-l10",
+            "trackMatch": "07-1.mp3",
+            "startSec": 23.66,
+            "endSec": 26.83,
+            "rect": {
+              "x": 17.34,
+              "y": 68.56,
+              "w": 32.7,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "那今天就去吧,我也想再看",
+            "pinyin": "nà jīn tiān jiù qù ba , wǒ yě xiǎng zài kàn",
+            "textVi": "Vương Nhất Tuyết: Vậy thì đi luôn hôm nay đi! Em cũng muốn xem quần áo. Chúng ta đi bằng gì nhỉ?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk1-l11",
+            "trackMatch": "07-1.mp3",
+            "startSec": 26.83,
+            "endSec": 30.64,
+            "rect": {
+              "x": 17.25,
+              "y": 71.14,
+              "w": 28.67,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "看衣服,咱们怎么去。商",
+            "pinyin": "kàn yī fú , zán men zěn me qù 。 shāng",
+            "textVi": "Vương Nhất Tuyết: Vậy thì đi luôn hôm nay đi! Em cũng muốn xem quần áo. Chúng ta đi bằng gì nhỉ?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk1-l12",
+            "trackMatch": "07-1.mp3",
+            "startSec": 30.64,
+            "endSec": 33.16,
+            "rect": {
+              "x": 17.34,
+              "y": 76.06,
+              "w": 33.06,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "场不远,咱们可以走着去。",
+            "pinyin": "chǎng bù yuǎn , zán men kě yǐ zǒu zhe qù 。",
+            "textVi": "Lưu Minh: Trung tâm thương mại không xa lắm, mình có thể đi bộ đến đó.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-tm1-w1",
+            "trackMatch": "07-2.mp3",
+            "startSec": 0.37,
+            "endSec": 2.14,
+            "rect": {
+              "x": 52.95,
+              "y": 55.7,
+              "w": 40.25,
+              "h": 4.73
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "辆",
+            "pinyin": "liàng",
+            "textVi": "lượng. chiếc (dùng cho xe cộ)",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-tm1-w2",
+            "trackMatch": "07-2.mp3",
+            "startSec": 2.19,
+            "endSec": 3.96,
+            "rect": {
+              "x": 52.95,
+              "y": 60.68,
+              "w": 40.25,
+              "h": 4.03
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "辆",
+            "pinyin": "liàng",
+            "textVi": "lượng. chiếc (dùng cho xe cộ)",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-tm1-w3",
+            "trackMatch": "07-2.mp3",
+            "startSec": 4.01,
+            "endSec": 5.78,
+            "rect": {
+              "x": 52.95,
+              "y": 64.97,
+              "w": 40.25,
+              "h": 2.9
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "自行车",
+            "pinyin": "zìxíngchē",
+            "textVi": "dt. xe đạp",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-tm1-w4",
+            "trackMatch": "07-2.mp3",
+            "startSec": 5.83,
+            "endSec": 7.59,
+            "rect": {
+              "x": 52.95,
+              "y": 68.12,
+              "w": 40.25,
+              "h": 2.9
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "旧",
+            "pinyin": "jiù",
+            "textVi": "tt. cũ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-tm1-w5",
+            "trackMatch": "07-2.mp3",
+            "startSec": 7.64,
+            "endSec": 9.41,
+            "rect": {
+              "x": 52.95,
+              "y": 71.27,
+              "w": 40.25,
+              "h": 4.03
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "矮",
+            "pinyin": "ǎi",
+            "textVi": "tt. thấp, lùn",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-tm1-w6",
+            "trackMatch": "07-2.mp3",
+            "startSec": 9.46,
+            "endSec": 11.23,
+            "rect": {
+              "x": 52.95,
+              "y": 75.55,
+              "w": 40.25,
+              "h": 3.09
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "试",
+            "pinyin": "shì",
+            "textVi": "đgt. thử",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 72,
+        "printedPage": 60,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.060 · Bài khoá 2 & Từ mới 2",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 4.2,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l07-sgk-bk2",
+            "label": "Nghe Bài khoá 2",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 7.27
+            },
+            "trackMatch": "07-3.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l07-sgk-tm2",
+            "label": "Nghe Từ mới 2",
+            "align": "center",
+            "pos": {
+              "x": 80.0,
+              "y": 35.87
+            },
+            "trackMatch": "07-4.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l07-bk2-l1",
+            "trackMatch": "07-3.mp3",
+            "startSec": 0.5,
+            "endSec": 2.52,
+            "rect": {
+              "x": 16.89,
+              "y": 19.85,
+              "w": 36.73,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "你看我穿这条黄色的短",
+            "pinyin": "nǐ kàn wǒ chuān zhè tiáo huáng sè de duǎn",
+            "textVi": "Vương Nhất Tuyết: Anh có nghĩ chiếc quần soóc màu vàng này hợp với em không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk2-l2",
+            "trackMatch": "07-3.mp3",
+            "startSec": 2.52,
+            "endSec": 5.78,
+            "rect": {
+              "x": 16.89,
+              "y": 22.43,
+              "w": 36.73,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "裤好看吗?大小合适,但",
+            "pinyin": "kù hǎo kàn ma ? dà xiǎo hé shì , dàn",
+            "textVi": "Vương Nhất Tuyết: Anh có nghĩ chiếc quần soóc màu vàng này hợp với em không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk2-l3",
+            "trackMatch": "07-3.mp3",
+            "startSec": 5.78,
+            "endSec": 8.34,
+            "rect": {
+              "x": 17.07,
+              "y": 26.91,
+              "w": 36.28,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "我觉得那条裙子比短裤",
+            "pinyin": "wǒ jué de nà tiáo qún zi bǐ duǎn kù",
+            "textVi": "Vương Nhất Tuyết: Anh có nghĩ chiếc quần soóc màu vàng này hợp với em không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk2-l4",
+            "trackMatch": "07-3.mp3",
+            "startSec": 8.34,
+            "endSec": 10.36,
+            "rect": {
+              "x": 16.89,
+              "y": 29.49,
+              "w": 23.29,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "更好看。裙子",
+            "pinyin": "gèng hǎo kàn 。 qún zi",
+            "textVi": "Vương Nhất Tuyết: Anh có nghĩ chiếc quần soóc màu vàng này hợp với em không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk2-l5",
+            "trackMatch": "07-3.mp3",
+            "startSec": 10.36,
+            "endSec": 12.89,
+            "rect": {
+              "x": 17.07,
+              "y": 26.91,
+              "w": 31.45,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "比短裤贵一点。贵多",
+            "pinyin": "bǐ duǎn kù guì yì diǎn 。 guì duō",
+            "textVi": "Lưu Minh: Kích cỡ thì vừa đấy, nhưng anh nghĩ chiếc váy kia trông đẹp hơn chiếc quần soóc này.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk2-l6",
+            "trackMatch": "07-3.mp3",
+            "startSec": 12.89,
+            "endSec": 15.14,
+            "rect": {
+              "x": 16.89,
+              "y": 29.49,
+              "w": 23.29,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "少?裙子四百八",
+            "pinyin": "shǎo ? qún zi sì bǎi bā",
+            "textVi": "Lưu Minh: Kích cỡ thì vừa đấy, nhưng anh nghĩ chiếc váy kia trông đẹp hơn chiếc quần soóc này.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk2-l7",
+            "trackMatch": "07-3.mp3",
+            "startSec": 15.14,
+            "endSec": 18.22,
+            "rect": {
+              "x": 16.8,
+              "y": 33.96,
+              "w": 26.07,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "短裤四百。裙",
+            "pinyin": "duǎn kù sì bǎi 。 qún",
+            "textVi": "Vương Nhất Tuyết: Váy đắt hơn quần soóc một chút.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk2-l8",
+            "trackMatch": "07-3.mp3",
+            "startSec": 18.22,
+            "endSec": 18.88,
+            "rect": {
+              "x": 16.89,
+              "y": 38.44,
+              "w": 9.85,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "子不比",
+            "pinyin": "zi bù bǐ",
+            "textVi": "Lưu Minh: Đắt hơn bao nhiêu?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk2-l9",
+            "trackMatch": "07-3.mp3",
+            "startSec": 18.88,
+            "endSec": 19.9,
+            "rect": {
+              "x": 16.89,
+              "y": 42.97,
+              "w": 23.29,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "短裤贵多少,",
+            "pinyin": "duǎn kù guì duō shǎo ,",
+            "textVi": "Vương Nhất Tuyết: Váy giá 480 đồng, còn quần soóc giá 400 đồng.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk2-l10",
+            "trackMatch": "07-3.mp3",
+            "startSec": 20.38,
+            "endSec": 22.14,
+            "rect": {
+              "x": 16.8,
+              "y": 47.39,
+              "w": 30.01,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "还是买裙子吧?你",
+            "pinyin": "hái shì mǎi qún zi ba ? nǐ",
+            "textVi": "Lưu Minh: Váy không đắt hơn quần soóc bao nhiêu cả, hãy lấy chiếc váy đi, em mặc váy trông đẹp hơn.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk2-l11",
+            "trackMatch": "07-3.mp3",
+            "startSec": 22.14,
+            "endSec": 25.54,
+            "rect": {
+              "x": 16.89,
+              "y": 49.91,
+              "w": 31.45,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "穿裙子更好看。我多",
+            "pinyin": "chuān qún zi gèng hǎo kàn 。 wǒ duō",
+            "textVi": "Lưu Minh: Váy không đắt hơn quần soóc bao nhiêu cả, hãy lấy chiếc váy đi, em mặc váy trông đẹp hơn.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk2-l12",
+            "trackMatch": "07-3.mp3",
+            "startSec": 25.54,
+            "endSec": 26.18,
+            "rect": {
+              "x": 16.89,
+              "y": 52.49,
+              "w": 9.76,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "看看再",
+            "pinyin": "kàn kàn zài",
+            "textVi": "Lưu Minh: Váy không đắt hơn quần soóc bao nhiêu cả, hãy lấy chiếc váy đi, em mặc váy trông đẹp hơn.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk2-l13",
+            "trackMatch": "07-3.mp3",
+            "startSec": 26.18,
+            "endSec": 28.52,
+            "rect": {
+              "x": 16.89,
+              "y": 56.96,
+              "w": 29.92,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "决定。你看,那边",
+            "pinyin": "jué dìng 。 nǐ kàn , nà biān",
+            "textVi": "Vương Nhất Tuyết: Em sẽ xem thêm một chút nữa trước khi quyết định. Anh nhìn xem, đằng kia có chương trình \"Mua hai tặng một\" kìa!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk2-l14",
+            "trackMatch": "07-3.mp3",
+            "startSec": 28.52,
+            "endSec": 29.58,
+            "rect": {
+              "x": 16.98,
+              "y": 59.48,
+              "w": 20.24,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "有买二送一。",
+            "pinyin": "yǒu mǎi èr sòng yī 。",
+            "textVi": "Vương Nhất Tuyết: Em sẽ xem thêm một chút nữa trước khi quyết định. Anh nhìn xem, đằng kia có chương trình \"Mua hai tặng một\" kìa!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-tm2-w1",
+            "trackMatch": "07-4.mp3",
+            "startSec": 0.45,
+            "endSec": 1.99,
+            "rect": {
+              "x": 51.34,
+              "y": 39.07,
+              "w": 41.86,
+              "h": 2.33
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "黄色",
+            "pinyin": "huángsè",
+            "textVi": "dt. màu vàng",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-tm2-w2",
+            "trackMatch": "07-4.mp3",
+            "startSec": 2.04,
+            "endSec": 3.59,
+            "rect": {
+              "x": 51.34,
+              "y": 41.65,
+              "w": 41.86,
+              "h": 2.71
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "短裤",
+            "pinyin": "duǎnkù",
+            "textVi": "dt. quần soóc",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-tm2-w3",
+            "trackMatch": "07-4.mp3",
+            "startSec": 3.64,
+            "endSec": 5.18,
+            "rect": {
+              "x": 51.34,
+              "y": 44.61,
+              "w": 41.86,
+              "h": 2.46
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "大小",
+            "pinyin": "dàxiǎo",
+            "textVi": "dt. kích cỡ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-tm2-w4",
+            "trackMatch": "07-4.mp3",
+            "startSec": 5.23,
+            "endSec": 6.77,
+            "rect": {
+              "x": 51.34,
+              "y": 47.32,
+              "w": 41.86,
+              "h": 2.96
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "合适",
+            "pinyin": "héshì",
+            "textVi": "tt. phù hợp",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-tm2-w5",
+            "trackMatch": "07-4.mp3",
+            "startSec": 6.82,
+            "endSec": 8.36,
+            "rect": {
+              "x": 51.34,
+              "y": 50.54,
+              "w": 41.86,
+              "h": 2.77
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "裙子",
+            "pinyin": "qúnzi",
+            "textVi": "dt. váy, đầm",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-tm2-w6",
+            "trackMatch": "07-4.mp3",
+            "startSec": 8.41,
+            "endSec": 9.96,
+            "rect": {
+              "x": 51.34,
+              "y": 53.56,
+              "w": 41.86,
+              "h": 2.71
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "更",
+            "pinyin": "gèng",
+            "textVi": "phó. càng, hơn",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-tm2-w7",
+            "trackMatch": "07-4.mp3",
+            "startSec": 10.01,
+            "endSec": 11.55,
+            "rect": {
+              "x": 51.34,
+              "y": 56.52,
+              "w": 41.86,
+              "h": 2.71
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "决定",
+            "pinyin": "juédìng",
+            "textVi": "đgt./dt. quyết định",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-tm2-w8",
+            "trackMatch": "07-4.mp3",
+            "startSec": 11.6,
+            "endSec": 13.14,
+            "rect": {
+              "x": 51.34,
+              "y": 59.48,
+              "w": 41.86,
+              "h": 10.02
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "决定",
+            "pinyin": "juédìng",
+            "textVi": "đgt./dt. quyết định",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-tm2-w9",
+            "trackMatch": "07-4.mp3",
+            "startSec": 13.19,
+            "endSec": 14.73,
+            "rect": {
+              "x": 51.34,
+              "y": 69.75,
+              "w": 41.86,
+              "h": 2.9
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "买二送一",
+            "pinyin": "mǎi èr sòng yī",
+            "textVi": "Ghi chú khuyến mãi: mua hai tặng một (mua hai món được tặng một món)",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-tm2-w10",
+            "trackMatch": "07-4.mp3",
+            "startSec": 14.78,
+            "endSec": 16.33,
+            "rect": {
+              "x": 51.34,
+              "y": 72.9,
+              "w": 41.86,
+              "h": 2.02
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "买二送一",
+            "pinyin": "mǎi èr sòng yī",
+            "textVi": "Ghi chú khuyến mãi: mua hai tặng một (mua hai món được tặng một món)",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-tm2-w11",
+            "trackMatch": "07-4.mp3",
+            "startSec": 16.38,
+            "endSec": 17.92,
+            "rect": {
+              "x": 51.34,
+              "y": 75.17,
+              "w": 41.86,
+              "h": 3.34
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "买二送一",
+            "pinyin": "mǎi èr sòng yī",
+            "textVi": "Ghi chú khuyến mãi: mua hai tặng một (mua hai món được tặng một món)",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 74,
+        "printedPage": 62,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.062 · Bài khoá 3 & Từ mới 3",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 4.2,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l07-sgk-bk3",
+            "label": "Nghe Bài khoá 3",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 7.34
+            },
+            "trackMatch": "07-5.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l07-sgk-tm3",
+            "label": "Nghe Từ mới 3",
+            "align": "center",
+            "pos": {
+              "x": 69.44,
+              "y": 39.8
+            },
+            "trackMatch": "07-6.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l07-bk3-l1",
+            "trackMatch": "07-5.mp3",
+            "startSec": 0.66,
+            "endSec": 2.78,
+            "rect": {
+              "x": 15.19,
+              "y": 19.34,
+              "w": 24.64,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "西瓜又大又新鲜,不",
+            "pinyin": "xī guā yòu dà yòu xīn xiān , bù",
+            "textVi": "Người bán hàng: Dưa hấu vừa to vừa tươi. Không ngọt không lấy tiền!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk3-l2",
+            "trackMatch": "07-5.mp3",
+            "startSec": 2.78,
+            "endSec": 5.76,
+            "rect": {
+              "x": 15.46,
+              "y": 21.99,
+              "w": 24.99,
+              "h": 1.83
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "甜,不要钱。西瓜看",
+            "pinyin": "tián , bú yào qián 。 xī guā kàn",
+            "textVi": "Người bán hàng: Dưa hấu vừa to vừa tươi. Không ngọt không lấy tiền!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk3-l3",
+            "trackMatch": "07-5.mp3",
+            "startSec": 5.76,
+            "endSec": 7.29,
+            "rect": {
+              "x": 15.1,
+              "y": 26.02,
+              "w": 20.33,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "起来不错,怎么卖",
+            "pinyin": "qǐ lái bù cuò , zěn me mài",
+            "textVi": "Vương Nhất Tuyết: Dưa hấu trông ngon đấy, bán như thế nào vậy?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk3-l4",
+            "trackMatch": "07-5.mp3",
+            "startSec": 7.29,
+            "endSec": 9.2,
+            "rect": {
+              "x": 15.1,
+              "y": 28.61,
+              "w": 9.76,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "五块",
+            "pinyin": "wǔ kuài",
+            "textVi": "Vương Nhất Tuyết: Dưa hấu trông ngon đấy, bán như thế nào vậy?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk3-l5",
+            "trackMatch": "07-5.mp3",
+            "startSec": 9.2,
+            "endSec": 11.34,
+            "rect": {
+              "x": 15.01,
+              "y": 32.83,
+              "w": 20.51,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "钱一公斤。来,您",
+            "pinyin": "qián yī gōng jīn 。 lái , nín",
+            "textVi": "Người bán hàng: Năm đồng một cân. Đây, cô hãy thử miếng dưa hấu ướp lạnh này đi, nó cực kỳ ngọt!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk3-l6",
+            "trackMatch": "07-5.mp3",
+            "startSec": 11.34,
+            "endSec": 12.76,
+            "rect": {
+              "x": 15.1,
+              "y": 35.35,
+              "w": 21.95,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "先尝尝这块冰西瓜",
+            "pinyin": "xiān cháng cháng zhè kuài bīng xī guā",
+            "textVi": "Người bán hàng: Năm đồng một cân. Đây, cô hãy thử miếng dưa hấu ướp lạnh này đi, nó cực kỳ ngọt!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk3-l7",
+            "trackMatch": "07-5.mp3",
+            "startSec": 12.76,
+            "endSec": 15.64,
+            "rect": {
+              "x": 15.01,
+              "y": 37.93,
+              "w": 20.33,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "甜极了。是挺",
+            "pinyin": "tián jí le 。 shì tǐng",
+            "textVi": "Người bán hàng: Năm đồng một cân. Đây, cô hãy thử miếng dưa hấu ướp lạnh này đi, nó cực kỳ ngọt!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk3-l8",
+            "trackMatch": "07-5.mp3",
+            "startSec": 15.64,
+            "endSec": 17.72,
+            "rect": {
+              "x": 14.83,
+              "y": 42.09,
+              "w": 22.22,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "甜的,帮我选个大点",
+            "pinyin": "tián de , bāng wǒ xuǎn gè dà diǎn",
+            "textVi": "Vương Nhất Tuyết: Đúng là ngọt thật! Phiền anh chọn giúp tôi một quả to hơn, thêm hai cân chuối nữa nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk3-l9",
+            "trackMatch": "07-5.mp3",
+            "startSec": 17.72,
+            "endSec": 19.62,
+            "rect": {
+              "x": 15.01,
+              "y": 44.68,
+              "w": 21.95,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "的,再来两斤香蕉",
+            "pinyin": "de , zài lái liǎng jīn xiāng jiāo",
+            "textVi": "Vương Nhất Tuyết: Đúng là ngọt thật! Phiền anh chọn giúp tôi một quả to hơn, thêm hai cân chuối nữa nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk3-l10",
+            "trackMatch": "07-5.mp3",
+            "startSec": 19.62,
+            "endSec": 21.58,
+            "rect": {
+              "x": 15.1,
+              "y": 47.13,
+              "w": 12.27,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "一共五",
+            "pinyin": "yí gòng wǔ",
+            "textVi": "Vương Nhất Tuyết: Đúng là ngọt thật! Phiền anh chọn giúp tôi một quả to hơn, thêm hai cân chuối nữa nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk3-l11",
+            "trackMatch": "07-5.mp3",
+            "startSec": 21.58,
+            "endSec": 24.6,
+            "rect": {
+              "x": 14.92,
+              "y": 51.42,
+              "w": 23.2,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "十八块五毛。我买了",
+            "pinyin": "shí bā kuài wǔ máo 。 wǒ mǎi le",
+            "textVi": "Người bán hàng: Tổng cộng là 58,5 đồng.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk3-l12",
+            "trackMatch": "07-5.mp3",
+            "startSec": 24.6,
+            "endSec": 26.32,
+            "rect": {
+              "x": 14.83,
+              "y": 55.64,
+              "w": 23.38,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "这么多,便宜点吧",
+            "pinyin": "zhè me duō , pián yi diǎn ba",
+            "textVi": "Vương Nhất Tuyết: Tôi mua nhiều như vậy, anh có thể giảm giá cho tôi không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk3-l13",
+            "trackMatch": "07-5.mp3",
+            "startSec": 26.32,
+            "endSec": 28.24,
+            "rect": {
+              "x": 14.92,
+              "y": 58.22,
+              "w": 9.67,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "您给我",
+            "pinyin": "nín gěi wǒ",
+            "textVi": "Vương Nhất Tuyết: Tôi mua nhiều như vậy, anh có thể giảm giá cho tôi không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk3-l14",
+            "trackMatch": "07-5.mp3",
+            "startSec": 28.24,
+            "endSec": 29.88,
+            "rect": {
+              "x": 14.83,
+              "y": 62.38,
+              "w": 20.33,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "五十五吧,不能",
+            "pinyin": "wǔ shí wǔ ba , bù néng",
+            "textVi": "Người bán hàng: Thôi tính cô 55 đồng nhé, không thể rẻ hơn được nữa đâu ạ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk3-l15",
+            "trackMatch": "07-5.mp3",
+            "startSec": 29.88,
+            "endSec": 31.28,
+            "rect": {
+              "x": 14.83,
+              "y": 64.97,
+              "w": 17.74,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "再便宜了。来,",
+            "pinyin": "zài pián yi le 。 lái ,",
+            "textVi": "Người bán hàng: Thôi tính cô 55 đồng nhé, không thể rẻ hơn được nữa đâu ạ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-tm3-w1",
+            "trackMatch": "07-6.mp3",
+            "startSec": 0.45,
+            "endSec": 2.6,
+            "rect": {
+              "x": 40.14,
+              "y": 42.72,
+              "w": 53.06,
+              "h": 2.14
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "西瓜",
+            "pinyin": "xīguā",
+            "textVi": "dt. dưa hấu",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-tm3-w2",
+            "trackMatch": "07-6.mp3",
+            "startSec": 2.65,
+            "endSec": 4.8,
+            "rect": {
+              "x": 40.14,
+              "y": 45.12,
+              "w": 53.06,
+              "h": 2.08
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "新鲜",
+            "pinyin": "xīnxiān",
+            "textVi": "tt. tươi, tươi mới",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-tm3-w3",
+            "trackMatch": "07-6.mp3",
+            "startSec": 4.85,
+            "endSec": 7.0,
+            "rect": {
+              "x": 40.14,
+              "y": 47.45,
+              "w": 53.06,
+              "h": 3.34
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "甜",
+            "pinyin": "tián",
+            "textVi": "tt. ngọt",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-tm3-w4",
+            "trackMatch": "07-6.mp3",
+            "startSec": 7.05,
+            "endSec": 9.2,
+            "rect": {
+              "x": 40.14,
+              "y": 51.04,
+              "w": 53.06,
+              "h": 2.14
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "公斤",
+            "pinyin": "gōngjīn",
+            "textVi": "lượng. kilôgam",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-tm3-w5",
+            "trackMatch": "07-6.mp3",
+            "startSec": 9.25,
+            "endSec": 11.4,
+            "rect": {
+              "x": 40.14,
+              "y": 53.43,
+              "w": 53.06,
+              "h": 2.14
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "冰",
+            "pinyin": "bīng",
+            "textVi": "đgt./dt. đông, đá",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-tm3-w6",
+            "trackMatch": "07-6.mp3",
+            "startSec": 11.45,
+            "endSec": 13.61,
+            "rect": {
+              "x": 40.14,
+              "y": 55.83,
+              "w": 53.06,
+              "h": 2.14
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "极",
+            "pinyin": "jí",
+            "textVi": "phó. cực kỳ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-tm3-w7",
+            "trackMatch": "07-6.mp3",
+            "startSec": 13.66,
+            "endSec": 15.81,
+            "rect": {
+              "x": 40.14,
+              "y": 58.22,
+              "w": 53.06,
+              "h": 2.14
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "斤",
+            "pinyin": "jīn",
+            "textVi": "lượng. cân (0,5 kilôgam)",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-tm3-w8",
+            "trackMatch": "07-6.mp3",
+            "startSec": 15.86,
+            "endSec": 18.01,
+            "rect": {
+              "x": 40.14,
+              "y": 60.62,
+              "w": 53.06,
+              "h": 2.14
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "香蕉",
+            "pinyin": "xiāngjiāo",
+            "textVi": "dt. chuối tiêu",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-tm3-w9",
+            "trackMatch": "07-6.mp3",
+            "startSec": 18.06,
+            "endSec": 20.21,
+            "rect": {
+              "x": 40.14,
+              "y": 63.01,
+              "w": 53.06,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "一共",
+            "pinyin": "yígòng",
+            "textVi": "phó. tổng cộng",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-tm3-w10",
+            "trackMatch": "07-6.mp3",
+            "startSec": 20.26,
+            "endSec": 22.41,
+            "rect": {
+              "x": 40.14,
+              "y": 65.47,
+              "w": 53.06,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "毛",
+            "pinyin": "máo",
+            "textVi": "lượng. hào (đơn vị tiền tệ)",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 75,
+        "printedPage": 63,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.063 · Bài khoá 4 & Từ mới 4",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 96.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l07-sgk-bk4",
+            "label": "Nghe Bài khoá 4",
+            "align": "center",
+            "pos": {
+              "x": 72.0,
+              "y": 53.09
+            },
+            "trackMatch": "07-7.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l07-sgk-tm4",
+            "label": "Nghe Từ mới 4",
+            "align": "left",
+            "pos": {
+              "x": 76.0,
+              "y": 73.86
+            },
+            "trackMatch": "07-8.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l07-bk4-l1",
+            "trackMatch": "07-7.mp3",
+            "startSec": 0.0,
+            "endSec": 4.46,
+            "rect": {
+              "x": 21.46,
+              "y": 57.59,
+              "w": 44.98,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "这几天我们在新家坐着看电视的时候",
+            "pinyin": "zhè jǐ tiān wǒ men zài xīn jiā zuò zhe kàn diàn shì de shí hòu",
+            "textVi": "Mấy ngày nay,",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk4-l2",
+            "trackMatch": "07-7.mp3",
+            "startSec": 4.46,
+            "endSec": 9.98,
+            "rect": {
+              "x": 16.18,
+              "y": 60.11,
+              "w": 51.96,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "又发现了新问题。房子大了电视看起来就",
+            "pinyin": "yòu fā xiàn le xīn wèn tí 。 fáng zi dà le diàn shì kàn qǐ lái jiù",
+            "textVi": "khi ngồi xem ti vi trong căn nhà mới, chúng tôi đã phát hiện ra một vấn đề mới.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk4-l3",
+            "trackMatch": "07-7.mp3",
+            "startSec": 9.98,
+            "endSec": 15.26,
+            "rect": {
+              "x": 16.09,
+              "y": 62.7,
+              "w": 52.14,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "有点小。这个电视是我们结婚买的。是时",
+            "pinyin": "yǒu diǎn xiǎo 。 zhè ge diàn shì shì wǒ men jié hūn mǎi de 。 shì shí",
+            "textVi": "Nhà rộng lên nên chiếc ti vi trông có vẻ hơi nhỏ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk4-l4",
+            "trackMatch": "07-7.mp3",
+            "startSec": 15.26,
+            "endSec": 20.16,
+            "rect": {
+              "x": 16.27,
+              "y": 65.15,
+              "w": 51.96,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "候换个新电视了。今天我一直在网上选电",
+            "pinyin": "hòu huàn gè xīn diàn shì le 。 jīn tiān wǒ yì zhí zài wǎng shàng xuǎn diàn",
+            "textVi": "Nhà rộng lên nên chiếc ti vi trông có vẻ hơi nhỏ.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk4-l5",
+            "trackMatch": "07-7.mp3",
+            "startSec": 20.16,
+            "endSec": 24.84,
+            "rect": {
+              "x": 16.36,
+              "y": 67.8,
+              "w": 51.79,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "视,没想到现在的电视不但便宜,而且用",
+            "pinyin": "shì , méi xiǎng dào xiàn zài de diàn shì bù dàn pián yi , ér qiě yòng",
+            "textVi": "Chiếc ti vi chúng tôi mua khi mới kết hôn, cũng đã đến lúc phải mua cái mới rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk4-l6",
+            "trackMatch": "07-7.mp3",
+            "startSec": 24.84,
+            "endSec": 31.0,
+            "rect": {
+              "x": 16.27,
+              "y": 70.2,
+              "w": 70.78,
+              "h": 2.27
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "着非常方便。有的电视叫它一声就能开机。我看了好几",
+            "pinyin": "zhe fēi cháng fāng biàn 。 yǒu de diàn shì jiào tā yī shēng jiù néng kāi jī 。 wǒ kàn le hǎo jǐ",
+            "textVi": "Tôi đã tìm mua ti vi trên mạng cả ngày, không ngờ rằng ti vi bây giờ không những rẻ mà còn tiện dụng hơn rất nhiều, có loại ti vi bạn chỉ cần gọi một tiếng là mở máy.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-bk4-l7",
+            "trackMatch": "07-7.mp3",
+            "startSec": 31.0,
+            "endSec": 35.34,
+            "rect": {
+              "x": 16.27,
+              "y": 72.84,
+              "w": 44.71,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "个都很满意,晚上让一雪来决定吧。",
+            "pinyin": "gè dōu hěn mǎn yì , wǎn shàng ràng yī xuě lái jué dìng ba 。",
+            "textVi": "Tôi đã xem vài chiếc, đều rất hài lòng. Tôi sẽ để Nhất Tuyết quyết định vào tối nay.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-tm4-w1",
+            "trackMatch": "07-8.mp3",
+            "startSec": 0.51,
+            "endSec": 2.65,
+            "rect": {
+              "x": 8.86,
+              "y": 82.36,
+              "w": 33.62,
+              "h": 3.21
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "结婚",
+            "pinyin": "jiéhūn",
+            "textVi": "đgt. kết hôn",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-tm4-w2",
+            "trackMatch": "07-8.mp3",
+            "startSec": 2.97,
+            "endSec": 4.95,
+            "rect": {
+              "x": 8.86,
+              "y": 85.82,
+              "w": 33.62,
+              "h": 5.8
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "不但",
+            "pinyin": "búdàn",
+            "textVi": "liên. không những",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-tm4-w3",
+            "trackMatch": "07-8.mp3",
+            "startSec": 5.37,
+            "endSec": 7.91,
+            "rect": {
+              "x": 8.86,
+              "y": 91.87,
+              "w": 33.62,
+              "h": 2.65
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "而且",
+            "pinyin": "érqiě",
+            "textVi": "liên. mà còn",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-tm4-w4",
+            "trackMatch": "07-8.mp3",
+            "startSec": 8.19,
+            "endSec": 9.84,
+            "rect": {
+              "x": 44.62,
+              "y": 82.36,
+              "w": 47.59,
+              "h": 4.85
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "声",
+            "pinyin": "shēng",
+            "textVi": "lượng./dt. tiếng (dùng cho âm thanh), âm thanh",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l07-tm4-w5",
+            "trackMatch": "07-8.mp3",
+            "startSec": 10.21,
+            "endSec": 12.61,
+            "rect": {
+              "x": 44.62,
+              "y": 87.46,
+              "w": 47.59,
+              "h": 4.03
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "开机",
+            "pinyin": "kāijī",
+            "textVi": "đgt. mở máy, bật máy",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      }
+    ]
+  },
+  "worksheet": {
+    "key": "sgk:6b0300000000000000000003:7",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 7,
+    "titleZh": "那条裙子比短裤更好看",
+    "titleVi": "SGK Bài 7: Chiếc váy đó đẹp hơn quần soóc",
+    "subtitleVi": "Nghe 4 bài khoá & 4 bảng từ mới kèm gạch chân đỏ chạy từng dòng theo giọng đọc.",
+    "sections": []
+  }
+}

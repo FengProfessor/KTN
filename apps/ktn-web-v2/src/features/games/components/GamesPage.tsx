@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { GameHub, type HubSectionTab } from './GameHub';
 import { MemoryFlipGame } from './games/MemoryFlipGame';
@@ -6,11 +6,19 @@ import { SpeedBlitzGame } from './games/SpeedBlitzGame';
 import { BalloonPopGame } from './games/BalloonPopGame';
 import { ZombieDefenderGame } from './games/ZombieDefenderGame';
 import { WordCrushSoloGame } from './games/WordCrushSoloGame';
+import { lazyWithRetry } from '@/lib/lazyWithRetry';
+import { isThienThuEnabled } from '@/lib/featureFlags';
 import { syncRemoteVocabulary } from '../services/vocabularyService';
 import { fetchArenaProfile } from '../arena/arenaClient';
 import { useAuthStore } from '@/stores/useAuthStore';
 import type { GameModeId } from '../types/game.types';
 import type { ArenaProfile, DifficultyTier } from '../arena/types';
+
+const ThienThuAdventureGame = lazyWithRetry(() =>
+  import('../thien-thu/components/ThienThuAdventureGame').then((m) => ({
+    default: m.ThienThuAdventureGame,
+  }))
+);
 
 const ALL_GAME_MODES: GameModeId[] = [
   'memory-flip',
@@ -18,6 +26,7 @@ const ALL_GAME_MODES: GameModeId[] = [
   'balloon-pop',
   'zombie-defender',
   'wordcrush-solo',
+  'thien-thu',
 ];
 
 function clampDifficulty(raw: string | null): DifficultyTier {
@@ -29,13 +38,25 @@ function clampDifficulty(raw: string | null): DifficultyTier {
 export const GamesPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const user = useAuthStore((s) => s.user);
+  const thienThuEnabled = isThienThuEnabled();
+  const isModeAllowed = useCallback(
+    (modeId: GameModeId | null): modeId is GameModeId =>
+      Boolean(
+        modeId &&
+          ALL_GAME_MODES.includes(modeId) &&
+          (thienThuEnabled || modeId !== 'thien-thu')
+      ),
+    [thienThuEnabled]
+  );
 
   const urlGame = searchParams.get('game') as GameModeId | null;
   const urlLevel = searchParams.get('level') || 'hsk1';
   const urlTabParam = searchParams.get('tab');
   const urlTierParam = searchParams.get('tier');
 
-  const [activeGame, setActiveGame] = useState<GameModeId | null>(urlGame);
+  const [activeGame, setActiveGame] = useState<GameModeId | null>(
+    isModeAllowed(urlGame) ? urlGame : null
+  );
   const [selectedLevelId, setSelectedLevelId] = useState<string>(urlLevel);
   const [difficultyTier, setDifficultyTier] = useState<DifficultyTier>(clampDifficulty(urlTierParam));
   const [activeTab, setActiveTab] = useState<HubSectionTab>(
@@ -58,12 +79,12 @@ export const GamesPage: React.FC = () => {
   }, [refreshProfile]);
 
   useEffect(() => {
-    if (urlGame && ALL_GAME_MODES.includes(urlGame)) {
+    if (isModeAllowed(urlGame)) {
       setActiveGame(urlGame);
     } else {
       setActiveGame(null);
     }
-  }, [urlGame]);
+  }, [urlGame, isModeAllowed]);
 
   useEffect(() => {
     if (urlTabParam === 'pvp' || urlTabParam === 'leaderboard' || urlTabParam === 'solo') {
@@ -83,6 +104,7 @@ export const GamesPage: React.FC = () => {
   }, [urlTierParam]);
 
   const handleSelectGame = (modeId: GameModeId, levelId: string) => {
+    if (!isModeAllowed(modeId)) return;
     setActiveGame(modeId);
     setSelectedLevelId(levelId);
     setSearchParams({ game: modeId, level: levelId, tier: String(difficultyTier) });
@@ -170,6 +192,23 @@ export const GamesPage: React.FC = () => {
           onBack={handleBackToLobby}
           onArenaComplete={refreshProfile}
         />
+      )}
+
+      {thienThuEnabled && activeGame === 'thien-thu' && (
+        <Suspense
+          fallback={
+            <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950 text-sm font-bold text-amber-200">
+              Đang thắp Ngọn Đèn Thiên Thư 3D...
+            </div>
+          }
+        >
+          <ThienThuAdventureGame
+            levelId={selectedLevelId}
+            difficultyTier={difficultyTier}
+            onBack={handleBackToLobby}
+            onArenaComplete={refreshProfile}
+          />
+        </Suspense>
       )}
     </div>
   );

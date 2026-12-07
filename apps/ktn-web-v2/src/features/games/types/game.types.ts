@@ -19,7 +19,8 @@ export type GameModeId =
   | 'speed-blitz'
   | 'balloon-pop'
   | 'zombie-defender'
-  | 'wordcrush-solo';
+  | 'wordcrush-solo'
+  | 'thien-thu';
 
 export interface GameModeMeta {
   id: GameModeId;

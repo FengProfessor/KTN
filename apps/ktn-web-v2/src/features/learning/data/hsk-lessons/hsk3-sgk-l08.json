@@ -1,0 +1,1450 @@
+{
+  "key": "sgk:6b0300000000000000000003:8",
+  "courseId": "6b0300000000000000000003",
+  "lessonNum": 8,
+  "overlay": {
+    "key": "sgk:6b0300000000000000000003:8",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 8,
+    "documentMode": "sgk",
+    "titleVi": "SGK Bài 8: 今天我出院了 — Hôm nay tôi xuất viện rồi",
+    "pages": [
+      {
+        "pdfPage": 80,
+        "printedPage": 68,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.068 · Bài khoá 1 & Từ mới 1",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 96.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l08-sgk-bk1",
+            "label": "Nghe Bài khoá 1",
+            "align": "center",
+            "pos": {
+              "x": 64.0,
+              "y": 28.08
+            },
+            "trackMatch": "08-1.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l08-sgk-tm1",
+            "label": "Nghe Từ mới 1",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 55.72
+            },
+            "trackMatch": "08-2.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l08-bk1-l1",
+            "trackMatch": "08-1.mp3",
+            "startSec": 0.51,
+            "endSec": 3.04,
+            "rect": {
+              "x": 15.46,
+              "y": 33.46,
+              "w": 27.5,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "天中,最近常看见你",
+            "pinyin": "tiān zhōng , zuì jìn cháng kàn jiàn nǐ",
+            "textVi": "Lý Văn: Thiên Trung, dạo này mình hay thấy bạn đến nhà thi đấu.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk1-l2",
+            "trackMatch": "08-1.mp3",
+            "startSec": 3.04,
+            "endSec": 3.73,
+            "rect": {
+              "x": 15.46,
+              "y": 36.04,
+              "w": 9.76,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "来体育馆",
+            "pinyin": "lái tǐ yù guǎn",
+            "textVi": "Lý Văn: Thiên Trung, dạo này mình hay thấy bạn đến nhà thi đấu.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk1-l3",
+            "trackMatch": "08-1.mp3",
+            "startSec": 3.73,
+            "endSec": 6.96,
+            "rect": {
+              "x": 15.37,
+              "y": 40.58,
+              "w": 27.5,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "我每天下午都来跑",
+            "pinyin": "wǒ měi tiān xià wǔ dōu lái pǎo",
+            "textVi": "Trần Thiên Trung: Chiều nào mình cũng đến đây chạy bộ một tiếng.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk1-l4",
+            "trackMatch": "08-1.mp3",
+            "startSec": 6.96,
+            "endSec": 7.86,
+            "rect": {
+              "x": 15.55,
+              "y": 43.1,
+              "w": 9.58,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "一个小时",
+            "pinyin": "yí gè xiǎo shí",
+            "textVi": "Trần Thiên Trung: Chiều nào mình cũng đến đây chạy bộ một tiếng.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk1-l5",
+            "trackMatch": "08-1.mp3",
+            "startSec": 7.86,
+            "endSec": 10.28,
+            "rect": {
+              "x": 15.37,
+              "y": 47.76,
+              "w": 25.89,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "步。你的运动习惯",
+            "pinyin": "bù 。 nǐ de yùn dòng xí guàn",
+            "textVi": "Lý Văn: Thói quen tập luyện của bạn rất tốt.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk1-l6",
+            "trackMatch": "08-1.mp3",
+            "startSec": 10.28,
+            "endSec": 13.38,
+            "rect": {
+              "x": 15.55,
+              "y": 52.36,
+              "w": 26.96,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "真不错。因为我今年胖",
+            "pinyin": "zhēn bù cuò 。 yīn wèi wǒ jīn nián pàng",
+            "textVi": "Trần Thiên Trung: Bởi vì năm nay mình đã tăng hơn mười cân, mình thực sự không thể để béo thêm được nữa, như vậy không khỏe đâu.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk1-l7",
+            "trackMatch": "08-1.mp3",
+            "startSec": 13.38,
+            "endSec": 15.7,
+            "rect": {
+              "x": 15.46,
+              "y": 54.88,
+              "w": 25.71,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "了十多斤,不能再胖",
+            "pinyin": "le shí duō jīn , bù néng zài pàng",
+            "textVi": "Trần Thiên Trung: Bởi vì năm nay mình đã tăng hơn mười cân, mình thực sự không thể để béo thêm được nữa, như vậy không khỏe đâu.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk1-l8",
+            "trackMatch": "08-1.mp3",
+            "startSec": 15.7,
+            "endSec": 17.16,
+            "rect": {
+              "x": 15.28,
+              "y": 57.34,
+              "w": 17.91,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "下去了,有点",
+            "pinyin": "xià qù le , yǒu diǎn",
+            "textVi": "Trần Thiên Trung: Bởi vì năm nay mình đã tăng hơn mười cân, mình thực sự không thể để béo thêm được nữa, như vậy không khỏe đâu.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk1-l9",
+            "trackMatch": "08-1.mp3",
+            "startSec": 17.16,
+            "endSec": 20.18,
+            "rect": {
+              "x": 15.19,
+              "y": 61.94,
+              "w": 27.59,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "不健康。我下课以后",
+            "pinyin": "bù jiàn kāng 。 wǒ xià kè yǐ hòu",
+            "textVi": "Lý Văn: Mình thường chơi cầu lông sau giờ học, bạn cũng đến chơi cùng chúng mình nhé!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk1-l10",
+            "trackMatch": "08-1.mp3",
+            "startSec": 20.18,
+            "endSec": 21.64,
+            "rect": {
+              "x": 15.19,
+              "y": 64.52,
+              "w": 20.6,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "常去打羽毛球,",
+            "pinyin": "cháng qù dǎ yǔ máo qiú ,",
+            "textVi": "Lý Văn: Mình thường chơi cầu lông sau giờ học, bạn cũng đến chơi cùng chúng mình nhé!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk1-l11",
+            "trackMatch": "08-1.mp3",
+            "startSec": 22.26,
+            "endSec": 25.16,
+            "rect": {
+              "x": 15.19,
+              "y": 69.06,
+              "w": 27.32,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "你也来玩吧。我知道,",
+            "pinyin": "nǐ yě lái wán ba 。 wǒ zhī dào ,",
+            "textVi": "Trần Thiên Trung: Mình biết, nhưng trình độ của các bạn cao quá, mình chơi không được tốt lắm.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk1-l12",
+            "trackMatch": "08-1.mp3",
+            "startSec": 25.76,
+            "endSec": 27.84,
+            "rect": {
+              "x": 15.28,
+              "y": 71.58,
+              "w": 27.41,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "但是你们的水平太高",
+            "pinyin": "dàn shì nǐ men de shuǐ píng tài gāo",
+            "textVi": "Trần Thiên Trung: Mình biết, nhưng trình độ của các bạn cao quá, mình chơi không được tốt lắm.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk1-l13",
+            "trackMatch": "08-1.mp3",
+            "startSec": 27.84,
+            "endSec": 29.76,
+            "rect": {
+              "x": 16.18,
+              "y": 74.17,
+              "w": 30.1,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "了,我打得不怎么样。",
+            "pinyin": "le , wǒ dǎ de bù zěn me yàng 。",
+            "textVi": "Trần Thiên Trung: Mình biết, nhưng trình độ của các bạn cao quá, mình chơi không được tốt lắm.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk1-l14",
+            "trackMatch": "08-1.mp3",
+            "startSec": 30.28,
+            "endSec": 32.4,
+            "rect": {
+              "x": 13.63,
+              "y": 78.76,
+              "w": 27.68,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "没关系,我可以教你。",
+            "pinyin": "méi guān xì , wǒ kě yǐ jiāo nǐ 。",
+            "textVi": "Lý Văn: Không sao đâu mà. Mình có thể dạy bạn.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-tm1-w1",
+            "trackMatch": "08-2.mp3",
+            "startSec": 0.65,
+            "endSec": 2.42,
+            "rect": {
+              "x": 45.78,
+              "y": 58.92,
+              "w": 47.41,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "最近",
+            "pinyin": "zuì jìn",
+            "textVi": "dt. gần đây",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-tm1-w2",
+            "trackMatch": "08-2.mp3",
+            "startSec": 2.47,
+            "endSec": 4.23,
+            "rect": {
+              "x": 45.78,
+              "y": 61.37,
+              "w": 47.41,
+              "h": 2.14
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "体育馆",
+            "pinyin": "tǐ yù guǎn",
+            "textVi": "dt. nhà thi đấu",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-tm1-w3",
+            "trackMatch": "08-2.mp3",
+            "startSec": 4.28,
+            "endSec": 6.05,
+            "rect": {
+              "x": 45.78,
+              "y": 63.77,
+              "w": 47.41,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "体育馆",
+            "pinyin": "tǐ yù guǎn",
+            "textVi": "dt. nhà thi đấu",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-tm1-w4",
+            "trackMatch": "08-2.mp3",
+            "startSec": 6.1,
+            "endSec": 7.87,
+            "rect": {
+              "x": 45.78,
+              "y": 66.23,
+              "w": 47.41,
+              "h": 2.08
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "体育馆",
+            "pinyin": "tǐ yù guǎn",
+            "textVi": "dt. nhà thi đấu",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-tm1-w5",
+            "trackMatch": "08-2.mp3",
+            "startSec": 7.92,
+            "endSec": 9.69,
+            "rect": {
+              "x": 45.78,
+              "y": 68.56,
+              "w": 47.41,
+              "h": 3.84
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "习惯",
+            "pinyin": "xí guàn",
+            "textVi": "đgt./dt. quen với; thói quen",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-tm1-w6",
+            "trackMatch": "08-2.mp3",
+            "startSec": 9.74,
+            "endSec": 11.5,
+            "rect": {
+              "x": 45.78,
+              "y": 72.65,
+              "w": 47.41,
+              "h": 2.08
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "健康",
+            "pinyin": "jiàn kāng",
+            "textVi": "tt. khỏe mạnh",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-tm1-w7",
+            "trackMatch": "08-2.mp3",
+            "startSec": 11.55,
+            "endSec": 13.32,
+            "rect": {
+              "x": 45.78,
+              "y": 74.98,
+              "w": 47.41,
+              "h": 2.08
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "健康",
+            "pinyin": "jiàn kāng",
+            "textVi": "tt. khỏe mạnh",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-tm1-w8",
+            "trackMatch": "08-2.mp3",
+            "startSec": 13.37,
+            "endSec": 15.14,
+            "rect": {
+              "x": 45.78,
+              "y": 77.32,
+              "w": 47.41,
+              "h": 3.78
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "以后",
+            "pinyin": "yǐ hòu",
+            "textVi": "dt. sau, sau này, về sau",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-tm1-w9",
+            "trackMatch": "08-2.mp3",
+            "startSec": 15.19,
+            "endSec": 16.96,
+            "rect": {
+              "x": 45.78,
+              "y": 81.35,
+              "w": 47.41,
+              "h": 5.8
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "以后",
+            "pinyin": "yǐ hòu",
+            "textVi": "dt. sau, sau này, về sau",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-tm1-w10",
+            "trackMatch": "08-2.mp3",
+            "startSec": 17.01,
+            "endSec": 18.77,
+            "rect": {
+              "x": 45.78,
+              "y": 87.4,
+              "w": 47.41,
+              "h": 2.9
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "羽毛球",
+            "pinyin": "yǔ máo qiú",
+            "textVi": "dt. cầu lông",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-tm1-w11",
+            "trackMatch": "08-2.mp3",
+            "startSec": 18.82,
+            "endSec": 20.59,
+            "rect": {
+              "x": 45.78,
+              "y": 90.55,
+              "w": 47.41,
+              "h": 3.78
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "羽毛球",
+            "pinyin": "yǔ máo qiú",
+            "textVi": "dt. cầu lông",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 82,
+        "printedPage": 70,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.070 · Bài khoá 2 & Từ mới 2",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 5.4,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l08-sgk-bk2",
+            "label": "Nghe Bài khoá 2",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 6.9
+            },
+            "trackMatch": "08-3.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l08-sgk-tm2",
+            "label": "Nghe Từ mới 2",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 26.63
+            },
+            "trackMatch": "08-4.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l08-bk2-l1",
+            "trackMatch": "08-3.mp3",
+            "startSec": 0.30000000000000004,
+            "endSec": 3.26,
+            "rect": {
+              "x": 16.45,
+              "y": 8.44,
+              "w": 29.56,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "你怎么了?看上去有点不",
+            "pinyin": "nǐ zěn me le ? kàn shàng qù yǒu diǎn bù",
+            "textVi": "Annie: Bạn bị làm sao vậy? Trông bạn không được khỏe lắm.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk2-l2",
+            "trackMatch": "08-3.mp3",
+            "startSec": 3.26,
+            "endSec": 3.9,
+            "rect": {
+              "x": 16.54,
+              "y": 11.03,
+              "w": 9.58,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "舒服。",
+            "pinyin": "shū fú 。",
+            "textVi": "Annie: Bạn bị làm sao vậy? Trông bạn không được khỏe lắm.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk2-l3",
+            "trackMatch": "08-3.mp3",
+            "startSec": 4.42,
+            "endSec": 7.49,
+            "rect": {
+              "x": 16.63,
+              "y": 15.25,
+              "w": 29.21,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "昨天游完泳以后,耳朵一",
+            "pinyin": "zuó tiān yóu wán yǒng yǐ hòu , ěr duǒ yī",
+            "textVi": "Trần Thiên Trung: Hôm qua, sau khi bơi xong, mình cứ bị đau tai.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk2-l4",
+            "trackMatch": "08-3.mp3",
+            "startSec": 7.49,
+            "endSec": 9.73,
+            "rect": {
+              "x": 16.45,
+              "y": 17.71,
+              "w": 17.83,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "直有点疼。是",
+            "pinyin": "zhí yǒu diǎn téng 。 shì",
+            "textVi": "Trần Thiên Trung: Hôm qua, sau khi bơi xong, mình cứ bị đau tai.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk2-l5",
+            "trackMatch": "08-3.mp3",
+            "startSec": 9.73,
+            "endSec": 12.22,
+            "rect": {
+              "x": 16.36,
+              "y": 21.93,
+              "w": 28.76,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "不是感冒了?发烧吗?",
+            "pinyin": "bú shì gǎn mào le ? fā shāo ma ?",
+            "textVi": "Annie: Liệu có phải bị cảm rồi không? Bạn có bị sốt không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk2-l6",
+            "trackMatch": "08-3.mp3",
+            "startSec": 12.82,
+            "endSec": 14.6,
+            "rect": {
+              "x": 15.16,
+              "y": 26.28,
+              "w": 19.44,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "好像发低烧了。",
+            "pinyin": "hǎo xiàng fā dī shāo le 。",
+            "textVi": "Trần Thiên Trung: Hình như sốt nhẹ rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk2-l7",
+            "trackMatch": "08-3.mp3",
+            "startSec": 15.32,
+            "endSec": 18.02,
+            "rect": {
+              "x": 15.16,
+              "y": 30.43,
+              "w": 30.82,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "我送你去医院,让医生检",
+            "pinyin": "wǒ sòng nǐ qù yī yuàn , ràng yī shēng jiǎn",
+            "textVi": "Annie: Mình đưa bạn đến bệnh viện để bác sĩ kiểm tra nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk2-l8",
+            "trackMatch": "08-3.mp3",
+            "startSec": 18.02,
+            "endSec": 20.7,
+            "rect": {
+              "x": 15.16,
+              "y": 33.02,
+              "w": 16.66,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "查一下吧。我",
+            "pinyin": "chá yī xià ba 。 wǒ",
+            "textVi": "Annie: Mình đưa bạn đến bệnh viện để bác sĩ kiểm tra nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk2-l9",
+            "trackMatch": "08-3.mp3",
+            "startSec": 20.7,
+            "endSec": 23.4,
+            "rect": {
+              "x": 16.27,
+              "y": 37.18,
+              "w": 29.38,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "先回去睡一觉,可能休息",
+            "pinyin": "xiān huí qù shuì yī jiào , kě néng xiū xī",
+            "textVi": "Annie: Mình đưa bạn đến bệnh viện để bác sĩ kiểm tra nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk2-l10",
+            "trackMatch": "08-3.mp3",
+            "startSec": 23.4,
+            "endSec": 25.55,
+            "rect": {
+              "x": 16.18,
+              "y": 39.76,
+              "w": 20.69,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "休息就好了。好",
+            "pinyin": "xiū xī jiù hǎo le 。 hǎo",
+            "textVi": "Annie: Mình đưa bạn đến bệnh viện để bác sĩ kiểm tra nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk2-l11",
+            "trackMatch": "08-3.mp3",
+            "startSec": 25.55,
+            "endSec": 28.56,
+            "rect": {
+              "x": 14.98,
+              "y": 44.05,
+              "w": 30.82,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "吧,如果下午还发烧,就",
+            "pinyin": "ba , rú guǒ xià wǔ hái fā shāo , jiù",
+            "textVi": "Trần Thiên Trung: Mình sẽ về nhà chợp mắt một lát trước đã, chắc là nghỉ ngơi xong thì sẽ ổn thôi. Annie: Được rồi, nếu chiều nay vẫn còn sốt thì nhất định phải đi khám bác sĩ đấy nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk2-l12",
+            "trackMatch": "08-3.mp3",
+            "startSec": 28.56,
+            "endSec": 31.42,
+            "rect": {
+              "x": 14.98,
+              "y": 46.5,
+              "w": 24.1,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "一定要去看医生。谢",
+            "pinyin": "yí dìng yào qù kàn yī shēng 。 xiè",
+            "textVi": "Trần Thiên Trung: Mình sẽ về nhà chợp mắt một lát trước đã, chắc là nghỉ ngơi xong thì sẽ ổn thôi. Annie: Được rồi, nếu chiều nay vẫn còn sốt thì nhất định phải đi khám bác sĩ đấy nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk2-l13",
+            "trackMatch": "08-3.mp3",
+            "startSec": 31.42,
+            "endSec": 33.82,
+            "rect": {
+              "x": 16.09,
+              "y": 50.79,
+              "w": 28.31,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "谢关心,我会注意的。",
+            "pinyin": "xiè guān xīn , wǒ huì zhù yì de 。",
+            "textVi": "Trần Thiên Trung: Cảm ơn sự quan tâm của bạn, mình sẽ chú ý hơn.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-tm2-w1",
+            "trackMatch": "08-4.mp3",
+            "startSec": 0.39,
+            "endSec": 3.24,
+            "rect": {
+              "x": 47.75,
+              "y": 32.83,
+              "w": 45.44,
+              "h": 3.78
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "感冒",
+            "pinyin": "gǎn mào",
+            "textVi": "đgt./dt. bị cảm, cảm",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-tm2-w2",
+            "trackMatch": "08-4.mp3",
+            "startSec": 3.29,
+            "endSec": 6.15,
+            "rect": {
+              "x": 47.75,
+              "y": 36.86,
+              "w": 45.44,
+              "h": 3.09
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "发烧",
+            "pinyin": "fā shāo",
+            "textVi": "đgt. sốt",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-tm2-w3",
+            "trackMatch": "08-4.mp3",
+            "startSec": 6.2,
+            "endSec": 9.05,
+            "rect": {
+              "x": 47.75,
+              "y": 40.2,
+              "w": 45.44,
+              "h": 5.61
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "低",
+            "pinyin": "dī",
+            "textVi": "tt. thấp",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-tm2-w4",
+            "trackMatch": "08-4.mp3",
+            "startSec": 9.1,
+            "endSec": 11.96,
+            "rect": {
+              "x": 47.75,
+              "y": 46.06,
+              "w": 45.44,
+              "h": 3.47
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "注意",
+            "pinyin": "zhù yì",
+            "textVi": "đgt. chú ý",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-tm2-w5",
+            "trackMatch": "08-4.mp3",
+            "startSec": 12.01,
+            "endSec": 14.86,
+            "rect": {
+              "x": 47.75,
+              "y": 49.78,
+              "w": 45.44,
+              "h": 3.65
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "注意",
+            "pinyin": "zhù yì",
+            "textVi": "đgt. chú ý",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 83,
+        "printedPage": 71,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.071 · Bài khoá 3 & Từ mới 3",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 94.4
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l08-sgk-bk3",
+            "label": "Nghe Bài khoá 3",
+            "align": "center",
+            "pos": {
+              "x": 76.0,
+              "y": 22.8
+            },
+            "trackMatch": "08-5.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l08-sgk-tm3",
+            "label": "Nghe Từ mới 3",
+            "align": "center",
+            "pos": {
+              "x": 80.0,
+              "y": 44.76
+            },
+            "trackMatch": "08-6.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l08-bk3-l1",
+            "trackMatch": "08-5.mp3",
+            "startSec": 0.56,
+            "endSec": 2.84,
+            "rect": {
+              "x": 18.15,
+              "y": 47.07,
+              "w": 31.53,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "你怎么突然住院了?大家",
+            "pinyin": "nǐ zěn me tū rán zhù yuàn le ? dà jiā",
+            "textVi": "Annie: Tại sao bạn đột nhiên lại phải nhập viện thế? Mọi người thực sự rất lo lắng cho bạn.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk3-l2",
+            "trackMatch": "08-5.mp3",
+            "startSec": 2.84,
+            "endSec": 4.3,
+            "rect": {
+              "x": 18.15,
+              "y": 49.59,
+              "w": 15.23,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "都很担心你。",
+            "pinyin": "dōu hěn dān xīn nǐ 。",
+            "textVi": "Annie: Tại sao bạn đột nhiên lại phải nhập viện thế? Mọi người thực sự rất lo lắng cho bạn.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk3-l3",
+            "trackMatch": "08-5.mp3",
+            "startSec": 4.98,
+            "endSec": 7.39,
+            "rect": {
+              "x": 18.15,
+              "y": 54.44,
+              "w": 29.92,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "我的腿疼了几个星期了",
+            "pinyin": "wǒ de tuǐ téng le jǐ gè xīng qī le",
+            "textVi": "Trần Thiên Trung: Mình đã bị đau chân mấy tuần nay rồi, bác sĩ nói mình cần nhập viện để làm một số kiểm tra. Annie: Trông bạn chẳng giống bệnh nhân chút nào cả.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk3-l4",
+            "trackMatch": "08-5.mp3",
+            "startSec": 7.39,
+            "endSec": 10.48,
+            "rect": {
+              "x": 18.51,
+              "y": 57.03,
+              "w": 29.56,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "医生说需要住院做检查",
+            "pinyin": "yī shēng shuō xū yào zhù yuàn zuò jiǎn chá",
+            "textVi": "Trần Thiên Trung: Mình đã bị đau chân mấy tuần nay rồi, bác sĩ nói mình cần nhập viện để làm một số kiểm tra. Annie: Trông bạn chẳng giống bệnh nhân chút nào cả.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk3-l5",
+            "trackMatch": "08-5.mp3",
+            "startSec": 10.48,
+            "endSec": 13.78,
+            "rect": {
+              "x": 18.15,
+              "y": 61.81,
+              "w": 31.71,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "你看起来一点也不像病",
+            "pinyin": "nǐ kàn qǐ lái yì diǎn yě bù xiàng bìng",
+            "textVi": "Trần Thiên Trung: Mình đã bị đau chân mấy tuần nay rồi, bác sĩ nói mình cần nhập viện để làm một số kiểm tra. Annie: Trông bạn chẳng giống bệnh nhân chút nào cả.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk3-l6",
+            "trackMatch": "08-5.mp3",
+            "startSec": 13.78,
+            "endSec": 15.09,
+            "rect": {
+              "x": 18.15,
+              "y": 64.46,
+              "w": 7.16,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "人。是",
+            "pinyin": "rén 。 shì",
+            "textVi": "Trần Thiên Trung: Mình đã bị đau chân mấy tuần nay rồi, bác sĩ nói mình cần nhập viện để làm một số kiểm tra. Annie: Trông bạn chẳng giống bệnh nhân chút nào cả.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk3-l7",
+            "trackMatch": "08-5.mp3",
+            "startSec": 15.09,
+            "endSec": 18.36,
+            "rect": {
+              "x": 18.15,
+              "y": 69.12,
+              "w": 31.71,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "啊,我很少生病。我上次",
+            "pinyin": "a , wǒ hěn shǎo shēng bìng 。 wǒ shàng cì",
+            "textVi": "Trần Thiên Trung: Đúng vậy, mình hiếm khi bị ốm, lần cuối mình đến bệnh viện là gần hai năm trước rồi. Annie: Ngày nào bạn cũng chạy bộ, có lúc còn đi bơi nữa, liệu có phải do bạn đã tập luyện quá sức không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk3-l8",
+            "trackMatch": "08-5.mp3",
+            "startSec": 18.36,
+            "endSec": 20.34,
+            "rect": {
+              "x": 18.33,
+              "y": 71.71,
+              "w": 31.09,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "来医院已经过去差不多两",
+            "pinyin": "lái yī yuàn yǐ jīng guò qù chà bu duō liǎng",
+            "textVi": "Trần Thiên Trung: Đúng vậy, mình hiếm khi bị ốm, lần cuối mình đến bệnh viện là gần hai năm trước rồi. Annie: Ngày nào bạn cũng chạy bộ, có lúc còn đi bơi nữa, liệu có phải do bạn đã tập luyện quá sức không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk3-l9",
+            "trackMatch": "08-5.mp3",
+            "startSec": 20.34,
+            "endSec": 21.96,
+            "rect": {
+              "x": 18.42,
+              "y": 74.35,
+              "w": 9.67,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "年了。你",
+            "pinyin": "nián le 。 nǐ",
+            "textVi": "Trần Thiên Trung: Đúng vậy, mình hiếm khi bị ốm, lần cuối mình đến bệnh viện là gần hai năm trước rồi. Annie: Ngày nào bạn cũng chạy bộ, có lúc còn đi bơi nữa, liệu có phải do bạn đã tập luyện quá sức không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk3-l10",
+            "trackMatch": "08-5.mp3",
+            "startSec": 21.96,
+            "endSec": 27.2,
+            "rect": {
+              "x": 18.24,
+              "y": 78.26,
+              "w": 61.19,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "每天跑步,有时候还去游泳,是不是运动太多了。",
+            "pinyin": "měi tiān pǎo bù , yǒu shí hòu hái qù yóu yǒng , shì bú shì yùn dòng tài duō le 。",
+            "textVi": "Trần Thiên Trung: Đúng vậy, mình hiếm khi bị ốm, lần cuối mình đến bệnh viện là gần hai năm trước rồi. Annie: Ngày nào bạn cũng chạy bộ, có lúc còn đi bơi nữa, liệu có phải do bạn đã tập luyện quá sức không?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk3-l11",
+            "trackMatch": "08-5.mp3",
+            "startSec": 28.12,
+            "endSec": 32.55,
+            "rect": {
+              "x": 18.6,
+              "y": 82.36,
+              "w": 51.79,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "医生也这么说,但是还得做完检查才能知",
+            "pinyin": "yī shēng yě zhè me shuō , dàn shì hái děi zuò wán jiǎn chá cái néng zhī",
+            "textVi": "Trần Thiên Trung: Bác sĩ cũng nói như vậy, tuy nhiên chúng ta sẽ phải đợi kết quả kiểm tra thì mới biết chắc chắn được. Annie: Đừng lo lắng! Chỉ cần làm theo lời khuyên của bác sĩ, nghỉ ngơi thật nhiều, chân của bạn sẽ sớm bình phục thôi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk3-l12",
+            "trackMatch": "08-5.mp3",
+            "startSec": 32.55,
+            "endSec": 40.59,
+            "rect": {
+              "x": 18.33,
+              "y": 86.45,
+              "w": 71.77,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "道。别担心,听医生的话,好好休息,你的腿一定能好。谢",
+            "pinyin": "dào 。 bié dān xīn , tīng yī shēng de huà , hǎo hǎo xiū xī , nǐ de tuǐ yí dìng néng hǎo 。 xiè",
+            "textVi": "Trần Thiên Trung: Cảm ơn bạn. Có người tới thăm mình, mình đã vui lắm rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk3-l13",
+            "trackMatch": "08-5.mp3",
+            "startSec": 40.59,
+            "endSec": 44.4,
+            "rect": {
+              "x": 18.24,
+              "y": 90.49,
+              "w": 42.29,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "谢,有人来看我,我就开心多了。",
+            "pinyin": "xiè , yǒu rén lái kàn wǒ , wǒ jiù kāi xīn duō le 。",
+            "textVi": "Trần Thiên Trung: Cảm ơn bạn. Có người tới thăm mình, mình đã vui lắm rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-tm3-w1",
+            "trackMatch": "08-6.mp3",
+            "startSec": 0.64,
+            "endSec": 2.85,
+            "rect": {
+              "x": 52.68,
+              "y": 48.96,
+              "w": 40.51,
+              "h": 2.52
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "住院",
+            "pinyin": "zhù yuàn",
+            "textVi": "đgt. nằm viện",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-tm3-w2",
+            "trackMatch": "08-6.mp3",
+            "startSec": 3.2,
+            "endSec": 8.03,
+            "rect": {
+              "x": 52.68,
+              "y": 51.73,
+              "w": 40.51,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "腿",
+            "pinyin": "tuǐ",
+            "textVi": "dt. chân",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-tm3-w3",
+            "trackMatch": "08-6.mp3",
+            "startSec": 8.39,
+            "endSec": 10.26,
+            "rect": {
+              "x": 52.68,
+              "y": 54.19,
+              "w": 40.51,
+              "h": 2.52
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "病人",
+            "pinyin": "bìng rén",
+            "textVi": "dt. bệnh nhân",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-tm3-w4",
+            "trackMatch": "08-6.mp3",
+            "startSec": 10.94,
+            "endSec": 13.14,
+            "rect": {
+              "x": 52.68,
+              "y": 56.96,
+              "w": 40.51,
+              "h": 2.46
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "差不多",
+            "pinyin": "chà bu duō",
+            "textVi": "phó./tt. gần như, tương tự, xấp xỉ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-tm3-w5",
+            "trackMatch": "08-6.mp3",
+            "startSec": 13.63,
+            "endSec": 15.98,
+            "rect": {
+              "x": 52.68,
+              "y": 59.67,
+              "w": 40.51,
+              "h": 2.46
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "差不多",
+            "pinyin": "chà bu duō",
+            "textVi": "phó./tt. gần như, tương tự, xấp xỉ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-tm3-w6",
+            "trackMatch": "08-6.mp3",
+            "startSec": 16.5,
+            "endSec": 18.4,
+            "rect": {
+              "x": 52.68,
+              "y": 62.38,
+              "w": 40.51,
+              "h": 2.52
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "开心",
+            "pinyin": "kāi xīn",
+            "textVi": "tt. vui vẻ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-tm3-w7",
+            "trackMatch": "08-6.mp3",
+            "startSec": 18.75,
+            "endSec": 20.95,
+            "rect": {
+              "x": 52.68,
+              "y": 65.15,
+              "w": 40.51,
+              "h": 5.23
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "开心",
+            "pinyin": "kāi xīn",
+            "textVi": "tt. vui vẻ",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 85,
+        "printedPage": 73,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.073 · Bài khoá 4 & Từ mới 4",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 4.4,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l08-sgk-bk4",
+            "label": "Nghe Bài khoá 4",
+            "align": "center",
+            "pos": {
+              "x": 72.0,
+              "y": 7.5
+            },
+            "trackMatch": "08-7.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l08-sgk-tm4",
+            "label": "Nghe Từ mới 4",
+            "align": "left",
+            "pos": {
+              "x": 76.0,
+              "y": 24.27
+            },
+            "trackMatch": "08-8.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l08-bk4-l1",
+            "trackMatch": "08-7.mp3",
+            "startSec": 1.5,
+            "endSec": 6.08,
+            "rect": {
+              "x": 21.64,
+              "y": 11.09,
+              "w": 44.26,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "今天我出院了。出院前医生给我开了",
+            "pinyin": "jīn tiān wǒ chū yuàn le 。 chū yuàn qián yī shēng gěi wǒ kāi le",
+            "textVi": "Hôm nay tôi xuất viện rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk4-l2",
+            "trackMatch": "08-7.mp3",
+            "startSec": 6.08,
+            "endSec": 10.76,
+            "rect": {
+              "x": 16.63,
+              "y": 13.61,
+              "w": 49.28,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "几种药,而且告诉了我吃药的方法。有一",
+            "pinyin": "jǐ zhǒng yào , ér qiě gào sù le wǒ chī yào de fāng fǎ 。 yǒu yī",
+            "textVi": "Trước khi ra viện,",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk4-l3",
+            "trackMatch": "08-7.mp3",
+            "startSec": 10.76,
+            "endSec": 15.44,
+            "rect": {
+              "x": 16.27,
+              "y": 16.13,
+              "w": 49.72,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "种药需要每天睡前吃一次,其他几种每",
+            "pinyin": "zhǒng yào xū yào měi tiān shuì qián chī yī cì , qí tā jǐ zhǒng měi",
+            "textVi": "bác sĩ đã kê cho tôi vài loại thuốc, đồng thời hướng dẫn cách uống thuốc cho tôi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk4-l4",
+            "trackMatch": "08-7.mp3",
+            "startSec": 15.44,
+            "endSec": 20.82,
+            "rect": {
+              "x": 16.36,
+              "y": 18.65,
+              "w": 49.72,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "天吃三次,饭后吃。除了吃药,医生还说",
+            "pinyin": "tiān chī sān cì , fàn hòu chī 。 chú le chī yào , yī shēng hái shuō",
+            "textVi": "Ngoài việc uống thuốc,",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk4-l5",
+            "trackMatch": "08-7.mp3",
+            "startSec": 20.82,
+            "endSec": 25.9,
+            "rect": {
+              "x": 16.45,
+              "y": 21.17,
+              "w": 49.37,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "最重要的是多休息。我都记在心里了。回",
+            "pinyin": "zuì zhòng yào de shì duō xiū xī 。 wǒ dōu jì zài xīn lǐ le 。 huí",
+            "textVi": "bác sĩ còn nói với tôi rằng nghỉ ngơi đầy đủ là điều quan trọng nhất.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-bk4-l6",
+            "trackMatch": "08-7.mp3",
+            "startSec": 25.9,
+            "endSec": 31.54,
+            "rect": {
+              "x": 16.54,
+              "y": 23.76,
+              "w": 58.15,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "家以后一定会多注意。希望我的腿能快一点好。",
+            "pinyin": "jiā yǐ hòu yí dìng huì duō zhù yì 。 xī wàng wǒ de tuǐ néng kuài yì diǎn hǎo 。",
+            "textVi": "Tôi đã ghi nhớ điều đó trong lòng rồi, sau khi về nhà nhất định sẽ chăm sóc bản thân thật tốt.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-tm4-w1",
+            "trackMatch": "08-8.mp3",
+            "startSec": 0.47,
+            "endSec": 2.8,
+            "rect": {
+              "x": 8.86,
+              "y": 32.77,
+              "w": 43.56,
+              "h": 3.65
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "开",
+            "pinyin": "kāi",
+            "textVi": "đgt. kê (đơn thuốc)",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-tm4-w2",
+            "trackMatch": "08-8.mp3",
+            "startSec": 3.09,
+            "endSec": 4.6,
+            "rect": {
+              "x": 8.86,
+              "y": 36.67,
+              "w": 43.56,
+              "h": 2.58
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "种",
+            "pinyin": "zhǒng",
+            "textVi": "lượng. loại",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-tm4-w3",
+            "trackMatch": "08-8.mp3",
+            "startSec": 5.11,
+            "endSec": 6.76,
+            "rect": {
+              "x": 8.86,
+              "y": 39.51,
+              "w": 43.56,
+              "h": 2.77
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "种",
+            "pinyin": "zhǒng",
+            "textVi": "lượng. loại",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-tm4-w4",
+            "trackMatch": "08-8.mp3",
+            "startSec": 7.59,
+            "endSec": 9.9,
+            "rect": {
+              "x": 54.56,
+              "y": 32.77,
+              "w": 37.65,
+              "h": 3.53
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "方法",
+            "pinyin": "fāng fǎ",
+            "textVi": "dt. phương pháp",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-tm4-w5",
+            "trackMatch": "08-8.mp3",
+            "startSec": 10.19,
+            "endSec": 12.52,
+            "rect": {
+              "x": 54.56,
+              "y": 36.55,
+              "w": 37.65,
+              "h": 2.65
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "其他",
+            "pinyin": "qí tā",
+            "textVi": "đt. khác",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l08-tm4-w6",
+            "trackMatch": "08-8.mp3",
+            "startSec": 13.17,
+            "endSec": 15.64,
+            "rect": {
+              "x": 54.56,
+              "y": 39.45,
+              "w": 37.65,
+              "h": 2.84
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "心里",
+            "pinyin": "xīn lǐ",
+            "textVi": "dt. trong lòng",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      }
+    ]
+  },
+  "worksheet": {
+    "key": "sgk:6b0300000000000000000003:8",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 8,
+    "titleZh": "今天我出院了",
+    "titleVi": "SGK Bài 8: Hôm nay tôi xuất viện rồi",
+    "subtitleVi": "Nghe 4 bài khoá & 4 bảng từ mới kèm gạch chân đỏ chạy từng dòng theo giọng đọc.",
+    "sections": []
+  }
+}

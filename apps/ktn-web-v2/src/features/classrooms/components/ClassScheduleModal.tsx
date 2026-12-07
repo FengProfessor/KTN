@@ -17,9 +17,11 @@ import type {
   ClassScheduleException,
   CustomClassSession,
   KtnClassItem,
+  KtnStudentRecord,
   KtnTeacherRecord,
 } from '@/types/ktn.types';
 import { SearchableTeacherCombobox } from './SearchableTeacherCombobox';
+import { findScheduleOverlaps } from '@/features/admin/utils/opsInputGuards';
 import { sanitizeMeetingUrl } from '@/lib/utils';
 import { useI18n, trStatic, type AppLanguage } from '@/i18n';
 
@@ -37,6 +39,8 @@ function getDayOptions(lang: AppLanguage) {
 
 const DAY_SORT_ORDER: Record<number, number> = { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 0: 7 };
 const EMPTY_TEACHERS: KtnTeacherRecord[] = [];
+const EMPTY_CLASSES: KtnClassItem[] = [];
+const EMPTY_STUDENTS: KtnStudentRecord[] = [];
 
 function getExceptionTypeLabels(lang: AppLanguage): Record<ClassScheduleException['type'], string> {
   return {
@@ -87,6 +91,8 @@ export interface ClassScheduleModalProps {
   role: 'admin' | 'teacher';
   classItem?: KtnClassItem | null;
   teachers?: KtnTeacherRecord[];
+  allClasses?: KtnClassItem[];
+  allStudents?: KtnStudentRecord[];
   isSubmitting?: boolean;
   onClose: () => void;
   onSaveClassAndSchedule: (payload: {
@@ -123,6 +129,8 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
   role,
   classItem,
   teachers = EMPTY_TEACHERS,
+  allClasses = EMPTY_CLASSES,
+  allStudents = EMPTY_STUDENTS,
   isSubmitting = false,
   onClose,
   onSaveClassAndSchedule,
@@ -455,6 +463,45 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
     todayStr,
     lang,
     tr,
+  ]);
+
+  const scheduleOverlaps = useMemo(() => {
+    if (scheduleMode !== 'weekly' || status === 'paused' || allClasses.length === 0) {
+      return { teacherConflicts: [], studentConflicts: [] };
+    }
+    const cleanTeacher = (selectedTeacherEmail || classItem?.teacher_email || '').trim();
+    const matched = cleanTeacher
+      ? teachers.find(
+          (t) =>
+            (t.email || '').trim().toLowerCase() === cleanTeacher.toLowerCase() ||
+            (t.code || '').trim() === cleanTeacher
+        )
+      : undefined;
+    return findScheduleOverlaps({
+      currentClassCode: (classCode || classItem?.id || '').trim().toUpperCase(),
+      teacherEmail: matched?.email || cleanTeacher,
+      daysOfWeek,
+      startTime,
+      endTime,
+      scheduleSlots,
+      allClasses,
+      allStudents,
+      status,
+    });
+  }, [
+    scheduleMode,
+    status,
+    allClasses,
+    allStudents,
+    selectedTeacherEmail,
+    classItem?.teacher_email,
+    classItem?.id,
+    teachers,
+    classCode,
+    daysOfWeek,
+    startTime,
+    endTime,
+    scheduleSlots,
   ]);
 
   const formattedSummaryLine = useMemo(() => {
@@ -1359,6 +1406,37 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
               </span>
             )}
           </div>
+
+          {(scheduleOverlaps.teacherConflicts.length > 0 ||
+            scheduleOverlaps.studentConflicts.length > 0) && (
+            <div
+              data-testid="schedule-overlap-warning"
+              className="space-y-1.5 rounded-xl border border-red-300 bg-red-50 p-3 text-xs text-red-950"
+            >
+              <p className="flex items-center gap-1.5 font-bold text-red-900">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-red-700" />
+                <span>
+                  {tr(
+                    'Cảnh báo trùng lịch học (vẫn có thể lưu nếu bạn chủ động sắp xếp):',
+                    'Schedule conflict warning (you can still save if intentional):'
+                  )}
+                </span>
+              </p>
+              {scheduleOverlaps.teacherConflicts.slice(0, 4).map((c, idx) => (
+                <p key={`t-${c.classId}-${c.dayOfWeek}-${idx}`} className="text-[11px] font-semibold">
+                  • {tr('Trùng giờ giáo viên với lớp', 'Teacher overlap with class')}{' '}
+                  <strong>{c.classId}</strong> ({c.dayLabel}, {c.otherTime})
+                </p>
+              ))}
+              {scheduleOverlaps.studentConflicts.slice(0, 4).map((c, idx) => (
+                <p key={`s-${c.classId}-${c.dayOfWeek}-${idx}`} className="text-[11px] font-semibold">
+                  • {tr('Học viên', 'Student')} <strong>{c.studentName}</strong>{' '}
+                  {tr('trùng giờ với lớp', 'overlaps with class')} <strong>{c.classId}</strong> (
+                  {c.dayLabel}, {c.otherTime})
+                </p>
+              ))}
+            </div>
+          )}
 
           {/* Footer Buttons */}
           <div className="flex items-center justify-end gap-2 border-t border-stone-200 pt-3">

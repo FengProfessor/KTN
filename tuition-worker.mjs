@@ -497,7 +497,7 @@ function isStudentAccountInactive(stuRow, stuLifeMap, normEmailFn) {
   }
   const life = stuLifeMap instanceof Map ? stuLifeMap.get(email) : null;
   const rowStatus = String(stuRow?.account_status || stuRow?.status || '').trim().toLowerCase();
-  const lifeStatus = String(life?.accountStatus || life?.account_status || '').trim().toLowerCase();
+  const lifeStatus = String(life?.status || life?.accountStatus || life?.account_status || '').trim().toLowerCase();
   if (['deleted', 'archived', 'suspended', 'locked'].includes(rowStatus)) return true;
   if (['deleted', 'archived', 'suspended', 'locked'].includes(lifeStatus)) return true;
   if (life?.deleted === true || life?.archived === true || life?.suspended === true) return true;
@@ -761,6 +761,90 @@ async function saveLegacyDlpTuitionPlan(env, deps, cleanCls, payload, actor = {}
   return { ok: Boolean(saveRes?.ok), plan: payload };
 }
 
+function normEmailSafe(deps, raw) {
+  return typeof deps?.normalizeEmail === 'function'
+    ? deps.normalizeEmail(raw || '')
+    : String(raw || '').trim().toLowerCase();
+}
+
+async function archivePaidEntriesBeforeCycleReset(
+  env,
+  deps,
+  cleanCls,
+  nextPlan,
+  actor = {},
+  nowIso = new Date().toISOString(),
+  previousPlan = null
+) {
+  let paidEntries = [];
+  const ledgerRes = await fetchAllPaginated(
+    env,
+    deps,
+    `ktn_student_tuition_ledger?class_code=eq.${encodeURIComponent(cleanCls)}&select=*`
+  );
+  if (!isMissingTableRes(ledgerRes) && ledgerRes?.ok && Array.isArray(ledgerRes.data)) {
+    paidEntries = ledgerRes.data
+      .filter((r) => Number(r?.amount_paid || 0) > 0 || String(r?.status || '').toLowerCase() === 'paid')
+      .map((r) => ({
+        classCode: cleanCls,
+        studentEmail: normEmailSafe(deps, r?.student_email || ''),
+        studentName: String(r?.student_name || '').trim(),
+        amountPaid: Math.max(0, Number(r?.amount_paid || 0)),
+        amountDue: Math.max(0, Number(r?.amount_due || 0)),
+        status: String(r?.status || 'paid'),
+        paidAt: r?.paid_at || r?.updated_at || nowIso
+      }))
+      .filter((e) => e.studentEmail && (e.amountPaid > 0 || e.status === 'paid'));
+  }
+
+  if (paidEntries.length === 0) {
+    let fallbackStudents = previousPlan?.students || null;
+    if (!fallbackStudents) {
+      const legacyMap = await loadLegacyDlpTuitionPlans(env, deps, [cleanCls]).catch(() => new Map());
+      fallbackStudents = legacyMap.get(cleanCls)?.students || null;
+    }
+    if (fallbackStudents && typeof fallbackStudents === 'object') {
+      paidEntries = Object.values(fallbackStudents)
+        .filter((s) => Number(s?.amountPaid || 0) > 0 || String(s?.status || '').toLowerCase() === 'paid')
+        .map((s) => ({
+          classCode: cleanCls,
+          studentEmail: normEmailSafe(deps, s?.email || ''),
+          studentName: String(s?.studentName || s?.name || '').trim(),
+          amountPaid: Math.max(0, Number(s?.amountPaid || 0)),
+          amountDue: Math.max(0, Number(s?.amountDue || 0)),
+          status: String(s?.status || 'paid'),
+          paidAt: s?.paidAt || s?.updatedAt || nowIso
+        }))
+        .filter((e) => e.studentEmail && (e.amountPaid > 0 || e.status === 'paid'));
+    }
+  }
+
+  if (paidEntries.length === 0) return false;
+
+  const actorEmail = normEmailSafe(deps, actor?.email || 'admin@khongtunhi.com');
+  await deps.supabaseRequest(env, 'ktn_dlp_alerts?on_conflict=id', {
+    method: 'POST',
+    prefer: 'resolution=merge-duplicates,return=minimal',
+    body: {
+      id: `TUITION_ARCHIVE_${cleanCls}_${Date.now()}`,
+      room_id: 'TUITION_CYCLE_ARCHIVE',
+      sender_email: actorEmail,
+      sender_name: cleanCls,
+      sender_role: 'admin',
+      blocked_content: JSON.stringify({
+        classCode: cleanCls,
+        cycleLabel: nextPlan?.cycleLabel || '',
+        archivedAt: nowIso,
+        paidEntries
+      }),
+      reason: 'TUITION_CYCLE_ARCHIVE',
+      resolved: true,
+      created_at: nowIso
+    }
+  }).catch(() => null);
+  return true;
+}
+
 export async function saveClassTuitionPlan(env, deps, classCode, nextPlan, actor = {}, options = {}) {
   const cleanCls = normalizeClassCode(classCode);
   const nowIso = new Date().toISOString();
@@ -773,6 +857,19 @@ export async function saveClassTuitionPlan(env, deps, classCode, nextPlan, actor
     },
     cleanCls
   );
+
+  let archivedBeforeReset = false;
+  if (options?.resetStudents) {
+    archivedBeforeReset = await archivePaidEntriesBeforeCycleReset(
+      env,
+      deps,
+      cleanCls,
+      payload,
+      actor,
+      nowIso,
+      options?.previousPlan || null
+    ).catch(() => false);
+  }
 
   const planRes = await deps.supabaseRequest(env, 'ktn_class_tuition_plans?on_conflict=class_code', {
     method: 'POST',
@@ -794,6 +891,17 @@ export async function saveClassTuitionPlan(env, deps, classCode, nextPlan, actor
 
   if (!isMissingTableRes(planRes) && planRes?.ok) {
     if (options?.resetStudents) {
+      if (!archivedBeforeReset) {
+        await archivePaidEntriesBeforeCycleReset(
+          env,
+          deps,
+          cleanCls,
+          payload,
+          actor,
+          nowIso,
+          options?.previousPlan || null
+        ).catch(() => false);
+      }
       await deps.supabaseRequest(
         env,
         `ktn_student_tuition_ledger?class_code=eq.${encodeURIComponent(cleanCls)}`,
@@ -1283,19 +1391,21 @@ export async function handleTuitionRequest(request, env, ctx, deps) {
 
     const allItems = [];
     for (const clsCode of enrolledClasses) {
-      const plan = plansMap.get(clsCode);
+      const normCls = normalizeClassCode(clsCode);
+      if (!clsNameMap.has(normCls)) continue;
+      const plan = plansMap.get(normCls);
       if (!plan) continue;
       const stored = plan.students[targetEmail] || {};
       const computed = computeStudentTuitionStatus({ plan, studentRecord: stored, todayYmd });
       const effectiveStatus = computed.effectiveStatus;
       if (effectiveStatus === 'unconfigured' && !plan.markedFullyPaid) continue;
       const studentCode = String(stuRow?.code || session.code || '').trim();
-      const transferContent = buildTuitionTransferContent(clsCode, studentCode);
+      const transferContent = buildTuitionTransferContent(normCls, studentCode);
       const qr = buildTuitionVietQrInfo(deps, payCfg, computed.remainingAmount || computed.amountDue, transferContent);
 
       allItems.push({
-        classCode: clsCode,
-        className: clsNameMap.get(clsCode) || clsCode,
+        classCode: normCls,
+        className: clsNameMap.get(normCls) || normCls,
         cycleLabel: plan.cycleLabel,
         markedFullyPaid: plan.markedFullyPaid,
         overlayMode: plan.overlayMode,
@@ -1574,10 +1684,35 @@ export async function handleTuitionRequest(request, env, ctx, deps) {
         classCode,
         nextPlan,
         session,
-        { resetStudents: rollNewCycle }
+        { resetStudents: rollNewCycle, previousPlan: existingPlan }
       );
       if (!saved.ok) {
         return deps.jsonResponse({ ok: false, error: 'SAVE_FAILED', message: 'Không lưu được cấu hình học phí.' }, 500);
+      }
+      if (typeof deps?.recordAdminAuditLog === 'function') {
+        scheduleBg(
+          ctx,
+          deps.recordAdminAuditLog(env, {
+            actorEmail: session.email,
+            actorName: session.name || session.email,
+            actorRole: session.role,
+            actorTier: 'senior',
+            action: 'tuition_plan_saved',
+            targetType: 'class',
+            targetId: classCode,
+            reason: rollNewCycle
+              ? `Mở kỳ học phí mới lớp ${classCode}${nextPlan.cycleLabel ? ` (${nextPlan.cycleLabel})` : ''}`
+              : `Lưu cấu hình học phí lớp ${classCode}`,
+            metadata: {
+              classCode,
+              cycleLabel: nextPlan.cycleLabel,
+              defaultAmount: nextPlan.defaultAmount,
+              dueDate: nextPlan.dueDate,
+              rollNewCycle
+            }
+          }),
+          'audit tuition plan saved'
+        );
       }
       const rollup = computeClassTuitionRollup({
         classItem: clsItem,
@@ -1642,6 +1777,35 @@ export async function handleTuitionRequest(request, env, ctx, deps) {
         return deps.jsonResponse({ ok: false, error: 'SAVE_FAILED', message: 'Không cập nhật được học phí học viên.' }, 500);
       }
 
+      if (nextStatus === 'paid') {
+        await autoResolvePendingTuitionProposals(env, deps, classCode, stuEmail, session, nowIso).catch(() => null);
+      }
+
+      if (typeof deps?.recordAdminAuditLog === 'function') {
+        scheduleBg(
+          ctx,
+          deps.recordAdminAuditLog(env, {
+            actorEmail: session.email,
+            actorName: session.name || session.email,
+            actorRole: session.role,
+            actorTier: 'senior',
+            action: 'tuition_student_updated',
+            targetType: 'student',
+            targetId: stuEmail,
+            reason: `Cập nhật học phí học viên ${stuEmail} lớp ${classCode}: ${nextStatus}`,
+            metadata: {
+              classCode,
+              studentEmail: stuEmail,
+              previousStatus: prevRec.status,
+              status: nextStatus,
+              amountDue: nextDue,
+              amountPaid: nextPaid
+            }
+          }),
+          'audit tuition student updated'
+        );
+      }
+
       if (prevRec.status !== 'paid' && nextStatus === 'paid' && typeof deps?.emitTargetedLifecycleNotification === 'function') {
         scheduleBg(
           ctx,
@@ -1704,6 +1868,34 @@ export async function handleTuitionRequest(request, env, ctx, deps) {
       }, session);
       if (!saved.ok) {
         return deps.jsonResponse({ ok: false, error: 'SAVE_FAILED', message: 'Không cập nhật được trạng thái thu đủ lớp.' }, 500);
+      }
+
+      if (markedFullyPaid) {
+        await autoResolvePendingTuitionProposals(env, deps, classCode, null, session, nowIso).catch(() => null);
+      }
+
+      if (typeof deps?.recordAdminAuditLog === 'function') {
+        scheduleBg(
+          ctx,
+          deps.recordAdminAuditLog(env, {
+            actorEmail: session.email,
+            actorName: session.name || session.email,
+            actorRole: session.role,
+            actorTier: 'senior',
+            action: 'tuition_class_marked_full',
+            targetType: 'class',
+            targetId: classCode,
+            reason: markedFullyPaid
+              ? `Đánh dấu lớp ${classCode} đã thu đủ học phí`
+              : `Bỏ đánh dấu thu đủ học phí lớp ${classCode}`,
+            metadata: {
+              classCode,
+              markedFullyPaid,
+              markAllStudentsPaid
+            }
+          }),
+          'audit tuition class marked full'
+        );
       }
 
       const rollup = computeClassTuitionRollup({
@@ -2021,9 +2213,104 @@ export async function handleTuitionRequest(request, env, ctx, deps) {
   return deps.jsonResponse({ ok: false, error: 'NOT_FOUND', message: 'Không tìm thấy endpoint thu học phí.' }, 404);
 }
 
+async function autoResolvePendingTuitionProposals(
+  env,
+  deps,
+  classCode,
+  studentEmail = null,
+  session = {},
+  nowIso = new Date().toISOString()
+) {
+  const cleanCls = normalizeClassCode(classCode);
+  const cleanStu = studentEmail ? normEmailSafe(deps, studentEmail) : '';
+  if (!cleanCls) return 0;
+
+  const qRes = await deps.supabaseRequest(
+    env,
+    'ktn_dlp_alerts?room_id=eq.APPROVAL_QUEUE&order=created_at.desc&limit=200'
+  ).catch(() => ({ ok: false, data: [] }));
+  if (!qRes?.ok || !Array.isArray(qRes.data)) return 0;
+
+  let resolvedCount = 0;
+  for (const row of qRes.data) {
+    const rowId = String(row?.id || '');
+    let proposal = {};
+    try {
+      proposal = JSON.parse(row?.blocked_content || '{}');
+    } catch {
+      proposal = {};
+    }
+    const matchesClass =
+      rowId.startsWith(`TPROP_${cleanCls}_`) ||
+      (proposal?.type === 'tuition_proposal' && normalizeClassCode(proposal?.classCode) === cleanCls);
+    if (!matchesClass) continue;
+
+    const isPending = proposal?.status === 'pending' || (!proposal?.status && row?.resolved !== true);
+    if (!isPending) continue;
+
+    if (cleanStu) {
+      const propStu = normEmailSafe(
+        deps,
+        proposal?.studentEmail || (rowId.startsWith(`TPROP_${cleanCls}_`) ? rowId.slice(`TPROP_${cleanCls}_`.length) : '')
+      );
+      if (propStu !== cleanStu) continue;
+    }
+
+    const updatedProposal = {
+      ...proposal,
+      status: 'approved',
+      reviewedAt: nowIso,
+      reviewedBy: session?.email || 'admin@khongtunhi.com',
+      reviewNote: proposal?.reviewNote || 'Quản lý cấp cao đã xác nhận trực tiếp.'
+    };
+
+    const saveRes = await deps.supabaseRequest(env, 'ktn_dlp_alerts?on_conflict=id', {
+      method: 'POST',
+      prefer: 'resolution=merge-duplicates,return=minimal',
+      body: {
+        id: rowId,
+        room_id: 'APPROVAL_QUEUE',
+        sender_email: proposal?.proposedByEmail || row?.sender_email || 'admin@khongtunhi.com',
+        sender_name: proposal?.proposedByName || row?.sender_name || 'Ban Quản Lý',
+        sender_role: row?.sender_role || 'admin',
+        blocked_content: JSON.stringify(updatedProposal),
+        reason: 'TUITION_PROPOSAL_APPROVED',
+        resolved: true,
+        created_at: row?.created_at || nowIso
+      }
+    }).catch(() => ({ ok: false }));
+
+    if (!saveRes?.ok) {
+      await deps.supabaseRequest(env, `ktn_dlp_alerts?id=eq.${encodeURIComponent(rowId)}`, {
+        method: 'PATCH',
+        prefer: 'return=minimal',
+        body: {
+          blocked_content: JSON.stringify(updatedProposal),
+          reason: 'TUITION_PROPOSAL_APPROVED',
+          resolved: true
+        }
+      }).catch(() => null);
+    }
+    resolvedCount += 1;
+  }
+  return resolvedCount;
+}
+
 export async function loadTuitionExecutiveSummary(env, deps) {
   const todayYmd = getHoChiMinhYmd(Date.now());
-  const { classes, studentsByClass } = await loadActiveClassesAndStudents(env, deps, null);
+  const [{ classes, studentsByClass }, ledgerPaidRes, archiveRes] = await Promise.all([
+    loadActiveClassesAndStudents(env, deps, null),
+    fetchAllPaginated(
+      env,
+      deps,
+      'ktn_student_tuition_ledger?amount_paid=gt.0&select=class_code,student_email,amount_paid,status,paid_at,updated_at'
+    ),
+    fetchAllPaginated(
+      env,
+      deps,
+      'ktn_dlp_alerts?room_id=eq.TUITION_CYCLE_ARCHIVE&order=created_at.desc'
+    )
+  ]);
   const plansMap = await loadAllClassTuitionPlans(
     env,
     deps,
@@ -2038,25 +2325,94 @@ export async function loadTuitionExecutiveSummary(env, deps) {
     })
   );
   const paidEntries = [];
+  const currentKeys = new Set();
+  const currentPaySig = new Set();
+
+  const addCurrentPaidEntry = (clsCode, stuEmail, amountPaid, paidAt) => {
+    const cleanCls = normalizeClassCode(clsCode);
+    const cleanEm = normEmailSafe(deps, stuEmail);
+    const amt = Math.max(0, Number(amountPaid || 0));
+    if (!cleanCls || !cleanEm || amt <= 0) return;
+    const curKey = `${cleanCls}|${cleanEm}`;
+    if (currentKeys.has(curKey)) return;
+    currentKeys.add(curKey);
+    currentPaySig.add(`${cleanCls}|${cleanEm}|${amt}|${paidAt || ''}`);
+    paidEntries.push({
+      classCode: cleanCls,
+      studentEmail: cleanEm,
+      amountPaid: amt,
+      paidAt: paidAt || null
+    });
+  };
+
+  const ledgerMissing = isMissingTableRes(ledgerPaidRes) || !ledgerPaidRes?.ok;
+  if (!ledgerMissing && Array.isArray(ledgerPaidRes.data)) {
+    for (const row of ledgerPaidRes.data) {
+      if (Number(row?.amount_paid || 0) <= 0) continue;
+      addCurrentPaidEntry(
+        row.class_code,
+        row.student_email,
+        row.amount_paid,
+        row.paid_at || row.updated_at || null
+      );
+    }
+  } else {
+    const allPlansMap = await loadAllClassTuitionPlans(env, deps, null);
+    for (const [clsCode, plan] of allPlansMap.entries()) {
+      for (const s of Object.values(plan?.students || {})) {
+        if (Number(s?.amountPaid || 0) > 0) {
+          addCurrentPaidEntry(clsCode, s.email, s.amountPaid, s.paidAt || s.updatedAt || plan.updatedAt || null);
+        }
+      }
+    }
+  }
+
   for (const r of rollups) {
     for (const s of r.students || []) {
       if (Number(s.amountPaid || 0) > 0) {
+        addCurrentPaidEntry(r.classCode, s.email, s.amountPaid, s.paidAt || s.updatedAt || r.updatedAt || null);
+      }
+    }
+  }
+
+  const archivedKeys = new Set();
+  if (archiveRes?.ok && Array.isArray(archiveRes.data)) {
+    for (const row of archiveRes.data) {
+      let parsed = null;
+      try {
+        parsed = JSON.parse(row?.blocked_content || '{}');
+      } catch {
+        parsed = null;
+      }
+      if (!parsed || !Array.isArray(parsed.paidEntries)) continue;
+      for (const entry of parsed.paidEntries) {
+        const cleanCls = normalizeClassCode(entry?.classCode || parsed.classCode);
+        const cleanEm = normEmailSafe(deps, entry?.studentEmail);
+        const amt = Math.max(0, Number(entry?.amountPaid || 0));
+        const paidAt = entry?.paidAt || parsed.archivedAt || row?.created_at || null;
+        if (!cleanCls || !cleanEm || amt <= 0) continue;
+        const sig = `${cleanCls}|${cleanEm}|${amt}|${paidAt || ''}`;
+        if (currentPaySig.has(sig)) continue;
+        const arcKey = `${cleanCls}|${cleanEm}|${amt}|${entry?.paidAt || parsed.cycleLabel || parsed.archivedAt || row?.id || ''}`;
+        if (archivedKeys.has(arcKey)) continue;
+        archivedKeys.add(arcKey);
         paidEntries.push({
-          classCode: r.classCode,
-          studentEmail: s.email,
-          amountPaid: Number(s.amountPaid || 0),
-          paidAt: s.paidAt || s.updatedAt || r.updatedAt || null
+          classCode: cleanCls,
+          studentEmail: cleanEm,
+          amountPaid: amt,
+          paidAt
         });
       }
     }
   }
+
   return {
     todayYmd,
     overdueClassesCount: rollups.filter((r) => r.classStatus === 'overdue').length,
     dueSoonClassesCount: rollups.filter((r) => r.classStatus === 'due_soon').length,
     attentionClassesCount: rollups.filter((r) => r.classStatus === 'overdue' || r.classStatus === 'due_soon').length,
     unpaidStudentsCount: rollups.reduce((acc, r) => acc + Number(r.unpaidCount || 0), 0),
-    totalCollectedVnd: rollups.reduce((acc, r) => acc + Number(r.totalCollectedVnd || 0), 0),
+    totalCollectedVnd: paidEntries.reduce((acc, e) => acc + Number(e.amountPaid || 0), 0),
     totalRemainingVnd: rollups.reduce((acc, r) => acc + Number(r.remainingVnd || 0), 0),
     paidEntries
   };

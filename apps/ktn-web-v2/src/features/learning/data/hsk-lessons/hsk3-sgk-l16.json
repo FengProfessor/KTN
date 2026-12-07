@@ -1,0 +1,1483 @@
+{
+  "key": "sgk:6b0300000000000000000003:16",
+  "courseId": "6b0300000000000000000003",
+  "lessonNum": 16,
+  "overlay": {
+    "key": "sgk:6b0300000000000000000003:16",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 16,
+    "documentMode": "sgk",
+    "titleVi": "SGK Bài 16: 我听说有的熊猫出国了 — Con nghe nói có một số con gấu trúc đã ra nước ngoài",
+    "pages": [
+      {
+        "pdfPage": 157,
+        "printedPage": 145,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.145 · Bài khoá 1",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 94.1
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l16-sgk-bk1",
+            "label": "Nghe Bài khoá 1",
+            "align": "center",
+            "pos": {
+              "x": 72.0,
+              "y": 47.11
+            },
+            "trackMatch": "16-1.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l16-bk1-l1",
+            "trackMatch": "16-1.mp3",
+            "startSec": 0.75,
+            "endSec": 2.69,
+            "rect": {
+              "x": 18.51,
+              "y": 52.24,
+              "w": 31.45,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "这只小猫,你们养了多久了",
+            "pinyin": "zhè zhī xiǎo māo , nǐ men yǎng le duō jiǔ le",
+            "textVi": "Lưu Tiểu Tuyết: Cô đã nuôi chú mèo con này được bao lâu rồi ạ?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk1-l2",
+            "trackMatch": "16-1.mp3",
+            "startSec": 2.69,
+            "endSec": 7.52,
+            "rect": {
+              "x": 18.87,
+              "y": 56.65,
+              "w": 34.22,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "已经一年多了。第一天看见",
+            "pinyin": "yǐ jīng yì nián duō le 。 dì yī tiān kàn jiàn",
+            "textVi": "Nhân viên phục vụ: Đã hơn một năm rồi. Ngày đầu tiên khi nhìn thấy nó, nó vừa bẩn vừa nhỏ xíu.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk1-l3",
+            "trackMatch": "16-1.mp3",
+            "startSec": 7.52,
+            "endSec": 9.93,
+            "rect": {
+              "x": 18.69,
+              "y": 59.23,
+              "w": 28.49,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "她的时候,她又脏又小",
+            "pinyin": "tā de shí hòu , tā yòu zāng yòu xiǎo",
+            "textVi": "Nhân viên phục vụ: Đã hơn một năm rồi. Ngày đầu tiên khi nhìn thấy nó, nó vừa bẩn vừa nhỏ xíu.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk1-l4",
+            "trackMatch": "16-1.mp3",
+            "startSec": 9.93,
+            "endSec": 14.21,
+            "rect": {
+              "x": 18.51,
+              "y": 63.52,
+              "w": 34.04,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "现在她变得又干净又漂亮了",
+            "pinyin": "xiàn zài tā biàn de yòu gān jìng yòu piào liang le",
+            "textVi": "Lưu Tiểu Tuyết: Bây giờ nó vừa sạch sẽ vừa xinh đẹp.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk1-l5",
+            "trackMatch": "16-1.mp3",
+            "startSec": 14.21,
+            "endSec": 21.76,
+            "rect": {
+              "x": 18.51,
+              "y": 67.86,
+              "w": 69.98,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "是啊,她还特别可爱,一会儿在你脚边睡觉,一会儿在你身",
+            "pinyin": "shì a , tā hái tè bié kě ài , yī huì er zài nǐ jiǎo biān shuì jiào , yī huì er zài nǐ shēn",
+            "textVi": "Nhân viên phục vụ: Đúng vậy. Nó còn siêu đáng yêu nữa, lúc thì nó ngủ ngay dưới chân cháu, lúc thì trèo lên người cháu nữa.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk1-l6",
+            "trackMatch": "16-1.mp3",
+            "startSec": 21.76,
+            "endSec": 22.32,
+            "rect": {
+              "x": 18.69,
+              "y": 70.57,
+              "w": 9.67,
+              "h": 1.95
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "上爬。",
+            "pinyin": "shàng pá 。",
+            "textVi": "Nhân viên phục vụ: Đúng vậy. Nó còn siêu đáng yêu nữa, lúc thì nó ngủ ngay dưới chân cháu, lúc thì trèo lên người cháu nữa.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk1-l7",
+            "trackMatch": "16-1.mp3",
+            "startSec": 24.22,
+            "endSec": 26.02,
+            "rect": {
+              "x": 18.6,
+              "y": 74.8,
+              "w": 25.98,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "你们把她照顾得真好。",
+            "pinyin": "nǐ men bǎ tā zhào gù de zhēn hǎo 。",
+            "textVi": "Lưu Tiểu Tuyết: Các cô thực sự đã chăm sóc nó rất tốt.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk1-l8",
+            "trackMatch": "16-1.mp3",
+            "startSec": 27.52,
+            "endSec": 33.34,
+            "rect": {
+              "x": 18.69,
+              "y": 79.14,
+              "w": 63.61,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "她就好像我们的孩子,我们照顾她,她也认得我们了。",
+            "pinyin": "tā jiù hǎo xiàng wǒ men de hái zi , wǒ men zhào gù tā , tā yě rèn de wǒ men le 。",
+            "textVi": "Nhân viên phục vụ: Các cô coi nó như con của mình vậy, các cô chăm sóc nó, nó cũng nhận ra các cô rồi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk1-l9",
+            "trackMatch": "16-1.mp3",
+            "startSec": 34.76,
+            "endSec": 37.86,
+            "rect": {
+              "x": 18.51,
+              "y": 83.49,
+              "w": 36.82,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "妈妈,我们家也养一只小猫吧。",
+            "pinyin": "mā mā , wǒ men jiā yě yǎng yī zhī xiǎo māo ba 。",
+            "textVi": "Lưu Tiểu Tuyết: Mẹ ơi, nhà mình cũng nuôi một chú mèo con đi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk1-l10",
+            "trackMatch": "16-1.mp3",
+            "startSec": 39.12,
+            "endSec": 44.96,
+            "rect": {
+              "x": 18.6,
+              "y": 87.84,
+              "w": 69.8,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "咱们没时间照顾,还是别养了。我周末带你们去北京动物园",
+            "pinyin": "zán men méi shí jiān zhào gù , hái shì bié yǎng le 。 wǒ zhōu mò dài nǐ men qù běi jīng dòng wù yuán",
+            "textVi": "Vương Nhất Tuyết: Chúng ta không có thời gian chăm sóc nó đâu, nên thôi đừng nuôi con ạ. Cuối tuần mẹ đưa con đến vườn thú Bắc Kinh xem động vật nhé.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk1-l11",
+            "trackMatch": "16-1.mp3",
+            "startSec": 44.96,
+            "endSec": 45.78,
+            "rect": {
+              "x": 18.69,
+              "y": 90.36,
+              "w": 12.45,
+              "h": 1.95
+            },
+            "speaker": "Bài khoá 1",
+            "textZh": "看动物吧。",
+            "pinyin": "kàn dòng wù ba 。",
+            "textVi": "Vương Nhất Tuyết: Chúng ta không có thời gian chăm sóc nó đâu, nên thôi đừng nuôi con ạ. Cuối tuần mẹ đưa con đến vườn thú Bắc Kinh xem động vật nhé.",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 158,
+        "printedPage": 146,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.146 · Từ mới 1",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l16-sgk-tm1",
+            "label": "Nghe Từ mới 1",
+            "align": "left",
+            "pos": {
+              "x": 31.2,
+              "y": 6.96
+            },
+            "trackMatch": "16-2.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l16-tm1-w1",
+            "trackMatch": "16-2.mp3",
+            "startSec": 0.73,
+            "endSec": 2.8,
+            "rect": {
+              "x": 6.27,
+              "y": 11.34,
+              "w": 85.94,
+              "h": 2.84
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "可爱",
+            "pinyin": "kě ài",
+            "textVi": "tính. đáng yêu, dễ thương",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-tm1-w2",
+            "trackMatch": "16-2.mp3",
+            "startSec": 3.52,
+            "endSec": 5.74,
+            "rect": {
+              "x": 6.27,
+              "y": 14.43,
+              "w": 85.94,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "可爱",
+            "pinyin": "kě ài",
+            "textVi": "tính. đáng yêu, dễ thương",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-tm1-w3",
+            "trackMatch": "16-2.mp3",
+            "startSec": 6.99,
+            "endSec": 9.33,
+            "rect": {
+              "x": 6.27,
+              "y": 16.89,
+              "w": 85.94,
+              "h": 2.27
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "脚",
+            "pinyin": "jiǎo",
+            "textVi": "dt. chân, bàn chân",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-tm1-w4",
+            "trackMatch": "16-2.mp3",
+            "startSec": 10.1,
+            "endSec": 12.37,
+            "rect": {
+              "x": 6.27,
+              "y": 19.41,
+              "w": 85.94,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "照顾",
+            "pinyin": "zhào gù",
+            "textVi": "đgt. chăm sóc",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-tm1-w5",
+            "trackMatch": "16-2.mp3",
+            "startSec": 13.0,
+            "endSec": 15.8,
+            "rect": {
+              "x": 6.27,
+              "y": 21.87,
+              "w": 85.94,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "好像",
+            "pinyin": "hǎo xiàng",
+            "textVi": "đgt. dường như",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-tm1-w6",
+            "trackMatch": "16-2.mp3",
+            "startSec": 16.21,
+            "endSec": 18.71,
+            "rect": {
+              "x": 6.27,
+              "y": 24.32,
+              "w": 85.94,
+              "h": 2.14
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "认得",
+            "pinyin": "rèn de",
+            "textVi": "đgt. nhận ra",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-tm1-w7",
+            "trackMatch": "16-2.mp3",
+            "startSec": 19.01,
+            "endSec": 22.01,
+            "rect": {
+              "x": 6.27,
+              "y": 26.72,
+              "w": 85.94,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "周末",
+            "pinyin": "zhōu mò",
+            "textVi": "dt. cuối tuần",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-tm1-w8",
+            "trackMatch": "16-2.mp3",
+            "startSec": 22.53,
+            "endSec": 25.19,
+            "rect": {
+              "x": 6.27,
+              "y": 29.17,
+              "w": 85.94,
+              "h": 2.14
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "周末",
+            "pinyin": "zhōu mò",
+            "textVi": "dt. cuối tuần",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-tm1-w9",
+            "trackMatch": "16-2.mp3",
+            "startSec": 25.83,
+            "endSec": 28.87,
+            "rect": {
+              "x": 6.27,
+              "y": 31.57,
+              "w": 85.94,
+              "h": 2.14
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "动物园",
+            "pinyin": "dòng wù yuán",
+            "textVi": "dt. vườn bách thú, sở thú",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-tm1-w10",
+            "trackMatch": "16-2.mp3",
+            "startSec": 29.41,
+            "endSec": 31.92,
+            "rect": {
+              "x": 6.27,
+              "y": 33.96,
+              "w": 85.94,
+              "h": 2.58
+            },
+            "speaker": "Từ mới 1",
+            "textZh": "动物",
+            "pinyin": "dòng wù",
+            "textVi": "dt. động vật",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 159,
+        "printedPage": 147,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.147 · Bài khoá 2 & Từ mới 2",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 94.1
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l16-sgk-bk2",
+            "label": "Nghe Bài khoá 2",
+            "align": "center",
+            "pos": {
+              "x": 68.0,
+              "y": 16.0
+            },
+            "trackMatch": "16-3.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l16-sgk-tm2",
+            "label": "Nghe Từ mới 2",
+            "align": "center",
+            "pos": {
+              "x": 78.0,
+              "y": 26.34
+            },
+            "trackMatch": "16-4.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l16-bk2-l1",
+            "trackMatch": "16-3.mp3",
+            "startSec": 0.67,
+            "endSec": 3.08,
+            "rect": {
+              "x": 18.6,
+              "y": 33.59,
+              "w": 35.84,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "妈妈,大熊猫这个名字很奇怪",
+            "pinyin": "mā mā , dà xióng māo zhè ge míng zì hěn qí guài",
+            "textVi": "Lưu Tiểu Minh: Mẹ ơi, cái tên \"đại gấu mèo\" rất lạ, nó có liên quan gì đến loài mèo không ạ?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk2-l2",
+            "trackMatch": "16-3.mp3",
+            "startSec": 3.08,
+            "endSec": 7.08,
+            "rect": {
+              "x": 18.69,
+              "y": 36.04,
+              "w": 33.95,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "他们跟猫有什么关系。这个",
+            "pinyin": "tā men gēn māo yǒu shén me guān xi 。 zhè ge",
+            "textVi": "Lưu Tiểu Minh: Mẹ ơi, cái tên \"đại gấu mèo\" rất lạ, nó có liên quan gì đến loài mèo không ạ?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk2-l3",
+            "trackMatch": "16-3.mp3",
+            "startSec": 7.08,
+            "endSec": 10.34,
+            "rect": {
+              "x": 18.69,
+              "y": 41.4,
+              "w": 35.75,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "问题问得好,他们跟猫没什么关",
+            "pinyin": "wèn tí wèn de hǎo , tā men gēn māo méi shén me guān",
+            "textVi": "Vương Nhất Tuyết: Con hỏi một câu rất hay, không có liên quan gì đến mèo cả, thực ra nên gọi là \"gấu trúc\".",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk2-l4",
+            "trackMatch": "16-3.mp3",
+            "startSec": 10.34,
+            "endSec": 15.44,
+            "rect": {
+              "x": 18.69,
+              "y": 43.86,
+              "w": 35.93,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "系,其实应该叫大猫熊。大熊",
+            "pinyin": "xì , qí shí yīng gāi jiào dà māo xióng 。 dà xióng",
+            "textVi": "Vương Nhất Tuyết: Con hỏi một câu rất hay, không có liên quan gì đến mèo cả, thực ra nên gọi là \"gấu trúc\".",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk2-l5",
+            "trackMatch": "16-3.mp3",
+            "startSec": 15.44,
+            "endSec": 19.65,
+            "rect": {
+              "x": 18.87,
+              "y": 49.09,
+              "w": 36.02,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "猫为什么只吃竹子不吃肉?他",
+            "pinyin": "māo wèi shén me zhǐ chī zhú zi bù chī ròu ? tā",
+            "textVi": "Lưu Tiểu Minh: Tại sao gấu trúc chỉ ăn trúc không ăn thịt hả mẹ?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk2-l6",
+            "trackMatch": "16-3.mp3",
+            "startSec": 19.65,
+            "endSec": 22.6,
+            "rect": {
+              "x": 18.87,
+              "y": 54.19,
+              "w": 33.95,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "们跟人一样,也可以吃肉,但",
+            "pinyin": "men gēn rén yī yàng , yě kě yǐ chī ròu , dàn",
+            "textVi": "Vương Nhất Tuyết: Chúng giống như con người, cũng có thể ăn thịt, nhưng chúng không hứng thú với thịt thôi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk2-l7",
+            "trackMatch": "16-3.mp3",
+            "startSec": 22.6,
+            "endSec": 26.08,
+            "rect": {
+              "x": 18.69,
+              "y": 56.71,
+              "w": 23.38,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "是对肉不感兴趣。大",
+            "pinyin": "shì duì ròu bù gǎn xìng qù 。 dà",
+            "textVi": "Vương Nhất Tuyết: Chúng giống như con người, cũng có thể ăn thịt, nhưng chúng không hứng thú với thịt thôi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk2-l8",
+            "trackMatch": "16-3.mp3",
+            "startSec": 26.08,
+            "endSec": 30.2,
+            "rect": {
+              "x": 18.95,
+              "y": 61.94,
+              "w": 33.95,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "熊猫为什么是中国的国宝?全",
+            "pinyin": "xióng māo wèi shén me shì zhōng guó de guó bǎo ? quán",
+            "textVi": "Lưu Tiểu Minh: Tại sao gấu trúc được coi là quốc bảo của Trung Quốc ạ?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk2-l9",
+            "trackMatch": "16-3.mp3",
+            "startSec": 30.2,
+            "endSec": 33.02,
+            "rect": {
+              "x": 18.78,
+              "y": 66.98,
+              "w": 36.19,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "世界只有中国,有野生大熊猫",
+            "pinyin": "shì jiè zhǐ yǒu zhōng guó , yǒu yě shēng dà xióng māo",
+            "textVi": "Lưu Tiểu Minh: Con nghe nói đã có vài con gấu trúc",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk2-l10",
+            "trackMatch": "16-3.mp3",
+            "startSec": 33.02,
+            "endSec": 35.42,
+            "rect": {
+              "x": 19.13,
+              "y": 69.63,
+              "w": 22.04,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "中国是大熊猫的",
+            "pinyin": "zhōng guó shì dà xióng māo de",
+            "textVi": "Lưu Tiểu Minh: Con nghe nói đã có vài con gấu trúc",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk2-l11",
+            "trackMatch": "16-3.mp3",
+            "startSec": 35.42,
+            "endSec": 40.43,
+            "rect": {
+              "x": 18.87,
+              "y": 74.8,
+              "w": 35.57,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "家,我听说有的熊猫出国了,他",
+            "pinyin": "jiā , wǒ tīng shuō yǒu de xióng māo chū guó le , tā",
+            "textVi": "được gửi ra nước ngoài, chúng đã đi đâu vậy mẹ?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk2-l12",
+            "trackMatch": "16-3.mp3",
+            "startSec": 40.43,
+            "endSec": 41.18,
+            "rect": {
+              "x": 18.87,
+              "y": 77.44,
+              "w": 12.63,
+              "h": 1.89
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "们去哪儿",
+            "pinyin": "men qù nǎ ér",
+            "textVi": "được gửi ra nước ngoài, chúng đã đi đâu vậy mẹ?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk2-l13",
+            "trackMatch": "16-3.mp3",
+            "startSec": 41.18,
+            "endSec": 45.5,
+            "rect": {
+              "x": 19.04,
+              "y": 82.55,
+              "w": 35.66,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "了?关于这个问题,我得慢慢给",
+            "pinyin": "le ? guān yú zhè ge wèn tí , wǒ děi màn màn gěi",
+            "textVi": "Vương Nhất Tuyết: Vấn đề này, mẹ sẽ từ từ kể cho con nghe.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk2-l14",
+            "trackMatch": "16-3.mp3",
+            "startSec": 45.5,
+            "endSec": 45.98,
+            "rect": {
+              "x": 18.87,
+              "y": 85.13,
+              "w": 7.16,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "你讲,",
+            "pinyin": "nǐ jiǎng ,",
+            "textVi": "Vương Nhất Tuyết: Vấn đề này, mẹ sẽ từ từ kể cho con nghe.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk2-l15",
+            "trackMatch": "16-3.mp3",
+            "startSec": 46.48,
+            "endSec": 50.2,
+            "rect": {
+              "x": 19.04,
+              "y": 90.17,
+              "w": 36.02,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 2",
+            "textZh": "弟弟,你真是十万个为什么?",
+            "pinyin": "dì di , nǐ zhēn shì shí wàn gè wèi shén me ?",
+            "textVi": "Lưu Tiểu Tuyết: Em trai à, em đúng là cuốn \"Mười vạn câu hỏi vì sao\" biết đi.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-tm2-w1",
+            "trackMatch": "16-4.mp3",
+            "startSec": 0.71,
+            "endSec": 1.71,
+            "rect": {
+              "x": 56.53,
+              "y": 35.54,
+              "w": 36.66,
+              "h": 2.96
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "大熊猫",
+            "pinyin": "dà xióng māo",
+            "textVi": "dt. gấu trúc, gấu mèo",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-tm2-w2",
+            "trackMatch": "16-4.mp3",
+            "startSec": 2.13,
+            "endSec": 4.07,
+            "rect": {
+              "x": 56.53,
+              "y": 38.75,
+              "w": 36.66,
+              "h": 2.21
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "奇怪",
+            "pinyin": "qí guài",
+            "textVi": "tính. kỳ lạ, kỳ quái",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-tm2-w3",
+            "trackMatch": "16-4.mp3",
+            "startSec": 4.46,
+            "endSec": 6.49,
+            "rect": {
+              "x": 56.53,
+              "y": 41.21,
+              "w": 36.66,
+              "h": 2.46
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "奇怪",
+            "pinyin": "qí guài",
+            "textVi": "tính. kỳ lạ, kỳ quái",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-tm2-w4",
+            "trackMatch": "16-4.mp3",
+            "startSec": 6.78,
+            "endSec": 8.72,
+            "rect": {
+              "x": 56.53,
+              "y": 43.92,
+              "w": 36.66,
+              "h": 2.46
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "竹子",
+            "pinyin": "zhú zi",
+            "textVi": "dt. tre",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-tm2-w5",
+            "trackMatch": "16-4.mp3",
+            "startSec": 9.2,
+            "endSec": 9.67,
+            "rect": {
+              "x": 56.53,
+              "y": 46.63,
+              "w": 36.66,
+              "h": 2.71
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "竹子",
+            "pinyin": "zhú zi",
+            "textVi": "dt. tre",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-tm2-w6",
+            "trackMatch": "16-4.mp3",
+            "startSec": 10.29,
+            "endSec": 13.25,
+            "rect": {
+              "x": 56.53,
+              "y": 49.59,
+              "w": 36.66,
+              "h": 3.34
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "全",
+            "pinyin": "quán",
+            "textVi": "tính. toàn, toàn bộ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-tm2-w7",
+            "trackMatch": "16-4.mp3",
+            "startSec": 13.58,
+            "endSec": 14.24,
+            "rect": {
+              "x": 56.53,
+              "y": 53.18,
+              "w": 36.66,
+              "h": 3.59
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "全",
+            "pinyin": "quán",
+            "textVi": "tính. toàn, toàn bộ",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-tm2-w8",
+            "trackMatch": "16-4.mp3",
+            "startSec": 14.68,
+            "endSec": 15.54,
+            "rect": {
+              "x": 56.53,
+              "y": 57.03,
+              "w": 36.66,
+              "h": 2.39
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "野生",
+            "pinyin": "yě shēng",
+            "textVi": "tính. hoang dã",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-tm2-w9",
+            "trackMatch": "16-4.mp3",
+            "startSec": 15.84,
+            "endSec": 16.69,
+            "rect": {
+              "x": 56.53,
+              "y": 59.67,
+              "w": 36.66,
+              "h": 2.39
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "野生",
+            "pinyin": "yě shēng",
+            "textVi": "tính. hoang dã",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-tm2-w10",
+            "trackMatch": "16-4.mp3",
+            "startSec": 17.06,
+            "endSec": 17.92,
+            "rect": {
+              "x": 56.53,
+              "y": 62.32,
+              "w": 36.66,
+              "h": 2.14
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "关于",
+            "pinyin": "guān yú",
+            "textVi": "giới. liên quan tới",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-tm2-w11",
+            "trackMatch": "16-4.mp3",
+            "startSec": 18.26,
+            "endSec": 19.16,
+            "rect": {
+              "x": 56.53,
+              "y": 64.71,
+              "w": 36.66,
+              "h": 6.55
+            },
+            "speaker": "Từ mới 2",
+            "textZh": "关于",
+            "pinyin": "guān yú",
+            "textVi": "giới. liên quan tới",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 161,
+        "printedPage": 149,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.149 · Bài khoá 3 & Từ mới 3",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 4.0,
+          "bottom": 93.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l16-sgk-bk3",
+            "label": "Nghe Bài khoá 3",
+            "align": "center",
+            "pos": {
+              "x": 58.0,
+              "y": 5.5
+            },
+            "trackMatch": "16-5.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l16-sgk-tm3",
+            "label": "Nghe Từ mới 3",
+            "align": "center",
+            "pos": {
+              "x": 80.0,
+              "y": 34.3
+            },
+            "trackMatch": "16-6.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l16-bk3-l1",
+            "trackMatch": "16-5.mp3",
+            "startSec": 0.44,
+            "endSec": 5.36,
+            "rect": {
+              "x": 16.86,
+              "y": 8.32,
+              "w": 65.05,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "这只大熊猫一会儿爬上去,一会儿跳下来,可爱极了。",
+            "pinyin": "zhè zhī dà xióng māo yī huì er pá shàng qù , yī huì er tiào xià lái , kě ài jí le 。",
+            "textVi": "Lưu Tiểu Tuyết: Chú gấu trúc này lúc thì trèo lên, lúc thì trèo xuống, cực kì đáng yêu.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk3-l2",
+            "trackMatch": "16-5.mp3",
+            "startSec": 6.72,
+            "endSec": 10.64,
+            "rect": {
+              "x": 18.24,
+              "y": 13.11,
+              "w": 49.99,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "她好像还没吃饱,站起来张着嘴找吃的吗",
+            "pinyin": "tā hǎo xiàng hái méi chī bǎo , zhàn qǐ lái zhāng zhe zuǐ zhǎo chī de ma",
+            "textVi": "Vương Nhất Tuyết: Có vẻ như nó vẫn chưa no, nó đang đứng dậy, há miệng tìm thứ gì đó để ăn.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk3-l3",
+            "trackMatch": "16-5.mp3",
+            "startSec": 10.64,
+            "endSec": 14.1,
+            "rect": {
+              "x": 18.24,
+              "y": 17.9,
+              "w": 30.28,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "她身边那只熊猫半天没",
+            "pinyin": "tā shēn biān nà zhī xióng māo bàn tiān méi",
+            "textVi": "Lưu Tiểu Tuyết: Con gấu trúc bên cạnh nó đã không động đậy một lúc rồi, nó đang ngủ phải không mẹ?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk3-l4",
+            "trackMatch": "16-5.mp3",
+            "startSec": 14.1,
+            "endSec": 16.02,
+            "rect": {
+              "x": 18.06,
+              "y": 20.42,
+              "w": 20.69,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "动,是不是在睡觉",
+            "pinyin": "dòng , shì bú shì zài shuì jiào",
+            "textVi": "Lưu Tiểu Tuyết: Con gấu trúc bên cạnh nó đã không động đậy một lúc rồi, nó đang ngủ phải không mẹ?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk3-l5",
+            "trackMatch": "16-5.mp3",
+            "startSec": 16.02,
+            "endSec": 19.62,
+            "rect": {
+              "x": 18.06,
+              "y": 25.2,
+              "w": 31.36,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "呢?我看不见她的脸,可能",
+            "pinyin": "ne ? wǒ kàn bú jiàn tā de liǎn , kě néng",
+            "textVi": "Vương Nhất Tuyết: Mẹ không nhìn rõ mặt nó, có lẽ là vậy. Gấu trúc thường ngủ rất nhiều giấc trong ngày.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk3-l6",
+            "trackMatch": "16-5.mp3",
+            "startSec": 19.62,
+            "endSec": 23.2,
+            "rect": {
+              "x": 18.06,
+              "y": 27.73,
+              "w": 31.27,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "是吧?一般来说熊猫每天",
+            "pinyin": "shì ba ? yì bān lái shuō xióng māo měi tiān",
+            "textVi": "Vương Nhất Tuyết: Mẹ không nhìn rõ mặt nó, có lẽ là vậy. Gấu trúc thường ngủ rất nhiều giấc trong ngày.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk3-l7",
+            "trackMatch": "16-5.mp3",
+            "startSec": 23.2,
+            "endSec": 24.52,
+            "rect": {
+              "x": 17.97,
+              "y": 30.31,
+              "w": 18.0,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "要睡很多次觉。",
+            "pinyin": "yào shuì hěn duō cì jiào 。",
+            "textVi": "Vương Nhất Tuyết: Mẹ không nhìn rõ mặt nó, có lẽ là vậy. Gấu trúc thường ngủ rất nhiều giấc trong ngày.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk3-l8",
+            "trackMatch": "16-5.mp3",
+            "startSec": 25.6,
+            "endSec": 28.28,
+            "rect": {
+              "x": 18.15,
+              "y": 35.03,
+              "w": 30.82,
+              "h": 2.14
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "对,除了睡觉以外,很多",
+            "pinyin": "duì , chú le shuì jiào yǐ wài , hěn duō",
+            "textVi": "Lưu Tiểu Tuyết: Đúng ạ, ngoài việc ngủ ra thì nó dành rất nhiều thời gian cho việc ăn.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk3-l9",
+            "trackMatch": "16-5.mp3",
+            "startSec": 28.28,
+            "endSec": 29.86,
+            "rect": {
+              "x": 18.24,
+              "y": 37.56,
+              "w": 20.42,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "时间都在吃东西。",
+            "pinyin": "shí jiān dōu zài chī dōng xī 。",
+            "textVi": "Lưu Tiểu Tuyết: Đúng ạ, ngoài việc ngủ ra thì nó dành rất nhiều thời gian cho việc ăn.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk3-l10",
+            "trackMatch": "16-5.mp3",
+            "startSec": 31.98,
+            "endSec": 34.36,
+            "rect": {
+              "x": 18.24,
+              "y": 42.34,
+              "w": 28.31,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "大熊猫的生活真舒服啊",
+            "pinyin": "dà xióng māo de shēng huó zhēn shū fú a",
+            "textVi": "Lưu Tiểu Minh: Cuộc sống của gấu trúc thật thoải mái biết bao!",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk3-l11",
+            "trackMatch": "16-5.mp3",
+            "startSec": 34.36,
+            "endSec": 38.36,
+            "rect": {
+              "x": 18.06,
+              "y": 47.13,
+              "w": 31.09,
+              "h": 2.08
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "妈妈,您帮我和这两只大",
+            "pinyin": "mā ma , nín bāng wǒ hé zhè liǎng zhī dà",
+            "textVi": "Lưu Tiểu Tuyết: Mẹ ơi, mẹ có thể chụp cho con một bức ảnh với hai chú gấu trúc này được không ạ?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk3-l12",
+            "trackMatch": "16-5.mp3",
+            "startSec": 38.36,
+            "endSec": 40.12,
+            "rect": {
+              "x": 18.24,
+              "y": 49.72,
+              "w": 25.8,
+              "h": 2.01
+            },
+            "speaker": "Bài khoá 3",
+            "textZh": "熊猫照一张照片吧?",
+            "pinyin": "xióng māo zhào yī zhāng zhào piān ba ?",
+            "textVi": "Lưu Tiểu Tuyết: Mẹ ơi, mẹ có thể chụp cho con một bức ảnh với hai chú gấu trúc này được không ạ?",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-tm3-w1",
+            "trackMatch": "16-6.mp3",
+            "startSec": 0.43,
+            "endSec": 2.23,
+            "rect": {
+              "x": 52.5,
+              "y": 36.29,
+              "w": 40.69,
+              "h": 2.27
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "饱",
+            "pinyin": "bǎo",
+            "textVi": "tính. no",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-tm3-w2",
+            "trackMatch": "16-6.mp3",
+            "startSec": 2.63,
+            "endSec": 4.18,
+            "rect": {
+              "x": 52.5,
+              "y": 38.82,
+              "w": 40.69,
+              "h": 2.02
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "张",
+            "pinyin": "zhāng",
+            "textVi": "đgt. mở (miệng)",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-tm3-w3",
+            "trackMatch": "16-6.mp3",
+            "startSec": 4.63,
+            "endSec": 6.42,
+            "rect": {
+              "x": 52.5,
+              "y": 41.08,
+              "w": 40.69,
+              "h": 3.09
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "身边",
+            "pinyin": "shēn biān",
+            "textVi": "dt. bên cạnh",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-tm3-w4",
+            "trackMatch": "16-6.mp3",
+            "startSec": 6.69,
+            "endSec": 8.78,
+            "rect": {
+              "x": 52.5,
+              "y": 44.42,
+              "w": 40.69,
+              "h": 2.39
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "身边",
+            "pinyin": "shēn biān",
+            "textVi": "dt. bên cạnh",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-tm3-w5",
+            "trackMatch": "16-6.mp3",
+            "startSec": 9.2,
+            "endSec": 11.31,
+            "rect": {
+              "x": 52.5,
+              "y": 47.07,
+              "w": 40.69,
+              "h": 2.39
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "半天",
+            "pinyin": "bàn tiān",
+            "textVi": "số-lượng. nửa ngày, một lúc lâu",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-tm3-w6",
+            "trackMatch": "16-6.mp3",
+            "startSec": 11.66,
+            "endSec": 13.42,
+            "rect": {
+              "x": 52.5,
+              "y": 49.72,
+              "w": 40.69,
+              "h": 2.46
+            },
+            "speaker": "Từ mới 3",
+            "textZh": "脸",
+            "pinyin": "liǎn",
+            "textVi": "dt. mặt, khuôn mặt",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      },
+      {
+        "pdfPage": 162,
+        "printedPage": 150,
+        "skill": "listening",
+        "sectionBadge": "SGK Tr.150 · Bài khoá 4 & Từ mới 4",
+        "sectionGuideVi": "Bấm Nghe từng phần hoặc chạm trực tiếp vào từng dòng chữ Hán để nghe theo dòng và xem dịch tiếng Việt.",
+        "cropY": {
+          "top": 6.5,
+          "bottom": 96.0
+        },
+        "sectionAudioPins": [
+          {
+            "id": "hsk3-l16-sgk-bk4",
+            "label": "Nghe Bài khoá 4",
+            "align": "center",
+            "pos": {
+              "x": 72.0,
+              "y": 48.91
+            },
+            "trackMatch": "16-7.mp3",
+            "startSec": 0.0
+          },
+          {
+            "id": "hsk3-l16-sgk-tm4",
+            "label": "Nghe Từ mới 4",
+            "align": "left",
+            "pos": {
+              "x": 58.0,
+              "y": 85.0
+            },
+            "trackMatch": "16-8.mp3",
+            "startSec": 0.0
+          }
+        ],
+        "lineCues": [
+          {
+            "id": "hsk3-l16-bk4-l1",
+            "trackMatch": "16-7.mp3",
+            "startSec": 1.1099999999999999,
+            "endSec": 4.1,
+            "rect": {
+              "x": 18.06,
+              "y": 57.91,
+              "w": 37.0,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "今天我带小雪和小明去动物园",
+            "pinyin": "jīn tiān wǒ dài xiǎo xuě hé xiǎo míng qù dòng wù yuán",
+            "textVi": "Hôm nay, tôi đã đưa Tiểu Tuyết và Tiểu Minh đến vườn thú chơi. Vườn thú Bắc Kinh là một trong những vườn thú rất nổi tiếng ở Trung Quốc, trong đó có rất nhiều loài động vật sinh sống.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk4-l2",
+            "trackMatch": "16-7.mp3",
+            "startSec": 4.1,
+            "endSec": 8.24,
+            "rect": {
+              "x": 12.5,
+              "y": 60.43,
+              "w": 42.56,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "玩了。北京动物园是中国很有名的",
+            "pinyin": "wán le 。 běi jīng dòng wù yuán shì zhōng guó hěn yǒu míng de",
+            "textVi": "Hôm nay, tôi đã đưa Tiểu Tuyết và Tiểu Minh đến vườn thú chơi. Vườn thú Bắc Kinh là một trong những vườn thú rất nổi tiếng ở Trung Quốc, trong đó có rất nhiều loài động vật sinh sống.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk4-l3",
+            "trackMatch": "16-7.mp3",
+            "startSec": 8.24,
+            "endSec": 12.45,
+            "rect": {
+              "x": 12.68,
+              "y": 63.01,
+              "w": 41.03,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "动物园,里面有非常多的动物。当",
+            "pinyin": "dòng wù yuán , lǐ miàn yǒu fēi cháng duō de dòng wù 。 dāng",
+            "textVi": "Tất nhiên, gấu trúc là loài vật được người lớn và trẻ em yêu thích nhất.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk4-l4",
+            "trackMatch": "16-7.mp3",
+            "startSec": 12.45,
+            "endSec": 16.38,
+            "rect": {
+              "x": 12.86,
+              "y": 65.47,
+              "w": 42.56,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "然,大人和孩子最喜爱的还是大熊",
+            "pinyin": "rán , dà rén hé hái zi zuì xǐ ài de hái shì dà xióng",
+            "textVi": "Tất nhiên, gấu trúc là loài vật được người lớn và trẻ em yêu thích nhất.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk4-l5",
+            "trackMatch": "16-7.mp3",
+            "startSec": 16.38,
+            "endSec": 21.47,
+            "rect": {
+              "x": 12.77,
+              "y": 68.05,
+              "w": 41.03,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "猫。每天有很多游客去熊猫馆,他",
+            "pinyin": "māo 。 měi tiān yǒu hěn duō yóu kè qù xióng māo guǎn , tā",
+            "textVi": "Mỗi ngày, có rất nhiều du khách đến thăm \"Nhà gấu trúc\", họ mang theo máy ảnh để chụp hình những con vật đáng yêu này.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk4-l6",
+            "trackMatch": "16-7.mp3",
+            "startSec": 21.47,
+            "endSec": 24.37,
+            "rect": {
+              "x": 12.59,
+              "y": 70.57,
+              "w": 42.74,
+              "h": 2.2
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "们带着相机去给可爱的大熊猫拍照",
+            "pinyin": "men dài zhe xiàng jī qù gěi kě ài de dà xióng māo pāi zhào",
+            "textVi": "Mỗi ngày, có rất nhiều du khách đến thăm \"Nhà gấu trúc\", họ mang theo máy ảnh để chụp hình những con vật đáng yêu này.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk4-l7",
+            "trackMatch": "16-7.mp3",
+            "startSec": 24.37,
+            "endSec": 32.9,
+            "rect": {
+              "x": 12.68,
+              "y": 72.9,
+              "w": 70.87,
+              "h": 2.46
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "动物园早上七点半开门,晚上七点关门。冬天比夏天游客",
+            "pinyin": "dòng wù yuán zǎo shang qī diǎn bàn kāi mén , wǎn shang qī diǎn guān mén 。 dōng tiān bǐ xià tiān yóu kè",
+            "textVi": "Vườn thú mở cửa lúc 7 giờ 30 sáng, đóng cửa lúc 7 giờ tối.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk4-l8",
+            "trackMatch": "16-7.mp3",
+            "startSec": 32.9,
+            "endSec": 39.74,
+            "rect": {
+              "x": 12.77,
+              "y": 75.43,
+              "w": 70.69,
+              "h": 2.46
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "少,所以也比平时早关门一个小时。如果第一次来北京旅",
+            "pinyin": "shǎo , suǒ yǐ yě bǐ píng shí zǎo guān mén yí gè xiǎo shí 。 rú guǒ dì yī cì lái běi jīng lǚ",
+            "textVi": "Lượng khách vào mùa đông ít hơn mùa hè nên vườn thú đóng cửa sớm hơn một tiếng. Nếu lần đầu đến Bắc Kinh du lịch, cùng gia đình ghé thăm Vườn thú Bắc Kinh chắc chắn là một lựa chọn tuyệt vời.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-bk4-l9",
+            "trackMatch": "16-7.mp3",
+            "startSec": 39.74,
+            "endSec": 44.14,
+            "rect": {
+              "x": 12.68,
+              "y": 78.07,
+              "w": 58.33,
+              "h": 2.33
+            },
+            "speaker": "Bài khoá 4",
+            "textZh": "游,跟家人一起去北京动物园是个不错的选择。",
+            "pinyin": "yóu , gēn jiā rén yì qǐ qù běi jīng dòng wù yuán shì gè bù cuò de xuǎn zé 。",
+            "textVi": "Lượng khách vào mùa đông ít hơn mùa hè nên vườn thú đóng cửa sớm hơn một tiếng. Nếu lần đầu đến Bắc Kinh du lịch, cùng gia đình ghé thăm Vườn thú Bắc Kinh chắc chắn là một lựa chọn tuyệt vời.",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-tm4-w1",
+            "trackMatch": "16-8.mp3",
+            "startSec": 0.6,
+            "endSec": 2.61,
+            "rect": {
+              "x": 6.27,
+              "y": 88.53,
+              "w": 85.94,
+              "h": 3.09
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "喜爱",
+            "pinyin": "xǐ ài",
+            "textVi": "đgt. yêu thích",
+            "style": "underline"
+          },
+          {
+            "id": "hsk3-l16-tm4-w2",
+            "trackMatch": "16-8.mp3",
+            "startSec": 3.19,
+            "endSec": 5.33,
+            "rect": {
+              "x": 6.27,
+              "y": 91.87,
+              "w": 85.94,
+              "h": 2.65
+            },
+            "speaker": "Từ mới 4",
+            "textZh": "喜爱",
+            "pinyin": "xǐ ài",
+            "textVi": "đgt. yêu thích",
+            "style": "underline"
+          }
+        ],
+        "questionOverlays": []
+      }
+    ]
+  },
+  "worksheet": {
+    "key": "sgk:6b0300000000000000000003:16",
+    "courseId": "6b0300000000000000000003",
+    "lessonNum": 16,
+    "titleZh": "我听说有的熊猫出国了",
+    "titleVi": "SGK Bài 16: Con nghe nói có một số con gấu trúc đã ra nước ngoài",
+    "subtitleVi": "Nghe 4 bài khoá & 4 bảng từ mới kèm gạch chân đỏ chạy từng dòng theo giọng đọc.",
+    "sections": []
+  }
+}

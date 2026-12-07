@@ -484,6 +484,8 @@ function resolveSwColdOpenUrl(data) {
       route = classCode
         ? ('/admin/classes?tuitionClass=' + encodeURIComponent(classCode))
         : '/admin/classes';
+    } else if (type === 'admin_daily_digest') {
+      route = '/admin';
     } else if (type === 'blog_post_rejected') {
       route = '/writer';
     } else if (
@@ -550,6 +552,15 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const data = event.notification.data || {};
   const targetUrl = resolveSwColdOpenUrl(data);
+
+  if (/^https?:\/\//i.test(targetUrl)) {
+    event.waitUntil(
+      self.clients && self.clients.openWindow
+        ? Promise.resolve(self.clients.openWindow(targetUrl))
+        : Promise.resolve()
+    );
+    return;
+  }
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {

@@ -470,7 +470,10 @@ async function callGroqProvider(env, { task, redactedData, primaryModel, fallbac
     ? [...new Set([primaryModel, ...fallbackModels].filter(Boolean))]
     : [primaryModel];
 
-  const systemInstruction = String(task || 'Bạn là trợ lý tư vấn học viện KTN. Trả lời bằng JSON hợp lệ.');
+  const rawInstruction = String(task || 'Bạn là trợ lý tư vấn học viện KTN. Trả lời bằng JSON hợp lệ.');
+  const systemInstruction = /\bjson\b/i.test(rawInstruction)
+    ? rawInstruction
+    : `${rawInstruction}\nTrả lời duy nhất bằng đối tượng JSON hợp lệ.`;
   let lastReason = 'groq_error';
 
   for (let i = 0; i < models.length; i += 1) {
@@ -649,7 +652,7 @@ function buildDefaultSandboxOutput({ prompt, knowledgeSlice }) {
   }
   if (topics.includes('cultural_1_1')) {
     return {
-      reply: 'Dạ lớp Văn hóa 1 kèm 1 tại KTN học phí chính thức: THPT tháng đầu 1.530.000đ (combo 2 tháng 1.400.000đ/tháng, combo 3 tháng 820.000đ/tháng); THCS & Tiểu học tháng đầu 1.250.000đ (combo 2 tháng 1.100.000đ/tháng, combo 3 tháng 750.000đ/tháng). Anh/chị cho em xin môn học và khung giờ tiện để tư vấn viên kiểm tra lịch trống ạ.',
+      reply: 'Dạ Gia sư 1:1 các môn văn hóa (Lớp 1→12) tại KTN tính theo buổi như sau:\n• Tiểu học (1–5): Online SV 115.000đ–130.000đ/buổi · Tại nhà/GV 150.000đ–250.000đ/buổi\n• THCS (6–9): Online SV 125.000đ–145.000đ/buổi · Tại nhà/GV 170.000đ–280.000đ/buổi\n• THPT (10–12): Online SV 135.000đ–160.000đ/buổi · Tại nhà/GV 200.000đ–320.000đ/buổi\nBuổi đầu học thử miễn phí 45–60 phút và gửi hồ sơ thầy cô duyệt trước. Anh/chị cho em xin lớp, môn học và hình thức (Online hay Tại nhà Hà Nội) để em sắp lịch học thử ạ.',
       course_id: '',
       handoff: false
     };

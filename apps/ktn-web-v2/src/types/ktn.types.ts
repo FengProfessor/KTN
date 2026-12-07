@@ -884,6 +884,8 @@ export interface KtnForumAnswer {
   audio_url?: string | null;
   audio_verified?: boolean;
   response_business_minutes?: number | null;
+  homework_score?: number | null;
+  homework_status?: string | null;
   is_accepted: boolean;
   helpful_count: number;
   viewerHasVotedHelpful?: boolean;
@@ -928,6 +930,12 @@ export interface KtnForumQuestion {
   isFollowing?: boolean;
   followCount?: number;
   isOwnQuestion?: boolean;
+  entry_type?: 'qa' | 'homework_submission' | string;
+  homework_id?: string | null;
+  homework_score?: number | null;
+  homework_status?: 'pending' | 'graded' | 'revision_requested' | string | null;
+  homework_graded_by_name?: string | null;
+  homework_graded_at?: string | null;
   created_at: string;
   updated_at?: string;
 }

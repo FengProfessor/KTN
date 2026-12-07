@@ -200,6 +200,13 @@ export function normalizeForumAnswerRecord(
     is_accepted: isAccepted,
     helpful_count: helpfulCount,
     viewerHasVotedHelpful,
+    homework_score:
+      raw?.homework_score !== undefined && raw?.homework_score !== null && raw?.homework_score !== ''
+        ? Number(raw.homework_score)
+        : raw?.homeworkScore !== undefined && raw?.homeworkScore !== null && raw?.homeworkScore !== ''
+        ? Number(raw.homeworkScore)
+        : null,
+    homework_status: (raw?.homework_status || raw?.homeworkStatus || null) as string | null,
     status: String(raw?.status || 'visible'),
     created_at: createdAt,
     updated_at: String(raw?.updated_at || raw?.updatedAt || createdAt),
@@ -319,6 +326,17 @@ export function normalizeForumQuestionRecord(
     isFollowing: Boolean(raw?.isFollowing ?? raw?.is_following),
     followCount: Number(raw?.followCount ?? raw?.follow_count ?? (raw?.isFollowing ? 1 : 0)) || 0,
     isOwnQuestion: Boolean(raw?.isOwnQuestion ?? raw?.is_own_question),
+    entry_type: String(raw?.entry_type || raw?.entryType || (raw?.homework_id || raw?.homeworkId ? 'homework_submission' : 'qa')),
+    homework_id: (raw?.homework_id || raw?.homeworkId || null) as string | null,
+    homework_score:
+      raw?.homework_score !== undefined && raw?.homework_score !== null && raw?.homework_score !== ''
+        ? Number(raw.homework_score)
+        : raw?.homeworkScore !== undefined && raw?.homeworkScore !== null && raw?.homeworkScore !== ''
+        ? Number(raw.homeworkScore)
+        : null,
+    homework_status: (raw?.homework_status || raw?.homeworkStatus || null) as string | null,
+    homework_graded_by_name: (raw?.homework_graded_by_name || raw?.homeworkGradedByName || null) as string | null,
+    homework_graded_at: (raw?.homework_graded_at || raw?.homeworkGradedAt || null) as string | null,
     created_at: createdAt,
     updated_at: String(raw?.updated_at || raw?.updatedAt || createdAt),
   };
@@ -337,6 +355,7 @@ export const TeacherForumInbox: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<string>(() =>
     deepLinkedQuestionId ? 'all' : 'unanswered'
   );
+  const [entryTypeFilter, setEntryTypeFilter] = useState<'all' | 'homework' | 'qa'>('all');
   const [courseFilter, setCourseFilter] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState<string>('');
@@ -351,6 +370,10 @@ export const TeacherForumInbox: React.FC = () => {
   );
   const [leaderboardModalOpen, setLeaderboardModalOpen] = useState<boolean>(false);
   const [answerContentByQid, setAnswerContentByQid] = useState<Record<string, string>>({});
+  const [gradeScoreByQid, setGradeScoreByQid] = useState<Record<string, string>>({});
+  const [gradeStatusByQid, setGradeStatusByQid] = useState<
+    Record<string, 'graded' | 'revision_requested'>
+  >({});
   const [answerVideoByQid, setAnswerVideoByQid] = useState<
     Record<string, { url: string; size: number | null }>
   >({});
@@ -407,6 +430,7 @@ export const TeacherForumInbox: React.FC = () => {
     queryKey: [
       'ktn-teacher-forum-inbox',
       statusFilter,
+      entryTypeFilter,
       courseFilter,
       debouncedSearchQuery,
       isDemoMode,
@@ -457,6 +481,7 @@ export const TeacherForumInbox: React.FC = () => {
       }
       return ktnApi.getForumQuestions({
         courseId: courseFilter !== 'ALL' ? courseFilter : undefined,
+        entryType: entryTypeFilter !== 'all' ? entryTypeFilter : undefined,
         status:
           statusFilter === 'unanswered'
             ? 'unanswered'
@@ -665,8 +690,39 @@ export const TeacherForumInbox: React.FC = () => {
       const qAudio = answerAudioByQid[question.id];
       const cleanAudio = (qAudio?.url || '').trim();
       const qAttachments = answerAttachmentsByQid[question.id] || [];
+      const isHomeworkCard =
+        question.entry_type === 'homework_submission' || Boolean(question.homework_id);
+      const rawScoreStr = (
+        gradeScoreByQid[question.id] ??
+        (question.homework_score !== null && question.homework_score !== undefined
+          ? String(question.homework_score)
+          : isHomeworkCard
+          ? '9.5'
+          : '')
+      ).trim();
+      let parsedHwScore: number | null = null;
+      if (isHomeworkCard && rawScoreStr !== '') {
+        const n = Number(rawScoreStr);
+        if (!Number.isFinite(n) || n < 0 || n > 10 || Math.round(n * 2) !== n * 2) {
+          throw new Error(
+            tr(
+              'Điểm số phải từ 0 đến 10 theo bước 0.5 (ví dụ 8.5, 9, 9.5).',
+              'Score must be between 0 and 10 in 0.5 steps.'
+            )
+          );
+        }
+        parsedHwScore = n;
+      }
+      const hwGradeStatus: 'graded' | 'revision_requested' =
+        gradeStatusByQid[question.id] || 'graded';
 
-      if (!cleanText && !cleanVideo && !cleanAudio && qAttachments.length === 0) {
+      if (
+        !cleanText &&
+        !cleanVideo &&
+        !cleanAudio &&
+        qAttachments.length === 0 &&
+        (!isHomeworkCard || parsedHwScore === null)
+      ) {
         throw new Error(
           tr(
             'Vui lòng nhập nội dung câu trả lời hoặc đính kèm tệp/ghi âm/video hướng dẫn học viên.',
@@ -676,7 +732,12 @@ export const TeacherForumInbox: React.FC = () => {
       }
       const effectiveContent =
         cleanText ||
-        (cleanVideo
+        (isHomeworkCard && parsedHwScore !== null
+          ? tr(
+              `Thầy/Cô đã chấm bài tập (${parsedHwScore}/10) cho em nhé.`,
+              `Graded homework (${parsedHwScore}/10).`
+            )
+          : cleanVideo
           ? tr(
               'Thầy/Cô gửi video hướng dẫn chi tiết cho câu hỏi của em nhé.',
               'Here is a detailed guide video for your question.'
@@ -691,7 +752,7 @@ export const TeacherForumInbox: React.FC = () => {
               'Here is an illustrative file for your lesson question.'
             ));
 
-      const sig = `${question.id}|${effectiveContent}|${cleanVideo}|${cleanAudio}|${qAttachments.length}`;
+      const sig = `${question.id}|${effectiveContent}|${cleanVideo}|${cleanAudio}|${qAttachments.length}|${parsedHwScore ?? ''}|${hwGradeStatus}`;
       if (!answerRequestRef.current || answerRequestRef.current.signature !== sig) {
         answerRequestRef.current = {
           signature: sig,
@@ -743,6 +804,9 @@ export const TeacherForumInbox: React.FC = () => {
         videoFileSize: qVideoSize || null,
         videoSizeBytes: qVideoSize || null,
         attachments: qAttachments,
+        ...(isHomeworkCard
+          ? { homeworkScore: parsedHwScore, homeworkStatus: hwGradeStatus }
+          : {}),
         clientRequestId,
       };
       return ktnApi.createForumAnswer(
@@ -818,7 +882,18 @@ export const TeacherForumInbox: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['ktn-teacher-home-forum-summary'] });
       queryClient.invalidateQueries({ queryKey: ['ktn-lesson-forum'] });
       queryClient.invalidateQueries({ queryKey: ['ktn-admin-forum-competition'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-homeworks'] });
       setAnswerContentByQid((prev) => {
+        const next = { ...prev };
+        delete next[question.id];
+        return next;
+      });
+      setGradeScoreByQid((prev) => {
+        const next = { ...prev };
+        delete next[question.id];
+        return next;
+      });
+      setGradeStatusByQid((prev) => {
         const next = { ...prev };
         delete next[question.id];
         return next;
@@ -841,17 +916,28 @@ export const TeacherForumInbox: React.FC = () => {
       });
       setActiveQuestionId(null);
       const pts = Number(res.pointsAwarded || 0);
+      const gradedScore = res?.gradedHomework?.score ?? res?.question?.homework_score;
+      const isHw = question.entry_type === 'homework_submission' || Boolean(question.homework_id);
       addToast({
-        title:
-          pts > 0
+        title: isHw
+          ? pts > 0
             ? tr(
-                `Đã gửi câu trả lời (+${pts} điểm đóng góp!)`,
-                `Answer sent (+${pts} pts!)`
+                `Đã chấm bài${gradedScore !== null && gradedScore !== undefined ? ` (${gradedScore}/10)` : ''} (+${pts} điểm đóng góp!)`,
+                `Graded${gradedScore !== null && gradedScore !== undefined ? ` (${gradedScore}/10)` : ''} (+${pts} pts!)`
               )
-            : tr('Đã gửi câu trả lời cho học viên!', 'Answer sent to student!'),
+            : tr(
+                `Đã chấm bài${gradedScore !== null && gradedScore !== undefined ? ` (${gradedScore}/10)` : ''}!`,
+                `Homework graded${gradedScore !== null && gradedScore !== undefined ? ` (${gradedScore}/10)` : ''}!`
+              )
+          : pts > 0
+          ? tr(
+              `Đã gửi câu trả lời (+${pts} điểm đóng góp!)`,
+              `Answer sent (+${pts} pts!)`
+            )
+          : tr('Đã gửi câu trả lời cho học viên!', 'Answer sent to student!'),
         description: tr(
-          'Học viên sẽ nhận được thông báo về phản hồi của bạn.',
-          'The student will be notified of your reply.'
+          'Học viên sẽ nhận được thông báo và thấy kết quả ngay trên bài học.',
+          'The student will be notified and see the result in their lesson.'
         ),
         variant: 'success',
       });
@@ -1044,19 +1130,32 @@ export const TeacherForumInbox: React.FC = () => {
     });
   }, [forumQuery.data?.questions, localQuestionPatches, lang]);
 
+  const isPendingHw = (q: KtnForumQuestion) =>
+    (q.entry_type === 'homework_submission' || Boolean(q.homework_id)) &&
+    q.homework_status === 'pending' &&
+    q.status !== 'answered' &&
+    q.status !== 'resolved';
+
   const questions = useMemo(() => {
     return allNormalizedQuestions.filter((q) => {
+      const isHw = q.entry_type === 'homework_submission' || Boolean(q.homework_id);
+      if (entryTypeFilter === 'homework' && !isHw) {
+        return false;
+      }
+      if (entryTypeFilter === 'qa' && isHw) {
+        return false;
+      }
       if (courseFilter !== 'ALL' && q.course_id !== courseFilter) {
         return false;
       }
       if (statusFilter === 'unanswered') {
         const ansCount = q.answer_count || q.answers?.length || 0;
-        if (ansCount > 0 || q.status === 'answered' || q.status === 'resolved') {
+        if (!isPendingHw(q) && (ansCount > 0 || q.status === 'answered' || q.status === 'resolved')) {
           return false;
         }
       } else if (statusFilter === 'answered') {
         const ansCount = q.answer_count || q.answers?.length || 0;
-        if (ansCount === 0 && q.status !== 'answered' && q.status !== 'resolved') {
+        if (isPendingHw(q) || (ansCount === 0 && q.status !== 'answered' && q.status !== 'resolved')) {
           return false;
         }
       } else if (statusFilter === 'resolved') {
@@ -1071,7 +1170,7 @@ export const TeacherForumInbox: React.FC = () => {
       }
       return true;
     });
-  }, [allNormalizedQuestions, courseFilter, statusFilter, searchQuery]);
+  }, [allNormalizedQuestions, entryTypeFilter, courseFilter, statusFilter, searchQuery]);
 
   const summary = useMemo(() => {
     const rawSummary = (forumQuery.data?.summary || {}) as Record<
@@ -1087,15 +1186,17 @@ export const TeacherForumInbox: React.FC = () => {
 
     const computedUnanswered = allNormalizedQuestions.filter(
       (q) =>
-        (q.answer_count || q.answers?.length || 0) === 0 &&
-        q.status !== 'answered' &&
-        q.status !== 'resolved'
+        isPendingHw(q) ||
+        ((q.answer_count || q.answers?.length || 0) === 0 &&
+          q.status !== 'answered' &&
+          q.status !== 'resolved')
     ).length;
     const computedAnswered = allNormalizedQuestions.filter(
       (q) =>
-        (q.answer_count || q.answers?.length || 0) > 0 ||
-        q.status === 'answered' ||
-        q.status === 'resolved'
+        !isPendingHw(q) &&
+        ((q.answer_count || q.answers?.length || 0) > 0 ||
+          q.status === 'answered' ||
+          q.status === 'resolved')
     ).length;
     const computedResolved = allNormalizedQuestions.filter(
       (q) => q.status === 'resolved' || Boolean(q.accepted_answer_id)
@@ -1115,6 +1216,16 @@ export const TeacherForumInbox: React.FC = () => {
       resolvedCount: hasPatches
         ? computedResolved
         : Number(rawSummary.resolvedCount ?? computedResolved) || 0,
+      homeworkPendingCount:
+        rawSummary.homeworkPendingCount !== undefined && !hasPatches
+          ? Number(rawSummary.homeworkPendingCount) || 0
+          : allNormalizedQuestions.filter(
+              (q) =>
+                (q.entry_type === 'homework_submission' || Boolean(q.homework_id)) &&
+                q.status !== 'answered' &&
+                q.status !== 'resolved' &&
+                q.homework_status !== 'graded'
+            ).length,
     };
   }, [forumQuery.data?.summary, allNormalizedQuestions, localQuestionPatches]);
 
@@ -1373,6 +1484,39 @@ export const TeacherForumInbox: React.FC = () => {
           </div>
         </div>
 
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+          {(
+            [
+              { id: 'all', label: tr('Tất cả loại', 'All types') },
+              {
+                id: 'homework',
+                label:
+                  summary.homeworkPendingCount > 0
+                    ? tr(
+                        `Bài tập cần chấm (${summary.homeworkPendingCount})`,
+                        `Homework (${summary.homeworkPendingCount})`
+                      )
+                    : tr('Bài tập cần chấm', 'Homework'),
+              },
+              { id: 'qa', label: tr('Hỏi đáp', 'Q&A') },
+            ] as const
+          ).map((tp) => (
+            <button
+              key={tp.id}
+              type="button"
+              data-testid={`teacher-forum-type-${tp.id}`}
+              onClick={() => setEntryTypeFilter(tp.id)}
+              className={`inline-flex min-h-[38px] shrink-0 items-center rounded-xl border px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-colors ${
+                entryTypeFilter === tp.id
+                  ? 'border-amber-700 bg-amber-100 text-amber-950'
+                  : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-100'
+              }`}
+            >
+              {tp.label}
+            </button>
+          ))}
+        </div>
+
         {/* Questions List */}
         <div className="mt-3 space-y-3">
           {forumQuery.isLoading ? (
@@ -1464,6 +1608,29 @@ export const TeacherForumInbox: React.FC = () => {
                       <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
                         <Clock className="h-3 w-3 shrink-0" />
                         {tr('Chờ giải đáp (+5đ · <2h +3đ)', 'Awaiting (+5 pts · <2h +3)')}
+                      </span>
+                    )}
+                    {(q.entry_type === 'homework_submission' || Boolean(q.homework_id)) && (
+                      <span
+                        data-testid={`teacher-forum-hw-badge-${q.id}`}
+                        className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-bold ${
+                          q.homework_status === 'revision_requested'
+                            ? 'bg-rose-100 text-rose-900'
+                            : q.homework_status === 'graded' ||
+                              (q.homework_score !== null && q.homework_score !== undefined)
+                            ? 'bg-emerald-700 text-white'
+                            : 'bg-red-100 text-red-900'
+                        }`}
+                      >
+                        {q.homework_status === 'revision_requested'
+                          ? tr('Yêu cầu làm lại', 'Revision requested')
+                          : q.homework_status === 'graded' ||
+                            (q.homework_score !== null && q.homework_score !== undefined)
+                          ? tr(
+                              `Đã chấm${q.homework_score !== null && q.homework_score !== undefined ? ` · ${q.homework_score}/10` : ''}`,
+                              `Graded${q.homework_score !== null && q.homework_score !== undefined ? ` · ${q.homework_score}/10` : ''}`
+                            )
+                          : tr('Bài tập cần chấm', 'Homework to grade')}
                       </span>
                     )}
                   </div>
@@ -1619,7 +1786,13 @@ export const TeacherForumInbox: React.FC = () => {
                       className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-red-800 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-red-900"
                     >
                       <MessageSquare className="h-3.5 w-3.5" />
-                      <span>{isAnswering ? tr('Đóng', 'Close') : tr('Trả lời', 'Reply')}</span>
+                      <span>
+                        {isAnswering
+                          ? tr('Đóng', 'Close')
+                          : q.entry_type === 'homework_submission' || Boolean(q.homework_id)
+                          ? tr('Chấm bài', 'Grade')
+                          : tr('Trả lời', 'Reply')}
+                      </span>
                     </button>
                   </div>
 
@@ -1644,6 +1817,11 @@ export const TeacherForumInbox: React.FC = () => {
                                 tr('Giáo viên KTN', 'KTN Teacher')}
                             </span>
                             <div className="flex items-center gap-2 text-[11px] text-stone-500">
+                              {ans.homework_score !== null && ans.homework_score !== undefined && (
+                                <span className="inline-flex items-center rounded bg-emerald-700 px-2 py-0.5 text-[10px] font-bold text-white">
+                                  {tr('Điểm:', 'Score:')} {ans.homework_score}/10
+                                </span>
+                              )}
                               {ans.is_accepted && (
                                 <span className="inline-flex items-center gap-1 font-bold text-emerald-800">
                                   <CheckCircle2 className="h-3.5 w-3.5" />
@@ -1755,6 +1933,14 @@ export const TeacherForumInbox: React.FC = () => {
                     const qVideoUrl = answerVideoByQid[q.id]?.url || '';
                     const qAudio = answerAudioByQid[q.id];
                     const qAttachments = answerAttachmentsByQid[q.id] || [];
+                    const isHwCard =
+                      q.entry_type === 'homework_submission' || Boolean(q.homework_id);
+                    const scoreVal =
+                      gradeScoreByQid[q.id] ??
+                      (q.homework_score !== null && q.homework_score !== undefined
+                        ? String(q.homework_score)
+                        : '9.5');
+                    const statusVal = gradeStatusByQid[q.id] || 'graded';
                     return (
                       <form
                         data-testid="teacher-forum-answer-form"
@@ -1764,6 +1950,77 @@ export const TeacherForumInbox: React.FC = () => {
                         }}
                         className="mt-3 space-y-2.5 rounded-xl border border-stone-200 bg-white p-3.5 shadow-2xs"
                       >
+                        {isHwCard && (
+                          <div
+                            data-testid="forum-homework-grade-bar"
+                            className="space-y-2 rounded-xl border border-amber-200 bg-amber-50/70 p-2.5"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-[11px] font-bold text-amber-950">
+                                {tr('Chấm điểm bài tập (0–10):', 'Grade homework (0–10):')}
+                              </span>
+                              <div className="flex items-center gap-1.5">
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={10}
+                                  step={0.5}
+                                  aria-label={tr('Điểm bài tập', 'Homework score')}
+                                  data-testid="forum-homework-score-input"
+                                  value={scoreVal}
+                                  onChange={(e) => {
+                                    const nextScore = e.target.value;
+                                    setGradeScoreByQid((prev) => ({
+                                      ...prev,
+                                      [q.id]: nextScore,
+                                    }));
+                                  }}
+                                  className="min-h-[36px] w-20 rounded-lg border border-amber-300 bg-white px-2 text-center text-xs font-bold text-stone-900 focus:border-red-800 focus:outline-none"
+                                />
+                                <select
+                                  aria-label={tr('Kết quả chấm bài', 'Grading status')}
+                                  data-testid="forum-homework-status-select"
+                                  value={statusVal}
+                                  onChange={(e) => {
+                                    const nextStatus =
+                                      e.target.value === 'revision_requested'
+                                        ? 'revision_requested'
+                                        : 'graded';
+                                    setGradeStatusByQid((prev) => ({
+                                      ...prev,
+                                      [q.id]: nextStatus,
+                                    }));
+                                  }}
+                                  className="min-h-[36px] rounded-lg border border-amber-300 bg-white px-2 text-xs font-bold text-stone-800 focus:border-red-800 focus:outline-none"
+                                >
+                                  <option value="graded">{tr('Chấm đạt', 'Graded')}</option>
+                                  <option value="revision_requested">
+                                    {tr('Yêu cầu làm lại', 'Request revision')}
+                                  </option>
+                                </select>
+                              </div>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {['10', '9.5', '9', '8.5', '8', '7.5', '7'].map((chip) => (
+                                <button
+                                  key={chip}
+                                  type="button"
+                                  data-testid={`forum-grade-chip-${chip}`}
+                                  onClick={() =>
+                                    setGradeScoreByQid((prev) => ({ ...prev, [q.id]: chip }))
+                                  }
+                                  className={`min-h-[32px] rounded-lg border px-2.5 text-[11px] font-bold transition-colors ${
+                                    scoreVal === chip
+                                      ? 'border-red-800 bg-red-800 text-white'
+                                      : 'border-amber-300 bg-white text-stone-800 hover:bg-amber-100'
+                                  }`}
+                                >
+                                  {chip}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                         <div>
                           <textarea
                             rows={3}
@@ -1967,7 +2224,11 @@ export const TeacherForumInbox: React.FC = () => {
                               ) : (
                                 <Send className="h-3.5 w-3.5" />
                               )}
-                              <span>{tr('Gửi trả lời', 'Send reply')}</span>
+                              <span>
+                                {isHwCard
+                                  ? tr('Chấm điểm & Gửi nhận xét', 'Submit Grade & Reply')
+                                  : tr('Gửi trả lời', 'Send reply')}
+                              </span>
                             </button>
                           </div>
                         </div>

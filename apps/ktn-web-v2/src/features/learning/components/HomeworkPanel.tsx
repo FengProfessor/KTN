@@ -112,6 +112,7 @@ interface HomeworkPanelProps {
   onOpenFullPdf?: (material: KtnLearningMaterial, pdfPage?: number) => void;
   onOpenMaterials?: () => void;
   onAskInForum?: (prefill: { title: string; topicTag?: string }) => void;
+  onOpenForumQuestion?: (questionId?: string) => void;
   onHomeworkConfigSaved?: (config: KtnHomeworkAssignment) => void;
   onSubmitHomework: (params: {
     file?: File | Blob | null;
@@ -159,6 +160,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
   onOpenFullPdf,
   onOpenMaterials: _onOpenMaterials,
   onAskInForum,
+  onOpenForumQuestion,
   onHomeworkConfigSaved,
   onSubmitHomework,
 }) => {
@@ -1054,10 +1056,15 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
       )}
 
       {/* Top Compact Status Banner for Interactive Worksheet when already submitted/graded */}
-      {existingSubmission && isUsingInteractiveWorksheet && (
+      {existingSubmission && isUsingInteractiveWorksheet && (() => {
+        const linkedForumQId = String(
+          existingSubmission.workbook_answers?._forumQuestionId || ''
+        ).trim();
+        const isWebCourseSub = !String(classCode || '').trim();
+        return (
         <div
           data-testid="homework-top-submitted-banner"
-          className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
+          className={`mt-3 flex flex-col gap-2 rounded-xl border px-3 py-2 text-xs sm:flex-row sm:items-center sm:justify-between ${
             status === 'graded'
               ? 'border-emerald-200 bg-emerald-50/80 text-emerald-950'
               : status === 'revision_requested'
@@ -1065,7 +1072,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
               : 'border-sky-200 bg-sky-50/80 text-sky-950'
           }`}
         >
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 sm:flex-1">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
             <span className="font-bold">
               {status === 'graded'
@@ -1075,6 +1082,11 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
                   )
                 : status === 'revision_requested'
                 ? tr('Giáo viên nhắc cần sửa và nộp lại', 'Teacher requested revision')
+                : isWebCourseSub
+                ? tr(
+                    `Đã gửi lên Hỏi đáp lúc ${formatChatTimestamp(existingSubmission.submitted_at)} · Chờ thầy/cô nhận chấm`,
+                    `Posted to Q&A at ${formatChatTimestamp(existingSubmission.submitted_at)} · Waiting for teacher grading`
+                  )
                 : tr(
                     `Đã nộp bài lúc ${formatChatTimestamp(existingSubmission.submitted_at)} · Chờ giáo viên chấm`,
                     `Submitted ${formatChatTimestamp(existingSubmission.submitted_at)} · Pending review`
@@ -1086,20 +1098,33 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
               </span>
             )}
           </div>
-          <button
-            type="button"
-            data-testid="homework-scroll-to-summary-btn"
-            onClick={() => {
-              document
-                .querySelector('[data-testid="homework-submitted-summary-card"]')
-                ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }}
-            className="shrink-0 rounded-lg border border-current/20 bg-white/80 px-2.5 py-1 text-[11px] font-bold hover:bg-white"
-          >
-            {tr('Xem bài đã nộp ↓', 'View submission ↓')}
-          </button>
+          <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+            {isWebCourseSub && onOpenForumQuestion && (
+              <button
+                type="button"
+                data-testid="homework-open-forum-btn"
+                onClick={() => onOpenForumQuestion(linkedForumQId || undefined)}
+                className="inline-flex min-h-[30px] items-center rounded-lg border border-red-300 bg-white px-2.5 py-1 text-[11px] font-bold text-red-800 hover:bg-red-50"
+              >
+                {tr('Xem trên Hỏi đáp →', 'View in Q&A →')}
+              </button>
+            )}
+            <button
+              type="button"
+              data-testid="homework-scroll-to-summary-btn"
+              onClick={() => {
+                document
+                  .querySelector('[data-testid="homework-submitted-summary-card"]')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }}
+              className="min-h-[30px] shrink-0 rounded-lg border border-current/20 bg-white/80 px-2.5 py-1 text-[11px] font-bold hover:bg-white"
+            >
+              {tr('Xem bài đã nộp ↓', 'View submission ↓')}
+            </button>
+          </div>
         </div>
-      )}
+        );
+      })()}
 
       {submitError && isUsingInteractiveWorksheet && !showExtraAttachmentForm && resolvedMode === 'worksheet' && (
         <div
@@ -1711,10 +1736,38 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
               </div>
               <p
                 data-testid="homework-feedback-text"
-                className="mt-1 text-xs leading-relaxed font-medium text-stone-800"
+                className="mt-1 whitespace-pre-wrap text-xs leading-relaxed font-medium text-stone-800"
               >
                 {existingSubmission.teacher_feedback || tr('Giáo viên đã chấm bài.', 'Graded by teacher.')}
               </p>
+              {(() => {
+                const forumMeta = (existingSubmission.workbook_answers as Record<string, any> | undefined)?._gradedViaForum;
+                const gradedVideo = String(forumMeta?.videoUrl || '').trim();
+                const gradedAudio = String(existingSubmission.teacher_audio_url || forumMeta?.audioUrl || '').trim();
+                if (!gradedVideo && !gradedAudio) return null;
+                return (
+                  <div className="mt-2 space-y-2">
+                    {gradedVideo && (
+                      <video
+                        controls
+                        preload="metadata"
+                        data-testid="homework-feedback-video"
+                        src={resolveUploadedMediaUrl(gradedVideo)}
+                        className="max-h-56 w-full max-w-md rounded-lg border border-stone-200 bg-black"
+                      />
+                    )}
+                    {gradedAudio && (
+                      <audio
+                        controls
+                        preload="none"
+                        data-testid="homework-feedback-audio"
+                        src={resolveUploadedMediaUrl(gradedAudio)}
+                        className="h-8 w-full max-w-sm"
+                      />
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           )}
 

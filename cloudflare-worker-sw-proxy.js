@@ -14716,6 +14716,17 @@ async function saveForumQuestion(env, qObj, actorSession) {
         : null,
     sla_reminded_2h_at: qObj.sla_reminded_2h_at || null,
     sla_reminded_12h_at: qObj.sla_reminded_12h_at || null,
+    entry_type: String(qObj.entry_type || qObj.entryType || 'qa').trim() || 'qa',
+    homework_id: qObj.homework_id || qObj.homeworkId || null,
+    homework_score:
+      (qObj.homework_score ?? qObj.homeworkScore) !== undefined &&
+      (qObj.homework_score ?? qObj.homeworkScore) !== null &&
+      (qObj.homework_score ?? qObj.homeworkScore) !== ''
+        ? Number(qObj.homework_score ?? qObj.homeworkScore)
+        : null,
+    homework_status: qObj.homework_status || qObj.homeworkStatus || null,
+    homework_graded_by_name: qObj.homework_graded_by_name || qObj.homeworkGradedByName || null,
+    homework_graded_at: qObj.homework_graded_at || qObj.homeworkGradedAt || null,
     created_at: qObj.created_at || nowIso,
     updated_at: nowIso
   };
@@ -14726,6 +14737,12 @@ async function saveForumQuestion(env, qObj, actorSession) {
     first_response_business_minutes,
     sla_reminded_2h_at,
     sla_reminded_12h_at,
+    entry_type,
+    homework_id,
+    homework_score,
+    homework_status,
+    homework_graded_by_name,
+    homework_graded_at,
     ...sqlRow
   } = normalized;
   let qTblRes = await supabaseRequest(env, 'ktn_forum_questions?on_conflict=id', {
@@ -14899,11 +14916,18 @@ async function saveForumAnswer(env, aObj, actorSession) {
     is_accepted: Boolean(aObj.is_accepted ?? aObj.isAccepted),
     helpful_count: Number(aObj.helpful_count ?? aObj.helpfulCount) || 0,
     helpful_voter_emails: Array.isArray(aObj.helpful_voter_emails) ? aObj.helpful_voter_emails : [],
+    homework_score:
+      (aObj.homework_score ?? aObj.homeworkScore) !== undefined &&
+      (aObj.homework_score ?? aObj.homeworkScore) !== null &&
+      (aObj.homework_score ?? aObj.homeworkScore) !== ''
+        ? Number(aObj.homework_score ?? aObj.homeworkScore)
+        : null,
+    homework_status: aObj.homework_status || aObj.homeworkStatus || null,
     status: aObj.status || 'visible',
     created_at: aObj.created_at || nowIso,
     updated_at: nowIso
   };
-  const { audio_url, audio_verified, response_business_minutes, ...legacyAnswerRow } = normalized;
+  const { audio_url, audio_verified, response_business_minutes, homework_score, homework_status, ...legacyAnswerRow } = normalized;
   let ansTblRes = await supabaseRequest(env, 'ktn_forum_answers?on_conflict=id', {
     method: 'POST',
     prefer: 'resolution=merge-duplicates,return=minimal',
@@ -15380,6 +15404,10 @@ function sanitizeForumQuestionForViewer(q, answers, follows, viewerSession) {
         hasVotedHelpful,
         viewerHasVotedHelpful: hasVotedHelpful,
         isOwnAnswer,
+        homeworkScore: a.homework_score ?? null,
+        homework_score: a.homework_score ?? null,
+        homeworkStatus: a.homework_status || null,
+        homework_status: a.homework_status || null,
         status: a.status || 'visible',
         createdAt: a.created_at,
         created_at: a.created_at,
@@ -15487,6 +15515,18 @@ function sanitizeForumQuestionForViewer(q, answers, follows, viewerSession) {
     followerCount: activeFollows.length,
     isFollowing,
     followNotifyMode,
+    entryType: q.entry_type || (q.homework_id ? 'homework_submission' : 'qa'),
+    entry_type: q.entry_type || (q.homework_id ? 'homework_submission' : 'qa'),
+    homeworkId: q.homework_id || null,
+    homework_id: q.homework_id || null,
+    homeworkScore: q.homework_score ?? null,
+    homework_score: q.homework_score ?? null,
+    homeworkStatus: q.homework_status || null,
+    homework_status: q.homework_status || null,
+    homeworkGradedByName: q.homework_graded_by_name || null,
+    homework_graded_by_name: q.homework_graded_by_name || null,
+    homeworkGradedAt: q.homework_graded_at || null,
+    homework_graded_at: q.homework_graded_at || null,
     answers: cleanAnswers,
     createdAt: q.created_at,
     created_at: q.created_at,
@@ -32059,9 +32099,12 @@ export default {
           initialSyncStatus = 'mapping_required';
         }
 
+        const hwForumQId = (!isLiveClassHomework && courseId) ? `FQ-HW-${fnv1aHex(hwId)}` : null;
+
         const nextWorkbookAnswers = {
           ...prevWb,
           ...incomingWb,
+          ...(hwForumQId ? { _forumQuestionId: hwForumQId } : {}),
           _history: prevHistory,
           _syncMeta: {
             ...(prevWb._syncMeta || {}),
@@ -32213,25 +32256,102 @@ export default {
               : { queued: true, async: true, eventId: subEventId };
           }
         } else if (!isLiveClassHomework && courseId) {
+          const forumContentParts = [];
+          const wbCorrect = Number(nextWorkbookAnswers?.correctCount ?? nextWorkbookAnswers?.correct);
+          const wbTotal = Number(nextWorkbookAnswers?.totalCount ?? nextWorkbookAnswers?.total);
+          if (String(nextWorkbookAnswers?.scoreSummary || '').trim()) {
+            forumContentParts.push(`📊 ${String(nextWorkbookAnswers.scoreSummary).trim()}`);
+          } else if (Number.isFinite(wbCorrect) && Number.isFinite(wbTotal) && wbTotal > 0) {
+            forumContentParts.push(`📊 Tự chấm trên sách: ${wbCorrect}/${wbTotal} câu đúng`);
+          }
+          const subTextAns = String(body.textAnswer || incomingWb.textAnswer || '').trim();
+          if (subTextAns) {
+            forumContentParts.push(subTextAns);
+          }
+          if (cleanNote && cleanNote !== subTextAns) {
+            forumContentParts.push(`Ghi chú của học viên: ${cleanNote}`);
+          }
+          const validForumAtts = normalizedAttachments
+            .filter(a => a && String(a.fileUrl || a.cdnUrl || '').trim())
+            .map(a => ({
+              title: String(a.title || a.fileName || 'Bài nộp').trim(),
+              fileUrl: String(a.fileUrl || a.cdnUrl || '').trim(),
+              fileType: String(a.mediaType || a.fileType || 'image/jpeg').trim(),
+              size: Number(a.size || 0)
+            }));
+          if (validForumAtts.length > 0 && forumContentParts.length === 0) {
+            forumContentParts.push(`Học viên đã nộp ${validForumAtts.length} tệp đính kèm bài tập.`);
+          }
+          const forumContent = forumContentParts.length > 0
+            ? forumContentParts.join('\n')
+            : 'Học viên vừa nộp bài tập, nhờ thầy/cô xem và chấm giúp em ạ.';
+
+          const existingForumQ = await loadForumQuestionById(env, hwForumQId).catch(() => null);
+          const studentCode = String(savedHw.student_code || session.code || session.id || ('HS-' + fnv1aHex(session.email).slice(0, 6).toUpperCase())).trim();
+          const hwForumQRecord = {
+            id: hwForumQId,
+            course_id: courseId,
+            unit_id: unitResolution.unitId || `unit-l${lessonNum}`,
+            lesson_num: lessonNum,
+            lesson_title_snapshot: savedHw.lesson_title || `Bài ${lessonNum}`,
+            student_id: studentCode,
+            student_email: session.email,
+            student_name: savedHw.student_name || session.name || session.email.split('@')[0],
+            title: `[Chấm bài tập] ${savedHw.lesson_title || ('Bài ' + lessonNum)}`,
+            content: forumContent,
+            video_timestamp_seconds: null,
+            attachments: validForumAtts,
+            status: 'open',
+            entry_type: 'homework_submission',
+            homework_id: savedHw.id,
+            homework_score: null,
+            homework_status: 'pending',
+            homework_graded_by_name: null,
+            homework_graded_at: null,
+            claimed_by_teacher_id: null,
+            claimed_by_teacher_email: null,
+            claimed_by_teacher_name: null,
+            claimed_at: null,
+            claim_expires_at: null,
+            assigned_teacher_id: null,
+            answer_count: existingForumQ ? Number(existingForumQ.answer_count || 0) : 0,
+            created_at: existingForumQ?.created_at || nowIso,
+            updated_at: nowIso
+          };
+          await saveForumQuestion(env, hwForumQRecord, session).catch(() => null);
+          await saveForumFollow(env, {
+            questionId: hwForumQId,
+            question_id: hwForumQId,
+            userId: studentCode,
+            user_id: studentCode,
+            userEmail: session.email,
+            user_email: session.email,
+            userRole: session.role || 'student',
+            user_role: session.role || 'student',
+            notifyMode: 'immediate',
+            notify_mode: 'immediate',
+            following: true
+          }).catch(() => null);
+
           const normCourseLower = courseId.trim().toLowerCase();
           const canonicalCourseLower = COURSE_CHAT_ALIASES[normCourseLower] || normCourseLower;
           const [teaRes, crsRes] = await Promise.all([
             supabaseRequest(env, 'ktn_teachers?active=eq.true&select=*').catch(() => ({ ok: false, data: [] })),
             supabaseRequest(env, 'ktn_courses?select=*').catch(() => ({ ok: false, data: [] }))
           ]);
+          const activeTeacherList = (teaRes.ok && Array.isArray(teaRes.data))
+            ? teaRes.data.filter(t => t && t.active !== false && t.status !== 'locked' && t.status !== 'suspended')
+            : [];
           const courseTeacherEmails = new Set();
-          if (teaRes.ok && Array.isArray(teaRes.data)) {
-            for (const t of teaRes.data) {
-              if (t?.active === false) continue;
-              const em = normalizeEmail(t?.email || '');
-              if (!em || em === session.email) continue;
-              const tMeta = extractTeacherMetaFromRow(t);
-              const matchesCourse = (tMeta.assignedCourses || []).some((cid) => {
-                const cLower = String(cid || '').trim().toLowerCase();
-                return cLower === normCourseLower || (COURSE_CHAT_ALIASES[cLower] || cLower) === canonicalCourseLower;
-              });
-              if (matchesCourse) courseTeacherEmails.add(em);
-            }
+          for (const t of activeTeacherList) {
+            const em = normalizeEmail(t?.email || '');
+            if (!em || em === session.email) continue;
+            const tMeta = extractTeacherMetaFromRow(t);
+            const matchesCourse = (tMeta.assignedCourses || []).some((cid) => {
+              const cLower = String(cid || '').trim().toLowerCase();
+              return cLower === normCourseLower || (COURSE_CHAT_ALIASES[cLower] || cLower) === canonicalCourseLower;
+            });
+            if (matchesCourse) courseTeacherEmails.add(em);
           }
           if (crsRes.ok && Array.isArray(crsRes.data)) {
             for (const c of crsRes.data) {
@@ -32247,6 +32367,10 @@ export default {
             }
           }
           if (courseTeacherEmails.size === 0) {
+            for (const t of activeTeacherList) {
+              const em = normalizeEmail(t?.email || '');
+              if (em && em !== session.email) courseTeacherEmails.add(em);
+            }
             for (const admEm of getAcademicSupportAdminEmails(env)) {
               if (admEm && admEm !== session.email) courseTeacherEmails.add(admEm);
             }
@@ -32255,7 +32379,7 @@ export default {
           notifiedTeacherEmails = onlineRecipientEmails;
           if (onlineRecipientEmails.length > 0) {
             const subEventId = `NOTIF-SUB-${fnv1aHash36(String(savedHw.id || ''))}-${fnv1aHash36(String(savedHw.submitted_at || nowIso))}`;
-            const subActionUrl = `/custom-page/so-lien-lac-test#/teacher?courseId=${encodeURIComponent(courseId)}&hwId=${encodeURIComponent(savedHw.id)}`;
+            const subActionUrl = `/custom-page/so-lien-lac-test#/teacher?tab=forum&questionId=${encodeURIComponent(hwForumQId)}`;
             const pushPromise = dispatchWebPushForQuery(
               env,
               '',
@@ -32267,6 +32391,7 @@ export default {
                 body: `${shortPersonName(savedHw.student_name || session.name || session.email, 'student')} — ${smartTruncate(savedHw.lesson_title || ('Bài ' + lessonNum), 55)}`,
                 action_url: subActionUrl,
                 courseId,
+                questionId: hwForumQId,
                 homeworkId: savedHw.id
               },
               {
@@ -32294,6 +32419,7 @@ export default {
           syncStatus: finalSyncStatus,
           unitId: unitResolution.unitId || null,
           mirroredToIzTeach: Boolean(izteachMirror?.ok && !izteachMirror?.skipped),
+          forumQuestionId: hwForumQId,
           homework: savedHw,
           izteachMirror: izteachMirror || undefined,
           ...(pushDispatch ? { pushDispatch, pushDelivery: pushDispatch } : {})
@@ -32708,6 +32834,27 @@ export default {
             savedHw = metaPatch.data[0];
           } else {
             savedHw.workbook_answers = updatedWb;
+          }
+        }
+
+        const linkedForumQId = String(savedHw?.workbook_answers?._forumQuestionId || '').trim();
+        if (!unitResolution.isLiveClass && linkedForumQId) {
+          const prevForumQ = await loadForumQuestionById(env, linkedForumQId).catch(() => null);
+          if (prevForumQ) {
+            await saveForumQuestion(
+              env,
+              {
+                ...prevForumQ,
+                status: prevForumQ.status === 'resolved' ? 'resolved' : 'answered',
+                homework_score: savedHw.score ?? null,
+                homework_status: savedHw.status || nextStatus,
+                homework_graded_by_name: session.name || session.email,
+                homework_graded_at: savedHw.graded_at || nowIso,
+                claim_expires_at: null,
+                updated_at: nowIso
+              },
+              session
+            ).catch(() => null);
           }
         }
 
@@ -39211,6 +39358,7 @@ export default {
         const rawLessonParam = url.searchParams.get('lessonNum') ?? url.searchParams.get('lessonNumber') ?? url.searchParams.get('lesson_num');
         const lessonNumFilter = rawLessonParam ? Number(rawLessonParam) : null;
         const statusFilter = String(url.searchParams.get('status') || 'all').trim().toLowerCase();
+        const entryTypeFilter = String(url.searchParams.get('entryType') || 'all').trim().toLowerCase();
         const searchQ = normalizeViSearchText(url.searchParams.get('q') || url.searchParams.get('search') || '');
         const hasVideoOnly = url.searchParams.get('hasVideo') === '1' || url.searchParams.get('hasVideo') === 'true';
         const mineOnly = url.searchParams.get('mine') === '1' || url.searchParams.get('mine') === 'true';
@@ -39292,21 +39440,42 @@ export default {
           sanitizeForumQuestionForViewer(q, ansByQ.get(q.id) || [], followsByQ.get(q.id) || [], session)
         );
 
+        const isPendingHomeworkCard = (q) =>
+          (q.entryType === 'homework_submission' || Boolean(q.homeworkId)) &&
+          q.homeworkStatus === 'pending' &&
+          q.status !== 'answered' &&
+          q.status !== 'resolved';
+
         const summary = {
           total: hydratedAll.length,
           openCount: hydratedAll.filter(q => q.status === 'open').length,
-          unansweredCount: hydratedAll.filter(q => q.answerCount === 0 && q.status !== 'resolved').length,
-          answeredCount: hydratedAll.filter(q => q.answerCount > 0 || q.status === 'answered' || q.status === 'resolved').length,
+          unansweredCount: hydratedAll.filter(
+            q => isPendingHomeworkCard(q) || (q.answerCount === 0 && q.status !== 'resolved' && q.status !== 'answered')
+          ).length,
+          answeredCount: hydratedAll.filter(
+            q => !isPendingHomeworkCard(q) && (q.answerCount > 0 || q.status === 'answered' || q.status === 'resolved')
+          ).length,
           resolvedCount: hydratedAll.filter(q => q.status === 'resolved' || q.hasAcceptedAnswer).length,
           claimedCount: hydratedAll.filter(q => q.status === 'claimed').length,
-          videoAnswerCount: hydratedAll.filter(q => q.hasVideoAnswer).length
+          videoAnswerCount: hydratedAll.filter(q => q.hasVideoAnswer).length,
+          homeworkTotalCount: hydratedAll.filter(q => q.entryType === 'homework_submission' || Boolean(q.homeworkId)).length,
+          homeworkPendingCount: hydratedAll.filter(
+            q =>
+              (q.entryType === 'homework_submission' || Boolean(q.homeworkId)) &&
+              q.status !== 'answered' &&
+              q.status !== 'resolved' &&
+              q.homeworkStatus !== 'graded'
+          ).length
         };
 
         const filtered = hydratedAll.filter(q => {
+          const isHwCard = q.entryType === 'homework_submission' || Boolean(q.homeworkId);
+          if (entryTypeFilter === 'homework' && !isHwCard) return false;
+          if (entryTypeFilter === 'qa' && isHwCard) return false;
           if (statusFilter === 'unanswered' || statusFilter === 'open') {
-            if (q.answerCount > 0 || q.status === 'resolved' || q.status === 'answered') return false;
+            if (!isPendingHomeworkCard(q) && (q.answerCount > 0 || q.status === 'resolved' || q.status === 'answered')) return false;
           } else if (statusFilter === 'answered') {
-            if (q.answerCount === 0 && q.status !== 'answered' && q.status !== 'resolved') return false;
+            if (isPendingHomeworkCard(q) || (q.answerCount === 0 && q.status !== 'answered' && q.status !== 'resolved')) return false;
           } else if (statusFilter === 'resolved') {
             if (q.status !== 'resolved' && !q.hasAcceptedAnswer) return false;
           } else if (statusFilter === 'claimed') {
@@ -39697,6 +39866,20 @@ export default {
       const rawVideoSize = body.videoSizeBytes ?? body.videoFileSize;
       const videoSizeBytes = rawVideoSize !== undefined && rawVideoSize !== null ? Math.max(0, Math.round(Number(rawVideoSize))) : null;
       const clientRequestId = String(body.clientRequestId || body.clientAnswerId || body.clientMessageId || '').trim().slice(0, 96);
+      let parsedHwScore = null;
+      if (body.homeworkScore !== undefined && body.homeworkScore !== null && body.homeworkScore !== '') {
+        parsedHwScore = Number(body.homeworkScore);
+        if (!Number.isFinite(parsedHwScore) || parsedHwScore < 0 || parsedHwScore > 10 || Math.round(parsedHwScore * 2) !== parsedHwScore * 2) {
+          return jsonResponse({
+            ok: false,
+            message: 'Điểm số không hợp lệ (chỉ chấp nhận thang điểm 0–10 với bước nhảy 0.5).'
+          }, 400);
+        }
+      }
+      const nextHwStatus =
+        body.homeworkStatus === 'revision_requested' || body.homeworkStatus === 'needs_revision'
+          ? 'revision_requested'
+          : 'graded';
 
       const rawAttachments = Array.isArray(body.attachments) ? body.attachments : [];
       const cleanAttachments = [];
@@ -39721,7 +39904,7 @@ export default {
       if (!questionId) {
         return jsonResponse({ ok: false, message: 'Thiếu mã câu hỏi (questionId).' }, 400);
       }
-      if (!content && !rawVideoUrl && !rawAudioUrl && cleanAttachments.length === 0) {
+      if (!content && !rawVideoUrl && !rawAudioUrl && cleanAttachments.length === 0 && parsedHwScore === null) {
         return jsonResponse({ ok: false, message: 'Vui lòng nhập nội dung giải đáp hoặc đính kèm video/ghi âm/tệp hướng dẫn.' }, 400);
       }
 
@@ -39855,7 +40038,7 @@ export default {
         author_name: authorName,
         author_role: session.role || 'teacher',
         teacher_id: teacherId,
-        content: content || (videoVerified ? 'Cô gửi video hướng dẫn chi tiết cho câu hỏi của em nhé.' : (audioVerified ? 'Cô gửi bản ghi âm đọc mẫu cho câu hỏi của em nhé.' : 'Thầy/Cô gửi tệp hướng dẫn cho em nhé.')),
+        content: content || (parsedHwScore !== null ? `Thầy/Cô đã chấm bài tập (${parsedHwScore}/10) cho em nhé.` : (videoVerified ? 'Cô gửi video hướng dẫn chi tiết cho câu hỏi của em nhé.' : (audioVerified ? 'Cô gửi bản ghi âm đọc mẫu cho câu hỏi của em nhé.' : 'Thầy/Cô gửi tệp hướng dẫn cho em nhé.'))),
         attachments: cleanAttachments,
         video_url: rawVideoUrl || null,
         video_duration_seconds: videoDurationSeconds,
@@ -39864,6 +40047,8 @@ export default {
         audio_url: effectiveAudioUrl || null,
         audio_verified: audioVerified,
         response_business_minutes: responseBusinessMinutes,
+        homework_score: (isTeacherOrStaff && q.homework_id && parsedHwScore !== null) ? parsedHwScore : null,
+        homework_status: (isTeacherOrStaff && q.homework_id) ? nextHwStatus : null,
         is_accepted: false, // Chỉ Học viên chủ câu hỏi (hoặc Quản lý qua nút duyệt) mới xác nhận Hiểu bài (+10đ)
         helpful_count: 0,
         helpful_voter_emails: [],
@@ -39873,6 +40058,51 @@ export default {
       };
 
       await saveForumAnswer(env, ansRecord, session);
+
+      let gradedHwRow = null;
+      if (isTeacherOrStaff && q.homework_id) {
+        const hwLookupRes = await supabaseRequest(
+          env,
+          `ktn_homeworks?id=eq.${encodeURIComponent(q.homework_id)}&select=*&limit=1`
+        ).catch(() => ({ ok: false, data: [] }));
+        const existingHwRow = (hwLookupRes.ok && Array.isArray(hwLookupRes.data) && hwLookupRes.data[0])
+          ? hwLookupRes.data[0]
+          : null;
+        if (existingHwRow) {
+          const resolvedScore = parsedHwScore !== null ? parsedHwScore : (existingHwRow.score ?? null);
+          const prevHwWb = (existingHwRow.workbook_answers && typeof existingHwRow.workbook_answers === 'object')
+            ? existingHwRow.workbook_answers
+            : {};
+          const patchedHwRes = await supabaseRequest(env, `ktn_homeworks?id=eq.${encodeURIComponent(existingHwRow.id)}`, {
+            method: 'PATCH',
+            prefer: 'return=representation',
+            body: {
+              status: nextHwStatus,
+              score: resolvedScore,
+              teacher_feedback: ansRecord.content,
+              teacher_audio_url: effectiveAudioUrl || existingHwRow.teacher_audio_url || '',
+              graded_by: myEmail,
+              graded_at: nowIso,
+              updated_at: nowIso,
+              workbook_answers: {
+                ...prevHwWb,
+                _gradedViaForum: {
+                  questionId,
+                  answerId: ansId,
+                  teacherName: authorName,
+                  teacherEmail: myEmail,
+                  videoUrl: rawVideoUrl || null,
+                  audioUrl: effectiveAudioUrl || null,
+                  gradedAt: nowIso
+                }
+              }
+            }
+          }).catch(() => ({ ok: false, data: [] }));
+          if (patchedHwRes.ok && Array.isArray(patchedHwRes.data) && patchedHwRes.data[0]) {
+            gradedHwRow = patchedHwRes.data[0];
+          }
+        }
+      }
 
       const updatedAnswers = [...allAns.filter(a => a.question_id === questionId), ansRecord];
       let nextQStatus = q.status;
@@ -39890,6 +40120,14 @@ export default {
         first_answered_at: q.first_answered_at || (isTeacherOrStaff ? nowIso : null),
         first_response_business_minutes:
           q.first_response_business_minutes ?? (priorTeacherAnswers.length === 0 ? responseBusinessMinutes : null),
+        ...(isTeacherOrStaff && q.homework_id
+          ? {
+              homework_score: gradedHwRow ? gradedHwRow.score : (parsedHwScore !== null ? parsedHwScore : (q.homework_score ?? null)),
+              homework_status: gradedHwRow ? gradedHwRow.status : nextHwStatus,
+              homework_graded_by_name: authorName,
+              homework_graded_at: nowIso
+            }
+          : {}),
         answer_count: updatedAnswers.length,
         updated_at: nowIso
       };
@@ -39939,7 +40177,8 @@ export default {
           content.length >= FORUM_POINTS_CONFIG.MIN_ANSWER_LENGTH ||
           videoVerified ||
           audioVerified ||
-          cleanAttachments.length > 0;
+          cleanAttachments.length > 0 ||
+          Boolean(q.homework_id && parsedHwScore !== null);
         const alreadyAwardedAnswerForQ = workingEvents.some(
           ev =>
             ev.question_id === questionId &&
@@ -40086,20 +40325,30 @@ export default {
         );
         if (targetRecipients.length > 0) {
           const eventId = `FORUM-ANS-${ansId}`;
+          const notifTitle = (q.homework_id && gradedHwRow)
+            ? (gradedHwRow.status === 'revision_requested'
+                ? `Cần sửa bài · ${shortPersonName(authorName, 'teacher')}`
+                : (gradedHwRow.score !== null && gradedHwRow.score !== undefined
+                    ? `Đã chấm ${gradedHwRow.score}/10 · ${shortPersonName(authorName, 'teacher')}`
+                    : `${shortPersonName(authorName, 'teacher')} đã chấm bài`))
+            : `${videoVerified ? '🎥 ' : ''}${shortPersonName(authorName, 'teacher')} đã giải đáp`;
+          const notifActionUrl = (q.homework_id && gradedHwRow)
+            ? `/custom-page/so-lien-lac-test#/khoa/${encodeURIComponent(q.course_id)}/bai/${q.lesson_num || 1}?tab=homework`
+            : `/custom-page/so-lien-lac-test#/khoa/${encodeURIComponent(q.course_id)}/bai/${q.lesson_num || 1}?tab=forum&questionId=${encodeURIComponent(questionId)}`;
           const aPushPromise = dispatchWebPushForQuery(
             env,
             '',
             {
               id: eventId,
               eventId,
-              eventType: 'forum_answer',
+              eventType: (q.homework_id && gradedHwRow) ? 'homework_graded' : 'forum_answer',
               courseId: q.course_id || '',
               unitId: q.unit_id || '',
               lessonNum: q.lesson_num || 1,
               questionId,
-              title: `${videoVerified ? '🎥 ' : ''}${shortPersonName(authorName, 'teacher')} đã giải đáp`,
+              title: notifTitle,
               body: `Bài ${q.lesson_num || 1}: ${smartTruncate(ansRecord.content, 65)}`,
-              action_url: `/custom-page/so-lien-lac-test#/khoa/${encodeURIComponent(q.course_id)}/bai/${q.lesson_num || 1}?tab=forum&questionId=${encodeURIComponent(questionId)}`
+              action_url: notifActionUrl
             },
             {
               eventId,
@@ -40151,6 +40400,7 @@ export default {
         answer: sanitizedUpdatedQ.answers.find(a => a.id === ansId) || ansRecord,
         questionStatus: sanitizedUpdatedQ.status,
         question: sanitizedUpdatedQ,
+        gradedHomework: gradedHwRow || null,
         pointsAwarded: totalPointsAwarded,
         dailyCapReached,
         dailyDirectPointsUsed,

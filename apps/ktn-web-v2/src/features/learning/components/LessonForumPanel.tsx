@@ -1644,6 +1644,43 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
                         </span>
                       )}
 
+                      {(q.entry_type === 'homework_submission' || Boolean(q.homework_id)) && (
+                        <>
+                          <span
+                            data-testid={`forum-hw-tag-${q.id}`}
+                            className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-0.5 text-[11px] font-bold text-red-900"
+                          >
+                            {tr('Bài tập đã nộp', 'Submitted homework')}
+                          </span>
+                          {q.homework_status === 'revision_requested' ? (
+                            <span
+                              data-testid={`forum-hw-status-${q.id}`}
+                              className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-900"
+                            >
+                              {tr('Cần làm lại', 'Revision requested')}
+                            </span>
+                          ) : q.homework_status === 'graded' ||
+                            (q.homework_score !== null && q.homework_score !== undefined) ? (
+                            <span
+                              data-testid={`forum-hw-status-${q.id}`}
+                              className="inline-flex items-center gap-1 rounded-full bg-emerald-700 px-2.5 py-0.5 text-[11px] font-bold text-white"
+                            >
+                              {tr('Đã chấm:', 'Graded:')}{' '}
+                              {q.homework_score !== null && q.homework_score !== undefined
+                                ? `${q.homework_score}/10`
+                                : tr('Đạt', 'Passed')}
+                            </span>
+                          ) : (
+                            <span
+                              data-testid={`forum-hw-status-${q.id}`}
+                              className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-900 ring-1 ring-amber-200"
+                            >
+                              {tr('Chờ thầy/cô chấm', 'Awaiting grading')}
+                            </span>
+                          )}
+                        </>
+                      )}
+
                       <span
                         data-testid={`forum-question-lesson-badge-${q.id}`}
                         className="inline-flex max-w-full items-center truncate rounded-md bg-stone-100 px-2 py-0.5 text-[10.5px] font-semibold text-stone-700"
@@ -1919,6 +1956,11 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
                                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-700 px-2 py-0.5 text-[10px] font-bold text-white">
                                       <CheckCircle2 className="h-2.5 w-2.5" />
                                       {tr('Hiểu bài', 'Accepted')}
+                                    </span>
+                                  )}
+                                  {ans.homework_score !== null && ans.homework_score !== undefined && (
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-700 px-2 py-0.5 text-[10px] font-bold text-white">
+                                      {tr('Điểm:', 'Score:')} {ans.homework_score}/10
                                     </span>
                                   )}
                                   {ans.video_url && (

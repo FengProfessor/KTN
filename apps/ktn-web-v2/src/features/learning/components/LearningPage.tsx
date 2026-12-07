@@ -1006,6 +1006,8 @@ export const LearningPage: React.FC = () => {
       }
       if (!isDemoMode) {
         queryClient.invalidateQueries({ queryKey: ['ktn-homeworks'] });
+        queryClient.invalidateQueries({ queryKey: ['ktn-forum-questions'] });
+        queryClient.invalidateQueries({ queryKey: ['ktn-lesson-forum'] });
       }
       addToast({
         title: tr('Đã nộp bài tập thành công!', 'Homework submitted successfully!'),
@@ -1015,8 +1017,8 @@ export const LearningPage: React.FC = () => {
               `Your work has been saved and sent to the teacher of class ${user.classCode}.`
             )
           : tr(
-              'Bài làm của em đã được lưu vào hệ thống và đang chờ chấm điểm.',
-              'Your work has been saved and is awaiting grading.'
+              'Bài làm của em đã được gửi lên Hỏi đáp để thầy/cô vào nhận chấm và chữa bài.',
+              'Your work has been posted to Q&A for teachers to claim and grade.'
             ),
         variant: 'success',
       });
@@ -2731,6 +2733,17 @@ export const LearningPage: React.FC = () => {
                           'forum',
                           activeLesson.unitId || activeLesson._id || activeLesson.id || null
                         );
+                      }}
+                      onOpenForumQuestion={(qId) => {
+                        setActiveTab('forum');
+                        const nextParams = new URLSearchParams(searchParams);
+                        nextParams.set('courseId', activeCourse.id);
+                        nextParams.set('lesson', String(activeLessonNumber));
+                        nextParams.set('tab', 'forum');
+                        if (qId) nextParams.set('questionId', qId);
+                        const uId = activeLesson.unitId || activeLesson._id || activeLesson.id || null;
+                        if (uId) nextParams.set('unitId', String(uId));
+                        setSearchParams(nextParams, { replace: true });
                       }}
                       onHomeworkConfigSaved={() => {
                         unitsQuery.refetch();

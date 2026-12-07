@@ -3328,6 +3328,7 @@ export const ktnApi = {
     unitId?: string;
     lessonNum?: number;
     status?: string;
+    entryType?: 'all' | 'homework' | 'qa';
     q?: string;
     search?: string;
     mine?: boolean;
@@ -3344,6 +3345,8 @@ export const ktnApi = {
       claimedCount: number;
       answeredCount: number;
       resolvedCount: number;
+      homeworkTotalCount?: number;
+      homeworkPendingCount?: number;
     };
   }> {
     const sp = new URLSearchParams();
@@ -3353,6 +3356,7 @@ export const ktnApi = {
       sp.set('lessonNum', String(params.lessonNum));
     }
     if (params?.status && params.status !== 'all') sp.set('status', params.status);
+    if (params?.entryType && params.entryType !== 'all') sp.set('entryType', params.entryType);
     if (params?.mine) sp.set('mine', '1');
     const searchVal = params?.q || params?.search;
     if (searchVal) sp.set('q', searchVal);
@@ -3431,10 +3435,13 @@ export const ktnApi = {
     audioUrl?: string | null;
     videoDurationSeconds?: number | null;
     videoFileSize?: number | null;
+    homeworkScore?: number | null;
+    homeworkStatus?: 'graded' | 'revision_requested';
   }): Promise<{
     ok: boolean;
     answer: KtnForumAnswer;
     question: KtnForumQuestion;
+    gradedHomework?: KtnHomework | null;
     pointsAwarded: number;
     dailyCapReached?: boolean;
     dailyDirectPointsUsed?: number;

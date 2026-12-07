@@ -13669,44 +13669,6 @@ async function setAdvisorPassword(env, email, newPassword, actorSession) {
   return saved;
 }
 
-function buildBlockedStudentLifecycleResponse(lifeStatus) {
-  const normStatus = String(lifeStatus || '').trim().toLowerCase();
-  if (normStatus !== 'deleted' && normStatus !== 'suspended' && normStatus !== 'archived') {
-    return null;
-  }
-  return jsonResponse({
-    ok: false,
-    authenticated: false,
-    error: normStatus === 'deleted' ? 'ACCOUNT_DELETED' : (normStatus === 'archived' ? 'ACCOUNT_ARCHIVED' : 'ACCOUNT_SUSPENDED'),
-    message: normStatus === 'deleted'
-      ? 'Tài khoản học viên đã ngừng hoạt động trên hệ thống.'
-      : (normStatus === 'archived'
-          ? 'Hồ sơ học viên đã được lưu trữ. Vui lòng liên hệ Quản lý.'
-          : 'Tài khoản học viên đang tạm khóa. Vui lòng liên hệ Quản lý.')
-  }, 403);
-}
-
-async function checkStudentLifecycleAccess(env, email, preloadedStuRow = undefined) {
-  const cleanEmail = normalizeEmail(email || '');
-  if (!cleanEmail) return { blockedResponse: null, studentRow: preloadedStuRow || null, studentLookupOk: false, lifeStatus: 'active' };
-  const [stuRowRes, lifeState] = await Promise.all([
-    preloadedStuRow !== undefined
-      ? Promise.resolve({ ok: true, data: preloadedStuRow ? [preloadedStuRow] : [] })
-      : supabaseRequest(env, `ktn_students?email=eq.${encodeURIComponent(cleanEmail)}&select=*&limit=1`).catch(() => ({ ok: false, data: [] })),
-    getStudentLifecycleState(env, cleanEmail).catch(() => null)
-  ]);
-  const stuRow = preloadedStuRow !== undefined
-    ? preloadedStuRow
-    : ((stuRowRes?.ok && Array.isArray(stuRowRes.data) && stuRowRes.data[0]) ? stuRowRes.data[0] : null);
-  const lifeStatus = String(lifeState?.status || stuRow?.account_status || stuRow?.status || 'active').trim().toLowerCase();
-  return {
-    blockedResponse: buildBlockedStudentLifecycleResponse(lifeStatus),
-    studentRow: stuRow,
-    studentLookupOk: preloadedStuRow !== undefined ? true : Boolean(stuRowRes?.ok),
-    lifeStatus
-  };
-}
-
 async function getAdvisorPasswordStatusMap(env) {
   const map = {};
   const res = await supabaseRequest(

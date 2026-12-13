@@ -35,68 +35,52 @@ describe('KTN Two-Way Password Change, Admin Reset & Center Bulk Import', () => 
   });
 
   describe('Suite 1: Multi-line 5-column Center CSV Parser (parseKtnCenterBulkCsv)', () => {
-    it('parses the full 303-student center CSV accurately with class codes, schedules, teachers, phones, and BẢO LƯU archived status', () => {
+    it('parses the synthetic multi-class sample CSV accurately with class codes, schedules, teachers, phones, and BẢO LƯU archived status', () => {
       const result = parseKtnCenterBulkCsv(KTN_CENTER_SAMPLE_CSV, {
         startTeacherSeq: 1,
         startStudentSeq: 1,
         defaultPassword: '12345678',
       });
 
-      expect(result.summary.classCount).toBe(100);
-      expect(result.summary.activeClassCount).toBe(99);
+      expect(result.summary.classCount).toBe(11);
+      expect(result.summary.activeClassCount).toBe(10);
       expect(result.summary.archivedClassCount).toBe(1);
-      expect(result.summary.teacherCount).toBe(44);
-      expect(result.summary.studentCount).toBe(303);
-      expect(result.summary.activeStudentCount).toBe(295);
-      expect(result.summary.archivedStudentCount).toBe(8);
+      expect(result.summary.teacherCount).toBe(5);
+      expect(result.summary.studentCount).toBe(12);
+      expect(result.summary.activeStudentCount).toBe(11);
+      expect(result.summary.archivedStudentCount).toBe(1);
 
-      // Check canonical class codes (no -CHO ungrouped classes after Excel border alignment)
       const classCodes = result.classes.map((c) => c.code);
       expect(classCodes).not.toContain('LOMINI23-CHO');
       expect(classCodes).toContain('LOMINI23-N01');
-      expect(classCodes).toContain('LOMINI23-N04');
-      expect(classCodes).toContain('LO2-N01');
-      expect(classCodes).toContain('LO2-N22');
-      expect(classCodes).toContain('HSK-N01');
-      expect(classCodes).toContain('HSK-N21');
+      expect(classCodes).toContain('LOMINI23-N02');
+      expect(classCodes).toContain('LO2-N02');
+      expect(classCodes).toContain('LO2-N13');
+      expect(classCodes).toContain('LO2-N18');
+      expect(classCodes).toContain('HSK-N07');
+      expect(classCodes).toContain('HSK-N16');
       expect(classCodes).toContain('1BT-N01');
       expect(classCodes).toContain('1V1-N01');
-      expect(classCodes).toContain('1V1-N17');
       expect(classCodes).toContain('BAOLUU-N01');
 
-      // Check schedule extraction from multi-line cell
-      const lo2N01 = result.classes.find((c) => c.code === 'LO2-N01');
-      expect(lo2N01?.title).toBe('LỘ 2 · Nhóm 1');
-      expect(lo2N01?.schedule).toBe('T2-T4 20h-21h');
+      const lo2N02 = result.classes.find((c) => c.code === 'LO2-N02');
+      expect(lo2N02?.title).toBe('LỘ 2 · Nhóm 2');
+      expect(lo2N02?.schedule).toBe('T2 - T4 20H-21H');
 
-      // Check canonical teacher codes, emails, and merged class assignments (GV001..GV044)
-      expect(result.teachers[0].code).toBe('GV001');
-      expect(result.teachers[0].email).toBe('gv001@khongtunhi.com');
-      expect(result.teachers[0].name).toBe('Cô Đặng Thùy Dương');
-      expect(result.teachers[0].assignedClasses).toEqual([
-        'LO2-N02',
-        'LO2-N13',
-        'LO5-N01',
-        'LO5-N03',
-        'LO7-N04',
-        'HSK-N07',
-        'HSK-N12',
-        'HSK-N13',
-      ]);
+      const gv001 = result.teachers.find((t) => t.code === 'GV001');
+      expect(gv001?.email).toBe('gv001@khongtunhi.com');
+      expect(gv001?.name).toBe('Cô Đặng Thùy Dương');
+      expect(gv001?.assignedClasses).toEqual(['LO2-N02', 'LO2-N13', 'LO5-N01', 'HSK-N07']);
 
       const gv027 = result.teachers.find((t) => t.code === 'GV027');
       expect(gv027?.email).toBe('gv027@khongtunhi.com');
       expect(gv027?.name).toBe('Cô Hà Thùy');
-      expect(gv027?.assignedClasses).toEqual(['LOMINI23-N01', 'LOMINI23-N02', 'HSK-N16', '1V1-N08']);
+      expect(gv027?.assignedClasses).toEqual(['LOMINI23-N01', 'LOMINI23-N02', 'HSK-N16']);
 
-      expect(result.teachers[42].code).toBe('GV043');
-      expect(result.teachers[42].email).toBe('gv043@khongtunhi.com');
-      expect(result.teachers[42].name).toBe('Cô Hồng Điệp');
-
-      expect(result.teachers[43].code).toBe('GV044');
-      expect(result.teachers[43].email).toBe('gv044@khongtunhi.com');
-      expect(result.teachers[43].name).toBe('Cô Phương Thảo');
-      expect(result.teachers[43].assignedClasses).toEqual(['LO2-N18']);
+      const gv044 = result.teachers.find((t) => t.code === 'GV044');
+      expect(gv044?.email).toBe('gv044@khongtunhi.com');
+      expect(gv044?.name).toBe('Cô Phương Thảo');
+      expect(gv044?.assignedClasses).toEqual(['LO2-N18']);
 
       const gv001ParenIdent = normalizeBulkTeacherIdentity('Cô Đặng Thùy Dương (Tổ trưởng)');
       expect(gv001ParenIdent.preferredCode).toBe('GV001');
@@ -106,29 +90,25 @@ describe('KTN Two-Way Password Change, Admin Reset & Center Bulk Import', () => 
       expect(gv038ShortIdent.preferredCode).toBe('GV038');
       expect(gv038ShortIdent.preferredEmail).toBe('gv038@khongtunhi.com');
 
-      // Check student codes and emails
       expect(result.students[0].code).toBe('20260001');
       expect(result.students[0].email).toBe('20260001@khongtunhi.com');
-      expect(result.students[298].code).toBe('20260299');
-      expect(result.students[298].email).toBe('20260299@khongtunhi.com');
-      expect(result.students[302].code).toBe('20260303');
-      expect(result.students[302].email).toBe('20260303@khongtunhi.com');
+      expect(result.students[11].code).toBe('20260012');
+      expect(result.students[11].email).toBe('20260012@khongtunhi.com');
 
-      // Check dirty phone cleanup (0912240079n -> 0912240079, 0902396116d -> 0902396116, 914341531 -> 0914341531)
+      // Check dirty phone cleanup (0900000002d -> 0900000002, 0900000005n -> 0900000005, 900000006 -> 0900000006)
       const cleanedPhones = result.students.map((s) => s.phone);
-      expect(cleanedPhones).toContain('0912240079');
-      expect(cleanedPhones).toContain('0902396116');
-      expect(cleanedPhones).toContain('0914341531');
+      expect(cleanedPhones).toContain('0900000002');
+      expect(cleanedPhones).toContain('0900000005');
+      expect(cleanedPhones).toContain('0900000006');
 
-      // Check swapped column recovery (0948000580 -> Khánh Ngân in HSK-N21)
-      const recoveredStudents = result.students.filter((s) => s.phone === '0948000580');
+      // Check swapped column recovery (0900000011 -> 1V1-N01)
+      const recoveredStudents = result.students.filter((s) => s.phone === '0900000011');
       expect(recoveredStudents.length).toBeGreaterThanOrEqual(1);
-      expect(recoveredStudents[0].name).toBe('Khánh Ngân');
-      expect(recoveredStudents[0].classCode).toBe('HSK-N21');
+      expect(recoveredStudents[0].classCode).toBe('1V1-N01');
 
       // Check BẢO LƯU students are marked archived
       const archivedStudents = result.students.filter((s) => s.status === 'archived');
-      expect(archivedStudents.length).toBe(8);
+      expect(archivedStudents.length).toBe(1);
       expect(archivedStudents.every((s) => s.classCode.startsWith('BAOLUU-'))).toBe(true);
     });
 
@@ -139,17 +119,17 @@ describe('KTN Two-Way Password Change, Admin Reset & Center Bulk Import', () => 
       expect(deriveCanonicalClassCode('LỚP 1-1 · Chưa rõ nhóm')?.code).toBe('1V1-CHO');
       expect(deriveCanonicalClassCode('BẢO LƯU · Nhóm 3')?.isArchived).toBe(true);
 
-      expect(cleanBulkPhoneValue('0912240079n').phone).toBe('0912240079');
-      expect(cleanBulkPhoneValue('914341531').phone).toBe('0914341531');
+      expect(cleanBulkPhoneValue('0900000005n').phone).toBe('0900000005');
+      expect(cleanBulkPhoneValue('900000006').phone).toBe('0900000006');
     });
   });
 
   describe('Suite 2: Bulk Import API + Login by Code + Two-Way Password Change + Admin Reset', () => {
     const sampleImportCsv = [
       'LỚP · LỊCH HỌC,GIÁO VIÊN,HỌC SINH,SĐT,PHỤ HUYNH',
-      '"LỘ 2 · Nhóm 1\nT2-T4_ 20h-21h",Cô Hồng,Bùi Đức Huy,0912240079n,Mẹ Bùi Hằng',
-      ',,Nguyễn Bảo An,914341531,Mẹ Nguyễn Lan',
-      '"BẢO LƯU · Nhóm 1\nChưa có lịch",Chưa phân công,Lê Tạm Nghỉ,0988777666,Mẹ Lê Hoa',
+      '"LỘ 2 · Nhóm 1\nT2-T4_ 20h-21h",Cô Hồng,Trần Minh Khang,0900000021n,Phụ huynh Khang',
+      ',,Nguyễn Bảo An,900000022,Phụ huynh Bảo An',
+      '"BẢO LƯU · Nhóm 1\nChưa có lịch",Chưa phân công,Lê Tạm Nghỉ,0900000023,Phụ huynh Tạm Nghỉ',
     ].join('\n');
 
     it('rejects non-admin calls to /api/ktn/admin/bulk-import and /api/ktn/admin/users/reset-password', async () => {
@@ -230,7 +210,7 @@ describe('KTN Two-Way Password Change, Admin Reset & Center Bulk Import', () => 
 
       expect(createdTeacher.code).toMatch(/^GV\d{3}$/);
       expect(activeStudent.code).toMatch(/^2026\d{4}$/);
-      expect(activeStudent.phone).toBe('0912240079');
+      expect(activeStudent.phone).toBe('0900000021');
       expect(archivedStudent.status).toBe('archived');
 
       // 3. Student logs in using code (e.g. 2026xxxx) and default password 12345678
@@ -562,8 +542,8 @@ describe('KTN Two-Way Password Change, Admin Reset & Center Bulk Import', () => 
           body: JSON.stringify({
             action: 'update_profile',
             email: firstStudent.email,
-            name: 'Bùi Đức Huy (Đã sửa)',
-            phone: '0912240079',
+            name: 'Trần Minh Khang (Đã sửa)',
+            phone: '0900000021',
             parentName: 'Mẹ Bùi Hằng (Zalo)',
           }),
         }),
@@ -575,7 +555,7 @@ describe('KTN Two-Way Password Change, Admin Reset & Center Bulk Import', () => 
       expect(updateProfileData.accountStatus).toBe('active');
       expect(updateProfileData.syncStatus).toBe('synced');
       expect(updateProfileData.readyToLogin).toBe(true);
-      expect(updateProfileData.student.name).toBe('Bùi Đức Huy (Đã sửa)');
+      expect(updateProfileData.student.name).toBe('Trần Minh Khang (Đã sửa)');
     });
 
     it('resolves canonical teachers GV001..GV044 on bulk-import, prunes duplicate GV045+ rows, clears revocation, and preserves custom passwords on re-import', async () => {
@@ -642,7 +622,7 @@ describe('KTN Two-Way Password Change, Admin Reset & Center Bulk Import', () => 
       expect(importRes.status).toBe(200);
       const importData = await importRes.json();
       expect(importData.ok).toBe(true);
-      expect(importData.summary.teacherCount).toBe(44);
+      expect(importData.summary.teacherCount).toBe(5);
 
       // Verify duplicate GV045 row was pruned from ktn_teachers
       const leftoverGv045 = harness.state.tables.ktn_teachers.find((t: any) => t.code === 'GV045');
@@ -664,11 +644,7 @@ describe('KTN Two-Way Password Change, Admin Reset & Center Bulk Import', () => 
         'LO2-N02',
         'LO2-N13',
         'LO5-N01',
-        'LO5-N03',
-        'LO7-N04',
         'HSK-N07',
-        'HSK-N12',
-        'HSK-N13',
       ]);
 
       // Verify GV027 login AND authenticated endpoint access (AUTH_REVOKED cleared)
@@ -683,7 +659,7 @@ describe('KTN Two-Way Password Change, Admin Reset & Center Bulk Import', () => 
       expect(gv027Login.status).toBe(200);
       const gv027Data = await gv027Login.json();
       expect(gv027Data.user.name).toBe('Cô Hà Thùy');
-      expect(gv027Data.user.assignedClasses).toEqual(['LOMINI23-N01', 'LOMINI23-N02', 'HSK-N16', '1V1-N08']);
+      expect(gv027Data.user.assignedClasses).toEqual(['LOMINI23-N01', 'LOMINI23-N02', 'HSK-N16']);
 
       const gv027RoomsRes = await harness.workerModule.fetch(
         new Request('http://localhost/api/ktn/messages/rooms', {
@@ -758,17 +734,17 @@ describe('KTN Two-Way Password Change, Admin Reset & Center Bulk Import', () => 
     it('verifies sequential teacher codes starting at GV045 and student codes at 20260304 for active cultural classes', () => {
       const sampleCulturalCsv = `LỚP · LỊCH HỌC,GIÁO VIÊN,HỌC SINH,SĐT,PHỤ HUYNH
 "THPT-SINH10-01
-Thứ 2 & Thứ 4 19:30-20:30",Thầy Phúc Toàn,Đặng Thị Ngân Hạnh,0907185182,Vui Thi Luong
+Thứ 2 & Thứ 4 19:30-20:30",Thầy Phúc Toàn,Đặng Thị Ngân Hạnh,0900000101,Phụ huynh Hạnh
 "THPT-SU10-01
-Thứ 2, Thứ 5, Thứ 7 20:00-21:00",Cô Mai Phương,Phương Loan,0973979734,Vũ Yến
+Thứ 2, Thứ 5, Thứ 7 20:00-21:00",Cô Mai Phương,Phương Loan,0900000102,Phụ huynh Loan
 "THPT-HOA12-01
-Thứ 2, Thứ 5, Chủ Nhật 15:00-16:00",Cô Nguyễn Thị Phương Thùy,Thùy Dương,0986946380,Nguyen Minh Phúc
+Thứ 2, Thứ 5, Chủ Nhật 15:00-16:00",Cô Nguyễn Thị Phương Thùy,Thùy Dương,0900000103,Phụ huynh Dương
 "THPT-TOAN11-01
-Thứ 3 & Thứ 5 21:00-22:00",Cô Phương Linh,Võ Quang Trí Nguyên,,Lê Mai
+Thứ 3 & Thứ 5 21:00-22:00",Cô Phương Linh,Võ Quang Trí Nguyên,,Phụ huynh Nguyên
 "THPT-HOA10-01
-Thứ 2 & Thứ 4 19:00-20:00",Cô Phương Linh,Phạm Thị Yến,0376052037,Vũ Thị Thơm
+Thứ 2 & Thứ 4 19:00-20:00",Cô Phương Linh,Phạm Thị Yến,0900000104,Phụ huynh Yến
 "CT11-TV4-01
-Thứ 5 & Chủ Nhật 18:30-19:30",Cô Nông Linh,Huy,0977679764,Trịnh Kim Nga`;
+Thứ 5 & Chủ Nhật 18:30-19:30",Cô Nông Linh,Huy,0900000105,Phụ huynh Huy`;
 
       const result = parseKtnCenterBulkCsv(sampleCulturalCsv, {
         startTeacherSeq: 45,

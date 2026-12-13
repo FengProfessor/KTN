@@ -30,13 +30,20 @@ import {
   SlidersHorizontal,
   UserCheck,
   UserCircle,
+  HelpCircle,
 } from 'lucide-react';
 import {
   parseKtnCenterBulkCsv,
   tokenizeMultilineCsv,
-  KTN_CENTER_SAMPLE_CSV,
   type BulkImportParseResult,
 } from '@/lib/bulkImportParser';
+import {
+  VALID_EMAIL_REGEX,
+  getOrderFilterOptions,
+  type AdminOrderFilterKey,
+  type KtnClassWithCounts,
+} from '@/features/admin/components/adminWorkspaceUtils';
+export { getOrderFilterOptions, type AdminOrderFilterKey };
 import {
   ktnApi,
   KtnApiError,
@@ -102,6 +109,7 @@ import {
   getPaymentStatusMeta,
 } from '@/features/admin/components/OrderDetailDrawer';
 
+import { AdminBulkImportModal } from '@/features/admin/components/AdminBulkImportModal';
 const SepayReconciliationPanel = lazyWithRetry(() =>
   import('@/features/admin/components/SepayReconciliationPanel').then((m) => ({
     default: m.SepayReconciliationPanel,
@@ -162,53 +170,7 @@ import {
   OrderPaymentDetailedStatus,
 } from '@/types/ktn.types';
 
-type KtnClassWithCounts = KtnClassItem & {
-  student_count?: number;
-  studentCount?: number;
-  activeStudentCount?: number;
-  studentsCount?: number;
-  students_count?: number;
-  roomId?: string;
-};
-
-const VALID_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-export type AdminOrderFilterKey =
-  | 'all'
-  | 'new'
-  | 'not_called'
-  | 'called_awaiting_payment'
-  | 'paid_awaiting_approval'
-  | 'activated'
-  | 'needs_error_handling'
-  | 'cancelled_refunded';
-
-export function getOrderFilterOptions(
-  lang: AppLanguage
-): Array<{ id: AdminOrderFilterKey; label: string }> {
-  return [
-    { id: 'all', label: trStatic('Tất cả đơn', 'All orders', lang) },
-    { id: 'new', label: trStatic('Đơn mới', 'New', lang) },
-    { id: 'not_called', label: trStatic('Chưa gọi', 'Not called', lang) },
-    {
-      id: 'called_awaiting_payment',
-      label: trStatic('Đã gọi, chờ thanh toán', 'Called, awaiting payment', lang),
-    },
-    {
-      id: 'paid_awaiting_approval',
-      label: trStatic('Đã nhận thanh toán, chờ duyệt', 'Paid, awaiting approval', lang),
-    },
-    { id: 'activated', label: trStatic('Đã kích hoạt', 'Activated', lang) },
-    {
-      id: 'needs_error_handling',
-      label: trStatic('Cần xử lý lỗi', 'Needs attention', lang),
-    },
-    {
-      id: 'cancelled_refunded',
-      label: trStatic('Đã hủy/hoàn tiền', 'Cancelled / Refunded', lang),
-    },
-  ];
-}
+  // Extracted into ./adminWorkspaceUtils.ts
 
 export const AdminWorkspace: React.FC = () => {
   const { lang, tr } = useI18n();
@@ -363,10 +325,16 @@ export const AdminWorkspace: React.FC = () => {
   const [newStuClassCode, setNewStuClassCode] = useState('');
   const [newStuCourseIds, setNewStuCourseIds] = useState<string[]>([]);
   const [newStuDurationPreset, setNewStuDurationPreset] =
-    useState<CourseDurationPreset>('unlimited');
+    useState<CourseDurationPreset>(() => (isOpsManager ? '1m' : 'unlimited'));
   const [newStuIdempotencyKey, setNewStuIdempotencyKey] = useState(
     () => `PROV-UI-${Date.now()}`
   );
+
+  useEffect(() => {
+    if (isOpsManager && newStuDurationPreset === 'unlimited') {
+      setNewStuDurationPreset('1m');
+    }
+  }, [isOpsManager, newStuDurationPreset]);
 
   // One-click Teacher Creation modal state (neutral defaults: no classes pre-selected)
   const [showCreateTeacherModal, setShowCreateTeacherModal] = useState(false);
@@ -381,11 +349,6 @@ export const AdminWorkspace: React.FC = () => {
   const [bulkCsvText, setBulkCsvText] = useState('');
   const [bulkDefaultPassword, setBulkDefaultPassword] = useState('12345678');
   const [bulkPreviewResult, setBulkPreviewResult] = useState<BulkImportParseResult | null>(null);
-  const [bulkPreviewTab, setBulkPreviewTab] = useState<
-    'classes' | 'teachers' | 'students' | 'warnings'
-  >('classes');
-  const [bulkStudentsPage, setBulkStudentsPage] = useState(1);
-  const bulkStudentsPageSize = 50;
   const [bulkImportProgress, setBulkImportProgress] = useState<{
     current: number;
     total: number;
@@ -1752,6 +1715,12 @@ export const AdminWorkspace: React.FC = () => {
       const scopedIdempotencyKey = normalizedEmail
         ? `${newStuIdempotencyKey}:${normalizedEmail}`
         : newStuIdempotencyKey;
+      const effectiveDurationPreset =
+        newStuCourseIds.length > 0
+          ? isOpsManager && newStuDurationPreset === 'unlimited'
+            ? '1m'
+            : newStuDurationPreset
+          : undefined;
       return ktnApi.provisionStudent({
         name: newStuName.trim(),
         email: normalizedEmail,
@@ -1759,7 +1728,7 @@ export const AdminWorkspace: React.FC = () => {
         parentName: newStuParent.trim() || undefined,
         classCode: newStuClassCode ? newStuClassCode : null,
         courseIds: newStuCourseIds,
-        durationPreset: newStuDurationPreset,
+        ...(effectiveDurationPreset ? { durationPreset: effectiveDurationPreset } : {}),
         idempotencyKey: scopedIdempotencyKey,
       });
     },
@@ -1795,7 +1764,7 @@ export const AdminWorkspace: React.FC = () => {
       setNewStuParent('');
       setNewStuClassCode('');
       setNewStuCourseIds([]);
-      setNewStuDurationPreset('unlimited');
+      setNewStuDurationPreset(isOpsManager ? '1m' : 'unlimited');
       setNewStuIdempotencyKey(`PROV-UI-${Date.now()}`);
       if (res.syncStatus === 'partial_failure') {
         addToast({
@@ -1825,6 +1794,67 @@ export const AdminWorkspace: React.FC = () => {
       setNewStuIdempotencyKey(`PROV-UI-${Date.now()}`);
     }
   };
+
+  const activatePendingStudentMutation = useMutation({
+    mutationFn: async (stu: KtnStudentRecord) => {
+      const email = String(stu.email || '').trim().toLowerCase();
+      const name = String(stu.name || email.split('@')[0] || 'Học viên').trim();
+      if (isDemoMode) {
+        await new Promise((r) => setTimeout(r, 250));
+        return {
+          ok: true,
+          operationId: 'ACT-DEMO',
+          syncStatus: 'synced',
+          accountStatus: 'active',
+          accountProvisioned: true,
+          readyToLogin: true,
+          fullySynced: true,
+          accountCreated: true,
+          existingAccount: false,
+          credentialMode: 'new_account_initial_password',
+          initialPassword: '12345678',
+          student: { ...stu, accountStatus: 'active', syncStatus: 'synced' },
+          message: tr('Đã kích hoạt tài khoản học viên thành công!', 'Student account activated!'),
+        };
+      }
+      return ktnApi.provisionStudent({
+        name,
+        email,
+        phone: stu.phone ? String(stu.phone).trim() : undefined,
+        parentName: stu.parent_name ? String(stu.parent_name).trim() : undefined,
+        classCode: stu.class_code ? String(stu.class_code).trim().toUpperCase() : null,
+        courseIds: [],
+        idempotencyKey: `ACT-STU-${Date.now()}:${email}`,
+      });
+    },
+    onSuccess: (res, stu) => {
+      handleStudentMutationSuccess(
+        res,
+        stu.email,
+        res.message || tr('Đã kích hoạt tài khoản học viên thành công!', 'Student account activated!')
+      );
+      if (res.accountCreated || res.initialPassword) {
+        setCredentialHandoff({
+          name: res.student?.name || stu.name,
+          email: res.student?.email || stu.email,
+          roleLabel: tr('Học viên đã kích hoạt', 'Activated student'),
+          accountCreated: Boolean(res.accountCreated),
+          existingAccount: Boolean(res.existingAccount),
+          initialPassword: res.accountCreated ? res.initialPassword || null : null,
+          classCode: res.student?.class_code ?? stu.class_code,
+          coursesCount: res.student?.online_courses?.length ?? stu.online_courses?.length ?? 0,
+        });
+      }
+    },
+    onError: (err: Error) => {
+      setDrawerActionError(err.message);
+      addToast({
+        title: tr('Chưa kích hoạt được tài khoản học viên', 'Could not activate student account'),
+        description: err.message,
+        variant: 'error',
+      });
+    },
+  });
 
   const saveTeacherMutation = useMutation({
     mutationFn: async () => {
@@ -2260,14 +2290,60 @@ export const AdminWorkspace: React.FC = () => {
         demoClassesRef.current = demoClassesRef.current.map((c) =>
           c.id.toUpperCase() === cleanCode ? { ...c, active: false } : c
         );
+        let unassignedCount = 0;
+        const demoPool = new Map<string, KtnStudentRecord>();
+        studentsList.forEach((s) => {
+          if (s?.email) demoPool.set(s.email.toLowerCase(), s);
+        });
+        Object.entries(demoStudentOverridesRef.current).forEach(([em, s]) => {
+          demoPool.set(em.toLowerCase(), s);
+        });
+        demoPool.forEach((stu, emailKey) => {
+          const enrolledList = Array.from(
+            new Set(
+              [
+                stu.class_code,
+                ...(Array.isArray(stu.enrolledClasses) ? stu.enrolledClasses : []),
+              ]
+                .map((c) => String(c || '').trim().toUpperCase())
+                .filter(Boolean)
+            )
+          );
+          if (!enrolledList.includes(cleanCode)) return;
+          unassignedCount += 1;
+          const remaining = enrolledList.filter((c) => c !== cleanCode);
+          const nextPrimary =
+            stu.class_code && stu.class_code.trim().toUpperCase() !== cleanCode
+              ? stu.class_code.trim().toUpperCase()
+              : remaining[0] || null;
+          const hasOnline =
+            Boolean(stu.has_online_courses) ||
+            (Array.isArray(stu.online_courses) && stu.online_courses.length > 0);
+          demoStudentOverridesRef.current[emailKey] = {
+            ...stu,
+            class_code: nextPrimary,
+            enrolledClasses: remaining,
+            has_live_class: remaining.length > 0,
+            studentCase:
+              remaining.length > 0 && hasOnline
+                ? 'both'
+                : remaining.length > 0
+                  ? 'sll_only'
+                  : hasOnline
+                    ? 'online_only'
+                    : 'unassigned',
+          };
+        });
         return {
           ok: true,
           classCode: cleanCode,
           softDeleted: true,
           active: false,
+          unassignedStudentCount: unassignedCount,
+          cancelledProposalCount: 0,
           message: tr(
-            `Đã lưu trữ lớp ${cleanCode} thành công. Dữ liệu lịch sử được bảo toàn.`,
-            `Archived class ${cleanCode} successfully. Historical data preserved.`
+            `Đã xóa và lưu trữ lớp ${cleanCode} thành công.${unassignedCount > 0 ? ` Đã tự động gỡ ${unassignedCount} học viên khỏi lớp.` : ''} Dữ liệu lịch sử được bảo toàn.`,
+            `Archived class ${cleanCode} successfully.${unassignedCount > 0 ? ` Unassigned ${unassignedCount} student(s).` : ''} Historical data preserved.`
           ),
         };
       }
@@ -2289,6 +2365,9 @@ export const AdminWorkspace: React.FC = () => {
       if (selectedClassForSchedule?.id.toUpperCase() === cleanCode) {
         setSelectedClassForSchedule(null);
         setScheduleModalOpen(false);
+      }
+      if (tuitionDrawerClassCode?.trim().toUpperCase() === cleanCode) {
+        setTuitionDrawerClassCode(null);
       }
       const uiStore = useUiStore.getState();
       if (String(uiStore.selectedClassCode || '').trim().toUpperCase() === cleanCode) {
@@ -2397,34 +2476,48 @@ export const AdminWorkspace: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['ktn-tuition-overview'] });
       queryClient.invalidateQueries({ queryKey: ['ktn-tuition-class'] });
       queryClient.invalidateQueries({ queryKey: ['ktn-admin-student-detail-lookup'] });
-      queryClient.invalidateQueries({ queryKey: ['ktn-classes'] });
-      queryClient.invalidateQueries({ queryKey: ['chat-rooms'] });
-      queryClient.invalidateQueries({ queryKey: ['ktn-admin-teachers'] });
       queryClient.invalidateQueries({ queryKey: ['ktn-admin-sync-status'] });
       queryClient.invalidateQueries({ queryKey: ['ktn-executive-overview'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-admin-audit-logs'] });
+
+      const extraNotes: string[] = [];
+      if ((res.unassignedStudentCount ?? 0) > 0) {
+        extraNotes.push(
+          tr(
+            `đã tự động gỡ ${res.unassignedStudentCount} học viên khỏi lớp`,
+            `unassigned ${res.unassignedStudentCount} student(s)`
+          )
+        );
+      }
+      if ((res.cancelledProposalCount ?? 0) > 0) {
+        extraNotes.push(
+          tr(
+            `đã hủy ${res.cancelledProposalCount} đề xuất học phí chờ duyệt`,
+            `cancelled ${res.cancelledProposalCount} pending tuition proposal(s)`
+          )
+        );
+      }
 
       addToast({
         title:
           res.message ||
           tr(`Đã xóa / lưu trữ lớp ${cleanCode}`, `Deleted / archived class ${cleanCode}`),
-        description: tr(
-          'Nhóm lớp đã ẩn khỏi danh sách hoạt động & phân công hiện hành; tin nhắn, bài tập và điểm danh lịch sử được bảo toàn.',
-          'Class hidden from active lists & assignments; past messages, homework, and attendance are preserved.'
-        ),
+        description:
+          extraNotes.length > 0
+            ? tr(
+                `Đã ${extraNotes.join(', ')}; lịch sử tin nhắn, bài tập và điểm danh vẫn được bảo toàn.`,
+                `Successfully ${extraNotes.join(', ')}; past messages, homework, and attendance are preserved.`
+              )
+            : tr(
+                'Nhóm lớp đã ẩn khỏi danh sách hoạt động & phân công hiện hành; tin nhắn, bài tập và điểm danh lịch sử được bảo toàn.',
+                'Class hidden from active lists & assignments; past messages, homework, and attendance are preserved.'
+              ),
         variant: 'success',
       });
     },
     onError: (err: Error) => {
-      const apiErr = err as KtnApiError;
       const errMsg = err.message || tr('Không thể xóa lớp học.', 'Unable to delete class.');
       setDeleteClassError(errMsg);
-      if (
-        apiErr?.status === 409 ||
-        errMsg.toLowerCase().includes('học viên') ||
-        errMsg.toLowerCase().includes('student')
-      ) {
-        setDeleteClassBlockedStudentCount((prev) => (prev && prev > 0 ? prev : 1));
-      }
       addToast({
         title: tr('Chưa thể xóa lớp học', 'Unable to delete class'),
         description: errMsg,
@@ -3106,17 +3199,6 @@ export const AdminWorkspace: React.FC = () => {
     return filteredOrdersList.slice(start, start + ordersPageSize);
   }, [filteredOrdersList, safeOrdersPage, ordersPageSize]);
 
-  const bulkStudentsTotalPages = Math.max(
-    1,
-    Math.ceil((bulkPreviewResult?.students.length || 0) / bulkStudentsPageSize)
-  );
-  const safeBulkStudentsPage = Math.min(bulkStudentsPage, bulkStudentsTotalPages);
-  const paginatedBulkStudents = useMemo(() => {
-    if (!bulkPreviewResult?.students) return [];
-    const start = (safeBulkStudentsPage - 1) * bulkStudentsPageSize;
-    return bulkPreviewResult.students.slice(start, start + bulkStudentsPageSize);
-  }, [bulkPreviewResult, safeBulkStudentsPage, bulkStudentsPageSize]);
-
   const hasApiError =
     !isDemoMode &&
     ((!isOpsManager && ordersQuery.isError) || studentSearchQuery.isError || classesQuery.isError);
@@ -3369,486 +3451,21 @@ export const AdminWorkspace: React.FC = () => {
 
       {/* Modal 0: Bulk Import Classes · Teachers · Students (Excel/CSV) */}
       {showBulkImportModal && (
-        <div
-          data-testid="bulk-import-modal"
-          role="dialog"
-          aria-modal="true"
-          aria-label={tr('Nhập hàng loạt Lớp · Giáo viên · Học sinh', 'Bulk Import Classes · Teachers · Students')}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs sm:p-5"
-        >
-          <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-stone-200 bg-stone-50 px-4 py-3">
-              <div className="flex items-center gap-2.5">
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-red-100 text-red-800">
-                  <Upload className="h-4 w-4" />
-                </span>
-                <div>
-                  <h2 className="font-display text-sm font-extrabold text-stone-900 sm:text-base">
-                    {tr('Nhập danh sách Lớp · Giáo viên · Học sinh', 'Import Classes · Teachers · Students')}
-                  </h2>
-                  <p className="text-[11px] text-stone-500">
-                    {lang === 'en' ? (
-                      <>
-                        Auto-normalizes class codes (<code className="font-mono">LO2-N01</code>, <code className="font-mono">HSK-N01</code>...), Teacher IDs (<code className="font-mono">GV001@khongtunhi.com</code>), Student IDs (<code className="font-mono">20260001@khongtunhi.com</code>) & default password <code className="font-mono font-bold text-red-800">12345678</code>
-                      </>
-                    ) : (
-                      <>
-                        Tự động chuẩn hóa mã lớp (<code className="font-mono">LO2-N01</code>, <code className="font-mono">HSK-N01</code>...), mã Giáo viên (<code className="font-mono">GV001@khongtunhi.com</code>), mã Học sinh (<code className="font-mono">20260001@khongtunhi.com</code>) & mật khẩu mặc định <code className="font-mono font-bold text-red-800">12345678</code>
-                      </>
-                    )}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowBulkImportModal(false)}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-500 hover:bg-stone-100"
-                aria-label={tr('Đóng', 'Close')}
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="flex-1 space-y-4 overflow-y-auto p-4">
-              {bulkError && (
-                <div
-                  data-testid="bulk-import-error"
-                  className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800"
-                >
-                  {bulkError}
-                </div>
-              )}
-
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label className="text-xs font-bold text-stone-800">
-                    {lang === 'en' ? (
-                      <>
-                        5-column data (<code className="font-mono">CLASS · SCHEDULE, TEACHER, STUDENT, PHONE, PARENT</code>)
-                      </>
-                    ) : (
-                      <>
-                        Dữ liệu 5 cột (<code className="font-mono">LỚP · LỊCH HỌC, GIÁO VIÊN, HỌC SINH, SĐT, PHỤ HUYNH</code>)
-                      </>
-                    )}
-                  </label>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      data-testid="bulk-import-load-sample-btn"
-                      onClick={() => {
-                        setBulkCsvText(KTN_CENTER_SAMPLE_CSV);
-                        handlePreviewBulkImport(KTN_CENTER_SAMPLE_CSV);
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-red-900 hover:bg-amber-100"
-                    >
-                      <span>{tr('Tải dữ liệu mẫu của Trung tâm', 'Load Center Sample Data')}</span>
-                    </button>
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-50">
-                      <span>{tr('Chọn tệp', 'Choose file')}</span>
-                      <input
-                        type="file"
-                        accept=".csv,.tsv,.txt"
-                        className="hidden"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (!file) return;
-                          const reader = new FileReader();
-                          reader.onload = () => {
-                            const content = String(reader.result || '');
-                            setBulkCsvText(content);
-                            handlePreviewBulkImport(content);
-                          };
-                          reader.readAsText(file, 'utf-8');
-                        }}
-                      />
-                    </label>
-                  </div>
-                </div>
-
-                <textarea
-                  rows={5}
-                  data-testid="bulk-import-csv-textarea"
-                  value={bulkCsvText}
-                  onChange={(e) => setBulkCsvText(e.target.value)}
-                  placeholder={tr(
-                    'Dán bảng 5 cột từ Excel:\n"LỘ 2 · Nhóm 1\nT2-T4_ 20h-21h",Cô Hồng,Bùi Đức Huy,0366753257,Mẹ Bùi Hằng',
-                    'Paste 5-column Excel table here:\n"LỘ 2 · Nhóm 1\nT2-T4_ 20h-21h",Ms. Hong,Bui Duc Huy,0366753257,Mom Bui Hang'
-                  )}
-                  className="w-full rounded-xl border border-stone-300 p-3 font-mono text-xs text-stone-900 focus:border-red-800 focus:outline-none"
-                />
-
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-stone-700">
-                      {tr('Mật khẩu mặc định:', 'Default password:')}
-                    </span>
-                    <input
-                      type="text"
-                      data-testid="bulk-import-default-password-input"
-                      value={bulkDefaultPassword}
-                      onChange={(e) => setBulkDefaultPassword(e.target.value)}
-                      className="w-32 rounded-lg border border-stone-300 px-2.5 py-1 font-mono text-xs font-bold text-red-900"
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    data-testid="bulk-import-preview-btn"
-                    disabled={isAnalyzingBulk}
-                    onClick={() => handlePreviewBulkImport()}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-stone-900 px-4 py-2 text-xs font-bold text-white hover:bg-stone-800 disabled:opacity-50"
-                  >
-                    {isAnalyzingBulk && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                    <span>{tr('Phân tích & Xem trước', 'Parse & Preview')}</span>
-                  </button>
-                </div>
-              </div>
-
-              {bulkPreviewResult && (
-                <div data-testid="bulk-import-preview-section" className="space-y-3">
-                  {/* Summary Cards */}
-                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                    <div className="rounded-xl border border-stone-200 bg-stone-50 p-3">
-                      <span className="block text-[11px] font-semibold text-stone-500">
-                        {tr('Tổng số Lớp học', 'Total Classes')}
-                      </span>
-                      <span
-                        data-testid="bulk-preview-class-count"
-                        className="mt-0.5 block font-display text-lg font-extrabold text-stone-900"
-                      >
-                        {bulkPreviewResult.summary.classCount} {tr('lớp', 'classes')}
-                      </span>
-                      <span className="text-[11px] text-stone-600">
-                        {bulkPreviewResult.summary.activeClassCount} {tr('đang học', 'active')} ·{' '}
-                        {bulkPreviewResult.summary.archivedClassCount} {tr('bảo lưu', 'archived')}
-                      </span>
-                    </div>
-
-                    <div className="rounded-xl border border-stone-200 bg-stone-50 p-3">
-                      <span className="block text-[11px] font-semibold text-stone-500">
-                        {tr('Giáo viên phụ trách', 'Teachers')}
-                      </span>
-                      <span
-                        data-testid="bulk-preview-teacher-count"
-                        className="mt-0.5 block font-display text-lg font-extrabold text-red-900"
-                      >
-                        {bulkPreviewResult.summary.teacherCount} {tr('GV', 'teachers')}
-                      </span>
-                      <span className="font-mono text-[11px] text-stone-600">
-                        {bulkPreviewResult.teachers[0]?.code || 'GV001'} →{' '}
-                        {bulkPreviewResult.teachers[bulkPreviewResult.teachers.length - 1]?.code || 'GVxxx'}
-                      </span>
-                    </div>
-
-                    <div className="rounded-xl border border-stone-200 bg-stone-50 p-3">
-                      <span className="block text-[11px] font-semibold text-stone-500">
-                        {tr('Tổng số Học sinh', 'Total Students')}
-                      </span>
-                      <span
-                        data-testid="bulk-preview-student-count"
-                        className="mt-0.5 block font-display text-lg font-extrabold text-emerald-900"
-                      >
-                        {bulkPreviewResult.summary.studentCount} {tr('học viên', 'students')}
-                      </span>
-                      <span className="text-[11px] text-stone-600">
-                        {bulkPreviewResult.summary.activeStudentCount} {tr('đang học', 'active')} ·{' '}
-                        {bulkPreviewResult.summary.archivedStudentCount} {tr('bảo lưu', 'archived')}
-                      </span>
-                    </div>
-
-                    <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3">
-                      <span className="block text-[11px] font-semibold text-amber-900">
-                        {tr('Mật khẩu mặc định & Cảnh báo', 'Default Password & Notes')}
-                      </span>
-                      <span className="mt-0.5 block font-mono text-base font-extrabold text-red-800">
-                        {bulkPreviewResult.summary.defaultPassword}
-                      </span>
-                      <span className="text-[11px] font-medium text-amber-900">
-                        {bulkPreviewResult.summary.warningCount} {tr('ghi chú chuẩn hóa SĐT/tên', 'phone/name normalization note(s)')}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Preview Sub-tabs */}
-                  <div className="flex flex-wrap items-center gap-1.5 border-b border-stone-200 pb-2">
-                    {(
-                      [
-                        {
-                          id: 'classes',
-                          label: `${tr('Lớp học', 'Classes')} (${bulkPreviewResult.classes.length})`,
-                        },
-                        {
-                          id: 'teachers',
-                          label: `${tr('Giáo viên', 'Teachers')} (${bulkPreviewResult.teachers.length})`,
-                        },
-                        {
-                          id: 'students',
-                          label: `${tr('Học sinh', 'Students')} (${bulkPreviewResult.students.length})`,
-                        },
-                        {
-                          id: 'warnings',
-                          label: `${tr('Chuẩn hóa tự động', 'Auto-normalized')} (${bulkPreviewResult.warnings.length})`,
-                        },
-                      ] as const
-                    ).map((tab) => (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => setBulkPreviewTab(tab.id)}
-                        className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
-                          bulkPreviewTab === tab.id
-                            ? 'bg-red-800 text-white'
-                            : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
-                        }`}
-                      >
-                        {tab.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  {/* Preview Table Content */}
-                  <div className="max-h-72 overflow-y-auto rounded-xl border border-stone-200">
-                    {bulkPreviewTab === 'classes' && (
-                      <table className="w-full text-left text-xs">
-                        <thead className="sticky top-0 bg-stone-100 text-[11px] font-bold uppercase text-stone-600">
-                          <tr>
-                            <th className="px-3 py-2">{tr('Mã lớp', 'Class code')}</th>
-                            <th className="px-3 py-2">{tr('Tên lớp', 'Class name')}</th>
-                            <th className="px-3 py-2">{tr('Lịch học', 'Schedule')}</th>
-                            <th className="px-3 py-2">{tr('Giáo viên', 'Teacher')}</th>
-                            <th className="px-3 py-2">{tr('Sĩ số', 'Size')}</th>
-                            <th className="px-3 py-2">{tr('Trạng thái', 'Status')}</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-stone-100">
-                          {bulkPreviewResult.classes.map((cls) => (
-                            <tr key={cls.code} className="hover:bg-stone-50">
-                              <td className="px-3 py-2 font-mono font-bold text-red-900">
-                                {cls.code}
-                              </td>
-                              <td className="px-3 py-2 font-semibold text-stone-900">
-                                {cls.title}
-                              </td>
-                              <td className="px-3 py-2 text-stone-600">
-                                {cls.schedule === 'Đang cập nhật lịch học'
-                                  ? tr('Đang cập nhật lịch học', 'Schedule pending')
-                                  : translateScheduleText(cls.schedule, lang)}
-                              </td>
-                              <td className="px-3 py-2">
-                                <span className="font-semibold text-stone-800">
-                                  {cls.teacherDisplayName === 'Chưa phân công'
-                                    ? tr('Chưa phân công', 'Unassigned')
-                                    : cls.teacherDisplayName}
-                                </span>{' '}
-                                {cls.teacherCode && (
-                                  <span className="font-mono text-[11px] text-stone-500">
-                                    ({cls.teacherCode})
-                                  </span>
-                                )}
-                              </td>
-                              <td className="px-3 py-2 font-bold text-stone-800">
-                                {cls.studentCount} {tr('HV', 'st')}
-                              </td>
-                              <td className="px-3 py-2">
-                                {cls.isArchived ? (
-                                  <span className="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
-                                    {tr('Bảo lưu (Archived)', 'Archived')}
-                                  </span>
-                                ) : (
-                                  <span className="rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-900">
-                                    {tr('Đang hoạt động', 'Active')}
-                                  </span>
-                                )}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    )}
-
-                    {bulkPreviewTab === 'teachers' && (
-                      <table className="w-full text-left text-xs">
-                        <thead className="sticky top-0 bg-stone-100 text-[11px] font-bold uppercase text-stone-600">
-                          <tr>
-                            <th className="px-3 py-2">{tr('Mã GV', 'Teacher ID')}</th>
-                            <th className="px-3 py-2">{tr('Tên giáo viên', 'Teacher name')}</th>
-                            <th className="px-3 py-2">{tr('Email đăng nhập', 'Login email')}</th>
-                            <th className="px-3 py-2">{tr('Mật khẩu mặc định', 'Default password')}</th>
-                            <th className="px-3 py-2">{tr('Lớp phụ trách', 'Assigned classes')}</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-stone-100">
-                          {bulkPreviewResult.teachers.map((t) => (
-                            <tr key={t.code} className="hover:bg-stone-50">
-                              <td className="px-3 py-2 font-mono font-bold text-red-900">
-                                {t.code}
-                              </td>
-                              <td className="px-3 py-2 font-semibold text-stone-900">
-                                {t.name}
-                              </td>
-                              <td className="px-3 py-2 font-mono text-stone-700">{t.email}</td>
-                              <td className="px-3 py-2 font-mono font-bold text-stone-800">
-                                {t.defaultPassword}
-                              </td>
-                              <td className="px-3 py-2 font-mono text-[11px] text-stone-600">
-                                {t.assignedClasses.join(', ') || tr('Chưa gán lớp', 'No class assigned')}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    )}
-
-                    {bulkPreviewTab === 'students' && (
-                      <div>
-                        <table className="w-full text-left text-xs">
-                          <thead className="sticky top-0 bg-stone-100 text-[11px] font-bold uppercase text-stone-600">
-                            <tr>
-                              <th className="px-3 py-2">{tr('Mã HS', 'Student ID')}</th>
-                              <th className="px-3 py-2">{tr('Email đăng nhập', 'Login email')}</th>
-                              <th className="px-3 py-2">{tr('Họ tên học sinh', 'Student name')}</th>
-                              <th className="px-3 py-2">{tr('SĐT', 'Phone')}</th>
-                              <th className="px-3 py-2">{tr('Phụ huynh', 'Parent')}</th>
-                              <th className="px-3 py-2">{tr('Lớp', 'Class')}</th>
-                              <th className="px-3 py-2">{tr('Trạng thái', 'Status')}</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-stone-100">
-                            {paginatedBulkStudents.map((s) => (
-                              <tr key={`${s.code}-${s.rowIndex}`} className="hover:bg-stone-50">
-                                <td className="px-3 py-2 font-mono font-bold text-red-900">
-                                  {s.code}
-                                </td>
-                                <td className="px-3 py-2 font-mono text-stone-700">{s.email}</td>
-                                <td className="px-3 py-2 font-semibold text-stone-900">
-                                  {s.name}
-                                </td>
-                                <td className="px-3 py-2 font-mono text-stone-700">
-                                  {s.phone || '—'}
-                                </td>
-                                <td className="px-3 py-2 text-stone-600">
-                                  {s.parentName || '—'}
-                                </td>
-                                <td className="px-3 py-2 font-mono font-bold text-stone-800">
-                                  {s.classCode}
-                                </td>
-                                <td className="px-3 py-2">
-                                  {s.status === 'archived' ? (
-                                    <span className="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
-                                      {tr('Bảo lưu', 'Archived')}
-                                    </span>
-                                  ) : (
-                                    <span className="rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-900">
-                                      {tr('Đang học', 'Active')}
-                                    </span>
-                                  )}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                        {bulkPreviewResult.students.length > bulkStudentsPageSize && (
-                          <div className="flex items-center justify-between border-t border-stone-200 bg-stone-50 px-3 py-2 text-[11px]">
-                            <span className="text-stone-600">
-                              {tr('Trang', 'Page')} {safeBulkStudentsPage}/{bulkStudentsTotalPages} (
-                              {bulkPreviewResult.students.length} {tr('học sinh', 'students')})
-                            </span>
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                disabled={safeBulkStudentsPage <= 1}
-                                onClick={() => setBulkStudentsPage((p) => Math.max(1, p - 1))}
-                                className="rounded border border-stone-300 bg-white px-2 py-0.5 font-bold text-stone-700 disabled:opacity-40"
-                              >
-                                {tr('Trước', 'Prev')}
-                              </button>
-                              <button
-                                type="button"
-                                disabled={safeBulkStudentsPage >= bulkStudentsTotalPages}
-                                onClick={() =>
-                                  setBulkStudentsPage((p) =>
-                                    Math.min(bulkStudentsTotalPages, p + 1)
-                                  )
-                                }
-                                className="rounded border border-stone-300 bg-white px-2 py-0.5 font-bold text-stone-700 disabled:opacity-40"
-                              >
-                                {tr('Sau', 'Next')}
-                              </button>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {bulkPreviewTab === 'warnings' && (
-                      <div className="space-y-1.5 p-3 text-xs">
-                        {bulkPreviewResult.warnings.length === 0 ? (
-                          <p className="text-stone-500">
-                            {tr('Không có cảnh báo dữ liệu.', 'No data warnings.')}
-                          </p>
-                        ) : (
-                          bulkPreviewResult.warnings.map((w, i) => (
-                            <div
-                              key={i}
-                              className="rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-1.5 text-amber-950"
-                            >
-                              • {typeof w === 'string' ? w : (w as { message?: string })?.message || JSON.stringify(w)}
-                            </div>
-                          ))
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="flex items-center justify-between border-t border-stone-200 bg-stone-50 px-4 py-3">
-              <p className="text-[11px] text-stone-600">
-                {lang === 'en' ? (
-                  <>
-                    Students sign in with <strong className="font-mono">2026xxxx</strong> (or{' '}
-                    <strong className="font-mono">2026xxxx@khongtunhi.com</strong>) · Teachers with{' '}
-                    <strong className="font-mono">GVxxx</strong> · Password:{' '}
-                  </>
-                ) : (
-                  <>
-                    Học sinh đăng nhập bằng <strong className="font-mono">2026xxxx</strong> (hoặc{' '}
-                    <strong className="font-mono">2026xxxx@khongtunhi.com</strong>) · Giáo viên bằng{' '}
-                    <strong className="font-mono">GVxxx</strong> · Mật khẩu:{' '}
-                  </>
-                )}
-                <strong className="font-mono text-red-800">{bulkDefaultPassword}</strong>
-              </p>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowBulkImportModal(false)}
-                  className="rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs font-bold text-stone-700 hover:bg-stone-100"
-                >
-                  {tr('Đóng', 'Close')}
-                </button>
-                <button
-                  type="button"
-                  data-testid="bulk-import-confirm-btn"
-                  disabled={isExecutingBulk || !bulkCsvText.trim()}
-                  onClick={handleConfirmBulkImport}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-red-800 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-red-900 disabled:opacity-50"
-                >
-                  {isExecutingBulk && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  <span>
-                    {bulkImportProgress
-                      ? tr(
-                          `Đang nhập lô ${bulkImportProgress.current}/${bulkImportProgress.total}...`,
-                          `Importing batch ${bulkImportProgress.current}/${bulkImportProgress.total}...`
-                        )
-                      : tr('Xác nhận tạo hàng loạt', 'Confirm Bulk Create')}
-                  </span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <AdminBulkImportModal
+          open={showBulkImportModal}
+          onClose={() => setShowBulkImportModal(false)}
+          bulkCsvText={bulkCsvText}
+          setBulkCsvText={setBulkCsvText}
+          bulkDefaultPassword={bulkDefaultPassword}
+          setBulkDefaultPassword={setBulkDefaultPassword}
+          bulkPreviewResult={bulkPreviewResult}
+          bulkImportProgress={bulkImportProgress}
+          isAnalyzingBulk={isAnalyzingBulk}
+          isExecutingBulk={isExecutingBulk}
+          bulkError={bulkError}
+          onPreview={handlePreviewBulkImport}
+          onConfirm={handleConfirmBulkImport}
+        />
       )}
 
       {/* Modal 1: One-Click Student Provisioning */}
@@ -4092,7 +3709,9 @@ export const AdminWorkspace: React.FC = () => {
                           }}
                           className="mt-0.5 w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-800"
                         >
-                          {getCourseDurationUnitOptions(lang).map((u) => (
+                          {getCourseDurationUnitOptions(lang)
+                            .filter((u) => !isOpsManager || u.id !== 'unlimited')
+                            .map((u) => (
                             <option key={u.id} value={u.id}>
                               {u.label}
                             </option>
@@ -4101,7 +3720,9 @@ export const AdminWorkspace: React.FC = () => {
                       </div>
                     </div>
                     <div className="flex flex-wrap gap-1 pt-0.5">
-                      {getCourseDurationPresetOptions(lang).map((opt) => (
+                      {getCourseDurationPresetOptions(lang)
+                        .filter((opt) => !isOpsManager || opt.id !== 'unlimited')
+                        .map((opt) => (
                         <button
                           key={opt.id}
                           type="button"
@@ -4369,6 +3990,15 @@ export const AdminWorkspace: React.FC = () => {
                   >
                     <Users className="h-4 w-4 shrink-0 text-red-800" />
                     <span className="truncate">{tr('Giáo viên', 'Teachers')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="admin-more-forum-btn"
+                    onClick={() => navigate('/admin/forum')}
+                    className="flex min-h-[48px] items-center gap-2 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-left text-xs font-bold text-stone-800 hover:bg-stone-100"
+                  >
+                    <HelpCircle className="h-4 w-4 shrink-0 text-red-800" />
+                    <span className="truncate">{tr('Diễn đàn', 'Forum')}</span>
                   </button>
                   <button
                     type="button"
@@ -5314,7 +4944,7 @@ export const AdminWorkspace: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="flex w-full shrink-0 items-center gap-1.5 sm:w-auto sm:gap-2">
+                    <div className="flex w-full shrink-0 flex-wrap items-center gap-1.5 sm:w-auto sm:flex-nowrap sm:gap-2">
                       <button
                         type="button"
                         data-testid={`class-open-chat-btn-${cls.id}`}
@@ -5361,28 +4991,26 @@ export const AdminWorkspace: React.FC = () => {
                         </span>
                       </button>
 
-                      {!isOpsManager && (
-                        <button
-                          type="button"
-                          data-testid={`admin-delete-class-btn-${cls.id}`}
-                          aria-label={tr('Xóa lớp', 'Delete class')}
-                          onClick={() => {
-                            setClassToDelete(cls);
-                            setDeleteClassConfirmInput('');
-                            setDeleteClassError(null);
-                            setDeleteClassBlockedStudentCount(activeStudentCount);
-                          }}
-                          className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-700 hover:border-red-300 hover:bg-red-50 hover:text-red-900 sm:min-h-[34px] sm:px-3"
+                      <button
+                        type="button"
+                        data-testid={`admin-delete-class-btn-${cls.id}`}
+                        aria-label={tr('Xóa lớp', 'Delete class')}
+                        onClick={() => {
+                          setClassToDelete(cls);
+                          setDeleteClassConfirmInput('');
+                          setDeleteClassError(null);
+                          setDeleteClassBlockedStudentCount(activeStudentCount);
+                        }}
+                        className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-700 hover:border-red-300 hover:bg-red-50 hover:text-red-900 sm:min-h-[34px] sm:px-3"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span
+                          data-testid={`class-delete-btn-${cls.id}`}
+                          className="sr-only sm:not-sr-only"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          <span
-                            data-testid={`class-delete-btn-${cls.id}`}
-                            className="sr-only sm:not-sr-only"
-                          >
-                            {tr('Xóa lớp', 'Delete class')}
-                          </span>
-                        </button>
-                      )}
+                          {tr('Xóa lớp', 'Delete class')}
+                        </span>
+                      </button>
                     </div>
                   </div>
                 );
@@ -5403,15 +5031,10 @@ export const AdminWorkspace: React.FC = () => {
               <div>
                 <h3 className="flex items-center gap-1.5 font-display text-sm font-bold text-stone-900">
                   <Trash2 className="h-4 w-4 text-red-800" />
-                  {(deleteClassBlockedStudentCount ?? 0) > 0
-                    ? tr(
-                        `Chưa thể xóa lớp ${classToDelete.id}`,
-                        `Cannot delete class ${classToDelete.id}`
-                      )
-                    : tr(
-                        `Xác nhận xóa / lưu trữ lớp ${classToDelete.id}`,
-                        `Confirm delete / archive class ${classToDelete.id}`
-                      )}
+                  {tr(
+                    `Xác nhận xóa / lưu trữ lớp ${classToDelete.id}`,
+                    `Confirm delete / archive class ${classToDelete.id}`
+                  )}
                 </h3>
                 <p className="mt-0.5 text-xs text-stone-500">
                   {classToDelete.id} · {classToDelete.name}
@@ -5432,182 +5055,166 @@ export const AdminWorkspace: React.FC = () => {
               </button>
             </div>
 
-            {(deleteClassBlockedStudentCount ?? 0) > 0 ? (
-              <div className="mt-4 space-y-3 text-xs">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                deleteClassMutation.mutate({
+                  classCode: classToDelete.id,
+                  confirmClassCode: deleteClassConfirmInput,
+                });
+              }}
+              className="mt-4 space-y-3 text-xs"
+            >
+              {(deleteClassBlockedStudentCount ?? 0) > 0 ? (
                 <div
-                  data-testid="delete-class-blocked-reason"
-                  className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950"
+                  data-testid="delete-class-students-warning"
+                  className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950"
                 >
                   <p className="flex items-center gap-1.5 font-bold text-amber-900">
                     <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" />
                     {tr(
-                      `Lớp ${classToDelete.id} hiện còn ${deleteClassBlockedStudentCount} học viên đang theo học nên chưa thể xóa.`,
-                      `Class ${classToDelete.id} still has ${deleteClassBlockedStudentCount} active student(s) and cannot be deleted yet.`
+                      `Lớp ${classToDelete.id} hiện có ${deleteClassBlockedStudentCount} học viên đang theo học.`,
+                      `Class ${classToDelete.id} currently has ${deleteClassBlockedStudentCount} active student(s).`
                     )}
                   </p>
-                  <p className="mt-1.5 leading-relaxed text-amber-900">
-                    <strong>{tr('Cách xử lý an toàn:', 'Safe resolution:')}</strong>{' '}
-                    {tr(
-                      'Vui lòng mở danh sách học viên của lớp',
-                      'Please open the student list for class'
-                    )}{' '}
-                    <strong>{classToDelete.id}</strong>
-                    {tr(
-                      ', chuyển từng học viên sang lớp mới (hoặc chọn “Bỏ xếp lớp trực tiếp”) trước khi thực hiện xóa / lưu trữ lớp.',
-                      ', transfer each student to another class (or choose "Unassign class directly") before deleting or archiving this class.'
-                    )}
-                  </p>
-                  {deleteClassError && (
-                    <p
-                      data-testid="delete-class-error"
-                      className="mt-2 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 font-semibold text-red-900"
+                  <ul className="list-disc space-y-1 pl-4 text-[11px] leading-relaxed text-amber-900">
+                    <li>
+                      {tr(
+                        `Hệ thống sẽ tự động gỡ ${deleteClassBlockedStudentCount} học viên khỏi lớp này (tài khoản, các lớp học khác và khóa học video của học viên vẫn giữ nguyên).`,
+                        `All ${deleteClassBlockedStudentCount} student(s) will be automatically unassigned from this class (their accounts, other classes, and video courses remain intact).`
+                      )}
+                    </li>
+                    <li>
+                      {tr(
+                        'Gỡ phân công giáo viên, ẩn nhóm trao đổi, tạm dừng lịch dạy và hủy các đề xuất học phí đang chờ duyệt của lớp.',
+                        'Teacher assignment is removed, group chat and schedule are paused, and pending tuition proposals for this class are cancelled.'
+                      )}
+                    </li>
+                    <li>
+                      {tr(
+                        'Toàn bộ lịch sử tin nhắn, bài tập, điểm danh và học phí đã thu cũ vẫn được bảo toàn.',
+                        'All past chat history, homework, attendance, and collected tuition records are preserved.'
+                      )}
+                    </li>
+                  </ul>
+                  <div className="pt-1">
+                    <button
+                      type="button"
+                      data-testid="delete-class-transfer-students-btn"
+                      onClick={() => {
+                        const targetCode = classToDelete.id;
+                        setClassFilter(targetCode);
+                        setSearchInput('');
+                        setDebouncedQ('');
+                        setPageOffset(0);
+                        setClassToDelete(null);
+                        setDeleteClassConfirmInput('');
+                        setDeleteClassError(null);
+                        setDeleteClassBlockedStudentCount(null);
+                        navigate('/admin/students');
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400 bg-white px-2.5 py-1.5 text-[11px] font-bold text-amber-950 hover:bg-amber-100"
                     >
-                      {deleteClassError}
-                    </p>
-                  )}
+                      <Users className="h-3.5 w-3.5" />
+                      <span>
+                        {tr('Chuyển lớp cho học viên trước', 'Transfer students first')} ({classToDelete.id})
+                      </span>
+                    </button>
+                  </div>
                 </div>
-
-                <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    data-testid="cancel-delete-class-btn"
-                    onClick={() => {
-                      setClassToDelete(null);
-                      setDeleteClassConfirmInput('');
-                      setDeleteClassError(null);
-                      setDeleteClassBlockedStudentCount(null);
-                    }}
-                    className="rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs font-bold text-stone-700 hover:bg-stone-50"
-                  >
-                    {tr('Đóng', 'Close')}
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="delete-class-transfer-students-btn"
-                    onClick={() => {
-                      const targetCode = classToDelete.id;
-                      setClassFilter(targetCode);
-                      setSearchInput('');
-                      setDebouncedQ('');
-                      setPageOffset(0);
-                      setClassToDelete(null);
-                      setDeleteClassConfirmInput('');
-                      setDeleteClassError(null);
-                      setDeleteClassBlockedStudentCount(null);
-                      navigate('/admin/students');
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-red-800 px-3.5 py-2 text-xs font-bold text-white hover:bg-red-900"
-                  >
-                    <Users className="h-3.5 w-3.5" />
-                    <span>
-                      {tr('Xem & Chuyển lớp học viên', 'View & Transfer students')} ({classToDelete.id})
-                    </span>
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  deleteClassMutation.mutate({
-                    classCode: classToDelete.id,
-                    confirmClassCode: deleteClassConfirmInput,
-                  });
-                }}
-                className="mt-4 space-y-3 text-xs"
-              >
+              ) : (
                 <div className="rounded-xl border border-stone-200 bg-stone-50 p-3 text-stone-700">
                   <p className="font-semibold text-stone-900">
                     {tr('Lớp', 'Class')} <strong>{classToDelete.id}</strong>{' '}
                     {tr(
-                      'hiện trống (0 học viên) và đủ điều kiện lưu trữ an toàn:',
-                      'is currently empty (0 students) and eligible for safe archiving:'
+                      'hiện trống (0 học viên) và sẽ được lưu trữ an toàn:',
+                      'is currently empty (0 students) and will be safely archived:'
                     )}
                   </p>
                   <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[11px] text-stone-600">
                     <li>
-                      {tr('Nhóm chat lớp', 'Class group chat')} <strong>{classToDelete.id}</strong>{' '}
-                      {tr('sẽ ẩn khỏi danh sách hoạt động.', 'will be hidden from active chats.')}
+                      {tr('Nhóm trao đổi lớp', 'Class group chat')} <strong>{classToDelete.id}</strong>{' '}
+                      {tr('sẽ ẩn khỏi danh sách hoạt động và tạm dừng lịch dạy.', 'will be hidden from active chats and schedule paused.')}
                     </li>
                     <li>
                       {tr(
-                        'Lớp được gỡ khỏi phân công hiện hành và các danh sách chọn lớp.',
-                        'The class is removed from active assignments and class selectors.'
+                        'Lớp được gỡ khỏi phân công giáo viên, các danh sách chọn lớp và hủy đề xuất học phí chờ duyệt (nếu có).',
+                        'The class is removed from teacher assignments, class selectors, and pending tuition proposals (if any).'
                       )}
                     </li>
                     <li>
                       {tr(
-                        'Toàn bộ lịch sử tin nhắn, bài tập và điểm danh cũ được bảo toàn.',
-                        'All past chat history, homework, and attendance records are preserved.'
+                        'Toàn bộ lịch sử tin nhắn, bài tập, điểm danh và học phí đã thu cũ được bảo toàn.',
+                        'All past chat history, homework, attendance, and collected tuition records are preserved.'
                       )}
                     </li>
                   </ul>
                 </div>
+              )}
 
-                <div>
-                  <label className="block text-xs font-bold text-stone-700">
-                    {tr('Nhập chính xác mã lớp', 'Type exact class code')}{' '}
-                    <code className="rounded bg-red-50 px-1.5 py-0.5 font-mono font-bold text-red-900">
-                      {classToDelete.id}
-                    </code>{' '}
-                    {tr('để xác nhận xóa:', 'to confirm deletion:')}
-                  </label>
-                  <input
-                    type="text"
-                    data-testid="delete-class-confirm-input"
-                    value={deleteClassConfirmInput}
-                    onChange={(e) => {
-                      setDeleteClassConfirmInput(e.target.value.toUpperCase());
-                      if (deleteClassError) setDeleteClassError(null);
-                    }}
-                    placeholder={classToDelete.id}
-                    className="mt-1.5 w-full rounded-xl border border-stone-300 px-3 py-2 font-mono text-xs font-bold uppercase text-stone-900 focus:border-red-800 focus:outline-none"
-                  />
+              <div>
+                <label className="block text-xs font-bold text-stone-700">
+                  {tr('Nhập chính xác mã lớp', 'Type exact class code')}{' '}
+                  <code className="rounded bg-red-50 px-1.5 py-0.5 font-mono font-bold text-red-900">
+                    {classToDelete.id}
+                  </code>{' '}
+                  {tr('để xác nhận xóa:', 'to confirm deletion:')}
+                </label>
+                <input
+                  type="text"
+                  data-testid="delete-class-confirm-input"
+                  value={deleteClassConfirmInput}
+                  onChange={(e) => {
+                    setDeleteClassConfirmInput(e.target.value.toUpperCase());
+                    if (deleteClassError) setDeleteClassError(null);
+                  }}
+                  placeholder={classToDelete.id}
+                  className="mt-1.5 w-full rounded-xl border border-stone-300 px-3 py-2 font-mono text-xs font-bold uppercase text-stone-900 focus:border-red-800 focus:outline-none"
+                />
+              </div>
+
+              {deleteClassError && (
+                <div
+                  data-testid="delete-class-error"
+                  className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-800"
+                >
+                  {deleteClassError}
                 </div>
+              )}
 
-                {deleteClassError && (
-                  <div
-                    data-testid="delete-class-error"
-                    className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-800"
-                  >
-                    {deleteClassError}
-                  </div>
-                )}
-
-                <div className="flex items-center justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    data-testid="cancel-delete-class-btn"
-                    onClick={() => {
-                      setClassToDelete(null);
-                      setDeleteClassConfirmInput('');
-                      setDeleteClassError(null);
-                      setDeleteClassBlockedStudentCount(null);
-                    }}
-                    className="rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs font-bold text-stone-700 hover:bg-stone-50"
-                  >
-                    {tr('Hủy', 'Cancel')}
-                  </button>
-                  <button
-                    type="submit"
-                    data-testid="confirm-delete-class-btn"
-                    disabled={
-                      deleteClassMutation.isPending ||
-                      deleteClassConfirmInput.trim().toUpperCase() !==
-                        classToDelete.id.trim().toUpperCase()
-                    }
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-red-800 px-4 py-2 text-xs font-bold text-white hover:bg-red-900 disabled:opacity-50"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    <span data-testid="delete-class-submit-btn">
-                      {deleteClassMutation.isPending
-                        ? tr('Đang xóa lớp...', 'Deleting class...')
-                        : tr('Xác nhận xóa lớp', 'Confirm delete class')}
-                    </span>
-                  </button>
-                </div>
-              </form>
-            )}
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  data-testid="cancel-delete-class-btn"
+                  onClick={() => {
+                    setClassToDelete(null);
+                    setDeleteClassConfirmInput('');
+                    setDeleteClassError(null);
+                    setDeleteClassBlockedStudentCount(null);
+                  }}
+                  className="rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs font-bold text-stone-700 hover:bg-stone-50"
+                >
+                  {tr('Hủy', 'Cancel')}
+                </button>
+                <button
+                  type="submit"
+                  data-testid="confirm-delete-class-btn"
+                  disabled={
+                    deleteClassMutation.isPending ||
+                    deleteClassConfirmInput.trim().toUpperCase() !==
+                      classToDelete.id.trim().toUpperCase()
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-red-800 px-4 py-2 text-xs font-bold text-white hover:bg-red-900 disabled:opacity-50"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span data-testid="delete-class-submit-btn">
+                    {deleteClassMutation.isPending
+                      ? tr('Đang xóa lớp...', 'Deleting class...')
+                      : tr('Xác nhận xóa lớp', 'Confirm delete class')}
+                  </span>
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
@@ -7576,10 +7183,19 @@ export const AdminWorkspace: React.FC = () => {
                                     {tr('Chờ kích hoạt', 'Pending activation')}
                                   </button>
                                 ) : (
-                                  <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">
+                                  <button
+                                    type="button"
+                                    data-testid={`admin-activate-pending-btn-${stu.email}`}
+                                    disabled={activatePendingStudentMutation.isPending}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      activatePendingStudentMutation.mutate(stu);
+                                    }}
+                                    className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900 hover:bg-amber-200 disabled:opacity-50"
+                                  >
                                     <RefreshCw className="h-3 w-3" />
                                     {tr('Chờ kích hoạt', 'Pending activation')}
-                                  </span>
+                                  </button>
                                 )
                               ) : hasLegacyInvalidClass ? (
                                 <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-800">
@@ -7669,7 +7285,7 @@ export const AdminWorkspace: React.FC = () => {
         isAssigningClass={assignClassMutation.isPending}
         isReplacingCourses={replaceAllCoursesMutation.isPending}
         isUpdatingProfile={updateProfileMutation.isPending}
-        isResyncing={retrySyncMutation.isPending}
+        isResyncing={retrySyncMutation.isPending || activatePendingStudentMutation.isPending}
         isManagingLifecycle={manageLifecycleMutation.isPending}
         hasExistingOrders={Boolean(
           selectedStudent &&
@@ -7718,14 +7334,19 @@ export const AdminWorkspace: React.FC = () => {
         onResyncStudent={(stu) => {
           const rawAcc = String(stu.accountStatus || stu.account_status || '').toLowerCase();
           const rawSyn = String(stu.syncStatus || stu.sync_status || '').toLowerCase();
+          const needsActivation =
+            !stu.cognito_user_id ||
+            rawAcc === 'pending_activation' ||
+            rawSyn === 'pending_activation' ||
+            rawSyn === 'pending_sync';
+          if (isOpsManager) {
+            if (needsActivation) {
+              activatePendingStudentMutation.mutate(stu);
+            }
+            return;
+          }
           retrySyncMutation.mutate({
-            type:
-              !stu.cognito_user_id ||
-              rawAcc === 'pending_activation' ||
-              rawSyn === 'pending_activation' ||
-              rawSyn === 'pending_sync'
-                ? 'student_provision'
-                : 'student_sync',
+            type: needsActivation ? 'student_provision' : 'student_sync',
             email: stu.email,
           });
         }}

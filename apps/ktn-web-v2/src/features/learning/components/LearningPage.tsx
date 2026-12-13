@@ -86,13 +86,21 @@ function formatClockSec(totalSec: number): string {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
-function getLessonNotesStorageKey(courseId: string, lessonNum: number): string {
+function getLessonNotesStorageKey(courseId: string, lessonNum: number, userEmail?: string | null): string {
+  const cleanEmail = String(userEmail || '').trim().toLowerCase();
+  if (cleanEmail) {
+    return `ktn_lesson_notes_v1_${cleanEmail}_${courseId}_L${lessonNum}`;
+  }
   return `ktn_lesson_notes_v1_${courseId}_L${lessonNum}`;
 }
 
-function readLessonNotesFromStorage(courseId: string, lessonNum: number): LessonNoteItem[] {
+function readLessonNotesFromStorage(courseId: string, lessonNum: number, userEmail?: string | null): LessonNoteItem[] {
   try {
-    const raw = localStorage.getItem(getLessonNotesStorageKey(courseId, lessonNum));
+    const scopedKey = getLessonNotesStorageKey(courseId, lessonNum, userEmail);
+    let raw = localStorage.getItem(scopedKey);
+    if (!raw && userEmail) {
+      raw = localStorage.getItem(getLessonNotesStorageKey(courseId, lessonNum));
+    }
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? (parsed as LessonNoteItem[]) : [];
@@ -208,7 +216,6 @@ export const LearningPage: React.FC = () => {
     if (t === 'forum' || t === 'qa') return 'forum';
     if (t === 'homework' || bk === 'sgk' || bk === 'mock') return 'homework';
     if (t === 'materials' || t === 'audio') return 'materials';
-    if (!t && cid === '6b0300000000000000000003') return 'homework';
     return 'overview';
   });
   const [preferredBookTab, setPreferredBookTab] = useState<'sbt' | 'sgk' | 'mock'>(() =>
@@ -258,6 +265,7 @@ export const LearningPage: React.FC = () => {
   const [regParentName, setRegParentName] = useState('');
   const [regStudentName, setRegStudentName] = useState('');
   const [regNote, setRegNote] = useState('');
+  const [regDurationPreset, setRegDurationPreset] = useState<'1m' | '3m'>('1m');
   const [regUpdateProfilePhone, setRegUpdateProfilePhone] = useState(false);
   const [regError, setRegError] = useState<string | null>(null);
   const [regIdempotencyKey, setRegIdempotencyKey] = useState(
@@ -313,13 +321,6 @@ export const LearningPage: React.FC = () => {
       setActiveTab('materials');
     } else if (tab === 'overview') {
       setActiveTab('overview');
-    } else if (
-      !tab &&
-      cid &&
-      cid.trim().toLowerCase() === '6b0300000000000000000003' &&
-      cid.trim().toLowerCase() !== selectedCourseId.trim().toLowerCase()
-    ) {
-      setActiveTab('homework');
     }
   }, [searchParams]);
 
@@ -376,10 +377,8 @@ export const LearningPage: React.FC = () => {
   const rolloutFlags = getWorkbookRolloutFlags(searchParams.toString());
 
   const coursesList = useMemo(() => {
-    const raw = isDemoMode ? DEMO_COURSES : (coursesQuery.data || []).filter((c) => !c.isBundle);
-    if (rolloutFlags.enableHsk3Course) return raw;
-    return raw.filter((c) => String(c.id || '').toLowerCase() !== HSK3_COURSE_ID);
-  }, [isDemoMode, coursesQuery.data, rolloutFlags.enableHsk3Course]);
+    return isDemoMode ? DEMO_COURSES : (coursesQuery.data || []).filter((c) => !c.isBundle);
+  }, [isDemoMode, coursesQuery.data]);
 
   const entitledCourseMap = useMemo(() => {
     const map = new Map<string, OnlineCourseEntitlement>();
@@ -584,6 +583,7 @@ export const LearningPage: React.FC = () => {
     setRegParentPhone(stuProfile?.phone || user?.phone || '');
     setRegParentName(stuProfile?.parent_name || user?.parentName || '');
     setRegNote('');
+    setRegDurationPreset('1m');
     setRegUpdateProfilePhone(false);
     setRegIdempotencyKey(`STU-ORD-${course.id}-${Date.now()}`);
   };
@@ -619,7 +619,12 @@ export const LearningPage: React.FC = () => {
           parent_phone: cleanPhone,
           course_id: registerModalCourse.id,
           course_name: registerModalCourse.title,
-          amount: registerModalCourse.price || 360000,
+          amount:
+            registerModalCourse.isBundle
+              ? (registerModalCourse.price || 2990000)
+              : regDurationPreset === '3m'
+              ? (registerModalCourse.price || 360000) * 3
+              : (registerModalCourse.price || 360000),
           payment_method: 'VietQR',
           payment_status: 'pending_verification',
           payment_detailed_status: 'unpaid',
@@ -638,18 +643,22 @@ export const LearningPage: React.FC = () => {
           paymentInfo: {
             bankId: 'MB',
             bankName: tr('MB Bank (Ngân hàng Quân Đội)', 'MB Bank'),
-            accountNumber: '8838683868',
+            accountNumber: '0000000000',
             accountName: 'HOC VIEN KHONG TU NHI',
             amount: demoOrder.amount,
             transferContent: demoOrder.order_id,
-            qrUrl: `https://img.vietqr.io/image/MB-8838683868-compact2.png?amount=${demoOrder.amount}&addInfo=${demoOrder.order_id}`,
+            qrUrl: `https://img.vietqr.io/image/MB-0000000000-compact2.png?amount=${demoOrder.amount}&addInfo=${demoOrder.order_id}`,
           },
           message: tr('Đơn của em đang chờ xác nhận.', 'Your order is pending confirmation.'),
         };
       }
 
+      const modalEnt = getCourseEntitlement(registerModalCourse.id);
+      const modalExp = computeCourseExpirationInfo(modalEnt, nowMs, lang);
       return ktnApi.createStudentOrder({
         courseId: registerModalCourse.id,
+        durationPreset: registerModalCourse.isBundle ? 'unlimited' : regDurationPreset,
+        isRenewal: Boolean(modalEnt && (modalExp.isExpired || modalExp.statusKey === 'expiring_soon')),
         studentName: regStudentName.trim() || user?.name || undefined,
         parentName: regParentName.trim() || undefined,
         parentPhone: cleanPhone,
@@ -910,7 +919,7 @@ export const LearningPage: React.FC = () => {
             ...DEMO_HOMEWORKS[0],
             id: `demo_hw_${activeCourse.id}_${targetLessonNum}`,
             student_email: user?.email || 'demo@khongtunhi.com',
-            student_name: user?.name || 'Học viên KTN',
+            student_name: user?.name || tr('Học viên KTN', 'KTN Student'),
             class_code: user?.classCode || null,
             course_id: activeCourse.id,
             lesson_num: targetLessonNum,
@@ -983,6 +992,7 @@ export const LearningPage: React.FC = () => {
         fileUrl: primary.fileUrl,
         fileType: primary.mediaType,
         studentNote: params.note,
+        textAnswer: params.textAnswer || undefined,
         submissionMode: 'file',
         attachments: uploadedItems,
       });
@@ -1008,10 +1018,29 @@ export const LearningPage: React.FC = () => {
         queryClient.invalidateQueries({ queryKey: ['ktn-homeworks'] });
         queryClient.invalidateQueries({ queryKey: ['ktn-forum-questions'] });
         queryClient.invalidateQueries({ queryKey: ['ktn-lesson-forum'] });
+        queryClient.invalidateQueries({ queryKey: ['ktn-teacher-forum-inbox'] });
+        queryClient.invalidateQueries({ queryKey: ['ktn-teacher-home-forum-summary'] });
       }
+      const submittedCourseId = String(res?.homework?.course_id || activeCourse.id || '');
+      const submittedLessonNum = Number(res?.homework?.lesson_num || activeLessonNumber || 1);
+      const postedForumQId = String(
+        res?.forumQuestionId ||
+          (res?.homework?.workbook_answers as Record<string, unknown> | undefined)
+            ?._forumQuestionId ||
+          ''
+      ).trim();
+      const isCourseForumSubmission = !submittedCourseId.toUpperCase().startsWith('CLASS_');
+
       addToast({
-        title: tr('Đã nộp bài tập thành công!', 'Homework submitted successfully!'),
-        description: user?.classCode
+        title: isCourseForumSubmission
+          ? tr('Đã nộp bài tập & đăng lên Diễn đàn!', 'Homework submitted & posted to Forum!')
+          : tr('Đã nộp bài tập thành công!', 'Homework submitted successfully!'),
+        description: isCourseForumSubmission
+          ? tr(
+              `Bài làm Bài ${submittedLessonNum} đã lên mục Bài tập trên Diễn đàn để thầy/cô chấm.`,
+              `Your Lesson ${submittedLessonNum} homework is live in the Forum under Homework for teachers to grade.`
+            )
+          : user?.classCode
           ? tr(
               `Bài làm của em đã được lưu và gửi tới giáo viên phụ trách lớp ${user.classCode}.`,
               `Your work has been saved and sent to the teacher of class ${user.classCode}.`
@@ -1022,6 +1051,20 @@ export const LearningPage: React.FC = () => {
             ),
         variant: 'success',
       });
+
+      if (isCourseForumSubmission && !isDemoMode && user?.role === 'student') {
+        setActiveTab('forum');
+        const nextParams = new URLSearchParams(searchParams);
+        nextParams.set('courseId', activeCourse.id);
+        nextParams.set('lesson', String(submittedLessonNum));
+        nextParams.set('tab', 'forum');
+        if (postedForumQId) {
+          nextParams.set('questionId', postedForumQId);
+        }
+        const uId = activeLesson?.unitId || activeLesson?._id || activeLesson?.id || null;
+        if (uId) nextParams.set('unitId', String(uId));
+        setSearchParams(nextParams, { replace: true });
+      }
     },
     onError: (err: Error) => {
       addToast({
@@ -1077,6 +1120,15 @@ export const LearningPage: React.FC = () => {
       }
       return 'error';
     }
+    if (
+      !isDemoMode &&
+      videoDemoScenario === 'live_real' &&
+      unitsQuery.isSuccess &&
+      (!activeLesson ||
+        (!activeLesson.streamUrl && !activeLesson.video && !activeLesson.drmEnabled))
+    ) {
+      return 'unavailable';
+    }
     return null;
   }, [
     videoDemoScenario,
@@ -1087,7 +1139,32 @@ export const LearningPage: React.FC = () => {
     unitsQuery.isLoading,
     unitsQuery.isError,
     unitsQuery.error,
+    unitsQuery.isSuccess,
+    isDemoMode,
+    activeLesson,
   ]);
+
+  const unavailableVideoMessage = useMemo(() => {
+    if (!activeLesson) {
+      return tr(
+        'Khóa học này chưa có video bài giảng nào được đăng tải. Em hãy liên hệ Học vụ để được hỗ trợ nhé.',
+        'This course does not have any published video lessons yet. Please contact academic support.'
+      );
+    }
+    if (
+      (activeLesson.materials?.length || 0) > 0 ||
+      (activeLesson.audioTracks?.length || 0) > 0
+    ) {
+      return tr(
+        'Video bài giảng của bài này đang được Học viện cập nhật. Em vẫn có thể học Giáo trình, nghe Audio và làm Bài tập ở các tab bên dưới!',
+        'The lecture video for this lesson is being updated. You can still use the Textbook, Audio, and Homework tabs below!'
+      );
+    }
+    return tr(
+      'Bài giảng này hiện chưa có video. Em có thể chuyển sang bài kế tiếp hoặc nhắn cho thầy/cô hỗ trợ nhé.',
+      'No video is available for this lesson yet. Please continue to the next lesson or ask your teacher.'
+    );
+  }, [activeLesson, tr]);
 
   const [drmManualRetrying, setDrmManualRetrying] = useState(false);
 
@@ -1153,13 +1230,13 @@ export const LearningPage: React.FC = () => {
   const isCurrentLessonCompleted = Boolean(completedLessons[lessonKey]);
 
   const [lessonNotes, setLessonNotes] = useState<LessonNoteItem[]>(() =>
-    readLessonNotesFromStorage(activeCourse.id, activeLessonNumber)
+    readLessonNotesFromStorage(activeCourse.id, activeLessonNumber, user?.email)
   );
 
   useEffect(() => {
-    setLessonNotes(readLessonNotesFromStorage(activeCourse.id, activeLessonNumber));
+    setLessonNotes(readLessonNotesFromStorage(activeCourse.id, activeLessonNumber, user?.email));
     setNoteDraft('');
-  }, [activeCourse.id, activeLessonNumber]);
+  }, [activeCourse.id, activeLessonNumber, user?.email]);
 
   useEffect(() => {
     setHomeworkVideoExpanded(false);
@@ -1233,7 +1310,7 @@ export const LearningPage: React.FC = () => {
     setLessonNotes(next);
     try {
       localStorage.setItem(
-        getLessonNotesStorageKey(activeCourse.id, activeLessonNumber),
+        getLessonNotesStorageKey(activeCourse.id, activeLessonNumber, user?.email),
         JSON.stringify(next)
       );
     } catch {
@@ -1498,16 +1575,11 @@ export const LearningPage: React.FC = () => {
                           type="button"
                           data-testid={`select-course-${course.id}`}
                           onClick={() => {
-                            const nextTab =
-                              course.id === '6b0300000000000000000003' && activeTab === 'overview'
-                                ? 'homework'
-                                : activeTab;
                             setSelectedCourseId(course.id);
                             setSelectedLessonNum(1);
                             setSelectedUnitId(null);
-                            if (nextTab !== activeTab) setActiveTab(nextTab);
                             setCourseMenuOpen(false);
-                            syncUrlParams(course.id, 1, nextTab, null);
+                            syncUrlParams(course.id, 1, activeTab, null);
                           }}
                           className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-bold transition-colors ${
                             isActiveCourse
@@ -1970,6 +2042,7 @@ export const LearningPage: React.FC = () => {
                   }
                 }}
                 statusOverride={effectivePlayerStatusOverride}
+                unavailableMessage={unavailableVideoMessage}
                 unentitledReason={
                   unitsQuery.error instanceof Error
                     ? unitsQuery.error.message
@@ -2096,10 +2169,11 @@ export const LearningPage: React.FC = () => {
                           {activeLesson.unitType === 'workbook'
                             ? activeLesson.partNumber || tr('SBT', 'WB')
                             : activeLesson.partNumber && String(activeLesson.partNumber).includes('.')
-                            ? tr(
-                                `Bài ${activeLessonNumber} · Phần ${activeLesson.partNumber}`,
-                                `Lesson ${activeLessonNumber} · Part ${activeLesson.partNumber}`
+                            ? tr(`Phần ${activeLesson.partNumber}`, `Part ${activeLesson.partNumber}`)
+                            : new RegExp(`^(?:bài|lesson)\\s*${activeLessonNumber}\\b`, 'i').test(
+                                String(activeLesson.title || '').trim()
                               )
+                            ? `${activeLessonNumber}/${totalCurriculumCount}`
                             : tr(
                                 `Bài ${activeLessonNumber}/${totalCurriculumCount}`,
                                 `Lesson ${activeLessonNumber}/${totalCurriculumCount}`
@@ -2173,12 +2247,7 @@ export const LearningPage: React.FC = () => {
                         className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-100/90 px-3 py-1 text-xs font-bold text-amber-950 transition-colors hover:bg-amber-200"
                       >
                         <FileCheck2 className="h-3.5 w-3.5 text-red-800" />
-                        <span>
-                          {tr(
-                            `Làm bài tập Bài ${activeLessonNumber} →`,
-                            `Practice Lesson ${activeLessonNumber} →`
-                          )}
-                        </span>
+                        <span>{tr('Làm bài tập →', 'Practice →')}</span>
                       </button>
                     ) : (
                       <button
@@ -2324,7 +2393,7 @@ export const LearningPage: React.FC = () => {
                             {tr(`Nhóm lớp ${user.classCode}`, `Class ${user.classCode}`)}
                           </span>
                         </button>
-                      ) : (
+                      ) : activeTab !== 'forum' ? (
                         <button
                           type="button"
                           onClick={() => {
@@ -2341,7 +2410,7 @@ export const LearningPage: React.FC = () => {
                           <MessageSquare className="h-3.5 w-3.5" />
                           <span>{tr('Hỏi GV bài này', 'Ask Teacher')}</span>
                         </button>
-                      )}
+                      ) : null}
                     </div>
                   </div>
                 </div>
@@ -2603,7 +2672,7 @@ export const LearningPage: React.FC = () => {
                                               className="inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-lg border border-red-300 bg-amber-50 px-2.5 py-1.5 text-xs font-extrabold text-red-900 hover:bg-amber-100"
                                             >
                                               <Sparkles className="h-3.5 w-3.5 text-red-800" />
-                                              <span>Mở SGK nghe chỉ từng dòng</span>
+                                              <span>{tr('Mở SGK nghe chỉ từng dòng', 'Open textbook with line-by-line audio')}</span>
                                             </button>
                                           )}
                                         {mat.canDownload === true && (
@@ -2756,7 +2825,7 @@ export const LearningPage: React.FC = () => {
 
                   {/* Tab 4: Hỏi đáp */}
                   {activeTab === 'forum' && (
-                    <div className="mx-auto max-w-5xl rounded-xl border border-stone-200 bg-white p-3.5 shadow-2xs sm:p-4">
+                    <div className="mx-auto max-w-5xl bg-white px-3 py-2 sm:px-5">
                       <LessonForumPanel
                         courseId={activeCourse.id}
                         courseTitle={translateCourseTitle(activeCourse.title, lang)}
@@ -3457,14 +3526,9 @@ export const LearningPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => {
-                            const nextTab =
-                              course.id === '6b0300000000000000000003' && activeTab === 'overview'
-                                ? 'homework'
-                                : activeTab;
                             setSelectedCourseId(course.id);
                             setSelectedLessonNum(1);
-                            if (nextTab !== activeTab) setActiveTab(nextTab);
-                            syncUrlParams(course.id, 1, nextTab);
+                            syncUrlParams(course.id, 1, activeTab);
                           }}
                           className="shrink-0 rounded-lg bg-red-800 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-red-900"
                         >
@@ -3822,9 +3886,50 @@ export const LearningPage: React.FC = () => {
                     data-testid="reg-modal-course-price"
                     className="font-display text-base font-extrabold text-red-800"
                   >
-                    {formatVnd(registerModalCourse.price || 360000)}
+                    {formatVnd(
+                      registerModalCourse.isBundle
+                        ? (registerModalCourse.price || 2990000)
+                        : regDurationPreset === '3m'
+                        ? (registerModalCourse.price || 360000) * 3
+                        : (registerModalCourse.price || 360000)
+                    )}
                   </span>
                 </div>
+
+                {!registerModalCourse.isBundle && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      data-testid="reg-duration-1m"
+                      onClick={() => setRegDurationPreset('1m')}
+                      className={`rounded-xl border px-3 py-2 text-left transition-colors ${
+                        regDurationPreset === '1m'
+                          ? 'border-red-800 bg-red-50 text-red-950'
+                          : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
+                      }`}
+                    >
+                      <p className="font-bold">{tr('Gói 1 tháng', '1 Month')}</p>
+                      <p className="text-[11px] font-extrabold text-red-800">
+                        {formatVnd(registerModalCourse.price || 360000)}
+                      </p>
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="reg-duration-3m"
+                      onClick={() => setRegDurationPreset('3m')}
+                      className={`rounded-xl border px-3 py-2 text-left transition-colors ${
+                        regDurationPreset === '3m'
+                          ? 'border-red-800 bg-red-50 text-red-950'
+                          : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
+                      }`}
+                    >
+                      <p className="font-bold">{tr('Gói 3 tháng', '3 Months')}</p>
+                      <p className="text-[11px] font-extrabold text-red-800">
+                        {formatVnd((registerModalCourse.price || 360000) * 3)}
+                      </p>
+                    </button>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   <div>

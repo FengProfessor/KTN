@@ -966,23 +966,30 @@ describe('C1 & C2 — Class Lifecycle, Auto Chat Group & Safe Soft-Delete UX', (
       '0 học viên'
     );
 
-    // 1. Click Delete on YCT2-04 (has 1 student) -> blocked with reason and transfer button
+    // 1. Click Delete on YCT2-04 (has 1 student) -> shows warning & transfer option, AND allows confirming delete to auto-unassign student
     fireEvent.click(screen.getByTestId('admin-delete-class-btn-YCT2-04'));
     expect(await screen.findByTestId('admin-delete-class-modal')).toBeInTheDocument();
-    const blockedReason = screen.getByTestId('delete-class-blocked-reason');
-    expect(blockedReason.textContent).toContain('YCT2-04');
-    expect(blockedReason.textContent).toContain('1 học viên');
-    expect(blockedReason.textContent).toContain('chuyển');
-    expect(screen.queryByTestId('delete-class-confirm-input')).not.toBeInTheDocument();
+    const studentsWarning = screen.getByTestId('delete-class-students-warning');
+    expect(studentsWarning.textContent).toContain('YCT2-04');
+    expect(studentsWarning.textContent).toContain('1 học viên');
+    expect(studentsWarning.textContent).toContain('tự động gỡ');
     expect(screen.getByTestId('delete-class-transfer-students-btn')).toBeInTheDocument();
+    expect(screen.getByTestId('delete-class-confirm-input')).toBeInTheDocument();
 
-    // Close modal
-    fireEvent.click(screen.getByTestId('cancel-delete-class-btn'));
-    expect(screen.queryByTestId('admin-delete-class-modal')).not.toBeInTheDocument();
+    // Confirm deleting class with active student -> class disappears and student is unassigned
+    fireEvent.change(screen.getByTestId('delete-class-confirm-input'), {
+      target: { value: 'YCT2-04' },
+    });
+    fireEvent.click(screen.getByTestId('confirm-delete-class-btn'));
+    await waitFor(() => {
+      expect(screen.queryByTestId('admin-delete-class-modal')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('admin-class-row-YCT2-04')).not.toBeInTheDocument();
+    });
 
     // 2. Click Delete on YCT3-02 (empty class, 0 students) -> requires typing exact class code
     fireEvent.click(screen.getByTestId('admin-delete-class-btn-YCT3-02'));
     expect(await screen.findByTestId('admin-delete-class-modal')).toBeInTheDocument();
+    expect(screen.queryByTestId('delete-class-students-warning')).not.toBeInTheDocument();
     const confirmInput = screen.getByTestId(
       'delete-class-confirm-input'
     ) as HTMLInputElement;
@@ -1005,20 +1012,20 @@ describe('C1 & C2 — Class Lifecycle, Auto Chat Group & Safe Soft-Delete UX', (
       expect(screen.queryByTestId('admin-class-row-YCT3-02')).not.toBeInTheDocument();
     });
 
-    // Verify YCT3-02 is removed from class filter dropdown and active chat rooms cache
+    // Verify both YCT3-02 and YCT2-04 are removed from class filter dropdown and active chat rooms cache
     const filterSelect = screen.getByTestId('admin-filter-class') as HTMLSelectElement;
     const optionValues = Array.from(filterSelect.options).map((o) => o.value);
     expect(optionValues).not.toContain('YCT3-02');
-    expect(optionValues).toContain('YCT2-04');
+    expect(optionValues).not.toContain('YCT2-04');
 
     const remainingRooms = queryClient.getQueryData<Array<{ roomId: string }>>([
       'chat-rooms',
     ]);
     expect(remainingRooms?.some((r) => r.roomId === 'class:YCT3-02')).toBe(false);
-    expect(remainingRooms?.some((r) => r.roomId === 'class:YCT2-04')).toBe(true);
+    expect(remainingRooms?.some((r) => r.roomId === 'class:YCT2-04')).toBe(false);
   });
 
-  it('C1 & C2 (Live Mode): calls ktnApi.saveClass with mode=create, isNew=true, clientRequestId and handles backend 409 on ktnApi.deleteClass', async () => {
+  it('C1 & C2 (Live Mode): calls ktnApi.saveClass with mode=create, isNew=true, clientRequestId and handles backend errors + Ops Manager deleteClass', async () => {
     useAuthStore.setState({
       user: {
         id: 'admin-qa',
@@ -1070,11 +1077,20 @@ describe('C1 & C2 — Class Lifecycle, Auto Chat Group & Safe Soft-Delete UX', (
       .spyOn(ktnApi, 'deleteClass')
       .mockRejectedValueOnce(
         new KtnApiError({
-          message: 'Lớp HSK2-09 vừa có 2 học viên mới đăng ký, vui lòng chuyển học viên trước khi xóa.',
-          status: 409,
-          code: 'CLASS_HAS_ACTIVE_STUDENTS',
+          message: 'Không thể cập nhật trạng thái lưu trữ lớp học lúc này.',
+          status: 502,
+          code: 'SUPABASE_CLASS_DELETE_FAILED',
         })
-      );
+      )
+      .mockResolvedValueOnce({
+        ok: true,
+        deletedClassId: 'HSK2-09',
+        classCode: 'HSK2-09',
+        active: false,
+        unassignedStudentCount: 2,
+        cancelledProposalCount: 1,
+        message: 'Đã xóa và lưu trữ lớp HSK2-09 an toàn.',
+      });
 
     const queryClient = new QueryClient({
       defaultOptions: {
@@ -1177,7 +1193,7 @@ describe('C1 & C2 — Class Lifecycle, Auto Chat Group & Safe Soft-Delete UX', (
 
     expect(await screen.findByTestId('admin-class-row-HSK2-09')).toBeInTheDocument();
 
-    // Now test backend 409 when clicking delete on HSK2-09
+    // Now test backend error handling when clicking delete on HSK2-09
     fireEvent.click(screen.getByTestId('admin-delete-class-btn-HSK2-09'));
     fireEvent.change(screen.getByTestId('delete-class-confirm-input'), {
       target: { value: 'HSK2-09' },
@@ -1191,14 +1207,116 @@ describe('C1 & C2 — Class Lifecycle, Auto Chat Group & Safe Soft-Delete UX', (
       });
     });
 
-    // Modal switches to blocked state showing the backend 409 message and transfer button
-    expect(await screen.findByTestId('delete-class-blocked-reason')).toBeInTheDocument();
+    // Modal stays open and displays backend error message
+    expect(await screen.findByTestId('delete-class-error')).toBeInTheDocument();
     expect(screen.getByTestId('delete-class-error').textContent).toContain(
-      'chuyển học viên'
+      'Không thể cập nhật trạng thái lưu trữ lớp học lúc này.'
     );
-    expect(screen.getByTestId('delete-class-transfer-students-btn')).toBeInTheDocument();
+
+    // Retry delete -> succeeds and closes modal
+    fireEvent.click(screen.getByTestId('confirm-delete-class-btn'));
+    await waitFor(() => {
+      expect(screen.queryByTestId('admin-delete-class-modal')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('admin-class-row-HSK2-09')).not.toBeInTheDocument();
+    });
 
     saveClassSpy.mockRestore();
+    deleteClassSpy.mockRestore();
+  });
+
+  it('C2 (Ops Manager Live Mode): Ops Manager sees Delete Class button and deletes a class successfully', async () => {
+    useAuthStore.setState({
+      user: {
+        id: 'ops-qa',
+        email: 'vanhanh@khongtunhi.com',
+        name: 'Quản lý Vận hành',
+        role: 'admin',
+        roles: ['admin'],
+        adminTier: 'ops',
+        classCode: null,
+        hasLiveClass: true,
+        hasOnlineCourses: true,
+        onlineCourses: [],
+      },
+    });
+    useUiStore.setState({ isDemoMode: false, toasts: [] });
+
+    const deleteClassSpy = vi.spyOn(ktnApi, 'deleteClass').mockResolvedValueOnce({
+      ok: true,
+      deletedClassId: 'OPS-DEL-01',
+      classCode: 'OPS-DEL-01',
+      active: false,
+      unassignedStudentCount: 1,
+      cancelledProposalCount: 0,
+      message: 'Đã xóa và lưu trữ lớp OPS-DEL-01 an toàn.',
+    });
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+    });
+    queryClient.setQueryData(
+      ['ktn-classes', 'vanhanh@khongtunhi.com', false],
+      [
+        {
+          id: 'OPS-DEL-01',
+          name: 'Lớp Vận Hành Xóa',
+          teacher_code: 'GV-KTN-01',
+          teacher_email: 'gv@khongtunhi.com',
+          teacher_name: 'Cô Giáo',
+          schedule: 'Chưa có lịch học chính thức',
+          total_lessons: 25,
+          current_lesson: 0,
+          active: true,
+          studentCount: 1,
+        },
+      ]
+    );
+    queryClient.setQueryData(['ktn-admin-teachers', 'vanhanh@khongtunhi.com', false], []);
+    queryClient.setQueryData(['ktn-courses-catalog', false], SAMPLE_COURSES);
+    queryClient.setQueryData(
+      [
+        'ktn-admin-students',
+        'search',
+        'vanhanh@khongtunhi.com',
+        false,
+        '',
+        'ALL',
+        'ALL',
+        'ALL',
+        'ALL',
+        0,
+      ],
+      { ok: true, items: [], students: [], totalCount: 0, limit: 20, offset: 0, hasMore: false, nextCursor: null }
+    );
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/admin/classes']}>
+          <Routes>
+            <Route path="/admin" element={<AdminWorkspace />} />
+            <Route path="/admin/:section" element={<AdminWorkspace />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    const delBtn = await screen.findByTestId('admin-delete-class-btn-OPS-DEL-01');
+    fireEvent.click(delBtn);
+
+    expect(await screen.findByTestId('delete-class-students-warning')).toBeInTheDocument();
+    fireEvent.change(screen.getByTestId('delete-class-confirm-input'), {
+      target: { value: 'OPS-DEL-01' },
+    });
+    fireEvent.click(screen.getByTestId('confirm-delete-class-btn'));
+
+    await waitFor(() => {
+      expect(deleteClassSpy).toHaveBeenCalledWith({
+        classCode: 'OPS-DEL-01',
+        confirmClassCode: 'OPS-DEL-01',
+      });
+      expect(screen.queryByTestId('admin-class-row-OPS-DEL-01')).not.toBeInTheDocument();
+    });
+
     deleteClassSpy.mockRestore();
   });
 
@@ -1784,9 +1902,9 @@ describe('C1 & C2 — Class Lifecycle, Auto Chat Group & Safe Soft-Delete UX', (
 
     await waitFor(() => {
       expect(screen.getByTestId('bulk-import-preview-section')).toBeInTheDocument();
-      expect(screen.getByTestId('bulk-preview-class-count')).toHaveTextContent('100 lớp');
-      expect(screen.getByTestId('bulk-preview-teacher-count')).toHaveTextContent('44 GV');
-      expect(screen.getByTestId('bulk-preview-student-count')).toHaveTextContent('303 học viên');
+      expect(screen.getByTestId('bulk-preview-class-count')).toHaveTextContent('11 lớp');
+      expect(screen.getByTestId('bulk-preview-teacher-count')).toHaveTextContent('5 GV');
+      expect(screen.getByTestId('bulk-preview-student-count')).toHaveTextContent('12 học viên');
     });
   });
 });

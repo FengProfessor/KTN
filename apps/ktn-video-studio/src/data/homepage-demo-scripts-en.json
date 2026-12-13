@@ -1,0 +1,276 @@
+{
+  "fps": 30,
+  "tracks": {
+    "web": {
+      "meta": {
+        "id": "web",
+        "lang": "en",
+        "title": "Little Confucius Academy · Web Course Demo",
+        "brand": "Little Confucius Academy",
+        "desktopOutput": "KTN_Xem_Demo_Khoa_Web_May_Tinh_EN.mp4",
+        "mobileOutput": "KTN_Xem_Demo_Khoa_Web_Dien_Thoai_EN.mp4"
+      },
+      "scenes": [
+        {
+          "id": "web_01_intro_en",
+          "part": "intro",
+          "partLabel": "DEMO · WEB COURSE",
+          "kind": "hook_web",
+          "badge": "DEMO · SELF-PACED WEB COURSE",
+          "headlineTop": "Explore the Web Course",
+          "headlineHighlight": "FLEXIBLE STUDY · REAL TEACHER COACHING",
+          "callout": "Full Roadmap Videos · Detailed Exercises · Direct Teacher Grading · Fun Practice Arcade",
+          "clipKey": "web_video_notes",
+          "spoken": "Welcome parents to the complete Web Course experience at Little Confucius Academy! Your child learns flexibly anytime with structured video lessons, detailed exercises, real teacher coaching, and daily practice games.",
+          "subtitle": "Complete Web Course: Structured videos · Detailed exercises · Real teacher coaching · Fun daily practice."
+        },
+        {
+          "id": "hd_02_web_video_en",
+          "part": "main",
+          "partLabel": "PART 1 · WEB COURSE",
+          "kind": "feature",
+          "badge": "PART 1 · SELF-PACED WEB COURSE",
+          "headlineTop": "Full Roadmap Video Lessons",
+          "headlineHighlight": "LEARN ANYTIME · AUTO-SAVED PROGRESS",
+          "callout": "Preschool Mini · Primary YCT · Teens & New HSK 3.0 · Timestamped video notes",
+          "clipKey": "web_video_notes",
+          "spoken": "With the Web Course, your child gets the full lesson roadmap tailored by age, from preschool and primary levels to New HSK certification. Lessons can be rewatched anytime, with automatic progress saving and timestamped notes right inside every video.",
+          "subtitle": "Age-graded roadmap (Mini · YCT · HSK 3.0), auto-saved progress & timestamped video notes."
+        },
+        {
+          "id": "hd_03_web_exercises_en",
+          "part": "main",
+          "partLabel": "PART 1 · WEB COURSE",
+          "kind": "feature",
+          "badge": "PART 1 · SELF-PACED WEB COURSE",
+          "headlineTop": "Curated Workbooks & Exercises",
+          "headlineHighlight": "DETAILED PRACTICE · STANDARD ROADMAP",
+          "callout": "Step-by-step practice with every lesson · Listening, reading & writing mastery",
+          "clipKey": "web_curriculum_exercises",
+          "spoken": "Every lesson comes with carefully written textbooks and detailed practice exercises built around our standard curriculum. Your child does not just watch a screen, they actively practice listening, reading, and answering right on the lesson page to master each step.",
+          "subtitle": "Structured workbooks & detailed exercises following our curriculum — build confidence step by step."
+        },
+        {
+          "id": "hd_04_web_coaching_en",
+          "part": "main",
+          "partLabel": "PART 1 · WEB COURSE",
+          "kind": "coaching",
+          "badge": "PART 1 · SELF-PACED WEB COURSE",
+          "headlineTop": "Pre-Recorded Videos",
+          "headlineHighlight": "WITH REAL TEACHER COACHING",
+          "callout": "Teachers personally grade homework, correct pronunciation & answer every question",
+          "clipKey": "web_teacher_coaching",
+          "spoken": "What truly sets our Web Course apart: even with pre-recorded videos, your child is coached by a real teacher. After each lesson, kids upload notebook photos or voice recordings for direct scoring, personal pronunciation feedback, and instant Q and A replies.",
+          "subtitle": "Pre-recorded videos paired with real teacher coaching: direct grading, voice feedback & Q&A."
+        },
+        {
+          "id": "hd_09_flashcards_en",
+          "part": "practice",
+          "partLabel": "PART 2 · PRACTICE",
+          "kind": "flashcards",
+          "badge": "PART 2 · INCLUDED PRACTICE HUB",
+          "headlineTop": "605 Illustrated Flashcards",
+          "headlineHighlight": "FLIP & LISTEN · STROKE-BY-STROKE WRITING",
+          "callout": "Colorful kid-friendly artwork · Smart review reminders · Guided Chinese stroke order",
+          "clipKey": "flashcards_write",
+          "spoken": "Whether in the Web Course or Live Zoom, your child unlocks six hundred and five colorful flashcards: tap to hear native pronunciation, get smart reminders right before words fade, and practice writing every Chinese stroke step by step on screen.",
+          "subtitle": "605 colorful flashcards · Native pronunciation · Smart memory reminders & stroke-order writing."
+        },
+        {
+          "id": "hd_10_radicals_en",
+          "part": "practice",
+          "partLabel": "PART 2 · PRACTICE",
+          "kind": "radicals",
+          "badge": "PART 2 · INCLUDED PRACTICE HUB",
+          "headlineTop": "214 Visual Chinese Radicals",
+          "headlineHighlight": "SEE PICTURES · COMBINE INTO NEW WORDS",
+          "callout": "Pictographs turn into characters · Color-coded parts · Character Lab & Detective game",
+          "clipKey": "radicals_combine",
+          "spoken": "Children also love the two hundred and fourteen visual radicals library that builds real understanding instead of rote memorization: pictures transform into characters, color highlights each building block, and kids combine two parts to craft new words.",
+          "subtitle": "214 visual radicals: pictograph animations, color breakdown, word building & Radical Detective."
+        },
+        {
+          "id": "hd_11_games_en",
+          "part": "practice",
+          "partLabel": "PART 2 · PRACTICE",
+          "kind": "games",
+          "badge": "PART 2 · INCLUDED PRACTICE HUB",
+          "headlineTop": "Chinese Learning Game Arena",
+          "headlineHighlight": "4 FUN GAMES · TWO-PLAYER WORD BATTLE",
+          "callout": "Memory Flip · 60-Second Blitz · Balloon Pop · Panda-Cheered Zombie Defense",
+          "clipKey": "games_pvp",
+          "spoken": "Just ten minutes a day in our Game Arena makes kids eager to review: Memory Flip, Sixty-Second Blitz, Balloon Pop, Zombie Defense with cheering panda friends, and thrilling two-player word battles.",
+          "subtitle": "4 vocabulary games (Memory Flip · Blitz · Balloon Pop · Zombie Defense) & 2-player Word Battle."
+        },
+        {
+          "id": "hd_12_leaderboard_en",
+          "part": "practice",
+          "partLabel": "PART 2 · PRACTICE",
+          "kind": "leaderboard",
+          "badge": "PART 2 · INCLUDED PRACTICE HUB",
+          "headlineTop": "Friendly Class Motivation",
+          "headlineHighlight": "WEEKLY LEADERBOARD · CLASS CUP TROPHY",
+          "callout": "Every practice round earns points that build lasting daily study habits",
+          "clipKey": "leaderboard",
+          "spoken": "Every flashcard session and game match earns points for the weekly and monthly Leaderboards, letting classmates cheer each other on for the Class Cup and stay excited about learning Chinese every day.",
+          "subtitle": "Earn points every session to climb Weekly Leaderboards and compete together for the Class Cup."
+        },
+        {
+          "id": "web_09_outro_en",
+          "part": "outro",
+          "partLabel": "READY FOR WEB COURSE",
+          "kind": "outro_web",
+          "badge": "READY FOR WEB COURSE",
+          "headlineTop": "Flexible Study at Home",
+          "headlineHighlight": "CARING TEACHER GUIDANCE EVERY STEP",
+          "callout": "Explore our structured Web Course — or switch to the Live Zoom tab above",
+          "clipKey": "web_video_notes",
+          "spoken": "With the Web Course, your child studies at home on your schedule while still following a proven curriculum, dedicated teacher grading, and fun word games. Tap Book Free Trial or Chat for Advice below so our teachers can match the right path for your child!",
+          "subtitle": "Tap Book Free Trial or Chat for Advice below to pick the right Web Course roadmap!"
+        }
+      ]
+    },
+    "zoom": {
+      "meta": {
+        "id": "zoom",
+        "lang": "en",
+        "title": "Little Confucius Academy · Live Zoom Demo",
+        "brand": "Little Confucius Academy",
+        "desktopOutput": "KTN_Xem_Demo_Lop_Zoom_May_Tinh_EN.mp4",
+        "mobileOutput": "KTN_Xem_Demo_Lop_Zoom_Dien_Thoai_EN.mp4"
+      },
+      "scenes": [
+        {
+          "id": "zoom_01_intro_en",
+          "part": "intro",
+          "partLabel": "DEMO · LIVE ZOOM",
+          "kind": "hook_zoom",
+          "badge": "DEMO · LIVE ZOOM CLASSES",
+          "headlineTop": "Explore Live Zoom Classes",
+          "headlineHighlight": "IN-PERSON QUALITY · PARENT PORTAL TRACKING",
+          "callout": "Small 4–8 Groups or 1-on-1 · Quality Tracking · Focused Class Chat · 4 Smart Alerts · Practice Hub",
+          "clipKey": "schedule_zoom",
+          "spoken": "Welcome parents to the complete Live Zoom experience at Little Confucius Academy! Experience close teacher coaching just like an in-person classroom, complete with quality tracking, a focused class chat, four clear notification alerts, and the full practice hub.",
+          "subtitle": "Complete Live Zoom: In-person coaching · Parent Portal · Focused class chat · Full Practice Hub."
+        },
+        {
+          "id": "hd_05_zoom_quality_en",
+          "part": "main",
+          "partLabel": "PART 1 · LIVE ZOOM",
+          "kind": "zoom_live",
+          "badge": "PART 1 · LIVE ZOOM CLASSES",
+          "headlineTop": "Attentive Live Zoom Coaching",
+          "headlineHighlight": "JUST LIKE AN IN-PERSON CLASSROOM",
+          "callout": "Small 4–8 Groups or 1-on-1 · Live pronunciation correction · One-tap class entry",
+          "clipKey": "schedule_zoom",
+          "spoken": "In our small four-to-eight student Zoom classes or one-on-one sessions, teaching quality feels just like being in a real classroom. Teachers watch mouth shapes, correct every tone live, and keep kids engaged throughout class, while our streamlined schedule lets your child enter the room in a single tap.",
+          "subtitle": "Live Zoom coaching with in-person attention · Streamlined schedule so kids join effortlessly."
+        },
+        {
+          "id": "hd_06_zoom_quality_check_en",
+          "part": "main",
+          "partLabel": "PART 1 · LIVE ZOOM",
+          "kind": "feature",
+          "badge": "PART 1 · LIVE ZOOM CLASSES",
+          "headlineTop": "Parent Portal Quality Tracking",
+          "headlineHighlight": "CHECK ATTENDANCE & HOMEWORK QUALITY",
+          "callout": "Clear overview of class participation, pending homework & personal teacher notes",
+          "clipKey": "zoom_quality_classbook",
+          "spoken": "Alongside every live lesson is our quality tracking system for attendance and homework. Even busy parents can immediately see whether their child attended each session, which assignments are due or need fixing, plus detailed scores and notes from the teacher.",
+          "subtitle": "Quality tracking system for attendance & homework: participation, corrections & teacher reviews."
+        },
+        {
+          "id": "hd_07_zoom_chat_en",
+          "part": "main",
+          "partLabel": "PART 1 · LIVE ZOOM",
+          "kind": "feature",
+          "badge": "PART 1 · LIVE ZOOM CLASSES",
+          "headlineTop": "Focused Class Study Chat",
+          "headlineHighlight": "NO DISTRACTIONS LIKE FACEBOOK OR ZALO",
+          "callout": "Dedicated classroom space · Class schedules & reminders stay pinned on top",
+          "clipKey": "zoom_focused_chat",
+          "spoken": "Each class has its own focused chat room so parents and children stay connected with their teacher without getting distracted or losing messages in noisy Facebook or Zalo feeds. Schedules and weekly notes stay pinned at the top, and sharing notebook photos or voice clips takes seconds.",
+          "subtitle": "Dedicated class chat free of social distractions · Pinned class schedules & teacher notes."
+        },
+        {
+          "id": "hd_08_notifications_en",
+          "part": "main",
+          "partLabel": "PART 1 · LIVE ZOOM",
+          "kind": "notifications_4",
+          "badge": "PART 1 · LIVE ZOOM CLASSES",
+          "headlineTop": "Smart Parent Alerts",
+          "headlineHighlight": "ALL 4 IMPORTANT NOTIFICATION GROUPS",
+          "callout": "Class reminders · Homework & grades · Class messages & Q&A · Schedules & tuition",
+          "clipKey": "notifications_4types",
+          "spoken": "Once set up on desktop or mobile, our portal delivers four clear alert categories automatically: thirty-minute class reminders and schedule updates; new homework, deadlines, and teacher grades; class messages and Q and A replies; plus transparent academic and tuition notices.",
+          "subtitle": "4 alert groups: Class reminders (30m prior) · Homework & grades · Chat & Q&A · Tuition notices."
+        },
+        {
+          "id": "hd_09_flashcards_en",
+          "part": "practice",
+          "partLabel": "PART 2 · PRACTICE",
+          "kind": "flashcards",
+          "badge": "PART 2 · INCLUDED PRACTICE HUB",
+          "headlineTop": "605 Illustrated Flashcards",
+          "headlineHighlight": "FLIP & LISTEN · STROKE-BY-STROKE WRITING",
+          "callout": "Colorful kid-friendly artwork · Smart review reminders · Guided Chinese stroke order",
+          "clipKey": "flashcards_write",
+          "spoken": "Whether in the Web Course or Live Zoom, your child unlocks six hundred and five colorful flashcards: tap to hear native pronunciation, get smart reminders right before words fade, and practice writing every Chinese stroke step by step on screen.",
+          "subtitle": "605 colorful flashcards · Native pronunciation · Smart memory reminders & stroke-order writing."
+        },
+        {
+          "id": "hd_10_radicals_en",
+          "part": "practice",
+          "partLabel": "PART 2 · PRACTICE",
+          "kind": "radicals",
+          "badge": "PART 2 · INCLUDED PRACTICE HUB",
+          "headlineTop": "214 Visual Chinese Radicals",
+          "headlineHighlight": "SEE PICTURES · COMBINE INTO NEW WORDS",
+          "callout": "Pictographs turn into characters · Color-coded parts · Character Lab & Detective game",
+          "clipKey": "radicals_combine",
+          "spoken": "Children also love the two hundred and fourteen visual radicals library that builds real understanding instead of rote memorization: pictures transform into characters, color highlights each building block, and kids combine two parts to craft new words.",
+          "subtitle": "214 visual radicals: pictograph animations, color breakdown, word building & Radical Detective."
+        },
+        {
+          "id": "hd_11_games_en",
+          "part": "practice",
+          "partLabel": "PART 2 · PRACTICE",
+          "kind": "games",
+          "badge": "PART 2 · INCLUDED PRACTICE HUB",
+          "headlineTop": "Chinese Learning Game Arena",
+          "headlineHighlight": "4 FUN GAMES · TWO-PLAYER WORD BATTLE",
+          "callout": "Memory Flip · 60-Second Blitz · Balloon Pop · Panda-Cheered Zombie Defense",
+          "clipKey": "games_pvp",
+          "spoken": "Just ten minutes a day in our Game Arena makes kids eager to review: Memory Flip, Sixty-Second Blitz, Balloon Pop, Zombie Defense with cheering panda friends, and thrilling two-player word battles.",
+          "subtitle": "4 vocabulary games (Memory Flip · Blitz · Balloon Pop · Zombie Defense) & 2-player Word Battle."
+        },
+        {
+          "id": "hd_12_leaderboard_en",
+          "part": "practice",
+          "partLabel": "PART 2 · PRACTICE",
+          "kind": "leaderboard",
+          "badge": "PART 2 · INCLUDED PRACTICE HUB",
+          "headlineTop": "Friendly Class Motivation",
+          "headlineHighlight": "WEEKLY LEADERBOARD · CLASS CUP TROPHY",
+          "callout": "Every practice round earns points that build lasting daily study habits",
+          "clipKey": "leaderboard",
+          "spoken": "Every flashcard session and game match earns points for the weekly and monthly Leaderboards, letting classmates cheer each other on for the Class Cup and stay excited about learning Chinese every day.",
+          "subtitle": "Earn points every session to climb Weekly Leaderboards and compete together for the Class Cup."
+        },
+        {
+          "id": "zoom_10_outro_en",
+          "part": "outro",
+          "partLabel": "READY FOR LIVE ZOOM",
+          "kind": "outro_zoom",
+          "badge": "READY FOR LIVE ZOOM",
+          "headlineTop": "Close Guidance Every Session",
+          "headlineHighlight": "FREE LIVE TRIAL CLASS WITH OUR TEACHER",
+          "callout": "Try a real small-group or 1-on-1 Live Zoom lesson before enrolling",
+          "clipKey": "schedule_zoom",
+          "spoken": "With Live Zoom classes at Little Confucius Academy, teachers guide your child's pronunciation live in every session while parents stay updated daily through the Portal and focused class chat. Tap Book Free Trial or Chat for Advice below to schedule your child's complimentary session!",
+          "subtitle": "Tap Book Free Trial or Chat for Advice below to schedule a complimentary Live Zoom session!"
+        }
+      ]
+    }
+  }
+}

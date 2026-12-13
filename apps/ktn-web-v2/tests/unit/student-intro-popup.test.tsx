@@ -286,4 +286,46 @@ describe('Student Intro Watch-Once Pop-up (Desktop 16:9 & Mobile 9:16)', () => {
     fireEvent.click(ackBtn);
     expect(onAck).toHaveBeenCalledWith('desktop');
   });
+
+  it('5. Resolves English intro video URLs cleanly when app language is EN (and falls back on local vs CloudFront)', async () => {
+    useAuthStore.setState({ user: DEMO_USERS.student_both, isRestoring: false });
+    useUiStore.setState({ isDemoMode: false, lang: 'en' });
+    mockViewportWidth(1440);
+
+    const deskRender = render(
+      <QueryClientProvider client={makeQueryClient()}>
+        <MemoryRouter initialEntries={['/']}>
+          <Routes>
+            <Route element={<AppShell />}>
+              <Route path="*" element={<div>Student Home</div>} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    const deskVideo = await screen.findByTestId('student-intro-video-element');
+    expect(deskVideo).toHaveAttribute('data-variant', 'desktop');
+    expect(deskVideo).toHaveAttribute('data-lang', 'en');
+    expect(deskVideo.getAttribute('src')).toContain('student-intro-desktop-en.mp4');
+    deskRender.unmount();
+
+    mockViewportWidth(390);
+    render(
+      <QueryClientProvider client={makeQueryClient()}>
+        <MemoryRouter initialEntries={['/']}>
+          <Routes>
+            <Route element={<AppShell />}>
+              <Route path="*" element={<div>Student Home</div>} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    const mobVideo = await screen.findByTestId('student-intro-video-element');
+    expect(mobVideo).toHaveAttribute('data-variant', 'mobile');
+    expect(mobVideo).toHaveAttribute('data-lang', 'en');
+    expect(mobVideo.getAttribute('src')).toContain('student-intro-mobile-en.mp4');
+  });
 });

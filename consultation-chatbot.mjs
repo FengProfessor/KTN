@@ -63,6 +63,9 @@ const UNDERAGE_SELF_BUY_RE =
 const EXPLICIT_HUMAN_RE =
   uRegex('gặp\\s+(?:người|tư\\s*vấn|quản\\s*lý|cô\\s*tư\\s*vấn)|nhân\\s*viên|tư\\s*vấn\\s*viên|người\\s*thật|hẹn\\s*gọi\\s*lại|gọi\\s*lại');
 
+const EXPLICIT_HUMAN_EN_RE =
+  /\b(?:talk\s+to\s+(?:an?\s+)?(?:human|advisor|agent|staff|counselor)|chat\s+with\s+(?:an?\s+)?(?:advisor|human|staff)|live\s+advisor|human\s+advisor|request\s+a\s+callback|call\s+me\s+back)\b/i;
+
 const COMPLAINT_OR_REFUND_RE =
   uRegex('khiếu\\s*nại|khieu\\s*nai|phản\\s*ánh|phan\\s*anh|lừa\\s*đảo|lua\\s*dao|bức\\s*mình|buc\\s*minh|chất\\s*lượng\\s*tệ|chat\\s*luong\\s*te|hoàn\\s*tiền|hoan\\s*tien|trả\\s*lại\\s*tiền|tra\\s*lai\\s*tien|đòi\\s*lại\\s*tiền|doi\\s*lai\\s*tien|hủy\\s*đơn\\s*hoàn|huy\\s*don\\s*hoan|refund');
 
@@ -89,7 +92,8 @@ const DIRECT_CHECKOUT_REQUEST_RE =
 const NON_CHECKOUT_QUESTION_RE =
   /(?:duoc\s+khong|the\s+nao|nhu\s+nao|ra\s+sao|bao\s+lau|huong\s+dan|hoi\s+truoc|hoi\s+them|nho\s+chuyen|lo\s+chuyen|chua\s+mua|thang\s+sau|de\s+sau|suy\s+nghi|khong\s+chot|chua\s+chot|nham|thieu|thua|2\s+lan|hai\s+lan|chua\s+mo|bi\s+tru)/iu;
 
-function shouldTriggerExplicitHumanHandoff(rawText, text) {
+function shouldTriggerExplicitHumanHandoff(rawText, text, isEn = false) {
+  if (isEn && EXPLICIT_HUMAN_EN_RE.test(text)) return true;
   if (!matchesPattern(EXPLICIT_HUMAN_RE, rawText, text)) return false;
   const norm = normalizeText(text);
   if (
@@ -152,6 +156,14 @@ export const ROOT_QUICK_REPLIES = [
   { id: 'MENU_HANDOFF', label: 'Gặp tư vấn viên', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' }
 ];
 
+export const ROOT_QUICK_REPLIES_EN = [
+  { id: 'MENU_FAQ', label: 'Choose a course', payload: 'MENU_FAQ', action: 'MENU_FAQ' },
+  { id: 'MENU_FAQ_TUITION', label: 'Tuition & plans', payload: 'Tuition & plans', action: 'MENU_FAQ' },
+  { id: 'MENU_PAYMENT', label: 'Bank transfer guide', payload: 'MENU_PAYMENT', action: 'MENU_PAYMENT' },
+  { id: 'MENU_NEED_PHONE', label: 'Leave inquiry & phone', payload: 'MENU_NEED_PHONE', action: 'MENU_NEED_PHONE' },
+  { id: 'MENU_HANDOFF', label: 'Talk to an advisor', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' }
+];
+
 export const FAQ_QUICK_REPLIES = [
   { id: 'FAQ_KIDS', label: 'Lộ trình trẻ em (4–15 tuổi)', payload: 'Lộ trình trẻ em (4–15 tuổi)', action: 'MENU_FAQ' },
   { id: 'FAQ_ADULT', label: 'Tiếng Trung người đi làm 1:1', payload: 'Tiếng Trung người đi làm 1:1', action: 'MENU_FAQ' },
@@ -160,9 +172,22 @@ export const FAQ_QUICK_REPLIES = [
   { id: 'MENU_ROOT', label: 'Menu chính', payload: 'MENU_ROOT', action: 'MENU_ROOT' }
 ];
 
+export const FAQ_QUICK_REPLIES_EN = [
+  { id: 'FAQ_KIDS', label: 'Kids roadmap (ages 5–18)', payload: 'Kids roadmap (ages 5–18)', action: 'MENU_FAQ' },
+  { id: 'FAQ_ADULT', label: 'Working adults 1:1', payload: 'Working adults 1:1', action: 'MENU_FAQ' },
+  { id: 'FAQ_FORMAT', label: 'Study format & devices', payload: 'Study format & devices', action: 'MENU_FAQ' },
+  { id: 'FAQ_EXAM', label: 'HSK / YCT exams', payload: 'HSK / YCT exams', action: 'MENU_FAQ' },
+  { id: 'MENU_ROOT', label: 'Main menu', payload: 'MENU_ROOT', action: 'MENU_ROOT' }
+];
+
 export const NEED_PHONE_QUICK_REPLIES = [
   { id: 'MENU_HANDOFF', label: 'Gặp tư vấn viên', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' },
   { id: 'MENU_ROOT', label: 'Menu chính', payload: 'MENU_ROOT', action: 'MENU_ROOT' }
+];
+
+export const NEED_PHONE_QUICK_REPLIES_EN = [
+  { id: 'MENU_HANDOFF', label: 'Talk to an advisor', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' },
+  { id: 'MENU_ROOT', label: 'Main menu', payload: 'MENU_ROOT', action: 'MENU_ROOT' }
 ];
 
 export const PAYMENT_QUICK_REPLIES = [
@@ -171,10 +196,22 @@ export const PAYMENT_QUICK_REPLIES = [
   { id: 'MENU_ROOT', label: 'Menu chính', payload: 'MENU_ROOT', action: 'MENU_ROOT' }
 ];
 
+export const PAYMENT_QUICK_REPLIES_EN = [
+  { id: 'FLOW_PRE_CHECKOUT', label: 'Enroll in a course (Get QR)', payload: 'Enroll in a course', action: 'FLOW_PRE_CHECKOUT' },
+  { id: 'MENU_HANDOFF', label: 'Chat with an advisor', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' },
+  { id: 'MENU_ROOT', label: 'Main menu', payload: 'MENU_ROOT', action: 'MENU_ROOT' }
+];
+
 export const PRE_CHECKOUT_QUICK_REPLIES = [
   { id: 'MENU_HANDOFF', label: 'Trò chuyện với tư vấn viên trước', payload: 'Trò chuyện với tư vấn viên trước', action: 'MENU_HANDOFF' },
   { id: 'OPEN_ORDER_FORM', label: 'Đã rõ · Gửi mã QR chuyển khoản', payload: 'OPEN_ORDER_FORM', action: 'OPEN_ORDER_FORM' },
   { id: 'FLOW_MORE_QUESTIONS', label: 'Mình còn thắc mắc thêm', payload: 'Mình còn thắc mắc thêm', action: 'FLOW_MORE_QUESTIONS' }
+];
+
+export const PRE_CHECKOUT_QUICK_REPLIES_EN = [
+  { id: 'MENU_HANDOFF', label: 'Chat with an advisor first', payload: 'Chat with an advisor first', action: 'MENU_HANDOFF' },
+  { id: 'OPEN_ORDER_FORM', label: 'Ready · Send bank transfer QR', payload: 'OPEN_ORDER_FORM', action: 'OPEN_ORDER_FORM' },
+  { id: 'FLOW_MORE_QUESTIONS', label: 'I have more questions', payload: 'I have more questions', action: 'FLOW_MORE_QUESTIONS' }
 ];
 
 export const LAZY_MORE_QUESTIONS_REPLIES = [
@@ -186,8 +223,20 @@ export const LAZY_MORE_QUESTIONS_REPLIES = [
   { id: 'MENU_HANDOFF', label: 'Trò chuyện với tư vấn viên', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' }
 ];
 
+export const LAZY_MORE_QUESTIONS_REPLIES_EN = [
+  { id: 'LAZY_WEB_VS_ZOOM', label: 'Compare Web 360K & Zoom', payload: 'How is the 360,000 VND/month Web course different from live Zoom classes?' },
+  { id: 'LAZY_SHY_KID', label: 'Shy or easily distracted child', payload: 'If my child is shy or loses focus easily, should we choose Web or Live Zoom?' },
+  { id: 'LAZY_TEST_200K', label: 'Learned elsewhere before', payload: 'My child studied Chinese elsewhere before — do we need a placement test?' },
+  { id: 'LAZY_TWO_KIDS', label: '2 children / 0 VND free trial', payload: 'We have two children of different ages and want a 0 VND free trial — how does it work?' },
+  { id: 'LAZY_POLICY', label: 'Sick leave / Switch plan / Overseas', payload: 'What is the policy for sick-leave make-up classes, switching courses, or studying abroad?' },
+  { id: 'MENU_HANDOFF', label: 'Chat with an advisor', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' }
+];
+
 export const PRE_CHECKOUT_CONFIRM_MESSAGE =
   'Dạ trước khi chuyển khoản đăng ký, anh/chị muốn trò chuyện trực tiếp thêm với tư vấn viên trước khi chuyển khoản, hay anh/chị đã rõ và không còn câu hỏi gì nữa để em gửi mã QR chuyển khoản và đăng ký khóa học tự động luôn ạ?';
+
+export const PRE_CHECKOUT_CONFIRM_MESSAGE_EN =
+  'Before proceeding with bank transfer, would you like to chat with a Little Kongzi Academy advisor first, or are you ready for me to generate your automatic bank transfer QR and enrollment form?';
 
 export const DEFAULT_BOT_FLOW = {
   welcome_message:
@@ -276,6 +325,93 @@ export const DEFAULT_BOT_FLOW = {
     label: 'Học thử Zoom 0đ cùng cô (Trực tiếp online)',
     reply:
       'Lớp Zoom có giáo viên tương tác 2 chiều, khuyến khích nói, nhắc nhở tập trung và sửa phát âm trực tiếp theo ca cố định. KTN hỗ trợ 1 buổi học thử 0đ (kèm đánh giá phát âm/năng khiếu miễn phí) cho bé mới bắt đầu. Anh/chị bấm nút bên dưới để nối tư vấn viên xếp lịch học thử ngay trên Web ạ.'
+  }
+};
+
+export const DEFAULT_BOT_FLOW_EN = {
+  welcome_message:
+    'Hello! I am the Little Kongzi Academy (KTN) Advisor & Support Assistant. Would you like help choosing a Chinese course or support with schedules, leave/make-up classes, or tuition?',
+  root_buttons: {
+    kids: 'Kids Courses (Ages 5–18)',
+    giasu: '1:1 K-12 Tutoring (VN track)',
+    adult: 'Chinese for Working Adults 1:1',
+    support: 'Student Support (Schedule · Leave · Tuition)',
+    trial: 'Free Trial & Study Format',
+    handoff: 'Chat directly with an advisor'
+  },
+  support_intro:
+    'We are ready to help current KTN students and parents! Choose "Verify Phone" to look up your class schedule or enrollment, or choose "Support Ticket" for leave, make-up class, hold, tuition, or technical help.',
+  giasu_intro:
+    'Our 1:1 K-12 academic tutoring program (Grades 1–12 in Hanoi & online) is currently delivered in Vietnamese. Would you like to connect with an advisor for details or check Chinese courses instead?',
+  giasu_branches: {
+    cap1: {
+      label: 'Primary (Grades 1–5 · VN track)',
+      reply: '1:1 Primary Tutoring (Grades 1–5) is delivered in Vietnamese (115,000–250,000 VND/session, free 45–60 min trial). Please chat with an advisor if you need bilingual coordination.'
+    },
+    cap2: {
+      label: 'Middle School (Grades 6–9 · VN track)',
+      reply: '1:1 Middle School Tutoring (Grades 6–9) is delivered in Vietnamese (125,000–280,000 VND/session, free 45–60 min trial). Please chat with an advisor for schedule details.'
+    },
+    cap3: {
+      label: 'High School (Grades 10–12 · VN track)',
+      reply: '1:1 High School Tutoring (Grades 10–12) is delivered in Vietnamese (135,000–320,000 VND/session, free 45–60 min trial). Please chat with an advisor for schedule details.'
+    }
+  },
+  kids_intro:
+    'KTN tailors learning tracks by age (5–6: Mini Track · 7–11: Track 1 · 12–18: HSK Mini; 4-year-olds start when ready for structured classes). Which age group is your child in?',
+  kids_branches: {
+    age_4_6: {
+      label: 'Ages 5–6 (Preschool · Mini Track)',
+      reply:
+        'For beginners aged 5–6, KTN recommends the Mini Track (listening, speaking, natural reflexes):\n• Self-Paced Web Portal: 360,000 VND/month (3-month bundle 1,080,000 VND) with guided video lessons, textbooks, and teacher feedback on submitted homework.\n• Live Zoom Class with Teacher (real-time pronunciation correction & 2-way interaction): 2,500,000 VND/3 months (split into 2 payments: 1,500,000 VND + 1,000,000 VND) · VIP Mini: 4,500,000 VND/3 months (2,500,000 VND + 2,000,000 VND).\n• Note: 4-year-olds are not yet eligible for regular enrollment — share your child\'s age and we will advise the best start timing.',
+      course_id: '65e7636a0a1b61000825c2ef'
+    },
+    age_7_11: {
+      label: 'Ages 7–11 (Primary · Track 1)',
+      reply:
+        'For primary students aged 7+ starting out, KTN recommends Track 1 (standard Pinyin foundation, conversational reflexes, and Hanzi introduction):\n• Self-Paced Web Portal: 360,000 VND/month (3-month bundle 1,080,000 VND) with textbooks, materials, and teacher-graded portal assignments.\n• Live Zoom Class with Teacher: 2,900,000 VND/3 months (split into 2 payments: 1,500,000 VND + 1,400,000 VND), or VIP Track 1: 5,000,000 VND/3 months (2,500,000 VND + 2,500,000 VND). For returning learners, a placement check (200,000 VND) is available.',
+      course_id: '65e769bd637339000870618f'
+    },
+    age_12_15: {
+      label: 'Ages 12–18 (Middle/High · HSK Mini)',
+      reply:
+        'For students aged 12–18 starting out, KTN recommends HSK Mini / HSK Intro (systematic Pinyin, vocabulary, conversational grammar & HSK exam prep):\n• Self-Paced Web Portal: 360,000 VND/month (3-month bundle 1,080,000 VND) with teacher-graded homework.\n• Live Zoom Class (90 min/session, 6–8 students): 5,000,000 VND/40 sessions (split into 2 payments: 2,500,000 VND + 2,500,000 VND).',
+      course_id: 'HSK_MINI'
+    }
+  },
+  adult_intro:
+    'KTN advises working adults directly online for 1:1 coaching (evening/weekend schedules) or self-paced New HSK (3.0) courses. Which goal fits you best?',
+  adult_branches: {
+    office: {
+      label: 'Office Communication · Basic 963K VND',
+      reply:
+        '• Basic 1:1 Plan (963,000 VND/month · 8 sessions/month): ideal for beginners or learners rebuilding pronunciation, Pinyin, and workplace communication.\n• Includes a 1:1 live trial with a teacher before finalizing your schedule. Click "Chat with advisor to book 1:1" below so we can check available evening/weekend slots.',
+      course_id: ''
+    },
+    trade: {
+      label: 'Sourcing & Business Negotiation (1,500K VND)',
+      reply:
+        '• Intensive 1:1 Plan (1,500,000 VND/month · 8 sessions/month): focused on supplier communication, factory quotes, sourcing terms, and business meetings.\n• Click "Chat with advisor to book 1:1" so our team can match an available time slot with your schedule.',
+      course_id: ''
+    },
+    hsk: {
+      label: 'Self-Paced Foundation / New HSK 3.0',
+      reply:
+        'If you prefer flexible self-study on phone or laptop before starting 1:1 coaching, the Standard New HSK (3.0) Video Course builds vocabulary, pronunciation, and sentence structure (Web plan 360,000 VND/month · 3-month bundle 1,080,000 VND).',
+      course_id: '6adadba969897b0002482ca5'
+    }
+  },
+  trial_intro:
+    'KTN offers 2 Chinese learning formats: Self-Paced Web Portal (360,000 VND/month · 3-month bundle 1,080,000 VND) and scheduled Live Zoom classes with teachers. Which option would you like to explore?',
+  trial_video: {
+    label: 'Self-Paced Web Portal (360K VND/mo)',
+    reply:
+      'The Self-Paced Web Portal works anytime on phone, iPad, or computer with video lessons, digital textbooks, and portal homework reviewed by teachers (360,000 VND/month or 1,080,000 VND/3 months). If your child needs real-time pronunciation correction and live teacher prompts, Live Zoom is recommended.'
+  },
+  trial_live: {
+    label: '0 VND Live Zoom Trial with Teacher',
+    reply:
+      'Live Zoom classes offer 2-way teacher interaction, speaking encouragement, focus guidance, and real-time pronunciation coaching. KTN offers 1 free trial session (0 VND, including pronunciation assessment) for new young learners. Click below to chat with an advisor and book a slot.'
   }
 };
 
@@ -372,8 +508,9 @@ export function normalizeBotFlow(raw) {
   };
 }
 
-export function flowButtonsForState(flowStep = 'FLOW_START', rawBotFlow) {
-  const bf = normalizeBotFlow(rawBotFlow);
+export function flowButtonsForState(flowStep = 'FLOW_START', rawBotFlow, lang = 'vi') {
+  const isEn = String(lang || '').toLowerCase() === 'en';
+  const bf = isEn ? DEFAULT_BOT_FLOW_EN : normalizeBotFlow(rawBotFlow);
   const btn = (id, label) => ({ id, label, payload: label, action: id });
 
   switch (flowStep) {
@@ -382,98 +519,101 @@ export function flowButtonsForState(flowStep = 'FLOW_START', rawBotFlow) {
         btn('FLOW_KIDS_4_6', bf.kids_branches.age_4_6.label),
         btn('FLOW_KIDS_7_11', bf.kids_branches.age_7_11.label),
         btn('FLOW_KIDS_12_15', bf.kids_branches.age_12_15.label),
-        { id: 'FLOW_START', label: '← Menu đầu', payload: 'Menu đầu', action: 'FLOW_START' }
+        { id: 'FLOW_START', label: isEn ? '← Main Menu' : '← Menu đầu', payload: isEn ? 'Main Menu' : 'Menu đầu', action: 'FLOW_START' }
       ];
     case 'FLOW_KIDS_4_6':
     case 'FLOW_KIDS_7_11':
     case 'FLOW_KIDS_12_15':
       return [
-        { id: 'FLOW_PRE_CHECKOUT', label: 'Đăng ký khóa học (Nhận mã QR)', payload: 'Đăng ký khóa học', action: 'FLOW_PRE_CHECKOUT' },
-        { id: 'LAZY_WEB_VS_ZOOM', label: 'So sánh Web 360k & Zoom', payload: 'Web 360k khác gì lớp Zoom trực tiếp vậy em?' },
-        { id: 'MENU_HANDOFF', label: 'Chat trực tiếp với tư vấn viên', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' },
-        { id: 'FLOW_KIDS', label: '← Chọn độ tuổi khác', payload: 'Chọn độ tuổi khác', action: 'FLOW_KIDS' }
+        { id: 'FLOW_PRE_CHECKOUT', label: isEn ? 'Enroll in course (Get QR)' : 'Đăng ký khóa học (Nhận mã QR)', payload: isEn ? 'Enroll in course' : 'Đăng ký khóa học', action: 'FLOW_PRE_CHECKOUT' },
+        { id: 'LAZY_WEB_VS_ZOOM', label: isEn ? 'Compare Web 360K & Zoom' : 'So sánh Web 360k & Zoom', payload: isEn ? 'How is the 360,000 VND/month Web course different from live Zoom classes?' : 'Web 360k khác gì lớp Zoom trực tiếp vậy em?' },
+        { id: 'MENU_HANDOFF', label: isEn ? 'Chat with an advisor' : 'Chat trực tiếp với tư vấn viên', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' },
+        { id: 'FLOW_KIDS', label: isEn ? '← Choose another age group' : '← Chọn độ tuổi khác', payload: isEn ? 'Choose another age group' : 'Chọn độ tuổi khác', action: 'FLOW_KIDS' }
       ];
     case 'FLOW_ADULT':
       return [
         btn('FLOW_ADULT_OFFICE', bf.adult_branches.office.label),
         btn('FLOW_ADULT_TRADE', bf.adult_branches.trade.label),
         btn('FLOW_ADULT_HSK', bf.adult_branches.hsk.label),
-        { id: 'FLOW_START', label: '← Menu đầu', payload: 'Menu đầu', action: 'FLOW_START' }
+        { id: 'FLOW_START', label: isEn ? '← Main Menu' : '← Menu đầu', payload: isEn ? 'Main Menu' : 'Menu đầu', action: 'FLOW_START' }
       ];
     case 'FLOW_ADULT_OFFICE':
     case 'FLOW_ADULT_TRADE':
       return [
-        { id: 'MENU_HANDOFF', label: 'Chat với tư vấn viên xếp lịch 1:1', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' },
-        { id: 'FLOW_PRE_CHECKOUT', label: 'Đăng ký khóa Video (Nhận mã QR)', payload: 'Đăng ký khóa học', action: 'FLOW_PRE_CHECKOUT' },
-        { id: 'FLOW_ADULT', label: '← Xem mục tiêu khác', payload: 'Xem mục tiêu khác', action: 'FLOW_ADULT' }
+        { id: 'MENU_HANDOFF', label: isEn ? 'Chat with advisor to book 1:1' : 'Chat với tư vấn viên xếp lịch 1:1', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' },
+        { id: 'FLOW_PRE_CHECKOUT', label: isEn ? 'Enroll Video Plan (Get QR)' : 'Đăng ký khóa Video (Nhận mã QR)', payload: isEn ? 'Enroll in course' : 'Đăng ký khóa học', action: 'FLOW_PRE_CHECKOUT' },
+        { id: 'FLOW_ADULT', label: isEn ? '← Other adult goals' : '← Xem mục tiêu khác', payload: isEn ? 'Other adult goals' : 'Xem mục tiêu khác', action: 'FLOW_ADULT' }
       ];
     case 'FLOW_ADULT_HSK':
       return [
-        { id: 'FLOW_PRE_CHECKOUT', label: 'Đăng ký khóa học (Nhận mã QR)', payload: 'Đăng ký khóa học', action: 'FLOW_PRE_CHECKOUT' },
-        { id: 'MENU_HANDOFF', label: 'Chat với tư vấn viên', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' },
-        { id: 'FLOW_ADULT', label: '← Xem mục tiêu khác', payload: 'Xem mục tiêu khác', action: 'FLOW_ADULT' }
+        { id: 'FLOW_PRE_CHECKOUT', label: isEn ? 'Enroll in course (Get QR)' : 'Đăng ký khóa học (Nhận mã QR)', payload: isEn ? 'Enroll in course' : 'Đăng ký khóa học', action: 'FLOW_PRE_CHECKOUT' },
+        { id: 'MENU_HANDOFF', label: isEn ? 'Chat with an advisor' : 'Chat với tư vấn viên', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' },
+        { id: 'FLOW_ADULT', label: isEn ? '← Other adult goals' : '← Xem mục tiêu khác', payload: isEn ? 'Other adult goals' : 'Xem mục tiêu khác', action: 'FLOW_ADULT' }
       ];
     case 'FLOW_TRIAL':
       return [
         btn('FLOW_TRIAL_VIDEO', bf.trial_video.label),
         btn('FLOW_TRIAL_LIVE', bf.trial_live.label),
-        { id: 'FLOW_START', label: '← Menu đầu', payload: 'Menu đầu', action: 'FLOW_START' }
+        { id: 'FLOW_START', label: isEn ? '← Main Menu' : '← Menu đầu', payload: isEn ? 'Main Menu' : 'Menu đầu', action: 'FLOW_START' }
       ];
     case 'FLOW_TRIAL_VIDEO':
       return [
         btn('FLOW_KIDS', bf.root_buttons.kids),
         btn('FLOW_ADULT', bf.root_buttons.adult),
-        { id: 'FLOW_PRE_CHECKOUT', label: 'Đăng ký khóa học (Nhận mã QR)', payload: 'Đăng ký khóa học', action: 'FLOW_PRE_CHECKOUT' }
+        { id: 'FLOW_PRE_CHECKOUT', label: isEn ? 'Enroll in course (Get QR)' : 'Đăng ký khóa học (Nhận mã QR)', payload: isEn ? 'Enroll in course' : 'Đăng ký khóa học', action: 'FLOW_PRE_CHECKOUT' }
       ];
     case 'FLOW_TRIAL_LIVE':
       return [
-        { id: 'MENU_HANDOFF', label: 'Chat trực tiếp với tư vấn viên xếp lịch', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' },
-        { id: 'FLOW_START', label: '← Menu đầu', payload: 'Menu đầu', action: 'FLOW_START' }
+        { id: 'MENU_HANDOFF', label: isEn ? 'Book trial with advisor' : 'Chat trực tiếp với tư vấn viên xếp lịch', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' },
+        { id: 'FLOW_START', label: isEn ? '← Main Menu' : '← Menu đầu', payload: isEn ? 'Main Menu' : 'Menu đầu', action: 'FLOW_START' }
       ];
     case 'FLOW_PRE_CHECKOUT':
-      return PRE_CHECKOUT_QUICK_REPLIES;
+      return isEn ? PRE_CHECKOUT_QUICK_REPLIES_EN : PRE_CHECKOUT_QUICK_REPLIES;
     case 'FLOW_MORE_QUESTIONS':
-      return LAZY_MORE_QUESTIONS_REPLIES;
+      return isEn ? LAZY_MORE_QUESTIONS_REPLIES_EN : LAZY_MORE_QUESTIONS_REPLIES;
     case 'FLOW_SUPPORT':
       return [
-        { id: 'OPEN_VERIFY_FORM', label: 'Xác minh SĐT (Tra lịch & đơn)', payload: 'OPEN_VERIFY_FORM', action: 'OPEN_VERIFY_FORM' },
-        { id: 'OPEN_TICKET_FORM', label: 'Tạo phiếu (Nghỉ · Học bù · Học phí)', payload: 'OPEN_TICKET_FORM', action: 'OPEN_TICKET_FORM' },
-        { id: 'MENU_HANDOFF', label: 'Khiếu nại / Gặp tư vấn viên', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' },
-        { id: 'FLOW_START', label: '← Menu đầu', payload: 'Menu đầu', action: 'FLOW_START' }
+        { id: 'OPEN_VERIFY_FORM', label: isEn ? 'Verify Phone (Schedule & Order)' : 'Xác minh SĐT (Tra lịch & đơn)', payload: 'OPEN_VERIFY_FORM', action: 'OPEN_VERIFY_FORM' },
+        { id: 'OPEN_TICKET_FORM', label: isEn ? 'Support Ticket (Leave · Make-up)' : 'Tạo phiếu (Nghỉ · Học bù · Học phí)', payload: 'OPEN_TICKET_FORM', action: 'OPEN_TICKET_FORM' },
+        { id: 'MENU_HANDOFF', label: isEn ? 'Issue / Talk to advisor' : 'Khiếu nại / Gặp tư vấn viên', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' },
+        { id: 'FLOW_START', label: isEn ? '← Main Menu' : '← Menu đầu', payload: isEn ? 'Main Menu' : 'Menu đầu', action: 'FLOW_START' }
       ];
     case 'FLOW_GIASU':
       return [
         btn('FLOW_GIASU_CAP1', bf.giasu_branches.cap1.label),
         btn('FLOW_GIASU_CAP2', bf.giasu_branches.cap2.label),
         btn('FLOW_GIASU_CAP3', bf.giasu_branches.cap3.label),
-        { id: 'FLOW_START', label: '← Menu đầu', payload: 'Menu đầu', action: 'FLOW_START' }
+        { id: 'FLOW_START', label: isEn ? '← Main Menu' : '← Menu đầu', payload: isEn ? 'Main Menu' : 'Menu đầu', action: 'FLOW_START' }
       ];
     case 'FLOW_GIASU_CAP1':
     case 'FLOW_GIASU_CAP2':
     case 'FLOW_GIASU_CAP3':
       return [
-        { id: 'MENU_HANDOFF', label: 'Chat với tư vấn viên hẹn học thử', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' },
-        { id: 'MENU_NEED_PHONE', label: 'Để lại SĐT & môn học', payload: 'MENU_NEED_PHONE', action: 'MENU_NEED_PHONE' },
-        { id: 'FLOW_GIASU', label: '← Chọn cấp học khác', payload: 'Chọn cấp học khác', action: 'FLOW_GIASU' },
-        { id: 'FLOW_START', label: '← Menu đầu', payload: 'Menu đầu', action: 'FLOW_START' }
+        { id: 'MENU_HANDOFF', label: isEn ? 'Chat with advisor for trial' : 'Chat với tư vấn viên hẹn học thử', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' },
+        { id: 'MENU_NEED_PHONE', label: isEn ? 'Leave phone & subject' : 'Để lại SĐT & môn học', payload: 'MENU_NEED_PHONE', action: 'MENU_NEED_PHONE' },
+        { id: 'FLOW_GIASU', label: isEn ? '← Choose another grade' : '← Chọn cấp học khác', payload: isEn ? 'Choose another grade' : 'Chọn cấp học khác', action: 'FLOW_GIASU' },
+        { id: 'FLOW_START', label: isEn ? '← Main Menu' : '← Menu đầu', payload: isEn ? 'Main Menu' : 'Menu đầu', action: 'FLOW_START' }
       ];
     case 'FLOW_START':
-    default:
-      return [
+    default: {
+      const rootItems = [
         btn('FLOW_KIDS', bf.root_buttons.kids),
-        btn('FLOW_GIASU', bf.root_buttons.giasu),
+        ...(isEn ? [] : [btn('FLOW_GIASU', bf.root_buttons.giasu)]),
         btn('FLOW_ADULT', bf.root_buttons.adult),
         btn('FLOW_SUPPORT', bf.root_buttons.support),
         btn('FLOW_TRIAL', bf.root_buttons.trial),
         { id: 'MENU_HANDOFF', label: bf.root_buttons.handoff, payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' }
       ];
+      return rootItems;
+    }
   }
 }
 
-export function resolveTelegramFlowStep({ command, botFlow, courses = [], leadMeta = null } = {}) {
+export function resolveTelegramFlowStep({ command, botFlow, courses = [], leadMeta = null, lang = 'vi' } = {}) {
   const cmd = tidy(command, 40).toUpperCase();
   if (!/^FLOW_[A-Z0-9_]+$/.test(cmd)) return { handled: false };
-  const bf = normalizeBotFlow(botFlow);
+  const isEn = String(lang || '').toLowerCase() === 'en';
+  const bf = isEn ? DEFAULT_BOT_FLOW_EN : normalizeBotFlow(botFlow);
   const pickCourse = (preferredId, ageRegex) =>
     (preferredId ? courses.find(c => c.id === preferredId) : null) ||
     (ageRegex ? courses.find(c => ageRegex.test(`${c.title} ${c.ageGroup || ''}`)) : null) ||
@@ -481,8 +621,10 @@ export function resolveTelegramFlowStep({ command, botFlow, courses = [], leadMe
     null;
   const formatCourseAppend = course => {
     if (!course) return '';
-    const price = new Intl.NumberFormat('vi-VN').format(course.price);
-    return `\n\n${course.title} — ${price} ₫${course.duration ? ' · ' + course.duration : ''}`;
+    const price = new Intl.NumberFormat(isEn ? 'en-US' : 'vi-VN').format(course.price);
+    return isEn
+      ? `\n\n${course.title} — ${price} VND${course.duration ? ' · ' + course.duration : ''}`
+      : `\n\n${course.title} — ${price} ₫${course.duration ? ' · ' + course.duration : ''}`;
   };
 
   if (cmd === 'FLOW_START') {
@@ -491,7 +633,7 @@ export function resolveTelegramFlowStep({ command, botFlow, courses = [], leadMe
       command: 'FLOW_START',
       nextFlowStep: 'FLOW_START',
       reply: bf.welcome_message,
-      quickReplies: flowButtonsForState('FLOW_START', bf),
+      quickReplies: flowButtonsForState('FLOW_START', bf, isEn ? 'en' : 'vi'),
       leadPatch: {}
     };
   }
@@ -501,7 +643,7 @@ export function resolveTelegramFlowStep({ command, botFlow, courses = [], leadMe
       command: 'FLOW_GIASU',
       nextFlowStep: 'FLOW_GIASU',
       reply: bf.giasu_intro,
-      quickReplies: flowButtonsForState('FLOW_GIASU', bf),
+      quickReplies: flowButtonsForState('FLOW_GIASU', bf, isEn ? 'en' : 'vi'),
       leadPatch: { target_group: 'k12_giasu', flow: 'k12_giasu', goal: 'Tìm gia sư 1:1 (Lớp 1–12)' }
     };
   }
@@ -518,7 +660,7 @@ export function resolveTelegramFlowStep({ command, botFlow, courses = [], leadMe
       command: cmd,
       nextFlowStep: cmd,
       reply: branch.reply,
-      quickReplies: flowButtonsForState(cmd, bf),
+      quickReplies: flowButtonsForState(cmd, bf, isEn ? 'en' : 'vi'),
       leadPatch: { target_group: 'k12_giasu', flow: 'k12_giasu', goal: goalMap[capKey] }
     };
   }
@@ -528,8 +670,8 @@ export function resolveTelegramFlowStep({ command, botFlow, courses = [], leadMe
       command: 'FLOW_KIDS',
       nextFlowStep: 'FLOW_KIDS',
       reply: bf.kids_intro,
-      quickReplies: flowButtonsForState('FLOW_KIDS', bf),
-      leadPatch: { target_group: 'parent_child', flow: 'parent_child', goal: 'Tìm khóa cho bé' }
+      quickReplies: flowButtonsForState('FLOW_KIDS', bf, isEn ? 'en' : 'vi'),
+      leadPatch: { target_group: 'parent_child', flow: 'parent_child', goal: isEn ? 'Find course for child' : 'Tìm khóa cho bé' }
     };
   }
   if (cmd === 'FLOW_KIDS_4_6' || cmd === 'FLOW_KIDS_7_11' || cmd === 'FLOW_KIDS_12_15') {
@@ -548,7 +690,7 @@ export function resolveTelegramFlowStep({ command, botFlow, courses = [], leadMe
       command: cmd,
       nextFlowStep: cmd,
       reply: branch.reply + formatCourseAppend(course),
-      quickReplies: flowButtonsForState(cmd, bf),
+      quickReplies: flowButtonsForState(cmd, bf, isEn ? 'en' : 'vi'),
       leadPatch: {
         target_group: 'parent_child',
         flow: 'parent_child',
@@ -563,7 +705,7 @@ export function resolveTelegramFlowStep({ command, botFlow, courses = [], leadMe
       command: 'FLOW_ADULT',
       nextFlowStep: 'FLOW_ADULT',
       reply: bf.adult_intro,
-      quickReplies: flowButtonsForState('FLOW_ADULT', bf),
+      quickReplies: flowButtonsForState('FLOW_ADULT', bf, isEn ? 'en' : 'vi'),
       leadPatch: { target_group: 'adult_working', flow: 'adult_1_1' }
     };
   }
@@ -584,7 +726,7 @@ export function resolveTelegramFlowStep({ command, botFlow, courses = [], leadMe
       command: cmd,
       nextFlowStep: cmd,
       reply: branch.reply + formatCourseAppend(course),
-      quickReplies: flowButtonsForState(cmd, bf),
+      quickReplies: flowButtonsForState(cmd, bf, isEn ? 'en' : 'vi'),
       leadPatch: {
         target_group: key === 'hsk' ? 'adult_self_paced' : 'adult_working',
         flow: key === 'hsk' ? 'self_paced_hsk' : 'adult_1_1',
@@ -600,8 +742,8 @@ export function resolveTelegramFlowStep({ command, botFlow, courses = [], leadMe
       command: 'FLOW_SUPPORT',
       nextFlowStep: 'FLOW_SUPPORT',
       reply: bf.support_intro,
-      quickReplies: flowButtonsForState('FLOW_SUPPORT', bf),
-      leadPatch: { goal: 'Hỗ trợ học viên' }
+      quickReplies: flowButtonsForState('FLOW_SUPPORT', bf, isEn ? 'en' : 'vi'),
+      leadPatch: { goal: isEn ? 'Student support' : 'Hỗ trợ học viên' }
     };
   }
   if (cmd === 'FLOW_TRIAL') {
@@ -610,7 +752,7 @@ export function resolveTelegramFlowStep({ command, botFlow, courses = [], leadMe
       command: 'FLOW_TRIAL',
       nextFlowStep: 'FLOW_TRIAL',
       reply: bf.trial_intro,
-      quickReplies: flowButtonsForState('FLOW_TRIAL', bf),
+      quickReplies: flowButtonsForState('FLOW_TRIAL', bf, isEn ? 'en' : 'vi'),
       leadPatch: {}
     };
   }
@@ -621,9 +763,11 @@ export function resolveTelegramFlowStep({ command, botFlow, courses = [], leadMe
       command: cmd,
       nextFlowStep: cmd,
       reply: branch.reply,
-      quickReplies: flowButtonsForState(cmd, bf),
+      quickReplies: flowButtonsForState(cmd, bf, isEn ? 'en' : 'vi'),
       leadPatch: {
-        goal: cmd === 'FLOW_TRIAL_VIDEO' ? 'Khóa video tự học' : 'Học thử trực tiếp cùng cô'
+        goal: cmd === 'FLOW_TRIAL_VIDEO'
+          ? (isEn ? 'Self-paced video course' : 'Khóa video tự học')
+          : (isEn ? 'Live trial with teacher' : 'Học thử trực tiếp cùng cô')
       }
     };
   }
@@ -631,14 +775,16 @@ export function resolveTelegramFlowStep({ command, botFlow, courses = [], leadMe
     const recId = leadMeta?.recommended_course_id;
     const recCourse = recId ? courses.find(c => c.id === recId || c.courseId === recId) : null;
     const recLine = recCourse
-      ? `Khóa phù hợp đang chọn: ${recCourse.title} (${new Intl.NumberFormat('vi-VN').format(recCourse.price)} ₫${recCourse.duration ? ' · ' + recCourse.duration : ''}).\n\n`
+      ? isEn
+        ? `Selected course: ${recCourse.title} (${new Intl.NumberFormat('en-US').format(recCourse.price)} VND${recCourse.duration ? ' · ' + recCourse.duration : ''}).\n\n`
+        : `Khóa phù hợp đang chọn: ${recCourse.title} (${new Intl.NumberFormat('vi-VN').format(recCourse.price)} ₫${recCourse.duration ? ' · ' + recCourse.duration : ''}).\n\n`
       : '';
     return {
       handled: true,
       command: 'FLOW_PRE_CHECKOUT',
       nextFlowStep: 'FLOW_PRE_CHECKOUT',
-      reply: recLine + PRE_CHECKOUT_CONFIRM_MESSAGE,
-      quickReplies: flowButtonsForState('FLOW_PRE_CHECKOUT', bf),
+      reply: recLine + (isEn ? PRE_CHECKOUT_CONFIRM_MESSAGE_EN : PRE_CHECKOUT_CONFIRM_MESSAGE),
+      quickReplies: flowButtonsForState('FLOW_PRE_CHECKOUT', bf, isEn ? 'en' : 'vi'),
       leadPatch: {}
     };
   }
@@ -647,8 +793,10 @@ export function resolveTelegramFlowStep({ command, botFlow, courses = [], leadMe
       handled: true,
       command: 'FLOW_MORE_QUESTIONS',
       nextFlowStep: 'FLOW_MORE_QUESTIONS',
-      reply: 'Dạ anh/chị chọn nhanh chủ đề còn băn khoăn bên dưới hoặc nhắn trực tiếp câu hỏi giúp em (có thể hỏi nhiều ý cùng lúc luôn ạ):',
-      quickReplies: flowButtonsForState('FLOW_MORE_QUESTIONS', bf),
+      reply: isEn
+        ? 'Please pick a topic below or type your questions directly (feel free to ask multiple questions at once):'
+        : 'Dạ anh/chị chọn nhanh chủ đề còn băn khoăn bên dưới hoặc nhắn trực tiếp câu hỏi giúp em (có thể hỏi nhiều ý cùng lúc luôn ạ):',
+      quickReplies: flowButtonsForState('FLOW_MORE_QUESTIONS', bf, isEn ? 'en' : 'vi'),
       leadPatch: {}
     };
   }
@@ -960,7 +1108,7 @@ function detectExplicitMenuCommand(text, explicitCommand, leadPayload, conversat
     return 'MENU_NEED_PHONE';
   }
   if (!clean) return null;
-  if (['menu_root', 'menu chính', '← menu chính', 'quay lại menu chính'].includes(clean)) return 'MENU_ROOT';
+  if (['menu_root', 'menu chính', '← menu chính', 'quay lại menu chính', 'main menu', '← main menu', 'back to main menu'].includes(clean)) return 'MENU_ROOT';
   if ([
     'menu_faq',
     'menu_faq_tuition',
@@ -984,13 +1132,21 @@ function detectExplicitMenuCommand(text, explicitCommand, leadPayload, conversat
     'hình thức học',
     'lịch thi hsk / yct',
     'lịch thi hsk/yct',
-    'lịch thi và lộ trình ôn thi hsk/yct như thế nào?'
+    'lịch thi và lộ trình ôn thi hsk/yct như thế nào?',
+    'choose a course',
+    'tuition & plans',
+    'kids roadmap (ages 5–18)',
+    'kids roadmap (ages 5-18)',
+    'kids roadmap',
+    'working adults 1:1',
+    'study format & devices',
+    'hsk / yct exams'
   ].includes(clean)) {
     return 'MENU_FAQ';
   }
-  if (['menu_need_phone', 'để lại nhu cầu & sđt', 'để lại nhu cầu'].includes(clean)) return 'MENU_NEED_PHONE';
-  if (['menu_payment', 'hướng dẫn thanh toán vietqr', 'thanh toán vietqr', 'hướng dẫn chuyển khoản', 'học phí & hướng dẫn chuyển khoản'].includes(clean)) return 'MENU_PAYMENT';
-  if (['menu_handoff', 'gặp tư vấn viên', 'trò chuyện với tư vấn viên', 'trò chuyện với tư vấn viên trước'].includes(clean)) return 'MENU_HANDOFF';
+  if (['menu_need_phone', 'để lại nhu cầu & sđt', 'để lại nhu cầu', 'leave inquiry & phone', 'leave phone & subject'].includes(clean)) return 'MENU_NEED_PHONE';
+  if (['menu_payment', 'hướng dẫn thanh toán vietqr', 'thanh toán vietqr', 'hướng dẫn chuyển khoản', 'học phí & hướng dẫn chuyển khoản', 'bank transfer guide'].includes(clean)) return 'MENU_PAYMENT';
+  if (['menu_handoff', 'gặp tư vấn viên', 'trò chuyện với tư vấn viên', 'trò chuyện với tư vấn viên trước', 'talk to an advisor', 'chat with an advisor', 'chat with an advisor first'].includes(clean)) return 'MENU_HANDOFF';
   return null;
 }
 
@@ -1009,11 +1165,13 @@ export function resolveScriptedMenu({
   conversation,
   paymentConfig,
   courses = [],
-  leadPayload
+  leadPayload,
+  lang = 'vi'
 } = {}) {
   const command = detectMenuCommand(text, menuCommand, conversation, leadPayload);
   if (!command) return { handled: false };
 
+  const isEn = String(lang || '').toLowerCase() === 'en';
   const cmd = tidy(menuCommand, 40).toUpperCase();
   const clean = tidy(text, 400).toLowerCase() || tidy(menuCommand, 400).toLowerCase();
 
@@ -1022,15 +1180,24 @@ export function resolveScriptedMenu({
       handled: true,
       menuCommand: 'MENU_ROOT',
       nextMenuState: null,
-      quickReplies: ROOT_QUICK_REPLIES,
-      reply: [
-        'Chào anh/chị! KTN hỗ trợ nhanh theo các mục dưới đây:',
-        '1. Chọn khóa học / Học phí & Ưu đãi',
-        '2. Hướng dẫn chuyển khoản đăng ký',
-        '3. Để lại nhu cầu & số điện thoại',
-        '4. Gặp tư vấn viên KTN',
-        'Anh/chị có thể bấm nút hoặc nhắn trực tiếp nhu cầu của gia đình ạ.'
-      ].join('\n')
+      quickReplies: isEn ? ROOT_QUICK_REPLIES_EN : ROOT_QUICK_REPLIES,
+      reply: isEn
+        ? [
+            'Hello! Here is how Little Kongzi Academy (KTN) can help quickly:',
+            '1. Choose a course / Tuition & plans',
+            '2. Bank transfer enrollment guide',
+            '3. Leave your learning goals & phone number',
+            '4. Talk to a KTN advisor',
+            'Tap a button below or type your child\'s age or study goals directly.'
+          ].join('\n')
+        : [
+            'Chào anh/chị! KTN hỗ trợ nhanh theo các mục dưới đây:',
+            '1. Chọn khóa học / Học phí & Ưu đãi',
+            '2. Hướng dẫn chuyển khoản đăng ký',
+            '3. Để lại nhu cầu & số điện thoại',
+            '4. Gặp tư vấn viên KTN',
+            'Anh/chị có thể bấm nút hoặc nhắn trực tiếp nhu cầu của gia đình ạ.'
+          ].join('\n')
     };
   }
 
@@ -1040,26 +1207,40 @@ export function resolveScriptedMenu({
       menuCommand: 'MENU_HANDOFF',
       handoff: true,
       nextMenuState: null,
-      handoffMessage: 'Dạ, em đã chuyển hội thoại và thông tin đã trao đổi sang tư vấn viên KTN hỗ trợ anh/chị ngay ạ.'
+      handoffMessage: isEn
+        ? 'I have transferred your conversation and details to a Little Kongzi Academy (KTN) advisor, who will follow up with you shortly.'
+        : 'Dạ, em đã chuyển hội thoại và thông tin đã trao đổi sang tư vấn viên KTN hỗ trợ anh/chị ngay ạ.'
     };
   }
 
   if (command === 'MENU_PAYMENT') {
     const bankLine = paymentConfig?.bank_id
-      ? `Hệ thống hỗ trợ chuyển khoản (${paymentConfig.bank_id}) tự động ngay trên trang đăng ký của KTN.`
-      : 'Hệ thống sẽ tạo mã QR chuyển khoản riêng và tự động mở khóa học sau khi nhận tiền.';
+      ? isEn
+        ? `Automatic bank transfer (${paymentConfig.bank_id}) is supported directly on KTN's enrollment page.`
+        : `Hệ thống hỗ trợ chuyển khoản (${paymentConfig.bank_id}) tự động ngay trên trang đăng ký của KTN.`
+      : isEn
+        ? 'Our system generates a dedicated bank transfer QR code and activates your course automatically after confirmation.'
+        : 'Hệ thống sẽ tạo mã QR chuyển khoản riêng và tự động mở khóa học sau khi nhận tiền.';
     return {
       handled: true,
       menuCommand: 'MENU_PAYMENT',
       nextMenuState: 'MENU_PAYMENT',
-      quickReplies: PAYMENT_QUICK_REPLIES,
-      reply: [
-        'Hướng dẫn chuyển khoản đăng ký học tại KTN:',
-        `1. ${bankLine}`,
-        '2. Trước khi lấy mã QR, hệ thống sẽ hỏi lại để anh/chị chọn trò chuyện thêm với tư vấn viên hoặc nhận mã QR đăng ký tự động.',
-        '3. Khi chọn nhận mã QR, anh/chị chỉ cần điền Tên, SĐT và Email nhận khóa học để quét chuyển khoản — hệ thống sẽ tự xác nhận và mở khóa học kèm email hướng dẫn đăng nhập.',
-        '4. Nếu cần xuất hóa đơn hoặc kiểm tra giao dịch, anh/chị chọn "Trò chuyện với tư vấn viên" để bên em hỗ trợ trực tiếp ạ.'
-      ].join('\n')
+      quickReplies: isEn ? PAYMENT_QUICK_REPLIES_EN : PAYMENT_QUICK_REPLIES,
+      reply: isEn
+        ? [
+            'KTN Bank Transfer Enrollment Guide:',
+            `1. ${bankLine}`,
+            '2. Before showing the QR code, I will confirm whether you want to chat with an advisor first or receive the automatic QR.',
+            '3. Fill in your Name, Phone, and Email to receive the transfer QR — your account activates automatically upon payment with login details sent by email.',
+            '4. For invoices or payment checks, tap "Chat with an advisor".'
+          ].join('\n')
+        : [
+            'Hướng dẫn chuyển khoản đăng ký học tại KTN:',
+            `1. ${bankLine}`,
+            '2. Trước khi lấy mã QR, hệ thống sẽ hỏi lại để anh/chị chọn trò chuyện thêm với tư vấn viên hoặc nhận mã QR đăng ký tự động.',
+            '3. Khi chọn nhận mã QR, anh/chị chỉ cần điền Tên, SĐT và Email nhận khóa học để quét chuyển khoản — hệ thống sẽ tự xác nhận và mở khóa học kèm email hướng dẫn đăng nhập.',
+            '4. Nếu cần xuất hóa đơn hoặc kiểm tra giao dịch, anh/chị chọn "Trò chuyện với tư vấn viên" để bên em hỗ trợ trực tiếp ạ.'
+          ].join('\n')
     };
   }
 
@@ -1083,8 +1264,10 @@ export function resolveScriptedMenu({
         capturedPhone: submittedPhone,
         customerName,
         leadMetaPatch,
-        quickReplies: ROOT_QUICK_REPLIES,
-        reply: 'KTN đã ghi nhận nhu cầu học và số điện thoại của anh/chị. Tư vấn viên sẽ liên hệ hỗ trợ sớm nhất ạ.'
+        quickReplies: isEn ? ROOT_QUICK_REPLIES_EN : ROOT_QUICK_REPLIES,
+        reply: isEn
+          ? 'KTN has recorded your learning goals and phone number. An advisor will contact you soon!'
+          : 'KTN đã ghi nhận nhu cầu học và số điện thoại của anh/chị. Tư vấn viên sẽ liên hệ hỗ trợ sớm nhất ạ.'
       };
     }
 
@@ -1093,8 +1276,10 @@ export function resolveScriptedMenu({
         handled: true,
         menuCommand: 'MENU_NEED_PHONE',
         nextMenuState: 'MENU_NEED_PHONE',
-        quickReplies: NEED_PHONE_QUICK_REPLIES,
-        reply: 'Số điện thoại chưa đúng định dạng Việt Nam (10 số bắt đầu bằng 03, 05, 07, 08, 09 hoặc +84). Anh/chị vui lòng kiểm tra và nhập lại giúp em nhé.'
+        quickReplies: isEn ? NEED_PHONE_QUICK_REPLIES_EN : NEED_PHONE_QUICK_REPLIES,
+        reply: isEn
+          ? 'Please enter a valid Vietnamese phone number (10 digits starting with 03, 05, 07, 08, 09, or +84).'
+          : 'Số điện thoại chưa đúng định dạng Việt Nam (10 số bắt đầu bằng 03, 05, 07, 08, 09 hoặc +84). Anh/chị vui lòng kiểm tra và nhập lại giúp em nhé.'
       };
     }
 
@@ -1102,40 +1287,60 @@ export function resolveScriptedMenu({
       handled: true,
       menuCommand: 'MENU_NEED_PHONE',
       nextMenuState: 'MENU_NEED_PHONE',
-      quickReplies: NEED_PHONE_QUICK_REPLIES,
-      reply: 'Anh/chị vui lòng gửi giúp em: độ tuổi / đối tượng học, mục tiêu học tập và số điện thoại liên hệ (VD: Bé 7 tuổi, giao tiếp cơ bản, 0901234567) để KTN tư vấn lộ trình phù hợp ạ.'
+      quickReplies: isEn ? NEED_PHONE_QUICK_REPLIES_EN : NEED_PHONE_QUICK_REPLIES,
+      reply: isEn
+        ? 'Please share: learner\'s age, study goal, and contact phone number (e.g., 7-year-old child, basic speaking, 0901234567) so KTN can recommend the best roadmap.'
+        : 'Anh/chị vui lòng gửi giúp em: độ tuổi / đối tượng học, mục tiêu học tập và số điện thoại liên hệ (VD: Bé 7 tuổi, giao tiếp cơ bản, 0901234567) để KTN tư vấn lộ trình phù hợp ạ.'
     };
   }
 
   // MENU_FAQ
   let reply;
-  if (cmd === 'MENU_FAQ_KIDS' || clean === 'menu_faq_kids' || clean.includes('trẻ em')) {
-    reply = 'Lộ trình trẻ em (4–15 tuổi) tại KTN chia theo độ tuổi và nền tảng: Mầm non (5–6 tuổi làm quen nghe nói), Tiểu học (7–13 tuổi nghe nói + nhận mặt chữ) và Thiếu niên / YCT. Anh/chị nhắn độ tuổi và việc bé đã học chưa để em gợi ý đúng khóa video nhé.';
-  } else if (cmd === 'MENU_FAQ_ADULT' || clean === 'menu_faq_adult' || clean.includes('người đi làm')) {
-    reply = 'Với nhu cầu tiếng Trung người đi làm 1:1 (giao tiếp công việc, thương mại, xếp lịch linh hoạt), tư vấn viên KTN sẽ trực tiếp trao đổi mục tiêu, nền tảng và kiểm tra khung giờ trống cho anh/chị. Anh/chị bấm "Gặp tư vấn viên" hoặc nhắn mục tiêu + khung giờ rảnh giúp em ạ.';
-  } else if (cmd === 'MENU_FAQ_FORMAT' || clean === 'menu_faq_format' || clean.includes('hình thức') || clean.includes('thiết bị')) {
-    reply = 'KTN có khóa video tự học linh hoạt theo nhịp cá nhân (xem được trên điện thoại, iPad, máy tính) và lớp có giáo viên theo lịch. Nếu anh/chị cần lớp học trực tiếp có lịch cố định hoặc muốn học thử với cô, chọn "Gặp tư vấn viên" để bên em kiểm tra lịch ạ.';
+  if (cmd === 'MENU_FAQ_KIDS' || clean === 'menu_faq_kids' || clean.includes('trẻ em') || clean.includes('kids roadmap')) {
+    reply = isEn
+      ? 'KTN kids tracks (ages 5–18) are tailored by age and background: Mini Track (ages 5–6 speaking & listening), Track 1 (ages 7–11 speaking + characters), and HSK Mini / YCT (ages 12–18). Share your child\'s age and experience so I can match the right course.'
+      : 'Lộ trình trẻ em (4–15 tuổi) tại KTN chia theo độ tuổi và nền tảng: Mầm non (5–6 tuổi làm quen nghe nói), Tiểu học (7–13 tuổi nghe nói + nhận mặt chữ) và Thiếu niên / YCT. Anh/chị nhắn độ tuổi và việc bé đã học chưa để em gợi ý đúng khóa video nhé.';
+  } else if (cmd === 'MENU_FAQ_ADULT' || clean === 'menu_faq_adult' || clean.includes('người đi làm') || clean.includes('working adults')) {
+    reply = isEn
+      ? 'For 1:1 Chinese for working adults (office communication, sourcing/trade, flexible schedule: 963,000 VND or 1,500,000 VND/month), an advisor will discuss your goals and check open slots. Tap "Talk to an advisor" or share your goal & preferred timeslot.'
+      : 'Với nhu cầu tiếng Trung người đi làm 1:1 (giao tiếp công việc, thương mại, xếp lịch linh hoạt), tư vấn viên KTN sẽ trực tiếp trao đổi mục tiêu, nền tảng và kiểm tra khung giờ trống cho anh/chị. Anh/chị bấm "Gặp tư vấn viên" hoặc nhắn mục tiêu + khung giờ rảnh giúp em ạ.';
+  } else if (cmd === 'MENU_FAQ_FORMAT' || clean === 'menu_faq_format' || clean.includes('hình thức') || clean.includes('thiết bị') || clean.includes('study format') || clean.includes('devices')) {
+    reply = isEn
+      ? 'KTN offers flexible self-paced video courses (accessible on phone, iPad, or computer, 360,000 VND/month) and scheduled Live Zoom classes with teachers (free 0 VND trial). Choose "Talk to an advisor" if you want to check live class schedules.'
+      : 'KTN có khóa video tự học linh hoạt theo nhịp cá nhân (xem được trên điện thoại, iPad, máy tính) và lớp có giáo viên theo lịch. Nếu anh/chị cần lớp học trực tiếp có lịch cố định hoặc muốn học thử với cô, chọn "Gặp tư vấn viên" để bên em kiểm tra lịch ạ.';
   } else if (cmd === 'MENU_FAQ_EXAM' || clean === 'menu_faq_exam' || clean.includes('hsk') || clean.includes('yct')) {
-    reply = 'YCT đánh giá năng lực tiếng Trung thiếu nhi, còn HSK đánh giá theo cấp độ chuẩn. Các thông tin ngày thi, lệ phí và đăng ký dự thi theo thông báo từng điểm thi sẽ do tư vấn viên KTN kiểm tra và xác nhận trực tiếp giúp gia đình ạ.';
-  } else if (cmd === 'MENU_FAQ_TUITION' || clean === 'menu_faq_tuition' || clean.includes('học phí') || clean.includes('ưu đãi')) {
+    reply = isEn
+      ? 'YCT certifies young learners\' Chinese proficiency, while HSK follows international levels. Official test dates, fees, and center registration are confirmed directly by our advisor based on each exam center\'s schedule.'
+      : 'YCT đánh giá năng lực tiếng Trung thiếu nhi, còn HSK đánh giá theo cấp độ chuẩn. Các thông tin ngày thi, lệ phí và đăng ký dự thi theo thông báo từng điểm thi sẽ do tư vấn viên KTN kiểm tra và xác nhận trực tiếp giúp gia đình ạ.';
+  } else if (cmd === 'MENU_FAQ_TUITION' || clean === 'menu_faq_tuition' || clean.includes('học phí') || clean.includes('ưu đãi') || clean.includes('tuition')) {
     const sample = courses.slice(0, 3).map(c => {
-      const price = new Intl.NumberFormat('vi-VN').format(c.price);
-      return `• ${c.title}: ${price} ₫${c.duration ? ' · ' + c.duration : ''}`;
+      const price = new Intl.NumberFormat(isEn ? 'en-US' : 'vi-VN').format(c.price);
+      return isEn
+        ? `• ${c.title}: ${price} VND${c.duration ? ' · ' + c.duration : ''}`
+        : `• ${c.title}: ${price} ₫${c.duration ? ' · ' + c.duration : ''}`;
     });
-    reply = [
-      'Học phí và thời hạn được hiển thị trực tiếp từ danh mục đang mở bán của KTN:',
-      ...(sample.length ? sample : ['Danh mục khóa video đang được cập nhật trên cổng đăng ký KTN.']),
-      'Với ưu đãi riêng (đăng ký cho 2 bé, combo hoặc lớp live), anh/chị chọn "Gặp tư vấn viên" để KTN xác nhận chính xác chương trình hiện hành ạ.'
-    ].join('\n');
+    reply = isEn
+      ? [
+          'Tuition and access duration from KTN\'s active catalog:',
+          ...(sample.length ? sample : ['The video catalog is active on KTN\'s enrollment portal.']),
+          'For multi-child bundles, combo deals, or live Zoom plans, tap "Talk to an advisor" so KTN can confirm the exact plan.'
+        ].join('\n')
+      : [
+          'Học phí và thời hạn được hiển thị trực tiếp từ danh mục đang mở bán của KTN:',
+          ...(sample.length ? sample : ['Danh mục khóa video đang được cập nhật trên cổng đăng ký KTN.']),
+          'Với ưu đãi riêng (đăng ký cho 2 bé, combo hoặc lớp live), anh/chị chọn "Gặp tư vấn viên" để KTN xác nhận chính xác chương trình hiện hành ạ.'
+        ].join('\n');
   } else {
-    reply = 'Anh/chị chọn chủ đề FAQ bên dưới hoặc nhắn độ tuổi, nền tảng và mục tiêu của người học để KTN gợi ý khóa phù hợp từ danh mục ạ.';
+    reply = isEn
+      ? 'Choose a topic below or tell me the learner\'s age, background, and learning goal so KTN can recommend the right course.'
+      : 'Anh/chị chọn chủ đề FAQ bên dưới hoặc nhắn độ tuổi, nền tảng và mục tiêu của người học để KTN gợi ý khóa phù hợp từ danh mục ạ.';
   }
 
   return {
     handled: true,
     menuCommand: 'MENU_FAQ',
     nextMenuState: 'MENU_FAQ',
-    quickReplies: FAQ_QUICK_REPLIES,
+    quickReplies: isEn ? FAQ_QUICK_REPLIES_EN : FAQ_QUICK_REPLIES,
     reply
   };
 }
@@ -1314,8 +1519,10 @@ export function simulateAiReply({
   policy = '',
   knowledgeSlice = null,
   leadMeta = null,
-  verifiedCustomer = null
+  verifiedCustomer = null,
+  lang = 'vi'
 } = {}) {
+  const isEn = String(lang || '').toLowerCase() === 'en';
   const safeQuestion = redactForLlm(question);
   const norm = normalizeText(safeQuestion);
   const safeEarlier = earlierQuestions.map(redactForLlm);
@@ -1330,7 +1537,7 @@ export function simulateAiReply({
 
   if (!courses.length || !policy) {
     return {
-      reply: 'Mình đã chuyển câu hỏi cho tư vấn viên KTN.',
+      reply: isEn ? 'I have forwarded your question to a Little Kongzi Academy advisor.' : 'Mình đã chuyển câu hỏi cho tư vấn viên KTN.',
       course_id: '',
       handoff: true,
       ai_mode: 'simulated'
@@ -1341,7 +1548,7 @@ export function simulateAiReply({
   const isChild11 = Boolean(
     leadMeta?.child11 ||
     (leadMeta?.flow === 'parent_child' && /\b(?:1\s*kem\s*1|1\s*:\s*1|1\s+1|gia\s*su)\b/.test(norm)) ||
-    (!isAdultTutoringRequest(safeQuestion) && /\b(?:be|con|chau|tre em|thieu nhi)\b/.test(norm) && /\b(?:1\s*kem\s*1|1\s*:\s*1|1\s+1|gia\s*su)\b/.test(norm))
+    (!isAdultTutoringRequest(safeQuestion) && /\b(?:be|con|chau|tre em|thieu nhi|child|kid)\b/.test(norm) && /\b(?:1\s*kem\s*1|1\s*:\s*1|1\s+1|gia\s*su|tutor)\b/.test(norm))
   );
 
   const allowlist = buildFactAllowlist(slice, verifiedCustomer);
@@ -1359,7 +1566,7 @@ export function simulateAiReply({
     const check = validateReplyGroundingSafe(replyText, { factAllowlist: allowlist });
     if (!check.ok) {
       return {
-        reply: 'Mình đã chuyển câu hỏi cho tư vấn viên KTN.',
+        reply: isEn ? 'I have forwarded your question to a Little Kongzi Academy advisor.' : 'Mình đã chuyển câu hỏi cho tư vấn viên KTN.',
         course_id: '',
         handoff: true,
         ai_mode: 'simulated'
@@ -1367,6 +1574,75 @@ export function simulateAiReply({
     }
     return { reply: replyText, course_id: courseId, handoff, ai_mode: 'simulated' };
   };
+
+  if (isEn) {
+    if (topics.includes('leave_makeup_hold')) {
+      if (verifiedCustomer?.classes?.length) {
+        const cls = verifiedCustomer.classes[0];
+        const clsLabel = cls.name && cls.code ? `${cls.name} (${cls.code})` : (cls.name || cls.code);
+        return wrapGrounded(
+          `I have noted the schedule for ${clsLabel}. Schedule changes and course holds require advisor confirmation — I have logged your request and an advisor will follow up shortly.`
+        );
+      }
+      return wrapGrounded(
+        'To check your class schedule and create a leave/make-up/hold request, please verify your registered phone number or share your student code and preferred dates.'
+      );
+    }
+    if (topics.includes('tech_support')) {
+      return wrapGrounded(
+        'Please make sure you are signed in to the right student account on the Student Portal, refresh the page, or try another browser when loading videos or worksheets. If it persists, I can open a support ticket for our team.'
+      );
+    }
+    if (topics.includes('sepay_payment')) {
+      return wrapGrounded(
+        'When enrolling at KTN, simply scan the bank transfer QR code on screen. Activation is automatic (Payment confirmed → Course unlocked) and login details are sent by email within a few minutes.'
+      );
+    }
+    if (topics.includes('placement_test')) {
+      return wrapGrounded(
+        'For children who studied Chinese elsewhere, please share which textbook/lessons they completed and whether they know Pinyin. KTN offers a placement assessment (200,000 VND) so teachers can place them at the right level.'
+      );
+    }
+    if (topics.includes('adult_1_1') && !isChild11) {
+      return wrapGrounded(
+        'KTN offers 1:1 Chinese coaching for working adults: Basic Plan (963,000 VND/month · 8 sessions) for beginners/office use and Intensive Plan (1,500,000 VND/month · 8 sessions) for supplier sourcing/business, including a 1:1 live trial. What timeslot works best for you?'
+      );
+    }
+    if (topics.includes('live_classes') || isChild11) {
+      if (/\b(?:shy|focus|distracted|pronunciation|diff|compare|web\s+360|360k)\b/i.test(norm)) {
+        return wrapGrounded(
+          'Our Self-Paced Web Portal (360,000 VND/month · 3-month bundle 1,080,000 VND) includes video lessons, textbooks, and teacher-graded homework, great for independent learners. Live Zoom classes (from 125,000 VND/session, free 0 VND trial) add real-time speaking interaction and pronunciation correction.'
+        );
+      }
+      if (/\b(?:vip)\b/i.test(norm)) {
+        return wrapGrounded(
+          'KTN offers small-group Live VIP Zoom classes: VIP Mini ages 5–6 at 4,500,000 VND/3 months (split into 2 payments: 2,500,000 VND + 2,000,000 VND) and VIP Track 1 ages 7–11 at 5,000,000 VND/3 months (2,500,000 VND + 2,500,000 VND), with a free 0 VND trial.'
+        );
+      }
+      return wrapGrounded(
+        'KTN Live Zoom classes for kids (from 125,000 VND/session for ages 5–11, or 135,000 VND/session for teens) include a free 0 VND trial class and free pronunciation check. Tell me your child\'s age to get a tailored recommendation!'
+      );
+    }
+    if (topics.includes('organization_contact')) {
+      return wrapGrounded(
+        `${KTN_ORGANIZATION.name} can be reached at ${KTN_ORGANIZATION.address}, hotline ${KTN_ORGANIZATION.hotline}, and email ${KTN_ORGANIZATION.email}.`
+      );
+    }
+    const matchedEn = selectSandboxCourse(safeQuestion, earlierQuestions, courses, leadMeta);
+    if (!matchedEn) {
+      return {
+        reply: 'I have forwarded your question to a Little Kongzi Academy advisor.',
+        course_id: '',
+        handoff: true,
+        ai_mode: 'simulated'
+      };
+    }
+    return wrapGrounded(
+      'KTN self-paced Web plans start at 360,000 VND/month (or 1,080,000 VND/3 months; Full 6-Course YCT Combo 2,990,000 VND), with guided videos, textbooks, and teacher feedback. Here is the recommended course from our catalog.',
+      matchedEn.id,
+      false
+    );
+  }
 
   const wantsExplicitLiveOr11 = /\b(?:live|truc\s*tiep|hoc\s*thu|vip|dao\s*nhan\s*tam|125\s*k|135\s*k|1\s*kem\s*1|1\s*:\s*1|1\s+1|gia\s*su)\b/.test(norm);
   const prefersVideoOnly = topics.includes('video_courses') && !isChild11 && !wantsExplicitLiveOr11 && !topics.includes('adult_1_1');
@@ -1554,8 +1830,10 @@ export function buildContextualQuickReplies({
   topics = [],
   leadMeta = null,
   recommendedCourseId = '',
-  text = ''
+  text = '',
+  lang = 'vi'
 } = {}) {
+  const isEn = String(lang || '').toLowerCase() === 'en';
   const norm = normalizeText(text);
   const items = [];
   const push = (btn) => {
@@ -1565,25 +1843,25 @@ export function buildContextualQuickReplies({
   };
 
   if (leadMeta?.active_subject === 'both') {
-    push({ id: 'FLOW_KIDS', label: 'Ưu tiên tư vấn cho bé', payload: 'Tìm khóa cho bé (5–18 tuổi)', action: 'FLOW_KIDS' });
-    push({ id: 'FLOW_ADULT', label: 'Ưu tiên gói người đi làm', payload: 'Tiếng Trung người đi làm', action: 'FLOW_ADULT' });
-    push({ id: 'FLOW_PRE_CHECKOUT', label: 'Đăng ký khóa học (Nhận mã QR)', payload: 'Đăng ký khóa học', action: 'FLOW_PRE_CHECKOUT' });
-    push({ id: 'MENU_HANDOFF', label: 'Trò chuyện với tư vấn viên', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' });
+    push({ id: 'FLOW_KIDS', label: isEn ? 'Focus on kids courses' : 'Ưu tiên tư vấn cho bé', payload: isEn ? 'Kids Courses (Ages 5–18)' : 'Tìm khóa cho bé (5–18 tuổi)', action: 'FLOW_KIDS' });
+    push({ id: 'FLOW_ADULT', label: isEn ? 'Focus on adult 1:1 plan' : 'Ưu tiên gói người đi làm', payload: isEn ? 'Chinese for Working Adults 1:1' : 'Tiếng Trung người đi làm', action: 'FLOW_ADULT' });
+    push({ id: 'FLOW_PRE_CHECKOUT', label: isEn ? 'Enroll in course (Get QR)' : 'Đăng ký khóa học (Nhận mã QR)', payload: isEn ? 'Enroll in course' : 'Đăng ký khóa học', action: 'FLOW_PRE_CHECKOUT' });
+    push({ id: 'MENU_HANDOFF', label: isEn ? 'Chat with an advisor' : 'Trò chuyện với tư vấn viên', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' });
     return items;
   }
 
   if (leadMeta?.flow === 'adult_1_1' || topics.includes('adult_1_1')) {
-    push({ id: 'MENU_HANDOFF', label: 'Xếp lịch trải nghiệm 1:1 với cô', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' });
-    push({ id: 'LAZY_ADULT_COMPARE', label: 'So sánh 963k & 1.500k', payload: 'Hai gói người đi làm 963k và 1.500k khác gì nhau?' });
-    push({ id: 'FLOW_PRE_CHECKOUT', label: 'Đăng ký khóa Video (Nhận mã QR)', payload: 'Đăng ký khóa học', action: 'FLOW_PRE_CHECKOUT' });
-    push({ id: 'FLOW_START', label: '← Xem nhu cầu khác', payload: 'Menu đầu', action: 'FLOW_START' });
+    push({ id: 'MENU_HANDOFF', label: isEn ? 'Book 1:1 trial with teacher' : 'Xếp lịch trải nghiệm 1:1 với cô', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' });
+    push({ id: 'LAZY_ADULT_COMPARE', label: isEn ? 'Compare 963K & 1,500K' : 'So sánh 963k & 1.500k', payload: isEn ? 'How are the 963K and 1,500K adult 1:1 plans different?' : 'Hai gói người đi làm 963k và 1.500k khác gì nhau?' });
+    push({ id: 'FLOW_PRE_CHECKOUT', label: isEn ? 'Enroll Video Plan (Get QR)' : 'Đăng ký khóa Video (Nhận mã QR)', payload: isEn ? 'Enroll in course' : 'Đăng ký khóa học', action: 'FLOW_PRE_CHECKOUT' });
+    push({ id: 'FLOW_START', label: isEn ? '← Other options' : '← Xem nhu cầu khác', payload: isEn ? 'Main Menu' : 'Menu đầu', action: 'FLOW_START' });
     return items;
   }
 
   if (topics.includes('leave_makeup_hold') || topics.includes('tech_support')) {
-    push({ id: 'OPEN_VERIFY_FORM', label: 'Xác minh SĐT tra lớp', payload: 'OPEN_VERIFY_FORM', action: 'OPEN_VERIFY_FORM' });
-    push({ id: 'OPEN_TICKET_FORM', label: 'Gửi yêu cầu Nghỉ / Học bù', payload: 'OPEN_TICKET_FORM', action: 'OPEN_TICKET_FORM' });
-    push({ id: 'MENU_HANDOFF', label: 'Trò chuyện với tư vấn viên', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' });
+    push({ id: 'OPEN_VERIFY_FORM', label: isEn ? 'Verify Phone (Class lookup)' : 'Xác minh SĐT tra lớp', payload: 'OPEN_VERIFY_FORM', action: 'OPEN_VERIFY_FORM' });
+    push({ id: 'OPEN_TICKET_FORM', label: isEn ? 'Leave / Make-up Request' : 'Gửi yêu cầu Nghỉ / Học bù', payload: 'OPEN_TICKET_FORM', action: 'OPEN_TICKET_FORM' });
+    push({ id: 'MENU_HANDOFF', label: isEn ? 'Chat with an advisor' : 'Trò chuyện với tư vấn viên', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' });
     return items;
   }
 
@@ -1595,26 +1873,26 @@ export function buildContextualQuickReplies({
     topics.includes('placement_test')
   ) {
     if (recommendedCourseId || topics.includes('video_courses')) {
-      push({ id: 'FLOW_PRE_CHECKOUT', label: 'Đăng ký khóa học (Nhận mã QR)', payload: 'Đăng ký khóa học', action: 'FLOW_PRE_CHECKOUT' });
+      push({ id: 'FLOW_PRE_CHECKOUT', label: isEn ? 'Enroll in course (Get QR)' : 'Đăng ký khóa học (Nhận mã QR)', payload: isEn ? 'Enroll in course' : 'Đăng ký khóa học', action: 'FLOW_PRE_CHECKOUT' });
     }
-    if (!/\b(zoom|truc tiep|so sanh)\b/.test(norm)) {
-      push({ id: 'LAZY_WEB_VS_ZOOM', label: 'So sánh Web 360k & Zoom', payload: 'Web 360k khác gì lớp Zoom trực tiếp vậy em?' });
+    if (!/\b(zoom|truc tiep|so sanh|compare)\b/.test(norm)) {
+      push({ id: 'LAZY_WEB_VS_ZOOM', label: isEn ? 'Compare Web 360K & Zoom' : 'So sánh Web 360k & Zoom', payload: isEn ? 'How is the 360,000 VND/month Web course different from live Zoom classes?' : 'Web 360k khác gì lớp Zoom trực tiếp vậy em?' });
     }
     if (topics.includes('placement_test')) {
-      push({ id: 'MENU_HANDOFF', label: 'Hẹn lịch test đầu vào 200k', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' });
+      push({ id: 'MENU_HANDOFF', label: isEn ? 'Book 200K placement check' : 'Hẹn lịch test đầu vào 200k', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' });
     } else if (!topics.includes('live_classes')) {
-      push({ id: 'LAZY_TRIAL_0D', label: 'Học thử Zoom 0đ thế nào?', payload: 'Cho bé học thử Zoom 0đ trước được không em?' });
+      push({ id: 'LAZY_TRIAL_0D', label: isEn ? 'Free 0 VND Zoom trial?' : 'Học thử Zoom 0đ thế nào?', payload: isEn ? 'Can my child book a free 0 VND Zoom trial first?' : 'Cho bé học thử Zoom 0đ trước được không em?' });
     }
-    push({ id: 'LAZY_SHY_KID', label: 'Bé ngại nói / khó tập trung?', payload: 'Bé ngại nói, khó tập trung thì nên học Web hay Zoom?' });
-    push({ id: 'MENU_HANDOFF', label: 'Trò chuyện với tư vấn viên', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' });
+    push({ id: 'LAZY_SHY_KID', label: isEn ? 'Shy or distracted child?' : 'Bé ngại nói / khó tập trung?', payload: isEn ? 'If my child is shy or loses focus easily, should we choose Web or Live Zoom?' : 'Bé ngại nói, khó tập trung thì nên học Web hay Zoom?' });
+    push({ id: 'MENU_HANDOFF', label: isEn ? 'Chat with an advisor' : 'Trò chuyện với tư vấn viên', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' });
     return items;
   }
 
   // Fallback lazy root chips for short/ambiguous pings ("giá?", "ib", "alo")
-  push({ id: 'FLOW_KIDS', label: 'Tìm khóa cho bé (5–18 tuổi)', payload: 'Tìm khóa cho bé (5–18 tuổi)', action: 'FLOW_KIDS' });
-  push({ id: 'FLOW_ADULT', label: 'Tiếng Trung người đi làm', payload: 'Tiếng Trung người đi làm', action: 'FLOW_ADULT' });
-  push({ id: 'LAZY_WEB_VS_ZOOM', label: 'Xem học phí Web 360k & Zoom', payload: 'Học phí gói Web 360k và lớp Zoom thế nào em?' });
-  push({ id: 'MENU_HANDOFF', label: 'Trò chuyện với tư vấn viên', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' });
+  push({ id: 'FLOW_KIDS', label: isEn ? 'Kids Courses (Ages 5–18)' : 'Tìm khóa cho bé (5–18 tuổi)', payload: isEn ? 'Kids Courses (Ages 5–18)' : 'Tìm khóa cho bé (5–18 tuổi)', action: 'FLOW_KIDS' });
+  push({ id: 'FLOW_ADULT', label: isEn ? 'Working Adults 1:1' : 'Tiếng Trung người đi làm', payload: isEn ? 'Chinese for Working Adults 1:1' : 'Tiếng Trung người đi làm', action: 'FLOW_ADULT' });
+  push({ id: 'LAZY_WEB_VS_ZOOM', label: isEn ? 'Web 360K & Live Zoom Fees' : 'Xem học phí Web 360k & Zoom', payload: isEn ? 'What is the tuition for Web 360K and Live Zoom classes?' : 'Học phí gói Web 360k và lớp Zoom thế nào em?' });
+  push({ id: 'MENU_HANDOFF', label: isEn ? 'Chat with an advisor' : 'Trò chuyện với tư vấn viên', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' });
   return items;
 }
 
@@ -1685,14 +1963,21 @@ export async function runHybridChatbot({
   guidance,
   catalog,
   action,
-  handoffWithMessage
+  handoffWithMessage,
+  lang = ''
 }) {
   const rawText = typeof customerMessage?.body === 'string' ? customerMessage.body.trim().slice(0, 4000) : '';
   const text = tidy(rawText, 4000);
   const existingMeta = (conversation.lead_meta && typeof conversation.lead_meta === 'object' && !Array.isArray(conversation.lead_meta))
     ? conversation.lead_meta
     : {};
+  const explicitLang = String(lang || '').trim().toLowerCase();
+  const isEn = explicitLang ? explicitLang === 'en' : String(existingMeta.lang || '').toLowerCase() === 'en';
+  const effectiveLang = isEn ? 'en' : 'vi';
   const lead = extractLeadMetadata(text, existingMeta);
+  if (isEn) {
+    lead.patch = { ...(lead.patch || {}), lang: 'en' };
+  }
 
   const preClassification = classifyKnowledgeTopics(text);
   const earlyTicketIntent = buildTicketIntent(text, preClassification, lead, verifiedCustomer);
@@ -1720,7 +2005,9 @@ export async function runHybridChatbot({
       store,
       conversation,
       after,
-      'KTN không thể chia sẻ thông tin nội bộ hoặc dữ liệu của khách hàng khác. Em xin phép chuyển tư vấn viên hỗ trợ nhu cầu phù hợp cho anh/chị ạ.'
+      isEn
+        ? 'Little Kongzi Academy cannot share internal configuration or other customers\' information. I have transferred your chat to an advisor who can assist you.'
+        : 'KTN không thể chia sẻ thông tin nội bộ hoặc dữ liệu của khách hàng khác. Em xin phép chuyển tư vấn viên hỗ trợ nhu cầu phù hợp cho anh/chị ạ.'
     );
     return { handled: true, mode: 'handoff', reason: 'prompt_injection' };
   }
@@ -1734,20 +2021,24 @@ export async function runHybridChatbot({
       store,
       conversation,
       after,
-      'Nhờ phụ huynh hoặc người giám hộ liên hệ KTN để được hỗ trợ đăng ký nhé.'
+      isEn
+        ? 'Please ask a parent or guardian to contact Little Kongzi Academy (KTN) to complete course registration.'
+        : 'Nhờ phụ huynh hoặc người giám hộ liên hệ KTN để được hỗ trợ đăng ký nhé.'
     );
     return { handled: true, mode: 'handoff', reason: 'underage' };
   }
 
   const explicitMenuCmd = detectExplicitMenuCommand(text, menuCommand, leadPayload, conversation);
 
-  if (shouldTriggerExplicitHumanHandoff(rawText, text) || explicitMenuCmd === 'MENU_HANDOFF') {
+  if (shouldTriggerExplicitHumanHandoff(rawText, text, isEn) || explicitMenuCmd === 'MENU_HANDOFF') {
     await syncLeadToConversation(store, conversation, lead, { ...clearMenu, smartQuickReplies: null }, leadPayload);
     await handoffWithMessage(
       store,
       conversation,
       after,
-      'Dạ, em đã chuyển hội thoại và thông tin đã trao đổi sang tư vấn viên KTN hỗ trợ anh/chị ngay ạ.'
+      isEn
+        ? 'I have transferred your conversation and details to a Little Kongzi Academy (KTN) advisor, who will assist you shortly.'
+        : 'Dạ, em đã chuyển hội thoại và thông tin đã trao đổi sang tư vấn viên KTN hỗ trợ anh/chị ngay ạ.'
     );
     return {
       handled: true,
@@ -1763,7 +2054,9 @@ export async function runHybridChatbot({
       store,
       conversation,
       after,
-      'Dạ, em rất xin lỗi về trải nghiệm chưa tốt của anh/chị. Em đã ghi nhận yêu cầu và chuyển ngay tới quản lý / nhân viên phụ trách KTN để kiểm tra và phản hồi trực tiếp cho anh/chị ạ.'
+      isEn
+        ? 'I am very sorry for the inconvenient experience. I have logged your request and escalated it immediately to a Little Kongzi Academy manager/advisor to follow up directly.'
+        : 'Dạ, em rất xin lỗi về trải nghiệm chưa tốt của anh/chị. Em đã ghi nhận yêu cầu và chuyển ngay tới quản lý / nhân viên phụ trách KTN để kiểm tra và phản hồi trực tiếp cho anh/chị ạ.'
     );
     return {
       handled: true,
@@ -1786,14 +2079,24 @@ export async function runHybridChatbot({
     config = await guidance(store);
     if (!config?.bot_enabled || !config?.policy) {
       await syncLeadToConversation(store, conversation, lead, clearMenu, leadPayload);
-      await handoffWithMessage(store, conversation, after, 'Mình đã chuyển câu hỏi cho tư vấn viên KTN.');
+      await handoffWithMessage(
+        store,
+        conversation,
+        after,
+        isEn ? 'I have forwarded your question to a Little Kongzi Academy advisor.' : 'Mình đã chuyển câu hỏi cho tư vấn viên KTN.'
+      );
       return { handled: true, mode: 'handoff', reason: 'bot_disabled' };
     }
     courses = await catalog(config, env, deps);
     paymentConfig = await store.one('ktn_payment_config?id=eq.default&limit=1').catch(() => null);
   } catch {
     await syncLeadToConversation(store, conversation, lead, clearMenu, leadPayload);
-    await handoffWithMessage(store, conversation, after, 'Mình đã chuyển câu hỏi cho tư vấn viên KTN.');
+    await handoffWithMessage(
+      store,
+      conversation,
+      after,
+      isEn ? 'I have forwarded your question to a Little Kongzi Academy advisor.' : 'Mình đã chuyển câu hỏi cho tư vấn viên KTN.'
+    );
     return { handled: true, mode: 'handoff', reason: 'config_unavailable' };
   }
 
@@ -1812,7 +2115,8 @@ export async function runHybridChatbot({
       command: rawFlowCmd,
       botFlow: config.bot_flow || config.duration_presets?.__bot_flow,
       courses,
-      leadMeta: { ...existingMeta, ...lead.patch }
+      leadMeta: { ...existingMeta, ...lead.patch },
+      lang: effectiveLang
     });
     if (flowResult.handled) {
       await syncLeadToConversation(
@@ -1844,7 +2148,8 @@ export async function runHybridChatbot({
       conversation,
       paymentConfig,
       courses,
-      leadPayload
+      leadPayload,
+      lang: effectiveLang
     });
     if (menuResult.handled) {
       await syncLeadToConversation(store, conversation, lead, { ...menuResult, smartQuickReplies: null }, leadPayload);
@@ -1882,7 +2187,9 @@ export async function runHybridChatbot({
       store,
       conversation,
       after,
-      'Dạ, em đã chuyển yêu cầu đăng ký & nhận mã QR chuyển khoản sang tư vấn viên KTN hỗ trợ anh/chị ngay ạ.'
+      isEn
+        ? 'I have forwarded your enrollment & QR payment request to a Little Kongzi Academy advisor.'
+        : 'Dạ, em đã chuyển yêu cầu đăng ký & nhận mã QR chuyển khoản sang tư vấn viên KTN hỗ trợ anh/chị ngay ạ.'
     );
     return { handled: true, mode: 'handoff', reason: 'open_order_form' };
   }
@@ -1894,18 +2201,22 @@ export async function runHybridChatbot({
       store,
       conversation,
       after,
-      'Dạ, em đã nhận tệp đính kèm của anh/chị và chuyển tư vấn viên KTN kiểm tra, hỗ trợ mình ngay ạ.'
+      isEn
+        ? 'I have received your attachment and forwarded it to a Little Kongzi Academy advisor to assist you shortly.'
+        : 'Dạ, em đã nhận tệp đính kèm của anh/chị và chuyển tư vấn viên KTN kiểm tra, hỗ trợ mình ngay ạ.'
     );
     return { handled: true, mode: 'handoff', reason: 'attachment' };
   }
 
-  if (matchesPattern(/^1\s*kèm\s*1$/iu, rawText, text)) {
+  if (matchesPattern(/^1\s*kèm\s*1$/iu, rawText, text) || (isEn && /^1\s*(?:on|:|-)\s*1$/i.test(text))) {
     await syncLeadToConversation(store, conversation, lead, { ...clearMenu, smartQuickReplies: null }, leadPayload);
     await handoffWithMessage(
       store,
       conversation,
       after,
-      'Dạ, em chuyển tư vấn viên KTN kiểm tra lịch học 1 kèm 1 và thông tin lớp phù hợp cho anh/chị ạ.'
+      isEn
+        ? 'I have transferred you to a Little Kongzi Academy advisor to check 1:1 class schedules and available slots.'
+        : 'Dạ, em chuyển tư vấn viên KTN kiểm tra lịch học 1 kèm 1 và thông tin lớp phù hợp cho anh/chị ạ.'
     );
     return { handled: true, mode: 'handoff', reason: 'live_or_schedule' };
   }
@@ -1916,7 +2227,9 @@ export async function runHybridChatbot({
       store,
       conversation,
       after,
-      'Dạ, em chuyển thông tin giao dịch sang kế toán / tư vấn viên KTN để kiểm tra và mở khóa nhanh cho anh/chị ạ.'
+      isEn
+        ? 'I have forwarded your payment details to our finance/advisor team to verify and unlock access quickly.'
+        : 'Dạ, em chuyển thông tin giao dịch sang kế toán / tư vấn viên KTN để kiểm tra và mở khóa nhanh cho anh/chị ạ.'
     );
     return {
       handled: true,
@@ -1936,7 +2249,8 @@ export async function runHybridChatbot({
       command: 'FLOW_PRE_CHECKOUT',
       botFlow: config.bot_flow || config.duration_presets?.__bot_flow,
       courses,
-      leadMeta: { ...existingMeta, ...lead.patch }
+      leadMeta: { ...existingMeta, ...lead.patch },
+      lang: effectiveLang
     });
     await syncLeadToConversation(
       store,
@@ -1966,7 +2280,8 @@ export async function runHybridChatbot({
       conversation,
       paymentConfig,
       courses,
-      leadPayload
+      leadPayload,
+      lang: effectiveLang
     });
     if (menuResult.handled) {
       await syncLeadToConversation(store, conversation, lead, menuResult, leadPayload);
@@ -1984,7 +2299,9 @@ export async function runHybridChatbot({
       store,
       conversation,
       after,
-      'Dạ em đã ghi nhận số điện thoại và khung giờ ưu tiên của anh/chị. Tư vấn viên KTN sẽ liên hệ kiểm tra lịch trống và xác nhận buổi trải nghiệm 1 kèm 1 ngay ạ.'
+      isEn
+        ? 'I have recorded your phone number and preferred timeslot. A Little Kongzi Academy advisor will check teacher availability and confirm your 1:1 trial session shortly.'
+        : 'Dạ em đã ghi nhận số điện thoại và khung giờ ưu tiên của anh/chị. Tư vấn viên KTN sẽ liên hệ kiểm tra lịch trống và xác nhận buổi trải nghiệm 1 kèm 1 ngay ạ.'
     );
     return {
       handled: true,
@@ -2091,23 +2408,37 @@ export async function runHybridChatbot({
         policy: livePolicy,
         knowledgeSlice,
         leadMeta: updatedMeta,
-        verifiedCustomer
+        verifiedCustomer,
+        lang: effectiveLang
       });
     } else {
-      const taskPrompt = applyLivePricing([
-        'Bạn là trợ lý tư vấn và hỗ trợ khách hàng của Học Viện Khổng Tử Nhí (KTN) bằng tiếng Việt gần gũi, rõ ràng, dễ hiểu cho phụ huynh.',
-        'TUYỆT ĐỐI KHÔNG dùng thuật ngữ kỹ thuật/nội bộ với khách hàng: KHÔNG nhắc "SePay", "VietQR", "ORD-XXXXXX", "SKU", "đối soát", "tích hợp webhook", hay "biểu mẫu" — chỉ dùng ngôn ngữ tự nhiên như "mã QR chuyển khoản", "chuyển khoản", "tự động mở khóa học".',
-        'CHỈ trả lời và trích dẫn số tiền/thời lượng/quyền lợi có mặt trực tiếp trong `knowledge`, `courses`, `knownContext`, `verifiedCustomer` và `policy` của lượt này. Nếu một khoản phí không có trong `knowledge` thì KHÔNG tự nêu số tiền mà chuyển tư vấn viên xác nhận.',
-        'KHÔNG hỏi lại thông tin đã có trong `knownContext`. Nếu khách sửa lại tuổi hoặc đổi ý sang đối tượng khác (từ con sang mẹ hoặc hỏi 2 bé khác tuổi), lập tức bám theo đối tượng/tuổi mới nhất hoặc tách gọn hai phần rõ ràng.',
-        'Nếu khách nhắn nhảy nhiều ý trong một tin hoặc có ẩn ý lo lắng (sợ con bỏ dở, sợ mất tiền, sợ lừa đảo, mặc cả giá, so sánh miễn phí, hỏi giả định hoàn tiền/nhầm nội dung), đồng cảm 1 câu ngắn, giải tỏa từng ý bằng gạch đầu dòng gọn rồi mới hỏi tối đa một câu chốt hướng.',
-        'Quy tắc phân lộ & hình thức học: bé 4 tuổi chưa đủ tuổi bắt đầu chính khóa thì tư vấn thời điểm phù hợp (khi đủ 5 tuổi); 5–6 tuổi tư vấn Lộ Mini; tiểu học từ 7 tuổi trở lên tư vấn Lộ 1; cấp 2–3 tư vấn HSK Mini. Phân biệt rõ học Web tự học linh hoạt (360.000đ/tháng · combo 3 tháng 1.080.000đ; có video mẫu, giáo trình, nộp bài trên hệ thống để giáo viên chấm/nhận xét; KHÔNG khẳng định Web sửa phát âm trực tiếp) với lớp Zoom theo ca cố định (tương tác & sửa phát âm trực tiếp).',
-        'Khi `knowledge.livePrograms` có chia 2 đợt đóng, nêu kèm tổng học phí và dùng cụm "chia 2 đợt đóng" (KHÔNG dùng từ "trả góp"). Khi có `knowledge.placementTest` cho bé đã học nơi khác (trừ trường hợp mới đếm 1–10 ở mẫu giáo), hỏi giáo trình/bài/Pinyin và giới thiệu kiểm tra đầu vào đúng phí test trong `knowledge.placementTest`.',
-        'Khi `knowledge.adult11`, `knowledge.cultural11`, `knowledge.videoSubscriptionPlans` hoặc `knowledge.policies` có mặt trong lượt này, trả lời đúng số liệu tương ứng; KHÔNG trộn gói người đi làm 1:1 vào tư vấn trẻ em.',
-        'Nếu khách hỏi đăng ký/nhận mã QR hoặc sau khi tư vấn xong lộ trình phù hợp, hỏi nhẹ khách muốn trò chuyện thêm với tư vấn viên trước khi chuyển khoản hay đã rõ để gửi mã QR đăng ký tự động.',
-        'Chỉ đề xuất `course_id` từ `courses` khi đủ thông tin hoặc khách hỏi rõ khóa video; ngược lại đặt `course_id` là "".',
-        'KHÔNG bịa giá, KHÔNG tự hứa giảm giá/khuyến mãi/trả góp/cam kết đầu ra/cam kết mốc thời gian tiến bộ/80% thực hành, KHÔNG đưa số tài khoản ngân hàng hoặc URL lạ.',
-        'Đặt handoff=true chỉ khi khách đòi gặp người thật, khiếu nại/đòi hoàn tiền thật sự, chưa đủ 18 tuổi tự mua hoặc dữ liệu không đủ để trả lời.'
-      ].join(' '), livePricing);
+      const taskPromptLines = isEn
+        ? [
+            'You are a friendly, clear admissions and support advisor for Little Kongzi Academy (KTN). Always reply in natural English.',
+            'NEVER use internal technical jargon with families: do NOT mention "SePay", "VietQR", "ORD-XXXXXX", "SKU", "webhook reconciliation", or "form API" — say "bank transfer QR code", "bank transfer", or "automatic course activation".',
+            'ONLY cite prices (in VND, e.g., "360,000 VND"), durations, and benefits present in `knowledge`, `courses`, `knownContext`, `verifiedCustomer`, and `policy` for this turn. If a fee is absent from `knowledge`, do NOT invent it — set `handoff=true` so an advisor confirms.',
+            'Do NOT repeat questions already answered in `knownContext`. Adapt immediately if the parent updates their child\'s age or asks about 2 kids.',
+            'Track & format rules: 4-year-olds are not yet eligible for regular enrollment (advise when turning 5); 5–6 → Mini Track; 7–11 → Track 1; 12–18 → HSK Mini. Distinguish Self-Paced Web Portal (360,000 VND/month · 3-month bundle 1,080,000 VND; video lessons, digital books, teacher-graded homework; do NOT claim live speech correction on Web) vs Live Zoom classes (scheduled 2-way interaction & live pronunciation coaching).',
+            'When `knowledge.livePrograms` mentions 2-stage payment, include total tuition and write "split into 2 payments" (never invent "installment loan"). When `knowledge.placementTest` applies, ask about textbooks/Pinyin and cite the verified placement fee.',
+            'When `knowledge.adult11`, `knowledge.videoSubscriptionPlans`, or `knowledge.policies` appear, cite exact numbers; never mix Adult 1:1 pricing into kids tracks.',
+            'NEVER fabricate prices, discounts, vouchers, guaranteed exam/timeline outcomes, "80% practice", bank account numbers, or external URLs.',
+            'Set `handoff=true` only when user asks for a human advisor, files a real complaint/refund, is an underage student trying to buy alone, or verified data is insufficient.'
+          ]
+        : [
+            'Bạn là trợ lý tư vấn và hỗ trợ khách hàng của Học Viện Khổng Tử Nhí (KTN) bằng tiếng Việt gần gũi, rõ ràng, dễ hiểu cho phụ huynh.',
+            'TUYỆT ĐỐI KHÔNG dùng thuật ngữ kỹ thuật/nội bộ với khách hàng: KHÔNG nhắc "SePay", "VietQR", "ORD-XXXXXX", "SKU", "đối soát", "tích hợp webhook", hay "biểu mẫu" — chỉ dùng ngôn ngữ tự nhiên như "mã QR chuyển khoản", "chuyển khoản", "tự động mở khóa học".',
+            'CHỈ trả lời và trích dẫn số tiền/thời lượng/quyền lợi có mặt trực tiếp trong `knowledge`, `courses`, `knownContext`, `verifiedCustomer` và `policy` của lượt này. Nếu một khoản phí không có trong `knowledge` thì KHÔNG tự nêu số tiền mà chuyển tư vấn viên xác nhận.',
+            'KHÔNG hỏi lại thông tin đã có trong `knownContext`. Nếu khách sửa lại tuổi hoặc đổi ý sang đối tượng khác (từ con sang mẹ hoặc hỏi 2 bé khác tuổi), lập tức bám theo đối tượng/tuổi mới nhất hoặc tách gọn hai phần rõ ràng.',
+            'Nếu khách nhắn nhảy nhiều ý trong một tin hoặc có ẩn ý lo lắng (sợ con bỏ dở, sợ mất tiền, sợ lừa đảo, mặc cả giá, so sánh miễn phí, hỏi giả định hoàn tiền/nhầm nội dung), đồng cảm 1 câu ngắn, giải tỏa từng ý bằng gạch đầu dòng gọn rồi mới hỏi tối đa một câu chốt hướng.',
+            'Quy tắc phân lộ & hình thức học: bé 4 tuổi chưa đủ tuổi bắt đầu chính khóa thì tư vấn thời điểm phù hợp (khi đủ 5 tuổi); 5–6 tuổi tư vấn Lộ Mini; tiểu học từ 7 tuổi trở lên tư vấn Lộ 1; cấp 2–3 tư vấn HSK Mini. Phân biệt rõ học Web tự học linh hoạt (360.000đ/tháng · combo 3 tháng 1.080.000đ; có video mẫu, giáo trình, nộp bài trên hệ thống để giáo viên chấm/nhận xét; KHÔNG khẳng định Web sửa phát âm trực tiếp) với lớp Zoom theo ca cố định (tương tác & sửa phát âm trực tiếp).',
+            'Khi `knowledge.livePrograms` có chia 2 đợt đóng, nêu kèm tổng học phí và dùng cụm "chia 2 đợt đóng" (KHÔNG dùng từ "trả góp"). Khi có `knowledge.placementTest` cho bé đã học nơi khác (trừ trường hợp mới đếm 1–10 ở mẫu giáo), hỏi giáo trình/bài/Pinyin và giới thiệu kiểm tra đầu vào đúng phí test trong `knowledge.placementTest`.',
+            'Khi `knowledge.adult11`, `knowledge.cultural11`, `knowledge.videoSubscriptionPlans` hoặc `knowledge.policies` có mặt trong lượt này, trả lời đúng số liệu tương ứng; KHÔNG trộn gói người đi làm 1:1 vào tư vấn trẻ em.',
+            'Nếu khách hỏi đăng ký/nhận mã QR hoặc sau khi tư vấn xong lộ trình phù hợp, hỏi nhẹ khách muốn trò chuyện thêm với tư vấn viên trước khi chuyển khoản hay đã rõ để gửi mã QR đăng ký tự động.',
+            'Chỉ đề xuất `course_id` từ `courses` khi đủ thông tin hoặc khách hỏi rõ khóa video; ngược lại đặt `course_id` là "".',
+            'KHÔNG bịa giá, KHÔNG tự hứa giảm giá/khuyến mãi/trả góp/cam kết đầu ra/cam kết mốc thời gian tiến bộ/80% thực hành, KHÔNG đưa số tài khoản ngân hàng hoặc URL lạ.',
+            'Đặt handoff=true chỉ khi khách đòi gặp người thật, khiếu nại/đòi hoàn tiền thật sự, chưa đủ 18 tuổi tự mua hoặc dữ liệu không đủ để trả lời.'
+          ];
+      const taskPrompt = applyLivePricing(taskPromptLines.join(' '), livePricing);
 
       const promptPayload = {
         message: safeQuestion,
@@ -2137,6 +2468,7 @@ export async function runHybridChatbot({
       if (typeof orchestrateAi === 'function') {
         const orch = await orchestrateAi(env, {
           task: taskPrompt,
+          lang: effectiveLang,
           prompt: safeQuestion,
           data: promptPayload,
           schema: responseSchema,
@@ -2150,6 +2482,7 @@ export async function runHybridChatbot({
         aiResult = orch.output;
       } else if (typeof callAi === 'function') {
         const rawCallResult = await callAi(taskPrompt, promptPayload, responseSchema, {
+          lang: effectiveLang,
           complexity: routingComplexity,
           factAllowlist,
           env
@@ -2158,6 +2491,7 @@ export async function runHybridChatbot({
       } else {
         const orch = await orchestrateAiReply(env, {
           task: taskPrompt,
+          lang: effectiveLang,
           prompt: safeQuestion,
           data: promptPayload,
           schema: responseSchema,
@@ -2200,11 +2534,17 @@ export async function runHybridChatbot({
       topics: knowledgeSlice.topics,
       leadMeta: updatedMeta,
       recommendedCourseId: recommendation?.id || updatedMeta?.recommended_course_id || '',
-      text: safeQuestion
+      text: safeQuestion,
+      lang: effectiveLang
     });
   } catch (err) {
     console.warn('[Consultation] AI fallback handoff:', err?.message || 'unknown');
-    await handoffWithMessage(store, conversation, after, 'Mình đã chuyển câu hỏi cho tư vấn viên KTN.');
+    await handoffWithMessage(
+      store,
+      conversation,
+      after,
+      isEn ? 'I have forwarded your question to a Little Kongzi Academy advisor.' : 'Mình đã chuyển câu hỏi cho tư vấn viên KTN.'
+    );
     return {
       handled: true,
       mode: 'handoff',
@@ -2214,10 +2554,12 @@ export async function runHybridChatbot({
   }
 
   if (recommendation) {
-    const price = new Intl.NumberFormat('vi-VN').format(recommendation.price);
-    reply += '\n\n' + recommendation.title + ' — ' + price + ' ₫' + (recommendation.duration ? ' · ' + recommendation.duration : '');
+    const price = new Intl.NumberFormat(isEn ? 'en-US' : 'vi-VN').format(recommendation.price);
+    reply += isEn
+      ? '\n\n' + recommendation.title + ' — ' + price + ' VND' + (recommendation.duration ? ' · ' + recommendation.duration : '')
+      : '\n\n' + recommendation.title + ' — ' + price + ' ₫' + (recommendation.duration ? ' · ' + recommendation.duration : '');
     if (['messenger', 'zalo_oa'].includes(conversation.channel)) {
-      reply += '\nĐăng ký: ' + base + '/tu-van#checkout=' + await createTicket(conversation.id, 'checkout') +
+      reply += '\n' + (isEn ? 'Enroll: ' : 'Đăng ký: ') + base + (isEn ? '/en/tu-van#checkout=' : '/tu-van#checkout=') + await createTicket(conversation.id, 'checkout') +
         '&course=' + encodeURIComponent(recommendation.id);
     }
     const nextMeta = {

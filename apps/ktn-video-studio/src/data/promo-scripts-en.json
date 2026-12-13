@@ -1,0 +1,159 @@
+{
+  "fps": 30,
+  "meta": {
+    "lang": "en",
+    "title": "Little Confucius Academy · Student Study Space Intro",
+    "brand": "Little Confucius Academy",
+    "desktopOutput": "KTN_Student_Intro_Desktop_EN.mp4",
+    "mobileOutput": "KTN_Student_Intro_Mobile_EN.mp4"
+  },
+  "scenes": [
+    {
+      "id": "p_01_hook",
+      "kind": "hook",
+      "badge": "LITTLE CONFUCIUS ACADEMY",
+      "headlineTop": "Learn Chinese",
+      "headlineHighlight": "SO EASY · SO FUN",
+      "callout": "Open your dashboard to see classes, homework, and fun games right away",
+      "clipKey": "schedule_zoom",
+      "spoken": "Welcome to Little Confucius Academy! Open your study space to see your classes, and tap right in for fun learning every day.",
+      "subtitle": "Welcome to Little Confucius Academy — see your classes at a glance and enjoy learning every day."
+    },
+    {
+      "id": "p_02_schedule",
+      "kind": "feature",
+      "badge": "WEEKLY CLASS SCHEDULE",
+      "headlineTop": "One Tap on Your Schedule",
+      "headlineHighlight": "JOIN LIVE CLASS WITH TEACHER",
+      "callout": "See today's class day and time clearly right on your home screen",
+      "clipKey": "schedule_zoom",
+      "clipStartSec": 1.4,
+      "spoken": "When it is time for class, there is no need to hunt through old messages. Just tap your schedule on the home page to jump straight into the classroom with your teacher.",
+      "subtitle": "Tap your schedule on the home page to enter your classroom with one click."
+    },
+    {
+      "id": "p_03_learning_hw",
+      "kind": "feature",
+      "badge": "VIDEO LESSON LIBRARY",
+      "headlineTop": "Video Lessons Anytime",
+      "headlineHighlight": "REVIEW AT HOME · TEACHER GRADING",
+      "callout": "Watch lesson videos, play audio tracks & send homework for personal praise",
+      "clipKey": "learning_homework",
+      "clipStartSec": 0.0,
+      "spoken": "Want to preview a new lesson or review at home? Your video library has every lesson video, listening track, and an easy homework box where your teacher grades and cheers you on.",
+      "subtitle": "Your video library includes every lesson, audio track, and homework feedback from your teacher."
+    },
+    {
+      "id": "p_04_radicals",
+      "kind": "feature",
+      "badge": "VISUAL RADICALS",
+      "headlineTop": "Turn Pictures Into Hanzi",
+      "headlineHighlight": "BUILD CHINESE CHARACTERS!",
+      "callout": "Watch drawings morph into characters · Snap two radicals into new words",
+      "clipKey": "radicals_combine",
+      "clipStartSec": 0.0,
+      "spoken": "Chinese characters are easy to remember when you see how they work! Explore colorful radicals that transform from pictures, and snap two pieces together to build brand new words.",
+      "subtitle": "Watch pictures turn into Hanzi characters and combine radicals to craft new words!"
+    },
+    {
+      "id": "p_05_flashcards",
+      "kind": "feature",
+      "badge": "FLASHCARDS & WRITING",
+      "headlineTop": "Flip Cards to Master Words",
+      "headlineHighlight": "HEAR AUDIO · TRACE EVERY STROKE",
+      "callout": "Flip each card for meaning and audio, then practice guided strokes on screen",
+      "clipKey": "flashcards_write",
+      "clipStartSec": 0.0,
+      "spoken": "After class, flip your flashcards to hear native pronunciation and trace every stroke right on your screen until writing feels natural.",
+      "subtitle": "Flip flashcards to hear native speech and trace each stroke on screen."
+    },
+    {
+      "id": "p_06_games_pvp",
+      "kind": "feature",
+      "badge": "FUN GAME ARENA",
+      "headlineTop": "Play Games, Remember Faster",
+      "headlineHighlight": "CHEERING PANDA · WORD BATTLE",
+      "callout": "Zombie Defense · Memory Flip · Balloon Pop · Two-Player Word Match",
+      "clipKey": "games_pvp",
+      "clipStartSec": 0.0,
+      "spoken": "The best part is Game Arena: from Zombie Defense with cheerful pandas rooting for you, to exciting two-player word-matching duels with classmates!",
+      "subtitle": "Enjoy Zombie Defense with panda cheerleaders plus thrilling two-player word battles!"
+    },
+    {
+      "id": "p_07_leaderboard",
+      "kind": "leaderboard",
+      "badge": "CLASS LEADERBOARD",
+      "headlineTop": "Cheer & Compete With Friends",
+      "headlineHighlight": "SHINE ON THE HONOR BOARD",
+      "callout": "Track your weekly, monthly, and class rankings together",
+      "clipKey": "leaderboard",
+      "clipStartSec": 0.0,
+      "spoken": "Every game you play earns points to climb the weekly and class leaderboards right alongside your classmates!",
+      "subtitle": "Earn points every round to climb the weekly and class leaderboards!"
+    },
+    {
+      "id": "p_08_chat",
+      "kind": "feature",
+      "badge": "ASK TEACHER ANYTIME",
+      "headlineTop": "Questions About Homework?",
+      "headlineHighlight": "MESSAGE TEACHER · CLASS ALERTS",
+      "callout": "Chat inside your class room · Get automatic reminders before class",
+      "clipKey": "chat_notifications",
+      "clipStartSec": 0.0,
+      "spoken": "Need help with homework? Message your teacher right inside your class chat, and rely on automatic reminders before every lesson!",
+      "subtitle": "Message your teacher inside your class chat and get automatic class reminders."
+    }
+  ],
+  "desktopTail": [
+    {
+      "id": "p_09_install_desktop",
+      "kind": "setup",
+      "badge": "STEP 1 · INSTALL DESKTOP APP",
+      "headlineTop": "Download & Install App",
+      "headlineHighlight": "AUTOMATIC CLASS REMINDERS",
+      "callout": "Click Download at the top corner → Save to computer → Install in seconds",
+      "clipKey": "install_desktop",
+      "clipStartSec": 0.0,
+      "spoken": "To never miss a class or homework update, click the download button at the top corner, save the installer for your computer, and finish setup in seconds.",
+      "subtitle": "Click Download at top corner → Save to computer → Install and launch right away."
+    },
+    {
+      "id": "p_10_enable_notif_desktop",
+      "kind": "outro",
+      "badge": "STEP 2 · ENABLE ALERTS",
+      "headlineTop": "Tap Notification Bell",
+      "headlineHighlight": "TURN ON · CLICK ALLOW NOW",
+      "callout": "Tap Bell at the top corner → Enable Notifications → Allow",
+      "clipKey": "notif_desktop",
+      "clipStartSec": 0.0,
+      "spoken": "Next, tap the notification bell, choose Enable Notifications, and click Allow. Have a joyful time learning Chinese every day at Little Confucius Academy!",
+      "subtitle": "Tap the Bell icon → Enable Notifications → Allow. Happy learning every day!"
+    }
+  ],
+  "mobileTail": [
+    {
+      "id": "p_09_install_mobile",
+      "kind": "setup_split",
+      "badge": "STEP 1 · ADD TO HOME SCREEN",
+      "headlineTop": "Add Little Confucius",
+      "headlineHighlight": "TO YOUR HOME SCREEN",
+      "callout": "Android: tap ⋮ → Install app  ·  iPhone: tap Share ↑ → Add to Home Screen",
+      "clipKey": "install_mobile",
+      "clipStartSec": 0.0,
+      "spoken": "To receive class reminders on your phone, add Little Confucius Academy to your home screen! On Android, tap the three dots and pick Install app; on iPhone, tap Share and choose Add to Home Screen.",
+      "subtitle": "Android: tap ⋮ → Install app  ·  iPhone: tap Share ↑ → Add to Home Screen."
+    },
+    {
+      "id": "p_10_enable_notif_mobile",
+      "kind": "outro",
+      "badge": "STEP 2 · ENABLE ALERTS",
+      "headlineTop": "Open From Home Screen",
+      "headlineHighlight": "TAP ALERTS · TURN ON NOTIFICATIONS",
+      "callout": "Tap Alerts in bottom bar → Enable Notifications → Allow",
+      "clipKey": "notif_mobile",
+      "clipStartSec": 0.0,
+      "spoken": "Now open the app from your home screen, tap Alerts in the bottom bar, press Enable Notifications, and choose Allow! Have a wonderful time learning Chinese every day!",
+      "subtitle": "Open app from Home Screen → Alerts → Enable Notifications → Allow!"
+    }
+  ]
+}

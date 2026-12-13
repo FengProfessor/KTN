@@ -19,7 +19,7 @@ OUT_DIR = os.path.join(ROOT, "apps", "ktn-web-v2", "src", "features", "learning"
 AUDIT_DIR = r"C:\Users\tapho\.gemini\antigravity\brain\cf21578a-5533-4bee-a7b1-82f567f210f2\scratch\hsk3_sgk_all_audit"
 os.makedirs(AUDIT_DIR, exist_ok=True)
 
-HSK3_CID = "6b0300000000000000000003"
+HSK3_CID = "6b1817bc5c4bbe2a8257d2ef"
 OFFSET = 12
 STARTS = [1, 10, 19, 29, 38, 47, 57, 67, 76, 86, 95, 104, 115, 124, 133, 144, 154, 163, 174]
 

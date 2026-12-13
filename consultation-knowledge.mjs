@@ -166,6 +166,36 @@ export const KTN_VIDEO_COURSES = deepFreeze([
     requiresRuntimeActiveCheck: true
   },
   {
+    courseId: '6b1817bc5c4bbe2a8257d2ef',
+    code: 'HSK3-30',
+    title: 'Khóa học Tiêu Chuẩn New HSK 3 (3.0)',
+    shortTitle: 'HSK3 3.0',
+    badge: 'TIÊU CHUẨN MỚI 3.0',
+    ageGroup: 'Mọi lứa tuổi (Học sinh & Người lớn)',
+    minAge: 6,
+    maxAge: 99,
+    lessonsCount: 18,
+    unitsCount: 18,
+    priceVnd: 360000,
+    oldPriceVnd: 600000,
+    combo3MonthsPriceVnd: 1080000,
+    isBundle: false,
+    bundleCourseIds: [],
+    category: 'hsk_standard',
+    assetsSummary: {
+      lessonsCount: 18,
+      videoPartsCount: 15,
+      pdfCount: 2,
+      pdfTitles: ['HSK3_SGK.pdf', 'HSK3_SBT.pdf'],
+      audioMp3Count: 163,
+      audioSgkCount: 144,
+      audioSbtCount: 19
+    },
+    sampleLesson: 'Bài 1: 我们去机场接你们 (Anh chị sẽ đến sân bay đón các em)',
+    demoDurationSeconds: 90,
+    requiresRuntimeActiveCheck: true
+  },
+  {
     courseId: '65e7704a9ea90c00080d5195',
     code: 'CFK-01',
     title: 'Chinese For Kids (Khóa học cho bé 5 – 6 tuổi)',
@@ -1237,6 +1267,7 @@ function scoreCourseForQuery(course, normQuery) {
   if (/\b(cap\s*[23]|thcs|thpt|1[2-8]\s*(?:tuoi|t))\b/i.test(normQuery) && course.code === 'HSK-MINI') score += 55;
   if (/\bhsk\s*1\b/i.test(normQuery) && (course.code === 'HSK1-30' || course.code === 'HSK1-20')) score += 50;
   if (/\bhsk\s*2\b/i.test(normQuery) && course.code === 'HSK2-30') score += 55;
+  if (/\bhsk\s*3\b|\bhsk3-?30\b/i.test(normQuery) && course.code === 'HSK3-30') score += 55;
   if (/\b(combo|tron bo|6 khoa)\b/i.test(normQuery) && course.isBundle) score += 70;
   if (/\b(han tu|viet chu)\b/i.test(normQuery) && course.code === 'HANZI-01') score += 60;
   if (/\byct\s*4\b/i.test(normQuery) && course.code === 'YCT-04') score += 60;
@@ -2980,7 +3011,7 @@ export function validateReplyGrounding(reply, options = {}) {
     ? factAllowlist.allowedInstallmentRules
     : [];
   const hasInstallmentCue =
-    /\b(?:dot\s*(?:[12]|dau|sau|thu\s*[12])|2\s*(?:dot|lan|ky)|chia\s*(?:lam\s*)?2\s*(?:dot|lan|ky)|lan\s*(?:[12]|dau|thu\s*[12])|ky\s*(?:[12]|dau|thu\s*[12]))\b/i.test(
+    /\b(?:dot\s*(?:[12]|dau|sau|thu\s*[12])|2\s*(?:dot|lan|ky)|chia\s*(?:lam\s*)?2\s*(?:dot|lan|ky)|lan\s*(?:[12]|dau|thu\s*[12])|ky\s*(?:[12]|dau|thu\s*[12])|installments?|2\s*payments?|split\s*(?:into\s*)?2|payment\s*[12]|part\s*[12])\b/i.test(
       normSource
     );
   const isGroundedInstallment = (price) =>

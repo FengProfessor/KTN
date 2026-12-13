@@ -1,0 +1,95 @@
+{
+  "generatedAt": "2026-12-08T14:10:10.016Z",
+  "desktop": {
+    "schedule_zoom": {
+      "file": "promo-clips-en/desktop/01_schedule_zoom.mp4",
+      "durationSec": 7.53
+    },
+    "radicals_combine": {
+      "file": "promo-clips-en/desktop/03_radicals_combine.mp4",
+      "durationSec": 12.7
+    },
+    "flashcards_write": {
+      "file": "promo-clips-en/desktop/04_flashcards_write.mp4",
+      "durationSec": 9.53
+    },
+    "games_pvp": {
+      "file": "promo-clips-en/desktop/05_games_pvp.mp4",
+      "durationSec": 17.4
+    },
+    "leaderboard": {
+      "file": "promo-clips-en/desktop/06_leaderboard.mp4",
+      "durationSec": 8.97
+    },
+    "web_video_notes": {
+      "file": "homepage-demo-clips-en/desktop/d01_web_video_notes.mp4",
+      "durationSec": 13.67
+    },
+    "web_curriculum_exercises": {
+      "file": "homepage-demo-clips-en/desktop/d02_web_curriculum_exercises.mp4",
+      "durationSec": 7.27
+    },
+    "web_teacher_coaching": {
+      "file": "homepage-demo-clips-en/desktop/d03_web_teacher_coaching.mp4",
+      "durationSec": 11.37
+    },
+    "zoom_quality_classbook": {
+      "file": "homepage-demo-clips-en/desktop/d04_zoom_quality_classbook.mp4",
+      "durationSec": 10.47
+    },
+    "zoom_focused_chat": {
+      "file": "homepage-demo-clips-en/desktop/d05_zoom_focused_chat.mp4",
+      "durationSec": 10
+    },
+    "notifications_4types": {
+      "file": "homepage-demo-clips-en/desktop/d06_notifications_4types.mp4",
+      "durationSec": 14
+    }
+  },
+  "mobile": {
+    "schedule_zoom": {
+      "file": "promo-clips-en/mobile/01_schedule_zoom.mp4",
+      "durationSec": 6.53
+    },
+    "radicals_combine": {
+      "file": "promo-clips-en/mobile/03_radicals_combine.mp4",
+      "durationSec": 11.53
+    },
+    "flashcards_write": {
+      "file": "promo-clips-en/mobile/04_flashcards_write.mp4",
+      "durationSec": 8.67
+    },
+    "games_pvp": {
+      "file": "promo-clips-en/mobile/05_games_pvp.mp4",
+      "durationSec": 12.43
+    },
+    "leaderboard": {
+      "file": "promo-clips-en/mobile/06_leaderboard.mp4",
+      "durationSec": 7.93
+    },
+    "web_video_notes": {
+      "file": "homepage-demo-clips-en/mobile/d01_web_video_notes.mp4",
+      "durationSec": 7.4
+    },
+    "web_curriculum_exercises": {
+      "file": "homepage-demo-clips-en/mobile/d02_web_curriculum_exercises.mp4",
+      "durationSec": 6.7
+    },
+    "web_teacher_coaching": {
+      "file": "homepage-demo-clips-en/mobile/d03_web_teacher_coaching.mp4",
+      "durationSec": 10.5
+    },
+    "zoom_quality_classbook": {
+      "file": "homepage-demo-clips-en/mobile/d04_zoom_quality_classbook.mp4",
+      "durationSec": 10.2
+    },
+    "zoom_focused_chat": {
+      "file": "homepage-demo-clips-en/mobile/d05_zoom_focused_chat.mp4",
+      "durationSec": 9.67
+    },
+    "notifications_4types": {
+      "file": "homepage-demo-clips-en/mobile/d06_notifications_4types.mp4",
+      "durationSec": 13.53
+    }
+  }
+}

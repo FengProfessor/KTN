@@ -25,7 +25,7 @@ HSK3_SGK_PDF_PATH = os.path.join(ROOT, "assets", "hsk3", "docs", "HSK3_SGK.pdf")
 
 HSK1_CID = "6adadba969897b0002482ca5"
 HSK2_CID = "6af2d9719a8b000002ad4bc0"
-HSK3_CID = "6b0300000000000000000003"
+HSK3_CID = "6b1817bc5c4bbe2a8257d2ef"
 
 VALID_QUESTION_TYPES = {
     "listen_image_mcq",

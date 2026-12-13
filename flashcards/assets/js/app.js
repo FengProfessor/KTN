@@ -9,7 +9,41 @@
   // Lịch giãn ngày cố định khi bấm "Nhớ rồi": 1 -> 3 -> 7 -> 14 -> 30 ngày
   const FIXED_REVIEW_DAYS = [1, 3, 7, 14, 30];
 
-  const LEVEL_LABELS = {
+  const LANG_STORAGE_KEY = 'ktn_app_lang';
+  const LANG_COOKIE_NAME = 'ktn_lang';
+
+  function readLangCookie() {
+    try {
+      const m = document.cookie.match(new RegExp('(?:^|;\\s*)' + LANG_COOKIE_NAME + '=([^;]+)'));
+      return m ? decodeURIComponent(m[1]) : '';
+    } catch (_) { return ''; }
+  }
+
+  function persistAppLang(nextLang) {
+    const clean = nextLang === 'en' ? 'en' : 'vi';
+    try { localStorage.setItem(LANG_STORAGE_KEY, clean); } catch (_) {}
+    try { document.cookie = LANG_COOKIE_NAME + '=' + clean + '; path=/; max-age=31536000; SameSite=Lax'; } catch (_) {}
+    if (document.documentElement) document.documentElement.lang = clean;
+    return clean;
+  }
+
+  function resolveInitialLang() {
+    if (/^\/en\/flashcards(?:\/|$)/i.test(window.location.pathname || '')) return persistAppLang('en');
+    try {
+      const q = (new URLSearchParams(window.location.search || '').get('lang') || '').toLowerCase();
+      if (q === 'en' || q === 'vi') return persistAppLang(q);
+    } catch (_) {}
+    if (window.__KTN_INITIAL_LANG__ === 'en' || window.__KTN_INITIAL_LANG__ === 'vi') {
+      return persistAppLang(window.__KTN_INITIAL_LANG__);
+    }
+    if (document.documentElement) document.documentElement.lang = 'vi';
+    return 'vi';
+  }
+
+  let currentLang = resolveInitialLang();
+  const tr = (vi, en) => (currentLang === 'en' ? en : vi);
+
+  const LEVEL_LABELS_VI = {
     lo1: 'Lộ 1 • 90 Thẻ Từ Vựng',
     lo2: 'Lộ 2 • 109 Thẻ Từ Vựng',
     lo3: 'Lộ 3 • 96 Thẻ Từ Vựng',
@@ -17,6 +51,60 @@
     lo5: 'Lộ 5 • 92 Thẻ Từ Vựng',
     lo6: 'Lộ 6 • 88 Thẻ Từ Vựng',
     lo7: 'Lộ 7 • 30 Thẻ Từ Vựng',
+  };
+  const LEVEL_LABELS_EN = {
+    lo1: 'Track 1 • 90 Vocabulary Cards',
+    lo2: 'Track 2 • 109 Vocabulary Cards',
+    lo3: 'Track 3 • 96 Vocabulary Cards',
+    lo4: 'Track 4 • 100 Vocabulary Cards',
+    lo5: 'Track 5 • 92 Vocabulary Cards',
+    lo6: 'Track 6 • 88 Vocabulary Cards',
+    lo7: 'Track 7 • 30 Vocabulary Cards',
+  };
+  const LEVEL_LABELS = LEVEL_LABELS_VI;
+  const getLevelLabel = (lvl) => (currentLang === 'en' ? LEVEL_LABELS_EN[lvl] : LEVEL_LABELS_VI[lvl]) || lvl;
+
+  const CATEGORY_EN = {
+    'Giao tiếp & Đời sống': 'Daily Life',
+    'Gia đình & Con người': 'Family & People',
+    'Trường học & Ngôn ngữ': 'School & Language',
+    'Hình dáng & Tính chất': 'Shapes & Traits',
+    'Thời gian & Thời tiết': 'Time & Weather',
+    'Hành động': 'Actions',
+    'Nhà cửa & Đồ vật': 'Home & Objects',
+    'Phương hướng & Vị trí': 'Directions & Places',
+    'Thiên nhiên': 'Nature',
+    'Mua sắm & Ẩm thực': 'Shopping & Food',
+    'Số & Đo lường': 'Numbers & Measures',
+    'Phương tiện & Đi lại': 'Transport & Travel',
+    'Thể thao & Giải trí': 'Sports & Fun',
+    'Sức khỏe & Cơ thể': 'Health & Body',
+    'Địa điểm & Du lịch': 'Places & Travel',
+    'Thiên nhiên & Môi trường': 'Nature & Environment',
+    'Màu sắc & Trang phục': 'Colors & Clothing',
+    'Nghệ thuật & Giải trí': 'Arts & Culture',
+    'Văn hóa & Lễ hội': 'Culture & Festivals',
+    'Ẩm thực': 'Food & Drinks',
+    'Công việc & Cá nhân': 'Work & Personal',
+    'Từ vựng Lộ 4': 'Track 4 Core',
+    'Từ vựng Lộ 5': 'Track 5 Core',
+    'Từ vựng Lộ 6': 'Track 6 Core',
+    'Động vật': 'Animals',
+    'Chào hỏi': 'Greetings',
+    'Giới thiệu & Quốc gia': 'Intros & Countries',
+    'Địa điểm & Thành phố': 'Places & Cities',
+    'Đại từ chỉ định': 'Demonstratives',
+    'Gia đình': 'Family',
+    'Động vật & Sở hữu': 'Animals & Possession',
+    'Số đếm': 'Numbers',
+    'Nhà ở & Phòng': 'Homes & Rooms',
+    'Đồ uống & Trái cây': 'Drinks & Fruit',
+    'Sở thích & Mong muốn': 'Hobbies & Wishes',
+    'Món ăn & Thực phẩm': 'Food & Meals',
+    'Các thứ trong tuần': 'Days of the Week',
+    'Môn học & Ngôn ngữ': 'Subjects & Languages',
+    'Thời gian & Giờ giấc': 'Time & Hours',
+    'Khuôn viên trường học': 'School Campus',
   };
 
   function getLevelCards(levelKey) {
@@ -104,6 +192,7 @@
     audioFrontLabel: document.getElementById('audioFrontLabel'),
     audioBackLabel: document.getElementById('audioBackLabel'),
     btnBackToPortal: document.getElementById('btnBackToPortal'),
+    btnLangToggle: document.getElementById('btnLangToggle'),
     btnShortcutsHelp: document.getElementById('btnShortcutsHelp'),
     shortcutsHelpPopover: document.getElementById('shortcutsHelpPopover'),
     btnPrev: document.getElementById('btnPrev'),
@@ -345,7 +434,11 @@
     state.filteredCards.splice(insertPos, 0, card);
 
     saveProgress();
-    showToast(`🔄 Quên rồi: "${card.word}" sẽ xuất hiện lại sau ${Math.min(offset, Math.max(1, remainingAfterCurrent))} thẻ & ôn lại ngày mai`);
+    const afterCount = Math.min(offset, Math.max(1, remainingAfterCurrent));
+    showToast(tr(
+      `🔄 Quên rồi: "${card.word}" sẽ xuất hiện lại sau ${afterCount} thẻ & ôn lại ngày mai`,
+      `🔄 Relearn: "${card.word}" will reappear after ${afterCount} cards & tomorrow`
+    ));
 
     // Tự động chuyển sang thẻ kế tiếp nếu có nhiều hơn 1 thẻ
     if (state.currentIndex < state.filteredCards.length - 1) {
@@ -376,7 +469,10 @@
     };
 
     saveProgress();
-    showToast(`✅ Nhớ rồi: "${card.word}" — Hẹn ôn lại sau ${intervalDays} ngày (${nextDate})`);
+    showToast(tr(
+      `✅ Nhớ rồi: "${card.word}" — Hẹn ôn lại sau ${intervalDays} ngày (${nextDate})`,
+      `✅ Mastered: "${card.word}" — Next review in ${intervalDays}d (${nextDate})`
+    ));
 
     if (state.currentIndex < state.filteredCards.length - 1) {
       state.currentIndex++;
@@ -390,7 +486,7 @@
     const dueCards = getDueCardsForCurrentLevel();
     if (dueCards.length > 0) {
       applyFilter('due');
-      showToast(`🌱 Bắt đầu ôn ${dueCards.length} từ cần ôn hôm nay!`);
+      showToast(tr(`🌱 Bắt đầu ôn ${dueCards.length} từ cần ôn hôm nay!`, `🌱 Reviewing ${dueCards.length} cards due today!`));
     } else {
       // Nếu chưa có từ nào đến hạn, gợi ý học nhẹ 8 từ chưa học thay vì bắt học cả 90 thẻ
       const unlearned = state.allCards.filter(c => !state.recordsMap[c.id]).slice(0, 8);
@@ -400,10 +496,10 @@
         state.currentIndex = 0;
         updateActiveNavChip('due');
         renderCurrentCard();
-        showToast(`🌱 Khởi động nhẹ với ${unlearned.length} từ mới trong vài phút nhé!`);
+        showToast(tr(`🌱 Khởi động nhẹ với ${unlearned.length} từ mới trong vài phút nhé!`, `🌱 Warm up with ${unlearned.length} new words in a few minutes!`));
       } else {
         applyFilter('all');
-        showToast('🎉 Em đã hoàn thành xuất sắc lịch ôn hôm nay!');
+        showToast(tr('🎉 Em đã hoàn thành xuất sắc lịch ôn hôm nay!', '🎉 Great job! You finished today’s review schedule!'));
       }
     }
   }
@@ -427,10 +523,10 @@
     const relearnCount = state.reviewSet.size;
     const rememberedCount = state.masteredSet.size;
 
-    const allChip = createChip(`Tất cả (${state.allCards.length})`, 'all', state.activeCategory === 'all');
-    const dueChip = createChip(`🌱 Hôm nay (${dueCount})`, 'due', state.activeCategory === 'due', 'nav-chip-due');
-    const reviewChip = createChip(`🔄 Học lại (${relearnCount})`, 'review', state.activeCategory === 'review', 'nav-chip-review');
-    const masteredChip = createChip(`✅ Đã nhớ (${rememberedCount})`, 'mastered', state.activeCategory === 'mastered', 'nav-chip-mastered');
+    const allChip = createChip(tr(`Tất cả (${state.allCards.length})`, `All (${state.allCards.length})`), 'all', state.activeCategory === 'all');
+    const dueChip = createChip(tr(`🌱 Hôm nay (${dueCount})`, `🌱 Today (${dueCount})`), 'due', state.activeCategory === 'due', 'nav-chip-due');
+    const reviewChip = createChip(tr(`🔄 Học lại (${relearnCount})`, `🔄 Relearn (${relearnCount})`), 'review', state.activeCategory === 'review', 'nav-chip-review');
+    const masteredChip = createChip(tr(`✅ Đã nhớ (${rememberedCount})`, `✅ Mastered (${rememberedCount})`), 'mastered', state.activeCategory === 'mastered', 'nav-chip-mastered');
 
     dom.categoryNav.appendChild(allChip);
     dom.categoryNav.appendChild(dueChip);
@@ -439,7 +535,8 @@
 
     getCategories().forEach(cat => {
       const count = state.allCards.filter(c => c.category === cat).length;
-      const chip = createChip(`${cat} (${count})`, cat, state.activeCategory === cat);
+      const catDisplay = currentLang === 'en' ? (CATEGORY_EN[cat] || cat) : cat;
+      const chip = createChip(`${catDisplay} (${count})`, cat, state.activeCategory === cat);
       dom.categoryNav.appendChild(chip);
     });
   }
@@ -469,7 +566,7 @@
     } else if (filterValue === 'due') {
       const due = getDueCardsForCurrentLevel();
       if (due.length === 0) {
-        showToast('🌱 Chưa có từ đến hạn hôm nay — hiển thị 8 từ gợi ý!');
+        showToast(tr('🌱 Chưa có từ đến hạn hôm nay — hiển thị 8 từ gợi ý!', '🌱 No cards due today — showing 8 suggested words!'));
         state.filteredCards = state.allCards.filter(c => !state.recordsMap[c.id]).slice(0, 8);
         if (state.filteredCards.length === 0) state.filteredCards = [...state.allCards];
       } else {
@@ -478,7 +575,7 @@
     } else if (filterValue === 'review') {
       const rev = state.allCards.filter(c => state.reviewSet.has(c.id));
       if (rev.length === 0) {
-        showToast('Chưa có từ nào trong mục Cần học lại!');
+        showToast(tr('Chưa có từ nào trong mục Cần học lại!', 'No cards in Relearn yet!'));
         state.activeCategory = 'all';
         state.filteredCards = [...state.allCards];
       } else {
@@ -487,7 +584,7 @@
     } else if (filterValue === 'mastered') {
       const mas = state.allCards.filter(c => state.masteredSet.has(c.id));
       if (mas.length === 0) {
-        showToast('Chưa có từ nào trong mục Đã nhớ!');
+        showToast(tr('Chưa có từ nào trong mục Đã nhớ!', 'No Mastered cards yet!'));
         state.activeCategory = 'all';
         state.filteredCards = [...state.allCards];
       } else {
@@ -515,12 +612,18 @@
 
     if (dom.todayReviewMessage) {
       if (dueCount > 0) {
-        dom.todayReviewMessage.innerHTML = `🌱 Hôm nay em có <strong id="dueTodayBannerNum">${dueCount}</strong> từ cần ôn — Học trong vài phút nhé!`;
+        dom.todayReviewMessage.innerHTML = currentLang === 'en'
+          ? `🌱 You have <strong id="dueTodayBannerNum">${dueCount}</strong> words to review today — just a few minutes!`
+          : `🌱 Hôm nay em có <strong id="dueTodayBannerNum">${dueCount}</strong> từ cần ôn — Học trong vài phút nhé!`;
       } else if (rememberedCount > 0) {
-        dom.todayReviewMessage.innerHTML = `🎉 Hôm nay em có <strong id="dueTodayBannerNum">0</strong> từ đến hạn — Đã nhớ <strong>${rememberedCount}</strong> từ!`;
+        dom.todayReviewMessage.innerHTML = currentLang === 'en'
+          ? `🎉 <strong id="dueTodayBannerNum">0</strong> words due today — <strong>${rememberedCount}</strong> mastered!`
+          : `🎉 Hôm nay em có <strong id="dueTodayBannerNum">0</strong> từ đến hạn — Đã nhớ <strong>${rememberedCount}</strong> từ!`;
       } else {
         const sugerCount = Math.min(8, state.allCards.length);
-        dom.todayReviewMessage.innerHTML = `🌱 Hôm nay em có thể khởi động nhẹ <strong>${sugerCount}</strong> từ mới trong vài phút nhé!`;
+        dom.todayReviewMessage.innerHTML = currentLang === 'en'
+          ? `🌱 Warm up today with <strong>${sugerCount}</strong> new words in just a few minutes!`
+          : `🌱 Hôm nay em có thể khởi động nhẹ <strong>${sugerCount}</strong> từ mới trong vài phút nhé!`;
       }
     }
 
@@ -529,10 +632,10 @@
       const dueChip = dom.categoryNav.querySelector('[data-filter="due"]');
       const reviewChip = dom.categoryNav.querySelector('[data-filter="review"]');
       const masteredChip = dom.categoryNav.querySelector('[data-filter="mastered"]');
-      if (allChip) allChip.textContent = `Tất cả (${state.allCards.length})`;
-      if (dueChip) dueChip.textContent = `🌱 Hôm nay (${dueCount})`;
-      if (reviewChip) reviewChip.textContent = `🔄 Học lại (${relearnCount})`;
-      if (masteredChip) masteredChip.textContent = `✅ Đã nhớ (${rememberedCount})`;
+      if (allChip) allChip.textContent = tr(`Tất cả (${state.allCards.length})`, `All (${state.allCards.length})`);
+      if (dueChip) dueChip.textContent = tr(`🌱 Hôm nay (${dueCount})`, `🌱 Today (${dueCount})`);
+      if (reviewChip) reviewChip.textContent = tr(`🔄 Học lại (${relearnCount})`, `🔄 Relearn (${relearnCount})`);
+      if (masteredChip) masteredChip.textContent = tr(`✅ Đã nhớ (${rememberedCount})`, `✅ Mastered (${rememberedCount})`);
     }
 
     // Update drawer filter chip labels
@@ -540,10 +643,10 @@
     const dDue = document.querySelector('[data-drawer-filter="due"]');
     const dRev = document.querySelector('[data-drawer-filter="review"]');
     const dMas = document.querySelector('[data-drawer-filter="mastered"]');
-    if (dAll) dAll.textContent = `Tất cả (${state.allCards.length})`;
-    if (dDue) dDue.textContent = `🌱 Hôm nay (${dueCount})`;
-    if (dRev) dRev.textContent = `🔄 Học lại (${relearnCount})`;
-    if (dMas) dMas.textContent = `✅ Đã nhớ (${rememberedCount})`;
+    if (dAll) dAll.textContent = tr(`Tất cả (${state.allCards.length})`, `All (${state.allCards.length})`);
+    if (dDue) dDue.textContent = tr(`🌱 Hôm nay (${dueCount})`, `🌱 Today (${dueCount})`);
+    if (dRev) dRev.textContent = tr(`🔄 Học lại (${relearnCount})`, `🔄 Relearn (${relearnCount})`);
+    if (dMas) dMas.textContent = tr(`✅ Đã nhớ (${rememberedCount})`, `✅ Mastered (${rememberedCount})`);
   }
 
   function switchLevel(newLevel) {
@@ -561,14 +664,14 @@
 
     if (dom.levelSelect) dom.levelSelect.value = newLevel;
     if (dom.drawerSubtitle) {
-      dom.drawerSubtitle.textContent = LEVEL_LABELS[newLevel];
+      dom.drawerSubtitle.textContent = getLevelLabel(newLevel);
     }
 
     renderCategoryNav();
     updateStatusCounters();
     renderCurrentCard();
     renderDrawerList();
-    showToast(`Đã chuyển sang ${LEVEL_LABELS[newLevel]}`);
+    showToast(tr(`Đã chuyển sang ${getLevelLabel(newLevel)}`, `Switched to ${getLevelLabel(newLevel)}`));
   }
 
   // ==============================================================
@@ -628,15 +731,15 @@
       btn.dataset.audioApproved = approved ? 'true' : 'false';
       btn.dataset.audioStatus = status;
       btn.title = approved
-        ? 'Phát âm tiếng Trung bản xứ đã kiểm định'
-        : 'Đang cập nhật phát âm chuẩn cho từ này';
+        ? tr('Phát âm tiếng Trung bản xứ đã kiểm định', 'Verified native Mandarin pronunciation')
+        : tr('Đang cập nhật phát âm chuẩn cho từ này', 'Updating native pronunciation for this word');
     });
     if (dom.audioFrontLabel) {
       dom.audioFrontLabel.hidden = approved;
-      dom.audioFrontLabel.textContent = 'Đang cập nhật phát âm';
+      dom.audioFrontLabel.textContent = tr('Đang cập nhật phát âm', 'Audio updating');
     }
     if (dom.audioBackLabel) {
-      dom.audioBackLabel.textContent = approved ? 'Cách đọc' : 'Đang cập nhật phát âm';
+      dom.audioBackLabel.textContent = approved ? tr('Cách đọc', 'Listen') : tr('Đang cập nhật phát âm', 'Audio updating');
     }
   }
 
@@ -924,13 +1027,13 @@
       if (dom.cardFrontImg.getAttribute('src') !== card.front_img) {
         dom.cardFrontImg.src = card.front_img;
       }
-      dom.cardFrontImg.alt = `${card.word} (${card.pinyin}) - Mặt trước`;
+      dom.cardFrontImg.alt = tr(`${card.word} (${card.pinyin}) - Mặt trước`, `${card.word} (${card.pinyin}) - Front`);
     }
     if (dom.cardBackImg) {
       if (dom.cardBackImg.getAttribute('src') !== card.back_img) {
         dom.cardBackImg.src = card.back_img;
       }
-      dom.cardBackImg.alt = `${card.word} (${card.meaning_vi}) - Mặt sau`;
+      dom.cardBackImg.alt = tr(`${card.word} (${card.meaning_vi}) - Mặt sau`, `${card.word} (${card.meaning_en || card.meaning_vi}) - Back`);
     }
 
     syncFrontCardFullIllustration(card);
@@ -941,25 +1044,28 @@
     const percent = Math.round((currentNum / totalNum) * 100);
 
     if (dom.progressBarFill) dom.progressBarFill.style.width = percent + '%';
-    if (dom.currentCardIndexText) dom.currentCardIndexText.textContent = `Từ ${currentNum} / ${totalNum}`;
+    if (dom.currentCardIndexText) dom.currentCardIndexText.textContent = tr(`Từ ${currentNum} / ${totalNum}`, `Word ${currentNum} / ${totalNum}`);
     if (dom.headerWordCount) dom.headerWordCount.textContent = `${currentNum}/${totalNum}`;
 
     const rec = state.recordsMap[card.id];
     const nextDays = getNextIntervalDaysForCard(card.id);
     if (dom.rememberedSubHint) {
-      dom.rememberedSubHint.textContent = `+${nextDays} ngày`;
+      dom.rememberedSubHint.textContent = tr(`+${nextDays} ngày`, `+${nextDays}d`);
     }
 
     if (dom.currentCardStatus) {
       if (rec && rec.reviewStep >= 1) {
         const stepDays = FIXED_REVIEW_DAYS[Math.min(rec.reviewStep - 1, FIXED_REVIEW_DAYS.length - 1)];
-        dom.currentCardStatus.textContent = `✅ Đã nhớ (bước ${rec.reviewStep} • ${stepDays} ngày)`;
+        dom.currentCardStatus.textContent = tr(
+          `✅ Đã nhớ (bước ${rec.reviewStep} • ${stepDays} ngày)`,
+          `✅ Mastered (step ${rec.reviewStep} • ${stepDays}d)`
+        );
         dom.currentCardStatus.className = 'status-chip status-mastered';
       } else if (rec && rec.status === 'forgot') {
-        dom.currentCardStatus.textContent = '🔄 Cần học lại';
+        dom.currentCardStatus.textContent = tr('🔄 Cần học lại', '🔄 Relearn');
         dom.currentCardStatus.className = 'status-chip status-review';
       } else {
-        dom.currentCardStatus.textContent = 'Chưa học';
+        dom.currentCardStatus.textContent = tr('Chưa học', 'New');
         dom.currentCardStatus.className = 'status-chip';
       }
     }
@@ -991,7 +1097,7 @@
     } else {
       state.currentIndex = 0;
       renderCurrentCard();
-      showToast('Đã hoàn thành lượt xem! Quay lại từ đầu.');
+      showToast(tr('Đã hoàn thành lượt xem! Quay lại từ đầu.', 'Deck complete! Starting from the beginning.'));
     }
   }
 
@@ -1028,7 +1134,10 @@
         }
       } catch (_) {}
       clearAudioPlayingVisual();
-      showToast('⏳ Đang cập nhật phát âm chuẩn cho từ này — Em vẫn học hình, nghĩa và luyện viết bình thường nhé!');
+      showToast(tr(
+        '⏳ Đang cập nhật phát âm chuẩn cho từ này — Em vẫn học hình, nghĩa và luyện viết bình thường nhé!',
+        '⏳ Native audio for this word is being updated — you can still study the card and practice writing!'
+      ));
       return false;
     }
     if (!audioPath && card) {
@@ -1052,14 +1161,14 @@
       playPromise.catch(err => {
         clearAudioPlayingVisual();
         console.warn('Audio play error:', err);
-        showToast('⚠️ Chưa tải được âm thanh cho từ này');
+        showToast(tr('⚠️ Chưa tải được âm thanh cho từ này', '⚠️ Unable to load audio for this word'));
       });
     }
 
     dom.nativeAudioPlayer.onended = clearAudioPlayingVisual;
     dom.nativeAudioPlayer.onerror = () => {
       clearAudioPlayingVisual();
-      showToast('⚠️ Chưa tải được âm thanh cho từ này');
+      showToast(tr('⚠️ Chưa tải được âm thanh cho từ này', '⚠️ Unable to load audio for this word'));
     };
     return true;
   }
@@ -1107,7 +1216,10 @@
         })
         .catch(() => {
           if (dom.strokeOfflineNotice) {
-            dom.strokeOfflineNotice.textContent = `⚠️ Chưa có dữ liệu nét viết offline cho chữ "${ch}". Vui lòng kiểm tra kết nối mạng.`;
+            dom.strokeOfflineNotice.textContent = tr(
+              `⚠️ Chưa có dữ liệu nét viết offline cho chữ "${ch}". Vui lòng kiểm tra kết nối mạng.`,
+              `⚠️ Offline stroke data unavailable for "${ch}". Please check your internet connection.`
+            );
             dom.strokeOfflineNotice.style.display = 'block';
           }
         });
@@ -1169,7 +1281,10 @@
     const compoundBtn = document.createElement('button');
     compoundBtn.type = 'button';
     compoundBtn.className = `char-tab compound-tab ${state.isCompoundMode ? 'active' : ''}`;
-    compoundBtn.innerHTML = `🀄 Ghép cả từ: <strong>${state.currentCharList.join('')}</strong>`;
+    compoundBtn.innerHTML = tr(
+      `🀄 Ghép cả từ: <strong>${state.currentCharList.join('')}</strong>`,
+      `🀄 Full Word: <strong>${state.currentCharList.join('')}</strong>`
+    );
     compoundBtn.addEventListener('click', () => {
       state.isCompoundMode = true;
       state.activeCharIdx = -1;
@@ -1182,7 +1297,7 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `char-tab ${!state.isCompoundMode && idx === state.activeCharIdx ? 'active' : ''}`;
-      btn.textContent = `Chữ ${idx + 1}: ${ch}`;
+      btn.textContent = tr(`Chữ ${idx + 1}: ${ch}`, `Char ${idx + 1}: ${ch}`);
       btn.addEventListener('click', () => {
         state.isCompoundMode = false;
         state.activeCharIdx = idx;
@@ -1236,7 +1351,7 @@
 
       const badge = document.createElement('div');
       badge.className = 'meizi-box-step-badge';
-      badge.textContent = `Chữ ${idx + 1}: ${ch}`;
+      badge.textContent = tr(`Chữ ${idx + 1}: ${ch}`, `Char ${idx + 1}: ${ch}`);
       box.appendChild(badge);
 
       box.insertAdjacentHTML('beforeend', svgGrid);
@@ -1363,7 +1478,10 @@
         });
 
         const currentItem = state.compoundWriters[stepIdx];
-        showToast(`Bước ${stepIdx + 1}/${state.compoundWriters.length}: Bé hãy viết chữ "${currentItem.char}" nhé!`);
+        showToast(tr(
+          `Bước ${stepIdx + 1}/${state.compoundWriters.length}: Bé hãy viết chữ "${currentItem.char}" nhé!`,
+          `Step ${stepIdx + 1}/${state.compoundWriters.length}: Trace "${currentItem.char}"!`
+        ));
 
         currentItem.writer.quiz({
           showOutline: state.showOutline,
@@ -1378,15 +1496,18 @@
               setTimeout(() => {
                 const word = state.currentCharList.join('');
                 dom.quizMistakeFeedback.textContent = totalCompoundMistakes === 0
-                  ? `Tuyệt vời! Bé đã ghép trọn vẹn cả từ "${word}" chuẩn 100%! ✨`
-                  : `Bé đã ghép xong từ "${word}" rất giỏi! (Chỉ cần chú ý ${totalCompoundMistakes} nét)`;
-                dom.btnNextCharOrClose.textContent = 'Hoàn thành từ này ✓';
+                  ? tr(`Tuyệt vời! Bé đã ghép trọn vẹn cả từ "${word}" chuẩn 100%! ✨`, `Awesome! You wrote "${word}" 100% accurately! ✨`)
+                  : tr(`Bé đã ghép xong từ "${word}" rất giỏi! (Chỉ cần chú ý ${totalCompoundMistakes} nét)`, `Great job writing "${word}"! (${totalCompoundMistakes} stroke hints)`);
+                dom.btnNextCharOrClose.textContent = tr('Hoàn thành từ này ✓', 'Finish Word ✓');
                 dom.quizSuccessOverlay.classList.add('show');
               }, 320);
             }
           },
           onMistake: function (strokeData) {
-            showToast(`Nhắc nhẹ: nét thứ ${strokeData.strokeNum + 1} của chữ "${currentItem.char}", bé thử lại nhé!`);
+            showToast(tr(
+              `Nhắc nhẹ: nét thứ ${strokeData.strokeNum + 1} của chữ "${currentItem.char}", bé thử lại nhé!`,
+              `Hint: check stroke #${strokeData.strokeNum + 1} of "${currentItem.char}", try again!`
+            ));
           },
         });
       }
@@ -1396,14 +1517,17 @@
     }
 
     if (state.activeWriter) {
-      showToast('Bé hãy dùng ngón tay hoặc chuột viết theo thứ tự nét nhé!');
+      showToast(tr('Bé hãy dùng ngón tay hoặc chuột viết theo thứ tự nét nhé!', 'Trace the character following the stroke order!'));
       state.activeWriter.quiz({
         showOutline: state.showOutline,
         onComplete: function (res) {
           handleQuizSuccess(res);
         },
         onMistake: function (strokeData) {
-          showToast(`Nhắc nhẹ: chưa đúng nét thứ ${strokeData.strokeNum + 1}, bé thử lại nhé!`);
+          showToast(tr(
+            `Nhắc nhẹ: chưa đúng nét thứ ${strokeData.strokeNum + 1}, bé thử lại nhé!`,
+            `Hint: try stroke #${strokeData.strokeNum + 1} again!`
+          ));
         },
       });
     }
@@ -1412,13 +1536,16 @@
   function handleQuizSuccess(res) {
     const mistakes = res.totalMistakes || 0;
     dom.quizMistakeFeedback.textContent = mistakes === 0
-      ? 'Tuyệt vời! Bé viết chuẩn 100% không sai nét nào! ✨'
-      : `Bé viết rất tốt! (Chỉ cần chú ý ${mistakes} nét)`;
+      ? tr('Tuyệt vời! Bé viết chuẩn 100% không sai nét nào! ✨', 'Awesome! 100% accurate stroke order! ✨')
+      : tr(`Bé viết rất tốt! (Chỉ cần chú ý ${mistakes} nét)`, `Great writing! (${mistakes} stroke hints)`);
 
     if (!state.isCompoundMode && state.activeCharIdx < state.currentCharList.length - 1) {
-      dom.btnNextCharOrClose.textContent = `Viết chữ "${state.currentCharList[state.activeCharIdx + 1]}" ➔`;
+      dom.btnNextCharOrClose.textContent = tr(
+        `Viết chữ "${state.currentCharList[state.activeCharIdx + 1]}" ➔`,
+        `Next "${state.currentCharList[state.activeCharIdx + 1]}" ➔`
+      );
     } else {
-      dom.btnNextCharOrClose.textContent = 'Hoàn thành từ này ✓';
+      dom.btnNextCharOrClose.textContent = tr('Hoàn thành từ này ✓', 'Finish Word ✓');
     }
     dom.quizSuccessOverlay.classList.add('show');
   }
@@ -1445,7 +1572,7 @@
     dom.quizSuccessOverlay.classList.remove('show');
     if (state.isQuizMode) {
       startQuizStroke();
-      showToast('Đã xóa nét — Bé bắt đầu viết lại nhé!');
+      showToast(tr('Đã xóa nét — Bé bắt đầu viết lại nhé!', 'Cleared — ready to trace again!'));
       return;
     }
     startAnimateStroke();
@@ -1487,7 +1614,7 @@
     }
 
     if (list.length === 0) {
-      dom.drawerWordList.innerHTML = '<div style="text-align:center;padding:24px;color:#8C827A;font-size:12.5px;">Chưa có từ nào trong mục này</div>';
+      dom.drawerWordList.innerHTML = `<div style="text-align:center;padding:24px;color:#8C827A;font-size:12.5px;">${tr('Chưa có từ nào trong mục này', 'No words in this section yet')}</div>`;
       return;
     }
 
@@ -1505,11 +1632,13 @@
         const days = FIXED_REVIEW_DAYS[Math.min(rec.reviewStep - 1, FIXED_REVIEW_DAYS.length - 1)];
         badgeHtml = `<span class="drawer-item-badge status-mastered">✅ ${days}d</span>`;
       } else if (rec && rec.status === 'forgot') {
-        badgeHtml = '<span class="drawer-item-badge status-review">🔄 Học lại</span>';
+        badgeHtml = `<span class="drawer-item-badge status-review">${tr('🔄 Học lại', '🔄 Relearn')}</span>`;
       }
 
       // Phase 4: Thư viện từ chỉ tải thumbnail nhẹ (~3KB) + lazy-load
       const thumbSrc = card.thumb_img || card.front_img;
+      const meaningPrimary = currentLang === 'en' ? (card.meaning_en || card.meaning_vi) : card.meaning_vi;
+      const meaningSecondary = currentLang === 'en' ? '' : (card.meaning_en || '');
 
       item.innerHTML = `
         <img class="drawer-item-img" src="${thumbSrc}" alt="${card.word}" loading="lazy" decoding="async" width="36" height="50">
@@ -1518,7 +1647,7 @@
             <span class="drawer-item-word">${card.word}</span>
             <span style="font-size:11px;color:#8C6D62;font-weight:700;">/${card.pinyin}/</span>
           </div>
-          <span class="drawer-item-meaning">${card.meaning_vi}${card.meaning_en ? ' • ' + card.meaning_en : ''}</span>
+          <span class="drawer-item-meaning">${meaningPrimary}${meaningSecondary ? ' • ' + meaningSecondary : ''}</span>
         </div>
         ${badgeHtml}
       `;
@@ -1571,8 +1700,169 @@
   function updateNetworkIndicator() {
     if (!dom.networkBadge) return;
     const online = navigator.onLine !== false;
-    dom.networkBadge.textContent = online ? '● Online' : '⚡ Offline (Thẻ đã lưu)';
+    dom.networkBadge.textContent = online ? '● Online' : tr('⚡ Offline (Thẻ đã lưu)', '⚡ Offline (Saved)');
     dom.networkBadge.classList.toggle('is-offline', !online);
+  }
+
+  function applyFlashcardStaticLanguage() {
+    document.title = tr(
+      'Khổng Tử Nhí • Flashcard & Luyện Viết Chữ Hán (Lộ 1 – Lộ 7)',
+      'Little Kongzi • Chinese Flashcards & Hanzi Writing (Tracks 1–7)'
+    );
+    const brandTitle = document.querySelector('.brand-title');
+    if (brandTitle) brandTitle.textContent = tr('Khổng Tử Nhí', 'Little Kongzi');
+    if (dom.btnLangToggle) dom.btnLangToggle.textContent = currentLang === 'en' ? 'VI' : 'EN';
+    if (dom.btnBackToPortal) {
+      const span = dom.btnBackToPortal.querySelector('span');
+      if (span) span.textContent = tr('← Trang chủ', '← Home');
+      dom.btnBackToPortal.title = tr('Quay lại Trang chủ Khổng Tử Nhí', 'Back to Little Kongzi Portal');
+    }
+    if (dom.levelSelect) {
+      const counts = { lo1: 90, lo2: 109, lo3: 96, lo4: 100, lo5: 92, lo6: 88, lo7: 30 };
+      const icons = { lo1: '🌱', lo2: '🌿', lo3: '🌳', lo4: '🌸', lo5: '🏮', lo6: '🐉', lo7: '🦁' };
+      Array.from(dom.levelSelect.options).forEach((opt, idx) => {
+        const key = opt.value;
+        const c = counts[key] || '';
+        opt.textContent = tr(`${icons[key] || ''} Lộ ${idx + 1} (${c} thẻ)`, `${icons[key] || ''} Track ${idx + 1} (${c} cards)`);
+      });
+    }
+    if (dom.btnStartTodayReview) dom.btnStartTodayReview.textContent = tr('Bắt đầu ôn', 'Start Review');
+    const duePill = dom.statDuePill;
+    if (duePill) duePill.innerHTML = `${tr('📅 Cần ôn:', '📅 Due:')} <strong id="statDueCount">${dom.statDueCount?.textContent || '0'}</strong>`;
+    const remPill = dom.statRememberedPill;
+    if (remPill) remPill.innerHTML = `${tr('✅ Đã nhớ:', '✅ Mastered:')} <strong id="statRememberedCount">${dom.statRememberedCount?.textContent || '0'}</strong>`;
+    const rePill = dom.statRelearnPill;
+    if (rePill) rePill.innerHTML = `${tr('🔄 Cần học lại:', '🔄 Relearn:')} <strong id="statRelearnCount">${dom.statRelearnCount?.textContent || '0'}</strong>`;
+    dom.statDueCount = document.getElementById('statDueCount');
+    dom.statRememberedCount = document.getElementById('statRememberedCount');
+    dom.statRelearnCount = document.getElementById('statRelearnCount');
+
+    const popTitle = document.querySelector('.shortcuts-popover-title');
+    if (popTitle) popTitle.textContent = tr('💡 Hướng dẫn học nhanh', '💡 Quick Guide');
+    const popList = document.querySelector('.shortcuts-list');
+    if (popList) {
+      popList.innerHTML = currentLang === 'en'
+        ? '<li><strong>Tap card:</strong> Flip front / back</li><li><strong>Swipe left / right:</strong> Next / previous card</li><li><strong>Keys <kbd>←</kbd> <kbd>→</kbd>:</strong> Previous / next</li><li><strong>Key <kbd>Space</kbd>:</strong> Flip card</li><li><strong>Keys <kbd>1</kbd> / <kbd>2</kbd>:</strong> Forgot / Mastered</li>'
+        : '<li><strong>Chạm vào thẻ:</strong> Lật mặt trước / mặt sau</li><li><strong>Vuốt trái / phải:</strong> Chuyển thẻ tiếp / trước</li><li><strong>Phím <kbd>←</kbd> <kbd>→</kbd>:</strong> Chuyển thẻ trước / tiếp</li><li><strong>Phím <kbd>Space</kbd>:</strong> Lật thẻ</li><li><strong>Phím <kbd>1</kbd> / <kbd>2</kbd>:</strong> Quên rồi / Nhớ rồi</li>';
+    }
+    const writeBtnSpan = dom.btnOpenWrite && dom.btnOpenWrite.querySelector('span');
+    if (writeBtnSpan) writeBtnSpan.textContent = tr('Luyện viết', 'Write');
+    const forgotTxt = dom.btnMarkReview && dom.btnMarkReview.querySelector('.btn-text');
+    if (forgotTxt) forgotTxt.textContent = tr('Quên rồi', 'Forgot');
+    if (dom.forgotSubHint) dom.forgotSubHint.textContent = tr('Lặp lại sau 3–5 thẻ', 'Repeat in 3–5 cards');
+    const masterTxt = dom.btnMarkMastered && dom.btnMarkMastered.querySelector('.btn-text');
+    if (masterTxt) masterTxt.textContent = tr('Nhớ rồi', 'Mastered');
+    const dTitle = document.querySelector('.drawer-title');
+    if (dTitle) dTitle.textContent = tr('Kho Thẻ Từ Vựng', 'Vocabulary Deck');
+    if (dom.drawerSubtitle) dom.drawerSubtitle.textContent = getLevelLabel(state.activeLevel);
+    if (dom.drawerSearchInput) dom.drawerSearchInput.placeholder = tr('🔍 Tìm chữ Hán, Pinyin, nghĩa Việt...', '🔍 Search Hanzi, Pinyin, or English...');
+    const wBadge = document.querySelector('.write-badge');
+    if (wBadge) wBadge.textContent = tr('米字格 • Mễ Tự Cách', '米字格 • Stroke Grid');
+    const sTitle = document.querySelector('.success-title');
+    if (sTitle) sTitle.textContent = tr('Xuất Sắc!', 'Well Done!');
+    const animSpan = dom.btnAnimateStroke && dom.btnAnimateStroke.querySelector('span');
+    if (animSpan) animSpan.textContent = tr('Xem nét', 'Replay');
+    const quizSpan = dom.btnQuizStroke && dom.btnQuizStroke.querySelector('span');
+    if (quizSpan) quizSpan.textContent = tr('Tập viết', 'Practice');
+    const resetSpan = dom.btnResetStroke && dom.btnResetStroke.querySelector('span');
+    if (resetSpan) resetSpan.textContent = tr('Viết lại', 'Reset');
+    const writeTip = document.getElementById('writeTipText');
+    if (writeTip) writeTip.textContent = tr('💡 Bé dùng ngón tay tô theo nét trên ô Mễ Tự Cách để tập viết chuẩn bút thuận nhé!', '💡 Trace over the grid with your finger or mouse to practice stroke order!');
+    if (dom.btnBackToPortal) {
+      try {
+        const href = dom.btnBackToPortal.getAttribute('href') || '';
+        if (href.indexOf('/custom-page/so-lien-lac-test') !== -1 && href.indexOf('lang=') === -1) {
+          if (currentLang === 'en') dom.btnBackToPortal.setAttribute('href', href + (href.indexOf('?') === -1 ? '?lang=en' : '&lang=en'));
+        }
+      } catch (_) {}
+    }
+
+    const ATTR_I18N = {
+      'Trạng thái kết nối': 'Connection status',
+      'Chọn Lộ bài học': 'Select Track',
+      'Hướng dẫn thao tác & phím tắt': 'Quick guide & shortcuts',
+      'Trợ giúp phím tắt': 'Keyboard shortcuts help',
+      'Hướng dẫn thao tác': 'Quick guide',
+      'Danh sách từ vựng': 'Vocabulary list',
+      'Mở danh sách từ': 'Open vocabulary list',
+      'Ôn tập hôm nay': "Today's review",
+      'Số từ đến lịch ôn hôm nay': 'Words due for review today',
+      'Số từ đã nhớ và đang giãn lịch': 'Words mastered',
+      'Số từ bấm Quên cần học lại': 'Words marked to relearn',
+      'Chọn nhóm từ': 'Select word category',
+      'Thanh công cụ thẻ từ': 'Flashcard controls',
+      'Từ trước (Phím ←)': 'Previous word (←)',
+      'Từ trước': 'Previous word',
+      'Từ tiếp theo (Phím →)': 'Next word (→)',
+      'Từ tiếp': 'Next word',
+      'Phát âm tiếng Trung bản xứ': 'Native Mandarin audio',
+      'Phát âm': 'Pronounce',
+      'Nghe phát âm': 'Play pronunciation',
+      'Bấm vào để nghe phát âm tiếng Trung chuẩn': 'Click to hear standard Mandarin pronunciation',
+      'Nghe cách đọc': 'Play audio',
+      'Lật mặt trước/sau (Phím Space)': 'Flip card front/back (Space)',
+      'Lật thẻ': 'Flip card',
+      'Tập viết chữ Hán trên ô Mễ Tự Cách': 'Practice writing Hanzi on stroke grid',
+      'Luyện viết': 'Write practice',
+      'Chưa nhớ từ này — sẽ xuất hiện lại sau 3–5 thẻ và ôn lại vào ngày mai': 'Not yet remembered — appears again in 3–5 cards',
+      'Đã nhớ từ này — giãn lịch ôn tập 1 → 3 → 7 → 14 → 30 ngày': 'Mastered — spaced review 1 → 3 → 7 → 14 → 30 days',
+      'Kho thẻ từ vựng': 'Vocabulary Deck',
+      'Đóng danh sách': 'Close list',
+      'Đóng': 'Close',
+      'Đóng khung viết': 'Close writing pad',
+      'Xem thứ tự nét viết': 'Play stroke order animation',
+      'Tập ngón tay vẽ theo nét trên màn hình': 'Practice tracing strokes',
+      'Xóa trạng thái bài viết và bắt đầu lại': 'Clear canvas and restart',
+      'Viết lại': 'Reset',
+      'Bật/Tắt nét mờ gợi ý': 'Toggle ghost stroke outline',
+      'Gợi ý nét mờ': 'Ghost outline hint',
+    };
+    document.querySelectorAll('[title], [aria-label]').forEach((el) => {
+      ['title', 'aria-label'].forEach((attr) => {
+        const cur = el.getAttribute(attr);
+        if (!cur) return;
+        const origKey = 'data-orig-' + attr;
+        if (!el.hasAttribute(origKey)) el.setAttribute(origKey, cur);
+        const origVal = el.getAttribute(origKey) || cur;
+        if (currentLang === 'en' && ATTR_I18N[origVal]) {
+          el.setAttribute(attr, ATTR_I18N[origVal]);
+        } else if (currentLang === 'vi' && ATTR_I18N[origVal]) {
+          el.setAttribute(attr, origVal);
+        }
+      });
+    });
+  }
+
+  function setFlashcardLang(nextLang) {
+    currentLang = persistAppLang(nextLang);
+    const path = window.location.pathname || '';
+    const host = (window.location.hostname || '').toLowerCase();
+    const supportsEn = host === 'khongtunhi.com' || host.endsWith('.khongtunhi.com') || Boolean(window.__KTN_SUPPORTS_EN_ROUTES__) || /^\/en\/flashcards/i.test(path);
+    if (supportsEn && window.location.protocol !== 'file:') {
+      let cleanQs = '';
+      try {
+        const sp = new URLSearchParams(window.location.search || '');
+        sp.delete('lang');
+        const qStr = sp.toString();
+        cleanQs = qStr ? '?' + qStr : '';
+      } catch (_) {
+        cleanQs = window.location.search || '';
+      }
+      if (currentLang === 'en' && path.indexOf('/flashcards') === 0) {
+        window.location.assign('/en' + path + cleanQs);
+        return;
+      }
+      if (currentLang === 'vi' && path.indexOf('/en/flashcards') === 0) {
+        window.location.assign(path.slice(3) + cleanQs);
+        return;
+      }
+    }
+    applyFlashcardStaticLanguage();
+    updateNetworkIndicator();
+    renderCategoryNav();
+    updateStatusCounters();
+    renderCurrentCard();
+    renderDrawerList();
   }
 
   function registerFlashcardServiceWorker() {
@@ -1636,9 +1926,15 @@
         initHanziWriter(state.currentCharList[state.activeCharIdx]);
       } else {
         closeWriteModal();
-        showToast('Bé đã hoàn thành luyện viết từ này!');
+        showToast(tr('Bé đã hoàn thành luyện viết từ này!', 'Great job practicing this word!'));
       }
     });
+
+    if (dom.btnLangToggle) {
+      dom.btnLangToggle.addEventListener('click', () => {
+        setFlashcardLang(currentLang === 'en' ? 'vi' : 'en');
+      });
+    }
 
     dom.btnDrawerOpen.addEventListener('click', openWordDrawer);
     dom.btnDrawerClose.addEventListener('click', closeWordDrawer);
@@ -1749,9 +2045,7 @@
     configurePortalBackLink();
     loadProgress();
     if (dom.levelSelect) dom.levelSelect.value = state.activeLevel;
-    if (dom.drawerSubtitle) {
-      dom.drawerSubtitle.textContent = LEVEL_LABELS[state.activeLevel];
-    }
+    applyFlashcardStaticLanguage();
     updateNetworkIndicator();
     renderCategoryNav();
     updateStatusCounters();

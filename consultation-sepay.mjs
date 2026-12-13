@@ -23,6 +23,13 @@ export function hasSepayReadyConfig(env) {
   );
 }
 
+export function hasBankQrConfig(paymentConfig) {
+  return (
+    Boolean(paymentConfig?.bank_id) &&
+    /^\d{5,24}$/.test(String(paymentConfig?.account_no || '').replace(/[\s.-]/g, ''))
+  );
+}
+
 export function isRealProductionHost(request) {
   try {
     const host = new URL(request.url).hostname.toLowerCase();
@@ -63,7 +70,7 @@ function task(ctx, work, label) {
   if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(promise);
 }
 
-function parseEmbeddedOrderMeta(rawNote) {
+export function parseEmbeddedOrderMeta(rawNote) {
   const text = String(rawNote || '');
   const marker = '<!--KTN_ORDER_META:';
   const suffix = '-->';
@@ -143,9 +150,12 @@ export async function createConsultationOrder({
     throw new RequestError('Khóa học hoặc thời hạn không hợp lệ.', 400);
   }
   const requestedDuration = normalizeConsultationDuration(rawRequestedDuration);
+  const customerSelectedDuration = !isStaffOrder && (requestedDuration === '1m' || requestedDuration === '3m')
+    ? requestedDuration
+    : '';
   const initialDuration = isStaffOrder
     ? (requestedDuration || normalizeConsultationDuration(config.duration_presets?.[normalizedCourseAlias] || config.duration_presets?.[courseId]) || '1m')
-    : normalizeConsultationDuration(config.duration_presets?.[normalizedCourseAlias] || config.duration_presets?.[courseId]);
+    : (customerSelectedDuration || normalizeConsultationDuration(config.duration_presets?.[normalizedCourseAlias] || config.duration_presets?.[courseId]));
 
   let course = await deps.resolveServerCoursePrice(env, normalizedCourseAlias, {
     requireActive: true,
@@ -154,7 +164,7 @@ export async function createConsultationOrder({
   const resolvedCourseId = course.courseId || normalizedCourseAlias;
   let duration = isStaffOrder
     ? (requestedDuration || normalizeConsultationDuration(config.duration_presets?.[resolvedCourseId] || config.duration_presets?.[courseId]) || '1m')
-    : normalizeConsultationDuration(config.duration_presets?.[resolvedCourseId] || config.duration_presets?.[courseId]);
+    : ((customerSelectedDuration && !course.isBundle ? customerSelectedDuration : '') || normalizeConsultationDuration(config.duration_presets?.[resolvedCourseId] || config.duration_presets?.[courseId]));
   if (!duration && course.isBundle) {
     duration = 'unlimited';
   }
@@ -184,12 +194,14 @@ export async function createConsultationOrder({
     );
   }
 
+  const hasBankQr = hasBankQrConfig(course.paymentConfig);
+  const manualQrAllowed = env?.KTN_CONSULTATION_MODE === 'web';
   const hasLivePaymentConfig =
-    Boolean(course.paymentConfig?.bank_id) &&
-    /^\d{5,24}$/.test(String(course.paymentConfig?.account_no || '').replace(/[\s.-]/g, '')) &&
-    Boolean(env?.KTN_SEPAY_API_KEY) &&
-    Boolean(env?.KTN_CONSULTATION_MAIL_KEY) &&
-    Boolean(env?.KTN_CONSULTATION_MAIL_FROM);
+    hasBankQr &&
+    (manualQrAllowed ||
+      (Boolean(env?.KTN_SEPAY_API_KEY) &&
+        Boolean(env?.KTN_CONSULTATION_MAIL_KEY) &&
+        Boolean(env?.KTN_CONSULTATION_MAIL_FROM)));
 
   if (!hasLivePaymentConfig && !sandbox) {
     throw new RequestError('Thanh toán đang tạm ngưng. Vui lòng gặp tư vấn viên.', 503);
@@ -243,6 +255,20 @@ export async function createConsultationOrder({
     throw new RequestError('Chưa tạo được đơn.', 503);
   }
 
+  const contactPatch = {};
+  if (!conversation.customer_name && name) contactPatch.customer_name = name;
+  if (!conversation.customer_phone && phone) contactPatch.customer_phone = phone;
+  if (Object.keys(contactPatch).length > 0) {
+    await store
+      .patch('ktn_consultations?id=eq.' + defaultEq(conversation.id), {
+        ...contactPatch,
+        updated_at: new Date().toISOString()
+      })
+      .catch(() => null);
+    if (contactPatch.customer_name) conversation.customer_name = contactPatch.customer_name;
+    if (contactPatch.customer_phone) conversation.customer_phone = contactPatch.customer_phone;
+  }
+
   if (['messenger', 'zalo_oa'].includes(conversation.channel) && typeof sendOutbox === 'function') {
     task(ctx, sendOutbox(env, store, conversation.id), 'Outbox QR failed');
   }
@@ -264,6 +290,66 @@ export async function createConsultationOrder({
       payment_info: payment,
       paymentInfo: payment
     }
+  };
+}
+
+export async function confirmConsultationTransfer({
+  deps,
+  store,
+  conversation,
+  orderId,
+  RequestError
+}) {
+  const cleanOrderId = String(orderId || '').trim();
+  if (!/^ORD-\d{6}$/.test(cleanOrderId)) {
+    throw new RequestError('Mã đơn không hợp lệ.', 400);
+  }
+  const link = await store.one(
+    'ktn_consultation_orders?consultation_id=eq.' + defaultEq(conversation.id) + '&order_id=eq.' + defaultEq(cleanOrderId)
+  );
+  if (!link) {
+    throw new RequestError('Không tìm thấy đơn.', 404);
+  }
+  const order = await store.one('ktn_orders?order_id=eq.' + defaultEq(cleanOrderId));
+  if (!order) {
+    throw new RequestError('Không tìm thấy đơn.', 404);
+  }
+  const { customerNote, meta } = parseEmbeddedOrderMeta(order.note);
+  const nowIso = new Date().toISOString();
+  const nextMeta = {
+    ...meta,
+    payment_sub_status: order.payment_status === 'paid' ? 'verified_paid' : 'customer_reported',
+    customer_reported_at: meta.customer_reported_at || nowIso
+  };
+  await store.patch('ktn_orders?order_id=eq.' + defaultEq(cleanOrderId), {
+    note: deps.serializeOrderNoteWithMeta(customerNote, nextMeta),
+    updated_at: nowIso
+  });
+
+  if (meta.payment_sub_status !== 'customer_reported' && order.payment_status !== 'paid') {
+    await store.query('ktn_consultation_messages', {
+      method: 'POST',
+      prefer: 'return=minimal',
+      body: {
+        consultation_id: conversation.id,
+        sender: 'system',
+        body: `Khách đã báo chuyển khoản cho đơn ${cleanOrderId} (${Number(order.amount || 0).toLocaleString('vi-VN')}đ). Quản lý vui lòng đối chiếu sao kê ngân hàng và bấm duyệt đơn.`,
+        delivery: 'sent',
+        created_at: nowIso
+      }
+    }).catch(() => null);
+  }
+
+  return {
+    ok: true,
+    id: cleanOrderId,
+    order_id: cleanOrderId,
+    amount: order.amount,
+    paymentStatus: order.payment_status,
+    accessStatus: order.approval_status,
+    paymentSubStatus: nextMeta.payment_sub_status,
+    order,
+    payment: paymentInfoFromLink(link, cleanOrderId)
   };
 }
 
@@ -291,7 +377,7 @@ export async function notifyOrder(env, store, order, result) {
           order.course_name +
           '\nĐăng nhập: ' +
           base +
-          '/?login=1\nEmail: ' +
+          '/hoc\nEmail: ' +
           order.student_email +
           (password
             ? '\nMật khẩu khởi tạo: ' + password + '\nVui lòng đổi mật khẩu sau khi đăng nhập.'

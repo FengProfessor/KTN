@@ -19,7 +19,7 @@ OUT_DIR = os.path.join(ROOT, "apps", "ktn-web-v2", "src", "features", "learning"
 AUDIT_DIR = r"C:\Users\tapho\.gemini\antigravity\brain\cf21578a-5533-4bee-a7b1-82f567f210f2\scratch\hsk3_sbt_all_audit"
 os.makedirs(AUDIT_DIR, exist_ok=True)
 
-HSK3_CID = "6b0300000000000000000003"
+HSK3_CID = "6b1817bc5c4bbe2a8257d2ef"
 
 LESSONS_META = [
     (2, 11, 13, 19, "你们想吃什么就点什么", "Các em muốn ăn món gì thì gọi món đó"),

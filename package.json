@@ -1,0 +1,21 @@
+{
+  "name": "ktn-learning-platform",
+  "private": true,
+  "version": "3.10.0",
+  "description": "Học Viện Khổng Tử Nhí (KTN) — Edge-Native K12 Chinese LMS, Electronic Contact Book, 214 Radicals & Web Consultation CRM Platform",
+  "scripts": {
+    "dev": "npm --prefix apps/ktn-web-v2 run dev",
+    "build": "npm --prefix apps/ktn-web-v2 run build",
+    "typecheck": "npm --prefix apps/ktn-web-v2 run typecheck",
+    "test:unit": "npm --prefix apps/ktn-web-v2 run test:unit",
+    "test:unit:ci": "npm --prefix apps/ktn-web-v2 run test:unit:ci",
+    "test:backend": "node tests/e2e-zalo-crm/run_all_e2e.mjs --tier=1,2,3,4",
+    "test:static": "node --test tests/e2e-zalo-crm/suites/static_safety.test.mjs",
+    "check:worker": "node -e \"const fs=require('fs'),cp=require('child_process');const files=[...fs.readdirSync('.').filter(f=>f.endsWith('.mjs')),'cloudflare-worker-sw-proxy.js','deploy_ktn_react_v2_izteach.cjs','deploy_homepage_split_demo_live.cjs'];for(const f of files){cp.execFileSync(process.execPath,['--check',f],{stdio:'inherit'})}console.log('Checked '+files.length+' root modules')\"",
+    "check:security": "node scripts/check-security-gate.mjs",
+    "verify:flashcards": "node flashcards/tests/verify-flashcards.mjs",
+    "verify:migrations": "node scripts/verify-dlp-migration-pglite.mjs",
+    "deploy:web:dry": "node deploy_ktn_react_v2_izteach.cjs --dry-run",
+    "deploy:worker": "npx wrangler deploy"
+  }
+}

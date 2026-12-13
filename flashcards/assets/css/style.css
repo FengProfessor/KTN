@@ -207,6 +207,36 @@ body {
   border-color: var(--primary-red);
 }
 
+.fc-lang-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  min-width: 34px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--bg-rice);
+  border: 1px solid var(--border-rice);
+  color: var(--primary-red);
+  font-family: var(--font-main);
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.18s ease;
+}
+
+.fc-lang-btn:hover {
+  border-color: var(--primary-red);
+  background: #FFFFFF;
+}
+
+@media (max-width: 390px) {
+  .brand-title { font-size: 12px; }
+  .network-badge { display: none; }
+  .portal-back-btn { padding: 4px 7px; font-size: 10px; }
+}
+
 .help-popover-wrap {
   position: relative;
 }

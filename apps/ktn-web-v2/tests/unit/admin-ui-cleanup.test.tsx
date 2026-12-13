@@ -60,7 +60,7 @@ describe('Admin UI Cleanup & Progressive Disclosure (Zero Logic Regression)', ()
     expect(desktopLabels).toContain('Hệ thống');
   });
 
-  it('2. AppShell keeps PWA install / Download button visible and hides VI/EN toggle for admin, keeps single logout-btn visible without duplicating sidebar logout, and preserves student controls', () => {
+  it('2. AppShell keeps PWA install / Download button and VI/EN toggle visible for admin, keeps single logout-btn visible without duplicating sidebar logout, and preserves student controls', () => {
     const { unmount } = renderWithProviders(
       <Routes>
         <Route element={<AppShell />}>
@@ -70,7 +70,7 @@ describe('Admin UI Cleanup & Progressive Disclosure (Zero Logic Regression)', ()
       ['/admin/students']
     );
     expect(screen.getByTestId('header-pwa-install-btn')).toBeInTheDocument();
-    expect(screen.queryByTestId('header-lang-toggle')).toBeNull();
+    expect(screen.getByTestId('header-lang-toggle')).toBeInTheDocument();
     // Single visible logout-btn (not hidden on desktop via lg:hidden) & no duplicate sidebar logout button
     const logoutBtn = screen.getByTestId('logout-btn');
     expect(logoutBtn.className).not.toContain('lg:hidden');
@@ -96,10 +96,10 @@ describe('Admin UI Cleanup & Progressive Disclosure (Zero Logic Regression)', ()
     renderWithProviders(
       <Routes>
         <Route element={<AppShell />}>
-          <Route path="/learning" element={<div>Learning</div>} />
+          <Route path="/classes" element={<div>Classes</div>} />
         </Route>
       </Routes>,
-      ['/learning']
+      ['/classes']
     );
     expect(screen.getByTestId('header-pwa-install-btn')).toBeInTheDocument();
     expect(screen.getByTestId('header-lang-toggle')).toBeInTheDocument();

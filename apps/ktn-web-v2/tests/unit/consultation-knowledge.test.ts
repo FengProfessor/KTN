@@ -171,8 +171,8 @@ describe('consultation-knowledge.mjs (Grounded KTN Knowledge Base)', () => {
     expect(Object.isFrozen(KTN_GUARDRAIL_REGEXES)).toBe(true);
   });
 
-  it('contains all 22 verified video courses with exact JSON lesson count parity and synced 360k/1080k pricing', () => {
-    expect(KTN_VIDEO_COURSES).toHaveLength(22);
+  it('contains all 23 verified video courses with exact JSON lesson count parity and synced 360k/1080k pricing', () => {
+    expect(KTN_VIDEO_COURSES).toHaveLength(23);
 
     const allCoursesLessons = JSON.parse(
       fs.readFileSync(path.join(REPO_ROOT, 'all_courses_lessons_data.json'), 'utf8')

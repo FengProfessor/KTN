@@ -12,6 +12,11 @@ import {
   normalizeForumQuestionRecord,
 } from '@/features/teacher/components/TeacherForumInbox';
 import { LessonForumPanel } from '@/features/learning/components/LessonForumPanel';
+import {
+  formatLessonGroupTitle,
+  getCleanQuestionDisplay,
+  parseHomeworkSummary,
+} from '@/features/forum/forumThreadShared';
 import { ktnApi } from '@/services/api/ktnApiClient';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useUiStore } from '@/stores/useUiStore';
@@ -386,6 +391,36 @@ describe('Agent C — Teacher Onboarding, Permission Boundaries & Forum UI', () 
       expect(question.answers?.[0].video_url).toBe('https://cdn.khongtunhi.com/video/thanh3.mp4');
       expect(question.answers?.[0].helpful_count).toBe(4);
       expect(question.answers?.[0].viewerHasVotedHelpful).toBe(true);
+    });
+
+    it('parseHomeworkSummary condenses workbook metrics, strips [Chấm bài tập] prefix, and counts image/video/audio attachments', () => {
+      const normalized = normalizeForumQuestionRecord({
+        id: 'FQ-HW-UNIT-1',
+        courseId: 'course-hsk2',
+        lessonNum: 12,
+        title: '[Chấm bài tập] Bài 12: Ở đây lạnh hơn Bắc Kinh nhiều',
+        content:
+          '[Bài tập trực tiếp trên sách · Bài 12: Ở đây lạnh hơn Bắc Kinh nhiều – Sách bài tập trang 113–120]\nĐã làm: 1/33 câu · Tự chấm: 0/33 câu (0%).\nCâu cần ôn lại: Câu Z1, Câu Z2.',
+        entryType: 'homework_submission',
+        homeworkId: 'HW-12',
+        attachments: [
+          { id: 'a1', name: 'trang1.jpg', url: 'https://cdn.example.com/1.jpg', kind: 'image' },
+          { id: 'a2', name: 'trang2.png', url: 'https://cdn.example.com/2.png', fileType: 'image/png' },
+          { id: 'a3', name: 'docbai.mp4', url: 'https://cdn.example.com/3.mp4', fileType: 'video/mp4' },
+          { id: 'a4', name: 'ghiam.m4a', url: 'https://cdn.example.com/4.m4a', fileType: 'audio/mp4' },
+        ],
+      });
+
+      const summary = parseHomeworkSummary(normalized, 'vi');
+      expect(summary.cleanTitle).toBe('Bài 12: Ở đây lạnh hơn Bắc Kinh nhiều');
+      expect(summary.chips).toEqual([
+        'Làm 1/33 câu',
+        'Tự chấm 0/33',
+        '2 ảnh',
+        '1 video',
+        '1 ghi âm',
+      ]);
+      expect(summary.hasExpandableDetail).toBe(true);
     });
 
     it('C3: TeacherForumInbox renders unanswered count without NaN, claims question (open -> claimed), answers with media attachments, and shows non-salary policy notice', async () => {
@@ -1479,6 +1514,169 @@ describe('Agent C — Teacher Onboarding, Permission Boundaries & Forum UI', () 
       expect(uploaded.name).toBe('tai-lieu.pdf');
       expect(uploaded.mimeType).toBe('application/pdf');
       expect(progressSteps).toContain(100);
+    });
+
+    it('D1 Shared helpers: strips redundant lesson prefixes & duplicate title/content in Forum UI', () => {
+      expect(
+        formatLessonGroupTitle(12, 'Bài 12: Ở đây lạnh hơn Bắc Kinh nhiều', 'vi')
+      ).toBe('Bài 12: Ở đây lạnh hơn Bắc Kinh nhiều');
+      expect(formatLessonGroupTitle(3, 'Thanh điệu cơ bản', 'vi')).toBe(
+        'Bài 3: Thanh điệu cơ bản'
+      );
+      expect(formatLessonGroupTitle(1, 'Bài 1', 'vi')).toBe('Bài 1');
+
+      expect(
+        getCleanQuestionDisplay(
+          'Phân biệt cách dùng 比 và 没有',
+          'Phân biệt cách dùng 比 và 没有'
+        )
+      ).toEqual({
+        displayTitle: 'Phân biệt cách dùng 比 và 没有',
+        displayContent: '',
+      });
+      expect(
+        getCleanQuestionDisplay(
+          'Cô ơi cho em hỏi cách phân biệt...',
+          'Cô ơi cho em hỏi cách phân biệt hai cấu trúc câu trong bài 12 ạ!'
+        )
+      ).toEqual({
+        displayTitle: 'Cô ơi cho em hỏi cách phân biệt...',
+        displayContent:
+          'Cô ơi cho em hỏi cách phân biệt hai cấu trúc câu trong bài 12 ạ!',
+      });
+      expect(
+        getCleanQuestionDisplay(
+          'Cô ơi cho em hỏi cách phân biệt',
+          'Cô ơi cho em hỏi cách phân biệt hai cấu trúc câu trong bài 12 ạ!'
+        )
+      ).toEqual({
+        displayTitle: '',
+        displayContent:
+          'Cô ơi cho em hỏi cách phân biệt hai cấu trúc câu trong bài 12 ạ!',
+      });
+    });
+
+    it('D2 TeacherForumInbox: groups items by lesson cleanly, labels Bài tập vs Hỏi đáp, and filters by lesson', async () => {
+      useAuthStore.setState({
+        user: {
+          id: 'GV-LINH',
+          email: 'linh.lam@khongtunhi.com',
+          name: 'Cô Lâm Mỹ Linh',
+          role: 'teacher',
+          roles: ['teacher'],
+          classCode: null,
+          assignedClasses: [],
+          assignedCourses: ['6af2d9719a8b000002ad4bc0'],
+          hasLiveClass: false,
+          hasOnlineCourses: false,
+          onlineCourses: [],
+        },
+      });
+      vi.spyOn(ktnApi, 'getCourses').mockResolvedValue([
+        {
+          id: '6af2d9719a8b000002ad4bc0',
+          code: 'HSK2-30',
+          title: 'Khóa học Tiêu Chuẩn New HSK 2 (3.0)',
+          shortTitle: 'HSK2 3.0',
+          lessonsCount: 15,
+          price: 360000,
+        },
+      ] as any);
+      vi.spyOn(ktnApi, 'getForumLeaderboard').mockResolvedValue({
+        ok: true,
+        periodType: 'month',
+        month: '2026-12',
+        periodLabel: '12/2026',
+        slaOverview: {
+          totalVisibleQuestions: 2,
+          openCount: 2,
+          unansweredCount: 2,
+          answeredCount: 0,
+          resolvedCount: 0,
+          claimedCount: 0,
+          warn2hCount: 0,
+          overdue12hCount: 0,
+        },
+        periodLock: { monthKey: '2026-12', status: 'open', locked: false },
+        leaderboard: [],
+      } as any);
+      vi.spyOn(ktnApi, 'getForumQuestions').mockResolvedValue({
+        ok: true,
+        totalCount: 2,
+        openCount: 2,
+        questions: [
+          {
+            id: 'FQ-HW-L12',
+            course_id: '6af2d9719a8b000002ad4bc0',
+            unit_id: 'unit-12',
+            lesson_num: 12,
+            lesson_title_snapshot: 'Bài 12: Ở đây lạnh hơn Bắc Kinh nhiều',
+            student_id: 'HS-1',
+            student_name: 'Tạ Phong Võ',
+            title: '[Chấm bài tập] Bài 12',
+            content: 'Tự chấm trên sách: 28/30 câu đúng.',
+            attachments: [],
+            status: 'open',
+            entry_type: 'homework_submission',
+            homework_id: 'HW-12',
+            homework_status: 'pending',
+            homework_score: null,
+            answers: [],
+            created_at: new Date().toISOString(),
+          },
+          {
+            id: 'FQ-QA-L1',
+            course_id: '6af2d9719a8b000002ad4bc0',
+            unit_id: 'unit-1',
+            lesson_num: 1,
+            lesson_title_snapshot: 'Bài 1: Xin chào',
+            student_id: 'HS-2',
+            student_name: 'Nguyễn Minh An',
+            title: 'Hỏi phát âm thanh mẫu',
+            content: 'Cô ơi chữ j và q khác nhau chỗ nào ạ?',
+            attachments: [],
+            status: 'open',
+            entry_type: 'qa',
+            answers: [],
+            created_at: new Date().toISOString(),
+          },
+        ] as any,
+        summary: {
+          total: 2,
+          openCount: 2,
+          answeredCount: 0,
+          resolvedCount: 0,
+          claimedCount: 0,
+          homeworkTotalCount: 1,
+          homeworkPendingCount: 1,
+        },
+      });
+
+      renderWithQuery(<TeacherForumInbox />, ['/teacher?tab=forum']);
+
+      const l12Group = await screen.findByTestId(
+        'teacher-forum-lesson-group-6af2d9719a8b000002ad4bc0-12'
+      );
+      const l1Group = await screen.findByTestId(
+        'teacher-forum-lesson-group-6af2d9719a8b000002ad4bc0-1'
+      );
+      expect(within(l12Group).getByTestId('teacher-forum-type-tag-FQ-HW-L12').textContent).toBe(
+        'Bài tập'
+      );
+      expect(within(l1Group).getByTestId('teacher-forum-qa-tag-FQ-QA-L1').textContent).toBe(
+        'Hỏi đáp'
+      );
+
+      const lessonSelect = screen.getByTestId('teacher-forum-lesson-filter');
+      fireEvent.change(lessonSelect, { target: { value: '1' } });
+      await waitFor(() => {
+        expect(
+          screen.queryByTestId('teacher-forum-lesson-group-6af2d9719a8b000002ad4bc0-12')
+        ).not.toBeInTheDocument();
+        expect(
+          screen.getByTestId('teacher-forum-lesson-group-6af2d9719a8b000002ad4bc0-1')
+        ).toBeInTheDocument();
+      });
     });
   });
 });

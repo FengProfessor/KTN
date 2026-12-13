@@ -29,6 +29,16 @@ name = "KTN_CONSULTATION_LIMIT"
 namespace_id = "20261114"
 simple = { limit = 30, period = 60 }
 
+[[ratelimits]]
+name = "KTN_UPLOAD_LIMIT"
+namespace_id = "20261208"
+simple = { limit = 25, period = 60 }
+
+[[ratelimits]]
+name = "KTN_FORUM_WRITE_LIMIT"
+namespace_id = "20261209"
+simple = { limit = 20, period = 60 }
+
 [[durable_objects.bindings]]
 name = "KTN_AI_RELAY"
 class_name = "KtnGeminiRelayDO"
@@ -44,3 +54,10 @@ new_sqlite_classes = ["KtnGeminiRelayDO"]
 [[migrations]]
 tag = "v2_ktn_arena_match_sqlite"
 new_sqlite_classes = ["KtnArenaMatchDO"]
+
+# Cloudflare R2 Media Bucket (P2):
+# Uncomment block below after enabling R2 in Cloudflare Dashboard and running:
+#   node scripts/setup-ktn-r2-bucket.mjs --live
+# [[r2_buckets]]
+# binding = "KTN_MEDIA_R2"
+# bucket_name = "ktn-media"

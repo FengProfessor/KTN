@@ -1048,9 +1048,21 @@ export async function handleArenaRequest(request, env, ctx, deps) {
     const mode = String(body?.mode || 'wordcrush-solo');
     const difficulty = clampTier(body?.difficulty);
     const levelId = String(body?.levelId || 'hsk1').toLowerCase();
-    const sessionId = createId('KTNSESS');
     const seed = Math.floor(100000 + Math.random() * 899999);
     const startedAt = new Date().toISOString();
+
+    if (session.role !== 'student') {
+      return deps.jsonResponse({
+        ok: true,
+        sessionId: createId('KTNDEMO'),
+        seed,
+        startedAt,
+        unranked: true,
+        practiceMode: true,
+      });
+    }
+
+    const sessionId = createId('KTNSESS');
 
     await ensureProfile();
     await deps.supabaseRequest(env, 'ktn_arena_sessions', {
@@ -1077,6 +1089,40 @@ export async function handleArenaRequest(request, env, ctx, deps) {
     const sessionId = String(body?.sessionId || '').trim();
     if (!sessionId) {
       return deps.jsonResponse({ ok: false, error: 'MISSING_SESSION_ID', message: 'Thiếu mã phiên chơi hợp lệ.' }, 400);
+    }
+    if (session.role !== 'student') {
+      const mode = String(body?.mode || 'speed-blitz');
+      const difficulty = clampTier(body?.difficulty);
+      const durationMs = Math.max(1000, Number(body?.durationMs || 60000));
+      const verified = sanitizeVerifiedScore({
+        mode,
+        difficulty,
+        rawScore: body?.rawScore,
+        wordsCrushed: body?.wordsCrushed,
+        bestCombo: body?.bestCombo,
+        durationMs,
+      });
+      const accuracy = Math.max(0, Math.min(100, Number(body?.accuracy || 0)));
+      const breakdown = computeSoloBreakdown({
+        mode,
+        difficulty,
+        rawScore: verified.rawScore,
+        accuracy,
+        bestCombo: verified.bestCombo,
+        durationMs: verified.durationMs,
+        gamesPlayedToday: 0,
+        playerMmr: 1000,
+        noSpeedBonus: false,
+        dailySoloApRemaining: MAX_DAILY_SOLO_AP,
+      });
+      return deps.jsonResponse({
+        ok: true,
+        unranked: true,
+        practiceMode: true,
+        breakdown,
+        dailyGamesUsed: 0,
+        rankTier: getRankTier(1000),
+      });
     }
     const existingSessRes = await deps.supabaseRequest(
       env,

@@ -1370,4 +1370,608 @@ describe('KTN Teacher Attendance, Pending Reminders & Monthly Payroll Engine (M1
       expect(maiPending.items[0].trialStudentName).toBe('Bé Bình');
     });
   });
+
+  describe('8. Web-Start Anchor, Cô Linh Chronological Numbering Regression, Edit/Unconfirm/Delete & Past-Month Lock', () => {
+    it('excludes unconfirmed pre-anchor sessions from pending & payroll while preserving pre-anchor taught sessions, and prevents Cô Linh future-number jump on past dates', () => {
+      const teachers = [
+        { code: 'GV-KL', email: 'khanhlinh@khongtunhi.com', name: 'Cô Vũ Khánh Linh', active: true },
+      ];
+      const classes = [
+        {
+          id: 'HSK-N27',
+          name: 'CT HSK4 T5-T7',
+          teacher_email: 'khanhlinh@khongtunhi.com',
+          teacher_code: 'GV-KL',
+          current_lesson: 32,
+          active: true,
+        },
+      ];
+      // T5 (Thu=4) & T7 (Sat=6) at 20:00-21:30
+      const baseCfg = {
+        classCode: 'HSK-N27',
+        status: 'confirmed',
+        daysOfWeek: [4, 6],
+        startTime: '20:00',
+        endTime: '21:30',
+        effectiveFrom: '2026-10-01',
+        exceptions: [],
+      };
+      // Cô Linh's exact screenshot state BEFORE webStartDate: B30..B33 taught, 2026-12-03 (Thu) unconfirmed, 2026-12-10 (Thu) is B32
+      const classSessions = [
+        { class_code: 'HSK-N27', session_num: 30, session_date: '2026-12-01', status: 'taught', taught_at: '2026-12-01T14:30:00Z', taught_by_email: 'khanhlinh@khongtunhi.com' },
+        { class_code: 'HSK-N27', session_num: 31, session_date: '2026-12-05', status: 'taught', taught_at: '2026-12-05T14:30:00Z', taught_by_email: 'khanhlinh@khongtunhi.com' },
+        { class_code: 'HSK-N27', session_num: 32, session_date: '2026-12-10', status: 'taught', taught_at: '2026-12-10T14:30:00Z', taught_by_email: 'khanhlinh@khongtunhi.com' },
+        { class_code: 'HSK-N27', session_num: 33, session_date: '2026-12-08', status: 'taught', taught_at: '2026-12-08T14:30:00Z', taught_by_email: 'khanhlinh@khongtunhi.com' },
+      ];
+      const nowMs = vnDateTimeToEpochMs('2026-12-10', '23:44');
+
+      // Without webStartDate, 2026-12-03 is strictly before latest taught (2026-12-10 = B32) -> MUST NOT get 34 or 35!
+      const pendingNoAnchor = computeTeacherPendingCompletions({
+        teacherEmail: 'khanhlinh@khongtunhi.com',
+        nowMs,
+        classes,
+        teachers,
+        scheduleConfigsMap: new Map([['HSK-N27', baseCfg]]),
+        classSessions,
+      });
+      const dec03Item = pendingNoAnchor.items.find((x: any) => x.sessionDate === '2026-12-03');
+      expect(dec03Item).toBeTruthy();
+      expect(dec03Item.hasWebStartAnchor).toBe(false);
+      expect(dec03Item.sessionNum === null || dec03Item.sessionNum < 30).toBe(true);
+
+      // Now set webStartDate = 2026-12-10, webStartSessionNum = 32
+      const anchoredCfg = {
+        ...baseCfg,
+        webStartDate: '2026-12-10',
+        webStartSessionNum: 32,
+      };
+      const pendingWithAnchor = computeTeacherPendingCompletions({
+        teacherEmail: 'khanhlinh@khongtunhi.com',
+        nowMs: vnDateTimeToEpochMs('2026-12-13', '10:00'),
+        classes,
+        teachers,
+        scheduleConfigsMap: new Map([['HSK-N27', anchoredCfg]]),
+        classSessions,
+      });
+      // 2026-12-03 is skipped cleanly; only 2026-12-12 (Sat, after 2026-12-10) is pending as B33 (or next available)
+      expect(pendingWithAnchor.items.some((x: any) => x.sessionDate === '2026-12-03')).toBe(false);
+      expect(pendingWithAnchor.items.map((x: any) => x.sessionDate)).toEqual(['2026-12-12']);
+      expect(pendingWithAnchor.items[0].hasWebStartAnchor).toBe(true);
+
+      // Monthly summary keeps all 4 pre-anchor TAUGHT sessions for payroll while skipping unconfirmed 2026-12-03!
+      const summary = computeMonthlyTeacherAttendanceSummary({
+        month: '2026-12',
+        nowMs: vnDateTimeToEpochMs('2026-12-13', '10:00'),
+        classes,
+        teachers,
+        scheduleConfigsMap: new Map([['HSK-N27', anchoredCfg]]),
+        classSessions,
+      });
+      const klRow = summary.items.find((r: any) => r.teacherEmail === 'khanhlinh@khongtunhi.com');
+      expect(klRow.completedCountedCount).toBe(4);
+      expect(klRow.uncompletedExcludedCount).toBe(1); // Only 2026-12-12, NOT 2026-12-03
+      expect(summary.sessionDetails.some((d: any) => d.sessionDate === '2026-12-03')).toBe(false);
+    });
+
+    it('supports set_web_start_anchor, teacher monthly-attendance-summary parity, update_session, unconfirm, delete_session guard & past-month lock in Worker VM', async () => {
+      const harness = createLocalWorkerHarness();
+      const adminToken = signTestSessionToken({
+        id: 'ADMIN-1',
+        role: 'admin',
+        roles: ['admin'],
+        adminTier: 'senior',
+        email: 'quanly@khongtunhi.com',
+        name: 'Quản lý KTN',
+      });
+      const linhToken = signTestSessionToken({
+        id: 'GV-KTN-08',
+        role: 'teacher',
+        roles: ['teacher'],
+        email: 'linh.lam@khongtunhi.com',
+        name: 'Cô Lâm Mỹ Linh',
+      });
+      const studentToken = signTestSessionToken({
+        id: 'HS-1',
+        role: 'student',
+        roles: ['student'],
+        email: 'hoangngan@khongtunhi.com',
+        name: 'Bé Hoàng Ngân',
+      });
+
+      const simNow = '2026-12-11T08:00:00Z'; // 15:00 VN on 2026-12-11
+      const simHeaders = { 'X-KTN-QA-Simulated-Now': simNow };
+
+      // Seed confirmed schedule for YCT2-04 starting 2026-11-01
+      harness.state.tables.ktn_dlp_alerts.push({
+        id: 'SCHED_CFG_YCT2-04',
+        room_id: 'CLASS_SCHEDULE_CONFIG',
+        sender_email: 'quanly@khongtunhi.com',
+        sender_name: 'YCT2-04',
+        sender_role: 'admin',
+        reason: 'OFFICIAL_CLASS_SCHEDULE',
+        blocked_content: JSON.stringify({
+          classCode: 'YCT2-04',
+          status: 'confirmed',
+          daysOfWeek: [2, 5],
+          startTime: '19:30',
+          endTime: '20:45',
+          effectiveFrom: '2026-11-01',
+          timezone: 'Asia/Ho_Chi_Minh',
+          exceptions: [],
+        }),
+        created_at: '2026-11-01T00:00:00Z',
+      });
+
+      // 1. set_web_start_anchor by teacher updates scheduleConfig + current_lesson + hides prior unconfirmed sessions
+      const anchorRes = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        {
+          classCode: 'YCT2-04',
+          sessionNum: 23,
+          action: 'set_web_start_anchor',
+          webStartDate: '2026-12-11',
+        },
+        simHeaders
+      );
+      expect(anchorRes.status).toBe(200);
+      expect(anchorRes.data.webStartDate).toBe('2026-12-11');
+      expect(anchorRes.data.webStartSessionNum).toBe(23);
+      expect(anchorRes.data.currentLesson).toBe(23);
+
+      const pendingAfterAnchor = await callWorker(
+        harness,
+        'GET',
+        '/api/ktn/teacher/pending-completions?teacherEmail=linh.lam@khongtunhi.com',
+        adminToken,
+        undefined,
+        simHeaders
+      );
+      expect(pendingAfterAnchor.status).toBe(200);
+      expect(pendingAfterAnchor.data.pendingCount).toBe(0);
+
+      // 2. Teacher marks Dec 11 as taught (B23) and also marks an empty ghost column B24 (same month)
+      const taught23 = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        {
+          classCode: 'YCT2-04',
+          sessionNum: 23,
+          sessionDate: '2026-12-11',
+          action: 'taught',
+          allowOverwriteDate: true,
+        },
+        simHeaders
+      );
+      expect(taught23.status).toBe(200);
+      expect(taught23.data.sessionNum).toBe(23);
+
+      // Add student attendance & homework to B23 so we can verify unconfirm preserves them & delete_session rejects
+      harness.state.tables.ktn_attendance.push({
+        id: 'ATT-23',
+        class_code: 'YCT2-04',
+        student_email: 'hoangngan@khongtunhi.com',
+        student_code: '20260001',
+        lesson_num: 23,
+        session_num: 23,
+        date: '2026-12-11',
+        status: 'present',
+      });
+      harness.state.tables.ktn_homeworks.push({
+        id: 'HW-23',
+        class_code: 'YCT2-04',
+        course_id: 'CLASS_YCT2-04',
+        lesson_num: 2301,
+        student_email: 'hoangngan@khongtunhi.com',
+        status: 'submitted',
+      });
+
+      // 3. Teacher self-check monthly summary matches admin and blocks student (403)
+      expect(
+        (await callWorker(harness, 'GET', '/api/ktn/teacher/monthly-attendance-summary?month=2026-12', studentToken, undefined, simHeaders)).status
+      ).toBe(403);
+      const teaSummary = await callWorker(
+        harness,
+        'GET',
+        '/api/ktn/teacher/monthly-attendance-summary?month=2026-12',
+        linhToken,
+        undefined,
+        simHeaders
+      );
+      expect(teaSummary.status).toBe(200);
+      expect(teaSummary.data.kpi.totalCountedSessions).toBe(1);
+      expect(teaSummary.data.auditLogs.length).toBeGreaterThanOrEqual(1);
+
+      // 4. update_session edits date in current month; delete_session rejects B23 (409 SESSION_HAS_DATA)
+      const edit23 = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        {
+          classCode: 'YCT2-04',
+          sessionNum: 23,
+          sessionDate: '2026-12-10',
+          action: 'update_session',
+        },
+        simHeaders
+      );
+      expect(edit23.status).toBe(200);
+      expect(edit23.data.sessionDate).toBe('2026-12-10');
+
+      const summaryAfterMove = await callWorker(
+        harness,
+        'GET',
+        '/api/ktn/teacher/monthly-attendance-summary?month=2026-12',
+        linhToken,
+        undefined,
+        simHeaders
+      );
+      expect(summaryAfterMove.status).toBe(200);
+      expect(summaryAfterMove.data.kpi.totalUncompletedExcluded).toBe(0);
+      expect(summaryAfterMove.data.kpi.totalCountedSessions).toBe(1);
+
+      const del23Blocked = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        {
+          classCode: 'YCT2-04',
+          sessionNum: 23,
+          action: 'delete_session',
+        },
+        simHeaders
+      );
+      expect(del23Blocked.status).toBe(409);
+      expect(del23Blocked.data.error).toBe('SESSION_HAS_DATA');
+
+      // 5. unconfirm reverts B23 -> scheduled while preserving attendance & homework
+      const unconfirm23 = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        {
+          classCode: 'YCT2-04',
+          sessionNum: 23,
+          action: 'unconfirm',
+        },
+        simHeaders
+      );
+      expect(unconfirm23.status).toBe(200);
+      expect(unconfirm23.data.sessionItem.status).toBe('scheduled');
+      expect(harness.state.tables.ktn_attendance.some((a: any) => a.id === 'ATT-23')).toBe(true);
+      expect(harness.state.tables.ktn_homeworks.some((h: any) => h.id === 'HW-23')).toBe(true);
+
+      // 6. Empty ghost column B24 CAN be deleted cleanly
+      await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        {
+          classCode: 'YCT2-04',
+          sessionNum: 24,
+          sessionDate: '2026-12-11',
+          action: 'taught',
+        },
+        simHeaders
+      );
+      const del24 = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        {
+          classCode: 'YCT2-04',
+          sessionNum: 24,
+          action: 'delete_session',
+        },
+        simHeaders
+      );
+      expect(del24.status).toBe(200);
+      expect(del24.data.deleted).toBe(true);
+      expect(del24.data.currentLesson).toBe(23);
+      expect(harness.state.tables.ktn_class_sessions.some((s: any) => s.class_code === 'YCT2-04' && Number(s.session_num) === 24)).toBe(false);
+
+      // 7. Past-month lock: November session cannot be unconfirmed/edited by teacher (403) in December, but Admin CAN
+      await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        adminToken,
+        {
+          classCode: 'YCT2-04',
+          sessionNum: 15,
+          sessionDate: '2026-11-20',
+          action: 'taught',
+        },
+        simHeaders
+      );
+      const teacherPastEdit = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        {
+          classCode: 'YCT2-04',
+          sessionNum: 15,
+          sessionDate: '2026-11-21',
+          action: 'update_session',
+        },
+        simHeaders
+      );
+      expect(teacherPastEdit.status).toBe(403);
+      expect(teacherPastEdit.data.error).toBe('PAST_MONTH_LOCKED');
+
+      const adminPastEdit = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        adminToken,
+        {
+          classCode: 'YCT2-04',
+          sessionNum: 15,
+          sessionDate: '2026-11-21',
+          action: 'update_session',
+        },
+        simHeaders
+      );
+      expect(adminPastEdit.status).toBe(200);
+      expect(adminPastEdit.data.sessionDate).toBe('2026-11-21');
+    });
+
+    it('supports co-teaching native_teacher + assistant approval flow, 3-role payroll separation & unranked teacher Arena games', async () => {
+      const harness = createLocalWorkerHarness();
+      harness.state.tables.ktn_teachers.push(
+        {
+          code: 'GV-NATIVE-01',
+          email: 'native@khongtunhi.com',
+          name: 'Thầy Alex (Bản ngữ)',
+          active: true,
+          status: 'active',
+        },
+        {
+          code: 'GV-TA-01',
+          email: 'trogiang@khongtunhi.com',
+          name: 'Cô Hà (Trợ giảng)',
+          active: true,
+          status: 'active',
+        }
+      );
+
+      const adminToken = signTestSessionToken({
+        id: 'ADMIN-1',
+        role: 'admin',
+        roles: ['admin'],
+        adminTier: 'senior',
+        email: 'quanly@khongtunhi.com',
+        name: 'Quản lý KTN',
+      });
+      const linhToken = signTestSessionToken({
+        id: 'GV-KTN-08',
+        role: 'teacher',
+        roles: ['teacher'],
+        email: 'linh.lam@khongtunhi.com',
+        name: 'Cô Lâm Mỹ Linh',
+      });
+
+      const curVnDate = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+      const curVnMonth = curVnDate.slice(0, 7);
+
+      // 1. Teacher colleagues endpoint returns active teachers without exposing private salary/phone fields
+      const colRes = await callWorker(harness, 'GET', '/api/ktn/teacher/colleagues', linhToken);
+      expect(colRes.status).toBe(200);
+      expect(colRes.data.colleagues.some((c: any) => c.email === 'native@khongtunhi.com')).toBe(true);
+      expect(colRes.data.colleagues.some((c: any) => c.email === 'trogiang@khongtunhi.com')).toBe(true);
+
+      // 2. Primary teacher adds Native Teacher + TA with proof image -> created in pending_approval
+      const addCoRes = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-co-teachers',
+        linhToken,
+        {
+          classCode: 'YCT2-04',
+          sessionNum: 10,
+          sessionDate: curVnDate,
+          replacesPrimaryCredit: true,
+          proofImageUrl: 'https://d21acfi38wn3iy.cloudfront.net/resource/co-teach-proof.png',
+          participants: [
+            { teacherEmail: 'native@khongtunhi.com', role: 'native_teacher' },
+            { teacherEmail: 'trogiang@khongtunhi.com', role: 'assistant' },
+          ],
+        }
+      );
+      expect(addCoRes.status).toBe(200);
+      expect(addCoRes.data.assignments).toHaveLength(2);
+      expect(addCoRes.data.assignments.every((a: any) => a.status === 'pending_approval')).toBe(true);
+      const nativeAssign = addCoRes.data.assignments.find((a: any) => a.type === 'native_teacher');
+      const taAssign = addCoRes.data.assignments.find((a: any) => a.type === 'assistant');
+
+      // Before approval: pendingApprovals has 2 items, payroll counted stays 0 for both native & TA
+      const preSummary = await callWorker(
+        harness,
+        'GET',
+        `/api/ktn/admin/teacher-attendance-summary?month=${curVnMonth}`,
+        adminToken
+      );
+      expect(preSummary.status).toBe(200);
+      expect(preSummary.data.pendingApprovals).toHaveLength(2);
+      const preNative = preSummary.data.items.find((r: any) => r.teacherEmail === 'native@khongtunhi.com');
+      const preTa = preSummary.data.items.find((r: any) => r.teacherEmail === 'trogiang@khongtunhi.com');
+      expect(preNative.nativeTaughtCount).toBe(0);
+      expect(preNative.pendingApprovalCount).toBe(1);
+      expect(preTa.assistantTaughtCount).toBe(0);
+
+      // 3. Admin approves Native Teacher and rejects TA -> Native gets +1 nativeTaughtCount, TA gets 0
+      const approveRes = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/admin/teaching-assignments/review',
+        adminToken,
+        { assignmentId: nativeAssign.id, decision: 'approve' }
+      );
+      expect(approveRes.status).toBe(200);
+      expect(approveRes.data.assignment.status).toBe('completed');
+
+      const rejectRes = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/admin/teaching-assignments/review',
+        adminToken,
+        { assignmentId: taAssign.id, decision: 'reject', rejectionReason: 'Chưa thấy trợ giảng trong ảnh' }
+      );
+      expect(rejectRes.status).toBe(200);
+      expect(rejectRes.data.assignment.status).toBe('rejected');
+
+      const postSummary = await callWorker(
+        harness,
+        'GET',
+        `/api/ktn/admin/teacher-attendance-summary?month=${curVnMonth}`,
+        adminToken
+      );
+      expect(postSummary.data.pendingApprovals).toHaveLength(0);
+      const postNative = postSummary.data.items.find((r: any) => r.teacherEmail === 'native@khongtunhi.com');
+      const postTa = postSummary.data.items.find((r: any) => r.teacherEmail === 'trogiang@khongtunhi.com');
+      expect(postNative.nativeTaughtCount).toBe(1);
+      expect(postNative.completedCountedCount).toBe(1);
+      expect(postTa.assistantTaughtCount).toBe(0);
+      expect(postTa.completedCountedCount).toBe(0);
+
+      // 4. Arena unranked mode for teacher: zero DB writes to sessions/events/profiles
+      // @ts-expect-error untyped mjs worker module
+      const { handleArenaRequest } = await import('../../../../arena-worker.mjs');
+      const supabaseCalls: any[] = [];
+      const mockDeps = {
+        extractSessionFromRequest: async () => ({ role: 'teacher', email: 'linh.lam@khongtunhi.com', name: 'Cô Linh' }),
+        normalizeEmail: (e: string) => String(e || '').trim().toLowerCase(),
+        jsonResponse: (data: any, status = 200) =>
+          new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } }),
+        supabaseRequest: async (_env: any, path: string, opts: any) => {
+          supabaseCalls.push({ path, method: opts?.method || 'GET' });
+          return { ok: true, data: [] };
+        },
+        handleTuitionProtectedEndpoints: async () => null,
+      };
+      const startRes = await handleArenaRequest(
+        new Request('https://khongtunhi.com/api/ktn/arena/session/start', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode: 'speed-blitz', difficulty: 2, levelId: 'hsk1' }),
+        }),
+        {},
+        null,
+        mockDeps
+      );
+      const startJson = await startRes.json();
+      expect(startRes.status).toBe(200);
+      expect(startJson.unranked).toBe(true);
+      expect(supabaseCalls).toHaveLength(0);
+
+      const finishRes = await handleArenaRequest(
+        new Request('https://khongtunhi.com/api/ktn/arena/session/finish', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sessionId: startJson.sessionId,
+            mode: 'speed-blitz',
+            difficulty: 2,
+            rawScore: 120,
+            accuracy: 95,
+            bestCombo: 8,
+            durationMs: 45000,
+          }),
+        }),
+        {},
+        null,
+        mockDeps
+      );
+      const finishJson = await finishRes.json();
+      expect(finishRes.status).toBe(200);
+      expect(finishJson.unranked).toBe(true);
+      expect(supabaseCalls).toHaveLength(0);
+    });
+
+    it('enforces default 2026-12-10 cutover without pre-10/12 false missing alerts and labels sequentially ignoring pre-anchor rows', () => {
+      const teachers = [{ code: 'GV-KL', name: 'Cô Khánh Linh', email: 'khanhlinh@khongtunhi.com' }];
+      const classes = [
+        {
+          id: 'HSK-N27',
+          name: 'HSK4 T5-T7',
+          teacher_email: 'khanhlinh@khongtunhi.com',
+          current_lesson: 32,
+          active: true,
+        },
+      ];
+      const baseCfg = {
+        classCode: 'HSK-N27',
+        status: 'confirmed',
+        daysOfWeek: [4, 6],
+        startTime: '20:00',
+        endTime: '21:30',
+        effectiveFrom: '2026-10-01',
+        exceptions: [],
+      };
+      // Old pre-anchor taught B32 on 28/11 must NOT collide with anchor 10/12 = B32
+      const classSessions = [
+        {
+          class_code: 'HSK-N27',
+          session_num: 32,
+          session_date: '2026-11-28',
+          status: 'taught',
+          taught_at: '2026-11-28T14:30:00Z',
+          taught_by_email: 'khanhlinh@khongtunhi.com',
+        },
+      ];
+
+      // With defaultWebStartDate = '2026-12-10' and NO explicit anchor yet: 2026-12-03 & 2026-12-05 are skipped; only 2026-12-10 & 2026-12-12 are pending!
+      const pendingDefault = computeTeacherPendingCompletions({
+        teacherEmail: 'khanhlinh@khongtunhi.com',
+        nowMs: vnDateTimeToEpochMs('2026-12-13', '10:00'),
+        classes,
+        teachers,
+        scheduleConfigsMap: new Map([['HSK-N27', baseCfg]]),
+        classSessions,
+        defaultWebStartDate: '2026-12-10',
+      });
+      expect(pendingDefault.items.map((x: any) => x.sessionDate)).toEqual(['2026-12-10', '2026-12-12']);
+
+      // With explicit anchor (10/12 = Buổi 32), 2026-12-10 MUST be 32 and 2026-12-12 MUST be 33 (NOT skipped because 28/11 had B32)
+      const anchoredCfg = { ...baseCfg, webStartDate: '2026-12-10', webStartSessionNum: 32 };
+      const pendingAnchored = computeTeacherPendingCompletions({
+        teacherEmail: 'khanhlinh@khongtunhi.com',
+        nowMs: vnDateTimeToEpochMs('2026-12-13', '10:00'),
+        classes,
+        teachers,
+        scheduleConfigsMap: new Map([['HSK-N27', anchoredCfg]]),
+        classSessions,
+        defaultWebStartDate: '2026-12-10',
+      });
+      expect(pendingAnchored.items.map((x: any) => `${x.sessionDate}:${x.sessionNum}`)).toEqual([
+        '2026-12-10:32',
+        '2026-12-12:33',
+      ]);
+
+      // Monthly summary skips unconfirmed pre-10/12 occurrences while keeping pre-10/12 taught records
+      const monthly = computeMonthlyTeacherAttendanceSummary({
+        month: '2026-12',
+        nowMs: vnDateTimeToEpochMs('2026-12-13', '10:00'),
+        classes,
+        teachers,
+        scheduleConfigsMap: new Map([['HSK-N27', anchoredCfg]]),
+        classSessions,
+        defaultWebStartDate: '2026-12-10',
+      });
+      const uncompletedDates = monthly.sessionDetails
+        .filter((d: any) => d.sessionStatus === 'uncompleted_excluded')
+        .map((d: any) => `${d.sessionDate}:${d.sessionNum}`);
+      expect(uncompletedDates).toEqual(['2026-12-10:32', '2026-12-12:33']);
+    });
+  });
 });

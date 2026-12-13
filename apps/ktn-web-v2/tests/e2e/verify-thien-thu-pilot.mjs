@@ -152,6 +152,7 @@ async function runAudit() {
 
     // Ải 1: Thủy Giới (Desktop)
     await dPage.click('[data-testid="thien-thu-start-stage-btn"]');
+    await dPage.waitForFunction(() => Boolean(window.__THIEN_THU_V11_WATER_READY__), null, { timeout: 15000 }).catch(() => {});
     await dPage.evaluate(() => {
       window.__THREE_GAME_TEST_HOOKS__.advanceTime(2500);
       window.__THREE_GAME_TEST_HOOKS__.debugAutoForgeNext();
@@ -270,6 +271,7 @@ async function runAudit() {
 
     // Ải 1: Thủy Giới (Mobile 390x844)
     await mPage.click('[data-testid="thien-thu-start-stage-btn"]');
+    await mPage.waitForFunction(() => Boolean(window.__THIEN_THU_V11_WATER_READY__), null, { timeout: 15000 }).catch(() => {});
     await mPage.evaluate(() => {
       window.__THREE_GAME_TEST_HOOKS__.advanceTime(2000);
       window.__THREE_GAME_TEST_HOOKS__.debugAutoForgeNext();

@@ -1,0 +1,220 @@
+{
+  "fps": 30,
+  "sfx": {
+    "bgm": "audio/promo/bgm_cheerful.mp3",
+    "pop": "audio/promo/sfx_pop.mp3",
+    "sparkle": "audio/promo/sfx_sparkle.mp3"
+  },
+  "tracks": {
+    "web": {
+      "totalFrames": 3574,
+      "totalSeconds": 119.13,
+      "chapters": {
+        "mainStartSec": 11.7,
+        "practiceStartSec": 56.97
+      },
+      "scenes": [
+        {
+          "id": "web_01_intro",
+          "part": "intro",
+          "audioFile": "audio/homepage-demo/web_01_intro.mp3",
+          "audioDurationMs": 10931,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 328,
+          "fromFrame": 0,
+          "durationFrames": 351
+        },
+        {
+          "id": "hd_02_web_video",
+          "part": "main",
+          "audioFile": "audio/homepage-demo/hd_02_web_video.mp3",
+          "audioDurationMs": 13935,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 419,
+          "fromFrame": 351,
+          "durationFrames": 442
+        },
+        {
+          "id": "hd_03_web_exercises",
+          "part": "main",
+          "audioFile": "audio/homepage-demo/hd_03_web_exercises.mp3",
+          "audioDurationMs": 13735,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 413,
+          "fromFrame": 793,
+          "durationFrames": 436
+        },
+        {
+          "id": "hd_04_web_coaching",
+          "part": "main",
+          "audioFile": "audio/homepage-demo/hd_04_web_coaching.mp3",
+          "audioDurationMs": 15224,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 457,
+          "fromFrame": 1229,
+          "durationFrames": 480
+        },
+        {
+          "id": "hd_09_flashcards",
+          "part": "practice",
+          "audioFile": "audio/homepage-demo/hd_09_flashcards.mp3",
+          "audioDurationMs": 11094,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 333,
+          "fromFrame": 1709,
+          "durationFrames": 356
+        },
+        {
+          "id": "hd_10_radicals",
+          "part": "practice",
+          "audioFile": "audio/homepage-demo/hd_10_radicals.mp3",
+          "audioDurationMs": 11476,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 345,
+          "fromFrame": 2065,
+          "durationFrames": 368
+        },
+        {
+          "id": "hd_11_games",
+          "part": "practice",
+          "audioFile": "audio/homepage-demo/hd_11_games.mp3",
+          "audioDurationMs": 12124,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 364,
+          "fromFrame": 2433,
+          "durationFrames": 387
+        },
+        {
+          "id": "hd_12_leaderboard",
+          "part": "practice",
+          "audioFile": "audio/homepage-demo/hd_12_leaderboard.mp3",
+          "audioDurationMs": 8908,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 268,
+          "fromFrame": 2820,
+          "durationFrames": 291
+        },
+        {
+          "id": "web_09_outro",
+          "part": "outro",
+          "audioFile": "audio/homepage-demo/web_09_outro.mp3",
+          "audioDurationMs": 13861,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 416,
+          "fromFrame": 3111,
+          "durationFrames": 463
+        }
+      ]
+    },
+    "zoom": {
+      "totalFrames": 4167,
+      "totalSeconds": 138.9,
+      "chapters": {
+        "mainStartSec": 12.13,
+        "practiceStartSec": 76.13
+      },
+      "scenes": [
+        {
+          "id": "zoom_01_intro",
+          "part": "intro",
+          "audioFile": "audio/homepage-demo/zoom_01_intro.mp3",
+          "audioDurationMs": 11362,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 341,
+          "fromFrame": 0,
+          "durationFrames": 364
+        },
+        {
+          "id": "hd_05_zoom_quality",
+          "part": "main",
+          "audioFile": "audio/homepage-demo/hd_05_zoom_quality.mp3",
+          "audioDurationMs": 15951,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 479,
+          "fromFrame": 364,
+          "durationFrames": 502
+        },
+        {
+          "id": "hd_06_zoom_quality_check",
+          "part": "main",
+          "audioFile": "audio/homepage-demo/hd_06_zoom_quality_check.mp3",
+          "audioDurationMs": 13742,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 413,
+          "fromFrame": 866,
+          "durationFrames": 436
+        },
+        {
+          "id": "hd_07_zoom_chat",
+          "part": "main",
+          "audioFile": "audio/homepage-demo/hd_07_zoom_chat.mp3",
+          "audioDurationMs": 15173,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 456,
+          "fromFrame": 1302,
+          "durationFrames": 479
+        },
+        {
+          "id": "hd_08_notifications",
+          "part": "main",
+          "audioFile": "audio/homepage-demo/hd_08_notifications.mp3",
+          "audioDurationMs": 15980,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 480,
+          "fromFrame": 1781,
+          "durationFrames": 503
+        },
+        {
+          "id": "hd_09_flashcards",
+          "part": "practice",
+          "audioFile": "audio/homepage-demo/hd_09_flashcards.mp3",
+          "audioDurationMs": 11094,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 333,
+          "fromFrame": 2284,
+          "durationFrames": 356
+        },
+        {
+          "id": "hd_10_radicals",
+          "part": "practice",
+          "audioFile": "audio/homepage-demo/hd_10_radicals.mp3",
+          "audioDurationMs": 11476,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 345,
+          "fromFrame": 2640,
+          "durationFrames": 368
+        },
+        {
+          "id": "hd_11_games",
+          "part": "practice",
+          "audioFile": "audio/homepage-demo/hd_11_games.mp3",
+          "audioDurationMs": 12124,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 364,
+          "fromFrame": 3008,
+          "durationFrames": 387
+        },
+        {
+          "id": "hd_12_leaderboard",
+          "part": "practice",
+          "audioFile": "audio/homepage-demo/hd_12_leaderboard.mp3",
+          "audioDurationMs": 8908,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 268,
+          "fromFrame": 3395,
+          "durationFrames": 291
+        },
+        {
+          "id": "zoom_10_outro",
+          "part": "outro",
+          "audioFile": "audio/homepage-demo/zoom_10_outro.mp3",
+          "audioDurationMs": 14465,
+          "audioStartOffsetFrames": 9,
+          "audioDurationFrames": 434,
+          "fromFrame": 3686,
+          "durationFrames": 481
+        }
+      ]
+    }
+  }
+}

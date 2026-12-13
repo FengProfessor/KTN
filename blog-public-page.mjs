@@ -59,6 +59,63 @@ export const BLOG_CATEGORY_MAP = Object.fromEntries(
   BLOG_CATEGORIES.map((c) => [c.id, c])
 );
 
+const BLOG_CATEGORIES_EN = {
+  'tieng-trung-tre-em': {
+    label: 'Chinese for Kids',
+    shortLabel: 'Kids Chinese',
+    description: 'Methods for teaching Chinese to ages 4–18, building natural joy and Confucian character values.'
+  },
+  'tai-lieu-mien-phi': {
+    label: 'Free Files & 0 VND Resources',
+    shortLabel: 'Free Resources',
+    description: 'Curated YCT & HSK textbooks, Hanzi practice sheets, and free study materials from Little Kongzi Academy.'
+  },
+  'lo-trinh-yct-hsk': {
+    label: 'YCT & HSK Roadmaps',
+    shortLabel: 'YCT / HSK',
+    description: 'Structured path from Pinyin and 214 radicals to international YCT Levels 1–4 and HSK certifications.'
+  },
+  'tieng-trung-nguoi-di-lam': {
+    label: 'Chinese for Working Adults',
+    shortLabel: 'Adults 1:1',
+    description: 'Practical 1:1 Chinese coaching for workplace communication, supplier sourcing, and business negotiation.'
+  },
+  'gia-su-k12': {
+    label: 'K-12 Tutoring (VN Track)',
+    shortLabel: 'K-12 Tutoring',
+    description: '1:1 K-12 academic tutoring across core subjects in Vietnam (delivered in Vietnamese).'
+  },
+  'goc-phu-huynh': {
+    label: 'Parents Corner & Guides',
+    shortLabel: 'Parents Guide',
+    description: 'Tips for supporting your child\'s Chinese study habits at home plus free printable worksheets.'
+  }
+};
+
+function localizeAuthorDisplayName(raw, isEn) {
+  const s = String(raw || '').trim();
+  if (!isEn) return s;
+  if (!s) return 'Little Kongzi Editorial Team';
+  return s
+    .replace(/ThS\.\s*Vũ Thị Ngọc Huyền\s*[—–-]\s*Học Viện Khổng Tử Nhí/gi, 'M.A. Vu Thi Ngoc Huyen — Little Kongzi Academy')
+    .replace(/Ban biên tập Học Viện Khổng Tử Nhí/gi, 'Little Kongzi Academy Editorial Team')
+    .replace(/Ban biên tập Khổng Tử Nhí/gi, 'Little Kongzi Editorial Team')
+    .replace(/Ban biên tập KTN/gi, 'KTN Editorial Team')
+    .replace(/Học Viện Khổng Tử Nhí/gi, 'Little Kongzi Academy')
+    .replace(/Khổng Tử Nhí/gi, 'Little Kongzi Academy');
+}
+
+function getBlogCatMeta(catId, lang = 'vi') {
+  const base = BLOG_CATEGORY_MAP[catId] || BLOG_CATEGORIES[0];
+  if (lang !== 'en') return base;
+  const en = BLOG_CATEGORIES_EN[base.id];
+  return en ? { ...base, ...en } : base;
+}
+
+function renderBlogLangSyncScript(nonce = '') {
+  return `<script${nonce ? ` nonce="${escapeHtml(nonce)}"` : ''}>(function(){document.addEventListener('click',function(e){var el=e.target&&e.target.closest?e.target.closest('[data-ktn-lang-switch]'):null;if(!el)return;var target=el.getAttribute('data-ktn-lang-switch');if(target!=='en'&&target!=='vi')return;try{localStorage.setItem('ktn_app_lang',target);}catch(err){}try{document.cookie='ktn_lang='+target+';path=/;max-age=31536000;SameSite=Lax';}catch(err){}});})();</script>`;
+}
+
 export const CTA_PRESETS = {
   kids_chinese: {
     id: 'kids_chinese',
@@ -492,6 +549,12 @@ export function renderLlmsTxt({ posts = [], origin = KTN_DEFAULT_ORIGIN } = {}) 
     lines.push(`- [${p.title}](${cleanOrigin}/blog/${encodeURIComponent(p.slug)})${summary ? `: ${summary}` : ''}`);
   }
   lines.push('');
+  lines.push('## English Pages');
+  lines.push(`- English Homepage: ${cleanOrigin}/en`);
+  lines.push(`- Chinese Study Guides (English shell): ${cleanOrigin}/en/blog`);
+  lines.push(`- Interactive Chinese Flashcards (HSK & YCT): ${cleanOrigin}/en/flashcards/`);
+  lines.push(`- Online Admissions & Support (English): ${cleanOrigin}/en/tu-van`);
+  lines.push('');
   return lines.join('\n');
 }
 
@@ -653,13 +716,20 @@ function renderSharedHead({
   noindex = false,
   nonce = '',
   origin = KTN_DEFAULT_ORIGIN,
+  lang = 'vi',
+  alternates = [],
 }) {
+  const isEn = String(lang || '').toLowerCase() === 'en';
   const safeJsonLd = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : '';
   const cleanOrigin = String(origin || KTN_DEFAULT_ORIGIN).replace(/\/$/, '');
   const analyticsHeadHtml = renderAnalyticsHeadTags(analyticsConfig, { nonce });
   const robotsContent = noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large';
+  const altLinksHtml = (Array.isArray(alternates) ? alternates : [])
+    .filter((a) => a && a.hreflang && a.href)
+    .map((a) => `<link rel="alternate" hreflang="${escapeHtml(a.hreflang)}" href="${escapeHtml(a.href)}">`)
+    .join('\n  ');
   return `<!DOCTYPE html>
-<html lang="vi">
+<html lang="${isEn ? 'en' : 'vi'}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -668,11 +738,12 @@ function renderSharedHead({
   <meta name="robots" content="${robotsContent}">
   ${analyticsHeadHtml}
   <link rel="canonical" href="${escapeHtml(canonical)}">
-  <link rel="alternate" type="application/rss+xml" title="Cẩm Nang Học Viện Khổng Tử Nhí" href="${escapeHtml(cleanOrigin)}/blog/rss.xml">
+  ${altLinksHtml}
+  <link rel="alternate" type="application/rss+xml" title="${isEn ? 'Little Kongzi Academy Guides' : 'Cẩm Nang Học Viện Khổng Tử Nhí'}" href="${escapeHtml(cleanOrigin)}/blog/rss.xml">
   <link rel="icon" type="image/png" href="/icons/icon-192.png">
   <meta property="og:type" content="${escapeHtml(ogType)}">
-  <meta property="og:site_name" content="Học Viện Khổng Tử Nhí">
-  <meta property="og:locale" content="vi_VN">
+  <meta property="og:site_name" content="${isEn ? 'Little Kongzi Academy' : 'Học Viện Khổng Tử Nhí'}">
+  <meta property="og:locale" content="${isEn ? 'en_US' : 'vi_VN'}">
   <meta property="og:url" content="${escapeHtml(canonical)}">
   <meta property="og:title" content="${escapeHtml(title)}">
   <meta property="og:description" content="${escapeHtml(description)}">
@@ -845,6 +916,7 @@ function renderSharedHead({
     .ktn-mobile-toggle::-webkit-details-marker { display: none; }
     .ktn-mobile-menu[open] .ktn-icon-open { display: none; }
     .ktn-mobile-menu:not([open]) .ktn-icon-close { display: none; }
+    .ktn-mobile-menu:not([open]) .ktn-mobile-drawer { display: none; }
     .ktn-mobile-drawer {
       position: absolute;
       left: 0;
@@ -933,44 +1005,111 @@ function renderSharedHead({
         scroll-behavior: auto !important;
       }
     }
+    .ktn-lang-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px;
+      border-radius: 999px;
+      border: 1px solid var(--ktn-line);
+      background: var(--ktn-band);
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+    .ktn-lang-pill span {
+      padding: 5px 7px;
+      border-radius: 999px;
+      color: var(--ktn-muted);
+    }
+    .ktn-lang-pill span.is-active {
+      background: var(--ktn-red);
+      color: #FFFFFF;
+    }
+    .article-en-notice {
+      margin: 0 0 22px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid #FCD34D;
+      background: #FFFBEB;
+      color: #78350F;
+      font-size: 14px;
+      line-height: 1.55;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .article-en-notice a {
+      color: #991B1B;
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      white-space: nowrap;
+    }
+    @media (max-width: 390px) {
+      .ktn-brand { font-size: 12.5px; gap: 6px; }
+      .ktn-brand img { width: 28px; height: 28px; }
+      .ktn-header-actions { gap: 5px; }
+      .ktn-header .ktn-btn-pill { min-height: 36px; padding: 0 10px; font-size: 11.5px; }
+      .ktn-lang-pill span { padding: 4px 5px; font-size: 10.5px; }
+      .ktn-mobile-toggle { width: 36px; height: 36px; }
+    }
     ${extraCss}
   </style>
 </head>`;
 }
 
-function renderSharedHeader(activePath = '/blog', { consultHref = '/tu-van' } = {}) {
+function renderSharedHeader(activePath = '/blog', { consultHref = '/tu-van', lang = 'vi', switchHref = '' } = {}) {
+  const isEn = String(lang || '').toLowerCase() === 'en';
+  const targetLang = isEn ? 'vi' : 'en';
+  const toggleHref = switchHref || (isEn ? '/blog' : '/en/blog');
+  const effectiveConsult = isEn && consultHref === '/tu-van' ? '/en/tu-van' : consultHref;
+  const homeHref = isEn ? '/en' : '/';
+  const blogHref = isEn ? '/en/blog' : '/blog';
+  const portalHref = isEn ? '/custom-page/so-lien-lac-test?lang=en' : '/custom-page/so-lien-lac-test';
+  const thirdNav = isEn
+    ? `<a href="/en/flashcards/">Flashcards</a>`
+    : `<a href="/gia-su">Gia sư lớp 1–12</a>`;
   return `
-<a href="#noi-dung-chinh" class="ktn-skip">Chuyển đến nội dung chính</a>
+<a href="#noi-dung-chinh" class="ktn-skip">${isEn ? 'Skip to main content' : 'Chuyển đến nội dung chính'}</a>
 <header class="ktn-header">
   <div class="ktn-header-inner">
-    <a href="/" class="ktn-brand">
-      <img src="${KTN_LOGO_URL}" alt="Học Viện Khổng Tử Nhí" width="36" height="36">
-      <span>Học Viện Khổng Tử Nhí</span>
+    <a href="${homeHref}" class="ktn-brand">
+      <img src="${KTN_LOGO_URL}" alt="${isEn ? 'Little Kongzi Academy' : 'Học Viện Khổng Tử Nhí'}" width="36" height="36">
+      <span>${isEn ? 'Little Kongzi Academy' : 'Học Viện Khổng Tử Nhí'}</span>
     </a>
-    <nav class="ktn-nav" aria-label="Điều hướng chính">
-      <a href="/">Trang chủ</a>
-      <a href="/course-online">Khóa học video</a>
-      <a href="/gia-su">Gia sư lớp 1–12</a>
-      <a href="/book-list">Kho tài liệu 0đ</a>
-      <a href="/blog" class="${activePath === '/blog' ? 'is-active' : ''}">Cẩm nang</a>
+    <nav class="ktn-nav" aria-label="${isEn ? 'Main navigation' : 'Điều hướng chính'}">
+      <a href="${homeHref}">${isEn ? 'Home' : 'Trang chủ'}</a>
+      <a href="${isEn ? '/course-online?lang=en' : '/course-online'}">${isEn ? 'Online Courses' : 'Khóa học video'}</a>
+      ${thirdNav}
+      <a href="${isEn ? '/book-list?lang=en' : '/book-list'}">${isEn ? 'Free Library' : 'Kho tài liệu 0đ'}</a>
+      <a href="${blogHref}" class="${activePath === '/blog' ? 'is-active' : ''}">${isEn ? 'Guides' : 'Cẩm nang'}</a>
     </nav>
     <div class="ktn-header-actions">
-      <a href="/custom-page/so-lien-lac-test" class="ktn-btn-pill ktn-btn-outline">Sổ Liên Lạc</a>
-      <a href="${escapeHtml(consultHref)}" data-ktn-track="consult_click" class="ktn-btn-pill ktn-btn-primary">Tư vấn 0đ</a>
+      <a href="${escapeHtml(toggleHref)}" class="ktn-lang-pill" data-ktn-lang-switch="${targetLang}" hreflang="${isEn ? 'vi-VN' : 'en'}" aria-label="${isEn ? 'Switch to Vietnamese' : 'Switch to English'}">
+        <span class="${isEn ? '' : 'is-active'}">VI</span>
+        <span class="${isEn ? 'is-active' : ''}">EN</span>
+      </a>
+      <a href="${portalHref}" class="ktn-btn-pill ktn-btn-outline">${isEn ? 'Student Portal' : 'Sổ Liên Lạc'}</a>
+      <a href="${escapeHtml(effectiveConsult)}" data-ktn-track="consult_click" class="ktn-btn-pill ktn-btn-primary">${isEn ? 'Consultation' : 'Tư vấn 0đ'}</a>
       <details class="ktn-mobile-menu">
-        <summary class="ktn-mobile-toggle" aria-label="Mở menu điều hướng">
+        <summary class="ktn-mobile-toggle" aria-label="${isEn ? 'Open navigation menu' : 'Mở menu điều hướng'}">
           <svg class="ktn-icon-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
           <svg class="ktn-icon-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </summary>
-        <nav class="ktn-mobile-drawer" aria-label="Điều hướng di động">
-          <a href="/">Trang chủ</a>
-          <a href="/course-online">Khóa học video</a>
-          <a href="/gia-su">Gia sư lớp 1–12</a>
-          <a href="/book-list">Kho tài liệu 0đ</a>
-          <a href="/blog" class="${activePath === '/blog' ? 'is-active' : ''}">Cẩm nang</a>
+        <nav class="ktn-mobile-drawer" aria-label="${isEn ? 'Mobile navigation' : 'Điều hướng di động'}">
+          <a href="${homeHref}">${isEn ? 'Home' : 'Trang chủ'}</a>
+          <a href="${isEn ? '/course-online?lang=en' : '/course-online'}">${isEn ? 'Online Courses' : 'Khóa học video'}</a>
+          ${thirdNav}
+          <a href="${isEn ? '/book-list?lang=en' : '/book-list'}">${isEn ? 'Free Library' : 'Kho tài liệu 0đ'}</a>
+          <a href="${blogHref}" class="${activePath === '/blog' ? 'is-active' : ''}">${isEn ? 'Guides' : 'Cẩm nang'}</a>
           <div class="ktn-mobile-drawer-actions">
-            <a href="/custom-page/so-lien-lac-test" class="ktn-btn-pill ktn-btn-outline">Sổ Liên Lạc</a>
-            <a href="${escapeHtml(consultHref)}" data-ktn-track="consult_click" class="ktn-btn-pill ktn-btn-primary">Tư vấn 0đ</a>
+            <a href="${portalHref}" class="ktn-btn-pill ktn-btn-outline">${isEn ? 'Student Portal' : 'Sổ Liên Lạc'}</a>
+            <a href="${escapeHtml(effectiveConsult)}" data-ktn-track="consult_click" class="ktn-btn-pill ktn-btn-primary">${isEn ? 'Consultation' : 'Tư vấn 0đ'}</a>
           </div>
         </nav>
       </details>
@@ -979,32 +1118,43 @@ function renderSharedHeader(activePath = '/blog', { consultHref = '/tu-van' } = 
 </header>`;
 }
 
-function renderSharedFooter({ consultHref = '/tu-van' } = {}) {
+function renderSharedFooter({ consultHref = '/tu-van', lang = 'vi' } = {}) {
+  const isEn = String(lang || '').toLowerCase() === 'en';
+  const effectiveConsult = isEn && consultHref === '/tu-van' ? '/en/tu-van' : consultHref;
+  const baseListHref = isEn ? '/en/blog' : '/blog';
+  const cats = isEn ? BLOG_CATEGORIES.filter((c) => c.id !== 'gia-su-k12') : BLOG_CATEGORIES;
   return `
 <footer class="ktn-footer">
   <div class="ktn-footer-grid">
     <div>
-      <h3>Học Viện Khổng Tử Nhí</h3>
-      <p>Đào tạo tiếng Trung trẻ em (4–18 tuổi), tiếng Trung người đi làm 1:1 và gia sư sư phạm các môn lớp 1–12.</p>
-      <p>Địa chỉ: Số 7B Ao Sen, Phường Mộ Lao, Quận Hà Đông, Hà Nội</p>
+      <h3>${isEn ? 'Little Kongzi Academy' : 'Học Viện Khổng Tử Nhí'}</h3>
+      <p>${isEn
+        ? 'Online Chinese education for children (ages 4–18) and 1:1 Chinese coaching for working adults.'
+        : 'Đào tạo tiếng Trung trẻ em (4–18 tuổi), tiếng Trung người đi làm 1:1 và gia sư sư phạm các môn lớp 1–12.'}</p>
+      <p>${isEn
+        ? 'Address: 7B Ao Sen, Mo Lao Ward, Ha Dong District, Hanoi'
+        : 'Địa chỉ: Số 7B Ao Sen, Phường Mộ Lao, Quận Hà Đông, Hà Nội'}</p>
       <p>Hotline: <a href="tel:0988974685">098 897 46 85</a> · Email: tuyensinh@khongtunhi.com</p>
     </div>
     <div>
-      <h3>Chuyên mục cẩm nang</h3>
+      <h3>${isEn ? 'Guide Categories' : 'Chuyên mục cẩm nang'}</h3>
       <ul>
-        ${BLOG_CATEGORIES.map(
-          (c) => `<li><a href="/blog?chuyen-muc=${encodeURIComponent(c.id)}">${escapeHtml(c.label)}</a></li>`
-        ).join('')}
+        ${cats
+          .map((c) => {
+            const meta = getBlogCatMeta(c.id, lang);
+            return `<li><a href="${baseListHref}?chuyen-muc=${encodeURIComponent(c.id)}">${escapeHtml(meta.label)}</a></li>`;
+          })
+          .join('')}
       </ul>
     </div>
     <div>
-      <h3>Khám phá nhanh</h3>
+      <h3>${isEn ? 'Quick Links' : 'Khám phá nhanh'}</h3>
       <ul>
-        <li><a href="/">Trang chủ Học Viện Khổng Tử Nhí</a></li>
-        <li><a href="/course-online">Khóa học video từ 360.000đ/tháng</a></li>
-        <li><a href="/gia-su">Gia sư kèm 1:1 lớp 1–12</a></li>
-        <li><a href="/book-list">Kho sách & tài liệu miễn phí</a></li>
-        <li><a href="${escapeHtml(consultHref)}" data-ktn-track="consult_click">Nhắn tin tư vấn lộ trình</a></li>
+        <li><a href="${isEn ? '/en' : '/'}">${isEn ? 'Little Kongzi Academy Homepage' : 'Trang chủ Học Viện Khổng Tử Nhí'}</a></li>
+        <li><a href="/course-online">${isEn ? 'Video courses from 360,000 VND/mo' : 'Khóa học video từ 360.000đ/tháng'}</a></li>
+        <li>${isEn ? '<a href="/en/flashcards/">Chinese Flashcards (HSK & YCT)</a>' : '<a href="/gia-su">Gia sư kèm 1:1 lớp 1–12</a>'}</li>
+        <li><a href="/book-list">${isEn ? 'Free Books & Worksheets Library' : 'Kho sách & tài liệu miễn phí'}</a></li>
+        <li><a href="${escapeHtml(effectiveConsult)}" data-ktn-track="consult_click">${isEn ? 'Chat with an advisor' : 'Nhắn tin tư vấn lộ trình'}</a></li>
       </ul>
     </div>
   </div>
@@ -1023,19 +1173,36 @@ export function renderBlogListHtml({
   injectChatScript = '',
   analyticsConfig = null,
   nonce = '',
+  lang = 'vi',
 }) {
+  const isEn = String(lang || '').toLowerCase() === 'en';
   const cleanOrigin = String(origin || KTN_DEFAULT_ORIGIN).replace(/\/$/, '');
-  const activeCat = BLOG_CATEGORY_MAP[category] || null;
+  const activeCatRaw = BLOG_CATEGORY_MAP[category] || null;
+  const activeCat = activeCatRaw ? getBlogCatMeta(activeCatRaw.id, lang) : null;
   const pageTitle = activeCat
-    ? `${activeCat.label} — Cẩm Nang Học Viện Khổng Tử Nhí`
-    : 'Cẩm Nang Học Tiếng Trung & Gia Sư Lớp 1–12 — Học Viện Khổng Tử Nhí';
+    ? isEn
+      ? `${activeCat.label} — Study Guides · Little Kongzi Academy`
+      : `${activeCat.label} — Cẩm Nang Học Viện Khổng Tử Nhí`
+    : isEn
+      ? 'Chinese Study Guides & Free Resources — Little Kongzi Academy'
+      : 'Cẩm Nang Học Tiếng Trung & Gia Sư Lớp 1–12 — Học Viện Khổng Tử Nhí';
   const pageDesc = activeCat
     ? activeCat.description
-    : 'Lộ trình tiếng Trung trẻ em 4–18 tuổi, ôn thi YCT/HSK, tiếng Trung người đi làm và gia sư kèm 1:1 lớp 1–12.';
+    : isEn
+      ? 'Structured Chinese learning guides for kids ages 4–18, YCT/HSK exam tips, working adult 1:1 coaching, and free study materials.'
+      : 'Lộ trình tiếng Trung trẻ em 4–18 tuổi, ôn thi YCT/HSK, tiếng Trung người đi làm và gia sư kèm 1:1 lớp 1–12.';
   const canonicalParams = new URLSearchParams();
   if (activeCat) canonicalParams.set('chuyen-muc', activeCat.id);
   if (page > 1) canonicalParams.set('trang', String(page));
-  const canonical = `${cleanOrigin}/blog${canonicalParams.toString() ? `?${canonicalParams.toString()}` : ''}`;
+  const qsCanon = canonicalParams.toString() ? `?${canonicalParams.toString()}` : '';
+  const viCanonical = `${cleanOrigin}/blog${qsCanon}`;
+  const enCanonical = `${cleanOrigin}/en/blog${qsCanon}`;
+  const canonical = isEn ? enCanonical : viCanonical;
+  const listAlternates = [
+    { hreflang: 'vi-VN', href: viCanonical },
+    { hreflang: 'en', href: enCanonical },
+    { hreflang: 'x-default', href: viCanonical },
+  ];
 
   const showFeatured = page === 1 && !query && !activeCat && posts.length > 0;
   const featuredPost = showFeatured ? posts[0] : null;
@@ -1394,25 +1561,29 @@ export function renderBlogListHtml({
     }
   `;
 
+  const listBasePath = isEn ? '/en/blog' : '/blog';
+  const listCats = isEn
+    ? BLOG_CATEGORIES.filter((c) => c.id !== 'gia-su-k12' || category === 'gia-su-k12')
+    : BLOG_CATEGORIES;
   const renderCard = (post) => {
-    const cat = BLOG_CATEGORY_MAP[post.category] || BLOG_CATEGORIES[0];
+    const cat = getBlogCatMeta(post.category, lang);
     const isK12 = post.category === 'gia-su-k12';
     const hasGift = Boolean(post?.gift_file_json?.url);
     return `
-      <a class="blog-card" href="/blog/${encodeURIComponent(post.slug)}">
+      <a class="blog-card" href="${listBasePath}/${encodeURIComponent(post.slug)}">
         <div class="blog-card-img">
           <img src="${escapeHtml(post.cover_image_url || KTN_DEFAULT_OG_IMAGE)}" alt="${escapeHtml(post.cover_image_alt || post.title)}" loading="lazy" decoding="async">
         </div>
         <div class="blog-card-body">
           <div class="blog-badges-row">
             <span class="blog-badge ${isK12 ? 'is-k12' : ''}">${escapeHtml(cat.shortLabel)}</span>
-            ${hasGift && post.category !== 'tai-lieu-mien-phi' ? '<span class="blog-badge is-gift">Tặng file 0đ</span>' : ''}
+            ${hasGift && post.category !== 'tai-lieu-mien-phi' ? `<span class="blog-badge is-gift">${isEn ? 'Free 0 VND file' : 'Tặng file 0đ'}</span>` : ''}
           </div>
           <h3>${escapeHtml(post.title)}</h3>
           <p>${escapeHtml(post.excerpt || post.seo_description || '')}</p>
           <div class="blog-card-footer">
-            <span>${escapeHtml(post.author_display_name || 'Khổng Tử Nhí')}</span>
-            <span>${Number(post.reading_time_minutes || 3)} phút đọc · ${escapeHtml(formatViDate(post.published_at || post.updated_at))}</span>
+            <span>${escapeHtml(localizeAuthorDisplayName(post.author_display_name || (isEn ? 'Little Kongzi Academy' : 'Khổng Tử Nhí'), isEn))}</span>
+            <span>${Number(post.reading_time_minutes || 3)} ${isEn ? 'min read' : 'phút đọc'} · ${escapeHtml(formatViDate(post.published_at || post.updated_at))}</span>
           </div>
         </div>
       </a>`;
@@ -1428,7 +1599,7 @@ export function renderBlogListHtml({
     if (activeCat) sp.set('chuyen-muc', activeCat.id);
     if (query) sp.set('q', query);
     if (pNum > 1) sp.set('trang', String(pNum));
-    return `/blog${sp.toString() ? `?${sp.toString()}` : ''}`;
+    return `${listBasePath}${sp.toString() ? `?${sp.toString()}` : ''}`;
   };
 
   return `${renderSharedHead({
@@ -1441,31 +1612,36 @@ export function renderBlogListHtml({
     noindex: Boolean(query),
     nonce,
     origin: cleanOrigin,
+    lang,
+    alternates: listAlternates,
   })}
 <body>
-  ${renderSharedHeader('/blog')}
+  ${renderSharedHeader('/blog', { lang, switchHref: `${isEn ? '/blog' : '/en/blog'}${qsCanon}` })}
   <main id="noi-dung-chinh">
     <section class="blog-masthead">
       <div class="ktn-container">
         <div class="blog-masthead-top">
           <div>
-            <p class="blog-eyebrow">Cẩm nang học tập · Học Viện Khổng Tử Nhí</p>
-            <h1>${activeCat ? escapeHtml(activeCat.label) : 'Kiến thức Tiếng Trung & Đồng hành cùng con'}</h1>
+            <p class="blog-eyebrow">${isEn ? 'Study Guides · Little Kongzi Academy' : 'Cẩm nang học tập · Học Viện Khổng Tử Nhí'}</p>
+            <h1>${activeCat ? escapeHtml(activeCat.label) : (isEn ? 'Chinese Study Roadmaps & Parenting Guides' : 'Kiến thức Tiếng Trung & Đồng hành cùng con')}</h1>
             <p class="blog-masthead-lead">${escapeHtml(pageDesc)}</p>
           </div>
-          <form class="blog-search" method="GET" action="/blog">
+          <form class="blog-search" method="GET" action="${listBasePath}">
             ${activeCat ? `<input type="hidden" name="chuyen-muc" value="${escapeHtml(activeCat.id)}">` : ''}
-            <input type="search" name="q" value="${escapeHtml(query)}" placeholder="Tìm lộ trình, YCT, HSK, gia sư..." aria-label="Tìm bài viết">
-            <button type="submit">Tìm bài</button>
+            <input type="search" name="q" value="${escapeHtml(query)}" placeholder="${isEn ? 'Search roadmaps, YCT, HSK...' : 'Tìm lộ trình, YCT, HSK, gia sư...'}" aria-label="${isEn ? 'Search articles' : 'Tìm bài viết'}">
+            <button type="submit">${isEn ? 'Search' : 'Tìm bài'}</button>
           </form>
         </div>
-        <div class="blog-cats" role="navigation" aria-label="Chuyên mục bài viết">
-          <a href="/blog" class="blog-cat-pill ${!activeCat ? 'is-active' : ''}">Tất cả</a>
-          ${BLOG_CATEGORIES.map(
-            (c) => `<a href="/blog?chuyen-muc=${encodeURIComponent(c.id)}" class="blog-cat-pill ${
-              activeCat?.id === c.id ? 'is-active' : ''
-            }">${escapeHtml(c.shortLabel)}</a>`
-          ).join('')}
+        <div class="blog-cats" role="navigation" aria-label="${isEn ? 'Article categories' : 'Chuyên mục bài viết'}">
+          <a href="${listBasePath}" class="blog-cat-pill ${!activeCat ? 'is-active' : ''}">${isEn ? 'All Guides' : 'Tất cả'}</a>
+          ${listCats
+            .map((c) => {
+              const cm = getBlogCatMeta(c.id, lang);
+              return `<a href="${listBasePath}?chuyen-muc=${encodeURIComponent(c.id)}" class="blog-cat-pill ${
+                activeCat?.id === c.id ? 'is-active' : ''
+              }">${escapeHtml(cm.shortLabel)}</a>`;
+            })
+            .join('')}
         </div>
       </div>
     </section>
@@ -1473,7 +1649,7 @@ export function renderBlogListHtml({
     <div class="ktn-container blog-section">
       ${
         featuredPost
-          ? `<a class="blog-featured" href="/blog/${encodeURIComponent(featuredPost.slug)}">
+          ? `<a class="blog-featured" href="${listBasePath}/${encodeURIComponent(featuredPost.slug)}">
               <div class="blog-featured-img">
                 <img src="${escapeHtml(featuredPost.cover_image_url || KTN_DEFAULT_OG_IMAGE)}" alt="${escapeHtml(
               featuredPost.cover_image_alt || featuredPost.title
@@ -1481,18 +1657,18 @@ export function renderBlogListHtml({
               </div>
               <div class="blog-featured-body">
                 <span class="blog-badge ${featuredPost.category === 'gia-su-k12' ? 'is-k12' : ''}">
-                  ${featuredPost.featured ? '★ Bài nổi bật · ' : ''}${escapeHtml(
-              (BLOG_CATEGORY_MAP[featuredPost.category] || BLOG_CATEGORIES[0]).shortLabel
+                  ${featuredPost.featured ? (isEn ? '★ Featured · ' : '★ Bài nổi bật · ') : ''}${escapeHtml(
+              getBlogCatMeta(featuredPost.category, lang).shortLabel
             )}
                 </span>
                 <h2>${escapeHtml(featuredPost.title)}</h2>
                 <p>${escapeHtml(featuredPost.excerpt || featuredPost.seo_description || '')}</p>
                 <div class="blog-meta">
-                  <span>Tác giả: <strong>${escapeHtml(featuredPost.author_display_name || 'Ban biên tập KTN')}</strong></span>
-                  <span>· ${Number(featuredPost.reading_time_minutes || 4)} phút đọc</span>
+                  <span>${isEn ? 'Author: ' : 'Tác giả: '}<strong>${escapeHtml(localizeAuthorDisplayName(featuredPost.author_display_name || (isEn ? 'KTN Editorial Team' : 'Ban biên tập KTN'), isEn))}</strong></span>
+                  <span>· ${Number(featuredPost.reading_time_minutes || 4)} ${isEn ? 'min read' : 'phút đọc'}</span>
                   <span>· ${escapeHtml(formatViDate(featuredPost.published_at || featuredPost.updated_at))}</span>
                 </div>
-                <span class="blog-read-more">Đọc bài viết →</span>
+                <span class="blog-read-more">${isEn ? 'Read article →' : 'Đọc bài viết →'}</span>
               </div>
             </a>`
           : ''
@@ -1500,24 +1676,24 @@ export function renderBlogListHtml({
 
       ${
         showGiftBand
-          ? `<section class="blog-freebies-band" aria-label="Tài liệu tặng miễn phí">
+          ? `<section class="blog-freebies-band" aria-label="${isEn ? 'Free study files' : 'Tài liệu tặng miễn phí'}">
               <div class="blog-freebies-head">
-                <h2>Tài liệu &amp; File tặng miễn phí nổi bật</h2>
+                <h2>${isEn ? 'Featured Free Guides &amp; 0 VND Worksheets' : 'Tài liệu &amp; File tặng miễn phí nổi bật'}</h2>
                 <div class="blog-freebies-links">
-                  <a href="/blog?chuyen-muc=tai-lieu-mien-phi">Xem bài tặng file →</a>
-                  <a href="/book-list">Mở kho 34 tài liệu 0đ →</a>
+                  <a href="${listBasePath}?chuyen-muc=tai-lieu-mien-phi">${isEn ? 'View freebie guides →' : 'Xem bài tặng file →'}</a>
+                  <a href="/book-list">${isEn ? 'Open 0 VND Library →' : 'Mở kho 34 tài liệu 0đ →'}</a>
                 </div>
               </div>
               <div class="blog-freebies-grid">
                 ${normalizedGiftPosts
                   .map((g) => {
-                    const fmt = String(g?.gift_file_json?.formatLabel || 'Tài liệu 0đ').trim();
+                    const fmt = String(g?.gift_file_json?.formatLabel || (isEn ? 'Free 0 VND file' : 'Tài liệu 0đ')).trim();
                     const gDesc = String(g?.gift_file_json?.description || g.excerpt || g.seo_description || '').trim();
-                    return `<a class="blog-freebie-card" href="/blog/${encodeURIComponent(g.slug)}">
+                    return `<a class="blog-freebie-card" href="${listBasePath}/${encodeURIComponent(g.slug)}">
                       <span class="blog-badge is-gift">${escapeHtml(fmt)}</span>
                       <h3>${escapeHtml(g?.gift_file_json?.title || g.title)}</h3>
                       ${gDesc ? `<p>${escapeHtml(gDesc)}</p>` : ''}
-                      <span class="blog-freebie-cta">Mở bài &amp; Tải file →</span>
+                      <span class="blog-freebie-cta">${isEn ? 'Open guide &amp; download →' : 'Mở bài &amp; Tải file →'}</span>
                     </a>`;
                   })
                   .join('')}
@@ -1531,23 +1707,23 @@ export function renderBlogListHtml({
           ? `${
               featuredPost
                 ? `<div class="blog-section-head">
-                    <h2>Bài viết mới khác</h2>
+                    <h2>${isEn ? 'More Study Guides' : 'Bài viết mới khác'}</h2>
                   </div>`
                 : ''
             }
             <div class="blog-grid ${gridLayoutClass}">${gridPosts.map(renderCard).join('')}</div>`
           : !featuredPost
           ? `<div class="blog-empty">
-              <h2>Chưa có bài viết phù hợp</h2>
-              <p>Bạn thử chọn chuyên mục khác hoặc quay lại danh sách toàn bộ cẩm nang nhé.</p>
-              <a href="/blog" class="ktn-btn-pill ktn-btn-primary">Xem tất cả bài viết</a>
+              <h2>${isEn ? 'No matching articles found' : 'Chưa có bài viết phù hợp'}</h2>
+              <p>${isEn ? 'Try another category or browse all study guides.' : 'Bạn thử chọn chuyên mục khác hoặc quay lại danh sách toàn bộ cẩm nang nhé.'}</p>
+              <a href="${listBasePath}" class="ktn-btn-pill ktn-btn-primary">${isEn ? 'View all guides' : 'Xem tất cả bài viết'}</a>
             </div>`
           : ''
       }
 
       ${
         totalPages > 1
-          ? `<nav class="blog-pagination" aria-label="Phân trang">
+          ? `<nav class="blog-pagination" aria-label="${isEn ? 'Pagination' : 'Phân trang'}">
               ${Array.from({ length: totalPages }, (_, i) => i + 1)
                 .map(
                   (n) =>
@@ -1559,7 +1735,8 @@ export function renderBlogListHtml({
       }
     </div>
   </main>
-  ${renderSharedFooter()}
+  ${renderSharedFooter({ lang })}
+  ${renderBlogLangSyncScript(nonce)}
   ${injectChatScript || ''}
 </body>
 </html>`;
@@ -1573,15 +1750,23 @@ export function renderBlogDetailHtml({
   analyticsConfig = null,
   nonce = '',
   isPreview = false,
+  lang = 'vi',
 }) {
+  const isEn = String(lang || '').toLowerCase() === 'en';
   const cleanOrigin = String(origin || KTN_DEFAULT_ORIGIN).replace(/\/$/, '');
-  const cat = BLOG_CATEGORY_MAP[post.category] || BLOG_CATEGORIES[0];
+  const cat = getBlogCatMeta(post.category, lang);
   const isK12 = post.category === 'gia-su-k12';
-  const seoTitle = post.seo_title || `${post.title} — Học Viện Khổng Tử Nhí`;
+  const seoTitle = post.seo_title || `${post.title} — ${isEn ? 'Little Kongzi Academy' : 'Học Viện Khổng Tử Nhí'}`;
   const seoDesc = post.seo_description || post.excerpt || cat.description;
   const defaultCanonical = `${cleanOrigin}/blog/${encodeURIComponent(post.slug)}`;
   const customCanonical = post.canonical_url ? isSafeUrl(post.canonical_url, { allowRelative: false }) : '';
-  const canonical = customCanonical || defaultCanonical;
+  const canonical = isEn ? defaultCanonical : (customCanonical || defaultCanonical);
+  const detailAlternates = isEn
+    ? [
+        { hreflang: 'vi-VN', href: defaultCanonical },
+        { hreflang: 'x-default', href: defaultCanonical },
+      ]
+    : [];
   const toc = Array.isArray(post.toc_json) ? post.toc_json : [];
   const faqs = Array.isArray(post.faq_json)
     ? post.faq_json.filter((f) => f && String(f.question || '').trim() && String(f.answer || '').trim())
@@ -1591,7 +1776,7 @@ export function renderBlogDetailHtml({
       ? null
       : CTA_PRESETS[post.cta_preset] || (isK12 ? CTA_PRESETS.k12_tutor : CTA_PRESETS.kids_chinese);
   const tags = Array.isArray(post.tags) ? post.tags.filter(Boolean) : [];
-  const authorName = post.author_display_name || 'Ban biên tập Khổng Tử Nhí';
+  const authorName = localizeAuthorDisplayName(post.author_display_name || 'Ban biên tập Khổng Tử Nhí', isEn);
   const authorInitials = getAuthorInitials(authorName);
   const tldrText = String(post.tldr_summary || '').trim();
   const isScopedMode = post.render_mode === 'scoped_html';
@@ -1617,15 +1802,16 @@ export function renderBlogDetailHtml({
       }
     : null;
   const hasAsideContent = Boolean(giftFile || toc.length >= 2 || cta);
-  const consultBlogHref = `/tu-van?nguon=blog&bai=${encodeURIComponent(post.slug || '')}`;
-  const consultGiftHref = `/tu-van?nguon=tang-file&bai=${encodeURIComponent(post.slug || '')}`;
+  const detailBaseConsult = isEn ? '/en/tu-van' : '/tu-van';
+  const consultBlogHref = `${detailBaseConsult}?nguon=blog&bai=${encodeURIComponent(post.slug || '')}`;
+  const consultGiftHref = `${detailBaseConsult}?nguon=tang-file&bai=${encodeURIComponent(post.slug || '')}`;
   const withBlogSource = (href) => {
     const raw = String(href || '').trim();
     if (!raw) return raw;
     if ((raw === '/tu-van' || raw.startsWith('/tu-van#')) && !raw.includes('?')) {
       const hashIdx = raw.indexOf('#');
       const qs = `?nguon=blog&bai=${encodeURIComponent(post.slug || '')}`;
-      return hashIdx >= 0 ? `/tu-van${qs}${raw.slice(hashIdx)}` : `/tu-van${qs}`;
+      return hashIdx >= 0 ? `${detailBaseConsult}${qs}${raw.slice(hashIdx)}` : `${detailBaseConsult}${qs}`;
     }
     return raw;
   };
@@ -2055,9 +2241,11 @@ export function renderBlogDetailHtml({
     jsonLd: buildBlogPostJsonLd(post, cleanOrigin),
     extraCss,
     analyticsConfig,
-    noindex: Boolean(post.noindex || isPreview),
+    noindex: Boolean(post.noindex || isPreview || isEn),
     nonce,
     origin: cleanOrigin,
+    lang,
+    alternates: detailAlternates,
   })}
 <body>
   ${
@@ -2066,26 +2254,41 @@ export function renderBlogDetailHtml({
       : ''
   }
   <div class="ktn-read-progress" id="ktn-read-progress" aria-hidden="true"></div>
-  ${renderSharedHeader('/blog', { consultHref: consultBlogHref })}
+  ${renderSharedHeader('/blog', {
+    consultHref: consultBlogHref,
+    lang,
+    switchHref: isEn
+      ? `/blog/${encodeURIComponent(post.slug)}`
+      : `/en/blog/${encodeURIComponent(post.slug)}`,
+  })}
   <main id="noi-dung-chinh" class="article-shell">
-    <nav class="article-breadcrumb" aria-label="Vị trí trang">
-      <a href="/">Trang chủ</a>
+    <nav class="article-breadcrumb" aria-label="${isEn ? 'Breadcrumb' : 'Vị trí trang'}">
+      <a href="${isEn ? '/en' : '/'}">${isEn ? 'Home' : 'Trang chủ'}</a>
       <span aria-hidden="true">/</span>
-      <a href="/blog">Cẩm nang</a>
+      <a href="${isEn ? '/en/blog' : '/blog'}">${isEn ? 'Guides' : 'Cẩm nang'}</a>
     </nav>
+
+    ${
+      isEn
+        ? `<div class="article-en-notice" role="note">
+            <span><strong>Language Note:</strong> This article's body text is written in Vietnamese. Need an English explanation or personalized Chinese study roadmap?</span>
+            <a href="${escapeHtml(consultBlogHref)}">Ask our advisor in English →</a>
+          </div>`
+        : ''
+    }
 
     <div class="article-layout">
       <article class="article-main">
-        <a href="/blog?chuyen-muc=${encodeURIComponent(cat.id)}" class="article-badge ${isK12 ? 'is-k12' : ''}">${escapeHtml(cat.label)}</a>
+        <a href="${isEn ? '/en/blog' : '/blog'}?chuyen-muc=${encodeURIComponent(cat.id)}" class="article-badge ${isK12 ? 'is-k12' : ''}">${escapeHtml(cat.label)}</a>
         <h1 class="article-title">${escapeHtml(post.title)}</h1>
         <div class="article-author-bar">
           <span class="author-avatar" aria-hidden="true">${escapeHtml(authorInitials)}</span>
           <div class="author-info">
-            <span>Tác giả: <strong>${escapeHtml(authorName)}</strong>${
+            <span>${isEn ? 'Author: ' : 'Tác giả: '}<strong>${escapeHtml(authorName)}</strong>${
               post.author_title ? ` (${escapeHtml(post.author_title)})` : ''
             }</span>
-            <span>· ${Number(post.reading_time_minutes || 3)} phút đọc</span>
-            <span>· Cập nhật ${escapeHtml(formatViDate(post.updated_at || post.published_at))}</span>
+            <span>· ${Number(post.reading_time_minutes || 3)} ${isEn ? 'min read' : 'phút đọc'}</span>
+            <span>· ${isEn ? 'Updated ' : 'Cập nhật '}${escapeHtml(formatViDate(post.updated_at || post.published_at))}</span>
           </div>
         </div>
 
@@ -2102,7 +2305,7 @@ export function renderBlogDetailHtml({
         ${
           toc.length >= 2
             ? `<details class="article-toc-mobile">
-                <summary>Nội dung chính trong bài (${toc.length} mục)</summary>
+                <summary>${isEn ? `Table of contents (${toc.length} sections)` : `Nội dung chính trong bài (${toc.length} mục)`}</summary>
                 <ul>
                   ${toc
                     .map(
@@ -2119,8 +2322,8 @@ export function renderBlogDetailHtml({
 
         ${
           tldrText
-            ? `<section class="article-tldr" aria-label="Tóm tắt nhanh">
-                <p class="article-tldr-label">Tóm tắt nhanh cho ba mẹ bận rộn</p>
+            ? `<section class="article-tldr" aria-label="${isEn ? 'Quick summary' : 'Tóm tắt nhanh'}">
+                <p class="article-tldr-label">${isEn ? 'Quick Summary for Busy Parents' : 'Tóm tắt nhanh cho ba mẹ bận rộn'}</p>
                 <p>${escapeHtml(tldrText)}</p>
               </section>`
             : ''
@@ -2128,7 +2331,7 @@ export function renderBlogDetailHtml({
 
         ${
           giftFile
-            ? `<section class="article-gift-box" aria-label="Tài liệu tặng miễn phí">
+            ? `<section class="article-gift-box" aria-label="${isEn ? 'Free study download' : 'Tài liệu tặng miễn phí'}">
                 <span class="article-gift-badge">${escapeHtml(giftFile.formatLabel)}</span>
                 <h2>${escapeHtml(giftFile.title)}</h2>
                 <p>${escapeHtml(giftFile.description)}</p>
@@ -2136,7 +2339,7 @@ export function renderBlogDetailHtml({
                   <a href="${escapeHtml(giftFile.url)}"${
                 giftFile.isExternal ? ' target="_blank" rel="noopener noreferrer"' : ''
               } data-ktn-track="gift_click" class="ktn-btn-pill ktn-btn-primary">${escapeHtml(giftFile.buttonLabel)}</a>
-                  <a href="${escapeHtml(consultGiftHref)}" data-ktn-track="consult_click" class="ktn-btn-pill ktn-btn-outline">Nhận kèm hướng dẫn &amp; lịch ôn (0đ)</a>
+                  <a href="${escapeHtml(consultGiftHref)}" data-ktn-track="consult_click" class="ktn-btn-pill ktn-btn-outline">${isEn ? 'Get study guide &amp; plan (0 VND)' : 'Nhận kèm hướng dẫn &amp; lịch ôn (0đ)'}</a>
                 </div>
               </section>`
             : ''
@@ -2146,12 +2349,14 @@ export function renderBlogDetailHtml({
           ${safeContentHtml}
         </div>
 
-        <section class="article-eeat-box" aria-label="Thông tin chuyên môn và kiểm duyệt">
+        <section class="article-eeat-box" aria-label="${isEn ? 'Editorial verification' : 'Thông tin chuyên môn và kiểm duyệt'}">
           <span class="author-avatar" aria-hidden="true">${escapeHtml(authorInitials)}</span>
           <div>
             <h2>${escapeHtml(authorName)}${post.author_title ? ` · ${escapeHtml(post.author_title)}` : ''}</h2>
-            <p>Biên soạn &amp; kiểm duyệt học thuật bởi đội ngũ Học Viện Khổng Tử Nhí (Số 7B Ao Sen, Hà Đông, Hà Nội).</p>
-            <p>Cập nhật nội dung: ${escapeHtml(formatViDate(post.updated_at || post.published_at))} · Cần tư vấn lộ trình trực tiếp gọi <a href="tel:0988974685">098 897 46 85</a>.</p>
+            <p>${isEn
+              ? 'Authored &amp; reviewed academically by Little Kongzi Academy (7B Ao Sen, Ha Dong, Hanoi).'
+              : 'Biên soạn &amp; kiểm duyệt học thuật bởi đội ngũ Học Viện Khổng Tử Nhí (Số 7B Ao Sen, Hà Đông, Hà Nội).'}</p>
+            <p>${isEn ? 'Last updated: ' : 'Cập nhật nội dung: '}${escapeHtml(formatViDate(post.updated_at || post.published_at))} · ${isEn ? 'Admissions hotline: ' : 'Cần tư vấn lộ trình trực tiếp gọi '}<a href="tel:0988974685">098 897 46 85</a>.</p>
           </div>
         </section>
 
@@ -2165,8 +2370,8 @@ export function renderBlogDetailHtml({
 
         ${
           faqs.length > 0
-            ? `<section class="article-faq" aria-label="Câu hỏi thường gặp">
-                <h2>Câu hỏi thường gặp</h2>
+            ? `<section class="article-faq" aria-label="${isEn ? 'Frequently asked questions' : 'Câu hỏi thường gặp'}">
+                <h2>${isEn ? 'Frequently Asked Questions' : 'Câu hỏi thường gặp'}</h2>
                 ${faqs
                   .map(
                     (f, idx) => `<details ${idx === 0 ? 'open' : ''}>
@@ -2182,27 +2387,27 @@ export function renderBlogDetailHtml({
         ${
           cta
             ? `<section class="article-cta-box ${cta.isK12 ? 'is-k12' : ''}">
-                <span class="article-badge ${cta.isK12 ? 'is-k12' : ''}">${escapeHtml(cta.badge)}</span>
-                <h2>${escapeHtml(cta.title)}</h2>
-                <p>${escapeHtml(cta.description)}</p>
+                <span class="article-badge ${cta.isK12 ? 'is-k12' : ''}">${isEn ? (cta.isK12 ? '1:1 K-12 Tutoring (VN)' : 'Little Kongzi Academy · Chinese') : escapeHtml(cta.badge)}</span>
+                <h2>${isEn ? 'Want a personalized study roadmap?' : escapeHtml(cta.title)}</h2>
+                <p>${isEn ? 'Book a free consultation with our academic advisor — response within 5–15 minutes (business hours).' : escapeHtml(cta.description)}</p>
                 <div class="article-cta-actions">
-                  <a href="${escapeHtml(ctaPrimaryHref)}" data-ktn-track="consult_click" class="ktn-btn-pill ktn-btn-primary">${escapeHtml(cta.primaryLabel)}</a>
+                  <a href="${escapeHtml(ctaPrimaryHref)}" data-ktn-track="consult_click" class="ktn-btn-pill ktn-btn-primary">${isEn ? 'Chat with an Advisor (Free)' : escapeHtml(cta.primaryLabel)}</a>
                   <a href="${escapeHtml(ctaSecondaryHref)}" data-ktn-track="${
                     String(cta.secondaryHref || '').includes('/book-list') ? 'gift_click' : 'consult_click'
-                  }" class="ktn-btn-pill ktn-btn-outline">${escapeHtml(cta.secondaryLabel)}</a>
+                  }" class="ktn-btn-pill ktn-btn-outline">${isEn ? 'Browse Courses' : escapeHtml(cta.secondaryLabel)}</a>
                 </div>
               </section>`
             : ''
         }
       </article>
 
-      <aside class="article-aside" aria-label="Mục lục và tư vấn">
+      <aside class="article-aside" aria-label="${isEn ? 'Table of contents and consultation' : 'Mục lục và tư vấn'}">
         ${
           giftFile
             ? `<div class="aside-card aside-gift">
                 <span class="article-gift-badge">${escapeHtml(giftFile.formatLabel)}</span>
                 <h3>${escapeHtml(giftFile.title)}</h3>
-                <p>Tải miễn phí về máy hoặc hỏi cô hướng dẫn cách dùng cho bé.</p>
+                <p>${isEn ? 'Download for free or ask our teachers how to use it effectively.' : 'Tải miễn phí về máy hoặc hỏi cô hướng dẫn cách dùng cho bé.'}</p>
                 <a href="${escapeHtml(giftFile.url)}"${
                 giftFile.isExternal ? ' target="_blank" rel="noopener noreferrer"' : ''
               } data-ktn-track="gift_click" class="ktn-btn-pill ktn-btn-primary">${escapeHtml(giftFile.buttonLabel)}</a>
@@ -2212,7 +2417,7 @@ export function renderBlogDetailHtml({
         ${
           toc.length >= 2
             ? `<div class="aside-card aside-toc">
-                <h2>Mục lục bài viết</h2>
+                <h2>${isEn ? 'On this page' : 'Mục lục bài viết'}</h2>
                 <ul>
                   ${toc
                     .map(
@@ -2229,10 +2434,10 @@ export function renderBlogDetailHtml({
         ${
           !giftFile && cta
             ? `<div class="aside-card aside-cta ${cta.isK12 ? 'is-k12' : ''}">
-                <span class="article-badge ${cta.isK12 ? 'is-k12' : ''}">${escapeHtml(cta.badge)}</span>
-                <h3>${cta.isK12 ? 'Cần tìm gia sư hợp trình độ con?' : 'Cần tư vấn lộ trình phù hợp?'}</h3>
-                <p>Chuyên viên học thuật phản hồi trong 5–15 phút (giờ làm việc), kiểm tra đầu vào miễn phí.</p>
-                <a href="${escapeHtml(ctaPrimaryHref)}" data-ktn-track="consult_click" class="ktn-btn-pill ktn-btn-primary">${escapeHtml(cta.primaryLabel)}</a>
+                <span class="article-badge ${cta.isK12 ? 'is-k12' : ''}">${isEn ? 'Little Kongzi Academy' : escapeHtml(cta.badge)}</span>
+                <h3>${isEn ? 'Need help choosing the right roadmap?' : (cta.isK12 ? 'Cần tìm gia sư hợp trình độ con?' : 'Cần tư vấn lộ trình phù hợp?')}</h3>
+                <p>${isEn ? 'Advisors reply in 5–15 minutes (business hours) with a free 0 VND trial check.' : 'Chuyên viên học thuật phản hồi trong 5–15 phút (giờ làm việc), kiểm tra đầu vào miễn phí.'}</p>
+                <a href="${escapeHtml(ctaPrimaryHref)}" data-ktn-track="consult_click" class="ktn-btn-pill ktn-btn-primary">${isEn ? 'Chat with an Advisor' : escapeHtml(cta.primaryLabel)}</a>
               </div>`
             : ''
         }
@@ -2242,12 +2447,12 @@ export function renderBlogDetailHtml({
     ${
       relatedPosts.length > 0
         ? `<section class="related-sec">
-            <h2>Bài viết liên quan</h2>
+            <h2>${isEn ? 'Related Guides' : 'Bài viết liên quan'}</h2>
             <div class="related-grid">
               ${relatedPosts
                 .slice(0, 3)
                 .map(
-                  (r) => `<a class="related-card" href="/blog/${encodeURIComponent(r.slug)}">
+                  (r) => `<a class="related-card" href="${isEn ? '/en/blog/' : '/blog/'}${encodeURIComponent(r.slug)}">
                     <div class="related-card-img">
                       <img src="${escapeHtml(r.cover_image_url || KTN_DEFAULT_OG_IMAGE)}" alt="${escapeHtml(
                     r.cover_image_alt || r.title
@@ -2255,7 +2460,7 @@ export function renderBlogDetailHtml({
                     </div>
                     <div class="related-card-body">
                       <h3>${escapeHtml(r.title)}</h3>
-                      <span>${Number(r.reading_time_minutes || 3)} phút đọc</span>
+                      <span>${Number(r.reading_time_minutes || 3)} ${isEn ? 'min read' : 'phút đọc'}</span>
                     </div>
                   </a>`
                 )
@@ -2265,7 +2470,8 @@ export function renderBlogDetailHtml({
         : ''
     }
   </main>
-  ${renderSharedFooter({ consultHref: consultBlogHref })}
+  ${renderSharedFooter({ consultHref: consultBlogHref, lang })}
+  ${renderBlogLangSyncScript(nonce)}
   <script${nonce ? ` nonce="${escapeHtml(nonce)}"` : ''}>
     (function(){
       var bar = document.getElementById('ktn-read-progress');
@@ -2414,8 +2620,11 @@ export function renderBlogNotFoundHtml({
   origin = KTN_DEFAULT_ORIGIN,
   injectChatScript = '',
   nonce = '',
+  lang = 'vi',
 }) {
+  const isEn = String(lang || '').toLowerCase() === 'en';
   const cleanOrigin = String(origin || KTN_DEFAULT_ORIGIN).replace(/\/$/, '');
+  const listPath = isEn ? '/en/blog' : '/blog';
   const extraCss = `
     .nf-box { max-width: 720px; margin: 44px auto; background: var(--ktn-surface); border: 1px solid var(--ktn-line); border-radius: 14px; padding: 36px 22px; text-align: center; }
     .nf-box h1 { font-family: var(--font-display); margin: 0 0 10px; font-size: 28px; color: var(--ktn-ink); }
@@ -2425,35 +2634,39 @@ export function renderBlogNotFoundHtml({
     .nf-list a:hover { text-decoration: underline; text-underline-offset: 3px; }
   `;
   return `${renderSharedHead({
-    title: 'Không tìm thấy bài viết — Học Viện Khổng Tử Nhí',
-    description: 'Bài viết bạn tìm hiện không còn hiển thị hoặc đã chuyển sang đường dẫn mới.',
-    canonical: `${cleanOrigin}/blog`,
+    title: isEn ? 'Article Not Found — Little Kongzi Academy' : 'Không tìm thấy bài viết — Học Viện Khổng Tử Nhí',
+    description: isEn
+      ? 'The study guide you requested is currently unavailable or moved to a new URL.'
+      : 'Bài viết bạn tìm hiện không còn hiển thị hoặc đã chuyển sang đường dẫn mới.',
+    canonical: `${cleanOrigin}${listPath}`,
     extraCss,
     noindex: true,
     nonce,
     origin: cleanOrigin,
+    lang,
   })}
 <body>
-  ${renderSharedHeader('/blog')}
+  ${renderSharedHeader('/blog', { lang })}
   <main id="noi-dung-chinh" class="ktn-container">
     <div class="nf-box">
-      <h1>Bài viết này hiện không còn hiển thị</h1>
-      <p>Có thể đường dẫn đã thay đổi hoặc bài viết đang được cập nhật nội dung mới.</p>
-      <a href="/blog" class="ktn-btn-pill ktn-btn-primary">Quay về trang Cẩm nang</a>
+      <h1>${isEn ? 'This study guide is currently unavailable' : 'Bài viết này hiện không còn hiển thị'}</h1>
+      <p>${isEn ? 'The link may have changed or the guide is being updated.' : 'Có thể đường dẫn đã thay đổi hoặc bài viết đang được cập nhật nội dung mới.'}</p>
+      <a href="${listPath}" class="ktn-btn-pill ktn-btn-primary">${isEn ? 'Back to Study Guides' : 'Quay về trang Cẩm nang'}</a>
       ${
         recentPosts.length > 0
           ? `<div class="nf-list">
-              <strong>Bài viết mới nhất dành cho ba mẹ & học viên:</strong>
+              <strong>${isEn ? 'Latest study guides:' : 'Bài viết mới nhất dành cho ba mẹ & học viên:'}</strong>
               ${recentPosts
                 .slice(0, 5)
-                .map((p) => `<a href="/blog/${encodeURIComponent(p.slug)}">→ ${escapeHtml(p.title)}</a>`)
+                .map((p) => `<a href="${listPath}/${encodeURIComponent(p.slug)}">→ ${escapeHtml(p.title)}</a>`)
                 .join('')}
             </div>`
           : ''
       }
     </div>
   </main>
-  ${renderSharedFooter()}
+  ${renderSharedFooter({ lang })}
+  ${renderBlogLangSyncScript(nonce)}
   ${injectChatScript || ''}
 </body>
 </html>`;

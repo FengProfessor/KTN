@@ -8,6 +8,7 @@
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
     <link rel="canonical" href="https://khongtunhi.com/">
     <link rel="alternate" hreflang="vi-VN" href="https://khongtunhi.com/">
+    <link rel="alternate" hreflang="en" href="https://khongtunhi.com/en">
     <link rel="alternate" hreflang="x-default" href="https://khongtunhi.com/">
     <link rel="icon" type="image/png" href="assets/logo.png">
     <link rel="shortcut icon" type="image/png" href="assets/logo.png">
@@ -549,6 +550,538 @@
             #gia-su-k12-band { border-color: #1D4ED8 !important; }
         }
     </style>
+    <style id="ktn-home-demo-styles">
+        .ktn-hd-strip {
+            background: linear-gradient(90deg, #FDFBF7 0%, #FFF7ED 50%, #FDFBF7 100%);
+            border-bottom: 1px solid #FDE68A;
+            padding: 10px 14px;
+        }
+        .ktn-hd-strip-inner {
+            max-width: 1152px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px 16px;
+        }
+        .ktn-hd-strip-text {
+            margin: 0;
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #1F2937;
+            text-align: center;
+            line-height: 1.4;
+        }
+        .ktn-hd-btn-group {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            max-width: 100%;
+        }
+        .ktn-hd-btn-primary,
+        .ktn-hd-btn-web {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 40px;
+            padding: 8px 16px;
+            border-radius: 9999px;
+            font-size: 13px;
+            font-weight: 800;
+            line-height: 1.25;
+            cursor: pointer;
+            transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+            text-align: center;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+        .ktn-hd-btn-primary {
+            border: 1.5px solid #F59E0B;
+            background: linear-gradient(135deg, #CB3D30 0%, #991B1B 100%);
+            color: #FFFFFF;
+            box-shadow: 0 6px 16px rgba(153, 27, 27, 0.22);
+        }
+        .ktn-hd-btn-web {
+            border: 1.5px solid #D97706;
+            background: #FFFBEB;
+            color: #991B1B;
+            box-shadow: 0 4px 12px rgba(217, 119, 6, 0.16);
+        }
+        .ktn-hd-btn-primary:hover,
+        .ktn-hd-btn-web:hover {
+            transform: translateY(-1px);
+        }
+        .ktn-hd-btn-primary:active,
+        .ktn-hd-btn-web:active {
+            transform: scale(0.98);
+        }
+        .ktn-hd-btn-secondary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            margin-top: 10px;
+            min-height: 38px;
+            padding: 7px 16px;
+            border-radius: 9999px;
+            border: 1.5px solid #D97706;
+            background: #FFFBEB;
+            color: #991B1B;
+            font-size: 12.5px;
+            font-weight: 800;
+            line-height: 1.25;
+            cursor: pointer;
+            box-shadow: 0 3px 10px rgba(217, 119, 6, 0.14);
+            transition: background-color 0.16s ease, transform 0.16s ease;
+            max-width: 100%;
+        }
+        .ktn-hd-btn-secondary:hover {
+            background: #FEF3C7;
+            transform: translateY(-1px);
+        }
+        .ktn-hd-btn-secondary--zoom {
+            border-color: #F59E0B;
+            background: linear-gradient(135deg, #CB3D30 0%, #991B1B 100%);
+            color: #FFFFFF;
+            box-shadow: 0 4px 14px rgba(153, 27, 27, 0.2);
+        }
+        .ktn-hd-btn-secondary--zoom:hover {
+            background: linear-gradient(135deg, #B91C1C 0%, #7F1D1D 100%);
+        }
+        .ktn-hd-play-dot {
+            width: 22px;
+            height: 22px;
+            border-radius: 9999px;
+            background: rgba(255, 255, 255, 0.22);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            flex-shrink: 0;
+        }
+        .ktn-hd-btn-web .ktn-hd-play-dot,
+        .ktn-hd-btn-secondary .ktn-hd-play-dot {
+            background: #CB3D30;
+            color: #FFFFFF;
+        }
+        .ktn-hd-btn-secondary--zoom .ktn-hd-play-dot {
+            background: rgba(255, 255, 255, 0.22);
+            color: #FFFFFF;
+        }
+
+        /* Modal Overlay */
+        #ktn-modal-home-demo {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: var(--ktn-hd-vw, 100%);
+            height: var(--ktn-hd-vh, 100%);
+            box-sizing: border-box;
+            z-index: 2147483647;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+        }
+        body.ktn-hd-modal-open #ktn-public-chat-host {
+            display: none !important;
+        }
+        #ktn-modal-home-demo::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            z-index: -1;
+        }
+        #ktn-modal-home-demo.is-open {
+            display: flex;
+        }
+        .ktn-hd-dialog {
+            width: 100%;
+            max-width: min(900px, 100%);
+            min-width: 0;
+            max-height: 100%;
+            background: #FDFBF7;
+            border: 1.5px solid #FDE68A;
+            border-radius: 20px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .ktn-hd-dialog-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 10px 14px;
+            background: #FFFFFF;
+            border-bottom: 1px solid #F3E8D2;
+            flex-shrink: 0;
+        }
+        .ktn-hd-head-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+        .ktn-hd-dialog-title {
+            margin: 0;
+            font-size: 14.5px;
+            font-weight: 800;
+            color: #1F2937;
+            line-height: 1.25;
+            white-space: nowrap;
+        }
+        .ktn-hd-dialog-controls {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            flex-shrink: 1;
+            min-width: 0;
+            max-width: 100%;
+            margin-left: auto;
+        }
+        .ktn-hd-tab-group,
+        .ktn-hd-var-group,
+        .ktn-hd-lang-group {
+            display: inline-flex;
+            background: #F3EFE6;
+            border-radius: 9999px;
+            padding: 3px;
+            gap: 2px;
+        }
+        .ktn-hd-tab-btn,
+        .ktn-hd-var-btn,
+        .ktn-hd-lang-btn {
+            border: none;
+            background: transparent;
+            color: #4B5563;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 5px 12px;
+            border-radius: 9999px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .ktn-hd-tab-btn.is-active {
+            background: #CB3D30;
+            color: #FFFFFF;
+            box-shadow: 0 2px 6px rgba(153, 27, 27, 0.25);
+        }
+        .ktn-hd-var-btn.is-active {
+            background: #1F2937;
+            color: #FFFFFF;
+            box-shadow: 0 2px 6px rgba(31, 41, 55, 0.22);
+        }
+        .ktn-hd-lang-btn {
+            padding: 5px 9px;
+            font-weight: 800;
+        }
+        .ktn-hd-lang-btn.is-active {
+            background: #D97706;
+            color: #FFFFFF;
+            box-shadow: 0 2px 6px rgba(180, 83, 9, 0.24);
+        }
+        .ktn-hd-close-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 9999px;
+            border: 1px solid #E5E7EB;
+            background: #FFFFFF;
+            color: #374151;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .ktn-hd-close-btn:hover {
+            background: #FEF2F2;
+            color: #991B1B;
+            border-color: #FECACA;
+        }
+        .ktn-hd-close-mob {
+            display: none;
+        }
+        .ktn-hd-close-desk {
+            display: inline-flex;
+        }
+        .ktn-hd-dialog-body {
+            padding: 10px 14px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .ktn-hd-stage {
+            width: 100%;
+            background: #18181B;
+            border-radius: 14px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #27272A;
+        }
+        .ktn-hd-stage--desktop {
+            aspect-ratio: 16 / 9;
+            max-height: min(56vh, 480px);
+        }
+        .ktn-hd-stage--mobile {
+            width: 100%;
+            height: min(calc(var(--ktn-hd-vh, 100vh) * 0.48), 440px);
+        }
+        .ktn-hd-stage video {
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: contain;
+            background: #18181B;
+        }
+        .ktn-hd-chapters {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+        .ktn-hd-chap-btn {
+            border: 1px solid #E5DFD5;
+            background: #FFFFFF;
+            color: #374151;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 8px 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            text-align: center;
+            line-height: 1.25;
+            transition: all 0.15s ease;
+        }
+        .ktn-hd-chap-btn:hover {
+            border-color: #D97706;
+            background: #FFFBEB;
+        }
+        .ktn-hd-chap-btn.is-active {
+            border-color: #CB3D30;
+            background: #FEF2F2;
+            color: #991B1B;
+            box-shadow: 0 2px 8px rgba(153, 27, 27, 0.12);
+        }
+        .ktn-hd-dialog-foot {
+            padding: 10px 14px;
+            background: #FFFFFF;
+            border-top: 1px solid #F3E8D2;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        .ktn-hd-cta-trial {
+            min-height: 42px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #CB3D30 0%, #991B1B 100%);
+            color: #FFFFFF;
+            font-size: 12.5px;
+            font-weight: 800;
+            padding: 8px 12px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            box-shadow: 0 4px 12px rgba(153, 27, 27, 0.24);
+        }
+        .ktn-hd-cta-consult {
+            min-height: 42px;
+            border: 1.5px solid #D97706;
+            border-radius: 12px;
+            background: #FFFBEB;
+            color: #92400E;
+            font-size: 12.5px;
+            font-weight: 800;
+            padding: 8px 12px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            text-decoration: none;
+        }
+        @media (max-width: 639px) {
+            .ktn-hd-strip {
+                padding: 9px 10px;
+            }
+            .ktn-hd-strip-text {
+                font-size: 12.5px;
+            }
+            .ktn-hd-btn-group {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                width: 100%;
+                gap: 7px;
+            }
+            .ktn-hd-btn-primary,
+            .ktn-hd-btn-web {
+                width: 100%;
+                font-size: 11.5px;
+                padding: 8px 8px;
+                gap: 5px;
+            }
+            .ktn-hd-play-dot {
+                width: 18px;
+                height: 18px;
+                font-size: 9px;
+            }
+            #ktn-modal-home-demo {
+                padding: 8px;
+            }
+            .ktn-hd-close-mob {
+                display: inline-flex;
+            }
+            .ktn-hd-close-desk {
+                display: none;
+            }
+            .ktn-hd-dialog-head {
+                padding: 8px 10px;
+                gap: 6px;
+            }
+            .ktn-hd-head-left {
+                width: 100%;
+                justify-content: space-between;
+            }
+            .ktn-hd-dialog-title {
+                font-size: 13.5px;
+            }
+            .ktn-hd-dialog-controls {
+                width: 100%;
+                justify-content: space-between;
+                margin-left: 0;
+                gap: 6px;
+            }
+            .ktn-hd-tab-btn,
+            .ktn-hd-var-btn,
+            .ktn-hd-lang-btn {
+                font-size: 11px;
+                padding: 4px 9px;
+            }
+            .ktn-hd-lang-btn {
+                padding: 4px 7px;
+            }
+            .ktn-hd-dialog-body {
+                padding: 8px 10px;
+                gap: 8px;
+            }
+            .ktn-hd-chapters {
+                grid-template-columns: 1fr 1fr;
+                gap: 6px;
+            }
+            .ktn-hd-chap-btn {
+                padding: 6px 6px;
+                font-size: 11px;
+            }
+            .ktn-hd-dialog-foot {
+                padding: 8px 10px;
+                grid-template-columns: 1fr;
+            }
+            .ktn-hd-cta-trial, .ktn-hd-cta-consult {
+                min-height: 40px;
+                font-size: 12px;
+            }
+        }
+        @media (max-width: 380px) {
+            .ktn-hd-dialog-controls {
+                gap: 4px;
+                justify-content: flex-start;
+            }
+            .ktn-hd-tab-group,
+            .ktn-hd-var-group,
+            .ktn-hd-lang-group {
+                padding: 2px;
+                gap: 1px;
+            }
+            .ktn-hd-tab-btn,
+            .ktn-hd-var-btn,
+            .ktn-hd-lang-btn {
+                font-size: 10px;
+                padding: 4px 6px;
+            }
+            .ktn-hd-chap-btn {
+                font-size: 10.5px;
+                padding: 6px 4px;
+            }
+            .ktn-hd-btn-primary,
+            .ktn-hd-btn-web {
+                font-size: 11px;
+                padding: 8px 6px;
+            }
+        }
+        .ktn-lang-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            padding: 2px;
+            border-radius: 9999px;
+            border: 1px solid #e7e5e4;
+            background: #fafaf9;
+            font-size: 11px;
+            font-weight: 800;
+            line-height: 1;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: border-color .15s ease;
+        }
+        .ktn-lang-pill:hover { border-color: #f59e0b; }
+        .ktn-lang-pill [data-lang-pill] {
+            padding: 5px 7px;
+            border-radius: 9999px;
+            color: #78716c;
+            transition: all .15s ease;
+        }
+        .ktn-lang-pill [data-lang-pill].is-active {
+            background: #991b1b;
+            color: #ffffff;
+        }
+        @media (max-width: 479px) {
+            .ktn-lang-pill {
+                min-width: 34px;
+                height: 32px;
+                padding: 0 7px;
+                border-radius: 10px;
+                justify-content: center;
+            }
+            .ktn-lang-pill [data-lang-pill].is-active {
+                display: none;
+            }
+            .ktn-lang-pill [data-lang-pill]:not(.is-active) {
+                padding: 0;
+                color: #991b1b;
+                font-size: 11px;
+            }
+        }
+        @media (max-width: 639px) {
+            .ktn-header-brand-title { font-size: 13px !important; max-width: 148px; overflow: hidden; text-overflow: ellipsis; }
+            .ktn-header-portal-btn { padding: 4px 8px !important; font-size: 11px !important; }
+        }
+        @media (max-width: 390px) {
+            .ktn-header-brand-title { font-size: 11.5px !important; max-width: 112px; }
+            .ktn-header-portal-btn { padding: 4px 7px !important; font-size: 10.5px !important; }
+        }
+        @media (max-width: 340px) {
+            .ktn-header-brand-title { font-size: 11px !important; max-width: 92px; }
+        }
+        html, body { overflow-x: clip; max-width: 100%; }
+    </style>
 </head>
 <body class="bg-gray-50 text-dark relative" x-data="{
     mobileMenu: false,
@@ -636,25 +1169,27 @@
     phoneError: '',
     childAge: 'Tiểu học (7–11t)',
     async submitForm() {
+        var isEn = Boolean(window.KTN_I18N && window.KTN_I18N.getLang() === 'en');
         const nameTrim = (this.parentName || '').trim();
         if (!nameTrim) {
-            this.phoneError = 'Vui lòng nhập họ tên phụ huynh!';
+            this.phoneError = isEn ? 'Please enter parent or student full name!' : 'Vui lòng nhập họ tên phụ huynh!';
             return;
         }
         const phoneTrim = (this.phone || '').trim().replace(/[\s.-]/g, '');
         const phoneRegex = /^(0|\+84)(3|5|7|8|9)[0-9]{8}$/;
         if (!phoneTrim) {
-            this.phoneError = 'Vui lòng nhập số điện thoại!';
+            this.phoneError = isEn ? 'Please enter a phone number!' : 'Vui lòng nhập số điện thoại!';
             return;
         }
         if (!phoneRegex.test(phoneTrim)) {
-            this.phoneError = 'Số điện thoại không hợp lệ (ví dụ: 0988 974 685).';
+            this.phoneError = isEn ? 'Please enter a valid Vietnam phone number (e.g. 0988 974 685).' : 'Số điện thoại không hợp lệ (ví dụ: 0988 974 685).';
             return;
         }
         this.phoneError = '';
         this.parentName = nameTrim;
 
         const courseLabel = this.childAge || 'Tiểu học (7–11t)';
+        const activeLang = isEn ? 'en' : 'vi';
         try {
             const res = await fetch('/api/ktn/leads', {
                 method: 'POST',
@@ -662,20 +1197,23 @@
                 body: JSON.stringify({
                     name: nameTrim,
                     phone: phoneTrim,
-                    childAge: courseLabel
+                    childAge: courseLabel,
+                    lang: activeLang
                 })
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok || !data.ok) {
-                throw new Error(data.error || 'Chưa gửi được đăng ký.');
+                throw new Error(data.error || (isEn ? 'Could not submit registration.' : 'Chưa gửi được đăng ký.'));
             }
         } catch (err) {
-            this.phoneError = 'Chưa gửi được đăng ký lên máy chủ. Phụ huynh vui lòng thử lại nhé.';
+            this.phoneError = isEn ? 'Unable to submit right now. Please try again in a moment.' : 'Chưa gửi được đăng ký lên máy chủ. Phụ huynh vui lòng thử lại nhé.';
             return;
         }
 
         this.formSubmitted = true;
-        this.formSuccessMsg = 'Cảm ơn phụ huynh ' + nameTrim + '! Khổng Tử Nhí sẽ liên hệ số ' + this.phone + ' trong ít phút.';
+        this.formSuccessMsg = isEn
+            ? ('Thank you, ' + nameTrim + '! Little Kongzi Academy will contact ' + this.phone + ' within 5–15 minutes (business hours).')
+            : ('Cảm ơn phụ huynh ' + nameTrim + '! Khổng Tử Nhí sẽ liên hệ số ' + this.phone + ' trong ít phút.');
 
         try {
             if (typeof window.ktnFireLeadConversion === 'function') {
@@ -854,17 +1392,17 @@
 
     <!-- 2. Header & Navigation (Transparent PNG Logo & Static CTA, 100% No-Wrap Across All Viewports) -->
     <header class="ktn-glass-header shadow-sm sticky top-0 z-40 border-b border-gray-100">
-        <div class="container mx-auto px-3 sm:px-4 py-2.5 flex justify-between items-center gap-2 lg:gap-3">
-            <a href="#" class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div class="container mx-auto px-3 sm:px-4 py-2.5 flex justify-between items-center gap-2 lg:gap-3 min-w-0">
+            <a href="#" class="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink">
                 <img src="assets/logo.png" alt="Logo Học Viện Khổng Tử Nhí - Tiếng Trung Cho Trẻ Em" width="44" height="44" fetchpriority="high" decoding="async" class="w-9 h-9 sm:w-10 sm:h-10 object-contain drop-shadow shrink-0">
-                <div>
-                    <h1 class="text-sm min-[400px]:text-base sm:text-lg font-black text-primary leading-tight whitespace-nowrap">
+                <div class="min-w-0">
+                    <h1 class="ktn-header-brand-title text-sm min-[400px]:text-base sm:text-lg font-black text-primary leading-tight whitespace-nowrap truncate">
                         Học Viện Khổng Tử Nhí<span class="sr-only"> - Tiếng Trung Cho Trẻ Em 4–18 Tuổi Chuẩn Sư Phạm Hà Đông Hà Nội</span>
                     </h1>
                 </div>
             </a>
             
-            <nav class="hidden md:flex items-center gap-1.5 lg:gap-2 xl:gap-3 font-semibold text-gray-700 text-xs xl:text-[13px] shrink-0">
+            <nav class="hidden lg:flex items-center gap-2 xl:gap-3 font-semibold text-gray-700 text-xs xl:text-[13px] shrink-0">
                 <a href="#khoa-hoc" class="hover:text-primary transition whitespace-nowrap">Khóa Tiếng Trung</a>
                 <a href="/gia-su" class="ktn-tactile inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold text-xs whitespace-nowrap">
                     <span>Gia sư 1:1 (Lớp 1→12)</span>
@@ -878,20 +1416,15 @@
             </nav>
 
             <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                <a href="/tu-van" class="hidden xl:flex w-8 h-8 rounded-full items-center justify-center hover:scale-105 transition-transform relative shadow-sm border border-red-200 text-primary shrink-0" title="Tư vấn trực tuyến" aria-label="Tư vấn trực tuyến">
-                    <i class="fa-solid fa-comment-dots" aria-hidden="true"></i>
-                    <span class="absolute top-0 right-0 w-2 h-2 bg-green-500 border border-white rounded-full"></span>
-                </a>
-                <!-- Phone icon header -->
-                <a href="tel:0988974685" onclick="return window.gtag_report_conversion ? window.gtag_report_conversion('tel:0988974685') : true;" class="hidden xl:flex items-center gap-1.5 text-primary font-bold hover:text-red-700 transition group shrink-0 whitespace-nowrap" title="Hotline 24/7: 098 897 46 85">
-                    <div class="w-8 h-8 rounded-full bg-red-50 border border-red-200 text-primary flex items-center justify-center group-hover:scale-105 transition-transform shadow-sm shrink-0">
-                        <i class="fa-solid fa-phone text-xs" style="animation: phoneRing 2s infinite"></i>
-                    </div>
-                </a>
+                <!-- Single Language Toggle (Pill on Desktop/Tablet, Compact Single Chip on Mobile) -->
+                <button type="button" id="ktn-header-lang-toggle" data-ktn-lang-toggle="1" data-ktn-no-i18n="1" onclick="window.KTN_I18N && window.KTN_I18N.toggleLang()" class="ktn-lang-pill" aria-label="Switch language (VI / EN)" title="Tiếng Việt / English">
+                    <span data-lang-pill="vi" class="is-active">VI</span>
+                    <span data-lang-pill="en">EN</span>
+                </button>
                 <!-- Student Login Button -->
-                <button type="button" onclick="window.openKtnLogin && window.openKtnLogin()" class="ktn-tactile inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] rounded-full bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[11px] lg:text-xs shadow-xs whitespace-nowrap shrink-0" title="Đăng nhập Cổng Học Viên & Xem Video Bài Giảng">
+                <button type="button" onclick="window.openKtnLogin && window.openKtnLogin()" class="ktn-header-portal-btn ktn-tactile inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] rounded-full bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[11px] lg:text-xs shadow-xs whitespace-nowrap shrink-0" title="Đăng nhập Cổng Học Viên & Xem Video Bài Giảng">
                     <i class="fa-solid fa-user-graduate text-primary text-xs"></i>
-                    <span class="whitespace-nowrap">📒 Sổ Liên Lạc</span>
+                    <span class="whitespace-nowrap">Sổ Liên Lạc</span>
                 </button>
                 <!-- Main CTA Header -->
                 <a href="#dang-ky" class="ktn-tactile hidden sm:inline-flex items-center relative overflow-hidden bg-gradient-to-r from-primary via-red-600 to-rose-700 text-white font-black text-[11px] lg:text-xs py-2 px-3 lg:px-3.5 min-h-[36px] lg:min-h-[38px] rounded-full shadow-md hover:shadow-lg hover:scale-105 border border-amber-300/40 whitespace-nowrap shrink-0">
@@ -901,7 +1434,7 @@
                         <span class="whitespace-nowrap">HỌC THỬ 0Đ</span>
                     </span>
                 </a>
-                <button @click="mobileMenu = !mobileMenu" class="ktn-tactile md:hidden w-9 h-9 flex items-center justify-center text-gray-700 text-lg rounded-lg hover:bg-gray-100 shrink-0" aria-label="Menu">
+                <button @click="mobileMenu = !mobileMenu" class="ktn-tactile lg:hidden w-9 h-9 flex items-center justify-center text-gray-700 text-lg rounded-lg hover:bg-gray-100 shrink-0" aria-label="Menu">
                     <i class="fa-solid fa-bars"></i>
                 </button>
             </div>
@@ -914,7 +1447,7 @@
              x-transition:leave="transition ease-in duration-150 origin-top"
              x-transition:leave-start="opacity-100 translate-y-0"
              x-transition:leave-end="opacity-0 -translate-y-1.5"
-             class="md:hidden bg-white border-t border-gray-100 px-4 py-4 flex flex-col gap-1.5 text-sm font-semibold shadow-lg">
+             class="lg:hidden bg-white border-t border-gray-100 px-4 py-4 flex flex-col gap-1.5 text-sm font-semibold shadow-lg">
             <a href="#khoa-hoc" @click="mobileMenu = false" class="py-2.5 min-h-[42px] flex items-center justify-between text-gray-800 hover:text-primary border-b border-gray-100 font-bold">
                 <span>Khóa Tiếng Trung (4–18 tuổi)</span>
                 <i class="fa-solid fa-chevron-right text-[10px] text-gray-400"></i>
@@ -1055,6 +1588,23 @@
             <template x-for="(slide, index) in slides" :key="index">
                 <button @click="activeSlide = index" :class="activeSlide === index ? 'bg-secondary w-7' : 'bg-white/60 hover:bg-white w-2.5'" class="h-2 md:h-2.5 rounded-full transition-all duration-300 shadow" :aria-label="'Slide ' + (index + 1)"></button>
             </template>
+        </div>
+    </section>
+
+    <!-- 3.5 Dải Xem Demo tách đôi (Lớp Zoom & Khóa Web) -->
+    <section id="ktn-home-demo-band" class="ktn-hd-strip" aria-label="Xem Demo Góc Học Tập">
+        <div class="ktn-hd-strip-inner">
+            <p class="ktn-hd-strip-text">Xem trước trải nghiệm học thực tế của con:</p>
+            <div class="ktn-hd-btn-group">
+                <button type="button" data-ktn-open-home-demo-zoom onclick="window.ktnOpenHomeDemoModal && window.ktnOpenHomeDemoModal('zoom')" class="ktn-hd-btn-primary">
+                    <span class="ktn-hd-play-dot" aria-hidden="true">▶</span>
+                    <span>Xem Demo Lớp Zoom</span>
+                </button>
+                <button type="button" data-ktn-open-home-demo-web onclick="window.ktnOpenHomeDemoModal && window.ktnOpenHomeDemoModal('web')" class="ktn-hd-btn-web">
+                    <span class="ktn-hd-play-dot" aria-hidden="true">▶</span>
+                    <span>Xem Demo Khóa Web</span>
+                </button>
+            </div>
         </div>
     </section>
 
@@ -1388,6 +1938,10 @@
                 <p class="text-[11px] sm:text-xs text-gray-500 mt-0.5">
                     Học trực tiếp cùng Thạc sĩ Sư phạm · Kèm sát khẩu hình 1-1 · <span class="whitespace-nowrap">Cam kết chuẩn đầu ra YCT &amp; HSK</span>
                 </p>
+                <button type="button" data-ktn-open-home-demo-course onclick="window.ktnOpenHomeDemoModal && window.ktnOpenHomeDemoModal('zoom')" class="ktn-hd-btn-secondary ktn-hd-btn-secondary--zoom">
+                    <span class="ktn-hd-play-dot" aria-hidden="true">▶</span>
+                    <span>Xem Demo trải nghiệm Lớp Zoom</span>
+                </button>
             </div>
 
             <!-- BẢN MOBILE (ONLY ĐIỆN THOẠI): GỌN TRỌN VẸN 4 KHÓA HỌC TRONG 1 KHUNG HÌNH -->
@@ -2183,6 +2737,10 @@
     </div>
     <h3 class="vl-main-title">Kho bài giảng Demo &amp; Đăng ký Khóa học</h3>
     <p class="vl-sub-intro">Khám phá video bài giảng học thử thực tế của từng khóa học. Chọn khóa học phù hợp, đăng ký để lại số điện thoại — thầy/cô Học Viện Khổng Tử Nhí sẽ liên hệ tư vấn và kích hoạt tài khoản học tập cho con ngay.</p>
+    <button type="button" data-ktn-open-home-demo-library onclick="window.ktnOpenHomeDemoModal && window.ktnOpenHomeDemoModal('web')" class="ktn-hd-btn-secondary">
+      <span class="ktn-hd-play-dot" aria-hidden="true">▶</span>
+      <span>Xem Demo trải nghiệm Khóa Web</span>
+    </button>
   </div>
   <div class="vl-portal-box">
     <p>Đã là học viên của Học Viện Khổng Tử Nhí?</p>
@@ -2220,6 +2778,58 @@
             Xem Demo
           </button>
           <button type="button" class="btn-demo-register" onclick="ktnOpenLeadRegister('6adadba969897b0002482ca5')">
+            ⚡ Đăng ký học
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="vl-demo-card" data-course-id="6af2d9719a8b000002ad4bc0" data-course-title="Khóa học Tiêu Chuẩn New HSK 2 (3.0)" data-video-stream="https://media.izteach.vn/3529cd2b-7af6-4fda-887c-392a79393d6a/6af2d9cda658a80002e1990d/playlist.m3u8">
+      <div class="vl-thumb-container" onclick="ktnOpenDemoVideo('6af2d9719a8b000002ad4bc0')">
+        <img class="vl-thumb-img" src="https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/1794357758090-hsk2_gemini_thumb.jpg" alt="Khóa học Tiêu Chuẩn New HSK 2 (3.0)" loading="lazy" />
+        <div class="vl-thumb-overlay">
+          <div class="vl-play-btn-circle" title="Xem video demo học thử">
+            <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22"><path d="M8 5v14l11-7z"/></svg>
+          </div>
+        </div>
+        <span class="vl-badge-tag">HSK 2 (3.0)</span>
+      </div>
+      <div class="vl-card-content">
+        <p class="vl-cat-age"><span>HSK · Giao tiếp trung cấp nền tảng</span> · <strong>Mọi lứa tuổi (Học sinh & Người lớn)</strong></p>
+        <h4 class="vl-course-title">Khóa học Tiêu Chuẩn New HSK 2 (3.0)</h4>
+        <p class="vl-course-desc">15 bài (30 phần) chuẩn New HSK 2 (3.0), nâng cao từ vựng, ngữ pháp và phản xạ giao tiếp.</p>
+        <div class="vl-course-actions">
+          <button type="button" class="btn-demo-watch" onclick="ktnOpenDemoVideo('6af2d9719a8b000002ad4bc0')">
+            <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M8 5v14l11-7z"/></svg>
+            Xem Demo
+          </button>
+          <button type="button" class="btn-demo-register" onclick="ktnOpenLeadRegister('6af2d9719a8b000002ad4bc0')">
+            ⚡ Đăng ký học
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="vl-demo-card" data-course-id="6b1817bc5c4bbe2a8257d2ef" data-course-title="Khóa học Tiêu Chuẩn New HSK 3 (3.0)" data-video-stream="https://media.izteach.vn/3529cd2b-7af6-4fda-887c-392a79393d6a/6b181876bab4bf00023f2990/playlist.m3u8">
+      <div class="vl-thumb-container" onclick="ktnOpenDemoVideo('6b1817bc5c4bbe2a8257d2ef')">
+        <img class="vl-thumb-img" src="https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/1796777912856-hsk3_gemini_thumb.png" alt="Khóa học Tiêu Chuẩn New HSK 3 (3.0)" loading="lazy" />
+        <div class="vl-thumb-overlay">
+          <div class="vl-play-btn-circle" title="Xem video demo học thử">
+            <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22"><path d="M8 5v14l11-7z"/></svg>
+          </div>
+        </div>
+        <span class="vl-badge-tag">HSK 3 (3.0)</span>
+      </div>
+      <div class="vl-card-content">
+        <p class="vl-cat-age"><span>HSK · Chinh phục giao tiếp & thi cử</span> · <strong>Mọi lứa tuổi (Học sinh & Người lớn)</strong></p>
+        <h4 class="vl-course-title">Khóa học Tiêu Chuẩn New HSK 3 (3.0)</h4>
+        <p class="vl-course-desc">18 bài chuẩn New HSK 3 (3.0) kèm video bài giảng (Bài 1–4 cập nhật mới), Giáo trình in màu, Sách bài tập & 163 file nghe.</p>
+        <div class="vl-course-actions">
+          <button type="button" class="btn-demo-watch" onclick="ktnOpenDemoVideo('6b1817bc5c4bbe2a8257d2ef')">
+            <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M8 5v14l11-7z"/></svg>
+            Xem Demo
+          </button>
+          <button type="button" class="btn-demo-register" onclick="ktnOpenLeadRegister('6b1817bc5c4bbe2a8257d2ef')">
             ⚡ Đăng ký học
           </button>
         </div>
@@ -2318,7 +2928,7 @@
         <div style="margin-bottom:14px;">
           <label style="display:block;font-size:13px;font-weight:700;color:#334155;margin-bottom:6px;">Khóa học đăng ký</label>
           <select id="lead-course-select" style="width:100%;padding:10px 14px;border:1px solid #cbd5e1;border-radius:8px;font-size:13.5px;background:#ffffff;">
-            <option value="6adadba969897b0002482ca5">Khóa học Tiêu Chuẩn New HSK 1 (3.0)</option><option value="65e7636a0a1b61000825c2ef">Tiếng Trung Trẻ Em Mini 1 (Khóa học cho bé 4 – 6 tuổi)</option>
+            <option value="6adadba969897b0002482ca5">Khóa học Tiêu Chuẩn New HSK 1 (3.0)</option><option value="6af2d9719a8b000002ad4bc0">Khóa học Tiêu Chuẩn New HSK 2 (3.0)</option><option value="6b1817bc5c4bbe2a8257d2ef">Khóa học Tiêu Chuẩn New HSK 3 (3.0)</option><option value="65e7636a0a1b61000825c2ef">Tiếng Trung Trẻ Em Mini 1 (Khóa học cho bé 4 – 6 tuổi)</option>
           </select>
         </div>
         <div style="margin-bottom:18px;">
@@ -2333,7 +2943,8 @@
       <div id="lead-success-box" style="display:none;text-align:center;padding:24px 16px;">
         <div style="font-size:42px;margin-bottom:10px;">🎉</div>
         <h4 style="margin:0 0 8px;font-size:18px;font-weight:800;color:#16a34a;">Đăng ký thành công!</h4>
-        <p id="lead-success-msg" style="margin:0 0 18px;font-size:13.5px;color:#334155;line-height:1.6;"></p>
+        <p id="lead-success-msg" style="margin:0 0 14px;font-size:13.5px;color:#334155;line-height:1.6;"></p>
+        <div id="lead-vietqr-box" style="margin:0 auto 16px;"></div>
         <button type="button" class="btn-demo-register" style="padding:10px 20px;font-size:13px;" onclick="ktnCloseLeadRegister()">
           Hoàn tất
         </button>
@@ -2366,7 +2977,7 @@ if (!window.ktnSwitchFromVideoToRegister) {
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
 <script id="ktn-video-demo-runtime">
 (function() {
-  window.KTN_COURSES = [{"id":"6adadba969897b0002482ca5","title":"Khóa học Tiêu Chuẩn New HSK 1 (3.0)","shortTitle":"HSK1 3.0","category":"HSK · Khởi đầu toàn diện","age":"Mọi lứa tuổi (Học sinh & Người lớn)","desc":"15 bài giảng chuẩn New HSK 3.0, phát âm chuẩn Pinyin, trọn bộ 5 sách PDF & 127 file nghe chất lượng cao.","badge":"HSK 1 (3.0)","thumb":"https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/1793019372729-hsk1_gemini_thumb.png","videoStream":"https://media.izteach.vn/3529cd2b-7af6-4fda-887c-392a79393d6a/6adadc45f8c3c60002a2b3c1/playlist.m3u8","lessonSample":"Bài 1: AI小语，你好！ (Phát âm chuẩn Pinyin & Lời chào)"},{"id":"65e7636a0a1b61000825c2ef","title":"Tiếng Trung Trẻ Em Mini 1 (Khóa học cho bé 4 – 6 tuổi)","shortTitle":"Tiếng Trung Trẻ Em Mini 1","category":"Tiếng Trung vỡ lòng","age":"Dành cho bé 4 – 6 tuổi","desc":"Làm quen tiếng Trung vỡ lòng qua hình ảnh trực quan, bài đồng dao và từ vựng chủ đề gần gũi.","badge":"Mini 1","thumb":"https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/sofl-remake/4769ee75ae34-mini-1-bai-1.jpg","videoStream":"https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/sofl-remake/5c3e3b69aef5-mini-1-bai-1.mp4","lessonSample":"Bài 1: Gia đình của con"}];
+  window.KTN_COURSES = [{"id":"6adadba969897b0002482ca5","title":"Khóa học Tiêu Chuẩn New HSK 1 (3.0)","shortTitle":"HSK1 3.0","category":"HSK · Khởi đầu toàn diện","age":"Mọi lứa tuổi (Học sinh & Người lớn)","desc":"15 bài giảng chuẩn New HSK 3.0, phát âm chuẩn Pinyin, trọn bộ 5 sách PDF & 127 file nghe chất lượng cao.","badge":"HSK 1 (3.0)","thumb":"https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/1793019372729-hsk1_gemini_thumb.png","videoStream":"https://media.izteach.vn/3529cd2b-7af6-4fda-887c-392a79393d6a/6adadc45f8c3c60002a2b3c1/playlist.m3u8","lessonSample":"Bài 1: AI小语，你好！ (Phát âm chuẩn Pinyin & Lời chào)"},{"id":"6af2d9719a8b000002ad4bc0","title":"Khóa học Tiêu Chuẩn New HSK 2 (3.0)","shortTitle":"HSK2 3.0","category":"HSK · Giao tiếp trung cấp nền tảng","age":"Mọi lứa tuổi (Học sinh & Người lớn)","desc":"15 bài (30 phần) chuẩn New HSK 2 (3.0), nâng cao từ vựng, ngữ pháp và phản xạ giao tiếp.","badge":"HSK 2 (3.0)","thumb":"https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/1794357758090-hsk2_gemini_thumb.jpg","videoStream":"https://media.izteach.vn/3529cd2b-7af6-4fda-887c-392a79393d6a/6af2d9cda658a80002e1990d/playlist.m3u8","lessonSample":"Bài 1: 他请我们吃了北京烤鸭"},{"id":"6b1817bc5c4bbe2a8257d2ef","title":"Khóa học Tiêu Chuẩn New HSK 3 (3.0)","shortTitle":"HSK3 3.0","category":"HSK · Chinh phục giao tiếp & thi cử","age":"Mọi lứa tuổi (Học sinh & Người lớn)","desc":"18 bài chuẩn New HSK 3 (3.0) kèm video bài giảng (Bài 1–4 cập nhật mới), Giáo trình in màu, Sách bài tập & 163 file nghe.","badge":"HSK 3 (3.0)","thumb":"https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/1796777912856-hsk3_gemini_thumb.png","videoStream":"https://media.izteach.vn/3529cd2b-7af6-4fda-887c-392a79393d6a/6b181876bab4bf00023f2990/playlist.m3u8","lessonSample":"Bài 1: 我们去机场接你们 (Anh chị sẽ đến sân bay đón các em)"},{"id":"65e7636a0a1b61000825c2ef","title":"Tiếng Trung Trẻ Em Mini 1 (Khóa học cho bé 4 – 6 tuổi)","shortTitle":"Tiếng Trung Trẻ Em Mini 1","category":"Tiếng Trung vỡ lòng","age":"Dành cho bé 4 – 6 tuổi","desc":"Làm quen tiếng Trung vỡ lòng qua hình ảnh trực quan, bài đồng dao và từ vựng chủ đề gần gũi.","badge":"Mini 1","thumb":"https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/sofl-remake/4769ee75ae34-mini-1-bai-1.jpg","videoStream":"https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/sofl-remake/5c3e3b69aef5-mini-1-bai-1.mp4","lessonSample":"Bài 1: Gia đình của con"}];
   var currentHls = null;
   var activeCourseForRegister = null;
   var MAX_DEMO_SECONDS = 90; // Giới hạn học thử tối đa 90 giây (1 phút 30 giây)
@@ -2480,7 +3091,8 @@ if (!window.ktnSwitchFromVideoToRegister) {
     var descEl = document.getElementById('ktn-demo-modal-desc');
     var videoEl = document.getElementById('ktn-demo-native-video');
 
-    if (titleEl) titleEl.textContent = 'Demo bài giảng (Học thử 90s): ' + course.title;
+    var isEn = Boolean(window.KTN_I18N && window.KTN_I18N.getLang() === 'en');
+    if (titleEl) titleEl.textContent = (isEn ? 'Lesson Demo (90s Preview): ' : 'Demo bài giảng (Học thử 90s): ') + course.title;
     if (descEl) descEl.innerHTML = '<strong>' + (course.lessonSample || '') + '</strong><br>' + (course.desc || '');
 
     ktnResetExpiredNotice();
@@ -2642,7 +3254,11 @@ if (!window.ktnSwitchFromVideoToRegister) {
       });
       if (!res || !res.ok) return null;
       var data = await res.json().catch(function() { return null; });
-      return (data && data.ok) ? (data.order || true) : null;
+      if (!data || !data.ok) return null;
+      return {
+        order: data.order || null,
+        paymentInfo: data.paymentInfo || data.order?.payment_info || data.order?.paymentInfo || null
+      };
     } catch (err) {
       return null;
     }
@@ -2685,21 +3301,23 @@ if (!window.ktnSwitchFromVideoToRegister) {
       createdAtDisplay: new Date().toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'}) + ' · ' + new Date().toLocaleDateString('vi-VN')
     };
 
-    var savedOrder = null;
+    var savedRes = null;
     if (typeof window.__ktnPushOrderToCloudState === 'function') {
-      savedOrder = await window.__ktnPushOrderToCloudState(newOrder);
+      savedRes = await window.__ktnPushOrderToCloudState(newOrder);
     }
-    if (!savedOrder) {
+    if (!savedRes) {
       isSubmitting = false;
       if (submitBtn) {
         submitBtn.disabled = false;
         submitBtn.style.opacity = '1';
         submitBtn.style.cursor = 'pointer';
       }
-      alert('Chưa gửi được đăng ký lên máy chủ. Vui lòng thử lại nhé.');
+      alert((window.KTN_I18N && window.KTN_I18N.getLang() === 'en') ? 'Could not submit registration right now. Please try again.' : 'Chưa gửi được đăng ký lên máy chủ. Vui lòng thử lại nhé.');
       return;
     }
 
+    var savedOrder = savedRes.order || savedRes;
+    var savedPaymentInfo = savedRes.paymentInfo || savedOrder?.payment_info || savedOrder?.paymentInfo || null;
     if (typeof savedOrder === 'object' && savedOrder.order_id) {
       newOrder.orderId = savedOrder.order_id;
       newOrder.amount = savedOrder.amount;
@@ -2763,7 +3381,57 @@ if (!window.ktnSwitchFromVideoToRegister) {
 
     if (formEl) formEl.style.display = 'none';
     if (msgEl) {
-      msgEl.innerHTML = 'Thầy/cô Học Viện Khổng Tử Nhí đã ghi nhận đăng ký khóa học <strong>' + escapeHtml(course.title) + '</strong> của bé <strong>' + escapeHtml(name) + '</strong>' + (parentName ? (' (Phụ huynh: <strong>' + escapeHtml(parentName) + '</strong>)') : '') + '.<br><br>Ban giáo vụ sẽ liên hệ ngay qua SĐT/Zalo <strong>' + escapeHtml(phone) + '</strong> để xác nhận và kích hoạt tài khoản học tập cho con.';
+      var isEnReg = Boolean(window.KTN_I18N && window.KTN_I18N.getLang() === 'en');
+      msgEl.innerHTML = isEnReg
+        ? ('Little Kongzi Academy has received the enrollment for <strong>' + escapeHtml(course.title) + '</strong> for student <strong>' + escapeHtml(name) + '</strong>' + (parentName ? (' (Parent: <strong>' + escapeHtml(parentName) + '</strong>)') : '') + '.<br><br>Our academic advisor will contact you at <strong>' + escapeHtml(phone) + '</strong> within 5–15 minutes (business hours) to confirm and activate access.')
+        : ('Thầy/cô Học Viện Khổng Tử Nhí đã ghi nhận đăng ký khóa học <strong>' + escapeHtml(course.title) + '</strong> của bé <strong>' + escapeHtml(name) + '</strong>' + (parentName ? (' (Phụ huynh: <strong>' + escapeHtml(parentName) + '</strong>)') : '') + '.<br><br>Ban giáo vụ sẽ liên hệ qua SĐT/Zalo <strong>' + escapeHtml(phone) + '</strong> trong 5–15 phút (giờ làm việc) để xác nhận và kích hoạt tài khoản.');
+    }
+    var qrBox = document.getElementById('lead-vietqr-box');
+    if (qrBox) {
+      qrBox.innerHTML = '';
+      if (savedPaymentInfo && savedPaymentInfo.qrUrl && String(savedPaymentInfo.qrUrl).indexOf('https://img.vietqr.io') === 0) {
+        var isEnQr = Boolean(window.KTN_I18N && window.KTN_I18N.getLang() === 'en');
+        var formattedAmt = new Intl.NumberFormat(isEnQr ? 'en-US' : 'vi-VN').format(Number(savedPaymentInfo.amount || newOrder.amount || 360000)) + 'đ';
+        qrBox.innerHTML =
+          '<div style="border:1px solid #fecaca;background:#fffaf0;border-radius:12px;padding:12px;max-width:340px;margin:0 auto;">' +
+            '<p style="margin:0 0 8px;font-size:12px;font-weight:800;color:#991b1b;">' + (isEnQr ? 'Bank transfer QR code' : 'Mã QR chuyển khoản học phí') + '</p>' +
+            '<img src="' + escapeHtml(savedPaymentInfo.qrUrl) + '" alt="VietQR" style="width:190px;max-width:100%;height:auto;margin:0 auto 8px;display:block;border-radius:8px;border:1px solid #e2e8f0;background:#fff;" />' +
+            '<p style="margin:0 0 4px;font-size:12px;color:#1e293b;"><strong>' + escapeHtml(savedPaymentInfo.bankName || 'MBBank') + '</strong> · ' + escapeHtml(savedPaymentInfo.accountNumber || savedPaymentInfo.accountNo || '') + '</p>' +
+            '<p style="margin:0 0 4px;font-size:11.5px;color:#475569;">' + escapeHtml(savedPaymentInfo.accountName || '') + '</p>' +
+            '<p style="margin:0 0 10px;font-size:12px;font-weight:700;color:#991b1b;">' + escapeHtml(formattedAmt) + ' · ' + (isEnQr ? 'Memo: ' : 'Nội dung: ') + escapeHtml(savedPaymentInfo.transferContent || newOrder.orderId || '') + '</p>' +
+            '<button type="button" id="lead-confirm-transfer-btn" style="width:100%;padding:9px 12px;border-radius:8px;border:none;background:#15803d;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;">' + (isEnQr ? 'I have transferred — Notify manager' : 'Tôi đã chuyển khoản — Báo Quản lý duyệt') + '</button>' +
+            '<p id="lead-confirm-transfer-status" style="margin:6px 0 0;font-size:11px;color:#166534;display:none;"></p>' +
+          '</div>';
+        var confirmBtn = document.getElementById('lead-confirm-transfer-btn');
+        if (confirmBtn && newOrder.orderId) {
+          confirmBtn.onclick = async function() {
+            confirmBtn.disabled = true;
+            confirmBtn.style.opacity = '0.65';
+            try {
+              var wb = window.KTN_WORKER_API_BASE || '';
+              var r = await fetch(wb + '/api/ktn/orders/report-payment', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ orderId: newOrder.orderId, phone: phone })
+              });
+              if (r && r.ok) {
+                confirmBtn.textContent = isEnQr ? 'Transfer reported — Pending check' : 'Đã báo chuyển khoản — Chờ đối chiếu';
+                var stEl = document.getElementById('lead-confirm-transfer-status');
+                if (stEl) {
+                  stEl.textContent = isEnQr ? 'Our team will verify and unlock within 5–15 minutes.' : 'Quản lý đã nhận thông báo và sẽ mở khóa trong 5–15 phút (giờ làm việc).';
+                  stEl.style.display = 'block';
+                }
+              } else {
+                confirmBtn.disabled = false;
+                confirmBtn.style.opacity = '1';
+              }
+            } catch (err) {
+              confirmBtn.disabled = false;
+              confirmBtn.style.opacity = '1';
+            }
+          };
+        }
+      }
     }
     if (successBox) successBox.style.display = 'block';
     if (typeof window.ktnFireLeadConversion === 'function') {
@@ -4539,7 +5207,8 @@ if (!window.ktnSwitchFromVideoToRegister) {
     <script>
         
         window.openKtnLogin = function() {
-            window.location.href = '/custom-page/so-lien-lac-test';
+            var isEn = Boolean(window.KTN_I18N && window.KTN_I18N.getLang() === 'en');
+            window.location.href = isEn ? '/custom-page/so-lien-lac-test?lang=en' : '/custom-page/so-lien-lac-test?lang=vi';
         };
         window.openKtnActiveCode = function() {
             var navBar = document.querySelector('#__next > main > div.mx-auto.max-w-screen-3xl > div.fixed.inset-x-0.top-0');
@@ -4589,5 +5258,367 @@ if (!window.ktnSwitchFromVideoToRegister) {
             }
         })();
     </script>
+
+    <!-- Hộp Xem Demo Tách Đôi (Khóa Web | Lớp Zoom · VI | EN) -->
+    <div id="ktn-modal-home-demo" role="dialog" aria-modal="true" aria-labelledby="ktn-hd-modal-title" data-ktn-no-i18n="1">
+        <div class="ktn-hd-dialog" onclick="event.stopPropagation()">
+            <div class="ktn-hd-dialog-head">
+                <div class="ktn-hd-head-left">
+                    <h3 id="ktn-hd-modal-title" class="ktn-hd-dialog-title">Xem Demo Trải Nghiệm</h3>
+                    <button type="button" id="ktn-hd-close-btn-mob" class="ktn-hd-close-btn ktn-hd-close-mob" aria-label="Đóng hộp xem thử" onclick="window.ktnCloseHomeDemoModal && window.ktnCloseHomeDemoModal()">✕</button>
+                </div>
+                <div class="ktn-hd-dialog-controls">
+                    <div class="ktn-hd-tab-group" role="tablist" aria-label="Chọn hình thức học">
+                        <button type="button" role="tab" id="ktn-hd-tab-zoom" class="ktn-hd-tab-btn" onclick="window.ktnSetHomeDemoTrack && window.ktnSetHomeDemoTrack('zoom')">Lớp Zoom</button>
+                        <button type="button" role="tab" id="ktn-hd-tab-web" class="ktn-hd-tab-btn" onclick="window.ktnSetHomeDemoTrack && window.ktnSetHomeDemoTrack('web')">Khóa Web</button>
+                    </div>
+                    <div class="ktn-hd-var-group" role="group" aria-label="Chọn giao diện xem">
+                        <button type="button" id="ktn-hd-var-desktop" class="ktn-hd-var-btn" onclick="window.ktnSetHomeDemoVariant && window.ktnSetHomeDemoVariant('desktop')">Máy tính</button>
+                        <button type="button" id="ktn-hd-var-mobile" class="ktn-hd-var-btn" onclick="window.ktnSetHomeDemoVariant && window.ktnSetHomeDemoVariant('mobile')">Điện thoại</button>
+                    </div>
+                    <div id="ktn-hd-lang-group" class="ktn-hd-lang-group" role="group" aria-label="Chọn ngôn ngữ video">
+                        <button type="button" id="ktn-hd-lang-vi" class="ktn-hd-lang-btn" onclick="window.ktnSetHomeDemoLang && window.ktnSetHomeDemoLang('vi')">VI</button>
+                        <button type="button" id="ktn-hd-lang-en" class="ktn-hd-lang-btn" onclick="window.ktnSetHomeDemoLang && window.ktnSetHomeDemoLang('en')">EN</button>
+                    </div>
+                    <button type="button" id="ktn-hd-close-btn" class="ktn-hd-close-btn ktn-hd-close-desk" aria-label="Đóng hộp xem thử" onclick="window.ktnCloseHomeDemoModal && window.ktnCloseHomeDemoModal()">✕</button>
+                </div>
+            </div>
+
+            <div class="ktn-hd-dialog-body">
+                <div id="ktn-hd-stage" class="ktn-hd-stage ktn-hd-stage--desktop">
+                    <video id="ktn-hd-video" controls playsinline preload="metadata"></video>
+                </div>
+                <div class="ktn-hd-chapters" aria-label="Nhảy nhanh theo phần">
+                    <button type="button" id="ktn-hd-chap-main" class="ktn-hd-chap-btn" data-hd-part="main" onclick="window.ktnSeekHomeDemoPart && window.ktnSeekHomeDemoPart('main')">① Lớp Zoom &amp; Sổ liên lạc</button>
+                    <button type="button" id="ktn-hd-chap-practice" class="ktn-hd-chap-btn" data-hd-part="practice" onclick="window.ktnSeekHomeDemoPart && window.ktnSeekHomeDemoPart('practice')">② Tự luyện &amp; Trò chơi</button>
+                </div>
+            </div>
+
+            <div class="ktn-hd-dialog-foot">
+                <button type="button" id="ktn-hd-cta-trial" class="ktn-hd-cta-trial" onclick="window.ktnHomeDemoGoTrial && window.ktnHomeDemoGoTrial()">
+                    <span>🎁 Đăng ký học thử 0đ</span>
+                </button>
+                <a id="ktn-hd-cta-consult" href="/tu-van" class="ktn-hd-cta-consult" onclick="window.ktnCloseHomeDemoModal && window.ktnCloseHomeDemoModal()">
+                    <span>💬 Nhắn tư vấn chọn gói</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script id="ktn-home-demo-runtime">
+        (function() {
+            var activeTrack = 'zoom';
+            var activeVariant = 'desktop';
+            var activeLang = 'vi';
+            var prevBodyOverflow = '';
+
+            var DEMO_CDN_BASE = 'https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-homepage-demo/';
+            var isLocalHost = (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost' || window.location.protocol === 'file:');
+            var DEMO_BASE = isLocalHost ? 'assets/videos/' : DEMO_CDN_BASE;
+
+            var TRACK_CONFIG = {
+                web: {
+                    vi: {
+                        title: 'Xem Demo · Khóa Web',
+                        mainLabel: '① Bài giảng & Cô kèm',
+                        practiceLabel: '② Tự luyện & Trò chơi',
+                        mainStartSec: 11.7,
+                        practiceStartSec: 56.97,
+                        desktopUrl: function() { return window.__KTN_DEMO_WEB_DESKTOP_URL__ || (DEMO_BASE + 'KTN_Xem_Demo_Khoa_Web_May_Tinh.mp4'); },
+                        mobileUrl: function() { return window.__KTN_DEMO_WEB_MOBILE_URL__ || (DEMO_BASE + 'KTN_Xem_Demo_Khoa_Web_Dien_Thoai.mp4'); }
+                    },
+                    en: {
+                        title: 'Demo Preview · Web Course',
+                        mainLabel: '① Video Lessons & Teacher Coaching',
+                        practiceLabel: '② Practice & Games',
+                        mainStartSec: 14.43,
+                        practiceStartSec: 66.33,
+                        desktopUrl: function() { return window.__KTN_DEMO_WEB_DESKTOP_EN_URL__ || (DEMO_BASE + 'KTN_Xem_Demo_Khoa_Web_May_Tinh_EN.mp4'); },
+                        mobileUrl: function() { return window.__KTN_DEMO_WEB_MOBILE_EN_URL__ || (DEMO_BASE + 'KTN_Xem_Demo_Khoa_Web_Dien_Thoai_EN.mp4'); }
+                    }
+                },
+                zoom: {
+                    vi: {
+                        title: 'Xem Demo · Lớp Zoom',
+                        mainLabel: '① Lớp Zoom & Sổ liên lạc',
+                        practiceLabel: '② Tự luyện & Trò chơi',
+                        mainStartSec: 12.13,
+                        practiceStartSec: 76.13,
+                        desktopUrl: function() { return window.__KTN_DEMO_ZOOM_DESKTOP_URL__ || (DEMO_BASE + 'KTN_Xem_Demo_Lop_Zoom_May_Tinh.mp4'); },
+                        mobileUrl: function() { return window.__KTN_DEMO_ZOOM_MOBILE_URL__ || (DEMO_BASE + 'KTN_Xem_Demo_Lop_Zoom_Dien_Thoai.mp4'); }
+                    },
+                    en: {
+                        title: 'Demo Preview · Live Zoom Class',
+                        mainLabel: '① Live Zoom & Parent Portal',
+                        practiceLabel: '② Practice & Games',
+                        mainStartSec: 17.07,
+                        practiceStartSec: 89.23,
+                        desktopUrl: function() { return window.__KTN_DEMO_ZOOM_DESKTOP_EN_URL__ || (DEMO_BASE + 'KTN_Xem_Demo_Lop_Zoom_May_Tinh_EN.mp4'); },
+                        mobileUrl: function() { return window.__KTN_DEMO_ZOOM_MOBILE_EN_URL__ || (DEMO_BASE + 'KTN_Xem_Demo_Lop_Zoom_Dien_Thoai_EN.mp4'); }
+                    }
+                }
+            };
+
+            function detectCurrentPageLang() {
+                if (window.KTN_I18N && typeof window.KTN_I18N.getLang === 'function') {
+                    return window.KTN_I18N.getLang() === 'en' ? 'en' : 'vi';
+                }
+                if (/^\/en(?:\/|$)/i.test((window.location && window.location.pathname) || '')) {
+                    return 'en';
+                }
+                try {
+                    var qLang = new URLSearchParams((window.location && window.location.search) || '').get('lang');
+                    if (qLang && qLang.toLowerCase() === 'en') {
+                        return 'en';
+                    }
+                } catch (e) {}
+                return 'vi';
+            }
+
+            function getActiveCfg() {
+                var tKey = activeTrack === 'web' ? 'web' : 'zoom';
+                var lKey = activeLang === 'en' ? 'en' : 'vi';
+                return TRACK_CONFIG[tKey][lKey];
+            }
+
+            function resolveDemoUrl(track, variant, lang) {
+                var tKey = track === 'web' ? 'web' : 'zoom';
+                var lKey = lang === 'en' ? 'en' : 'vi';
+                var cfg = TRACK_CONFIG[tKey][lKey];
+                return variant === 'mobile' ? cfg.mobileUrl() : cfg.desktopUrl();
+            }
+
+            function syncChapterHighlight(currentSec) {
+                var cfg = getActiveCfg();
+                var btnMain = document.getElementById('ktn-hd-chap-main');
+                var btnPractice = document.getElementById('ktn-hd-chap-practice');
+                var activePart = currentSec >= cfg.practiceStartSec ? 'practice' : currentSec >= cfg.mainStartSec ? 'main' : '';
+                if (btnMain) btnMain.classList.toggle('is-active', activePart === 'main');
+                if (btnPractice) btnPractice.classList.toggle('is-active', activePart === 'practice');
+            }
+
+            function syncUiLabels() {
+                var isEn = activeLang === 'en';
+                var cfg = getActiveCfg();
+                var titleEl = document.getElementById('ktn-hd-modal-title');
+                var tabWeb = document.getElementById('ktn-hd-tab-web');
+                var tabZoom = document.getElementById('ktn-hd-tab-zoom');
+                var btnDesk = document.getElementById('ktn-hd-var-desktop');
+                var btnMob = document.getElementById('ktn-hd-var-mobile');
+                var btnLangVi = document.getElementById('ktn-hd-lang-vi');
+                var btnLangEn = document.getElementById('ktn-hd-lang-en');
+                var btnMain = document.getElementById('ktn-hd-chap-main');
+                var btnPractice = document.getElementById('ktn-hd-chap-practice');
+                var btnTrial = document.getElementById('ktn-hd-cta-trial');
+                var btnConsult = document.getElementById('ktn-hd-cta-consult');
+                var stage = document.getElementById('ktn-hd-stage');
+
+                if (titleEl) titleEl.textContent = cfg.title;
+                if (tabZoom) {
+                    tabZoom.textContent = isEn ? 'Live Zoom' : 'Lớp Zoom';
+                    tabZoom.classList.toggle('is-active', activeTrack === 'zoom');
+                    tabZoom.setAttribute('aria-selected', activeTrack === 'zoom' ? 'true' : 'false');
+                }
+                if (tabWeb) {
+                    tabWeb.textContent = isEn ? 'Web Course' : 'Khóa Web';
+                    tabWeb.classList.toggle('is-active', activeTrack === 'web');
+                    tabWeb.setAttribute('aria-selected', activeTrack === 'web' ? 'true' : 'false');
+                }
+                if (btnDesk) {
+                    btnDesk.textContent = isEn ? 'Desktop' : 'Máy tính';
+                    btnDesk.classList.toggle('is-active', activeVariant === 'desktop');
+                }
+                if (btnMob) {
+                    btnMob.textContent = isEn ? 'Mobile' : 'Điện thoại';
+                    btnMob.classList.toggle('is-active', activeVariant === 'mobile');
+                }
+                if (btnLangVi) btnLangVi.classList.toggle('is-active', activeLang !== 'en');
+                if (btnLangEn) btnLangEn.classList.toggle('is-active', activeLang === 'en');
+                if (stage) {
+                    stage.classList.toggle('ktn-hd-stage--desktop', activeVariant === 'desktop');
+                    stage.classList.toggle('ktn-hd-stage--mobile', activeVariant === 'mobile');
+                }
+                if (btnMain) btnMain.textContent = cfg.mainLabel;
+                if (btnPractice) btnPractice.textContent = cfg.practiceLabel;
+                if (btnTrial) btnTrial.innerHTML = isEn ? '<span>🎁 Book Free Trial</span>' : '<span>🎁 Đăng ký học thử 0đ</span>';
+                if (btnConsult) btnConsult.innerHTML = isEn ? '<span>💬 Chat for Advice</span>' : '<span>💬 Nhắn tư vấn chọn gói</span>';
+            }
+
+            function loadVideoState(track, variant, lang, resumeSec, autoPlay) {
+                activeTrack = track === 'web' ? 'web' : 'zoom';
+                activeVariant = variant === 'mobile' ? 'mobile' : 'desktop';
+                activeLang = lang === 'en' ? 'en' : 'vi';
+                syncUiLabels();
+
+                var video = document.getElementById('ktn-hd-video');
+                if (!video) return;
+                video.setAttribute('data-lang', activeLang);
+                var targetSrc = resolveDemoUrl(activeTrack, activeVariant, activeLang);
+                var needReload = video.getAttribute('data-active-src') !== targetSrc;
+                if (needReload) {
+                    video.setAttribute('data-active-src', targetSrc);
+                    video.src = targetSrc;
+                    video.load();
+                }
+                var seekTarget = typeof resumeSec === 'number' && isFinite(resumeSec) ? resumeSec : 0;
+                var applySeekAndPlay = function() {
+                    try {
+                        if (seekTarget > 0) video.currentTime = seekTarget;
+                        else video.currentTime = 0;
+                    } catch (e) {}
+                    syncChapterHighlight(seekTarget);
+                    if (autoPlay) {
+                        var p = video.play();
+                        if (p && p.catch) p.catch(function() {});
+                    }
+                };
+                if (video.readyState >= 1 && !needReload) {
+                    applySeekAndPlay();
+                } else {
+                    var onMeta = function() {
+                        video.removeEventListener('loadedmetadata', onMeta);
+                        applySeekAndPlay();
+                    };
+                    video.addEventListener('loadedmetadata', onMeta);
+                }
+            }
+
+            function syncModalViewport() {
+                var modal = document.getElementById('ktn-modal-home-demo');
+                if (!modal) return;
+                var cw = document.documentElement.clientWidth || window.innerWidth;
+                var ch = document.documentElement.clientHeight || window.innerHeight;
+                var vw = (window.visualViewport && window.visualViewport.width) ? Math.min(cw, Math.round(window.visualViewport.width)) : cw;
+                var vh = (window.visualViewport && window.visualViewport.height) ? Math.min(ch, Math.round(window.visualViewport.height)) : ch;
+                modal.style.setProperty('--ktn-hd-vw', vw + 'px');
+                modal.style.setProperty('--ktn-hd-vh', vh + 'px');
+            }
+
+            function ensureModalInBody() {
+                var modal = document.getElementById('ktn-modal-home-demo');
+                if (modal && document.body && (modal.parentNode !== document.body || modal !== document.body.lastElementChild)) {
+                    document.body.appendChild(modal);
+                }
+                return modal;
+            }
+
+            window.ktnOpenHomeDemoModal = function(preferredTrack, preferredVariant, preferredLang) {
+                var modal = ensureModalInBody();
+                if (!modal) return;
+                prevBodyOverflow = document.body.style.overflow || '';
+                document.body.style.overflow = 'hidden';
+                document.body.classList.add('ktn-hd-modal-open');
+                syncModalViewport();
+                modal.classList.add('is-open');
+                var track = preferredTrack === 'web' ? 'web' : 'zoom';
+                var variant = preferredVariant || (window.innerWidth < 768 ? 'mobile' : 'desktop');
+                var lang = preferredLang === 'en' || preferredLang === 'vi' ? preferredLang : detectCurrentPageLang();
+                loadVideoState(track, variant, lang, 0, true);
+            };
+
+            window.ktnCloseHomeDemoModal = function() {
+                var modal = document.getElementById('ktn-modal-home-demo');
+                var video = document.getElementById('ktn-hd-video');
+                if (video) video.pause();
+                if (modal) modal.classList.remove('is-open');
+                document.body.classList.remove('ktn-hd-modal-open');
+                document.body.style.overflow = prevBodyOverflow;
+            };
+
+            window.ktnSetHomeDemoTrack = function(track) {
+                loadVideoState(track, activeVariant, activeLang, 0, true);
+            };
+
+            window.ktnSetHomeDemoVariant = function(variant) {
+                var video = document.getElementById('ktn-hd-video');
+                var cur = video ? Number(video.currentTime || 0) : 0;
+                loadVideoState(activeTrack, variant, activeLang, cur, true);
+            };
+
+            window.ktnSetHomeDemoLang = function(lang) {
+                var nextLang = lang === 'en' ? 'en' : 'vi';
+                try {
+                    if (window.localStorage) window.localStorage.setItem('ktn_app_lang', nextLang);
+                } catch (e) {}
+                if (window.KTN_I18N && typeof window.KTN_I18N.setLang === 'function' && detectCurrentPageLang() !== nextLang) {
+                    window.KTN_I18N.setLang(nextLang, { navigate: false });
+                }
+                loadVideoState(activeTrack, activeVariant, nextLang, 0, true);
+            };
+
+            window.ktnSeekHomeDemoPart = function(partKey) {
+                var cfg = getActiveCfg();
+                var target = partKey === 'practice' ? cfg.practiceStartSec : cfg.mainStartSec;
+                var video = document.getElementById('ktn-hd-video');
+                if (!video) return;
+                var performSeek = function() {
+                    try { video.currentTime = target; } catch (e) {}
+                    syncChapterHighlight(target);
+                    var p = video.play();
+                    if (p && p.catch) p.catch(function() {});
+                };
+                if (video.readyState >= 1) {
+                    performSeek();
+                } else {
+                    var onReady = function() {
+                        video.removeEventListener('loadedmetadata', onReady);
+                        performSeek();
+                    };
+                    video.addEventListener('loadedmetadata', onReady);
+                }
+            };
+
+            window.ktnHomeDemoGoTrial = function() {
+                window.ktnCloseHomeDemoModal();
+                var targetEl = document.getElementById('dang-ky');
+                if (targetEl && targetEl.scrollIntoView) {
+                    targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                } else {
+                    window.location.hash = '#dang-ky';
+                }
+            };
+
+            var modalEl = ensureModalInBody();
+            if (modalEl) {
+                modalEl.addEventListener('click', function(ev) {
+                    if (ev.target === modalEl) {
+                        window.ktnCloseHomeDemoModal();
+                    }
+                });
+            }
+
+            var videoEl = document.getElementById('ktn-hd-video');
+            if (videoEl) {
+                videoEl.addEventListener('timeupdate', function() {
+                    syncChapterHighlight(Number(videoEl.currentTime || 0));
+                });
+            }
+
+            window.addEventListener('resize', syncModalViewport);
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', syncModalViewport);
+            }
+
+            window.addEventListener('ktn-lang-change', function() {
+                var nextLang = detectCurrentPageLang();
+                var m = document.getElementById('ktn-modal-home-demo');
+                if (m && m.classList.contains('is-open') && nextLang !== activeLang) {
+                    loadVideoState(activeTrack, activeVariant, nextLang, 0, true);
+                } else {
+                    activeLang = nextLang;
+                    syncUiLabels();
+                }
+            });
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' || e.keyCode === 27) {
+                    var m = document.getElementById('ktn-modal-home-demo');
+                    if (m && m.classList.contains('is-open')) {
+                        window.ktnCloseHomeDemoModal();
+                    }
+                }
+            });
+        })();
+    </script>
+    <script src="public-i18n-runtime.js"></script>
 </body>
 </html>

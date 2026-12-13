@@ -169,13 +169,13 @@ describe('KTN Teacher LMS V3 & 4 Production Bugfixes Suite', () => {
     const saveData = await saveRes.json();
     expect(saveData.scheduleConfig?.meetingUrl || '').toBe('');
 
-    // 4. ClassScheduleModal reads Array scheduleSlots cleanly AND blocks zalo.me input on save
+    // 4. ClassScheduleModal (admin official editor) reads Array scheduleSlots cleanly AND blocks zalo.me input on save
     const onSaveSpy = vi.fn();
     render(
       <ClassScheduleModal
         open={true}
         mode="edit_schedule"
-        role="teacher"
+        role="admin"
         classItem={{
           id: 'YCT2-04',
           name: 'Lớp YCT2-04',
@@ -2108,5 +2108,94 @@ describe('KTN Teacher LMS V3 & 4 Production Bugfixes Suite', () => {
         })
       );
     });
+  });
+
+  it('Worker RBAC: teacher POST /api/ktn/classes/schedule cannot alter official class schedule, only exceptions & customSessions', async () => {
+    const adminInit = await harness.workerModule.fetch(
+      new Request('http://localhost/api/ktn/classes/schedule', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          classCode: 'YCT2-04',
+          status: 'confirmed',
+          effectiveFrom: '2026-11-01',
+          daysOfWeek: [2, 4],
+          startTime: '20:00',
+          endTime: '21:00',
+          mode: 'weekly',
+          meetingUrl: 'https://meet.google.com/official-room',
+          exceptions: [],
+          customSessions: [],
+        }),
+      }),
+      harness.env
+    );
+    expect(adminInit.status).toBe(200);
+
+    const extraDate = new Date(Date.now() + 3 * 86400 * 1000 + 7 * 3600 * 1000)
+      .toISOString()
+      .slice(0, 10);
+    const excDate = new Date(Date.now() + 10 * 86400 * 1000 + 7 * 3600 * 1000)
+      .toISOString()
+      .slice(0, 10);
+
+    // Teacher tries to overwrite official daysOfWeek/startTime/mode/meetingUrl alongside adding per-session edits
+    const teacherRes = await harness.workerModule.fetch(
+      new Request('http://localhost/api/ktn/classes/schedule', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${linhTeacherToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          classCode: 'YCT2-04',
+          status: 'paused',
+          daysOfWeek: [1, 3, 5],
+          startTime: '08:00',
+          endTime: '09:00',
+          mode: 'custom_sessions',
+          scheduleMode: 'custom_sessions',
+          meetingUrl: 'https://zoom.us/j/999888777',
+          exceptions: [
+            {
+              date: excDate,
+              type: 'rescheduled',
+              newDate: excDate,
+              startTime: '18:30',
+              endTime: '19:30',
+              note: 'Đổi giờ riêng 1 buổi',
+            },
+          ],
+          customSessions: [
+            {
+              date: extraDate,
+              startTime: '09:30',
+              endTime: '11:00',
+              title: 'Ôn tập tăng cường',
+            },
+          ],
+          notifyMembers: true,
+        }),
+      }),
+      harness.env
+    );
+    expect(teacherRes.status).toBe(200);
+    const teacherData = await teacherRes.json();
+
+    // Official class-wide schedule stays 100% intact
+    expect(teacherData.scheduleConfig.status).toBe('confirmed');
+    expect(teacherData.scheduleConfig.daysOfWeek).toEqual([2, 4]);
+    expect(teacherData.scheduleConfig.startTime).toBe('20:00');
+    expect(teacherData.scheduleConfig.endTime).toBe('21:00');
+    expect(teacherData.scheduleConfig.mode).toBe('weekly');
+    expect(teacherData.scheduleConfig.meetingUrl).toBe('https://meet.google.com/official-room');
+
+    // Per-session exceptions & extra customSessions ARE saved and emitted in upcomingSessions
+    expect(teacherData.scheduleConfig.exceptions).toHaveLength(1);
+    expect(teacherData.scheduleConfig.exceptions[0].note).toBe('Đổi giờ riêng 1 buổi');
+    expect(teacherData.scheduleConfig.customSessions).toHaveLength(1);
+    expect(teacherData.scheduleConfig.customSessions[0].title).toBe('Ôn tập tăng cường');
+    const extraUpcoming = (teacherData.upcomingSessions || []).find(
+      (s: any) => s.date === extraDate && s.startTime === '09:30'
+    );
+    expect(extraUpcoming).toBeTruthy();
+    expect(extraUpcoming.isExtraSession).toBe(true);
   });
 });

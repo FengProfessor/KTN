@@ -666,11 +666,11 @@ describe('HSK 1 & HSK 2 SBT Homework Curriculum + HomeworkPanel Bridge', () => {
     expect(prodLocked.enableLineSyncKaraoke).toBe(false);
 
     const liveDefault = getWorkbookRolloutFlags({ hostname: 'khongtunhi.com', isDev: false });
-    expect(liveDefault.stage).toBe(2);
-    expect(liveDefault.enabledCourseIds).toEqual([HSK1_COURSE_ID, HSK2_COURSE_ID]);
+    expect(liveDefault.stage).toBe(4);
+    expect(liveDefault.enabledCourseIds).toEqual([HSK1_COURSE_ID, HSK2_COURSE_ID, HSK3_COURSE_ID]);
     expect(liveDefault.enableLineSyncKaraoke).toBe(true);
-    expect(liveDefault.enableHsk3Course).toBe(false);
-    expect(liveDefault.enableSgkInteractiveReader).toBe(false);
+    expect(liveDefault.enableHsk3Course).toBe(true);
+    expect(liveDefault.enableSgkInteractiveReader).toBe(true);
   });
 
   it('covers all 66 bundles: 30 HSK 1-2 lineCues + 18 HSK 3 SBT + 18 HSK 3 SGK (8 tracks each)', async () => {

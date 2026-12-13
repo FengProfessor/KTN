@@ -20,21 +20,30 @@ import {
 } from './consultation-duration.mjs';
 import {
   DEFAULT_BOT_FLOW,
+  DEFAULT_BOT_FLOW_EN,
   FAQ_QUICK_REPLIES,
+  FAQ_QUICK_REPLIES_EN,
   NEED_PHONE_QUICK_REPLIES,
+  NEED_PHONE_QUICK_REPLIES_EN,
   PAYMENT_QUICK_REPLIES,
+  PAYMENT_QUICK_REPLIES_EN,
   ROOT_QUICK_REPLIES,
+  ROOT_QUICK_REPLIES_EN,
   flowButtonsForState,
   normalizeBotFlow,
+  resolveTelegramFlowStep,
   runHybridChatbot
 } from './consultation-chatbot.mjs';
 import {
+  confirmConsultationTransfer,
   createConsultationOrder,
   handleSepayWebhook,
+  hasBankQrConfig,
   hasSepayReadyConfig,
   isRealProductionHost,
   isSepaySandbox,
   listSepayReconciliation,
+  parseEmbeddedOrderMeta,
   paymentInfoFromLink,
   processPayments,
   resolveSepayReconciliation,
@@ -72,6 +81,7 @@ const rows = data => Array.isArray(data) ? data : [];
 const now = () => new Date().toISOString();
 const tokenHeader = request => request.headers.get('Authorization') || '';
 const fullMode = env => env.KTN_CONSULTATION_MODE === 'full';
+const webBotCheckoutMode = env => env.KTN_CONSULTATION_MODE === 'full' || env.KTN_CONSULTATION_MODE === 'web';
 
 function normalizeStrictVnPhone(raw) {
   return normalizeSharedVnPhone(raw, { strictZeroPrefix: true });
@@ -482,13 +492,6 @@ async function staff(request, env, deps, store) {
       throw new RequestError(failureMessage, failureStatus, failureCode);
     }
     if (session?.role === 'admin' && session.email) {
-      if (session.adminTier === 'ops') {
-        throw new RequestError(
-          'Khu vực Tư vấn chỉ dành cho Quản lý cấp cao và Tư vấn viên.',
-          403,
-          'SENIOR_ADMIN_ONLY'
-        );
-      }
       if (session.advisorRole) {
         const advisor = await lookupActiveAdvisor(store, session.email, session.id || session.userId);
         if (!advisor) {
@@ -503,6 +506,7 @@ async function staff(request, env, deps, store) {
           email: advisor.email,
           name: advisor.name || session.name || advisor.email,
           admin: isManager,
+          adminTier: session.adminTier || 'senior',
           role: isManager ? 'manager' : 'advisor'
         };
       }
@@ -510,6 +514,7 @@ async function staff(request, env, deps, store) {
         email: tidy(session.email, 254).toLowerCase(),
         name: session.name || session.email,
         admin: true,
+        adminTier: session.adminTier || 'senior',
         role: 'manager'
       };
     }
@@ -698,6 +703,7 @@ async function botReply(store, env, deps, conversation, customerMessage, base, o
     verifiedCustomer,
     menuCommand: options.menuCommand,
     leadPayload: options.leadPayload,
+    lang: options.lang || '',
     orchestrateAi: (runtimeEnv, aiOpts) =>
       orchestrateAiReply(runtimeEnv, { ...aiOpts, geminiRelayFn: fetchGeminiWithRelay }),
     callAi: (taskPrompt, payload, schema) => ai(env, taskPrompt, payload, schema),
@@ -766,6 +772,14 @@ async function notifyConsultationPush(store, env, deps, opts = {}) {
   if (typeof deps?.dispatchWebPushForQuery !== 'function' || !conversation?.id) return null;
   try {
     let targets = [];
+    const appendOpsManagers = async () => {
+      if (typeof deps?.listActiveOpsManagerEmails !== 'function') return;
+      const opsEmails = await deps.listActiveOpsManagerEmails(env).catch(() => []);
+      for (const rawEm of Array.isArray(opsEmails) ? opsEmails : []) {
+        const em = tidy(String(rawEm || ''), 254).toLowerCase();
+        if (em && !targets.includes(em)) targets.push(em);
+      }
+    };
     if (Array.isArray(recipientEmails) && recipientEmails.length > 0) {
       targets = Array.from(
         new Set(recipientEmails.map(e => tidy(String(e || ''), 254).toLowerCase()).filter(Boolean))
@@ -773,11 +787,12 @@ async function notifyConsultationPush(store, env, deps, opts = {}) {
     } else if (conversation.owner_email) {
       const owner = tidy(String(conversation.owner_email || ''), 254).toLowerCase();
       if (owner) targets.push(owner);
-      if (eventType === 'consultation_order') {
+      if (eventType === 'consultation_order' || eventType === 'consultation_lead') {
         const activeList = rows(await store.query('ktn_advisors?active=eq.true&select=email,role').catch(() => []));
         for (const em of resolveConsultationManagerEmails(env, activeList)) {
           if (em && !targets.includes(em)) targets.push(em);
         }
+        await appendOpsManagers();
       }
     } else {
       const activeList = rows(await store.query('ktn_advisors?active=eq.true&select=email,role').catch(() => []));
@@ -785,11 +800,12 @@ async function notifyConsultationPush(store, env, deps, opts = {}) {
         const em = tidy(String(adv?.email || ''), 254).toLowerCase();
         if (em && !targets.includes(em)) targets.push(em);
       }
-      if (eventType === 'consultation_order' || targets.length === 0) {
+      if (eventType === 'consultation_order' || eventType === 'consultation_lead' || targets.length === 0) {
         for (const em of resolveConsultationManagerEmails(env, activeList)) {
           if (em && !targets.includes(em)) targets.push(em);
         }
       }
+      await appendOpsManagers();
     }
     if (targets.length === 0) return null;
 
@@ -845,6 +861,7 @@ function publicBase(env, request) {
 
 async function customerRoute(suffix, request, env, ctx, deps, store) {
   const { method } = request;
+  const url = new URL(request.url);
   if (suffix === 'web/start' && method === 'POST') {
     const config = await guidance(store);
     // Hạn mức per-IP là quyền cấu hình trên Cloudflare, áp dụng cả tạo phiên và trả lời AI.
@@ -907,19 +924,21 @@ async function customerRoute(suffix, request, env, ctx, deps, store) {
       'FLOW_GIASU_CAP3'
     ]);
     const requestedStep = tidy(startInput.initialFlowStep || '', 40).toUpperCase();
+    const startLang = String(startInput.lang || '').toLowerCase() === 'en' ? 'en' : '';
     const initialStep = allowedInitialSteps.has(requestedStep) ? requestedStep : '';
-    const initialFlowResult = initialStep && fullMode(env) && config.bot_enabled
-      ? resolveTelegramFlowStep({ command: initialStep, botFlow: config.bot_flow, courses: [], leadMeta: null })
+    const initialFlowResult = initialStep && webBotCheckoutMode(env) && config.bot_enabled
+      ? resolveTelegramFlowStep({ command: initialStep, botFlow: config.bot_flow, courses: [], leadMeta: null, lang: startLang || 'vi' })
       : null;
 
     const mergedLeadMeta = {
       ...(verifiedFields.lead_meta || {}),
       ...(safeAttr ? { attribution: safeAttr } : {}),
+      ...(startLang === 'en' ? { lang: 'en' } : {}),
       ...(initialFlowResult?.handled ? { flow_step: initialFlowResult.nextFlowStep, ...(initialFlowResult.leadPatch || {}) } : {}),
     };
     const conversation = rows(await store.query('ktn_consultations', { method: 'POST', body: {
       channel: 'web',
-      status: fullMode(env) && config.bot_enabled ? 'bot' : 'waiting',
+      status: webBotCheckoutMode(env) && config.bot_enabled ? 'bot' : 'waiting',
       ...(sourceTag ? { source_tag: sourceTag } : {}),
       ...verifiedFields,
       ...(Object.keys(mergedLeadMeta).length > 0 ? { lead_meta: mergedLeadMeta } : {})
@@ -939,16 +958,17 @@ async function customerRoute(suffix, request, env, ctx, deps, store) {
   }
   if (suffix === 'web/catalog' && method === 'GET') {
     const config = await guidance(store);
-    const active = fullMode(env) || isSepaySandbox(env);
+    const active = webBotCheckoutMode(env) || isSepaySandbox(env);
     const courses = active ? await catalog(config, env, deps) : [];
     const rawPaymentConfig = active
       ? await store.one('ktn_payment_config?id=eq.default&limit=1').catch(() => null)
       : null;
+    const catLang = url.searchParams.get('lang') === 'en' ? 'en' : 'vi';
     const livePricing = buildLivePricing(rawPaymentConfig, courses);
     return {
       courses,
       checkoutEnabled: active && config.checkout_enabled,
-      ...(active ? { botFlow: applyLivePricingDeep(config.bot_flow, livePricing) } : {})
+      ...(active ? { botFlow: applyLivePricingDeep(catLang === 'en' ? DEFAULT_BOT_FLOW_EN : config.bot_flow, livePricing) } : {})
     };
   }
   const webOnlyRoutes = ['web/thread', 'web/message', 'web/verify-phone', 'web/customer-context', 'web/ticket'];
@@ -1092,30 +1112,40 @@ async function customerRoute(suffix, request, env, ctx, deps, store) {
       body: m.body,
       created_at: m.created_at
     }));
+    const threadLang =
+      url.searchParams.get('lang') === 'en' || String(conversation.lead_meta?.lang || '').toLowerCase() === 'en'
+        ? 'en'
+        : 'vi';
     let quickReplies = [];
     if (conversation.status === 'bot') {
       if (conversation.lead_meta?.flow_step) {
         const cfg = await guidance(store).catch(() => null);
-        quickReplies = flowButtonsForState(conversation.lead_meta.flow_step, cfg?.bot_flow);
+        quickReplies = flowButtonsForState(conversation.lead_meta.flow_step, cfg?.bot_flow, threadLang);
       } else if (conversation.lead_meta?.menu_state === 'MENU_NEED_PHONE') {
-        quickReplies = NEED_PHONE_QUICK_REPLIES;
+        quickReplies = threadLang === 'en' ? NEED_PHONE_QUICK_REPLIES_EN : NEED_PHONE_QUICK_REPLIES;
       } else if (conversation.lead_meta?.menu_state === 'MENU_FAQ') {
-        quickReplies = FAQ_QUICK_REPLIES;
+        quickReplies = threadLang === 'en' ? FAQ_QUICK_REPLIES_EN : FAQ_QUICK_REPLIES;
       } else if (conversation.lead_meta?.menu_state === 'MENU_PAYMENT') {
-        quickReplies = PAYMENT_QUICK_REPLIES;
+        quickReplies = threadLang === 'en' ? PAYMENT_QUICK_REPLIES_EN : PAYMENT_QUICK_REPLIES;
       } else if (
         Array.isArray(conversation.lead_meta?.smart_quick_replies) &&
         conversation.lead_meta.smart_quick_replies.length > 0
       ) {
         quickReplies = conversation.lead_meta.smart_quick_replies;
       } else if (conversation.lead_meta?.recommended_course_id) {
-        quickReplies = [
-          { id: 'FLOW_PRE_CHECKOUT', label: 'Đăng ký khóa học (Nhận mã QR)', payload: 'Đăng ký khóa học', action: 'FLOW_PRE_CHECKOUT' },
-          { id: 'MENU_HANDOFF', label: 'Chat trực tiếp với tư vấn viên', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' },
-          { id: 'FLOW_MORE_QUESTIONS', label: 'Mình còn thắc mắc thêm', payload: 'Mình còn thắc mắc thêm', action: 'FLOW_MORE_QUESTIONS' }
-        ];
+        quickReplies = threadLang === 'en'
+          ? [
+              { id: 'FLOW_PRE_CHECKOUT', label: 'Enroll in course (Get QR)', payload: 'Enroll in course', action: 'FLOW_PRE_CHECKOUT' },
+              { id: 'MENU_HANDOFF', label: 'Chat with an advisor', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' },
+              { id: 'FLOW_MORE_QUESTIONS', label: 'I have more questions', payload: 'I have more questions', action: 'FLOW_MORE_QUESTIONS' }
+            ]
+          : [
+              { id: 'FLOW_PRE_CHECKOUT', label: 'Đăng ký khóa học (Nhận mã QR)', payload: 'Đăng ký khóa học', action: 'FLOW_PRE_CHECKOUT' },
+              { id: 'MENU_HANDOFF', label: 'Chat trực tiếp với tư vấn viên', payload: 'MENU_HANDOFF', action: 'MENU_HANDOFF' },
+              { id: 'FLOW_MORE_QUESTIONS', label: 'Mình còn thắc mắc thêm', payload: 'Mình còn thắc mắc thêm', action: 'FLOW_MORE_QUESTIONS' }
+            ];
       } else {
-        quickReplies = ROOT_QUICK_REPLIES;
+        quickReplies = threadLang === 'en' ? ROOT_QUICK_REPLIES_EN : ROOT_QUICK_REPLIES;
       }
     }
     const verifiedCustomer =
@@ -1153,12 +1183,13 @@ async function customerRoute(suffix, request, env, ctx, deps, store) {
     if (!uuid.test(data.requestId || '') || !tidy(data.body)) throw new RequestError('Nhập nội dung tin nhắn.');
     // Chỉ nhận đúng các trường khách được phép gửi, bỏ qua mọi tham số AI debug / forceProvider từ client.
     const menuCommand = tidy(data.menuCommand || data.menuAction || '', 40);
+    const msgLang = String(data.lang || '').toLowerCase() === 'en' ? 'en' : '';
     const leadPayload = data.lead && typeof data.lead === 'object' && !Array.isArray(data.lead) ? data.lead : null;
     const result = await action(store, id, 'customer', { body: tidy(data.body), external_id: 'web:' + id + ':' + data.requestId });
-    if (result.message && result.conversation.status === 'bot' && fullMode(env)) {
+    if (result.message && result.conversation.status === 'bot' && webBotCheckoutMode(env)) {
       task(
         ctx,
-        botReply(store, env, deps, result.conversation, result.message, publicBase(env, request), { menuCommand, leadPayload })
+        botReply(store, env, deps, result.conversation, result.message, publicBase(env, request), { menuCommand, leadPayload, lang: msgLang })
           .then(async (botRes) => {
             const latest = (await store.one('ktn_consultations?id=eq.' + id).catch(() => null)) || result.conversation;
             const isHandoff =
@@ -1178,9 +1209,12 @@ async function customerRoute(suffix, request, env, ctx, deps, store) {
         'Web bot failed'
       );
     } else if (result.message && result.conversation.status === 'bot') {
+      const pilotHandoffMsg = msgLang === 'en' || String(result.conversation?.lead_meta?.lang || '').toLowerCase() === 'en'
+        ? 'I have forwarded your question to a Little Kongzi Academy advisor.'
+        : 'Mình đã chuyển câu hỏi cho tư vấn viên KTN.';
       task(
         ctx,
-        handoffWithMessage(store, result.conversation, { after_id: result.message.id }, 'Mình đã chuyển câu hỏi cho tư vấn viên KTN.')
+        handoffWithMessage(store, result.conversation, { after_id: result.message.id }, pilotHandoffMsg)
           .then(async () => {
             const latest = (await store.one('ktn_consultations?id=eq.' + id).catch(() => null)) || result.conversation;
             await notifyConsultationPush(store, env, deps, {
@@ -1196,7 +1230,7 @@ async function customerRoute(suffix, request, env, ctx, deps, store) {
     } else if (result.message && result.conversation.status === 'waiting') {
       task(
         ctx,
-        botReply(store, env, deps, result.conversation, result.message, publicBase(env, request), { menuCommand, leadPayload })
+        botReply(store, env, deps, result.conversation, result.message, publicBase(env, request), { menuCommand, leadPayload, lang: msgLang })
           .then(() => store.rpc('auto_assign', { p_id: id }))
           .then(async () => {
             const latest = (await store.one('ktn_consultations?id=eq.' + id).catch(() => null)) || result.conversation;
@@ -1269,7 +1303,34 @@ async function customerRoute(suffix, request, env, ctx, deps, store) {
     const link = await store.one('ktn_consultation_orders?consultation_id=eq.' + id + '&order_id=eq.' + orderId);
     if (!link) throw new RequestError('Không tìm thấy đơn.', 404);
     const order = await store.one('ktn_orders?order_id=eq.' + orderId);
-    return { id: orderId, amount: order.amount, paymentStatus: order.payment_status, accessStatus: order.approval_status, payment: paymentInfoFromLink(link, orderId) };
+    const { meta } = parseEmbeddedOrderMeta(order?.note);
+    const paymentSubStatus = meta.payment_sub_status || (order.payment_status === 'paid' ? 'verified_paid' : 'unpaid');
+    return { id: orderId, amount: order.amount, paymentStatus: order.payment_status, accessStatus: order.approval_status, paymentSubStatus, payment: paymentInfoFromLink(link, orderId) };
+  }
+  if (suffix === 'web/confirm-transfer' && method === 'POST') {
+    if (env.KTN_CONSULTATION_LIMIT && !(await env.KTN_CONSULTATION_LIMIT.limit({ key: request.headers.get('CF-Connecting-IP') || id })).success) {
+      throw new RequestError('Vui lòng thử lại sau.', 429);
+    }
+    const data = parse(await bodyOf(request, 4000));
+    const confirmed = await confirmConsultationTransfer({
+      deps,
+      store,
+      conversation,
+      orderId: data.orderId || data.order_id,
+      RequestError
+    });
+    task(
+      ctx,
+      notifyConsultationPush(store, env, deps, {
+        conversation,
+        eventType: 'consultation_order',
+        eventId: 'consult-transfer-' + confirmed.id,
+        title: `💳 Khách báo chuyển khoản ${confirmed.id} — ${customerLabel(conversation)}`,
+        body: `${confirmed.order?.course_name || 'Đơn khóa học'} · ${Number(confirmed.amount || 0).toLocaleString('vi-VN')}đ`
+      }),
+      'Confirm transfer push failed'
+    );
+    return confirmed;
   }
   throw new RequestError('Không tìm thấy chức năng.', 404);
 }
@@ -1450,8 +1511,9 @@ async function flagThread(env, store, deps, conversation) {
 
 export async function runConsultationJobs(env, deps) {
   const full = fullMode(env);
+  const webActive = webBotCheckoutMode(env);
   const sepaySandbox = isSepaySandbox(env);
-  if (!full && !sepaySandbox) return;
+  if (!webActive && !sepaySandbox) return;
   const store = db(env, deps);
   const oldestSend = new Date(Date.now() - 10 * 60000).toISOString();
   await Promise.allSettled([
@@ -1463,7 +1525,7 @@ export async function runConsultationJobs(env, deps) {
           delivery_note: 'Chưa có xác nhận gửi. Kiểm tra lại trên kênh.'
         })
         .then(() => sendOutbox(env, store)),
-    full &&
+    webActive &&
       hasConfiguredAiKeys(env) &&
       store
         .query('ktn_consultations?next_review_at=not.is.null&order=next_review_at&limit=4')
@@ -1572,6 +1634,7 @@ async function managerRoute(suffix, request, env, ctx, deps, store, actor) {
   const url = new URL(request.url);
   const { method } = request;
   const full = fullMode(env);
+  const webActive = webBotCheckoutMode(env);
   if (!full) url.searchParams.set('channel', 'web');
   if (suffix === 'profile' && method === 'GET') return { actor };
   if (suffix === 'report' && method === 'GET') {
@@ -1756,12 +1819,12 @@ async function managerRoute(suffix, request, env, ctx, deps, store, actor) {
     if (method === 'PUT') {
       const input = parse(await bodyOf(request, 2000000));
       const existingGuidance = await guidance(store).catch(() => null);
-      const current = full ? null : existingGuidance;
-      const courseIds = full
+      const current = webActive ? null : existingGuidance;
+      const courseIds = webActive
         ? [...new Set(rows(input.course_ids).map(value => tidy(value, 80)).filter(Boolean))]
         : rows(current?.course_ids);
       if (courseIds.some(id => !/^[a-zA-Z0-9_-]{1,80}$/.test(id))) throw new RequestError('Mã khóa học không hợp lệ.');
-      const presets = full
+      const presets = webActive
         ? Object.fromEntries(courseIds.map(id => [id, input.duration_presets?.[id]]))
         : Object.fromEntries(Object.entries(current?.duration_presets || {}).filter(([k]) => k !== '__bot_flow'));
       const examples = rows(input.examples).map(consultationExample);
@@ -1779,26 +1842,32 @@ async function managerRoute(suffix, request, env, ctx, deps, store, actor) {
       }
       const sepaySandbox = isSepaySandbox(env);
       const aiSandbox = env.KTN_AI_SANDBOX === 'true';
-      if (!full && ((input.bot_enabled && !aiSandbox) || (input.checkout_enabled && !sepaySandbox))) {
+      if (!webActive && ((input.bot_enabled && !aiSandbox) || (input.checkout_enabled && !sepaySandbox))) {
         throw new RequestError('Tính năng trả lời tự động và thanh toán chưa được bật.', 409);
       }
-      if (courseIds.length > 10 || (full && courseIds.some(id => !isValidConsultationDuration(presets[id]))) ||
+      if (courseIds.length > 10 || (webActive && courseIds.some(id => !isValidConsultationDuration(presets[id]))) ||
         examples.length > consultationExampleLimit || examples.some(item => !item.question || !item.answer ||
         [item.question, item.answer, ...item.hints].some(text => redact(text) !== text))) {
         throw new RequestError('Tối đa 10 khóa có thời hạn hợp lệ và ' + consultationExampleLimit + ' ví dụ đã ẩn email, số điện thoại, link.');
       }
-      if (full) {
+      if (webActive) {
         for (const id of courseIds) {
           presets[id] = normalizeConsultationDuration(presets[id]);
         }
       }
-      const needCatalog = full || (sepaySandbox && input.checkout_enabled === true);
+      const needCatalog = webActive || (sepaySandbox && input.checkout_enabled === true);
       const courses = needCatalog ? await catalog({ course_ids: courseIds }, env, deps) : [];
       const hasAiConfig = hasConfiguredAiKeys(env) || aiSandbox;
-      if (full && (courses.length !== courseIds.length || (input.bot_enabled && (!courses.length || !policy || !examples.length || !hasAiConfig)))) {
+      if (webActive && (courses.length !== courseIds.length || (input.bot_enabled && (!courses.length || !policy || !examples.length || !hasAiConfig)))) {
         throw new RequestError('Kiểm tra lại khóa học. Cần có nguyên tắc trả lời và câu hỏi mẫu trước khi bật trả lời tự động.');
       }
-      if (input.checkout_enabled === true && (!courses.length || !hasSepayReadyConfig(env))) {
+      const rawPaymentCfg = input.checkout_enabled === true
+        ? await store.one('ktn_payment_config?id=eq.default&limit=1').catch(() => null)
+        : null;
+      const checkoutConfigReady = env.KTN_CONSULTATION_MODE === 'web'
+        ? (hasBankQrConfig(rawPaymentCfg) || hasSepayReadyConfig(env))
+        : hasSepayReadyConfig(env);
+      if (input.checkout_enabled === true && (!courses.length || !checkoutConfigReady)) {
         throw new RequestError('Cần chọn khóa học và cài đặt thông tin thanh toán trước khi bật.');
       }
       const preservedFlow = existingGuidance?.duration_presets?.__bot_flow;
@@ -1812,7 +1881,7 @@ async function managerRoute(suffix, request, env, ctx, deps, store, actor) {
         policy,
         updated_by: actor.email,
         updated_at: now(),
-        ...(full
+        ...(webActive
           ? {
               course_ids: courseIds,
               duration_presets: savedPresets,
@@ -2046,8 +2115,10 @@ async function managerRoute(suffix, request, env, ctx, deps, store, actor) {
   const match = /^thread\/([a-f0-9-]+)(?:\/([a-z_]+))?$/i.exec(suffix);
   if (match && uuid.test(match[1])) {
     const [, id, operation] = match;
+    if (!webActive && ['review', 'checkout_link', 'retry_payment'].includes(operation)) {
+      throw new RequestError('Chức năng chưa mở trong pilot web.', 404);
+    }
     if (!full) {
-      if (['review', 'checkout_link', 'retry_payment'].includes(operation)) throw new RequestError('Chức năng chưa mở trong pilot web.', 404);
       if (!await store.one('ktn_consultations?id=eq.' + id + '&channel=eq.web&select=id')) throw new RequestError('Không tìm thấy cuộc tư vấn.', 404);
     }
     if (!operation && method === 'GET') {
@@ -2058,8 +2129,8 @@ async function managerRoute(suffix, request, env, ctx, deps, store, actor) {
       const [messages, events, flags, orders] = await Promise.all([
         store.query('ktn_consultation_messages?consultation_id=eq.' + id + '&order=created_at.desc,id.desc&limit=51&offset=' + offset),
         all(store, 'ktn_consultation_events?consultation_id=eq.' + id + '&order=created_at.desc,id.desc'),
-        full && actor.admin ? all(store, 'ktn_consultation_flags?consultation_id=eq.' + id + '&order=created_at.desc,message_id') : [],
-        (full || isSepaySandbox(env))
+        webActive && actor.admin ? all(store, 'ktn_consultation_flags?consultation_id=eq.' + id + '&order=created_at.desc,message_id') : [],
+        (webActive || isSepaySandbox(env))
           ? all(store, 'ktn_consultation_orders?consultation_id=eq.' + id +
               '&select=order_id,owner_email,payment_info,ktn_orders(course_name,amount,payment_status,approval_status,ktn_consultation_payments(transaction_id,amount,status,error))&order=created_at.desc,order_id')
           : []
@@ -2241,15 +2312,24 @@ export async function handleConsultation(request, env, ctx, deps) {
         }
       });
     }
-    if (request.method === 'GET' && ['/tu-van', '/tu-van/nhan-vien'].includes(normPath)) {
+    if (request.method === 'GET' && ['/tu-van', '/en/tu-van', '/tu-van/nhan-vien'].includes(normPath)) {
       const isStaffPage = normPath.endsWith('/nhan-vien');
       const isEmbed = !isStaffPage && url.searchParams.get('embed') === '1';
-      return consultationPage(isStaffPage, fullMode(env), isEmbed);
+      const pageLang = !isStaffPage && (normPath === '/en/tu-van' || url.searchParams.get('lang') === 'en') ? 'en' : 'vi';
+      let analyticsBuilder = null;
+      if (!isStaffPage && typeof deps?.getPublicAnalyticsTagsHtml === 'function') {
+        const templateTags = await deps.getPublicAnalyticsTagsHtml(env, '__KTN_CSP_NONCE__').catch(() => '');
+        if (templateTags) {
+          analyticsBuilder = nonce => templateTags.replaceAll('__KTN_CSP_NONCE__', nonce);
+        }
+      }
+      return consultationPage(isStaffPage, webBotCheckoutMode(env), isEmbed, pageLang, analyticsBuilder);
     }
-    const sepayPilotBlocked = !fullMode(env) && !isSepaySandbox(env) && ['sepay', 'sepay/sandbox', 'web/order', 'web/status'].includes(suffix);
+    const webOrderPilotBlocked = !webBotCheckoutMode(env) && !isSepaySandbox(env) && ['web/order', 'web/status', 'web/confirm-transfer'].includes(suffix);
+    const sepayPilotBlocked = !fullMode(env) && !isSepaySandbox(env) && ['sepay', 'sepay/sandbox'].includes(suffix);
     const metaPilotBlocked = !fullMode(env) && suffix === 'meta';
     const zaloPilotBlocked = !fullMode(env) && isZaloRoute && env.KTN_ZALO_SANDBOX !== 'true';
-    if (sepayPilotBlocked || metaPilotBlocked || zaloPilotBlocked) {
+    if (webOrderPilotBlocked || sepayPilotBlocked || metaPilotBlocked || zaloPilotBlocked) {
       throw new RequestError('Chức năng chưa mở trong pilot web.', 404);
     }
     if (isZaloRoute) {

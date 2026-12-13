@@ -42,6 +42,7 @@ const IZTEACH_API_BASE = (process.env.IZTEACH_API_BASE || 'https://xx7swzlhyl.ex
 const IZTEACH_CUSTOM_PAGE_API_BASE = (process.env.IZTEACH_CUSTOM_PAGE_API_BASE || 'https://k90adfn1jk.execute-api.ap-southeast-1.amazonaws.com/prod').replace(/\/+$/, '');
 const IZTEACH_AUTH_API_BASE = (process.env.IZTEACH_AUTH_API_BASE || 'https://gcnj5paf1j.execute-api.ap-southeast-1.amazonaws.com/prod').replace(/\/+$/, '');
 const MAX_CHUNK_BYTES = 500 * 1024; // 500 KiB
+const MAX_STATIC_ASSET_BYTES = 2 * 1024 * 1024; // 2 MiB
 
 const PROTECTED_PRODUCTION_PAGE_IDS = new Set([
   '6adff7ba36309b0002b6e659', // so-lien-lac-test (active legacy portal)
@@ -783,7 +784,12 @@ async function main() {
     const s3Key = `${s3Prefix}/${relName}`;
     const cdnUrl = `${CLOUDFRONT_ORIGIN}/${s3Key}`;
     const sizeKiB = +(buf.length / 1024).toFixed(2);
-    const withinBudget = buf.length <= MAX_CHUNK_BYTES;
+    const isStaticMediaOrDecoder =
+      /\.(?:jpg|jpeg|png|webp|avif|gif|svg|mp3|wav|ogg|mp4|webm|glb|gltf|wasm|bin|woff2?)$/i.test(
+        item.relPath
+      ) || /(?:^|\/)draco_decoder(?:-[^/]+)?\.js$/i.test(item.relPath);
+    const limitBytes = isStaticMediaOrDecoder ? MAX_STATIC_ASSET_BYTES : MAX_CHUNK_BYTES;
+    const withinBudget = buf.length <= limitBytes;
     if (!withinBudget) oversizedChunks += 1;
 
     assets.push({
@@ -791,6 +797,7 @@ async function main() {
       bytes: buf.length,
       sizeKiB,
       withinBudget,
+      isStaticMediaOrDecoder,
       mimeType: getMimeType(item.relPath),
       sha256,
       s3Key,
@@ -804,7 +811,13 @@ async function main() {
       `  - ${a.fileName.padEnd(40)} | ${String(a.sizeKiB).padStart(7)} KiB | sha256:${a.sha256.slice(
         0,
         12
-      )}... | ${a.withinBudget ? 'OK (<500 KiB)' : 'OVER BUDGET!'}`
+      )}... | ${
+        a.withinBudget
+          ? a.isStaticMediaOrDecoder
+            ? 'OK (<2 MiB media)'
+            : 'OK (<500 KiB)'
+          : 'OVER BUDGET!'
+      }`
     );
   }
 

@@ -179,7 +179,11 @@ export const KineticTextBlock: React.FC<KineticTextProps> = ({
   );
 };
 
-export const AnimatedScoreCard: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
+export const AnimatedScoreCard: React.FC<{ compact?: boolean; lang?: 'vi' | 'en' }> = ({
+  compact = false,
+  lang = 'vi',
+}) => {
+  const isEn = lang === 'en';
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const enter = spring({
@@ -222,17 +226,21 @@ export const AnimatedScoreCard: React.FC<{ compact?: boolean }> = ({ compact = f
       </div>
       <div style={{ textAlign: 'left', fontFamily: KTN_FONTS.sans }}>
         <div style={{ fontSize: compact ? 22 : 17, fontWeight: 800, color: '#065F46' }}>
-          Cô giáo đã chấm & khen!
+          {isEn ? 'Teacher graded & praised!' : 'Cô giáo đã chấm & khen!'}
         </div>
         <div style={{ fontSize: compact ? 18 : 14, fontWeight: 600, color: '#047857' }}>
-          Phát âm thanh 3 rất rõ và tự nhiên
+          {isEn ? 'Clear & natural 3rd-tone pronunciation' : 'Phát âm thanh 3 rất rõ và tự nhiên'}
         </div>
       </div>
     </div>
   );
 };
 
-export const RadicalFusionChip: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
+export const RadicalFusionChip: React.FC<{ compact?: boolean; lang?: 'vi' | 'en' }> = ({
+  compact = false,
+  lang = 'vi',
+}) => {
+  const isEn = lang === 'en';
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const merge = spring({
@@ -301,20 +309,24 @@ export const RadicalFusionChip: React.FC<{ compact?: boolean }> = ({ compact = f
         好
       </span>
       <span style={{ fontSize: compact ? 21 : 16, fontWeight: 800, color: '#78350F', marginLeft: 4 }}>
-        Tốt đẹp · Yêu thương
+        {isEn ? 'Goodness · Love' : 'Tốt đẹp · Yêu thương'}
       </span>
     </div>
   );
 };
 
-export const GamesModeBadges: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
+export const GamesModeBadges: React.FC<{ compact?: boolean; lang?: 'vi' | 'en' }> = ({
+  compact = false,
+  lang = 'vi',
+}) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const isEn = lang === 'en';
 
   const items = [
-    { label: 'Gấu trúc cổ vũ', bg: '#ECFDF5', border: '#6EE7B7', text: '#065F46' },
-    { label: 'Bắn Zombie', bg: '#FEF2F2', border: '#FECACA', text: '#991B1B' },
-    { label: 'Đấu ghép chữ 1-1', bg: '#FEF3C7', border: '#FDE68A', text: '#92400E' },
+    { label: isEn ? 'Panda Cheer Squad' : 'Gấu trúc cổ vũ', bg: '#ECFDF5', border: '#6EE7B7', text: '#065F46' },
+    { label: isEn ? 'Zombie Defense' : 'Bắn Zombie', bg: '#FEF2F2', border: '#FECACA', text: '#991B1B' },
+    { label: isEn ? '1v1 Word Match' : 'Đấu ghép chữ 1-1', bg: '#FEF3C7', border: '#FDE68A', text: '#92400E' },
   ];
 
   return (
@@ -357,28 +369,32 @@ export const GamesModeBadges: React.FC<{ compact?: boolean }> = ({ compact = fal
   );
 };
 
-export const LeaderboardHighlightsCard: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
+export const LeaderboardHighlightsCard: React.FC<{ compact?: boolean; lang?: 'vi' | 'en' }> = ({
+  compact = false,
+  lang = 'vi',
+}) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const isEn = lang === 'en';
 
   const rows = [
     {
-      tag: 'Bục Vàng',
-      label: compact ? 'Top 3 mỗi ngày' : 'Vinh danh Top 3 mỗi ngày',
+      tag: isEn ? 'Podium' : 'Bục Vàng',
+      label: isEn ? (compact ? 'Daily Top 3' : 'Daily Top 3 Spotlight') : (compact ? 'Top 3 mỗi ngày' : 'Vinh danh Top 3 mỗi ngày'),
       bg: '#FEF3C7',
       border: '#F59E0B',
       badge: '#B45309',
     },
     {
-      tag: 'Xếp hạng',
-      label: 'Tuần · Tháng · Năm',
+      tag: isEn ? 'Rankings' : 'Xếp hạng',
+      label: isEn ? 'Weekly · Monthly · Yearly' : 'Tuần · Tháng · Năm',
       bg: '#FFFFFF',
       border: '#E5E7EB',
       badge: '#4B5563',
     },
     {
-      tag: 'Thi đua',
-      label: compact ? 'Riêng Lớp của con' : 'Xem riêng theo Lớp của con',
+      tag: isEn ? 'Class Cup' : 'Thi đua',
+      label: isEn ? (compact ? 'Your Class Cup' : 'Compete by Class') : (compact ? 'Riêng Lớp của con' : 'Xem riêng theo Lớp của con'),
       bg: '#FFFFFF',
       border: '#FECACA',
       badge: '#991B1B',
@@ -446,17 +462,23 @@ export const LeaderboardHighlightsCard: React.FC<{ compact?: boolean }> = ({ com
   );
 };
 
-export const InstallStepPills: React.FC<{ variant: 'desktop' | 'mobile'; compact?: boolean }> = ({
+export const InstallStepPills: React.FC<{ variant: 'desktop' | 'mobile'; compact?: boolean; lang?: 'vi' | 'en' }> = ({
   variant,
   compact = false,
+  lang = 'vi',
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const isEn = lang === 'en';
 
   const steps =
     variant === 'desktop'
-      ? ['1. Bấm nút Tải xuống', '2. Tải về máy tính', '3. Cài đặt sẵn dùng ngay']
-      : ['Android: dấu ⋮ → Cài ứng dụng', 'iPhone: Chia sẻ ↑ → Màn hình chính'];
+      ? (isEn
+          ? ['1. Click Download', '2. Save to Computer', '3. Install & Launch']
+          : ['1. Bấm nút Tải xuống', '2. Tải về máy tính', '3. Cài đặt sẵn dùng ngay'])
+      : (isEn
+          ? ['Android: ⋮ → Install app', 'iPhone: Share ↑ → Home Screen']
+          : ['Android: dấu ⋮ → Cài ứng dụng', 'iPhone: Chia sẻ ↑ → Màn hình chính']);
 
   return (
     <div
@@ -498,10 +520,16 @@ export const InstallStepPills: React.FC<{ variant: 'desktop' | 'mobile'; compact
   );
 };
 
-export const NotifReadyChips: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
+export const NotifReadyChips: React.FC<{ compact?: boolean; lang?: 'vi' | 'en' }> = ({
+  compact = false,
+  lang = 'vi',
+}) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const items = ['1. Bấm hình Chuông', '2. Bật thông báo', '3. Chọn Cho phép'];
+  const isEn = lang === 'en';
+  const items = isEn
+    ? ['1. Tap Bell Icon', '2. Enable Alerts', '3. Click Allow']
+    : ['1. Bấm hình Chuông', '2. Bật thông báo', '3. Chọn Cho phép'];
 
   return (
     <div

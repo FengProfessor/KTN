@@ -636,4 +636,91 @@ describe('Web-Course Student Homework Submission & Teacher Grading Flow', () => 
       );
     });
   });
+
+  it('prevents duplicate forum questions and duplicate consecutive answers within dedup window', async () => {
+    const harness = createLocalWorkerHarness();
+    const stuLogin = await callHarness(harness, 'POST', '/api/ktn/auth/login', {
+      email: 'taphong2002@gmail.com',
+      password: 'ktn-session-verify',
+    });
+    expect(stuLogin.status).toBe(200);
+    const stuCookie = stuLogin.cookie;
+
+    const q1 = await callHarness(
+      harness,
+      'POST',
+      '/api/ktn/forum/questions',
+      {
+        courseId: '6af2d9719a8b000002ad4bc0',
+        unitId: '6afec9e536bfdb0002dcbe0d',
+        lessonNum: 12,
+        lessonTitle: 'Bài 12: Ở đây lạnh hơn Bắc Kinh nhiều',
+        title: 'Phân biệt cách dùng 比 và 没有',
+        content: 'Cô ơi cho em hỏi khi nào dùng A比B và A没有B ạ?',
+        clientRequestId: 'client-req-1',
+      },
+      stuCookie
+    );
+    expect(q1.status).toBe(200);
+    expect(q1.data?.ok).toBe(true);
+    const createdQId = q1.data?.question?.id;
+    expect(createdQId).toBeTruthy();
+
+    // Posting identical content with a DIFFERENT clientRequestId reuses the existing thread
+    const q2 = await callHarness(
+      harness,
+      'POST',
+      '/api/ktn/forum/questions',
+      {
+        courseId: '6af2d9719a8b000002ad4bc0',
+        unitId: '6afec9e536bfdb0002dcbe0d',
+        lessonNum: 12,
+        lessonTitle: 'Bài 12: Ở đây lạnh hơn Bắc Kinh nhiều',
+        title: 'Phân biệt   cách dùng 比 và 没有',
+        content: 'Cô ơi cho em hỏi khi nào dùng A比B và A没有B ạ? ',
+        clientRequestId: 'client-req-2',
+      },
+      stuCookie
+    );
+    expect(q2.status).toBe(200);
+    expect(q2.data?.duplicatePrevented).toBe(true);
+    expect(q2.data?.question?.id).toBe(createdQId);
+
+    const teaLogin = await callHarness(harness, 'POST', '/api/ktn/auth/login', {
+      email: 'linh.lam@khongtunhi.com',
+      password: 'ktn-session-verify',
+    });
+    expect(teaLogin.status).toBe(200);
+    const teaCookie = teaLogin.cookie;
+
+    const a1 = await callHarness(
+      harness,
+      'POST',
+      '/api/ktn/forum/answers',
+      {
+        questionId: createdQId,
+        content: 'Em dùng A比B khi so sánh hơn, A没有B khi phủ định nhé!',
+        clientRequestId: 'ans-req-1',
+      },
+      teaCookie
+    );
+    expect(a1.status).toBe(200);
+    const firstAnsId = a1.data?.answer?.id;
+    expect(firstAnsId).toBeTruthy();
+
+    const a2 = await callHarness(
+      harness,
+      'POST',
+      '/api/ktn/forum/answers',
+      {
+        questionId: createdQId,
+        content: 'Em dùng A比B khi so sánh hơn, A没有B khi phủ định nhé!',
+        clientRequestId: 'ans-req-2',
+      },
+      teaCookie
+    );
+    expect(a2.status).toBe(200);
+    expect(a2.data?.duplicatePrevented).toBe(true);
+    expect(a2.data?.answer?.id).toBe(firstAnsId);
+  });
 });

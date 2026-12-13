@@ -866,6 +866,9 @@ export async function handleBlogRequest(request, env, ctx, deps) {
 
   const url = new URL(request.url);
   const path = url.pathname;
+  const isEnBlog = path === '/en/blog' || path === '/en/blog/' || path.startsWith('/en/blog/');
+  const effectivePath = isEnBlog ? (path.slice(3) || '/blog') : path;
+  const blogLang = isEnBlog ? 'en' : 'vi';
   const origin = url.origin || KTN_DEFAULT_ORIGIN;
   const injectChatScript = env?.KTN_CONSULTATIONS_ENABLED === 'true' ? KTN_PUBLIC_CHAT_SCRIPT_TAG || '' : '';
 
@@ -1039,7 +1042,7 @@ export async function handleBlogRequest(request, env, ctx, deps) {
     });
   }
 
-  if ((path === '/blog' || path === '/blog/') && (request.method === 'GET' || request.method === 'HEAD')) {
+  if ((effectivePath === '/blog' || effectivePath === '/blog/') && (request.method === 'GET' || request.method === 'HEAD')) {
     const rawTab = String(url.searchParams.get('tab') || '').trim().toLowerCase();
     let category = String(url.searchParams.get('chuyen-muc') || '').trim().toLowerCase();
     if (!category && rawTab === 'gia-su') category = 'gia-su-k12';
@@ -1088,7 +1091,7 @@ export async function handleBlogRequest(request, env, ctx, deps) {
 
     if (category) {
       posts = posts.filter((p) => p.category === category);
-    } else if (rawTab === 'tieng-trung') {
+    } else if (rawTab === 'tieng-trung' || isEnBlog) {
       posts = posts.filter((p) => p.category !== 'gia-su-k12');
     }
 
@@ -1118,6 +1121,7 @@ export async function handleBlogRequest(request, env, ctx, deps) {
       injectChatScript,
       analyticsConfig,
       nonce,
+      lang: blogLang,
     });
     const resp = htmlResponse(request.method === 'HEAD' ? null : html, 200, {
       'Cache-Control': query ? 'no-store' : 'public, max-age=60, s-maxage=180, stale-while-revalidate=600',
@@ -1134,8 +1138,8 @@ export async function handleBlogRequest(request, env, ctx, deps) {
     return resp;
   }
 
-  if (path.startsWith('/blog/') && (request.method === 'GET' || request.method === 'HEAD')) {
-    const rawSlug = decodeURIComponent(path.slice('/blog/'.length)).replace(/^\/+|\/+$/g, '');
+  if (effectivePath.startsWith('/blog/') && (request.method === 'GET' || request.method === 'HEAD')) {
+    const rawSlug = decodeURIComponent(effectivePath.slice('/blog/'.length)).replace(/^\/+|\/+$/g, '');
     const nonce = createNonceToken();
     const secHeaders = buildBlogSecurityHeaders(nonce);
 
@@ -1149,6 +1153,7 @@ export async function handleBlogRequest(request, env, ctx, deps) {
         origin,
         injectChatScript,
         nonce,
+        lang: blogLang,
       });
       return htmlResponse(request.method === 'HEAD' ? null : html, 404, {
         'X-Robots-Tag': 'noindex, follow',
@@ -1202,12 +1207,13 @@ export async function handleBlogRequest(request, env, ctx, deps) {
         injectChatScript,
         analyticsConfig,
         nonce,
+        lang: blogLang,
       });
       const resp = htmlResponse(request.method === 'HEAD' ? null : html, 200, {
         'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=600',
         'X-KTN-Edge-Mode': 'ktn-blog-ssr',
         'X-KTN-Edge-Cache': 'MISS',
-        ...(found.noindex ? { 'X-Robots-Tag': 'noindex, follow' } : {}),
+        ...(found.noindex || isEnBlog ? { 'X-Robots-Tag': 'noindex, follow' } : {}),
         ...secHeaders,
       });
       if (cacheKey) {
@@ -1250,6 +1256,7 @@ export async function handleBlogRequest(request, env, ctx, deps) {
       origin,
       injectChatScript,
       nonce,
+      lang: blogLang,
     });
     return htmlResponse(request.method === 'HEAD' ? null : html, 404, {
       'X-Robots-Tag': 'noindex, follow',
@@ -1289,6 +1296,7 @@ export async function handleBlogRequest(request, env, ctx, deps) {
       origin,
       injectChatScript,
       nonce,
+      lang: blogLang,
     });
     return htmlResponse(request.method === 'HEAD' ? null : html, 404, {
       'X-Robots-Tag': 'noindex, follow',

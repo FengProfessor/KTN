@@ -1,0 +1,79 @@
+{
+  "generatedAt": "2026-12-08T14:06:08.389Z",
+  "desktop": {
+    "schedule_zoom": {
+      "file": "promo-clips-en/desktop/01_schedule_zoom.mp4",
+      "durationSec": 7.53
+    },
+    "learning_homework": {
+      "file": "promo-clips-en/desktop/02_learning_homework.mp4",
+      "durationSec": 8.63
+    },
+    "radicals_combine": {
+      "file": "promo-clips-en/desktop/03_radicals_combine.mp4",
+      "durationSec": 12.7
+    },
+    "flashcards_write": {
+      "file": "promo-clips-en/desktop/04_flashcards_write.mp4",
+      "durationSec": 9.53
+    },
+    "games_pvp": {
+      "file": "promo-clips-en/desktop/05_games_pvp.mp4",
+      "durationSec": 17.4
+    },
+    "leaderboard": {
+      "file": "promo-clips-en/desktop/06_leaderboard.mp4",
+      "durationSec": 8.97
+    },
+    "chat_notifications": {
+      "file": "promo-clips-en/desktop/07_chat_notifications.mp4",
+      "durationSec": 2.87
+    },
+    "install_desktop": {
+      "file": "promo-clips-en/desktop/08_install_desktop.mp4",
+      "durationSec": 7.13
+    },
+    "notif_desktop": {
+      "file": "promo-clips-en/desktop/09_notif_desktop.mp4",
+      "durationSec": 8
+    }
+  },
+  "mobile": {
+    "schedule_zoom": {
+      "file": "promo-clips-en/mobile/01_schedule_zoom.mp4",
+      "durationSec": 6.53
+    },
+    "learning_homework": {
+      "file": "promo-clips-en/mobile/02_learning_homework.mp4",
+      "durationSec": 7.87
+    },
+    "radicals_combine": {
+      "file": "promo-clips-en/mobile/03_radicals_combine.mp4",
+      "durationSec": 11.53
+    },
+    "flashcards_write": {
+      "file": "promo-clips-en/mobile/04_flashcards_write.mp4",
+      "durationSec": 8.67
+    },
+    "games_pvp": {
+      "file": "promo-clips-en/mobile/05_games_pvp.mp4",
+      "durationSec": 12.43
+    },
+    "leaderboard": {
+      "file": "promo-clips-en/mobile/06_leaderboard.mp4",
+      "durationSec": 7.93
+    },
+    "chat_notifications": {
+      "file": "promo-clips-en/mobile/07_chat_notifications.mp4",
+      "durationSec": 2.93
+    },
+    "install_mobile": {
+      "file": "promo-clips-en/mobile/08_install_mobile.mp4",
+      "durationSec": 7
+    },
+    "notif_mobile": {
+      "file": "promo-clips-en/mobile/09_notif_mobile.mp4",
+      "durationSec": 6.13
+    }
+  }
+}

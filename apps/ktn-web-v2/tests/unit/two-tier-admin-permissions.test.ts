@@ -137,17 +137,14 @@ describe('KTN Two-Tier Admin Permissions (Quản lý cấp cao vs Quản lý v�
     );
     expect(seniorPlanRes.status).toBe(200);
 
-    // c) Ops Manager MUST receive 403 SENIOR_ADMIN_ONLY on all restricted endpoints
+    // c) Ops Manager MUST receive 403 SENIOR_ADMIN_ONLY on all restricted endpoints (Consultations stays open for both admin tiers)
     const blockedRequests: Array<[string, string, unknown?]> = [
       ['GET', '/api/ktn/orders'],
-      ['GET', '/api/ktn/consultations/staff/inbox'],
-      ['GET', '/api/ktn/consultations/staff/advisors'],
       ['POST', '/api/ktn/admin/bulk-import', { csvText: '', dryRun: true }],
       ['POST', '/api/ktn/students/courses', { email: 'hocvien.ops01@khongtunhi.com', action: 'revoke', courseId: '6adadba969897b0002482ca5' }],
       ['POST', '/api/ktn/students/courses', { email: 'hocvien.ops01@khongtunhi.com', action: 'set', courseIds: ['6adadba969897b0002482ca5'] }],
       ['POST', '/api/ktn/students/courses', { email: 'hocvien.ops01@khongtunhi.com', action: 'assign_class', classCode: 'OPS-TEST-01', courseIds: ['6adadba969897b0002482ca5'] }],
       ['POST', '/api/ktn/course-requests/review', { requestId: 'REQ-1', decision: 'approve' }],
-      ['DELETE', '/api/ktn/classes?id=OPS-TEST-01'],
       ['DELETE', '/api/ktn/teachers?email=gv@khongtunhi.com'],
       ['POST', '/api/ktn/admin/students/lifecycle', { email: 'hocvien.ops01@khongtunhi.com', action: 'delete', confirmDelete: true, reason: 'test' }],
       ['GET', '/api/ktn/admin/executive-overview'],
@@ -228,6 +225,11 @@ describe('KTN Two-Tier Admin Permissions (Quản lý cấp cao vs Quản lý v�
     const opsTuitionOverview = await callApi(harness, 'GET', '/api/ktn/tuition/overview', opsToken);
     expect(opsTuitionOverview.status).toBe(200);
     expect(opsTuitionOverview.data.summary.totalCollectedVnd).toBeNull();
+
+    // Ops Manager CAN access Consultations API (not blocked by SENIOR_ADMIN_ONLY)
+    const opsConsultInbox = await callApi(harness, 'GET', '/api/ktn/consultations/staff/inbox', opsToken);
+    expect(opsConsultInbox.data?.error).not.toBe('SENIOR_ADMIN_ONLY');
+    expect(opsConsultInbox.status).not.toBe(403);
 
     const opsRemind = await callApi(harness, 'POST', '/api/ktn/tuition/remind', opsToken, {
       classCode: 'OPS-TEST-01',
@@ -328,5 +330,227 @@ describe('KTN Two-Tier Admin Permissions (Quản lý cấp cao vs Quản lý v�
     });
     expect(lockedLoginRes.status).toBe(403);
     expect(lockedLoginRes.data.error).toBe('OPS_MANAGER_INACTIVE');
+  });
+
+  it('allows both Ops Manager and Senior Admin to delete a class with students, unassigning students cleanly, cancelling pending tuition proposals, preserving courses/history, and blocking non-admins', async () => {
+    const opsEmail = 'vanhanh.del@khongtunhi.com';
+    const opsPass = 'OpsDelPass#2026';
+
+    await callApi(harness, 'PUT', '/api/ktn/admin/ops-managers', seniorToken, {
+      email: opsEmail,
+      name: 'Quản lý Vận hành Xóa Lớp',
+      active: true,
+      password: opsPass,
+    });
+    const opsLogin = await callApi(harness, 'POST', '/api/ktn/auth/login', undefined, {
+      identifier: opsEmail,
+      password: opsPass,
+    });
+    expect(opsLogin.status).toBe(200);
+    const opsToken = opsLogin.data.token as string;
+
+    // Seed two classes and a teacher assigned to DEL-CLS-A
+    await callApi(harness, 'POST', '/api/ktn/classes', opsToken, {
+      id: 'DEL-CLS-A',
+      name: 'Lớp Sẽ Xóa A',
+      mode: 'create',
+    });
+    await callApi(harness, 'POST', '/api/ktn/classes', opsToken, {
+      id: 'DEL-CLS-B',
+      name: 'Lớp Giữ Lại B',
+      mode: 'create',
+    });
+    await callApi(harness, 'POST', '/api/ktn/teachers', seniorToken, {
+      code: 'GV-DEL-01',
+      email: 'gv.del@khongtunhi.com',
+      name: 'Cô Xóa Lớp',
+      assignedClasses: ['DEL-CLS-A', 'DEL-CLS-B'],
+      active: true,
+    });
+    await callApi(harness, 'POST', '/api/ktn/classes', opsToken, {
+      id: 'DEL-CLS-A',
+      name: 'Lớp Sẽ Xóa A',
+      teacherEmail: 'gv.del@khongtunhi.com',
+    });
+
+    // Single-class student with an online video course
+    await callApi(harness, 'POST', '/api/ktn/admin/students/provision', seniorToken, {
+      email: 'stu.single.del@khongtunhi.com',
+      name: 'Học Viên 1 Lớp',
+      classCode: 'DEL-CLS-A',
+      courseIds: ['6adadba969897b0002482ca5'],
+      durationPreset: '1m',
+    });
+
+    // Multi-class student enrolled in DEL-CLS-A (primary) + DEL-CLS-B
+    await callApi(harness, 'POST', '/api/ktn/admin/students/provision', seniorToken, {
+      email: 'stu.multi.del@khongtunhi.com',
+      name: 'Học Viên Đa Lớp',
+      classCode: 'DEL-CLS-A',
+    });
+    await callApi(harness, 'POST', '/api/ktn/students/courses', opsToken, {
+      email: 'stu.multi.del@khongtunhi.com',
+      action: 'assign_class',
+      classCode: 'DEL-CLS-A',
+      enrolledClasses: ['DEL-CLS-A', 'DEL-CLS-B'],
+    });
+
+    // Tuition plan + pending tuition proposal on DEL-CLS-A
+    await callApi(harness, 'PUT', '/api/ktn/tuition/class/DEL-CLS-A', seniorToken, {
+      cycleLabel: 'Tháng 12',
+      defaultAmount: 1800000,
+      dueDate: '2026-12-10',
+    });
+    const propRes = await callApi(harness, 'POST', '/api/ktn/tuition/propose-paid', opsToken, {
+      classCode: 'DEL-CLS-A',
+      studentEmail: 'stu.single.del@khongtunhi.com',
+      amountPaid: 1800000,
+      note: 'Đề xuất chờ duyệt trước khi xóa lớp',
+    });
+    expect(propRes.status).toBe(200);
+    const proposalId = propRes.data.proposalId as string;
+
+    // Seed Arena profiles for both students in DEL-CLS-A
+    if (!Array.isArray(harness.state.tables.ktn_arena_profiles)) {
+      harness.state.tables.ktn_arena_profiles = [];
+    }
+    harness.state.tables.ktn_arena_profiles.push(
+      { student_email: 'stu.single.del@khongtunhi.com', class_code: 'DEL-CLS-A', mmr: 1250 },
+      { student_email: 'stu.multi.del@khongtunhi.com', class_code: 'DEL-CLS-A', mmr: 1300 }
+    );
+
+    // Non-admins (teacher / student / advisor) MUST still get 403
+    const teacherToken = await signTestSessionToken({
+      id: 'GV-DEL-01',
+      email: 'gv.del@khongtunhi.com',
+      name: 'Cô Xóa Lớp',
+      role: 'teacher',
+      roles: ['teacher'],
+    });
+    const studentToken = await signTestSessionToken({
+      id: 'STU-DEL-1',
+      email: 'stu.single.del@khongtunhi.com',
+      name: 'Học Viên 1 Lớp',
+      role: 'student',
+      roles: ['student'],
+    });
+    const advisorToken = await signTestSessionToken({
+      id: 'ADV-DEL-1',
+      email: 'adv.del@khongtunhi.com',
+      name: 'Tư vấn',
+      role: 'advisor',
+      roles: ['advisor'],
+    });
+    for (const nonAdminToken of [teacherToken, studentToken, advisorToken]) {
+      const denied = await callApi(harness, 'DELETE', '/api/ktn/classes?id=DEL-CLS-A', nonAdminToken);
+      expect(denied.status).toBe(403);
+    }
+
+    // Ops Manager deletes DEL-CLS-A -> succeeds, auto-unassigns both students, cancels pending proposal
+    const opsDelRes = await callApi(harness, 'DELETE', '/api/ktn/classes?id=DEL-CLS-A', opsToken, {
+      id: 'DEL-CLS-A',
+      classCode: 'DEL-CLS-A',
+      confirmClassCode: 'DEL-CLS-A',
+    });
+    expect(opsDelRes.status).toBe(200);
+    expect(opsDelRes.data.ok).toBe(true);
+    expect(opsDelRes.data.unassignedStudentCount).toBe(2);
+    expect(opsDelRes.data.cancelledProposalCount).toBe(1);
+    expect(opsDelRes.data.historyPreserved).toBe(true);
+
+    // Class is soft-deleted & hidden from active list
+    const clsRow = harness.state.tables.ktn_classes.find((c: any) => c.id === 'DEL-CLS-A');
+    expect(clsRow?.active).toBe(false);
+    expect(clsRow?.teacher_email).toBeNull();
+    const activeClassesRes = await callApi(harness, 'GET', '/api/ktn/classes', opsToken);
+    expect(activeClassesRes.data.classes.some((c: any) => c.id === 'DEL-CLS-A')).toBe(false);
+    expect(activeClassesRes.data.classes.some((c: any) => c.id === 'DEL-CLS-B')).toBe(true);
+
+    // Single-class student: unassigned from DEL-CLS-A, online courses preserved
+    const singleStu = harness.state.tables.ktn_students.find(
+      (s: any) => s.email === 'stu.single.del@khongtunhi.com'
+    );
+    expect(singleStu?.class_code).toBeNull();
+    expect(singleStu?.has_live_class).toBe(false);
+    expect(singleStu?.enrolled_classes).toEqual([]);
+    expect(JSON.stringify(singleStu?.aliases || [])).not.toContain('DEL-CLS-A');
+    expect(Array.isArray(singleStu?.online_courses) && singleStu.online_courses.length).toBeGreaterThan(0);
+
+    // Multi-class student: primary class shifts to DEL-CLS-B, has_live_class stays true
+    const multiStu = harness.state.tables.ktn_students.find(
+      (s: any) => s.email === 'stu.multi.del@khongtunhi.com'
+    );
+    expect(multiStu?.class_code).toBe('DEL-CLS-B');
+    expect(multiStu?.has_live_class).toBe(true);
+    expect(multiStu?.enrolled_classes).toEqual(['DEL-CLS-B']);
+    expect(JSON.stringify(multiStu?.aliases || [])).not.toContain('DEL-CLS-A');
+
+    const multiEnrollA = harness.state.tables.ktn_class_enrollments.find(
+      (e: any) => e.student_email === 'stu.multi.del@khongtunhi.com' && e.class_code === 'DEL-CLS-A'
+    );
+    const multiEnrollB = harness.state.tables.ktn_class_enrollments.find(
+      (e: any) => e.student_email === 'stu.multi.del@khongtunhi.com' && e.class_code === 'DEL-CLS-B'
+    );
+    expect(multiEnrollA?.status).toBe('completed');
+    expect(multiEnrollB?.status).toBe('active');
+    expect(multiEnrollB?.is_primary).toBe(true);
+
+    // Teacher is unassigned from DEL-CLS-A while keeping DEL-CLS-B
+    const teacherRow = harness.state.tables.ktn_teachers.find(
+      (t: any) => t.email === 'gv.del@khongtunhi.com'
+    );
+    expect(teacherRow?.assigned_classes).not.toContain('DEL-CLS-A');
+    expect(teacherRow?.assigned_classes).toContain('DEL-CLS-B');
+    expect(JSON.stringify(teacherRow?.aliases || [])).not.toContain('DEL-CLS-A');
+
+    // Pending tuition proposal is cancelled and cannot be approved
+    const execAfter = await callApi(harness, 'GET', '/api/ktn/admin/executive-overview', seniorToken);
+    expect(execAfter.status).toBe(200);
+    expect(execAfter.data.pendingApprovals.some((p: any) => p.id === proposalId)).toBe(false);
+    const reviewCancelled = await callApi(harness, 'POST', '/api/ktn/admin/approvals/review', seniorToken, {
+      id: proposalId,
+      decision: 'approve',
+    });
+    expect(reviewCancelled.status).toBe(409);
+
+    // Audit log recorded class_deleted with actor_tier='ops'
+    const auditLogs = await callApi(harness, 'GET', '/api/ktn/admin/audit-logs', seniorToken);
+    const delAuditBeforeRetry = auditLogs.data.logs.filter(
+      (l: any) => l.action_type === 'class_deleted' && l.target_id === 'DEL-CLS-A'
+    );
+    expect(delAuditBeforeRetry.length).toBe(1);
+    expect(delAuditBeforeRetry[0].actor_tier).toBe('ops');
+
+    // Arena profiles updated without losing MMR/achievements
+    const arenaSingle = harness.state.tables.ktn_arena_profiles.find(
+      (p: any) => p.student_email === 'stu.single.del@khongtunhi.com'
+    );
+    const arenaMulti = harness.state.tables.ktn_arena_profiles.find(
+      (p: any) => p.student_email === 'stu.multi.del@khongtunhi.com'
+    );
+    expect(arenaSingle?.class_code).toBe('');
+    expect(arenaSingle?.mmr).toBe(1250);
+    expect(arenaMulti?.class_code).toBe('DEL-CLS-B');
+    expect(arenaMulti?.mmr).toBe(1300);
+
+    // Repeating DELETE on already-archived DEL-CLS-A is idempotent and does not duplicate audit logs
+    const repeatDelRes = await callApi(harness, 'DELETE', '/api/ktn/classes?id=DEL-CLS-A', opsToken);
+    expect(repeatDelRes.status).toBe(200);
+    const auditLogsAfterRetry = await callApi(harness, 'GET', '/api/ktn/admin/audit-logs', seniorToken);
+    const delAuditAfterRetry = auditLogsAfterRetry.data.logs.filter(
+      (l: any) => l.action_type === 'class_deleted' && l.target_id === 'DEL-CLS-A'
+    );
+    expect(delAuditAfterRetry.length).toBe(1);
+
+    // Senior Admin can also delete DEL-CLS-B (still has multi-class student)
+    const seniorDelRes = await callApi(harness, 'DELETE', '/api/ktn/classes?id=DEL-CLS-B', seniorToken);
+    expect(seniorDelRes.status).toBe(200);
+    expect(seniorDelRes.data.ok).toBe(true);
+    expect(seniorDelRes.data.unassignedStudentCount).toBe(1);
+    const multiStuAfterB = harness.state.tables.ktn_students.find(
+      (s: any) => s.email === 'stu.multi.del@khongtunhi.com'
+    );
+    expect(multiStuAfterB?.class_code).toBeNull();
+    expect(multiStuAfterB?.has_live_class).toBe(false);
   });
 });

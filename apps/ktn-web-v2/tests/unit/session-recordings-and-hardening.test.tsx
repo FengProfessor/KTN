@@ -190,6 +190,11 @@ describe('Session Replay Videos & Worker Hardening Suite', () => {
       />
     );
 
+    // Yellow/recording bar is hidden by default until teacher clicks "+ Video" or a session header
+    await screen.findByTestId('sheet-session-recording-btn-2');
+    expect(screen.queryByTestId('sheet-recording-bar')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('sheet-session-recording-btn-2'));
+
     const bar = await screen.findByTestId('sheet-recording-bar');
     expect(bar).toBeInTheDocument();
 
@@ -208,12 +213,14 @@ describe('Session Replay Videos & Worker Hardening Suite', () => {
     expect(await screen.findByTestId('sheet-recording-error')).toBeInTheDocument();
     expect(saveSpy).not.toHaveBeenCalled();
 
-    // Switch to Session 1, then click Session 2 header '+ Video' button to open inline editor on Session 2
+    // Close modal, switch to Session 1 to inspect its saved Drive link, then click Session 2 '+ Video'
+    fireEvent.click(screen.getByTestId('sheet-session-action-close-btn'));
     fireEvent.click(screen.getByTestId('sheet-select-session-btn-1'));
     expect(await screen.findByTestId('sheet-recording-open-link')).toHaveAttribute(
       'href',
       driveFolderUrl
     );
+    fireEvent.click(screen.getByTestId('sheet-session-action-close-btn'));
     fireEvent.click(screen.getByTestId('sheet-session-recording-btn-2'));
     const inputAfterSwitch = await screen.findByTestId('sheet-recording-url-input');
 

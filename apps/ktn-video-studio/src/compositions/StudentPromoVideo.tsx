@@ -3,6 +3,7 @@ import {
   AbsoluteFill,
   Audio,
   Img,
+  Loop,
   OffthreadVideo,
   Sequence,
   interpolate,
@@ -11,9 +12,12 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
-import promoScriptsData from '../data/promo-scripts.json';
-import promoAudioManifest from '../data/promo-audio-manifest.json';
-import promoClipsManifest from '../data/promo-clips-manifest.json';
+import promoScriptsVi from '../data/promo-scripts.json';
+import promoScriptsEn from '../data/promo-scripts-en.json';
+import promoAudioVi from '../data/promo-audio-manifest.json';
+import promoAudioEn from '../data/promo-audio-en-manifest.json';
+import promoClipsVi from '../data/promo-clips-manifest.json';
+import promoClipsEn from '../data/promo-clips-en-manifest.json';
 import { KTN_COLORS, KTN_FONTS } from '../styles/theme';
 import {
   AnimatedScoreCard,
@@ -32,6 +36,7 @@ import {
 } from '../components/promo/SetupSimulators';
 
 export type PromoVariant = 'desktop' | 'mobile';
+export type PromoLang = 'vi' | 'en';
 
 interface PromoSceneDef {
   id: string;
@@ -55,13 +60,17 @@ interface ClipEntry {
 
 const BGM_LOOP_FRAMES = Math.round(17.14 * 30);
 
-const FeaturePillsStrip: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
+const FeaturePillsStrip: React.FC<{ compact?: boolean; lang?: PromoLang }> = ({
+  compact = false,
+  lang = 'vi',
+}) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const isEn = lang === 'en';
   const items = [
-    { label: 'Lịch học 1 chạm', bg: '#FEF2F2', border: '#FECACA', text: '#991B1B' },
-    { label: 'Bộ thủ ghép chữ', bg: '#FFFBEB', border: '#FDE68A', text: '#92400E' },
-    { label: 'Chơi vui · Bảng vàng', bg: '#ECFDF5', border: '#A7F3D0', text: '#065F46' },
+    { label: isEn ? '1-Tap Schedule' : 'Lịch học 1 chạm', bg: '#FEF2F2', border: '#FECACA', text: '#991B1B' },
+    { label: isEn ? 'Visual Radicals' : 'Bộ thủ ghép chữ', bg: '#FFFBEB', border: '#FDE68A', text: '#92400E' },
+    { label: isEn ? 'Games · Leaderboard' : 'Chơi vui · Bảng vàng', bg: '#ECFDF5', border: '#A7F3D0', text: '#065F46' },
   ];
 
   return (
@@ -104,10 +113,16 @@ const FeaturePillsStrip: React.FC<{ compact?: boolean }> = ({ compact = false })
   );
 };
 
-const FlashcardStepStrip: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
+const FlashcardStepStrip: React.FC<{ compact?: boolean; lang?: PromoLang }> = ({
+  compact = false,
+  lang = 'vi',
+}) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const steps = ['1. Lật thẻ chữ', '2. Nghe đọc mẫu', '3. Tập viết nét'];
+  const steps =
+    lang === 'en'
+      ? ['1. Flip flashcard', '2. Hear audio', '3. Trace strokes']
+      : ['1. Lật thẻ chữ', '2. Nghe đọc mẫu', '3. Tập viết nét'];
   const activeIdx = Math.min(2, Math.floor(frame / 45));
 
   return (
@@ -151,9 +166,13 @@ const FlashcardStepStrip: React.FC<{ compact?: boolean }> = ({ compact = false }
   );
 };
 
-const ReminderNotificationChip: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
+const ReminderNotificationChip: React.FC<{ compact?: boolean; lang?: PromoLang }> = ({
+  compact = false,
+  lang = 'vi',
+}) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const isEn = lang === 'en';
   const pop = spring({
     frame: Math.max(0, frame - 22),
     fps,
@@ -185,33 +204,37 @@ const ReminderNotificationChip: React.FC<{ compact?: boolean }> = ({ compact = f
         }}
       />
       <span style={{ fontSize: compact ? 20 : 16, fontWeight: 800, color: KTN_COLORS.ink }}>
-        Chuông nhắc sẵn trước giờ học
+        {isEn ? 'Automatic alerts before every class' : 'Chuông nhắc sẵn trước giờ học'}
       </span>
     </div>
   );
 };
 
-const SceneWidget: React.FC<{ sceneId: string; compact?: boolean }> = ({ sceneId, compact }) => {
+const SceneWidget: React.FC<{ sceneId: string; compact?: boolean; lang?: PromoLang }> = ({
+  sceneId,
+  compact,
+  lang = 'vi',
+}) => {
   switch (sceneId) {
     case 'p_01_hook':
-      return <FeaturePillsStrip compact={compact} />;
+      return <FeaturePillsStrip compact={compact} lang={lang} />;
     case 'p_03_learning_hw':
-      return <AnimatedScoreCard compact={compact} />;
+      return <AnimatedScoreCard compact={compact} lang={lang} />;
     case 'p_04_radicals':
-      return <RadicalFusionChip compact={compact} />;
+      return <RadicalFusionChip compact={compact} lang={lang} />;
     case 'p_05_flashcards':
-      return <FlashcardStepStrip compact={compact} />;
+      return <FlashcardStepStrip compact={compact} lang={lang} />;
     case 'p_06_games_pvp':
-      return <GamesModeBadges compact={compact} />;
+      return <GamesModeBadges compact={compact} lang={lang} />;
     case 'p_07_leaderboard':
-      return <LeaderboardHighlightsCard compact={compact} />;
+      return <LeaderboardHighlightsCard compact={compact} lang={lang} />;
     case 'p_08_chat':
-      return <ReminderNotificationChip compact={compact} />;
+      return <ReminderNotificationChip compact={compact} lang={lang} />;
     case 'p_09_install_desktop':
-      return <InstallStepPills variant="desktop" compact={compact} />;
+      return <InstallStepPills variant="desktop" compact={compact} lang={lang} />;
     case 'p_10_enable_notif_desktop':
     case 'p_10_enable_notif_mobile':
-      return <NotifReadyChips compact={compact} />;
+      return <NotifReadyChips compact={compact} lang={lang} />;
     default:
       return null;
   }
@@ -221,8 +244,10 @@ const SceneSlide: React.FC<{
   scene: PromoSceneDef;
   durationFrames: number;
   variant: PromoVariant;
+  lang: PromoLang;
   clip: ClipEntry;
-}> = ({ scene, durationFrames, variant, clip }) => {
+}> = ({ scene, durationFrames, variant, lang, clip }) => {
+  const isEn = lang === 'en';
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
@@ -242,11 +267,12 @@ const SceneSlide: React.FC<{
   const isMobile = variant === 'mobile';
   const sceneSec = durationFrames / fps;
   const trimOffsetFrames = Math.round((scene.clipStartSec || 0) * fps);
-  const remainingClipSec = Math.max(2, clip.durationSec - (scene.clipStartSec || 0));
+  const remainingClipSec = Math.max(2, clip.durationSec - (scene.clipStartSec || 0) - 0.12);
   const rate =
     remainingClipSec > sceneSec + 0.25
       ? Math.min(2.4, Number((remainingClipSec / sceneSec).toFixed(3)))
       : 1;
+  const loopFrames = Math.max(45, Math.floor((remainingClipSec / rate) * fps));
 
   const isSplitMobileInstall = isMobile && scene.id === 'p_09_install_mobile';
   const hasWidget =
@@ -314,12 +340,12 @@ const SceneSlide: React.FC<{
               zIndex: 15,
             }}
           >
-            <SceneWidget sceneId={scene.id} compact />
+            <SceneWidget sceneId={scene.id} compact lang={lang} />
           </div>
         )}
 
         {isSplitMobileInstall ? (
-          <MobileSplitInstallStage durationFrames={durationFrames} />
+          <MobileSplitInstallStage durationFrames={durationFrames} lang={lang} />
         ) : (
           /* Crisp Real Mobile Device Mockup (390x844 ratio) */
           <div
@@ -361,20 +387,22 @@ const SceneSlide: React.FC<{
                 position: 'relative',
               }}
             >
-              <OffthreadVideo
-                src={staticFile(clip.file)}
-                trimBefore={trimOffsetFrames}
-                playbackRate={rate}
-                muted
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'cover',
-                }}
-              />
+              <Loop durationInFrames={loopFrames}>
+                <OffthreadVideo
+                  src={staticFile(clip.file)}
+                  trimBefore={trimOffsetFrames}
+                  playbackRate={rate}
+                  muted
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
+                  }}
+                />
+              </Loop>
 
               {scene.id === 'p_10_enable_notif_mobile' && (
-                <MobileNotifOverlayCard durationFrames={durationFrames} />
+                <MobileNotifOverlayCard durationFrames={durationFrames} lang={lang} />
               )}
             </div>
 
@@ -401,10 +429,12 @@ const SceneSlide: React.FC<{
                   style={{ width: 112, height: 112, borderRadius: 28, marginBottom: 22, boxShadow: '0 14px 32px rgba(153,27,27,0.2)' }}
                 />
                 <div style={{ fontSize: 22, fontWeight: 800, color: KTN_COLORS.primary, letterSpacing: '0.06em' }}>
-                  HỌC VIỆN KHỔNG TỬ NHÍ
+                  {isEn ? 'LITTLE CONFUCIUS ACADEMY' : 'HỌC VIỆN KHỔNG TỬ NHÍ'}
                 </div>
                 <div style={{ fontSize: 38, fontWeight: 800, color: KTN_COLORS.ink, marginTop: 12, lineHeight: 1.2 }}>
-                  Học vui mỗi ngày,<br />giỏi tiếng Trung từng bước!
+                  {isEn
+                    ? <>Learn happily every day,<br />master Chinese step by step!</>
+                    : <>Học vui mỗi ngày,<br />giỏi tiếng Trung từng bước!</>}
                 </div>
               </div>
             )}
@@ -449,7 +479,7 @@ const SceneSlide: React.FC<{
             callout={scene.callout}
             align="left"
           />
-          {hasWidget && <SceneWidget sceneId={scene.id} />}
+          {hasWidget && <SceneWidget sceneId={scene.id} lang={lang} />}
         </div>
 
         {/* Right Clean Live Desktop Browser Frame (Exact 16:10 inner aspect) */}
@@ -495,30 +525,32 @@ const SceneSlide: React.FC<{
                 color: KTN_COLORS.inkSoft,
               }}
             >
-              Khổng Tử Nhí · Góc học tập của con
+              {isEn ? 'Little Confucius · Your Study Space' : 'Khổng Tử Nhí · Góc học tập của con'}
             </div>
             <div style={{ width: 42 }} />
           </div>
 
           <div style={{ width: 1120, height: 700, position: 'relative', backgroundColor: '#FFFDF9' }}>
-            <OffthreadVideo
-              src={staticFile(clip.file)}
-              trimBefore={trimOffsetFrames}
-              playbackRate={rate}
-              muted
-              style={{
-                width: '100%',
-                height: '100%',
-                objectFit: 'fill',
-              }}
-            />
+            <Loop durationInFrames={loopFrames}>
+              <OffthreadVideo
+                src={staticFile(clip.file)}
+                trimBefore={trimOffsetFrames}
+                playbackRate={rate}
+                muted
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'fill',
+                }}
+              />
+            </Loop>
 
             {scene.id === 'p_09_install_desktop' && (
-              <DesktopDownloadProgressCard durationFrames={durationFrames} />
+              <DesktopDownloadProgressCard durationFrames={durationFrames} lang={lang} />
             )}
 
             {scene.id === 'p_10_enable_notif_desktop' && (
-              <DesktopNotifPromptCard durationFrames={durationFrames} />
+              <DesktopNotifPromptCard durationFrames={durationFrames} lang={lang} />
             )}
 
             {outroCardMix > 0.01 && (
@@ -542,10 +574,12 @@ const SceneSlide: React.FC<{
                   style={{ width: 118, height: 118, borderRadius: 30, marginBottom: 24, boxShadow: '0 16px 36px rgba(153,27,27,0.2)' }}
                 />
                 <div style={{ fontSize: 20, fontWeight: 800, color: KTN_COLORS.primary, letterSpacing: '0.08em' }}>
-                  HỌC VIỆN KHỔNG TỬ NHÍ
+                  {isEn ? 'LITTLE CONFUCIUS ACADEMY' : 'HỌC VIỆN KHỔNG TỬ NHÍ'}
                 </div>
                 <div style={{ fontSize: 44, fontWeight: 800, color: KTN_COLORS.ink, marginTop: 12, lineHeight: 1.22 }}>
-                  Học thật vui mỗi ngày cùng cô giáo &amp; bạn bè!
+                  {isEn
+                    ? <>Have fun learning every day with your teacher &amp; friends!</>
+                    : <>Học thật vui mỗi ngày cùng cô giáo &amp; bạn bè!</>}
                 </div>
               </div>
             )}
@@ -556,9 +590,16 @@ const SceneSlide: React.FC<{
   );
 };
 
-export const StudentPromoVideo: React.FC<{ variant: PromoVariant }> = ({ variant }) => {
+export const StudentPromoVideo: React.FC<{ variant: PromoVariant; lang?: PromoLang }> = ({
+  variant,
+  lang = 'vi',
+}) => {
   const frame = useCurrentFrame();
   const isMobile = variant === 'mobile';
+  const isEn = lang === 'en';
+  const promoScriptsData = isEn ? promoScriptsEn : promoScriptsVi;
+  const promoAudioManifest = isEn ? promoAudioEn : promoAudioVi;
+  const promoClipsManifest = isEn ? promoClipsEn : promoClipsVi;
   const rawScripts = promoScriptsData as unknown as {
     scenes: PromoSceneDef[];
     desktopTail?: PromoSceneDef[];
@@ -692,7 +733,7 @@ export const StudentPromoVideo: React.FC<{ variant: PromoVariant }> = ({ variant
               letterSpacing: '0.03em',
             }}
           >
-            KHỔNG TỬ NHÍ
+            {isEn ? 'LITTLE CONFUCIUS ACADEMY' : 'KHỔNG TỬ NHÍ'}
           </span>
         </div>
 
@@ -707,7 +748,7 @@ export const StudentPromoVideo: React.FC<{ variant: PromoVariant }> = ({ variant
             color: KTN_COLORS.inkSoft,
           }}
         >
-          {isMobile ? 'Dành cho Điện thoại' : 'Dành cho Máy tính'}
+          {isEn ? (isMobile ? 'For Mobile' : 'For Desktop') : (isMobile ? 'Dành cho Điện thoại' : 'Dành cho Máy tính')}
         </div>
       </div>
 
@@ -755,6 +796,7 @@ export const StudentPromoVideo: React.FC<{ variant: PromoVariant }> = ({ variant
                 scene={scene}
                 durationFrames={tInfo.durationFrames}
                 variant={variant}
+                lang={lang}
                 clip={clip}
               />
             </Sequence>

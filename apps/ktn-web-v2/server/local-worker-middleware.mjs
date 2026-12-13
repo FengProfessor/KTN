@@ -77,6 +77,8 @@ const DEFAULT_LOCAL_CATALOG_COURSES = [
     lessons_count: 18,
     price: 360000,
     old_price: 600000,
+    thumb_url: 'https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/1796777912856-hsk3_gemini_thumb.png',
+    demo_video_url: 'https://media.izteach.vn/3529cd2b-7af6-4fda-887c-392a79393d6a/6b181876bab4bf00023f2990/playlist.m3u8',
     is_bundle: false,
     bundle_course_ids: [],
     active: true,
@@ -1164,7 +1166,12 @@ export function createLocalWorkerHarness() {
           account_no: '0988888888',
           account_name: 'HOC VIEN KHONG TU NHI',
           default_amount: 360000,
-          auto_approve_webhook: false
+          auto_approve_webhook: false,
+          course_prices: {
+            '6adadba969897b0002482ca5': { price: 360000, title: 'Khóa học Tiêu Chuẩn New HSK 1 (3.0)' },
+            '6af2d9719a8b000002ad4bc0': { price: 360000, title: 'Khóa học Tiêu Chuẩn New HSK 2 (3.0)' },
+            [HSK3_COURSE_ID]: { price: 360000, title: 'Khóa học Tiêu Chuẩn New HSK 3 (3.0)' }
+          }
         }
       ],
       ktn_arena_profiles: [
@@ -3353,20 +3360,36 @@ export function createLocalWorkerHarness() {
       if ((p.endsWith('/prod/unit') || p.endsWith('/prod/courses/units')) && method === 'GET') {
         const cid = u.searchParams.get('course') || '6adadba969897b0002482ca5';
         if (cid.toLowerCase() === HSK3_COURSE_ID) {
-          const units = HSK3_SBT_CURRICULUM.map((m, idx) => ({
-            _id: `6b03000000000000000001${String(m.lessonNum).padStart(2, '0')}`,
-            id: `6b03000000000000000001${String(m.lessonNum).padStart(2, '0')}`,
-            index: idx,
-            num: m.lessonNum,
-            lessonNumber: m.lessonNum,
+          const hsk3RealUnits = [
+            { _id: '6b1818dc5c4bbe2a8257d2f3', title: 'HSK3_Bài 1.1', index: 0, video: '6b181876bab4bf00023f2990', duration: '11:20' },
+            { _id: '6b1819829e307f3876280dab', title: 'HSK3_Bài 1.2', index: 1, video: '6b18192cedfdf60002808b22', duration: '10:45' },
+            { _id: '6b181a90286c221fb7d3044d', title: 'HSK3_Bài 1.3', index: 2, video: '6b181a362c3db000023c743b', duration: '09:30' },
+            { _id: '6b181b1b286c221fb7d3044e', title: 'HSK3_Bài 1.4', index: 3, video: '6b181ad50c4b10000215a0a8', duration: '08:50' },
+            { _id: '6b188c215c784fc1573ad98f', title: 'HSK3_Bài 2.1', index: 4, video: '6b188be57027900002ce468a', duration: '12:10' },
+            { _id: '6b188ca65c784fc1573ad990', title: 'HSK3_Bài 2.2', index: 5, video: '6b188c4e7027900002ce468f', duration: '11:05' },
+            { _id: '6b188d075c784fc1573ad991', title: 'HSK3_Bài 2.3', index: 6, video: '6b188cce7027900002ce4694', duration: '10:15' },
+            { _id: '6b188d58d5722f4d784f9ad7', title: 'HSK3_Bài 2.4', index: 7, video: '6b188d2c7027900002ce4699', duration: '09:40' },
+            { _id: '6b188dcd5c784fc1573ad992', title: 'HSK3_Bài 3.1', index: 8, video: '6b188d867027900002ce469f', duration: '11:50' },
+            { _id: '6b188e225c784fc1573ad993', title: 'HSK3_Bài 3.2', index: 9, video: '6b188df67027900002ce46a5', duration: '10:25' },
+            { _id: '6b188e7dd5722f4d784f9ad8', title: 'HSK3_Bài 3.3', index: 10, video: '6b188e437027900002ce46ab', duration: '09:55' },
+            { _id: '6b1817ff9e307f3876280daa', title: 'HSK3_Bài 3.4', index: 11, video: '6b1817d6edfdf60002808b19', duration: '08:45' },
+            { _id: '6b188efb5c784fc1573ad994', title: 'HSK3_Bài 4.1', index: 12, video: '6b188eaf273eb50002b6bad5', duration: '12:00' },
+            { _id: '6b188f59d5722f4d784f9ad9', title: 'HSK3_Bài 4.2', index: 13, video: '6b188f1d7027900002ce46b5', duration: '10:35' },
+            { _id: '6b188fc7d5722f4d784f9ada', title: 'HSK3_Bài 4.3', index: 14, video: '6b188f7f7027900002ce46bd', duration: '11:10' },
+          ];
+          const units = hsk3RealUnits.map((u) => ({
+            _id: u._id,
+            id: u._id,
+            index: u.index,
             course: cid,
-            section: '6b03000000000000000000b1',
-            title: `Bài ${m.lessonNum}: ${m.titleZh}`,
+            section: '6b1817bd5c4bbe2a8257d2f2',
+            title: u.title,
             type: 'video',
-            video: '',
-            videoId: '',
-            streamUrl: '',
-            duration: '15:00'
+            video: u.video,
+            videoId: u.video,
+            resources: [u.video],
+            streamUrl: `https://media.izteach.vn/3529cd2b-7af6-4fda-887c-392a79393d6a/${u.video}/playlist.m3u8`,
+            duration: u.duration
           }));
           return new Response(JSON.stringify(units), {
             status: 200,
@@ -3804,7 +3827,9 @@ export function createLocalWorkerHarness() {
     KTN_CONSULTATION_MAIL_FROM: 'KTN <noreply@khongtunhi.local>',
     KTN_GEMINI_MODEL: 'gemini-2.5-flash',
     KTN_GEMINI_KEYS: '',
-    KTN_CONSULTATION_LIMIT: { limit: async () => ({ success: true }) }
+    KTN_CONSULTATION_LIMIT: { limit: async () => ({ success: true }) },
+    KTN_UPLOAD_LIMIT: { limit: async () => ({ success: true }) },
+    KTN_FORUM_WRITE_LIMIT: { limit: async () => ({ success: true }) }
   };
 
   return {
@@ -3832,19 +3857,47 @@ export function createLocalWorkerHarness() {
         return;
       }
 
-      if (url.startsWith('/api/ktn/local-media')) {
+      if (url.startsWith('/api/ktn/local-media') || url.startsWith('/api/ktn/media/resource/')) {
         const u = new URL(url, 'http://localhost');
-        const key = u.searchParams.get('key') || '';
+        const key = url.startsWith('/api/ktn/media/resource/')
+          ? decodeURIComponent(u.pathname.slice('/api/ktn/media/'.length))
+          : u.searchParams.get('key') || '';
         const blob = state.uploadedBlobs.get(key);
         if (!blob || !blob.buffer) {
+          if (url.startsWith('/api/ktn/media/resource/')) {
+            res.statusCode = 302;
+            res.setHeader('Location', `https://d21acfi38wn3iy.cloudfront.net/${key}`);
+            res.end();
+            return;
+          }
           res.statusCode = 404;
           res.setHeader('Content-Type', 'application/json');
           res.end(JSON.stringify({ ok: false, message: 'Media not found' }));
           return;
         }
-        res.statusCode = 200;
-        res.setHeader('Content-Type', blob.contentType || 'image/png');
+        const total = blob.buffer.length;
+        const mime = blob.contentType || 'application/octet-stream';
+        const rangeHeader = String(req.headers.range || '');
+        res.setHeader('Accept-Ranges', 'bytes');
         res.setHeader('Cache-Control', 'public, max-age=300');
+        res.setHeader('Content-Type', mime);
+        if (rangeHeader.startsWith('bytes=')) {
+          const [rawStart, rawEnd] = rangeHeader.slice('bytes='.length).split('-');
+          const start = rawStart ? Math.max(0, Number.parseInt(rawStart, 10) || 0) : 0;
+          const end = rawEnd
+            ? Math.min(total - 1, Number.parseInt(rawEnd, 10))
+            : total - 1;
+          if (Number.isFinite(start) && Number.isFinite(end) && start <= end && start < total) {
+            const slice = blob.buffer.subarray(start, end + 1);
+            res.statusCode = 206;
+            res.setHeader('Content-Range', `bytes ${start}-${end}/${total}`);
+            res.setHeader('Content-Length', String(slice.length));
+            res.end(slice);
+            return;
+          }
+        }
+        res.statusCode = 200;
+        res.setHeader('Content-Length', String(total));
         res.end(blob.buffer);
         return;
       }

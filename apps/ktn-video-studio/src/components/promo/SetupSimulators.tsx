@@ -48,7 +48,11 @@ const FingerPointer: React.FC<{ x: number; y: number; clicking?: boolean; visibl
 };
 
 /** Desktop Download & Installer Progress card shown right inside browser stage */
-export const DesktopDownloadProgressCard: React.FC<{ durationFrames: number }> = ({ durationFrames }) => {
+export const DesktopDownloadProgressCard: React.FC<{ durationFrames: number; lang?: 'vi' | 'en' }> = ({
+  durationFrames,
+  lang = 'vi',
+}) => {
+  const isEn = lang === 'en';
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
@@ -105,10 +109,12 @@ export const DesktopDownloadProgressCard: React.FC<{ durationFrames: number }> =
           />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 13.5, fontWeight: 800, color: KTN_COLORS.ink }}>
-              Bộ cài đặt Khổng Tử Nhí
+              {isEn ? 'Little Confucius Installer' : 'Bộ cài đặt Khổng Tử Nhí'}
             </div>
             <div style={{ fontSize: 11.5, fontWeight: 700, color: dlPct >= 100 ? '#047857' : '#B45309' }}>
-              {dlPct >= 100 ? 'Tải xong · Đang mở cài đặt' : `Đang tải về... ${dlPct}%`}
+              {dlPct >= 100
+                ? (isEn ? 'Downloaded · Opening setup' : 'Tải xong · Đang mở cài đặt')
+                : (isEn ? `Downloading... ${dlPct}%` : `Đang tải về... ${dlPct}%`)}
             </div>
           </div>
           <span
@@ -121,7 +127,7 @@ export const DesktopDownloadProgressCard: React.FC<{ durationFrames: number }> =
               color: dlPct >= 100 ? '#065F46' : '#92400E',
             }}
           >
-            {dlPct >= 100 ? 'Xong' : `${dlPct}%`}
+            {dlPct >= 100 ? (isEn ? 'Done' : 'Xong') : `${dlPct}%`}
           </span>
         </div>
         <div
@@ -174,12 +180,14 @@ export const DesktopDownloadProgressCard: React.FC<{ durationFrames: number }> =
             />
             <div style={{ flex: 1 }}>
               <div style={{ fontSize: 16, fontWeight: 800, color: KTN_COLORS.ink }}>
-                {isReady ? 'Đã cài xong Khổng Tử Nhí!' : 'Đang cài đặt vào máy tính...'}
+                {isReady
+                  ? (isEn ? 'Little Confucius Ready!' : 'Đã cài xong Khổng Tử Nhí!')
+                  : (isEn ? 'Installing on your computer...' : 'Đang cài đặt vào máy tính...')}
               </div>
               <div style={{ fontSize: 12.5, fontWeight: 600, color: KTN_COLORS.inkSoft, marginTop: 2 }}>
                 {isReady
-                  ? 'Tự chạy nền nhắc lịch học mỗi ngày'
-                  : 'Chờ một lát để ghim sẵn ngoài màn hình'}
+                  ? (isEn ? 'Runs quietly for daily class alerts' : 'Tự chạy nền nhắc lịch học mỗi ngày')
+                  : (isEn ? 'Pinning shortcut to your desktop' : 'Chờ một lát để ghim sẵn ngoài màn hình')}
               </div>
             </div>
           </div>
@@ -215,7 +223,7 @@ export const DesktopDownloadProgressCard: React.FC<{ durationFrames: number }> =
               color: isReady ? '#065F46' : KTN_COLORS.muted,
             }}
           >
-            <span>{isReady ? '✓ Sẵn sàng sử dụng' : 'Đang thiết lập...'}</span>
+            <span>{isReady ? (isEn ? '✓ Ready to use' : '✓ Sẵn sàng sử dụng') : (isEn ? 'Setting up...' : 'Đang thiết lập...')}</span>
             <span>{installPct}%</span>
           </div>
         </div>
@@ -225,7 +233,11 @@ export const DesktopDownloadProgressCard: React.FC<{ durationFrames: number }> =
 };
 
 /** Desktop Notification Permission Allow prompt + sample push banner */
-export const DesktopNotifPromptCard: React.FC<{ durationFrames: number }> = ({ durationFrames }) => {
+export const DesktopNotifPromptCard: React.FC<{ durationFrames: number; lang?: 'vi' | 'en' }> = ({
+  durationFrames,
+  lang = 'vi',
+}) => {
+  const isEn = lang === 'en';
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
@@ -266,11 +278,13 @@ export const DesktopNotifPromptCard: React.FC<{ durationFrames: number }> = ({ d
               style={{ width: 32, height: 32, borderRadius: 8 }}
             />
             <div style={{ fontSize: 14, fontWeight: 800, color: KTN_COLORS.ink }}>
-              Khổng Tử Nhí muốn gửi thông báo
+              {isEn ? 'Little Confucius wants to send notifications' : 'Khổng Tử Nhí muốn gửi thông báo'}
             </div>
           </div>
           <div style={{ fontSize: 12.5, color: KTN_COLORS.muted, marginTop: 6 }}>
-            Nhắc trước giờ học, báo bài tập mới và lời khen từ cô giáo.
+            {isEn
+              ? 'Get class reminders, new homework alerts & teacher feedback.'
+              : 'Nhắc trước giờ học, báo bài tập mới và lời khen từ cô giáo.'}
           </div>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12 }}>
             <span
@@ -283,7 +297,7 @@ export const DesktopNotifPromptCard: React.FC<{ durationFrames: number }> = ({ d
                 color: '#4B5563',
               }}
             >
-              Chặn
+              {isEn ? 'Block' : 'Chặn'}
             </span>
             <span
               style={{
@@ -296,7 +310,7 @@ export const DesktopNotifPromptCard: React.FC<{ durationFrames: number }> = ({ d
                 boxShadow: '0 0 0 3px rgba(245,158,11,0.55)',
               }}
             >
-              Cho phép
+              {isEn ? 'Allow' : 'Cho phép'}
             </span>
           </div>
           <FingerPointer x={300} y={96} clicking={clickingAllow} visible={frame >= grantFrame - 20} />
@@ -323,16 +337,18 @@ export const DesktopNotifPromptCard: React.FC<{ durationFrames: number }> = ({ d
                 style={{ width: 22, height: 22, borderRadius: 6 }}
               />
               <span style={{ fontSize: 12, fontWeight: 800, color: '#FDE047' }}>
-                ĐÃ BẬT THÔNG BÁO · KHỔNG TỬ NHÍ
+                {isEn ? 'ALERTS ON · LITTLE CONFUCIUS' : 'ĐÃ BẬT THÔNG BÁO · KHỔNG TỬ NHÍ'}
               </span>
             </div>
-            <span style={{ fontSize: 11, color: '#A1A1AA' }}>Bây giờ</span>
+            <span style={{ fontSize: 11, color: '#A1A1AA' }}>{isEn ? 'Now' : 'Bây giờ'}</span>
           </div>
           <div style={{ fontSize: 14, fontWeight: 700 }}>
-            Sắp đến giờ học lớp YCT2-04 (19:30)
+            {isEn ? 'Class YCT2-04 starts soon (19:30)' : 'Sắp đến giờ học lớp YCT2-04 (19:30)'}
           </div>
           <div style={{ fontSize: 12.5, color: '#D4D4D8', marginTop: 2 }}>
-            Cô Mỹ Linh đã sẵn sàng trong phòng học — bấm để vào ngay!
+            {isEn
+              ? 'Ms. My Linh is ready in class — click to join now!'
+              : 'Cô Mỹ Linh đã sẵn sàng trong phòng học — bấm để vào ngay!'}
           </div>
         </div>
       )}
@@ -341,9 +357,14 @@ export const DesktopNotifPromptCard: React.FC<{ durationFrames: number }> = ({ d
 };
 
 /** Dual Split-Screen Mobile Simulator: Left Android Chrome | Right iPhone Safari */
-export const MobileSplitInstallStage: React.FC<{ durationFrames: number }> = ({ durationFrames }) => {
+export const MobileSplitInstallStage: React.FC<{ durationFrames: number; lang?: 'vi' | 'en' }> = ({
+  durationFrames,
+  lang = 'vi',
+}) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const isEn = lang === 'en';
+  const mobileHomeShot = isEn ? 'promo-clips-en/mobile/install_mobile_home.png' : 'promo-clips/mobile/install_mobile_home.png';
 
   const stageEnter = spring({
     frame,
@@ -443,7 +464,7 @@ export const MobileSplitInstallStage: React.FC<{ durationFrames: number }> = ({ 
             boxShadow: '0 6px 16px rgba(6,95,70,0.1)',
           }}
         >
-          🤖 Điện thoại Android · Chrome
+          🤖 {isEn ? 'Android Phone · Chrome' : 'Điện thoại Android · Chrome'}
         </div>
 
         <div
@@ -534,7 +555,7 @@ export const MobileSplitInstallStage: React.FC<{ durationFrames: number }> = ({ 
 
                 {/* Real KTN Mobile Screen */}
                 <Img
-                  src={staticFile('promo-clips/mobile/install_mobile_home.png')}
+                  src={staticFile(mobileHomeShot)}
                   style={{ width: '100%', height: 880, objectFit: 'cover', objectPosition: 'top' }}
                 />
 
@@ -556,7 +577,7 @@ export const MobileSplitInstallStage: React.FC<{ durationFrames: number }> = ({ 
                       transformOrigin: 'top right',
                     }}
                   >
-                    {['Thẻ mới', 'Tìm trong trang'].map((t) => (
+                    {(isEn ? ['New tab', 'Find in page'] : ['Thẻ mới', 'Tìm trong trang']).map((t) => (
                       <div key={t} style={{ padding: '12px 18px', fontSize: 17, color: '#4B5563', fontWeight: 600 }}>
                         {t}
                       </div>
@@ -577,10 +598,10 @@ export const MobileSplitInstallStage: React.FC<{ durationFrames: number }> = ({ 
                       }}
                     >
                       <Img src={staticFile('brand/ktn-app-icon.png')} style={{ width: 28, height: 28, borderRadius: 7 }} />
-                      <span>Cài đặt ứng dụng</span>
+                      <span>{isEn ? 'Install app' : 'Cài đặt ứng dụng'}</span>
                     </div>
                     <div style={{ padding: '12px 18px', fontSize: 17, color: '#4B5563', fontWeight: 600 }}>
-                      Trang web cho máy tính
+                      {isEn ? 'Desktop site' : 'Trang web cho máy tính'}
                     </div>
                   </div>
                 )}
@@ -611,12 +632,12 @@ export const MobileSplitInstallStage: React.FC<{ durationFrames: number }> = ({ 
                       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                         <Img src={staticFile('brand/ktn-app-icon.png')} style={{ width: 46, height: 46, borderRadius: 12 }} />
                         <div>
-                          <div style={{ fontSize: 19, fontWeight: 800, color: '#111827' }}>Cài đặt ứng dụng</div>
-                          <div style={{ fontSize: 15, color: '#6B7280' }}>Khổng Tử Nhí · Học viện</div>
+                          <div style={{ fontSize: 19, fontWeight: 800, color: '#111827' }}>{isEn ? 'Install app' : 'Cài đặt ứng dụng'}</div>
+                          <div style={{ fontSize: 15, color: '#6B7280' }}>{isEn ? 'Little Confucius Academy' : 'Khổng Tử Nhí · Học viện'}</div>
                         </div>
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 18 }}>
-                        <span style={{ padding: '9px 16px', fontSize: 16, fontWeight: 700, color: '#6B7280' }}>Hủy</span>
+                        <span style={{ padding: '9px 16px', fontSize: 16, fontWeight: 700, color: '#6B7280' }}>{isEn ? 'Cancel' : 'Hủy'}</span>
                         <span
                           style={{
                             padding: '9px 22px',
@@ -628,7 +649,7 @@ export const MobileSplitInstallStage: React.FC<{ durationFrames: number }> = ({ 
                             boxShadow: '0 0 0 3px rgba(245,158,11,0.55)',
                           }}
                         >
-                          Cài đặt
+                          {isEn ? 'Install' : 'Cài đặt'}
                         </span>
                       </div>
                     </div>
@@ -650,7 +671,7 @@ export const MobileSplitInstallStage: React.FC<{ durationFrames: number }> = ({ 
               >
                 <div>
                   <div style={{ fontSize: 17, fontWeight: 800, color: '#78350F', marginBottom: 24, textAlign: 'center' }}>
-                    Màn hình chính Android
+                    {isEn ? 'Android Home Screen' : 'Màn hình chính Android'}
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 22 }}>
                     <div
@@ -677,10 +698,10 @@ export const MobileSplitInstallStage: React.FC<{ durationFrames: number }> = ({ 
                         />
                       </div>
                       <span style={{ fontSize: 15, fontWeight: 800, color: '#18181B', textAlign: 'center' }}>
-                        Khổng Tử Nhí
+                        {isEn ? 'Little Confucius' : 'Khổng Tử Nhí'}
                       </span>
                     </div>
-                    {['Thư viện', 'Máy ảnh'].map((app) => (
+                    {(isEn ? ['Photos', 'Camera'] : ['Thư viện', 'Máy ảnh']).map((app) => (
                       <div key={app} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, opacity: 0.45 }}>
                         <div style={{ width: 84, height: 84, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.75)' }} />
                         <span style={{ fontSize: 14, fontWeight: 600, color: '#57534E' }}>{app}</span>
@@ -701,7 +722,7 @@ export const MobileSplitInstallStage: React.FC<{ durationFrames: number }> = ({ 
                     boxShadow: '0 12px 24px rgba(6,95,70,0.25)',
                   }}
                 >
-                  ✓ Đã đưa ra màn hình · Bấm để mở!
+                  {isEn ? '✓ Added to Home Screen · Tap to open!' : '✓ Đã đưa ra màn hình · Bấm để mở!'}
                 </div>
               </div>
             )}
@@ -725,7 +746,7 @@ export const MobileSplitInstallStage: React.FC<{ durationFrames: number }> = ({ 
             boxShadow: '0 6px 16px rgba(24,24,27,0.08)',
           }}
         >
-          🍎 Điện thoại iPhone · Safari
+          🍎 {isEn ? 'iPhone · Safari' : 'Điện thoại iPhone · Safari'}
         </div>
 
         <div
@@ -766,7 +787,7 @@ export const MobileSplitInstallStage: React.FC<{ durationFrames: number }> = ({ 
             {!inHomePhase ? (
               <>
                 <Img
-                  src={staticFile('promo-clips/mobile/install_mobile_home.png')}
+                  src={staticFile(mobileHomeShot)}
                   style={{ width: '100%', height: 856, objectFit: 'cover', objectPosition: 'top' }}
                 />
 
@@ -824,7 +845,7 @@ export const MobileSplitInstallStage: React.FC<{ durationFrames: number }> = ({ 
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
                       <Img src={staticFile('brand/ktn-app-icon.png')} style={{ width: 42, height: 42, borderRadius: 10 }} />
                       <div>
-                        <div style={{ fontSize: 17, fontWeight: 800, color: '#111827' }}>Khổng Tử Nhí</div>
+                        <div style={{ fontSize: 17, fontWeight: 800, color: '#111827' }}>{isEn ? 'Little Confucius' : 'Khổng Tử Nhí'}</div>
                         <div style={{ fontSize: 13.5, color: '#6B7280' }}>khongtunhi.com</div>
                       </div>
                     </div>
@@ -838,7 +859,7 @@ export const MobileSplitInstallStage: React.FC<{ durationFrames: number }> = ({ 
                       }}
                     >
                       <div style={{ padding: '13px 16px', fontSize: 16, color: '#4B5563', borderBottom: '1px solid #F3F4F6' }}>
-                        Sao chép liên kết
+                        {isEn ? 'Copy' : 'Sao chép liên kết'}
                       </div>
                       <div
                         style={{
@@ -855,11 +876,11 @@ export const MobileSplitInstallStage: React.FC<{ durationFrames: number }> = ({ 
                           color: '#991B1B',
                         }}
                       >
-                        <span>Thêm vào Màn hình chính</span>
+                        <span>{isEn ? 'Add to Home Screen' : 'Thêm vào Màn hình chính'}</span>
                         <span style={{ fontSize: 22 }}>⊞</span>
                       </div>
                       <div style={{ padding: '13px 16px', fontSize: 16, color: '#4B5563' }}>
-                        Thêm dấu trang
+                        {isEn ? 'Add Bookmark' : 'Thêm dấu trang'}
                       </div>
                     </div>
                   </div>
@@ -898,8 +919,8 @@ export const MobileSplitInstallStage: React.FC<{ durationFrames: number }> = ({ 
                           borderBottom: '1px solid #E5E7EB',
                         }}
                       >
-                        <span style={{ fontSize: 15, fontWeight: 700, color: '#2563EB' }}>Hủy</span>
-                        <span style={{ fontSize: 16, fontWeight: 800, color: '#111827' }}>Thêm vào Màn hình</span>
+                        <span style={{ fontSize: 15, fontWeight: 700, color: '#2563EB' }}>{isEn ? 'Cancel' : 'Hủy'}</span>
+                        <span style={{ fontSize: 16, fontWeight: 800, color: '#111827' }}>{isEn ? 'Add to Home' : 'Thêm vào Màn hình'}</span>
                         <span
                           style={{
                             padding: '5px 12px',
@@ -911,13 +932,13 @@ export const MobileSplitInstallStage: React.FC<{ durationFrames: number }> = ({ 
                             boxShadow: '0 0 0 3px rgba(245,158,11,0.55)',
                           }}
                         >
-                          Thêm
+                          {isEn ? 'Add' : 'Thêm'}
                         </span>
                       </div>
                       <div style={{ padding: 18, display: 'flex', alignItems: 'center', gap: 14 }}>
                         <Img src={staticFile('brand/ktn-app-icon.png')} style={{ width: 56, height: 56, borderRadius: 14 }} />
                         <div>
-                          <div style={{ fontSize: 18, fontWeight: 800, color: '#111827' }}>Khổng Tử Nhí</div>
+                          <div style={{ fontSize: 18, fontWeight: 800, color: '#111827' }}>{isEn ? 'Little Confucius' : 'Khổng Tử Nhí'}</div>
                           <div style={{ fontSize: 14, color: '#6B7280' }}>khongtunhi.com</div>
                         </div>
                       </div>
@@ -940,7 +961,7 @@ export const MobileSplitInstallStage: React.FC<{ durationFrames: number }> = ({ 
               >
                 <div>
                   <div style={{ fontSize: 17, fontWeight: 800, color: '#78350F', marginBottom: 24, textAlign: 'center' }}>
-                    Màn hình chính iPhone
+                    {isEn ? 'iPhone Home Screen' : 'Màn hình chính iPhone'}
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 22 }}>
                     <div
@@ -967,10 +988,10 @@ export const MobileSplitInstallStage: React.FC<{ durationFrames: number }> = ({ 
                         />
                       </div>
                       <span style={{ fontSize: 15, fontWeight: 800, color: '#18181B', textAlign: 'center' }}>
-                        Khổng Tử Nhí
+                        {isEn ? 'Little Confucius' : 'Khổng Tử Nhí'}
                       </span>
                     </div>
-                    {['Ghi chú', 'Ảnh'].map((app) => (
+                    {(isEn ? ['Notes', 'Photos'] : ['Ghi chú', 'Ảnh']).map((app) => (
                       <div key={app} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, opacity: 0.45 }}>
                         <div style={{ width: 84, height: 84, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.75)' }} />
                         <span style={{ fontSize: 14, fontWeight: 600, color: '#57534E' }}>{app}</span>
@@ -991,7 +1012,7 @@ export const MobileSplitInstallStage: React.FC<{ durationFrames: number }> = ({ 
                     boxShadow: '0 12px 24px rgba(6,95,70,0.25)',
                   }}
                 >
-                  ✓ Đã đưa ra màn hình · Bấm để mở!
+                  {isEn ? '✓ Added to Home Screen · Tap to open!' : '✓ Đã đưa ra màn hình · Bấm để mở!'}
                 </div>
               </div>
             )}
@@ -1005,7 +1026,11 @@ export const MobileSplitInstallStage: React.FC<{ durationFrames: number }> = ({ 
 };
 
 /** Mobile Notification Permission & Sample Alert inside single Mobile bezel */
-export const MobileNotifOverlayCard: React.FC<{ durationFrames: number }> = ({ durationFrames }) => {
+export const MobileNotifOverlayCard: React.FC<{ durationFrames: number; lang?: 'vi' | 'en' }> = ({
+  durationFrames,
+  lang = 'vi',
+}) => {
+  const isEn = lang === 'en';
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
@@ -1052,11 +1077,13 @@ export const MobileNotifOverlayCard: React.FC<{ durationFrames: number }> = ({ d
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <Img src={staticFile('brand/ktn-app-icon.png')} style={{ width: 38, height: 38, borderRadius: 10 }} />
               <div style={{ fontSize: 17, fontWeight: 800, color: '#111827' }}>
-                Khổng Tử Nhí muốn gửi thông báo
+                {isEn ? 'Little Confucius wants to send notifications' : 'Khổng Tử Nhí muốn gửi thông báo'}
               </div>
             </div>
             <div style={{ fontSize: 14.5, color: '#4B5563', marginTop: 8, lineHeight: 1.4 }}>
-              Nhận nhắc giờ học trước 10 phút, báo bài tập mới và lời khen từ cô giáo.
+              {isEn
+                ? 'Receive 10-min class reminders, new homework alerts & teacher praise.'
+                : 'Nhận nhắc giờ học trước 10 phút, báo bài tập mới và lời khen từ cô giáo.'}
             </div>
             <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
               <span
@@ -1071,7 +1098,7 @@ export const MobileNotifOverlayCard: React.FC<{ durationFrames: number }> = ({ d
                   color: '#4B5563',
                 }}
               >
-                Không cho
+                {isEn ? "Don't Allow" : 'Không cho'}
               </span>
               <span
                 style={{
@@ -1086,7 +1113,7 @@ export const MobileNotifOverlayCard: React.FC<{ durationFrames: number }> = ({ d
                   boxShadow: '0 0 0 3px rgba(245,158,11,0.6)',
                 }}
               >
-                Cho phép
+                {isEn ? 'Allow' : 'Cho phép'}
               </span>
             </div>
             <FingerPointer x={320} y={136} clicking={clickingAllow} visible={frame >= grantFrame - 20} />
@@ -1111,16 +1138,16 @@ export const MobileNotifOverlayCard: React.FC<{ durationFrames: number }> = ({ d
             <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
               <Img src={staticFile('brand/ktn-app-icon.png')} style={{ width: 22, height: 22, borderRadius: 6 }} />
               <span style={{ fontSize: 12, fontWeight: 800, color: '#FDE047' }}>
-                ĐÃ BẬT THÔNG BÁO
+                {isEn ? 'ALERTS ON' : 'ĐÃ BẬT THÔNG BÁO'}
               </span>
             </div>
-            <span style={{ fontSize: 11, color: '#A1A1AA' }}>Bây giờ</span>
+            <span style={{ fontSize: 11, color: '#A1A1AA' }}>{isEn ? 'Now' : 'Bây giờ'}</span>
           </div>
           <div style={{ fontSize: 15, fontWeight: 700 }}>
-            Sắp đến giờ học lớp YCT2-04 (19:30)
+            {isEn ? 'Class YCT2-04 starts soon (19:30)' : 'Sắp đến giờ học lớp YCT2-04 (19:30)'}
           </div>
           <div style={{ fontSize: 13, color: '#D4D4D8', marginTop: 2 }}>
-            Cô Mỹ Linh đã vào lớp — chạm để học ngay!
+            {isEn ? 'Ms. My Linh is in class — tap to join now!' : 'Cô Mỹ Linh đã vào lớp — chạm để học ngay!'}
           </div>
         </div>
       )}

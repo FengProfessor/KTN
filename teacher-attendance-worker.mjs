@@ -363,26 +363,23 @@ export function enumerateClassOccurrencesInRange(cfg, fromYmd, toYmd, options = 
     cursorDt.setUTCDate(d + 1);
 
     const extraMakeups = makeupExtrasMap.get(dateStr) || [];
+    const dayCustomSessions = customMap.get(dateStr) || [];
     const inEffectiveWindow =
       (!effectiveFrom || dateStr >= effectiveFrom) &&
       (!effectiveUntil || dateStr <= effectiveUntil);
 
-    if (!inEffectiveWindow && extraMakeups.length === 0) continue;
+    if (!inEffectiveWindow && extraMakeups.length === 0 && dayCustomSessions.length === 0) continue;
 
     const ex = exceptionsMap.get(dateStr) || null;
-    const dayCustomSessions = customMap.get(dateStr) || [];
+    const isCustomMode = scheduleMode === 'custom_sessions';
     const isScheduledDay =
       inEffectiveWindow &&
-      (scheduleMode === 'custom_sessions'
-        ? dayCustomSessions.length > 0
-        : daysSet.has(dayOfWeek));
+      (isCustomMode ? dayCustomSessions.length > 0 : daysSet.has(dayOfWeek));
     const isSameDayRescheduled = Boolean(inEffectiveWindow && ex && ex.status === 'rescheduled');
+    const emittedStartTimes = new Set();
 
     if (isScheduledDay || isSameDayRescheduled) {
-      const sessionItems =
-        scheduleMode === 'custom_sessions'
-          ? dayCustomSessions
-          : (dayCustomSessions.length > 0 ? dayCustomSessions : [null]);
+      const sessionItems = isCustomMode ? dayCustomSessions : [null];
 
       for (const customSession of sessionItems) {
         const weekdaySlot = slotMap.get(dayOfWeek) || null;
@@ -396,6 +393,7 @@ export function enumerateClassOccurrencesInRange(cfg, fromYmd, toYmd, options = 
           ex?.endTime || ex?.newEndTime || customSession?.endTime || dayDefaultEnd,
           addOneHourHHMM(sessionStart)
         );
+        emittedStartTimes.add(sessionStart);
         const startEpochMs = vnDateTimeToEpochMs(dateStr, sessionStart);
         let endEpochMs = vnDateTimeToEpochMs(dateStr, sessionEnd);
         if (!Number.isFinite(startEpochMs)) continue;
@@ -431,6 +429,44 @@ export function enumerateClassOccurrencesInRange(cfg, fromYmd, toYmd, options = 
           isMakeup: false,
           originalDate: null,
           note: String(ex?.note || customSession?.title || '').trim()
+        });
+      }
+    }
+
+    if (!isCustomMode && dayCustomSessions.length > 0) {
+      for (const customSession of dayCustomSessions) {
+        const sessionStart = normalizeTimeHHMM(customSession?.startTime || startDefault, startDefault);
+        const sessionEnd = normalizeTimeHHMM(
+          customSession?.endTime || addOneHourHHMM(sessionStart),
+          addOneHourHHMM(sessionStart)
+        );
+        if (emittedStartTimes.has(sessionStart)) continue;
+        emittedStartTimes.add(sessionStart);
+        const startEpochMs = vnDateTimeToEpochMs(dateStr, sessionStart);
+        let endEpochMs = vnDateTimeToEpochMs(dateStr, sessionEnd);
+        if (!Number.isFinite(startEpochMs)) continue;
+        if (Number.isFinite(endEpochMs) && endEpochMs <= startEpochMs) {
+          endEpochMs += 86400 * 1000;
+        }
+        results.push({
+          classCode,
+          date: dateStr,
+          sessionDate: dateStr,
+          dayOfWeek,
+          dayLabel: VN_DAY_LABELS[dayOfWeek] || '',
+          dayShortLabel: VN_DAY_SHORT_LABELS[dayOfWeek] || '',
+          startTime: sessionStart,
+          endTime: sessionEnd,
+          timezone: 'Asia/Ho_Chi_Minh',
+          startEpochMs,
+          endEpochMs,
+          scheduleStatus: 'scheduled',
+          status: 'scheduled',
+          isCancelled: false,
+          isMakeup: false,
+          isExtraSession: true,
+          originalDate: null,
+          note: String(customSession?.title || 'Buổi học bổ sung').trim()
         });
       }
     }
@@ -498,6 +534,202 @@ export function enumerateClassOccurrencesInMonth(cfg, monthYyyyMm, options = {})
   );
 }
 
+export function enumerateClassOccurrencesLongRange(cfg, fromYmd, toYmd, options = {}) {
+  const startClean = normalizeYmd(fromYmd);
+  const endClean = normalizeYmd(toYmd);
+  if (!startClean || !endClean || startClean > endClean) return [];
+  const all = [];
+  const seen = new Set();
+  let [sy, sm, sd] = startClean.split('-').map(Number);
+  let cursorMs = Date.UTC(sy, sm - 1, sd);
+  const [ey, em, ed] = endClean.split('-').map(Number);
+  const endMs = Date.UTC(ey, em - 1, ed);
+
+  for (let chunk = 0; chunk < 24 && cursorMs <= endMs; chunk++) {
+    const cDt = new Date(cursorMs);
+    const cFrom = `${cDt.getUTCFullYear()}-${String(cDt.getUTCMonth() + 1).padStart(2, '0')}-${String(cDt.getUTCDate()).padStart(2, '0')}`;
+    const nextEndMs = Math.min(endMs, cursorMs + 89 * 86400 * 1000);
+    const eDt = new Date(nextEndMs);
+    const cTo = `${eDt.getUTCFullYear()}-${String(eDt.getUTCMonth() + 1).padStart(2, '0')}-${String(eDt.getUTCDate()).padStart(2, '0')}`;
+    const part = enumerateClassOccurrencesInRange(cfg, cFrom, cTo, options);
+    for (const occ of part) {
+      const k = `${occ.date}::${occ.startTime}::${occ.isMakeup ? 'MK' : 'REG'}`;
+      if (!seen.has(k)) {
+        seen.add(k);
+        all.push(occ);
+      }
+    }
+    cursorMs = nextEndMs + 86400 * 1000;
+  }
+  return all;
+}
+
+export function resolveClassWebStartAnchor(cfg) {
+  if (!cfg || typeof cfg !== 'object') {
+    return { webStartDate: '', webStartSessionNum: null };
+  }
+  const rawDate = normalizeYmd(cfg.webStartDate || cfg.web_start_date || '');
+  const rawNum = Math.floor(Number(cfg.webStartSessionNum ?? cfg.web_start_session_num ?? 0));
+  if (rawDate && Number.isInteger(rawNum) && rawNum >= 1) {
+    return { webStartDate: rawDate, webStartSessionNum: rawNum };
+  }
+  if (Array.isArray(cfg.history)) {
+    for (const entry of cfg.history) {
+      if (!entry || entry.kind !== 'web_start_anchor') continue;
+      const hDate = normalizeYmd(entry.webStartDate || '');
+      const hNum = Math.floor(Number(entry.webStartSessionNum || 0));
+      if (hDate && Number.isInteger(hNum) && hNum >= 1) {
+        return { webStartDate: hDate, webStartSessionNum: hNum };
+      }
+    }
+  }
+  return { webStartDate: '', webStartSessionNum: null };
+}
+
+function makeOccSlotKey(occ) {
+  return `${occ.date}::${occ.startTime || ''}::${occ.isMakeup ? 'MK' : 'REG'}`;
+}
+
+export function resolveScheduledSessionNumbersForClass({
+  cfg,
+  clsRow,
+  classSessList = [],
+  occurrences = [],
+  asOfDate = ''
+}) {
+  const resultMap = new Map();
+  const occupiedNums = new Set();
+  const taughtByDate = new Map();
+  const postponedDates = new Set();
+
+  for (const s of Array.isArray(classSessList) ? classSessList : []) {
+    if (s.status === 'taught' || s.status === 'postponed') {
+      occupiedNums.add(s.sessionNum);
+    }
+    if (s.status === 'taught' && s.effectiveDate) {
+      if (!taughtByDate.has(s.effectiveDate)) taughtByDate.set(s.effectiveDate, []);
+      taughtByDate.get(s.effectiveDate).push(s);
+    }
+    if (s.status === 'postponed' && s.effectiveDate) {
+      postponedDates.add(s.effectiveDate);
+    }
+  }
+
+  const anchor = resolveClassWebStartAnchor(cfg);
+
+  // Case A: Class has an explicit Web-Start Anchor (webStartDate + webStartSessionNum)
+  if (anchor.webStartDate && anchor.webStartSessionNum) {
+    let maxDate = anchor.webStartDate;
+    if (asOfDate && asOfDate > maxDate) maxDate = asOfDate;
+    for (const occ of occurrences) {
+      if (occ?.date && occ.date > maxDate) maxDate = occ.date;
+    }
+    const anchorOccupiedNums = new Set();
+    for (const s of Array.isArray(classSessList) ? classSessList : []) {
+      if (
+        (s.status === 'taught' || s.status === 'postponed') &&
+        s.effectiveDate &&
+        s.effectiveDate >= anchor.webStartDate
+      ) {
+        anchorOccupiedNums.add(s.sessionNum);
+      }
+    }
+    const timelineOccs = enumerateClassOccurrencesLongRange(cfg, anchor.webStartDate, maxDate)
+      .filter((occ) => !occ.isCancelled && !postponedDates.has(occ.date));
+
+    let counter = anchor.webStartSessionNum;
+    const usedNums = new Set();
+    for (const occ of timelineOccs) {
+      const k = makeOccSlotKey(occ);
+      const taughtList = (taughtByDate.get(occ.date) || []).filter(
+        (s) => s.effectiveDate >= anchor.webStartDate
+      );
+      const taughtMatch = taughtList.find((s) => !usedNums.has(s.sessionNum)) || null;
+      if (taughtMatch) {
+        resultMap.set(k, taughtMatch.sessionNum);
+        usedNums.add(taughtMatch.sessionNum);
+        counter = Math.max(counter + 1, taughtMatch.sessionNum + 1);
+      } else {
+        while (anchorOccupiedNums.has(counter) || usedNums.has(counter)) {
+          counter += 1;
+        }
+        resultMap.set(k, counter);
+        usedNums.add(counter);
+        counter += 1;
+      }
+    }
+    return resultMap;
+  }
+
+  // Case B: No web-start anchor yet — count backward before the latest dated session, never invent future numbers for past dates!
+  const datedSettled = (Array.isArray(classSessList) ? classSessList : [])
+    .filter((s) => s.effectiveDate && (s.status === 'taught' || s.status === 'postponed'))
+    .sort((a, b) => {
+      if (a.effectiveDate !== b.effectiveDate) return b.effectiveDate.localeCompare(a.effectiveDate);
+      return b.sessionNum - a.sessionNum;
+    });
+
+  let anchorDate = '';
+  let anchorNum = null;
+  let anchorDone = false;
+  if (datedSettled.length > 0) {
+    anchorDate = datedSettled[0].effectiveDate;
+    anchorNum = datedSettled[0].sessionNum;
+    anchorDone = true;
+  } else if (Number(clsRow?.current_lesson || 0) >= 1) {
+    anchorDate = asOfDate || '9999-12-31';
+    anchorNum = Math.floor(Number(clsRow.current_lesson));
+    anchorDone = false;
+  } else {
+    return resultMap;
+  }
+
+  const dedupedOccs = [];
+  const seenKeys = new Set();
+  for (const occ of occurrences) {
+    if (!occ || occ.isCancelled) continue;
+    const k = makeOccSlotKey(occ);
+    if (seenKeys.has(k)) continue;
+    seenKeys.add(k);
+    dedupedOccs.push(occ);
+  }
+
+  const beforeOccs = dedupedOccs
+    .filter((o) => o.date < anchorDate)
+    .sort((a, b) => b.startEpochMs - a.startEpochMs);
+  const sameOrAfterOccs = dedupedOccs
+    .filter((o) => o.date >= anchorDate)
+    .sort((a, b) => a.startEpochMs - b.startEpochMs);
+
+  const usedAssigned = new Set();
+
+  let prevCand = anchorNum - 1;
+  for (const occ of beforeOccs) {
+    while (prevCand >= 1 && (occupiedNums.has(prevCand) || usedAssigned.has(prevCand))) {
+      prevCand -= 1;
+    }
+    if (prevCand >= 1) {
+      resultMap.set(makeOccSlotKey(occ), prevCand);
+      usedAssigned.add(prevCand);
+      prevCand -= 1;
+    } else {
+      resultMap.set(makeOccSlotKey(occ), null);
+    }
+  }
+
+  let nextCand = anchorDone ? anchorNum + 1 : anchorNum;
+  for (const occ of sameOrAfterOccs) {
+    while (occupiedNums.has(nextCand) || usedAssigned.has(nextCand)) {
+      nextCand += 1;
+    }
+    resultMap.set(makeOccSlotKey(occ), nextCand);
+    usedAssigned.add(nextCand);
+    nextCand += 1;
+  }
+
+  return resultMap;
+}
+
 /**
  * Parse `CLASS_TEACHING_ASSIGNMENT` alert rows into normalized substitute & trial assignment records.
  */
@@ -517,11 +749,18 @@ export function parseTeachingAssignmentRows(rawRows = []) {
     const id = String(parsed.id || row.id || '').trim();
     if (!id) continue;
     const rawType = String(parsed.type || parsed.assignmentType || '').trim().toLowerCase();
-    const type = rawType === 'trial' ? 'trial' : 'substitute';
+    const type =
+      rawType === 'trial'
+        ? 'trial'
+        : rawType === 'native_teacher' || rawType === 'native'
+        ? 'native_teacher'
+        : rawType === 'assistant' || rawType === 'ta'
+        ? 'assistant'
+        : 'substitute';
     const rawStatus = String(parsed.status || 'pending').trim().toLowerCase();
     const status = rawStatus === 'pending_assign'
       ? 'pending'
-      : ['pending', 'assigned', 'completed', 'cancelled'].includes(rawStatus)
+      : ['pending', 'assigned', 'pending_approval', 'completed', 'rejected', 'cancelled'].includes(rawStatus)
       ? rawStatus
       : 'pending';
     const sessionDate = normalizeYmd(parsed.sessionDate || parsed.session_date || '');
@@ -569,7 +808,12 @@ export function parseTeachingAssignmentRows(rawRows = []) {
       assignedBy: normalizeEmailLocal(parsed.assignedBy || ''),
       assignedAt: parsed.assignedAt || null,
       updatedBy: normalizeEmailLocal(parsed.updatedBy || ''),
-      updatedAt: parsed.updatedAt || null
+      updatedAt: parsed.updatedAt || null,
+      replacesPrimaryCredit: Boolean(parsed.replacesPrimaryCredit),
+      reviewedBy: normalizeEmailLocal(parsed.reviewedBy || ''),
+      reviewedByName: String(parsed.reviewedByName || '').trim(),
+      reviewedAt: parsed.reviewedAt || null,
+      rejectionReason: String(parsed.rejectionReason || '').trim()
     });
   }
   return Array.from(byId.values()).sort((a, b) => {
@@ -912,12 +1156,15 @@ export function computeTeacherPendingCompletions({
   teachingAssignments = [],
   month = '',
   lookbackDays = 31,
-  graceMinutes = 0
+  graceMinutes = 0,
+  defaultWebStartDate = ''
 } = {}) {
   const targetEmail = normalizeEmailLocal(teacherEmail);
   const safeNowMs = Number.isFinite(Number(nowMs)) ? Number(nowMs) : Date.now();
   const vnNow = getVnDateTimeParts(safeNowMs);
   const asOfDate = vnNow.dateStr;
+  const rawCutover = normalizeYmd(defaultWebStartDate);
+  const defaultCutoverDate = rawCutover && asOfDate >= rawCutover ? rawCutover : '';
   const targetMonth = normalizeMonthYyyyMm(month, safeNowMs);
   const nearEnd = isNearMonthEndInVn(safeNowMs, 3);
 
@@ -932,14 +1179,21 @@ export function computeTeacherPendingCompletions({
     sessionsByClass.get(s.classCode).push(s);
   }
 
-  // Index active substitute handoffs so original teacher isn't nagged for sessions covered by a substitute
+  // Index active substitute handoffs & native-teacher takeovers so original teacher isn't nagged
   const handedOffSlotKeys = new Set();
   const normalizedAssignments = parseTeachingAssignmentRows(
     Array.isArray(teachingAssignments) ? teachingAssignments : []
   );
   for (const a of normalizedAssignments) {
-    if (!a || a.type !== 'substitute') continue;
-    if (a.status !== 'assigned' && a.status !== 'completed') continue;
+    if (!a) continue;
+    const isSubstituteActive =
+      a.type === 'substitute' && (a.status === 'assigned' || a.status === 'completed');
+    const isNativeTakeover =
+      a.type === 'native_teacher' &&
+      a.replacesPrimaryCredit === true &&
+      a.status !== 'cancelled' &&
+      a.status !== 'rejected';
+    if (!isSubstituteActive && !isNativeTakeover) continue;
     if (a.originalTeacherEmail === targetEmail && a.classCode && a.sessionDate) {
       handedOffSlotKeys.add(`${normalizeClassCode(a.classCode)}::${a.sessionDate}`);
     }
@@ -962,14 +1216,13 @@ export function computeTeacherPendingCompletions({
     if (!cfg || cfg.status !== 'confirmed') continue;
 
     const classSessList = sessionsByClass.get(classCode) || [];
+    const anchor = resolveClassWebStartAnchor(cfg);
+    const effectiveWebStartDate =
+      anchor.webStartDate && defaultCutoverDate
+        ? (anchor.webStartDate >= defaultCutoverDate ? anchor.webStartDate : defaultCutoverDate)
+        : (anchor.webStartDate || defaultCutoverDate);
     const sessionsByDate = new Map();
-    const occupiedNums = new Set();
-    let maxExistingNum = 0;
     for (const s of classSessList) {
-      if (s.sessionNum > maxExistingNum) maxExistingNum = s.sessionNum;
-      if (s.status === 'taught' || s.status === 'postponed') {
-        occupiedNums.add(s.sessionNum);
-      }
       if (s.effectiveDate) {
         if (!sessionsByDate.has(s.effectiveDate)) sessionsByDate.set(s.effectiveDate, []);
         sessionsByDate.get(s.effectiveDate).push(s);
@@ -978,11 +1231,14 @@ export function computeTeacherPendingCompletions({
 
     const usedKeys = new Set();
     const pendingOccs = [];
+    const allClassOccsForNumbering = [];
 
     for (const mStr of monthsToScan) {
       const occs = enumerateClassOccurrencesInMonth(cfg, mStr);
       for (const occ of occs) {
         if (occ.isCancelled) continue;
+        if (effectiveWebStartDate && occ.date < effectiveWebStartDate) continue;
+        allClassOccsForNumbering.push(occ);
         if (occ.date < minLookbackDate || occ.date > asOfDate) continue;
         if (occ.endEpochMs > cutoffMs) continue;
         if (handedOffSlotKeys.has(`${classCode}::${occ.date}`)) continue;
@@ -995,10 +1251,17 @@ export function computeTeacherPendingCompletions({
       }
     }
 
-    // Deduplicate identical date/startTime/makeup slots and allocate deterministic non-colliding sessionNum
+    const numMap = resolveScheduledSessionNumbersForClass({
+      cfg,
+      clsRow,
+      classSessList,
+      occurrences: allClassOccsForNumbering,
+      asOfDate
+    });
+
+    // Deduplicate identical date/startTime/makeup slots and attach deterministic non-colliding sessionNum (or null)
     const seenOccKeys = new Set();
     const assignedPendingNums = new Set();
-    let nextCandidateNum = Math.max(Number(clsRow?.current_lesson || 1), 1);
 
     pendingOccs.sort((a, b) => a.occ.startEpochMs - b.occ.startEpochMs);
     for (const { occ, matched } of pendingOccs) {
@@ -1010,12 +1273,14 @@ export function computeTeacherPendingCompletions({
       if (matched && Number.isInteger(matched.sessionNum) && !assignedPendingNums.has(matched.sessionNum)) {
         resolvedNum = matched.sessionNum;
       } else {
-        while (occupiedNums.has(nextCandidateNum) || assignedPendingNums.has(nextCandidateNum)) {
-          nextCandidateNum += 1;
+        const mappedNum = numMap.get(makeOccSlotKey(occ));
+        if (Number.isInteger(mappedNum) && mappedNum >= 1 && !assignedPendingNums.has(mappedNum)) {
+          resolvedNum = mappedNum;
         }
-        resolvedNum = nextCandidateNum;
       }
-      assignedPendingNums.add(resolvedNum);
+      if (resolvedNum !== null) {
+        assignedPendingNums.add(resolvedNum);
+      }
 
       const hoursOverdue = Math.max(
         0.1,
@@ -1034,7 +1299,9 @@ export function computeTeacherPendingCompletions({
         teacherName: teacherRec?.name || targetEmail,
         status: 'uncompleted_excluded',
         hoursOverdue,
-        isMakeup: Boolean(occ.isMakeup)
+        isMakeup: Boolean(occ.isMakeup),
+        hasWebStartAnchor: Boolean(anchor.webStartDate),
+        webStartDate: effectiveWebStartDate || null
       });
     }
   }
@@ -1110,9 +1377,13 @@ export function computeMonthlyTeacherAttendanceSummary({
   attendanceRows = [],
   teachingAssignments = [],
   teacherEmailFilter = '',
-  reconciliationStatusFilter = 'all'
+  reconciliationStatusFilter = 'all',
+  defaultWebStartDate = ''
 } = {}) {
   const safeNowMs = Number.isFinite(Number(nowMs)) ? Number(nowMs) : Date.now();
+  const asOfVnDate = getVnDateTimeParts(safeNowMs).dateStr;
+  const rawCutover = normalizeYmd(defaultWebStartDate);
+  const defaultCutoverDate = rawCutover && asOfVnDate >= rawCutover ? rawCutover : '';
   const targetMonth = normalizeMonthYyyyMm(month, safeNowMs);
   const [mY, mM] = targetMonth.split('-').map(Number);
   const defaultMonthStart = `${targetMonth}-01`;
@@ -1135,12 +1406,14 @@ export function computeMonthlyTeacherAttendanceSummary({
   } = buildTeacherIndexes(teachers, classes);
   const ownedByEmail = computeTeacherOwnedClassesMap(teachers, classes);
 
-  // Normalize teaching assignments (substitute + trial)
+  // Normalize teaching assignments (substitute + trial + co-teaching native/assistant)
   const parsedAssignments = parseTeachingAssignmentRows(
     Array.isArray(teachingAssignments) ? teachingAssignments : []
   );
   const activeSubBySlot = new Map();
+  const replacedPrimaryKeySet = new Set();
   const trialAssignmentsInRange = [];
+  const coTeachingAssignmentsInRange = [];
   for (const a of parsedAssignments) {
     if (!a || a.status === 'cancelled') continue;
     if (a.type === 'substitute' && (a.status === 'assigned' || a.status === 'completed')) {
@@ -1150,6 +1423,19 @@ export function computeMonthlyTeacherAttendanceSummary({
     } else if (a.type === 'trial') {
       if (a.sessionDate >= rangeStart && a.sessionDate <= rangeEnd) {
         trialAssignmentsInRange.push(a);
+      }
+    } else if (a.type === 'native_teacher' || a.type === 'assistant') {
+      if (
+        a.type === 'native_teacher' &&
+        a.replacesPrimaryCredit === true &&
+        a.status !== 'rejected' &&
+        a.classCode &&
+        a.sessionDate
+      ) {
+        replacedPrimaryKeySet.add(`${normalizeClassCode(a.classCode)}::${a.sessionDate}`);
+      }
+      if (a.sessionDate >= rangeStart && a.sessionDate <= rangeEnd) {
+        coTeachingAssignmentsInRange.push(a);
       }
     }
   }
@@ -1223,15 +1509,36 @@ export function computeMonthlyTeacherAttendanceSummary({
     // 1. Expand confirmed schedule occurrences in [rangeStart, rangeEnd] (for archived classes, preserve matched recorded sessions cleanly)
     if (cfg && cfg.status === 'confirmed' && (!isArchivedClass || hasRangeRecordedSessions)) {
       const occs = enumerateClassOccurrencesInRange(cfg, rangeStart, rangeEnd);
+      const anchor = resolveClassWebStartAnchor(cfg);
+      const effectiveWebStartDate =
+        anchor.webStartDate && defaultCutoverDate
+          ? (anchor.webStartDate >= defaultCutoverDate ? anchor.webStartDate : defaultCutoverDate)
+          : (anchor.webStartDate || defaultCutoverDate);
+      const asOfVnDate = getVnDateTimeParts(safeNowMs).dateStr;
+      const numMap = resolveScheduledSessionNumbersForClass({
+        cfg,
+        clsRow,
+        classSessList,
+        occurrences: occs.filter((o) => !o.isCancelled && (!effectiveWebStartDate || o.date >= effectiveWebStartDate)),
+        asOfDate: asOfVnDate
+      });
       const assignedFallbackNums = new Set();
-      let nextFallbackNum = Math.max(Number(clsRow?.current_lesson || 1), 1);
 
       for (const occ of occs) {
         const matched = matchOccurrenceToSession(occ, sessionsByDate, usedSessionKeys);
         if (isArchivedClass && !matched) {
           continue;
         }
+        // Respect effective webStartDate: skip unconfirmed / non-taught pre-anchor occurrences so pre-web classes don't report bogus missing sessions
+        if (effectiveWebStartDate && occ.date < effectiveWebStartDate) {
+          if (!matched || matched.status !== 'taught') {
+            continue;
+          }
+        }
         const subAssign = activeSubBySlot.get(`${classCode}::${occ.date}`) || null;
+        if (!subAssign && (!matched || matched.status !== 'taught') && replacedPrimaryKeySet.has(`${classCode}::${occ.date}`)) {
+          continue;
+        }
         const attr = subAssign
           ? (() => {
               const subEmail = normalizeEmailLocal(subAssign.assignedTeacherEmail);
@@ -1277,12 +1584,12 @@ export function computeMonthlyTeacherAttendanceSummary({
 
         let resolvedSessionNum = matched ? matched.sessionNum : (subAssign?.sessionNum ?? null);
         if (resolvedSessionNum === null && sessionStatus === 'uncompleted_excluded') {
-          while (occupiedNums.has(nextFallbackNum) || assignedFallbackNums.has(nextFallbackNum)) {
-            nextFallbackNum += 1;
+          const mappedNum = numMap.get(makeOccSlotKey(occ));
+          if (Number.isInteger(mappedNum) && mappedNum >= 1 && !assignedFallbackNums.has(mappedNum)) {
+            resolvedSessionNum = mappedNum;
           }
-          resolvedSessionNum = nextFallbackNum;
-          assignedFallbackNums.add(resolvedSessionNum);
-        } else if (resolvedSessionNum !== null) {
+        }
+        if (resolvedSessionNum !== null) {
           assignedFallbackNums.add(resolvedSessionNum);
         }
 
@@ -1435,6 +1742,78 @@ export function computeMonthlyTeacherAttendanceSummary({
     });
   }
 
+  // 4. Include co-teaching assignments (native_teacher / assistant) inside [rangeStart, rangeEnd]
+  for (const co of coTeachingAssignmentsInRange) {
+    const tEmail = normalizeEmailLocal(co.assignedTeacherEmail);
+    const tRec = tEmail ? allTeachersByEmail.get(tEmail) : null;
+    const tCode = String(tRec?.code || co.assignedTeacherCode || '').trim().toUpperCase();
+    const tName = String(tRec?.name || co.assignedTeacherName || tEmail || 'Chưa phân công').trim();
+    const classSessForCo = sessionsByClass.get(co.classCode) || [];
+    const matchedCoSess =
+      classSessForCo.find(
+        (s) =>
+          (co.sessionNum && Number(s.sessionNum) === Number(co.sessionNum) && (s.proofImageUrl || s.recordingUrl)) ||
+          (co.sessionDate && s.effectiveDate === co.sessionDate && (s.proofImageUrl || s.recordingUrl))
+      ) ||
+      classSessForCo.find(
+        (s) =>
+          (co.sessionNum && Number(s.sessionNum) === Number(co.sessionNum)) ||
+          (co.sessionDate && s.effectiveDate === co.sessionDate)
+      ) ||
+      null;
+    const sessionStatus =
+      co.status === 'completed'
+        ? 'taught'
+        : co.status === 'rejected'
+        ? 'rejected'
+        : 'pending_approval';
+    const isCountedForPayroll = sessionStatus === 'taught';
+    const exclusionReason =
+      sessionStatus === 'pending_approval'
+        ? 'Chờ Quản lý duyệt'
+        : sessionStatus === 'rejected'
+        ? (co.rejectionReason || 'Quản lý từ chối')
+        : '';
+    const roleLabel = co.type === 'native_teacher' ? 'GV bản ngữ' : 'Trợ giảng';
+    const notesParts = [
+      `${roleLabel}${co.replacesPrimaryCredit ? ' (đứng lớp chính)' : ''}`,
+      co.originalTeacherName ? `GV chính: ${co.originalTeacherName}` : '',
+      co.completionNotes || ''
+    ].filter(Boolean);
+
+    allSessionDetails.push({
+      id: `COTEACH-${co.id}`,
+      classCode: co.classCode,
+      className: co.className || `Lớp ${co.classCode}`,
+      teacherCode: tCode,
+      teacherEmail: tEmail,
+      teacherName: tName,
+      sessionNum: co.sessionNum || null,
+      sessionDate: co.sessionDate,
+      startTime: co.startTime || '',
+      endTime: co.endTime || '',
+      sessionType: co.type,
+      sessionStatus,
+      isCountedForPayroll,
+      countedValue: isCountedForPayroll ? 1 : 0,
+      exclusionReason,
+      taughtAt: co.taughtAt || null,
+      taughtByEmail: isCountedForPayroll ? tEmail : '',
+      updatedBy: co.reviewedBy || co.updatedBy || co.createdBy || '',
+      notes: notesParts.join(' · '),
+      proofImageUrl: co.proofImageUrl || matchedCoSess?.proofImageUrl || '',
+      recordingUrl: co.recordingUrl || matchedCoSess?.recordingUrl || '',
+      assignmentId: co.id,
+      originalTeacherEmail: co.originalTeacherEmail || undefined,
+      originalTeacherName: co.originalTeacherName || undefined,
+      replacesPrimaryCredit: Boolean(co.replacesPrimaryCredit),
+      reviewedByName: co.reviewedByName || undefined,
+      reviewedAt: co.reviewedAt || undefined,
+      rejectionReason: co.rejectionReason || undefined,
+      studentAttendanceCount: resolveStudentAttendanceCount(co.classCode, co.sessionNum, co.sessionDate)
+    });
+  }
+
   // Group sessionDetails by teacherEmail (initializing active teachers so 0-session active teachers are represented)
   const makeTeacherRowKey = (email, teacherCode) => {
     const cleanEm = normalizeEmailLocal(email);
@@ -1459,6 +1838,10 @@ export function computeMonthlyTeacherAttendanceSummary({
         scheduledTaughtCount: 0,
         substituteTaughtCount: 0,
         trialTaughtCount: 0,
+        mainTaughtCount: 0,
+        nativeTaughtCount: 0,
+        assistantTaughtCount: 0,
+        pendingApprovalCount: 0,
         completedCountedCount: 0,
         uncompletedExcludedCount: 0,
         postponedExcludedCount: 0,
@@ -1509,27 +1892,37 @@ export function computeMonthlyTeacherAttendanceSummary({
       ? ensureTeacherClassEntry(tKey, det.classCode, det.className)
       : null;
 
-    if (det.sessionType !== 'extra' && det.sessionStatus !== 'postponed_cancelled') {
+    if (det.sessionType !== 'extra' && det.sessionType !== 'native_teacher' && det.sessionType !== 'assistant' && det.sessionStatus !== 'postponed_cancelled') {
       row.scheduledTotalCount += 1;
     }
     if (det.sessionStatus === 'taught') {
       row.completedCountedCount += 1;
       if (clsStat) clsStat.taughtCount += 1;
-      if (det.sessionType === 'extra') {
+      if (det.sessionType === 'native_teacher') {
+        row.nativeTaughtCount += 1;
+      } else if (det.sessionType === 'assistant') {
+        row.assistantTaughtCount += 1;
+      } else if (det.sessionType === 'extra') {
         row.extraTaughtCount += 1;
+        row.mainTaughtCount += 1;
       } else if (det.sessionType === 'substitute') {
         row.substituteTaughtCount += 1;
+        row.mainTaughtCount += 1;
         row.scheduledPastCount += 1;
       } else if (det.sessionType === 'trial') {
         row.trialTaughtCount += 1;
+        row.mainTaughtCount += 1;
         row.scheduledPastCount += 1;
       } else {
         row.scheduledTaughtCount += 1;
+        row.mainTaughtCount += 1;
         row.scheduledPastCount += 1;
       }
       if (det.taughtAt && (!row.lastConfirmedAt || String(det.taughtAt) > String(row.lastConfirmedAt))) {
         row.lastConfirmedAt = det.taughtAt;
       }
+    } else if (det.sessionStatus === 'pending_approval') {
+      row.pendingApprovalCount += 1;
     } else if (det.sessionStatus === 'uncompleted_excluded') {
       row.uncompletedExcludedCount += 1;
       row.scheduledPastCount += 1;
@@ -1593,10 +1986,16 @@ export function computeMonthlyTeacherAttendanceSummary({
       return a.classCode.localeCompare(b.classCode);
     });
 
+  const pendingApprovals = sessionDetails.filter((d) => d.sessionStatus === 'pending_approval');
+
   const kpi = {
     totalTeachers: items.length,
     totalScheduledPastSessions: items.reduce((s, r) => s + r.scheduledPastCount, 0),
     totalCountedSessions: items.reduce((s, r) => s + r.completedCountedCount, 0),
+    totalMainTaught: items.reduce((s, r) => s + (r.mainTaughtCount || 0), 0),
+    totalNativeTaught: items.reduce((s, r) => s + (r.nativeTaughtCount || 0), 0),
+    totalAssistantTaught: items.reduce((s, r) => s + (r.assistantTaughtCount || 0), 0),
+    totalPendingApprovals: pendingApprovals.length,
     totalUncompletedExcluded: items.reduce((s, r) => s + r.uncompletedExcludedCount, 0),
     totalPostponedExcluded: items.reduce((s, r) => s + r.postponedExcludedCount, 0),
     teachersWithMissingConfirmations: items.filter((r) => r.uncompletedExcludedCount > 0).length
@@ -1610,7 +2009,8 @@ export function computeMonthlyTeacherAttendanceSummary({
     generatedAt: new Date(safeNowMs).toISOString(),
     kpi,
     items,
-    sessionDetails
+    sessionDetails,
+    pendingApprovals
   };
 }
 

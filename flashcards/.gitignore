@@ -5,22 +5,25 @@ _extracted/
 .DS_Store
 Thumbs.db
 
-# Explicitly allow flashcard assets, tests, and screenshots to be tracked for GitHub Pages review & CI
+# Track core flashcard runtime assets, scripts, and data
 !assets/
 !assets/**
 !tests/
-!tests/**
-!screenshots/
-!screenshots/**
+!tests/verify-flashcards.mjs
+!tests/ci-browser-e2e.mjs
 !*.webp
 !*.png
 !*.jpg
 !*.jpeg
-!*.mp3
 !*.js
 !*.mjs
 !*.py
 !*.css
 !*.md
 
-!*.webp
+# Explicitly ignore heavy local screenshots, test artifacts, and bulk generated cmn-* audio
+screenshots/
+screenshots/**
+tests/artifacts/
+tests/artifacts/**
+assets/audio/cmn-*.mp3

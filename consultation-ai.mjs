@@ -462,7 +462,7 @@ export async function fetchGeminiWithRelay(env = {}, model, apiKey, payload, opt
   });
 }
 
-async function callGroqProvider(env, { task, redactedData, primaryModel, fallbackModels, allowFallbackModels, timeoutMs, fetchImpl, validationCtx }) {
+async function callGroqProvider(env, { task, lang = 'vi', redactedData, primaryModel, fallbackModels, allowFallbackModels, timeoutMs, fetchImpl, validationCtx }) {
   const apiKey = tidyKey(env?.GROQ_API_KEY);
   if (!apiKey) return { ok: false, reason: 'groq_not_configured' };
   const doFetch = fetchImpl || globalThis.fetch;
@@ -470,14 +470,29 @@ async function callGroqProvider(env, { task, redactedData, primaryModel, fallbac
     ? [...new Set([primaryModel, ...fallbackModels].filter(Boolean))]
     : [primaryModel];
 
-  const rawInstruction = String(task || 'Bạn là trợ lý tư vấn học viện KTN. Trả lời bằng JSON hợp lệ.');
+  const isEn = String(lang || '').toLowerCase() === 'en';
+  const rawInstruction = String(
+    task ||
+      (isEn
+        ? 'You are an admissions advisor for Little Kongzi Academy (KTN). Respond solely with a valid JSON object.'
+        : 'Bạn là trợ lý tư vấn học viện KTN. Trả lời bằng JSON hợp lệ.')
+  );
   const systemInstruction = /\bjson\b/i.test(rawInstruction)
     ? rawInstruction
-    : `${rawInstruction}\nTrả lời duy nhất bằng đối tượng JSON hợp lệ.`;
+    : `${rawInstruction}\n${isEn ? 'Respond solely with a valid JSON object.' : 'Trả lời duy nhất bằng đối tượng JSON hợp lệ.'}`;
   let lastReason = 'groq_error';
 
   for (let i = 0; i < models.length; i += 1) {
     const model = models[i];
+    const enqueueGroqFallbacks = () => {
+      if (!allowFallbackModels && fallbackModels.length && i === 0) {
+        for (const fb of fallbackModels) {
+          if (fb && !models.includes(fb)) models.push(fb);
+        }
+        return true;
+      }
+      return false;
+    };
     try {
       const response = await doFetch(GROQ_CHAT_COMPLETIONS_URL, {
         method: 'POST',
@@ -502,8 +517,7 @@ async function callGroqProvider(env, { task, redactedData, primaryModel, fallbac
         lastReason = `http_${response.status}`;
         const snippet = sanitizeAiError(await response.text().catch(() => ''));
         console.warn(`[Consultation AI] Groq non-OK model=${model} status=${response.status} detail=${snippet}`);
-        if (response.status === 404 && !allowFallbackModels && fallbackModels.length && i === 0) {
-          models.push(...fallbackModels.filter((m) => m !== model));
+        if ((response.status === 404 || response.status === 429 || response.status >= 500) && enqueueGroqFallbacks()) {
           continue;
         }
         return { ok: false, reason: lastReason };
@@ -515,6 +529,7 @@ async function callGroqProvider(env, { task, redactedData, primaryModel, fallbac
         envelope = JSON.parse(rawBody);
       } catch {
         lastReason = 'malformed_json';
+        if (enqueueGroqFallbacks()) continue;
         return { ok: false, reason: lastReason };
       }
 
@@ -523,6 +538,7 @@ async function callGroqProvider(env, { task, redactedData, primaryModel, fallbac
       const valid = validateParsedAiOutput(parsed, validationCtx);
       if (!valid.ok) {
         lastReason = valid.reason || 'guardrail_violation';
+        if (enqueueGroqFallbacks()) continue;
         return { ok: false, reason: lastReason };
       }
 
@@ -539,13 +555,14 @@ async function callGroqProvider(env, { task, redactedData, primaryModel, fallbac
     } catch (err) {
       lastReason = err?.name === 'TimeoutError' || err?.name === 'AbortError' ? 'timeout' : 'network_error';
       console.warn(`[Consultation AI] Groq error model=${model}: ${sanitizeAiError(err)}`);
+      enqueueGroqFallbacks();
     }
   }
 
   return { ok: false, reason: lastReason };
 }
 
-async function callGeminiProvider(env, { task, redactedData, schema, timeoutMs, fetchImpl, geminiRelayFn, validationCtx }) {
+async function callGeminiProvider(env, { task, lang = 'vi', redactedData, schema, timeoutMs, fetchImpl, geminiRelayFn, validationCtx }) {
   const keys = getGeminiKeys(env);
   if (!keys.length) return { ok: false, reason: 'gemini_not_configured' };
 
@@ -554,8 +571,12 @@ async function callGeminiProvider(env, { task, redactedData, schema, timeoutMs, 
   const models = [...new Set([primaryModel, ...fallbackModels].filter(Boolean))];
   const relayFn = typeof geminiRelayFn === 'function' ? geminiRelayFn : fetchGeminiWithRelay;
 
+  const isEn = String(lang || '').toLowerCase() === 'en';
+  const defaultInstruction = isEn
+    ? 'You are an admissions advisor for Little Kongzi Academy (KTN). Reply in clear English.'
+    : 'Bạn là trợ lý tư vấn học viện KTN.';
   const payload = {
-    systemInstruction: { parts: [{ text: String(task || 'Bạn là trợ lý tư vấn học viện KTN.') }] },
+    systemInstruction: { parts: [{ text: String(task || defaultInstruction) }] },
     contents: [{ role: 'user', parts: [{ text: JSON.stringify(redactedData) }] }],
     generationConfig: {
       responseMimeType: 'application/json',
@@ -718,8 +739,11 @@ function inferComplexity(explicitComplexity, prompt, knowledgeSlice) {
 
 export async function orchestrateAiReply(env = {}, options = {}) {
   const startMs = Date.now();
+  const resolvedLang = String(options?.lang || 'vi').toLowerCase() === 'en' ? 'en' : 'vi';
   const {
-    task = 'Tư vấn học viện KTN bằng tiếng Việt từ dữ liệu đã xác minh.',
+    task = resolvedLang === 'en'
+      ? 'Advise Little Kongzi Academy (KTN) families in English using only verified data.'
+      : 'Tư vấn học viện KTN bằng tiếng Việt từ dữ liệu đã xác minh.',
     prompt = '',
     data = {},
     schema = DEFAULT_RESPONSE_SCHEMA,
@@ -794,6 +818,7 @@ export async function orchestrateAiReply(env = {}, options = {}) {
   if (forceProvider === 'groq') {
     const groqRes = await callGroqProvider(env, {
       task,
+      lang: resolvedLang,
       redactedData,
       primaryModel: primaryGroqModel,
       fallbackModels: groqFallbacks,
@@ -830,6 +855,7 @@ export async function orchestrateAiReply(env = {}, options = {}) {
   if (forceProvider === 'gemini') {
     const geminiRes = await callGeminiProvider(env, {
       task,
+      lang: resolvedLang,
       redactedData,
       schema,
       timeoutMs: geminiTimeout,
@@ -870,6 +896,7 @@ export async function orchestrateAiReply(env = {}, options = {}) {
   if (effectiveComplexity !== 'complex' && groqKey) {
     const groqRes = await callGroqProvider(env, {
       task,
+      lang: resolvedLang,
       redactedData,
       primaryModel: primaryGroqModel,
       fallbackModels: groqFallbacks,
@@ -900,6 +927,7 @@ export async function orchestrateAiReply(env = {}, options = {}) {
   if (geminiKeys.length) {
     const geminiRes = await callGeminiProvider(env, {
       task,
+      lang: resolvedLang,
       redactedData,
       schema,
       timeoutMs: geminiTimeout,

@@ -62,17 +62,21 @@ describe('Teacher Portal Redesign UX & Logic Regression Suite', () => {
     vi.restoreAllMocks();
   });
 
-  it('1. Streamlines teacher desktop & mobile navigation to 4 items with Q&A last and without duplicate Profile', () => {
+  it('1. Streamlines teacher desktop & mobile navigation with Games/classroom tools and Q&A last without duplicate Profile', () => {
     const viNav = getRoleNavigation('teacher', 'vi');
     expect(viNav.desktop.map((i) => i.label)).toEqual([
       'Lịch dạy',
       'Lớp học',
+      'Trò chơi',
+      '60 Bộ thủ',
+      'Flashcards',
       'Tin nhắn',
       'Hỏi đáp',
     ]);
     expect(viNav.mobile.map((i) => i.label)).toEqual([
       'Lịch dạy',
       'Lớp học',
+      'Trò chơi',
       'Tin nhắn',
       'Hỏi đáp',
     ]);
@@ -85,12 +89,16 @@ describe('Teacher Portal Redesign UX & Logic Regression Suite', () => {
     expect(enNav.desktop.map((i) => i.label)).toEqual([
       'Schedule',
       'Classes',
+      'Games',
+      '60 Radicals',
+      'Flashcards',
       'Messages',
       'Q&A',
     ]);
     expect(enNav.mobile.map((i) => i.label)).toEqual([
       'Schedule',
       'Classes',
+      'Games',
       'Messages',
       'Q&A',
     ]);

@@ -1,0 +1,274 @@
+{
+  "fps": 30,
+  "tracks": {
+    "web": {
+      "meta": {
+        "id": "web",
+        "title": "Xem Demo Khóa Web Khổng Tử Nhí",
+        "brand": "Học Viện Khổng Tử Nhí",
+        "desktopOutput": "KTN_Xem_Demo_Khoa_Web_May_Tinh.mp4",
+        "mobileOutput": "KTN_Xem_Demo_Khoa_Web_Dien_Thoai.mp4"
+      },
+      "scenes": [
+        {
+          "id": "web_01_intro",
+          "part": "intro",
+          "partLabel": "XEM DEMO · KHÓA WEB",
+          "kind": "hook_web",
+          "badge": "XEM DEMO · KHÓA WEB TỰ HỌC",
+          "headlineTop": "Trải nghiệm Khóa Web",
+          "headlineHighlight": "TỰ HỌC LINH HOẠT · CÓ CÔ KÈM THẬT",
+          "callout": "Video đủ lộ trình · Bài tập chi tiết · Cô giáo chấm sửa trực tiếp · Kho tự luyện vui",
+          "clipKey": "web_video_notes",
+          "spoken": "Mời ba mẹ xem trước trọn bộ trải nghiệm Khóa Web tại Khổng Tử Nhí: con tự học linh hoạt mọi khung giờ với video bài bản, hệ thống bài tập chi tiết, vẫn được cô giáo kèm cặp thật cùng kho tự luyện mỗi ngày.",
+          "subtitle": "Trọn bộ Khóa Web: Video bài bản · Bài tập chi tiết · Cô giáo kèm cặp thật · Kho tự luyện vui."
+        },
+        {
+          "id": "hd_02_web_video",
+          "part": "main",
+          "partLabel": "PHẦN 1 · KHÓA WEB",
+          "kind": "feature",
+          "badge": "PHẦN 1 · KHÓA WEB TỰ HỌC",
+          "headlineTop": "Bài giảng quay sẵn đủ lộ trình",
+          "headlineHighlight": "HỌC MỌI LÚC · TỰ LƯU TIẾN ĐỘ",
+          "callout": "Mầm non Mini · Tiểu học YCT · Thiếu niên & HSK 3.0 · Ghi chú ngay tại phút đang xem",
+          "clipKey": "web_video_notes",
+          "spoken": "Với Khóa Web, con có trọn bộ video bài giảng theo đúng độ tuổi từ mầm non, tiểu học đến chứng chỉ H S K tiêu chuẩn mới. Con xem lại bao nhiêu lần cũng được, hệ thống tự nhớ bài đang học dở và cho ghi chú ngay trên từng phút của video.",
+          "subtitle": "Video đủ lộ trình (Mini · YCT · HSK 3.0), tự lưu bài đang học & ghi chú theo mốc giờ."
+        },
+        {
+          "id": "hd_03_web_exercises",
+          "part": "main",
+          "partLabel": "PHẦN 1 · KHÓA WEB",
+          "kind": "feature",
+          "badge": "PHẦN 1 · KHÓA WEB TỰ HỌC",
+          "headlineTop": "Giáo trình & Bài tập biên soạn kỹ",
+          "headlineHighlight": "LUYỆN TẬP CHI TIẾT · ĐÚNG LỘ TRÌNH CHUẨN",
+          "callout": "Bài tập đi kèm từng bài học · Luyện chắc nghe, đọc, viết theo lộ trình chuẩn",
+          "clipKey": "web_curriculum_exercises",
+          "spoken": "Đi kèm mỗi bài giảng là bộ giáo trình và hệ thống bài tập chi tiết được biên soạn bài bản theo đúng lộ trình chuẩn. Con không chỉ xem qua video, mà được thực hành đầy đủ từng kỹ năng nghe, đọc, làm bài ngay trên màn hình để nắm chắc kiến thức từng bước.",
+          "subtitle": "Giáo trình & hệ thống bài tập chi tiết theo lộ trình chuẩn — luyện chắc từng kỹ năng sau mỗi bài."
+        },
+        {
+          "id": "hd_04_web_coaching",
+          "part": "main",
+          "partLabel": "PHẦN 1 · KHÓA WEB",
+          "kind": "coaching",
+          "badge": "PHẦN 1 · KHÓA WEB TỰ HỌC",
+          "headlineTop": "Học video quay sẵn",
+          "headlineHighlight": "NHƯNG ĐƯỢC CÔ GIÁO KÈM CẶP THẬT",
+          "callout": "Cô giáo trực tiếp chấm bài, sửa lỗi phát âm, nhận xét riêng & giải đáp từng thắc mắc",
+          "clipKey": "web_teacher_coaching",
+          "spoken": "Điểm khác biệt lớn nhất của Khóa Web tại Khổng Tử Nhí: dù con học qua video quay sẵn, con vẫn được cô giáo kèm cặp thật. Học xong mỗi bài, con gửi bài viết hoặc bản thu âm đọc bài để cô trực tiếp chấm điểm, sửa lỗi, nhận xét riêng và giải đáp ngay dưới bài giảng.",
+          "subtitle": "Học video quay sẵn nhưng được cô giáo kèm cặp thật: chấm bài, sửa lỗi & giải đáp trực tiếp."
+        },
+        {
+          "id": "hd_09_flashcards",
+          "part": "practice",
+          "partLabel": "PHẦN 2 · TỰ LUYỆN",
+          "kind": "flashcards",
+          "badge": "PHẦN 2 · KHO TỰ LUYỆN KÈM THEO",
+          "headlineTop": "605 Thẻ từ vựng sinh động",
+          "headlineHighlight": "LẬT THẺ NGHE ĐỌC · TẬP VIẾT TỪNG NÉT",
+          "callout": "Tranh vẽ màu sắc cho bé · Tự nhắc ôn lại từ sắp quên · Tập viết đúng thứ tự nét chữ Hán",
+          "clipKey": "flashcards_write",
+          "spoken": "Dù chọn Khóa Web hay Lớp Zoom, con đều có trọn bộ sáu trăm lẻ năm thẻ từ vựng nhiều màu sắc: chạm lật nghe giọng đọc chuẩn, tự nhắc ôn lại những từ con sắp quên và tập tô đúng từng nét chữ Hán ngay trên màn hình.",
+          "subtitle": "605 thẻ từ vựng hình màu · Nghe giọng đọc chuẩn · Nhắc ôn thông minh & tập viết từng nét."
+        },
+        {
+          "id": "hd_10_radicals",
+          "part": "practice",
+          "partLabel": "PHẦN 2 · TỰ LUYỆN",
+          "kind": "radicals",
+          "badge": "PHẦN 2 · KHO TỰ LUYỆN KÈM THEO",
+          "headlineTop": "Kho 214 Bộ thủ trực quan",
+          "headlineHighlight": "NHÌN TRANH HIỂU CHỮ · GHÉP NÉT TẠO TỪ",
+          "callout": "Tranh tượng hình hóa chữ Hán · Tô màu từng bộ thủ · Phòng ghép chữ & Thám tử Bộ thủ",
+          "clipKey": "radicals_combine",
+          "spoken": "Đặc biệt nhất là kho hai trăm mười bốn bộ thủ giúp con hiểu gốc chữ thay vì học vẹt: hình vẽ biến hóa thành chữ Hán, tô màu rõ từng mảnh ghép, cho con tự tay ghép hai bộ thủ tạo chữ mới và chơi Thám tử Bộ thủ.",
+          "subtitle": "214 bộ thủ: tranh tượng hình hóa chữ Hán, tô màu phân tách, ghép chữ & Thám tử Bộ thủ."
+        },
+        {
+          "id": "hd_11_games",
+          "part": "practice",
+          "partLabel": "PHẦN 2 · TỰ LUYỆN",
+          "kind": "games",
+          "badge": "PHẦN 2 · KHO TỰ LUYỆN KÈM THEO",
+          "headlineTop": "Đấu trường trò chơi tiếng Trung",
+          "headlineHighlight": "4 TRÒ CHƠI VUI · ĐẤU GHÉP CHỮ HAI NGƯỜI",
+          "callout": "Lật thẻ trí nhớ · Chớp nhoáng 60s · Bắn bóng bay · Bắn Zombie có gấu trúc cổ vũ",
+          "clipKey": "games_pvp",
+          "spoken": "Mỗi tối chỉ cần mười phút vào Đấu trường trò chơi là con tự giác ngồi ôn bài: từ Lật thẻ trí nhớ, Chớp nhoáng sáu mươi giây, Bắn bóng bay, Bắn Zombie có bạn gấu trúc cổ vũ, đến Đấu ghép chữ hai người cực kỳ hào hứng.",
+          "subtitle": "4 trò chơi ôn từ (Lật thẻ · Chớp nhoáng · Bóng bay · Bắn Zombie) & Đấu ghép chữ 2 người."
+        },
+        {
+          "id": "hd_12_leaderboard",
+          "part": "practice",
+          "partLabel": "PHẦN 2 · TỰ LUYỆN",
+          "kind": "leaderboard",
+          "badge": "PHẦN 2 · KHO TỰ LUYỆN KÈM THEO",
+          "headlineTop": "Thi đua cùng bạn bè",
+          "headlineHighlight": "BẢNG XẾP HẠNG TUẦN · TRANH CÚP LỚP",
+          "callout": "Mỗi lượt ôn bài đều cộng điểm tạo hứng thú tự học lâu dài",
+          "clipKey": "leaderboard",
+          "spoken": "Mỗi lần con ôn thẻ hay thắng trận đều tích điểm đưa tên lên Bảng Xếp Hạng tuần, tháng và cùng các bạn trong lớp tranh Cúp Lớp, giúp con duy trì niềm vui học tiếng Trung đều đặn.",
+          "subtitle": "Tích điểm sau mỗi lượt chơi lên Bảng Xếp Hạng tuần, tháng & thi đua Cúp Lớp."
+        },
+        {
+          "id": "web_09_outro",
+          "part": "outro",
+          "partLabel": "SẴN SÀNG CÙNG KHÓA WEB",
+          "kind": "outro_web",
+          "badge": "SẴN SÀNG CÙNG KHÓA WEB",
+          "headlineTop": "Học linh hoạt tại nhà",
+          "headlineHighlight": "VẪN ĐƯỢC CÔ GIÁO KÈM CẶP SÁT SAO",
+          "callout": "Trải nghiệm Khóa Web bài bản — hoặc bấm chuyển sang xem thêm Lớp Zoom ở phía trên",
+          "clipKey": "web_video_notes",
+          "spoken": "Với Khóa Web, con chủ động giờ học tại nhà mà vẫn có lộ trình chuẩn, cô giáo chấm sửa tận tâm và kho trò chơi luyện từ cực vui. Mời ba mẹ bấm Đăng ký học thử không đồng hoặc nhắn tư vấn ngay bên dưới để được hướng dẫn chọn đúng lộ trình cho con nhé!",
+          "subtitle": "Bấm Đăng ký học thử 0đ hoặc Nhắn tư vấn ngay bên dưới để chọn đúng lộ trình Khóa Web cho con!"
+        }
+      ]
+    },
+    "zoom": {
+      "meta": {
+        "id": "zoom",
+        "title": "Xem Demo Lớp Zoom Khổng Tử Nhí",
+        "brand": "Học Viện Khổng Tử Nhí",
+        "desktopOutput": "KTN_Xem_Demo_Lop_Zoom_May_Tinh.mp4",
+        "mobileOutput": "KTN_Xem_Demo_Lop_Zoom_Dien_Thoai.mp4"
+      },
+      "scenes": [
+        {
+          "id": "zoom_01_intro",
+          "part": "intro",
+          "partLabel": "XEM DEMO · LỚP ZOOM",
+          "kind": "hook_zoom",
+          "badge": "XEM DEMO · KHÓA LỚP ZOOM",
+          "headlineTop": "Trải nghiệm Lớp Zoom",
+          "headlineHighlight": "KÈM CẶP NHƯ LỚP TRỰC TIẾP · SỔ LIÊN LẠC SÁT SAO",
+          "callout": "Sĩ số nhỏ 4–8 bé hoặc 1 kèm 1 · Sổ liên lạc & nhóm lớp tập trung · Đủ 4 nhóm thông báo · Kho tự luyện",
+          "clipKey": "schedule_zoom",
+          "spoken": "Mời ba mẹ xem trước trọn bộ trải nghiệm Lớp Zoom tại Khổng Tử Nhí: cô giáo kèm cặp sát sao không khác gì lớp học trực tiếp, có sổ liên lạc theo dõi chất lượng học tập, nhóm lớp tập trung và trọn bộ kho tự luyện mỗi ngày.",
+          "subtitle": "Trọn bộ Lớp Zoom: Kèm cặp như lớp trực tiếp · Sổ liên lạc · Nhóm lớp tập trung · Kho tự luyện."
+        },
+        {
+          "id": "hd_05_zoom_quality",
+          "part": "main",
+          "partLabel": "PHẦN 1 · LỚP ZOOM",
+          "kind": "zoom_live",
+          "badge": "PHẦN 1 · KHÓA LỚP ZOOM TRỰC TIẾP",
+          "headlineTop": "Lớp Zoom kèm cặp sát sao",
+          "headlineHighlight": "CHẤT LƯỢNG NHƯ LỚP HỌC TRỰC TIẾP",
+          "callout": "Sĩ số nhỏ 4–8 bé hoặc 1 kèm 1 · Sửa phát âm trực tiếp · Tối ưu để con vào lớp dễ dàng",
+          "clipKey": "schedule_zoom",
+          "spoken": "Với Lớp Zoom sĩ số nhỏ hoặc một kèm một, chất lượng kèm cặp không khác gì lớp học trực tiếp. Cô giáo quan sát khẩu hình, sửa từng âm điệu và tương tác liên tục với từng con trong suốt buổi. Lịch học tuần cũng được tối ưu gọn gàng để con tự vào lớp dễ dàng chỉ với một chạm.",
+          "subtitle": "Kèm cặp lớp Zoom sát sao như lớp trực tiếp · Lịch học tối ưu để con vào lớp dễ dàng."
+        },
+        {
+          "id": "hd_06_zoom_quality_check",
+          "part": "main",
+          "partLabel": "PHẦN 1 · LỚP ZOOM",
+          "kind": "feature",
+          "badge": "PHẦN 1 · KHÓA LỚP ZOOM TRỰC TIẾP",
+          "headlineTop": "Sổ liên lạc điện tử",
+          "headlineHighlight": "KIỂM TRA CHẤT LƯỢNG HỌC TẬP & BÀI TẬP",
+          "callout": "Theo dõi đầy đủ tình hình tham gia buổi học, hoàn thành bài tập & nhận xét của cô",
+          "clipKey": "zoom_quality_classbook",
+          "spoken": "Song hành với lớp học là hệ thống kiểm tra chất lượng tham gia học tập và bài tập của con. Ba mẹ bận rộn vẫn nắm rõ con có tham gia đầy đủ từng buổi không, bài tập nào chưa làm hay cần sửa lại, kèm điểm số và đánh giá chi tiết từ cô giáo.",
+          "subtitle": "Hệ thống kiểm tra chất lượng tham gia học tập & bài tập: chuyên cần, bài cần sửa và đánh giá của cô."
+        },
+        {
+          "id": "hd_07_zoom_chat",
+          "part": "main",
+          "partLabel": "PHẦN 1 · LỚP ZOOM",
+          "kind": "feature",
+          "badge": "PHẦN 1 · KHÓA LỚP ZOOM TRỰC TIẾP",
+          "headlineTop": "Nhóm trò chuyện lớp tập trung",
+          "headlineHighlight": "KHÔNG PHÂN TÂM NHƯ FACEBOOK HAY ZALO",
+          "callout": "Không gian trao đổi riêng chỉ dành cho việc học · Lịch học & dặn dò ghim cố định không trôi tin",
+          "clipKey": "zoom_focused_chat",
+          "spoken": "Mỗi lớp có một nhóm trò chuyện học tập riêng, giúp ba mẹ và con trao đổi tập trung cùng cô giáo mà không bị phân tâm hay trôi tin giữa hàng loạt nhóm trên Facebook hay Zalo. Lịch học và dặn dò tuần luôn ghim gọn ngay trên đầu, cần hỏi bài chỉ việc gửi ảnh vở hay thu âm ngay trong lớp.",
+          "subtitle": "Nhóm lớp riêng tập trung, không phân tâm như Facebook/Zalo · Ghim lịch học & dặn dò không trôi tin."
+        },
+        {
+          "id": "hd_08_notifications",
+          "part": "main",
+          "partLabel": "PHẦN 1 · LỚP ZOOM",
+          "kind": "notifications_4",
+          "badge": "PHẦN 1 · KHÓA LỚP ZOOM TRỰC TIẾP",
+          "headlineTop": "Hệ thống thông báo tự động",
+          "headlineHighlight": "NHẮC ĐỦ 4 NHÓM VIỆC QUAN TRỌNG",
+          "callout": "Nhắc lịch học · Bài tập & điểm chấm · Tin nhắn & hỏi đáp · Học vụ & học phí",
+          "clipKey": "notifications_4types",
+          "spoken": "Cài gọn trên máy tính hay điện thoại, hệ thống sẽ tự gửi đầy đủ bốn nhóm thông báo quan trọng: nhắc giờ vào lớp trước ba mươi phút và báo đổi lịch; báo khi cô giao bài mới, nhắc hạn nộp và báo điểm cô vừa chấm; báo tin nhắn lớp cùng câu trả lời của cô; và nhắc lịch đóng học phí rõ ràng, minh bạch.",
+          "subtitle": "Đủ 4 nhóm thông báo: Lịch học (trước 30p) · Bài tập & điểm chấm · Tin nhắn/Hỏi đáp · Học vụ & học phí."
+        },
+        {
+          "id": "hd_09_flashcards",
+          "part": "practice",
+          "partLabel": "PHẦN 2 · TỰ LUYỆN",
+          "kind": "flashcards",
+          "badge": "PHẦN 2 · KHO TỰ LUYỆN KÈM THEO",
+          "headlineTop": "605 Thẻ từ vựng sinh động",
+          "headlineHighlight": "LẬT THẺ NGHE ĐỌC · TẬP VIẾT TỪNG NÉT",
+          "callout": "Tranh vẽ màu sắc cho bé · Tự nhắc ôn lại từ sắp quên · Tập viết đúng thứ tự nét chữ Hán",
+          "clipKey": "flashcards_write",
+          "spoken": "Dù chọn Khóa Web hay Lớp Zoom, con đều có trọn bộ sáu trăm lẻ năm thẻ từ vựng nhiều màu sắc: chạm lật nghe giọng đọc chuẩn, tự nhắc ôn lại những từ con sắp quên và tập tô đúng từng nét chữ Hán ngay trên màn hình.",
+          "subtitle": "605 thẻ từ vựng hình màu · Nghe giọng đọc chuẩn · Nhắc ôn thông minh & tập viết từng nét."
+        },
+        {
+          "id": "hd_10_radicals",
+          "part": "practice",
+          "partLabel": "PHẦN 2 · TỰ LUYỆN",
+          "kind": "radicals",
+          "badge": "PHẦN 2 · KHO TỰ LUYỆN KÈM THEO",
+          "headlineTop": "Kho 214 Bộ thủ trực quan",
+          "headlineHighlight": "NHÌN TRANH HIỂU CHỮ · GHÉP NÉT TẠO TỪ",
+          "callout": "Tranh tượng hình hóa chữ Hán · Tô màu từng bộ thủ · Phòng ghép chữ & Thám tử Bộ thủ",
+          "clipKey": "radicals_combine",
+          "spoken": "Đặc biệt nhất là kho hai trăm mười bốn bộ thủ giúp con hiểu gốc chữ thay vì học vẹt: hình vẽ biến hóa thành chữ Hán, tô màu rõ từng mảnh ghép, cho con tự tay ghép hai bộ thủ tạo chữ mới và chơi Thám tử Bộ thủ.",
+          "subtitle": "214 bộ thủ: tranh tượng hình hóa chữ Hán, tô màu phân tách, ghép chữ & Thám tử Bộ thủ."
+        },
+        {
+          "id": "hd_11_games",
+          "part": "practice",
+          "partLabel": "PHẦN 2 · TỰ LUYỆN",
+          "kind": "games",
+          "badge": "PHẦN 2 · KHO TỰ LUYỆN KÈM THEO",
+          "headlineTop": "Đấu trường trò chơi tiếng Trung",
+          "headlineHighlight": "4 TRÒ CHƠI VUI · ĐẤU GHÉP CHỮ HAI NGƯỜI",
+          "callout": "Lật thẻ trí nhớ · Chớp nhoáng 60s · Bắn bóng bay · Bắn Zombie có gấu trúc cổ vũ",
+          "clipKey": "games_pvp",
+          "spoken": "Mỗi tối chỉ cần mười phút vào Đấu trường trò chơi là con tự giác ngồi ôn bài: từ Lật thẻ trí nhớ, Chớp nhoáng sáu mươi giây, Bắn bóng bay, Bắn Zombie có bạn gấu trúc cổ vũ, đến Đấu ghép chữ hai người cực kỳ hào hứng.",
+          "subtitle": "4 trò chơi ôn từ (Lật thẻ · Chớp nhoáng · Bóng bay · Bắn Zombie) & Đấu ghép chữ 2 người."
+        },
+        {
+          "id": "hd_12_leaderboard",
+          "part": "practice",
+          "partLabel": "PHẦN 2 · TỰ LUYỆN",
+          "kind": "leaderboard",
+          "badge": "PHẦN 2 · KHO TỰ LUYỆN KÈM THEO",
+          "headlineTop": "Thi đua cùng bạn bè",
+          "headlineHighlight": "BẢNG XẾP HẠNG TUẦN · TRANH CÚP LỚP",
+          "callout": "Mỗi lượt ôn bài đều cộng điểm tạo hứng thú tự học lâu dài",
+          "clipKey": "leaderboard",
+          "spoken": "Mỗi lần con ôn thẻ hay thắng trận đều tích điểm đưa tên lên Bảng Xếp Hạng tuần, tháng và cùng các bạn trong lớp tranh Cúp Lớp, giúp con duy trì niềm vui học tiếng Trung đều đặn.",
+          "subtitle": "Tích điểm sau mỗi lượt chơi lên Bảng Xếp Hạng tuần, tháng & thi đua Cúp Lớp."
+        },
+        {
+          "id": "zoom_10_outro",
+          "part": "outro",
+          "partLabel": "SẴN SÀNG CÙNG LỚP ZOOM",
+          "kind": "outro_zoom",
+          "badge": "SẴN SÀNG CÙNG LỚP ZOOM",
+          "headlineTop": "Kèm cặp sát sao từng buổi",
+          "headlineHighlight": "TẶNG 1 BUỔI HỌC THỬ 0Đ CÙNG CÔ",
+          "callout": "Trải nghiệm thực tế lớp sĩ số nhỏ hoặc 1 kèm 1 trước khi chính thức đăng ký",
+          "clipKey": "schedule_zoom",
+          "spoken": "Với Lớp Zoom tại Khổng Tử Nhí, con được cô giáo sửa phát âm trực tiếp từng buổi, ba mẹ theo sát tiến độ mỗi ngày qua sổ liên lạc và nhóm lớp riêng. Mời ba mẹ bấm Đăng ký học thử không đồng hoặc nhắn tư vấn ngay bên dưới để xếp lịch học thử miễn phí cùng cô nhé!",
+          "subtitle": "Bấm Đăng ký học thử 0đ hoặc Nhắn tư vấn ngay bên dưới để xếp lịch học thử miễn phí cùng cô!"
+        }
+      ]
+    }
+  }
+}

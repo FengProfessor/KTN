@@ -6,6 +6,12 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import { TeacherCompletionAlertBanner } from '@/features/teacher/components/TeacherCompletionAlertBanner';
 import { TeacherHome } from '@/features/teacher/components/TeacherHome';
 import { TeacherClassSheet } from '@/features/teacher/components/TeacherClassSheet';
+import { ClassScheduleModal } from '@/features/classrooms/components/ClassScheduleModal';
+import { SessionCoTeacherModal } from '@/features/teacher/components/SessionCoTeacherModal';
+import { TeacherCompletionProofModal } from '@/features/teacher/components/TeacherCompletionProofModal';
+import { WebStartAnchorModal } from '@/features/teacher/components/WebStartAnchorModal';
+import { TeacherMonthlyAttendancePanel } from '@/features/admin/components/TeacherMonthlyAttendancePanel';
+import { GameHub } from '@/features/games/components/GameHub';
 import { NotificationCenter } from '@/features/notifications/components/NotificationCenter';
 import {
   classifyCalendarBlockState,
@@ -13,6 +19,7 @@ import {
   getVnWeekDays,
 } from '@/features/teacher/utils/scheduleCalendarUtils';
 import { translateNotificationItem } from '@/i18n';
+import { getHoChiMinhCalendarDateString } from '@/lib/utils';
 import { ktnApi } from '@/services/api/ktnApiClient';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useUiStore } from '@/stores/useUiStore';
@@ -533,12 +540,17 @@ describe('M2 Teacher Completion Warnings & 1-Click Completion UX', () => {
       />
     );
 
-    const bar = await screen.findByTestId('sheet-session-completion-bar');
+    // Yellow bar is completely removed by default; clicking Buổi 6 opens the on-demand session action modal
+    await screen.findByTestId('sheet-select-session-btn-6');
+    expect(screen.queryByTestId('sheet-session-completion-bar')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('sheet-recording-bar')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('sheet-select-session-btn-6'));
+
+    const bar = await screen.findByTestId('sheet-session-action-modal');
     expect(screen.queryByTestId('teacher-completion-alert-banner')).not.toBeInTheDocument();
     expect(bar).toHaveTextContent('Buổi 6');
     expect(bar).toHaveTextContent('27/11/2026');
     expect(bar).toHaveTextContent('Chưa chấm công');
-    expect(bar).toHaveTextContent('Chỉ buổi bấm Đã dạy mới tính công.');
 
     vi.spyOn(ktnApi, 'uploadSessionProofImage').mockResolvedValue({
       proofImageUrl: '/api/ktn/local-media?key=proof-sheet.png',
@@ -932,5 +944,974 @@ describe('M2 Teacher Completion Warnings & 1-Click Completion UX', () => {
         })
       );
     });
+  });
+
+  it('9. TeacherCompletionAlertBanner supports collapse toggle and 1-tap Đặt mốc nhận web modal', async () => {
+    vi.spyOn(ktnApi, 'getTeacherPendingCompletions').mockResolvedValue({
+      ok: true,
+      teacherEmail: 'linh.lam@khongtunhi.com',
+      asOfDate: '2026-12-11',
+      month: '2026-12',
+      isNearMonthEnd: false,
+      cutoffNotice: null,
+      pendingCount: 1,
+      items: [
+        {
+          classCode: 'LO2-N14',
+          className: 'Lớp LO2-N14',
+          sessionNum: 23,
+          sessionDate: '2026-11-30',
+          startTime: '20:00',
+          endTime: '21:30',
+          endEpochMs: Date.parse('2026-11-30T14:30:00Z'),
+          teacherEmail: 'linh.lam@khongtunhi.com',
+          teacherName: 'Cô Lâm Mỹ Linh',
+          status: 'uncompleted_excluded',
+          hoursOverdue: 48,
+          hasWebStartAnchor: false,
+          webStartDate: null,
+        },
+        {
+          classCode: 'LO2-N14',
+          className: 'Lớp LO2-N14',
+          sessionNum: 24,
+          sessionDate: '2026-12-03',
+          startTime: '20:00',
+          endTime: '21:30',
+          endEpochMs: Date.parse('2026-12-03T14:30:00Z'),
+          teacherEmail: 'linh.lam@khongtunhi.com',
+          teacherName: 'Cô Lâm Mỹ Linh',
+          status: 'uncompleted_excluded',
+          hoursOverdue: 24,
+          hasWebStartAnchor: false,
+          webStartDate: null,
+        },
+      ],
+    });
+    const anchorSpy = vi.spyOn(ktnApi, 'recordTeacherSessionAction').mockResolvedValue({
+      ok: true,
+      classCode: 'LO2-N14',
+      action: 'set_web_start_anchor',
+      sessionNum: 23,
+      currentLesson: 23,
+      webStartDate: '2026-12-11',
+      webStartSessionNum: 23,
+    });
+
+    renderWithApp(<TeacherCompletionAlertBanner />);
+
+    const itemRow = await screen.findByTestId('pending-completion-item-LO2-N14-2026-11-30');
+    expect(itemRow).toBeInTheDocument();
+    // Deduplicated anchor button: 2 rows of LO2-N14 -> only 1 pending-set-web-anchor-LO2-N14 button
+    expect(screen.getAllByTestId('pending-set-web-anchor-LO2-N14')).toHaveLength(1);
+
+    // Collapse & expand
+    fireEvent.click(screen.getByTestId('pending-banner-collapse-btn'));
+    expect(screen.queryByTestId('pending-completion-item-LO2-N14-2026-11-30')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('pending-banner-collapse-btn'));
+    expect(await screen.findByTestId('pending-completion-item-LO2-N14-2026-11-30')).toBeInTheDocument();
+
+    // 1-tap Đặt mốc nhận web
+    fireEvent.click(screen.getByTestId('pending-set-web-anchor-LO2-N14'));
+    expect(await screen.findByTestId('web-start-anchor-modal')).toBeInTheDocument();
+    fireEvent.change(screen.getByTestId('web-start-session-input'), { target: { value: '23' } });
+    fireEvent.change(screen.getByTestId('web-start-date-input'), { target: { value: '2026-12-11' } });
+    fireEvent.click(screen.getByTestId('web-start-anchor-submit-btn'));
+
+    await waitFor(() => {
+      expect(anchorSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          classCode: 'LO2-N14',
+          sessionNum: 23,
+          action: 'set_web_start_anchor',
+          webStartDate: '2026-12-11',
+        })
+      );
+    });
+  });
+
+  it('10. TeacherClassSheet shows session dates on column headers and supports Sửa ngày / buổi, Hủy chấm công & Xóa cột thừa', async () => {
+    const todayStr = getHoChiMinhCalendarDateString();
+    vi.spyOn(ktnApi, 'getTeacherClassSheet').mockResolvedValue({
+      ok: true,
+      classCode: 'HSK-N27',
+      classInfo: {
+        id: 'HSK-N27',
+        name: 'CT HSK4 T5-T7',
+        teacher_code: 'GV-01',
+        teacher_name: 'Cô Linh',
+        schedule: 'Thứ 5 & Thứ 7 — 20:00–21:30',
+        total_lessons: 40,
+        current_lesson: 32,
+        active: true,
+      },
+      students: [
+        {
+          code: 'HV-1',
+          email: 'vy@example.com',
+          name: 'Bùi Thị Phương Vy',
+          class_code: 'HSK-N27',
+          has_live_class: true,
+          has_online_courses: false,
+          online_courses: [],
+          studentCase: 'sll_only',
+        },
+      ],
+      sessions: [
+        {
+          id: 'HSK-N27-B32',
+          classCode: 'HSK-N27',
+          session_num: 32,
+          sessionNum: 32,
+          title: 'Buổi 32',
+          session_title: 'Buổi 32',
+          session_date: todayStr,
+          status: 'taught',
+          exercises: [],
+        },
+      ],
+      attendance: [],
+      homeworks: [],
+    });
+    vi.spyOn(ktnApi, 'getTeacherPendingCompletions').mockResolvedValue({
+      ok: true,
+      teacherEmail: 'linh.lam@khongtunhi.com',
+      asOfDate: todayStr,
+      month: todayStr.slice(0, 7),
+      isNearMonthEnd: false,
+      cutoffNotice: null,
+      pendingCount: 0,
+      items: [],
+    });
+    const actionSpy = vi.spyOn(ktnApi, 'recordTeacherSessionAction').mockResolvedValue({
+      ok: true,
+      classCode: 'HSK-N27',
+      action: 'update_session',
+      sessionNum: 32,
+      currentLesson: 32,
+    });
+
+    renderWithApp(
+      <TeacherClassSheet
+        classCode="HSK-N27"
+        focusSessionNum={32}
+        onOpenAssignPopup={vi.fn()}
+        onOpenGradingPopup={vi.fn()}
+        onRequestCourse={vi.fn()}
+      />
+    );
+
+    // Date displayed on Buổi 32 header
+    expect(await screen.findByTestId('sheet-session-date-32')).toBeInTheDocument();
+    expect(screen.getByTestId('sheet-edit-schedule-btn')).toBeInTheDocument();
+
+    // Open column session modal on Buổi 32 -> Edit date/number inline
+    fireEvent.click(screen.getByTestId('sheet-select-session-btn-32'));
+    fireEvent.click(await screen.findByTestId('sheet-edit-session-toggle-btn'));
+    expect(screen.getByTestId('sheet-edit-session-form')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('sheet-edit-session-save-btn'));
+    await waitFor(() => {
+      expect(actionSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          classCode: 'HSK-N27',
+          sessionNum: 32,
+          action: 'update_session',
+        })
+      );
+    });
+
+    // Unconfirm
+    fireEvent.click(screen.getByTestId('sheet-unconfirm-session-btn'));
+    fireEvent.click(await screen.findByTestId('sheet-confirm-unconfirm-btn'));
+    await waitFor(() => {
+      expect(actionSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          classCode: 'HSK-N27',
+          sessionNum: 32,
+          action: 'unconfirm',
+        })
+      );
+    });
+
+    // Delete empty column
+    fireEvent.click(screen.getByTestId('sheet-delete-session-btn'));
+    fireEvent.click(await screen.findByTestId('sheet-confirm-delete-btn'));
+    await waitFor(() => {
+      expect(actionSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          classCode: 'HSK-N27',
+          sessionNum: 32,
+          action: 'delete_session',
+        })
+      );
+    });
+  });
+
+  it('11. TeacherHome renders Công tháng này pill & read-only drawer, Đổi ngày/giờ buổi này, and Thêm / Sửa lịch', async () => {
+    const todayStr = getHoChiMinhCalendarDateString();
+    const weekDays = getVnWeekDays(0);
+    const thu = weekDays[3].dateStr;
+    vi.spyOn(ktnApi, 'getClasses').mockResolvedValue([
+      {
+        id: 'YCT2-04',
+        name: 'Lớp YCT 2 - 04',
+        teacher_code: 'GV-01',
+        teacher_email: 'linh.lam@khongtunhi.com',
+        teacher_name: 'Cô Lâm Mỹ Linh',
+        schedule: 'Thứ 5 — 19:00–20:30',
+        total_lessons: 30,
+        current_lesson: 5,
+        active: true,
+        scheduleStatus: 'confirmed',
+        scheduleConfig: {
+          classCode: 'YCT2-04',
+          status: 'confirmed',
+          daysOfWeek: [4],
+          startTime: '19:00',
+          endTime: '20:30',
+          timezone: 'Asia/Ho_Chi_Minh',
+          effectiveFrom: '2026-01-01',
+          effectiveUntil: null,
+          mode: 'weekly',
+          customSessions: [],
+          exceptions: [],
+        },
+      },
+    ]);
+    vi.spyOn(ktnApi, 'getClassSessions').mockResolvedValue([]);
+    vi.spyOn(ktnApi, 'getHomeworks').mockResolvedValue([]);
+    vi.spyOn(ktnApi, 'getTeacherPendingCompletions').mockResolvedValue({
+      ok: true,
+      teacherEmail: 'linh.lam@khongtunhi.com',
+      asOfDate: todayStr,
+      month: todayStr.slice(0, 7),
+      isNearMonthEnd: false,
+      cutoffNotice: null,
+      pendingCount: 0,
+      items: [],
+    });
+    vi.spyOn(ktnApi, 'getTeacherMonthlyAttendanceSummary').mockResolvedValue({
+      ok: true,
+      month: todayStr.slice(0, 7),
+      generatedAt: new Date().toISOString(),
+      kpi: {
+        totalTeachers: 1,
+        totalScheduledPastSessions: 3,
+        totalCountedSessions: 3,
+        totalUncompletedExcluded: 0,
+        totalPostponedExcluded: 0,
+        teachersWithMissingConfirmations: 0,
+      },
+      items: [
+        {
+          teacherCode: 'GV-01',
+          teacherEmail: 'linh.lam@khongtunhi.com',
+          teacherName: 'Cô Lâm Mỹ Linh',
+          assignedClasses: ['YCT2-04'],
+          scheduledTotalCount: 8,
+          scheduledPastCount: 3,
+          upcomingScheduledCount: 5,
+          completedCountedCount: 3,
+          uncompletedExcludedCount: 0,
+          postponedExcludedCount: 0,
+          extraTaughtCount: 0,
+          reconciliationStatus: 'complete',
+          reconciliationLabel: 'Đã đủ',
+          lastConfirmedAt: null,
+        },
+      ],
+      sessionDetails: [
+        {
+          id: 'det-1',
+          classCode: 'YCT2-04',
+          className: 'Lớp YCT 2 - 04',
+          teacherCode: 'GV-01',
+          teacherEmail: 'linh.lam@khongtunhi.com',
+          teacherName: 'Cô Lâm Mỹ Linh',
+          sessionNum: 4,
+          sessionDate: todayStr,
+          startTime: '19:00',
+          endTime: '20:30',
+          sessionType: 'scheduled',
+          sessionStatus: 'taught',
+          isCountedForPayroll: true,
+          countedValue: 1,
+          exclusionReason: '',
+          taughtAt: new Date().toISOString(),
+          taughtByEmail: 'linh.lam@khongtunhi.com',
+          updatedBy: 'linh.lam@khongtunhi.com',
+          notes: '',
+        },
+      ],
+    });
+    const saveSchedSpy = vi.spyOn(ktnApi, 'saveClassSchedule').mockResolvedValue({
+      ok: true,
+      classCode: 'YCT2-04',
+      scheduleStatus: 'confirmed',
+      officialScheduleText: 'Thứ 5 19:00–20:30',
+      scheduleConfig: {
+        classCode: 'YCT2-04',
+        daysOfWeek: [4],
+        startTime: '19:00',
+        endTime: '20:30',
+        timezone: 'Asia/Ho_Chi_Minh',
+        effectiveFrom: '2026-01-01',
+        effectiveUntil: null,
+        mode: 'weekly',
+        customSessions: [],
+        exceptions: [],
+        status: 'confirmed',
+      },
+      upcomingSessions: [],
+      nextSession: null,
+      message: 'OK',
+    });
+
+    renderWithApp(<TeacherHome />);
+
+    // Công tháng này pill opens read-only drawer
+    const payrollPill = await screen.findByTestId('teacher-monthly-payroll-pill');
+    await waitFor(() => expect(payrollPill).toHaveTextContent('3'));
+    fireEvent.click(payrollPill);
+    expect(await screen.findByTestId('teacher-monthly-payroll-drawer')).toBeInTheDocument();
+    expect(screen.getByTestId(`payroll-drawer-row-YCT2-04-${todayStr}`)).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('teacher-monthly-payroll-backdrop'));
+
+    // Thêm / Sửa lịch button present
+    expect(screen.getByTestId('teacher-home-edit-schedule-btn')).toBeInTheDocument();
+
+    // Open block popover -> Đổi ngày/giờ buổi này
+    const thuBlock = await screen.findByTestId(`calendar-block-YCT2-04-${thu}`);
+    fireEvent.click(thuBlock);
+    fireEvent.click(await screen.findByTestId('calendar-reschedule-toggle-btn'));
+    fireEvent.change(screen.getByTestId('calendar-reschedule-date-input'), {
+      target: { value: todayStr },
+    });
+    fireEvent.click(screen.getByTestId('calendar-reschedule-save-btn'));
+
+    await waitFor(() => {
+      expect(saveSchedSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          classCode: 'YCT2-04',
+          notifyMembers: true,
+        })
+      );
+    });
+  });
+
+  it('12. computeWeekCalendarBlocks respects webStartDate & webStartSessionNum sequentially', () => {
+    const nowMs = Date.parse('2026-12-11T10:00:00+07:00');
+    const weekDays = getVnWeekDays(0, nowMs);
+    const cls: any = {
+      id: 'QA-GV-01',
+      name: 'Lop QA',
+      current_lesson: 23,
+      scheduleConfig: {
+        classCode: 'QA-GV-01',
+        daysOfWeek: [2, 4, 6],
+        startTime: '20:00',
+        endTime: '21:30',
+        timezone: 'Asia/Ho_Chi_Minh',
+        effectiveFrom: '2026-11-24',
+        effectiveUntil: null,
+        mode: 'weekly',
+        customSessions: [],
+        exceptions: [],
+        status: 'confirmed',
+        webStartDate: '2026-12-10',
+        webStartSessionNum: 23,
+      },
+    };
+
+    const blocksBeforeTeach = computeWeekCalendarBlocks([cls], weekDays, {}, nowMs);
+    const tue = blocksBeforeTeach.find((b) => b.dateStr === '2026-12-08')!;
+    const thu = blocksBeforeTeach.find((b) => b.dateStr === '2026-12-10')!;
+    const sat = blocksBeforeTeach.find((b) => b.dateStr === '2026-12-12')!;
+
+    expect(tue.isPreWebStart).toBe(true);
+    expect(tue.sessionNum).toBe(0);
+    expect(classifyCalendarBlockState(tue, nowMs)).toBe('upcoming');
+
+    expect(thu.isPreWebStart).toBe(false);
+    expect(thu.sessionNum).toBe(23);
+    expect(classifyCalendarBlockState(thu, nowMs)).toBe('unconfirmed_overdue');
+
+    expect(sat.isPreWebStart).toBe(false);
+    expect(sat.sessionNum).toBe(24);
+    expect(classifyCalendarBlockState(sat, nowMs)).toBe('upcoming');
+
+    // Even when 2026-12-10 is marked taught at session 23 and current_lesson remains 23, 2026-12-12 advances to 24
+    const blocksAfterTeach = computeWeekCalendarBlocks(
+      [cls],
+      weekDays,
+      { 'QA-GV-01': [{ id: 1, session_num: 23, status: 'taught', session_date: '2026-12-10' } as any] },
+      nowMs
+    );
+    const thuAfter = blocksAfterTeach.find((b) => b.dateStr === '2026-12-10')!;
+    const satAfter = blocksAfterTeach.find((b) => b.dateStr === '2026-12-12')!;
+    expect(classifyCalendarBlockState(thuAfter, nowMs)).toBe('taught');
+    expect(satAfter.sessionNum).toBe(24);
+  });
+
+  it('13. TeacherClassSheet hides delete button on virtual current_lesson column lacking DB row', async () => {
+    const todayStr = getHoChiMinhCalendarDateString();
+    vi.spyOn(ktnApi, 'getTeacherClassSheet').mockResolvedValue({
+      ok: true,
+      classCode: 'HSK-N27',
+      classInfo: {
+        id: 'HSK-N27',
+        name: 'CT HSK4 T5-T7',
+        teacher_code: 'GV-01',
+        teacher_name: 'Cô Linh',
+        schedule: 'Thứ 5 & Thứ 7 — 20:00–21:30',
+        total_lessons: 40,
+        current_lesson: 33,
+        active: true,
+      },
+      students: [],
+      sessions: [
+        {
+          id: 'HSK-N27-B32',
+          classCode: 'HSK-N27',
+          session_num: 32,
+          sessionNum: 32,
+          title: 'Buổi 32',
+          session_title: 'Buổi 32',
+          session_date: todayStr,
+          status: 'taught',
+          exercises: [],
+        },
+      ],
+      attendance: [],
+      homeworks: [],
+    });
+    vi.spyOn(ktnApi, 'getTeacherPendingCompletions').mockResolvedValue({
+      ok: true,
+      teacherEmail: 'linh.lam@khongtunhi.com',
+      asOfDate: todayStr,
+      month: todayStr.slice(0, 7),
+      isNearMonthEnd: false,
+      cutoffNotice: null,
+      pendingCount: 0,
+      items: [],
+    });
+
+    renderWithApp(
+      <TeacherClassSheet
+        classCode="HSK-N27"
+        focusSessionNum={33}
+        onOpenAssignPopup={vi.fn()}
+        onOpenGradingPopup={vi.fn()}
+        onRequestCourse={vi.fn()}
+      />
+    );
+
+    await screen.findByTestId('sheet-select-session-btn-33');
+    expect(screen.queryByTestId('sheet-session-completion-bar')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('sheet-select-session-btn-33'));
+    expect(await screen.findByTestId('sheet-session-action-modal')).toBeInTheDocument();
+    expect(screen.queryByTestId('sheet-delete-session-btn')).not.toBeInTheDocument();
+  });
+
+  it('14. SessionCoTeacherModal submits native_teacher/TA with replacesPrimaryCredit & proof URL', async () => {
+    vi.spyOn(ktnApi, 'getTeacherColleagues').mockResolvedValue([
+      { code: 'GV-NAT', name: 'Thầy Alex', email: 'alex@khongtunhi.com' },
+      { code: 'GV-01', name: 'Cô Linh', email: 'linh.lam@khongtunhi.com' },
+    ]);
+    const addSpy = vi.spyOn(ktnApi, 'addSessionCoTeachers').mockResolvedValue({
+      ok: true,
+      assignments: [],
+    });
+
+    renderWithApp(
+      <SessionCoTeacherModal
+        open={true}
+        classCode="YCT2-04"
+        className="Lớp YCT 2"
+        sessionNum={12}
+        sessionDate="2026-12-11"
+        existingProofUrl="https://cdn.example.com/proof.png"
+        onClose={vi.fn()}
+      />
+    );
+
+    await screen.findByTestId('co-teacher-modal');
+    fireEvent.change(screen.getByTestId('co-teacher-role-select-0'), {
+      target: { value: 'native_teacher' },
+    });
+    expect(await screen.findByTestId('co-teacher-replaces-primary-checkbox')).toBeChecked();
+    await waitFor(() =>
+      expect(screen.getByTestId('co-teacher-person-select-0').querySelectorAll('option').length).toBeGreaterThan(1)
+    );
+    fireEvent.change(screen.getByTestId('co-teacher-person-select-0'), {
+      target: { value: 'alex@khongtunhi.com' },
+    });
+    fireEvent.click(screen.getByTestId('co-teacher-submit-btn'));
+
+    await waitFor(() => {
+      expect(addSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          classCode: 'YCT2-04',
+          sessionNum: 12,
+          sessionDate: '2026-12-11',
+          replacesPrimaryCredit: true,
+          participants: [{ role: 'native_teacher', teacherEmail: 'alex@khongtunhi.com' }],
+        })
+      );
+    });
+  });
+
+  it('15. GameHub displays Classroom Presentation Banner for teacher and hides student rank pill', () => {
+    useAuthStore.setState({
+      user: {
+        id: 'GV-01',
+        name: 'Cô Linh',
+        email: 'linh.lam@khongtunhi.com',
+        role: 'teacher',
+      } as any,
+    });
+    renderWithApp(
+      <GameHub
+        onSelectGame={vi.fn()}
+        selectedLevelId="hsk1"
+        onSelectLevel={vi.fn()}
+        arenaProfile={
+          {
+            mmr: 1000,
+            totalArenaPoints: 0,
+            rankTier: { id: 'bronze', nameVi: 'Đồng', emoji: '🥉' },
+          } as any
+        }
+      />
+    );
+    expect(screen.getByTestId('teacher-games-presentation-banner')).toBeInTheDocument();
+    expect(screen.getByTestId('teacher-games-open-radicals-btn')).toBeInTheDocument();
+    expect(screen.getByTestId('teacher-games-open-flashcards-btn')).toBeInTheDocument();
+    expect(screen.queryByTestId('hub-arena-rank-pill')).not.toBeInTheDocument();
+  });
+
+  it('16. TeacherMonthlyAttendancePanel renders pending co-teaching approvals and 3 separated role columns', async () => {
+    vi.spyOn(ktnApi, 'getAdminTeacherAttendanceSummary').mockResolvedValue({
+      ok: true,
+      month: '2026-12',
+      generatedAt: '2026-12-11T10:00:00Z',
+      kpi: {
+        totalTeachers: 1,
+        totalScheduledPastSessions: 1,
+        totalCountedSessions: 3,
+        totalMainTaught: 1,
+        totalNativeTaught: 1,
+        totalAssistantTaught: 1,
+        totalPendingApprovals: 1,
+        totalUncompletedExcluded: 0,
+        totalPostponedExcluded: 0,
+        teachersWithMissingConfirmations: 0,
+      },
+      items: [
+        {
+          teacherCode: 'GV-NAT',
+          teacherEmail: 'alex@khongtunhi.com',
+          teacherName: 'Thầy Alex',
+          assignedClasses: ['YCT2-04'],
+          scheduledTotalCount: 1,
+          scheduledPastCount: 1,
+          upcomingScheduledCount: 0,
+          mainTaughtCount: 1,
+          nativeTaughtCount: 1,
+          assistantTaughtCount: 1,
+          pendingApprovalCount: 1,
+          completedCountedCount: 3,
+          uncompletedExcludedCount: 0,
+          postponedExcludedCount: 0,
+          extraTaughtCount: 0,
+          reconciliationStatus: 'complete',
+          reconciliationLabel: 'Đã đủ',
+          lastConfirmedAt: '2026-12-11T10:00:00Z',
+        },
+      ],
+      sessionDetails: [],
+      pendingApprovals: [
+        {
+          id: 'COTEACH-REQ-1',
+          assignmentId: 'REQ-1',
+          classCode: 'YCT2-04',
+          className: 'YCT 2',
+          teacherCode: 'GV-TA',
+          teacherEmail: 'trogiang@khongtunhi.com',
+          teacherName: 'Cô Hà',
+          sessionNum: 12,
+          sessionDate: '2026-12-11',
+          startTime: '19:30',
+          endTime: '20:45',
+          sessionType: 'assistant',
+          sessionStatus: 'pending_approval',
+          isCountedForPayroll: false,
+          countedValue: 0,
+          exclusionReason: 'Chờ Quản lý duyệt',
+          taughtAt: null,
+          taughtByEmail: '',
+          updatedBy: '',
+          notes: 'Trợ giảng buổi bản ngữ',
+          proofImageUrl: 'https://cdn.example.com/ta-proof.png',
+        },
+      ],
+    });
+    const reviewSpy = vi.spyOn(ktnApi, 'reviewTeachingAssignment').mockResolvedValue({
+      ok: true,
+      assignment: {} as any,
+    });
+
+    renderWithApp(<TeacherMonthlyAttendancePanel isDemoMode={false} />);
+
+    expect(await screen.findByTestId('monthly-pending-approvals-card')).toBeInTheDocument();
+    expect(screen.getByTestId('approve-co-teach-REQ-1')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('approve-co-teach-REQ-1'));
+
+    await waitFor(() => {
+      expect(reviewSpy).toHaveBeenCalledWith({
+        assignmentId: 'REQ-1',
+        decision: 'approve',
+      });
+    });
+  });
+
+  it('18. ClassScheduleModal (teacher role) locks official weekly schedule and edits only per-session exceptions & extra sessions', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const futureDate = getHoChiMinhCalendarDateString(Date.now() + 2 * 86400_000);
+    const excDate = getHoChiMinhCalendarDateString(Date.now() + 5 * 86400_000);
+
+    renderWithApp(
+      <ClassScheduleModal
+        open={true}
+        mode="edit_schedule"
+        role="teacher"
+        classItem={{
+          id: 'HSK-N07',
+          name: 'HSK · Nhóm 7',
+          teacher_code: 'GV-08',
+          teacher_name: 'Cô Linh',
+          teacher_email: 'linh.lam@khongtunhi.com',
+          schedule: 'Thứ 3 & Thứ 5 — 20:00–21:00',
+          total_lessons: 25,
+          current_lesson: 5,
+          active: true,
+          scheduleConfig: {
+            classCode: 'HSK-N07',
+            daysOfWeek: [2, 4],
+            startTime: '20:00',
+            endTime: '21:00',
+            timezone: 'Asia/Ho_Chi_Minh',
+            effectiveFrom: '2026-11-14',
+            effectiveUntil: null,
+            mode: 'weekly',
+            scheduleMode: 'weekly',
+            customSessions: [],
+            exceptions: [],
+            meetingUrl: 'https://zoom.us/j/123456',
+            status: 'confirmed',
+          },
+        }}
+        onClose={vi.fn()}
+        onSaveClassAndSchedule={onSave}
+      />
+    );
+
+    // Official class schedule is read-only summary; admin weekly/status/mode controls are hidden
+    expect(screen.getByTestId('teacher-official-schedule-readonly')).toHaveTextContent(
+      'Lớp HSK-N07 — Thứ 3 & Thứ 5 — 20:00–21:00'
+    );
+    expect(screen.queryByTestId('schedule-day-btn-2')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('schedule-status-select')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('schedule-mode-select')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('schedule-start-time-input')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('schedule-meeting-url-input')).not.toBeInTheDocument();
+
+    // Add 1 rescheduled session exception
+    fireEvent.change(screen.getByTestId('exception-date-input'), {
+      target: { value: excDate },
+    });
+    fireEvent.change(screen.getByTestId('exception-type-select'), {
+      target: { value: 'rescheduled' },
+    });
+    fireEvent.change(screen.getByTestId('exception-new-start-input'), {
+      target: { value: '18:30' },
+    });
+    fireEvent.change(screen.getByTestId('exception-new-end-input'), {
+      target: { value: '19:30' },
+    });
+    fireEvent.change(screen.getByTestId('exception-note-input'), {
+      target: { value: 'Đẩy sớm 1 buổi' },
+    });
+    fireEvent.click(screen.getByTestId('add-exception-btn'));
+    expect(screen.getByTestId('schedule-exceptions-list')).toHaveTextContent('Đẩy sớm 1 buổi');
+
+    // Add 1 extra one-off session
+    fireEvent.change(screen.getByTestId('extra-session-date-input'), {
+      target: { value: futureDate },
+    });
+    fireEvent.change(screen.getByTestId('extra-session-start-input'), {
+      target: { value: '09:00' },
+    });
+    fireEvent.change(screen.getByTestId('extra-session-end-input'), {
+      target: { value: '10:30' },
+    });
+    fireEvent.change(screen.getByTestId('extra-session-title-input'), {
+      target: { value: 'Phụ đạo cuối tuần' },
+    });
+    fireEvent.click(screen.getByTestId('add-extra-session-btn'));
+    expect(screen.getByTestId('extra-sessions-list')).toHaveTextContent('Phụ đạo cuối tuần');
+    expect(screen.getByTestId('schedule-upcoming-preview')).toHaveTextContent('Phụ đạo cuối tuần');
+
+    // Save and verify official schedule is untouched while exceptions & customSessions are passed
+    fireEvent.click(screen.getByTestId('save-class-schedule-btn'));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    const submitted = onSave.mock.calls[0][0];
+    expect(submitted.schedulePayload.daysOfWeek).toEqual([2, 4]);
+    expect(submitted.schedulePayload.startTime).toBe('20:00');
+    expect(submitted.schedulePayload.endTime).toBe('21:00');
+    expect(submitted.schedulePayload.mode).toBe('weekly');
+    expect(submitted.schedulePayload.meetingUrl).toBe('https://zoom.us/j/123456');
+    expect(submitted.schedulePayload.exceptions).toHaveLength(1);
+    expect(submitted.schedulePayload.customSessions).toEqual([
+      {
+        date: futureDate,
+        startTime: '09:00',
+        endTime: '10:30',
+        title: 'Phụ đạo cuối tuần',
+      },
+    ]);
+  });
+
+  it('19. computeWeekCalendarBlocks renders weekly recurring blocks AND extra customSessions in the same week', () => {
+    const nowMs = Date.parse('2026-12-09T10:00:00+07:00');
+    const weekDays = getVnWeekDays(0, nowMs);
+    const satDate = weekDays.find((d) => d.dayOfWeek === 6)!.dateStr;
+    const tueDate = weekDays.find((d) => d.dayOfWeek === 2)!.dateStr;
+    const thuDate = weekDays.find((d) => d.dayOfWeek === 4)!.dateStr;
+
+    const cls: any = {
+      id: 'HSK-N07',
+      name: 'HSK · Nhóm 7',
+      current_lesson: 10,
+      scheduleConfig: {
+        classCode: 'HSK-N07',
+        daysOfWeek: [2, 4],
+        startTime: '20:00',
+        endTime: '21:00',
+        timezone: 'Asia/Ho_Chi_Minh',
+        effectiveFrom: '2026-11-01',
+        effectiveUntil: null,
+        mode: 'weekly',
+        customSessions: [
+          {
+            date: satDate,
+            startTime: '09:00',
+            endTime: '10:30',
+            title: 'Ôn tập cuối tuần',
+          },
+        ],
+        exceptions: [],
+        status: 'confirmed',
+      },
+    };
+
+    const blocks = computeWeekCalendarBlocks([cls], weekDays, {}, nowMs);
+    const dates = blocks.map((b) => b.dateStr);
+    expect(dates).toContain(tueDate);
+    expect(dates).toContain(thuDate);
+    expect(dates).toContain(satDate);
+    const satBlock = blocks.find((b) => b.dateStr === satDate);
+    expect(satBlock?.startTime).toBe('09:00');
+    expect(satBlock?.note).toBe('Ôn tập cuối tuần');
+  });
+
+  it('20. CalendarDatePicker (1-click DD/MM/YYYY) & ScrollTimePicker (24h auto-shift End Time) work smoothly inside ClassScheduleModal', () => {
+    const todayYmd = getHoChiMinhCalendarDateString(Date.now());
+    const targetDayYmd = `${todayYmd.slice(0, 8)}18`;
+    const expectedDisplay = `18/${todayYmd.slice(5, 7)}/${todayYmd.slice(0, 4)}`;
+
+    renderWithApp(
+      <ClassScheduleModal
+        open={true}
+        mode="edit_schedule"
+        role="teacher"
+        classItem={{
+          id: 'HSK-N07',
+          name: 'HSK · Nhóm 7',
+          teacher_code: 'GV-08',
+          teacher_name: 'Cô Linh',
+          teacher_email: 'linh.lam@khongtunhi.com',
+          schedule: 'Thứ 3 & Thứ 5 — 20:00–21:00',
+          total_lessons: 25,
+          current_lesson: 5,
+          active: true,
+          scheduleConfig: {
+            classCode: 'HSK-N07',
+            daysOfWeek: [2, 4],
+            startTime: '20:00',
+            endTime: '21:00',
+            timezone: 'Asia/Ho_Chi_Minh',
+            effectiveFrom: '2026-11-14',
+            effectiveUntil: null,
+            mode: 'weekly',
+            scheduleMode: 'weekly',
+            customSessions: [],
+            exceptions: [],
+            status: 'confirmed',
+          },
+        }}
+        onClose={vi.fn()}
+        onSaveClassAndSchedule={vi.fn()}
+      />
+    );
+
+    // 1. Click date picker button -> opens month grid -> 1-click day picks & closes with DD/MM/YYYY
+    fireEvent.click(screen.getByTestId('extra-session-date-input-btn'));
+    expect(screen.getByTestId('extra-session-date-input-popover')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId(`cal-day-${targetDayYmd}`));
+    expect(screen.queryByTestId('extra-session-date-input-popover')).not.toBeInTheDocument();
+    expect(screen.getByTestId('extra-session-date-input-btn')).toHaveTextContent(expectedDisplay);
+
+    // 2. Click start time picker button -> pick hour 18 & min 30 -> auto-shifts end time to 19:30 (+60m class duration)
+    fireEvent.click(screen.getByTestId('extra-session-start-input-btn'));
+    expect(screen.getByTestId('extra-session-start-input-popover')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('time-hour-18'));
+    fireEvent.click(screen.getByTestId('time-min-30'));
+    fireEvent.click(screen.getByTestId('time-picker-done-btn'));
+
+    expect(screen.queryByTestId('extra-session-start-input-popover')).not.toBeInTheDocument();
+    expect(screen.getByTestId('extra-session-start-input-btn')).toHaveTextContent('18:30');
+    expect(screen.getByTestId('extra-session-end-input-btn')).toHaveTextContent('19:30');
+  });
+
+  it('21. SessionCoTeacherModal supports typing search without diacritics, removes duplicate photo upload, shows 1-line reminder & submits without proof URL', async () => {
+    vi.spyOn(ktnApi, 'getTeacherColleagues').mockResolvedValue([
+      { code: 'GV-NAT', name: 'Thầy Alex', email: 'alex@khongtunhi.com' },
+      { code: 'GV-01', name: 'Cô Lâm Mỹ Linh', email: 'linh.lam@khongtunhi.com' },
+      { code: 'GV-02', name: 'Thầy Minh Bảo', email: 'bao.minh@khongtunhi.com' },
+    ]);
+    const addSpy = vi.spyOn(ktnApi, 'addSessionCoTeachers').mockResolvedValue({
+      ok: true,
+      assignments: [],
+    });
+
+    renderWithApp(
+      <SessionCoTeacherModal
+        open={true}
+        classCode="HSK-N07"
+        className="HSK Nhóm 7"
+        sessionNum={8}
+        sessionDate="2026-12-12"
+        onClose={vi.fn()}
+      />
+    );
+
+    await screen.findByTestId('co-teacher-modal');
+
+    // Duplicate proof/video inputs must NOT exist inside SessionCoTeacherModal
+    expect(screen.queryByTestId('co-teacher-proof-file-input')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('co-teacher-recording-input')).not.toBeInTheDocument();
+    expect(screen.getByTestId('co-teacher-photo-reminder')).toHaveTextContent(
+      'đầy đủ các thành viên (bạn, GV bản ngữ, trợ giảng, học sinh)'
+    );
+
+    // Role button toggle + accent-insensitive search typing
+    fireEvent.click(screen.getByTestId('co-teacher-role-btn-0-native_teacher'));
+    const searchInput = screen.getByTestId('co-teacher-search-input-0');
+    fireEvent.focus(searchInput);
+    fireEvent.change(searchInput, { target: { value: 'lam my' } });
+
+    const dropdown = await screen.findByTestId('co-teacher-dropdown-0');
+    expect(dropdown).toHaveTextContent('Cô Lâm Mỹ Linh');
+    expect(dropdown).not.toHaveTextContent('Thầy Minh Bảo');
+
+    fireEvent.mouseDown(screen.getByTestId('co-teacher-option-0-GV-01'));
+    expect(screen.queryByTestId('co-teacher-dropdown-0')).not.toBeInTheDocument();
+    expect((searchInput as HTMLInputElement).value).toBe('Cô Lâm Mỹ Linh (GV-01)');
+
+    // Submits cleanly without any photo attached in this modal
+    fireEvent.click(screen.getByTestId('co-teacher-submit-btn'));
+    await waitFor(() => {
+      expect(addSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          classCode: 'HSK-N07',
+          sessionNum: 8,
+          sessionDate: '2026-12-12',
+          participants: [{ role: 'native_teacher', teacherEmail: 'linh.lam@khongtunhi.com' }],
+        })
+      );
+    });
+  });
+
+  it('22. TeacherCompletionProofModal shows concise 1-line co-teacher full-member photo reminder', () => {
+    renderWithApp(
+      <TeacherCompletionProofModal
+        open={true}
+        target={{
+          title: 'HSK-N07 · Buổi 8',
+          classCode: 'HSK-N07',
+          sessionNum: 8,
+          initialSessionDate: '2026-12-12',
+        }}
+        onClose={vi.fn()}
+        onSubmit={vi.fn().mockResolvedValue(undefined)}
+      />
+    );
+
+    expect(screen.getByTestId('completion-proof-coteacher-hint')).toHaveTextContent(
+      'đầy đủ các thành viên (bạn, GV bản ngữ, trợ giảng, học sinh)'
+    );
+  });
+
+  it('23. computeWeekCalendarBlocks advances sequentially across Week 1 and Week 2 from webStartDate anchor, and WebStartAnchorModal uses DD/MM/YYYY CalendarDatePicker + preview', () => {
+    const week1NowMs = Date.parse('2026-12-10T10:00:00+07:00');
+    const week2NowMs = Date.parse('2026-12-15T10:00:00+07:00');
+    const week1Days = getVnWeekDays(0, week1NowMs);
+    const week2Days = getVnWeekDays(0, week2NowMs);
+    const cls: any = {
+      id: 'HSK-N27',
+      name: 'CT HSK4 T5-T7',
+      current_lesson: 32,
+      scheduleConfig: {
+        classCode: 'HSK-N27',
+        daysOfWeek: [4, 6], // T5 & T7
+        startTime: '20:00',
+        endTime: '21:30',
+        timezone: 'Asia/Ho_Chi_Minh',
+        effectiveFrom: '2026-10-01',
+        effectiveUntil: null,
+        mode: 'weekly',
+        customSessions: [],
+        exceptions: [],
+        status: 'confirmed',
+        webStartDate: '2026-12-10',
+        webStartSessionNum: 32,
+      },
+    };
+
+    const week1Blocks = computeWeekCalendarBlocks([cls], week1Days, {}, week1NowMs);
+    expect(week1Blocks.find((b) => b.dateStr === '2026-12-10')?.sessionNum).toBe(32);
+    expect(week1Blocks.find((b) => b.dateStr === '2026-12-12')?.sessionNum).toBe(33);
+
+    // Week 2 continues seamlessly at 34 & 35 (instead of resetting back to 32!)
+    const week2Blocks = computeWeekCalendarBlocks([cls], week2Days, {}, week2NowMs);
+    expect(week2Blocks.find((b) => b.dateStr === '2026-12-17')?.sessionNum).toBe(34);
+    expect(week2Blocks.find((b) => b.dateStr === '2026-12-19')?.sessionNum).toBe(35);
+
+    // WebStartAnchorModal defaults to 10/12/2026 DD/MM/YYYY button and displays sequential preview
+    renderWithApp(
+      <WebStartAnchorModal
+        open={true}
+        classCode="HSK-N27"
+        className="CT HSK4 T5-T7"
+        scheduleConfig={cls.scheduleConfig}
+        initialSessionNum={32}
+        onClose={vi.fn()}
+      />
+    );
+    expect(screen.getByTestId('web-start-date-input-btn')).toHaveTextContent('10/12/2026');
+    expect(screen.getByTestId('web-start-anchor-preview')).toHaveTextContent(
+      '10/12/2026 (Buổi 32) → 12/12/2026 (Buổi 33) → 17/12/2026 (Buổi 34)'
+    );
   });
 });

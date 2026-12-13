@@ -107,6 +107,71 @@ describe('KTN P0 Audit Remediation Verification (2026-12-08)', () => {
     });
     expect(okExtend.status).toBe(200);
     expect(okExtend.data.ok).toBe(true);
+
+    // Ops MUST NOT be falsely blocked when provisioning a student with NO video courses even if stale client sends durationPreset='unlimited'
+    const okNoCourseOpsProvision = await callApi(harness, 'POST', '/api/ktn/admin/students/provision', opsToken, {
+      email: 'stu.ops.nocourse@khongtunhi.com',
+      name: 'Bé Lớp Trực Tiếp',
+      classCode: 'YCT2-04',
+      courseIds: [],
+      durationPreset: 'unlimited',
+    });
+    expect(okNoCourseOpsProvision.status).toBe(200);
+    expect(okNoCourseOpsProvision.data.ok).toBe(true);
+
+    // Ops MUST be blocked from granting unlimited duration via POST /api/ktn/students/courses, while finite '1m' succeeds
+    const blockedCourseGrant = await callApi(harness, 'POST', '/api/ktn/students/courses', opsToken, {
+      email: 'stu.escalation@khongtunhi.com',
+      action: 'grant',
+      courseIds: ['6adadba969897b0002482ca5'],
+      durationPreset: 'unlimited',
+    });
+    expect(blockedCourseGrant.status).toBe(403);
+    expect(blockedCourseGrant.data.error).toBe('SENIOR_ADMIN_ONLY');
+
+    const okFiniteCourseGrant = await callApi(harness, 'POST', '/api/ktn/students/courses', opsToken, {
+      email: 'stu.escalation@khongtunhi.com',
+      action: 'grant',
+      courseIds: ['6adadba969897b0002482ca5'],
+      durationPreset: '1m',
+    });
+    expect(okFiniteCourseGrant.status).toBe(200);
+    expect(okFiniteCourseGrant.data.ok).toBe(true);
+
+    // Ops MUST be blocked from omitting durationPreset when granting video courses via /provision or /students/courses
+    const blockedProvisionMissingDuration = await callApi(harness, 'POST', '/api/ktn/admin/students/provision', opsToken, {
+      email: 'stu.ops.missingdur@khongtunhi.com',
+      name: 'Bé Thiếu Thời Hạn',
+      courseIds: ['6adadba969897b0002482ca5'],
+    });
+    expect(blockedProvisionMissingDuration.status).toBe(403);
+    expect(blockedProvisionMissingDuration.data.error).toBe('SENIOR_ADMIN_ONLY');
+
+    const blockedCoursesMissingDuration = await callApi(harness, 'POST', '/api/ktn/students/courses', opsToken, {
+      email: 'stu.escalation@khongtunhi.com',
+      action: 'grant',
+      courseIds: ['6adadba969897b0002482ca5'],
+    });
+    expect(blockedCoursesMissingDuration.status).toBe(403);
+    expect(blockedCoursesMissingDuration.data.error).toBe('SENIOR_ADMIN_ONLY');
+
+    // Senior grants an unlimited course -> Ops MUST be blocked from calling /course-duration on that unlimited course (preventing accidental downgrade)
+    const seniorGrantUnlimited = await callApi(harness, 'POST', '/api/ktn/admin/students/provision', seniorToken, {
+      email: 'stu.unlimited.protect@khongtunhi.com',
+      name: 'Bé Khóa Vĩnh Viễn',
+      courseIds: ['6adadba969897b0002482ca5'],
+      durationPreset: 'unlimited',
+    });
+    expect(seniorGrantUnlimited.status).toBe(200);
+
+    const blockedOpsDowngradeUnlimited = await callApi(harness, 'POST', '/api/ktn/admin/students/course-duration', opsToken, {
+      studentEmail: 'stu.unlimited.protect@khongtunhi.com',
+      courseId: '6adadba969897b0002482ca5',
+      preset: '1m',
+      mode: 'extend_from_current',
+    });
+    expect(blockedOpsDowngradeUnlimited.status).toBe(403);
+    expect(blockedOpsDowngradeUnlimited.data.error).toBe('SENIOR_ADMIN_ONLY');
   });
 
   it('2. Fixes 3-arg recordAdminAuditLog in /students/courses and revokes active student sessions on suspend/delete', async () => {

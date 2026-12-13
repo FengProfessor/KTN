@@ -198,6 +198,25 @@ describe('UI Simplification & In-Video Settings Controls', () => {
     );
     expect(screen.getByTestId('video-error-state')).toBeInTheDocument();
     expect(screen.queryByTestId('video-overlay-controls')).toBeNull();
+
+    rerender(
+      <HlsVideoPlayer
+        lessonTitle="Bài 5"
+        courseName="HSK 3"
+        streamUrl={null}
+        statusOverride="unavailable"
+        unavailableMessage="Video bài giảng của bài này đang được Học viện cập nhật."
+        isCompleted={false}
+        onMarkCompleted={vi.fn()}
+        onRetryStream={vi.fn()}
+      />
+    );
+    expect(screen.getByTestId('video-unavailable-state')).toBeInTheDocument();
+    expect(screen.getByTestId('video-unavailable-state').textContent).toContain(
+      'Video bài giảng của bài này đang được Học viện cập nhật.'
+    );
+    expect(screen.queryByTestId('video-loading-state')).toBeNull();
+    expect(screen.queryByTestId('video-overlay-controls')).toBeNull();
   });
 
   it('renders NotificationCenter with concise labels and working collapsible settings panel', async () => {

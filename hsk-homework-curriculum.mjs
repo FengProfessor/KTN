@@ -9,7 +9,7 @@
 
 export const HSK1_COURSE_ID = '6adadba969897b0002482ca5';
 export const HSK2_COURSE_ID = '6af2d9719a8b000002ad4bc0';
-export const HSK3_COURSE_ID = '6b0300000000000000000003';
+export const HSK3_COURSE_ID = '6b1817bc5c4bbe2a8257d2ef';
 
 /**
  * Exact printed-page -> PDF-page offset verified against scanned PDFs:

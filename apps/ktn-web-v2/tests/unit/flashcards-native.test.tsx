@@ -191,7 +191,8 @@ describe('Native React Flashcards Feature', () => {
       meaningVi: 'Bên trái',
       meaningEn: 'Left side',
       example: '在左边',
-      audioApproved: false,
+      audioFile: 'assets/audio/cmn-左边.mp3',
+      audioApproved: true,
       preferTextCard: true,
     });
 
@@ -212,10 +213,12 @@ describe('Native React Flashcards Feature', () => {
     });
   });
 
-  it('3. plays approved MP3 audio first, uses Chinese TTS fallback for unapproved cards & MP3 errors', async () => {
+  it('3. plays approved MP3 audio first, uses Chinese TTS fallback for non-MP3 cards & MP3 errors', async () => {
     const lo1 = await loadFlashcardLevel('lo1');
+    const lo5 = await loadFlashcardLevel('lo5');
     const cardNi = lo1.find((c) => c.id === 1)!;
     const cardNiHao = lo1.find((c) => c.id === 3)!;
+    const cardHyphenFallback = lo5.find((c) => !c.audioApproved)!;
 
     // Approved card plays MP3 natively
     const res1 = await playFlashcardAudio(cardNi);
@@ -224,13 +227,19 @@ describe('Native React Flashcards Feature', () => {
     expect(audioInstances[0]?.play).toHaveBeenCalledTimes(1);
     expect(speakMock).not.toHaveBeenCalled();
 
-    // Unapproved card (#3 你好) skips broken MP3 and uses Chinese TTS
-    expect(cardNiHao.audioApproved).toBe(false);
+    // #3 你好 now has verified native MP3 too!
+    expect(cardNiHao.audioApproved).toBe(true);
     const res2 = await playFlashcardAudio(cardNiHao);
-    expect(res2).toBe('tts');
-    expect(audioInstances).toHaveLength(1);
+    expect(res2).toBe('native');
+    expect(audioInstances[1]?.src).toBe('/flashcards/assets/audio/cmn-你好.mp3');
+    expect(speakMock).not.toHaveBeenCalled();
+
+    // Hyphenated multi-word card without MP3 uses Chinese TTS gracefully
+    expect(cardHyphenFallback).toBeTruthy();
+    const resTts = await playFlashcardAudio(cardHyphenFallback);
+    expect(resTts).toBe('tts');
     expect(speakMock).toHaveBeenCalledTimes(1);
-    expect(speakMock.mock.calls[0][0].text).toBe('你好');
+    expect(speakMock.mock.calls[0][0].text).toBe(cardHyphenFallback.word);
     expect(speakMock.mock.calls[0][0].lang).toBe('zh-CN');
 
     // Playback failure on an approved MP3 gracefully falls back to Chinese TTS
@@ -240,7 +249,7 @@ describe('Native React Flashcards Feature', () => {
     expect(speakMock).toHaveBeenCalledTimes(2);
     expect(speakMock.mock.calls[1][0].text).toBe('你');
 
-    // UI shows subtle TTS badge when stepping to #3 你好
+    // UI shows #3 你好 natively without TTS fallback badge
     renderFlashcardsPage();
     await waitFor(() => {
       expect(screen.getByTestId('flashcard-front-word')).toHaveTextContent('你');
@@ -248,9 +257,7 @@ describe('Native React Flashcards Feature', () => {
     fireEvent.click(screen.getByTestId('flashcards-next-btn'));
     fireEvent.click(screen.getByTestId('flashcards-next-btn'));
     expect(screen.getByTestId('flashcard-front-word')).toHaveTextContent('你好');
-    expect(screen.getByTestId('flashcard-tts-badge')).toHaveTextContent('TTS');
-    fireEvent.click(screen.getByTestId('flashcard-front-audio-btn'));
-    expect(speakMock).toHaveBeenCalledTimes(3);
+    expect(screen.queryByTestId('flashcard-tts-badge')).not.toBeInTheDocument();
   });
 
   it('4. enforces bug-free SRS rules, prevents same-day spam inflation, avoids infinite loops & shows completion', async () => {

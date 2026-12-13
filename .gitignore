@@ -107,6 +107,7 @@ check_*.js
 debug_*.cjs
 deploy_clean_*.cjs
 deploy_homepage_*.cjs
+!deploy_homepage_split_demo_live.cjs
 deploy_sofl_to_khongtunhi.cjs
 diagnose_*.cjs
 extracted_video_map.*
@@ -155,3 +156,13 @@ docs/data/
 docs/*.docx
 scripts/restore_15_students.js
 scripts/ingest_cultural_classes.cjs
+scripts/.native-audio-uploaded.json
+*.timestamp-*.mjs
+*.docx
+*.exe
+*.msi
+*.log
+*.bak
+coverage/
+.eslintcache
+_local-archive/

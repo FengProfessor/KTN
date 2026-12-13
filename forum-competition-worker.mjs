@@ -821,6 +821,7 @@ export async function loadCompetitionPeriodRecord(env, deps, monthKey) {
   const { supabaseRequest, isSupabaseTableUnavailable, markSupabaseTableUnavailable } = deps;
 
   let tblRow = null;
+  let primaryOk = false;
   if (!isSupabaseTableUnavailable(env, 'ktn_forum_competition_periods')) {
     const res = await supabaseRequest(
       env,
@@ -828,9 +829,20 @@ export async function loadCompetitionPeriodRecord(env, deps, monthKey) {
     ).catch(() => ({ ok: false, data: [] }));
     if (res?.status === 404) {
       markSupabaseTableUnavailable(env, 'ktn_forum_competition_periods');
-    } else if (res?.ok && Array.isArray(res.data) && res.data[0]) {
-      tblRow = res.data[0];
+    } else if (res?.ok) {
+      primaryOk = true;
+      if (Array.isArray(res.data) && res.data[0]) {
+        tblRow = res.data[0];
+      }
     }
+  }
+
+  if (tblRow) {
+    return tblRow;
+  }
+
+  if (primaryOk && env?.KTN_FORUM_LEGACY_ALERT_READ !== 'true') {
+    return null;
   }
 
   const alertId = `FORUM_COMP_PERIOD_${cleanMonth}`;
@@ -846,12 +858,7 @@ export async function loadCompetitionPeriodRecord(env, deps, monthKey) {
     } catch {}
   }
 
-  if (tblRow && alertRow) {
-    const tblTs = toEpochMs(tblRow.updated_at, 0);
-    const alertTs = toEpochMs(alertRow.updated_at, 0);
-    return alertTs > tblTs ? { ...tblRow, ...alertRow } : { ...alertRow, ...tblRow };
-  }
-  return tblRow || alertRow || null;
+  return alertRow || null;
 }
 
 export async function saveCompetitionPeriodRecord(env, deps, record) {
@@ -884,6 +891,7 @@ export async function saveCompetitionPeriodRecord(env, deps, record) {
     markSupabaseTableUnavailable
   } = deps;
 
+  let primarySaved = false;
   if (!isSupabaseTableUnavailable(env, 'ktn_forum_competition_periods')) {
     const tblRes = await supabaseRequest(
       env,
@@ -894,9 +902,15 @@ export async function saveCompetitionPeriodRecord(env, deps, record) {
         body: payload
       }
     ).catch(() => ({ ok: false }));
-    if (tblRes?.status === 404) {
+    if (tblRes?.ok) {
+      primarySaved = true;
+    } else if (tblRes?.status === 404) {
       markSupabaseTableUnavailable(env, 'ktn_forum_competition_periods');
     }
+  }
+
+  if (primarySaved) {
+    return { ok: true, record: payload };
   }
 
   const alertSave = await upsertStructuredAlertRecord(env, {
@@ -936,9 +950,28 @@ export async function runForumSlaAndClaimCron(env, deps, options = {}) {
     COURSE_CHAT_ALIASES = {}
   } = deps;
 
-  const [allQs, allAns, teachers, coursesRes, dedupAlertsRes] = await Promise.all([
-    loadAllForumQuestions(env, { includeHidden: false }),
-    loadAllForumAnswers(env),
+  const rawPendingQs = await loadAllForumQuestions(env, {
+    includeHidden: false,
+    statuses: ['open', 'claimed']
+  });
+  const pendingQs = Array.isArray(rawPendingQs)
+    ? rawPendingQs.filter((q) => q && (q.status === 'open' || q.status === 'claimed'))
+    : [];
+
+  if (pendingQs.length === 0) {
+    return {
+      ok: true,
+      releasedCount: 0,
+      reminded2hCount: 0,
+      reminded12hCount: 0,
+      skippedOutsideBusinessHours: !isWithinVnBusinessHours(nowMs),
+      skippedEmptyQueue: true
+    };
+  }
+
+  const activeQIds = pendingQs.map((q) => q.id).filter(Boolean);
+  const [allAns, teachers, coursesRes, dedupAlertsRes] = await Promise.all([
+    loadAllForumAnswers(env, activeQIds),
     loadTeacherDirectory(env),
     supabaseRequest(env, 'ktn_courses?select=*').catch(() => ({ ok: false, data: [] })),
     supabaseRequest(
@@ -946,6 +979,7 @@ export async function runForumSlaAndClaimCron(env, deps, options = {}) {
       'ktn_dlp_alerts?room_id=eq.FORUM_SLA_REMINDER_LOG&order=created_at.desc&limit=500'
     ).catch(() => ({ ok: false, data: [] }))
   ]);
+  const allQs = pendingQs;
 
   const answersByQ = new Map();
   for (const a of Array.isArray(allAns) ? allAns : []) {

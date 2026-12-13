@@ -48,7 +48,7 @@ AUDIT_DIR = (
     r"\scratch\hsk3_mock_audit"
 )
 
-HSK3_CID = "6b0300000000000000000003"
+HSK3_CID = "6b1817bc5c4bbe2a8257d2ef"
 TRACK = "hsk3-sbt-mock.mp3"
 
 

@@ -2056,7 +2056,12 @@ describe('KTN Notifications, Push, Retention & UX Boost Suite', () => {
     } finally {
       harness.state.fetchInterceptor = null;
     }
-    expect(createUrlsNoIdem.some((u) => u.includes('ktn_forum_questions'))).toBe(false);
+    // Scoped 24h dedup check queries only student_email + lesson_num + limit=20 on SQL primary table; zero shadow alert scans
+    expect(
+      createUrlsNoIdem
+        .filter((u) => u.includes('ktn_forum_questions'))
+        .every((u) => u.includes('student_email=eq.') && u.includes('limit=20'))
+    ).toBe(true);
     expect(createUrlsNoIdem.some((u) => u.includes('ktn_forum_answers'))).toBe(false);
     expect(createUrlsNoIdem.some((u) => u.includes('ktn_forum_follows'))).toBe(false);
     expect(createUrlsNoIdem.some((u) => u.includes('FORUM_QUESTION'))).toBe(false);
@@ -2173,7 +2178,8 @@ describe('KTN Notifications, Push, Retention & UX Boost Suite', () => {
     expect(ansUrls.some((u) => u.includes(`ktn_forum_questions?id=eq.${encodeURIComponent(createdQId)}`))).toBe(true);
     expect(ansUrls.some((u) => u.includes(`ktn_forum_answers?question_id=in.(${encodeURIComponent(createdQId)})`))).toBe(true);
     expect(ansUrls.some((u) => u.includes(`ktn_forum_follows?question_id=eq.${encodeURIComponent(createdQId)}`))).toBe(true);
-    expect(ansUrls.some((u) => decodeURIComponent(u).includes(`room_id=eq.FORUM_FOLLOW&id=like.FFOL-${createdQId}-*`))).toBe(true);
+    expect(ansUrls.some((u) => decodeURIComponent(u).includes('room_id=eq.FORUM_FOLLOW'))).toBe(false);
+    expect(ansUrls.some((u) => decodeURIComponent(u).includes('room_id=eq.FORUM_ANSWER'))).toBe(false);
     expect(ansUrls.some((u) => u.includes('ktn_forum_questions?order=created_at.desc'))).toBe(false);
     expect(ansUrls.some((u) => u.includes('ktn_forum_answers?order=created_at.desc'))).toBe(false);
 
@@ -3276,9 +3282,10 @@ describe('KTN Notifications, Push, Retention & UX Boost Suite', () => {
     } finally {
       harness.state.fetchInterceptor = null;
     }
+    // SQL-primary table ktn_forum_follows succeeds cleanly -> ZERO shadow FORUM_FOLLOW alert queries!
     const followAlertUrls = chunkGetUrls.filter((u) => u.includes('room_id=eq.FORUM_FOLLOW'));
-    expect(followAlertUrls.length).toBe(2); // 25 + 3 chunked batches!
-    expect(followAlertUrls.every((u) => u.includes('&or=(id.like."FFOL-'))).toBe(true);
+    expect(followAlertUrls.length).toBe(0);
+    expect(chunkGetUrls.some((u) => u.includes('ktn_forum_follows?question_id=in.'))).toBe(true);
 
     // Warm teacher & admin summary caches before teacher answers FQ-CHUNK-01
     const fetchSum = async (tok: string) => {

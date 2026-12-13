@@ -216,10 +216,11 @@ export const FLASHCARDS_LO5: FlashcardItem[] = [
       "用",
       "钱"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo5/card_11_front.webp",
     "backImg": "assets/images/cards/lo5/card_11_back.webp",
-    "thumbImg": "assets/images/cards/lo5/thumb_11.webp"
+    "thumbImg": "assets/images/cards/lo5/thumb_11.webp",
+    "audioFile": "assets/audio/cmn-零用钱.mp3"
   },
   {
     "id": 12,
@@ -235,10 +236,11 @@ export const FLASHCARDS_LO5: FlashcardItem[] = [
       "给",
       "花"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo5/card_12_front.webp",
     "backImg": "assets/images/cards/lo5/card_12_back.webp",
-    "thumbImg": "assets/images/cards/lo5/thumb_12.webp"
+    "thumbImg": "assets/images/cards/lo5/thumb_12.webp",
+    "audioFile": "assets/audio/cmn-给花.mp3"
   },
   {
     "id": 13,
@@ -336,10 +338,11 @@ export const FLASHCARDS_LO5: FlashcardItem[] = [
       "百",
       "千"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo5/card_17_front.webp",
     "backImg": "assets/images/cards/lo5/card_17_back.webp",
-    "thumbImg": "assets/images/cards/lo5/thumb_17.webp"
+    "thumbImg": "assets/images/cards/lo5/thumb_17.webp",
+    "audioFile": "assets/audio/cmn-十百千.mp3"
   },
   {
     "id": 18,
@@ -355,10 +358,11 @@ export const FLASHCARDS_LO5: FlashcardItem[] = [
       "手",
       "机"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo5/card_18_front.webp",
     "backImg": "assets/images/cards/lo5/card_18_back.webp",
-    "thumbImg": "assets/images/cards/lo5/thumb_18.webp"
+    "thumbImg": "assets/images/cards/lo5/thumb_18.webp",
+    "audioFile": "assets/audio/cmn-手机.mp3"
   },
   {
     "id": 19,
@@ -394,10 +398,11 @@ export const FLASHCARDS_LO5: FlashcardItem[] = [
       "上",
       "网"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo5/card_20_front.webp",
     "backImg": "assets/images/cards/lo5/card_20_back.webp",
-    "thumbImg": "assets/images/cards/lo5/thumb_20.webp"
+    "thumbImg": "assets/images/cards/lo5/thumb_20.webp",
+    "audioFile": "assets/audio/cmn-上网.mp3"
   },
   {
     "id": 21,
@@ -473,10 +478,11 @@ export const FLASHCARDS_LO5: FlashcardItem[] = [
       "难",
       "听"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo5/card_24_front.webp",
     "backImg": "assets/images/cards/lo5/card_24_back.webp",
-    "thumbImg": "assets/images/cards/lo5/thumb_24.webp"
+    "thumbImg": "assets/images/cards/lo5/thumb_24.webp",
+    "audioFile": "assets/audio/cmn-难听.mp3"
   },
   {
     "id": 25,
@@ -852,10 +858,11 @@ export const FLASHCARDS_LO5: FlashcardItem[] = [
       "请",
       "进"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo5/card_43_front.webp",
     "backImg": "assets/images/cards/lo5/card_43_back.webp",
-    "thumbImg": "assets/images/cards/lo5/thumb_43.webp"
+    "thumbImg": "assets/images/cards/lo5/thumb_43.webp",
+    "audioFile": "assets/audio/cmn-请进.mp3"
   },
   {
     "id": 44,
@@ -911,10 +918,11 @@ export const FLASHCARDS_LO5: FlashcardItem[] = [
       "果",
       "汁"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo5/card_46_front.webp",
     "backImg": "assets/images/cards/lo5/card_46_back.webp",
-    "thumbImg": "assets/images/cards/lo5/thumb_46.webp"
+    "thumbImg": "assets/images/cards/lo5/thumb_46.webp",
+    "audioFile": "assets/audio/cmn-果汁.mp3"
   },
   {
     "id": 47,
@@ -1010,10 +1018,11 @@ export const FLASHCARDS_LO5: FlashcardItem[] = [
       "走",
       "过"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo5/card_52_front.webp",
     "backImg": "assets/images/cards/lo5/card_52_back.webp",
-    "thumbImg": "assets/images/cards/lo5/thumb_52.webp"
+    "thumbImg": "assets/images/cards/lo5/thumb_52.webp",
+    "audioFile": "assets/audio/cmn-走过.mp3"
   },
   {
     "id": 53,
@@ -1072,11 +1081,12 @@ export const FLASHCARDS_LO5: FlashcardItem[] = [
       "左",
       "边"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo5/card_55_front.webp",
     "backImg": "assets/images/cards/lo5/card_55_back.webp",
     "thumbImg": "assets/images/cards/lo5/thumb_55.webp",
-    "preferTextCard": true
+    "preferTextCard": true,
+    "audioFile": "assets/audio/cmn-左边.mp3"
   },
   {
     "id": 56,
@@ -1113,10 +1123,11 @@ export const FLASHCARDS_LO5: FlashcardItem[] = [
       "每",
       "天"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo5/card_57_front.webp",
     "backImg": "assets/images/cards/lo5/card_57_back.webp",
-    "thumbImg": "assets/images/cards/lo5/thumb_57.webp"
+    "thumbImg": "assets/images/cards/lo5/thumb_57.webp",
+    "audioFile": "assets/audio/cmn-每天.mp3"
   },
   {
     "id": 58,
@@ -1254,10 +1265,11 @@ export const FLASHCARDS_LO5: FlashcardItem[] = [
       "下",
       "雨"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo5/card_65_front.webp",
     "backImg": "assets/images/cards/lo5/card_65_back.webp",
-    "thumbImg": "assets/images/cards/lo5/thumb_65.webp"
+    "thumbImg": "assets/images/cards/lo5/thumb_65.webp",
+    "audioFile": "assets/audio/cmn-下雨.mp3"
   },
   {
     "id": 66,
@@ -1293,10 +1305,11 @@ export const FLASHCARDS_LO5: FlashcardItem[] = [
       "拿",
       "伞"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo5/card_67_front.webp",
     "backImg": "assets/images/cards/lo5/card_67_back.webp",
-    "thumbImg": "assets/images/cards/lo5/thumb_67.webp"
+    "thumbImg": "assets/images/cards/lo5/thumb_67.webp",
+    "audioFile": "assets/audio/cmn-拿伞.mp3"
   },
   {
     "id": 68,
@@ -1312,10 +1325,11 @@ export const FLASHCARDS_LO5: FlashcardItem[] = [
       "堵",
       "车"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo5/card_68_front.webp",
     "backImg": "assets/images/cards/lo5/card_68_back.webp",
-    "thumbImg": "assets/images/cards/lo5/thumb_68.webp"
+    "thumbImg": "assets/images/cards/lo5/thumb_68.webp",
+    "audioFile": "assets/audio/cmn-堵车.mp3"
   },
   {
     "id": 69,
@@ -1411,10 +1425,11 @@ export const FLASHCARDS_LO5: FlashcardItem[] = [
       "中",
       "国"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo5/card_73_front.webp",
     "backImg": "assets/images/cards/lo5/card_73_back.webp",
-    "thumbImg": "assets/images/cards/lo5/thumb_73.webp"
+    "thumbImg": "assets/images/cards/lo5/thumb_73.webp",
+    "audioFile": "assets/audio/cmn-中国.mp3"
   },
   {
     "id": 74,
@@ -1650,10 +1665,11 @@ export const FLASHCARDS_LO5: FlashcardItem[] = [
       "长",
       "胖"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo5/card_86_front.webp",
     "backImg": "assets/images/cards/lo5/card_86_back.webp",
-    "thumbImg": "assets/images/cards/lo5/thumb_86.webp"
+    "thumbImg": "assets/images/cards/lo5/thumb_86.webp",
+    "audioFile": "assets/audio/cmn-长胖.mp3"
   },
   {
     "id": 87,

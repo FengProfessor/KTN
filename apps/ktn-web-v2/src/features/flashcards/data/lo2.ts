@@ -552,10 +552,11 @@ export const FLASHCARDS_LO2: FlashcardItem[] = [
       "饭",
       "厅"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo2/card_27_front.webp",
     "backImg": "assets/images/cards/lo2/card_27_back.webp",
-    "thumbImg": "assets/images/cards/lo2/thumb_27.webp"
+    "thumbImg": "assets/images/cards/lo2/thumb_27.webp",
+    "audioFile": "assets/audio/cmn-饭厅.mp3"
   },
   {
     "id": 28,
@@ -573,10 +574,11 @@ export const FLASHCARDS_LO2: FlashcardItem[] = [
       "生",
       "间"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo2/card_28_front.webp",
     "backImg": "assets/images/cards/lo2/card_28_back.webp",
-    "thumbImg": "assets/images/cards/lo2/thumb_28.webp"
+    "thumbImg": "assets/images/cards/lo2/thumb_28.webp",
+    "audioFile": "assets/audio/cmn-卫生间.mp3"
   },
   {
     "id": 29,
@@ -635,10 +637,11 @@ export const FLASHCARDS_LO2: FlashcardItem[] = [
       "们",
       "的"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo2/card_31_front.webp",
     "backImg": "assets/images/cards/lo2/card_31_back.webp",
-    "thumbImg": "assets/images/cards/lo2/thumb_31.webp"
+    "thumbImg": "assets/images/cards/lo2/thumb_31.webp",
+    "audioFile": "assets/audio/cmn-你们的.mp3"
   },
   {
     "id": 32,
@@ -1042,10 +1045,11 @@ export const FLASHCARDS_LO2: FlashcardItem[] = [
       "猪",
       "肉"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo2/card_51_front.webp",
     "backImg": "assets/images/cards/lo2/card_51_back.webp",
-    "thumbImg": "assets/images/cards/lo2/thumb_51.webp"
+    "thumbImg": "assets/images/cards/lo2/thumb_51.webp",
+    "audioFile": "assets/audio/cmn-猪肉.mp3"
   },
   {
     "id": 52,
@@ -2183,10 +2187,11 @@ export const FLASHCARDS_LO2: FlashcardItem[] = [
       "彩",
       "虹"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo2/card_106_front.webp",
     "backImg": "assets/images/cards/lo2/card_106_back.webp",
-    "thumbImg": "assets/images/cards/lo2/thumb_106.webp"
+    "thumbImg": "assets/images/cards/lo2/thumb_106.webp",
+    "audioFile": "assets/audio/cmn-彩虹.mp3"
   },
   {
     "id": 107,

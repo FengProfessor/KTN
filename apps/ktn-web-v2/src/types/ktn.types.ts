@@ -358,6 +358,11 @@ export interface ClassScheduleConfig {
   sessionMeetingUrls?: Record<string, string>;
   lastMeetingUrl?: string;
   lastMeetingUrlAt?: string;
+  webStartDate?: string | null;
+  webStartSessionNum?: number | null;
+  webStartUpdatedBy?: string | null;
+  webStartUpdatedByName?: string | null;
+  webStartUpdatedAt?: string | null;
   status: 'confirmed' | 'unconfirmed' | 'paused';
   updatedBy?: string | null;
   updatedAt?: string | null;
@@ -708,12 +713,20 @@ export interface KtnTeacherSearchResult {
   offset: number;
 }
 
-export type KtnTeachingAssignmentType = 'substitute' | 'trial';
+export type KtnTeachingAssignmentType = 'substitute' | 'trial' | 'native_teacher' | 'assistant';
 export type KtnTeachingAssignmentStatus =
   | 'pending_assign'
   | 'assigned'
+  | 'pending_approval'
   | 'completed'
+  | 'rejected'
   | 'cancelled';
+
+export interface KtnTeacherColleague {
+  code: string;
+  name: string;
+  email: string;
+}
 
 export interface KtnTeachingAssignment {
   id: string;
@@ -725,10 +738,17 @@ export interface KtnTeachingAssignment {
   sessionDate: string;
   startTime: string;
   endTime: string;
+  originalTeacherCode?: string;
   originalTeacherEmail: string;
   originalTeacherName: string;
+  assignedTeacherCode?: string;
   assignedTeacherEmail: string;
   assignedTeacherName: string;
+  replacesPrimaryCredit?: boolean;
+  reviewedBy?: string;
+  reviewedByName?: string;
+  reviewedAt?: string | null;
+  rejectionReason?: string;
   requestReason: string;
   requestedByEmail: string;
   requestedAt: string | null;
@@ -747,7 +767,7 @@ export interface KtnTeachingAssignment {
 export interface KtnPendingCompletionSession {
   classCode: string;
   className: string;
-  sessionNum: number;
+  sessionNum: number | null;
   sessionDate: string;
   startTime: string;
   endTime: string;
@@ -757,6 +777,8 @@ export interface KtnPendingCompletionSession {
   status: 'uncompleted_excluded';
   hoursOverdue: number;
   isMakeup?: boolean;
+  hasWebStartAnchor?: boolean;
+  webStartDate?: string | null;
   assignmentId?: string;
   assignmentType?: KtnTeachingAssignmentType;
   originalTeacherName?: string;
@@ -793,6 +815,10 @@ export interface KtnTeacherMonthlyAttendanceRow {
   scheduledTaughtCount?: number;
   substituteTaughtCount?: number;
   trialTaughtCount?: number;
+  mainTaughtCount?: number;
+  nativeTaughtCount?: number;
+  assistantTaughtCount?: number;
+  pendingApprovalCount?: number;
   completedCountedCount: number;
   uncompletedExcludedCount: number;
   postponedExcludedCount: number;
@@ -814,8 +840,14 @@ export interface KtnTeacherSessionAuditItem {
   sessionDate: string;
   startTime: string;
   endTime: string;
-  sessionType: 'scheduled' | 'makeup' | 'extra' | 'substitute' | 'trial';
-  sessionStatus: 'taught' | 'uncompleted_excluded' | 'postponed_cancelled' | 'upcoming_scheduled';
+  sessionType: 'scheduled' | 'makeup' | 'extra' | 'substitute' | 'trial' | 'native_teacher' | 'assistant';
+  sessionStatus:
+    | 'taught'
+    | 'pending_approval'
+    | 'rejected'
+    | 'uncompleted_excluded'
+    | 'postponed_cancelled'
+    | 'upcoming_scheduled';
   isCountedForPayroll: boolean;
   countedValue: 0 | 1;
   exclusionReason: string;
@@ -827,8 +859,29 @@ export interface KtnTeacherSessionAuditItem {
   proofImageUrl?: string;
   recordingUrl?: string;
   assignmentId?: string;
+  originalTeacherEmail?: string;
   originalTeacherName?: string;
   trialStudentName?: string;
+  replacesPrimaryCredit?: boolean;
+  reviewedByName?: string;
+  reviewedAt?: string;
+  rejectionReason?: string;
+}
+
+export interface KtnSessionAuditLogEntry {
+  id: string;
+  action: string;
+  classCode: string;
+  sessionNum?: number | null;
+  oldSessionNum?: number | null;
+  sessionDate?: string;
+  oldSessionDate?: string;
+  actorEmail: string;
+  actorName: string;
+  actorRole: string;
+  teacherEmail?: string;
+  detail: string;
+  createdAt: string;
 }
 
 export interface KtnMonthlyAttendanceSummaryResponse {
@@ -841,12 +894,18 @@ export interface KtnMonthlyAttendanceSummaryResponse {
     totalTeachers: number;
     totalScheduledPastSessions: number;
     totalCountedSessions: number;
+    totalMainTaught?: number;
+    totalNativeTaught?: number;
+    totalAssistantTaught?: number;
+    totalPendingApprovals?: number;
     totalUncompletedExcluded: number;
     totalPostponedExcluded: number;
     teachersWithMissingConfirmations: number;
   };
   items: KtnTeacherMonthlyAttendanceRow[];
   sessionDetails: KtnTeacherSessionAuditItem[];
+  pendingApprovals?: KtnTeacherSessionAuditItem[];
+  auditLogs?: KtnSessionAuditLogEntry[];
 }
 
 export type KtnStudentProfile = Partial<KtnStudentRecord> & {

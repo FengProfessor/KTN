@@ -12,6 +12,7 @@ import {
   Video,
   X,
 } from 'lucide-react';
+import { useI18n } from '@/i18n';
 import { getServerNowMs, ktnApi, resolveMediaUrl } from '@/services/api/ktnApiClient';
 import { useUiStore } from '@/stores/useUiStore';
 import { formatYmdToDdMmYyyy, getHoChiMinhCalendarDateString } from '@/lib/utils';
@@ -24,6 +25,7 @@ export interface TeacherAssignmentsPanelProps {
 export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = ({
   isDemoMode = false,
 }) => {
+  const { tr } = useI18n();
   const queryClient = useQueryClient();
   const addToast = useUiStore((s) => s.addToast);
   const todayStr = useMemo(
@@ -91,15 +93,22 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
       ktnApi.assignSubstituteTeacher(vars),
     onSuccess: (res) => {
       invalidateAllAssignmentViews();
+      const teacherDisplay = res.assignment?.assignedTeacherName || res.assignment?.assignedTeacherEmail || '';
       addToast({
-        title: `Đã phân công ${res.assignment?.assignedTeacherName || res.assignment?.assignedTeacherEmail} dạy thay`,
-        description: 'Buổi học đã hiển thị lên lịch dạy của giáo viên nhận thay.',
+        title: tr(
+          `Đã phân công ${teacherDisplay} dạy thay`,
+          `Assigned ${teacherDisplay} as substitute`
+        ),
+        description: tr(
+          'Buổi học đã hiển thị lên lịch dạy của giáo viên nhận thay.',
+          'The session now appears on the substitute teacher’s schedule.'
+        ),
         variant: 'success',
       });
     },
     onError: (err) => {
       addToast({
-        title: 'Chưa phân công được dạy thay',
+        title: tr('Chưa phân công được dạy thay', 'Could not assign substitute'),
         description: err instanceof Error ? err.message : undefined,
         variant: 'error',
       });
@@ -122,9 +131,16 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
       setTrialMeetingUrl('');
       setTrialError('');
       invalidateAllAssignmentViews();
+      const teacherDisplay = res.assignment?.assignedTeacherName || tr('giáo viên', 'teacher');
       addToast({
-        title: `Đã giao lịch dạy thử cho ${res.assignment?.assignedTeacherName || 'giáo viên'}`,
-        description: 'Buổi dạy thử đã xuất hiện trên lịch của cô giáo.',
+        title: tr(
+          `Đã giao lịch dạy thử cho ${teacherDisplay}`,
+          `Assigned trial class to ${teacherDisplay}`
+        ),
+        description: tr(
+          'Buổi dạy thử đã xuất hiện trên lịch của cô giáo.',
+          'The trial session now appears on the teacher’s schedule.'
+        ),
         variant: 'success',
       });
     },
@@ -132,7 +148,10 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
       setTrialError(
         err instanceof Error && err.message
           ? err.message
-          : 'Không thể tạo lịch dạy thử. Vui lòng kiểm tra lại thông tin.'
+          : tr(
+              'Không thể tạo lịch dạy thử. Vui lòng kiểm tra lại thông tin.',
+              'Could not create trial session. Please double-check the details.'
+            )
       );
     },
   });
@@ -142,11 +161,11 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
       ktnApi.cancelTeachingAssignment({ assignmentId }),
     onSuccess: () => {
       invalidateAllAssignmentViews();
-      addToast({ title: 'Đã hủy phân công buổi dạy', variant: 'success' });
+      addToast({ title: tr('Đã hủy phân công buổi dạy', 'Cancelled teaching assignment'), variant: 'success' });
     },
     onError: (err) => {
       addToast({
-        title: 'Chưa hủy được phân công',
+        title: tr('Chưa hủy được phân công', 'Could not cancel assignment'),
         description: err instanceof Error ? err.message : undefined,
         variant: 'error',
       });
@@ -164,6 +183,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
 
   const historyItems = useMemo(() => {
     return allItems.filter((it) => {
+      if (it.assignmentType !== 'substitute' && it.assignmentType !== 'trial') return false;
       if (it.status === 'pending_assign') return false;
       if (historyFilter === 'substitute') return it.assignmentType === 'substitute';
       if (historyFilter === 'trial') return it.assignmentType === 'trial';
@@ -175,19 +195,19 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
     e.preventDefault();
     setTrialError('');
     if (!trialTeacherEmail) {
-      setTrialError('Vui lòng chọn giáo viên phụ trách buổi dạy thử.');
+      setTrialError(tr('Vui lòng chọn giáo viên phụ trách buổi dạy thử.', 'Please select a teacher for the trial class.'));
       return;
     }
     if (!trialStudentName.trim()) {
-      setTrialError('Vui lòng nhập tên học viên học thử.');
+      setTrialError(tr('Vui lòng nhập tên học viên học thử.', 'Please enter the trial student name.'));
       return;
     }
     if (!trialDate || !trialStartTime) {
-      setTrialError('Vui lòng chọn ngày dạy và giờ bắt đầu.');
+      setTrialError(tr('Vui lòng chọn ngày dạy và giờ bắt đầu.', 'Please choose the date and start time.'));
       return;
     }
     if (trialMeetingUrl.trim() && !/^https?:\/\//i.test(trialMeetingUrl.trim())) {
-      setTrialError('Link phòng học cần bắt đầu bằng https://');
+      setTrialError(tr('Link phòng học cần bắt đầu bằng https://', 'Class meeting link must start with https://'));
       return;
     }
 
@@ -213,7 +233,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
           <div className="flex items-center justify-between gap-2">
             <h3 className="flex items-center gap-2 font-display text-sm sm:text-base font-extrabold text-stone-900">
               <UserCheck className="h-4 w-4 text-sky-700" />
-              <span>Yêu cầu dạy thay chờ phân công</span>
+              <span>{tr('Yêu cầu dạy thay chờ phân công', 'Pending Substitute Requests')}</span>
               {pendingSubs.length > 0 && (
                 <span
                   data-testid="assignments-pending-sub-count"
@@ -230,7 +250,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
 
           {pendingSubs.length === 0 ? (
             <div className="rounded-xl border border-dashed border-stone-200 bg-stone-50/70 p-5 text-center text-xs text-stone-500">
-              Hiện chưa có yêu cầu xin dạy thay nào đang chờ điều phối.
+              {tr('Hiện chưa có yêu cầu xin dạy thay nào đang chờ điều phối.', 'No substitute teacher requests waiting right now.')}
             </div>
           ) : (
             <div className="space-y-2.5">
@@ -255,7 +275,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                           </span>
                           {item.sessionNum && (
                             <span className="text-xs font-bold text-stone-800">
-                              Buổi {item.sessionNum}
+                              {tr('Buổi', 'Session')} {item.sessionNum}
                             </span>
                           )}
                           <span className="text-xs font-semibold text-stone-700">
@@ -263,14 +283,14 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                           </span>
                         </div>
                         <p className="mt-1 text-xs text-stone-700">
-                          Cô báo bận:{' '}
+                          {tr('Cô báo bận:', 'Requested by:')}{' '}
                           <strong className="font-bold text-stone-900">
                             {item.originalTeacherName || item.originalTeacherEmail}
                           </strong>
                         </p>
                         {item.requestReason && (
                           <p className="mt-0.5 text-xs text-amber-900 font-medium">
-                            Lý do: “{item.requestReason}”
+                            {tr('Lý do:', 'Reason:')} “{item.requestReason}”
                           </p>
                         )}
                       </div>
@@ -281,13 +301,13 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                         onClick={() => cancelMutation.mutate(item.id)}
                         className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-600 hover:bg-stone-100"
                       >
-                        Hủy
+                        {tr('Hủy', 'Cancel')}
                       </button>
                     </div>
 
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                       <select
-                        aria-label="Chọn giáo viên dạy thay"
+                        aria-label={tr('Chọn giáo viên dạy thay', 'Select substitute teacher')}
                         data-testid={`assign-sub-select-${item.id}`}
                         value={chosenEmail}
                         onChange={(e) =>
@@ -298,7 +318,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                         }
                         className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-xs font-semibold text-stone-900 focus:border-[#991B1B] focus:outline-none"
                       >
-                        <option value="">— Chọn giáo viên nhận dạy thay —</option>
+                        <option value="">{tr('— Chọn giáo viên nhận dạy thay —', '— Select substitute teacher —')}</option>
                         {candidateTeachers.map((t) => (
                           <option key={t.email} value={t.email}>
                             {t.name} ({t.code || t.email})
@@ -318,7 +338,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                         className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg bg-[#991B1B] px-3.5 py-1.5 text-xs font-extrabold text-white hover:bg-red-900 disabled:opacity-50"
                       >
                         <UserCheck className="h-3.5 w-3.5" />
-                        <span>Phân công ngay</span>
+                        <span>{tr('Phân công ngay', 'Assign Now')}</span>
                       </button>
                     </div>
                   </div>
@@ -335,7 +355,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
         >
           <h3 className="flex items-center gap-2 font-display text-sm sm:text-base font-extrabold text-stone-900">
             <Sparkles className="h-4 w-4 text-violet-700" />
-            <span>Tạo lịch dạy thử cho giáo viên</span>
+            <span>{tr('Tạo lịch dạy thử cho giáo viên', 'Schedule a Trial Class')}</span>
           </h3>
 
           <form onSubmit={handleTrialSubmit} className="space-y-3">
@@ -344,7 +364,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                 htmlFor="trial-teacher-select"
                 className="mb-1 block text-xs font-bold text-stone-700"
               >
-                Giáo viên dạy thử <span className="text-rose-600">*</span>
+                {tr('Giáo viên dạy thử', 'Trial Teacher')} <span className="text-rose-600">*</span>
               </label>
               <select
                 id="trial-teacher-select"
@@ -353,7 +373,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                 onChange={(e) => setTrialTeacherEmail(e.target.value)}
                 className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-xs font-semibold text-stone-900 focus:border-[#991B1B] focus:outline-none"
               >
-                <option value="">— Chọn giáo viên —</option>
+                <option value="">{tr('— Chọn giáo viên —', '— Choose teacher —')}</option>
                 {activeTeachers.map((t) => (
                   <option key={t.email} value={t.email}>
                     {t.name} ({t.code || t.email})
@@ -368,7 +388,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                   htmlFor="trial-student-input"
                   className="mb-1 block text-xs font-bold text-stone-700"
                 >
-                  Tên học viên học thử <span className="text-rose-600">*</span>
+                  {tr('Tên học viên học thử', 'Trial Student Name')} <span className="text-rose-600">*</span>
                 </label>
                 <input
                   id="trial-student-input"
@@ -376,7 +396,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                   type="text"
                   value={trialStudentName}
                   onChange={(e) => setTrialStudentName(e.target.value)}
-                  placeholder="Ví dụ: Bé Minh Anh (8 tuổi)"
+                  placeholder={tr('Ví dụ: Bé Minh Anh (8 tuổi)', 'e.g. Minh Anh (8 yrs)')}
                   className="w-full rounded-lg border border-stone-300 px-2.5 py-2 text-xs text-stone-900 focus:border-[#991B1B] focus:outline-none"
                 />
               </div>
@@ -386,7 +406,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                   htmlFor="trial-level-input"
                   className="mb-1 block text-xs font-bold text-stone-700"
                 >
-                  Trình độ / Ghi chú
+                  {tr('Trình độ / Ghi chú', 'Level / Notes')}
                 </label>
                 <input
                   id="trial-level-input"
@@ -394,7 +414,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                   type="text"
                   value={trialLevelNote}
                   onChange={(e) => setTrialLevelNote(e.target.value)}
-                  placeholder="Ví dụ: Chưa biết gì · HSK1"
+                  placeholder={tr('Ví dụ: Chưa biết gì · HSK1', 'e.g. Beginner · HSK1')}
                   className="w-full rounded-lg border border-stone-300 px-2.5 py-2 text-xs text-stone-900 focus:border-[#991B1B] focus:outline-none"
                 />
               </div>
@@ -406,7 +426,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                   htmlFor="trial-date-input"
                   className="mb-1 block text-xs font-bold text-stone-700"
                 >
-                  Ngày dạy <span className="text-rose-600">*</span>
+                  {tr('Ngày dạy', 'Date')} <span className="text-rose-600">*</span>
                 </label>
                 <input
                   id="trial-date-input"
@@ -422,7 +442,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                   htmlFor="trial-start-input"
                   className="mb-1 block text-xs font-bold text-stone-700"
                 >
-                  Bắt đầu
+                  {tr('Bắt đầu', 'Start')}
                 </label>
                 <input
                   id="trial-start-input"
@@ -438,7 +458,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                   htmlFor="trial-end-input"
                   className="mb-1 block text-xs font-bold text-stone-700"
                 >
-                  Kết thúc
+                  {tr('Kết thúc', 'End')}
                 </label>
                 <input
                   id="trial-end-input"
@@ -456,7 +476,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                 htmlFor="trial-meeting-input"
                 className="mb-1 block text-xs font-bold text-stone-700"
               >
-                Link phòng học (nếu có sẵn)
+                {tr('Link phòng học (nếu có sẵn)', 'Class Meeting Link (optional)')}
               </label>
               <input
                 id="trial-meeting-input"
@@ -486,7 +506,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
               ) : (
                 <CalendarPlus className="h-4 w-4" />
               )}
-              <span>Giao lịch dạy thử</span>
+              <span>{tr('Giao lịch dạy thử', 'Assign Trial Class')}</span>
             </button>
           </form>
         </section>
@@ -499,14 +519,14 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-display text-sm sm:text-base font-extrabold text-stone-900">
-            Lịch sử phân công dạy thay & dạy thử
+            {tr('Lịch sử phân công dạy thay & dạy thử', 'Substitute & Trial Assignment History')}
           </h3>
           <div className="flex items-center gap-1.5">
             {(
               [
-                { id: 'all', label: 'Tất cả' },
-                { id: 'substitute', label: 'Dạy thay' },
-                { id: 'trial', label: 'Dạy thử' },
+                { id: 'all', label: tr('Tất cả', 'All') },
+                { id: 'substitute', label: tr('Dạy thay', 'Substitute') },
+                { id: 'trial', label: tr('Dạy thử', 'Trial') },
               ] as const
             ).map((f) => (
               <button
@@ -527,19 +547,19 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
 
         {historyItems.length === 0 ? (
           <div className="rounded-xl border border-dashed border-stone-200 bg-stone-50 p-6 text-center text-xs text-stone-500">
-            Chưa có lịch phân công dạy thay hoặc dạy thử nào được giao.
+            {tr('Chưa có lịch phân công dạy thay hoặc dạy thử nào được giao.', 'No substitute or trial assignments yet.')}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-stone-200 text-stone-500">
-                  <th className="pb-2 pr-2 font-bold">Ngày / Giờ</th>
-                  <th className="pb-2 pr-2 font-bold">Loại & Lớp / Học viên</th>
-                  <th className="pb-2 pr-2 font-bold">Giáo viên phụ trách</th>
-                  <th className="pb-2 pr-2 font-bold">Trạng thái</th>
-                  <th className="pb-2 pr-2 font-bold">Minh chứng</th>
-                  <th className="pb-2 text-right font-bold">Thao tác</th>
+                  <th className="pb-2 pr-2 font-bold">{tr('Ngày / Giờ', 'Date / Time')}</th>
+                  <th className="pb-2 pr-2 font-bold">{tr('Loại & Lớp / Học viên', 'Type & Class / Student')}</th>
+                  <th className="pb-2 pr-2 font-bold">{tr('Giáo viên phụ trách', 'Assigned Teacher')}</th>
+                  <th className="pb-2 pr-2 font-bold">{tr('Trạng thái', 'Status')}</th>
+                  <th className="pb-2 pr-2 font-bold">{tr('Minh chứng', 'Proof')}</th>
+                  <th className="pb-2 text-right font-bold">{tr('Thao tác', 'Actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100">
@@ -564,7 +584,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                                 : 'bg-violet-100 text-violet-900'
                             }`}
                           >
-                            {isSub ? 'Dạy thay' : 'Dạy thử'}
+                            {isSub ? tr('Dạy thay', 'Substitute') : tr('Dạy thử', 'Trial')}
                           </span>
                           <span className="font-bold text-stone-900">
                             {isSub ? it.classCode : it.trialStudentName || it.classCode}
@@ -572,7 +592,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                         </div>
                         {isSub && it.originalTeacherName && (
                           <div className="mt-0.5 text-[11px] text-stone-500">
-                            Thay: {it.originalTeacherName}
+                            {tr('Thay:', 'Covering:')} {it.originalTeacherName}
                           </div>
                         )}
                         {!isSub && it.trialLevelNote && (
@@ -592,22 +612,22 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                             rel="noopener noreferrer"
                             className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:underline"
                           >
-                            <Video className="h-3 w-3" /> Link phòng
+                            <Video className="h-3 w-3" /> {tr('Link phòng', 'Room link')}
                           </a>
                         )}
                       </td>
                       <td className="whitespace-nowrap py-2.5 pr-2">
                         {it.status === 'completed' ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10.5px] font-bold text-emerald-900">
-                            <CheckCircle2 className="h-3 w-3" /> Đã dạy xong
+                            <CheckCircle2 className="h-3 w-3" /> {tr('Đã dạy xong', 'Completed')}
                           </span>
                         ) : it.status === 'cancelled' ? (
                           <span className="inline-flex items-center rounded-full bg-stone-200 px-2 py-0.5 text-[10.5px] font-bold text-stone-600">
-                            Đã hủy
+                            {tr('Đã hủy', 'Cancelled')}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10.5px] font-bold text-amber-900">
-                            <Clock className="h-3 w-3" /> Đã giao · Chờ dạy
+                            <Clock className="h-3 w-3" /> {tr('Đã giao · Chờ dạy', 'Assigned · Upcoming')}
                           </span>
                         )}
                       </td>
@@ -620,7 +640,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                               className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 text-[11px] font-bold text-stone-800 hover:bg-stone-100"
                             >
                               <ImageIcon className="h-3 w-3 text-[#991B1B]" />
-                              <span>Xem ảnh</span>
+                              <span>{tr('Xem ảnh', 'View photo')}</span>
                             </button>
                           ) : (
                             <span className="text-stone-400">—</span>
@@ -632,7 +652,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-[11px] font-bold text-[#991B1B] hover:bg-red-100"
                             >
-                              <span>Record</span>
+                              <span>{tr('Record', 'Recording')}</span>
                               <ExternalLink className="h-3 w-3" />
                             </a>
                           )}
@@ -646,7 +666,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                             onClick={() => cancelMutation.mutate(it.id)}
                             className="rounded-lg px-2 py-1 text-[11px] font-bold text-stone-500 hover:bg-stone-100 hover:text-rose-700"
                           >
-                            Hủy
+                            {tr('Hủy', 'Cancel')}
                           </button>
                         )}
                       </td>
@@ -663,7 +683,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Xem ảnh minh chứng buổi dạy"
+          aria-label={tr('Xem ảnh minh chứng buổi dạy', 'View lesson proof photo')}
           onClick={() => setLightboxUrl('')}
           className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/75 p-4"
         >
@@ -674,14 +694,14 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
             <button
               type="button"
               onClick={() => setLightboxUrl('')}
-              aria-label="Đóng ảnh"
+              aria-label={tr('Đóng ảnh', 'Close photo')}
               className="absolute right-3 top-3 rounded-full bg-white/90 p-1.5 text-stone-700 shadow hover:bg-stone-100"
             >
               <X className="h-4 w-4" />
             </button>
             <img
               src={lightboxUrl}
-              alt="Ảnh minh chứng buổi học"
+              alt={tr('Ảnh minh chứng buổi học', 'Lesson proof photo')}
               className="max-h-[75vh] w-full rounded-xl object-contain bg-stone-100"
             />
           </div>

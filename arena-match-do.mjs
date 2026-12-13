@@ -7,6 +7,8 @@ import { DurableObject } from 'cloudflare:workers';
 
 const MAX_TIMELINE_EVENTS = 180;
 const SABOTAGE_DURATION_MS = 3200;
+export const ROOM_ACTIVE_TTL_MS = 30 * 60 * 1000;
+export const ROOM_FINISHED_TTL_MS = 10 * 60 * 1000;
 
 export class KtnArenaMatchDO extends DurableObject {
   constructor(ctx, env) {
@@ -21,10 +23,43 @@ export class KtnArenaMatchDO extends DurableObject {
     return this.roomState;
   }
 
-  async saveRoom(nextRoom) {
+  async saveRoom(nextRoom, ttlMs = ROOM_ACTIVE_TTL_MS) {
     this.roomState = nextRoom;
     await this.ctx.storage.put('room', nextRoom);
+    if (typeof this.ctx?.storage?.setAlarm === 'function') {
+      await this.ctx.storage.setAlarm(Date.now() + ttlMs);
+    }
     return nextRoom;
+  }
+
+  async alarm() {
+    const activeSockets = typeof this.ctx?.getWebSockets === 'function' ? this.ctx.getWebSockets() : [];
+    const room = await this.loadRoom();
+    const isFinished =
+      room &&
+      (room.status === 'finished' ||
+        (room.player1?.done && (!room.player2 || room.player2.done)));
+    const startedMs = room?.startedAt ? Date.parse(room.startedAt) : 0;
+    const isStale = !startedMs || Date.now() - startedMs >= ROOM_ACTIVE_TTL_MS;
+
+    if (activeSockets.length === 0 || isFinished || isStale) {
+      for (const sock of activeSockets) {
+        try {
+          sock.close(1000, 'Room expired');
+        } catch {
+          // ignore close errors
+        }
+      }
+      if (typeof this.ctx?.storage?.deleteAll === 'function') {
+        await this.ctx.storage.deleteAll();
+      }
+      this.roomState = null;
+      return;
+    }
+
+    if (typeof this.ctx?.storage?.setAlarm === 'function') {
+      await this.ctx.storage.setAlarm(Date.now() + 5 * 60 * 1000);
+    }
   }
 
   broadcastJson(payload, excludeWs = null) {
@@ -119,7 +154,13 @@ export class KtnArenaMatchDO extends DurableObject {
       room.player2 = payload.player2;
       room.status = 'active';
       room.startedAt = payload.startedAt || new Date().toISOString();
-      await this.saveRoom(room);
+      const bothDone = Boolean(
+        room.player1?.done && (!room.player2 || room.player2.done)
+      );
+      await this.saveRoom(
+        room,
+        bothDone ? ROOM_FINISHED_TTL_MS : ROOM_ACTIVE_TTL_MS
+      );
       this.broadcastJson({ type: 'match_started', match: this.sanitizeRoomSnapshot(room) });
       return new Response(JSON.stringify({ ok: true, room: this.sanitizeRoomSnapshot(room) }), {
         headers: { 'Content-Type': 'application/json' },
@@ -241,7 +282,13 @@ export class KtnArenaMatchDO extends DurableObject {
         );
       }
 
-      await this.saveRoom(room);
+      const bothDone = Boolean(
+        room.player1?.done && (!room.player2 || room.player2.done)
+      );
+      await this.saveRoom(
+        room,
+        bothDone ? ROOM_FINISHED_TTL_MS : ROOM_ACTIVE_TTL_MS
+      );
       this.broadcastJson({ type: 'state_sync', match: this.sanitizeRoomSnapshot(room) });
       return;
     }
@@ -257,7 +304,13 @@ export class KtnArenaMatchDO extends DurableObject {
       const finWords = Number.isFinite(finWordsRaw) ? Math.max(0, Math.min(90, Math.round(finWordsRaw))) : 0;
       targetSide.score = Math.max(Number(targetSide.score || 0), finScore);
       targetSide.wordsCrushed = Math.max(Number(targetSide.wordsCrushed || 0), finWords);
-      await this.saveRoom(room);
+      const bothDone = Boolean(
+        room.player1?.done && (!room.player2 || room.player2.done)
+      );
+      await this.saveRoom(
+        room,
+        bothDone ? ROOM_FINISHED_TTL_MS : ROOM_ACTIVE_TTL_MS
+      );
       this.broadcastJson({
         type: 'match_settle_ready',
         match: this.sanitizeRoomSnapshot(room),
@@ -270,6 +323,10 @@ export class KtnArenaMatchDO extends DurableObject {
       ws.close(1000, 'Closed');
     } catch {
       // ignore close errors
+    }
+    const remaining = typeof this.ctx?.getWebSockets === 'function' ? this.ctx.getWebSockets() : [];
+    if (remaining.length === 0 && typeof this.ctx?.storage?.setAlarm === 'function') {
+      await this.ctx.storage.setAlarm(Date.now() + ROOM_FINISHED_TTL_MS).catch(() => null);
     }
   }
 }

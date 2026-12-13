@@ -1583,6 +1583,10 @@ export interface RealmWorldArtifactLayer {
   animate: (timeSec: number) => void;
 }
 
+export function getRealmWorldArtifactIds(realm: RealmId): string[] {
+  return (PLACEMENTS_BY_REALM[realm] ?? []).map((p) => p.id);
+}
+
 /**
  * Đặt ĐỦ 50 VẬT PHẨM KHÁC NHAU lên bản đồ mỗi cõi dưới dạng Sách Bật Nổi 2.5D cắt từ ảnh Gemini,
  * tụ theo 6 Cụm Câu Chuyện và gộp về ~3 draw calls tĩnh + vài con vật động.

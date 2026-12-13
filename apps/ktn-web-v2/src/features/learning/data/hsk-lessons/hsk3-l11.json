@@ -1,10 +1,10 @@
 {
-  "key": "6b0300000000000000000003:11",
-  "courseId": "6b0300000000000000000003",
+  "key": "6b1817bc5c4bbe2a8257d2ef:11",
+  "courseId": "6b1817bc5c4bbe2a8257d2ef",
   "lessonNum": 11,
   "overlay": {
-    "key": "6b0300000000000000000003:11",
-    "courseId": "6b0300000000000000000003",
+    "key": "6b1817bc5c4bbe2a8257d2ef:11",
+    "courseId": "6b1817bc5c4bbe2a8257d2ef",
     "lessonNum": 11,
     "documentMode": "sbt",
     "titleVi": "Bài 11: 看来我没办法解决这个问题 — Sách bài tập trang 94–102",
@@ -1308,8 +1308,8 @@
     ]
   },
   "worksheet": {
-    "key": "6b0300000000000000000003:11",
-    "courseId": "6b0300000000000000000003",
+    "key": "6b1817bc5c4bbe2a8257d2ef:11",
+    "courseId": "6b1817bc5c4bbe2a8257d2ef",
     "lessonNum": 11,
     "titleZh": "看来我没办法解决这个问题",
     "titleVi": "Bài 11: Xem ra em không thể giải quyết vấn đề này",

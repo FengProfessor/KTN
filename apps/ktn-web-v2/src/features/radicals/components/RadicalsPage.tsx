@@ -14,7 +14,7 @@ import { normalizeVietnameseText } from '@/lib/utils';
 import type { FlashcardItem } from '@/features/flashcards/data/types';
 import {
   playFlashcardAudio,
-  speakChineseTts,
+  playNativeChineseWord,
   stopFlashcardAudio,
 } from '@/features/flashcards/services/flashcardsAudio';
 import { FlashcardWriteModal } from '@/features/flashcards/components/FlashcardWriteModal';
@@ -208,7 +208,7 @@ export const RadicalsPage: React.FC = () => {
   };
 
   const handleSpeakWord = useCallback((word: string) => {
-    speakChineseTts(word);
+    void playNativeChineseWord(word);
   }, []);
 
   const handleSpeakFlashcard = useCallback((card: FlashcardItem) => {

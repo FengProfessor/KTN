@@ -336,7 +336,7 @@ export const TeacherForumCompetitionPanel: React.FC<TeacherForumCompetitionPanel
           questions: buildDemoQuestions(selectedMonth),
         };
       }
-      return ktnApi.getForumQuestions({ status: 'all' });
+      return ktnApi.getForumQuestions({ status: 'all', includeHidden: true });
     },
     enabled: !isOpsManager && (effectiveSubView === 'moderation' || isDemoMode),
   });
@@ -867,14 +867,14 @@ export const TeacherForumCompetitionPanel: React.FC<TeacherForumCompetitionPanel
               [
                 {
                   id: 'leaderboard',
-                  label: tr(`Xếp hạng (${filteredLeaderboard.length})`, `Leaderboard (${filteredLeaderboard.length})`),
+                  label: tr(`Xếp hạng (${filteredLeaderboard.length})`, `Board (${filteredLeaderboard.length})`),
                   icon: Trophy,
                 },
                 ...(!isOpsManager
                   ? [
                       {
                         id: 'moderation' as const,
-                        label: tr('Kiểm duyệt', 'Moderation'),
+                        label: tr('Duyệt bài', 'Moderate'),
                         icon: ShieldCheck,
                       },
                     ]
@@ -893,7 +893,7 @@ export const TeacherForumCompetitionPanel: React.FC<TeacherForumCompetitionPanel
                   type="button"
                   data-testid={`admin-competition-view-${tab.id}`}
                   onClick={() => setSubView(tab.id)}
-                  className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-bold transition-colors ${
+                  className={`inline-flex min-h-[38px] shrink-0 items-center gap-1 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-[11.5px] font-bold transition-colors sm:gap-1.5 sm:px-3 sm:text-xs ${
                     effectiveSubView === tab.id
                       ? 'bg-red-800 text-white shadow-2xs'
                       : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
@@ -1178,6 +1178,13 @@ export const TeacherForumCompetitionPanel: React.FC<TeacherForumCompetitionPanel
                       <span className="max-w-full truncate rounded bg-stone-100 px-2 py-0.5 text-[10px] font-bold text-stone-800">
                         {q.lesson_title_snapshot}
                       </span>
+                      {(q.entry_type === 'homework_submission' || Boolean(q.homework_id)) && (
+                        <span className="inline-flex items-center rounded bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-900 ring-1 ring-red-200/80">
+                          {q.homework_score !== null && q.homework_score !== undefined
+                            ? tr(`Bài tập · ${q.homework_score}/10`, `HW · ${q.homework_score}/10`)
+                            : tr('Bài tập đã nộp', 'Homework')}
+                        </span>
+                      )}
                       {q.slaStatus === 'overdue_12h' && (
                         <span className="inline-flex items-center gap-1 rounded border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-900">
                           <Flame className="h-3 w-3" />

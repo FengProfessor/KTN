@@ -337,7 +337,10 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({
                       id: 'welcome-demo',
                       sender: 'bot',
                       bot_mode: 'scripted',
-                      body: 'Chào anh/chị đến với Học Viện Khổng Tử Nhí! Anh/chị có thể chọn nhanh menu bên dưới hoặc nhắn câu hỏi để được hỗ trợ ngay.',
+                      body: tr(
+                        'Chào anh/chị đến với Học Viện Khổng Tử Nhí! Anh/chị có thể chọn nhanh menu bên dưới hoặc nhắn câu hỏi để được hỗ trợ ngay.',
+                        'Welcome to Little Kongzi Academy! Pick an option below or send us a question anytime.'
+                      ),
                       created_at: new Date().toISOString(),
                     },
                   ]
@@ -534,7 +537,7 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({
             {
               id: 'MENU_HANDOFF',
               label: tr('Trò chuyện với tư vấn viên trước', 'Talk to advisor first'),
-              payload: 'Trò chuyện với tư vấn viên trước',
+              payload: tr('Trò chuyện với tư vấn viên trước', 'Talk to advisor first'),
               action: 'MENU_HANDOFF',
             },
             {
@@ -557,12 +560,24 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({
           bot_mode: menuAction ? 'scripted' : 'ai',
           ai_mode: menuAction ? 'scripted' : 'simulated',
           body: isHandoff
-            ? 'Em đã chuyển yêu cầu sang tư vấn viên KTN hỗ trợ trực tiếp cho anh/chị ạ.'
+            ? tr(
+                'Em đã chuyển yêu cầu sang tư vấn viên KTN hỗ trợ trực tiếp cho anh/chị ạ.',
+                'I have forwarded your request to a Little Kongzi Academy advisor for direct support.'
+              )
             : isPreCheckout
-            ? 'Dạ trước khi chuyển khoản đăng ký, anh/chị muốn trò chuyện trực tiếp thêm với tư vấn viên trước khi chuyển khoản, hay anh/chị đã rõ và không còn câu hỏi gì nữa để em gửi mã QR chuyển khoản và đăng ký khóa học tự động luôn ạ?'
+            ? tr(
+                'Dạ trước khi chuyển khoản đăng ký, anh/chị muốn trò chuyện trực tiếp thêm với tư vấn viên trước khi chuyển khoản, hay anh/chị đã rõ và không còn câu hỏi gì nữa để em gửi mã QR chuyển khoản và đăng ký khóa học tự động luôn ạ?',
+                'Before you transfer, would you like to chat with an advisor first, or are you ready to receive the VietQR code and complete registration?'
+              )
             : menuAction
-            ? `KTN đã ghi nhận lựa chọn "${clean}". Anh/chị có thể để lại SĐT hoặc chọn mục tiếp theo.`
-            : 'Khổng Tử Nhí có lộ trình cho trẻ em (YCT/Kids) và người đi làm 1:1. Anh/chị có thể để lại SĐT để nhận tư vấn chi tiết.',
+            ? tr(
+                `KTN đã ghi nhận lựa chọn "${clean}". Anh/chị có thể để lại SĐT hoặc chọn mục tiếp theo.`,
+                `Little Kongzi Academy noted your choice "${clean}". You can leave your phone number or pick the next option.`
+              )
+            : tr(
+                'Khổng Tử Nhí có lộ trình cho trẻ em (YCT/Kids) và người đi làm 1:1. Anh/chị có thể để lại SĐT để nhận tư vấn chi tiết.',
+                'Little Kongzi Academy offers kids (YCT/Kids) and 1-on-1 adult tracks. Leave your phone number for personalized advice.'
+              ),
           created_at: new Date().toISOString(),
         };
         setMessages((prev) => appendUniqueMessage(prev, botMsg));
@@ -595,6 +610,7 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({
         body: clean,
         requestId,
         menuAction,
+        lang,
         lead,
       });
 
@@ -705,7 +721,10 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({
     try {
       const normalizedPhone = normalizeVnPhone(needPhone);
       const trimmedGoal = needNote.trim();
-      const summary = `Nhu cầu: ${needTarget}${trimmedGoal ? ` - ${trimmedGoal}` : ''} | SĐT: ${needPhone.trim()}`;
+      const summary = tr(
+        `Nhu cầu: ${needTarget}${trimmedGoal ? ` - ${trimmedGoal}` : ''} | SĐT: ${needPhone.trim()}`,
+        `Interest: ${needTarget}${trimmedGoal ? ` - ${trimmedGoal}` : ''} | Phone: ${needPhone.trim()}`
+      );
       await sendMessage(summary, 'MENU_NEED_PHONE', {
         targetGroup: needTarget,
         phone: normalizedPhone,
@@ -1189,7 +1208,7 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({
                 {inlineQrUrl && (
                   <img
                     src={inlineQrUrl}
-                    alt="Mã QR chuyển khoản"
+                    alt={tr('Mã QR chuyển khoản', 'Transfer QR code')}
                     className="mt-2 h-36 w-36 rounded-xl border border-stone-200 bg-white object-contain p-1"
                   />
                 )}
@@ -1244,7 +1263,7 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({
               <div className="mt-2 flex items-center gap-2.5">
                 <img
                   src={activeOrder.payment.qrUrl}
-                  alt={`Mã QR ${activeOrder.id}`}
+                  alt={tr(`Mã QR ${activeOrder.id}`, `QR ${activeOrder.id}`)}
                   className="h-24 w-24 rounded-xl border border-stone-200 bg-white object-contain p-1"
                 />
                 <div className="space-y-0.5 text-[11px] text-stone-800">

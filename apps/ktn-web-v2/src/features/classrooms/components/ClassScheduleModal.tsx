@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import {
   Calendar,
+  CalendarClock,
   Clock,
   Globe,
   Plus,
@@ -12,6 +13,12 @@ import {
   Video,
   History,
 } from 'lucide-react';
+import { CalendarDatePicker, formatYmdToVnDisplay } from '@/components/ui/CalendarDatePicker';
+import {
+  ScrollTimePicker,
+  computeDurationMinutes,
+  shiftTimeByMinutes,
+} from '@/components/ui/ScrollTimePicker';
 import type {
   ClassScheduleConfig,
   ClassScheduleException,
@@ -169,19 +176,29 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
   const [statusManuallyChanged, setStatusManuallyChanged] = useState<boolean>(false);
   const [notifyMembers, setNotifyMembers] = useState<boolean>(true);
 
-  // Custom sessions (when scheduleMode === 'custom_sessions')
+  // Custom sessions (when scheduleMode === 'custom_sessions' or extra sessions in weekly mode)
   const [customSessions, setCustomSessions] = useState<CustomClassSession[]>([]);
+  const [newExtraDate, setNewExtraDate] = useState<string>(todayStr);
+  const [newExtraStartTime, setNewExtraStartTime] = useState<string>('19:30');
+  const [newExtraEndTime, setNewExtraEndTime] = useState<string>('20:30');
+  const [newExtraTitle, setNewExtraTitle] = useState<string>('');
 
   // Exceptions (rescheduled / postponed / holiday / cancelled)
   const [exceptions, setExceptions] = useState<ClassScheduleException[]>([]);
   const [newExcDate, setNewExcDate] = useState<string>(todayStr);
-  const [newExcType, setNewExcType] = useState<ClassScheduleException['type']>('postponed');
+  const [newExcType, setNewExcType] = useState<ClassScheduleException['type']>(
+    role === 'teacher' ? 'rescheduled' : 'postponed'
+  );
   const [newExcStartTime, setNewExcStartTime] = useState<string>('19:30');
   const [newExcEndTime, setNewExcEndTime] = useState<string>('20:30');
   const [newExcNewDate, setNewExcNewDate] = useState<string>('');
   const [newExcNote, setNewExcNote] = useState<string>('');
 
   const [formError, setFormError] = useState<string>('');
+  const defaultDurationMins = useMemo(
+    () => computeDurationMinutes(startTime, endTime, 60),
+    [startTime, endTime]
+  );
 
   const selectableTeachers = useMemo(() => {
     const currentEmailNorm = (selectedTeacherEmail || classItem?.teacher_email || '')
@@ -231,6 +248,18 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
     setTotalLessons(Number(classItem.total_lessons) || 25);
 
     const cfg: ClassScheduleConfig | null | undefined = classItem.scheduleConfig;
+    const defaultStart = cfg?.startTime || '19:30';
+    const defaultEnd = cfg?.endTime || '20:30';
+    setNewExcDate(todayStr);
+    setNewExcType(!isAdmin ? 'rescheduled' : 'postponed');
+    setNewExcStartTime(defaultStart);
+    setNewExcEndTime(defaultEnd);
+    setNewExcNewDate('');
+    setNewExcNote('');
+    setNewExtraDate(todayStr);
+    setNewExtraStartTime(defaultStart);
+    setNewExtraEndTime(defaultEnd);
+    setNewExtraTitle('');
     if (cfg && (cfg.status === 'confirmed' || cfg.daysOfWeek?.length || cfg.customSessions?.length)) {
       const savedMode =
         cfg.scheduleMode === 'custom_sessions' || cfg.mode === 'custom_sessions'
@@ -351,6 +380,32 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
     }
   };
 
+  const handleAddExtraSession = () => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(newExtraDate)) {
+      setFormError(tr('Vui lòng chọn ngày hợp lệ cho buổi học lẻ.', 'Please choose a valid session date.'));
+      return;
+    }
+    if (!/^\d{2}:\d{2}$/.test(newExtraStartTime) || !/^\d{2}:\d{2}$/.test(newExtraEndTime)) {
+      setFormError(
+        tr('Vui lòng chọn giờ bắt đầu và kết thúc hợp lệ (HH:mm).', 'Please enter valid start and end times (HH:mm).')
+      );
+      return;
+    }
+    const nextItem: CustomClassSession = {
+      date: newExtraDate,
+      startTime: newExtraStartTime,
+      endTime: newExtraEndTime,
+      title: newExtraTitle.trim() || tr('Buổi học bổ sung', 'Extra session'),
+    };
+    setCustomSessions((prev) =>
+      [...prev.filter((cs) => !(cs.date === nextItem.date && cs.startTime === nextItem.startTime)), nextItem].sort(
+        (a, b) => `${a.date}|${a.startTime}`.localeCompare(`${b.date}|${b.startTime}`)
+      )
+    );
+    setNewExtraTitle('');
+    setFormError('');
+  };
+
   const handleAddException = () => {
     if (!newExcDate) return;
     const item: ClassScheduleException = {
@@ -371,7 +426,7 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
 
   // Live preview of upcoming sessions over the next 21 days
   const previewSessions = useMemo(() => {
-    if (status !== 'confirmed') return [];
+    if (status !== 'confirmed' && customSessions.length === 0) return [];
     const results: Array<{
       date: string;
       dayLabel: string;
@@ -401,6 +456,7 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
     }
 
     if (scheduleMode === 'custom_sessions') {
+      if (status !== 'confirmed') return [];
       for (const cs of customSessions) {
         if (!cs.date || !cs.startTime) continue;
         const exc = excByDate.get(cs.date);
@@ -415,40 +471,62 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
           note: exc?.note || cs.title,
         });
       }
-      return results.slice(0, 6);
+      return results.slice(0, 8);
     }
 
-    if (daysOfWeek.length === 0 || !startTime || !endTime) return [];
+    const emittedSlots = new Set<string>();
+    if (status === 'confirmed' && daysOfWeek.length > 0 && startTime && endTime) {
+      const baseParts = todayStr.split('-').map(Number);
+      const baseUtc = Date.UTC(baseParts[0], baseParts[1] - 1, baseParts[2]);
+      for (let offset = 0; offset < 21; offset++) {
+        const d = new Date(baseUtc + offset * 86400000);
+        const y = d.getUTCFullYear();
+        const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+        const day = String(d.getUTCDate()).padStart(2, '0');
+        const dateStr = `${y}-${m}-${day}`;
+        if (effectiveFrom && dateStr < effectiveFrom) continue;
+        if (effectiveUntil && dateStr > effectiveUntil) continue;
+        const jsDay = d.getUTCDay();
+        const exc = excByDate.get(dateStr);
+        const isExtraRescheduled = Boolean(exc && exc.type === 'rescheduled');
+        if (!daysOfWeek.includes(jsDay) && !isExtraRescheduled) continue;
 
-    const baseParts = todayStr.split('-').map(Number);
-    const baseUtc = Date.UTC(baseParts[0], baseParts[1] - 1, baseParts[2]);
-    for (let offset = 0; offset < 21; offset++) {
-      const d = new Date(baseUtc + offset * 86400000);
-      const y = d.getUTCFullYear();
-      const m = String(d.getUTCMonth() + 1).padStart(2, '0');
-      const day = String(d.getUTCDate()).padStart(2, '0');
-      const dateStr = `${y}-${m}-${day}`;
-      if (effectiveFrom && dateStr < effectiveFrom) continue;
-      if (effectiveUntil && dateStr > effectiveUntil) continue;
-      const jsDay = d.getUTCDay();
-      const exc = excByDate.get(dateStr);
-      const isExtraRescheduled = Boolean(exc && exc.type === 'rescheduled');
-      if (!daysOfWeek.includes(jsDay) && !isExtraRescheduled) continue;
+        const targetDate = dateStr;
+        const targetIsoDay = getIsoDayFromDateStr(targetDate);
+        const daySlot = scheduleSlots[String(jsDay)];
+        const st = exc?.startTime || daySlot?.startTime || startTime;
+        const et = exc?.endTime || daySlot?.endTime || endTime;
+        emittedSlots.add(`${targetDate}|${st}`);
+        results.push({
+          date: targetDate,
+          dayLabel: formatDayLabelByLang(targetIsoDay, lang),
+          startTime: st,
+          endTime: et,
+          status: exc ? exc.type : 'scheduled',
+          note: exc?.note,
+        });
+        if (results.length >= 6) break;
+      }
+    }
 
-      const targetDate = dateStr;
-      const targetIsoDay = getIsoDayFromDateStr(targetDate);
-      const daySlot = scheduleSlots[String(jsDay)];
+    for (const cs of customSessions) {
+      if (!cs.date || !cs.startTime || cs.date < todayStr) continue;
+      if (emittedSlots.has(`${cs.date}|${cs.startTime}`)) continue;
+      emittedSlots.add(`${cs.date}|${cs.startTime}`);
+      const isoDay = getIsoDayFromDateStr(cs.date);
       results.push({
-        date: targetDate,
-        dayLabel: formatDayLabelByLang(targetIsoDay, lang),
-        startTime: exc?.startTime || daySlot?.startTime || startTime,
-        endTime: exc?.endTime || daySlot?.endTime || endTime,
-        status: exc ? exc.type : 'scheduled',
-        note: exc?.note,
+        date: cs.date,
+        dayLabel: formatDayLabelByLang(isoDay, lang),
+        startTime: cs.startTime,
+        endTime: cs.endTime || '20:30',
+        status: 'extra',
+        note: cs.title || tr('Buổi học bổ sung', 'Extra session'),
       });
-      if (results.length >= 6) break;
     }
-    return results;
+
+    return results
+      .sort((a, b) => `${a.date}|${a.startTime}`.localeCompare(`${b.date}|${b.startTime}`))
+      .slice(0, 8);
   }, [
     status,
     scheduleMode,
@@ -559,7 +637,7 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
       return;
     }
 
-    if (status === 'confirmed') {
+    if (isAdmin && status === 'confirmed') {
       if (scheduleMode === 'weekly') {
         if (daysOfWeek.length === 0) {
           setFormError(
@@ -590,8 +668,10 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
       }
     }
 
-    const sanitizedMeetingUrl = sanitizeMeetingUrl(meetingUrl);
-    if (meetingUrl.trim() && !sanitizedMeetingUrl) {
+    const sanitizedMeetingUrl = isAdmin
+      ? sanitizeMeetingUrl(meetingUrl)
+      : sanitizeMeetingUrl(classItem?.scheduleConfig?.meetingUrl || '');
+    if (isAdmin && meetingUrl.trim() && !sanitizedMeetingUrl) {
       const trimmedMeet = meetingUrl.trim();
       setFormError(
         trimmedMeet.includes('...')
@@ -696,7 +776,9 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
         aria-label={
           isCreateMode
             ? tr('Tạo lớp mới & Cài lịch học', 'Create Class & Set Schedule')
-            : tr(`Cài lịch học chính thức — ${classCode}`, `Set Official Schedule — ${classCode}`)
+            : isAdmin
+              ? tr(`Cài lịch học chính thức — ${classCode}`, `Set Official Schedule — ${classCode}`)
+              : tr(`Đổi / Thêm buổi học — Lớp ${classCode}`, `Edit / Add Sessions — Class ${classCode}`)
         }
         data-testid="class-schedule-modal"
         onClick={(e) => e.stopPropagation()}
@@ -708,7 +790,9 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
             <h2 className="font-display text-sm font-bold text-stone-900 sm:text-base">
               {isCreateMode
                 ? tr('Tạo lớp mới & Cài lịch học chính thức', 'Create Class & Set Official Schedule')
-                : tr(`Cài lịch học chính thức — Lớp ${classCode}`, `Official Schedule — Class ${classCode}`)}
+                : isAdmin
+                  ? tr(`Cài lịch học chính thức — Lớp ${classCode}`, `Official Schedule — Class ${classCode}`)
+                  : tr(`Đổi / Thêm buổi học — Lớp ${classCode}`, `Edit / Add Sessions — Class ${classCode}`)}
             </h2>
             <p className="text-[11px] font-medium text-stone-500">
               {isAdmin
@@ -717,8 +801,8 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
                     'Admin Role: Create classes, assign teachers, confirm schedules & manage exceptions'
                   )
                 : tr(
-                    'Quyền Giáo viên: Cập nhật giờ học & ngoại lệ buổi học cho lớp mình phụ trách',
-                    'Teacher Role: Update class hours & session exceptions for assigned classes'
+                    'Chỉnh từng buổi lẻ (đổi giờ, hoãn, hủy hoặc thêm buổi bổ sung) — giữ nguyên lịch cố định của lớp',
+                    'Edit individual sessions — keeps the official class schedule unchanged'
                   )}
             </p>
           </div>
@@ -746,8 +830,9 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
             </div>
           )}
 
-          {/* Legacy Unconfirmed Schedule Banner */}
-          {!isCreateMode &&
+          {/* Legacy Unconfirmed Schedule Banner (Admin only) */}
+          {isAdmin &&
+            !isCreateMode &&
             classItem?.legacyScheduleText &&
             classItem?.scheduleStatus !== 'confirmed' && (
               <div
@@ -780,71 +865,118 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
               </div>
             )}
 
-          {/* Section 1: Class Info (Create Class or Admin Teacher Assignment) */}
-          <div className="grid grid-cols-1 gap-3 rounded-xl border border-stone-200 bg-stone-50/60 p-3 sm:grid-cols-3">
-            <div>
-              <label className="mb-1 block font-bold text-stone-700">
-                {tr('Mã lớp *', 'Class Code *')}
-              </label>
-              <input
-                type="text"
-                data-testid="schedule-class-code-input"
-                disabled={!isCreateMode}
-                value={classCode}
-                onChange={(e) => setClassCode(normalizeClassCodeInput(e.target.value, false))}
-                placeholder={tr('VD: YCT2-04', 'e.g., YCT2-04')}
-                className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-900 disabled:bg-stone-100"
-              />
-            </div>
-
-            <div className="sm:col-span-2">
-              <label className="mb-1 block font-bold text-stone-700">
-                {tr('Tên hiển thị lớp học *', 'Class Display Name *')}
-              </label>
-              <input
-                type="text"
-                data-testid="schedule-class-name-input"
-                disabled={!isAdmin}
-                value={className}
-                onChange={(e) => setClassName(e.target.value)}
-                placeholder={tr('VD: Lớp YCT 2 — Ca tối Thứ 3 & Thứ 6', 'e.g., YCT 2 — Evening Tue & Fri')}
-                className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-900 disabled:bg-stone-100"
-              />
-            </div>
-
-            {isAdmin && (
-              <>
-                <div className="relative z-30 sm:col-span-2">
-                  <label className="mb-1 block font-bold text-stone-700">
-                    {tr('Giáo viên phụ trách (Chỉ Quản lý được đổi)', 'Assigned Teacher (Admin only)')}
-                  </label>
-                  <SearchableTeacherCombobox
-                    value={selectedTeacherEmail}
-                    onChange={setSelectedTeacherEmail}
-                    teachers={selectableTeachers}
-                    disabled={isSubmitting}
-                  />
+          {!isAdmin && (
+            <div
+              data-testid="teacher-official-schedule-readonly"
+              className="space-y-2 rounded-xl border border-stone-200 bg-stone-50/80 p-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <Calendar className="h-4 w-4 text-red-800" />
+                  <span className="font-display text-xs font-bold text-stone-900">
+                    {tr('Lịch cố định của lớp', 'Official Class Schedule')}
+                  </span>
                 </div>
+                <span className="rounded-full border border-stone-200 bg-white px-2 py-0.5 text-[10px] font-bold text-stone-600">
+                  {tr('Quản lý cài đặt', 'Managed by Admin')}
+                </span>
+              </div>
 
-                <div>
-                  <label className="mb-1 block font-bold text-stone-700">
-                    {tr('Tổng số buổi', 'Total Sessions')}
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={200}
-                    value={totalLessons}
-                    onChange={(e) => setTotalLessons(Number(e.target.value) || 25)}
-                    className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-900"
-                  />
-                </div>
-              </>
-            )}
-          </div>
+              <div
+                data-testid="schedule-live-summary"
+                className="rounded-lg border border-red-200/80 bg-white px-3 py-2 font-display text-xs font-bold text-red-950"
+              >
+                {formattedSummaryLine}
+              </div>
 
-          {/* Section 2: Schedule Status & Mode */}
-          <div className="space-y-3 rounded-xl border border-stone-200 p-3">
+              {Object.keys(scheduleSlots).length > 0 && (
+                <p className="text-[11px] font-medium text-stone-600">
+                  {tr('Giờ riêng từng thứ:', 'Custom weekday times:')}{' '}
+                  {daysOfWeek
+                    .filter((d) => scheduleSlots[String(d)]?.startTime)
+                    .map((d) => {
+                      const sl = scheduleSlots[String(d)];
+                      return `${formatDayLabelByLang(d, lang)} (${sl.startTime}–${sl.endTime})`;
+                    })
+                    .join(' · ')}
+                </p>
+              )}
+
+              {status !== 'confirmed' && (
+                <p className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-medium text-amber-900">
+                  {tr(
+                    'Lớp chưa có lịch cố định — liên hệ Quản lý để cài lịch chung.',
+                    'No official schedule set yet — contact Admin to configure the class schedule.'
+                  )}
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Section 1: Class Info (Admin only) */}
+          {isAdmin && (
+            <div className="grid grid-cols-1 gap-3 rounded-xl border border-stone-200 bg-stone-50/60 p-3 sm:grid-cols-3">
+              <div>
+                <label className="mb-1 block font-bold text-stone-700">
+                  {tr('Mã lớp *', 'Class Code *')}
+                </label>
+                <input
+                  type="text"
+                  data-testid="schedule-class-code-input"
+                  disabled={!isCreateMode}
+                  value={classCode}
+                  onChange={(e) => setClassCode(normalizeClassCodeInput(e.target.value, false))}
+                  placeholder={tr('VD: YCT2-04', 'e.g., YCT2-04')}
+                  className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-900 disabled:bg-stone-100"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="mb-1 block font-bold text-stone-700">
+                  {tr('Tên hiển thị lớp học *', 'Class Display Name *')}
+                </label>
+                <input
+                  type="text"
+                  data-testid="schedule-class-name-input"
+                  disabled={!isAdmin}
+                  value={className}
+                  onChange={(e) => setClassName(e.target.value)}
+                  placeholder={tr('VD: Lớp YCT 2 — Ca tối Thứ 3 & Thứ 6', 'e.g., YCT 2 — Evening Tue & Fri')}
+                  className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-900 disabled:bg-stone-100"
+                />
+              </div>
+
+              <div className="relative z-30 sm:col-span-2">
+                <label className="mb-1 block font-bold text-stone-700">
+                  {tr('Giáo viên phụ trách (Chỉ Quản lý được đổi)', 'Assigned Teacher (Admin only)')}
+                </label>
+                <SearchableTeacherCombobox
+                  value={selectedTeacherEmail}
+                  onChange={setSelectedTeacherEmail}
+                  teachers={selectableTeachers}
+                  disabled={isSubmitting}
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block font-bold text-stone-700">
+                  {tr('Tổng số buổi', 'Total Sessions')}
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={200}
+                  value={totalLessons}
+                  onChange={(e) => setTotalLessons(Number(e.target.value) || 25)}
+                  className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-900"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Section 2: Schedule Status & Mode (Admin only) */}
+          {isAdmin && (
+            <div className="space-y-3 rounded-xl border border-stone-200 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Calendar className="h-4 w-4 text-red-800" />
@@ -918,17 +1050,15 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
                       <Clock className="mr-1 inline h-3.5 w-3.5 text-stone-500" />
                       {tr('Giờ bắt đầu *', 'Start Time *')}
                     </label>
-                    <input
-                      type="time"
-                      data-testid="schedule-start-time-input"
+                    <ScrollTimePicker
+                      testId="schedule-start-time-input"
+                      ariaLabel={tr('Giờ bắt đầu', 'Start Time')}
                       value={startTime}
-                      onChange={(e) => {
-                        const val = e.target.value;
+                      onChange={(val) => {
                         setStartTime(val);
-                        if (!endTime && /^\d{2}:\d{2}$/.test(val)) {
-                          const [hh, mm] = val.split(':').map(Number);
-                          const nextH = String((hh + 1) % 24).padStart(2, '0');
-                          setEndTime(`${nextH}:${String(mm).padStart(2, '0')}`);
+                        if (/^\d{2}:\d{2}$/.test(val)) {
+                          const dur = computeDurationMinutes(startTime, endTime, 60);
+                          setEndTime(shiftTimeByMinutes(val, dur));
                         }
                         if (
                           isCreateMode &&
@@ -939,7 +1069,6 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
                           setStatus('confirmed');
                         }
                       }}
-                      className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-900"
                     />
                   </div>
 
@@ -948,12 +1077,11 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
                       <Clock className="mr-1 inline h-3.5 w-3.5 text-stone-500" />
                       {tr('Giờ kết thúc *', 'End Time *')}
                     </label>
-                    <input
-                      type="time"
-                      data-testid="schedule-end-time-input"
+                    <ScrollTimePicker
+                      testId="schedule-end-time-input"
+                      ariaLabel={tr('Giờ kết thúc', 'End Time')}
                       value={endTime}
-                      onChange={(e) => setEndTime(e.target.value)}
-                      className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-900"
+                      onChange={setEndTime}
                     />
                   </div>
 
@@ -995,31 +1123,33 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
                             <span className="w-16 shrink-0 font-bold text-stone-800">
                               {dayLabel}
                             </span>
-                            <input
-                              type="time"
-                              data-testid={`schedule-slot-start-${d}`}
-                              aria-label={`${dayLabel} ${tr('bắt đầu', 'start')}`}
+                            <ScrollTimePicker
+                              testId={`schedule-slot-start-${d}`}
+                              ariaLabel={`${dayLabel} ${tr('bắt đầu', 'start')}`}
                               value={slot.startTime}
-                              onChange={(e) => {
-                                const val = e.target.value;
+                              className="w-28"
+                              onChange={(val) => {
+                                const slotDur = computeDurationMinutes(
+                                  slot.startTime || startTime,
+                                  slot.endTime || endTime,
+                                  defaultDurationMins
+                                );
                                 setScheduleSlots((prev) => ({
                                   ...prev,
                                   [String(d)]: {
                                     startTime: val,
-                                    endTime: prev[String(d)]?.endTime || endTime || '20:30',
+                                    endTime: val ? shiftTimeByMinutes(val, slotDur) : prev[String(d)]?.endTime || endTime || '20:30',
                                   },
                                 }));
                               }}
-                              className="rounded-md border border-stone-300 bg-white px-2 py-1 text-xs font-semibold text-stone-900"
                             />
                             <span className="text-stone-400">→</span>
-                            <input
-                              type="time"
-                              data-testid={`schedule-slot-end-${d}`}
-                              aria-label={`${dayLabel} ${tr('kết thúc', 'end')}`}
+                            <ScrollTimePicker
+                              testId={`schedule-slot-end-${d}`}
+                              ariaLabel={`${dayLabel} ${tr('kết thúc', 'end')}`}
                               value={slot.endTime}
-                              onChange={(e) => {
-                                const val = e.target.value;
+                              className="w-28"
+                              onChange={(val) => {
                                 setScheduleSlots((prev) => ({
                                   ...prev,
                                   [String(d)]: {
@@ -1028,7 +1158,6 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
                                   },
                                 }));
                               }}
-                              className="rounded-md border border-stone-300 bg-white px-2 py-1 text-xs font-semibold text-stone-900"
                             />
                             {(slot.startTime || slot.endTime) && (
                               <button
@@ -1058,12 +1187,11 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
                     <label className="mb-1 block font-bold text-stone-700">
                       {tr('Ngày bắt đầu áp dụng', 'Effective From')}
                     </label>
-                    <input
-                      type="date"
-                      data-testid="schedule-effective-from-input"
+                    <CalendarDatePicker
+                      testId="schedule-effective-from-input"
+                      ariaLabel={tr('Ngày bắt đầu áp dụng', 'Effective From')}
                       value={effectiveFrom}
-                      onChange={(e) => setEffectiveFrom(e.target.value)}
-                      className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-900"
+                      onChange={setEffectiveFrom}
                     />
                   </div>
 
@@ -1071,12 +1199,13 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
                     <label className="mb-1 block font-bold text-stone-700">
                       {tr('Ngày kết thúc (Tùy chọn)', 'Effective Until (Optional)')}
                     </label>
-                    <input
-                      type="date"
-                      data-testid="schedule-effective-until-input"
+                    <CalendarDatePicker
+                      testId="schedule-effective-until-input"
+                      ariaLabel={tr('Ngày kết thúc', 'Effective Until')}
                       value={effectiveUntil}
-                      onChange={(e) => setEffectiveUntil(e.target.value)}
-                      className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-900"
+                      allowClear
+                      placeholder={tr('Không giới hạn', 'No end date')}
+                      onChange={setEffectiveUntil}
                     />
                   </div>
                 </div>
@@ -1105,35 +1234,34 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
                     key={idx}
                     className="grid grid-cols-1 gap-2 rounded-lg border border-stone-200 bg-stone-50 p-2 sm:grid-cols-4"
                   >
-                    <input
-                      type="date"
+                    <CalendarDatePicker
                       value={cs.date}
-                      onChange={(e) => {
+                      onChange={(nextDate) => {
                         const next = [...customSessions];
-                        next[idx] = { ...cs, date: e.target.value };
+                        next[idx] = { ...cs, date: nextDate };
                         setCustomSessions(next);
                       }}
-                      className="rounded border border-stone-300 bg-white px-2 py-1 text-xs"
                     />
-                    <input
-                      type="time"
+                    <ScrollTimePicker
                       value={cs.startTime}
-                      onChange={(e) => {
+                      onChange={(nextStart) => {
                         const next = [...customSessions];
-                        next[idx] = { ...cs, startTime: e.target.value };
+                        const dur = computeDurationMinutes(cs.startTime, cs.endTime, defaultDurationMins);
+                        next[idx] = {
+                          ...cs,
+                          startTime: nextStart,
+                          endTime: nextStart ? shiftTimeByMinutes(nextStart, dur) : cs.endTime,
+                        };
                         setCustomSessions(next);
                       }}
-                      className="rounded border border-stone-300 bg-white px-2 py-1 text-xs"
                     />
-                    <input
-                      type="time"
+                    <ScrollTimePicker
                       value={cs.endTime}
-                      onChange={(e) => {
+                      onChange={(nextEnd) => {
                         const next = [...customSessions];
-                        next[idx] = { ...cs, endTime: e.target.value };
+                        next[idx] = { ...cs, endTime: nextEnd };
                         setCustomSessions(next);
                       }}
-                      className="rounded border border-stone-300 bg-white px-2 py-1 text-xs"
                     />
                     <button
                       type="button"
@@ -1173,151 +1301,308 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
             >
               {formattedSummaryLine}
             </div>
-          </div>
+            </div>
+          )}
 
           {/* Section 3: Date-specific Exceptions (Postpone / Cancel / Reschedule / Holiday) */}
-          <div className="space-y-2.5 rounded-xl border border-stone-200 p-3">
-            <p className="font-display text-xs font-bold text-stone-900">
-              {tr(
-                'Ngoại lệ theo ngày (Đổi giờ 1 buổi / Hoãn / Nghỉ lễ / Hủy buổi)',
-                'Date Exceptions (Reschedule / Postpone / Holiday / Cancel)'
+          <div className="overflow-hidden rounded-xl border-2 border-amber-500/80 bg-amber-50/35 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-amber-600 px-3.5 py-2 text-white">
+              <div className="flex items-center gap-1.5">
+                <CalendarClock className="h-4 w-4 shrink-0" />
+                <p className="font-display text-xs font-extrabold sm:text-[13px]">
+                  {isAdmin
+                    ? tr(
+                        'Ngoại lệ theo ngày (Đổi giờ 1 buổi / Hoãn / Nghỉ lễ / Hủy buổi)',
+                        'Date Exceptions (Reschedule / Postpone / Holiday / Cancel)'
+                      )
+                    : tr(
+                        'Đổi giờ / Hoãn / Hủy một buổi',
+                        'Reschedule / Postpone / Cancel a Session'
+                      )}
+                </p>
+              </div>
+              {exceptions.length > 0 && (
+                <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold text-white">
+                  {tr(`${exceptions.length} buổi chỉnh`, `${exceptions.length} updated`)}
+                </span>
               )}
-            </p>
-
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold text-stone-600">
-                  {tr('Ngày buổi học gốc', 'Original Session Date')}
-                </label>
-                <input
-                  type="date"
-                  data-testid="exception-date-input"
-                  value={newExcDate}
-                  onChange={(e) => setNewExcDate(e.target.value)}
-                  className="w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold text-stone-600">
-                  {tr('Loại thay đổi', 'Exception Type')}
-                </label>
-                <select
-                  data-testid="exception-type-select"
-                  value={newExcType}
-                  onChange={(e) =>
-                    setNewExcType(e.target.value as ClassScheduleException['type'])
-                  }
-                  className="w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs font-semibold"
-                >
-                  <option value="postponed">{tr('Hoãn buổi học', 'Postpone session')}</option>
-                  <option value="cancelled">{tr('Hủy buổi học', 'Cancel session')}</option>
-                  <option value="holiday">{tr('Nghỉ lễ', 'Holiday')}</option>
-                  <option value="rescheduled">{tr('Đổi giờ / Đổi ngày', 'Reschedule time/date')}</option>
-                </select>
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="mb-1 block text-[11px] font-semibold text-stone-600">
-                  {tr('Lý do / Ghi chú gửi học viên', 'Reason / Note for students')}
-                </label>
-                <div className="flex gap-1.5">
-                  <input
-                    type="text"
-                    data-testid="exception-note-input"
-                    value={newExcNote}
-                    onChange={(e) => setNewExcNote(e.target.value)}
-                    placeholder={tr('VD: Nghỉ lễ / Đổi giờ sang 20:00', 'e.g., Public holiday / Moved to 20:00')}
-                    className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs"
-                  />
-                  <button
-                    type="button"
-                    data-testid="add-exception-btn"
-                    onClick={handleAddException}
-                    className="shrink-0 rounded-lg bg-stone-800 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-stone-900"
-                  >
-                    {tr('+ Thêm', '+ Add')}
-                  </button>
-                </div>
-              </div>
             </div>
 
-            {newExcType === 'rescheduled' && (
-              <div className="grid grid-cols-1 gap-2 rounded-lg border border-amber-200 bg-amber-50/60 p-2.5 sm:grid-cols-3">
+            <div className="space-y-2.5 p-3">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-amber-950">
-                    {tr('Ngày học bù (Tùy chọn)', 'Makeup Date (Optional)')}
+                  <label className="mb-1 block text-[11px] font-bold text-amber-950">
+                    {tr('Ngày buổi học gốc', 'Original Session Date')}
                   </label>
-                  <input
-                    type="date"
-                    value={newExcNewDate}
-                    onChange={(e) => setNewExcNewDate(e.target.value)}
-                    className="w-full rounded border border-amber-300 bg-white px-2 py-1 text-xs"
+                  <CalendarDatePicker
+                    testId="exception-date-input"
+                    ariaLabel={tr('Ngày buổi học gốc', 'Original Session Date')}
+                    accent="amber"
+                    value={newExcDate}
+                    onChange={setNewExcDate}
                   />
                 </div>
-                <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-amber-950">
-                    {tr('Giờ bắt đầu mới', 'New Start Time')}
-                  </label>
-                  <input
-                    type="time"
-                    data-testid="exception-new-start-input"
-                    value={newExcStartTime}
-                    onChange={(e) => setNewExcStartTime(e.target.value)}
-                    className="w-full rounded border border-amber-300 bg-white px-2 py-1 text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-amber-950">
-                    {tr('Giờ kết thúc mới', 'New End Time')}
-                  </label>
-                  <input
-                    type="time"
-                    data-testid="exception-new-end-input"
-                    value={newExcEndTime}
-                    onChange={(e) => setNewExcEndTime(e.target.value)}
-                    className="w-full rounded border border-amber-300 bg-white px-2 py-1 text-xs"
-                  />
-                </div>
-              </div>
-            )}
 
-            {exceptions.length > 0 && (
-              <div data-testid="schedule-exceptions-list" className="space-y-1.5 pt-1">
-                {exceptions.map((exc) => (
-                  <div
-                    key={exc.date}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5"
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold text-amber-950">
+                    {tr('Loại thay đổi', 'Exception Type')}
+                  </label>
+                  <select
+                    data-testid="exception-type-select"
+                    value={newExcType}
+                    onChange={(e) =>
+                      setNewExcType(e.target.value as ClassScheduleException['type'])
+                    }
+                    className="h-[36px] w-full rounded-lg border border-amber-300 bg-white px-2 py-1.5 text-xs font-semibold text-stone-900"
                   >
-                    <div className="min-w-0">
-                      <span className="font-bold text-stone-900">{exc.date}</span>
-                      <span className="mx-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
-                        {exceptionTypeLabels[exc.type] || exc.type}
-                      </span>
-                      {exc.type === 'rescheduled' && (
-                        <span className="text-[11px] font-semibold text-stone-700">
-                          → {exc.newDate || exc.date} ({exc.startTime}–{exc.endTime})
-                        </span>
-                      )}
-                      {exc.note && (
-                        <span className="ml-1.5 text-[11px] text-stone-500">• {exc.note}</span>
-                      )}
-                    </div>
+                    <option value="postponed">{tr('Hoãn buổi học', 'Postpone session')}</option>
+                    <option value="cancelled">{tr('Hủy buổi học', 'Cancel session')}</option>
+                    <option value="holiday">{tr('Nghỉ lễ', 'Holiday')}</option>
+                    <option value="rescheduled">{tr('Đổi giờ / Đổi ngày', 'Reschedule time/date')}</option>
+                  </select>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-[11px] font-bold text-amber-950">
+                    {tr('Lý do / Ghi chú gửi học viên', 'Reason / Note for students')}
+                  </label>
+                  <div className="flex gap-1.5">
+                    <input
+                      type="text"
+                      data-testid="exception-note-input"
+                      value={newExcNote}
+                      onChange={(e) => setNewExcNote(e.target.value)}
+                      placeholder={tr('VD: Nghỉ lễ / Đổi giờ sang 20:00', 'e.g., Public holiday / Moved to 20:00')}
+                      className="h-[36px] min-w-0 flex-1 rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs"
+                    />
                     <button
                       type="button"
-                      onClick={() =>
-                        setExceptions((prev) => prev.filter((item) => item.date !== exc.date))
-                      }
-                      className="text-stone-400 hover:text-red-700"
-                      aria-label={tr(`Xóa ngoại lệ ngày ${exc.date}`, `Delete exception for ${exc.date}`)}
+                      data-testid="add-exception-btn"
+                      onClick={handleAddException}
+                      className="h-[36px] shrink-0 rounded-lg bg-amber-700 px-3 py-1.5 text-xs font-extrabold text-white shadow-2xs hover:bg-amber-800"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      {tr('+ Thêm', '+ Add')}
                     </button>
                   </div>
-                ))}
+                </div>
               </div>
-            )}
+
+              {newExcType === 'rescheduled' && (
+                <div className="grid grid-cols-1 gap-2 rounded-lg border border-amber-300/80 bg-white/90 p-2.5 sm:grid-cols-3">
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold text-amber-950">
+                      {tr('Ngày học bù (Tùy chọn)', 'Makeup Date (Optional)')}
+                    </label>
+                    <CalendarDatePicker
+                      testId="exception-new-date-input"
+                      ariaLabel={tr('Ngày học bù', 'Makeup Date')}
+                      accent="amber"
+                      allowClear
+                      placeholder={tr('Giữ nguyên ngày gốc', 'Keep original date')}
+                      value={newExcNewDate}
+                      onChange={setNewExcNewDate}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold text-amber-950">
+                      {tr('Giờ bắt đầu mới', 'New Start Time')}
+                    </label>
+                    <ScrollTimePicker
+                      testId="exception-new-start-input"
+                      ariaLabel={tr('Giờ bắt đầu mới', 'New Start Time')}
+                      accent="amber"
+                      value={newExcStartTime}
+                      onChange={(nextStart) => {
+                        setNewExcStartTime(nextStart);
+                        if (/^\d{2}:\d{2}$/.test(nextStart)) {
+                          setNewExcEndTime(shiftTimeByMinutes(nextStart, defaultDurationMins));
+                        }
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold text-amber-950">
+                      {tr('Giờ kết thúc mới', 'New End Time')}
+                    </label>
+                    <ScrollTimePicker
+                      testId="exception-new-end-input"
+                      ariaLabel={tr('Giờ kết thúc mới', 'New End Time')}
+                      accent="amber"
+                      value={newExcEndTime}
+                      onChange={setNewExcEndTime}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {exceptions.length > 0 && (
+                <div data-testid="schedule-exceptions-list" className="space-y-1.5 pt-1">
+                  {exceptions.map((exc) => (
+                    <div
+                      key={exc.date}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-white px-2.5 py-1.5"
+                    >
+                      <div className="min-w-0">
+                        <span className="font-bold text-stone-900">
+                          {formatYmdToVnDisplay(exc.date) || exc.date}
+                        </span>
+                        <span className="mx-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
+                          {exceptionTypeLabels[exc.type] || exc.type}
+                        </span>
+                        {exc.type === 'rescheduled' && (
+                          <span className="text-[11px] font-semibold text-stone-700">
+                            → {formatYmdToVnDisplay(exc.newDate || exc.date) || exc.newDate || exc.date} ({exc.startTime}–{exc.endTime})
+                          </span>
+                        )}
+                        {exc.note && (
+                          <span className="ml-1.5 text-[11px] text-stone-500">• {exc.note}</span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExceptions((prev) => prev.filter((item) => item.date !== exc.date))
+                        }
+                        className="text-stone-400 hover:text-red-700"
+                        aria-label={tr(`Xóa ngoại lệ ngày ${exc.date}`, `Delete exception for ${exc.date}`)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
+
+          {/* Section 3b: Add Extra One-Off Sessions (Makeup / Intensive) */}
+          {(!isAdmin || scheduleMode === 'weekly') && (
+            <div className="overflow-hidden rounded-xl border-2 border-blue-600/80 bg-blue-50/35 shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-blue-700 px-3.5 py-2 text-white">
+                <div className="flex items-center gap-1.5">
+                  <Plus className="h-4 w-4 shrink-0" />
+                  <p className="font-display text-xs font-extrabold sm:text-[13px]">
+                    {tr(
+                      'Thêm buổi học lẻ (học bù / tăng cường)',
+                      'Add Extra Session (Makeup / Intensive)'
+                    )}
+                  </p>
+                </div>
+                {customSessions.length > 0 && (
+                  <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold text-white">
+                    {tr(`${customSessions.length} buổi lẻ`, `${customSessions.length} extra`)}
+                  </span>
+                )}
+              </div>
+
+              <div className="space-y-2.5 p-3">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold text-blue-950">
+                      {tr('Ngày học thêm', 'Extra Session Date')}
+                    </label>
+                    <CalendarDatePicker
+                      testId="extra-session-date-input"
+                      ariaLabel={tr('Ngày học thêm', 'Extra Session Date')}
+                      accent="blue"
+                      value={newExtraDate}
+                      onChange={setNewExtraDate}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold text-blue-950">
+                      {tr('Giờ bắt đầu', 'Start Time')}
+                    </label>
+                    <ScrollTimePicker
+                      testId="extra-session-start-input"
+                      ariaLabel={tr('Giờ bắt đầu buổi thêm', 'Extra Session Start Time')}
+                      accent="blue"
+                      value={newExtraStartTime}
+                      onChange={(nextStart) => {
+                        setNewExtraStartTime(nextStart);
+                        if (/^\d{2}:\d{2}$/.test(nextStart)) {
+                          setNewExtraEndTime(shiftTimeByMinutes(nextStart, defaultDurationMins));
+                        }
+                      }}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold text-blue-950">
+                      {tr('Giờ kết thúc', 'End Time')}
+                    </label>
+                    <ScrollTimePicker
+                      testId="extra-session-end-input"
+                      ariaLabel={tr('Giờ kết thúc buổi thêm', 'Extra Session End Time')}
+                      accent="blue"
+                      value={newExtraEndTime}
+                      onChange={setNewExtraEndTime}
+                    />
+                  </div>
+
+                  <div className="flex flex-col justify-end">
+                    <button
+                      type="button"
+                      data-testid="add-extra-session-btn"
+                      onClick={handleAddExtraSession}
+                      className="inline-flex h-[36px] items-center justify-center gap-1 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-extrabold text-white shadow-2xs hover:bg-blue-800"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>{tr('Thêm buổi', 'Add session')}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold text-blue-950">
+                    {tr('Ghi chú buổi thêm (tùy chọn)', 'Note for extra session (optional)')}
+                  </label>
+                  <input
+                    type="text"
+                    data-testid="extra-session-title-input"
+                    value={newExtraTitle}
+                    onChange={(e) => setNewExtraTitle(e.target.value)}
+                    placeholder={tr('VD: Ôn tập trước thi / Học bù', 'e.g., Pre-exam review / Makeup')}
+                    className="h-[36px] w-full rounded-lg border border-blue-300 bg-white px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+
+                {customSessions.length > 0 && (
+                  <div data-testid="extra-sessions-list" className="space-y-1.5 pt-1">
+                    {customSessions.map((cs, idx) => (
+                      <div
+                        key={`${cs.date}-${cs.startTime}-${idx}`}
+                        className="flex items-center justify-between gap-2 rounded-lg border border-blue-200 bg-white px-2.5 py-1.5"
+                      >
+                        <div className="min-w-0">
+                          <span className="font-bold text-stone-900">
+                            {formatYmdToVnDisplay(cs.date) || cs.date}
+                          </span>
+                          <span className="mx-1.5 rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-blue-900">
+                            {cs.startTime}–{cs.endTime || '20:30'}
+                          </span>
+                          {cs.title && (
+                            <span className="text-[11px] text-stone-600">• {cs.title}</span>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCustomSessions((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                          className="text-stone-400 hover:text-red-700"
+                          aria-label={tr(`Xóa buổi thêm ngày ${cs.date}`, `Delete extra session on ${cs.date}`)}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Section 4: Upcoming Sessions Preview */}
           <div
@@ -1353,7 +1638,7 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
                     >
                       <div>
                         <p className="font-bold">
-                          {s.dayLabel}, {s.date}
+                          {s.dayLabel}, {formatYmdToVnDisplay(s.date) || s.date}
                         </p>
                         <p className="text-[11px] text-stone-500">
                           {s.startTime} – {s.endTime}
@@ -1366,6 +1651,8 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
                             ? 'bg-stone-200 text-stone-600'
                             : s.status === 'rescheduled'
                             ? 'bg-amber-100 text-amber-900'
+                            : s.status === 'extra'
+                            ? 'bg-sky-100 text-sky-900'
                             : 'bg-emerald-100 text-emerald-800'
                         }`}
                       >
@@ -1373,6 +1660,8 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
                           ? exceptionTypeLabels[s.status as ClassScheduleException['type']]
                           : s.status === 'rescheduled'
                           ? tr('Đã đổi giờ', 'Rescheduled')
+                          : s.status === 'extra'
+                          ? tr('Buổi bổ sung', 'Extra session')
                           : tr('Sẽ nhắc giờ', 'Will notify')}
                       </span>
                     </div>
@@ -1407,8 +1696,9 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
             )}
           </div>
 
-          {(scheduleOverlaps.teacherConflicts.length > 0 ||
-            scheduleOverlaps.studentConflicts.length > 0) && (
+          {isAdmin &&
+            (scheduleOverlaps.teacherConflicts.length > 0 ||
+              scheduleOverlaps.studentConflicts.length > 0) && (
             <div
               data-testid="schedule-overlap-warning"
               className="space-y-1.5 rounded-xl border border-red-300 bg-red-50 p-3 text-xs text-red-950"
@@ -1458,8 +1748,10 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
                 {isSubmitting
                   ? tr('Đang lưu...', 'Saving...')
                   : isCreateMode
-                  ? tr('Tạo lớp & Lưu lịch học', 'Create Class & Save')
-                  : tr('Lưu lịch học', 'Save Schedule')}
+                    ? tr('Tạo lớp & Lưu lịch học', 'Create Class & Save')
+                    : isAdmin
+                      ? tr('Lưu lịch học', 'Save Schedule')
+                      : tr('Lưu thay đổi buổi học', 'Save Session Changes')}
               </span>
             </button>
           </div>

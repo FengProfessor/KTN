@@ -35,6 +35,9 @@ const TeacherWorkspace = lazyWithRetry(() =>
 const AdminWorkspace = lazyWithRetry(() =>
   import('@/features/admin/components/AdminWorkspace').then((m) => ({ default: m.AdminWorkspace }))
 );
+const AdminForumPage = lazyWithRetry(() =>
+  import('@/features/admin/components/AdminForumPage').then((m) => ({ default: m.AdminForumPage }))
+);
 const FlashcardsPage = lazyWithRetry(() =>
   import('@/features/flashcards/components/FlashcardsPage').then((m) => ({ default: m.FlashcardsPage }))
 );
@@ -77,15 +80,28 @@ const StandaloneBlogDeskPage = lazyWithRetry(() =>
     default: m.StandaloneBlogDeskPage,
   }))
 );
+const DisabledPilotFallback: React.FC = () => <Navigate to="/games" replace />;
+
 const LazyThienThuAdventureGame = lazyWithRetry(() =>
-  import('@/features/games/thien-thu/components/ThienThuAdventureGame').then((m) => ({
-    default: m.ThienThuAdventureGame,
-  }))
+  import.meta.env.VITE_ENABLE_THIEN_THU === 'true' || import.meta.env.DEV
+    ? import('@/features/games/thien-thu/components/ThienThuAdventureGame').then((m) => ({
+        default: m.ThienThuAdventureGame,
+      }))
+    : Promise.resolve({ default: DisabledPilotFallback })
 );
 const LazyThienThuArtifactMuseum = lazyWithRetry(() =>
-  import('@/features/games/thien-thu/components/ThienThuArtifactMuseum').then((m) => ({
-    default: m.ThienThuArtifactMuseum,
-  }))
+  import.meta.env.VITE_ENABLE_THIEN_THU === 'true' || import.meta.env.DEV
+    ? import('@/features/games/thien-thu/components/ThienThuArtifactMuseum').then((m) => ({
+        default: m.ThienThuArtifactMuseum,
+      }))
+    : Promise.resolve({ default: DisabledPilotFallback })
+);
+const LazyStory2dAdventureGame = lazyWithRetry(() =>
+  import.meta.env.VITE_ENABLE_THIEN_THU === 'true' || import.meta.env.DEV
+    ? import('@/features/games/story-2d/components/Story2dAdventureGame').then((m) => ({
+        default: m.Story2dAdventureGame,
+      }))
+    : Promise.resolve({ default: DisabledPilotFallback })
 );
 
 const StandaloneThienThuPage: React.FC = () => {
@@ -107,6 +123,30 @@ const StandaloneThienThuMuseumPage: React.FC = () => {
     <LazyThienThuArtifactMuseum
       onBack={() => navigate('/games')}
       onPlayNow={() => navigate('/thien-thu')}
+    />
+  );
+};
+
+const VALID_STORY2D_IDS = new Set([
+  'ep1_baozi',
+  'ep2_tadpoles',
+  'ep3_kongrong',
+  'ep4_simaguang',
+]);
+
+const StandaloneStory2dPage: React.FC = () => {
+  const navigate = useNavigate();
+  const [sp] = useSearchParams();
+  if (!isThienThuEnabled()) return <Navigate to="/games" replace />;
+  const rawEp = sp.get('ep');
+  const epId =
+    rawEp && VALID_STORY2D_IDS.has(rawEp)
+      ? (rawEp as 'ep1_baozi' | 'ep2_tadpoles' | 'ep3_kongrong' | 'ep4_simaguang')
+      : null;
+  return (
+    <LazyStory2dAdventureGame
+      initialEpisodeId={epId}
+      onBack={() => navigate('/games')}
     />
   );
 };
@@ -358,6 +398,14 @@ export const AppRouter: React.FC = () => {
             }
           />
           <Route
+            path="truyen-2d"
+            element={
+              <RequireRole allowed={['student', 'teacher', 'admin']}>
+                <StandaloneStory2dPage />
+              </RequireRole>
+            }
+          />
+          <Route
             path="leaderboard"
             element={
               <RequireRole allowed={['student', 'teacher', 'admin']}>
@@ -424,7 +472,7 @@ export const AppRouter: React.FC = () => {
           <Route
             path="admin/consultations"
             element={
-              <RequireRole allowed={['admin', 'advisor']} seniorAdminOnly>
+              <RequireRole allowed={['admin', 'advisor']}>
                 <ConsultationCrmWorkspace />
               </RequireRole>
             }
@@ -432,8 +480,16 @@ export const AppRouter: React.FC = () => {
           <Route
             path="consultations"
             element={
-              <RequireRole allowed={['admin', 'advisor']} seniorAdminOnly>
+              <RequireRole allowed={['admin', 'advisor']}>
                 <ConsultationCrmWorkspace />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="admin/forum"
+            element={
+              <RequireRole allowed={['admin']}>
+                <AdminForumPage />
               </RequireRole>
             }
           />

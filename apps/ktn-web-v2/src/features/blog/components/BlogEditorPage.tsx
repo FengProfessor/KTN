@@ -77,6 +77,9 @@ const LazyBlogMediaLibraryModal = lazy(() =>
 const LazyBlogRevisionsDrawer = lazy(() =>
   import('./BlogRevisionsDrawer').then((m) => ({ default: m.BlogRevisionsDrawer }))
 );
+const LazyBlogCoverCropModal = lazy(() =>
+  import('./BlogCoverCropModal').then((m) => ({ default: m.BlogCoverCropModal }))
+);
 
 const KTN_LOGO_URL =
   'https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/sofl-remake/logo.png';
@@ -181,6 +184,10 @@ export const BlogEditorPage: React.FC<{ standaloneBasePath?: string }> = ({
   const [reviewNote, setReviewNote] = useState('');
   const [postStatus, setPostStatus] = useState<string>('draft');
   const [coverUploading, setCoverUploading] = useState(false);
+  const [coverCropState, setCoverCropState] = useState<{
+    sourceFile: File | null;
+    sourceUrl: string;
+  } | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [fileImportOpen, setFileImportOpen] = useState(false);
@@ -1578,10 +1585,26 @@ ${contentHtml}
               <div className="divide-y divide-stone-200/80 px-5 pb-10">
                 {/* 1. Ảnh bìa */}
                 <div className="space-y-2.5 py-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-stone-800">Ảnh bìa</span>
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <div>
+                      <span className="block text-xs font-semibold text-stone-800">Ảnh bìa</span>
+                      <span className="text-[10.5px] text-stone-500">Chuẩn đẹp: 1200 × 750 px (16:10)</span>
+                    </div>
                     {coverImageUrl && (
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          data-testid="open-cover-crop-btn"
+                          onClick={() =>
+                            setCoverCropState({
+                              sourceFile: null,
+                              sourceUrl: resolveUploadedMediaUrl(coverImageUrl),
+                            })
+                          }
+                          className="text-[11px] font-bold text-red-800 hover:underline"
+                        >
+                          Căn chỉnh / Cắt khung
+                        </button>
                         <button
                           type="button"
                           onClick={() => coverFileRef.current?.click()}
@@ -1610,7 +1633,9 @@ ${contentHtml}
                     className="hidden"
                     onChange={(e) => {
                       const f = e.target.files?.[0];
-                      if (f) void handleUploadCover(f);
+                      if (f) {
+                        setCoverCropState({ sourceFile: f, sourceUrl: '' });
+                      }
                       e.target.value = '';
                     }}
                   />
@@ -1619,14 +1644,15 @@ ${contentHtml}
                     <img
                       src={resolveUploadedMediaUrl(coverImageUrl)}
                       alt={coverImageAlt || title || 'Ảnh bìa'}
-                      className="aspect-video w-full rounded-lg border border-stone-200 object-cover"
+                      crossOrigin={coverImageUrl.startsWith('http') ? 'anonymous' : undefined}
+                      className="aspect-[16/10] w-full rounded-lg border border-stone-200 object-cover"
                     />
                   ) : (
                     <button
                       type="button"
                       disabled={coverUploading}
                       onClick={() => coverFileRef.current?.click()}
-                      className="flex aspect-video w-full flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-stone-300 bg-white text-xs font-medium text-stone-600 hover:border-stone-400 hover:text-stone-900"
+                      className="flex aspect-[16/10] w-full flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-stone-300 bg-white text-xs font-medium text-stone-600 hover:border-stone-400 hover:text-stone-900"
                     >
                       {coverUploading ? (
                         <>
@@ -2237,6 +2263,22 @@ ${contentHtml}
               setRenderMode(restored.renderMode === 'scoped_html' ? 'scoped_html' : 'editorial');
               setCustomCss(restored.customCss || '');
               addToast({ title: 'Đã khôi phục nội dung phiên bản đã chọn!', variant: 'success' });
+            }}
+          />
+        )}
+        {coverCropState && (
+          <LazyBlogCoverCropModal
+            open={Boolean(coverCropState)}
+            sourceFile={coverCropState.sourceFile}
+            sourceUrl={coverCropState.sourceUrl}
+            onCancel={() => setCoverCropState(null)}
+            onApplyCropped={async (croppedFile) => {
+              setCoverCropState(null);
+              await handleUploadCover(croppedFile);
+            }}
+            onUseOriginal={async (origFile) => {
+              setCoverCropState(null);
+              await handleUploadCover(origFile);
             }}
           />
         )}

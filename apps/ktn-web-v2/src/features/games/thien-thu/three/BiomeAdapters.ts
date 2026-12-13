@@ -33,8 +33,19 @@ import {
 } from './PopUpStandeeKit';
 import {
   buildRealmWorldArtifactLayer,
+  getRealmWorldArtifactIds,
   type RealmWorldArtifactLayer,
 } from './RealmWorldArtifactKit';
+import {
+  createBakedDioramaMaterial,
+  createBakedLakebedMaterial,
+  createStylizedLakeWaterMaterial,
+  createSunbeamShaftMaterial,
+  getResolvedWaterV11Bundle,
+  preloadWaterV11Assets,
+  WATER_TRAIL_COUNT,
+  type WaterV11Bundle,
+} from './WaterV11ShaderKit';
 
 function mergeUvColoredGeometries(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
   if (parts.length === 0) return new THREE.BoxGeometry(0.01, 0.01, 0.01);
@@ -148,15 +159,36 @@ const NOISE_AND_CAUSTIC_GLSL = `
   }
 `;
 
-const TRAIL_COUNT = 18;
+const TRAIL_COUNT = WATER_TRAIL_COUNT;
+
+let fireflySpriteTex: THREE.DataTexture | null = null;
+function getFireflySpriteTexture(): THREE.DataTexture {
+  if (fireflySpriteTex) return fireflySpriteTex;
+  const s = 32;
+  const data = new Uint8Array(s * s * 4);
+  const half = (s - 1) * 0.5;
+  for (let y = 0; y < s; y += 1) {
+    for (let x = 0; x < s; x += 1) {
+      const r = Math.hypot((x - half) / half, (y - half) / half);
+      const a = Math.pow(Math.max(0, 1 - r), 2.2);
+      const idx = (y * s + x) * 4;
+      data[idx] = 255;
+      data[idx + 1] = 235;
+      data[idx + 2] = 140;
+      data[idx + 3] = Math.round(a * 255);
+    }
+  }
+  fireflySpriteTex = new THREE.DataTexture(data, s, s, THREE.RGBAFormat);
+  fireflySpriteTex.needsUpdate = true;
+  return fireflySpriteTex;
+}
 
 /**
- * 1) Thủy Giới V10 — Thế Giới 2.5D Đa Lớp Đẹp Như Tranh Gemini (0% viền trắng · 0% 3D nhựa):
- *    - Lớp 0: Mặt hồ mở rộng vô tận chuyển sắc theo ngày/đêm
- *    - Lớp 1: Bản đồ tranh nền Gemini 2048×1152 + Mặt nạ 4 kênh (gợn sóng khúc xạ riêng vùng nước,
- *             nắng caustics vùng nông, bọt mép bờ, bóng & vệt rẽ nước thuyền, đèn cửa sổ rực ấm ban đêm)
- *    - Lớp 2: Cá Koi & cá nhỏ bơi uốn lượn trong làn nước trong
- *    - Lớp 3: 50 vật phẩm Thủy Giới đồng bộ tỉ lệ thực tế, tách nền sạch không viền giấy
+ * 1) Thủy Giới V11 — Cảnh Quan 3D Thực Từ Blender Cycles Baked + Mặt Nước Trong Suốt Bruno Simon:
+ *    - Khối 3D thật (water_v11_diorama.glb): Đảo rêu, Nhà Mẹ Tần mái ngói âm dương, Lều Bến Tre, Thạch Đăng,
+ *      Cầu Tre, Bãi Cát Vàng lặn dưới đáy nước & Đầm Sen 3D (chỉ 2 draw calls nhờ nướng ánh sáng Cycles 2K!)
+ *    - Mặt nước 3D sống động: chuyển sắc theo độ sâu thực, gợn sóng viền bờ ôm sát mọi đảo đá, caustics & rẽ nước thuyền
+ *    - 3 đàn cá Koi 3D thật bơi lượn dưới mặt nước trong + đom đóm đêm dịu
  */
 class WaterBiomeAdapter implements BiomeAdapter {
   public readonly realm: RealmId = 'water';
@@ -165,30 +197,31 @@ class WaterBiomeAdapter implements BiomeAdapter {
   private readonly trailArray: THREE.Vector4[] = [];
   private trailSampleTimer = 0;
 
-  private backdropUniforms: {
+  private sharedUniforms: {
     uTime: { value: number };
     uNight: { value: number };
     uHeal: { value: number };
-    uMapPlate: { value: THREE.Texture };
-    uMapMask: { value: THREE.Texture };
     uBoatPos: { value: THREE.Vector2 };
     uBoatHeading: { value: number };
     uTrail: { value: THREE.Vector4[] };
   };
-  private surroundUniforms: {
-    uTime: { value: number };
-    uNight: { value: number };
-  };
-  private submergedKoiMat: THREE.MeshBasicMaterial | null = null;
-  private submergedKois: Array<{
-    mesh: THREE.Mesh;
+
+  private dioramaGroup = new THREE.Group();
+  private fallbackBedMesh: THREE.Mesh;
+  private waterMesh: THREE.Mesh | null = null;
+  private waterShadowMat: THREE.ShadowMaterial | null = null;
+  private koiSwimmers: Array<{
+    root: THREE.Group;
+    tail: THREE.Mesh;
     center: [number, number];
     rx: number;
     rz: number;
     speed: number;
     phase: number;
   }> = [];
-  private worldArtifacts: RealmWorldArtifactLayer;
+  private fireflyMat: THREE.PointsMaterial;
+  private readonly worldArtifactIds = getRealmWorldArtifactIds('water');
+  private disposed = false;
 
   private boatX = 0;
   private boatZ = 3.0;
@@ -206,215 +239,166 @@ class WaterBiomeAdapter implements BiomeAdapter {
       this.trailArray.push(new THREE.Vector4(0, 3.0, 0, 0));
     }
 
-    const plateTex = getWaterV10MapPlateTexture();
-    const maskTex = getWaterV10MapMaskTexture();
-
-    this.surroundUniforms = {
-      uTime: { value: 0 },
-      uNight: { value: 0 },
-    };
-
-    this.backdropUniforms = {
+    this.sharedUniforms = {
       uTime: { value: 0 },
       uNight: { value: 0 },
       uHeal: { value: 0.25 },
-      uMapPlate: { value: plateTex },
-      uMapMask: { value: maskTex },
       uBoatPos: { value: new THREE.Vector2(0, 3.0) },
       uBoatHeading: { value: Math.PI },
       uTrail: { value: this.trailArray },
     };
 
-    // Lớp 0: Mặt hồ mở rộng liền màu biên ngoài bản đồ
-    const surroundGeo = new THREE.PlaneGeometry(76, 76);
-    surroundGeo.rotateX(-Math.PI / 2);
-    const surroundMat = new THREE.ShaderMaterial({
-      uniforms: this.surroundUniforms,
-      vertexShader: `
-        varying vec3 vWorldPos;
-        void main() {
-          vec4 wp = modelMatrix * vec4(position, 1.0);
-          vWorldPos = wp.xyz;
-          gl_Position = projectionMatrix * viewMatrix * wp;
-        }
-      `,
-      fragmentShader: `
-        uniform float uTime;
-        uniform float uNight;
-        varying vec3 vWorldPos;
-        ${NOISE_AND_CAUSTIC_GLSL}
-        void main() {
-          float g = valNoise(vWorldPos.xz * 0.45 + vec2(uTime * 0.08, -uTime * 0.06));
-          vec3 dayEdge = mix(vec3(0.08, 0.56, 0.52), vec3(0.18, 0.72, 0.65), g * 0.65);
-          vec3 nightEdge = mix(vec3(0.025, 0.11, 0.22), vec3(0.05, 0.18, 0.34), g * 0.5);
-          vec3 col = mix(dayEdge, nightEdge, uNight * 0.88);
-          float c = warpedCaustics(vWorldPos.xz * 0.85, uTime) * 0.08 * (1.0 - uNight * 0.5);
-          col += vec3(0.65, 0.96, 0.92) * c;
-          gl_FragColor = vec4(col, 1.0);
-        }
-      `,
-    });
-    const surroundMesh = new THREE.Mesh(surroundGeo, surroundMat);
-    surroundMesh.position.y = -0.05;
-    this.group.add(surroundMesh);
+    // Lòng hồ nền dự phòng tức thì trong <100ms khi GLB đang tải
+    const fallbackGeo = new THREE.PlaneGeometry(76, 76);
+    fallbackGeo.rotateX(-Math.PI / 2);
+    this.fallbackBedMesh = new THREE.Mesh(
+      fallbackGeo,
+      new THREE.MeshBasicMaterial({ color: '#0B6363' })
+    );
+    this.fallbackBedMesh.position.y = -1.68;
+    this.group.add(this.fallbackBedMesh, this.dioramaGroup);
 
-    // Lớp 1: Bản Đồ Tranh Nền Thủy Giới V10 (26.0 × 20.68 bù góc chiếu 45°)
-    const mapGeo = new THREE.PlaneGeometry(26.0, 20.68);
-    mapGeo.rotateX(-Math.PI / 2);
-    const mapMat = new THREE.ShaderMaterial({
-      uniforms: this.backdropUniforms,
-      transparent: true,
-      depthWrite: true,
-      vertexShader: `
-        varying vec2 vUv;
-        varying vec3 vWorldPos;
-        void main() {
-          vUv = uv;
-          vec4 wp = modelMatrix * vec4(position, 1.0);
-          vWorldPos = wp.xyz;
-          gl_Position = projectionMatrix * viewMatrix * wp;
-        }
-      `,
-      fragmentShader: `
-        uniform float uTime;
-        uniform float uNight;
-        uniform float uHeal;
-        uniform sampler2D uMapPlate;
-        uniform sampler2D uMapMask;
-        uniform vec2 uBoatPos;
-        uniform float uBoatHeading;
-        uniform vec4 uTrail[${TRAIL_COUNT}];
-        varying vec2 vUv;
-        varying vec3 vWorldPos;
-        ${NOISE_AND_CAUSTIC_GLSL}
-
-        void main() {
-          vec4 mask = texture2D(uMapMask, vUv);
-          float waterMask = mask.r;
-          float shoreMask = mask.g;
-          float emissiveMask = mask.b;
-          float depthMask = mask.a;
-
-          // 1. Khúc xạ gợn sóng êm CHỈ trên mặt nước (mái nhà, đảo rêu, cầu đứng yên sắc nét 100%)
-          vec2 waveUv = vec2(
-            sin(vWorldPos.z * 1.45 + uTime * 1.65) + cos(vWorldPos.x * 0.92 - uTime * 1.15),
-            cos(vWorldPos.x * 1.32 - uTime * 1.45) + sin(vWorldPos.z * 1.08 + uTime * 1.25)
-          ) * 0.0014 * smoothstep(0.08, 0.65, waterMask);
-          vec2 sampleUv = clamp(vUv + waveUv, vec2(0.002), vec2(0.998));
-          vec3 plateCol = texture2D(uMapPlate, sampleUv).rgb;
-
-          // 2. Tia nắng đáy nước chuyển động nhẹ ở vùng cạn
-          float caust = warpedCaustics(vWorldPos.xz * 0.92, uTime);
-          vec3 caustTint = mix(vec3(0.86, 1.0, 0.96), vec3(0.32, 0.85, 1.0), uNight);
-          plateCol += caustTint * caust * waterMask * depthMask * mix(0.14, 0.10, uNight);
-
-          // 3. Gợn sáng nhẹ ngay mép tiếp xúc nước–rêu (không tạo đường viền trắng bao quanh đảo!)
-          float shoreNoise = valNoise(vWorldPos.xz * 2.6 + vec2(uTime * 0.22, -uTime * 0.18));
-          float shoreFoam = pow(shoreMask, 2.4) * (0.35 + 0.65 * shoreNoise) * waterMask * 0.13;
-          plateCol = mix(plateCol, mix(vec3(0.88, 1.0, 0.97), vec3(0.42, 0.86, 0.95), uNight), shoreFoam);
-
-          // 4. Bóng mềm dưới đáy nước & vệt sóng mờ mượt chữ V sau đuôi thuyền
-          float wEnable = smoothstep(0.22, 0.72, waterMask);
-          vec2 shadowDelta = (vWorldPos.xz - (uBoatPos + vec2(0.26, 0.34))) / vec2(0.88, 0.74);
-          float boatUnderShadow = exp(-dot(shadowDelta, shadowDelta) * 1.85) * wEnable;
-          plateCol *= (1.0 - boatUnderShadow * mix(0.28, 0.18, uNight));
-
-          float wakeGlow = 0.0;
-          for (int i = 0; i < ${TRAIL_COUNT}; i++) {
-            vec4 tp = uTrail[i];
-            float d = length(vWorldPos.xz - tp.xy);
-            float age = float(i) / float(${TRAIL_COUNT});
-            float rWave = 0.14 + age * 0.62;
-            float ring = exp(-pow((d - rWave) / 0.11, 2.0)) * tp.z * (1.0 - age);
-            wakeGlow = max(wakeGlow, ring);
-          }
-          float wakeNoise = 0.55 + 0.45 * valNoise(vWorldPos.xz * 3.2 - vec2(uTime * 0.35, uTime * 0.28));
-          float wakeAlpha = clamp(wakeGlow * wakeNoise * wEnable * 0.26, 0.0, 0.28);
-          vec3 wakeCol = mix(vec3(0.88, 1.0, 0.98), vec3(0.45, 0.92, 1.0), uNight);
-          plateCol = mix(plateCol, wakeCol, wakeAlpha);
-
-          // 5. Ánh sáng Ngày -> Đêm lam ngọc dịu + Cửa sổ & đèn lồng tỏa ấm ban đêm
-          vec3 nightGrade = plateCol * vec3(0.27, 0.43, 0.72) + vec3(0.01, 0.03, 0.06);
-          vec3 col = mix(plateCol, nightGrade, uNight * 0.86);
-          vec3 warmLantern = vec3(1.18, 0.72, 0.22) * emissiveMask * mix(0.08, 1.35, uNight);
-          col += warmLantern;
-
-          // Hòa mờ 5% mép ngoài vào Lớp 0 để hoàn toàn không thấy ranh ảnh
-          float ex = smoothstep(0.0, 0.05, vUv.x) * smoothstep(1.0, 0.95, vUv.x);
-          float ey = smoothstep(0.0, 0.055, vUv.y) * smoothstep(1.0, 0.945, vUv.y);
-          gl_FragColor = vec4(col, ex * ey);
-        }
-      `,
-    });
-    const mapMesh = new THREE.Mesh(mapGeo, mapMat);
-    mapMesh.position.y = 0.0;
-    mapMesh.renderOrder = 1;
-    this.group.add(mapMesh);
-
-    // Lớp 2: Đàn cá Koi & cá nhỏ bơi uốn lượn dưới mặt nước trong
-    const koiAtlasTex = getSeamlessAtlasMaterial('water').map;
-    if (koiAtlasTex) {
-      this.submergedKoiMat = new THREE.MeshBasicMaterial({
-        map: koiAtlasTex,
-        color: new THREE.Color('#9FEAE2'),
-        transparent: true,
-        opacity: 0.76,
-        alphaTest: 0.04,
-        depthWrite: false,
-        side: THREE.DoubleSide,
+    // 3 đàn Cá Koi 3D thật bơi dưới mặt nước trong
+    const koiPalette = ['#F97316', '#FACC15', '#FB7185', '#F97316', '#EAB308', '#F87171'];
+    const koiConfigs: Array<{ center: [number, number]; rx: number; rz: number; speed: number; phase: number; scale: number }> = [
+      { center: [-2.2, 1.2], rx: 1.85, rz: 1.15, speed: 0.45, phase: 0.2, scale: 0.72 },
+      { center: [2.4, -0.4], rx: 1.9, rz: 1.25, speed: -0.4, phase: 2.3, scale: 0.68 },
+      { center: [1.5, 5.4], rx: 1.45, rz: 0.95, speed: 0.52, phase: 4.1, scale: 0.64 },
+      { center: [-3.3, 3.7], rx: 1.25, rz: 0.85, speed: 0.58, phase: 1.1, scale: 0.62 },
+    ];
+    koiConfigs.forEach((cfg, idx) => {
+      const koi = createKoiFishMesh(koiPalette[idx % koiPalette.length]);
+      koi.root.scale.setScalar(cfg.scale);
+      koi.root.position.set(cfg.center[0], -0.32, cfg.center[1]);
+      koi.root.renderOrder = 0;
+      this.group.add(koi.root);
+      this.koiSwimmers.push({
+        root: koi.root,
+        tail: koi.tail,
+        center: cfg.center,
+        rx: cfg.rx,
+        rz: cfg.rz,
+        speed: cfg.speed,
+        phase: cfg.phase,
       });
+    });
 
-      const koiConfigs: Array<{ id: string; center: [number, number]; rx: number; rz: number; speed: number; phase: number; size: number }> = [
-        { id: 'w_19_koi_kohaku', center: [-2.2, 1.2], rx: 1.75, rz: 1.15, speed: 0.48, phase: 0.2, size: 0.62 },
-        { id: 'w_20_koi_yamabuki', center: [2.4, -0.4], rx: 1.85, rz: 1.2, speed: -0.42, phase: 2.3, size: 0.62 },
-        { id: 'w_19_koi_kohaku', center: [1.5, 5.6], rx: 1.4, rz: 0.95, speed: 0.54, phase: 4.1, size: 0.54 },
-        { id: 'w_21_minnow_trio', center: [-3.3, 3.8], rx: 1.2, rz: 0.85, speed: 0.62, phase: 1.1, size: 0.58 },
-      ];
+    // Đom đóm ánh vàng ban đêm bay nhẹ quanh bụi trúc & đầm sen (1 draw call)
+    const ffCount = 28;
+    const ffPos = new Float32Array(ffCount * 3);
+    for (let i = 0; i < ffCount; i += 1) {
+      const ang = i * 2.39996;
+      const rad = 2.8 + (i % 7) * 1.15;
+      ffPos[i * 3] = Math.cos(ang) * rad;
+      ffPos[i * 3 + 1] = 0.45 + (i % 4) * 0.35;
+      ffPos[i * 3 + 2] = Math.sin(ang) * (rad * 0.72) - 1.2;
+    }
+    const ffGeo = new THREE.BufferGeometry();
+    ffGeo.setAttribute('position', new THREE.BufferAttribute(ffPos, 3));
+    this.fireflyMat = new THREE.PointsMaterial({
+      map: getFireflySpriteTexture(),
+      size: 0.24,
+      transparent: true,
+      opacity: 0.14,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const fireflies = new THREE.Points(ffGeo, this.fireflyMat);
+    fireflies.renderOrder = 5;
+    this.group.add(fireflies);
 
-      for (const cfg of koiConfigs) {
-        const entry = POPUP_WORLD_ATLAS_ENTRIES[cfg.id];
-        if (!entry) continue;
-        const w = cfg.size * entry.aspect;
-        const h = cfg.size;
-        const geo = new THREE.PlaneGeometry(w, h);
-        const uv = geo.attributes.uv;
-        for (let i = 0; i < uv.count; i += 1) {
-          uv.setXY(
-            i,
-            THREE.MathUtils.lerp(entry.u0, entry.u1, uv.getX(i)),
-            THREE.MathUtils.lerp(entry.v0, entry.v1, uv.getY(i))
-          );
+    // Gắn diorama Blender 3D + mặt nước shader tức thì nếu đã preload, hoặc đợi async
+    const existingBundle = getResolvedWaterV11Bundle();
+    if (existingBundle) {
+      this.applyWaterV11Bundle(existingBundle);
+    } else {
+      void preloadWaterV11Assets().then((bundle) => {
+        if (!this.disposed) {
+          this.applyWaterV11Bundle(bundle);
         }
-        geo.rotateX(-Math.PI / 2);
-        const mesh = new THREE.Mesh(geo, this.submergedKoiMat);
-        mesh.position.set(cfg.center[0], 0.018, cfg.center[1]);
-        mesh.renderOrder = 2;
-        this.group.add(mesh);
-        this.submergedKois.push({
-          mesh,
-          center: cfg.center,
-          rx: cfg.rx,
-          rz: cfg.rz,
-          speed: cfg.speed,
-          phase: cfg.phase,
-        });
-      }
+      });
     }
 
-    // Lớp 3: 50 Vật Phẩm Thủy Giới (40 món rải hài hòa quanh bờ, 10 kiến trúc đã tích hợp trên tranh nền)
-    this.worldArtifacts = buildRealmWorldArtifactLayer('water', () => 0.02);
-    this.group.add(this.worldArtifacts.group);
-
+    void POPUP_WORLD_ATLAS_ENTRIES;
     void POPUP_ATLAS_URLS;
+    void buildRealmWorldArtifactLayer;
+    void getSeamlessAtlasMaterial;
+    void getWaterV10MapMaskTexture;
+    void getWaterV10MapPlateTexture;
+    void setSeamlessNightTint;
     scene.add(this.group);
   }
 
+  private applyWaterV11Bundle(bundle: WaterV11Bundle): void {
+    if (this.waterMesh) return;
+
+    const dioramaMat = createBakedDioramaMaterial(
+      bundle.dayTex,
+      bundle.nightGlowTex,
+      this.sharedUniforms
+    );
+    const bedMat = createBakedLakebedMaterial(bundle.lakebedTex, this.sharedUniforms);
+
+    const clonedScene = bundle.dioramaGltf.scene.clone(true);
+    clonedScene.traverse((obj) => {
+      if (obj instanceof THREE.Mesh) {
+        const lower = obj.name.toLowerCase();
+        if (lower.includes('lakebed')) {
+          obj.material = bedMat;
+          obj.receiveShadow = true;
+        } else {
+          obj.material = dioramaMat;
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+        }
+      }
+    });
+    this.dioramaGroup.add(clonedScene);
+
+    // Mặt nước 3D trong suốt có gợn sóng độ sâu & sóng bờ đồng tâm
+    const waterGeo = new THREE.PlaneGeometry(76, 76, 64, 64);
+    waterGeo.rotateX(-Math.PI / 2);
+    const waterMat = createStylizedLakeWaterMaterial(bundle.depthMapTex, this.sharedUniforms);
+    this.waterMesh = new THREE.Mesh(waterGeo, waterMat);
+    this.waterMesh.position.y = 0.0;
+    this.waterMesh.renderOrder = 1;
+    this.group.add(this.waterMesh);
+
+    // Lớp nhận bóng đổ động thời gian thực (PCFSoftShadowMap) in lên mặt hồ từ đảo, mái nhà, thuyền & bộ thủ 3D
+    const shadowGeo = new THREE.PlaneGeometry(42, 42);
+    shadowGeo.rotateX(-Math.PI / 2);
+    this.waterShadowMat = new THREE.ShadowMaterial({
+      color: '#041D2E',
+      opacity: 0.44,
+      transparent: true,
+      depthWrite: false,
+    });
+    const waterShadowMesh = new THREE.Mesh(shadowGeo, this.waterShadowMat);
+    waterShadowMesh.position.y = 0.009;
+    waterShadowMesh.receiveShadow = true;
+    waterShadowMesh.renderOrder = 2;
+    this.group.add(waterShadowMesh);
+
+    // 2 vệt nắng chiều hoàng hôn xiên nhẹ góc Tây-Bắc xuống mặt hồ (giữ 2 draw call)
+    const beamMat = createSunbeamShaftMaterial(this.sharedUniforms);
+    for (const [bx, by, bz, bw, bh, rz] of [
+      [-6.5, 4.4, -1.2, 6.2, 11.5, -0.74],
+      [-0.8, 4.8, -0.5, 5.4, 11.0, -0.72],
+    ] as const) {
+      const beam = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), beamMat);
+      beam.position.set(bx, by, bz);
+      beam.rotation.set(-0.28, 0.14, rz);
+      beam.renderOrder = 4;
+      this.group.add(beam);
+    }
+  }
+
   public getPlacedArtifactIds(): string[] {
-    return this.worldArtifacts.placedIds;
+    return this.worldArtifactIds;
   }
 
   public registerSealShadow(_x: number, _z: number, _radius: number): void {
-    // Bộ thủ V10 đã tích hợp bóng nước mềm trực tiếp quanh tượng
+    // Đã tích hợp quầng sáng ngọc & gợn sóng nước trực tiếp quanh từng Ngọc Ấn
   }
 
   public getSurfaceHeight(): number {
@@ -426,8 +410,8 @@ class WaterBiomeAdapter implements BiomeAdapter {
     this.boatZ = z;
     this.boatHeading = heading;
     this.boatSpeed = speed;
-    this.backdropUniforms.uBoatPos.value.set(x, z);
-    this.backdropUniforms.uBoatHeading.value = heading;
+    this.sharedUniforms.uBoatPos.value.set(x, z);
+    this.sharedUniforms.uBoatHeading.value = heading;
   }
 
   public stepPhysics(
@@ -460,9 +444,9 @@ class WaterBiomeAdapter implements BiomeAdapter {
       for (let i = TRAIL_COUNT - 1; i > 0; i -= 1) {
         this.trailArray[i].copy(this.trailArray[i - 1]);
       }
-      const tailX = nextX - Math.sin(this.boatHeading) * 0.98;
-      const tailZ = nextZ - Math.cos(this.boatHeading) * 0.98;
-      const energy = this.boatSpeed > 0.25 ? Math.min(0.85, this.boatSpeed * 0.18) : 0.0;
+      const tailX = nextX - Math.sin(this.boatHeading) * 1.05;
+      const tailZ = nextZ - Math.cos(this.boatHeading) * 1.05;
+      const energy = this.boatSpeed > 0.25 ? Math.min(0.9, this.boatSpeed * 0.19) : 0.0;
       this.trailArray[0].set(tailX, tailZ, energy, 1);
     }
 
@@ -470,35 +454,32 @@ class WaterBiomeAdapter implements BiomeAdapter {
   }
 
   public updateVisuals(timeSec: number, nightFactor: number, healRatio: number): void {
-    this.surroundUniforms.uTime.value = timeSec;
-    this.surroundUniforms.uNight.value = nightFactor;
-    this.backdropUniforms.uTime.value = timeSec;
-    this.backdropUniforms.uNight.value = nightFactor;
-    this.backdropUniforms.uHeal.value = healRatio;
+    this.sharedUniforms.uTime.value = timeSec;
+    this.sharedUniforms.uNight.value = nightFactor;
+    this.sharedUniforms.uHeal.value = healRatio;
 
-    setSeamlessNightTint(nightFactor);
-    if (this.submergedKoiMat) {
-      this.submergedKoiMat.color
-        .set('#9FEAE2')
-        .lerp(new THREE.Color('#4A8AA8'), nightFactor * 0.85);
+    if (this.waterShadowMat) {
+      this.waterShadowMat.opacity = THREE.MathUtils.lerp(0.44, 0.18, nightFactor);
     }
 
-    for (const k of this.submergedKois) {
+    this.fireflyMat.opacity = 0.08 + nightFactor * 0.72 * (0.75 + 0.25 * Math.sin(timeSec * 3.1));
+
+    for (const k of this.koiSwimmers) {
       const ang = timeSec * k.speed + k.phase;
       const nx = k.center[0] + Math.cos(ang) * k.rx;
       const nz = k.center[1] + Math.sin(ang) * k.rz;
       const dx = -Math.sin(ang) * k.speed * k.rx;
       const dz = Math.cos(ang) * k.speed * k.rz;
-      k.mesh.position.set(nx, 0.018, nz);
-      k.mesh.rotation.y = Math.atan2(dx, dz) + Math.PI * 0.35;
+      k.root.position.set(nx, -0.28 + Math.sin(timeSec * 2.2 + k.phase) * 0.04, nz);
+      k.root.rotation.y = Math.atan2(dx, dz);
+      k.tail.rotation.y = Math.sin(timeSec * 8.5 + k.phase) * 0.36;
     }
-
-    this.worldArtifacts.animate(timeSec);
   }
 
   public dispose(): void {
+    this.disposed = true;
     this.group.traverse((obj) => {
-      if (obj instanceof THREE.Mesh || obj instanceof THREE.InstancedMesh) {
+      if (obj instanceof THREE.Mesh || obj instanceof THREE.InstancedMesh || obj instanceof THREE.Points) {
         obj.geometry.dispose();
       }
     });

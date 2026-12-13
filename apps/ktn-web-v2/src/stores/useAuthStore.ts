@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { trStatic } from '@/i18n';
 import type { KtnUserSession } from '@/types/ktn.types';
 import {
   clearConsultationStaffToken,
@@ -38,7 +39,7 @@ export const DEMO_USERS: Record<string, KtnUserSession> = {
     onlineCourses: [
       { id: '6adadba969897b0002482ca5', code: 'HSK1-30', title: 'Khóa học Tiêu Chuẩn New HSK 1 (3.0)', shortTitle: 'HSK1 3.0' },
       { id: '6af2d9719a8b000002ad4bc0', code: 'HSK2-30', title: 'Khóa học Tiêu Chuẩn New HSK 2 (3.0)', shortTitle: 'HSK2 3.0' },
-      { id: '6b0300000000000000000003', code: 'HSK3-30', title: 'Khóa học Tiêu Chuẩn New HSK 3 (3.0)', shortTitle: 'HSK3 3.0' },
+      { id: '6b1817bc5c4bbe2a8257d2ef', code: 'HSK3-30', title: 'Khóa học Tiêu Chuẩn New HSK 3 (3.0)', shortTitle: 'HSK3 3.0' },
       { id: '65e7704a9ea90c00080d5195', code: 'CFK-01', title: 'Chinese For Kids (Khóa học cho bé 5 – 6 tuổi)', shortTitle: 'Chinese For Kids' }
     ],
     studentCase: 'both'
@@ -56,7 +57,7 @@ export const DEMO_USERS: Record<string, KtnUserSession> = {
     onlineCourses: [
       { id: '6adadba969897b0002482ca5', code: 'HSK1-30', title: 'Khóa học Tiêu Chuẩn New HSK 1 (3.0)', shortTitle: 'HSK1 3.0' },
       { id: '6af2d9719a8b000002ad4bc0', code: 'HSK2-30', title: 'Khóa học Tiêu Chuẩn New HSK 2 (3.0)', shortTitle: 'HSK2 3.0' },
-      { id: '6b0300000000000000000003', code: 'HSK3-30', title: 'Khóa học Tiêu Chuẩn New HSK 3 (3.0)', shortTitle: 'HSK3 3.0' },
+      { id: '6b1817bc5c4bbe2a8257d2ef', code: 'HSK3-30', title: 'Khóa học Tiêu Chuẩn New HSK 3 (3.0)', shortTitle: 'HSK3 3.0' },
       { id: '65e7704a9ea90c00080d5195', code: 'CFK-01', title: 'Chinese For Kids (Khóa học cho bé 5 – 6 tuổi)', shortTitle: 'Chinese For Kids' }
     ],
     studentCase: 'online_only'
@@ -168,7 +169,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       });
       return session;
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Đăng nhập không thành công.';
+      const msg =
+        err instanceof Error
+          ? err.message
+          : trStatic('Đăng nhập không thành công.', 'Sign in failed.');
       if (loginEpoch === authEpoch) {
         set({ isLoading: false, isRestoring: false, error: msg });
       }
@@ -368,8 +372,8 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
     if (hadSession && now - lastSessionExpiredToastAt > 5000) {
       lastSessionExpiredToastAt = now;
       useUiStore.getState().addToast({
-        title: 'Phiên đăng nhập đã hết hạn',
-        description: 'Vui lòng đăng nhập lại để tiếp tục.',
+        title: trStatic('Phiên đăng nhập đã hết hạn', 'Session expired'),
+        description: trStatic('Vui lòng đăng nhập lại để tiếp tục.', 'Please sign in again to continue.'),
         variant: 'error'
       });
     }

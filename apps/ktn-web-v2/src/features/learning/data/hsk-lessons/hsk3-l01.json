@@ -1,10 +1,10 @@
 {
-  "key": "6b0300000000000000000003:1",
-  "courseId": "6b0300000000000000000003",
+  "key": "6b1817bc5c4bbe2a8257d2ef:1",
+  "courseId": "6b1817bc5c4bbe2a8257d2ef",
   "lessonNum": 1,
   "overlay": {
-    "key": "6b0300000000000000000003:1",
-    "courseId": "6b0300000000000000000003",
+    "key": "6b1817bc5c4bbe2a8257d2ef:1",
+    "courseId": "6b1817bc5c4bbe2a8257d2ef",
     "lessonNum": 1,
     "documentMode": "sbt",
     "titleVi": "Bài 1: 我们去机场接你们 — Sách bài tập trang 01–10",
@@ -1366,8 +1366,8 @@
     ]
   },
   "worksheet": {
-    "key": "6b0300000000000000000003:1",
-    "courseId": "6b0300000000000000000003",
+    "key": "6b1817bc5c4bbe2a8257d2ef:1",
+    "courseId": "6b1817bc5c4bbe2a8257d2ef",
     "lessonNum": 1,
     "titleZh": "我们去机场接你们",
     "titleVi": "Bài 1: Anh chị sẽ đến sân bay đón các em",

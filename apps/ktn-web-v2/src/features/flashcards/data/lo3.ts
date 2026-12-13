@@ -141,10 +141,11 @@ export const FLASHCARDS_LO3: FlashcardItem[] = [
       "湖",
       "边"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo3/card_7_front.webp",
     "backImg": "assets/images/cards/lo3/card_7_back.webp",
-    "thumbImg": "assets/images/cards/lo3/thumb_7.webp"
+    "thumbImg": "assets/images/cards/lo3/thumb_7.webp",
+    "audioFile": "assets/audio/cmn-湖边.mp3"
   },
   {
     "id": 8,
@@ -162,10 +163,11 @@ export const FLASHCARDS_LO3: FlashcardItem[] = [
       "极",
       "拳"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo3/card_8_front.webp",
     "backImg": "assets/images/cards/lo3/card_8_back.webp",
-    "thumbImg": "assets/images/cards/lo3/thumb_8.webp"
+    "thumbImg": "assets/images/cards/lo3/thumb_8.webp",
+    "audioFile": "assets/audio/cmn-太极拳.mp3"
   },
   {
     "id": 9,
@@ -224,10 +226,11 @@ export const FLASHCARDS_LO3: FlashcardItem[] = [
       "红",
       "色"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo3/card_11_front.webp",
     "backImg": "assets/images/cards/lo3/card_11_back.webp",
-    "thumbImg": "assets/images/cards/lo3/thumb_11.webp"
+    "thumbImg": "assets/images/cards/lo3/thumb_11.webp",
+    "audioFile": "assets/audio/cmn-红色.mp3"
   },
   {
     "id": 12,
@@ -244,10 +247,11 @@ export const FLASHCARDS_LO3: FlashcardItem[] = [
       "白",
       "色"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo3/card_12_front.webp",
     "backImg": "assets/images/cards/lo3/card_12_back.webp",
-    "thumbImg": "assets/images/cards/lo3/thumb_12.webp"
+    "thumbImg": "assets/images/cards/lo3/thumb_12.webp",
+    "audioFile": "assets/audio/cmn-白色.mp3"
   },
   {
     "id": 13,
@@ -264,10 +268,11 @@ export const FLASHCARDS_LO3: FlashcardItem[] = [
       "黑",
       "色"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo3/card_13_front.webp",
     "backImg": "assets/images/cards/lo3/card_13_back.webp",
-    "thumbImg": "assets/images/cards/lo3/thumb_13.webp"
+    "thumbImg": "assets/images/cards/lo3/thumb_13.webp",
+    "audioFile": "assets/audio/cmn-黑色.mp3"
   },
   {
     "id": 14,
@@ -512,10 +517,11 @@ export const FLASHCARDS_LO3: FlashcardItem[] = [
       "年",
       "人"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo3/card_25_front.webp",
     "backImg": "assets/images/cards/lo3/card_25_back.webp",
-    "thumbImg": "assets/images/cards/lo3/thumb_25.webp"
+    "thumbImg": "assets/images/cards/lo3/thumb_25.webp",
+    "audioFile": "assets/audio/cmn-老年人.mp3"
   },
   {
     "id": 26,
@@ -533,10 +539,11 @@ export const FLASHCARDS_LO3: FlashcardItem[] = [
       "轻",
       "人"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo3/card_26_front.webp",
     "backImg": "assets/images/cards/lo3/card_26_back.webp",
-    "thumbImg": "assets/images/cards/lo3/thumb_26.webp"
+    "thumbImg": "assets/images/cards/lo3/thumb_26.webp",
+    "audioFile": "assets/audio/cmn-年轻人.mp3"
   },
   {
     "id": 27,
@@ -554,10 +561,11 @@ export const FLASHCARDS_LO3: FlashcardItem[] = [
       "乐",
       "会"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo3/card_27_front.webp",
     "backImg": "assets/images/cards/lo3/card_27_back.webp",
-    "thumbImg": "assets/images/cards/lo3/thumb_27.webp"
+    "thumbImg": "assets/images/cards/lo3/thumb_27.webp",
+    "audioFile": "assets/audio/cmn-音乐会.mp3"
   },
   {
     "id": 28,
@@ -615,10 +623,11 @@ export const FLASHCARDS_LO3: FlashcardItem[] = [
       "订",
       "票"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo3/card_30_front.webp",
     "backImg": "assets/images/cards/lo3/card_30_back.webp",
-    "thumbImg": "assets/images/cards/lo3/thumb_30.webp"
+    "thumbImg": "assets/images/cards/lo3/thumb_30.webp",
+    "audioFile": "assets/audio/cmn-订票.mp3"
   },
   {
     "id": 31,
@@ -697,10 +706,11 @@ export const FLASHCARDS_LO3: FlashcardItem[] = [
       "亚",
       "洲"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo3/card_35_front.webp",
     "backImg": "assets/images/cards/lo3/card_35_back.webp",
-    "thumbImg": "assets/images/cards/lo3/thumb_35.webp"
+    "thumbImg": "assets/images/cards/lo3/thumb_35.webp",
+    "audioFile": "assets/audio/cmn-亚洲.mp3"
   },
   {
     "id": 36,
@@ -717,10 +727,11 @@ export const FLASHCARDS_LO3: FlashcardItem[] = [
       "欧",
       "洲"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo3/card_36_front.webp",
     "backImg": "assets/images/cards/lo3/card_36_back.webp",
-    "thumbImg": "assets/images/cards/lo3/thumb_36.webp"
+    "thumbImg": "assets/images/cards/lo3/thumb_36.webp",
+    "audioFile": "assets/audio/cmn-欧洲.mp3"
   },
   {
     "id": 37,
@@ -779,10 +790,11 @@ export const FLASHCARDS_LO3: FlashcardItem[] = [
       "下",
       "雨"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo3/card_39_front.webp",
     "backImg": "assets/images/cards/lo3/card_39_back.webp",
-    "thumbImg": "assets/images/cards/lo3/thumb_39.webp"
+    "thumbImg": "assets/images/cards/lo3/thumb_39.webp",
+    "audioFile": "assets/audio/cmn-下雨.mp3"
   },
   {
     "id": 40,
@@ -799,10 +811,11 @@ export const FLASHCARDS_LO3: FlashcardItem[] = [
       "手",
       "机"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo3/card_40_front.webp",
     "backImg": "assets/images/cards/lo3/card_40_back.webp",
-    "thumbImg": "assets/images/cards/lo3/thumb_40.webp"
+    "thumbImg": "assets/images/cards/lo3/thumb_40.webp",
+    "audioFile": "assets/audio/cmn-手机.mp3"
   },
   {
     "id": 41,
@@ -905,10 +918,11 @@ export const FLASHCARDS_LO3: FlashcardItem[] = [
       "中",
       "心"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo3/card_45_front.webp",
     "backImg": "assets/images/cards/lo3/card_45_back.webp",
-    "thumbImg": "assets/images/cards/lo3/thumb_45.webp"
+    "thumbImg": "assets/images/cards/lo3/thumb_45.webp",
+    "audioFile": "assets/audio/cmn-市中心.mp3"
   },
   {
     "id": 46,
@@ -967,10 +981,11 @@ export const FLASHCARDS_LO3: FlashcardItem[] = [
       "长",
       "城"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo3/card_48_front.webp",
     "backImg": "assets/images/cards/lo3/card_48_back.webp",
-    "thumbImg": "assets/images/cards/lo3/thumb_48.webp"
+    "thumbImg": "assets/images/cards/lo3/thumb_48.webp",
+    "audioFile": "assets/audio/cmn-长城.mp3"
   },
   {
     "id": 49,
@@ -987,10 +1002,11 @@ export const FLASHCARDS_LO3: FlashcardItem[] = [
       "台",
       "湾"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo3/card_49_front.webp",
     "backImg": "assets/images/cards/lo3/card_49_back.webp",
-    "thumbImg": "assets/images/cards/lo3/thumb_49.webp"
+    "thumbImg": "assets/images/cards/lo3/thumb_49.webp",
+    "audioFile": "assets/audio/cmn-台湾.mp3"
   },
   {
     "id": 50,
@@ -1007,10 +1023,11 @@ export const FLASHCARDS_LO3: FlashcardItem[] = [
       "埃",
       "及"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo3/card_50_front.webp",
     "backImg": "assets/images/cards/lo3/card_50_back.webp",
-    "thumbImg": "assets/images/cards/lo3/thumb_50.webp"
+    "thumbImg": "assets/images/cards/lo3/thumb_50.webp",
+    "audioFile": "assets/audio/cmn-埃及.mp3"
   },
   {
     "id": 51,
@@ -1028,10 +1045,11 @@ export const FLASHCARDS_LO3: FlashcardItem[] = [
       "秋",
       "节"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo3/card_51_front.webp",
     "backImg": "assets/images/cards/lo3/card_51_back.webp",
-    "thumbImg": "assets/images/cards/lo3/thumb_51.webp"
+    "thumbImg": "assets/images/cards/lo3/thumb_51.webp",
+    "audioFile": "assets/audio/cmn-中秋节.mp3"
   },
   {
     "id": 52,
@@ -1048,10 +1066,11 @@ export const FLASHCARDS_LO3: FlashcardItem[] = [
       "月",
       "饼"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo3/card_52_front.webp",
     "backImg": "assets/images/cards/lo3/card_52_back.webp",
-    "thumbImg": "assets/images/cards/lo3/thumb_52.webp"
+    "thumbImg": "assets/images/cards/lo3/thumb_52.webp",
+    "audioFile": "assets/audio/cmn-月饼.mp3"
   },
   {
     "id": 53,
@@ -1090,10 +1109,11 @@ export const FLASHCARDS_LO3: FlashcardItem[] = [
       "午",
       "节"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo3/card_54_front.webp",
     "backImg": "assets/images/cards/lo3/card_54_back.webp",
-    "thumbImg": "assets/images/cards/lo3/thumb_54.webp"
+    "thumbImg": "assets/images/cards/lo3/thumb_54.webp",
+    "audioFile": "assets/audio/cmn-端午节.mp3"
   },
   {
     "id": 55,
@@ -1110,10 +1130,11 @@ export const FLASHCARDS_LO3: FlashcardItem[] = [
       "龙",
       "舟"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo3/card_55_front.webp",
     "backImg": "assets/images/cards/lo3/card_55_back.webp",
-    "thumbImg": "assets/images/cards/lo3/thumb_55.webp"
+    "thumbImg": "assets/images/cards/lo3/thumb_55.webp",
+    "audioFile": "assets/audio/cmn-龙舟.mp3"
   },
   {
     "id": 56,
@@ -1130,10 +1151,11 @@ export const FLASHCARDS_LO3: FlashcardItem[] = [
       "粽",
       "子"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo3/card_56_front.webp",
     "backImg": "assets/images/cards/lo3/card_56_back.webp",
-    "thumbImg": "assets/images/cards/lo3/thumb_56.webp"
+    "thumbImg": "assets/images/cards/lo3/thumb_56.webp",
+    "audioFile": "assets/audio/cmn-粽子.mp3"
   },
   {
     "id": 57,
@@ -1420,10 +1442,11 @@ export const FLASHCARDS_LO3: FlashcardItem[] = [
       "兼",
       "职"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo3/card_70_front.webp",
     "backImg": "assets/images/cards/lo3/card_70_back.webp",
-    "thumbImg": "assets/images/cards/lo3/thumb_70.webp"
+    "thumbImg": "assets/images/cards/lo3/thumb_70.webp",
+    "audioFile": "assets/audio/cmn-兼职.mp3"
   },
   {
     "id": 71,
@@ -1584,10 +1607,11 @@ export const FLASHCARDS_LO3: FlashcardItem[] = [
       "名",
       "片"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo3/card_78_front.webp",
     "backImg": "assets/images/cards/lo3/card_78_back.webp",
-    "thumbImg": "assets/images/cards/lo3/thumb_78.webp"
+    "thumbImg": "assets/images/cards/lo3/thumb_78.webp",
+    "audioFile": "assets/audio/cmn-名片.mp3"
   },
   {
     "id": 79,
@@ -1604,10 +1628,11 @@ export const FLASHCARDS_LO3: FlashcardItem[] = [
       "外",
       "卖"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo3/card_79_front.webp",
     "backImg": "assets/images/cards/lo3/card_79_back.webp",
-    "thumbImg": "assets/images/cards/lo3/thumb_79.webp"
+    "thumbImg": "assets/images/cards/lo3/thumb_79.webp",
+    "audioFile": "assets/audio/cmn-外卖.mp3"
   },
   {
     "id": 80,
@@ -1666,10 +1691,11 @@ export const FLASHCARDS_LO3: FlashcardItem[] = [
       "羊",
       "肉"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo3/card_82_front.webp",
     "backImg": "assets/images/cards/lo3/card_82_back.webp",
-    "thumbImg": "assets/images/cards/lo3/thumb_82.webp"
+    "thumbImg": "assets/images/cards/lo3/thumb_82.webp",
+    "audioFile": "assets/audio/cmn-羊肉.mp3"
   },
   {
     "id": 83,
@@ -1899,10 +1925,11 @@ export const FLASHCARDS_LO3: FlashcardItem[] = [
       "绿",
       "色"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo3/card_93_front.webp",
     "backImg": "assets/images/cards/lo3/card_93_back.webp",
-    "thumbImg": "assets/images/cards/lo3/thumb_93.webp"
+    "thumbImg": "assets/images/cards/lo3/thumb_93.webp",
+    "audioFile": "assets/audio/cmn-绿色.mp3"
   },
   {
     "id": 94,

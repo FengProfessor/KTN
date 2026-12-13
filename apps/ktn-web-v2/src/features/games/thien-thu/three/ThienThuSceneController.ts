@@ -6,7 +6,8 @@ import { ThienThuAudio } from '../core/ThienThuAudio';
 import { getPilotStageById } from '../data/thienThuStageData';
 import type { EngineStateSnapshot, GamePhaseId, StageSpec } from '../types/thienThu.types';
 import { createBiomeAdapter, type BiomeAdapter } from './BiomeAdapters';
-import { createHanziArtifactRig } from './HanziArtifactFactory';
+import { buildJadeGoldSealDisc, createHanziArtifactRig } from './HanziArtifactFactory';
+import { preloadWaterV11Assets } from './WaterV11ShaderKit';
 import {
   createCompanionCrewRig,
   createInkBlobRig,
@@ -20,6 +21,7 @@ import { GlyphTextureCache } from './GlyphTextureCache';
 import { preloadPopupAtlases } from './PopUpStandeeKit';
 import {
   createBoat8DirSpriteRig,
+  createBoatV11ModelRig,
   createHeartLampLandmark,
   createHouseRig,
   createRadicalCubeMesh,
@@ -137,6 +139,12 @@ export class ThienThuSceneController {
         this.rendererCore.renderFrame();
       }
     });
+    void preloadWaterV11Assets().then(() => {
+      if (!this.destroyed) {
+        this.rendererCore.renderFrame();
+      }
+    });
+    void createBoat8DirSpriteRig;
     this.bindInputListeners();
     this.registerTestHooks();
     this.startLoop();
@@ -219,13 +227,13 @@ export class ThienThuSceneController {
     this.heartLamp.root.position.set(lampX, centerGroundY, lampZ);
     scene.add(this.heartLamp.root);
 
-    // Phương tiện + Bộ Ba Đồng Hành (Thủy Giới V10 dùng thuyền 8 hướng từ Gemini không dùng khối nhựa)
+    // Phương tiện + Bộ Ba Đồng Hành (Thủy Giới V11 dùng Thuyền Thanh Ngọc 3D Blender Cycles Baked thật!)
     if (isWaterIntegrated) {
-      this.vehicleRig = createBoat8DirSpriteRig();
+      this.vehicleRig = createBoatV11ModelRig();
       this.crewRig = null;
       this.playerRoot.add(this.vehicleRig.root);
       this.playerRoot.position.set(this.posX, this.posY, this.posZ);
-      this.playerRoot.rotation.y = 0;
+      this.playerRoot.rotation.y = this.headingAngle;
     } else {
       this.vehicleRig = createVehicleRig(stage.vehicleId);
       this.crewRig = createCompanionCrewRig();
@@ -364,43 +372,22 @@ export class ThienThuSceneController {
       this.cargoDeckMeshes = [];
       snap.cargo.forEach((c, idx) => {
         if (!this.vehicleRig) return;
-        if (this.vehicleRig.isScreenAlignedSprite) {
-          // Viên Ngọc Ấn Thư Pháp tròn phát sáng bay nối đuôi theo thuyền (không che Bộ Ba Đồng Hành)
+        if (snap.realm === 'water') {
+          // Viên Ngọc Ấn 3D thu nhỏ phát sáng bay nối đuôi theo lái thuyền 3D
           const medallionGroup = new THREE.Group();
-          const badgeTex = this.textures.getFloatingCalligraphyBadgeTexture(
+          const sealDisc = buildJadeGoldSealDisc(
             c.glyph,
-            c.pinyin,
             c.colorHex,
-            !snap.prestigeNoPinyin,
-            false
+            this.textures,
+            false,
+            0.34
           );
-          const medallion = new THREE.Mesh(
-            new THREE.PlaneGeometry(0.76, 0.76),
-            new THREE.MeshBasicMaterial({ map: badgeTex, transparent: true, side: THREE.DoubleSide })
-          );
-          medallion.rotation.x = -Math.PI / 4;
-          medallion.renderOrder = 8;
-          const haloRing = new THREE.Mesh(
-            new THREE.RingGeometry(0.36, 0.44, 24),
-            new THREE.MeshBasicMaterial({
-              color: '#FDE047',
-              transparent: true,
-              opacity: 0.55,
-              side: THREE.DoubleSide,
-              depthWrite: false,
-            })
-          );
-          haloRing.rotation.x = -Math.PI / 4;
-          haloRing.position.z = -0.02;
-          haloRing.renderOrder = 7;
-          medallionGroup.add(haloRing, medallion);
+          sealDisc.rotation.x = -0.58;
+          medallionGroup.add(sealDisc);
 
-          const trailDist = 1.45 + idx * 0.74;
-          medallionGroup.position.set(
-            -Math.sin(this.headingAngle) * trailDist,
-            0.42,
-            -Math.cos(this.headingAngle) * trailDist
-          );
+          const trailDist = 1.55 + idx * 0.72;
+          medallionGroup.position.set(0, 0.42, -trailDist);
+          medallionGroup.rotation.y = -this.headingAngle;
           this.playerRoot.add(medallionGroup);
           this.cargoDeckMeshes.push(medallionGroup);
           return;
@@ -695,6 +682,12 @@ export class ThienThuSceneController {
     this.playerRoot.position.set(this.posX, this.posY, this.posZ);
     if (!this.vehicleRig?.isScreenAlignedSprite) {
       this.playerRoot.rotation.y = this.headingAngle;
+      if (this.cargoDeckMeshes.length > 0 && snap.realm === 'water') {
+        this.cargoDeckMeshes.forEach((medallion, idx) => {
+          medallion.position.y = 0.42 + Math.sin(this.elapsedSec * 3.1 + idx * 0.9) * 0.045;
+          medallion.rotation.y = -this.headingAngle;
+        });
+      }
     } else if (this.cargoDeckMeshes.length > 0) {
       this.cargoDeckMeshes.forEach((medallion, idx) => {
         const trailDist = 1.45 + idx * 0.74;

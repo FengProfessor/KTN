@@ -1,10 +1,10 @@
 {
-  "key": "6b0300000000000000000003:3",
-  "courseId": "6b0300000000000000000003",
+  "key": "6b1817bc5c4bbe2a8257d2ef:3",
+  "courseId": "6b1817bc5c4bbe2a8257d2ef",
   "lessonNum": 3,
   "overlay": {
-    "key": "6b0300000000000000000003:3",
-    "courseId": "6b0300000000000000000003",
+    "key": "6b1817bc5c4bbe2a8257d2ef:3",
+    "courseId": "6b1817bc5c4bbe2a8257d2ef",
     "lessonNum": 3,
     "documentMode": "sbt",
     "titleVi": "Bài 3: 这个小区挺好的 — Sách bài tập trang 20–28",
@@ -1308,8 +1308,8 @@
     ]
   },
   "worksheet": {
-    "key": "6b0300000000000000000003:3",
-    "courseId": "6b0300000000000000000003",
+    "key": "6b1817bc5c4bbe2a8257d2ef:3",
+    "courseId": "6b1817bc5c4bbe2a8257d2ef",
     "lessonNum": 3,
     "titleZh": "这个小区挺好的",
     "titleVi": "Bài 3: Khu dân cư này khá tốt",

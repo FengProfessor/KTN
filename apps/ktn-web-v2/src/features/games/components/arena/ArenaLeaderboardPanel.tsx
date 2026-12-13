@@ -14,9 +14,19 @@ import {
   Flame,
   Award,
 } from 'lucide-react';
+import { useI18n } from '@/i18n';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { fetchArenaLeaderboard } from '../../arena/arenaClient';
-import { formatResetCountdown, PERIOD_OPTIONS } from '../../arena/periods';
+import { PERIOD_OPTIONS } from '../../arena/periods';
+import {
+  formatLocalizedResetCountdown,
+  getLocalizedCohortName,
+  getLocalizedPeriodLabel,
+  getLocalizedRankTierName,
+  getLocalizedTierName,
+  getLocalizedTierSubtitle,
+  getLocalizedWindowLabels,
+} from '../../arena/arenaI18n';
 import { DIFFICULTY_LIST } from '../../arena/difficultyEngine';
 import { KTN_RANK_TIERS } from '../../arena/scoringEngine';
 import { MascotCheerDuo } from '../common/CheeringMascotRig';
@@ -37,6 +47,7 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
   profile,
   onChallengePvP,
 }) => {
+  const { lang, tr } = useI18n();
   const user = useAuthStore((s) => s.user);
   const [period, setPeriod] = useState<LeaderboardPeriod>('week');
   const [scope, setScope] = useState<LeaderboardScope>('global');
@@ -78,6 +89,9 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
   const classCup = data?.classCup || [];
   const top3 = entries.slice(0, 3);
   const podiumOrder = [top3[1], top3[0], top3[2]].filter(Boolean);
+  const localizedWindow = data?.window
+    ? getLocalizedWindowLabels(data.window.labelVi, data.window.subLabelVi, lang)
+    : null;
 
   return (
     <div className="space-y-4" data-testid="arena-leaderboard-panel">
@@ -87,19 +101,21 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
           <div className="min-w-0">
             <div className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-900">
               <Crown className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">BẢNG VÀNG KHOA BẢNG KHỔNG TỬ NHÍ</span>
+              <span className="truncate">
+                {tr('BẢNG VÀNG KHOA BẢNG KHỔNG TỬ NHÍ', 'LITTLE KONGZI HALL OF FAME')}
+              </span>
             </div>
             <h3 className="mt-1 text-lg font-black text-red-950 sm:text-xl">
-              Bảng Xếp Hạng Theo Chu Kỳ
+              {tr('Bảng Xếp Hạng Theo Chu Kỳ', 'Periodic Leaderboard')}
             </h3>
-            {data?.window && (
+            {data?.window && localizedWindow && (
               <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs font-semibold text-stone-700">
                 <span>
-                  {data.window.labelVi}: <strong>{data.window.subLabelVi}</strong>
+                  {localizedWindow.label}: <strong>{localizedWindow.subLabel}</strong>
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-full bg-white/80 px-2 py-0.5 text-[11px] text-amber-900">
                   <Clock className="h-3 w-3" />
-                  {formatResetCountdown(data.window.resetInMs)}
+                  {formatLocalizedResetCountdown(data.window.resetInMs, lang)}
                 </span>
               </p>
             )}
@@ -113,7 +129,7 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
               className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs font-extrabold text-amber-900 shadow-xs hover:bg-amber-50"
             >
               <Info className="h-3.5 w-3.5" />
-              Cách tính điểm công bằng
+              {tr('Cách tính điểm công bằng', 'Fair Scoring Rules')}
             </button>
             <button
               type="button"
@@ -121,7 +137,7 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
               className="inline-flex items-center gap-1 rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-              Làm mới
+              {tr('Làm mới', 'Refresh')}
             </button>
           </div>
         </div>
@@ -131,7 +147,7 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
           <div
             className="inline-flex max-w-full flex-wrap gap-1 rounded-2xl border border-[#CFA355]/50 bg-white/85 p-1"
             role="tablist"
-            aria-label="Chu kỳ xếp hạng"
+            aria-label={tr('Chu kỳ xếp hạng', 'Ranking period')}
           >
             {PERIOD_OPTIONS.map((p) => {
               const active = period === p.id;
@@ -149,7 +165,7 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
                       : 'text-stone-700 hover:bg-amber-50'
                   }`}
                 >
-                  {p.shortLabel}
+                  {getLocalizedPeriodLabel(p.id, lang, p.shortLabel)}
                 </button>
               );
             })}
@@ -164,7 +180,7 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
                 viewMode === 'full' ? 'bg-red-800 text-white shadow-2xs' : 'text-stone-600 hover:text-stone-900'
               }`}
             >
-              Bảng Kỳ
+              {tr('Bảng Kỳ', 'Standings')}
             </button>
             <button
               type="button"
@@ -174,7 +190,7 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
                 viewMode === 'cohort' ? 'bg-red-800 text-white shadow-2xs' : 'text-stone-600 hover:text-stone-900'
               }`}
             >
-              Khoa Bảng 30 bạn
+              {tr('Khoa Bảng 30 bạn', '30-Student Division')}
             </button>
             <button
               type="button"
@@ -185,7 +201,7 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
               }`}
             >
               <Trophy className="h-3 w-3 shrink-0" />
-              Cúp Lớp Học
+              {tr('Cúp Lớp Học', 'Class Cup')}
             </button>
           </div>
         </div>
@@ -202,20 +218,20 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
               }`}
             >
               <Globe className="h-3.5 w-3.5 shrink-0" />
-              Toàn trường
+              {tr('Toàn trường', 'School-wide')}
             </button>
             <button
               type="button"
               data-testid="lb-scope-class"
               disabled={!hasClassCode}
-              title={!hasClassCode ? 'Tài khoản chưa gắn lớp học' : undefined}
+              title={!hasClassCode ? tr('Tài khoản chưa gắn lớp học', 'Account has no assigned class') : undefined}
               onClick={() => hasClassCode && setScope('class')}
               className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 ${
                 scope === 'class' ? 'bg-amber-100 text-amber-950' : 'text-stone-600'
               } ${!hasClassCode ? 'cursor-not-allowed opacity-50' : ''}`}
             >
               <Users className="h-3.5 w-3.5 shrink-0" />
-              Lớp {activeClassCode || 'của bạn'}
+              {tr('Lớp', 'Class')} {activeClassCode || tr('của bạn', 'Yours')}
             </button>
           </div>
 
@@ -228,7 +244,7 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
               }`}
             >
               <Trophy className="h-3.5 w-3.5 shrink-0" />
-              Tổng hợp
+              {tr('Tổng hợp', 'Overall')}
             </button>
             <button
               type="button"
@@ -238,7 +254,7 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
               }`}
             >
               <Swords className="h-3.5 w-3.5 shrink-0" />
-              Đấu 1v1
+              {tr('Đấu 1v1', '1v1 Arena')}
             </button>
             <button
               type="button"
@@ -248,7 +264,7 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
               }`}
             >
               <Target className="h-3.5 w-3.5 shrink-0" />
-              Tự luyện
+              {tr('Tự luyện', 'Solo')}
             </button>
           </div>
         </div>
@@ -262,12 +278,14 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
               <Flame className="h-3.5 w-3.5" />
             </span>
             <span className="min-w-0">
-              Người bạn xếp ngay trên (#{rival.rank}):{' '}
-              <strong className="text-red-900">{rival.displayName}</strong> — Chỉ cần thêm{' '}
+              {tr(`Người bạn xếp ngay trên (#${rival.rank}):`, `Right ahead of you (#${rival.rank}):`)}{' '}
+              <strong className="text-red-900">{rival.displayName}</strong> — {tr('Chỉ cần thêm', 'Need only')}{' '}
               <span className="rounded bg-emerald-100 px-1.5 py-0.5 font-mono font-black text-emerald-800">
-                {track === 'pvp' ? `+${rival.gapMmr} Khoa Bảng` : `+${rival.gapPoints} điểm`}
+                {track === 'pvp'
+                  ? `+${rival.gapMmr} ${tr('Khoa Bảng', 'Rating')}`
+                  : `+${rival.gapPoints} ${tr('điểm', 'pts')}`}
               </span>{' '}
-              để vượt lên!
+              {tr('để vượt lên!', 'to overtake!')}
             </span>
           </div>
         ) : (
@@ -275,8 +293,8 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
             <Award className="h-4 w-4 shrink-0 text-amber-600" />
             <span>
               {data?.me?.rank === 1
-                ? 'Bạn đang giữ ngôi Trạng Nguyên #1 của kỳ này!'
-                : 'Tham gia WordCrush hoặc 4 trò chơi kinh điển để ghi tên lên Bảng Vàng!'}
+                ? tr('Bạn đang giữ ngôi Trạng Nguyên #1 của kỳ này!', 'You are holding the #1 Grand Champion spot this period!')
+                : tr('Tham gia WordCrush hoặc 4 trò chơi kinh điển để ghi tên lên Bảng Vàng!', 'Play WordCrush or the 4 classic games to claim your spot on the Hall of Fame!')}
             </span>
           </div>
         )}
@@ -295,10 +313,13 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50 px-3 py-2.5 sm:px-4 sm:py-3">
                 <div className="min-w-0">
                   <p className="text-xs font-black uppercase tracking-wide text-amber-900">
-                    {cohort.cohortNameVi}
+                    {getLocalizedCohortName(cohort.cohortNameVi, lang)}
                   </p>
                   <p className="text-[11px] font-semibold text-stone-600">
-                    Top {cohort.promotionCut} Thăng Khoa · Vùng An Toàn · Từ #{cohort.demotionCut} Rớt Khoa vào 23:59 Chủ Nhật
+                    {tr(
+                      `Top ${cohort.promotionCut} Thăng Khoa · Vùng An Toàn · Từ #${cohort.demotionCut} Rớt Khoa vào 23:59 Chủ Nhật`,
+                      `Top ${cohort.promotionCut} Promote · Safe Zone · From #${cohort.demotionCut} Relegate Sunday 23:59`
+                    )}
                   </p>
                 </div>
                 {cohort.myCohortRank && (
@@ -311,12 +332,12 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
                         : 'bg-amber-200 text-amber-950'
                     }`}
                   >
-                    Vị trí bảng của bạn: #{cohort.myCohortRank} (
+                    {tr('Vị trí bảng của bạn:', 'Your division rank:')} #{cohort.myCohortRank} (
                     {cohort.zone === 'promotion'
-                      ? 'Đang Thăng Khoa!'
+                      ? tr('Đang Thăng Khoa!', 'Promotion Zone!')
                       : cohort.zone === 'demotion'
-                      ? 'Cần bứt tốc!'
-                      : 'An toàn'}
+                      ? tr('Cần bứt tốc!', 'Needs a boost!')
+                      : tr('An toàn', 'Safe')}
                     )
                   </span>
                 )}
@@ -355,18 +376,23 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
                             {entry.displayName}{' '}
                             {entry.isMe && (
                               <span className="ml-1 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-800">
-                                Bạn
+                                {tr('Bạn', 'You')}
                               </span>
                             )}
                           </p>
                           <p className="truncate text-[11px] text-stone-500">
-                            {entry.classCode} · {entry.rankTier.emoji} {entry.rankTier.nameVi}
+                            {entry.classCode} · {entry.rankTier.emoji}{' '}
+                            {getLocalizedRankTierName(entry.rankTier.id, lang, entry.rankTier.nameVi)}
                           </p>
                         </div>
                       </div>
                       <div className="shrink-0 text-right">
-                        <p className="font-mono text-sm font-black text-red-900 sm:text-base">{entry.arenaPoints} điểm</p>
-                        <p className="font-mono text-[11px] text-stone-500">Khoa Bảng {entry.mmr}</p>
+                        <p className="font-mono text-sm font-black text-red-900 sm:text-base">
+                          {entry.arenaPoints} {tr('điểm', 'pts')}
+                        </p>
+                        <p className="font-mono text-[11px] text-stone-500">
+                          {tr('Khoa Bảng', 'Rating')} {entry.mmr}
+                        </p>
                       </div>
                     </div>
                   );
@@ -375,7 +401,7 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
             </>
           ) : (
             <p className="px-4 py-8 text-center text-xs font-semibold text-stone-500">
-              Chưa có dữ liệu bảng Khoa Bảng 30 bạn trong kỳ này.
+              {tr('Chưa có dữ liệu bảng Khoa Bảng 30 bạn trong kỳ này.', 'No 30-student division data for this period yet.')}
             </p>
           )}
         </div>
@@ -390,10 +416,18 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
           <div className="border-b border-amber-200 bg-gradient-to-r from-[#FFF8E7] to-[#F7E7C6] px-3 py-2.5 sm:px-4 sm:py-3">
             <h4 className="flex items-center gap-1.5 text-sm font-black text-red-950">
               <Trophy className="h-4 w-4 shrink-0 text-amber-700" />
-              <span>Cúp Thi Đấu Giữa Các Lớp (Tính công bằng theo sĩ số)</span>
+              <span>
+                {tr(
+                  'Cúp Thi Đấu Giữa Các Lớp (Tính công bằng theo sĩ số)',
+                  'Inter-Class Cup (Normalized fairly by class size)'
+                )}
+              </span>
             </h4>
             <p className="mt-0.5 text-[11px] font-semibold text-stone-600">
-              Cách tính cân bằng giúp lớp ít học viên vẫn đua sòng phẳng với lớp đông học viên.
+              {tr(
+                'Cách tính cân bằng giúp lớp ít học viên vẫn đua sòng phẳng với lớp đông học viên.',
+                'Balanced scoring ensures smaller classes compete fairly alongside larger classes.'
+              )}
             </p>
           </div>
           <div className="divide-y divide-stone-100">
@@ -406,18 +440,26 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-black text-stone-900">{cls.classCode}</p>
                     <p className="truncate text-[11px] text-stone-500">
-                      {cls.activeStudents} bạn thi đấu · TB {cls.avgArenaPoints} điểm/bạn · Khoa Bảng TB {cls.avgMmr}
+                      {cls.activeStudents} {tr('bạn thi đấu', 'active learners')} · {tr('TB', 'Avg')}{' '}
+                      {cls.avgArenaPoints} {tr('điểm/bạn', 'pts/student')} · {tr('Khoa Bảng TB', 'Avg Rating')}{' '}
+                      {cls.avgMmr}
                     </p>
                   </div>
                 </div>
                 <div className="shrink-0 text-right">
-                  <p className="font-mono text-sm font-black text-red-900 sm:text-base">{cls.fairCupScore} điểm Cúp</p>
-                  <p className="font-mono text-[11px] text-stone-500">Tổng {cls.totalArenaPoints} điểm</p>
+                  <p className="font-mono text-sm font-black text-red-900 sm:text-base">
+                    {cls.fairCupScore} {tr('điểm Cúp', 'Cup pts')}
+                  </p>
+                  <p className="font-mono text-[11px] text-stone-500">
+                    {tr('Tổng', 'Total')} {cls.totalArenaPoints} {tr('điểm', 'pts')}
+                  </p>
                 </div>
               </div>
             ))}
             {classCup.length === 0 && (
-              <p className="px-4 py-6 text-center text-xs text-stone-500">Chưa có dữ liệu lớp học trong kỳ này.</p>
+              <p className="px-4 py-6 text-center text-xs text-stone-500">
+                {tr('Chưa có dữ liệu lớp học trong kỳ này.', 'No class data for this period yet.')}
+              </p>
             )}
           </div>
         </div>
@@ -478,12 +520,13 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
                         {entry.displayName}
                         {entry.isMe && (
                           <span className="ml-1.5 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">
-                            Bạn
+                            {tr('Bạn', 'You')}
                           </span>
                         )}
                       </p>
                       <p className="text-xs font-semibold text-stone-500">
-                        {entry.classCode || 'KTN'} · {entry.rankTier.emoji} {entry.rankTier.nameVi}
+                        {entry.classCode || 'KTN'} · {entry.rankTier.emoji}{' '}
+                        {getLocalizedRankTierName(entry.rankTier.id, lang, entry.rankTier.nameVi)}
                       </p>
                     </div>
 
@@ -492,13 +535,13 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
                         <span className="font-mono text-2xl font-black text-red-900">
                           {entry.arenaPoints}
                         </span>
-                        <span className="text-xs font-bold text-stone-500">điểm</span>
+                        <span className="text-xs font-bold text-stone-500">{tr('điểm', 'pts')}</span>
                       </div>
                       <p className="mt-0.5 font-mono text-[11px] font-bold text-amber-800">
-                        Khoa Bảng {entry.mmr} ·{' '}
+                        {tr('Khoa Bảng', 'Rating')} {entry.mmr} ·{' '}
                         {hasPvpMatches
-                          ? `${entry.pvpWins} thắng / ${entry.pvpLosses} thua (${entry.winRate}%)`
-                          : 'Chưa đấu 1v1'}
+                          ? `${entry.pvpWins} ${tr('thắng', 'W')} / ${entry.pvpLosses} ${tr('thua', 'L')} (${entry.winRate}%)`
+                          : tr('Chưa đấu 1v1', 'No 1v1 yet')}
                       </p>
                     </div>
                   </div>
@@ -513,17 +556,28 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
               <table className="w-full table-fixed text-left text-sm sm:table-auto">
                 <thead className="border-b border-stone-200 bg-[#FAF6F0] text-[11px] font-extrabold uppercase text-stone-600">
                   <tr>
-                    <th className="w-14 whitespace-nowrap px-2.5 py-2.5 sm:w-auto sm:px-4 sm:py-3">Hạng</th>
-                    <th className="px-2.5 py-2.5 sm:px-4 sm:py-3">Học viên</th>
-                    <th className="hidden px-2.5 py-2.5 sm:table-cell sm:px-4 sm:py-3">Danh Hiệu</th>
-                    <th className="w-[84px] whitespace-nowrap px-2.5 py-2.5 text-right sm:w-auto sm:px-4 sm:py-3">Điểm Kỳ</th>
-                    <th className="hidden px-2.5 py-2.5 text-right sm:table-cell sm:px-4 sm:py-3">Cấp cao nhất</th>
-                    <th className="hidden px-2.5 py-2.5 text-right md:table-cell sm:px-4 sm:py-3">Đấu 1v1</th>
+                    <th className="w-14 whitespace-nowrap px-2.5 py-2.5 sm:w-auto sm:px-4 sm:py-3">
+                      {tr('Hạng', 'Rank')}
+                    </th>
+                    <th className="px-2.5 py-2.5 sm:px-4 sm:py-3">{tr('Học viên', 'Student')}</th>
+                    <th className="hidden px-2.5 py-2.5 sm:table-cell sm:px-4 sm:py-3">
+                      {tr('Danh Hiệu', 'Title')}
+                    </th>
+                    <th className="w-[84px] whitespace-nowrap px-2.5 py-2.5 text-right sm:w-auto sm:px-4 sm:py-3">
+                      {tr('Điểm Kỳ', 'Period Pts')}
+                    </th>
+                    <th className="hidden px-2.5 py-2.5 text-right sm:table-cell sm:px-4 sm:py-3">
+                      {tr('Cấp cao nhất', 'Best Tier')}
+                    </th>
+                    <th className="hidden px-2.5 py-2.5 text-right md:table-cell sm:px-4 sm:py-3">
+                      {tr('Đấu 1v1', '1v1 Record')}
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stone-100">
                   {entries.map((entry) => {
                     const hasPvpMatches = entry.pvpWins + entry.pvpLosses > 0;
+                    const rankTitle = getLocalizedRankTierName(entry.rankTier.id, lang, entry.rankTier.nameVi);
                     return (
                       <tr
                         key={entry.studentEmail}
@@ -544,20 +598,20 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
                                 {entry.displayName}{' '}
                                 {entry.isMe && (
                                   <span className="ml-1 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-800">
-                                    Bạn
+                                    {tr('Bạn', 'You')}
                                   </span>
                                 )}
                               </p>
                               <p className="truncate text-[11px] text-stone-500">{entry.classCode || 'KTN'}</p>
                               <p className="mt-0.5 truncate text-[11px] font-semibold text-amber-800 sm:hidden">
-                                {entry.rankTier.emoji} {entry.rankTier.nameVi} · {entry.mmr}
+                                {entry.rankTier.emoji} {rankTitle} · {entry.mmr}
                               </p>
                             </div>
                           </div>
                         </td>
                         <td className="hidden px-2.5 py-2.5 sm:table-cell sm:px-4 sm:py-3">
                           <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-900 sm:px-2.5 sm:text-xs">
-                            {entry.rankTier.emoji} {entry.rankTier.nameVi} · {entry.mmr}
+                            {entry.rankTier.emoji} {rankTitle} · {entry.mmr}
                           </span>
                         </td>
                         <td className="whitespace-nowrap px-2.5 py-2.5 text-right font-mono text-sm font-black text-red-900 sm:px-4 sm:py-3 sm:text-base">
@@ -565,12 +619,12 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
                         </td>
                         <td className="hidden px-2.5 py-2.5 text-right sm:table-cell sm:px-4 sm:py-3">
                           <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs font-bold text-stone-700">
-                            Cấp {entry.bestDifficulty}
+                            {tr('Cấp', 'Tier')} {entry.bestDifficulty}
                           </span>
                         </td>
                         <td className="hidden px-2.5 py-2.5 text-right font-mono text-xs text-stone-600 md:table-cell sm:px-4 sm:py-3">
                           {hasPvpMatches
-                            ? `${entry.pvpWins} thắng / ${entry.pvpLosses} thua (${entry.winRate}%)`
+                            ? `${entry.pvpWins} ${tr('thắng', 'W')} / ${entry.pvpLosses} ${tr('thua', 'L')} (${entry.winRate}%)`
                             : '—'}
                         </td>
                       </tr>
@@ -580,8 +634,14 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
                     <tr>
                       <td colSpan={6} className="px-4 py-8 text-center text-sm text-stone-500">
                         {scope === 'class' && !hasClassCode
-                          ? 'Tài khoản của bạn chưa gắn lớp học nên chưa có bảng xếp hạng theo lớp.'
-                          : 'Chưa có lượt thi đấu trong kỳ này. Hãy là người đầu tiên ghi tên lên Bảng Vàng!'}
+                          ? tr(
+                              'Tài khoản của bạn chưa gắn lớp học nên chưa có bảng xếp hạng theo lớp.',
+                              'Your account is not assigned to a class yet, so class rankings are unavailable.'
+                            )
+                          : tr(
+                              'Chưa có lượt thi đấu trong kỳ này. Hãy là người đầu tiên ghi tên lên Bảng Vàng!',
+                              'No matches played in this period yet. Be the first on the Hall of Fame!'
+                            )}
                       </td>
                     </tr>
                   )}
@@ -603,20 +663,23 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
                     <p className="truncate font-bold text-stone-900">
                       {me.displayName}{' '}
                       <span className="ml-1 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-800">
-                        Hạng của bạn
+                        {tr('Hạng của bạn', 'Your Rank')}
                       </span>
                     </p>
                     <p className="truncate text-[11px] text-stone-600">
-                      {me.classCode || 'KTN'} · {me.rankTier.emoji} {me.rankTier.nameVi} · {me.mmr}
+                      {me.classCode || 'KTN'} · {me.rankTier.emoji}{' '}
+                      {getLocalizedRankTierName(me.rankTier.id, lang, me.rankTier.nameVi)} · {me.mmr}
                     </p>
                   </div>
                 </div>
                 <div className="shrink-0 text-right">
-                  <p className="font-mono text-sm font-black text-red-900">{me.arenaPoints} điểm</p>
+                  <p className="font-mono text-sm font-black text-red-900">
+                    {me.arenaPoints} {tr('điểm', 'pts')}
+                  </p>
                   <p className="font-mono text-[11px] text-stone-600">
-                    Cấp {me.bestDifficulty}
+                    {tr('Cấp', 'Tier')} {me.bestDifficulty}
                     {me.pvpWins + me.pvpLosses > 0
-                      ? ` · ${me.pvpWins} thắng / ${me.pvpLosses} thua`
+                      ? ` · ${me.pvpWins} ${tr('thắng', 'W')} / ${me.pvpLosses} ${tr('thua', 'L')}`
                       : ''}
                   </p>
                 </div>
@@ -626,7 +689,10 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
             {onChallengePvP && (
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-200 bg-[#FAF6F0] px-4 py-3">
                 <span className="text-xs font-semibold text-stone-600">
-                  Muốn thăng hạng Khoa Bảng & nhận thêm nhiều điểm?
+                  {tr(
+                    'Muốn thăng hạng Khoa Bảng & nhận thêm nhiều điểm?',
+                    'Want to climb the Hall of Fame and earn bonus points?'
+                  )}
                 </span>
                 <button
                   type="button"
@@ -634,7 +700,7 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
                   className="inline-flex items-center gap-1.5 rounded-xl bg-red-800 px-3.5 py-2 text-xs font-black text-white hover:bg-red-900"
                 >
                   <Swords className="h-3.5 w-3.5" />
-                  Vào Đấu Trường WordCrush 1v1
+                  {tr('Vào Đấu Trường WordCrush 1v1', 'Enter WordCrush 1v1 Arena')}
                 </button>
               </div>
             )}
@@ -655,11 +721,12 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
               <div className="flex items-center gap-2">
                 <ShieldCheck className="h-5 w-5 text-emerald-600" />
                 <h4 className="text-lg font-black text-stone-900">
-                  Cách Tính Điểm Công Bằng
+                  {tr('Cách Tính Điểm Công Bằng', 'Fair Scoring Rules')}
                 </h4>
               </div>
               <button
                 type="button"
+                aria-label={tr('Đóng quy tắc tính điểm', 'Close fair scoring rules')}
                 onClick={() => setShowFairRulesModal(false)}
                 className="rounded-xl p-1 text-stone-500 hover:bg-stone-100"
               >
@@ -670,57 +737,103 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
             <div className="mt-4 space-y-4 text-xs leading-relaxed text-stone-700 sm:text-sm">
               <div className="rounded-2xl bg-emerald-50 p-3.5">
                 <p className="font-extrabold text-emerald-900">
-                  1. Hai bảng điểm rõ ràng: Điểm Khoa Bảng & Điểm Chu Kỳ
+                  {tr(
+                    '1. Hai bảng điểm rõ ràng: Điểm Khoa Bảng & Điểm Chu Kỳ',
+                    '1. Two Clear Scores: Hall of Fame Rating & Period Points'
+                  )}
                 </p>
                 <p className="mt-1">
-                  • <strong>Điểm Khoa Bảng (tích lũy lâu dài, không xóa theo tuần)</strong>: tăng khi thắng đấu 1v1 WordCrush (thắng bạn xếp hạng cao được cộng nhiều điểm hơn).
-                  <br />• <strong>Điểm Chu Kỳ</strong>: cộng dồn trong từng kỳ <strong>Ngày / Tuần / Tháng / Quý / Năm</strong> khi bé chơi 4 trò chơi kinh điển hoặc đấu 1v1.
+                  •{' '}
+                  <strong>
+                    {tr(
+                      'Điểm Khoa Bảng (tích lũy lâu dài, không xóa theo tuần)',
+                      'Hall of Fame Rating (long-term progress, never reset weekly)'
+                    )}
+                  </strong>
+                  :{' '}
+                  {tr(
+                    'tăng khi thắng đấu 1v1 WordCrush (thắng bạn xếp hạng cao được cộng nhiều điểm hơn).',
+                    'increases when you win 1v1 WordCrush matches (beating higher-rated opponents grants more points).'
+                  )}
+                  <br />• <strong>{tr('Điểm Chu Kỳ', 'Period Points')}</strong>:{' '}
+                  {tr('cộng dồn trong từng kỳ ', 'accumulated within each ')}
+                  <strong>{tr('Ngày / Tuần / Tháng / Quý / Năm', 'Day / Week / Month / Quarter / Year')}</strong>{' '}
+                  {tr(
+                    'khi bé chơi 4 trò chơi kinh điển hoặc đấu 1v1.',
+                    'as you play the 4 classic games or 1v1 matches.'
+                  )}
                 </p>
               </div>
 
               <div className="rounded-2xl bg-amber-50 p-3.5">
                 <p className="font-extrabold text-amber-950">
-                  2. Hệ số 5 cấp độ thử thách (Hán tự & Pinyin)
+                  {tr(
+                    '2. Hệ số 5 cấp độ thử thách (Hán tự & Pinyin)',
+                    '2. 5 Difficulty Tier Multipliers (Hanzi & Pinyin)'
+                  )}
                 </p>
                 <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                   {DIFFICULTY_LIST.map((d) => (
                     <div key={d.tier} className="rounded-xl bg-white px-2.5 py-1.5 border border-amber-200">
                       <strong>
-                        {d.badgeEmoji} Cấp {d.tier} ({d.nameVi}) — ×{d.multiplier} điểm
+                        {d.badgeEmoji} {tr('Cấp', 'Tier')} {d.tier} ({getLocalizedTierName(d.tier, lang, d.nameVi)}) — ×
+                        {d.multiplier} {tr('điểm', 'pts')}
                       </strong>
-                      <p className="text-[11px] text-stone-600">{d.subtitleVi}</p>
+                      <p className="text-[11px] text-stone-600">
+                        {getLocalizedTierSubtitle(d.tier, lang, d.subtitleVi)}
+                      </p>
                     </div>
                   ))}
                 </div>
               </div>
 
               <div className="rounded-2xl bg-stone-50 p-3.5">
-                <p className="font-extrabold text-stone-900">3. Nguyên tắc thi đấu công bằng</p>
+                <p className="font-extrabold text-stone-900">
+                  {tr('3. Nguyên tắc thi đấu công bằng', '3. Fair Play Principles')}
+                </p>
                 <ul className="mt-1 list-disc space-y-1 pl-4">
                   <li>
-                    <strong>Ngưỡng chính xác 50%</strong>: Trả lời đúng dưới 50% nhận <strong>0 điểm</strong> để khuyến khích suy nghĩ cẩn thận.
+                    <strong>{tr('Ngưỡng chính xác 50%', '50% accuracy threshold')}</strong>:{' '}
+                    {tr(
+                      'Trả lời đúng dưới 50% nhận 0 điểm để khuyến khích suy nghĩ cẩn thận.',
+                      'Scoring under 50% accuracy awards 0 points to encourage careful thinking.'
+                    )}
                   </li>
                   <li>
-                    <strong>Khuyến khích luyện đều mỗi ngày</strong>: 10 ván đầu nhận 100%, ván 11–20 còn 60%, ván 21–30 còn 30%, từ ván 31 còn 10%.
+                    <strong>{tr('Khuyến khích luyện đều mỗi ngày', 'Steady daily practice')}</strong>:{' '}
+                    {tr(
+                      '10 ván đầu nhận 100%, ván 11–20 còn 60%, ván 21–30 còn 30%, từ ván 31 còn 10%.',
+                      'First 10 rounds earn 100%, rounds 11–20 earn 60%, rounds 21–30 earn 30%, and 31+ earn 10%.'
+                    )}
                   </li>
                   <li>
-                    <strong>Thử thách đúng sức</strong>: Học viên đã đạt hạng cao nhưng chơi lại cấp quá dễ (thấp hơn ≥2 bậc) chỉ nhận 45% điểm để khuyến khích thử sức mới.
+                    <strong>{tr('Thử thách đúng sức', 'Right-sized challenge')}</strong>:{' '}
+                    {tr(
+                      'Học viên đã đạt hạng cao nhưng chơi lại cấp quá dễ (thấp hơn ≥2 bậc) chỉ nhận 45% điểm để khuyến khích thử sức mới.',
+                      'Higher-rated students replaying tiers ≥2 levels below their rank earn 45% points to encourage new challenges.'
+                    )}
                   </li>
                   <li>
-                    <strong>Công bằng khi đấu 1v1</strong>: Thắng được cộng điểm, thua sát nút (≥85% điểm đối thủ) được giảm 25% mức trừ; bỏ dở trận bị trừ nhiều hơn; đấu với máy tính theo hệ số 0.85×.
+                    <strong>{tr('Công bằng khi đấu 1v1', '1v1 match fairness')}</strong>:{' '}
+                    {tr(
+                      'Thắng được cộng điểm, thua sát nút (≥85% điểm đối thủ) được giảm 25% mức trừ; bỏ dở trận bị trừ nhiều hơn; đấu với máy tính theo hệ số 0.85×.',
+                      'Wins award points, close defeats (≥85% opponent score) reduce the rating drop by 25%, forfeiting loses more, and practice partner matches scale at 0.85×.'
+                    )}
                   </li>
                 </ul>
               </div>
 
               <div>
-                <p className="mb-1.5 font-extrabold text-stone-900">7 Bậc Danh Hiệu Khoa Bảng:</p>
+                <p className="mb-1.5 font-extrabold text-stone-900">
+                  {tr('7 Bậc Danh Hiệu Khoa Bảng:', '7 Hall of Fame Titles:')}
+                </p>
                 <div className="flex flex-wrap gap-1.5">
                   {KTN_RANK_TIERS.map((r) => (
                     <span
                       key={r.id}
                       className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${r.badgeClass}`}
                     >
-                      {r.emoji} {r.nameVi} ({r.minMmr}+)
+                      {r.emoji} {getLocalizedRankTierName(r.id, lang, r.nameVi)} ({r.minMmr}+)
                     </span>
                   ))}
                 </div>

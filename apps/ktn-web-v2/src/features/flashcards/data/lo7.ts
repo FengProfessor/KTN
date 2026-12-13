@@ -287,10 +287,11 @@ export const FLASHCARDS_LO7: FlashcardItem[] = [
       "加",
       "减"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo7/card_15_front.webp",
     "backImg": "assets/images/cards/lo7/card_15_back.webp",
-    "thumbImg": "assets/images/cards/lo7/thumb_15.webp"
+    "thumbImg": "assets/images/cards/lo7/thumb_15.webp",
+    "audioFile": "assets/audio/cmn-加减.mp3"
   },
   {
     "id": 16,
@@ -586,9 +587,10 @@ export const FLASHCARDS_LO7: FlashcardItem[] = [
       "小",
       "鸟"
     ],
-    "audioApproved": false,
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo7/card_30_front.webp",
     "backImg": "assets/images/cards/lo7/card_30_back.webp",
-    "thumbImg": "assets/images/cards/lo7/thumb_30.webp"
+    "thumbImg": "assets/images/cards/lo7/thumb_30.webp",
+    "audioFile": "assets/audio/cmn-小鸟.mp3"
   }
 ];

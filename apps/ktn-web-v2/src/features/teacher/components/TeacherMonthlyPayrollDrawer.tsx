@@ -1,0 +1,415 @@
+import React, { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import {
+  CalendarCheck,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  Loader2,
+  X,
+} from 'lucide-react';
+import { getServerNowMs, ktnApi, resolveMediaUrl } from '@/services/api/ktnApiClient';
+import { getHoChiMinhCalendarDateString } from '@/lib/utils';
+import { useAuthStore } from '@/stores/useAuthStore';
+import { useUiStore } from '@/stores/useUiStore';
+import { useI18n } from '@/i18n';
+import { formatVnDateShort } from '../utils/scheduleCalendarUtils';
+import type {
+  KtnMonthlyAttendanceSummaryResponse,
+  KtnTeacherSessionAuditItem,
+} from '@/types/ktn.types';
+
+function shiftMonth(yyyyMm: string, delta: number): string {
+  const [y, m] = yyyyMm.split('-').map(Number);
+  if (!y || !m) return yyyyMm;
+  const d = new Date(Date.UTC(y, m - 1 + delta, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+function formatMonthLabel(yyyyMm: string): string {
+  const [y, m] = yyyyMm.split('-');
+  return y && m ? `${m}/${y}` : yyyyMm;
+}
+
+const VN_WEEKDAYS_SHORT = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+function getShortWeekdayLabel(ymd: string): string {
+  const m = String(ymd || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return '';
+  const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return VN_WEEKDAYS_SHORT[dt.getUTCDay()] || '';
+}
+
+export const TeacherMonthlyPayrollDrawer: React.FC = () => {
+  const { tr } = useI18n();
+  const user = useAuthStore((s) => s.user);
+  const isDemoMode = useUiStore((s) => s.isDemoMode);
+
+  const initialMonth = getHoChiMinhCalendarDateString(getServerNowMs()).slice(0, 7);
+  const [open, setOpen] = useState(false);
+  const [month, setMonth] = useState<string>(initialMonth);
+  const [selectedClass, setSelectedClass] = useState<string>('ALL');
+
+  const summaryQuery = useQuery<KtnMonthlyAttendanceSummaryResponse | null>({
+    queryKey: ['ktn-teacher-monthly-attendance-summary', month, user?.email, isDemoMode],
+    queryFn: async () => {
+      if (isDemoMode || typeof ktnApi?.getTeacherMonthlyAttendanceSummary !== 'function') {
+        return {
+          ok: true,
+          month,
+          generatedAt: new Date().toISOString(),
+          kpi: {
+            totalTeachers: 1,
+            totalScheduledPastSessions: 4,
+            totalCountedSessions: 4,
+            totalUncompletedExcluded: 0,
+            totalPostponedExcluded: 0,
+            teachersWithMissingConfirmations: 0,
+          },
+          items: [
+            {
+              teacherCode: user?.code || 'GV-01',
+              teacherEmail: user?.email || '',
+              teacherName: user?.name || 'Giáo viên',
+              assignedClasses: ['HSK1-01'],
+              scheduledTotalCount: 8,
+              scheduledPastCount: 4,
+              upcomingScheduledCount: 4,
+              scheduledTaughtCount: 4,
+              substituteTaughtCount: 0,
+              trialTaughtCount: 0,
+              completedCountedCount: 4,
+              uncompletedExcludedCount: 0,
+              postponedExcludedCount: 0,
+              extraTaughtCount: 0,
+              reconciliationStatus: 'complete',
+              reconciliationLabel: 'Đã đủ',
+              lastConfirmedAt: null,
+            },
+          ],
+          sessionDetails: [],
+        };
+      }
+      try {
+        return await ktnApi.getTeacherMonthlyAttendanceSummary({ month });
+      } catch {
+        return null;
+      }
+    },
+    enabled: (Boolean(user) || isDemoMode) && (user?.role === 'teacher' || user?.role === 'admin' || isDemoMode),
+    staleTime: 30_000,
+    retry: false,
+  });
+
+  const data = summaryQuery.data;
+  const teacherRow = data?.items?.[0] || null;
+  const countedCount = teacherRow?.completedCountedCount ?? data?.kpi?.totalCountedSessions ?? null;
+  const missingCount = teacherRow?.uncompletedExcludedCount ?? data?.kpi?.totalUncompletedExcluded ?? 0;
+
+  const sessionDetails = useMemo<KtnTeacherSessionAuditItem[]>(() => {
+    const raw = Array.isArray(data?.sessionDetails) ? data.sessionDetails : [];
+    return raw.filter((d) => d.sessionStatus !== 'upcoming_scheduled');
+  }, [data?.sessionDetails]);
+
+  const classOptions = useMemo(() => {
+    const set = new Set<string>();
+    for (const d of sessionDetails) {
+      if (d.classCode) set.add(d.classCode);
+    }
+    return Array.from(set).sort();
+  }, [sessionDetails]);
+
+  const filteredDetails = useMemo(() => {
+    if (selectedClass === 'ALL') return sessionDetails;
+    return sessionDetails.filter((d) => d.classCode === selectedClass);
+  }, [sessionDetails, selectedClass]);
+
+  return (
+    <>
+      <button
+        type="button"
+        data-testid="teacher-monthly-payroll-pill"
+        onClick={() => setOpen(true)}
+        className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-extrabold transition-colors ${
+          missingCount > 0
+            ? 'border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
+            : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
+        }`}
+      >
+        <CalendarCheck className="h-3.5 w-3.5 text-emerald-700" />
+        <span>
+          {countedCount !== null
+            ? tr(`Công tháng này: ${countedCount}`, `Month total: ${countedCount}`)
+            : tr('Công tháng này', 'Monthly total')}
+        </span>
+      </button>
+
+      {open && (
+        <div
+          data-testid="teacher-monthly-payroll-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setOpen(false);
+          }}
+          className="fixed inset-0 z-50 flex justify-end bg-black/45"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            data-testid="teacher-monthly-payroll-drawer"
+            className="flex h-full w-full max-w-md flex-col border-l border-stone-200 bg-white shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-stone-200 bg-stone-50 px-4 py-3">
+              <div>
+                <h2 className="font-display text-sm font-extrabold text-stone-900">
+                  {tr('Bảng công của tôi', 'My Monthly Teaching Log')}
+                </h2>
+                <p className="text-[11px] text-stone-500">
+                  {tr('Đồng bộ với bảng công Quản lý', 'Matches management payroll summary')}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg p-1.5 text-stone-500 hover:bg-stone-200"
+                aria-label={tr('Đóng', 'Close')}
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="border-b border-stone-100 px-4 py-3 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-1 rounded-xl border border-stone-200 bg-stone-50 p-0.5">
+                  <button
+                    type="button"
+                    data-testid="teacher-payroll-prev-month"
+                    onClick={() => {
+                      setMonth((m) => shiftMonth(m, -1));
+                      setSelectedClass('ALL');
+                    }}
+                    className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg text-stone-600 hover:bg-white"
+                    aria-label={tr('Tháng trước', 'Previous month')}
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <span className="px-2.5 text-xs font-extrabold text-stone-900">
+                    {tr(`Tháng ${formatMonthLabel(month)}`, formatMonthLabel(month))}
+                  </span>
+                  <button
+                    type="button"
+                    data-testid="teacher-payroll-next-month"
+                    onClick={() => {
+                      setMonth((m) => shiftMonth(m, 1));
+                      setSelectedClass('ALL');
+                    }}
+                    className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg text-stone-600 hover:bg-white"
+                    aria-label={tr('Tháng sau', 'Next month')}
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+
+                {teacherRow && (
+                  <span
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                      teacherRow.uncompletedExcludedCount > 0
+                        ? 'bg-amber-100 text-amber-900'
+                        : 'bg-emerald-100 text-emerald-900'
+                    }`}
+                  >
+                    {teacherRow.reconciliationLabel}
+                  </span>
+                )}
+              </div>
+
+              {teacherRow && (
+                <div className="space-y-1.5">
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-2 py-2">
+                      <p className="text-lg font-extrabold text-emerald-900">
+                        {teacherRow.completedCountedCount}
+                      </p>
+                      <p className="text-[10.5px] font-semibold text-emerald-800">
+                        {tr('Đã tính công', 'Counted')}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-sky-200 bg-sky-50/70 px-2 py-2">
+                      <p className="text-lg font-extrabold text-sky-900">
+                        {(teacherRow.substituteTaughtCount || 0) + (teacherRow.trialTaughtCount || 0)}
+                      </p>
+                      <p className="text-[10.5px] font-semibold text-sky-800">
+                        {tr('Thay / Thử', 'Sub / Trial')}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-2 py-2">
+                      <p className="text-lg font-extrabold text-amber-900">
+                        {teacherRow.uncompletedExcludedCount}
+                      </p>
+                      <p className="text-[10.5px] font-semibold text-amber-800">
+                        {tr('Chưa chấm', 'Unconfirmed')}
+                      </p>
+                    </div>
+                  </div>
+                  {((teacherRow.nativeTaughtCount || 0) > 0 ||
+                    (teacherRow.assistantTaughtCount || 0) > 0 ||
+                    (teacherRow.pendingApprovalCount || 0) > 0) && (
+                    <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
+                      {(teacherRow.nativeTaughtCount || 0) > 0 && (
+                        <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-indigo-800 border border-indigo-200">
+                          {tr(`Bản ngữ: ${teacherRow.nativeTaughtCount}`, `Native: ${teacherRow.nativeTaughtCount}`)}
+                        </span>
+                      )}
+                      {(teacherRow.assistantTaughtCount || 0) > 0 && (
+                        <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-teal-800 border border-teal-200">
+                          {tr(`Trợ giảng: ${teacherRow.assistantTaughtCount}`, `TA: ${teacherRow.assistantTaughtCount}`)}
+                        </span>
+                      )}
+                      {(teacherRow.pendingApprovalCount || 0) > 0 && (
+                        <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-amber-900 border border-amber-200">
+                          {tr(`Chờ duyệt: ${teacherRow.pendingApprovalCount}`, `Pending: ${teacherRow.pendingApprovalCount}`)}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {classOptions.length > 1 && (
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedClass('ALL')}
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                      selectedClass === 'ALL'
+                        ? 'bg-red-800 text-white'
+                        : 'border border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
+                    }`}
+                  >
+                    {tr('Tất cả', 'All')} ({sessionDetails.length})
+                  </button>
+                  {classOptions.map((cls) => (
+                    <button
+                      key={cls}
+                      type="button"
+                      onClick={() => setSelectedClass(cls)}
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                        selectedClass === cls
+                          ? 'bg-red-800 text-white'
+                          : 'border border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
+                      }`}
+                    >
+                      {cls}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="flex-1 divide-y divide-stone-100 overflow-y-auto">
+              {summaryQuery.isLoading ? (
+                <div className="flex items-center justify-center gap-2 p-8 text-xs text-stone-500">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>{tr('Đang tải bảng công...', 'Loading...')}</span>
+                </div>
+              ) : filteredDetails.length === 0 ? (
+                <div className="p-8 text-center text-xs text-stone-500">
+                  {tr('Chưa có buổi dạy nào được ghi nhận trong tháng này.', 'No sessions recorded for this month.')}
+                </div>
+              ) : (
+                filteredDetails.map((det) => {
+                  const weekday = getShortWeekdayLabel(det.sessionDate);
+                  const isTaught = det.sessionStatus === 'taught';
+                  const isPendingApproval = det.sessionStatus === 'pending_approval';
+                  const isRejected = det.sessionStatus === 'rejected';
+                  const isUnconfirmed = det.sessionStatus === 'uncompleted_excluded';
+                  return (
+                    <div
+                      key={det.id}
+                      data-testid={`payroll-drawer-row-${det.classCode}-${det.sessionDate}`}
+                      className="flex items-start justify-between gap-2 px-4 py-2.5 text-xs"
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-bold text-stone-900">
+                            {weekday ? `${weekday} ` : ''}
+                            {formatVnDateShort(det.sessionDate)}
+                          </span>
+                          <span className="font-mono text-[11px] font-bold text-red-800">
+                            {det.classCode}
+                          </span>
+                          {det.sessionNum && det.sessionNum >= 1 && (
+                            <span className="text-stone-600">
+                              · {tr(`Buổi ${det.sessionNum}`, `S${det.sessionNum}`)}
+                            </span>
+                          )}
+                          {det.sessionType === 'substitute' && (
+                            <span className="rounded bg-sky-100 px-1.5 py-0 text-[10px] font-bold text-sky-800">
+                              {tr('Dạy thay', 'Sub')}
+                            </span>
+                          )}
+                          {det.sessionType === 'trial' && (
+                            <span className="rounded bg-violet-100 px-1.5 py-0 text-[10px] font-bold text-violet-800">
+                              {tr('Dạy thử', 'Trial')}
+                            </span>
+                          )}
+                          {det.sessionType === 'native_teacher' && (
+                            <span className="rounded bg-indigo-100 px-1.5 py-0 text-[10px] font-bold text-indigo-800">
+                              {tr('Bản ngữ', 'Native')}
+                            </span>
+                          )}
+                          {det.sessionType === 'assistant' && (
+                            <span className="rounded bg-teal-100 px-1.5 py-0 text-[10px] font-bold text-teal-800">
+                              {tr('Trợ giảng', 'TA')}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-stone-500">
+                          {det.startTime && det.endTime ? `${det.startTime}–${det.endTime}` : ''}
+                          {det.notes ? `${det.startTime ? ' · ' : ''}${det.notes}` : ''}
+                        </p>
+                      </div>
+
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold ${
+                            isTaught
+                              ? 'bg-emerald-100 text-emerald-900'
+                              : isPendingApproval
+                              ? 'bg-amber-100 text-amber-900'
+                              : isRejected || isUnconfirmed
+                              ? 'bg-rose-100 text-rose-800'
+                              : 'bg-stone-200 text-stone-700'
+                          }`}
+                        >
+                          {isTaught
+                            ? tr('✓ +1 công', '✓ +1')
+                            : isPendingApproval
+                            ? tr('Chờ duyệt', 'Pending')
+                            : isRejected
+                            ? tr('Từ chối', 'Rejected')
+                            : isUnconfirmed
+                            ? tr('Chưa chấm', 'Unconfirmed')
+                            : tr('Hoãn', 'Postponed')}
+                        </span>
+                        {det.proofImageUrl && (
+                          <a
+                            href={resolveMediaUrl(det.proofImageUrl)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-0.5 text-[10.5px] font-semibold text-stone-600 hover:text-red-800 hover:underline"
+                          >
+                            <span>{tr('Ảnh', 'Proof')}</span>
+                            <ExternalLink className="h-2.5 w-2.5" />
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+};

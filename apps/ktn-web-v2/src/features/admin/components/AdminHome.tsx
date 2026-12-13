@@ -11,6 +11,8 @@ import {
   UserCheck,
   ShieldCheck,
   BookOpen,
+  HelpCircle,
+  FileText,
 } from 'lucide-react';
 import { ktnApi } from '@/services/api/ktnApiClient';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
@@ -136,6 +138,43 @@ export const AdminHome: React.FC = () => {
     retry: false,
   });
 
+  const forumSummaryQuery = useQuery<{ openCount: number }>({
+    queryKey: ['ktn-teacher-forum-summary', user?.email, 'admin', isDemoMode],
+    queryFn: async () => {
+      if (isDemoMode) return { openCount: 2 };
+      const res = await ktnApi.getForumQuestions({ status: 'open', summaryOnly: true });
+      return {
+        openCount: Number(
+          res.summary?.unansweredCount ??
+            res.summary?.openCount ??
+            res.openCount ??
+            res.questions?.length ??
+            0
+        ),
+      };
+    },
+    enabled: Boolean(user) || isDemoMode,
+    staleTime: 45_000,
+    retry: false,
+  });
+
+  const consultationAlertsQuery = useQuery<{ waitingCount: number }>({
+    queryKey: ['ktn-admin-consultations-alerts', user?.email, isDemoMode],
+    queryFn: async () => {
+      if (isDemoMode) return { waitingCount: 2 };
+      if (typeof ktnApi?.getConsultationAlerts !== 'function') return { waitingCount: 0 };
+      const res = await ktnApi.getConsultationAlerts();
+      const waiting = Number(res?.waitingCount || 0);
+      const unread = Number(res?.unreadCount || 0);
+      return { waitingCount: waiting > 0 ? waiting : unread };
+    },
+    enabled: Boolean(user) || isDemoMode,
+    staleTime: 30_000,
+    retry: false,
+  });
+
+  const openForumCount = Number(forumSummaryQuery.data?.openCount || 0);
+  const waitingConsultationsCount = Number(consultationAlertsQuery.data?.waitingCount || 0);
   const tuitionSummary = tuitionOverviewQuery.data?.summary;
   const attentionTuitionCount =
     Number(tuitionSummary?.overdueClasses || 0) + Number(tuitionSummary?.dueSoonClasses || 0);
@@ -162,6 +201,39 @@ export const AdminHome: React.FC = () => {
       data-admin-tier={isOpsManager ? 'ops' : 'senior'}
       className="space-y-3 sm:space-y-4"
     >
+      {/* Khối Tư vấn ưu tiên #1 cho cả 2 cấp Quản lý */}
+      <button
+        type="button"
+        data-testid="admin-home-consultations-top"
+        onClick={() => navigate('/admin/consultations')}
+        className="flex w-full items-center justify-between gap-3 rounded-2xl border border-red-200 bg-gradient-to-r from-red-800 to-red-700 px-3.5 py-3 text-left text-white shadow-sm transition-colors hover:from-red-900 hover:to-red-800"
+      >
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15">
+            <MessageSquare className="h-5 w-5 text-amber-200" />
+          </span>
+          <div className="min-w-0">
+            <p className="truncate font-display text-sm font-extrabold">
+              {tr('Tư vấn khách hàng', 'Customer Consultations')}
+            </p>
+            <p className="mt-0.5 truncate text-[11px] text-red-100">
+              {waitingConsultationsCount > 0
+                ? tr(
+                    `${waitingConsultationsCount} khách đang chờ nhận tư vấn`,
+                    `${waitingConsultationsCount} leads waiting for reply`
+                  )
+                : tr(
+                    'Hộp thư tiếp nhận khách từ Web & Gia sư K12',
+                    'Customer inbox from Web & K12 Tutor'
+                  )}
+            </p>
+          </div>
+        </div>
+        <span className="shrink-0 rounded-xl bg-amber-400 px-3 py-1.5 text-xs font-extrabold text-stone-950 shadow-2xs">
+          {tr('Mở hộp thư →', 'Open inbox →')}
+        </span>
+      </button>
+
       {/* Compact 3-Metric Summary Strip */}
       <section
         data-testid="admin-compact-summary"
@@ -265,6 +337,19 @@ export const AdminHome: React.FC = () => {
         data-testid="admin-quick-actions"
         className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3"
       >
+        <QuickActionTile
+          icon={MessageSquare}
+          label={tr('Tư vấn', 'Consultations')}
+          status={
+            waitingConsultationsCount > 0
+              ? tr(`${waitingConsultationsCount} khách chờ nhận`, `${waitingConsultationsCount} waiting`)
+              : tr('Hộp thư khách hàng', 'Customer inbox')
+          }
+          accent="red"
+          testId="admin-quick-consultations"
+          onClick={() => navigate('/admin/consultations')}
+        />
+
         {isOpsManager ? (
           <>
             <QuickActionTile
@@ -283,18 +368,17 @@ export const AdminHome: React.FC = () => {
               testId="admin-quick-classes"
               onClick={() => navigate('/admin/classes')}
             />
+            <QuickActionTile
+              icon={FileText}
+              label={tr('Bài viết', 'Articles')}
+              status={tr('Quản lý bài viết', 'Manage articles')}
+              accent="stone"
+              testId="admin-quick-blog"
+              onClick={() => navigate('/admin/blog')}
+            />
           </>
         ) : (
           <>
-            <QuickActionTile
-              icon={MessageSquare}
-              label={tr('Tư vấn', 'Consultations')}
-              status={tr('Hộp thư khách hàng', 'Customer inbox')}
-              accent="red"
-              testId="admin-quick-consultations"
-              onClick={() => navigate('/admin/consultations')}
-            />
-
             <QuickActionTile
               icon={UserPlus}
               label={tr('Tạo TK Tư vấn', 'Advisor Accounts')}
@@ -313,6 +397,19 @@ export const AdminHome: React.FC = () => {
           accent="stone"
           testId="admin-quick-teachers"
           onClick={() => navigate('/admin/teachers')}
+        />
+
+        <QuickActionTile
+          icon={HelpCircle}
+          label={tr('Diễn đàn', 'Forum')}
+          status={
+            openForumCount > 0
+              ? tr(`${openForumCount} bài chờ xử lý`, `${openForumCount} pending`)
+              : tr('Hỏi đáp & bài tập', 'Q&A & homework')
+          }
+          accent="red"
+          testId="admin-quick-forum"
+          onClick={() => navigate('/admin/forum')}
         />
 
         {!isOpsManager && (

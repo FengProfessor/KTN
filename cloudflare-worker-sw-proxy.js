@@ -69,17 +69,18 @@ const MASTER_PRODUCT_MAPPING = {
     price: 360000,
     oldPrice: 600000
   },
-  '6b0300000000000000000003': {
-    id: '6b0300000000000000000003',
+  '6b1817bc5c4bbe2a8257d2ef': {
+    id: '6b1817bc5c4bbe2a8257d2ef',
     code: 'HSK3-30',
     title: 'Khóa học Tiêu Chuẩn New HSK 3 (3.0)',
     shortTitle: 'HSK3 3.0',
     badge: 'TIÊU CHUẨN MỚI 3.0',
     ageGroup: 'Mọi lứa tuổi (Học sinh & Người lớn)',
-    description: '18 bài chuẩn New HSK 3 (3.0) kèm Giáo trình in màu, Sách bài tập và 144 file nghe chuẩn Bắc Kinh.',
-    thumb: 'https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/1794357758090-hsk2_gemini_thumb.jpg',
-    demoVideoUrl: null,
-    demoDurationSeconds: 0,
+    description: '18 bài chuẩn New HSK 3 (3.0) kèm video bài giảng (đang cập nhật nối tiếp từ Bài 1–4), Giáo trình in màu, Sách bài tập và 163 file nghe chuẩn Bắc Kinh.',
+    thumb: 'https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/1796777912856-hsk3_gemini_thumb.png',
+    cover: 'https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/1796777914007-hsk3_gemini_cover.png',
+    demoVideoUrl: 'https://media.izteach.vn/3529cd2b-7af6-4fda-887c-392a79393d6a/6b181876bab4bf00023f2990/playlist.m3u8',
+    demoDurationSeconds: 90,
     lessonSample: 'Bài 1: 我们去机场接你们 (Anh chị sẽ đến sân bay đón các em)',
     lessonsCount: 18,
     price: 360000,
@@ -419,19 +420,18 @@ function resolveOrderCourseIds(orderOrInput) {
       return ['6af2d9719a8b000002ad4bc0'];
     }
     if (
+      rawCid === '6b0300000000000000000003' ||
       /\bhsk\s*3\b|\bhsk3-?30\b|\bhsk3[-_\s.]*3\.?0\b/i.test(rawCid) ||
       /\bhsk\s*3\b|\bhsk3-?30\b|\bhsk3[-_\s.]*3\.?0\b/i.test(rawName)
     ) {
-      return ['6b0300000000000000000003'];
+      return ['6b1817bc5c4bbe2a8257d2ef'];
     }
     if (/chinese for kids|5\s*[-–]\s*6\s*tuổi/i.test(rawName) && !/trẻ em 3/i.test(rawName)) return ['65e7704a9ea90c00080d5195'];
     if (/trẻ em 3|cấp độ 03/i.test(rawName)) return ['6638bd09a7367400085c7ab2'];
     if (/trẻ em 4|cấp độ 04/i.test(rawName)) return ['678d14b960eae20002ddf8fe'];
     if (/trẻ em 5|cấp độ 05/i.test(rawName)) return ['67a7290a5fdc26000238b4e9'];
     if (/trẻ em 6|cấp độ 06/i.test(rawName)) return ['67a869302ecb9c000257d966'];
-    if (/yct\s*4/i.test(rawName)) return ['6983672f409cc20002e530b8'];
     if (/phát âm|giao tiếp phản xạ/i.test(rawName)) return ['65e76a533f5e7c00086715d7'];
-    if (/hán tự|luyện viết chữ hán/i.test(rawName)) return ['67bebce067dba000027d8119'];
     if (rawCid && /^[0-9a-f]{24}$/i.test(rawCid)) return [rawCid];
     return [DEFAULT_COURSE_ID];
   }
@@ -450,8 +450,8 @@ function resolveOrderCourseIds(orderOrInput) {
   if (/\bhsk\s*2\b|\bhsk2-?30\b|\bhsk2[-_\s.]*3\.?0\b/i.test(str)) {
     return ['6af2d9719a8b000002ad4bc0'];
   }
-  if (/\bhsk\s*3\b|\bhsk3-?30\b|\bhsk3[-_\s.]*3\.?0\b/i.test(str)) {
-    return ['6b0300000000000000000003'];
+  if (str === '6b0300000000000000000003' || /\bhsk\s*3\b|\bhsk3-?30\b|\bhsk3[-_\s.]*3\.?0\b/i.test(str)) {
+    return ['6b1817bc5c4bbe2a8257d2ef'];
   }
   return [str];
 }
@@ -832,6 +832,156 @@ async function invalidateUsersNotifSummaryCache(emails = [], ctx = null, maxEdge
     invalidateUserNotifSummaryCache(em, ctx, idx >= maxEdgeDeletes)
   );
   await Promise.allSettled(tasks);
+}
+
+const FORUM_LEADERBOARD_CACHE_TTL_MS = 60 * 1000;
+
+function shouldUseForumLeaderboardCache(request) {
+  try {
+    const u = new URL(request?.url || 'http://localhost');
+    if (u.searchParams.get('bust') === '1') return false;
+    if (request?.headers?.get?.('X-KTN-Enable-Leaderboard-Cache') === '1') return true;
+    return !isLocalOrTestRequestHost(request);
+  } catch {
+    return false;
+  }
+}
+
+function buildForumLeaderboardEdgeCacheUrl(periodType, monthKey) {
+  const safeP = ['week', 'month', 'all'].includes(periodType) ? periodType : 'month';
+  const safeM = String(monthKey || 'all').trim() || 'all';
+  return `https://edge-cache.khongtunhi.internal/forum-leaderboard/v1/${encodeURIComponent(safeP)}/${encodeURIComponent(safeM)}`;
+}
+
+async function getForumLeaderboardCachedPayload(request, periodType, monthKey) {
+  if (!shouldUseForumLeaderboardCache(request)) return { payload: null, source: null };
+  const cacheKey = `${periodType}:${monthKey}`;
+  const now = Date.now();
+  const memMap = globalThis.__ktnForumLeaderboardCache;
+  if (memMap instanceof Map) {
+    const entry = memMap.get(cacheKey);
+    if (entry && now < entry.expiresAt && entry.payload) {
+      return { payload: entry.payload, source: 'HIT' };
+    }
+    if (entry) memMap.delete(cacheKey);
+  }
+  try {
+    const cachedRes = await getCachedEdgeResponse(buildForumLeaderboardEdgeCacheUrl(periodType, monthKey));
+    if (!cachedRes || !cachedRes.ok) return { payload: null, source: null };
+    const data = await cachedRes.json().catch(() => null);
+    if (!data || !data.ok) return { payload: null, source: null };
+    const { _cachedAtMs, ...publicPayload } = data;
+    const ttlRemaining = _cachedAtMs
+      ? Math.max(0, FORUM_LEADERBOARD_CACHE_TTL_MS - (now - Number(_cachedAtMs)))
+      : FORUM_LEADERBOARD_CACHE_TTL_MS;
+    if (ttlRemaining <= 0) return { payload: null, source: null };
+    if (!(globalThis.__ktnForumLeaderboardCache instanceof Map)) {
+      globalThis.__ktnForumLeaderboardCache = new Map();
+    }
+    globalThis.__ktnForumLeaderboardCache.set(cacheKey, {
+      payload: publicPayload,
+      expiresAt: now + ttlRemaining
+    });
+    return { payload: publicPayload, source: 'EDGE-HIT' };
+  } catch {
+    return { payload: null, source: null };
+  }
+}
+
+async function putForumLeaderboardCachedPayload(request, periodType, monthKey, payload, ctx = null) {
+  if (!shouldUseForumLeaderboardCache(request) || !payload?.ok) return;
+  const cacheKey = `${periodType}:${monthKey}`;
+  const now = Date.now();
+  const publicPayload = { ...payload };
+  delete publicPayload._cachedAtMs;
+  if (!(globalThis.__ktnForumLeaderboardCache instanceof Map)) {
+    globalThis.__ktnForumLeaderboardCache = new Map();
+  }
+  if (globalThis.__ktnForumLeaderboardCache.size > 40) {
+    const oldest = globalThis.__ktnForumLeaderboardCache.keys().next().value;
+    if (oldest !== undefined) globalThis.__ktnForumLeaderboardCache.delete(oldest);
+  }
+  globalThis.__ktnForumLeaderboardCache.set(cacheKey, {
+    payload: publicPayload,
+    expiresAt: now + FORUM_LEADERBOARD_CACHE_TTL_MS
+  });
+  try {
+    if (typeof caches !== 'undefined' && caches.default) {
+      const resp = new Response(JSON.stringify({ ...publicPayload, _cachedAtMs: now }), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'public, max-age=60'
+        }
+      });
+      await putCachedEdgeResponse(buildForumLeaderboardEdgeCacheUrl(periodType, monthKey), resp, ctx);
+    }
+  } catch {}
+}
+
+async function invalidateForumLeaderboardCache(ctx = null, monthKeys = []) {
+  if (globalThis.__ktnForumLeaderboardCache instanceof Map) {
+    globalThis.__ktnForumLeaderboardCache.clear();
+  }
+  try {
+    if (typeof caches !== 'undefined' && caches.default) {
+      const vnCurrentMonth = getVnDateTimeParts(Date.now()).dateStr.slice(0, 7);
+      const uniqueMonths = Array.from(
+        new Set([vnCurrentMonth, ...(Array.isArray(monthKeys) ? monthKeys : [])].filter(Boolean))
+      );
+      const delTasks = [];
+      for (const mk of uniqueMonths) {
+        for (const p of ['month', 'week', 'all']) {
+          delTasks.push(
+            caches.default.delete(new Request(buildForumLeaderboardEdgeCacheUrl(p, mk))).catch(() => false)
+          );
+        }
+      }
+      const pAll = Promise.allSettled(delTasks);
+      if (ctx && typeof ctx.waitUntil === 'function') {
+        ctx.waitUntil(pAll);
+      } else {
+        await pAll;
+      }
+    }
+  } catch {}
+}
+
+async function enforceEndpointRateLimit(request, env, options = {}) {
+  const {
+    bindingName = '',
+    key = '',
+    fallbackLimit = 25,
+    windowMs = 60 * 1000,
+    errorCode = 'RATE_LIMIT_EXCEEDED',
+    message = 'Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.'
+  } = options;
+  if (!key) return null;
+  if (bindingName && env?.[bindingName] && typeof env[bindingName].limit === 'function') {
+    const rlRes = await env[bindingName].limit({ key }).catch(() => ({ success: true }));
+    if (rlRes && rlRes.success === false) {
+      return jsonResponse({ ok: false, error: errorCode, message }, 429);
+    }
+    return null;
+  }
+  const forceTestRl = request?.headers?.get?.('X-KTN-Test-Rate-Limit') === '1';
+  if (!forceTestRl && !isRealProductionHost(request)) return null;
+  if (!globalThis.__ktnEndpointRateBuckets) {
+    globalThis.__ktnEndpointRateBuckets = new Map();
+  }
+  const now = Date.now();
+  const bucketKey = `${bindingName || 'mem'}:${key}`;
+  const recent = (globalThis.__ktnEndpointRateBuckets.get(bucketKey) || []).filter((ts) => ts > now - windowMs);
+  if (recent.length >= fallbackLimit) {
+    globalThis.__ktnEndpointRateBuckets.set(bucketKey, recent);
+    return jsonResponse({ ok: false, error: errorCode, message }, 429);
+  }
+  recent.push(now);
+  if (globalThis.__ktnEndpointRateBuckets.size > 4000) {
+    globalThis.__ktnEndpointRateBuckets.clear();
+  }
+  globalThis.__ktnEndpointRateBuckets.set(bucketKey, recent);
+  return null;
 }
 
 function buildSwScript(vapidPublicKey) {
@@ -2490,28 +2640,25 @@ function computeUpcomingClassSessions(cfg, nowMs = Date.now(), limit = 6, option
     if (taughtDatesSet && taughtDatesSet.has(dateStr)) continue;
 
     const extraMakeups = makeupExtrasMap.get(dateStr) || [];
+    const dayCustomSessions = customMap.get(dateStr) || [];
     const inEffectiveWindow =
       (!effectiveFrom || !/^\d{4}-\d{2}-\d{2}$/.test(effectiveFrom) || dateStr >= effectiveFrom) &&
       (!effectiveUntil || !/^\d{4}-\d{2}-\d{2}$/.test(effectiveUntil) || dateStr <= effectiveUntil);
 
-    if (!inEffectiveWindow && extraMakeups.length === 0) {
+    if (!inEffectiveWindow && extraMakeups.length === 0 && dayCustomSessions.length === 0) {
       continue;
     }
 
     const ex = exceptionsMap.get(dateStr) || null;
-    const dayCustomSessions = customMap.get(dateStr) || [];
+    const isCustomMode = scheduleMode === 'custom_sessions';
     const isScheduledDay =
       inEffectiveWindow &&
-      (scheduleMode === 'custom_sessions'
-        ? dayCustomSessions.length > 0
-        : daysSet.has(vn.dayOfWeek));
+      (isCustomMode ? dayCustomSessions.length > 0 : daysSet.has(vn.dayOfWeek));
     const isSameDayRescheduled = Boolean(inEffectiveWindow && ex && ex.status === 'rescheduled');
+    const emittedStartTimes = new Set();
 
     if (isScheduledDay || isSameDayRescheduled) {
-      const sessionItems =
-        scheduleMode === 'custom_sessions'
-          ? dayCustomSessions
-          : (dayCustomSessions.length > 0 ? dayCustomSessions : [null]);
+      const sessionItems = isCustomMode ? dayCustomSessions : [null];
 
       for (const customSession of sessionItems) {
         const weekdaySlot = slotMap.get(vn.dayOfWeek) || null;
@@ -2525,6 +2672,7 @@ function computeUpcomingClassSessions(cfg, nowMs = Date.now(), limit = 6, option
           ex?.endTime || ex?.newEndTime || customSession?.endTime || dayDefaultEnd,
           addOneHourHHMM(sessionStart)
         );
+        emittedStartTimes.add(sessionStart);
         const startEpochMs = vnDateTimeToEpochMs(dateStr, sessionStart);
         let endEpochMs = vnDateTimeToEpochMs(dateStr, sessionEnd);
         if (!Number.isFinite(startEpochMs)) continue;
@@ -2568,6 +2716,48 @@ function computeUpcomingClassSessions(cfg, nowMs = Date.now(), limit = 6, option
           meetingUrlSource: resolvedLink.source
         });
 
+        if (results.length >= limit) break;
+      }
+    }
+
+    if (!isCustomMode && dayCustomSessions.length > 0 && results.length < limit) {
+      for (const customSession of dayCustomSessions) {
+        const sessionStart = normalizeTimeHHMM(customSession?.startTime || startDefault, startDefault);
+        const sessionEnd = normalizeTimeHHMM(
+          customSession?.endTime || addOneHourHHMM(sessionStart),
+          addOneHourHHMM(sessionStart)
+        );
+        if (emittedStartTimes.has(sessionStart)) continue;
+        emittedStartTimes.add(sessionStart);
+        const startEpochMs = vnDateTimeToEpochMs(dateStr, sessionStart);
+        let endEpochMs = vnDateTimeToEpochMs(dateStr, sessionEnd);
+        if (!Number.isFinite(startEpochMs)) continue;
+        if (Number.isFinite(endEpochMs) && endEpochMs <= startEpochMs) {
+          endEpochMs += 86400 * 1000;
+        }
+        if (endEpochMs <= baseCheckMs) {
+          continue;
+        }
+        const resolvedLink = resolveSessionMeetingUrl(cfg, dateStr, sessionStart);
+        results.push({
+          classCode: cfg.classCode,
+          date: dateStr,
+          sessionDate: dateStr,
+          dayOfWeek: vn.dayOfWeek,
+          dayLabel: VN_DAY_LABELS[vn.dayOfWeek] || '',
+          dayShortLabel: VN_DAY_SHORT_LABELS[vn.dayOfWeek] || '',
+          startTime: sessionStart,
+          endTime: sessionEnd,
+          timezone: 'Asia/Ho_Chi_Minh',
+          startEpochMs,
+          endEpochMs,
+          status: 'scheduled',
+          isCancelled: false,
+          isExtraSession: true,
+          note: String(customSession?.title || 'Buổi học bổ sung').trim(),
+          meetingUrl: resolvedLink.url,
+          meetingUrlSource: resolvedLink.source
+        });
         if (results.length >= limit) break;
       }
     }
@@ -2650,8 +2840,33 @@ function mapClassScheduleConfigToRow(cfg, includeExtended = true) {
     row.updated_by_name = String(cfg?.updatedByName || '').trim();
     row.updated_by_role = String(cfg?.updatedByRole || '').trim();
     row.history = Array.isArray(cfg?.history) ? cfg.history : [];
+    const rawWebStartDate = String(cfg?.webStartDate || cfg?.web_start_date || '').trim().slice(0, 10);
+    const rawWebStartNum = Math.floor(Number(cfg?.webStartSessionNum ?? cfg?.web_start_session_num ?? 0));
+    row.web_start_date = /^\d{4}-\d{2}-\d{2}$/.test(rawWebStartDate) ? rawWebStartDate : null;
+    row.web_start_session_num = Number.isInteger(rawWebStartNum) && rawWebStartNum >= 1 ? rawWebStartNum : null;
+    row.web_start_updated_by = String(cfg?.webStartUpdatedBy || cfg?.web_start_updated_by || '').trim() || null;
+    row.web_start_updated_at = cfg?.webStartUpdatedAt || cfg?.web_start_updated_at || null;
   }
   return row;
+}
+
+function extractWebStartAnchorFromHistory(history) {
+  if (!Array.isArray(history)) return null;
+  for (const item of history) {
+    if (!item || item.kind !== 'web_start_anchor') continue;
+    const d = String(item.webStartDate || '').trim().slice(0, 10);
+    const n = Math.floor(Number(item.webStartSessionNum || 0));
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isInteger(n) && n >= 1) {
+      return {
+        webStartDate: d,
+        webStartSessionNum: n,
+        webStartUpdatedBy: String(item.updatedBy || '').trim() || null,
+        webStartUpdatedByName: String(item.updatedByName || '').trim() || null,
+        webStartUpdatedAt: item.updatedAt || null
+      };
+    }
+  }
+  return null;
 }
 
 function mapClassScheduleRowToConfig(row) {
@@ -2672,6 +2887,19 @@ function mapClassScheduleRowToConfig(row) {
   const cleanMeeting = sanitizeMeetingUrl(row.meeting_url ?? '');
   const cleanLast = sanitizeMeetingUrl(row.last_meeting_url ?? cleanMeeting ?? '');
   const updatedAt = row.updated_at || '';
+  const historyList = Array.isArray(row.history) ? row.history : [];
+  const anchorFromHistory = extractWebStartAnchorFromHistory(historyList);
+  const rawWebStartDate = String(row.web_start_date || '').trim().slice(0, 10);
+  const rawWebStartNum = Math.floor(Number(row.web_start_session_num || 0));
+  const webStartDate = /^\d{4}-\d{2}-\d{2}$/.test(rawWebStartDate)
+    ? rawWebStartDate
+    : (anchorFromHistory?.webStartDate || null);
+  const webStartSessionNum = Number.isInteger(rawWebStartNum) && rawWebStartNum >= 1
+    ? rawWebStartNum
+    : (anchorFromHistory?.webStartSessionNum || null);
+  const webStartUpdatedBy = String(row.web_start_updated_by || anchorFromHistory?.webStartUpdatedBy || '').trim() || null;
+  const webStartUpdatedByName = String(anchorFromHistory?.webStartUpdatedByName || '').trim() || null;
+  const webStartUpdatedAt = row.web_start_updated_at || anchorFromHistory?.webStartUpdatedAt || null;
   return {
     classCode,
     daysOfWeek,
@@ -2695,6 +2923,11 @@ function mapClassScheduleRowToConfig(row) {
     sessionMeetingUrls: sanitizeSessionMeetingUrlsMap(row.session_meeting_urls),
     ...(cleanLast ? { lastMeetingUrl: cleanLast } : {}),
     ...(cleanLast && row.last_meeting_url_at ? { lastMeetingUrlAt: row.last_meeting_url_at } : {}),
+    ...(webStartDate ? { webStartDate, web_start_date: webStartDate } : {}),
+    ...(webStartSessionNum ? { webStartSessionNum, web_start_session_num: webStartSessionNum } : {}),
+    ...(webStartUpdatedBy ? { webStartUpdatedBy } : {}),
+    ...(webStartUpdatedByName ? { webStartUpdatedByName } : {}),
+    ...(webStartUpdatedAt ? { webStartUpdatedAt } : {}),
     status: String(row.status || 'unconfirmed').trim() || 'unconfirmed',
     ...(row.updated_by ? { updatedBy: row.updated_by, updated_by: row.updated_by } : {}),
     ...(row.updated_by_name ? { updatedByName: row.updated_by_name } : {}),
@@ -2710,12 +2943,25 @@ async function loadAllClassScheduleConfigs(env, classCodes = null) {
     if (!parsed || typeof parsed !== 'object') return parsed;
     const cleanMeeting = sanitizeMeetingUrl(parsed.meetingUrl ?? parsed.meeting_url ?? '');
     const cleanLast = sanitizeMeetingUrl(parsed.lastMeetingUrl ?? cleanMeeting ?? '');
+    const anchorFromHist = extractWebStartAnchorFromHistory(parsed.history);
+    const rawWsd = String(parsed.webStartDate || parsed.web_start_date || '').trim().slice(0, 10);
+    const rawWsn = Math.floor(Number(parsed.webStartSessionNum ?? parsed.web_start_session_num ?? 0));
+    const webStartDate = /^\d{4}-\d{2}-\d{2}$/.test(rawWsd) ? rawWsd : (anchorFromHist?.webStartDate || null);
+    const webStartSessionNum = Number.isInteger(rawWsn) && rawWsn >= 1 ? rawWsn : (anchorFromHist?.webStartSessionNum || null);
+    const webStartUpdatedBy = String(parsed.webStartUpdatedBy || parsed.web_start_updated_by || anchorFromHist?.webStartUpdatedBy || '').trim() || null;
+    const webStartUpdatedByName = String(parsed.webStartUpdatedByName || anchorFromHist?.webStartUpdatedByName || '').trim() || null;
+    const webStartUpdatedAt = parsed.webStartUpdatedAt || parsed.web_start_updated_at || anchorFromHist?.webStartUpdatedAt || null;
     return {
       ...parsed,
       meetingUrl: cleanMeeting,
       sessionMeetingUrls: sanitizeSessionMeetingUrlsMap(parsed.sessionMeetingUrls),
       ...(cleanLast ? { lastMeetingUrl: cleanLast } : {}),
-      ...(cleanLast && parsed.lastMeetingUrlAt ? { lastMeetingUrlAt: parsed.lastMeetingUrlAt } : {})
+      ...(cleanLast && parsed.lastMeetingUrlAt ? { lastMeetingUrlAt: parsed.lastMeetingUrlAt } : {}),
+      ...(webStartDate ? { webStartDate, web_start_date: webStartDate } : {}),
+      ...(webStartSessionNum ? { webStartSessionNum, web_start_session_num: webStartSessionNum } : {}),
+      ...(webStartUpdatedBy ? { webStartUpdatedBy } : {}),
+      ...(webStartUpdatedByName ? { webStartUpdatedByName } : {}),
+      ...(webStartUpdatedAt ? { webStartUpdatedAt } : {})
     };
   };
 
@@ -2742,7 +2988,7 @@ async function loadAllClassScheduleConfigs(env, classCodes = null) {
         if (res.ok && Array.isArray(res.data)) {
           primaryQueryOk = true;
           for (const row of res.data) {
-            if (!('session_meeting_urls' in row)) primaryHasExtendedCols = false;
+            if (!('session_meeting_urls' in row) || !('web_start_date' in row)) primaryHasExtendedCols = false;
             const mapped = mapClassScheduleRowToConfig(row);
             if (mapped?.classCode && !map.has(mapped.classCode)) {
               map.set(mapped.classCode, mapped);
@@ -2761,7 +3007,7 @@ async function loadAllClassScheduleConfigs(env, classCodes = null) {
         primaryQueryOk = true;
         if (res.data.length === 0) break;
         for (const row of res.data) {
-          if (!('session_meeting_urls' in row)) primaryHasExtendedCols = false;
+          if (!('session_meeting_urls' in row) || !('web_start_date' in row)) primaryHasExtendedCols = false;
           const mapped = mapClassScheduleRowToConfig(row);
           if (mapped?.classCode && !map.has(mapped.classCode)) {
             map.set(mapped.classCode, mapped);
@@ -2815,6 +3061,18 @@ async function loadAllClassScheduleConfigs(env, classCodes = null) {
           ? {}
           : Array.isArray(parsed.history)
             ? { history: parsed.history }
+            : {}),
+        ...(existing.webStartDate
+          ? {}
+          : parsed.webStartDate
+            ? {
+                webStartDate: parsed.webStartDate,
+                web_start_date: parsed.webStartDate,
+                ...(parsed.webStartSessionNum ? { webStartSessionNum: parsed.webStartSessionNum, web_start_session_num: parsed.webStartSessionNum } : {}),
+                ...(parsed.webStartUpdatedBy ? { webStartUpdatedBy: parsed.webStartUpdatedBy } : {}),
+                ...(parsed.webStartUpdatedByName ? { webStartUpdatedByName: parsed.webStartUpdatedByName } : {}),
+                ...(parsed.webStartUpdatedAt ? { webStartUpdatedAt: parsed.webStartUpdatedAt } : {})
+              }
             : {})
       });
     }
@@ -4328,6 +4586,31 @@ async function saveClassScheduleConfig(env, session, rawClassCode, rawInput = {}
         : 'unconfirmed';
 
   const prevHistory = Array.isArray(prevCfg.history) ? prevCfg.history : [];
+  const rawWebStartDateIn = rawInput.webStartDate !== undefined
+    ? rawInput.webStartDate
+    : (rawInput.web_start_date !== undefined ? rawInput.web_start_date : prevCfg.webStartDate);
+  const cleanWebStartDate = String(rawWebStartDateIn || '').trim().slice(0, 10);
+  const webStartDate = /^\d{4}-\d{2}-\d{2}$/.test(cleanWebStartDate) ? cleanWebStartDate : null;
+  const rawWebStartNumIn = rawInput.webStartSessionNum !== undefined
+    ? rawInput.webStartSessionNum
+    : (rawInput.web_start_session_num !== undefined ? rawInput.web_start_session_num : prevCfg.webStartSessionNum);
+  const parsedWebStartNum = Math.floor(Number(rawWebStartNumIn || 0));
+  const webStartSessionNum = Number.isInteger(parsedWebStartNum) && parsedWebStartNum >= 1 ? parsedWebStartNum : null;
+  const webStartChanged = Boolean(
+    webStartDate &&
+    webStartSessionNum &&
+    (webStartDate !== (prevCfg.webStartDate || null) || webStartSessionNum !== (prevCfg.webStartSessionNum || null))
+  );
+  const webStartUpdatedBy = webStartChanged
+    ? session.email
+    : (rawInput.webStartUpdatedBy || prevCfg.webStartUpdatedBy || (webStartDate ? session.email : null));
+  const webStartUpdatedByName = webStartChanged
+    ? (session.name || session.email)
+    : (rawInput.webStartUpdatedByName || prevCfg.webStartUpdatedByName || (webStartDate ? (session.name || session.email) : null));
+  const webStartUpdatedAt = webStartChanged
+    ? nowIso
+    : (rawInput.webStartUpdatedAt || prevCfg.webStartUpdatedAt || (webStartDate ? nowIso : null));
+
   const summaryText = formatOfficialScheduleDisplay({
     classCode,
     daysOfWeek: effectiveDaysOfWeek,
@@ -4338,15 +4621,28 @@ async function saveClassScheduleConfig(env, session, rawClassCode, rawInput = {}
     customSessions,
     status: finalStatus
   });
+  const newHistoryEntry = webStartChanged
+    ? {
+        kind: 'web_start_anchor',
+        webStartDate,
+        webStartSessionNum,
+        updatedBy: session.email,
+        updatedByName: session.name || session.email,
+        updatedByRole: session.role,
+        updatedAt: nowIso,
+        summary: `Đặt mốc nhận web: Buổi ${webStartSessionNum} từ ${webStartDate}`,
+        exceptionCount: exceptions.length
+      }
+    : {
+        updatedBy: session.email,
+        updatedByName: session.name || session.email,
+        updatedByRole: session.role,
+        updatedAt: nowIso,
+        summary: summaryText,
+        exceptionCount: exceptions.length
+      };
   const nextHistory = [
-    {
-      updatedBy: session.email,
-      updatedByName: session.name || session.email,
-      updatedByRole: session.role,
-      updatedAt: nowIso,
-      summary: summaryText,
-      exceptionCount: exceptions.length
-    },
+    newHistoryEntry,
     ...prevHistory
   ].slice(0, 15);
 
@@ -4372,6 +4668,11 @@ async function saveClassScheduleConfig(env, session, rawClassCode, rawInput = {}
     meetingUrl,
     sessionMeetingUrls,
     ...(lastMeetingUrl ? { lastMeetingUrl, lastMeetingUrlAt } : {}),
+    ...(webStartDate ? { webStartDate, web_start_date: webStartDate } : {}),
+    ...(webStartSessionNum ? { webStartSessionNum, web_start_session_num: webStartSessionNum } : {}),
+    ...(webStartUpdatedBy ? { webStartUpdatedBy } : {}),
+    ...(webStartUpdatedByName ? { webStartUpdatedByName } : {}),
+    ...(webStartUpdatedAt ? { webStartUpdatedAt } : {}),
     status: finalStatus,
     updatedBy: session.email,
     updated_by: session.email,
@@ -5616,6 +5917,48 @@ async function verifyMediaToken(token, secret) {
   } catch {
     return null;
   }
+}
+
+async function signR2UploadToken({ r2Key, fileType, maxBytes, owner, scope }, secret, ttlMs = 15 * 60 * 1000) {
+  return signMediaToken(
+    {
+      k: 'r2put',
+      r: String(r2Key || ''),
+      ct: String(fileType || 'application/octet-stream'),
+      max: Number(maxBytes) || 50 * 1024 * 1024,
+      u: normalizeEmail(owner || ''),
+      sc: String(scope || 'forum')
+    },
+    secret,
+    ttlMs
+  );
+}
+
+async function verifyR2UploadToken(token, secret) {
+  const payload = await verifyMediaToken(token, secret);
+  if (!payload || payload.k !== 'r2put' || !payload.r) return null;
+  return payload;
+}
+
+async function buildR2PresignResponse(requestUrlObj, env, { r2Key, fileType, maxBytes, owner, scope }) {
+  const secret = getMediaSecret(env);
+  const putMt = await signR2UploadToken({ r2Key, fileType, maxBytes, owner, scope }, secret, 15 * 60 * 1000);
+  const signedUrl = `${requestUrlObj.origin}/api/ktn/r2/put?mt=${encodeURIComponent(putMt)}`;
+  const publicBase = String(env.KTN_MEDIA_R2_PUBLIC_BASE || '').trim().replace(/\/+$/, '');
+  const fileUrl = publicBase
+    ? `${publicBase}/${r2Key}`
+    : `${requestUrlObj.origin}/api/ktn/media/r2/${r2Key}`;
+  return {
+    ok: true,
+    storage: 'r2',
+    signedUrl,
+    uploadUrl: signedUrl,
+    s3Key: r2Key,
+    r2Key,
+    fileUrl,
+    publicUrl: fileUrl,
+    cdnUrl: fileUrl
+  };
 }
 
 async function deriveHlsAesKeyBytes(secret, videoId, scopeKey) {
@@ -6928,9 +7271,10 @@ const COURSE_CHAT_ALIASES = {
   'hsk2': '6af2d9719a8b000002ad4bc0',
   'hsk2-30': '6af2d9719a8b000002ad4bc0',
   'hsk2-3.0': '6af2d9719a8b000002ad4bc0',
-  'hsk3': '6b0300000000000000000003',
-  'hsk3-30': '6b0300000000000000000003',
-  'hsk3-3.0': '6b0300000000000000000003',
+  'hsk3': '6b1817bc5c4bbe2a8257d2ef',
+  'hsk3-30': '6b1817bc5c4bbe2a8257d2ef',
+  'hsk3-3.0': '6b1817bc5c4bbe2a8257d2ef',
+  '6b0300000000000000000003': '6b1817bc5c4bbe2a8257d2ef',
   'cfk1': '65e7704a9ea90c00080d5195',
   'cfk-01': '65e7704a9ea90c00080d5195',
   'cfk': '65e7704a9ea90c00080d5195',
@@ -6976,7 +7320,7 @@ function getCourseIdAliasVariants(raw) {
 const SHORT_COURSE_PUSH_LABELS = {
   '6adadba969897b0002482ca5': 'HSK1 3.0',
   '6af2d9719a8b000002ad4bc0': 'HSK2 3.0',
-  '6b0300000000000000000003': 'HSK3 3.0',
+  '6b1817bc5c4bbe2a8257d2ef': 'HSK3 3.0',
   'HSK_MINI': 'HSK Mini',
   '65e7704a9ea90c00080d5195': 'Chinese Kids',
   '661528ea42af880008944573': 'Chinese Kids 3',
@@ -9568,11 +9912,11 @@ async function revokeStudentCoursesOnIzTeach(env, { email, cognitoUserId, remove
 const COURSE_UNIT_MAP = {
   '6adadba969897b0002482ca5': { 1: '6adadbcaf75fe5000247ca71', 2: '6adadc3b69897b0002482d22', 3: '6adae08769897b000248340a', 4: '6adf1b51e2681300028de363', 5: '6adf1fade5b2290002718df9', 6: '6adf22e9e5b22900027199e7', 7: '6adf3578b3cfe60002ab5a55', 8: '6adf3707b3cfe60002ab5fd6', 9: '6ae52ef17b101100026bb5d7', 10: '6ae546eaa1908400020410e3', 11: '6ae54a51fab31400021bee3b', 12: '6ae54f37a1908400020426c9', 13: '6ae550b3a190840002042a62', 14: '6ae558d7fab31400021c1676', 15: '6ae56d92b734640002ce863a', 16: '6adf21c2e2681300028dfa46', 17: '6ae56c9db734640002ce8446' },
   '6af2d9719a8b000002ad4bc0': { 1: '6af2da51b46c6400026f9097', 2: '6af2e109b46c6400026fadf5', 3: '6af2e8acb63c18000274cbab', 4: '6af2f16da8090200025d695b', 5: '6af2f7a2a8090200025d7da3', 6: '6af2fee6a8090200025d9190', 7: '6afbd974466eeb0002ba81f2', 8: '6afbde62466eeb0002ba8a2c', 9: '6afc662e0434430002bcb9f2', 10: '6afc66c70434430002bcbed6', 11: '6afc67e30434430002bcc3ee', 12: '6afec9e536bfdb0002dcbe0d', 13: '6afecb0402a4d40002a2dc05', 14: '6afecba136bfdb0002dcc6b7', 15: '6afecc5836bfdb0002dcc853' },
-  '6b0300000000000000000003': { 1: '6b0300000000000000000101', 2: '6b0300000000000000000102', 3: '6b0300000000000000000103', 4: '6b0300000000000000000104', 5: '6b0300000000000000000105', 6: '6b0300000000000000000106', 7: '6b0300000000000000000107', 8: '6b0300000000000000000108', 9: '6b0300000000000000000109', 10: '6b0300000000000000000110', 11: '6b0300000000000000000111', 12: '6b0300000000000000000112', 13: '6b0300000000000000000113', 14: '6b0300000000000000000114', 15: '6b0300000000000000000115', 16: '6b0300000000000000000116', 17: '6b0300000000000000000117', 18: '6b0300000000000000000118' },
+  '6b1817bc5c4bbe2a8257d2ef': { 1: '6b1818dc5c4bbe2a8257d2f3', 2: '6b188c215c784fc1573ad98f', 3: '6b188dcd5c784fc1573ad992', 4: '6b188efb5c784fc1573ad994', 5: '6b1bb01ec92f29947bd3bfee', 6: '6b1bb1dbc06ae613766d4378', 7: '6b1bb35dc06ae613766d437b', 8: '6b1bb50cc06ae613766d437f', 9: '6b1bb69f434ebb6568553052', 10: '6b1817bc5c4bbe2a82570110', 11: '6b1817bc5c4bbe2a82570111', 12: '6b1817bc5c4bbe2a82570112', 13: '6b1817bc5c4bbe2a82570113', 14: '6b1817bc5c4bbe2a82570114', 15: '6b1817bc5c4bbe2a82570115', 16: '6b1817bc5c4bbe2a82570116', 17: '6b1817bc5c4bbe2a82570117', 18: '6b1817bc5c4bbe2a82570118' },
   '678d14b960eae20002ddf8fe': { 1: '678d14ef83903000028fb716', 2: '67bbd7167e21a900021ce2ce', 3: '67bbd7187e21a900021ce2e1', 4: '67bbd7197e21a900021ce2e8', 5: '67bbd7237e21a900021ce2fe', 6: '67bbd7247e21a900021ce302', 7: '67bbd7267e21a900021ce30f', 8: '67bbd728f0b1030002fa0e2f', 9: '67bbd729f0b1030002fa0e34', 10: '67bbd72af0b1030002fa0e39', 11: '67bbd72cf0b1030002fa0e40', 12: '67bbd72ef0b1030002fa0e59', 13: '67bbd730f0b1030002fa0e5e', 14: '67bbd731f0b1030002fa0e62', 15: '67bbd732f0b1030002fa0e69', 16: '67bbd735f0b1030002fa0e6e' },
   '65e7704a9ea90c00080d5195': { 1: '663e2cb2f960e80008fb905a', 2: '663e2cb3ef5f220008fee283', 3: '663e2cb6d87762000820b409', 4: '663e2cb8d87762000820b40c', 5: '663e2cba501e8b00082e04d9', 6: '663e2cbcf6e78b000877efb4', 7: '663e2cbf0710270008948856', 8: '663e2cc1501e8b00082e04eb', 9: '663e2cc3071027000894885d', 10: '663e2cc60710270008948862', 11: '663e2cc90710270008948867', 12: '663e2ccb501e8b00082e04f5', 13: '663e2ccd071027000894887c', 14: '663e2ccf501e8b00082e04fa', 15: '663e2cd2f6e78b000877efba', 16: '663e2cd4501e8b00082e0502', 17: '663e2cd6501e8b00082e0505', 18: '663e2cd807102700089488c2', 19: '663e2cdaf6e78b000877efe1', 20: '663e2cdced505f0008ed1f31' },
   '6638bd09a7367400085c7ab2': { 1: '6638bd156090c200087ed9d4', 2: '6638bd156090c200087ed9d0', 3: '6638bd146090c200087ed9cc', 4: '6638bd14a7367400085c7abc', 5: '6638bd136090c200087ed9c2', 6: '6638bd126090c200087ed9be', 7: '6638bd126090c200087ed9ba', 8: '6638bd126090c200087ed9b6', 9: '6638bd116090c200087ed9b2', 10: '6638bd116090c200087ed9ae', 11: '6638bd106090c200087ed9aa', 12: '6638bd106090c200087ed9a6', 13: '6638bd0f6090c200087ed9a2', 14: '6638bd0f6090c200087ed99e', 15: '6638bd0e6090c200087ed99a', 16: '6638bd0e6090c200087ed996', 17: '6638bd0d6090c200087ed992', 18: '6638bd0d6090c200087ed98d', 19: '6638bd0c6090c200087ed989', 20: '6638bd0c6090c200087ed985' },
-  '65e76a533f5e7c00086715d7': { 1: '65e8bfe290ed4a0008fe87aa', 2: '65e8c00e90ed4a0008fe87b8', 3: '65e8c02b90ed4a0008fe87c2', 4: '65e8c03990ed4a0008fe87c9', 5: '65e8c04590ed4a0008fe87d1', 6: '65e8c05390ed4a0008fe87db', 7: '65e8c05d90ed4a0008fe87e1', 8: '65e8c06690ed4a0008fe87e7', 9: '65f6d4deaf683f0008c040f1', 10: '65e8c070fcfcaf0008525490', 11: '65e8c086d3b8e900089c49a4', 12: '65e8c090d3b8e900089c49ae', 13: '65e8c099d3b8e900089c49b4', 14: '65e8c0a3fcfcaf000852549e', 15: '65e8c0add3b8e900089c49ca', 16: '65e8c0b7d3b8e900089c49d1', 17: '65e8c0cafcfcaf00085254a8', 18: '65e8c0d4fcfcaf00085254af', 19: '65e8c0defcfcaf00085254b7', 20: '69230bd3bafc0800020a6860' },
+  '65e76a533f5e7c00086715d7': { 1: '65e8bfe290ed4a0008fe87aa', 2: '65e8c00e90ed4a0008fe87b8', 3: '65e8c02b90ed4a0008fe87c2', 4: '65e8c03990ed4a0008fe87c9', 5: '65e8c04590ed4a0008fe87d1', 6: '65e8c05390ed4a0008fe87db', 7: '65e8c05d90ed4a0008fe87e1', 8: '65e8c06690ed4a0008fe87e7', 10: '65e8c070fcfcaf0008525490', 11: '65e8c086d3b8e900089c49a4', 12: '65e8c090d3b8e900089c49ae', 13: '65e8c099d3b8e900089c49b4', 14: '65e8c0a3fcfcaf000852549e', 15: '65e8c0add3b8e900089c49ca', 16: '65e8c0b7d3b8e900089c49d1', 17: '65e8c0cafcfcaf00085254a8', 18: '65e8c0d4fcfcaf00085254af', 19: '65e8c0defcfcaf00085254b7', 20: '65e8c0e7fcfcaf00085254be' },
   '67a869302ecb9c000257d966': { 1: '67a86940e7d5cf000204abf3', 2: '67a86941e7d5cf000204abf8', 3: '67a869432ecb9c000257d99a', 4: '67a869442ecb9c000257d99f', 5: '67a869462ecb9c000257d9a8', 6: '67a869482ecb9c000257d9ad', 7: '67a86949e7d5cf000204ac68', 8: '67a8694b2ecb9c000257d9b4', 9: '67a8694de7d5cf000204ac79', 10: '67a8694ee7d5cf000204ac7e', 11: '67a869502ecb9c000257d9be', 12: '67a86951e7d5cf000204ac8c', 13: '67a86953e7d5cf000204ac96', 14: '67a86955e7d5cf000204ac9f', 15: '67a869572ecb9c000257d9d3', 16: '67a86959e570870002de0282', 17: '67a8695b2ecb9c000257d9ea', 18: '67a8695ee7d5cf000204acb5', 19: '67a86960e7d5cf000204acc3', 20: '67a86962e7d5cf000204accf' },
   '67a7290a5fdc26000238b4e9': { 1: '67a729145fdc26000238b517', 2: '67a729d74be3170002dfb3cc', 3: '67a72a294be3170002dfb432', 4: '67a72a2b4be3170002dfb43d', 5: '67a72a2c4be3170002dfb447', 6: '67a72a2d5fdc26000238b725', 7: '67a72a2e5fdc26000238b737', 8: '67a72a305fdc26000238b73f', 9: '67a72a325fdc26000238b749', 10: '67a72a334be3170002dfb462', 11: '67a72a354be3170002dfb466', 12: '67a72a364be3170002dfb46a', 13: '67a72a384be3170002dfb472', 14: '67a72a394be3170002dfb476', 15: '67a72a3b4be3170002dfb47b', 16: '67a72a3d4be3170002dfb484', 17: '67a72a3e4be3170002dfb489', 18: '67a72a404be3170002dfb48d', 19: '67a72a424be3170002dfb494', 20: '67a72a434be3170002dfb498' },
   '65e769bd637339000870618f': { 1: '6607ce6f21dc710008875026', 2: '6607ce7921dc71000887503f', 3: '6607ce7b21dc710008875048', 4: '6607ce7eb00d8d00089262f1', 5: '6607d0df8b279e00081a54c8', 6: '6607d1a283e588000871ab9d', 7: '6607d19ce4925800089d37db', 8: '6607d1a3380b740008b3c779', 9: '6607d1a583e588000871aba6', 10: '6607d1a883e588000871abab', 11: '6607d2fbdacfda000857bafe', 12: '6607d3ba83e588000871ae8b', 13: '6607d3c783e588000871aea2', 14: '6607d3d683e588000871aead', 15: '6607d3e783e588000871aed4', 16: '6607d3f08b279e00081a5894', 17: '6607d3fe8b279e00081a5911', 18: '6607d405dacfda000857bc26', 19: '6607d417dacfda000857bc46', 20: '6607d41fdacfda000857bc54', 21: '6607d4318b279e00081a5947', 22: '6607d4438b279e00081a5985', 23: '6607d43b8b279e00081a5972', 24: '6607d4578b279e00081a5991', 25: '6607d473dacfda000857bd0d' },
@@ -9626,6 +9970,18 @@ const HSK1_LESSON_ALLOWED_UNITS = {
   17: ['6ae56c9db734640002ce8446', '6aed934844034f00029b3d9e']
 };
 
+const HSK3_LESSON_ALLOWED_UNITS = {
+  1: ['6b1818dc5c4bbe2a8257d2f3', '6b1819829e307f3876280dab', '6b181a90286c221fb7d3044d', '6b181b1b286c221fb7d3044e'],
+  2: ['6b188c215c784fc1573ad98f', '6b188ca65c784fc1573ad990', '6b188d075c784fc1573ad991', '6b188d58d5722f4d784f9ad7'],
+  3: ['6b188dcd5c784fc1573ad992', '6b188e225c784fc1573ad993', '6b188e7dd5722f4d784f9ad8', '6b1817ff9e307f3876280daa'],
+  4: ['6b188efb5c784fc1573ad994', '6b188f59d5722f4d784f9ad9', '6b188fc7d5722f4d784f9ada'],
+  5: ['6b1bb01ec92f29947bd3bfee', '6b1bb077c92f29947bd3bff0', '6b1bb0fbc92f29947bd3bff1', '6b1bb166c92f29947bd3bff2', '6b1817bc5c4bbe2a82570105'],
+  6: ['6b1bb1dbc06ae613766d4378', '6b1bb26cc92f29947bd3bff3', '6b1bb2a6c06ae613766d4379', '6b1bb2e9c06ae613766d437a', '6b1817bc5c4bbe2a82570106'],
+  7: ['6b1bb35dc06ae613766d437b', '6b1bb3c2c92f29947bd3bff4', '6b1bb442c06ae613766d437d', '6b1bb48fc92f29947bd3bff5', '6b1817bc5c4bbe2a82570107'],
+  8: ['6b1bb50cc06ae613766d437f', '6b1bb55cc92f29947bd3bff6', '6b1bb639434ebb6568553051', '6b1817bc5c4bbe2a82570108'],
+  9: ['6b1bb69f434ebb6568553052', '6b1bb6e0c06ae613766d4380', '6b1bb743c06ae613766d4381', '6b1817bc5c4bbe2a82570109']
+};
+
 // Ánh xạ videoUnitId (type: video) cho 9 khóa học có tách riêng unit video và unit homework trên izTeach
 const COURSE_VIDEO_UNIT_MAP = {
   '6af2d9719a8b000002ad4bc0': { 1: '6af2dd379a8b000002ad6194', 2: '6af2e63bb63c18000274c282', 3: '6af2ed7bb63c18000274d8c8', 4: '6af2f51ea8090200025d758d', 5: '6af2fd2fb63c1800027507af', 6: '6af30119a8090200025d9736', 7: '6afbdb182596810002a682af', 8: '6afc65f9f334d800024ea09c', 9: '6afc667d54241100026ca9ea', 10: '6afc670d6382d8000256f51a', 11: '6afc68220434430002bcc5f2', 12: '6afeca3102a4d40002a2d827', 13: '6afecb5c02a4d40002a2dd2b', 14: '6afecbf702a4d40002a2de17', 15: '6afecc9d36bfdb0002dcc955' },
@@ -9655,6 +10011,11 @@ const UNIT_TO_COURSE_MAP = (() => {
   for (const [lNum, uList] of Object.entries(HSK1_LESSON_ALLOWED_UNITS)) {
     for (const uId of uList) {
       rev[String(uId).toLowerCase()] = { courseId: DEFAULT_COURSE_ID.toLowerCase(), lessonNum: Number(lNum) };
+    }
+  }
+  for (const [lNum, uList] of Object.entries(HSK3_LESSON_ALLOWED_UNITS)) {
+    for (const uId of uList) {
+      rev[String(uId).toLowerCase()] = { courseId: '6b1817bc5c4bbe2a8257d2ef', lessonNum: Number(lNum) };
     }
   }
   return rev;
@@ -11438,8 +11799,8 @@ async function resolveServerCoursePrice(env, courseId, options = {}) {
       cid = 'HSK_MINI';
     } else if (/\bhsk\s*2\b|\bhsk2-?30\b|\bhsk2[-_\s.]*3\.?0\b/i.test(rawCid)) {
       cid = '6af2d9719a8b000002ad4bc0';
-    } else if (/\bhsk\s*3\b|\bhsk3-?30\b|\bhsk3[-_\s.]*3\.?0\b/i.test(rawCid)) {
-      cid = '6b0300000000000000000003';
+    } else if (rawCid === '6b0300000000000000000003' || /\bhsk\s*3\b|\bhsk3-?30\b|\bhsk3[-_\s.]*3\.?0\b/i.test(rawCid)) {
+      cid = '6b1817bc5c4bbe2a8257d2ef';
     } else {
       const byCode = Object.values(MASTER_PRODUCT_MAPPING).find(
         m => m && m.code && m.code.toLowerCase() === rawCid.toLowerCase()
@@ -11537,8 +11898,8 @@ function resolveMasterCourseByIdOrAlias(courseId) {
   if (/\bhsk\s*2\b|\bhsk2-?30\b|\bhsk2[-_\s.]*3\.?0\b/i.test(raw)) {
     return MASTER_PRODUCT_MAPPING['6af2d9719a8b000002ad4bc0'] || null;
   }
-  if (/\bhsk\s*3\b|\bhsk3-?30\b|\bhsk3[-_\s.]*3\.?0\b/i.test(raw)) {
-    return MASTER_PRODUCT_MAPPING['6b0300000000000000000003'] || null;
+  if (raw === '6b0300000000000000000003' || /\bhsk\s*3\b|\bhsk3-?30\b|\bhsk3[-_\s.]*3\.?0\b/i.test(raw)) {
+    return MASTER_PRODUCT_MAPPING['6b1817bc5c4bbe2a8257d2ef'] || null;
   }
   return (
     Object.values(MASTER_PRODUCT_MAPPING).find(
@@ -14316,7 +14677,7 @@ function parseKtnCenterBulkCsv(csvText, options = {}) {
     let rawPhone = col3.trim();
     const parentName = col4.replace(/\s+/g, ' ').trim();
 
-    // Phát hiện trường hợp cột Học sinh bị ghi nhầm SĐT (như 0948000580 ở HSK · Nhóm 20 & 21)
+    // Phát hiện trường hợp cột Học sinh bị ghi nhầm SĐT (như 0900000011)
     const compactStu = studentName.replace(/\s+/g, '');
     const studentLooksLikePhone =
       /^0?\d{8,11}[a-zA-Z]*$/.test(compactStu) &&
@@ -14593,6 +14954,10 @@ function mergeForumQuestionsRows(tblRows = [], alertRows = [], filters = {}) {
     }
   }
   let list = Array.from(byId.values());
+  if (Array.isArray(filters.ids) && filters.ids.length > 0) {
+    const idSet = new Set(filters.ids.map((id) => String(id)));
+    list = list.filter((q) => idSet.has(String(q.id)));
+  }
   if (filters.courseId) {
     const rawCid = String(filters.courseId).trim().toLowerCase();
     const canonicalCid = COURSE_CHAT_ALIASES[rawCid] || rawCid;
@@ -14601,14 +14966,47 @@ function mergeForumQuestionsRows(tblRows = [], alertRows = [], filters = {}) {
       return (COURSE_CHAT_ALIASES[qCid] || qCid) === canonicalCid;
     });
   }
-  if (filters.unitId) {
+  if (filters.unitId && filters.lessonNum) {
+    const cleanUid = String(filters.unitId).trim().toLowerCase();
+    const targetLesson = Number(filters.lessonNum);
+    list = list.filter(
+      q =>
+        String(q.unit_id || q.unitId || '').trim().toLowerCase() === cleanUid ||
+        Number(q.lesson_num || q.lessonNumber || 1) === targetLesson
+    );
+  } else if (filters.unitId) {
     const cleanUid = String(filters.unitId).trim().toLowerCase();
     list = list.filter(q => String(q.unit_id || q.unitId || '').trim().toLowerCase() === cleanUid);
+  } else if (filters.lessonNum) {
+    const targetLesson = Number(filters.lessonNum);
+    list = list.filter(q => Number(q.lesson_num || q.lessonNumber || 1) === targetLesson);
+  }
+  if (filters.studentEmail) {
+    const normStu = normalizeEmail(filters.studentEmail);
+    list = list.filter(q => normalizeEmail(q.student_email || q.studentEmail || '') === normStu);
+  }
+  if (filters.entryType === 'homework') {
+    list = list.filter(
+      q => String(q.entry_type || q.entryType || '').trim().toLowerCase() === 'homework_submission' || Boolean(q.homework_id || q.homeworkId)
+    );
+  } else if (filters.entryType === 'qa') {
+    list = list.filter(
+      q => String(q.entry_type || q.entryType || 'qa').trim().toLowerCase() !== 'homework_submission' && !(q.homework_id || q.homeworkId)
+    );
+  }
+  if (filters.createdAfterIso) {
+    const afterMs = Date.parse(filters.createdAfterIso) || 0;
+    if (afterMs > 0) {
+      list = list.filter(q => (Date.parse(q.created_at || '') || 0) >= afterMs);
+    }
   }
   if (!filters.includeHidden) {
     list = list.filter(q => q.status !== 'hidden');
   }
-  if (filters.status && filters.status !== 'all') {
+  if (Array.isArray(filters.statuses) && filters.statuses.length > 0) {
+    const sSet = new Set(filters.statuses);
+    list = list.filter(q => sSet.has(q.status));
+  } else if (filters.status && filters.status !== 'all') {
     if (filters.status === 'unanswered' || filters.status === 'open') {
       list = list.filter(q => q.status === 'open' || Number(q.answer_count || 0) === 0);
     } else if (filters.status === 'answered' || filters.status === 'resolved') {
@@ -14631,50 +15029,171 @@ function mergeForumQuestionsRows(tblRows = [], alertRows = [], filters = {}) {
 }
 
 async function loadAllForumQuestions(env, filters = {}) {
-  const canonicalFilterCid = filters.courseId ? normalizeCanonicalCourseId(filters.courseId) : '';
-  let qTblPath = 'ktn_forum_questions?order=created_at.desc';
-  if (canonicalFilterCid) {
-    const aliasVariants = getCourseIdAliasVariants(canonicalFilterCid);
-    if (aliasVariants.length > 1) {
-      qTblPath = `ktn_forum_questions?course_id=in.(${aliasVariants.map((v) => encodeURIComponent(v)).join(',')})&order=created_at.desc`;
+  const legacyAlertMode = env?.KTN_FORUM_LEGACY_ALERT_READ === 'true';
+  const cleanIds = Array.isArray(filters.ids)
+    ? Array.from(new Set(filters.ids.map((id) => String(id || '').trim()).filter(Boolean)))
+    : null;
+  if (cleanIds && cleanIds.length === 0) {
+    return [];
+  }
+
+  let tblUnavailable = isSupabaseTableUnavailable(env, 'ktn_forum_questions');
+  let tblRows = [];
+  let needAlertFallback = tblUnavailable || legacyAlertMode;
+
+  if (!tblUnavailable) {
+    if (cleanIds) {
+      const mergedData = [];
+      for (const batch of chunkArray(cleanIds, 50)) {
+        const selectPart = filters.select ? `&select=${filters.select}` : '';
+        let res = await supabaseRequest(
+          env,
+          `ktn_forum_questions?id=in.(${batch.map((id) => encodeURIComponent(id)).join(',')})${selectPart}&order=created_at.desc&limit=${batch.length}`
+        ).catch(() => ({ ok: false }));
+        if (res?.status === 400 && filters.select) {
+          needAlertFallback = true;
+          res = await supabaseRequest(
+            env,
+            `ktn_forum_questions?id=in.(${batch.map((id) => encodeURIComponent(id)).join(',')})&order=created_at.desc&limit=${batch.length}`
+          ).catch(() => ({ ok: false }));
+        }
+        if (res?.status === 404) {
+          markSupabaseTableUnavailable(env, 'ktn_forum_questions');
+          tblUnavailable = true;
+          needAlertFallback = true;
+          break;
+        }
+        if (res?.ok && Array.isArray(res.data)) {
+          mergedData.push(...res.data);
+        } else {
+          needAlertFallback = true;
+        }
+      }
+      tblRows = mergedData;
     } else {
-      qTblPath = `ktn_forum_questions?course_id=eq.${encodeURIComponent(canonicalFilterCid)}&order=created_at.desc`;
+      const buildTblQuery = ({ includeSelect = true, includeNewCols = true } = {}) => {
+        const params = [];
+        if (includeSelect && filters.select) params.push(`select=${filters.select}`);
+        const canonicalFilterCid = filters.courseId ? normalizeCanonicalCourseId(filters.courseId) : '';
+        if (canonicalFilterCid) {
+          const aliasVariants = getCourseIdAliasVariants(canonicalFilterCid);
+          if (aliasVariants.length > 1) {
+            params.push(`course_id=in.(${aliasVariants.map((v) => encodeURIComponent(v)).join(',')})`);
+          } else {
+            params.push(`course_id=eq.${encodeURIComponent(canonicalFilterCid)}`);
+          }
+        }
+        if (filters.unitId && filters.lessonNum && includeNewCols) {
+          params.push(
+            `or=(unit_id.eq.${encodeURIComponent(String(filters.unitId).trim())},lesson_num.eq.${Number(filters.lessonNum)})`
+          );
+        } else if (filters.unitId) {
+          params.push(`unit_id=eq.${encodeURIComponent(String(filters.unitId).trim())}`);
+        } else if (filters.lessonNum && includeNewCols) {
+          params.push(`lesson_num=eq.${Number(filters.lessonNum)}`);
+        }
+        if (filters.studentEmail) {
+          params.push(`student_email=eq.${encodeURIComponent(normalizeEmail(filters.studentEmail))}`);
+        }
+        if (!filters.includeHidden) {
+          params.push('status=neq.hidden');
+        }
+        if (Array.isArray(filters.statuses) && filters.statuses.length > 0) {
+          params.push(`status=in.(${filters.statuses.map((s) => encodeURIComponent(s)).join(',')})`);
+        }
+        if (includeNewCols && filters.entryType === 'homework') {
+          params.push('or=(entry_type.eq.homework_submission,homework_id.not.is.null)');
+        } else if (includeNewCols && filters.entryType === 'qa') {
+          params.push('entry_type=eq.qa');
+        }
+        if (filters.createdAfterIso) {
+          params.push(`created_at=gte.${encodeURIComponent(filters.createdAfterIso)}`);
+        }
+        params.push('order=created_at.desc');
+        return `ktn_forum_questions?${params.join('&')}`;
+      };
+
+      const fetchPrimaryList = async (qPath) => {
+        const reqLimit = Number(filters.limit);
+        if (Number.isFinite(reqLimit) && reqLimit > 0) {
+          const reqOffset = Math.max(0, Number(filters.offset) || 0);
+          return supabaseRequest(env, `${qPath}&limit=${Math.floor(reqLimit)}&offset=${reqOffset}`).catch(() => ({ ok: false }));
+        }
+        return fetchAllSupabaseRows(env, qPath, {
+          pageSize: 1000,
+          maxPages: Number(filters.maxPages) || 10
+        }).catch(() => ({ ok: false }));
+      };
+
+      let tblRes = await fetchPrimaryList(buildTblQuery({ includeSelect: true, includeNewCols: true }));
+      if (tblRes?.status === 400) {
+        needAlertFallback = true;
+        tblRes = await fetchPrimaryList(buildTblQuery({ includeSelect: false, includeNewCols: false }));
+      }
+      if (tblRes?.status === 404) {
+        markSupabaseTableUnavailable(env, 'ktn_forum_questions');
+        needAlertFallback = true;
+      } else if (tblRes?.ok && Array.isArray(tblRes.data)) {
+        tblRows = tblRes.data;
+      } else {
+        needAlertFallback = true;
+      }
     }
   }
-  const [tblRes, alertRes] = await Promise.all([
-    isSupabaseTableUnavailable(env, 'ktn_forum_questions')
-      ? Promise.resolve({ ok: false, status: 404 })
-      : fetchAllSupabaseRows(env, qTblPath, { pageSize: 1000, maxPages: 10 }).catch(() => ({ ok: false })),
-    fetchAllSupabaseRows(env, 'ktn_dlp_alerts?room_id=eq.FORUM_QUESTION&order=created_at.desc', { pageSize: 1000, maxPages: 10 }).catch(() => ({ ok: false }))
-  ]);
-  if (tblRes && tblRes.status === 404) {
-    markSupabaseTableUnavailable(env, 'ktn_forum_questions');
+
+  let alertRows = [];
+  if (needAlertFallback) {
+    const alertRes = await fetchAllSupabaseRows(
+      env,
+      'ktn_dlp_alerts?room_id=eq.FORUM_QUESTION&order=created_at.desc',
+      { pageSize: 1000, maxPages: 10 }
+    ).catch(() => ({ ok: false }));
+    if (alertRes && alertRes.ok && Array.isArray(alertRes.data)) {
+      alertRows = alertRes.data;
+    }
   }
-  return mergeForumQuestionsRows(
-    tblRes && tblRes.ok ? tblRes.data : [],
-    alertRes && alertRes.ok ? alertRes.data : [],
-    filters
-  );
+
+  return mergeForumQuestionsRows(tblRows, alertRows, filters);
 }
 
 async function loadForumQuestionById(env, questionId) {
   const cleanId = String(questionId || '').trim();
   if (!cleanId) return null;
   const skipPrimary = isSupabaseTableUnavailable(env, 'ktn_forum_questions');
-  const [tblRes, alertRes] = await Promise.all([
-    skipPrimary
-      ? Promise.resolve({ ok: false, status: 404, data: [] })
-      : supabaseRequest(env, `ktn_forum_questions?id=eq.${encodeURIComponent(cleanId)}&limit=1`).catch(() => ({ ok: false, data: [] })),
-    supabaseRequest(env, `ktn_dlp_alerts?room_id=eq.FORUM_QUESTION&id=eq.${encodeURIComponent(cleanId)}&limit=1`).catch(() => ({ ok: false, data: [] }))
-  ]);
-  if (tblRes && tblRes.status === 404) {
-    markSupabaseTableUnavailable(env, 'ktn_forum_questions');
+  let tblRows = [];
+  let needAlertFallback = skipPrimary || env?.KTN_FORUM_LEGACY_ALERT_READ === 'true';
+
+  if (!skipPrimary) {
+    const tblRes = await supabaseRequest(
+      env,
+      `ktn_forum_questions?id=eq.${encodeURIComponent(cleanId)}&limit=1`
+    ).catch(() => ({ ok: false, data: [] }));
+    if (tblRes && tblRes.status === 404) {
+      markSupabaseTableUnavailable(env, 'ktn_forum_questions');
+      needAlertFallback = true;
+    } else if (tblRes && tblRes.ok && Array.isArray(tblRes.data)) {
+      tblRows = tblRes.data;
+      if (tblRows.length === 0) {
+        // Fallback lookup only if primary table missed an unmigrated legacy alert row
+        needAlertFallback = true;
+      }
+    } else {
+      needAlertFallback = true;
+    }
   }
-  const merged = mergeForumQuestionsRows(
-    tblRes && tblRes.ok ? tblRes.data : [],
-    alertRes && alertRes.ok ? alertRes.data : [],
-    { includeHidden: true }
-  );
+
+  let alertRows = [];
+  if (needAlertFallback) {
+    const alertRes = await supabaseRequest(
+      env,
+      `ktn_dlp_alerts?room_id=eq.FORUM_QUESTION&id=eq.${encodeURIComponent(cleanId)}&limit=1`
+    ).catch(() => ({ ok: false, data: [] }));
+    if (alertRes && alertRes.ok && Array.isArray(alertRes.data)) {
+      alertRows = alertRes.data;
+    }
+  }
+
+  const merged = mergeForumQuestionsRows(tblRows, alertRows, { includeHidden: true });
   return merged.find((x) => String(x.id) === cleanId) || null;
 }
 
@@ -14745,31 +15264,42 @@ async function saveForumQuestion(env, qObj, actorSession) {
     homework_graded_at,
     ...sqlRow
   } = normalized;
-  let qTblRes = await supabaseRequest(env, 'ktn_forum_questions?on_conflict=id', {
-    method: 'POST',
-    prefer: 'resolution=merge-duplicates,return=minimal',
-    body: normalized
-  }).catch(() => ({ ok: false }));
-  if ((!qTblRes || !qTblRes.ok) && qTblRes?.status === 400 && normalized.status === 'claimed') {
+  let fullSqlSaved = false;
+  let qTblRes = { ok: false };
+  if (!isSupabaseTableUnavailable(env, 'ktn_forum_questions')) {
     qTblRes = await supabaseRequest(env, 'ktn_forum_questions?on_conflict=id', {
       method: 'POST',
       prefer: 'resolution=merge-duplicates,return=minimal',
-      body: { ...normalized, status: 'open' }
+      body: normalized
     }).catch(() => ({ ok: false }));
-  }
-  if ((!qTblRes || !qTblRes.ok) && qTblRes?.status === 400) {
-    qTblRes = await supabaseRequest(env, 'ktn_forum_questions?on_conflict=id', {
-      method: 'POST',
-      prefer: 'resolution=merge-duplicates,return=minimal',
-      body: sqlRow
-    }).catch(() => ({ ok: false }));
-    if ((!qTblRes || !qTblRes.ok) && qTblRes?.status === 400 && sqlRow.status === 'claimed') {
-      await supabaseRequest(env, 'ktn_forum_questions?on_conflict=id', {
+    if (qTblRes?.ok) {
+      fullSqlSaved = true;
+    } else if (qTblRes?.status === 400 && normalized.status === 'claimed') {
+      qTblRes = await supabaseRequest(env, 'ktn_forum_questions?on_conflict=id', {
         method: 'POST',
         prefer: 'resolution=merge-duplicates,return=minimal',
-        body: { ...sqlRow, status: 'open' }
-      }).catch(() => null);
+        body: { ...normalized, status: 'open' }
+      }).catch(() => ({ ok: false }));
     }
+    if (qTblRes?.status === 404) {
+      markSupabaseTableUnavailable(env, 'ktn_forum_questions');
+    } else if ((!qTblRes || !qTblRes.ok) && qTblRes?.status === 400) {
+      qTblRes = await supabaseRequest(env, 'ktn_forum_questions?on_conflict=id', {
+        method: 'POST',
+        prefer: 'resolution=merge-duplicates,return=minimal',
+        body: sqlRow
+      }).catch(() => ({ ok: false }));
+      if ((!qTblRes || !qTblRes.ok) && qTblRes?.status === 400 && sqlRow.status === 'claimed') {
+        await supabaseRequest(env, 'ktn_forum_questions?on_conflict=id', {
+          method: 'POST',
+          prefer: 'resolution=merge-duplicates,return=minimal',
+          body: { ...sqlRow, status: 'open' }
+        }).catch(() => null);
+      }
+    }
+  }
+  if (fullSqlSaved) {
+    return { ok: true, question: normalized };
   }
   const alertSave = await upsertStructuredAlertRecord(env, {
     id,
@@ -14780,7 +15310,7 @@ async function saveForumQuestion(env, qObj, actorSession) {
     payload: normalized,
     reason: `FORUM_Q_${normalized.course_id}_${normalized.unit_id}`
   });
-  return { ok: alertSave.ok, question: normalized };
+  return { ok: Boolean(alertSave.ok || qTblRes?.ok), question: normalized };
 }
 
 function mergeForumAnswersRows(tblRows = [], alertRows = [], questionIds = null) {
@@ -14812,13 +15342,19 @@ function mergeForumAnswersRows(tblRows = [], alertRows = [], questionIds = null)
   return list;
 }
 
-async function loadAllForumAnswers(env, questionIds = null) {
+async function loadAllForumAnswers(env, questionIds = null, options = {}) {
   const cleanQids = Array.isArray(questionIds) && questionIds.length > 0
     ? Array.from(new Set(questionIds.map((id) => String(id || '').trim()).filter(Boolean)))
     : null;
+  if (Array.isArray(questionIds) && questionIds.length === 0) {
+    return [];
+  }
+  const dateFilter =
+    (options?.createdAfterIso ? `&created_at=gte.${encodeURIComponent(options.createdAfterIso)}` : '') +
+    (options?.createdBeforeIso ? `&created_at=lte.${encodeURIComponent(options.createdBeforeIso)}` : '');
   const skipPrimaryAns = isSupabaseTableUnavailable(env, 'ktn_forum_answers');
   const fetchPrimaryAns = async () => {
-    if (skipPrimaryAns) return { ok: false, data: [] };
+    if (skipPrimaryAns) return { ok: false, status: 404, data: [] };
     if (cleanQids && cleanQids.length > 0) {
       const mergedData = [];
       for (const batch of chunkArray(cleanQids, 50)) {
@@ -14828,13 +15364,14 @@ async function loadAllForumAnswers(env, questionIds = null) {
         ).catch(() => ({ ok: false }));
         if (res?.status === 404) {
           markSupabaseTableUnavailable(env, 'ktn_forum_answers');
-          return { ok: false, data: [] };
+          return { ok: false, status: 404, data: [] };
         }
-        if (res?.ok && Array.isArray(res.data)) mergedData.push(...res.data);
+        if (!res?.ok) return { ok: false, data: [] };
+        if (Array.isArray(res.data)) mergedData.push(...res.data);
       }
       return { ok: true, data: mergedData };
     }
-    const res = await fetchAllSupabaseRows(env, 'ktn_forum_answers?order=created_at.desc', { pageSize: 1000, maxPages: 10 }).catch(() => ({ ok: false }));
+    const res = await fetchAllSupabaseRows(env, `ktn_forum_answers?order=created_at.desc${dateFilter}`, { pageSize: 1000, maxPages: 10 }).catch(() => ({ ok: false }));
     if (res?.status === 404) markSupabaseTableUnavailable(env, 'ktn_forum_answers');
     return res;
   };
@@ -14851,12 +15388,11 @@ async function loadAllForumAnswers(env, questionIds = null) {
       }
       return { ok: true, data: mergedAlerts };
     }
-    return fetchAllSupabaseRows(env, 'ktn_dlp_alerts?room_id=eq.FORUM_ANSWER&order=created_at.desc', { pageSize: 1000, maxPages: 10 }).catch(() => ({ ok: false }));
+    return fetchAllSupabaseRows(env, `ktn_dlp_alerts?room_id=eq.FORUM_ANSWER${dateFilter}&order=created_at.desc`, { pageSize: 1000, maxPages: 10 }).catch(() => ({ ok: false }));
   };
-  const [tblRes, alertRes] = await Promise.all([
-    fetchPrimaryAns(),
-    fetchAlertAns()
-  ]);
+  const tblRes = await fetchPrimaryAns();
+  const needAlertFallback = !tblRes || !tblRes.ok || env?.KTN_FORUM_LEGACY_ALERT_READ === 'true';
+  const alertRes = needAlertFallback ? await fetchAlertAns() : { ok: true, data: [] };
   return mergeForumAnswersRows(
     tblRes && tblRes.ok ? tblRes.data : [],
     alertRes && alertRes.ok ? alertRes.data : [],
@@ -14868,20 +15404,29 @@ async function loadForumAnswerById(env, answerId) {
   const cleanId = String(answerId || '').trim();
   if (!cleanId) return null;
   const skipPrimaryAns = isSupabaseTableUnavailable(env, 'ktn_forum_answers');
-  const [tblRes, alertRes] = await Promise.all([
-    skipPrimaryAns
-      ? Promise.resolve({ ok: false, status: 404, data: [] })
-      : supabaseRequest(env, `ktn_forum_answers?id=eq.${encodeURIComponent(cleanId)}&limit=1`).catch(() => ({ ok: false, data: [] })),
-    supabaseRequest(env, `ktn_dlp_alerts?room_id=eq.FORUM_ANSWER&id=eq.${encodeURIComponent(cleanId)}&limit=1`).catch(() => ({ ok: false, data: [] }))
-  ]);
-  if (tblRes && tblRes.status === 404) {
-    markSupabaseTableUnavailable(env, 'ktn_forum_answers');
+  let tblRows = [];
+  let needAlertFallback = skipPrimaryAns || env?.KTN_FORUM_LEGACY_ALERT_READ === 'true';
+
+  if (!skipPrimaryAns) {
+    const tblRes = await supabaseRequest(env, `ktn_forum_answers?id=eq.${encodeURIComponent(cleanId)}&limit=1`).catch(() => ({ ok: false, data: [] }));
+    if (tblRes && tblRes.status === 404) {
+      markSupabaseTableUnavailable(env, 'ktn_forum_answers');
+      needAlertFallback = true;
+    } else if (tblRes && tblRes.ok && Array.isArray(tblRes.data)) {
+      tblRows = tblRes.data;
+      if (tblRows.length === 0) needAlertFallback = true;
+    } else {
+      needAlertFallback = true;
+    }
   }
-  const merged = mergeForumAnswersRows(
-    tblRes && tblRes.ok ? tblRes.data : [],
-    alertRes && alertRes.ok ? alertRes.data : [],
-    null
-  );
+  let alertRows = [];
+  if (needAlertFallback) {
+    const alertRes = await supabaseRequest(env, `ktn_dlp_alerts?room_id=eq.FORUM_ANSWER&id=eq.${encodeURIComponent(cleanId)}&limit=1`).catch(() => ({ ok: false, data: [] }));
+    if (alertRes && alertRes.ok && Array.isArray(alertRes.data)) {
+      alertRows = alertRes.data;
+    }
+  }
+  const merged = mergeForumAnswersRows(tblRows, alertRows, null);
   return merged.find((a) => String(a.id) === cleanId) || null;
 }
 
@@ -14928,17 +15473,28 @@ async function saveForumAnswer(env, aObj, actorSession) {
     updated_at: nowIso
   };
   const { audio_url, audio_verified, response_business_minutes, homework_score, homework_status, ...legacyAnswerRow } = normalized;
-  let ansTblRes = await supabaseRequest(env, 'ktn_forum_answers?on_conflict=id', {
-    method: 'POST',
-    prefer: 'resolution=merge-duplicates,return=minimal',
-    body: normalized
-  }).catch(() => ({ ok: false }));
-  if ((!ansTblRes || !ansTblRes.ok) && ansTblRes?.status === 400) {
-    await supabaseRequest(env, 'ktn_forum_answers?on_conflict=id', {
+  let fullSqlSaved = false;
+  let ansTblRes = { ok: false };
+  if (!isSupabaseTableUnavailable(env, 'ktn_forum_answers')) {
+    ansTblRes = await supabaseRequest(env, 'ktn_forum_answers?on_conflict=id', {
       method: 'POST',
       prefer: 'resolution=merge-duplicates,return=minimal',
-      body: legacyAnswerRow
-    }).catch(() => null);
+      body: normalized
+    }).catch(() => ({ ok: false }));
+    if (ansTblRes?.ok) {
+      fullSqlSaved = true;
+    } else if (ansTblRes?.status === 404) {
+      markSupabaseTableUnavailable(env, 'ktn_forum_answers');
+    } else if (ansTblRes?.status === 400) {
+      ansTblRes = await supabaseRequest(env, 'ktn_forum_answers?on_conflict=id', {
+        method: 'POST',
+        prefer: 'resolution=merge-duplicates,return=minimal',
+        body: legacyAnswerRow
+      }).catch(() => ({ ok: false }));
+    }
+  }
+  if (fullSqlSaved) {
+    return { ok: true, answer: normalized };
   }
   const alertSave = await upsertStructuredAlertRecord(env, {
     id,
@@ -14949,7 +15505,7 @@ async function saveForumAnswer(env, aObj, actorSession) {
     payload: normalized,
     reason: `FORUM_A_${normalized.question_id}`
   });
-  return { ok: alertSave.ok, answer: normalized };
+  return { ok: Boolean(alertSave.ok || ansTblRes?.ok), answer: normalized };
 }
 
 function normalizeForumFollowRecord(raw, fallbackEmail = '') {
@@ -15106,10 +15662,9 @@ async function loadAllForumFollows(env, questionId = null, options = {}) {
     return supabaseRequest(env, 'ktn_dlp_alerts?room_id=eq.FORUM_FOLLOW&order=created_at.desc&limit=1000');
   };
 
-  const [tblRes, alertRes] = await Promise.all([
-    fetchPrimaryFollows(),
-    fetchAlertFollows()
-  ]);
+  const tblRes = await fetchPrimaryFollows();
+  const needAlertFallback = !tblRes || !tblRes.ok || env?.KTN_FORUM_LEGACY_ALERT_READ === 'true';
+  const alertRes = needAlertFallback ? await fetchAlertFollows() : { ok: true, data: [] };
   return mergeForumFollowsRows(
     tblRes && tblRes.ok ? tblRes.data : [],
     alertRes && alertRes.ok ? alertRes.data : [],
@@ -15158,7 +15713,8 @@ async function saveForumFollow(env, params = {}) {
     updated_at: nowIso,
     updatedAt: nowIso
   };
-  if (cleanQid && cleanUserId) {
+  let fullSqlSaved = false;
+  if (cleanQid && cleanUserId && !isSupabaseTableUnavailable(env, 'ktn_forum_follows')) {
     const fullRow = {
       id,
       question_id: cleanQid,
@@ -15175,7 +15731,25 @@ async function saveForumFollow(env, params = {}) {
       prefer: 'resolution=merge-duplicates,return=minimal',
       body: fullRow
     }).catch(() => ({ ok: false, status: 500 }));
-    if (!fRes.ok && fRes.status === 400) {
+    if (fRes.ok) {
+      fullSqlSaved = true;
+      if (cleanEmail && cleanUserId !== cleanEmail) {
+        await supabaseRequest(
+          env,
+          `ktn_forum_follows?question_id=eq.${encodeURIComponent(cleanQid)}&user_email=eq.${encodeURIComponent(cleanEmail)}`,
+          {
+            method: 'PATCH',
+            body: {
+              notify_mode: cleanNotifyMode,
+              following: effectiveFollowing,
+              updated_at: nowIso
+            }
+          }
+        ).catch(() => null);
+      }
+    } else if (fRes.status === 404) {
+      markSupabaseTableUnavailable(env, 'ktn_forum_follows');
+    } else if (fRes.status === 400) {
       await supabaseRequest(env, 'ktn_forum_follows?on_conflict=question_id,user_id', {
         method: 'POST',
         prefer: 'resolution=merge-duplicates,return=minimal',
@@ -15188,39 +15762,69 @@ async function saveForumFollow(env, params = {}) {
           created_at: nowIso
         }
       }).catch(() => null);
-    } else if (fRes.ok && cleanEmail) {
-      await supabaseRequest(
-        env,
-        `ktn_forum_follows?question_id=eq.${encodeURIComponent(cleanQid)}&user_email=eq.${encodeURIComponent(cleanEmail)}`,
-        {
-          method: 'PATCH',
-          body: {
-            notify_mode: cleanNotifyMode,
-            following: effectiveFollowing,
-            updated_at: nowIso
-          }
-        }
-      ).catch(() => null);
     }
   }
-  await upsertStructuredAlertRecord(env, {
-    id,
-    roomId: 'FORUM_FOLLOW',
-    senderEmail: cleanEmail,
-    senderName: cleanEmail,
-    senderRole: cleanRole,
-    payload,
-    reason: effectiveFollowing ? 'FORUM_FOLLOW_ACTIVE' : 'FORUM_FOLLOW_UNSUBSCRIBED'
-  });
+  if (!fullSqlSaved) {
+    await upsertStructuredAlertRecord(env, {
+      id,
+      roomId: 'FORUM_FOLLOW',
+      senderEmail: cleanEmail,
+      senderName: cleanEmail,
+      senderRole: cleanRole,
+      payload,
+      reason: effectiveFollowing ? 'FORUM_FOLLOW_ACTIVE' : 'FORUM_FOLLOW_UNSUBSCRIBED'
+    });
+  }
   return payload;
 }
 
-async function loadAllTeacherContributionEvents(env) {
+async function loadAllTeacherContributionEvents(env, filters = {}) {
   const byId = new Map();
-  const [tblRes, alertRes] = await Promise.all([
-    fetchAllSupabaseRows(env, 'ktn_teacher_contribution_events?order=created_at.desc', { pageSize: 1000, maxPages: 10 }).catch(() => ({ ok: false })),
-    fetchAllSupabaseRows(env, 'ktn_dlp_alerts?room_id=eq.TEACHER_CONTRIBUTION&order=created_at.desc', { pageSize: 1000, maxPages: 10 }).catch(() => ({ ok: false }))
-  ]);
+  const buildEventQuery = (includeMonthKey = true) => {
+    const params = [];
+    if (filters.teacherEmail) params.push(`teacher_email=eq.${encodeURIComponent(normalizeEmail(filters.teacherEmail))}`);
+    if (filters.questionId) params.push(`question_id=eq.${encodeURIComponent(String(filters.questionId).trim())}`);
+    if (filters.answerId) params.push(`answer_id=eq.${encodeURIComponent(String(filters.answerId).trim())}`);
+    if (includeMonthKey && filters.monthKey) params.push(`month_key=eq.${encodeURIComponent(String(filters.monthKey).trim())}`);
+    if (filters.createdAfterIso) params.push(`created_at=gte.${encodeURIComponent(filters.createdAfterIso)}`);
+    if (filters.createdBeforeIso) params.push(`created_at=lte.${encodeURIComponent(filters.createdBeforeIso)}`);
+    params.push('order=created_at.desc');
+    return `ktn_teacher_contribution_events?${params.join('&')}`;
+  };
+
+  let tblUnavailable = isSupabaseTableUnavailable(env, 'ktn_teacher_contribution_events');
+  let needAlertFallback = tblUnavailable || env?.KTN_FORUM_LEGACY_ALERT_READ === 'true';
+  let tblRes = { ok: false, data: [] };
+
+  if (!tblUnavailable) {
+    const reqLimit = Number(filters.limit);
+    const runTbl = (qPath) =>
+      Number.isFinite(reqLimit) && reqLimit > 0
+        ? supabaseRequest(env, `${qPath}&limit=${Math.floor(reqLimit)}`).catch(() => ({ ok: false }))
+        : fetchAllSupabaseRows(env, qPath, { pageSize: 1000, maxPages: 10 }).catch(() => ({ ok: false }));
+
+    tblRes = await runTbl(buildEventQuery(true));
+    if (tblRes?.status === 400 && filters.monthKey) {
+      needAlertFallback = true;
+      tblRes = await runTbl(buildEventQuery(false));
+    }
+    if (tblRes?.status === 404) {
+      markSupabaseTableUnavailable(env, 'ktn_teacher_contribution_events');
+      needAlertFallback = true;
+    } else if (!tblRes?.ok) {
+      needAlertFallback = true;
+    }
+  }
+
+  let alertRes = { ok: false, data: [] };
+  if (needAlertFallback) {
+    alertRes = await fetchAllSupabaseRows(
+      env,
+      'ktn_dlp_alerts?room_id=eq.TEACHER_CONTRIBUTION&order=created_at.desc',
+      { pageSize: 1000, maxPages: 10 }
+    ).catch(() => ({ ok: false }));
+  }
+
   if (tblRes && tblRes.ok && Array.isArray(tblRes.data)) {
     for (const r of tblRes.data) {
       const eid = String(r?.event_id || r?.id || '').trim();
@@ -15238,9 +15842,35 @@ async function loadAllTeacherContributionEvents(env) {
       } catch {}
     }
   }
-  return Array.from(byId.values()).sort(
-    (a, b) => (Date.parse(b.created_at || '') || 0) - (Date.parse(a.created_at || '') || 0)
-  );
+  let out = Array.from(byId.values());
+  if (filters.teacherEmail) {
+    const tEm = normalizeEmail(filters.teacherEmail);
+    out = out.filter((ev) => normalizeEmail(ev.teacher_email || ev.teacherEmail || '') === tEm);
+  }
+  if (filters.questionId) {
+    const qId = String(filters.questionId).trim();
+    out = out.filter((ev) => String(ev.question_id || ev.questionId || '') === qId);
+  }
+  if (filters.answerId) {
+    const aId = String(filters.answerId).trim();
+    out = out.filter((ev) => String(ev.answer_id || ev.answerId || '') === aId);
+  }
+  if (filters.monthKey) {
+    const mKey = String(filters.monthKey).trim();
+    out = out.filter((ev) => {
+      const evMonth = String(ev.month_key || ev.monthKey || '').trim() || getVnDateTimeParts(Date.parse(ev.created_at || '') || Date.now()).dateStr.slice(0, 7);
+      return evMonth === mKey;
+    });
+  }
+  if (filters.createdAfterIso) {
+    const afterMs = Date.parse(filters.createdAfterIso) || 0;
+    if (afterMs > 0) out = out.filter((ev) => (Date.parse(ev.created_at || '') || 0) >= afterMs);
+  }
+  if (filters.createdBeforeIso) {
+    const beforeMs = Date.parse(filters.createdBeforeIso) || 0;
+    if (beforeMs > 0) out = out.filter((ev) => (Date.parse(ev.created_at || '') || 0) <= beforeMs);
+  }
+  return out.sort((a, b) => (Date.parse(b.created_at || '') || 0) - (Date.parse(a.created_at || '') || 0));
 }
 
 async function recordTeacherContributionEvent(env, evt) {
@@ -15256,24 +15886,34 @@ async function recordTeacherContributionEvent(env, evt) {
     : (teacherEmailCheck && monthKeyCheck
         ? `ktn_teacher_contribution_events?teacher_email=eq.${encodeURIComponent(teacherEmailCheck)}&month_key=eq.${encodeURIComponent(monthKeyCheck)}&event_id=eq.${encodeURIComponent(eventId)}&limit=1`
         : `ktn_teacher_contribution_events?event_id=eq.${encodeURIComponent(eventId)}&limit=1`);
-  let [tblDupRes, alertDupRes] = await Promise.all([
-    supabaseRequest(env, tblCheckPath).catch(() => ({ ok: false, data: [] })),
-    supabaseRequest(env, `ktn_dlp_alerts?room_id=eq.TEACHER_CONTRIBUTION&id=eq.${encodeURIComponent(eventId)}&limit=1`).catch(() => ({ ok: false, data: [] }))
-  ]);
-  if ((!tblDupRes || !tblDupRes.ok) && tblDupRes?.status === 400) {
-    tblDupRes = await supabaseRequest(
-      env,
-      `ktn_teacher_contribution_events?event_id=eq.${encodeURIComponent(eventId)}&limit=1`
-    ).catch(() => ({ ok: false, data: [] }));
+  let tblUnavailable = isSupabaseTableUnavailable(env, 'ktn_teacher_contribution_events');
+  let tblDupRes = { ok: false, data: [] };
+  if (!tblUnavailable) {
+    tblDupRes = await supabaseRequest(env, tblCheckPath).catch(() => ({ ok: false, data: [] }));
+    if ((!tblDupRes || !tblDupRes.ok) && tblDupRes?.status === 400) {
+      tblDupRes = await supabaseRequest(
+        env,
+        `ktn_teacher_contribution_events?event_id=eq.${encodeURIComponent(eventId)}&limit=1`
+      ).catch(() => ({ ok: false, data: [] }));
+    } else if (tblDupRes?.status === 404) {
+      markSupabaseTableUnavailable(env, 'ktn_teacher_contribution_events');
+      tblUnavailable = true;
+    }
   }
   let dup = (tblDupRes?.ok && Array.isArray(tblDupRes.data) && tblDupRes.data[0])
     ? { ...tblDupRes.data[0], event_id: String(tblDupRes.data[0].event_id || tblDupRes.data[0].id || eventId) }
     : null;
-  if (!dup && alertDupRes?.ok && Array.isArray(alertDupRes.data) && alertDupRes.data[0]) {
-    try {
-      const parsed = JSON.parse(alertDupRes.data[0].blocked_content || '{}');
-      dup = { ...parsed, event_id: String(parsed.event_id || parsed.id || alertDupRes.data[0].id || eventId) };
-    } catch {}
+  if (!dup && (tblUnavailable || !tblDupRes?.ok || env?.KTN_FORUM_LEGACY_ALERT_READ === 'true')) {
+    const alertDupRes = await supabaseRequest(
+      env,
+      `ktn_dlp_alerts?room_id=eq.TEACHER_CONTRIBUTION&id=eq.${encodeURIComponent(eventId)}&limit=1`
+    ).catch(() => ({ ok: false, data: [] }));
+    if (alertDupRes?.ok && Array.isArray(alertDupRes.data) && alertDupRes.data[0]) {
+      try {
+        const parsed = JSON.parse(alertDupRes.data[0].blocked_content || '{}');
+        dup = { ...parsed, event_id: String(parsed.event_id || parsed.id || alertDupRes.data[0].id || eventId) };
+      } catch {}
+    }
   }
   if (dup) {
     return { ok: true, idempotent: true, event: dup };
@@ -15301,32 +15941,42 @@ async function recordTeacherContributionEvent(env, evt) {
     created_at: createdAt
   };
   const { month_key, revoked_event_id, voter_email, created_by_email, ...legacyEventRow } = normalized;
-  let evTblRes = await supabaseRequest(env, 'ktn_teacher_contribution_events?on_conflict=event_id', {
-    method: 'POST',
-    prefer: 'resolution=merge-duplicates,return=minimal',
-    body: normalized
-  }).catch(() => ({ ok: false }));
-  if ((!evTblRes || !evTblRes.ok) && evTblRes?.status === 400) {
-    await supabaseRequest(env, 'ktn_teacher_contribution_events?on_conflict=event_id', {
+  let fullSqlSaved = false;
+  if (!tblUnavailable) {
+    let evTblRes = await supabaseRequest(env, 'ktn_teacher_contribution_events?on_conflict=event_id', {
       method: 'POST',
       prefer: 'resolution=merge-duplicates,return=minimal',
-      body: legacyEventRow
-    }).catch(() => null);
+      body: normalized
+    }).catch(() => ({ ok: false }));
+    if (evTblRes?.ok) {
+      fullSqlSaved = true;
+    } else if (evTblRes?.status === 404) {
+      markSupabaseTableUnavailable(env, 'ktn_teacher_contribution_events');
+    } else if (evTblRes?.status === 400) {
+      await supabaseRequest(env, 'ktn_teacher_contribution_events?on_conflict=event_id', {
+        method: 'POST',
+        prefer: 'resolution=merge-duplicates,return=minimal',
+        body: legacyEventRow
+      }).catch(() => null);
+    }
   }
-  await upsertStructuredAlertRecord(env, {
-    id: eventId,
-    roomId: 'TEACHER_CONTRIBUTION',
-    senderEmail: teacherEmail,
-    senderName: normalized.teacher_name,
-    senderRole: 'teacher',
-    payload: normalized,
-    reason: `CONTRIB_${normalized.event_type.toUpperCase()}`
-  });
+  if (!fullSqlSaved) {
+    await upsertStructuredAlertRecord(env, {
+      id: eventId,
+      roomId: 'TEACHER_CONTRIBUTION',
+      senderEmail: teacherEmail,
+      senderName: normalized.teacher_name,
+      senderRole: 'teacher',
+      payload: normalized,
+      reason: `CONTRIB_${normalized.event_type.toUpperCase()}`
+    });
+  }
   return { ok: true, idempotent: false, event: normalized };
 }
 
 function sanitizeForumQuestionForViewer(q, answers, follows, viewerSession) {
   const isStaff = viewerSession?.role === 'teacher' || viewerSession?.role === 'admin';
+  const isSeniorAdmin = viewerSession?.role === 'admin' && !isOpsManagerSession(viewerSession);
   const myEmail = normalizeEmail(viewerSession?.email || '');
   const isOwnQuestion = Boolean(myEmail && normalizeEmail(q.student_email || '') === myEmail);
   const allFollowRecords = Array.isArray(follows) ? follows : [];
@@ -15361,7 +16011,7 @@ function sanitizeForumQuestionForViewer(q, answers, follows, viewerSession) {
   };
 
   const cleanAnswers = (Array.isArray(answers) ? answers : [])
-    .filter(a => isStaff || a.status !== 'hidden')
+    .filter(a => isSeniorAdmin || a.status !== 'hidden')
     .map(a => {
       const voters = Array.isArray(a.helpful_voter_emails) ? a.helpful_voter_emails.map(e => normalizeEmail(e)) : [];
       const isOwnAnswer = Boolean(myEmail && normalizeEmail(a.author_email || '') === myEmail);
@@ -15416,8 +16066,9 @@ function sanitizeForumQuestionForViewer(q, answers, follows, viewerSession) {
       };
     });
 
-  const acceptedAnswer = cleanAnswers.find(a => a.isAccepted) || null;
-  const totalHelpful = cleanAnswers.reduce((acc, a) => acc + (Number(a.helpfulCount) || 0), 0);
+  const visibleAnswers = cleanAnswers.filter(a => a.status !== 'hidden');
+  const acceptedAnswer = visibleAnswers.find(a => a.isAccepted) || null;
+  const totalHelpful = visibleAnswers.reduce((acc, a) => acc + (Number(a.helpfulCount) || 0), 0);
   const normQuestionAttachments = Array.isArray(q.attachments) ? q.attachments.map(normalizeAtt) : [];
   const lessonNumVal = Number(q.lesson_num) || 1;
   const lessonTitleVal = q.lesson_title_snapshot || `Bài ${lessonNumVal}`;
@@ -15425,7 +16076,7 @@ function sanitizeForumQuestionForViewer(q, answers, follows, viewerSession) {
   const studentNameVal = q.student_name || 'Học viên KTN';
   const nowMs = Date.now();
   const createdMs = Date.parse(q.created_at || '') || nowMs;
-  const hasTeacherReply = cleanAnswers.some(a => a.authorRole === 'teacher' || a.authorRole === 'admin');
+  const hasTeacherReply = visibleAnswers.some(a => a.authorRole === 'teacher' || a.authorRole === 'admin');
   const vnNowHour = getVnDateTimeParts(nowMs).hour;
   const claimExpMs = q.claim_expires_at
     ? Date.parse(q.claim_expires_at)
@@ -15450,10 +16101,20 @@ function sanitizeForumQuestionForViewer(q, answers, follows, viewerSession) {
     }
     businessWaitMinutes = Math.max(0, Math.round(bizMs / 60000));
   }
-  const slaStatus =
-    !hasTeacherReply && cleanAnswers.length === 0 && effectiveStatus !== 'resolved' && effectiveStatus !== 'hidden'
-      ? (nowMs - createdMs >= 12 * 3600 * 1000 ? 'overdue_12h' : (businessWaitMinutes >= 120 ? 'warn_2h' : 'normal'))
-      : 'normal';
+  const isPendingHomework =
+    (q.entry_type === 'homework_submission' || Boolean(q.homework_id)) &&
+    String(q.homework_status || '').trim().toLowerCase() === 'pending' &&
+    effectiveStatus !== 'answered' &&
+    effectiveStatus !== 'resolved' &&
+    effectiveStatus !== 'hidden';
+  const needsAttention =
+    (isPendingHomework || (!hasTeacherReply && visibleAnswers.length === 0)) &&
+    effectiveStatus !== 'resolved' &&
+    effectiveStatus !== 'answered' &&
+    effectiveStatus !== 'hidden';
+  const slaStatus = needsAttention
+    ? (nowMs - createdMs >= 12 * 3600 * 1000 ? 'overdue_12h' : (businessWaitMinutes >= 120 ? 'warn_2h' : 'normal'))
+    : 'normal';
 
   return {
     id: q.id,
@@ -15500,17 +16161,17 @@ function sanitizeForumQuestionForViewer(q, answers, follows, viewerSession) {
     vnBusinessHoursActive: vnNowHour >= 8 && vnNowHour < 22,
     assignedTeacherId: q.assigned_teacher_id || null,
     assigned_teacher_id: q.assigned_teacher_id || null,
-    answerCount: cleanAnswers.length,
-    answer_count: cleanAnswers.length,
-    answersCount: cleanAnswers.length,
-    answers_count: cleanAnswers.length,
+    answerCount: visibleAnswers.length,
+    answer_count: visibleAnswers.length,
+    answersCount: visibleAnswers.length,
+    answers_count: visibleAnswers.length,
     helpfulCount: totalHelpful,
     helpful_count: totalHelpful,
     acceptedAnswerId: acceptedAnswer?.id || null,
     accepted_answer_id: acceptedAnswer?.id || null,
     hasAcceptedAnswer: Boolean(acceptedAnswer),
-    hasVideoAnswer: cleanAnswers.some(a => Boolean(a.videoUrl)),
-    hasAudioAnswer: cleanAnswers.some(a => Boolean(a.audioUrl) || (Array.isArray(a.attachments) && a.attachments.some(att => att.kind === 'audio'))),
+    hasVideoAnswer: visibleAnswers.some(a => Boolean(a.videoUrl)),
+    hasAudioAnswer: visibleAnswers.some(a => Boolean(a.audioUrl) || (Array.isArray(a.attachments) && a.attachments.some(att => att.kind === 'audio'))),
     followCount: activeFollows.length,
     followerCount: activeFollows.length,
     isFollowing,
@@ -15546,7 +16207,13 @@ const consultationDependencies = {
   deriveDeterministicInitialPassword,
   setAdvisorPassword,
   getAdvisorPasswordStatusMap,
-  dispatchWebPushForQuery
+  dispatchWebPushForQuery,
+  getPublicAnalyticsTagsHtml: (e, nonce) =>
+    buildSiteWideAnalyticsHeadHtml(e, { hasExistingGtag: false, existingGtagIds: [], nonce }),
+  listActiveOpsManagerEmails: async (e) => {
+    const list = await listOpsManagers(e).catch(() => []);
+    return list.filter((m) => m && m.active !== false && m.email).map((m) => m.email);
+  }
 };
 
 const tuitionDependencies = {
@@ -15929,6 +16596,7 @@ function resolveCustomPageTarget(normPath, vendorSetting, customPages) {
 
   const explicitMap = {
     '/': { pageId: hpId, seoSlug: 'homepage', isSoLienLac: false },
+    '/en': { pageId: hpId, seoSlug: 'homepage', isSoLienLac: false, isEnHomepage: true },
     '/homepage': { pageId: hpId, seoSlug: 'homepage', isSoLienLac: false },
     '/custom-page/homepage': { pageId: hpId, seoSlug: 'homepage', isSoLienLac: false },
     '/home': { pageId: hpId || tc.home || '67873d317397fe7aae1fdd9a', seoSlug: 'homepage', isSoLienLac: false },
@@ -16006,6 +16674,143 @@ function buildSllHeadInjection(includePwaTags = true) {
 }
 
 const KTN_PUBLIC_CHAT_SCRIPT_TAG = '<script defer src="/api/ktn/consultations/widget.js"></script>';
+const KTN_PUBLIC_I18N_SCRIPT_TAG = '<script defer src="/api/ktn/public-i18n.js"></script>';
+const KTN_IZTEACH_BRIDGE_SCRIPT_TAG = '<script defer src="/api/ktn/public-i18n.js?bridge=izteach"></script>';
+
+function isEnHomepagePath(pathname) {
+  const clean = String(pathname || '/').split('?')[0].toLowerCase().trim() || '/';
+  return clean === '/en' || clean === '/en/';
+}
+
+function isIzTeachBridgePath(pathname) {
+  const clean = String(pathname || '/').split('?')[0].replace(/\/+$/, '').toLowerCase();
+  return clean === '/course-online' || clean === '/book-list';
+}
+
+function injectIzTeachBridgeIfNeeded(html, pathname) {
+  const src = String(html || '');
+  if (!src || !isIzTeachBridgePath(pathname) || src.includes('/api/ktn/public-i18n.js')) return src;
+  return /<\/body>/i.test(src)
+    ? src.replace(/<\/body>/i, `${KTN_IZTEACH_BRIDGE_SCRIPT_TAG}\n</body>`)
+    : `${src}\n${KTN_IZTEACH_BRIDGE_SCRIPT_TAG}`;
+}
+
+function isSllEnRequest(url, request) {
+  try {
+    const qLang = String(url?.searchParams?.get('lang') || '').toLowerCase();
+    if (qLang === 'vi') return false;
+    if (qLang === 'en') return true;
+    const cookie = String(request?.headers?.get?.('Cookie') || '');
+    return /(?:^|;\s*)ktn_lang=en(?:;|$)/i.test(cookie);
+  } catch {
+    return false;
+  }
+}
+
+function patchSllHtmlForEn(html) {
+  let out = String(html || '');
+  out = out
+    .replace(/<html\b([^>]*?)\slang=["'][^"']*["']/i, '<html$1 lang="en"')
+    .replace(/<title>[\s\S]*?<\/title>/i, '<title>Student Portal — Little Kongzi Academy</title>');
+  const boot = `<script>window.__KTN_INITIAL_LANG__='en';</script>`;
+  if (!out.includes('__KTN_INITIAL_LANG__')) {
+    out = /<head[^>]*>/i.test(out) ? out.replace(/<head[^>]*>/i, '$&' + boot) : boot + out;
+  }
+  return out;
+}
+
+function transformHomepageHtmlForEn(rawHtml, origin = 'https://khongtunhi.com') {
+  const cleanOrigin = String(origin || 'https://khongtunhi.com').replace(/\/$/, '');
+  const enTitle = 'Little Kongzi Academy — Online Chinese for Kids (Ages 4–18) & Adults 1:1';
+  const enDesc = 'Online Chinese courses for children ages 4–18, 1:1 business Chinese for working adults, self-paced video plans from 360,000 VND/month, and free YCT/HSK resources.';
+  const enCanonical = `${cleanOrigin}/en`;
+  const viCanonical = `${cleanOrigin}/`;
+  const ogLogo = 'https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/sofl-remake/logo.png';
+  const enJsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'EducationalOrganization',
+        name: 'Little Kongzi Academy',
+        alternateName: 'Học Viện Khổng Tử Nhí',
+        url: enCanonical,
+        logo: ogLogo,
+        telephone: '+84988974685',
+        email: 'tuyensinh@khongtunhi.com',
+        address: {
+          '@type': 'PostalAddress',
+          streetAddress: '7B Ao Sen, Mo Lao Ward, Ha Dong District',
+          addressLocality: 'Hanoi',
+          addressCountry: 'VN'
+        },
+        inLanguage: 'en'
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: [
+          {
+            '@type': 'Question',
+            name: 'What ages can join Little Kongzi Academy Chinese courses?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: 'Little Kongzi Academy offers structured Chinese tracks for children aged 5–18 (Mini Track ages 5–6, Track 1 ages 7–11, HSK Mini ages 12–18) as well as 1:1 Chinese coaching for working adults.'
+            }
+          },
+          {
+            '@type': 'Question',
+            name: 'How much do online Chinese courses cost?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: 'Self-paced Web Portal plans start from 360,000 VND/month (1,080,000 VND/3 months). Small-group Live Zoom classes start from 125,000 VND/session with a free 0 VND trial session.'
+            }
+          }
+        ]
+      }
+    ]
+  };
+  const enHeadTags = [
+    `<title>${escapeHtmlAttr(enTitle)}</title>`,
+    `<meta name="description" content="${escapeHtmlAttr(enDesc)}">`,
+    `<link rel="canonical" href="${escapeHtmlAttr(enCanonical)}">`,
+    `<link rel="alternate" hreflang="vi-VN" href="${escapeHtmlAttr(viCanonical)}">`,
+    `<link rel="alternate" hreflang="en" href="${escapeHtmlAttr(enCanonical)}">`,
+    `<link rel="alternate" hreflang="x-default" href="${escapeHtmlAttr(viCanonical)}">`,
+    `<meta property="og:type" content="website">`,
+    `<meta property="og:site_name" content="Little Kongzi Academy">`,
+    `<meta property="og:locale" content="en_US">`,
+    `<meta property="og:url" content="${escapeHtmlAttr(enCanonical)}">`,
+    `<meta property="og:title" content="${escapeHtmlAttr(enTitle)}">`,
+    `<meta property="og:description" content="${escapeHtmlAttr(enDesc)}">`,
+    `<meta property="og:image" content="${escapeHtmlAttr(ogLogo)}">`,
+    `<script type="application/ld+json">${JSON.stringify(enJsonLd).replace(/</g, '\\u003c')}</script>`,
+    `<style id="ktn-en-home-shell-guard">html[data-ktn-homepage="1"] #__next > main > div.mx-auto.max-w-screen-3xl > div.fixed.inset-x-0.top-0,html[data-ktn-homepage="1"] #__next > main > div.mx-auto.max-w-screen-3xl > div.border-t.border-slate-200{display:none!important}html[data-ktn-homepage="1"] #__next > main > div.mx-auto.max-w-screen-3xl > div.pt-16{padding-top:0!important;background-color:#FFFDF9!important}html[data-ktn-homepage="1"] #__next > main > div.mx-auto.max-w-screen-3xl{max-width:100%!important}</style>`,
+    `<script>window.__KTN_INITIAL_LANG__='en';</script>`
+  ].join('\n');
+
+  let out = String(rawHtml || '')
+    .replace(/<html\b[^>]*>/i, (tag) => {
+      let nextTag = /\blang=/i.test(tag)
+        ? tag.replace(/\blang=["'][^"']*["']/i, 'lang="en"')
+        : tag.replace('<html', '<html lang="en"');
+      if (!/\bdata-ktn-homepage=/i.test(nextTag)) {
+        nextTag = nextTag.replace('<html', '<html data-ktn-homepage="1"');
+      }
+      return nextTag;
+    })
+    .replace(/<title>[\s\S]*?<\/title>/gi, '')
+    .replace(/<meta[^>]*name=["']description["'][^>]*>/gi, '')
+    .replace(/<link[^>]*rel=["']canonical["'][^>]*>/gi, '')
+    .replace(/<link[^>]*rel=["']alternate["'][^>]*hreflang=["'][^"']*["'][^>]*>/gi, '')
+    .replace(/<meta[^>]*property=["']og:(?:title|description|url|locale|site_name|type|image)["'][^>]*>/gi, '');
+
+  out = /<head[^>]*>/i.test(out) ? out.replace(/<head[^>]*>/i, '$&\n' + enHeadTags) : enHeadTags + '\n' + out;
+  if (!out.includes('KTN_PUBLIC_I18N_START') && !out.includes('/api/ktn/public-i18n.js')) {
+    out = /<\/body>/i.test(out)
+      ? out.replace(/<\/body>/i, `${KTN_PUBLIC_I18N_SCRIPT_TAG}\n</body>`)
+      : `${out}\n${KTN_PUBLIC_I18N_SCRIPT_TAG}`;
+  }
+  return out;
+}
 
 function isPublicWebChatInjectablePath(pathname) {
   const clean = String(pathname || '/').toLowerCase().trim() || '/';
@@ -16014,7 +16819,9 @@ function isPublicWebChatInjectablePath(pathname) {
     '/so-lien-lac',
     '/sll-',
     '/flashcards',
+    '/en/flashcards',
     '/tu-van',
+    '/en/tu-van',
     '/api/'
   ];
   for (const prefix of blockedPrefixes) {
@@ -16036,7 +16843,6 @@ function isPublicSiteAnalyticsPath(pathname) {
     '/custom-page/so-lien-lac',
     '/so-lien-lac',
     '/sll-',
-    '/tu-van',
     '/api/',
     '/assets/',
     '/go/'
@@ -16175,7 +16981,7 @@ async function renderCustomPageHtmlResponse(request, target, sections, vendorSet
     !target.isSoLienLac && isPublicSiteAnalyticsPath(url?.pathname)
       ? await buildSiteWideAnalyticsHeadHtml(env, detectExistingGtagFromHtml(rawJoinedHtml))
       : '';
-  const fullHtml = `<!DOCTYPE html>
+  let fullHtml = `<!DOCTYPE html>
 <html lang="vi">
 <head>
 <meta charset="utf-8">
@@ -16189,6 +16995,7 @@ async function renderCustomPageHtmlResponse(request, target, sections, vendorSet
 <meta property="og:url" content="${escapeHtmlAttr(canonicalUrl)}">
 <meta property="og:site_name" content="${escapeHtmlAttr(seoRoot?.siteName || 'Học Viện Khổng Tử Nhí')}">
 <link rel="canonical" href="${escapeHtmlAttr(canonicalUrl)}">
+${!target.isSoLienLac && (target.seoSlug === 'homepage') ? `<link rel="alternate" hreflang="vi-VN" href="${escapeHtmlAttr(url.origin + '/')}">\n<link rel="alternate" hreflang="en" href="${escapeHtmlAttr(url.origin + '/en')}">\n<link rel="alternate" hreflang="x-default" href="${escapeHtmlAttr(url.origin + '/')}">` : ''}
 <link rel="icon" type="image/png" href="${escapeHtmlAttr(faviconUrl)}">
 <link rel="shortcut icon" type="image/png" href="${escapeHtmlAttr(faviconUrl)}">
 <style>html,body{margin:0;padding:0;}</style>
@@ -16203,6 +17010,13 @@ ${sectionScripts.join('\n')}
 ${shouldInjectPublicChat ? KTN_PUBLIC_CHAT_SCRIPT_TAG : ''}
 </body>
 </html>`;
+
+  if (target.isEnHomepage) {
+    fullHtml = transformHomepageHtmlForEn(fullHtml, url.origin);
+  } else if (target.isSoLienLac && isSllEnRequest(url, request)) {
+    fullHtml = patchSllHtmlForEn(fullHtml);
+  }
+  fullHtml = injectIzTeachBridgeIfNeeded(fullHtml, url?.pathname);
 
   return new Response(request.method === 'HEAD' ? null : fullHtml, {
     status: 200,
@@ -16284,6 +17098,7 @@ async function proxySecondaryOrigin(request, url, vendorSetting, env = null) {
     if (env?.KTN_CONSULTATIONS_ENABLED === 'true' && isPublicWebChatInjectablePath(url.pathname)) {
       patchedHtml = injectPublicChatScriptIntoHtml(patchedHtml);
     }
+    patchedHtml = injectIzTeachBridgeIfNeeded(patchedHtml, url.pathname);
     outHeaders.delete('content-length');
     outHeaders.set('Content-Type', 'text/html; charset=utf-8');
     outHeaders.set('Cache-Control', 'no-cache, must-revalidate');
@@ -16485,10 +17300,18 @@ function resolvePublicEdgeSeoMeta(pathname) {
 function buildPublicSeoHeadTags(meta) {
   if (!meta) return '';
   const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const altHome = meta.canonical === 'https://khongtunhi.com/'
+    ? [
+        `<link rel="alternate" hreflang="vi-VN" href="https://khongtunhi.com/">`,
+        `<link rel="alternate" hreflang="en" href="https://khongtunhi.com/en">`,
+        `<link rel="alternate" hreflang="x-default" href="https://khongtunhi.com/">`
+      ].join('')
+    : '';
   return [
     `<title>${esc(meta.title)}</title>`,
     `<meta name="description" content="${esc(meta.description)}">`,
     `<link rel="canonical" href="${esc(meta.canonical)}">`,
+    altHome,
     `<meta property="og:type" content="website">`,
     `<meta property="og:site_name" content="Học Viện Khổng Tử Nhí">`,
     `<meta property="og:url" content="${esc(meta.canonical)}">`,
@@ -16503,6 +17326,7 @@ async function handleKtnOriginWithFailover(request, env, url) {
     return fetch(request);
   }
 
+  const isEnHome = isEnHomepagePath(url.pathname);
   const now = Date.now();
   const bypassCircuit = url.searchParams.get('__ktn_nocache') === '1';
   if (bypassCircuit || now >= vercelOriginPausedUntilMs) {
@@ -16510,7 +17334,10 @@ async function handleKtnOriginWithFailover(request, env, url) {
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timer = controller ? setTimeout(() => controller.abort(), KTN_ORIGIN_PROBE_TIMEOUT_MS) : null;
     try {
-      originRes = await fetch(request, controller ? { signal: controller.signal } : undefined);
+      const upstreamReq = isEnHome
+        ? new Request(`${url.origin}/${url.search || ''}`, { method: request.method, headers: request.headers })
+        : request;
+      originRes = await fetch(upstreamReq, controller ? { signal: controller.signal } : undefined);
     } catch {
       originRes = null;
     } finally {
@@ -16539,6 +17366,9 @@ async function handleKtnOriginWithFailover(request, env, url) {
           : `<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#991B1B"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="KTN">`;
         const portalInitScript = `${pwaHeadTags}<script>(function(){window.__KTN_EMBED_MODE__=true;try{Storage.prototype.removeItem.call(localStorage,'ol-credentials-auth-user');Storage.prototype.removeItem.call(sessionStorage,'ol-credentials-auth-user');}catch(e){}})();</script>`;
         html = html.replace(/<head[^>]*>/i, '$&' + portalInitScript);
+        if (isSllEnRequest(url, request)) {
+          html = patchSllHtmlForEn(html);
+        }
         const newHeaders = new Headers(originRes.headers);
         newHeaders.delete('content-length');
         newHeaders.set('Cache-Control', 'no-cache, no-store, must-revalidate');
@@ -16554,6 +17384,11 @@ async function handleKtnOriginWithFailover(request, env, url) {
         cType.includes('text/html') &&
         env?.KTN_CONSULTATIONS_ENABLED === 'true' &&
         isPublicWebChatInjectablePath(path);
+      const shouldInjectBridge =
+        originRes.ok &&
+        request.method === 'GET' &&
+        cType.includes('text/html') &&
+        isIzTeachBridgePath(path);
       const seoMeta = originRes.ok && request.method === 'GET' && cType.includes('text/html')
         ? resolvePublicEdgeSeoMeta(path)
         : null;
@@ -16565,28 +17400,67 @@ async function handleKtnOriginWithFailover(request, env, url) {
       const siteAnalyticsTags = shouldInjectAnalytics
         ? await buildSiteWideAnalyticsHeadHtml(env, {
             hasExistingGtag:
+              isEnHome ||
               path === '/' ||
               path === '/index.html' ||
-              path === '/gia-su' ||
-              path === '/giao-vien/gia-su' ||
               path === '/giao-vien/recruitment',
             existingGtagIds:
+              isEnHome ||
               path === '/' ||
               path === '/index.html' ||
-              path === '/gia-su' ||
-              path === '/giao-vien/gia-su' ||
               path === '/giao-vien/recruitment'
                 ? ['AW-18528467582']
                 : [],
           })
         : '';
-      if (shouldInjectChat || seoMeta || siteAnalyticsTags) {
+      if (isEnHome && originRes.ok && request.method === 'GET' && cType.includes('text/html')) {
+        let rawHtml = await originRes.text();
+        rawHtml = transformHomepageHtmlForEn(rawHtml, url.origin);
+        if (siteAnalyticsTags) {
+          rawHtml = /<\/head>/i.test(rawHtml)
+            ? rawHtml.replace(/<\/head>/i, `${siteAnalyticsTags}\n</head>`)
+            : `${siteAnalyticsTags}\n${rawHtml}`;
+        }
+        if (shouldInjectChat) {
+          rawHtml = injectPublicChatScriptIntoHtml(rawHtml);
+        }
+        const enHeaders = new Headers(originRes.headers);
+        enHeaders.delete('content-length');
+        enHeaders.set('Content-Type', 'text/html; charset=utf-8');
+        enHeaders.set('X-KTN-Edge-Mode', 'vercel-origin-en');
+        return new Response(rawHtml, {
+          status: originRes.status,
+          headers: enHeaders
+        });
+      }
+      const isViRootHome = path === '/' || path === '/index.html';
+      if (shouldInjectChat || seoMeta || siteAnalyticsTags || shouldInjectBridge || isViRootHome) {
         const injectHeaders = new Headers(originRes.headers);
         injectHeaders.delete('content-length');
         injectHeaders.set('X-KTN-Edge-Mode', 'vercel-origin');
         if (typeof HTMLRewriter === 'function') {
           let rewriter = new HTMLRewriter();
+          if (isViRootHome) {
+            rewriter = rewriter.on('html', {
+              element(el) {
+                if (!el.getAttribute('lang')) el.setAttribute('lang', 'vi');
+                el.setAttribute('data-ktn-homepage', '1');
+              }
+            });
+          }
           const headAppendHtml = `${seoMeta ? buildPublicSeoHeadTags(seoMeta) : ''}${siteAnalyticsTags}`;
+          if (seoMeta) {
+            const stripSeoEl = {
+              element(el) {
+                el.remove();
+              }
+            };
+            rewriter = rewriter
+              .on('head > title', stripSeoEl)
+              .on('head > meta[name="description"]', stripSeoEl)
+              .on('head > link[rel="canonical"]', stripSeoEl)
+              .on('head > meta[property^="og:"]', stripSeoEl);
+          }
           if (headAppendHtml) {
             rewriter = rewriter.on('head', {
               element(el) {
@@ -16594,10 +17468,11 @@ async function handleKtnOriginWithFailover(request, env, url) {
               }
             });
           }
-          if (shouldInjectChat) {
+          const bodyTags = `${shouldInjectChat ? KTN_PUBLIC_CHAT_SCRIPT_TAG : ''}${shouldInjectBridge ? KTN_IZTEACH_BRIDGE_SCRIPT_TAG : ''}`;
+          if (bodyTags) {
             rewriter = rewriter.on('body', {
               element(el) {
-                el.append(KTN_PUBLIC_CHAT_SCRIPT_TAG, { html: true });
+                el.append(bodyTags, { html: true });
               }
             });
           }
@@ -16609,6 +17484,14 @@ async function handleKtnOriginWithFailover(request, env, url) {
           );
         }
         let rawHtml = await originRes.text();
+        if (isViRootHome) {
+          rawHtml = rawHtml.replace(/<html\b([^>]*)>/i, (full, attrs) => {
+            let nextAttrs = attrs || '';
+            if (!/\blang=/i.test(nextAttrs)) nextAttrs += ' lang="vi"';
+            if (!/\bdata-ktn-homepage=/i.test(nextAttrs)) nextAttrs += ' data-ktn-homepage="1"';
+            return `<html${nextAttrs}>`;
+          });
+        }
         if (seoMeta && !/<title[^>]*>[^<]+<\/title>/i.test(rawHtml)) {
           rawHtml = rawHtml.replace(/<head[^>]*>/i, '$&' + buildPublicSeoHeadTags(seoMeta));
         }
@@ -16619,6 +17502,9 @@ async function handleKtnOriginWithFailover(request, env, url) {
         }
         if (shouldInjectChat) {
           rawHtml = injectPublicChatScriptIntoHtml(rawHtml);
+        }
+        if (shouldInjectBridge) {
+          rawHtml = injectIzTeachBridgeIfNeeded(rawHtml, path);
         }
         return new Response(rawHtml, {
           status: originRes.status,
@@ -16729,15 +17615,9 @@ async function cleanupExpiredChatVideos(env, nowMs = Date.now(), retentionDays =
         vidBatch.map(async (row) => {
           const attUrl = String(row?.attachment_url || '').trim();
           const { baseUrl, params } = parseChatAttachmentUrlParts(attUrl);
-          if (baseUrl && env?.KTN_MEDIA_BUCKET && typeof env.KTN_MEDIA_BUCKET.delete === 'function') {
-            try {
-              const r2Key = /^https?:\/\//i.test(baseUrl)
-                ? new URL(baseUrl).pathname.replace(/^\/+/, '')
-                : baseUrl.replace(/^\/+/, '');
-              if (r2Key) {
-                await env.KTN_MEDIA_BUCKET.delete(r2Key).catch(() => null);
-              }
-            } catch {}
+          if (baseUrl) {
+            const { deleteR2AttachmentByUrl } = await import('./r2-media-worker.mjs');
+            await deleteR2AttachmentByUrl(env, attUrl, parseChatAttachmentUrlParts);
           }
 
           const nextParams = new URLSearchParams();
@@ -17073,6 +17953,7 @@ export default {
         const cutoff60dIso = new Date(scheduledMs - 60 * 86400 * 1000).toISOString();
         const cutoff90dIso = new Date(scheduledMs - 90 * 86400 * 1000).toISOString();
         const cutoff180dIso = new Date(scheduledMs - 180 * 86400 * 1000).toISOString();
+        const cutoff365dIso = new Date(scheduledMs - 365 * 86400 * 1000).toISOString();
         await Promise.all([
           supabaseRequest(
             env,
@@ -17113,6 +17994,41 @@ export default {
                 { method: 'DELETE', prefer: 'return=minimal' }
               ).catch(() => null)
             : Promise.resolve(null),
+          !isSupabaseTableUnavailable(env, 'ktn_notifications')
+            ? supabaseRequest(
+                env,
+                `ktn_notifications?read=eq.true&created_at=lt.${encodeURIComponent(cutoff90dIso)}`,
+                { method: 'DELETE', prefer: 'return=minimal' }
+              ).catch(() => null)
+            : Promise.resolve(null),
+          !isSupabaseTableUnavailable(env, 'ktn_notifications')
+            ? supabaseRequest(
+                env,
+                `ktn_notifications?created_at=lt.${encodeURIComponent(cutoff180dIso)}`,
+                { method: 'DELETE', prefer: 'return=minimal' }
+              ).catch(() => null)
+            : Promise.resolve(null),
+          !isSupabaseTableUnavailable(env, 'ktn_zalo_oa_events')
+            ? supabaseRequest(
+                env,
+                `ktn_zalo_oa_events?created_at=lt.${encodeURIComponent(cutoff90dIso)}`,
+                { method: 'DELETE', prefer: 'return=minimal' }
+              ).catch(() => null)
+            : Promise.resolve(null),
+          !isSupabaseTableUnavailable(env, 'ktn_arena_score_events')
+            ? supabaseRequest(
+                env,
+                `ktn_arena_score_events?created_at=lt.${encodeURIComponent(cutoff180dIso)}`,
+                { method: 'DELETE', prefer: 'return=minimal' }
+              ).catch(() => null)
+            : Promise.resolve(null),
+          !isSupabaseTableUnavailable(env, 'ktn_admin_audit_logs')
+            ? supabaseRequest(
+                env,
+                `ktn_admin_audit_logs?created_at=lt.${encodeURIComponent(cutoff365dIso)}`,
+                { method: 'DELETE', prefer: 'return=minimal' }
+              ).catch(() => null)
+            : Promise.resolve(null),
           !isSupabaseTableUnavailable(env, 'ktn_arena_matches')
             ? supabaseRequest(
                 env,
@@ -17149,6 +18065,11 @@ export default {
           ).catch(() => null);
         }
         await cleanupExpiredChatVideos(env, scheduledMs, 60).catch(() => null);
+        await import('./dlp-maintenance-worker.mjs')
+          .then(({ pruneEphemeralDlpState }) =>
+            pruneEphemeralDlpState(env, supabaseRequest, scheduledMs)
+          )
+          .catch((err) => console.warn('[DLP] Cron maintenance skipped/failed:', err?.message || err));
         await import('./tuition-worker.mjs')
           .then(({ runTuitionReminderCron }) =>
             runTuitionReminderCron(env, tuitionDependencies, { nowMs: scheduledMs, fromCron: true })
@@ -17242,13 +18163,32 @@ export default {
         path === '/so-lien-lac-test' ||
         path === '/so-lien-lac-test/' ||
         path === '/so-lien-lac-v1' ||
-        path === '/so-lien-lac-v1/')
+        path === '/so-lien-lac-v1/' ||
+        path === '/hoc' ||
+        path === '/hoc/' ||
+        ((path === '/' || path === '/index.html') && url.searchParams.get('login') === '1'))
     ) {
+      const targetParams = new URLSearchParams(url.searchParams);
+      targetParams.delete('login');
+      const targetSearch = targetParams.toString();
+      const searchSuffix = targetSearch ? `?${targetSearch}` : '';
+      const hashSuffix = (path === '/hoc' || path === '/hoc/' || url.searchParams.get('login') === '1') ? '#/login' : '';
       return new Response(null, {
         status: 302,
         headers: {
-          Location: `${url.origin}/custom-page/so-lien-lac-test${url.search}`,
+          Location: `${url.origin}/custom-page/so-lien-lac-test${searchSuffix}${hashSuffix}`,
           'Cache-Control': 'no-cache'
+        }
+      });
+    }
+
+    if (path === '/api/ktn/public-i18n.js' && (request.method === 'GET' || request.method === 'HEAD')) {
+      const { PUBLIC_I18N_RUNTIME_JS } = await import('./public-i18n-bundle.mjs');
+      return new Response(request.method === 'HEAD' ? null : PUBLIC_I18N_RUNTIME_JS, {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/javascript; charset=utf-8',
+          'Cache-Control': 'public, max-age=300'
         }
       });
     }
@@ -17256,6 +18196,8 @@ export default {
     if (
       path === '/tu-van' ||
       path === '/tu-van/' ||
+      path === '/en/tu-van' ||
+      path === '/en/tu-van/' ||
       path.startsWith('/tu-van/') ||
       path === '/api/ktn/consultations' ||
       path.startsWith('/api/ktn/consultations/') ||
@@ -17282,6 +18224,9 @@ export default {
       path === '/blog' ||
       path === '/blog/' ||
       path.startsWith('/blog/') ||
+      path === '/en/blog' ||
+      path === '/en/blog/' ||
+      path.startsWith('/en/blog/') ||
       path.startsWith('/blog-detail/') ||
       path.startsWith('/go/')
     ) {
@@ -19038,11 +19983,9 @@ export default {
               message: 'Tài khoản Tư vấn viên chỉ có quyền truy cập khu vực Tư vấn.'
             }, 403);
           }
-          // B1.2c. Khóa phạm vi Quản lý vận hành (adminTier === 'ops')
+          // B1.2c. Khóa phạm vi Quản lý vận hành (adminTier === 'ops') — giữ mở khu vực Tư vấn cho cả 2 cấp quản lý
           if (advisorGateSession && isOpsManagerSession(advisorGateSession)) {
             const isSeniorOnlyPath =
-              path === '/api/ktn/consultations' ||
-              path.startsWith('/api/ktn/consultations/staff') ||
               path === '/api/ktn/orders' ||
               path === '/api/ktn/admin/orders' ||
               path === '/api/izteach/orders' ||
@@ -19062,7 +20005,6 @@ export default {
               path === '/api/ktn/courses/sync-izteach' ||
               path === '/api/ktn/forum/points/adjust' ||
               path === '/api/ktn/forum/competition/lock' ||
-              path === '/api/ktn/forum/moderate' ||
               path === '/api/ktn/admin/teachers/points' ||
               path === '/api/ktn/admin/audit-logs' ||
               path === '/api/ktn/admin/executive-overview' ||
@@ -19767,6 +20709,18 @@ export default {
     }
 
     // ------------------------------------------------------------------------
+    // B1.4b. TẢI TỆP TRỰC TIẾP LÊN CLOUDFLARE R2 (KHI BẬT BINDING KTN_MEDIA_R2)
+    // ------------------------------------------------------------------------
+    if (path === '/api/ktn/r2/put' && (request.method === 'PUT' || request.method === 'POST')) {
+      const { handleR2DirectPut } = await import('./r2-media-worker.mjs');
+      return handleR2DirectPut(request, url, env, {
+        jsonResponse,
+        verifyR2UploadToken,
+        getMediaSecret
+      });
+    }
+
+    // ------------------------------------------------------------------------
     // B1.5. CỔNG PHÁT BÀI GIẢNG & HỌC LIỆU ĐƯỢC BẢO VỆ (AES-128 HLS + SIGNED STREAM)
     // ------------------------------------------------------------------------
     if (path.startsWith('/api/ktn/media/')) {
@@ -20177,6 +21131,65 @@ export default {
         });
       }
 
+      // 5. /api/ktn/media/r2/<key> (Stream & Range requests từ Cloudflare R2 khi bật KTN_MEDIA_R2)
+      if (path.startsWith('/api/ktn/media/r2/')) {
+        if (!env?.KTN_MEDIA_R2) {
+          return jsonResponse({ ok: false, error: 'R2_NOT_ENABLED' }, 503);
+        }
+        const rawKey = safeDecodeURIComponent(path.slice('/api/ktn/media/r2/'.length));
+        const safeKey = String(rawKey || '').replace(/^\/+/, '');
+        if (
+          !safeKey ||
+          safeKey.includes('..') ||
+          safeKey.includes('\\') ||
+          !/^(homeworks|forum|chat)\//i.test(safeKey)
+        ) {
+          return jsonResponse({ ok: false, error: 'INVALID_R2_OBJECT_KEY' }, 400);
+        }
+        const rangeHdr = request.headers.get('Range');
+        let r2Range = undefined;
+        let requestedStart = 0;
+        let requestedEnd = undefined;
+        if (rangeHdr) {
+          const rm = rangeHdr.match(/^bytes=(\d+)-(\d*)$/i);
+          if (rm) {
+            requestedStart = Number(rm[1]);
+            requestedEnd = rm[2] !== '' ? Number(rm[2]) : undefined;
+            if (Number.isFinite(requestedStart)) {
+              r2Range =
+                requestedEnd !== undefined && Number.isFinite(requestedEnd) && requestedEnd >= requestedStart
+                  ? { offset: requestedStart, length: requestedEnd - requestedStart + 1 }
+                  : { offset: requestedStart };
+            }
+          }
+        }
+        const obj = await env.KTN_MEDIA_R2.get(safeKey, r2Range ? { range: r2Range } : undefined);
+        if (!obj) {
+          return new Response(null, { status: 404, headers: CORS_HEADERS });
+        }
+        const resHeaders = new Headers(CORS_HEADERS);
+        resHeaders.set('Content-Type', obj.httpMetadata?.contentType || 'application/octet-stream');
+        resHeaders.set('Accept-Ranges', 'bytes');
+        resHeaders.set('Access-Control-Expose-Headers', 'Accept-Ranges, Content-Range, Content-Length, ETag');
+        resHeaders.set('Cache-Control', 'public, max-age=31536000, immutable');
+        if (obj.httpEtag) resHeaders.set('ETag', obj.httpEtag);
+        const totalSize = Number(obj.size || 0);
+        let statusCode = 200;
+        if (r2Range && totalSize > 0) {
+          const endByte = requestedEnd !== undefined ? Math.min(totalSize - 1, requestedEnd) : totalSize - 1;
+          const sliceLen = Math.max(0, endByte - requestedStart + 1);
+          resHeaders.set('Content-Range', `bytes ${requestedStart}-${endByte}/${totalSize}`);
+          resHeaders.set('Content-Length', String(sliceLen));
+          statusCode = 206;
+        } else if (totalSize > 0) {
+          resHeaders.set('Content-Length', String(totalSize));
+        }
+        return new Response(request.method === 'HEAD' ? null : obj.body, {
+          status: statusCode,
+          headers: resHeaders
+        });
+      }
+
       return jsonResponse({ ok: false, error: 'MEDIA_ROUTE_NOT_FOUND' }, 404);
     }
 
@@ -20253,7 +21266,6 @@ export default {
       });
       for (const [cid, base] of Object.entries(MASTER_PRODUCT_MAPPING)) {
         if (dbById.has(cid)) continue;
-        if (cid === '6b0300000000000000000003') continue;
         const priced = computeEffectiveCoursePrice({
           cid,
           dbCourse: null,
@@ -20327,7 +21339,21 @@ export default {
       if (!session) {
         return jsonResponse({ ok: false, message: 'Vui lòng đăng nhập để tải danh sách bài học.' }, 401);
       }
-      const courseId = String(url.searchParams.get('courseId') || DEFAULT_COURSE_ID).trim();
+      const rawCourseId = String(url.searchParams.get('courseId') || DEFAULT_COURSE_ID).trim();
+      let courseId = rawCourseId;
+      if (/^hsk[-_\s]*mini$/i.test(rawCourseId) || rawCourseId === '6b0300000000000000000003') {
+        const resolved = resolveOrderCourseIds(rawCourseId);
+        if (Array.isArray(resolved) && resolved[0] && /^[0-9a-f]{24}$/i.test(resolved[0])) {
+          courseId = resolved[0];
+        }
+      } else if (
+        MASTER_PRODUCT_MAPPING[rawCourseId] &&
+        !MASTER_PRODUCT_MAPPING[rawCourseId].isBundle &&
+        Array.isArray(MASTER_PRODUCT_MAPPING[rawCourseId].izteachCourseIds) &&
+        MASTER_PRODUCT_MAPPING[rawCourseId].izteachCourseIds[0]
+      ) {
+        courseId = MASTER_PRODUCT_MAPPING[rawCourseId].izteachCourseIds[0];
+      }
       if (!/^[0-9a-f]{24}$/i.test(courseId)) {
         return jsonResponse({ ok: false, error: 'INVALID_COURSE_ID', message: 'Mã khóa học (courseId) không hợp lệ.' }, 400);
       }
@@ -20886,7 +21912,10 @@ export default {
             drmCaptureProtectionGuaranteed: Boolean(u.drmCaptureProtectionGuaranteed)
           });
         }
-        const groupedLessons = Array.from(lessonsByNum.values()).map((grp) => {
+
+        const groupedLessons = Array.from(lessonsByNum.values())
+          .sort((a, b) => Number(a.lessonNumber || 0) - Number(b.lessonNumber || 0))
+          .map((grp) => {
           if (grp.parts.length > 1) {
             const totalSec = grp.parts.reduce((acc, p) => acc + (p.durationSec || 0), 0);
             const mm = String(Math.floor(totalSec / 60)).padStart(2, '0');
@@ -20929,7 +21958,22 @@ export default {
       }
 
       // Các khóa học khác (17 khóa): hỗ trợ khóa đa phần (như HSK2 3.0: 11 bài × 2 phần = 22 phần) và ghép cặp unit video/homework cho các khóa 1 phần
-      const videoUnitsOnly = sortedList.filter(u => u && u.type !== 'homework');
+      const isEmptyGhostUnit = (u) => {
+        if (!u || typeof u !== 'object') return true;
+        const uType = String(u.type || '').trim().toLowerCase();
+        if (uType) return false;
+        const rawVid = String(
+          u.videoId ||
+          (typeof u.video === 'string' ? u.video : '') ||
+          (typeof u.resources?.[0] === 'string' ? u.resources[0] : '') ||
+          u.resources?.[0]?._id ||
+          u.resources?.[0]?.id ||
+          ''
+        ).trim();
+        const hasSyl = Array.isArray(u.syllabus) && u.syllabus.some((s) => s && (s.link || s.origin?.link));
+        return !rawVid && !hasSyl;
+      };
+      const videoUnitsOnly = sortedList.filter(u => u && u.type !== 'homework' && !isEmptyGhostUnit(u));
       const homeworkUnitsOnly = sortedList.filter(u => u && u.type === 'homework');
       const baseList = videoUnitsOnly.length > 0 ? videoUnitsOnly : sortedList;
       const courseMeta = MASTER_PRODUCT_MAPPING[normCourseId] || null;
@@ -21015,7 +22059,6 @@ export default {
       const hasMultiPartLessons =
         normCourseId === '6af2d9719a8b000002ad4bc0' ||
         normCourseId === HSK3_COURSE_ID ||
-        Array.from(lessonCountMap.values()).some(cnt => cnt > 1) ||
         parsedEntries.some(e => e.hasExplicitPart);
 
       if (hasMultiPartLessons) {
@@ -21024,7 +22067,14 @@ export default {
           if (!u || typeof u !== 'object') return null;
           const videoUnitId = String(u._id || u.id || '').trim();
           const partUnitId = videoUnitId;
-          const rawVidField = String(u.videoId || (typeof u.video === 'string' ? u.video : '') || u.resources?.[0]?._id || u.resources?.[0]?.id || '').trim();
+          const rawVidField = String(
+            u.videoId ||
+            (typeof u.video === 'string' ? u.video : '') ||
+            (typeof u.resources?.[0] === 'string' ? u.resources[0] : '') ||
+            u.resources?.[0]?._id ||
+            u.resources?.[0]?.id ||
+            ''
+          ).trim();
           const cleanVid = extractHexVideoId(rawVidField, u.streamUrl || u.video);
           const rawVid = cleanVid || (/^[0-9a-f]{24}$/i.test(rawVidField) ? rawVidField : '');
           const effectiveDrm = resolveEffectiveUnitDrmState(courseDrmPolicyCfg, {
@@ -21379,7 +22429,81 @@ export default {
           }
         }
 
-        const groupedLessons = Array.from(lessonsByNum.values()).map((grp) => {
+        const syntheticUnits = [];
+        if (isHsk3Course) {
+          for (let lNum = 1; lNum <= 18; lNum++) {
+            if (lessonsByNum.has(lNum)) continue;
+            const lessonUnitId = COURSE_UNIT_MAP[normCourseId]?.[lNum] || `6b1817bc5c4bbe2a825701${String(lNum).padStart(2, '0')}`;
+            const hskMeta = getHskLessonMeta(normCourseId, lNum);
+            const titleZh = hskMeta ? hskMeta.titleZh : `Bài ${lNum}`;
+            const titleVi = hskMeta ? hskMeta.titleVi : `${courseShortTitle} · Bài ${lNum}`;
+            const customHw = hwConfigByLesson[lNum] || null;
+            const stdHw = buildStandardHskHomeworkAssignment(normCourseId, lNum, customHw);
+            const hsk3Assets = await buildHsk3LessonAssets(lNum, hskMeta);
+            const resolvedLessonObj = {
+              id: lessonUnitId,
+              _id: lessonUnitId,
+              unitId: lessonUnitId,
+              videoUnitId: '',
+              chapterId: '',
+              num: lNum,
+              lessonNumber: lNum,
+              partNumber: String(lNum),
+              partLabel: 'Giáo trình, Audio & Bài tập (Video đang cập nhật)',
+              unitType: 'lesson',
+              rawTitle: `HSK3_Bài ${lNum}`,
+              title: hskMeta ? `Bài ${lNum}: ${hskMeta.titleZh} — ${hskMeta.titleVi}` : `${titleZh} — ${titleVi}`,
+              titleZh,
+              titleVi,
+              grammar: hskMeta?.grammar || `Giáo trình, file nghe và bài tập thuộc ${courseShortTitle}.`,
+              hasHskMeta: Boolean(hskMeta),
+              hasStdHw: Boolean(stdHw),
+              sgkPage: hskMeta?.sgkStartPage ?? null,
+              sbtPage: hskMeta?.sbtStartPage ?? null,
+              voVietPage: null,
+              videoId: '',
+              video: '',
+              streamUrl: null,
+              posterUrl: '',
+              drmEnabled: false,
+              drmPolicy: 'drmDisabled',
+              drmPlaybackUrl: null,
+              drmFallbackAllowed: true,
+              drmCaptureProtectionGuaranteed: false,
+              duration: '00:00',
+              durationSec: 0,
+              audioTracks: hsk3Assets.audioTracks,
+              materials: hsk3Assets.materials,
+              homeworkAssignment: stdHw || {
+                assigned: true,
+                mandatory: false,
+                title: `Bài tập tự luyện Bài ${lNum}`,
+                instructions: 'Chưa có bài tập cần nộp cho bài này.',
+                relatedPages: null,
+                allowedTypes: ['audio', 'image', 'pdf', 'video', 'text'],
+                maxFiles: 3,
+                deadline: null,
+                completionCriteria: null
+              },
+              parts: [],
+              resourceIds: [],
+              confidence: 'HIGH',
+              verified: true
+            };
+            lessonsByNum.set(lNum, resolvedLessonObj);
+            syntheticUnits.push({
+              ...resolvedLessonObj,
+              index: 1000 + lNum,
+              partTitle: resolvedLessonObj.partLabel,
+              durationSeconds: 0,
+              resources: []
+            });
+          }
+        }
+
+        const groupedLessons = Array.from(lessonsByNum.values())
+          .sort((a, b) => Number(a.lessonNumber || 0) - Number(b.lessonNumber || 0))
+          .map((grp) => {
           if (grp.parts.length > 1) {
             const totalSec = grp.parts.reduce((acc, p) => acc + (p.durationSec || 0), 0);
             const mm = String(Math.floor(totalSec / 60)).padStart(2, '0');
@@ -21464,13 +22588,16 @@ export default {
             verified: true
           };
         });
+        const combinedUnits = [...units, ...syntheticUnits]
+          .sort((a, b) => (Number(a.lessonNumber || 0) - Number(b.lessonNumber || 0)) || (Number(a.index || 0) - Number(b.index || 0)))
+          .map((u, idx) => ({ ...u, index: idx }));
 
         return jsonResponse({
           ok: unitRes.ok,
           courseId,
           courseEntitlement: verifiedCourseEntitlement || null,
           serverNow: unitsNowIso,
-          units,
+          units: combinedUnits,
           lessons: groupedLessons
         }, unitRes.ok ? 200 : unitRes.status);
       }
@@ -22662,7 +23789,7 @@ export default {
       // Tắt các khóa rỗng (0 bài) hoặc ID giả cũ trong ktn_courses
       await supabaseRequest(
         env,
-        'ktn_courses?course_id=in.(6983672f409cc20002e530b8,67bebce067dba000027d8119,6a9502d28ef1e30002d38cd2,6acfe08c8ef1e30002d3933a,6ad072d88ef1e30002d39481,6ad0d6bf8ef1e30002d3955a,6ad2fe038ef1e30002d397eb,6ad440998ef1e30002d3995f)',
+        'ktn_courses?course_id=in.(6b0300000000000000000003,6983672f409cc20002e530b8,67bebce067dba000027d8119,6a9502d28ef1e30002d38cd2,6acfe08c8ef1e30002d3933a,6ad072d88ef1e30002d39481,6ad0d6bf8ef1e30002d3955a,6ad2fe038ef1e30002d397eb,6ad440998ef1e30002d3995f)',
         { method: 'PATCH', body: { active: false, updated_at: new Date().toISOString() } }
       );
 
@@ -23333,14 +24460,17 @@ export default {
         ? body.courseIds
         : (body.courseId ? [body.courseId] : []);
       const resolvedCourseIds = rawCourseIds.length > 0 ? resolveOrderCourseIds(rawCourseIds) : [];
-      const durationPreset = normalizeCourseDurationPreset(body.durationPreset ?? body.preset, null);
+      const rawDurationPreset = normalizeCourseDurationPreset(body.durationPreset ?? body.preset, null);
+      const durationPreset = resolvedCourseIds.length > 0 ? rawDurationPreset : null;
       const durationMode = body.durationMode === 'extend_from_current' ? 'extend_from_current' : 'set_from_now';
       const provNowMs = resolveEffectiveRequestNowMs(request, session);
       const idempotencyKey = String(body.idempotencyKey || request.headers.get('Idempotency-Key') || '').trim();
 
       if (
         isOpsManagerSession(session) &&
-        (Boolean(body.replaceCourses) || Boolean(body.replaceClass) || durationPreset === 'unlimited')
+        (Boolean(body.replaceCourses) ||
+          Boolean(body.replaceClass) ||
+          (resolvedCourseIds.length > 0 && (!durationPreset || durationPreset === 'unlimited')))
       ) {
         return jsonResponse({
           ok: false,
@@ -24075,6 +25205,20 @@ export default {
 
         const previousLimitTime = currentIzEnt?.limitTime ?? currentStuCourse?.limitTime ?? null;
 
+        if (isOpsManagerSession(session) && !previousLimitTime) {
+          await markDurationJobFailed(
+            'SENIOR_ADMIN_ONLY',
+            'Khóa học hiện đang có thời hạn vĩnh viễn. Chỉ Quản lý cấp cao mới được thay đổi thời hạn.',
+            'course_duration_precheck',
+            { cognitoUserId, izteachStudentId }
+          );
+          return jsonResponse({
+            ok: false,
+            error: 'SENIOR_ADMIN_ONLY',
+            message: 'Khóa học hiện đang có thời hạn vĩnh viễn. Chỉ Quản lý cấp cao mới được thay đổi thời hạn.'
+          }, 403);
+        }
+
         // 3. Tính ngày hết hạn trên server (chống cộng trùng khi retry partial_failure - E15)
         const lockedLimitTimeFromPriorJob =
           priorIncompleteJob?.response_payload &&
@@ -24455,6 +25599,7 @@ export default {
       const rawCourseIds = Array.isArray(body.courseIds)
         ? body.courseIds
         : (body.courseId ? [body.courseId] : []);
+      const durationPreset = normalizeCourseDurationPreset(body.durationPreset ?? body.preset, null);
       if (isOpsManagerSession(session)) {
         const opsAllowedStudentAction =
           action === 'assign_class' ||
@@ -24467,8 +25612,14 @@ export default {
             message: 'Quản lý vận hành không được tự thu hồi hoặc thay thế toàn bộ khóa học; chỉ được mở khóa học, xếp/chuyển lớp và cập nhật thông tin học viên.'
           }, 403);
         }
+        if (action === 'grant' && rawCourseIds.length > 0 && (!durationPreset || durationPreset === 'unlimited')) {
+          return jsonResponse({
+            ok: false,
+            error: 'SENIOR_ADMIN_ONLY',
+            message: 'Quản lý vận hành phải chọn thời hạn có giới hạn khi cấp khóa học (chỉ Quản lý cấp cao mới được cấp vĩnh viễn).'
+          }, 403);
+        }
       }
-      const durationPreset = normalizeCourseDurationPreset(body.durationPreset ?? body.preset, null);
       const durationMode = body.durationMode === 'extend_from_current' ? 'extend_from_current' : 'set_from_now';
       const coursesNowMs = resolveEffectiveRequestNowMs(request, session);
 
@@ -25562,13 +26713,6 @@ export default {
         if (!session || session.role !== 'admin') {
           return jsonResponse({ ok: false, message: 'Chỉ Quản lý (Admin) mới được xóa lớp học.' }, 403);
         }
-        if (isOpsManagerSession(session)) {
-          return jsonResponse({
-            ok: false,
-            error: 'SENIOR_ADMIN_ONLY',
-            message: 'Chỉ Quản lý cấp cao mới có quyền xóa lớp học.'
-          }, 403);
-        }
         const body = await request.json().catch(() => ({}));
         const classId = String(url.searchParams.get('id') || url.searchParams.get('classCode') || body.id || body.classCode || '').trim().toUpperCase();
         if (!classId) return jsonResponse({ ok: false, message: 'Thiếu mã lớp cần xóa.' }, 400);
@@ -25585,17 +26729,14 @@ export default {
             }, 404);
           }
 
-          // Kiểm tra lớp còn học viên đang hoạt động hay không (A3 / N27)
-          const [stuRes, enrollRes, lifeMap] = await Promise.all([
-            supabaseRequest(env, `ktn_students?class_code=eq.${encodeURIComponent(classId)}&select=*`),
-            !isSupabaseTableUnavailable(env, 'ktn_class_enrollments')
-              ? supabaseRequest(
-                  env,
-                  `ktn_class_enrollments?class_code=eq.${encodeURIComponent(classId)}&status=eq.active&select=student_email,student_code,class_code`
-                ).catch(() => ({ ok: false, data: [] }))
-              : Promise.resolve({ ok: true, data: [] }),
+          // Lấy danh sách học viên đang gắn với lớp (cả lớp chính lẫn đa lớp) để tự động gỡ an toàn
+          let [stuRes, lifeMap] = await Promise.all([
+            fetchAllKtnStudents(env, 'code,email,name,class_code,enrolled_classes,aliases,has_live_class,account_status'),
             loadAllStudentLifecycleStates(env).catch(() => new Map())
           ]);
+          if ((!stuRes || !stuRes.ok) && stuRes?.status === 400) {
+            stuRes = await fetchAllKtnStudents(env, 'code,email,name,class_code,aliases,has_live_class,account_status');
+          }
           if (!stuRes || !stuRes.ok) {
             return jsonResponse({
               ok: false,
@@ -25604,53 +26745,21 @@ export default {
               message: 'Không thể kiểm tra danh sách học viên của lớp trước khi xóa. Vui lòng thử lại.'
             }, 502);
           }
-          const candidateStudentsMap = new Map();
-          for (const s of (Array.isArray(stuRes.data) ? stuRes.data : [])) {
-            const em = normalizeEmail(s?.email || '');
-            if (em) candidateStudentsMap.set(em, s);
-          }
-          const enrollEmailsToCheck = Array.from(
-            new Set(
-              (enrollRes?.ok && Array.isArray(enrollRes.data) ? enrollRes.data : [])
-                .map((e) => normalizeEmail(e?.student_email || ''))
-                .filter((em) => em && !candidateStudentsMap.has(em))
-            )
-          );
-          if (enrollEmailsToCheck.length > 0) {
-            const extraStuRes = await supabaseRequest(
-              env,
-              `ktn_students?email=in.(${enrollEmailsToCheck.map((e) => encodeURIComponent(e)).join(',')})&select=*`
-            ).catch(() => ({ ok: false, data: [] }));
-            if (extraStuRes?.ok && Array.isArray(extraStuRes.data)) {
-              for (const s of extraStuRes.data) {
-                const em = normalizeEmail(s?.email || '');
-                if (em && !candidateStudentsMap.has(em)) candidateStudentsMap.set(em, s);
-              }
-            }
-          }
-          const activeStudents = Array.from(candidateStudentsMap.values()).filter((s) => {
+
+          const allStudentRows = Array.isArray(stuRes.data) ? stuRes.data : [];
+          const affectedStudents = allStudentRows.filter((s) => {
+            const primaryCls = String(s?.class_code || '').trim().toUpperCase();
+            if (primaryCls === classId) return true;
+            return extractStudentEnrolledClasses(s).includes(classId);
+          });
+          const activeUnassignedStudents = affectedStudents.filter((s) => {
             const em = normalizeEmail(s?.email || '');
             const lifeStatus = em ? lifeMap.get(em)?.status : null;
             const st = String(lifeStatus || s?.account_status || s?.status || 'active').toLowerCase();
             return st !== 'deleted' && st !== 'archived' && st !== 'suspended' && st !== 'dropped' && st !== 'locked';
           });
 
-          if (activeStudents.length > 0) {
-            return jsonResponse({
-              ok: false,
-              error: 'CLASS_HAS_ACTIVE_STUDENTS',
-              classCode: classId,
-              studentCount: activeStudents.length,
-              activeStudentCount: activeStudents.length,
-              students: activeStudents.slice(0, 20).map((s) => ({
-                code: s.code || '',
-                email: normalizeEmail(s.email || ''),
-                name: s.name || s.email || ''
-              })),
-              message: `Lớp ${classId} hiện còn ${activeStudents.length} học viên đang theo học. Vui lòng chuyển học viên sang lớp khác trước khi xóa/lưu trữ lớp.`
-            }, 409);
-          }
-
+          const wasAlreadyArchived = clsRow.active === false;
           const nowIso = new Date().toISOString();
           const delClsRes = await supabaseRequest(env, `ktn_classes?id=eq.${encodeURIComponent(classId)}`, {
             method: 'PATCH',
@@ -25671,6 +26780,147 @@ export default {
             }, 502);
           }
           invalidateActiveClassesCache();
+          invalidateTeacherAndRosterCaches();
+
+          // Tự động gỡ toàn bộ học viên khỏi lớp bị xóa (giữ nguyên các lớp khác nếu học đa lớp và giữ nguyên khóa video)
+          const hasEnrollmentsTable = !isSupabaseTableUnavailable(env, 'ktn_class_enrollments');
+          for (const s of affectedStudents) {
+            const stuEmail = normalizeEmail(s?.email || '');
+            const stuCode = String(s?.code || '').trim();
+            const stuFilter = stuCode
+              ? `code=eq.${encodeURIComponent(stuCode)}`
+              : stuEmail
+                ? `email=eq.${encodeURIComponent(stuEmail)}`
+                : '';
+            if (!stuFilter) continue;
+
+            const currentPrimary = String(s?.class_code || '').trim().toUpperCase();
+            const remainingClasses = extractStudentEnrolledClasses(s).filter((c) => c && c !== classId);
+            const nextPrimaryClass = currentPrimary && currentPrimary !== classId
+              ? currentPrimary
+              : (remainingClasses[0] || null);
+            const rawAliases = Array.isArray(s?.aliases) ? s.aliases : [];
+            const nextAliases = rawAliases.filter(
+              (a) => !(typeof a === 'string' && a.trim().toUpperCase() === `__CLASS:${classId}`)
+            );
+            const nextHasLiveClass = remainingClasses.length > 0;
+
+            let patchStu = await supabaseRequest(env, `ktn_students?${stuFilter}`, {
+              method: 'PATCH',
+              prefer: 'return=minimal',
+              body: {
+                class_code: nextPrimaryClass,
+                enrolled_classes: remainingClasses,
+                aliases: nextAliases,
+                has_live_class: nextHasLiveClass,
+                updated_at: nowIso
+              }
+            }).catch(() => ({ ok: false }));
+            if ((!patchStu || !patchStu.ok) && patchStu?.status === 400) {
+              await supabaseRequest(env, `ktn_students?${stuFilter}`, {
+                method: 'PATCH',
+                prefer: 'return=minimal',
+                body: {
+                  class_code: nextPrimaryClass,
+                  aliases: nextAliases,
+                  has_live_class: nextHasLiveClass,
+                  updated_at: nowIso
+                }
+              }).catch(() => null);
+            }
+
+            if (currentPrimary === classId && nextPrimaryClass && stuCode && hasEnrollmentsTable) {
+              await supabaseRequest(
+                env,
+                `ktn_class_enrollments?student_code=eq.${encodeURIComponent(stuCode)}&class_code=eq.${encodeURIComponent(nextPrimaryClass)}&status=eq.active`,
+                {
+                  method: 'PATCH',
+                  prefer: 'return=minimal',
+                  body: {
+                    is_primary: true,
+                    updated_by: session.email,
+                    updated_at: nowIso
+                  }
+                }
+              ).catch(() => null);
+            }
+
+            if (stuEmail && !isSupabaseTableUnavailable(env, 'ktn_arena_profiles')) {
+              await supabaseRequest(
+                env,
+                `ktn_arena_profiles?student_email=eq.${encodeURIComponent(stuEmail)}&class_code=eq.${encodeURIComponent(classId)}`,
+                {
+                  method: 'PATCH',
+                  prefer: 'return=minimal',
+                  body: { class_code: nextPrimaryClass || '', updated_at: nowIso }
+                }
+              ).catch(() => null);
+            }
+          }
+
+          // Tự động hủy toàn bộ đề xuất học phí đang chờ duyệt thuộc lớp bị xóa
+          let cancelledProposalCount = 0;
+          const approvalQueueRes = await supabaseRequest(
+            env,
+            'ktn_dlp_alerts?room_id=eq.APPROVAL_QUEUE&order=created_at.desc&limit=500'
+          ).catch(() => ({ ok: false, data: [] }));
+          if (approvalQueueRes?.ok && Array.isArray(approvalQueueRes.data)) {
+            for (const row of approvalQueueRes.data) {
+              const rowId = String(row?.id || '');
+              let proposal = {};
+              try {
+                proposal = JSON.parse(row?.blocked_content || '{}');
+              } catch {
+                proposal = {};
+              }
+              const matchesClass =
+                rowId.toUpperCase().startsWith(`TPROP_${classId}_`) ||
+                (proposal?.type === 'tuition_proposal' && String(proposal?.classCode || '').trim().toUpperCase() === classId);
+              if (!matchesClass) continue;
+
+              const isPending = proposal?.status === 'pending' || (!proposal?.status && row?.resolved !== true);
+              if (!isPending) continue;
+
+              const updatedProposal = {
+                ...proposal,
+                status: 'cancelled',
+                cancelledAt: nowIso,
+                cancelledBy: session.email,
+                reviewedAt: nowIso,
+                reviewedBy: session.email,
+                reviewNote: `Tự động hủy do lớp ${classId} đã bị xóa.`
+              };
+
+              const saveCancelRes = await supabaseRequest(env, 'ktn_dlp_alerts?on_conflict=id', {
+                method: 'POST',
+                prefer: 'resolution=merge-duplicates,return=minimal',
+                body: {
+                  id: rowId,
+                  room_id: 'APPROVAL_QUEUE',
+                  sender_email: proposal?.proposedByEmail || row?.sender_email || session.email,
+                  sender_name: proposal?.proposedByName || row?.sender_name || 'Ban Quản Lý',
+                  sender_role: row?.sender_role || 'admin',
+                  blocked_content: JSON.stringify(updatedProposal),
+                  reason: 'TUITION_PROPOSAL_CANCELLED',
+                  resolved: true,
+                  created_at: row?.created_at || nowIso
+                }
+              }).catch(() => ({ ok: false }));
+
+              if (!saveCancelRes?.ok) {
+                await supabaseRequest(env, `ktn_dlp_alerts?id=eq.${encodeURIComponent(rowId)}`, {
+                  method: 'PATCH',
+                  prefer: 'return=minimal',
+                  body: {
+                    blocked_content: JSON.stringify(updatedProposal),
+                    reason: 'TUITION_PROPOSAL_CANCELLED',
+                    resolved: true
+                  }
+                }).catch(() => null);
+              }
+              cancelledProposalCount += 1;
+            }
+          }
 
           // Tạm dừng cấu hình lịch học (SCHED_CFG_<classId>) để chặn hoàn toàn nhắc lịch về sau (N30)
           const schedAlertId = `SCHED_CFG_${classId}`;
@@ -25730,11 +26980,12 @@ export default {
                     body: { assigned_classes: nextAssigned }
                   });
                 }
+                invalidateTeacherAndRosterCaches(tRow.email || '');
               }
             }
           }
 
-          // Gỡ class_code còn sót trên push subscriptions, enrollments và các học viên đã nghỉ/lưu trữ (nếu có) nhưng giữ nguyên lịch sử tin nhắn, bài tập, điểm danh (N33)
+          // Đóng enrollments, tạm dừng lịch học, dọn push subscriptions và dedup tạo lớp; giữ nguyên lịch sử tin nhắn, bài tập, điểm danh & thu phí (N33)
           await Promise.all([
             !isSupabaseTableUnavailable(env, 'ktn_class_schedules')
               ? supabaseRequest(env, `ktn_class_schedules?class_code=eq.${encodeURIComponent(classId)}`, {
@@ -25743,7 +26994,7 @@ export default {
                   body: { status: 'paused', updated_by: session.email, updated_at: nowIso }
                 }).catch(() => null)
               : Promise.resolve(null),
-            !isSupabaseTableUnavailable(env, 'ktn_class_enrollments')
+            hasEnrollmentsTable
               ? supabaseRequest(env, `ktn_class_enrollments?class_code=eq.${encodeURIComponent(classId)}&status=eq.active`, {
                   method: 'PATCH',
                   prefer: 'return=minimal',
@@ -25755,11 +27006,13 @@ export default {
               prefer: 'return=minimal',
               body: { class_code: null, updated_at: nowIso }
             }).catch(() => null),
-            supabaseRequest(env, `ktn_students?class_code=eq.${encodeURIComponent(classId)}`, {
-              method: 'PATCH',
-              prefer: 'return=minimal',
-              body: { class_code: null, has_live_class: false, updated_at: nowIso }
-            }).catch(() => null),
+            !isSupabaseTableUnavailable(env, 'ktn_arena_profiles')
+              ? supabaseRequest(env, `ktn_arena_profiles?class_code=eq.${encodeURIComponent(classId)}`, {
+                  method: 'PATCH',
+                  prefer: 'return=minimal',
+                  body: { class_code: '', updated_at: nowIso }
+                }).catch(() => null)
+              : Promise.resolve(null),
             supabaseRequest(
               env,
               `ktn_dlp_alerts?room_id=eq.CLASS_CREATE_IDEMPOTENCY&id=eq.${encodeURIComponent(`CLS_CREATE_REQ_${classId}`)}`,
@@ -25777,6 +27030,40 @@ export default {
             ).catch(() => null)
           ]);
 
+          if (!wasAlreadyArchived || activeUnassignedStudents.length > 0 || cancelledProposalCount > 0) {
+            await recordAdminAuditLog(env, {
+              actorEmail: session.email,
+              actorName: session.name || session.email,
+              actorRole: 'admin',
+              actorTier: isOpsManagerSession(session) ? 'ops' : 'senior',
+              action: 'class_deleted',
+              targetType: 'class',
+              targetId: classId,
+              reason:
+                String(body.reason || '').trim() ||
+                `Xóa / lưu trữ lớp ${classId}${
+                  activeUnassignedStudents.length > 0 ? ` · đã gỡ ${activeUnassignedStudents.length} học viên` : ''
+                }${cancelledProposalCount > 0 ? ` · hủy ${cancelledProposalCount} đề xuất học phí` : ''}`,
+              metadata: {
+                classCode: classId,
+                className: clsRow.name || classId,
+                previousTeacherEmail: clsRow.teacher_email || null,
+                unassignedStudentCount: activeUnassignedStudents.length,
+                unassignedStudents: activeUnassignedStudents.slice(0, 50).map((s) => normalizeEmail(s.email || '')).filter(Boolean),
+                cancelledProposalCount
+              }
+            }).catch(() => null);
+          }
+
+          const summaryParts = [];
+          if (activeUnassignedStudents.length > 0) {
+            summaryParts.push(`đã tự động gỡ ${activeUnassignedStudents.length} học viên khỏi lớp`);
+          }
+          if (cancelledProposalCount > 0) {
+            summaryParts.push(`đã hủy ${cancelledProposalCount} đề xuất học phí chờ duyệt`);
+          }
+          const detailSuffix = summaryParts.length > 0 ? ` (${summaryParts.join(', ')})` : '';
+
           return jsonResponse({
             ok: true,
             softDeleted: true,
@@ -25784,8 +27071,10 @@ export default {
             deletedClassId: classId,
             classCode: classId,
             roomId: `class:${classId}`,
+            unassignedStudentCount: activeUnassignedStudents.length,
+            cancelledProposalCount,
             historyPreserved: true,
-            message: `Đã lưu trữ và đóng lớp ${classId} an toàn. Lịch sử tin nhắn, bài tập và điểm danh được bảo toàn.`
+            message: `Đã xóa và lưu trữ lớp ${classId} an toàn${detailSuffix}. Lịch sử tin nhắn, bài tập và điểm danh vẫn được bảo toàn.`
           });
         });
       }
@@ -25926,6 +27215,7 @@ export default {
           }, 403);
         }
 
+        let effectiveSaveBody = body;
         if (session.role === 'teacher') {
           const assignedClasses = await getTeacherAssignedClassCodes(env, session.email);
           if (!existingCls || !assignedClasses.includes(classCode)) {
@@ -25944,6 +27234,35 @@ export default {
               message: 'Giáo viên không được tự ý thay đổi giáo viên phụ trách lớp.'
             }, 403);
           }
+          const prevTeacherSchedMap = await loadAllClassScheduleConfigs(env, [classCode]);
+          const prevTeacherCfg = prevTeacherSchedMap.get(classCode) || null;
+          effectiveSaveBody = {
+            classCode,
+            daysOfWeek: Array.isArray(prevTeacherCfg?.daysOfWeek) ? prevTeacherCfg.daysOfWeek : [],
+            startTime: prevTeacherCfg?.startTime || '',
+            endTime: prevTeacherCfg?.endTime || '',
+            scheduleSlots: prevTeacherCfg?.scheduleSlots ?? [],
+            timezone: prevTeacherCfg?.timezone || 'Asia/Ho_Chi_Minh',
+            effectiveFrom: prevTeacherCfg?.effectiveFrom || undefined,
+            effectiveUntil: prevTeacherCfg?.effectiveUntil ?? null,
+            mode: prevTeacherCfg?.scheduleMode || prevTeacherCfg?.mode || 'weekly',
+            scheduleMode: prevTeacherCfg?.scheduleMode || prevTeacherCfg?.mode || 'weekly',
+            meetingUrl: prevTeacherCfg?.meetingUrl || '',
+            sessionMeetingUrls: prevTeacherCfg?.sessionMeetingUrls,
+            lastMeetingUrl: prevTeacherCfg?.lastMeetingUrl,
+            lastMeetingUrlAt: prevTeacherCfg?.lastMeetingUrlAt,
+            status: prevTeacherCfg?.status || 'unconfirmed',
+            customSessions: Array.isArray(body.customSessions)
+              ? body.customSessions
+              : (Array.isArray(prevTeacherCfg?.customSessions) ? prevTeacherCfg.customSessions : []),
+            exceptions: Array.isArray(body.exceptions)
+              ? body.exceptions
+              : (Array.isArray(prevTeacherCfg?.exceptions) ? prevTeacherCfg.exceptions : []),
+            notifyMembers: body.notifyMembers,
+            postToClassChat: body.postToClassChat,
+            clientRequestId: body.clientRequestId,
+            eventId: body.eventId
+          };
         } else if (!existingCls && session.role === 'admin') {
           // Admin có thể vừa tạo lớp mới vừa cài lịch
           await supabaseRequest(env, 'ktn_classes', {
@@ -25971,7 +27290,7 @@ export default {
             return false;
           }
         };
-        if (body.meetingUrl !== undefined || body.meeting_url !== undefined) {
+        if (session.role !== 'teacher' && (body.meetingUrl !== undefined || body.meeting_url !== undefined)) {
           const rawMeetIn = String(body.meetingUrl ?? body.meeting_url ?? '').trim();
           if (rawMeetIn && !isZaloHostInput(rawMeetIn)) {
             const checkMainUrl = validateMeetingUrlInput(rawMeetIn);
@@ -25980,7 +27299,7 @@ export default {
             }
           }
         }
-        if (body.sessionMeetingUrls && typeof body.sessionMeetingUrls === 'object' && !Array.isArray(body.sessionMeetingUrls)) {
+        if (session.role !== 'teacher' && body.sessionMeetingUrls && typeof body.sessionMeetingUrls === 'object' && !Array.isArray(body.sessionMeetingUrls)) {
           for (const rawSessUrl of Object.values(body.sessionMeetingUrls)) {
             const sUrl = String(rawSessUrl || '').trim();
             if (!sUrl || sUrl === MEETING_URL_NONE_SENTINEL || isZaloHostInput(sUrl)) continue;
@@ -25991,7 +27310,7 @@ export default {
           }
         }
 
-        const saveResult = await saveClassScheduleConfig(env, session, classCode, body);
+        const saveResult = await saveClassScheduleConfig(env, session, classCode, effectiveSaveBody);
         if (!saveResult.ok) {
           return jsonResponse({
             ok: false,
@@ -26013,6 +27332,19 @@ export default {
           .slice()
           .reverse()
           .find((ex) => ['cancelled', 'postponed', 'holiday'].includes(String(ex?.status || '').toLowerCase())) || null;
+        const latestChangedRescheduleEx = changedOrAddedExceptions
+          .slice()
+          .reverse()
+          .find((ex) => String(ex?.status || '').toLowerCase() === 'rescheduled') || null;
+        const makeCustomSig = (cs) =>
+          `${String(cs?.date || '').trim()}|${String(cs?.startTime || '').trim()}|${String(cs?.endTime || '').trim()}`;
+        const prevCustomSigs = new Set(
+          (Array.isArray(prevCfg.customSessions) ? prevCfg.customSessions : []).map(makeCustomSig)
+        );
+        const latestAddedCustomSession = (Array.isArray(cfg.customSessions) ? cfg.customSessions : [])
+          .filter((cs) => !prevCustomSigs.has(makeCustomSig(cs)))
+          .slice()
+          .pop() || null;
         const isCancelOrPostpone = Boolean(latestChangedCancelEx);
         const latestEx = latestChangedCancelEx;
 
@@ -26030,7 +27362,11 @@ export default {
           ).trim();
           const evtTitle = isCancelOrPostpone
             ? `${String(latestEx.status || '').toLowerCase() === 'holiday' ? 'Nghỉ lễ' : 'Hoãn buổi học'} · ${classCode}`
-            : `Lịch mới · ${classCode}`;
+            : latestChangedRescheduleEx
+              ? `Đổi buổi học · ${classCode}`
+              : latestAddedCustomSession
+                ? `Thêm buổi học · ${classCode}`
+                : `Lịch mới · ${classCode}`;
           const evtBody = isCancelOrPostpone
             ? (() => {
                 const makeupDt = latestEx.makeupDate || latestEx.newDate || '';
@@ -26041,7 +27377,21 @@ export default {
                 const notePart = latestEx.note ? ` — ${smartTruncate(latestEx.note, 45)}` : '';
                 return `Buổi ${formatVnDateShort(latestEx.date)}${makeupPart}${notePart}`;
               })()
-            : smartTruncate(saveResult.officialScheduleText || '', 85);
+            : latestChangedRescheduleEx
+              ? (() => {
+                  const rx = latestChangedRescheduleEx;
+                  const targetDt = rx.newDate || rx.date;
+                  const timePart = rx.startTime ? ` (${rx.startTime}${rx.endTime ? '–' + rx.endTime : ''})` : '';
+                  const notePart = rx.note ? ` — ${smartTruncate(rx.note, 40)}` : '';
+                  return `Buổi ${formatVnDateShort(rx.date)} → ${formatVnDateShort(targetDt)}${timePart}${notePart}`;
+                })()
+              : latestAddedCustomSession
+                ? (() => {
+                    const cs = latestAddedCustomSession;
+                    const notePart = cs.title ? ` — ${smartTruncate(cs.title, 40)}` : '';
+                    return `Buổi bổ sung ${formatVnDateShort(cs.date)} (${cs.startTime}–${cs.endTime})${notePart}`;
+                  })()
+                : smartTruncate(saveResult.officialScheduleText || '', 85);
 
           if (isCancelOrPostpone && body.postToClassChat !== false) {
             const makeupDt = latestEx.makeupDate || latestEx.newDate || '';
@@ -28071,6 +29421,55 @@ export default {
               }
             }).catch(() => null);
             crmSynced = true;
+
+            const pushLeadWork = (async () => {
+              try {
+                const [advRes, opsList] = await Promise.all([
+                  supabaseRequest(env, 'ktn_advisors?active=eq.true&select=email').catch(() => ({ ok: false, data: [] })),
+                  listOpsManagers(env).catch(() => [])
+                ]);
+                const targetSet = new Set(getAcademicSupportAdminEmails(env));
+                for (const a of Array.isArray(advRes?.data) ? advRes.data : []) {
+                  const em = normalizeEmail(a?.email || '');
+                  if (em) targetSet.add(em);
+                }
+                for (const m of Array.isArray(opsList) ? opsList : []) {
+                  if (m && m.active !== false && m.email) {
+                    const em = normalizeEmail(m.email);
+                    if (em) targetSet.add(em);
+                  }
+                }
+                const recipients = Array.from(targetSet);
+                if (recipients.length > 0) {
+                  const actionUrl = `/custom-page/so-lien-lac-test#/admin/consultations?thread=${encodeURIComponent(convId)}`;
+                  await dispatchWebPushForQuery(
+                    env,
+                    '',
+                    {
+                      title: leadSource === 'k12-giasu'
+                        ? `📚 Khách đăng ký Gia sư K12 — ${nameTrim}`
+                        : `📝 Khách đăng ký tư vấn — ${nameTrim}`,
+                      body: `${phoneTrim} · ${courseLabel}`,
+                      action_url: actionUrl,
+                      url: actionUrl,
+                      eventType: 'consultation_lead',
+                      type: 'consultation_lead',
+                      consultationId: convId
+                    },
+                    {
+                      eventId: `lead-${convId}-${Date.now()}`,
+                      eventType: 'consultation_lead',
+                      recipientEmails: recipients
+                    }
+                  );
+                }
+              } catch {}
+            })();
+            if (ctx && typeof ctx.waitUntil === 'function') {
+              ctx.waitUntil(pushLeadWork);
+            } else {
+              await pushLeadWork;
+            }
           }
         } catch {}
       }
@@ -28131,15 +29530,40 @@ export default {
         const enrolledList = Array.isArray(stuProfile?.online_courses)
           ? stuProfile.online_courses
           : (Array.isArray(session.onlineCourses) ? session.onlineCourses : []);
-        const enrolledIds = new Set(
-          enrolledList.map(c => String(c?.id || c?._id || c || '').trim().toLowerCase()).filter(Boolean)
-        );
-        if (enrolledIds.has(coursePricing.courseId.toLowerCase())) {
-          return jsonResponse({
-            ok: false,
-            error: 'COURSE_ALREADY_OWNED',
-            message: 'Em đã được mở khóa học này trong tài khoản rồi.'
-          }, 409);
+        const matchedCourseEntry = enrolledList.find((c) => {
+          const cid = String(c?.id || c?._id || c || '').trim().toLowerCase();
+          return cid === coursePricing.courseId.toLowerCase();
+        });
+        let isRenewalOrder = false;
+        if (matchedCourseEntry) {
+          const entryLimit =
+            typeof matchedCourseEntry === 'object'
+              ? (matchedCourseEntry.expiresAt ||
+                matchedCourseEntry.limitTime ||
+                matchedCourseEntry.expires_at ||
+                matchedCourseEntry.expiredAt ||
+                null)
+              : null;
+          const entryExpiresIso = entryLimit ? toIzTeachExpiresAtIso(entryLimit) : null;
+          const entryExpiresMs = entryExpiresIso ? Date.parse(entryExpiresIso) : NaN;
+          const entryExpired =
+            typeof matchedCourseEntry === 'object' &&
+            (Boolean(matchedCourseEntry.isExpired) ||
+              isCourseLimitTimeExpired(entryLimit, matchedCourseEntry.isExpired, Date.now()));
+          const isExpiringWithin7Days =
+            Number.isFinite(entryExpiresMs) && entryExpiresMs - Date.now() <= 7 * 24 * 60 * 60 * 1000;
+          const requestedRenewal = Boolean(body.isRenewal || body.is_renewal);
+          const canRenew =
+            !coursePricing.isBundle &&
+            (entryExpired || isExpiringWithin7Days || (requestedRenewal && Number.isFinite(entryExpiresMs)));
+          if (!canRenew) {
+            return jsonResponse({
+              ok: false,
+              error: 'COURSE_ALREADY_OWNED',
+              message: 'Em đã được mở khóa học này trong tài khoản rồi.'
+            }, 409);
+          }
+          isRenewalOrder = true;
         }
 
         const rawContactPhone = String(body.phone || body.parentPhone || stuProfile?.phone || session.phone || '').trim().replace(/[\s.-]/g, '');
@@ -28207,6 +29631,7 @@ export default {
           account_created: false,
           credential_handed_off: false,
           update_profile_phone: updateProfilePhone,
+          ...(isRenewalOrder ? { is_renewal: true } : {}),
           ...(requestedDurationPreset ? { duration_preset: requestedDurationPreset } : {}),
           v2_managed: true
         };
@@ -30700,306 +32125,18 @@ export default {
     // GET /api/ktn/attendance | POST /api/ktn/attendance
     // ------------------------------------------------------------------------
     if (path === '/api/ktn/attendance') {
-      const session = await extractSessionFromRequest(request, env);
-      if (!session) {
-        return jsonResponse({ ok: false, message: 'Vui lòng đăng nhập.' }, 401);
-      }
-
-      const buildAttendanceSummary = (list) => {
-        const present = list.filter(r => r.status === 'present').length;
-        const late = list.filter(r => r.status === 'late').length;
-        const absentExcused = list.filter(r => r.status === 'excused' || r.status === 'absent_excused').length;
-        const absentUnexcused = list.filter(r => r.status === 'absent' || r.status === 'absent_unexcused').length;
-        return {
-          present,
-          late,
-          absent: absentUnexcused,
-          excused: absentExcused,
-          absentExcused,
-          absentUnexcused,
-          total: list.length
-        };
-      };
-
-      if (request.method === 'GET') {
-        const reqClass = String(url.searchParams.get('classCode') || '').trim().toUpperCase();
-        const reqSessionNum = url.searchParams.get('sessionNum') ? Number(url.searchParams.get('sessionNum')) : null;
-        const reqStudentEmail = normalizeEmail(url.searchParams.get('studentEmail') || '');
-
-        let query = 'ktn_attendance?select=*&order=date.desc&limit=500';
-        if (session.role === 'student') {
-          const lifeCheck = await checkStudentLifecycleAccess(env, session.email);
-          if (lifeCheck.blockedResponse) return lifeCheck.blockedResponse;
-          query = `ktn_attendance?student_email=eq.${encodeURIComponent(session.email)}&order=date.desc&limit=200`;
-        } else if (session.role === 'teacher') {
-          const assignedClasses = await getTeacherAssignedClassCodes(env, session.email);
-          if (reqClass) {
-            if (!assignedClasses.includes(reqClass)) {
-              return jsonResponse({
-                ok: false,
-                message: `Cô không phụ trách lớp ${reqClass} nên không có quyền xem điểm danh của lớp này.`
-              }, 403);
-            }
-            query = `ktn_attendance?class_code=eq.${encodeURIComponent(reqClass)}&order=date.desc&limit=500`;
-          } else {
-            if (assignedClasses.length === 0) {
-              return jsonResponse({
-                ok: true,
-                classCode: reqClass || '',
-                sessionNum: reqSessionNum,
-                records: [],
-                attendance: [],
-                summary: buildAttendanceSummary([])
-              });
-            }
-            query = `ktn_attendance?class_code=in.(${assignedClasses.map(c => encodeURIComponent(c)).join(',')})&order=date.desc&limit=500`;
-          }
-        } else if (reqClass) {
-          query = `ktn_attendance?class_code=eq.${encodeURIComponent(reqClass)}&order=date.desc&limit=500`;
-        }
-
-        let sbRes = await supabaseRequest(env, query);
-        if ((!sbRes || !sbRes.ok) && sbRes?.status === 400 && query.includes('order=date.desc')) {
-          sbRes = await supabaseRequest(env, query.replace('order=date.desc', 'order=recorded_at.desc'));
-        }
-        if (!sbRes || !sbRes.ok) {
-          return jsonResponse({
-            ok: false,
-            retryable: true,
-            message: 'Chưa tải được dữ liệu điểm danh lúc này. Vui lòng thử lại.'
-          }, sbRes?.status || 503);
-        }
-
-        let records = (Array.isArray(sbRes.data) ? sbRes.data : []).map(r => ({
-          ...r,
-          session_num: r.session_num ?? r.lesson_num ?? 1,
-          lesson_num: r.lesson_num ?? r.session_num ?? 1,
-          date: r.date || (r.recorded_at ? String(r.recorded_at).slice(0, 10) : ''),
-          note: r.note ?? r.teacher_note ?? ''
-        }));
-        if (reqSessionNum !== null && Number.isFinite(reqSessionNum)) {
-          records = records.filter(r => Number(r.session_num || 1) === reqSessionNum);
-        }
-        if (reqStudentEmail && session.role !== 'student') {
-          records = records.filter(r => normalizeEmail(r.student_email) === reqStudentEmail);
-        }
-
-        const summary = buildAttendanceSummary(records);
-
-        return jsonResponse({
-          ok: true,
-          classCode: reqClass || '',
-          sessionNum: reqSessionNum,
-          records,
-          attendance: records,
-          summary
-        });
-      }
-
-      if (request.method === 'POST') {
-        if (session.role !== 'teacher' && session.role !== 'admin') {
-          return jsonResponse({ ok: false, message: 'Chỉ Giáo viên hoặc Quản lý mới được phép điểm danh lớp học.' }, 403);
-        }
-        const body = await request.json().catch(() => ({}));
-        const classCode = String(body.classCode || '').trim().toUpperCase();
-        if (!classCode) {
-          return jsonResponse({ ok: false, message: 'Vui lòng chọn mã lớp học cần điểm danh.' }, 400);
-        }
-
-        if (session.role === 'teacher') {
-          const assignedClasses = await getTeacherAssignedClassCodes(env, session.email);
-          if (!assignedClasses.includes(classCode)) {
-            return jsonResponse({
-              ok: false,
-              message: `Cô không phụ trách lớp ${classCode} nên không có quyền điểm danh lớp này.`
-            }, 403);
-          }
-        }
-
-        const sessionNum = Math.max(1, Number(body.sessionNum || 1));
-        const attDate = String(body.date || body.sessionDate || getVnDateTimeParts(Date.now()).dateStr).trim();
-        const rawEntries = Array.isArray(body.records)
-          ? body.records
-          : (body.studentEmail ? [body] : []);
-
-        if (rawEntries.length === 0) {
-          return jsonResponse({ ok: false, message: 'Danh sách điểm danh trống.' }, 400);
-        }
-
-        const VALID_ATT_STATUS = new Set([
-          'present',
-          'absent',
-          'late',
-          'excused',
-          'absent_excused',
-          'absent_unexcused'
-        ]);
-        const nowAttIso = new Date().toISOString();
-        const preparedEntries = [];
-        for (const entry of rawEntries) {
-          const stuEmail = normalizeEmail(entry.studentEmail || entry.student_email || '');
-          if (!stuEmail) continue;
-          const stuName = String(entry.studentName || entry.student_name || stuEmail.split('@')[0]).trim();
-          const rawStatus = String(entry.status || '').trim().toLowerCase();
-          const status = VALID_ATT_STATUS.has(rawStatus) ? rawStatus : 'present';
-          const note = String(entry.note || '').trim();
-          const rawClientAttId = String(entry.id || '').trim();
-          const attId =
-            session.role === 'admin' && rawClientAttId.startsWith(`ATT-${classCode}-`)
-              ? rawClientAttId
-              : `ATT-${classCode}-S${sessionNum}-${stuEmail}`;
-          const baseAttRow = {
-            id: attId,
-            class_code: classCode,
-            student_email: stuEmail,
-            date: attDate,
-            status,
-            note,
-            recorded_by: session.email
-          };
-          const extAttRow = {
-            ...baseAttRow,
-            student_name: stuName,
-            session_num: sessionNum,
-            lesson_num: sessionNum,
-            updated_by: session.email,
-            updated_at: nowAttIso
-          };
-          const v2AttRow = {
-            class_code: classCode,
-            student_code: String(entry.studentCode || entry.student_code || stuEmail).trim(),
-            student_email: stuEmail,
-            lesson_num: sessionNum,
-            status: status === 'absent_excused' ? 'excused' : (status === 'absent_unexcused' ? 'absent' : status),
-            teacher_note: note,
-            recorded_by: session.email,
-            recorded_at: nowAttIso
-          };
-          preparedEntries.push({ stuEmail, stuName, status, note, baseAttRow, extAttRow, v2AttRow });
-        }
-
-        const savedRecords = [];
-        if (preparedEntries.length > 0) {
-          let batchRes = await supabaseRequest(env, 'ktn_attendance', {
-            method: 'POST',
-            prefer: 'resolution=merge-duplicates,return=representation',
-            body: preparedEntries.map((p) => p.extAttRow)
-          });
-          if ((!batchRes || !batchRes.ok) && batchRes?.status === 400) {
-            batchRes = await supabaseRequest(env, 'ktn_attendance', {
-              method: 'POST',
-              prefer: 'resolution=merge-duplicates,return=representation',
-              body: preparedEntries.map((p) => p.baseAttRow)
-            });
-          }
-          if (batchRes && batchRes.ok && Array.isArray(batchRes.data) && batchRes.data.length === preparedEntries.length) {
-            for (let idx = 0; idx < batchRes.data.length; idx++) {
-              const savedRow = batchRes.data[idx];
-              const meta = preparedEntries[idx];
-              savedRecords.push({
-                ...savedRow,
-                student_name: savedRow.student_name || meta?.stuName || '',
-                session_num: savedRow.session_num ?? savedRow.lesson_num ?? sessionNum,
-                lesson_num: savedRow.lesson_num ?? savedRow.session_num ?? sessionNum,
-                date: savedRow.date || attDate,
-                note: savedRow.note ?? savedRow.teacher_note ?? meta?.note ?? ''
-              });
-            }
-          } else {
-            for (const item of preparedEntries) {
-              let wRes = await supabaseRequest(env, 'ktn_attendance', {
-                method: 'POST',
-                prefer: 'resolution=merge-duplicates,return=representation',
-                body: item.extAttRow
-              });
-              if ((!wRes || !wRes.ok) && wRes?.status === 400) {
-                wRes = await supabaseRequest(env, 'ktn_attendance', {
-                  method: 'POST',
-                  prefer: 'resolution=merge-duplicates,return=representation',
-                  body: item.baseAttRow
-                });
-              }
-              if ((!wRes || !wRes.ok) && wRes?.status === 400) {
-                wRes = await supabaseRequest(env, 'ktn_attendance?on_conflict=class_code,student_code,lesson_num', {
-                  method: 'POST',
-                  prefer: 'resolution=merge-duplicates,return=representation',
-                  body: item.v2AttRow
-                });
-              }
-              if (!wRes || !wRes.ok || !Array.isArray(wRes.data) || wRes.data.length === 0) {
-                return jsonResponse({
-                  ok: false,
-                  retryable: true,
-                  error: 'SUPABASE_ATTENDANCE_SAVE_FAILED',
-                  message: 'Chưa lưu được dữ liệu điểm danh lúc này. Vui lòng thử lại.'
-                }, 502);
-              }
-              const savedRow = wRes.data[0];
-              savedRecords.push({
-                ...savedRow,
-                student_name: savedRow.student_name || item.stuName,
-                session_num: savedRow.session_num ?? savedRow.lesson_num ?? sessionNum,
-                lesson_num: savedRow.lesson_num ?? savedRow.session_num ?? sessionNum,
-                date: savedRow.date || attDate,
-                note: savedRow.note ?? savedRow.teacher_note ?? item.note
-              });
-            }
-          }
-        }
-
-        // Chỉ bắn Push + in-app cho học viên khi bị đánh Vắng (absent / absent_unexcused) hoặc Muộn (late); tuyệt đối KHÔNG bắn cho Có mặt / Có phép
-        const alertDispatches = [];
-        if (body.notifyStudents !== false) {
-          const alertTargets = savedRecords.filter((rec) => {
-            const st = String(rec?.status || '').trim().toLowerCase();
-            return st === 'absent' || st === 'absent_unexcused' || st === 'late';
-          });
-          if (alertTargets.length > 0) {
-            const alertPromises = alertTargets.map((rec) => {
-              const stuEm = normalizeEmail(rec.student_email || '');
-              const stuNm = String(rec.student_name || stuEm.split('@')[0] || 'Học viên').trim();
-              const st = String(rec.status || '').trim().toLowerCase();
-              const isLate = st === 'late';
-              return emitTargetedLifecycleNotification(env, {
-                type: 'attendance_alert',
-                recipientEmail: stuEm,
-                recipientRole: 'student',
-                senderEmail: session.email,
-                classCode,
-                eventId: `ATT-ALERT-${classCode}-S${sessionNum}-${stuEm}-${st}-${attDate}`,
-                title: isLate ? `Đi học muộn · ${classCode}` : `Vắng học · ${classCode}`,
-                body: isLate
-                  ? `Buổi ${sessionNum} (${attDate}): ${stuNm} vào lớp muộn.`
-                  : `Buổi ${sessionNum} (${attDate}): ${stuNm} vắng mặt không phép.`,
-                actionUrl: `/custom-page/so-lien-lac-test#/classrooms?class=${encodeURIComponent(classCode)}&session=${sessionNum}`,
-                actionLabel: 'Xem lớp học',
-                meta: { classCode, sessionNum, date: attDate, status: st },
-                ctx
-              }).catch(() => null);
-            });
-            const combinedAlertPromise = Promise.all(alertPromises);
-            if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(combinedAlertPromise);
-            if (shouldAwaitPushSynchronously(request, ctx)) {
-              const results = await combinedAlertPromise;
-              alertDispatches.push(...results.filter(Boolean));
-            }
-          }
-        }
-
-        const summary = buildAttendanceSummary(savedRecords);
-        return jsonResponse({
-          ok: true,
-          classCode,
-          sessionNum,
-          date: attDate,
-          savedCount: savedRecords.length,
-          records: savedRecords,
-          attendance: savedRecords,
-          summary,
-          alertNotificationsSent: alertDispatches.length,
-          message: `Đã lưu điểm danh Buổi ${sessionNum} lớp ${classCode} (${savedRecords.length} học sinh)!`
-        });
-      }
+      const { handleAttendanceRequest } = await import('./attendance-worker.mjs');
+      return handleAttendanceRequest(request, url, env, ctx, {
+        jsonResponse,
+        extractSessionFromRequest,
+        supabaseRequest,
+        normalizeEmail,
+        checkStudentLifecycleAccess,
+        getTeacherAssignedClassCodes,
+        getVnDateTimeParts,
+        emitTargetedLifecycleNotification,
+        shouldAwaitPushSynchronously
+      });
     }
 
     // ------------------------------------------------------------------------
@@ -31129,24 +32266,6 @@ export default {
         }
       }
 
-      const maxBytes = isHomeworkOrAssignmentUpload ? MAX_HOMEWORK_FILE_BYTES : (100 * 1024 * 1024);
-      if (body.fileSize !== undefined && body.fileSize !== null) {
-        const fSize = Number(body.fileSize);
-        if (!Number.isFinite(fSize) || fSize <= 0 || fSize > maxBytes) {
-          return {
-            ok: false,
-            status: 400,
-            payload: {
-              ok: false,
-              error: 'FILE_SIZE_LIMIT_EXCEEDED',
-              message: isHomeworkOrAssignmentUpload
-                ? 'Dung lượng tệp vượt quá giới hạn tối đa 50MB/tệp.'
-                : 'Dung lượng tệp không hợp lệ hoặc vượt quá giới hạn tối đa 100MB.'
-            }
-          };
-        }
-      }
-
       const defaultMime = isStrictHomeworkRoute ? 'audio/wav' : 'application/octet-stream';
       const rawFileType = String(body.fileType || body.contentType || defaultMime).split(';')[0].trim().toLowerCase() || defaultMime;
       if (DANGEROUS_UPLOAD_MIME_REGEX.test(rawFileType)) {
@@ -31159,6 +32278,50 @@ export default {
             message: 'Kiểu MIME thực thi hoặc script không được phép tải lên vì lý do an toàn.'
           }
         };
+      }
+
+      const isForumScope = Boolean(
+        routePath === '/api/ktn/forum/upload-url' ||
+        scopeHint === 'forum' ||
+        folderHint.toLowerCase().includes('forum')
+      );
+      const rawNameHint = String(body.fileName || '').trim().toLowerCase();
+      const isImageUpload = rawFileType.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|heic)$/i.test(rawNameHint);
+      const isAudioUpload = !rawFileType.startsWith('video/') && (rawFileType.startsWith('audio/') || /\.(mp3|wav|m4a|ogg|aac)$/i.test(rawNameHint));
+      const isVideoUpload = rawFileType.startsWith('video/') || /\.(mp4|mov|m4v)$/i.test(rawNameHint);
+
+      let maxBytes = isHomeworkOrAssignmentUpload ? MAX_HOMEWORK_FILE_BYTES : (100 * 1024 * 1024);
+      let sizeErrorMessage = isHomeworkOrAssignmentUpload
+        ? 'Dung lượng tệp vượt quá giới hạn tối đa 50MB/tệp.'
+        : 'Dung lượng tệp không hợp lệ hoặc vượt quá giới hạn tối đa 100MB.';
+      if (isImageUpload) {
+        maxBytes = 10 * 1024 * 1024;
+        sizeErrorMessage = 'Ảnh tải lên vượt quá giới hạn tối đa 10MB/ảnh.';
+      } else if (isAudioUpload) {
+        maxBytes = 20 * 1024 * 1024;
+        sizeErrorMessage = 'Tệp âm thanh vượt quá giới hạn tối đa 20MB/tệp.';
+      } else if (isVideoUpload && (isHomeworkOrAssignmentUpload || isForumScope)) {
+        maxBytes = MAX_HOMEWORK_FILE_BYTES;
+        sizeErrorMessage = 'Video bài tập hoặc diễn đàn vượt quá giới hạn tối đa 50MB/tệp.';
+      } else if (!isVideoUpload) {
+        maxBytes = Math.min(maxBytes, MAX_HOMEWORK_FILE_BYTES);
+        sizeErrorMessage = 'Tệp tài liệu vượt quá giới hạn tối đa 50MB/tệp.';
+      }
+
+      if (body.fileSize !== undefined && body.fileSize !== null) {
+        const fSize = Number(body.fileSize);
+        if (!Number.isFinite(fSize) || fSize <= 0 || fSize > maxBytes) {
+          return {
+            ok: false,
+            status: 400,
+            payload: {
+              ok: false,
+              error: 'FILE_SIZE_LIMIT_EXCEEDED',
+              maxBytes,
+              message: sizeErrorMessage
+            }
+          };
+        }
       }
 
       const extByMime = {
@@ -31240,7 +32403,8 @@ export default {
         cleanName,
         fileType: rawFileType,
         targetClassCode,
-        isHomeworkOrAssignmentUpload
+        isHomeworkOrAssignmentUpload,
+        maxBytes
       };
     };
 
@@ -31571,6 +32735,15 @@ export default {
     if ((path === '/api/ktn/homeworks/upload-url' || path === '/api/ktn/homework/presign' || path === '/api/ktn/uploads/presign' || path === '/api/ktn/class-sessions/upload-url') && request.method === 'POST') {
       const session = await extractSessionFromRequest(request, env);
       if (!session) return jsonResponse({ ok: false, message: 'Vui lòng đăng nhập để tải bài tập lên.' }, 401);
+      const uploadRl = await enforceEndpointRateLimit(request, env, {
+        bindingName: 'KTN_UPLOAD_LIMIT',
+        key: `upload:${normalizeEmail(session.email)}`,
+        fallbackLimit: 25,
+        windowMs: 60 * 1000,
+        errorCode: 'UPLOAD_RATE_LIMITED',
+        message: 'Bạn đang tải tệp lên quá nhanh. Vui lòng đợi 1 phút rồi thử lại.'
+      });
+      if (uploadRl) return uploadRl;
       const body = await request.json().catch(() => ({}));
       const check = await validateAndAuthorizeUploadRequest(session, body, {
         isStrictHomeworkRoute: true,
@@ -31579,10 +32752,21 @@ export default {
       if (!check.ok) {
         return jsonResponse(check.payload, check.status);
       }
-      const { cleanName, fileType } = check;
+      const { cleanName, fileType, maxBytes } = check;
       const vendorId = env.IZTEACH_VENDOR_ID || DEFAULT_VENDOR_ID;
       const studentFolder = normalizeEmail(session.email).replace(/[^a-z0-9]/g, '_');
       const randSuffix = Math.random().toString(36).slice(2, 8);
+      if (env?.KTN_MEDIA_R2) {
+        const r2Key = `homeworks/${vendorId}/${studentFolder}/${Date.now()}-${randSuffix}-${cleanName}`;
+        const r2Payload = await buildR2PresignResponse(url, env, {
+          r2Key,
+          fileType,
+          maxBytes,
+          owner: session.email,
+          scope: 'homework'
+        });
+        return jsonResponse(r2Payload);
+      }
       const s3Key = `resource/homeworks/${vendorId}/${studentFolder}/${Date.now()}-${randSuffix}-${cleanName}`;
       const adminToken = await getIzTeachAdminToken(env);
       if (!adminToken) return jsonResponse({ ok: false, message: 'Chức năng tải tệp tạm thời chưa sẵn sàng. Vui lòng thử lại sau.' }, 503);
@@ -31612,6 +32796,15 @@ export default {
     if ((path === '/api/ktn/upload-url' || path === '/api/ktn/chat/upload-url' || path === '/api/ktn/forum/upload-url' || path === '/api/ktn/upload-audio') && request.method === 'POST') {
       const session = await extractSessionFromRequest(request, env);
       if (!session) return jsonResponse({ ok: false, message: 'Vui lòng đăng nhập để tải tệp đính kèm lên.' }, 401);
+      const uploadRl = await enforceEndpointRateLimit(request, env, {
+        bindingName: 'KTN_UPLOAD_LIMIT',
+        key: `upload:${normalizeEmail(session.email)}`,
+        fallbackLimit: 25,
+        windowMs: 60 * 1000,
+        errorCode: 'UPLOAD_RATE_LIMITED',
+        message: 'Bạn đang tải tệp lên quá nhanh. Vui lòng đợi 1 phút rồi thử lại.'
+      });
+      if (uploadRl) return uploadRl;
       const body = await request.json().catch(() => ({}));
       const check = await validateAndAuthorizeUploadRequest(session, body, {
         isStrictHomeworkRoute: false,
@@ -31620,7 +32813,7 @@ export default {
       if (!check.ok) {
         return jsonResponse(check.payload, check.status);
       }
-      const { cleanName, fileType, isHomeworkOrAssignmentUpload } = check;
+      const { cleanName, fileType, isHomeworkOrAssignmentUpload, maxBytes } = check;
       const vendorId = env.IZTEACH_VENDOR_ID || DEFAULT_VENDOR_ID;
       const userFolder = normalizeEmail(session.email).replace(/[^a-z0-9]/g, '_');
       const s3Folder = path === '/api/ktn/forum/upload-url'
@@ -31628,7 +32821,19 @@ export default {
         : isHomeworkOrAssignmentUpload
           ? 'homeworks'
           : 'chat';
-      const s3Key = `resource/${s3Folder}/${vendorId}/${userFolder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${cleanName}`;
+      const randSuffix = Math.random().toString(36).slice(2, 8);
+      if (env?.KTN_MEDIA_R2) {
+        const r2Key = `${s3Folder}/${vendorId}/${userFolder}/${Date.now()}-${randSuffix}-${cleanName}`;
+        const r2Payload = await buildR2PresignResponse(url, env, {
+          r2Key,
+          fileType,
+          maxBytes,
+          owner: session.email,
+          scope: s3Folder
+        });
+        return jsonResponse(r2Payload);
+      }
+      const s3Key = `resource/${s3Folder}/${vendorId}/${userFolder}/${Date.now()}-${randSuffix}-${cleanName}`;
       const adminToken = await getIzTeachAdminToken(env);
       if (!adminToken) return jsonResponse({ ok: false, message: 'Chức năng tải tệp tạm thời chưa sẵn sàng. Vui lòng thử lại sau.' }, 503);
 
@@ -31664,19 +32869,23 @@ export default {
       const reqClass = String(url.searchParams.get('classCode') || '').trim().toUpperCase();
       const reqCourseId = String(url.searchParams.get('courseId') || '').trim().toLowerCase();
       const reqStatus = String(url.searchParams.get('status') || '').trim().toLowerCase();
+      const summaryOnly = url.searchParams.get('summaryOnly') === '1' || url.searchParams.get('summaryOnly') === 'true';
       const requestedLimit = Number(url.searchParams.get('limit'));
-      const pageLimit = Number.isFinite(requestedLimit) && requestedLimit > 0
-        ? Math.min(500, Math.floor(requestedLimit))
-        : 200;
+      const pageLimit = summaryOnly
+        ? 500
+        : (Number.isFinite(requestedLimit) && requestedLimit > 0
+            ? Math.min(500, Math.floor(requestedLimit))
+            : 200);
       const rawOffset = Number(url.searchParams.get('offset') || 0);
       const pageOffset = Number.isFinite(rawOffset) && rawOffset >= 0 ? Math.floor(rawOffset) : 0;
       const allowedHwStatuses = new Set(['pending', 'submitted', 'graded', 'revision_requested']);
       const statusFilterParam = allowedHwStatuses.has(reqStatus) ? `&status=eq.${encodeURIComponent(reqStatus)}` : '';
-      const pagingParams = `${statusFilterParam}&limit=${pageLimit + 1}&offset=${pageOffset}`;
+      const selectCols = summaryOnly ? 'id,status,class_code,course_id' : '*';
+      const pagingParams = `&select=${selectCols}${statusFilterParam}&limit=${pageLimit + 1}&offset=${pageOffset}`;
 
       let teacherAssignedClasses = null;
       let teacherAssignedCourses = null;
-      let query = `ktn_homeworks?select=*&order=submitted_at.desc${pagingParams}`;
+      let query = `ktn_homeworks?order=submitted_at.desc${pagingParams}`;
       let dualQueryPromise = null;
       if (session.role === 'student') {
         const lifeCheck = await checkStudentLifecycleAccess(env, session.email);
@@ -31711,12 +32920,13 @@ export default {
             return jsonResponse({
               ok: true,
               homeworks: [],
-              pagination: { limit: pageLimit, offset: pageOffset, hasMore: false }
+              ...(summaryOnly ? { pendingCount: 0, totalCount: 0 } : {}),
+              pagination: { limit: summaryOnly ? 0 : pageLimit, offset: pageOffset, hasMore: false }
             });
           }
           if (assignedClasses.length > 0 && assignedCourses.length > 0) {
-            const clsQ = `ktn_homeworks?class_code=in.(${assignedClasses.map(c => encodeURIComponent(c)).join(',')})&order=submitted_at.desc${statusFilterParam}&limit=${pageLimit + 1}&offset=0`;
-            const crsQ = `ktn_homeworks?course_id=in.(${assignedCourses.map(c => encodeURIComponent(c)).join(',')})&order=submitted_at.desc${statusFilterParam}&limit=${pageLimit + 1}&offset=0`;
+            const clsQ = `ktn_homeworks?select=${selectCols}&class_code=in.(${assignedClasses.map(c => encodeURIComponent(c)).join(',')})&order=submitted_at.desc${statusFilterParam}&limit=${pageLimit + 1}&offset=0`;
+            const crsQ = `ktn_homeworks?select=${selectCols}&course_id=in.(${assignedCourses.map(c => encodeURIComponent(c)).join(',')})&order=submitted_at.desc${statusFilterParam}&limit=${pageLimit + 1}&offset=0`;
             dualQueryPromise = Promise.all([supabaseRequest(env, clsQ), supabaseRequest(env, crsQ)]).then(([r1, r2]) => {
               if (!r1.ok && !r2.ok) return r1;
               const mergedMap = new Map();
@@ -31762,6 +32972,16 @@ export default {
           return (rCid && assignedCourses.includes(rCid)) || (rCls && assignedClasses.includes(rCls));
         });
       }
+      if (summaryOnly) {
+        const pendingCount = rows.filter(r => r.status === 'pending').length;
+        return jsonResponse({
+          ok: true,
+          homeworks: [],
+          pendingCount,
+          totalCount: rows.length,
+          pagination: { limit: 0, offset: 0, hasMore: false }
+        });
+      }
       return jsonResponse({
         ok: true,
         homeworks: rows,
@@ -31775,6 +32995,15 @@ export default {
       if (session.role !== 'student') {
         return jsonResponse({ ok: false, message: 'Chỉ tài khoản Học sinh mới được phép nộp bài tập.' }, 403);
       }
+      const hwWriteRl = await enforceEndpointRateLimit(request, env, {
+        bindingName: 'KTN_FORUM_WRITE_LIMIT',
+        key: `write:${normalizeEmail(session.email)}`,
+        fallbackLimit: 20,
+        windowMs: 60 * 1000,
+        errorCode: 'WRITE_RATE_LIMITED',
+        message: 'Em gửi bài quá nhanh. Vui lòng đợi 1 phút rồi thử lại.'
+      });
+      if (hwWriteRl) return hwWriteRl;
 
       const body = await request.json().catch(() => ({}));
       const rawAttachments = Array.isArray(body.attachments) ? body.attachments : [];
@@ -32071,10 +33300,12 @@ export default {
         if (String(body.textAnswer || '').trim() && !incomingWb.textAnswer) {
           incomingWb.textAnswer = String(body.textAnswer).trim();
         }
+        const nextVersion = (Number(prevWb._syncMeta?.version) || 0) + 1;
+        const nextSubmissionCount = (Number(prevWb._syncMeta?.submissionCount) || 0) + 1;
         const prevHistory = Array.isArray(prevWb._history) ? [...prevWb._history] : [];
         if (existingHw && (existingHw.file_url !== fileUrl || existingHw.status !== 'pending' || String(existingHw.student_note || '') !== cleanNote)) {
           prevHistory.push({
-            version: prevHistory.length + 1,
+            version: Math.max(prevHistory.length + 1, nextVersion - 1),
             event: 'submission_superseded',
             file_url: existingHw.file_url,
             file_type: existingHw.file_type,
@@ -32087,11 +33318,10 @@ export default {
             archived_at: nowIso
           });
         }
+        const boundedHistory = prevHistory.length > 10 ? prevHistory.slice(-10) : prevHistory;
 
         // KHÔNG chấp nhận cờ body.mirroredToIzTeach tự khai từ trình duyệt.
         // Trạng thái 'synced' chỉ được gán sau khi máy chủ xác thực biên nhận thực tế trên izTeach hoặc tự đồng bộ thành công.
-        const nextVersion = (Number(prevWb._syncMeta?.version) || 0) + 1;
-        const nextSubmissionCount = (Number(prevWb._syncMeta?.submissionCount) || 0) + 1;
         let initialSyncStatus = 'saved_to_supabase';
         if (unitResolution.isLiveClass) {
           initialSyncStatus = 'not_applicable_live_class';
@@ -32105,7 +33335,7 @@ export default {
           ...prevWb,
           ...incomingWb,
           ...(hwForumQId ? { _forumQuestionId: hwForumQId } : {}),
-          _history: prevHistory,
+          _history: boundedHistory,
           _syncMeta: {
             ...(prevWb._syncMeta || {}),
             version: nextVersion,
@@ -32671,6 +33901,7 @@ export default {
             archived_at: nowIso
           });
         }
+        const boundedHistory = prevHistory.length > 10 ? prevHistory.slice(-10) : prevHistory;
 
         const targetCourseForGrade = existingHw?.course_id || courseIdHint || (cleanClassCodeHint ? `CLASS_${cleanClassCodeHint}` : DEFAULT_COURSE_ID);
         const targetLessonForGrade = Number(existingHw?.lesson_num || resolvedLessonNumHint || 1);
@@ -32694,7 +33925,7 @@ export default {
 
         const nextWorkbookAnswers = {
           ...prevWb,
-          _history: prevHistory,
+          _history: boundedHistory,
           _syncMeta: {
             ...(prevWb._syncMeta || {}),
             version: (Number(prevWb._syncMeta?.version) || 0) + 1,
@@ -33566,6 +34797,34 @@ export default {
       });
     }
 
+    const appendSessionAuditLog = async (entry) => {
+      try {
+        const id = `SESS_AUDIT_${Date.now()}_${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+        await supabaseRequest(env, 'ktn_dlp_alerts?on_conflict=id', {
+          method: 'POST',
+          prefer: 'resolution=merge-duplicates,return=minimal',
+          body: {
+            id,
+            room_id: 'CLASS_SESSION_AUDIT',
+            sender_email: entry.actorEmail || 'system@khongtunhi.com',
+            sender_name: entry.classCode || '',
+            sender_role: entry.actorRole || 'teacher',
+            reason: entry.action || 'SESSION_AUDIT',
+            blocked_content: JSON.stringify({ id, ...entry }),
+            resolved: true,
+            created_at: entry.createdAt || new Date().toISOString()
+          }
+        }).catch(() => null);
+      } catch {}
+    };
+
+    const isDateInPastVnMonth = (ymd, nowMs) => {
+      const clean = String(ymd || '').trim().slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(clean)) return false;
+      const curMonth = getVnDateTimeParts(nowMs).dateStr.slice(0, 7);
+      return clean.slice(0, 7) < curMonth;
+    };
+
     if (path === '/api/ktn/teacher/session-action' && request.method === 'POST') {
       const session = await extractSessionFromRequest(request, env);
       if (!session || (session.role !== 'teacher' && session.role !== 'admin')) {
@@ -33575,7 +34834,17 @@ export default {
       const classCode = String(body.classCode || '').trim().toUpperCase();
       const action = String(body.action || '').trim().toLowerCase();
       const sessionNum = Math.floor(Number(body.sessionNum || 0));
-      if (!classCode || !['taught', 'postponed', 'scheduled', 'set_current_lesson'].includes(action) || !Number.isInteger(sessionNum) || sessionNum < 1) {
+      const allowedActions = [
+        'taught',
+        'postponed',
+        'scheduled',
+        'set_current_lesson',
+        'set_web_start_anchor',
+        'update_session',
+        'unconfirm',
+        'delete_session'
+      ];
+      if (!classCode || !allowedActions.includes(action) || !Number.isInteger(sessionNum) || sessionNum < 1) {
         return jsonResponse({ ok: false, message: 'Thông tin lớp học, buổi học hoặc thao tác không hợp lệ.' }, 400);
       }
       if (session.role === 'teacher') {
@@ -33603,6 +34872,74 @@ export default {
       const nowIso = new Date(reqNowMs).toISOString();
       const rawIncomingDate = String(body.sessionDate || body.date || '').trim().slice(0, 10);
       const hasValidIncomingDate = /^\d{4}-\d{2}-\d{2}$/.test(rawIncomingDate);
+      const rawWebStartDateIn = String(body.webStartDate || body.web_start_date || '').trim().slice(0, 10);
+      const hasWebStartDateIn = /^\d{4}-\d{2}-\d{2}$/.test(rawWebStartDateIn);
+
+      const fmtVnDate = (ymd) => {
+        const m = String(ymd || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        return m ? `${m[3]}/${m[2]}/${m[1]}` : (ymd || '—');
+      };
+      if (action === 'set_web_start_anchor' || (action === 'set_current_lesson' && hasWebStartDateIn)) {
+        const webStartDate = hasWebStartDateIn ? rawWebStartDateIn : vnToday;
+        const schedMap = await loadAllClassScheduleConfigs(env, [classCode]);
+        const curCfg = schedMap.get(classCode) || null;
+        const schedPayload = curCfg
+          ? {
+              ...curCfg,
+              classCode,
+              webStartDate,
+              webStartSessionNum: sessionNum,
+              webStartUpdatedBy: session.email,
+              webStartUpdatedByName: session.name || session.email,
+              webStartUpdatedAt: nowIso
+            }
+          : {
+              classCode,
+              status: 'unconfirmed',
+              effectiveFrom: webStartDate,
+              webStartDate,
+              webStartSessionNum: sessionNum,
+              webStartUpdatedBy: session.email,
+              webStartUpdatedByName: session.name || session.email,
+              webStartUpdatedAt: nowIso
+            };
+        const saveSchedRes = await saveClassScheduleConfig(env, session, classCode, schedPayload);
+        if (!saveSchedRes.ok) {
+          return jsonResponse({ ok: false, message: saveSchedRes.message || 'Không lưu được mốc nhận web.' }, saveSchedRes.status || 400);
+        }
+        const mergedForAnchor = await getMergedClassSessions(classCode);
+        const maxTaughtFromAnchor = (Array.isArray(mergedForAnchor) ? mergedForAnchor : [])
+          .filter((s) => s.status === 'taught' && String(s.session_date || s.sessionDate || '').trim().slice(0, 10) >= webStartDate)
+          .reduce((mx, s) => Math.max(mx, Number(s.session_num || s.sessionNum) || 0), 0);
+        const effectiveAnchorCurrentLesson = Math.max(sessionNum, maxTaughtFromAnchor);
+        await supabaseRequest(env, `ktn_classes?id=eq.${encodeURIComponent(classCode)}`, {
+          method: 'PATCH',
+          prefer: 'return=minimal',
+          body: { current_lesson: effectiveAnchorCurrentLesson, updated_at: nowIso }
+        });
+        await appendSessionAuditLog({
+          action: 'WEB_START_ANCHOR_UPDATED',
+          classCode,
+          sessionNum,
+          sessionDate: webStartDate,
+          actorEmail: session.email,
+          actorName: session.name || session.email,
+          actorRole: session.role,
+          teacherEmail: normalizeEmail(clsRow?.teacher_email || (session.role === 'teacher' ? session.email : '')),
+          detail: `Đặt mốc nhận web: Buổi ${sessionNum} từ ${fmtVnDate(webStartDate)}`,
+          createdAt: nowIso
+        });
+        return jsonResponse({
+          ok: true,
+          classCode,
+          action,
+          sessionNum,
+          currentLesson: effectiveAnchorCurrentLesson,
+          webStartDate,
+          webStartSessionNum: sessionNum,
+          scheduleConfig: saveSchedRes.scheduleConfig || null
+        });
+      }
 
       if (action === 'set_current_lesson') {
         await supabaseRequest(env, `ktn_classes?id=eq.${encodeURIComponent(classCode)}`, {
@@ -33638,9 +34975,351 @@ export default {
       const existingReqStatus = String(requestedExisting?.status || '').toLowerCase();
       const incomingDate = hasValidIncomingDate ? rawIncomingDate : (existingReqDate || vnToday);
 
+      if (action === 'update_session') {
+        if (!requestedExisting) {
+          return jsonResponse({ ok: false, message: `Không tìm thấy Buổi ${sessionNum} của lớp ${classCode}.` }, 404);
+        }
+        const targetDate = hasValidIncomingDate ? rawIncomingDate : existingReqDate;
+        if (!targetDate) {
+          return jsonResponse({ ok: false, message: 'Vui lòng chọn ngày dạy hợp lệ (YYYY-MM-DD).' }, 400);
+        }
+        if (
+          session.role === 'teacher' &&
+          (isDateInPastVnMonth(existingReqDate, reqNowMs) || isDateInPastVnMonth(targetDate, reqNowMs))
+        ) {
+          return jsonResponse({
+            ok: false,
+            error: 'PAST_MONTH_LOCKED',
+            message: 'Buổi dạy tháng trước đã khóa, vui lòng liên hệ Quản lý để điều chỉnh.'
+          }, 403);
+        }
+        const targetNum = body.newSessionNum !== undefined
+          ? Math.floor(Number(body.newSessionNum))
+          : sessionNum;
+        if (!Number.isInteger(targetNum) || targetNum < 1) {
+          return jsonResponse({ ok: false, message: 'Số buổi mới không hợp lệ (>= 1).' }, 400);
+        }
+        if (targetNum !== sessionNum) {
+          const conflictRow = mergedClassSessions.find((s) => Number(s.session_num || s.sessionNum) === targetNum);
+          if (conflictRow) {
+            return jsonResponse({
+              ok: false,
+              error: 'SESSION_NUM_CONFLICT',
+              message: `Buổi ${targetNum} đã tồn tại trong lớp ${classCode}.`
+            }, 409);
+          }
+        }
+        const existingTitle = String(requestedExisting.session_title || '').trim();
+        const nextTitle =
+          !existingTitle || existingTitle === `Buổi ${sessionNum}`
+            ? `Buổi ${targetNum}`
+            : existingTitle;
+        const rowToSave = {
+          id: `${classCode}-B${targetNum}`,
+          class_code: classCode,
+          session_num: targetNum,
+          session_title: nextTitle,
+          exercises: Array.isArray(requestedExisting.exercises) ? requestedExisting.exercises : [],
+          session_date: targetDate,
+          status: ['taught', 'postponed', 'scheduled'].includes(existingReqStatus) ? existingReqStatus : 'scheduled',
+          postpone_reason: String(requestedExisting.postpone_reason || ''),
+          makeup_date: String(requestedExisting.makeup_date || ''),
+          makeup_time: String(requestedExisting.makeup_time || ''),
+          taught_at: requestedExisting.taught_at || null,
+          taught_by_email: normalizeEmail(requestedExisting.taught_by_email || clsRow?.teacher_email || ''),
+          teacher_code: String(requestedExisting.teacher_code || clsRow?.teacher_code || '').trim().toUpperCase(),
+          proof_image_url: sanitizeProofImageUrl(requestedExisting.proof_image_url || ''),
+          recording_url: sanitizeSafeExternalUrl(requestedExisting.recording_url || ''),
+          summary: String(requestedExisting.summary || ''),
+          updated_by: session.email,
+          updated_at: nowIso
+        };
+        const sbRes = await saveClassSessionWithFallback(rowToSave);
+        if (!sbRes.ok) {
+          return jsonResponse({ ok: false, message: 'Không thể cập nhật thông tin buổi dạy.' }, 502);
+        }
+        if (targetNum !== sessionNum) {
+          await Promise.all([
+            supabaseRequest(env, `ktn_class_sessions?class_code=eq.${encodeURIComponent(classCode)}&session_num=eq.${sessionNum}`, {
+              method: 'DELETE',
+              prefer: 'return=minimal'
+            }).catch(() => null),
+            supabaseRequest(env, `ktn_dlp_alerts?id=eq.${encodeURIComponent(`SESSION_META_${classCode}_S${sessionNum}`)}`, {
+              method: 'DELETE',
+              prefer: 'return=minimal'
+            }).catch(() => null),
+            (async () => {
+              const attUp = await supabaseRequest(
+                env,
+                `ktn_attendance?class_code=eq.${encodeURIComponent(classCode)}&lesson_num=eq.${sessionNum}`,
+                { method: 'PATCH', prefer: 'return=minimal', body: { lesson_num: targetNum, session_num: targetNum } }
+              ).catch(() => null);
+              if ((!attUp || !attUp.ok) && attUp?.status === 400) {
+                await supabaseRequest(
+                  env,
+                  `ktn_attendance?class_code=eq.${encodeURIComponent(classCode)}&lesson_num=eq.${sessionNum}`,
+                  { method: 'PATCH', prefer: 'return=minimal', body: { lesson_num: targetNum } }
+                ).catch(() => null);
+              }
+            })(),
+            (async () => {
+              const hwRes = await supabaseRequest(
+                env,
+                `ktn_homeworks?or=(class_code.eq.${encodeURIComponent(classCode)},course_id.eq.${encodeURIComponent(`CLASS_${classCode}`)})&select=id,lesson_num&limit=500`
+              ).catch(() => ({ ok: false, data: [] }));
+              if (hwRes?.ok && Array.isArray(hwRes.data)) {
+                for (const hw of hwRes.data) {
+                  const ln = Number(hw?.lesson_num || 0);
+                  let nextLn = null;
+                  if (ln === sessionNum) nextLn = targetNum;
+                  else if (ln >= 100 && Math.floor(ln / 100) === sessionNum) nextLn = targetNum * 100 + (ln % 100);
+                  if (nextLn !== null && hw.id) {
+                    await supabaseRequest(env, `ktn_homeworks?id=eq.${encodeURIComponent(hw.id)}`, {
+                      method: 'PATCH',
+                      prefer: 'return=minimal',
+                      body: { lesson_num: nextLn }
+                    }).catch(() => null);
+                  }
+                }
+              }
+            })()
+          ]);
+        }
+        if (existingReqDate && targetDate && existingReqDate !== targetDate && existingReqStatus === 'taught') {
+          try {
+            const schedMap = await loadAllClassScheduleConfigs(env, [classCode]);
+            const curCfg = schedMap.get(classCode) || null;
+            if (curCfg && curCfg.status === 'confirmed') {
+              const inOldWindow =
+                (!curCfg.effectiveFrom || existingReqDate >= curCfg.effectiveFrom) &&
+                (!curCfg.effectiveUntil || existingReqDate <= curCfg.effectiveUntil);
+              const customDates = new Set(
+                (Array.isArray(curCfg.customSessions) ? curCfg.customSessions : [])
+                  .map((cs) => String(cs?.date || '').trim())
+                  .filter(Boolean)
+              );
+              const dowSet = new Set(
+                (Array.isArray(curCfg.daysOfWeek) ? curCfg.daysOfWeek : []).map((d) => Number(d))
+              );
+              if (Array.isArray(curCfg.scheduleSlots)) {
+                for (const sl of curCfg.scheduleSlots) {
+                  if (sl && sl.dayOfWeek !== undefined) dowSet.add(Number(sl.dayOfWeek));
+                }
+              } else if (curCfg.scheduleSlots && typeof curCfg.scheduleSlots === 'object') {
+                for (const k of Object.keys(curCfg.scheduleSlots)) dowSet.add(Number(k));
+              }
+              const oldDow = new Date(`${existingReqDate}T00:00:00Z`).getUTCDay();
+              const isCustomMode = curCfg.mode === 'custom_sessions' || curCfg.scheduleMode === 'custom_sessions';
+              const isOldScheduled = inOldWindow && (isCustomMode ? customDates.has(existingReqDate) : dowSet.has(oldDow));
+              const hasOtherTaughtOnOld = mergedClassSessions.some(
+                (s) => Number(s.session_num || s.sessionNum) !== sessionNum &&
+                  String(s.status || '').toLowerCase() === 'taught' &&
+                  extractSessionVnYmd(s) === existingReqDate
+              );
+              const existingEx = Array.isArray(curCfg.exceptions) ? curCfg.exceptions : [];
+              const oldHasHardEx = existingEx.some((ex) => {
+                const d = String(ex?.date || '').trim();
+                const st = String(ex?.type || ex?.status || '').toLowerCase();
+                return d === existingReqDate && (st === 'postponed' || st === 'cancelled' || st === 'holiday');
+              });
+              const nextExceptions = existingEx.filter((ex) => {
+                const d = String(ex?.date || '').trim();
+                const nd = String(ex?.newDate || ex?.makeupDate || '').trim();
+                const st = String(ex?.type || ex?.status || '').toLowerCase();
+                if (d === existingReqDate && st === 'rescheduled') return false;
+                if (nd === existingReqDate && st === 'rescheduled') return false;
+                if (d === targetDate && st === 'rescheduled') return false;
+                return true;
+              });
+              if (isOldScheduled && !hasOtherTaughtOnOld && !oldHasHardEx) {
+                nextExceptions.push({
+                  date: existingReqDate,
+                  type: 'rescheduled',
+                  newDate: targetDate,
+                  note: `Đổi ngày dạy từ ${fmtVnDate(existingReqDate)} sang ${fmtVnDate(targetDate)}`
+                });
+              }
+              if (nextExceptions.length !== existingEx.length || JSON.stringify(nextExceptions) !== JSON.stringify(existingEx)) {
+                await saveClassScheduleConfig(env, session, classCode, {
+                  ...curCfg,
+                  classCode,
+                  exceptions: nextExceptions
+                }).catch(() => null);
+              }
+            }
+          } catch {}
+        }
+        await appendSessionAuditLog({
+          action: 'SESSION_EDITED',
+          classCode,
+          sessionNum: targetNum,
+          oldSessionNum: sessionNum,
+          sessionDate: targetDate,
+          oldSessionDate: existingReqDate,
+          actorEmail: session.email,
+          actorName: session.name || session.email,
+          actorRole: session.role,
+          teacherEmail: rowToSave.taught_by_email,
+          detail: targetNum !== sessionNum
+            ? `Sửa Buổi ${sessionNum} (${fmtVnDate(existingReqDate)}) → Buổi ${targetNum} (${fmtVnDate(targetDate)})`
+            : `Đổi ngày Buổi ${targetNum}: ${fmtVnDate(existingReqDate)} → ${fmtVnDate(targetDate)}`,
+          createdAt: nowIso
+        });
+        return jsonResponse({
+          ok: true,
+          classCode,
+          action,
+          sessionNum: targetNum,
+          oldSessionNum: sessionNum,
+          sessionDate: targetDate,
+          sessionItem: formatSessionResponseItem(sbRes.data?.[0] || rowToSave, rowToSave, classCode)
+        });
+      }
+
+      if (action === 'unconfirm') {
+        if (!requestedExisting || existingReqStatus !== 'taught') {
+          return jsonResponse({ ok: false, message: `Buổi ${sessionNum} chưa ở trạng thái Đã dạy.` }, 400);
+        }
+        if (session.role === 'teacher' && isDateInPastVnMonth(existingReqDate, reqNowMs)) {
+          return jsonResponse({
+            ok: false,
+            error: 'PAST_MONTH_LOCKED',
+            message: 'Buổi dạy tháng trước đã khóa, vui lòng liên hệ Quản lý để hủy chấm công.'
+          }, 403);
+        }
+        const rowToSave = {
+          id: `${classCode}-B${sessionNum}`,
+          class_code: classCode,
+          session_num: sessionNum,
+          session_title: String(requestedExisting.session_title || `Buổi ${sessionNum}`),
+          exercises: Array.isArray(requestedExisting.exercises) ? requestedExisting.exercises : [],
+          session_date: existingReqDate || incomingDate,
+          status: 'scheduled',
+          postpone_reason: '',
+          makeup_date: '',
+          makeup_time: '',
+          taught_at: null,
+          taught_by_email: normalizeEmail(requestedExisting.taught_by_email || clsRow?.teacher_email || ''),
+          teacher_code: String(requestedExisting.teacher_code || clsRow?.teacher_code || '').trim().toUpperCase(),
+          proof_image_url: sanitizeProofImageUrl(requestedExisting.proof_image_url || ''),
+          recording_url: sanitizeSafeExternalUrl(requestedExisting.recording_url || ''),
+          summary: String(requestedExisting.summary || ''),
+          updated_by: session.email,
+          updated_at: nowIso
+        };
+        const sbRes = await saveClassSessionWithFallback(rowToSave);
+        if (!sbRes.ok) {
+          return jsonResponse({ ok: false, message: 'Không thể hủy chấm công buổi học.' }, 502);
+        }
+        await appendSessionAuditLog({
+          action: 'SESSION_UNCONFIRMED',
+          classCode,
+          sessionNum,
+          sessionDate: rowToSave.session_date,
+          actorEmail: session.email,
+          actorName: session.name || session.email,
+          actorRole: session.role,
+          teacherEmail: rowToSave.taught_by_email,
+          detail: `Hủy chấm công Buổi ${sessionNum} (${fmtVnDate(rowToSave.session_date)})`,
+          createdAt: nowIso
+        });
+        return jsonResponse({
+          ok: true,
+          classCode,
+          action,
+          sessionNum,
+          sessionItem: formatSessionResponseItem(sbRes.data?.[0] || rowToSave, rowToSave, classCode)
+        });
+      }
+
+      if (action === 'delete_session') {
+        if (session.role === 'teacher' && isDateInPastVnMonth(existingReqDate, reqNowMs)) {
+          return jsonResponse({
+            ok: false,
+            error: 'PAST_MONTH_LOCKED',
+            message: 'Buổi dạy tháng trước đã khóa, vui lòng liên hệ Quản lý để xóa.'
+          }, 403);
+        }
+        let attCheck = await supabaseRequest(
+          env,
+          `ktn_attendance?class_code=eq.${encodeURIComponent(classCode)}&or=(lesson_num.eq.${sessionNum},session_num.eq.${sessionNum})&select=id&limit=1`
+        ).catch(() => ({ ok: false, data: [] }));
+        if ((!attCheck || !attCheck.ok) && attCheck?.status === 400) {
+          attCheck = await supabaseRequest(
+            env,
+            `ktn_attendance?class_code=eq.${encodeURIComponent(classCode)}&lesson_num=eq.${sessionNum}&select=id&limit=1`
+          ).catch(() => ({ ok: false, data: [] }));
+        }
+        const hwCheck = await supabaseRequest(
+          env,
+          `ktn_homeworks?or=(class_code.eq.${encodeURIComponent(classCode)},course_id.eq.${encodeURIComponent(`CLASS_${classCode}`)})&select=id,lesson_num&limit=500`
+        ).catch(() => ({ ok: false, data: [] }));
+        const hasAtt = attCheck?.ok && Array.isArray(attCheck.data) && attCheck.data.length > 0;
+        const hasHw = hwCheck?.ok && Array.isArray(hwCheck.data) && hwCheck.data.some((hw) => {
+          const ln = Number(hw?.lesson_num || 0);
+          return ln === sessionNum || (ln >= 100 && Math.floor(ln / 100) === sessionNum);
+        });
+        if (hasAtt || hasHw) {
+          return jsonResponse({
+            ok: false,
+            error: 'SESSION_HAS_DATA',
+            message: 'Không thể xóa cột buổi đã có điểm danh học sinh hoặc bài tập đã nộp.'
+          }, 409);
+        }
+
+        await Promise.all([
+          supabaseRequest(env, `ktn_class_sessions?class_code=eq.${encodeURIComponent(classCode)}&session_num=eq.${sessionNum}`, {
+            method: 'DELETE',
+            prefer: 'return=minimal'
+          }).catch(() => null),
+          supabaseRequest(env, `ktn_dlp_alerts?id=eq.${encodeURIComponent(`SESSION_META_${classCode}_S${sessionNum}`)}`, {
+            method: 'DELETE',
+            prefer: 'return=minimal'
+          }).catch(() => null)
+        ]);
+
+        const schedMapDel = await loadAllClassScheduleConfigs(env, [classCode]).catch(() => new Map());
+        const curCfgDel = schedMapDel.get(classCode) || null;
+        const floorSessionNum = Math.max(1, Number(curCfgDel?.webStartSessionNum || 1));
+        const remainingTaughtMax = mergedClassSessions
+          .filter((s) => Number(s.session_num || s.sessionNum) !== sessionNum && String(s.status || '').toLowerCase() === 'taught')
+          .reduce((mx, s) => Math.max(mx, Number(s.session_num || s.sessionNum || 0)), 0);
+        let nextCurrentLesson = Number(clsRow?.current_lesson || floorSessionNum);
+        if (nextCurrentLesson >= sessionNum) {
+          nextCurrentLesson = remainingTaughtMax > 0 ? Math.max(floorSessionNum, remainingTaughtMax + 1) : floorSessionNum;
+          await supabaseRequest(env, `ktn_classes?id=eq.${encodeURIComponent(classCode)}`, {
+            method: 'PATCH',
+            prefer: 'return=minimal',
+            body: { current_lesson: nextCurrentLesson, updated_at: nowIso }
+          }).catch(() => null);
+        }
+
+        await appendSessionAuditLog({
+          action: 'SESSION_DELETED',
+          classCode,
+          sessionNum,
+          sessionDate: existingReqDate,
+          actorEmail: session.email,
+          actorName: session.name || session.email,
+          actorRole: session.role,
+          teacherEmail: normalizeEmail(requestedExisting?.taught_by_email || clsRow?.teacher_email || ''),
+          detail: `Xóa cột buổi thừa Buổi ${sessionNum}${existingReqDate ? ` (${fmtVnDate(existingReqDate)})` : ''}`,
+          createdAt: nowIso
+        });
+        return jsonResponse({
+          ok: true,
+          classCode,
+          action,
+          sessionNum,
+          deleted: true,
+          currentLesson: nextCurrentLesson
+        });
+      }
+
       let effectiveSessionNum = sessionNum;
       let existingSess = requestedExisting;
       if (
+        body.allowOverwriteDate !== true &&
         hasValidIncomingDate &&
         requestedExisting &&
         ['taught', 'postponed'].includes(existingReqStatus) &&
@@ -33660,6 +35339,21 @@ export default {
           effectiveSessionNum = maxNum + 1;
           existingSess = null;
         }
+      }
+
+      if (
+        session.role === 'teacher' &&
+        action === 'taught' &&
+        existingSess &&
+        String(existingSess.status || '').toLowerCase() === 'taught' &&
+        isDateInPastVnMonth(extractSessionVnYmd(existingSess), reqNowMs) &&
+        extractSessionVnYmd(existingSess) !== incomingDate
+      ) {
+        return jsonResponse({
+          ok: false,
+          error: 'PAST_MONTH_LOCKED',
+          message: 'Buổi dạy tháng trước đã khóa, vui lòng liên hệ Quản lý để đổi ngày.'
+        }, 403);
       }
 
       const sessionDate = incomingDate;
@@ -34290,7 +35984,112 @@ export default {
         metaFallbackRows: metaRes?.ok && Array.isArray(metaRes.data) ? metaRes.data : [],
         teachingAssignments: mod.parseTeachingAssignmentRows(assignRes?.ok && Array.isArray(assignRes.data) ? assignRes.data : []),
         month: monthParam,
-        lookbackDays: Number.isFinite(lookbackParam) && lookbackParam > 0 ? lookbackParam : 31
+        lookbackDays: Number.isFinite(lookbackParam) && lookbackParam > 0 ? lookbackParam : 31,
+        defaultWebStartDate: String(env.KTN_WEB_ATTENDANCE_START_DATE || '2026-12-10').trim()
+      });
+      return jsonResponse(payload);
+    }
+
+    const buildMonthlyTeacherAttendancePayload = async ({
+      reqNowMs,
+      monthParam = '',
+      fromDateParam = '',
+      toDateParam = '',
+      teacherEmailParam = '',
+      reconciliationStatusParam = 'all'
+    }) => {
+      const effectiveMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(monthParam)
+        ? monthParam
+        : getVnDateTimeParts(reqNowMs).dateStr.slice(0, 7);
+      const hasValidCustomRange = /^\d{4}-\d{2}-\d{2}$/.test(fromDateParam) && /^\d{4}-\d{2}-\d{2}$/.test(toDateParam) && fromDateParam <= toDateParam;
+      const attStart = hasValidCustomRange ? fromDateParam : `${effectiveMonth}-01`;
+      const attEnd = hasValidCustomRange ? toDateParam : `${effectiveMonth}-31`;
+      const attRangeQuery = `ktn_attendance?date=gte.${attStart}&date=lte.${attEnd}&select=class_code,session_num,lesson_num,student_code,student_email,date,status&order=date.desc,id.asc`;
+
+      const [clsRes, teaRes, schedMap, sessRes, metaRes, attRes, assignRes, auditRes, mod] = await Promise.all([
+        fetchAllSupabaseRows(env, 'ktn_classes?select=id,name,teacher_code,teacher_email,schedule,current_lesson,active&order=id.asc', { pageSize: 1000, maxPages: 5 }).catch(() => ({ ok: false, data: [] })),
+        fetchAllSupabaseRows(env, 'ktn_teachers?select=code,email,name,active,status,aliases,assigned_classes&order=email.asc', { pageSize: 1000, maxPages: 5 }).catch(() => ({ ok: false, data: [] })),
+        loadAllClassScheduleConfigs(env).catch(() => new Map()),
+        fetchAllSupabaseRows(env, 'ktn_class_sessions?select=*&order=session_date.desc,id.asc', { pageSize: 1000, maxPages: 15 }).catch(() => ({ ok: false, data: [] })),
+        fetchAllSupabaseRows(env, 'ktn_dlp_alerts?room_id=eq.CLASS_SESSION_META&order=created_at.desc,id.asc', { pageSize: 1000, maxPages: 10 }).catch(() => ({ ok: false, data: [] })),
+        fetchAllSupabaseRows(env, attRangeQuery, { pageSize: 1000, maxPages: 10 }).catch(() => ({ ok: false, data: [] })),
+        fetchAllSupabaseRows(env, 'ktn_dlp_alerts?room_id=eq.CLASS_TEACHING_ASSIGNMENT&order=created_at.desc,id.asc', { pageSize: 1000, maxPages: 5 }).catch(() => ({ ok: false, data: [] })),
+        supabaseRequest(env, 'ktn_dlp_alerts?room_id=eq.CLASS_SESSION_AUDIT&order=created_at.desc&limit=200').catch(() => ({ ok: false, data: [] })),
+        import('./teacher-attendance-worker.mjs')
+      ]);
+
+      const payload = mod.computeMonthlyTeacherAttendanceSummary({
+        month: monthParam,
+        fromDate: hasValidCustomRange ? fromDateParam : '',
+        toDate: hasValidCustomRange ? toDateParam : '',
+        nowMs: reqNowMs,
+        classes: clsRes?.ok && Array.isArray(clsRes.data) ? clsRes.data : [],
+        teachers: teaRes?.ok && Array.isArray(teaRes.data) ? teaRes.data : [],
+        scheduleConfigsMap: schedMap instanceof Map ? schedMap : new Map(),
+        classSessions: sessRes?.ok && Array.isArray(sessRes.data) ? sessRes.data : [],
+        metaFallbackRows: metaRes?.ok && Array.isArray(metaRes.data) ? metaRes.data : [],
+        attendanceRows: attRes?.ok && Array.isArray(attRes.data) ? attRes.data : [],
+        teachingAssignments: mod.parseTeachingAssignmentRows(assignRes?.ok && Array.isArray(assignRes.data) ? assignRes.data : []),
+        teacherEmailFilter: teacherEmailParam,
+        reconciliationStatusFilter: reconciliationStatusParam,
+        defaultWebStartDate: String(env.KTN_WEB_ATTENDANCE_START_DATE || '2026-12-10').trim()
+      });
+
+      const rawAudits = auditRes?.ok && Array.isArray(auditRes.data) ? auditRes.data : [];
+      const cleanTeacherFilter = normalizeEmail(teacherEmailParam);
+      const parsedAudits = [];
+      for (const row of rawAudits) {
+        try {
+          const parsed = typeof row?.blocked_content === 'string'
+            ? JSON.parse(row.blocked_content || '{}')
+            : row;
+          if (!parsed || typeof parsed !== 'object') continue;
+          if (cleanTeacherFilter) {
+            const logTea = normalizeEmail(parsed.teacherEmail || '');
+            const logActor = normalizeEmail(parsed.actorEmail || row?.sender_email || '');
+            if (logTea !== cleanTeacherFilter && logActor !== cleanTeacherFilter) continue;
+          }
+          parsedAudits.push({
+            id: parsed.id || row?.id || '',
+            action: parsed.action || row?.reason || '',
+            classCode: parsed.classCode || row?.sender_name || '',
+            sessionNum: parsed.sessionNum ?? null,
+            oldSessionNum: parsed.oldSessionNum ?? null,
+            sessionDate: parsed.sessionDate || '',
+            oldSessionDate: parsed.oldSessionDate || '',
+            actorEmail: parsed.actorEmail || row?.sender_email || '',
+            actorName: parsed.actorName || parsed.actorEmail || '',
+            actorRole: parsed.actorRole || row?.sender_role || '',
+            teacherEmail: parsed.teacherEmail || '',
+            detail: parsed.detail || '',
+            createdAt: parsed.createdAt || row?.created_at || ''
+          });
+        } catch {}
+      }
+      return {
+        ...payload,
+        auditLogs: parsedAudits.slice(0, 100)
+      };
+    };
+
+    if (path === '/api/ktn/teacher/monthly-attendance-summary' && request.method === 'GET') {
+      const session = await extractSessionFromRequest(request, env);
+      if (!session) {
+        return jsonResponse({ ok: false, message: 'Vui lòng đăng nhập.' }, 401);
+      }
+      if (session.role !== 'teacher' && session.role !== 'admin') {
+        return jsonResponse({ ok: false, message: 'Chỉ Giáo viên hoặc Quản lý mới được xem bảng công.' }, 403);
+      }
+      const monthParam = String(url.searchParams.get('month') || '').trim();
+      const targetTeacherEmail = session.role === 'admin'
+        ? normalizeEmail(url.searchParams.get('teacherEmail') || session.email)
+        : normalizeEmail(session.email);
+      const reqNowMs = resolveEffectiveRequestNowMs(request, session, env);
+      const payload = await buildMonthlyTeacherAttendancePayload({
+        reqNowMs,
+        monthParam,
+        teacherEmailParam: targetTeacherEmail,
+        reconciliationStatusParam: 'all'
       });
       return jsonResponse(payload);
     }
@@ -34309,39 +36108,13 @@ export default {
       const teacherEmailParam = normalizeEmail(url.searchParams.get('teacherEmail') || '');
       const reconciliationStatusParam = String(url.searchParams.get('reconciliationStatus') || url.searchParams.get('status') || 'all').trim().toLowerCase();
       const reqNowMs = resolveEffectiveRequestNowMs(request, session, env);
-      const effectiveMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(monthParam)
-        ? monthParam
-        : getVnDateTimeParts(reqNowMs).dateStr.slice(0, 7);
-      const hasValidCustomRange = /^\d{4}-\d{2}-\d{2}$/.test(fromDateParam) && /^\d{4}-\d{2}-\d{2}$/.test(toDateParam) && fromDateParam <= toDateParam;
-      const attStart = hasValidCustomRange ? fromDateParam : `${effectiveMonth}-01`;
-      const attEnd = hasValidCustomRange ? toDateParam : `${effectiveMonth}-31`;
-      const attRangeQuery = `ktn_attendance?date=gte.${attStart}&date=lte.${attEnd}&select=class_code,session_num,lesson_num,student_code,student_email,date,status&order=date.desc,id.asc`;
-
-      const [clsRes, teaRes, schedMap, sessRes, metaRes, attRes, assignRes, mod] = await Promise.all([
-        fetchAllSupabaseRows(env, 'ktn_classes?select=id,name,teacher_code,teacher_email,schedule,current_lesson,active&order=id.asc', { pageSize: 1000, maxPages: 5 }).catch(() => ({ ok: false, data: [] })),
-        fetchAllSupabaseRows(env, 'ktn_teachers?select=code,email,name,active,status,aliases,assigned_classes&order=email.asc', { pageSize: 1000, maxPages: 5 }).catch(() => ({ ok: false, data: [] })),
-        loadAllClassScheduleConfigs(env).catch(() => new Map()),
-        fetchAllSupabaseRows(env, 'ktn_class_sessions?select=*&order=session_date.desc,id.asc', { pageSize: 1000, maxPages: 15 }).catch(() => ({ ok: false, data: [] })),
-        fetchAllSupabaseRows(env, 'ktn_dlp_alerts?room_id=eq.CLASS_SESSION_META&order=created_at.desc,id.asc', { pageSize: 1000, maxPages: 10 }).catch(() => ({ ok: false, data: [] })),
-        fetchAllSupabaseRows(env, attRangeQuery, { pageSize: 1000, maxPages: 10 }).catch(() => ({ ok: false, data: [] })),
-        fetchAllSupabaseRows(env, 'ktn_dlp_alerts?room_id=eq.CLASS_TEACHING_ASSIGNMENT&order=created_at.desc,id.asc', { pageSize: 1000, maxPages: 5 }).catch(() => ({ ok: false, data: [] })),
-        import('./teacher-attendance-worker.mjs')
-      ]);
-
-      const payload = mod.computeMonthlyTeacherAttendanceSummary({
-        month: monthParam,
-        fromDate: hasValidCustomRange ? fromDateParam : '',
-        toDate: hasValidCustomRange ? toDateParam : '',
-        nowMs: reqNowMs,
-        classes: clsRes?.ok && Array.isArray(clsRes.data) ? clsRes.data : [],
-        teachers: teaRes?.ok && Array.isArray(teaRes.data) ? teaRes.data : [],
-        scheduleConfigsMap: schedMap instanceof Map ? schedMap : new Map(),
-        classSessions: sessRes?.ok && Array.isArray(sessRes.data) ? sessRes.data : [],
-        metaFallbackRows: metaRes?.ok && Array.isArray(metaRes.data) ? metaRes.data : [],
-        attendanceRows: attRes?.ok && Array.isArray(attRes.data) ? attRes.data : [],
-        teachingAssignments: mod.parseTeachingAssignmentRows(assignRes?.ok && Array.isArray(assignRes.data) ? assignRes.data : []),
-        teacherEmailFilter: teacherEmailParam,
-        reconciliationStatusFilter: reconciliationStatusParam
+      const payload = await buildMonthlyTeacherAttendancePayload({
+        reqNowMs,
+        monthParam,
+        fromDateParam,
+        toDateParam,
+        teacherEmailParam,
+        reconciliationStatusParam
       });
       return jsonResponse(payload);
     }
@@ -34707,9 +36480,367 @@ export default {
         (it) => it.status !== 'cancelled' && it.assignedTeacherEmail === targetEmail
       );
       const outgoing = items.filter(
-        (it) => it.type === 'substitute' && it.status !== 'cancelled' && it.originalTeacherEmail === targetEmail
+        (it) =>
+          it.status !== 'cancelled' &&
+          (it.type === 'substitute'
+            ? it.originalTeacherEmail === targetEmail
+            : (it.type === 'native_teacher' || it.type === 'assistant') &&
+              (it.originalTeacherEmail === targetEmail || it.createdBy === targetEmail))
       );
       return jsonResponse({ ok: true, incoming, outgoing });
+    }
+
+    if (path === '/api/ktn/teacher/colleagues' && request.method === 'GET') {
+      const session = await extractSessionFromRequest(request, env);
+      if (!session || (session.role !== 'teacher' && session.role !== 'admin')) {
+        return jsonResponse({ ok: false, message: 'Vui lòng đăng nhập bằng Giáo viên hoặc Quản lý.' }, 403);
+      }
+      const teaRes = await supabaseRequest(
+        env,
+        'ktn_teachers?select=code,name,email,active,status&limit=500'
+      ).catch(() => ({ ok: false, data: [] }));
+      const rawRows = Array.isArray(teaRes?.data) ? teaRes.data : [];
+      const seen = new Set();
+      const colleagues = [];
+      for (const row of rawRows) {
+        const st = String(row?.status || '').trim().toLowerCase();
+        if (row?.active === false || st === 'deleted' || st === 'inactive') continue;
+        const em = normalizeEmail(row?.email || '');
+        if (!em || seen.has(em)) continue;
+        seen.add(em);
+        colleagues.push({
+          code: String(row?.code || '').trim().toUpperCase(),
+          name: String(row?.name || em).trim(),
+          email: em
+        });
+      }
+      colleagues.sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+      return jsonResponse({ ok: true, colleagues });
+    }
+
+    if (path === '/api/ktn/teacher/session-co-teachers' && request.method === 'POST') {
+      const session = await extractSessionFromRequest(request, env);
+      if (!session || (session.role !== 'teacher' && session.role !== 'admin')) {
+        return jsonResponse({ ok: false, message: 'Vui lòng đăng nhập bằng Giáo viên hoặc Quản lý.' }, 403);
+      }
+      const body = await request.json().catch(() => ({}));
+      const classCode = String(body.classCode || '').trim().toUpperCase();
+      const sessionDate = String(body.sessionDate || '').trim().slice(0, 10);
+      const rawParticipants = Array.isArray(body.participants) ? body.participants : [];
+      if (!classCode || !/^\d{4}-\d{2}-\d{2}$/.test(sessionDate)) {
+        return jsonResponse({ ok: false, message: 'Thiếu mã lớp hoặc ngày buổi học hợp lệ.' }, 400);
+      }
+      if (rawParticipants.length === 0) {
+        return jsonResponse({ ok: false, message: 'Vui lòng chọn ít nhất 1 GV bản ngữ hoặc Trợ giảng.' }, 400);
+      }
+      if (session.role === 'teacher') {
+        const assignedClasses = await getTeacherAssignedClassCodes(env, session.email);
+        if (!assignedClasses.includes(classCode)) {
+          return jsonResponse({
+            ok: false,
+            error: 'TEACHER_CLASS_SCOPE_FORBIDDEN',
+            message: `Cô không phụ trách lớp ${classCode}.`
+          }, 403);
+        }
+        const curVnMonth = getVnDateTimeParts(Date.now()).dateStr.slice(0, 7);
+        if (sessionDate.slice(0, 7) < curVnMonth) {
+          return jsonResponse({
+            ok: false,
+            error: 'PAST_MONTH_LOCKED',
+            message: 'Buổi dạy tháng trước đã khóa, vui lòng liên hệ Quản lý để bổ sung.'
+          }, 403);
+        }
+      }
+
+      let resolvedRecordingUrl = '';
+      if (body.recordingUrl !== undefined && String(body.recordingUrl || '').trim()) {
+        const recCheck = validateRecordingOrExternalUrl(body.recordingUrl);
+        if (!recCheck.ok) {
+          return jsonResponse({ ok: false, error: 'INVALID_RECORDING_URL', message: recCheck.message }, 400);
+        }
+        resolvedRecordingUrl = recCheck.url;
+      }
+      let resolvedProofUrl = sanitizeProofImageUrl(body.proofImageUrl || '');
+
+      const [clsRes, teaListRes, actorRes, mergedSessList] = await Promise.all([
+        supabaseRequest(env, `ktn_classes?id=eq.${encodeURIComponent(classCode)}&select=id,name,teacher_code,teacher_email,active&limit=1`),
+        supabaseRequest(env, 'ktn_teachers?select=code,name,email,active,status&limit=500').catch(() => ({ ok: false, data: [] })),
+        supabaseRequest(env, `ktn_teachers?email=eq.${encodeURIComponent(normalizeEmail(session.email))}&select=code,email,name&limit=1`).catch(() => ({ ok: false, data: [] })),
+        getMergedClassSessions(classCode)
+      ]);
+      const clsRow = clsRes?.ok && Array.isArray(clsRes.data) ? clsRes.data[0] : null;
+      if (!clsRow || clsRow.active === false) {
+        return jsonResponse({ ok: false, message: `Lớp ${classCode} không tồn tại hoặc đã lưu trữ.` }, 404);
+      }
+
+      const teaByEmail = new Map();
+      for (const t of Array.isArray(teaListRes?.data) ? teaListRes.data : []) {
+        const st = String(t?.status || '').trim().toLowerCase();
+        if (t?.active === false || st === 'deleted') continue;
+        const em = normalizeEmail(t?.email || '');
+        if (em) teaByEmail.set(em, t);
+      }
+
+      const sNum = body.sessionNum && Number(body.sessionNum) >= 1 ? Math.floor(Number(body.sessionNum)) : null;
+      const matchedSess = mergedSessList.find(
+        (s) =>
+          (sNum && Number(s.session_num || s.sessionNum) === sNum) ||
+          String(s.session_date || s.sessionDate || '').trim() === sessionDate
+      );
+      if (!resolvedProofUrl && matchedSess?.proof_image_url) {
+        resolvedProofUrl = sanitizeProofImageUrl(matchedSess.proof_image_url);
+      }
+      if (!resolvedRecordingUrl && matchedSess?.recording_url) {
+        resolvedRecordingUrl = sanitizeSafeExternalUrl(matchedSess.recording_url);
+      }
+
+      const actorRow = Array.isArray(actorRes?.data) ? actorRes.data[0] : null;
+      const origEmail = normalizeEmail(clsRow.teacher_email || session.email);
+      const origTeaRow = teaByEmail.get(origEmail) || actorRow;
+      const origName = String(origTeaRow?.name || session.name || origEmail).trim();
+      const origCode = String(clsRow.teacher_code || origTeaRow?.code || '').trim().toUpperCase();
+      const startTime = normalizeTimeHHMM(body.startTime || '', '19:30');
+      const endTime = normalizeTimeHHMM(body.endTime || '', '20:45');
+      const cleanNotes = String(body.notes || '').trim();
+      const replacesPrimaryCredit = Boolean(body.replacesPrimaryCredit);
+      const nowIso = new Date().toISOString();
+
+      const fmtCoDate = (ymd) => {
+        const m = String(ymd || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        return m ? `${m[3]}/${m[2]}/${m[1]}` : (ymd || '—');
+      };
+
+      const savedAssignments = [];
+      const seenParticipantKeys = new Set();
+      for (const rawPart of rawParticipants) {
+        const role = rawPart?.role === 'native_teacher' ? 'native_teacher' : rawPart?.role === 'assistant' ? 'assistant' : '';
+        const teaEmail = normalizeEmail(rawPart?.teacherEmail || rawPart?.email || '');
+        if (!role || !teaEmail) continue;
+        const dedupKey = `${role}::${teaEmail}`;
+        if (seenParticipantKeys.has(dedupKey)) continue;
+        seenParticipantKeys.add(dedupKey);
+        const teaRec = teaByEmail.get(teaEmail);
+        if (!teaRec) {
+          return jsonResponse({ ok: false, message: `Không tìm thấy giáo viên ${teaEmail} trong danh sách đang hoạt động.` }, 404);
+        }
+        const tCode = String(teaRec.code || '').trim().toUpperCase();
+        const tName = String(teaRec.name || teaEmail).trim();
+        const safeEmailSlug = teaEmail.replace(/[^a-z0-9]/g, '').slice(0, 12) || 'tea';
+        const recId = `COTEACH_${classCode}_${sessionDate}_${role}_${tCode || safeEmailSlug}`;
+        const isDirectApproved = session.role === 'admin';
+        const record = {
+          id: recId,
+          type: role,
+          status: isDirectApproved ? 'completed' : 'pending_approval',
+          sessionDate,
+          startTime,
+          endTime,
+          classCode,
+          className: String(clsRow.name || `Lớp ${classCode}`),
+          sessionNum: sNum,
+          trialStudentName: '',
+          trialLevelNote: '',
+          originalTeacherEmail: origEmail,
+          originalTeacherCode: origCode,
+          originalTeacherName: origName,
+          requestReason: cleanNotes,
+          assignedTeacherEmail: teaEmail,
+          assignedTeacherCode: tCode,
+          assignedTeacherName: tName,
+          meetingUrl: '',
+          proofImageUrl: resolvedProofUrl,
+          recordingUrl: resolvedRecordingUrl,
+          taughtAt: isDirectApproved ? nowIso : null,
+          completionNotes: cleanNotes,
+          replacesPrimaryCredit: role === 'native_teacher' ? replacesPrimaryCredit : false,
+          reviewedBy: isDirectApproved ? normalizeEmail(session.email) : '',
+          reviewedByName: isDirectApproved ? String(session.name || session.email) : '',
+          reviewedAt: isDirectApproved ? nowIso : null,
+          rejectionReason: '',
+          createdBy: normalizeEmail(session.email),
+          createdAt: nowIso,
+          assignedBy: normalizeEmail(session.email),
+          assignedAt: nowIso,
+          updatedBy: normalizeEmail(session.email),
+          updatedAt: nowIso
+        };
+        const saveRes = await saveTeachingAssignmentRecord(record);
+        if (!saveRes.ok) {
+          return jsonResponse({ ok: false, message: `Không lưu được phân công cho ${tName}.` }, 502);
+        }
+        savedAssignments.push(record);
+
+        await supabaseRequest(env, 'ktn_dlp_alerts', {
+          method: 'POST',
+          prefer: 'return=minimal',
+          body: [{
+            id: `AUDIT_CT_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`.toUpperCase(),
+            room_id: 'CLASS_SESSION_AUDIT',
+            sender_email: normalizeEmail(session.email),
+            sender_name: String(session.name || session.email).slice(0, 120),
+            sender_role: session.role,
+            reason: 'CO_TEACHER_ADDED',
+            blocked_content: JSON.stringify({
+              id: `CTAUD-${Date.now().toString(36)}`,
+              action: 'CO_TEACHER_ADDED',
+              classCode,
+              sessionNum: sNum,
+              sessionDate,
+              actorEmail: normalizeEmail(session.email),
+              actorName: session.name || session.email,
+              actorRole: session.role,
+              teacherEmail: teaEmail,
+              detail: `${role === 'native_teacher' ? 'Thêm GV bản ngữ' : 'Thêm Trợ giảng'}: ${tName} (${fmtCoDate(sessionDate)}${sNum ? ` · B${sNum}` : ''})${isDirectApproved ? ' [Đã duyệt]' : ' [Chờ duyệt]'}`,
+              createdAt: nowIso
+            }),
+            created_at: nowIso
+          }]
+        }).catch(() => null);
+      }
+
+      if (savedAssignments.length === 0) {
+        return jsonResponse({ ok: false, message: 'Không có giáo viên hợp lệ để thêm vào buổi học.' }, 400);
+      }
+
+      if (session.role !== 'admin') {
+        const summaryParts = savedAssignments.map(
+          (a) => `${a.type === 'native_teacher' ? 'GV bản ngữ' : 'Trợ giảng'}: ${a.assignedTeacherName}`
+        );
+        const adminEmails = getAcademicSupportAdminEmails(env);
+        if (adminEmails.length > 0) {
+          await emitBatchTargetedLifecycleNotifications(env, {
+            type: 'co_teacher_approval_request',
+            recipientEmails: adminEmails,
+            recipientRole: 'admin',
+            senderEmail: session.email,
+            classCode,
+            eventIdPrefix: `COTEACH-REQ-${classCode}-${sessionDate}`,
+            title: `Duyệt buổi đặc biệt · ${classCode} (${fmtCoDate(sessionDate)})`,
+            body: `${origName} báo ${summaryParts.join(', ')}. Bấm để kiểm tra ảnh/video và duyệt công.`,
+            actionUrl: '/custom-page/so-lien-lac-test#/admin/teachers?tab=attendance',
+            actionLabel: 'Kiểm tra & Duyệt',
+            meta: { classCode, sessionDate, assignmentIds: savedAssignments.map((a) => a.id) },
+            request,
+            ctx
+          }).catch(() => null);
+        }
+        for (const a of savedAssignments) {
+          if (a.assignedTeacherEmail && a.assignedTeacherEmail !== normalizeEmail(session.email)) {
+            await emitTargetedLifecycleNotification(env, {
+              eventId: `COTEACH-TEA-${a.id}-${Date.now().toString(36)}`,
+              type: 'co_teacher_added',
+              eventType: 'co_teacher_added',
+              recipientEmail: a.assignedTeacherEmail,
+              recipientRole: 'teacher',
+              senderEmail: session.email,
+              classCode,
+              sessionDate,
+              title: `Ghi nhận ${a.type === 'native_teacher' ? 'GV bản ngữ' : 'Trợ giảng'} · ${classCode}`,
+              body: `${origName} đã thêm bạn vào buổi ${fmtCoDate(sessionDate)} (đang chờ Quản lý duyệt công).`,
+              actionUrl: '/custom-page/so-lien-lac-test#/',
+              actionLabel: 'Xem lịch sử công',
+              request,
+              ctx
+            }).catch(() => null);
+          }
+        }
+      }
+
+      return jsonResponse({ ok: true, assignments: savedAssignments });
+    }
+
+    if (path === '/api/ktn/admin/teaching-assignments/review' && request.method === 'POST') {
+      const session = await extractSessionFromRequest(request, env);
+      if (!session || session.role !== 'admin') {
+        return jsonResponse({ ok: false, message: 'Chỉ Quản lý mới được duyệt hoặc từ chối buổi bản ngữ / trợ giảng.' }, 403);
+      }
+      const body = await request.json().catch(() => ({}));
+      const assignmentId = String(body.assignmentId || body.id || '').trim();
+      const decision = String(body.decision || '').trim().toLowerCase();
+      const rejectionReason = String(body.rejectionReason || body.reason || '').trim();
+      if (!assignmentId || (decision !== 'approve' && decision !== 'reject')) {
+        return jsonResponse({ ok: false, message: 'Thiếu mã yêu cầu hoặc quyết định duyệt hợp lệ.' }, 400);
+      }
+      const items = await loadTeachingAssignmentsList();
+      const existing = items.find((it) => it.id === assignmentId);
+      if (!existing) {
+        return jsonResponse({ ok: false, message: 'Không tìm thấy yêu cầu cần duyệt.' }, 404);
+      }
+      const nowIso = new Date().toISOString();
+      const nextStatus = decision === 'approve' ? 'completed' : 'rejected';
+      const updated = {
+        ...existing,
+        status: nextStatus,
+        taughtAt: decision === 'approve' ? (existing.taughtAt || nowIso) : existing.taughtAt,
+        reviewedBy: normalizeEmail(session.email),
+        reviewedByName: String(session.name || session.email).trim(),
+        reviewedAt: nowIso,
+        rejectionReason: decision === 'reject' ? (rejectionReason || 'Chưa đủ minh chứng') : '',
+        updatedBy: normalizeEmail(session.email),
+        updatedAt: nowIso
+      };
+      const saveRes = await saveTeachingAssignmentRecord(updated);
+      if (!saveRes.ok) {
+        return jsonResponse({ ok: false, message: 'Không lưu được kết quả duyệt.' }, 502);
+      }
+
+      const roleText = existing.type === 'native_teacher' ? 'GV bản ngữ' : 'Trợ giảng';
+      const fmtRevDate = (ymd) => {
+        const m = String(ymd || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        return m ? `${m[3]}/${m[2]}/${m[1]}` : (ymd || '—');
+      };
+      await supabaseRequest(env, 'ktn_dlp_alerts', {
+        method: 'POST',
+        prefer: 'return=minimal',
+        body: [{
+          id: `AUDIT_REV_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`.toUpperCase(),
+          room_id: 'CLASS_SESSION_AUDIT',
+          sender_email: normalizeEmail(session.email),
+          sender_name: String(session.name || session.email).slice(0, 120),
+          sender_role: session.role,
+          reason: decision === 'approve' ? 'CO_TEACHER_APPROVED' : 'CO_TEACHER_REJECTED',
+          blocked_content: JSON.stringify({
+            id: `CTREV-${Date.now().toString(36)}`,
+            action: decision === 'approve' ? 'CO_TEACHER_APPROVED' : 'CO_TEACHER_REJECTED',
+            classCode: existing.classCode,
+            sessionNum: existing.sessionNum,
+            sessionDate: existing.sessionDate,
+            actorEmail: normalizeEmail(session.email),
+            actorName: session.name || session.email,
+            actorRole: session.role,
+            teacherEmail: existing.assignedTeacherEmail,
+            detail: `${decision === 'approve' ? 'Duyệt công' : 'Từ chối công'} ${roleText} (${existing.assignedTeacherName}) · ${fmtRevDate(existing.sessionDate)}${decision === 'reject' && updated.rejectionReason ? ` · ${updated.rejectionReason}` : ''}`,
+            createdAt: nowIso
+          }),
+          created_at: nowIso
+        }]
+      }).catch(() => null);
+
+      const recipients = Array.from(
+        new Set([existing.assignedTeacherEmail, existing.createdBy, existing.originalTeacherEmail].filter(Boolean))
+      );
+      for (const recEmail of recipients) {
+        await emitTargetedLifecycleNotification(env, {
+          eventId: `CT-REV-${updated.id}-${nextStatus}-${recEmail}`,
+          type: 'co_teacher_reviewed',
+          eventType: 'co_teacher_reviewed',
+          recipientEmail: recEmail,
+          recipientRole: 'teacher',
+          senderEmail: session.email,
+          classCode: existing.classCode,
+          sessionDate: existing.sessionDate,
+          title: `${decision === 'approve' ? 'Đã duyệt công' : 'Từ chối công'} ${roleText} · ${existing.classCode}`,
+          body: decision === 'approve'
+            ? `${existing.assignedTeacherName} đã được cộng công ${roleText} buổi ${fmtRevDate(existing.sessionDate)}.`
+            : `Buổi ${fmtRevDate(existing.sessionDate)} (${existing.assignedTeacherName}) bị từ chối: ${updated.rejectionReason}`,
+          actionUrl: '/custom-page/so-lien-lac-test#/',
+          actionLabel: 'Xem bảng công',
+          request,
+          ctx
+        }).catch(() => null);
+      }
+
+      return jsonResponse({ ok: true, assignment: updated });
     }
 
     if (path === '/api/ktn/teacher/teaching-assignments/meeting-link' && request.method === 'POST') {
@@ -36161,6 +38292,7 @@ export default {
         ? [
             '6adadba969897b0002482ca5',
             '6af2d9719a8b000002ad4bc0',
+            '6b1817bc5c4bbe2a8257d2ef',
             '65e7704a9ea90c00080d5195',
             '65e769bd637339000870618f'
           ]
@@ -36699,18 +38831,9 @@ export default {
       }
 
       const rawAttUrl = String(msgRow.attachment_url || '').trim();
-      if (rawAttUrl && env?.KTN_MEDIA_BUCKET && typeof env.KTN_MEDIA_BUCKET.delete === 'function') {
-        try {
-          const { baseUrl } = parseChatAttachmentUrlParts(rawAttUrl);
-          if (baseUrl && !baseUrl.startsWith('data:') && !baseUrl.startsWith('blob:')) {
-            const r2Key = /^https?:\/\//i.test(baseUrl)
-              ? new URL(baseUrl).pathname.replace(/^\/+/, '')
-              : baseUrl.replace(/^\/+/, '');
-            if (r2Key) {
-              await env.KTN_MEDIA_BUCKET.delete(r2Key).catch(() => null);
-            }
-          }
-        } catch {}
+      if (rawAttUrl) {
+        const { deleteR2AttachmentByUrl } = await import('./r2-media-worker.mjs');
+        await deleteR2AttachmentByUrl(env, rawAttUrl, parseChatAttachmentUrlParts);
       }
 
       const patchRes = await supabaseRequest(
@@ -39362,7 +41485,15 @@ export default {
         const searchQ = normalizeViSearchText(url.searchParams.get('q') || url.searchParams.get('search') || '');
         const hasVideoOnly = url.searchParams.get('hasVideo') === '1' || url.searchParams.get('hasVideo') === 'true';
         const mineOnly = url.searchParams.get('mine') === '1' || url.searchParams.get('mine') === 'true';
-        const limit = Math.min(200, Math.max(1, Number(url.searchParams.get('limit') || 60)));
+        const summaryOnly = url.searchParams.get('summaryOnly') === '1' || url.searchParams.get('summaryOnly') === 'true' || url.searchParams.get('summary') === '1';
+        const requestedLimit = Number(url.searchParams.get('limit'));
+        const limit = summaryOnly
+          ? 0
+          : (Number.isFinite(requestedLimit) && requestedLimit > 0
+              ? Math.min(200, Math.floor(requestedLimit))
+              : 60);
+        const rawOffset = Number(url.searchParams.get('offset') || 0);
+        const offset = Number.isFinite(rawOffset) && rawOffset >= 0 ? Math.floor(rawOffset) : 0;
 
         let courseAccessMode = 'active';
         let courseExpiresAt = null;
@@ -39395,26 +41526,192 @@ export default {
           }
         }
 
-        const isStaff = session.role === 'teacher' || session.role === 'admin';
-        const allQs = await loadAllForumQuestions(env, {
-          ...(canonicalCourseId ? { courseId: canonicalCourseId } : {}),
-          includeHidden: isStaff
-        });
-
-        const scopedQs = allQs.filter(q => {
-          if (!isStaff && q.status === 'hidden') return false;
-          if (canonicalCourseId && normalizeCanonicalCourseId(q.course_id || q.courseId || '') !== canonicalCourseId) return false;
-          if (unitIdFilter) {
-            const qUnit = String(q.unit_id || '').trim();
-            const matchUnit = qUnit === unitIdFilter || (lessonNumFilter && Number(q.lesson_num) === lessonNumFilter);
-            if (!matchUnit) return false;
-          } else if (lessonNumFilter && Number(q.lesson_num) !== lessonNumFilter) {
+        const isSeniorAdmin = session.role === 'admin' && !isOpsManagerSession(session);
+        const includeHiddenParam = isSeniorAdmin && (url.searchParams.get('includeHidden') === '1' || url.searchParams.get('includeHidden') === 'true');
+        const scopeStudentEmail = (mineOnly || courseAccessMode === 'expired_readonly') ? myEmail : '';
+        const isHomeworkEntry = (q, isHydrated = false) =>
+          isHydrated
+            ? (q.entryType === 'homework_submission' || Boolean(q.homeworkId))
+            : (String(q.entry_type || q.entryType || '').trim().toLowerCase() === 'homework_submission' || Boolean(q.homework_id || q.homeworkId));
+        const isPendingHomeworkMeta = (q) => {
+          const hwStatus = String(q.homework_status || q.homeworkStatus || '').trim().toLowerCase();
+          return (
+            isHomeworkEntry(q, false) &&
+            hwStatus === 'pending' &&
+            q.status !== 'answered' &&
+            q.status !== 'resolved' &&
+            q.status !== 'hidden'
+          );
+        };
+        const getEffectiveMetaStatus = (q) => {
+          const claimExpMs = q.claim_expires_at
+            ? Date.parse(q.claim_expires_at)
+            : (q.claimed_at ? (Date.parse(q.claimed_at) + 60 * 60 * 1000) : NaN);
+          const claimExpired = q.status === 'claimed' && (!Number.isFinite(claimExpMs) || Date.now() >= claimExpMs);
+          return claimExpired ? 'open' : (q.status || 'open');
+        };
+        const isOverdue12hItem = (q, isHydrated = false) => {
+          const effStatus = isHydrated ? q.status : getEffectiveMetaStatus(q);
+          if (effStatus === 'hidden' || effStatus === 'resolved' || effStatus === 'answered') return false;
+          const pendingHw = isHydrated
+            ? (isHomeworkEntry(q, true) && q.homeworkStatus === 'pending')
+            : isPendingHomeworkMeta(q);
+          const ansCount = isHydrated ? Number(q.answerCount || 0) : Number(q.answer_count || 0);
+          if (!pendingHw && ansCount > 0) return false;
+          const createdMs = Date.parse(q.created_at || q.createdAt || '') || Date.now();
+          return Date.now() - createdMs >= 12 * 3600 * 1000;
+        };
+        const matchesForumFilter = (q, isHydrated = false) => {
+          const isHwCard = isHomeworkEntry(q, isHydrated);
+          if (entryTypeFilter === 'homework' && !isHwCard) return false;
+          if (entryTypeFilter === 'qa' && isHwCard) return false;
+          const ansCount = isHydrated ? Number(q.answerCount || 0) : Number(q.answer_count || 0);
+          const effStatus = isHydrated ? q.status : getEffectiveMetaStatus(q);
+          if (statusFilter === 'hidden') {
+            return isSeniorAdmin && effStatus === 'hidden';
+          }
+          if (effStatus === 'hidden' && !includeHiddenParam) {
             return false;
           }
-          if ((mineOnly || courseAccessMode === 'expired_readonly') && normalizeEmail(q.student_email) !== myEmail) {
-            return false;
+          if (statusFilter === 'overdue') {
+            return isOverdue12hItem(q, isHydrated);
           }
+          const pendingHw = isHydrated
+            ? (isHwCard && q.homeworkStatus === 'pending' && effStatus !== 'answered' && effStatus !== 'resolved')
+            : isPendingHomeworkMeta(q);
+          if (statusFilter === 'unanswered' || statusFilter === 'open') {
+            if (!pendingHw && (ansCount > 0 || effStatus === 'resolved' || effStatus === 'answered' || effStatus === 'hidden')) return false;
+          } else if (statusFilter === 'answered') {
+            if (pendingHw || effStatus === 'hidden' || (ansCount === 0 && effStatus !== 'answered' && effStatus !== 'resolved')) return false;
+          } else if (statusFilter === 'resolved') {
+            if (effStatus !== 'resolved' && !(isHydrated && q.hasAcceptedAnswer)) return false;
+          } else if (statusFilter === 'claimed') {
+            if (effStatus !== 'claimed') return false;
+          }
+          if (hasVideoOnly && isHydrated && !q.hasVideoAnswer) return false;
           return true;
+        };
+
+        if (!searchQ && !hasVideoOnly) {
+          const metaSelect =
+            'id,course_id,unit_id,lesson_num,student_email,status,claimed_at,claim_expires_at,entry_type,homework_id,homework_status,answer_count,created_at,updated_at';
+          const scopedMeta = await loadAllForumQuestions(env, {
+            ...(canonicalCourseId ? { courseId: canonicalCourseId } : {}),
+            ...(unitIdFilter ? { unitId: unitIdFilter } : {}),
+            ...(lessonNumFilter ? { lessonNum: lessonNumFilter } : {}),
+            ...(scopeStudentEmail ? { studentEmail: scopeStudentEmail } : {}),
+            includeHidden: isSeniorAdmin,
+            select: metaSelect,
+            limit: 1000
+          });
+
+          const visibleMeta = scopedMeta.filter(q => getEffectiveMetaStatus(q) !== 'hidden');
+          const summary = {
+            total: visibleMeta.length,
+            openCount: visibleMeta.filter(q => getEffectiveMetaStatus(q) === 'open').length,
+            unansweredCount: visibleMeta.filter(
+              q => isPendingHomeworkMeta(q) || (Number(q.answer_count || 0) === 0 && q.status !== 'resolved' && q.status !== 'answered')
+            ).length,
+            overdueCount: visibleMeta.filter(q => isOverdue12hItem(q, false)).length,
+            answeredCount: visibleMeta.filter(
+              q => !isPendingHomeworkMeta(q) && (Number(q.answer_count || 0) > 0 || q.status === 'answered' || q.status === 'resolved')
+            ).length,
+            resolvedCount: visibleMeta.filter(q => q.status === 'resolved').length,
+            claimedCount: visibleMeta.filter(q => getEffectiveMetaStatus(q) === 'claimed').length,
+            homeworkTotalCount: visibleMeta.filter(q => isHomeworkEntry(q, false)).length,
+            homeworkPendingCount: visibleMeta.filter(
+              q =>
+                isHomeworkEntry(q, false) &&
+                q.status !== 'answered' &&
+                q.status !== 'resolved' &&
+                String(q.homework_status || q.homeworkStatus || '').trim().toLowerCase() !== 'graded'
+            ).length,
+            qaTotalCount: visibleMeta.filter(q => !isHomeworkEntry(q, false)).length,
+            hiddenCount: isSeniorAdmin ? scopedMeta.filter(q => q.status === 'hidden').length : 0
+          };
+
+          if (summaryOnly) {
+            return jsonResponse({
+              ok: true,
+              courseId: canonicalCourseId || null,
+              unitId: unitIdFilter || null,
+              courseAccessMode,
+              courseExpiresAt,
+              summary,
+              totalCount: summary.total,
+              openCount: summary.openCount,
+              questions: [],
+              pagination: { limit: 0, offset: 0, total: summary.total, hasMore: false }
+            });
+          }
+
+          const matchingMeta = scopedMeta.filter((q) => matchesForumFilter(q, false));
+          const pageMeta = matchingMeta.slice(offset, offset + limit);
+          const pageIds = pageMeta.map((q) => q.id).filter(Boolean);
+          const hasMore = offset + pageIds.length < matchingMeta.length;
+
+          if (pageIds.length === 0) {
+            return jsonResponse({
+              ok: true,
+              courseId: canonicalCourseId || null,
+              unitId: unitIdFilter || null,
+              courseAccessMode,
+              courseExpiresAt,
+              summary,
+              totalCount: summary.total,
+              openCount: summary.openCount,
+              questions: [],
+              pagination: { limit, offset, total: matchingMeta.length, hasMore: false }
+            });
+          }
+
+          const [fullPageQs, pageAns, pageFollows] = await Promise.all([
+            loadAllForumQuestions(env, { ids: pageIds, includeHidden: isSeniorAdmin }),
+            loadAllForumAnswers(env, pageIds),
+            loadAllForumFollows(env, pageIds, { includeAll: true })
+          ]);
+          const ansByQ = new Map();
+          for (const a of pageAns) {
+            if (!ansByQ.has(a.question_id)) ansByQ.set(a.question_id, []);
+            ansByQ.get(a.question_id).push(a);
+          }
+          const followsByQ = new Map();
+          for (const f of pageFollows) {
+            if (!followsByQ.has(f.question_id)) followsByQ.set(f.question_id, []);
+            followsByQ.get(f.question_id).push(f);
+          }
+          const fullById = new Map(fullPageQs.map((q) => [String(q.id), q]));
+          const hydratedPage = pageIds
+            .map((id) => fullById.get(String(id)))
+            .filter(Boolean)
+            .map((q) => sanitizeForumQuestionForViewer(q, ansByQ.get(q.id) || [], followsByQ.get(q.id) || [], session));
+
+          return jsonResponse({
+            ok: true,
+            courseId: canonicalCourseId || null,
+            unitId: unitIdFilter || null,
+            courseAccessMode,
+            courseExpiresAt,
+            summary,
+            totalCount: summary.total,
+            openCount: summary.openCount,
+            questions: hydratedPage,
+            pagination: {
+              limit,
+              offset,
+              total: matchingMeta.length,
+              hasMore
+            }
+          });
+        }
+
+        const scopedQs = await loadAllForumQuestions(env, {
+          ...(canonicalCourseId ? { courseId: canonicalCourseId } : {}),
+          ...(unitIdFilter ? { unitId: unitIdFilter } : {}),
+          ...(lessonNumFilter ? { lessonNum: lessonNumFilter } : {}),
+          ...(scopeStudentEmail ? { studentEmail: scopeStudentEmail } : {}),
+          includeHidden: isSeniorAdmin,
+          limit: 300
         });
 
         const scopedQIds = scopedQs.map(q => q.id).filter(Boolean);
@@ -39444,44 +41741,37 @@ export default {
           (q.entryType === 'homework_submission' || Boolean(q.homeworkId)) &&
           q.homeworkStatus === 'pending' &&
           q.status !== 'answered' &&
-          q.status !== 'resolved';
+          q.status !== 'resolved' &&
+          q.status !== 'hidden';
 
+        const visibleHydrated = hydratedAll.filter(q => q.status !== 'hidden');
         const summary = {
-          total: hydratedAll.length,
-          openCount: hydratedAll.filter(q => q.status === 'open').length,
-          unansweredCount: hydratedAll.filter(
+          total: visibleHydrated.length,
+          openCount: visibleHydrated.filter(q => q.status === 'open').length,
+          unansweredCount: visibleHydrated.filter(
             q => isPendingHomeworkCard(q) || (q.answerCount === 0 && q.status !== 'resolved' && q.status !== 'answered')
           ).length,
-          answeredCount: hydratedAll.filter(
+          overdueCount: visibleHydrated.filter(q => isOverdue12hItem(q, true)).length,
+          answeredCount: visibleHydrated.filter(
             q => !isPendingHomeworkCard(q) && (q.answerCount > 0 || q.status === 'answered' || q.status === 'resolved')
           ).length,
-          resolvedCount: hydratedAll.filter(q => q.status === 'resolved' || q.hasAcceptedAnswer).length,
-          claimedCount: hydratedAll.filter(q => q.status === 'claimed').length,
-          videoAnswerCount: hydratedAll.filter(q => q.hasVideoAnswer).length,
-          homeworkTotalCount: hydratedAll.filter(q => q.entryType === 'homework_submission' || Boolean(q.homeworkId)).length,
-          homeworkPendingCount: hydratedAll.filter(
+          resolvedCount: visibleHydrated.filter(q => q.status === 'resolved' || q.hasAcceptedAnswer).length,
+          claimedCount: visibleHydrated.filter(q => q.status === 'claimed').length,
+          videoAnswerCount: visibleHydrated.filter(q => q.hasVideoAnswer).length,
+          homeworkTotalCount: visibleHydrated.filter(q => isHomeworkEntry(q, true)).length,
+          homeworkPendingCount: visibleHydrated.filter(
             q =>
-              (q.entryType === 'homework_submission' || Boolean(q.homeworkId)) &&
+              isHomeworkEntry(q, true) &&
               q.status !== 'answered' &&
               q.status !== 'resolved' &&
               q.homeworkStatus !== 'graded'
-          ).length
+          ).length,
+          qaTotalCount: visibleHydrated.filter(q => !isHomeworkEntry(q, true)).length,
+          hiddenCount: isSeniorAdmin ? hydratedAll.filter(q => q.status === 'hidden').length : 0
         };
 
         const filtered = hydratedAll.filter(q => {
-          const isHwCard = q.entryType === 'homework_submission' || Boolean(q.homeworkId);
-          if (entryTypeFilter === 'homework' && !isHwCard) return false;
-          if (entryTypeFilter === 'qa' && isHwCard) return false;
-          if (statusFilter === 'unanswered' || statusFilter === 'open') {
-            if (!isPendingHomeworkCard(q) && (q.answerCount > 0 || q.status === 'resolved' || q.status === 'answered')) return false;
-          } else if (statusFilter === 'answered') {
-            if (isPendingHomeworkCard(q) || (q.answerCount === 0 && q.status !== 'answered' && q.status !== 'resolved')) return false;
-          } else if (statusFilter === 'resolved') {
-            if (q.status !== 'resolved' && !q.hasAcceptedAnswer) return false;
-          } else if (statusFilter === 'claimed') {
-            if (q.status !== 'claimed') return false;
-          }
-          if (hasVideoOnly && !q.hasVideoAnswer) return false;
+          if (!matchesForumFilter(q, true)) return false;
           if (searchQ) {
             const hay = normalizeViSearchText(
               `${q.title} ${q.content} ${q.lessonTitleSnapshot} ${q.studentName} ${q.courseTitle}`
@@ -39491,6 +41781,7 @@ export default {
           return true;
         });
 
+        const pagedFiltered = filtered.slice(offset, offset + limit);
         return jsonResponse({
           ok: true,
           courseId: canonicalCourseId || null,
@@ -39498,11 +41789,28 @@ export default {
           courseAccessMode,
           courseExpiresAt,
           summary,
-          questions: filtered.slice(0, limit)
+          totalCount: summary.total,
+          openCount: summary.openCount,
+          questions: pagedFiltered,
+          pagination: {
+            limit,
+            offset,
+            total: filtered.length,
+            hasMore: offset + pagedFiltered.length < filtered.length
+          }
         });
       }
 
       // POST /api/ktn/forum/questions — Đặt câu hỏi mới theo bài học
+      const qWriteRl = await enforceEndpointRateLimit(request, env, {
+        bindingName: 'KTN_FORUM_WRITE_LIMIT',
+        key: `write:${myEmail}`,
+        fallbackLimit: 20,
+        windowMs: 60 * 1000,
+        errorCode: 'WRITE_RATE_LIMITED',
+        message: 'Bạn gửi câu hỏi quá nhanh. Vui lòng đợi 1 phút rồi thử lại.'
+      });
+      if (qWriteRl) return qWriteRl;
       if (session.role === 'teacher' && !(await isActiveTeacherSession(env, session))) {
         return jsonResponse({ ok: false, message: 'Tài khoản giáo viên đã bị tạm khóa.' }, 403);
       }
@@ -39617,6 +41925,48 @@ export default {
             )
           });
         }
+      }
+
+      const normalizeForumCmpText = (val) => String(val || '').toLowerCase().replace(/\s+/g, ' ').trim();
+      const normalizedTitleCmp = normalizeForumCmpText(title);
+      const normalizedContentCmp = normalizeForumCmpText(content);
+      const dupWindowCutoffMs = Date.now() - 24 * 3600 * 1000;
+      const courseExistingQs = await loadAllForumQuestions(env, {
+        courseId: canonicalCourseId,
+        studentEmail: myEmail,
+        lessonNum,
+        createdAfterIso: new Date(dupWindowCutoffMs).toISOString(),
+        limit: 20
+      }).catch(() => []);
+      const duplicateQuestion = courseExistingQs.find((existingQ) => {
+        if (!existingQ || existingQ.status === 'hidden') return false;
+        const entryKind = String(existingQ.entry_type || existingQ.entryType || 'qa').trim().toLowerCase();
+        if (entryKind === 'homework_submission' || existingQ.homework_id) return false;
+        if (normalizeEmail(existingQ.student_email || '') !== myEmail) return false;
+        if (Number(existingQ.lesson_num || existingQ.lessonNumber || 1) !== lessonNum) return false;
+        const createdMs = Date.parse(existingQ.created_at || '');
+        if (Number.isFinite(createdMs) && createdMs < dupWindowCutoffMs) return false;
+        return (
+          normalizeForumCmpText(existingQ.title) === normalizedTitleCmp &&
+          normalizeForumCmpText(existingQ.content) === normalizedContentCmp
+        );
+      });
+      if (duplicateQuestion) {
+        const [existingAns, existingFollows] = await Promise.all([
+          loadAllForumAnswers(env, [duplicateQuestion.id]),
+          loadAllForumFollows(env, duplicateQuestion.id, { includeAll: true })
+        ]);
+        return jsonResponse({
+          ok: true,
+          idempotent: true,
+          duplicatePrevented: true,
+          question: sanitizeForumQuestionForViewer(
+            duplicateQuestion,
+            existingAns.filter(a => a.question_id === duplicateQuestion.id),
+            existingFollows.filter(f => f.question_id === duplicateQuestion.id),
+            session
+          )
+        });
       }
 
       const nowIso = new Date().toISOString();
@@ -39856,6 +42206,15 @@ export default {
       }
       const forumMod = await import('./forum-competition-worker.mjs');
       const myEmail = normalizeEmail(session.email);
+      const ansWriteRl = await enforceEndpointRateLimit(request, env, {
+        bindingName: 'KTN_FORUM_WRITE_LIMIT',
+        key: `write:${myEmail}`,
+        fallbackLimit: 20,
+        windowMs: 60 * 1000,
+        errorCode: 'WRITE_RATE_LIMITED',
+        message: 'Bạn gửi phản hồi quá nhanh. Vui lòng đợi 1 phút rồi thử lại.'
+      });
+      if (ansWriteRl) return ansWriteRl;
       const body = await request.json().catch(() => ({}));
       const questionId = String(body.questionId || '').trim();
       const content = String(body.content || '').trim();
@@ -39965,13 +42324,24 @@ export default {
         audioVerified = true;
       }
 
-      const [q, allAns, allFollows, allEvents, teachers] = await Promise.all([
+      const vnNowDateKey = forumMod.getVnDateKey(Date.now());
+      const vnTodayStartIso = new Date(forumMod.vnDateTimeToEpochMs(vnNowDateKey, 0, 0, 0, 0)).toISOString();
+      const [q, allAns, allFollows, qEvents, teacherTodayEvents, teachers] = await Promise.all([
         loadForumQuestionById(env, questionId),
         loadAllForumAnswers(env, [questionId]),
         loadAllForumFollows(env, questionId, { includeAll: true }),
-        loadAllTeacherContributionEvents(env),
+        loadAllTeacherContributionEvents(env, { questionId }),
+        session.role === 'teacher' || session.role === 'admin'
+          ? loadAllTeacherContributionEvents(env, { teacherEmail: myEmail, createdAfterIso: vnTodayStartIso })
+          : Promise.resolve([]),
         loadTeacherDirectory(env)
       ]);
+      const eventsMap = new Map();
+      for (const ev of [...qEvents, ...teacherTodayEvents]) {
+        const eid = String(ev?.event_id || ev?.id || '').trim();
+        if (eid && !eventsMap.has(eid)) eventsMap.set(eid, ev);
+      }
+      const allEvents = Array.from(eventsMap.values());
       if (!q) {
         return jsonResponse({ ok: false, message: 'Không tìm thấy câu hỏi cần trả lời.' }, 404);
       }
@@ -40006,6 +42376,49 @@ export default {
           idempotent: true,
           idempotentReplay: true,
           answer: sanitizedExistingQ.answers.find(a => a.id === ansId) || existingAns,
+          questionStatus: sanitizedExistingQ.status,
+          question: sanitizedExistingQ,
+          pointsAwarded: 0
+        });
+      }
+
+      const normalizeAnsCmpText = (val) => String(val || '').toLowerCase().replace(/\s+/g, ' ').trim();
+      const normAttSignature = (list) =>
+        (Array.isArray(list) ? list : [])
+          .map(att => String(att?.fileUrl || att?.url || '').trim())
+          .filter(Boolean)
+          .join('|');
+      const expectedAnswerContent = content || (parsedHwScore !== null ? `Thầy/Cô đã chấm bài tập (${parsedHwScore}/10) cho em nhé.` : (videoVerified ? 'Cô gửi video hướng dẫn chi tiết cho câu hỏi của em nhé.' : (audioVerified ? 'Cô gửi bản ghi âm đọc mẫu cho câu hỏi của em nhé.' : 'Thầy/Cô gửi tệp hướng dẫn cho em nhé.')));
+      const expectedScore = (q.homework_id && parsedHwScore !== null) ? parsedHwScore : null;
+      const dupAnsCutoffMs = Date.now() - 10 * 60 * 1000;
+      const incomingAttSig = normAttSignature(cleanAttachments);
+      const duplicateAnswer = [...allAns]
+        .reverse()
+        .find((a) => {
+          if (!a || a.question_id !== questionId || a.status === 'hidden') return false;
+          if (normalizeEmail(a.author_email || '') !== myEmail) return false;
+          const createdMs = Date.parse(a.created_at || '');
+          if (Number.isFinite(createdMs) && createdMs < dupAnsCutoffMs) return false;
+          return (
+            normalizeAnsCmpText(a.content) === normalizeAnsCmpText(expectedAnswerContent) &&
+            String(a.video_url || '') === String(rawVideoUrl || '') &&
+            String(a.audio_url || '') === String(effectiveAudioUrl || '') &&
+            (a.homework_score ?? null) === expectedScore &&
+            normAttSignature(a.attachments) === incomingAttSig
+          );
+        });
+      if (duplicateAnswer) {
+        const sanitizedExistingQ = sanitizeForumQuestionForViewer(
+          q,
+          allAns.filter(a => a.question_id === questionId),
+          allFollows.filter(f => f.question_id === questionId),
+          session
+        );
+        return jsonResponse({
+          ok: true,
+          idempotent: true,
+          duplicatePrevented: true,
+          answer: sanitizedExistingQ.answers.find(a => a.id === duplicateAnswer.id) || duplicateAnswer,
           questionStatus: sanitizedExistingQ.status,
           question: sanitizedExistingQ,
           pointsAwarded: 0
@@ -40387,6 +42800,9 @@ export default {
       }
 
       const totalPointsAwarded = awardedEvents.reduce((acc, ev) => acc + (Number(ev.points_delta) || 0), 0);
+      if (awardedEvents.length > 0) {
+        await invalidateForumLeaderboardCache(ctx, [vnMonthKey]);
+      }
       const sanitizedUpdatedQ = sanitizeForumQuestionForViewer(
         updatedQ,
         updatedAnswers,
@@ -40434,7 +42850,7 @@ export default {
         loadForumQuestionById(env, ans.question_id),
         loadAllForumAnswers(env, [ans.question_id]),
         loadAllForumFollows(env, ans.question_id, { includeAll: true }),
-        loadAllTeacherContributionEvents(env),
+        loadAllTeacherContributionEvents(env, { questionId: ans.question_id }),
         loadTeacherDirectory(env)
       ]);
       if (!q) {
@@ -40583,6 +42999,9 @@ export default {
       }
 
       const totalPointsAwarded = awardedEvents.reduce((acc, ev) => acc + (Number(ev.points_delta) || 0), 0);
+      if (awardedEvents.length > 0) {
+        await invalidateForumLeaderboardCache(ctx, [vnMonthKey]);
+      }
       const sanitizedHelpfulQ = sanitizeForumQuestionForViewer(
         updatedQ,
         updatedAnswersForQ,
@@ -40711,13 +43130,6 @@ export default {
       if (!session || (session.role !== 'teacher' && session.role !== 'admin')) {
         return jsonResponse({ ok: false, message: 'Chỉ Giáo viên hoặc Quản lý mới có quyền điều phối diễn đàn.' }, 403);
       }
-      if (isOpsManagerSession(session)) {
-        return jsonResponse({
-          ok: false,
-          error: 'SENIOR_ADMIN_ONLY',
-          message: 'Chức năng điều phối diễn đàn chỉ dành cho Quản lý cấp cao hoặc Giáo viên phụ trách.'
-        }, 403);
-      }
       if (session.role === 'teacher' && !(await isActiveTeacherSession(env, session))) {
         return jsonResponse({ ok: false, message: 'Tài khoản giáo viên đã bị tạm khóa.' }, 403);
       }
@@ -40726,6 +43138,16 @@ export default {
       const targetId = String(body.targetId || body.questionId || body.answerId || '').trim();
       const action = String(body.action || 'resolve').toLowerCase();
       const modReason = String(body.reason || '').trim();
+      if (isOpsManagerSession(session)) {
+        const allowedForOps = targetType === 'question' && action === 'release_claim';
+        if (!allowedForOps) {
+          return jsonResponse({
+            ok: false,
+            error: 'SENIOR_ADMIN_ONLY',
+            message: 'Chức năng này chỉ dành cho Quản lý cấp cao.'
+          }, 403);
+        }
+      }
       if (!targetId) {
         return jsonResponse({ ok: false, message: 'Thiếu mã đối tượng cần điều phối (targetId).' }, 400);
       }
@@ -40751,7 +43173,7 @@ export default {
         let revokeEvent = null;
         let periodLocked = false;
         if (nextStatus === 'hidden') {
-          const allEvents = await loadAllTeacherContributionEvents(env);
+          const allEvents = await loadAllTeacherContributionEvents(env, { answerId: ans.id });
           const revPayload = forumMod.buildRevokeEventForHiddenAnswer(allEvents, ans, session, modReason, nowIso);
           if (revPayload) {
             const targetMonthKey = revPayload.month_key || forumMod.getVnMonthKey(nowIso);
@@ -40765,11 +43187,12 @@ export default {
               if (revRes.ok && !revRes.idempotent) {
                 revokedPoints = Math.abs(Number(revPayload.points_delta) || 0);
                 revokeEvent = revRes.event;
+                await invalidateForumLeaderboardCache(ctx, [targetMonthKey]);
               }
             }
           }
         }
-        return jsonResponse({ ok: true, answer: updatedAns, revokedPoints, revokeEvent, periodLocked });
+        return jsonResponse({ ok: true, answer: updatedAns?.answer || updatedAns, revokedPoints, revokeEvent, periodLocked });
       }
 
       const q = await loadForumQuestionById(env, targetId);
@@ -40779,7 +43202,7 @@ export default {
       if (action === 'resolve') nextStatus = 'resolved';
       else if (action === 'reopen') nextStatus = 'open';
       else if (action === 'hide' || action === 'delete') nextStatus = 'hidden';
-      else if (action === 'unhide') nextStatus = 'open';
+      else if (action === 'unhide') nextStatus = Number(q.answer_count || 0) > 0 ? 'answered' : 'open';
       else if (action === 'release_claim') {
         nextStatus = q.status === 'claimed' ? 'open' : q.status;
         claimPatch = {
@@ -40878,6 +43301,7 @@ export default {
         targetEmail: teacherEmail,
         detail: { teacherId, pointsDelta, reason, monthKey: targetMonthKey }
       });
+      await invalidateForumLeaderboardCache(ctx, [targetMonthKey]);
       return jsonResponse({
         ok: true,
         event: evRes.event,
@@ -40909,15 +43333,57 @@ export default {
           ? rawMonth
           : forumMod.getVnMonthKey(nowMs);
 
-      const [teachers, allEvents, allAns, allQs, periodLockRecord] = await Promise.all([
-        loadTeacherDirectory(env),
-        loadAllTeacherContributionEvents(env),
-        loadAllForumAnswers(env),
-        loadAllForumQuestions(env, { includeHidden: session.role === 'admin' || session.role === 'teacher' }),
+      const { payload: cachedReport, source: cacheSource } = await getForumLeaderboardCachedPayload(
+        request,
+        periodType,
+        monthKey
+      );
+      if (cachedReport) {
+        return jsonResponse(cachedReport, 200, {
+          'X-KTN-Forum-Leaderboard-Cache': cacheSource || 'HIT',
+          'Cache-Control': 'private, no-store'
+        });
+      }
+
+      const periodLockRecord =
         periodType === 'month'
-          ? forumMod.loadCompetitionPeriodRecord(env, forumCompetitionDependencies, monthKey)
-          : Promise.resolve(null)
-      ]);
+          ? await forumMod.loadCompetitionPeriodRecord(env, forumCompetitionDependencies, monthKey)
+          : null;
+      const hasLockedSnapshot = Boolean(
+        periodType === 'month' &&
+        periodLockRecord &&
+        periodLockRecord.status === 'locked' &&
+        Array.isArray(periodLockRecord.snapshot_leaderboard) &&
+        periodLockRecord.snapshot_leaderboard.length > 0
+      );
+
+      let teachers;
+      let allEvents;
+      let allAns = [];
+      let allQs = [];
+
+      if (hasLockedSnapshot) {
+        [teachers, allEvents] = await Promise.all([
+          loadTeacherDirectory(env),
+          loadAllTeacherContributionEvents(env, { monthKey })
+        ]);
+      } else {
+        const windowStartIso =
+          periodType === 'month'
+            ? new Date(forumMod.getVnMonthBounds(monthKey).startMs).toISOString()
+            : (periodType === 'week'
+                ? new Date(forumMod.getVnWeekWindow(nowMs).startMs).toISOString()
+                : undefined);
+        [teachers, allEvents, allAns, allQs] = await Promise.all([
+          loadTeacherDirectory(env),
+          loadAllTeacherContributionEvents(env),
+          loadAllForumAnswers(env, null, windowStartIso ? { createdAfterIso: windowStartIso } : {}),
+          loadAllForumQuestions(env, {
+            includeHidden: true,
+            ...(windowStartIso ? { createdAfterIso: windowStartIso } : {})
+          })
+        ]);
+      }
 
       const report = forumMod.buildForumCompetitionReport({
         teachers,
@@ -40930,7 +43396,12 @@ export default {
         periodLockRecord
       });
 
-      return jsonResponse(report);
+      await putForumLeaderboardCachedPayload(request, periodType, monthKey, report, ctx);
+
+      return jsonResponse(report, 200, {
+        'X-KTN-Forum-Leaderboard-Cache': 'MISS',
+        'Cache-Control': 'private, no-store'
+      });
     }
 
     if (path === '/api/ktn/forum/competition/lock' && request.method === 'POST') {
@@ -40971,6 +43442,7 @@ export default {
           targetId: monthKey,
           detail: { monthKey, unlockReason }
         });
+        await invalidateForumLeaderboardCache(ctx, [monthKey]);
         return jsonResponse({
           ok: true,
           periodLock: {
@@ -40988,11 +43460,13 @@ export default {
 
       const lockNote = String(body.lockNote || body.note || '').trim();
       const notifyTopTeachers = body.notifyTopTeachers !== false;
+      const monthBounds = forumMod.getVnMonthBounds(monthKey);
+      const monthStartIso = new Date(monthBounds.startMs).toISOString();
       const [teachers, allEvents, allAns, allQs] = await Promise.all([
         loadTeacherDirectory(env),
         loadAllTeacherContributionEvents(env),
-        loadAllForumAnswers(env),
-        loadAllForumQuestions(env, { includeHidden: false })
+        loadAllForumAnswers(env, null, { createdAfterIso: monthStartIso }),
+        loadAllForumQuestions(env, { includeHidden: false, createdAfterIso: monthStartIso })
       ]);
       const report = forumMod.buildForumCompetitionReport({
         teachers,
@@ -41063,6 +43537,7 @@ export default {
         }
       }
 
+      await invalidateForumLeaderboardCache(ctx, [monthKey]);
       return jsonResponse({
         ok: true,
         periodLock: {
@@ -42760,10 +45235,16 @@ export default {
       return Response.redirect(`${url.origin}/flashcards/${url.search || ''}`, 301);
     }
 
-    if (path.startsWith('/flashcards/') && (request.method === 'GET' || request.method === 'HEAD')) {
+    if (path === '/en/flashcards' && (request.method === 'GET' || request.method === 'HEAD')) {
+      return Response.redirect(`${url.origin}/en/flashcards/${url.search || ''}`, 301);
+    }
+
+    if ((path.startsWith('/flashcards/') || path.startsWith('/en/flashcards/')) && (request.method === 'GET' || request.method === 'HEAD')) {
+      const isEnFlashcards = path.startsWith('/en/flashcards/');
+      const flashPrefix = isEnFlashcards ? '/en/flashcards/' : '/flashcards/';
       let relPath = '';
       try {
-        relPath = decodeURIComponent(path.slice('/flashcards/'.length)).replace(/^\/+/, '');
+        relPath = decodeURIComponent(path.slice(flashPrefix.length)).replace(/^\/+/, '');
       } catch {
         return new Response('Bad Request', { status: 400 });
       }
@@ -42782,7 +45263,7 @@ export default {
         lower.endsWith('.html');
       const vendorId = String(env.IZTEACH_VENDOR_ID || DEFAULT_VENDOR_ID).trim();
       const encodedRel = relPath.split('/').map(seg => encodeURIComponent(seg)).join('/');
-      const s3SubPrefix = isVersionedV4Shell ? 'flashcards/v5' : 'flashcards';
+      const s3SubPrefix = isVersionedV4Shell ? 'flashcards/v7' : 'flashcards';
       const cdnTarget = `https://d21acfi38wn3iy.cloudfront.net/resource/documents/${vendorId}/${s3SubPrefix}/${encodedRel}`;
       const cdnRes = await fetch(cdnTarget, {
         method: request.method,
@@ -42809,6 +45290,35 @@ export default {
       );
       if (lower === 'sw.js') {
         outHeaders.set('Service-Worker-Allowed', '/flashcards/');
+      }
+      if (lower === 'index.html' && request.method === 'GET') {
+        let htmlBody = await cdnRes.text();
+        const viFlashUrl = 'https://khongtunhi.com/flashcards/';
+        const enFlashUrl = 'https://khongtunhi.com/en/flashcards/';
+        const altFlashTags = `<link rel="alternate" hreflang="vi-VN" href="${viFlashUrl}">\n  <link rel="alternate" hreflang="en" href="${enFlashUrl}">\n  <link rel="alternate" hreflang="x-default" href="${viFlashUrl}">`;
+        if (isEnFlashcards) {
+          htmlBody = htmlBody
+            .replace(/<html\b[^>]*>/i, '<html lang="en">')
+            .replace(/<title>[\s\S]*?<\/title>/i, '<title>Chinese Flashcards (HSK &amp; YCT) — Little Kongzi Academy</title>')
+            .replace(
+              /<meta[^>]*name=["']description["'][^>]*>/i,
+              '<meta name="description" content="Interactive Chinese Flashcards for kids and beginners: HSK 1–6 &amp; YCT 1–4 vocabulary, audio pronunciation, stroke order, and writing practice.">'
+            )
+            .replace(/<link[^>]*rel=["']canonical["'][^>]*>/gi, '')
+            .replace(/<link[^>]*rel=["']alternate["'][^>]*hreflang=["'][^"']*["'][^>]*>/gi, '')
+            .replace(
+              /<head[^>]*>/i,
+              `$&<base href="/flashcards/">\n  <link rel="canonical" href="${enFlashUrl}">\n  ${altFlashTags}\n  <script>window.__KTN_INITIAL_LANG__='en';</script>`
+            );
+        } else {
+          if (!/rel=["']canonical["']/i.test(htmlBody)) {
+            htmlBody = htmlBody.replace(/<head[^>]*>/i, `$&<link rel="canonical" href="${viFlashUrl}">`);
+          }
+          if (!/hreflang=["']en["']/i.test(htmlBody)) {
+            htmlBody = htmlBody.replace(/<head[^>]*>/i, `$&${altFlashTags}`);
+          }
+        }
+        return new Response(htmlBody, { status: 200, headers: outHeaders });
       }
       return new Response(request.method === 'HEAD' ? null : cdnRes.body, {
         status: 200,
@@ -42862,6 +45372,7 @@ export default {
         'Allow: /',
         'Disallow: /api/',
         'Disallow: /tu-van',
+        'Disallow: /en/tu-van',
         'Disallow: /dang-bai',
         'Disallow: /viet-bai',
         'Disallow: /go/',
@@ -42932,16 +45443,22 @@ export default {
           }${imgXml}<changefreq>weekly</changefreq><priority>0.7</priority></url>`;
         });
 
+      const xhtmlHome = '<xhtml:link rel="alternate" hreflang="vi-VN" href="https://khongtunhi.com/"/><xhtml:link rel="alternate" hreflang="en" href="https://khongtunhi.com/en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://khongtunhi.com/"/>';
+      const xhtmlBlog = '<xhtml:link rel="alternate" hreflang="vi-VN" href="https://khongtunhi.com/blog"/><xhtml:link rel="alternate" hreflang="en" href="https://khongtunhi.com/en/blog"/><xhtml:link rel="alternate" hreflang="x-default" href="https://khongtunhi.com/blog"/>';
+      const xhtmlFlash = '<xhtml:link rel="alternate" hreflang="vi-VN" href="https://khongtunhi.com/flashcards/"/><xhtml:link rel="alternate" hreflang="en" href="https://khongtunhi.com/en/flashcards/"/><xhtml:link rel="alternate" hreflang="x-default" href="https://khongtunhi.com/flashcards/"/>';
       const sitemapXml = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
-        '  <url><loc>https://khongtunhi.com/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
+        `  <url><loc>https://khongtunhi.com/</loc>${xhtmlHome}<changefreq>weekly</changefreq><priority>1.0</priority></url>`,
+        `  <url><loc>https://khongtunhi.com/en</loc>${xhtmlHome}<changefreq>weekly</changefreq><priority>0.95</priority></url>`,
         '  <url><loc>https://khongtunhi.com/gia-su</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>',
         '  <url><loc>https://khongtunhi.com/course-online</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>',
         '  <url><loc>https://khongtunhi.com/book-list</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>',
-        '  <url><loc>https://khongtunhi.com/blog</loc><changefreq>daily</changefreq><priority>0.8</priority></url>',
+        `  <url><loc>https://khongtunhi.com/blog</loc>${xhtmlBlog}<changefreq>daily</changefreq><priority>0.8</priority></url>`,
+        `  <url><loc>https://khongtunhi.com/en/blog</loc>${xhtmlBlog}<changefreq>daily</changefreq><priority>0.75</priority></url>`,
         ...blogXmlLines,
-        '  <url><loc>https://khongtunhi.com/flashcards/</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>',
+        `  <url><loc>https://khongtunhi.com/flashcards/</loc>${xhtmlFlash}<changefreq>monthly</changefreq><priority>0.7</priority></url>`,
+        `  <url><loc>https://khongtunhi.com/en/flashcards/</loc>${xhtmlFlash}<changefreq>monthly</changefreq><priority>0.65</priority></url>`,
         '</urlset>',
         ''
       ].join('\n');

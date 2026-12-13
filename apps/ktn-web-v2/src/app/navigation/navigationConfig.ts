@@ -15,13 +15,23 @@ import {
   UserCircle,
   Trophy,
   FileText,
+  Gamepad2,
+  Layers,
   PenSquare,
+  Sparkles,
   LucideIcon,
 } from 'lucide-react';
 import type { AdminTier, UserRole } from '@/types/ktn.types';
 import { type AppLanguage, trStatic } from '@/i18n';
 
-export type NavBadgeKey = 'chat' | 'notifications' | 'grading' | 'forum' | 'orders' | 'blog';
+export type NavBadgeKey =
+  | 'chat'
+  | 'notifications'
+  | 'grading'
+  | 'forum'
+  | 'orders'
+  | 'blog'
+  | 'consultations';
 
 export interface RoleNavItem {
   to: string;
@@ -164,6 +174,14 @@ export const roleNavigation: Record<UserRole, RoleNavigationDef> = {
         matchPrefix: ['/teacher/classes', '/teacher/assign', '/teacher/grading'],
       },
       {
+        to: '/games',
+        label: 'Trò chơi',
+        icon: Gamepad2,
+        testId: 'nav-games',
+        mobileTestId: 'mobile-nav-games',
+        matchPrefix: ['/games', '/radicals', '/flashcards', '/leaderboard'],
+      },
+      {
         to: '/chat',
         label: 'Tin nhắn',
         icon: MessageCircle,
@@ -198,6 +216,27 @@ export const roleNavigation: Record<UserRole, RoleNavigationDef> = {
         matchPrefix: ['/teacher/classes', '/teacher/assign', '/teacher/grading'],
       },
       {
+        to: '/games',
+        label: 'Trò chơi',
+        icon: Gamepad2,
+        testId: 'nav-games',
+        matchPrefix: ['/games', '/leaderboard'],
+      },
+      {
+        to: '/radicals',
+        label: '60 Bộ thủ',
+        icon: Sparkles,
+        testId: 'nav-radicals',
+        matchPrefix: ['/radicals'],
+      },
+      {
+        to: '/flashcards',
+        label: 'Flashcards',
+        icon: Layers,
+        testId: 'nav-flashcards',
+        matchPrefix: ['/flashcards'],
+      },
+      {
         to: '/chat',
         label: 'Tin nhắn',
         icon: MessageCircle,
@@ -219,6 +258,15 @@ export const roleNavigation: Record<UserRole, RoleNavigationDef> = {
     home: '/',
     roleBadgeLabel: 'Quản lý',
     mobile: [
+      {
+        to: '/admin/consultations',
+        label: 'Tư vấn',
+        icon: MessageSquare,
+        testId: 'nav-admin-consultations',
+        mobileTestId: 'mobile-nav-consultations',
+        badgeKey: 'consultations',
+        matchPrefix: ['/admin/consultations', '/consultations'],
+      },
       {
         to: '/',
         label: 'Tổng quan',
@@ -253,23 +301,23 @@ export const roleNavigation: Record<UserRole, RoleNavigationDef> = {
         matchPrefix: ['/admin/orders'],
       },
       {
-        to: '/admin/consultations',
-        label: 'Tư vấn',
-        icon: MessageSquare,
-        testId: 'nav-admin-consultations',
-        mobileTestId: 'mobile-nav-consultations',
-        matchPrefix: ['/admin/consultations'],
-      },
-      {
         to: '/admin/more',
         label: 'Thêm',
         icon: MoreHorizontal,
         testId: 'nav-admin-more',
         mobileTestId: 'mobile-nav-more',
-        matchPrefix: ['/admin/more', '/admin/teachers', '/admin/blog'],
+        matchPrefix: ['/admin/more', '/admin/teachers', '/admin/forum', '/admin/blog'],
       },
     ],
     desktop: [
+      {
+        to: '/admin/consultations',
+        label: 'Tư vấn',
+        icon: MessageSquare,
+        testId: 'nav-admin-consultations',
+        badgeKey: 'consultations',
+        matchPrefix: ['/admin/consultations', '/consultations'],
+      },
       {
         to: '/',
         label: 'Tổng quan',
@@ -299,19 +347,20 @@ export const roleNavigation: Record<UserRole, RoleNavigationDef> = {
         matchPrefix: ['/admin/teachers'],
       },
       {
+        to: '/admin/forum',
+        label: 'Diễn đàn',
+        icon: HelpCircle,
+        testId: 'nav-admin-forum',
+        badgeKey: 'forum',
+        matchPrefix: ['/admin/forum'],
+      },
+      {
         to: '/admin/orders',
         label: 'Đơn hàng',
         icon: ClipboardList,
         testId: 'nav-admin',
         badgeKey: 'orders',
         matchPrefix: ['/admin/orders'],
-      },
-      {
-        to: '/admin/consultations',
-        label: 'Tư vấn',
-        icon: MessageSquare,
-        testId: 'nav-admin-consultations',
-        matchPrefix: ['/admin/consultations'],
       },
       {
         to: '/admin/blog',
@@ -424,6 +473,15 @@ export function getRoleNavigation(
       roleBadgeLabel: isEn ? 'Ops Manager' : 'Quản lý vận hành',
       mobile: [
         {
+          to: '/admin/consultations',
+          label: isEn ? 'Consults' : 'Tư vấn',
+          icon: MessageSquare,
+          testId: 'nav-admin-consultations',
+          mobileTestId: 'mobile-nav-consultations',
+          badgeKey: 'consultations',
+          matchPrefix: ['/admin/consultations', '/consultations'],
+        },
+        {
           to: '/',
           label: isEn ? 'Overview' : 'Tổng quan',
           icon: LayoutDashboard,
@@ -456,15 +514,6 @@ export function getRoleNavigation(
           matchPrefix: ['/admin/teachers'],
         },
         {
-          to: '/admin/blog',
-          label: isEn ? 'Articles' : 'Bài viết',
-          icon: FileText,
-          testId: 'nav-admin-blog',
-          mobileTestId: 'mobile-nav-admin-blog',
-          badgeKey: 'blog',
-          matchPrefix: ['/admin/blog'],
-        },
-        {
           to: '/chat',
           label: isEn ? 'Messages' : 'Tin nhắn',
           icon: MessageSquare,
@@ -475,6 +524,14 @@ export function getRoleNavigation(
         },
       ],
       desktop: [
+        {
+          to: '/admin/consultations',
+          label: isEn ? 'Consults' : 'Tư vấn',
+          icon: MessageSquare,
+          testId: 'nav-admin-consultations',
+          badgeKey: 'consultations',
+          matchPrefix: ['/admin/consultations', '/consultations'],
+        },
         {
           to: '/',
           label: isEn ? 'Overview' : 'Tổng quan',
@@ -502,6 +559,14 @@ export function getRoleNavigation(
           icon: Users,
           testId: 'nav-admin-teachers',
           matchPrefix: ['/admin/teachers'],
+        },
+        {
+          to: '/admin/forum',
+          label: isEn ? 'Forum' : 'Diễn đàn',
+          icon: HelpCircle,
+          testId: 'nav-admin-forum',
+          badgeKey: 'forum',
+          matchPrefix: ['/admin/forum'],
         },
         {
           to: '/admin/blog',
@@ -670,6 +735,14 @@ export function getRoleNavigation(
           matchPrefix: ['/teacher/classes', '/teacher/assign', '/teacher/grading'],
         },
         {
+          to: '/games',
+          label: 'Games',
+          icon: Gamepad2,
+          testId: 'nav-games',
+          mobileTestId: 'mobile-nav-games',
+          matchPrefix: ['/games', '/radicals', '/flashcards', '/leaderboard'],
+        },
+        {
           to: '/chat',
           label: 'Messages',
           icon: MessageCircle,
@@ -704,6 +777,27 @@ export function getRoleNavigation(
           matchPrefix: ['/teacher/classes', '/teacher/assign', '/teacher/grading'],
         },
         {
+          to: '/games',
+          label: 'Games',
+          icon: Gamepad2,
+          testId: 'nav-games',
+          matchPrefix: ['/games', '/leaderboard'],
+        },
+        {
+          to: '/radicals',
+          label: '60 Radicals',
+          icon: Sparkles,
+          testId: 'nav-radicals',
+          matchPrefix: ['/radicals'],
+        },
+        {
+          to: '/flashcards',
+          label: 'Flashcards',
+          icon: Layers,
+          testId: 'nav-flashcards',
+          matchPrefix: ['/flashcards'],
+        },
+        {
           to: '/chat',
           label: 'Messages',
           icon: MessageCircle,
@@ -725,6 +819,15 @@ export function getRoleNavigation(
       home: '/',
       roleBadgeLabel: 'Admin',
       mobile: [
+        {
+          to: '/admin/consultations',
+          label: 'Consults',
+          icon: MessageSquare,
+          testId: 'nav-admin-consultations',
+          mobileTestId: 'mobile-nav-consultations',
+          badgeKey: 'consultations',
+          matchPrefix: ['/admin/consultations', '/consultations'],
+        },
         {
           to: '/',
           label: 'Overview',
@@ -759,23 +862,23 @@ export function getRoleNavigation(
           matchPrefix: ['/admin/orders'],
         },
         {
-          to: '/admin/consultations',
-          label: 'Consults',
-          icon: MessageSquare,
-          testId: 'nav-admin-consultations',
-          mobileTestId: 'mobile-nav-consultations',
-          matchPrefix: ['/admin/consultations'],
-        },
-        {
           to: '/admin/more',
           label: 'More',
           icon: MoreHorizontal,
           testId: 'nav-admin-more',
           mobileTestId: 'mobile-nav-more',
-          matchPrefix: ['/admin/more', '/admin/teachers', '/admin/blog'],
+          matchPrefix: ['/admin/more', '/admin/teachers', '/admin/forum', '/admin/blog'],
         },
       ],
       desktop: [
+        {
+          to: '/admin/consultations',
+          label: 'Consults',
+          icon: MessageSquare,
+          testId: 'nav-admin-consultations',
+          badgeKey: 'consultations',
+          matchPrefix: ['/admin/consultations', '/consultations'],
+        },
         {
           to: '/',
           label: 'Overview',
@@ -805,19 +908,20 @@ export function getRoleNavigation(
           matchPrefix: ['/admin/teachers'],
         },
         {
+          to: '/admin/forum',
+          label: 'Forum',
+          icon: HelpCircle,
+          testId: 'nav-admin-forum',
+          badgeKey: 'forum',
+          matchPrefix: ['/admin/forum'],
+        },
+        {
           to: '/admin/orders',
           label: 'Orders',
           icon: ClipboardList,
           testId: 'nav-admin',
           badgeKey: 'orders',
           matchPrefix: ['/admin/orders'],
-        },
-        {
-          to: '/admin/consultations',
-          label: 'Consults',
-          icon: MessageSquare,
-          testId: 'nav-admin-consultations',
-          matchPrefix: ['/admin/consultations'],
         },
         {
           to: '/admin/blog',

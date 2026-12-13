@@ -2,12 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Gamepad2 } from 'lucide-react';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { useI18n } from '@/i18n';
 import { fetchArenaProfile } from '../../arena/arenaClient';
 import { ArenaLeaderboardPanel } from './ArenaLeaderboardPanel';
 import type { ArenaProfile } from '../../arena/types';
 
 export const LeaderboardPage: React.FC = () => {
   const navigate = useNavigate();
+  const { tr } = useI18n();
   const user = useAuthStore((s) => s.user);
   const [profile, setProfile] = useState<ArenaProfile | null>(null);
 
@@ -28,7 +30,7 @@ export const LeaderboardPage: React.FC = () => {
           className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-bold text-stone-700 shadow-xs hover:bg-stone-50"
         >
           <ArrowLeft className="h-4 w-4" />
-          Quay lại Đấu Trường & Trò Chơi
+          {tr('Quay lại Đấu Trường & Trò Chơi', 'Back to Arena & Games')}
         </button>
 
         <button
@@ -37,7 +39,7 @@ export const LeaderboardPage: React.FC = () => {
           className="inline-flex items-center gap-1.5 rounded-xl bg-red-800 px-3.5 py-2 text-xs font-extrabold text-white shadow hover:bg-red-900"
         >
           <Gamepad2 className="h-4 w-4" />
-          Chơi WordCrush PvP
+          {tr('Chơi WordCrush PvP', 'Play WordCrush 1v1')}
         </button>
       </div>
 

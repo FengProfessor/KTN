@@ -315,8 +315,8 @@ describe('KTN UI V2 — Unit & State Machine Tests', () => {
       const adminMobile = roleNavigation.admin.mobile.map((i) => i.label);
 
       expect(studentMobile).toEqual(['Trang chủ', 'Học', 'Lớp', 'Tin nhắn', 'Thông báo']);
-      expect(teacherMobile).toEqual(['Lịch dạy', 'Lớp học', 'Tin nhắn', 'Hỏi đáp']);
-      expect(adminMobile).toEqual(['Tổng quan', 'Học viên', 'Lớp', 'Đơn hàng', 'Tư vấn', 'Thêm']);
+      expect(teacherMobile).toEqual(['Lịch dạy', 'Lớp học', 'Trò chơi', 'Tin nhắn', 'Hỏi đáp']);
+      expect(adminMobile).toEqual(['Tư vấn', 'Tổng quan', 'Học viên', 'Lớp', 'Đơn hàng', 'Thêm']);
     });
 
     it('formats short greeting names and route-aware compact header titles', () => {

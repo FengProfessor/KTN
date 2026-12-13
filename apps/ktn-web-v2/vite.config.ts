@@ -42,8 +42,63 @@ function ktnLocalWorkerPlugin() {
   };
 }
 
+const DISABLED_PILOT_STUB_ID = '\0ktn-disabled-pilot-stub';
+
+function ktnStubDisabledPilotModulesPlugin() {
+  return {
+    name: 'ktn-stub-disabled-pilot-modules',
+    enforce: 'pre' as const,
+    apply: 'build' as const,
+    resolveId(source: string) {
+      if (process.env.VITE_ENABLE_THIEN_THU === 'true') return null;
+      const normalized = source.replace(/\\/g, '/');
+      if (
+        normalized.includes('features/games/thien-thu/components/') ||
+        normalized.includes('thien-thu/components/') ||
+        normalized.includes('features/games/story-2d/components/') ||
+        normalized.includes('story-2d/components/')
+      ) {
+        return DISABLED_PILOT_STUB_ID;
+      }
+      return null;
+    },
+    load(id: string) {
+      if (id !== DISABLED_PILOT_STUB_ID) return null;
+      return [
+        'const Noop = () => null;',
+        'export const ThienThuAdventureGame = Noop;',
+        'export const ThienThuArtifactMuseum = Noop;',
+        'export const Story2dAdventureGame = Noop;',
+        'export default Noop;',
+      ].join('\n');
+    }
+  };
+}
+
+function ktnPruneProdUnusedPublicPlugin() {
+  return {
+    name: 'ktn-prune-prod-unused-public',
+    apply: 'build' as const,
+    closeBundle() {
+      if (process.env.VITE_ENABLE_THIEN_THU === 'true') return;
+      const distDir = path.resolve(__dirname, './dist');
+      for (const rel of [
+        'videos',
+        path.join('assets', 'thien-thu'),
+        path.join('games', 'thien-thu'),
+        path.join('assets', 'story-2d')
+      ]) {
+        const target = path.join(distDir, rel);
+        if (fs.existsSync(target)) {
+          fs.rmSync(target, { recursive: true, force: true });
+        }
+      }
+    }
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), ktnLocalWorkerPlugin()],
+  plugins: [react(), ktnLocalWorkerPlugin(), ktnStubDisabledPilotModulesPlugin(), ktnPruneProdUnusedPublicPlugin()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
@@ -193,7 +248,8 @@ export default defineConfig({
             id.includes('OrderDetailDrawer') ||
             id.includes('StudentDetailDrawer') ||
             id.includes('TeacherDetailDrawer') ||
-            id.includes('AssignedClassStudentsModal')
+            id.includes('AssignedClassStudentsModal') ||
+            id.includes('AdminBulkImportModal')
           ) {
             return 'admin-drawers';
           }
@@ -231,6 +287,7 @@ export default defineConfig({
           }
           if (
             id.includes('BlogFileImportModal') ||
+            id.includes('BlogCoverCropModal') ||
             id.includes('ScopedHtmlEditorPane') ||
             id.includes('QuickShareLinkModal') ||
             id.includes('BlogMediaLibraryModal') ||

@@ -1,4 +1,5 @@
 import type { KtnUserSession } from '@/types/ktn.types';
+import type { AppLanguage } from '@/i18n/langStorage';
 
 export type StudentIntroVariant = 'desktop' | 'mobile';
 
@@ -100,40 +101,56 @@ export function detectPreferredIntroVariant(): StudentIntroVariant {
   return 'desktop';
 }
 
-/** Resolve ordered playback URLs (custom override -> local origin /videos -> CloudFront CDN fallback). */
-export function resolveStudentIntroVideoSources(variant: StudentIntroVariant): string[] {
+/** Resolve ordered playback URLs (custom override -> local /videos or CloudFront CDN fallback by language). */
+export function resolveStudentIntroVideoSources(
+  variant: StudentIntroVariant,
+  lang: AppLanguage = 'vi'
+): string[] {
   const urls: string[] = [];
+  const isEn = lang === 'en';
   const win =
     typeof window !== 'undefined'
       ? (window as unknown as {
           __KTN_STUDENT_INTRO_DESKTOP_URL__?: string;
           __KTN_STUDENT_INTRO_MOBILE_URL__?: string;
+          __KTN_STUDENT_INTRO_DESKTOP_EN_URL__?: string;
+          __KTN_STUDENT_INTRO_MOBILE_EN_URL__?: string;
         })
       : undefined;
 
-  const customWinUrl =
-    variant === 'mobile'
+  const customWinUrl = isEn
+    ? variant === 'mobile'
+      ? win?.__KTN_STUDENT_INTRO_MOBILE_EN_URL__
+      : win?.__KTN_STUDENT_INTRO_DESKTOP_EN_URL__
+    : variant === 'mobile'
       ? win?.__KTN_STUDENT_INTRO_MOBILE_URL__
       : win?.__KTN_STUDENT_INTRO_DESKTOP_URL__;
   if (typeof customWinUrl === 'string' && customWinUrl.trim()) {
     urls.push(customWinUrl.trim());
   }
 
-  const envUrl =
-    variant === 'mobile'
+  const envUrl = isEn
+    ? variant === 'mobile'
+      ? import.meta.env.VITE_STUDENT_INTRO_MOBILE_EN_URL
+      : import.meta.env.VITE_STUDENT_INTRO_DESKTOP_EN_URL
+    : variant === 'mobile'
       ? import.meta.env.VITE_STUDENT_INTRO_MOBILE_URL
       : import.meta.env.VITE_STUDENT_INTRO_DESKTOP_URL;
   if (typeof envUrl === 'string' && envUrl.trim()) {
     urls.push(envUrl.trim());
   }
 
-  const localPath =
-    variant === 'mobile'
-      ? '/videos/student-intro-mobile.mp4'
-      : '/videos/student-intro-desktop.mp4';
-  const cdnUrl = `${CDN_BASE_URL}/resource/documents/${DEFAULT_VENDOR_ID}/ktn-intro-videos/student-intro-${variant}.mp4`;
+  const suffix = isEn ? '-en' : '';
+  const localPath = `/videos/student-intro-${variant}${suffix}.mp4`;
+  const cdnUrl = `${CDN_BASE_URL}/resource/documents/${DEFAULT_VENDOR_ID}/ktn-intro-videos/student-intro-${variant}${suffix}.mp4`;
 
-  urls.push(localPath, cdnUrl);
+  const host = typeof window !== 'undefined' ? String(window.location?.hostname || '').toLowerCase() : '';
+  const isLocalHost = !host || host === 'localhost' || host === '127.0.0.1';
+  if (!isLocalHost) {
+    urls.push(cdnUrl, localPath);
+  } else {
+    urls.push(localPath, cdnUrl);
+  }
   return Array.from(new Set(urls));
 }
 

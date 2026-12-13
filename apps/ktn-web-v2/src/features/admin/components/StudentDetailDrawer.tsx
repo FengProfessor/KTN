@@ -155,8 +155,20 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
 }) => {
   const { lang, tr } = useI18n();
   const isDemoMode = useUiStore((s) => s.isDemoMode);
-  const durationUnitOptions = useMemo(() => getCourseDurationUnitOptions(lang), [lang]);
-  const durationPresetOptions = useMemo(() => getCourseDurationPresetOptions(lang), [lang]);
+  const durationUnitOptions = useMemo(
+    () =>
+      getCourseDurationUnitOptions(lang).filter(
+        (u) => !isOpsManager || u.id !== 'unlimited'
+      ),
+    [lang, isOpsManager]
+  );
+  const durationPresetOptions = useMemo(
+    () =>
+      getCourseDurationPresetOptions(lang).filter(
+        (opt) => !isOpsManager || opt.id !== 'unlimited'
+      ),
+    [lang, isOpsManager]
+  );
 
   // Section A: Profile edit state
   const [isEditingProfile, setIsEditingProfile] = useState(false);
@@ -173,7 +185,7 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
   const [courseDropdownId, setCourseDropdownId] = useState('');
   const [selectedGrantCourseIds, setSelectedGrantCourseIds] = useState<string[]>([]);
   const [grantDurationPreset, setGrantDurationPreset] =
-    useState<CourseDurationPreset>('unlimited');
+    useState<CourseDurationPreset>(() => (isOpsManager ? '1m' : 'unlimited'));
   const [courseSearchQuery, setCourseSearchQuery] = useState('');
   const [coursePendingRevokeId, setCoursePendingRevokeId] = useState<string | null>(null);
   const [activeRenewCourseId, setActiveRenewCourseId] = useState<string | null>(null);
@@ -226,7 +238,7 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
     setLocalActionError(null);
     setCourseDropdownId('');
     setSelectedGrantCourseIds([]);
-    setGrantDurationPreset('unlimited');
+    setGrantDurationPreset(isOpsManager ? '1m' : 'unlimited');
     setCourseSearchQuery('');
     setCoursePendingRevokeId(null);
     setActiveRenewCourseId(null);
@@ -244,7 +256,14 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
     setResetPasswordInput('12345678');
     setConfirmResetPwd(false);
     setResetPasswordFeedback(null);
-  }, [student?.email]);
+  }, [student?.email, isOpsManager]);
+
+  useEffect(() => {
+    if (!isOpsManager) return;
+    if (grantDurationPreset === 'unlimited') setGrantDurationPreset('1m');
+    if (renewPreset === 'unlimited') setRenewPreset('1m');
+    if (renewMode !== 'extend_from_current') setRenewMode('extend_from_current');
+  }, [isOpsManager, grantDurationPreset, renewPreset, renewMode]);
 
   // Handle Escape key to close drawer
   useEffect(() => {
@@ -545,7 +564,8 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
       await onGrantCourses({
         email: student.email,
         courseIds: selectedGrantCourseIds,
-        durationPreset: grantDurationPreset,
+        durationPreset:
+          isOpsManager && grantDurationPreset === 'unlimited' ? '1m' : grantDurationPreset,
         durationMode: 'set_from_now',
       });
       setSelectedGrantCourseIds([]);
@@ -562,8 +582,8 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
       await onSetCourseDuration({
         studentEmail: student.email,
         courseId,
-        preset: renewPreset,
-        mode: renewMode,
+        preset: isOpsManager && renewPreset === 'unlimited' ? '1m' : renewPreset,
+        mode: isOpsManager ? 'extend_from_current' : renewMode,
       });
       setActiveRenewCourseId(null);
     } catch {
@@ -1300,9 +1320,9 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                             </p>
                           )}
                         </div>
-                        {(onSetCourseDuration || !isOpsManager) && (
+                        {((onSetCourseDuration && (!isOpsManager || hasExistingLimit)) || !isOpsManager) && (
                           <div className="flex shrink-0 items-center gap-1.5">
-                            {onSetCourseDuration && (
+                            {onSetCourseDuration && (!isOpsManager || hasExistingLimit) && (
                               <button
                                 type="button"
                                 data-testid={`drawer-renew-course-btn-${course.id}`}
@@ -1312,9 +1332,16 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                                     setActiveRenewCourseId(null);
                                   } else {
                                     setActiveRenewCourseId(course.id);
-                                    setRenewPreset(course.durationPreset || '1m');
+                                    const initialRenewPreset =
+                                      course.durationPreset &&
+                                      (!isOpsManager || course.durationPreset !== 'unlimited')
+                                        ? course.durationPreset
+                                        : '1m';
+                                    setRenewPreset(initialRenewPreset);
                                     setRenewMode(
-                                      hasExistingLimit && !expInfo.isExpired
+                                      isOpsManager
+                                        ? 'extend_from_current'
+                                        : hasExistingLimit && !expInfo.isExpired
                                         ? 'extend_from_current'
                                         : 'set_from_now',
                                     );
@@ -1341,7 +1368,7 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                         )}
                       </div>
 
-                      {isRenewPanelOpen && onSetCourseDuration && (
+                      {isRenewPanelOpen && onSetCourseDuration && (!isOpsManager || hasExistingLimit) && (
                         <div
                           data-testid={`drawer-renew-panel-${course.id}`}
                           className="mt-2.5 space-y-2 rounded-lg border border-stone-200 bg-white p-2.5 text-xs"
@@ -1443,18 +1470,20 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                               >
                                 {tr('Gia hạn thêm từ hạn hiện tại', 'Extend from current expiry')}
                               </button>
-                              <button
-                                type="button"
-                                data-testid={`drawer-renew-mode-reset-${course.id}`}
-                                onClick={() => setRenewMode('set_from_now')}
-                                className={`rounded-lg border px-2 py-1 text-[11px] font-bold ${
-                                  renewMode === 'set_from_now'
-                                    ? 'border-amber-600 bg-amber-50 text-amber-900'
-                                    : 'border-stone-200 bg-white text-stone-600'
-                                }`}
-                              >
-                                {tr('Đặt lại hạn từ hôm nay', 'Reset from today')}
-                              </button>
+                              {!isOpsManager && (
+                                <button
+                                  type="button"
+                                  data-testid={`drawer-renew-mode-reset-${course.id}`}
+                                  onClick={() => setRenewMode('set_from_now')}
+                                  className={`rounded-lg border px-2 py-1 text-[11px] font-bold ${
+                                    renewMode === 'set_from_now'
+                                      ? 'border-amber-600 bg-amber-50 text-amber-900'
+                                      : 'border-stone-200 bg-white text-stone-600'
+                                  }`}
+                                >
+                                  {tr('Đặt lại hạn từ hôm nay', 'Reset from today')}
+                                </button>
+                              )}
                             </div>
                           )}
 
@@ -2295,14 +2324,16 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                   {syncBreakdown.classLabel}
                 </span>
               </div>
-              {!isOpsManager && (
+              {(!isOpsManager ||
+                !student.cognito_user_id ||
+                syncBreakdown.effectiveAccountStatus === 'pending_activation') && (
                 <button
                   type="button"
                   data-testid="drawer-resync-student-btn"
                   disabled={isResyncing}
                   onClick={() => onResyncStudent(student)}
                   className={`inline-flex min-h-[28px] shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
-                    syncBreakdown.needsAttention
+                    syncBreakdown.needsAttention || isOpsManager
                       ? 'bg-red-800 text-white hover:bg-red-900'
                       : 'border border-stone-200 bg-white text-stone-700 hover:bg-stone-100'
                   }`}
@@ -2310,7 +2341,11 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                   <RefreshCw
                     className={`h-3 w-3 ${isResyncing ? 'animate-spin' : ''}`}
                   />
-                  <span>{tr('Cập nhật lại', 'Refresh')}</span>
+                  <span>
+                    {isOpsManager
+                      ? tr('Kích hoạt tài khoản', 'Activate account')
+                      : tr('Cập nhật lại', 'Refresh')}
+                  </span>
                 </button>
               )}
             </div>

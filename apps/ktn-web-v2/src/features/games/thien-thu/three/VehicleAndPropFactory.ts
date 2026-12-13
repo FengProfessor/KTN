@@ -10,6 +10,11 @@ import { GlyphTextureCache } from './GlyphTextureCache';
 import { createHanziArtifactRig } from './HanziArtifactFactory';
 import { getBoat8DirTexture } from './PopUpStandeeKit';
 import {
+  createBoatV11ModelMaterial,
+  getResolvedWaterV11Bundle,
+  preloadWaterV11Assets,
+} from './WaterV11ShaderKit';
+import {
   createParametricBoatParts,
   createSmoothBoulderGeometry,
   createWoodDeckTexture,
@@ -133,6 +138,115 @@ export function createBoat8DirSpriteRig(): PlayerVehicleRig {
       boatMat.color.copy(dayCol).lerp(nightCol, nightFactor * 0.78);
       bowGlow.position.set(Math.sin(heading) * 1.12, 0.05, Math.cos(heading) * 1.12);
       bowGlowMat.opacity = 0.06 + nightFactor * 0.42 + Math.sin(t * 4.2) * 0.025;
+    },
+  };
+}
+
+/**
+ * Thuyền Thanh Ngọc 3D Thật V11 (Blender Cycles Baked + Draco GLB, xoay 360° thật, 0% cắt dán).
+ */
+export function createBoatV11ModelRig(): PlayerVehicleRig {
+  const root = new THREE.Group();
+  const boatPivot = new THREE.Group();
+
+  const uniforms = {
+    uTime: { value: 0 },
+    uNight: { value: 0 },
+  };
+
+  // Thân thuyền tạm nhẹ < 100ms trong lúc chờ tải GLB
+  const fallbackHull = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.42, 1.4, 4, 12),
+    getSharedStandardMaterial('boat-v11-fallback', { color: '#9C5A2B', roughness: 0.65 })
+  );
+  fallbackHull.rotation.x = Math.PI / 2;
+  fallbackHull.scale.set(1.0, 1.0, 0.55);
+  fallbackHull.position.y = 0.14;
+  boatPivot.add(fallbackHull);
+
+  // Quầng sáng đèn lồng mũi & bóng đổ mềm dưới đáy thuyền
+  const bowGlowMat = new THREE.MeshBasicMaterial({
+    map: getSoftWarmHaloTexture(),
+    transparent: true,
+    opacity: 0.14,
+    depthWrite: false,
+  });
+  const bowGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), bowGlowMat);
+  bowGlow.rotation.x = -Math.PI / 2;
+  bowGlow.position.set(0, 0.05, 1.32);
+  bowGlow.renderOrder = 2;
+
+  const shadowMat = new THREE.MeshBasicMaterial({
+    color: '#063B3D',
+    transparent: true,
+    opacity: 0.12,
+    depthWrite: false,
+  });
+  const underShadow = new THREE.Mesh(new THREE.CircleGeometry(0.92, 20), shadowMat);
+  underShadow.scale.set(0.74, 1.35, 1.0);
+  underShadow.rotation.x = -Math.PI / 2;
+  underShadow.position.set(0.14, 0.03, 0.12);
+  underShadow.renderOrder = 2;
+
+  root.add(underShadow, boatPivot, bowGlow);
+
+  let modelAttached = false;
+  let boatStdMat: THREE.MeshStandardMaterial | null = null;
+  const attachBundle = () => {
+    const bundle = getResolvedWaterV11Bundle();
+    if (!bundle || modelAttached) return;
+    modelAttached = true;
+    fallbackHull.removeFromParent();
+    boatStdMat = createBoatV11ModelMaterial(bundle.boatTex);
+    const cloned = bundle.boatGltf.scene.clone(true);
+    cloned.traverse((obj) => {
+      if (obj instanceof THREE.Mesh) {
+        obj.material = boatStdMat!;
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+      }
+    });
+    cloned.scale.setScalar(1.06);
+    boatPivot.add(cloned);
+  };
+
+  if (getResolvedWaterV11Bundle()) {
+    attachBundle();
+  } else {
+    void preloadWaterV11Assets().then(attachBundle);
+  }
+
+  let prevHeading = Math.PI;
+  let bankRoll = 0;
+
+  return {
+    root,
+    isScreenAlignedSprite: false,
+    cargoMounts: [
+      new THREE.Vector3(-0.32, 0.35, -1.65),
+      new THREE.Vector3(0.32, 0.35, -2.25),
+      new THREE.Vector3(0, 0.35, -2.85),
+    ],
+    animate: (t, speed, heading = Math.PI, nightFactor = 0) => {
+      uniforms.uTime.value = t;
+      uniforms.uNight.value = nightFactor;
+      const activeSpeed = Math.min(1.6, speed * 0.25);
+      boatPivot.position.y = Math.sin(t * 2.7) * (0.028 + activeSpeed * 0.015);
+      boatPivot.rotation.x = -activeSpeed * 0.045 + Math.sin(t * 2.1) * 0.022;
+
+      // Nghiêng nhẹ mạn thuyền theo góc cua
+      let dH = heading - prevHeading;
+      while (dH > Math.PI) dH -= Math.PI * 2;
+      while (dH < -Math.PI) dH += Math.PI * 2;
+      prevHeading = heading;
+      bankRoll = THREE.MathUtils.lerp(bankRoll, THREE.MathUtils.clamp(-dH * 2.8, -0.18, 0.18), 0.16);
+      boatPivot.rotation.z = bankRoll + Math.sin(t * 1.9) * 0.025;
+
+      if (boatStdMat) {
+        boatStdMat.emissiveIntensity = THREE.MathUtils.lerp(0.34, 0.14, nightFactor);
+      }
+      bowGlowMat.opacity = 0.08 + nightFactor * 0.45 + Math.sin(t * 4.0) * 0.03;
+      shadowMat.opacity = 0.12 * (1 - nightFactor * 0.45);
     },
   };
 }
@@ -681,7 +795,7 @@ export function createHouseRig(
     });
     const lanternMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), glowWinMat);
     lanternMesh.rotation.x = -Math.PI / 4;
-    lanternMesh.position.set(0, 0.98, 0.68);
+    lanternMesh.position.set(0, 1.15, 0.95);
 
     const shieldTex = textures.getShieldTexture(
       house.shieldGlyph,
@@ -690,10 +804,10 @@ export function createHouseRig(
       false
     );
     const shieldDisc = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.92, 0.46),
+      new THREE.PlaneGeometry(0.95, 0.47),
       new THREE.MeshBasicMaterial({ map: shieldTex, transparent: true, side: THREE.DoubleSide })
     );
-    shieldDisc.position.set(0, 1.56, 0.68);
+    shieldDisc.position.set(0, 3.05, 2.95);
     shieldDisc.rotation.x = -Math.PI / 4;
     shieldDisc.renderOrder = 6;
     root.add(lanternMesh, shieldDisc);
@@ -1135,9 +1249,9 @@ export function createHeartLampLandmark(
       transparent: true,
       opacity: 0.72,
     });
-    const flameOrb = new THREE.Mesh(new THREE.OctahedronGeometry(0.13, 1), flameMat);
-    flameOrb.scale.set(0.85, 1.32, 0.85);
-    flameOrb.position.set(0, 1.32, -0.35);
+    const flameOrb = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 1), flameMat);
+    flameOrb.scale.set(0.9, 1.35, 0.9);
+    flameOrb.position.set(0, 2.14, 0);
     flameOrb.renderOrder = 6;
     root.add(flameOrb);
     return { root, flameOrb };

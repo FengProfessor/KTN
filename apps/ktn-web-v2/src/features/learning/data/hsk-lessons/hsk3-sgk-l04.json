@@ -1,10 +1,10 @@
 {
-  "key": "sgk:6b0300000000000000000003:4",
-  "courseId": "6b0300000000000000000003",
+  "key": "sgk:6b1817bc5c4bbe2a8257d2ef:4",
+  "courseId": "6b1817bc5c4bbe2a8257d2ef",
   "lessonNum": 4,
   "overlay": {
-    "key": "sgk:6b0300000000000000000003:4",
-    "courseId": "6b0300000000000000000003",
+    "key": "sgk:6b1817bc5c4bbe2a8257d2ef:4",
+    "courseId": "6b1817bc5c4bbe2a8257d2ef",
     "lessonNum": 4,
     "documentMode": "sgk",
     "titleVi": "SGK Bài 4: 这家宾馆跟别的都不一样 — Khách sạn này không giống như những khách sạn khác",
@@ -1439,8 +1439,8 @@
     ]
   },
   "worksheet": {
-    "key": "sgk:6b0300000000000000000003:4",
-    "courseId": "6b0300000000000000000003",
+    "key": "sgk:6b1817bc5c4bbe2a8257d2ef:4",
+    "courseId": "6b1817bc5c4bbe2a8257d2ef",
     "lessonNum": 4,
     "titleZh": "这家宾馆跟别的都不一样",
     "titleVi": "SGK Bài 4: Khách sạn này không giống như những khách sạn khác",

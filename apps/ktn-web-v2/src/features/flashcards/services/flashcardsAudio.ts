@@ -1,4 +1,8 @@
 import { playSfx } from '@/lib/audioService';
+import {
+  resolveNativeAssetBase,
+  resolveNativeChineseAudioUrl,
+} from '@/lib/nativeAudioResolver';
 import type { FlashcardItem } from '../data/types';
 
 export type FlashcardAudioSource = 'native' | 'tts' | 'unavailable';
@@ -6,18 +10,7 @@ export type FlashcardAudioSource = 'native' | 'tts' | 'unavailable';
 let activeAudio: HTMLAudioElement | null = null;
 
 export function resolveFlashcardAssetBase(): string {
-  if (typeof window !== 'undefined') {
-    const winBase = (window as unknown as { __KTN_FLASHCARD_ASSET_BASE__?: string })
-      .__KTN_FLASHCARD_ASSET_BASE__;
-    if (
-      typeof winBase === 'string' &&
-      winBase.trim().length > 0 &&
-      !winBase.includes('github.io')
-    ) {
-      return winBase.trim().replace(/\/+$/, '');
-    }
-  }
-  return '/flashcards';
+  return resolveNativeAssetBase();
 }
 
 export function stopFlashcardAudio(): void {
@@ -84,22 +77,35 @@ export function speakChineseTts(text: string, rate = 0.88): 'tts' | 'unavailable
 }
 
 export function getPreferredAudioSource(
-  card: Pick<FlashcardItem, 'audioApproved' | 'audioFile'>
+  card: Pick<FlashcardItem, 'word' | 'audioApproved' | 'audioFile'> & { pinyin?: string }
 ): 'native' | 'tts' {
-  return card.audioApproved && Boolean(card.audioFile) ? 'native' : 'tts';
+  const resolved = resolveNativeChineseAudioUrl(card.word, {
+    pinyin: card.pinyin,
+    explicitAudioFile: card.audioFile,
+    audioApproved: card.audioApproved,
+  });
+  return resolved ? 'native' : 'tts';
 }
 
-export async function playFlashcardAudio(
-  card: Pick<FlashcardItem, 'word' | 'audioApproved' | 'audioFile'>,
-  options?: { rate?: number }
+export async function playNativeChineseWord(
+  text: string,
+  options?: {
+    rate?: number;
+    pinyin?: string;
+    explicitAudioFile?: string;
+    audioApproved?: boolean;
+  }
 ): Promise<FlashcardAudioSource> {
   stopFlashcardAudio();
 
   const ttsRate = options?.rate ?? 0.88;
+  const audioUrl = resolveNativeChineseAudioUrl(text, {
+    pinyin: options?.pinyin,
+    explicitAudioFile: options?.explicitAudioFile,
+    audioApproved: options?.audioApproved,
+  });
 
-  if (card.audioApproved && card.audioFile && typeof Audio !== 'undefined') {
-    const cleanRel = card.audioFile.replace(/^\/+/, '');
-    const audioUrl = `${resolveFlashcardAssetBase()}/${cleanRel}`;
+  if (audioUrl && typeof Audio !== 'undefined') {
     let didFallback = false;
 
     const fallbackToTts = (): 'tts' | 'unavailable' => {
@@ -108,7 +114,7 @@ export async function playFlashcardAudio(
       if (activeAudio) {
         activeAudio = null;
       }
-      return speakChineseTts(card.word, ttsRate);
+      return speakChineseTts(text, ttsRate);
     };
 
     try {
@@ -138,7 +144,19 @@ export async function playFlashcardAudio(
     }
   }
 
-  return speakChineseTts(card.word, ttsRate);
+  return speakChineseTts(text, ttsRate);
+}
+
+export async function playFlashcardAudio(
+  card: Pick<FlashcardItem, 'word' | 'audioApproved' | 'audioFile'> & { pinyin?: string },
+  options?: { rate?: number }
+): Promise<FlashcardAudioSource> {
+  return playNativeChineseWord(card.word, {
+    rate: options?.rate,
+    pinyin: card.pinyin,
+    explicitAudioFile: card.audioFile,
+    audioApproved: card.audioApproved,
+  });
 }
 
 export function playFlashcardSfx(

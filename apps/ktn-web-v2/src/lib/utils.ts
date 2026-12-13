@@ -926,8 +926,8 @@ export const CANONICAL_IZTEACH_COURSE_TITLES: Record<string, CanonicalCourseMeta
     title: 'Khóa học Tiêu Chuẩn New HSK 2 (3.0)',
     shortTitle: 'HSK2 3.0'
   },
-  '6b0300000000000000000003': {
-    id: '6b0300000000000000000003',
+  '6b1817bc5c4bbe2a8257d2ef': {
+    id: '6b1817bc5c4bbe2a8257d2ef',
     code: 'HSK3-30',
     title: 'Khóa học Tiêu Chuẩn New HSK 3 (3.0)',
     shortTitle: 'HSK3 3.0'

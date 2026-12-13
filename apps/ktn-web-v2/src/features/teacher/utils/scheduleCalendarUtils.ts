@@ -5,6 +5,8 @@ import type {
   KtnClassItem,
   KtnClassSession,
   KtnTeachingAssignment,
+  KtnTeachingAssignmentStatus,
+  KtnTeachingAssignmentType,
 } from '@/types/ktn.types';
 
 export interface VnWeekDay {
@@ -30,6 +32,7 @@ export interface CalendarSessionBlock {
   sessionNum: number; // 0 if unset / unanchored yet
   status: 'scheduled' | 'taught' | 'postponed' | 'rescheduled' | 'cancelled' | 'holiday';
   isMakeup?: boolean;
+  isPreWebStart?: boolean;
   originalDate?: string;
   postponeReason?: string;
   makeupDate?: string;
@@ -40,8 +43,8 @@ export interface CalendarSessionBlock {
   proofImageUrl?: string;
   recordingUrl?: string;
   assignmentId?: string;
-  assignmentType?: 'substitute' | 'trial';
-  assignmentStatus?: 'pending_assign' | 'assigned' | 'completed' | 'cancelled';
+  assignmentType?: KtnTeachingAssignmentType;
+  assignmentStatus?: KtnTeachingAssignmentStatus;
   originalTeacherName?: string;
   assignedTeacherName?: string;
   trialStudentName?: string;
@@ -50,6 +53,144 @@ export interface CalendarSessionBlock {
 }
 
 export const MEETING_URL_NONE_SENTINEL = '__NONE__';
+export const DEFAULT_WEB_ATTENDANCE_START_DATE = '2026-12-10';
+
+function addDaysYmd(ymd: string, days: number): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || '').trim());
+  if (!m) return ymd;
+  const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + days));
+  const yy = dt.getUTCFullYear();
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(dt.getUTCDate()).padStart(2, '0');
+  return `${yy}-${mm}-${dd}`;
+}
+
+/**
+ * Enumerates active (non-cancelled / non-postponed) scheduled sessions for a class
+ * in `[fromDateYmd, toDateExclusiveYmd)`.
+ */
+function enumerateActiveConfigOccurrences(
+  cfg: ClassScheduleConfig | null | undefined,
+  fromDateYmd: string,
+  toDateExclusiveYmd: string,
+  postponedDbDates?: Set<string>
+): Array<{ dateStr: string; startTime: string }> {
+  if (!cfg || !/^\d{4}-\d{2}-\d{2}$/.test(fromDateYmd) || !/^\d{4}-\d{2}-\d{2}$/.test(toDateExclusiveYmd)) {
+    return [];
+  }
+  if (fromDateYmd >= toDateExclusiveYmd) return [];
+
+  const slotMap = normalizeSlotsMap(cfg);
+  const daysSet = new Set<number>([
+    ...(Array.isArray(cfg.daysOfWeek) ? cfg.daysOfWeek.map(Number) : []),
+    ...Array.from(slotMap.keys()),
+  ]);
+  const isCustomMode = cfg.mode === 'custom_sessions' || cfg.scheduleMode === 'custom_sessions';
+  const startDefault = cfg.startTime || '19:30';
+
+  const customMap = new Map<string, Array<{ startTime: string }>>();
+  for (const cs of cfg.customSessions || []) {
+    if (cs?.date && /^\d{4}-\d{2}-\d{2}$/.test(cs.date)) {
+      if (!customMap.has(cs.date)) customMap.set(cs.date, []);
+      customMap.get(cs.date)!.push({ startTime: cs.startTime || startDefault });
+    }
+  }
+
+  const exByDate = new Map<string, ClassScheduleException>();
+  const makeupByDate = new Map<string, Array<{ startTime: string }>>();
+  for (const ex of cfg.exceptions || []) {
+    const dt = String(ex?.date || '').trim();
+    const st = String(ex?.status || ex?.type || '').toLowerCase();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dt) || !st) continue;
+    exByDate.set(dt, ex);
+    const mkDate = String(ex?.makeupDate || ex?.newDate || '').trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(mkDate) && mkDate !== dt && ['postponed', 'rescheduled', 'cancelled'].includes(st)) {
+      if (!makeupByDate.has(mkDate)) makeupByDate.set(mkDate, []);
+      makeupByDate.get(mkDate)!.push({ startTime: ex?.makeupTime || ex?.startTime || startDefault });
+    }
+  }
+
+  const out: Array<{ dateStr: string; startTime: string }> = [];
+  const [sy, sm, sd] = fromDateYmd.split('-').map(Number);
+  const [ey, em, ed] = toDateExclusiveYmd.split('-').map(Number);
+  const cursor = new Date(Date.UTC(sy, sm - 1, sd));
+  const endMs = Date.UTC(ey, em - 1, ed);
+
+  for (let guard = 0; guard < 180 && cursor.getTime() < endMs; guard++) {
+    const dateStr = `${cursor.getUTCFullYear()}-${String(cursor.getUTCMonth() + 1).padStart(2, '0')}-${String(cursor.getUTCDate()).padStart(2, '0')}`;
+    const dow = cursor.getUTCDay();
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+
+    if (postponedDbDates?.has(dateStr)) continue;
+    const inWindow =
+      (!cfg.effectiveFrom || dateStr >= cfg.effectiveFrom) &&
+      (!cfg.effectiveUntil || dateStr <= cfg.effectiveUntil);
+    const ex = exByDate.get(dateStr);
+    const exStatus = String(ex?.status || ex?.type || '').toLowerCase();
+    const customList = customMap.get(dateStr) || [];
+    const emitted = new Set<string>();
+
+    const isCancelled =
+      exStatus === 'postponed' ||
+      exStatus === 'cancelled' ||
+      exStatus === 'holiday' ||
+      (exStatus === 'rescheduled' && Boolean(ex?.newDate && ex.newDate !== dateStr));
+
+    if (!isCancelled) {
+      const isRegularDay = inWindow && (isCustomMode ? customList.length > 0 : daysSet.has(dow));
+      const isSameDayReschedule = inWindow && exStatus === 'rescheduled' && !ex?.newDate && !ex?.makeupDate;
+      if (isRegularDay || isSameDayReschedule) {
+        const items = isCustomMode ? customList : [null];
+        for (const cItem of items) {
+          const st = cItem?.startTime || ex?.startTime || slotMap.get(dow)?.startTime || startDefault;
+          emitted.add(st);
+          out.push({ dateStr, startTime: st });
+        }
+      }
+      if (!isCustomMode && customList.length > 0) {
+        for (const cItem of customList) {
+          const st = cItem.startTime || startDefault;
+          if (!emitted.has(st)) {
+            emitted.add(st);
+            out.push({ dateStr, startTime: st });
+          }
+        }
+      }
+    }
+
+    for (const mk of makeupByDate.get(dateStr) || []) {
+      if (!emitted.has(mk.startTime)) {
+        emitted.add(mk.startTime);
+        out.push({ dateStr, startTime: mk.startTime });
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Generates a short live preview of sequential session numbers from an anchor `(date, num)`.
+ */
+export function previewAnchorSessionDates(
+  cfg: ClassScheduleConfig | null | undefined,
+  startDateYmd: string,
+  startSessionNum: number,
+  count = 3
+): Array<{ dateStr: string; sessionNum: number }> {
+  const safeNum = Math.max(1, Math.floor(Number(startSessionNum) || 1));
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(startDateYmd || '').trim())) return [];
+  if (!cfg || cfg.status !== 'confirmed') {
+    return [{ dateStr: startDateYmd, sessionNum: safeNum }];
+  }
+  const occs = enumerateActiveConfigOccurrences(cfg, startDateYmd, addDaysYmd(startDateYmd, 45));
+  if (occs.length === 0) {
+    return [{ dateStr: startDateYmd, sessionNum: safeNum }];
+  }
+  return occs.slice(0, Math.max(1, count)).map((occ, idx) => ({
+    dateStr: occ.dateStr,
+    sessionNum: safeNum + idx,
+  }));
+}
 
 export interface CalendarClassColorTheme {
   id: string;
@@ -375,7 +516,9 @@ export function parseTimeToMinutes(hhmm: string, fallback = 19 * 60 + 30): numbe
 }
 
 export function classifyCalendarBlockState(
-  block: Pick<CalendarSessionBlock, 'dateStr' | 'endMinutes' | 'status' | 'isHandedOff'>,
+  block: Pick<CalendarSessionBlock, 'dateStr' | 'endMinutes' | 'status' | 'isHandedOff' | 'isPreWebStart'> & {
+    classItem?: Pick<KtnClassItem, 'scheduleConfig'>;
+  },
   nowMs = Date.now()
 ): CalendarCompletionState {
   if (block.isHandedOff) return 'upcoming';
@@ -386,6 +529,13 @@ export function classifyCalendarBlockState(
     block.status === 'holiday'
   ) {
     return 'postponed';
+  }
+  const webStartDate = String(block.classItem?.scheduleConfig?.webStartDate || '').trim();
+  if (
+    block.isPreWebStart === true ||
+    (/^\d{4}-\d{2}-\d{2}$/.test(webStartDate) && block.dateStr < webStartDate)
+  ) {
+    return 'upcoming';
   }
   const vnNow = getVnNowParts(nowMs);
   const nowMinutes = parseTimeToMinutes(vnNow.timeStr, 0);
@@ -547,23 +697,20 @@ export function computeWeekCalendarBlocks(
         const ex = exByDate.get(wd.dateStr);
         const exStatus = String(ex?.status || ex?.type || '').toLowerCase();
         const customList = customMap.get(wd.dateStr) || [];
+        const isCustomMode =
+          cfg.mode === 'custom_sessions' || cfg.scheduleMode === 'custom_sessions';
         const isScheduledDay =
           inWindow &&
-          (cfg.mode === 'custom_sessions' || cfg.scheduleMode === 'custom_sessions'
-            ? customList.length > 0
-            : daysSet.has(wd.dayOfWeek));
+          (isCustomMode ? customList.length > 0 : daysSet.has(wd.dayOfWeek));
+        const emittedStartTimes = new Set<string>();
 
         if (isScheduledDay || (inWindow && exStatus === 'rescheduled' && !ex?.newDate && !ex?.makeupDate)) {
-          const items =
-            cfg.mode === 'custom_sessions' || cfg.scheduleMode === 'custom_sessions'
-              ? customList
-              : customList.length > 0
-              ? customList
-              : [null];
+          const items = isCustomMode ? customList : [null];
           for (const cItem of items) {
             const slot = slotMap.get(wd.dayOfWeek);
             const st = cItem?.startTime || ex?.startTime || slot?.startTime || startDefault;
             const et = cItem?.endTime || ex?.endTime || slot?.endTime || endDefault;
+            emittedStartTimes.add(st);
             const mappedStatus: CalendarSessionBlock['status'] =
               exStatus === 'postponed' || exStatus === 'cancelled' || exStatus === 'holiday'
                 ? (exStatus as CalendarSessionBlock['status'])
@@ -596,6 +743,39 @@ export function computeWeekCalendarBlocks(
               makeupDate: ex?.makeupDate || ex?.newDate || undefined,
               makeupTime: ex?.makeupTime || undefined,
               note: ex?.note || cItem?.title || undefined,
+              meetingUrl: effectiveUrl || undefined,
+              meetingUrlSource: effectiveSource,
+            });
+          }
+        }
+
+        if (!isCustomMode && customList.length > 0) {
+          for (const cItem of customList) {
+            const st = cItem?.startTime || startDefault;
+            const et = cItem?.endTime || addOneHourTime(st);
+            if (emittedStartTimes.has(st)) continue;
+            emittedStartTimes.add(st);
+            const resolvedLink = resolveSessionMeetingUrl(cfg, wd.dateStr, st);
+            let effectiveUrl = resolvedLink.url;
+            let effectiveSource: 'session' | 'class_default' | 'none' = resolvedLink.source;
+            if (!effectiveUrl && !isSessionMeetingUrlCleared(cfg, wd.dateStr, st)) {
+              const fallbackUrl =
+                sanitizeMeetingUrl(cItem?.meetingUrl || '') ||
+                upcomingBySlot.get(`${wd.dateStr}|${st}`) ||
+                upcomingByDate.get(wd.dateStr) ||
+                (nextSessionDate === wd.dateStr ? nextSessionCleanUrl : '');
+              if (fallbackUrl) {
+                effectiveUrl = fallbackUrl;
+                effectiveSource = 'session';
+              }
+            }
+            occByDate.push({
+              dateStr: wd.dateStr,
+              dayOfWeek: wd.dayOfWeek,
+              startTime: st,
+              endTime: et,
+              status: 'scheduled',
+              note: cItem?.title || 'Buổi học bổ sung',
               meetingUrl: effectiveUrl || undefined,
               meetingUrlSource: effectiveSource,
             });
@@ -711,31 +891,93 @@ export function computeWeekCalendarBlocks(
       }
     }
 
+    const webStartDateRaw = String(cfg?.webStartDate || '').trim();
+    const explicitWebStartDate = /^\d{4}-\d{2}-\d{2}$/.test(webStartDateRaw) ? webStartDateRaw : '';
+    const webStartDate = explicitWebStartDate
+      ? vnToday >= DEFAULT_WEB_ATTENDANCE_START_DATE && explicitWebStartDate < DEFAULT_WEB_ATTENDANCE_START_DATE
+        ? DEFAULT_WEB_ATTENDANCE_START_DATE
+        : explicitWebStartDate
+      : vnToday >= DEFAULT_WEB_ATTENDANCE_START_DATE
+        ? DEFAULT_WEB_ATTENDANCE_START_DATE
+        : '';
+    const webStartNum =
+      typeof cfg?.webStartSessionNum === 'number' && Number.isFinite(cfg.webStartSessionNum) && cfg.webStartSessionNum >= 1
+        ? Math.floor(cfg.webStartSessionNum)
+        : 0;
+    const weekStartStr = weekDays[0]?.dateStr || '';
+    const postponedDbDates = new Set<string>();
+    const taughtBeforeWeekNums: number[] = [];
+    for (const ds of dbSessions) {
+      const dStr = String(ds.session_date || ds.sessionDate || '').trim().slice(0, 10);
+      if (!dStr) continue;
+      if (ds.status === 'postponed') postponedDbDates.add(dStr);
+      if (ds.status === 'taught' && weekStartStr && dStr < weekStartStr) {
+        if (!webStartDate || dStr >= webStartDate) {
+          const n = Number(ds.session_num || ds.sessionNum);
+          if (Number.isInteger(n) && n >= 1) taughtBeforeWeekNums.push(n);
+        }
+      }
+    }
+    const maxTaughtBeforeWeek =
+      taughtBeforeWeekNums.length > 0 ? Math.max(...taughtBeforeWeekNums) : 0;
+
+    let effectiveBaseAnchor = baseAnchorNum > 0 ? baseAnchorNum : webStartNum;
+    if (cfg && explicitWebStartDate && webStartNum >= 1) {
+      const preWeekScheduled =
+        weekStartStr > explicitWebStartDate
+          ? enumerateActiveConfigOccurrences(
+              cfg,
+              explicitWebStartDate,
+              weekStartStr,
+              postponedDbDates
+            ).length
+          : 0;
+      effectiveBaseAnchor = Math.max(webStartNum + preWeekScheduled, maxTaughtBeforeWeek + 1);
+    } else if (maxTaughtBeforeWeek >= 1 && maxTaughtBeforeWeek >= effectiveBaseAnchor) {
+      effectiveBaseAnchor = maxTaughtBeforeWeek + 1;
+    }
+
     for (let idx = 0; idx < occByDate.length; idx++) {
       const occ = occByDate[idx];
       const matchedDb = matchedDbByIndex[idx];
       let finalStatus = occ.status;
-      let sessionNum = baseAnchorNum;
+      let sessionNum = effectiveBaseAnchor;
       let postponeReason = occ.postponeReason;
       let makeupDate = occ.makeupDate;
       let makeupTime = occ.makeupTime;
 
-      if (matchedDb) {
-        sessionNum = Number(matchedDb.session_num || matchedDb.sessionNum) || baseAnchorNum;
+      const isPreWebStart = Boolean(
+        webStartDate &&
+          occ.dateStr < webStartDate &&
+          (!matchedDb || (matchedDb.status !== 'taught' && matchedDb.status !== 'postponed'))
+      );
+
+      if (isPreWebStart) {
+        sessionNum = 0;
+      } else if (matchedDb) {
+        sessionNum = Number(matchedDb.session_num || matchedDb.sessionNum) || effectiveBaseAnchor;
         if (matchedDb.status === 'taught' || matchedDb.status === 'postponed') {
           finalStatus = matchedDb.status;
         }
         postponeReason = matchedDb.postpone_reason || matchedDb.postponeReason || postponeReason;
         makeupDate = matchedDb.makeup_date || matchedDb.makeupDate || makeupDate;
         makeupTime = matchedDb.makeup_time || matchedDb.makeupTime || makeupTime;
-      } else if (baseAnchorNum > 0) {
+        if (
+          !isCancelledOcc(finalStatus) &&
+          effectiveBaseAnchor > 0 &&
+          sessionNum > 0 &&
+          effectiveBaseAnchor + forwardOffset <= sessionNum
+        ) {
+          forwardOffset = sessionNum - effectiveBaseAnchor + 1;
+        }
+      } else if (effectiveBaseAnchor > 0) {
         if (finalStatus === 'postponed' || finalStatus === 'cancelled' || finalStatus === 'holiday') {
-          sessionNum = baseAnchorNum + forwardOffset;
-        } else if (occ.dateStr >= vnToday) {
-          sessionNum = baseAnchorNum + forwardOffset;
+          sessionNum = effectiveBaseAnchor + forwardOffset;
+        } else if (webStartDate ? occ.dateStr >= webStartDate : occ.dateStr >= vnToday) {
+          sessionNum = effectiveBaseAnchor + forwardOffset;
           forwardOffset += 1;
         } else {
-          sessionNum = baseAnchorNum;
+          sessionNum = effectiveBaseAnchor;
         }
       }
 
@@ -753,6 +995,7 @@ export function computeWeekCalendarBlocks(
         sessionNum,
         status: finalStatus,
         isMakeup: occ.isMakeup,
+        isPreWebStart,
         originalDate: occ.originalDate,
         postponeReason,
         makeupDate,
@@ -782,12 +1025,12 @@ export function mergeTeachingAssignmentsIntoBlocks(
   const weekDateSet = new Set(weekDays.map((d) => d.dateStr));
   const outgoingByKey = new Map<string, KtnTeachingAssignment>();
   for (const out of outgoing || []) {
-    if (!out || out.status === 'cancelled') continue;
+    if (!out || out.status === 'cancelled' || out.assignmentType !== 'substitute') continue;
     const key = `${String(out.classCode || '').trim().toUpperCase()}|${out.sessionDate}`;
     outgoingByKey.set(key, out);
   }
 
-  const nextBlocks = baseBlocks.map((b) => {
+  const nextBlocks: CalendarSessionBlock[] = baseBlocks.map((b) => {
     const match = outgoingByKey.get(`${String(b.classCode || '').trim().toUpperCase()}|${b.dateStr}`);
     if (!match) return b;
     return {
@@ -802,7 +1045,14 @@ export function mergeTeachingAssignmentsIntoBlocks(
 
   const existingIds = new Set(nextBlocks.map((b) => b.id));
   for (const inc of incoming || []) {
-    if (!inc || inc.status === 'cancelled' || inc.status === 'pending_assign') continue;
+    if (
+      !inc ||
+      inc.status === 'cancelled' ||
+      inc.status === 'pending_assign' ||
+      (inc.assignmentType !== 'substitute' && inc.assignmentType !== 'trial')
+    ) {
+      continue;
+    }
     if (!inc.sessionDate || !weekDateSet.has(inc.sessionDate)) continue;
     const blockId = `assign-${inc.id}`;
     if (existingIds.has(blockId)) continue;
@@ -851,6 +1101,7 @@ export function mergeTeachingAssignmentsIntoBlocks(
       assignedTeacherName: inc.assignedTeacherName,
       trialStudentName: inc.trialStudentName,
       trialLevelNote: inc.trialLevelNote,
+      isHandedOff: false,
     });
   }
 

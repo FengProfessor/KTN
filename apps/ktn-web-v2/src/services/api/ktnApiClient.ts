@@ -53,6 +53,7 @@ import type {
   KtnStudentSearchResult,
   KtnSyncStatusResponse,
   KtnTeacherClassSheetResponse,
+  KtnTeacherColleague,
   KtnTeacherContributionEvent,
   KtnTeacherRecord,
   KtnTeacherSearchResult,
@@ -294,7 +295,24 @@ export function registerLocalUploadedMediaPreview(remoteUrl: string, file: Blob)
 export function resolveUploadedMediaUrl(url?: string | null): string {
   const clean = String(url || '').trim();
   if (!clean) return '';
-  return localUploadedBlobUrls.get(clean) || clean;
+  const localPreview = localUploadedBlobUrls.get(clean);
+  if (localPreview) return localPreview;
+  if (
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') &&
+    Boolean(window.location.port) &&
+    import.meta.env.MODE !== 'test'
+  ) {
+    const cdnPrefix = 'https://d21acfi38wn3iy.cloudfront.net/';
+    if (
+      clean.startsWith(`${cdnPrefix}resource/homeworks/`) ||
+      clean.startsWith(`${cdnPrefix}resource/forum/`) ||
+      clean.startsWith(`${cdnPrefix}resource/chat/`)
+    ) {
+      return `/api/ktn/media/${clean.slice(cdnPrefix.length)}`;
+    }
+  }
+  return clean;
 }
 
 export function restoreRemoteUploadedMediaUrl(url?: string | null): string {
@@ -924,18 +942,30 @@ export async function consultationWebRequest<T>(
 
 function normalizeTeachingAssignment(raw: any): KtnTeachingAssignment {
   const rawType = String(raw?.assignmentType || raw?.type || '').trim().toLowerCase();
+  const assignmentType: KtnTeachingAssignment['assignmentType'] =
+    rawType === 'trial'
+      ? 'trial'
+      : rawType === 'native_teacher' || rawType === 'native'
+      ? 'native_teacher'
+      : rawType === 'assistant' || rawType === 'ta'
+      ? 'assistant'
+      : 'substitute';
   const rawStatus = String(raw?.status || 'pending_assign').trim().toLowerCase();
   const status: KtnTeachingAssignment['status'] =
     rawStatus === 'pending' || rawStatus === 'pending_assign'
       ? 'pending_assign'
       : rawStatus === 'assigned'
       ? 'assigned'
+      : rawStatus === 'pending_approval'
+      ? 'pending_approval'
       : rawStatus === 'completed'
       ? 'completed'
+      : rawStatus === 'rejected'
+      ? 'rejected'
       : 'cancelled';
   return {
     id: String(raw?.id || ''),
-    assignmentType: rawType === 'trial' ? 'trial' : 'substitute',
+    assignmentType,
     status,
     classCode: String(raw?.classCode || ''),
     className: String(raw?.className || raw?.classCode || ''),
@@ -946,10 +976,17 @@ function normalizeTeachingAssignment(raw: any): KtnTeachingAssignment {
     sessionDate: String(raw?.sessionDate || ''),
     startTime: String(raw?.startTime || '19:30'),
     endTime: String(raw?.endTime || '20:30'),
+    originalTeacherCode: String(raw?.originalTeacherCode || ''),
     originalTeacherEmail: String(raw?.originalTeacherEmail || ''),
     originalTeacherName: String(raw?.originalTeacherName || ''),
+    assignedTeacherCode: String(raw?.assignedTeacherCode || ''),
     assignedTeacherEmail: String(raw?.assignedTeacherEmail || ''),
     assignedTeacherName: String(raw?.assignedTeacherName || ''),
+    replacesPrimaryCredit: Boolean(raw?.replacesPrimaryCredit),
+    reviewedBy: String(raw?.reviewedBy || ''),
+    reviewedByName: String(raw?.reviewedByName || ''),
+    reviewedAt: raw?.reviewedAt || null,
+    rejectionReason: String(raw?.rejectionReason || ''),
     requestReason: String(raw?.requestReason || ''),
     requestedByEmail: String(raw?.requestedByEmail || raw?.createdBy || ''),
     requestedAt: raw?.requestedAt || raw?.createdAt || null,
@@ -1415,6 +1452,8 @@ export const ktnApi = {
     classCode?: string;
     active?: boolean;
     studentCount?: number;
+    unassignedStudentCount?: number;
+    cancelledProposalCount?: number;
     message?: string;
   }> {
     const rawCode =
@@ -1908,9 +1947,28 @@ export const ktnApi = {
   async uploadChatFile(
     file: File | Blob,
     fileName: string,
-    onProgress?: (percent: number) => void
+    onProgress?: (percent: number) => void,
+    options?: { scope?: 'forum' | 'chat' | 'homework' }
   ): Promise<{ fileUrl: string; fileType: string; size: number }> {
-    const ext = (fileName.split('.').pop() || '').toLowerCase();
+    let uploadFileObj: File | Blob = file;
+    let effectiveFileName = fileName;
+    if (file instanceof File && file.type.startsWith('image/') && file.type !== 'image/gif') {
+      try {
+        const comp = await compressImageIfNeeded(file, {
+          maxDim: 1600,
+          quality: 0.82,
+          minBytes: 400 * 1024,
+        });
+        if (comp.compressed && comp.file) {
+          uploadFileObj = comp.file;
+          effectiveFileName = comp.file.name || effectiveFileName;
+        }
+      } catch {
+        // Fallback to original image if browser canvas compression is unavailable
+      }
+    }
+
+    const ext = (effectiveFileName.split('.').pop() || '').toLowerCase();
     const extMimeMap: Record<string, string> = {
       png: 'image/png',
       jpg: 'image/jpeg',
@@ -1939,8 +1997,8 @@ export const ktnApi = {
       ppt: 'application/vnd.ms-powerpoint',
       pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
     };
-    const fileType = (file.type || extMimeMap[ext] || 'application/octet-stream').split(';')[0].trim() || 'application/octet-stream';
-    const fileSize = file.size || 2048;
+    const fileType = (uploadFileObj.type || extMimeMap[ext] || 'application/octet-stream').split(';')[0].trim() || 'application/octet-stream';
+    const fileSize = uploadFileObj.size || 2048;
 
     if (fileSize > 100 * 1024 * 1024) {
       throw new KtnApiError({
@@ -1952,15 +2010,21 @@ export const ktnApi = {
       });
     }
 
+    const presignPath = options?.scope === 'forum' ? '/api/ktn/forum/upload-url' : '/api/ktn/upload-url';
     let presign: { ok: boolean; signedUrl: string; fileUrl: string };
     try {
       presign = await ktnRequest<{
         ok: boolean;
         signedUrl: string;
         fileUrl: string;
-      }>('/api/ktn/upload-url', {
+      }>(presignPath, {
         method: 'POST',
-        body: JSON.stringify({ fileName, fileType, fileSize }),
+        body: JSON.stringify({
+          fileName: effectiveFileName,
+          fileType,
+          fileSize,
+          ...(options?.scope ? { scope: options.scope } : {}),
+        }),
         timeoutMs: 20000
       });
     } catch (err) {
@@ -1971,7 +2035,7 @@ export const ktnApi = {
           fileUrl: string;
         }>('/api/ktn/homeworks/upload-url', {
           method: 'POST',
-          body: JSON.stringify({ fileName, fileType, fileSize }),
+          body: JSON.stringify({ fileName: effectiveFileName, fileType, fileSize }),
           timeoutMs: 20000
         });
       } else {
@@ -2031,7 +2095,7 @@ export const ktnApi = {
               })
             );
           };
-          xhr.send(file);
+          xhr.send(uploadFileObj);
         });
         return;
       }
@@ -2039,7 +2103,7 @@ export const ktnApi = {
       const uploadRes = await fetch(presign.signedUrl, {
         method: 'PUT',
         headers: { 'Content-Type': fileType },
-        body: file
+        body: uploadFileObj
       });
       if (!uploadRes.ok) {
         throw new KtnApiError({
@@ -2084,11 +2148,12 @@ export const ktnApi = {
     studentNote?: string;
     workbookAnswers?: Record<string, unknown>;
     attachments?: Array<{ title: string; fileUrl: string; mediaType: string; size: number }>;
-  }): Promise<{ homework: KtnHomework; syncStatus: string }> {
+  }): Promise<{ homework: KtnHomework; syncStatus: string; forumQuestionId?: string | null }> {
     const res = await ktnRequest<{
       ok: boolean;
       homework: KtnHomework;
       syncStatus: string;
+      forumQuestionId?: string | null;
     }>('/api/ktn/homeworks', {
       method: 'POST',
       body: JSON.stringify(payload)
@@ -2224,8 +2289,20 @@ export const ktnApi = {
   async recordTeacherSessionAction(payload: {
     classCode: string;
     sessionNum: number;
-    action: 'taught' | 'postponed' | 'scheduled' | 'set_current_lesson';
+    action:
+      | 'taught'
+      | 'postponed'
+      | 'scheduled'
+      | 'set_current_lesson'
+      | 'set_web_start_anchor'
+      | 'update_session'
+      | 'unconfirm'
+      | 'delete_session';
     sessionDate?: string;
+    webStartDate?: string;
+    newSessionNum?: number;
+    allowOverwriteDate?: boolean;
+    source?: 'sheet' | 'calendar_or_banner';
     postponeReason?: string;
     makeupDate?: string;
     makeupTime?: string;
@@ -2238,7 +2315,13 @@ export const ktnApi = {
     classCode: string;
     action: string;
     sessionNum: number;
-    currentLesson: number;
+    oldSessionNum?: number;
+    sessionDate?: string;
+    currentLesson?: number;
+    webStartDate?: string;
+    webStartSessionNum?: number;
+    deleted?: boolean;
+    scheduleConfig?: ClassScheduleConfig | null;
     sessionItem?: KtnClassSession;
     notifiedCount?: number;
   }> {
@@ -2246,6 +2329,23 @@ export const ktnApi = {
       method: 'POST',
       body: JSON.stringify(payload)
     });
+  },
+
+  async getTeacherMonthlyAttendanceSummary(params?: {
+    month?: string;
+    teacherEmail?: string;
+  }): Promise<KtnMonthlyAttendanceSummaryResponse> {
+    const sp = new URLSearchParams();
+    if (params?.month && params.month.trim()) {
+      sp.set('month', params.month.trim());
+    }
+    if (params?.teacherEmail && params.teacherEmail.trim()) {
+      sp.set('teacherEmail', params.teacherEmail.trim().toLowerCase());
+    }
+    const qs = sp.toString();
+    return ktnRequest<KtnMonthlyAttendanceSummaryResponse>(
+      `/api/ktn/teacher/monthly-attendance-summary${qs ? `?${qs}` : ''}`
+    );
   },
 
   async getTeacherPendingCompletions(params?: {
@@ -2419,6 +2519,53 @@ export const ktnApi = {
   }): Promise<{ ok: boolean; assignment: KtnTeachingAssignment }> {
     const res = await ktnRequest<{ ok: boolean; assignment: any }>(
       '/api/ktn/admin/teaching-assignments/cancel',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      }
+    );
+    return { ...res, assignment: normalizeTeachingAssignment(res?.assignment) };
+  },
+
+  async getTeacherColleagues(): Promise<KtnTeacherColleague[]> {
+    const res = await ktnRequest<{ ok: boolean; colleagues: KtnTeacherColleague[] }>(
+      '/api/ktn/teacher/colleagues'
+    );
+    return Array.isArray(res?.colleagues) ? res.colleagues : [];
+  },
+
+  async addSessionCoTeachers(payload: {
+    classCode: string;
+    sessionNum?: number | null;
+    sessionDate: string;
+    startTime?: string;
+    endTime?: string;
+    participants: Array<{ teacherEmail: string; role: 'native_teacher' | 'assistant' }>;
+    replacesPrimaryCredit?: boolean;
+    proofImageUrl?: string;
+    recordingUrl?: string;
+    notes?: string;
+  }): Promise<{ ok: boolean; assignments: KtnTeachingAssignment[] }> {
+    const res = await ktnRequest<{ ok: boolean; assignments: any[] }>(
+      '/api/ktn/teacher/session-co-teachers',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      }
+    );
+    return {
+      ok: Boolean(res?.ok),
+      assignments: Array.isArray(res?.assignments) ? res.assignments.map(normalizeTeachingAssignment) : []
+    };
+  },
+
+  async reviewTeachingAssignment(payload: {
+    assignmentId: string;
+    decision: 'approve' | 'reject';
+    rejectionReason?: string;
+  }): Promise<{ ok: boolean; assignment: KtnTeachingAssignment }> {
+    const res = await ktnRequest<{ ok: boolean; assignment: any }>(
+      '/api/ktn/admin/teaching-assignments/review',
       {
         method: 'POST',
         body: JSON.stringify(payload)
@@ -3186,10 +3333,25 @@ export const ktnApi = {
 
   async uploadFileWithProgress(
     file: File | Blob,
-    onProgress?: (percent: number) => void
+    onProgress?: (percent: number) => void,
+    options?: { scope?: 'forum' | 'chat' | 'homework' }
   ): Promise<{ fileUrl: string; fileType: string; size: number }> {
     const fileName = (file as File).name || `upload-${Date.now()}.bin`;
-    return this.uploadChatFile(file, fileName, onProgress);
+    return this.uploadChatFile(file, fileName, onProgress, options);
+  },
+
+  async getHomeworkPendingCount(): Promise<number> {
+    const res = await ktnRequest<{
+      ok?: boolean;
+      pendingCount?: number;
+      homeworks?: Array<{ status?: string }>;
+    }>('/api/ktn/homeworks?status=pending&summaryOnly=1');
+    if (typeof res.pendingCount === 'number') {
+      return res.pendingCount;
+    }
+    return Array.isArray(res.homeworks)
+      ? res.homeworks.filter((h) => h.status === 'pending').length
+      : 0;
   },
 
   async teacherCreateStudent(payload: {
@@ -3329,9 +3491,13 @@ export const ktnApi = {
     lessonNum?: number;
     status?: string;
     entryType?: 'all' | 'homework' | 'qa';
+    includeHidden?: boolean;
     q?: string;
     search?: string;
     mine?: boolean;
+    limit?: number;
+    offset?: number;
+    summaryOnly?: boolean;
   }): Promise<{
     ok: boolean;
     questions: KtnForumQuestion[];
@@ -3342,11 +3508,21 @@ export const ktnApi = {
     summary: {
       total: number;
       openCount: number;
+      unansweredCount?: number;
+      overdueCount?: number;
       claimedCount: number;
       answeredCount: number;
       resolvedCount: number;
       homeworkTotalCount?: number;
       homeworkPendingCount?: number;
+      qaTotalCount?: number;
+      hiddenCount?: number;
+    };
+    pagination?: {
+      limit: number;
+      offset: number;
+      total: number;
+      hasMore: boolean;
     };
   }> {
     const sp = new URLSearchParams();
@@ -3357,7 +3533,15 @@ export const ktnApi = {
     }
     if (params?.status && params.status !== 'all') sp.set('status', params.status);
     if (params?.entryType && params.entryType !== 'all') sp.set('entryType', params.entryType);
+    if (params?.includeHidden) sp.set('includeHidden', '1');
     if (params?.mine) sp.set('mine', '1');
+    if (params?.summaryOnly) sp.set('summaryOnly', '1');
+    if (typeof params?.limit === 'number' && Number.isFinite(params.limit) && params.limit > 0) {
+      sp.set('limit', String(Math.floor(params.limit)));
+    }
+    if (typeof params?.offset === 'number' && Number.isFinite(params.offset) && params.offset > 0) {
+      sp.set('offset', String(Math.floor(params.offset)));
+    }
     const searchVal = params?.q || params?.search;
     if (searchVal) sp.set('q', searchVal);
     const qs = sp.toString();
@@ -3371,9 +3555,21 @@ export const ktnApi = {
       summary?: {
         total: number;
         openCount: number;
+        unansweredCount?: number;
+        overdueCount?: number;
         claimedCount: number;
         answeredCount: number;
         resolvedCount: number;
+        homeworkTotalCount?: number;
+        homeworkPendingCount?: number;
+        qaTotalCount?: number;
+        hiddenCount?: number;
+      };
+      pagination?: {
+        limit: number;
+        offset: number;
+        total: number;
+        hasMore: boolean;
       };
     }>(`/api/ktn/forum/questions${qs ? `?${qs}` : ''}`);
     const list = Array.isArray(res.questions) ? res.questions : [];
@@ -3394,6 +3590,12 @@ export const ktnApi = {
         claimedCount,
         answeredCount,
         resolvedCount
+      },
+      pagination: res.pagination || {
+        limit: params?.limit ?? list.length,
+        offset: params?.offset ?? 0,
+        total: res.totalCount ?? list.length,
+        hasMore: false
       }
     };
   },
@@ -3668,6 +3870,8 @@ export const ktnApi = {
 
   async createStudentOrder(payload: {
     courseId: string;
+    durationPreset?: '1m' | '3m' | 'unlimited';
+    isRenewal?: boolean;
     phone?: string;
     parentPhone?: string;
     studentName?: string;
@@ -4087,6 +4291,7 @@ export const ktnApi = {
       body: string;
       requestId: string;
       menuAction?: string;
+      lang?: string;
       lead?: {
         targetGroup?: string;
         phone?: string;
@@ -4132,6 +4337,7 @@ export const ktnApi = {
       body: payload.body,
       requestId: payload.requestId,
       ...(payload.menuAction ? { menuAction: payload.menuAction } : {}),
+      ...(payload.lang ? { lang: payload.lang } : {}),
       ...(leadObj ? { lead: leadObj } : {}),
     };
     const res = await consultationWebRequest<{

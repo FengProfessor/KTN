@@ -2,16 +2,22 @@ import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
+  CalendarDays,
+  Camera,
   Check,
   Clock,
   CreditCard,
   ExternalLink,
+  Lock,
   Pencil,
   Plus,
+  RotateCcw,
+  Trash2,
   MessageSquare,
   FilePlus2,
   CheckCheck,
   Video,
+  UserCheck,
   UserPlus,
   X,
 } from 'lucide-react';
@@ -28,8 +34,17 @@ import {
 } from '@/lib/utils';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { getStudentTuitionBadgeMeta } from '@/features/tuition/tuitionUtils';
-import { formatVnDateShort, getVnNowParts } from '../utils/scheduleCalendarUtils';
+import { ClassScheduleModal } from '@/features/classrooms/components/ClassScheduleModal';
+import { CalendarDatePicker } from '@/components/ui/CalendarDatePicker';
+import { ScrollTimePicker } from '@/components/ui/ScrollTimePicker';
+import {
+  DEFAULT_WEB_ATTENDANCE_START_DATE,
+  formatVnDateShort,
+  getVnNowParts,
+  previewAnchorSessionDates,
+} from '../utils/scheduleCalendarUtils';
 import { StudentHoverCard } from './StudentHoverCard';
+import { SessionCoTeacherModal } from './SessionCoTeacherModal';
 import { TeacherCompletionProofModal } from './TeacherCompletionProofModal';
 import type {
   KtnClassItem,
@@ -38,6 +53,7 @@ import type {
   KtnPendingCompletionsResponse,
   KtnTeacherClassSheetResponse,
   KtnTeacherSheetStudent,
+  KtnTeachingAssignment,
 } from '@/types/ktn.types';
 
 const TeacherTuitionModal = lazyWithRetry(() =>
@@ -105,6 +121,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
 
   const [extraSessions, setExtraSessions] = useState<number[]>([]);
   const [anchorInput, setAnchorInput] = useState<string>('');
+  const [anchorDateInput, setAnchorDateInput] = useState<string>('');
   const [newSessionInput, setNewSessionInput] = useState<string>('');
   const [sessionPopoverOpen, setSessionPopoverOpen] = useState(false);
   const [selectedSessionNum, setSelectedSessionNum] = useState<number>(
@@ -115,9 +132,17 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
   const [sheetMakeupDate, setSheetMakeupDate] = useState('');
   const [sheetMakeupTime, setSheetMakeupTime] = useState('');
   const [sheetPostponeError, setSheetPostponeError] = useState('');
-  const [taughtCountdownSec, setTaughtCountdownSec] = useState<number | null>(null);
-  const [taughtCountdownSessionNum, setTaughtCountdownSessionNum] = useState<number | null>(null);
+  const [showEditSessionForm, setShowEditSessionForm] = useState(false);
+  const [editSessionDateInput, setEditSessionDateInput] = useState('');
+  const [editSessionNumInput, setEditSessionNumInput] = useState('');
+  const [editSessionError, setEditSessionError] = useState('');
+  const [confirmUnconfirmOpen, setConfirmUnconfirmOpen] = useState(false);
+  const [confirmDeleteColumnOpen, setConfirmDeleteColumnOpen] = useState(false);
+  const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
+  const [scheduleModalSubmitting, setScheduleModalSubmitting] = useState(false);
+  const [sessionActionModalOpen, setSessionActionModalOpen] = useState(false);
   const [proofModalOpen, setProofModalOpen] = useState(false);
+  const [coTeacherModalOpen, setCoTeacherModalOpen] = useState(false);
   const [recordingInputValue, setRecordingInputValue] = useState<string>('');
   const [recordingEditorOpen, setRecordingEditorOpen] = useState<boolean>(false);
   const [recordingPostToChat, setRecordingPostToChat] = useState<boolean>(true);
@@ -143,6 +168,21 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
     pinned?: boolean;
   } | null>(null);
   const hoverCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const teachingAssignmentsQuery = useQuery<{
+    ok: boolean;
+    incoming: KtnTeachingAssignment[];
+    outgoing: KtnTeachingAssignment[];
+  }>({
+    queryKey: ['ktn-teacher-teaching-assignments', user?.email, isDemoMode],
+    queryFn: async () => {
+      if (isDemoMode || typeof ktnApi?.getTeacherTeachingAssignments !== 'function') {
+        return { ok: true, incoming: [], outgoing: [] };
+      }
+      return ktnApi.getTeacherTeachingAssignments();
+    },
+    staleTime: 30_000,
+  });
 
   const clearHoverTimer = () => {
     if (hoverCloseTimerRef.current) {
@@ -228,24 +268,16 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
     setSheetMakeupDate('');
     setSheetMakeupTime('');
     setSheetPostponeError('');
-    setTaughtCountdownSec(null);
-    setTaughtCountdownSessionNum(null);
+    setShowEditSessionForm(false);
+    setEditSessionError('');
+    setConfirmUnconfirmOpen(false);
+    setConfirmDeleteColumnOpen(false);
+    setSessionActionModalOpen(false);
     setRecordingInputValue('');
     setRecordingEditorOpen(false);
     setRecordingPostToChat(true);
     setRecordingError('');
   }, [classCode]);
-
-  useEffect(() => {
-    if (taughtCountdownSec === null || taughtCountdownSec <= 0) return;
-    const timer = window.setInterval(() => {
-      setTaughtCountdownSec((prev) => {
-        if (prev === null || prev <= 1) return null;
-        return prev - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [taughtCountdownSec !== null && taughtCountdownSec > 0]);
 
   useEffect(() => {
     if (focusSessionNum && focusSessionNum >= 1) {
@@ -254,8 +286,10 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
   }, [focusSessionNum]);
 
   useEffect(() => {
-    setTaughtCountdownSec(null);
-    setTaughtCountdownSessionNum(null);
+    setShowEditSessionForm(false);
+    setEditSessionError('');
+    setConfirmUnconfirmOpen(false);
+    setConfirmDeleteColumnOpen(false);
   }, [selectedSessionNum]);
 
   useEffect(() => {
@@ -405,7 +439,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
       .sort(
         (a, b) =>
           String(a.sessionDate || '').localeCompare(String(b.sessionDate || '')) ||
-          a.sessionNum - b.sessionNum
+          (a.sessionNum ?? 0) - (b.sessionNum ?? 0)
       );
   }, [pendingCompletionsQuery.data?.items, classCode]);
 
@@ -479,12 +513,26 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
   const homeworksList = sheetData?.homeworks || [];
   const effectiveClassInfo = sheetData?.classInfo || classItem;
   const syncedCurrentLesson = effectiveClassInfo?.current_lesson;
+  const syncedWebStartDate = effectiveClassInfo?.scheduleConfig?.webStartDate || '';
+  const syncedWebStartNum = effectiveClassInfo?.scheduleConfig?.webStartSessionNum || null;
 
   useEffect(() => {
-    setAnchorInput(
-      syncedCurrentLesson && syncedCurrentLesson >= 1 ? String(syncedCurrentLesson) : ''
+    const startNum = syncedWebStartNum || syncedCurrentLesson;
+    setAnchorInput(startNum && startNum >= 1 ? String(startNum) : '1');
+    setAnchorDateInput(
+      syncedWebStartDate || DEFAULT_WEB_ATTENDANCE_START_DATE
     );
-  }, [classCode, syncedCurrentLesson]);
+  }, [classCode, syncedCurrentLesson, syncedWebStartNum, syncedWebStartDate]);
+
+  const anchorPreviewItems = useMemo(() => {
+    const parsedNum = Math.floor(Number(anchorInput));
+    return previewAnchorSessionDates(
+      effectiveClassInfo?.scheduleConfig,
+      anchorDateInput,
+      Number.isInteger(parsedNum) && parsedNum >= 1 ? parsedNum : 1,
+      3
+    );
+  }, [effectiveClassInfo?.scheduleConfig, anchorDateInput, anchorInput]);
 
   const sessionMap = useMemo(() => {
     const map = new Map<number, KtnClassSession>();
@@ -717,6 +765,9 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
   const handleSetCurrentLesson = async () => {
     const num = Math.floor(Number(anchorInput));
     if (!Number.isInteger(num) || num < 1) return;
+    const cleanDate = /^\d{4}-\d{2}-\d{2}$/.test(anchorDateInput.trim())
+      ? anchorDateInput.trim()
+      : getHoChiMinhCalendarDateString(getServerNowMs());
     if (!sessionNumbers.includes(num)) {
       setExtraSessions((prev) => [...prev, num]);
     }
@@ -725,13 +776,15 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
         await ktnApi.recordTeacherSessionAction({
           classCode,
           sessionNum: num,
-          action: 'set_current_lesson',
+          action: 'set_web_start_anchor',
+          webStartDate: cleanDate,
         });
         await queryClient.invalidateQueries({ queryKey: ['ktn-teacher-pending-completions'] });
         await queryClient.invalidateQueries({ queryKey: ['ktn-classes'] });
         await queryClient.invalidateQueries({ queryKey: ['ktn-teacher-calendar-sessions'] });
         await queryClient.invalidateQueries({ queryKey: ['ktn-teacher-class-sheet', classCode] });
         await queryClient.invalidateQueries({ queryKey: ['ktn-class-sessions'] });
+        await queryClient.invalidateQueries({ queryKey: ['ktn-teacher-monthly-attendance-summary'] });
         await queryClient.invalidateQueries({ queryKey: ['ktn-admin-teacher-attendance-summary'] });
         await queryClient.invalidateQueries({ queryKey: ['ktn-admin-teaching-assignments'] });
         await queryClient.invalidateQueries({ queryKey: ['chat-messages'] });
@@ -739,12 +792,15 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
       }
       setSessionPopoverOpen(false);
       addToast({
-        title: tr(`Đã đặt buổi hiện tại: Buổi ${num}`, `Set current session: Session ${num}`),
+        title: tr(
+          `Đã đặt mốc nhận web: Buổi ${num} (${formatVnDateShort(cleanDate)})`,
+          `Set web start: Session ${num} (${formatVnDateShort(cleanDate)})`
+        ),
         variant: 'success',
       });
     } catch (err) {
       addToast({
-        title: tr('Không đặt được buổi hiện tại', 'Could not update current session'),
+        title: tr('Không đặt được mốc nhận web', 'Could not update web start anchor'),
         description: err instanceof Error ? err.message : undefined,
         variant: 'error',
       });
@@ -761,6 +817,8 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
       makeupTime?: string;
       proofImageUrl?: string;
       recordingUrl?: string;
+      allowOverwriteDate?: boolean;
+      source?: 'sheet' | 'calendar_or_banner';
     }) => {
       if (isDemoMode) {
         return {
@@ -776,6 +834,8 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
         sessionNum: vars.sessionNum,
         action: vars.action,
         sessionDate: vars.sessionDate,
+        allowOverwriteDate: vars.allowOverwriteDate,
+        source: vars.source,
         postponeReason: vars.postponeReason,
         makeupDate: vars.makeupDate,
         makeupTime: vars.makeupTime,
@@ -785,17 +845,21 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
     },
     onSuccess: (_res, vars) => {
       setProofModalOpen(false);
+      setSessionActionModalOpen(false);
       setShowSheetPostponeForm(false);
       setSheetPostponeReason('');
       setSheetMakeupDate('');
       setSheetMakeupTime('');
       setSheetPostponeError('');
       if (vars.action === 'taught') {
-        setTaughtCountdownSec(3);
-        setTaughtCountdownSessionNum(vars.sessionNum);
+        addToast({
+          title: tr(
+            `Đã chấm công Buổi ${vars.sessionNum} (${formatVnDateShort(vars.sessionDate)})`,
+            `Marked Session ${vars.sessionNum} taught (${formatVnDateShort(vars.sessionDate)})`
+          ),
+          variant: 'success',
+        });
       } else {
-        setTaughtCountdownSec(null);
-        setTaughtCountdownSessionNum(null);
         addToast({
           title: tr(
             `Đã hoãn Buổi ${vars.sessionNum} (${formatVnDateShort(vars.sessionDate)})`,
@@ -809,6 +873,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
       void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-calendar-sessions'] });
       void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-class-sheet', classCode] });
       void queryClient.invalidateQueries({ queryKey: ['ktn-class-sessions'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-monthly-attendance-summary'] });
       void queryClient.invalidateQueries({ queryKey: ['ktn-admin-teacher-attendance-summary'] });
       void queryClient.invalidateQueries({ queryKey: ['ktn-admin-teaching-assignments'] });
       void queryClient.invalidateQueries({ queryKey: ['chat-messages'] });
@@ -818,6 +883,85 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
       addToast({
         title: tr('Không lưu được trạng thái buổi dạy', 'Could not update session status'),
         description: err instanceof Error ? err.message : undefined,
+        variant: 'error',
+      });
+    },
+  });
+
+  const sessionManageMutation = useMutation({
+    mutationFn: async (vars: {
+      action: 'update_session' | 'unconfirm' | 'delete_session';
+      sessionNum: number;
+      sessionDate?: string;
+      newSessionNum?: number;
+    }) => {
+      if (isDemoMode) {
+        return {
+          ok: true,
+          classCode,
+          action: vars.action,
+          sessionNum: vars.newSessionNum || vars.sessionNum,
+        };
+      }
+      return ktnApi.recordTeacherSessionAction({
+        classCode,
+        sessionNum: vars.sessionNum,
+        action: vars.action,
+        sessionDate: vars.sessionDate,
+        newSessionNum: vars.newSessionNum,
+      });
+    },
+    onSuccess: (res, vars) => {
+      setShowEditSessionForm(false);
+      setEditSessionError('');
+      setConfirmUnconfirmOpen(false);
+      setConfirmDeleteColumnOpen(false);
+      if (vars.action === 'delete_session') {
+        setExtraSessions((prev) => prev.filter((n) => n !== vars.sessionNum));
+        setSessionActionModalOpen(false);
+        if (selectedSessionNum === vars.sessionNum) {
+          setSelectedSessionNum(0);
+        }
+        addToast({
+          title: tr(`Đã xóa cột Buổi ${vars.sessionNum}`, `Deleted Session ${vars.sessionNum}`),
+          variant: 'success',
+        });
+      } else if (vars.action === 'unconfirm') {
+        addToast({
+          title: tr(
+            `Đã hủy chấm công Buổi ${vars.sessionNum} (giữ nguyên điểm danh & BTVN)`,
+            `Unconfirmed Session ${vars.sessionNum}`
+          ),
+          variant: 'success',
+        });
+      } else if (vars.action === 'update_session') {
+        const nextNum = res?.sessionNum || vars.newSessionNum || vars.sessionNum;
+        if (nextNum !== vars.sessionNum) {
+          setExtraSessions((prev) => prev.filter((n) => n !== vars.sessionNum));
+          setSelectedSessionNum(nextNum);
+        }
+        addToast({
+          title: tr(
+            `Đã cập nhật Buổi ${nextNum}${vars.sessionDate ? ` (${formatVnDateShort(vars.sessionDate)})` : ''}`,
+            `Updated Session ${nextNum}`
+          ),
+          variant: 'success',
+        });
+      }
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-pending-completions'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-classes'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-calendar-sessions'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-class-sheet', classCode] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-class-sessions'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-monthly-attendance-summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-admin-teacher-attendance-summary'] });
+    },
+    onError: (err) => {
+      const msg = err instanceof Error ? err.message : tr('Thao tác thất bại.', 'Action failed.');
+      setEditSessionError(msg);
+      addToast({
+        title: tr('Không thực hiện được', 'Action failed'),
+        description: msg,
         variant: 'error',
       });
     },
@@ -834,8 +978,9 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
   const activeSessionNum = useMemo(() => {
     if (selectedSessionNum >= 1) return selectedSessionNum;
     if (focusSessionNum && focusSessionNum >= 1) return focusSessionNum;
-    if (classPendingItems.length > 0 && classPendingItems[0].sessionNum >= 1) {
-      return classPendingItems[0].sessionNum;
+    const firstValidPending = classPendingItems.find((it) => it.sessionNum && it.sessionNum >= 1);
+    if (firstValidPending?.sessionNum) {
+      return firstValidPending.sessionNum;
     }
     if (currentLessonNum >= 1) return currentLessonNum;
     if (sessionNumbers.length > 0) return sessionNumbers[sessionNumbers.length - 1];
@@ -1004,7 +1149,12 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
     )
       .trim()
       .slice(0, 10);
-    if (fromDb) return fromDb;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(fromDb)) return fromDb;
+    const rawTaught = activeSessionObj?.taught_at || activeSessionObj?.taughtAt || '';
+    if (rawTaught) {
+      const ms = Date.parse(String(rawTaught));
+      if (Number.isFinite(ms)) return getVnNowParts(ms).dateStr;
+    }
     const fromPending = String(activePendingMatch?.sessionDate || '').trim().slice(0, 10);
     if (fromPending) return fromPending;
     const upcomingList = Array.isArray(effectiveClassInfo?.upcomingSessions)
@@ -1024,6 +1174,47 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
     if (fromNext) return fromNext;
     return getHoChiMinhCalendarDateString();
   }, [activeSessionObj, activePendingMatch, effectiveClassInfo]);
+
+  const activeSessionCoTeachers = useMemo(() => {
+    const all = [
+      ...(teachingAssignmentsQuery.data?.outgoing || []),
+      ...(teachingAssignmentsQuery.data?.incoming || []),
+    ];
+    const seen = new Set<string>();
+    const list: KtnTeachingAssignment[] = [];
+    for (const a of all) {
+      if (!a || (a.assignmentType !== 'native_teacher' && a.assignmentType !== 'assistant')) continue;
+      if (a.status === 'cancelled') continue;
+      if (String(a.classCode || '').trim().toUpperCase() !== String(classCode || '').trim().toUpperCase()) continue;
+      const matchesNum = activeSessionNum >= 1 && a.sessionNum === activeSessionNum;
+      const matchesDate = Boolean(resolvedSessionDate && a.sessionDate === resolvedSessionDate);
+      if (!matchesNum && !matchesDate) continue;
+      if (seen.has(a.id)) continue;
+      seen.add(a.id);
+      list.push(a);
+    }
+    return list;
+  }, [teachingAssignmentsQuery.data, classCode, activeSessionNum, resolvedSessionDate]);
+
+  const activeColumnHasStudentData = useMemo(() => {
+    if (activeSessionNum < 1) return false;
+    const hasAtt = attendanceList.some(
+      (r) => Number(r.session_num || r.lesson_num || 0) === activeSessionNum
+    );
+    if (hasAtt) return true;
+    return homeworksList.some((hw) => {
+      const ln = Number(hw.lesson_num || 0);
+      const sNum = ln >= 100 ? Math.floor(ln / 100) : ln;
+      return sNum === activeSessionNum;
+    });
+  }, [activeSessionNum, attendanceList, homeworksList]);
+
+  const isActiveSessionPastMonthLocked = useMemo(() => {
+    if (user?.role === 'admin') return false;
+    if (activeSessionObj?.status !== 'taught') return false;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(resolvedSessionDate)) return false;
+    return resolvedSessionDate.slice(0, 7) < vnTodayStr.slice(0, 7);
+  }, [user?.role, activeSessionObj?.status, resolvedSessionDate, vnTodayStr]);
 
   const openOrAddSessionColumn = (targetNum: number) => {
     if (!Number.isInteger(targetNum) || targetNum < 1) return;
@@ -1118,12 +1309,15 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                   ? 'border-red-300 bg-red-50 text-red-900'
                   : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
               }`}
-              title={tr('Chỉnh buổi hiện tại hoặc mở buổi học bất kỳ', 'Set current session or open any session')}
+              title={tr('Chỉnh buổi hiện tại hoặc mốc nhận web', 'Edit current session or web start')}
             >
               <span>
-                {currentLessonNum >= 1
-                  ? tr(`Đang ở: Buổi ${currentLessonNum}`, `Current: S${currentLessonNum}`)
-                  : tr('Đặt buổi hiện tại', 'Set current session')}
+                {syncedWebStartDate && syncedWebStartNum
+                  ? tr(
+                      `Mốc: B${syncedWebStartNum} (${formatVnDateShort(syncedWebStartDate).slice(0, 5)})`,
+                      `Anchor: S${syncedWebStartNum} (${formatVnDateShort(syncedWebStartDate).slice(0, 5)})`
+                    )
+                  : tr('Chấm công từ 10/12', 'Track from 10/12')}
               </span>
               <Pencil className="h-3 w-3 text-stone-500" />
             </button>
@@ -1131,41 +1325,80 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
             {sessionPopoverOpen && (
               <div
                 data-testid="sheet-session-popover"
-                className="absolute left-0 top-full z-40 mt-1.5 w-72 max-w-[calc(100vw-24px)] rounded-xl border border-stone-200 bg-white p-3 shadow-xl sm:left-auto sm:right-0"
+                className="absolute left-0 top-full z-40 mt-1.5 w-80 max-w-[calc(100vw-24px)] rounded-xl border border-stone-200 bg-white p-3 shadow-xl sm:left-auto sm:right-0"
               >
                 <div className="space-y-2.5">
                   <div>
-                    <p className="text-[11px] font-bold text-stone-800">
-                      {tr('Buổi hiện tại', 'Current session')}
+                    <p className="text-[11px] font-extrabold text-stone-900">
+                      {tr('Mốc chấm công web của lớp', 'Class web attendance start')}
                     </p>
-                    <p className="mt-0.5 text-[10.5px] text-stone-500">
-                      {tr('Chỉ cần chỉnh khi lớp bắt đầu từ buổi giữa khóa.', 'Adjust only when jumping mid-course.')}
-                    </p>
-                    <div className="mt-1.5 flex items-center gap-1.5">
-                      <input
-                        type="number"
-                        min="1"
-                        data-testid="sheet-anchor-session-input"
-                        value={anchorInput}
-                        onChange={(e) => setAnchorInput(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            void handleSetCurrentLesson();
-                          }
-                        }}
-                        placeholder={tr('VD: 12', 'e.g. 12')}
-                        className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-900 focus:border-red-700 focus:outline-none"
-                      />
-                      <button
-                        type="button"
-                        data-testid="sheet-anchor-session-btn"
-                        onClick={handleSetCurrentLesson}
-                        className="shrink-0 rounded-lg bg-stone-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-stone-950"
-                      >
-                        {tr('Lưu', 'Save')}
-                      </button>
+                    {syncedWebStartDate && syncedWebStartNum ? (
+                      <p className="mt-0.5 text-[10.5px] font-medium text-emerald-800">
+                        {tr(
+                          `Tính từ ${formatVnDateShort(syncedWebStartDate)} (bắt đầu gọi là Buổi ${syncedWebStartNum})`,
+                          `From ${formatVnDateShort(syncedWebStartDate)} (starting label: S${syncedWebStartNum})`
+                        )}
+                      </p>
+                    ) : (
+                      <p className="mt-0.5 text-[10.5px] text-stone-500">
+                        {tr(
+                          'Web tính chấm công từ 10/12/2026 (trước đó chấm Excel). Buổi chỉ là tên gọi nối tiếp.',
+                          'Web tracking starts 10/12/2026 (Excel was used earlier). Session # is just the sequential label.'
+                        )}
+                      </p>
+                    )}
+                    <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-0.5 block text-[10px] font-bold text-stone-700">
+                          {tr('Từ ngày (DD/MM/YYYY)', 'From date (DD/MM/YYYY)')}
+                        </label>
+                        <CalendarDatePicker
+                          testId="sheet-anchor-date-input"
+                          ariaLabel={tr('Từ ngày mốc nhận web', 'Anchor start date')}
+                          value={anchorDateInput}
+                          onChange={setAnchorDateInput}
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-0.5 block text-[10px] font-bold text-stone-700">
+                          {tr('Tên buổi đầu tiên', 'Starting session #')}
+                        </label>
+                        <input
+                          type="number"
+                          min="1"
+                          data-testid="sheet-anchor-session-input"
+                          value={anchorInput}
+                          onChange={(e) => setAnchorInput(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              void handleSetCurrentLesson();
+                            }
+                          }}
+                          placeholder={tr('VD: 32', 'e.g. 32')}
+                          className="min-h-[36px] w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-900 focus:border-red-700 focus:outline-none"
+                        />
+                      </div>
                     </div>
+                    {anchorPreviewItems.length > 0 && (
+                      <p
+                        data-testid="sheet-anchor-preview"
+                        className="mt-1.5 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-[10.5px] font-semibold text-stone-700"
+                      >
+                        {tr('Nhảy buổi:', 'Sequence:')}{' '}
+                        {anchorPreviewItems
+                          .map((p) => `${formatVnDateShort(p.dateStr).slice(0, 5)} (B${p.sessionNum})`)
+                          .join(' → ')}
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      data-testid="sheet-anchor-session-btn"
+                      onClick={handleSetCurrentLesson}
+                      className="mt-1.5 w-full rounded-lg bg-stone-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-stone-950"
+                    >
+                      {tr('Lưu mốc nhận web', 'Save web start')}
+                    </button>
                   </div>
 
                   <div className="border-t border-stone-100 pt-2.5">
@@ -1213,6 +1446,17 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
           >
             <Plus className="h-3.5 w-3.5" />
             <span>{tr(`Buổi ${nextSessionNum}`, `Session ${nextSessionNum}`)}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="sheet-edit-schedule-btn"
+            onClick={() => setScheduleModalOpen(true)}
+            className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-100"
+            title={tr('Đổi giờ, hoãn hoặc thêm buổi học lẻ (giữ nguyên lịch cố định)', 'Edit or add individual sessions')}
+          >
+            <CalendarDays className="h-3.5 w-3.5 text-red-800" />
+            <span>{tr('Đổi / Thêm buổi', 'Edit / Add sessions')}</span>
           </button>
 
           <button
@@ -1291,408 +1535,6 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
         </div>
       </div>
 
-      {/* Single Compact Completion Control Bar for Active / Selected Session */}
-      {activeSessionNum >= 1 && (() => {
-        const isCountdownActive =
-          taughtCountdownSec !== null &&
-          taughtCountdownSec > 0 &&
-          taughtCountdownSessionNum === activeSessionNum;
-        const isActivePastUnconfirmed =
-          !isCountdownActive &&
-          activeSessionObj?.status !== 'taught' &&
-          activeSessionObj?.status !== 'postponed' &&
-          (Boolean(activePendingMatch) || resolvedSessionDate < vnTodayStr);
-        return (
-          <div
-            data-testid="sheet-session-completion-bar"
-            className={`rounded-xl border px-3 py-2 shadow-2xs transition-colors ${
-              isCountdownActive
-                ? 'border-emerald-200 bg-emerald-50/80'
-                : isActivePastUnconfirmed
-                ? 'border-amber-200 bg-amber-50/70'
-                : 'border-stone-200 bg-white'
-            }`}
-          >
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0 space-y-0.5">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-display text-xs font-extrabold text-stone-900 sm:text-sm">
-                    {tr('Buổi', 'Session')} {activeSessionNum}
-                  </span>
-                  <span className="text-xs font-medium text-stone-500">
-                    · {formatVnDateShort(resolvedSessionDate)}
-                  </span>
-                  {isCountdownActive ? (
-                    <span
-                      data-testid="sheet-taught-countdown"
-                      className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-900"
-                    >
-                      <span>
-                        ✓ {tr(`Đã chấm công · Tự tắt sau ${taughtCountdownSec}s`, `Marked taught · ${taughtCountdownSec}s`)}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setTaughtCountdownSec(null)}
-                        aria-label={tr('Đóng ngay', 'Dismiss now')}
-                        className="rounded p-0.5 text-emerald-800 hover:bg-emerald-200"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </span>
-                  ) : activeSessionObj?.status === 'taught' ? (
-                    <span
-                      data-testid="sheet-active-session-status-badge"
-                      className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-900"
-                    >
-                      ✓ {tr('Đã dạy', 'Taught')}
-                    </span>
-                  ) : activeSessionObj?.status === 'postponed' ? (
-                    <span
-                      data-testid="sheet-active-session-status-badge"
-                      className="inline-flex items-center rounded-full bg-stone-200 px-2 py-0.5 text-[11px] font-bold text-stone-700"
-                    >
-                      {tr('Hoãn', 'Postponed')}
-                    </span>
-                  ) : isActivePastUnconfirmed ? (
-                    <span
-                      data-testid="sheet-active-session-status-badge"
-                      className="inline-flex items-center rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-rose-800"
-                    >
-                      {tr('Chưa chấm công', 'Unconfirmed')}
-                    </span>
-                  ) : null}
-
-                  {classPendingItems.length > 1 && (
-                    <div className="flex flex-wrap items-center gap-1">
-                      {classPendingItems.map((it) => (
-                        <button
-                          key={`${it.classCode}-${it.sessionDate}-${it.sessionNum}`}
-                          type="button"
-                          onClick={() => {
-                            setSelectedSessionNum(it.sessionNum);
-                            setTaughtCountdownSec(null);
-                            openOrAddSessionColumn(it.sessionNum);
-                          }}
-                          className={`rounded-md px-1.5 py-0.5 text-[10.5px] font-bold transition-colors ${
-                            it.sessionNum === activeSessionNum
-                              ? 'bg-amber-600 text-white'
-                              : 'border border-amber-300 bg-white text-amber-900 hover:bg-amber-100'
-                          }`}
-                        >
-                          B{it.sessionNum}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {isActivePastUnconfirmed && (
-                  <p className="text-[11px] text-stone-600">
-                    {tr('Chỉ buổi bấm Đã dạy mới tính công.', 'Only sessions marked Taught are counted.')}
-                  </p>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5">
-                {(activeSessionObj?.proofImageUrl || activeSessionObj?.proof_image_url) && (
-                  <a
-                    href={resolveMediaUrl(activeSessionObj?.proofImageUrl || activeSessionObj?.proof_image_url || '')}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    data-testid="sheet-proof-image-link"
-                    className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-100"
-                  >
-                    <span>{tr('Xem ảnh minh chứng', 'View proof')}</span>
-                    <ExternalLink className="h-3 w-3 shrink-0" />
-                  </a>
-                )}
-
-                <button
-                  type="button"
-                  data-testid="sheet-confirm-taught-btn"
-                  disabled={sessionCompletionMutation.isPending}
-                  onClick={() => setProofModalOpen(true)}
-                  className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold shadow-2xs transition-colors disabled:opacity-60 ${
-                    isCountdownActive || activeSessionObj?.status === 'taught'
-                      ? 'border border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
-                      : 'bg-emerald-700 text-white hover:bg-emerald-800'
-                  }`}
-                >
-                  <Check className="h-3.5 w-3.5 shrink-0" />
-                  <span>{tr('Đã dạy', 'Taught')}</span>
-                </button>
-
-                <button
-                  type="button"
-                  data-testid="sheet-postpone-toggle-btn"
-                  disabled={sessionCompletionMutation.isPending}
-                  onClick={() => {
-                    setShowSheetPostponeForm((prev) => !prev);
-                    setSheetPostponeError('');
-                  }}
-                  className={`inline-flex min-h-[38px] items-center justify-center rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    showSheetPostponeForm
-                      ? 'bg-amber-200/80 text-amber-950'
-                      : 'text-stone-600 hover:bg-amber-100'
-                  }`}
-                >
-                  <span>{tr('Hoãn', 'Postpone')}</span>
-                </button>
-              </div>
-            </div>
-            {isCountdownActive && (
-              <div className="mt-2 h-0.5 w-full overflow-hidden rounded-full bg-emerald-200">
-                <div
-                  className="h-full bg-emerald-600 transition-all duration-700"
-                  style={{ width: `${Math.max(0, Math.min(100, ((taughtCountdownSec || 0) / 3) * 100))}%` }}
-                />
-              </div>
-            )}
-
-            {/* Compact Replay Video Link Row for Active Session */}
-            <div
-              data-testid="sheet-recording-bar"
-              className="mt-2 border-t border-stone-100 pt-2"
-            >
-              {activeRecordingUrl && !recordingEditorOpen ? (
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                    <span className="inline-flex items-center gap-1 font-semibold text-stone-700">
-                      <Video className="h-3.5 w-3.5 shrink-0 text-red-700" />
-                      {tr('Video xem lại:', 'Replay video:')}
-                    </span>
-                    <a
-                      href={activeRecordingUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      data-testid="sheet-recording-open-link"
-                      className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50/70 px-2.5 py-1 text-xs font-bold text-red-900 hover:bg-red-100"
-                    >
-                      <span>{formatRecordingSourceLabel(activeRecordingUrl, lang === 'en' ? 'en' : 'vi')}</span>
-                      <ExternalLink className="h-3 w-3 shrink-0" />
-                    </a>
-                  </div>
-                  <button
-                    type="button"
-                    data-testid="sheet-recording-edit-btn"
-                    onClick={() => {
-                      setRecordingInputValue(activeRecordingUrl);
-                      setRecordingPostToChat(false);
-                      setRecordingError('');
-                      setRecordingEditorOpen(true);
-                      requestAnimationFrame(() => recordingInputRef.current?.focus());
-                    }}
-                    className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-xs font-bold text-stone-700 hover:bg-stone-100"
-                  >
-                    <Pencil className="h-3 w-3" />
-                    <span>{tr('Sửa', 'Edit')}</span>
-                  </button>
-                </div>
-              ) : (
-                <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <div className="relative min-w-0 flex-1 basis-[220px]">
-                      <input
-                        ref={recordingInputRef}
-                        type="text"
-                        data-testid="sheet-recording-url-input"
-                        value={recordingInputValue}
-                        onChange={(e) => {
-                          setRecordingInputValue(e.target.value);
-                          if (recordingError) setRecordingError('');
-                        }}
-                        onPaste={(e) => {
-                          const pasted = e.clipboardData?.getData('text') || '';
-                          if (!pasted.trim()) return;
-                          const extracted = extractRecordingUrlFromText(
-                            pasted,
-                            lang === 'en' ? 'en' : 'vi'
-                          );
-                          if (extracted.url) {
-                            e.preventDefault();
-                            setRecordingInputValue(extracted.url);
-                            setRecordingError('');
-                          } else if (extracted.error) {
-                            e.preventDefault();
-                            setRecordingInputValue(pasted.replace(/[\r\n]+/g, ' ').trim());
-                            setRecordingError(extracted.error);
-                          }
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            handleSaveRecording();
-                          }
-                        }}
-                        placeholder={tr(
-                          'Dán link video xem lại (Google Drive, VooV, Zoom...)',
-                          'Paste replay video link (Google Drive, VooV, Zoom...)'
-                        )}
-                        className="w-full min-w-0 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs text-stone-900 focus:border-red-700 focus:outline-none"
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      data-testid="sheet-recording-save-btn"
-                      disabled={saveRecordingMutation.isPending}
-                      onClick={handleSaveRecording}
-                      className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg bg-red-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-900 disabled:opacity-60"
-                    >
-                      <Video className="h-3.5 w-3.5" />
-                      <span>{tr('Lưu', 'Save')}</span>
-                    </button>
-                    {activeRecordingUrl && (
-                      <button
-                        type="button"
-                        data-testid="sheet-recording-cancel-btn"
-                        onClick={() => {
-                          setRecordingEditorOpen(false);
-                          setRecordingError('');
-                          setRecordingInputValue(activeRecordingUrl);
-                        }}
-                        className="inline-flex min-h-[34px] shrink-0 items-center rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-600 hover:bg-stone-100"
-                      >
-                        {tr('Hủy', 'Cancel')}
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 text-stone-600">
-                      <input
-                        type="checkbox"
-                        data-testid="sheet-recording-post-chat"
-                        checked={recordingPostToChat}
-                        onChange={(e) => setRecordingPostToChat(e.target.checked)}
-                        className="h-3.5 w-3.5 rounded border-stone-300 text-red-800 focus:ring-red-700"
-                      />
-                      <span>{tr('Gửi vào chat lớp', 'Post to class chat')}</span>
-                    </label>
-
-                    {previousRecordingMatch &&
-                      recordingInputValue.trim() !== previousRecordingMatch.url && (
-                        <button
-                          type="button"
-                          data-testid="sheet-recording-reuse-btn"
-                          onClick={() => {
-                            setRecordingInputValue(previousRecordingMatch.url);
-                            setRecordingError('');
-                          }}
-                          className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-900 hover:bg-amber-100"
-                        >
-                          <Video className="h-3 w-3" />
-                          <span>
-                            {previousRecordingMatch.isDriveFolder
-                              ? tr('Dùng lại thư mục Drive buổi trước', 'Reuse Drive folder')
-                              : tr(
-                                  `Dùng lại link Buổi ${previousRecordingMatch.sessionNum}`,
-                                  `Reuse Session ${previousRecordingMatch.sessionNum} link`
-                                )}
-                          </span>
-                        </button>
-                      )}
-                  </div>
-
-                  {recordingError && (
-                    <p
-                      role="alert"
-                      data-testid="sheet-recording-error"
-                      className="rounded-md bg-red-50 px-2 py-1 text-[11px] font-semibold text-red-700"
-                    >
-                      {recordingError}
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
-
-          {showSheetPostponeForm && (
-            <div
-              data-testid="sheet-postpone-form"
-              className="mt-2.5 space-y-2 border-t border-stone-100 pt-2.5"
-            >
-              <input
-                type="text"
-                data-testid="sheet-postpone-reason-input"
-                value={sheetPostponeReason}
-                onChange={(e) => {
-                  setSheetPostponeReason(e.target.value);
-                  if (sheetPostponeError) setSheetPostponeError('');
-                }}
-                placeholder={tr(
-                  'Lý do hoãn (bắt buộc)...',
-                  'Postpone reason (required)...'
-                )}
-                className="min-w-0 w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-xs text-stone-900 focus:border-amber-600 focus:outline-none"
-              />
-              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                <input
-                  type="date"
-                  aria-label={tr('Ngày học bù (tùy chọn)', 'Makeup date (optional)')}
-                  value={sheetMakeupDate}
-                  onChange={(e) => setSheetMakeupDate(e.target.value)}
-                  className="min-w-0 w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs text-stone-900"
-                />
-                <input
-                  type="time"
-                  aria-label={tr('Giờ học bù (tùy chọn)', 'Makeup time (optional)')}
-                  value={sheetMakeupTime}
-                  onChange={(e) => setSheetMakeupTime(e.target.value)}
-                  className="min-w-0 w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs text-stone-900"
-                />
-              </div>
-              {sheetPostponeError && (
-                <p
-                  role="alert"
-                  data-testid="sheet-postpone-error"
-                  className="text-[11px] font-semibold text-red-700"
-                >
-                  {sheetPostponeError}
-                </p>
-              )}
-              <div className="flex flex-wrap items-center justify-end gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowSheetPostponeForm(false);
-                    setSheetPostponeError('');
-                  }}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-bold text-stone-600 hover:bg-stone-50"
-                >
-                  {tr('Hủy', 'Cancel')}
-                </button>
-                <button
-                  type="button"
-                  data-testid="sheet-confirm-postpone-btn"
-                  disabled={sessionCompletionMutation.isPending}
-                  onClick={() => {
-                    const reason = sheetPostponeReason.trim();
-                    if (!reason) {
-                      setSheetPostponeError(
-                        tr('Vui lòng nhập lý do hoãn.', 'Please enter a reason.')
-                      );
-                      return;
-                    }
-                    sessionCompletionMutation.mutate({
-                      action: 'postponed',
-                      sessionNum: activeSessionNum,
-                      sessionDate: resolvedSessionDate,
-                      postponeReason: reason,
-                      makeupDate: sheetMakeupDate || undefined,
-                      makeupTime: sheetMakeupTime || undefined,
-                    });
-                  }}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-amber-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-60"
-                >
-                  {tr('Xác nhận hoãn', 'Confirm postpone')}
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-        );
-      })()}
-
       {/* Sheet Table */}
       <div className="overflow-hidden rounded-xl border border-stone-200 bg-white shadow-2xs">
         {sheetQuery.isLoading ? (
@@ -1710,8 +1552,8 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
               </p>
               <p className="text-xs text-stone-500">
                 {tr(
-                  'Bấm nút bên dưới để mở buổi đầu tiên, hoặc bấm "Đặt buổi hiện tại" nếu lớp bắt đầu từ giữa khóa.',
-                  'Tap below to open your first session, or tap "Set current session" if starting mid-course.'
+                  'Bấm nút bên dưới để mở buổi đầu tiên, hoặc bấm "Đặt mốc nhận web" nếu lớp bắt đầu từ giữa khóa.',
+                  'Tap below to open your first session, or tap "Set web start" if starting mid-course.'
                 )}
               </p>
               <div className="pt-1">
@@ -1794,12 +1636,19 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                     const recUrl = sObj?.recording_url || sObj?.recordingUrl;
                     const isFocused = focusSessionNum === sNum;
                     const isSelected = activeSessionNum === sNum;
-                    const sDate = String(sObj?.session_date || sObj?.sessionDate || '').trim().slice(0, 10);
+                    const pendingMatchForCol = classPendingItems.find((it) => it.sessionNum === sNum);
+                    let sDate = String(sObj?.session_date || sObj?.sessionDate || '').trim().slice(0, 10);
+                    if (!/^\d{4}-\d{2}-\d{2}$/.test(sDate) && (sObj?.taught_at || sObj?.taughtAt)) {
+                      const ms = Date.parse(String(sObj?.taught_at || sObj?.taughtAt));
+                      if (Number.isFinite(ms)) sDate = getVnNowParts(ms).dateStr;
+                    }
+                    if (!/^\d{4}-\d{2}-\d{2}$/.test(sDate) && pendingMatchForCol?.sessionDate) {
+                      sDate = pendingMatchForCol.sessionDate;
+                    }
                     const isPastUnconfirmed =
                       sObj?.status !== 'taught' &&
                       sObj?.status !== 'postponed' &&
-                      (classPendingItems.some((it) => it.sessionNum === sNum) ||
-                        Boolean(sDate && sDate < vnTodayStr));
+                      (Boolean(pendingMatchForCol) || Boolean(sDate && sDate < vnTodayStr));
                     return (
                       <th
                         key={`h-sess-${sNum}`}
@@ -1826,9 +1675,16 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                               setSelectedSessionNum(sNum);
                               setShowSheetPostponeForm(false);
                               setSheetPostponeError('');
+                              setShowEditSessionForm(false);
+                              setEditSessionError('');
+                              setConfirmUnconfirmOpen(false);
+                              setConfirmDeleteColumnOpen(false);
+                              setRecordingEditorOpen(false);
+                              setRecordingError('');
+                              setSessionActionModalOpen(true);
                             }}
-                            className="rounded px-1 py-0.5 font-display text-xs font-extrabold text-stone-900 hover:bg-stone-200/70"
-                            title={tr(`Chọn Buổi ${sNum} để xác nhận hoàn thành`, `Select Session ${sNum}`)}
+                            className="rounded px-1.5 py-0.5 font-display text-xs font-extrabold text-stone-900 hover:bg-stone-200/70"
+                            title={tr(`Bấm để chấm công, hoãn hoặc thêm bản ngữ/trợ giảng cho Buổi ${sNum}`, `Click to manage Session ${sNum}`)}
                           >
                             {tr('Buổi', 'S')} {sNum}
                           </button>
@@ -1843,9 +1699,21 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                             </span>
                           )}
                           {isPastUnconfirmed && (
-                            <span className="rounded bg-rose-100 px-1 py-0.5 text-[9px] font-bold text-rose-800">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedSessionNum(sNum);
+                                setShowSheetPostponeForm(false);
+                                setShowEditSessionForm(false);
+                                setConfirmUnconfirmOpen(false);
+                                setConfirmDeleteColumnOpen(false);
+                                setRecordingEditorOpen(false);
+                                setSessionActionModalOpen(true);
+                              }}
+                              className="rounded bg-rose-100 px-1.5 py-0.5 text-[9px] font-bold text-rose-800 hover:bg-rose-200"
+                            >
                               {tr('Chưa chấm', 'Unconfirmed')}
-                            </span>
+                            </button>
                           )}
                           {recUrl && (
                             <a
@@ -1859,6 +1727,14 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                             </a>
                           )}
                         </div>
+                        {sDate && /^\d{4}-\d{2}-\d{2}$/.test(sDate) && (
+                          <p
+                            data-testid={`sheet-session-date-${sNum}`}
+                            className="mt-0.5 text-[10px] font-semibold text-stone-500"
+                          >
+                            {formatVnDateShort(sDate).slice(0, 5)}
+                          </p>
+                        )}
                         <div className="mt-1 flex flex-wrap items-center justify-center gap-1">
                           <button
                             type="button"
@@ -1885,6 +1761,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                               setRecordingPostToChat(!recUrl);
                               setRecordingError('');
                               setRecordingEditorOpen(true);
+                              setSessionActionModalOpen(true);
                               requestAnimationFrame(() => recordingInputRef.current?.focus());
                             }}
                             className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-bold transition-colors ${
@@ -2218,8 +2095,668 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
           />
         </Suspense>
       )}
+      {/* On-Demand Session Action Modal (opens when clicking column "Buổi X" or "+ Video") */}
+      {sessionActionModalOpen && activeSessionNum >= 1 && (() => {
+        const isActivePastUnconfirmed =
+          activeSessionObj?.status !== 'taught' &&
+          activeSessionObj?.status !== 'postponed' &&
+          (Boolean(activePendingMatch) || resolvedSessionDate < vnTodayStr);
+        return (
+          <div
+            data-testid="sheet-session-action-backdrop"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setSessionActionModalOpen(false);
+            }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-3"
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              data-testid="sheet-session-action-modal"
+              onClick={(e) => e.stopPropagation()}
+              className="max-h-[90vh] w-full max-w-lg space-y-3 overflow-y-auto rounded-2xl border border-stone-200 bg-white p-4 shadow-2xl"
+            >
+              <div className="flex items-start justify-between gap-2 border-b border-stone-100 pb-3">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <h3 className="font-display text-sm font-extrabold text-stone-900 sm:text-base">
+                      {tr('Buổi', 'Session')} {activeSessionNum}
+                    </h3>
+                    <span className="text-xs font-semibold text-stone-500">
+                      · {formatVnDateShort(resolvedSessionDate)}
+                    </span>
+                    {activeSessionObj?.status === 'taught' ? (
+                      <span
+                        data-testid="sheet-active-session-status-badge"
+                        className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-900"
+                      >
+                        ✓ {tr('Đã dạy', 'Taught')}
+                      </span>
+                    ) : activeSessionObj?.status === 'postponed' ? (
+                      <span
+                        data-testid="sheet-active-session-status-badge"
+                        className="inline-flex items-center rounded-full bg-stone-200 px-2 py-0.5 text-[11px] font-bold text-stone-700"
+                      >
+                        {tr('Hoãn', 'Postponed')}
+                      </span>
+                    ) : isActivePastUnconfirmed ? (
+                      <span
+                        data-testid="sheet-active-session-status-badge"
+                        className="inline-flex items-center rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-rose-800"
+                      >
+                        {tr('Chưa chấm công', 'Unconfirmed')}
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  data-testid="sheet-session-action-close-btn"
+                  onClick={() => setSessionActionModalOpen(false)}
+                  aria-label={tr('Đóng', 'Close')}
+                  className="inline-flex min-h-[36px] min-w-[36px] shrink-0 items-center justify-center rounded-lg text-stone-400 hover:bg-stone-100"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {(activeSessionObj?.proofImageUrl || activeSessionObj?.proof_image_url) && (
+                  <a
+                    href={resolveMediaUrl(activeSessionObj?.proofImageUrl || activeSessionObj?.proof_image_url || '')}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="sheet-proof-image-link"
+                    className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-100"
+                    title={tr('Xem ảnh minh chứng', 'View proof photo')}
+                  >
+                    <span>{tr('Ảnh', 'Photo')}</span>
+                    <ExternalLink className="h-3 w-3 shrink-0" />
+                  </a>
+                )}
+
+                {isActiveSessionPastMonthLocked && (
+                  <span
+                    data-testid="sheet-past-month-locked-badge"
+                    className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-stone-200 bg-stone-100 px-2.5 py-1 text-[11px] font-semibold text-stone-600"
+                    title={tr('Buổi tháng trước đã khóa — liên hệ Quản lý nếu cần sửa', 'Past month locked')}
+                  >
+                    <Lock className="h-3 w-3 shrink-0" />
+                    <span>{tr('Tháng trước đã khóa', 'Past month locked')}</span>
+                  </span>
+                )}
+
+                {!isActiveSessionPastMonthLocked && (
+                  <button
+                    type="button"
+                    data-testid="sheet-confirm-taught-btn"
+                    disabled={sessionCompletionMutation.isPending}
+                    onClick={() => {
+                      setSessionActionModalOpen(false);
+                      setProofModalOpen(true);
+                    }}
+                    className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold shadow-2xs transition-colors disabled:opacity-60 ${
+                      activeSessionObj?.status === 'taught'
+                        ? 'border border-stone-200 bg-white text-stone-700 hover:bg-stone-100'
+                        : 'bg-emerald-700 text-white hover:bg-emerald-800'
+                    }`}
+                  >
+                    {activeSessionObj?.status === 'taught' ? (
+                      <>
+                        <Camera className="h-3.5 w-3.5 shrink-0" />
+                        <span>{tr('Đổi ảnh', 'Photo')}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Check className="h-3.5 w-3.5 shrink-0" />
+                        <span>{tr('Đã dạy', 'Taught')}</span>
+                      </>
+                    )}
+                  </button>
+                )}
+
+                {!isActiveSessionPastMonthLocked && activeSessionObj?.status !== 'postponed' && (
+                  <button
+                    type="button"
+                    data-testid="sheet-add-co-teacher-btn"
+                    onClick={() => {
+                      setSessionActionModalOpen(false);
+                      setCoTeacherModalOpen(true);
+                    }}
+                    className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-bold text-blue-900 hover:bg-blue-100"
+                    title={tr('Thêm GV bản ngữ / Trợ giảng cho buổi này', 'Add native teacher / TA')}
+                  >
+                    <UserCheck className="h-3.5 w-3.5 shrink-0 text-blue-700" />
+                    <span>{tr('+ Bản ngữ / TG', '+ Native / TA')}</span>
+                  </button>
+                )}
+
+                {!isActiveSessionPastMonthLocked && activeSessionObj?.status !== 'taught' && (
+                  <button
+                    type="button"
+                    data-testid="sheet-postpone-toggle-btn"
+                    disabled={sessionCompletionMutation.isPending}
+                    onClick={() => {
+                      setShowEditSessionForm(false);
+                      setConfirmUnconfirmOpen(false);
+                      setConfirmDeleteColumnOpen(false);
+                      setShowSheetPostponeForm((prev) => !prev);
+                      setSheetPostponeError('');
+                    }}
+                    className={`inline-flex min-h-[38px] items-center justify-center rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
+                      showSheetPostponeForm
+                        ? 'border-amber-300 bg-amber-100 text-amber-950'
+                        : 'border-stone-200 bg-white text-stone-700 hover:bg-amber-50'
+                    }`}
+                  >
+                    <span>{tr('Hoãn', 'Postpone')}</span>
+                  </button>
+                )}
+
+                {activeSessionObj?.status === 'taught' && !isActiveSessionPastMonthLocked && (
+                  <>
+                    <button
+                      type="button"
+                      data-testid="sheet-edit-session-toggle-btn"
+                      onClick={() => {
+                        setEditSessionDateInput(resolvedSessionDate);
+                        setEditSessionNumInput(String(activeSessionNum));
+                        setEditSessionError('');
+                        setConfirmUnconfirmOpen(false);
+                        setConfirmDeleteColumnOpen(false);
+                        setShowSheetPostponeForm(false);
+                        setShowEditSessionForm((prev) => !prev);
+                      }}
+                      className={`inline-flex min-h-[38px] items-center justify-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-colors ${
+                        showEditSessionForm
+                          ? 'border-red-300 bg-red-50 text-red-900'
+                          : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-100'
+                      }`}
+                    >
+                      <Pencil className="h-3 w-3 shrink-0" />
+                      <span>{tr('Sửa ngày', 'Edit date')}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      data-testid="sheet-unconfirm-session-btn"
+                      onClick={() => {
+                        setShowEditSessionForm(false);
+                        setConfirmDeleteColumnOpen(false);
+                        setShowSheetPostponeForm(false);
+                        setConfirmUnconfirmOpen((prev) => !prev);
+                      }}
+                      className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-900 hover:bg-amber-100"
+                    >
+                      <RotateCcw className="h-3 w-3 shrink-0" />
+                      <span>{tr('Hủy công', 'Unconfirm')}</span>
+                    </button>
+                  </>
+                )}
+
+                {!activeColumnHasStudentData &&
+                  !isActiveSessionPastMonthLocked &&
+                  (Boolean(activeSessionObj) || extraSessions.includes(activeSessionNum)) && (
+                  <button
+                    type="button"
+                    data-testid="sheet-delete-session-btn"
+                    onClick={() => {
+                      setShowEditSessionForm(false);
+                      setConfirmUnconfirmOpen(false);
+                      setShowSheetPostponeForm(false);
+                      setConfirmDeleteColumnOpen((prev) => !prev);
+                    }}
+                    className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-50"
+                    title={tr('Xóa cột buổi trống (chưa có điểm danh & BTVN)', 'Delete empty session column')}
+                  >
+                    <Trash2 className="h-3 w-3 shrink-0" />
+                    <span>{tr('Xóa cột', 'Delete')}</span>
+                  </button>
+                )}
+              </div>
+
+              {showEditSessionForm && (
+                <div
+                  data-testid="sheet-edit-session-form"
+                  className="space-y-2 rounded-xl border border-stone-200 bg-stone-50 p-2.5"
+                >
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-0.5 block text-[11px] font-bold text-stone-700">
+                        {tr('Ngày dạy thực tế', 'Session date')}
+                      </label>
+                      <CalendarDatePicker
+                        testId="sheet-edit-session-date-input"
+                        ariaLabel={tr('Ngày dạy thực tế', 'Session date')}
+                        value={editSessionDateInput}
+                        onChange={(val) => {
+                          setEditSessionDateInput(val);
+                          setEditSessionError('');
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-0.5 block text-[11px] font-bold text-stone-700">
+                        {tr('Số buổi', 'Session #')}
+                      </label>
+                      <input
+                        type="number"
+                        min="1"
+                        data-testid="sheet-edit-session-num-input"
+                        value={editSessionNumInput}
+                        onChange={(e) => {
+                          setEditSessionNumInput(e.target.value);
+                          setEditSessionError('');
+                        }}
+                        className="h-[36px] w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-900"
+                      />
+                    </div>
+                  </div>
+                  {editSessionError && (
+                    <p role="alert" className="text-[11px] font-semibold text-rose-700">
+                      {editSessionError}
+                    </p>
+                  )}
+                  <div className="flex items-center justify-end gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowEditSessionForm(false)}
+                      className="rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-bold text-stone-600"
+                    >
+                      {tr('Hủy', 'Cancel')}
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="sheet-edit-session-save-btn"
+                      disabled={sessionManageMutation.isPending}
+                      onClick={() => {
+                        const nextNum = Math.floor(Number(editSessionNumInput));
+                        if (!Number.isInteger(nextNum) || nextNum < 1) {
+                          setEditSessionError(tr('Số buổi phải >= 1.', 'Session # must be >= 1.'));
+                          return;
+                        }
+                        if (!/^\d{4}-\d{2}-\d{2}$/.test(editSessionDateInput)) {
+                          setEditSessionError(tr('Vui lòng chọn ngày dạy hợp lệ.', 'Choose a valid date.'));
+                          return;
+                        }
+                        sessionManageMutation.mutate({
+                          action: 'update_session',
+                          sessionNum: activeSessionNum,
+                          sessionDate: editSessionDateInput,
+                          ...(nextNum !== activeSessionNum ? { newSessionNum: nextNum } : {}),
+                        });
+                      }}
+                      className="rounded-lg bg-red-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-900 disabled:opacity-50"
+                    >
+                      {tr('Lưu thay đổi', 'Save changes')}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {confirmUnconfirmOpen && (
+                <div
+                  data-testid="sheet-unconfirm-confirm-bar"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs"
+                >
+                  <span className="font-semibold text-amber-950">
+                    {tr(
+                      `Hủy chấm công Buổi ${activeSessionNum}? (Không mất điểm danh & BTVN)`,
+                      `Unconfirm Session ${activeSessionNum}? (Attendance & homework stay safe)`
+                    )}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmUnconfirmOpen(false)}
+                      className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 font-bold text-stone-600"
+                    >
+                      {tr('Giữ lại', 'Keep')}
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="sheet-confirm-unconfirm-btn"
+                      disabled={sessionManageMutation.isPending}
+                      onClick={() =>
+                        sessionManageMutation.mutate({
+                          action: 'unconfirm',
+                          sessionNum: activeSessionNum,
+                        })
+                      }
+                      className="rounded-lg bg-amber-600 px-3 py-1 font-bold text-white hover:bg-amber-700 disabled:opacity-50"
+                    >
+                      {tr('Xác nhận hủy công', 'Confirm')}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {confirmDeleteColumnOpen && (
+                <div
+                  data-testid="sheet-delete-confirm-bar"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs"
+                >
+                  <span className="font-semibold text-rose-950">
+                    {tr(
+                      `Xóa cột Buổi ${activeSessionNum}?`,
+                      `Delete empty Session ${activeSessionNum} column?`
+                    )}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteColumnOpen(false)}
+                      className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 font-bold text-stone-600"
+                    >
+                      {tr('Hủy', 'Cancel')}
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="sheet-confirm-delete-btn"
+                      disabled={sessionManageMutation.isPending}
+                      onClick={() => {
+                        if (activeSessionObj) {
+                          sessionManageMutation.mutate({
+                            action: 'delete_session',
+                            sessionNum: activeSessionNum,
+                          });
+                        } else {
+                          setExtraSessions((prev) => prev.filter((n) => n !== activeSessionNum));
+                          setSelectedSessionNum(0);
+                          setConfirmDeleteColumnOpen(false);
+                          setSessionActionModalOpen(false);
+                        }
+                      }}
+                      className="rounded-lg bg-rose-700 px-3 py-1 font-bold text-white hover:bg-rose-800 disabled:opacity-50"
+                    >
+                      {tr('Xóa cột này', 'Delete column')}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {activeSessionCoTeachers.length > 0 && (
+                <div
+                  data-testid="sheet-co-teachers-strip"
+                  className="flex flex-wrap items-center gap-1.5"
+                >
+                  {activeSessionCoTeachers.map((ct) => (
+                    <span
+                      key={ct.id}
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+                        ct.status === 'completed'
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                          : ct.status === 'rejected'
+                          ? 'border-rose-200 bg-rose-50 text-rose-800'
+                          : 'border-blue-200 bg-blue-50 text-blue-900'
+                      }`}
+                    >
+                      <span>
+                        {ct.assignmentType === 'native_teacher'
+                          ? tr('Bản ngữ:', 'Native:')
+                          : tr('Trợ giảng:', 'TA:')}{' '}
+                        {ct.assignedTeacherName || ct.assignedTeacherEmail}
+                      </span>
+                      <span className="opacity-80">
+                        ·{' '}
+                        {ct.status === 'completed'
+                          ? tr('✓ Đã duyệt', '✓ Approved')
+                          : ct.status === 'rejected'
+                          ? tr('Từ chối', 'Rejected')
+                          : tr('Chờ duyệt', 'Pending')}
+                      </span>
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {showSheetPostponeForm && (
+                <div
+                  data-testid="sheet-postpone-form"
+                  className="space-y-2 border-t border-stone-100 pt-2.5"
+                >
+                  <input
+                    type="text"
+                    data-testid="sheet-postpone-reason-input"
+                    value={sheetPostponeReason}
+                    onChange={(e) => {
+                      setSheetPostponeReason(e.target.value);
+                      if (sheetPostponeError) setSheetPostponeError('');
+                    }}
+                    placeholder={tr(
+                      'Lý do hoãn (bắt buộc)...',
+                      'Postpone reason (required)...'
+                    )}
+                    className="min-w-0 w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-xs text-stone-900 focus:border-amber-600 focus:outline-none"
+                  />
+                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                    <CalendarDatePicker
+                      ariaLabel={tr('Ngày học bù (tùy chọn)', 'Makeup date (optional)')}
+                      allowClear
+                      placeholder={tr('Ngày học bù (tùy chọn)', 'Makeup date (optional)')}
+                      value={sheetMakeupDate}
+                      onChange={setSheetMakeupDate}
+                    />
+                    <ScrollTimePicker
+                      ariaLabel={tr('Giờ học bù (tùy chọn)', 'Makeup time (optional)')}
+                      allowClear
+                      placeholder={tr('Giờ học bù', 'Makeup time')}
+                      value={sheetMakeupTime}
+                      onChange={setSheetMakeupTime}
+                    />
+                  </div>
+                  {sheetPostponeError && (
+                    <p
+                      role="alert"
+                      data-testid="sheet-postpone-error"
+                      className="text-[11px] font-semibold text-red-700"
+                    >
+                      {sheetPostponeError}
+                    </p>
+                  )}
+                  <div className="flex flex-wrap items-center justify-end gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowSheetPostponeForm(false);
+                        setSheetPostponeError('');
+                      }}
+                      className="inline-flex min-h-[38px] items-center justify-center rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-bold text-stone-600 hover:bg-stone-50"
+                    >
+                      {tr('Hủy', 'Cancel')}
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="sheet-confirm-postpone-btn"
+                      disabled={sessionCompletionMutation.isPending}
+                      onClick={() => {
+                        const reason = sheetPostponeReason.trim();
+                        if (!reason) {
+                          setSheetPostponeError(
+                            tr('Vui lòng nhập lý do hoãn.', 'Please enter a reason.')
+                          );
+                          return;
+                        }
+                        sessionCompletionMutation.mutate({
+                          action: 'postponed',
+                          sessionNum: activeSessionNum,
+                          sessionDate: resolvedSessionDate,
+                          postponeReason: reason,
+                          makeupDate: sheetMakeupDate || undefined,
+                          makeupTime: sheetMakeupTime || undefined,
+                        });
+                      }}
+                      className="inline-flex min-h-[38px] items-center justify-center rounded-xl bg-amber-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-60"
+                    >
+                      {tr('Xác nhận hoãn', 'Confirm postpone')}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Replay Video Link Editor inside Modal */}
+              <div
+                data-testid="sheet-recording-bar"
+                className="border-t border-stone-100 pt-2.5"
+              >
+                {activeRecordingUrl && !recordingEditorOpen ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                      <span className="inline-flex items-center gap-1 font-semibold text-stone-700">
+                        <Video className="h-3.5 w-3.5 shrink-0 text-red-700" />
+                        {tr('Video xem lại:', 'Replay video:')}
+                      </span>
+                      <a
+                        href={activeRecordingUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-testid="sheet-recording-open-link"
+                        className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50/70 px-2.5 py-1 text-xs font-bold text-red-900 hover:bg-red-100"
+                      >
+                        <span>{formatRecordingSourceLabel(activeRecordingUrl, lang === 'en' ? 'en' : 'vi')}</span>
+                        <ExternalLink className="h-3 w-3 shrink-0" />
+                      </a>
+                    </div>
+                    <button
+                      type="button"
+                      data-testid="sheet-recording-edit-btn"
+                      onClick={() => {
+                        setRecordingInputValue(activeRecordingUrl);
+                        setRecordingPostToChat(false);
+                        setRecordingError('');
+                        setRecordingEditorOpen(true);
+                        requestAnimationFrame(() => recordingInputRef.current?.focus());
+                      }}
+                      className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-xs font-bold text-stone-700 hover:bg-stone-100"
+                    >
+                      <Pencil className="h-3 w-3" />
+                      <span>{tr('Sửa', 'Edit')}</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <div className="relative min-w-0 flex-1 basis-[200px]">
+                        <input
+                          ref={recordingInputRef}
+                          type="text"
+                          data-testid="sheet-recording-url-input"
+                          value={recordingInputValue}
+                          onChange={(e) => {
+                            setRecordingInputValue(e.target.value);
+                            if (recordingError) setRecordingError('');
+                          }}
+                          onPaste={(e) => {
+                            const pasted = e.clipboardData?.getData('text') || '';
+                            if (!pasted.trim()) return;
+                            const extracted = extractRecordingUrlFromText(
+                              pasted,
+                              lang === 'en' ? 'en' : 'vi'
+                            );
+                            if (extracted.url) {
+                              e.preventDefault();
+                              setRecordingInputValue(extracted.url);
+                              setRecordingError('');
+                            } else if (extracted.error) {
+                              e.preventDefault();
+                              setRecordingInputValue(pasted.replace(/[\r\n]+/g, ' ').trim());
+                              setRecordingError(extracted.error);
+                            }
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleSaveRecording();
+                            }
+                          }}
+                          placeholder={tr(
+                            'Dán link video xem lại (Google Drive, VooV, Zoom...)',
+                            'Paste replay video link (Google Drive, VooV, Zoom...)'
+                          )}
+                          className="w-full min-w-0 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs text-stone-900 focus:border-red-700 focus:outline-none"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        data-testid="sheet-recording-save-btn"
+                        disabled={saveRecordingMutation.isPending}
+                        onClick={handleSaveRecording}
+                        className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg bg-red-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-900 disabled:opacity-60"
+                      >
+                        <Video className="h-3.5 w-3.5" />
+                        <span>{tr('Lưu', 'Save')}</span>
+                      </button>
+                      {activeRecordingUrl && (
+                        <button
+                          type="button"
+                          data-testid="sheet-recording-cancel-btn"
+                          onClick={() => {
+                            setRecordingEditorOpen(false);
+                            setRecordingError('');
+                            setRecordingInputValue(activeRecordingUrl);
+                          }}
+                          className="inline-flex min-h-[34px] shrink-0 items-center rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-600 hover:bg-stone-100"
+                        >
+                          {tr('Hủy', 'Cancel')}
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 text-stone-600">
+                        <input
+                          type="checkbox"
+                          data-testid="sheet-recording-post-chat"
+                          checked={recordingPostToChat}
+                          onChange={(e) => setRecordingPostToChat(e.target.checked)}
+                          className="h-3.5 w-3.5 rounded border-stone-300 text-red-800 focus:ring-red-700"
+                        />
+                        <span>{tr('Gửi vào chat lớp', 'Post to class chat')}</span>
+                      </label>
+
+                      {previousRecordingMatch &&
+                        recordingInputValue.trim() !== previousRecordingMatch.url && (
+                          <button
+                            type="button"
+                            data-testid="sheet-recording-reuse-btn"
+                            onClick={() => {
+                              setRecordingInputValue(previousRecordingMatch.url);
+                              setRecordingError('');
+                            }}
+                            className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-900 hover:bg-amber-100"
+                          >
+                            <Video className="h-3 w-3" />
+                            <span>
+                              {previousRecordingMatch.isDriveFolder
+                                ? tr('Dùng lại thư mục Drive buổi trước', 'Reuse Drive folder')
+                                : tr(
+                                    `Dùng lại link Buổi ${previousRecordingMatch.sessionNum}`,
+                                    `Reuse Session ${previousRecordingMatch.sessionNum} link`
+                                  )}
+                            </span>
+                          </button>
+                        )}
+                    </div>
+
+                    {recordingError && (
+                      <p
+                        role="alert"
+                        data-testid="sheet-recording-error"
+                        className="rounded-md bg-red-50 px-2 py-1 text-[11px] font-semibold text-red-700"
+                      >
+                        {recordingError}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       <TeacherCompletionProofModal
-        open={proofModalOpen && activeSessionNum >= 1}
+        open={Boolean(proofModalOpen && activeSessionNum >= 1)}
         target={
           activeSessionNum >= 1
             ? {
@@ -2227,6 +2764,8 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                 subtitle: formatVnDateShort(resolvedSessionDate || vnTodayStr),
                 classCode,
                 sessionNum: activeSessionNum,
+                initialSessionDate: resolvedSessionDate || vnTodayStr,
+                allowEditDate: !isActiveSessionPastMonthLocked,
                 badgeLabel: tr('Chính khóa', 'Regular'),
                 badgeTone: 'slate',
                 initialProofImageUrl:
@@ -2237,15 +2776,71 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
             : null
         }
         onClose={() => setProofModalOpen(false)}
-        onSubmit={async ({ proofImageUrl, recordingUrl }) => {
+        onSubmit={async ({ proofImageUrl, recordingUrl, sessionDate }) => {
           await sessionCompletionMutation.mutateAsync({
             action: 'taught',
             sessionNum: activeSessionNum,
-            sessionDate: resolvedSessionDate || vnTodayStr,
+            sessionDate: sessionDate || resolvedSessionDate || vnTodayStr,
+            allowOverwriteDate: true,
+            source: 'sheet',
             proofImageUrl,
             recordingUrl: recordingUrl || undefined,
           });
         }}
+      />
+
+      <ClassScheduleModal
+        open={scheduleModalOpen}
+        mode="edit_schedule"
+        role="teacher"
+        classItem={effectiveClassInfo}
+        isSubmitting={scheduleModalSubmitting}
+        onClose={() => setScheduleModalOpen(false)}
+        onSaveClassAndSchedule={async ({ schedulePayload }) => {
+          setScheduleModalSubmitting(true);
+          try {
+            if (!isDemoMode) {
+              await ktnApi.saveClassSchedule(schedulePayload);
+              await Promise.all([
+                queryClient.invalidateQueries({ queryKey: ['ktn-classes'] }),
+                queryClient.invalidateQueries({ queryKey: ['ktn-teacher-calendar-sessions'] }),
+                queryClient.invalidateQueries({ queryKey: ['ktn-teacher-pending-completions'] }),
+                queryClient.invalidateQueries({ queryKey: ['ktn-teacher-class-sheet', classCode] }),
+                queryClient.invalidateQueries({ queryKey: ['ktn-teacher-monthly-attendance-summary'] }),
+                queryClient.invalidateQueries({ queryKey: ['ktn-admin-teacher-attendance-summary'] }),
+              ]);
+            }
+            setScheduleModalOpen(false);
+            addToast({
+              title: tr(`Đã cập nhật buổi học lớp ${classCode}`, `Updated sessions for ${classCode}`),
+              variant: 'success',
+            });
+          } catch (err) {
+            addToast({
+              title: tr('Không lưu được lịch học', 'Could not save schedule'),
+              description: err instanceof Error ? err.message : undefined,
+              variant: 'error',
+            });
+          } finally {
+            setScheduleModalSubmitting(false);
+          }
+        }}
+      />
+
+      <SessionCoTeacherModal
+        open={coTeacherModalOpen}
+        classCode={classCode}
+        className={effectiveClassInfo?.name}
+        sessionNum={activeSessionNum >= 1 ? activeSessionNum : null}
+        sessionDate={resolvedSessionDate || vnTodayStr}
+        existingProofUrl={
+          activeSessionObj?.proofImageUrl || activeSessionObj?.proof_image_url || undefined
+        }
+        existingRecordingUrl={
+          activeSessionObj?.recordingUrl || activeSessionObj?.recording_url || undefined
+        }
+        existingCoTeachers={activeSessionCoTeachers}
+        onClose={() => setCoTeacherModalOpen(false)}
       />
     </div>
   );

@@ -1,10 +1,10 @@
 {
-  "key": "mock:6b0300000000000000000003:18",
-  "courseId": "6b0300000000000000000003",
+  "key": "mock:6b1817bc5c4bbe2a8257d2ef:18",
+  "courseId": "6b1817bc5c4bbe2a8257d2ef",
   "lessonNum": 18,
   "overlay": {
-    "key": "mock:6b0300000000000000000003:18",
-    "courseId": "6b0300000000000000000003",
+    "key": "mock:6b1817bc5c4bbe2a8257d2ef:18",
+    "courseId": "6b1817bc5c4bbe2a8257d2ef",
     "lessonNum": 18,
     "documentMode": "mock",
     "titleVi": "Đề thi thử cuối khóa HSK 3 (3.0) — 70 câu",
@@ -2824,8 +2824,8 @@
     ]
   },
   "worksheet": {
-    "key": "mock:6b0300000000000000000003:18",
-    "courseId": "6b0300000000000000000003",
+    "key": "mock:6b1817bc5c4bbe2a8257d2ef:18",
+    "courseId": "6b1817bc5c4bbe2a8257d2ef",
     "lessonNum": 18,
     "titleZh": "HSK（三级）模拟试卷",
     "titleVi": "Đề thi thử cuối khóa HSK 3 (3.0) — 70 câu",

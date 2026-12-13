@@ -21,7 +21,8 @@ export function resolveHeaderTitle(
   pathname: string,
   role: UserRole,
   user?: KtnUserSession | null,
-  lang?: AppLanguage
+  lang?: AppLanguage,
+  search: string = ''
 ): { title: string; subtitle?: string } {
   if (role === 'advisor') {
     if (pathname.startsWith('/admin/consultations') || pathname.startsWith('/consultations')) {
@@ -105,7 +106,11 @@ export function resolveHeaderTitle(
   if (pathname.startsWith('/teacher')) {
     if (pathname.includes('/grading')) return { title: trStatic('Chấm bài', 'Grading', lang) };
     if (pathname.includes('/assign')) return { title: trStatic('Giao bài', 'Assignments', lang) };
-    if (pathname.includes('/forum')) {
+    if (
+      pathname.includes('/forum') ||
+      search.includes('tab=forum') ||
+      search.includes('questionId=')
+    ) {
       return {
         title: trStatic('Hỏi đáp bài học', 'Lesson Q&A', lang),
         subtitle: trStatic(
@@ -128,6 +133,12 @@ export function resolveHeaderTitle(
           'Profiles, performance & approvals',
           lang
         ),
+      };
+    }
+    if (pathname.includes('/forum')) {
+      return {
+        title: trStatic('Diễn đàn', 'Forum', lang),
+        subtitle: trStatic('Hỏi đáp & bài tập học viên', 'Student Q&A & homework', lang),
       };
     }
     if (pathname.includes('/orders')) return { title: trStatic('Đơn hàng', 'Orders', lang) };

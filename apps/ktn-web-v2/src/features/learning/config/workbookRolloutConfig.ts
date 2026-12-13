@@ -13,7 +13,7 @@ export interface WorkbookRolloutFlags {
 
 const HSK1_CID = '6adadba969897b0002482ca5';
 const HSK2_CID = '6af2d9719a8b000002ad4bc0';
-const HSK3_CID = '6b0300000000000000000003';
+const HSK3_CID = '6b1817bc5c4bbe2a8257d2ef';
 
 export const WORKBOOK_RELEASE_STAGES: Record<WorkbookReleaseStage, WorkbookRolloutFlags> = {
   1: {
@@ -90,7 +90,7 @@ export function getWorkbookRolloutFlags(
     parseStageValue(
       opts.envStage ??
         (import.meta.env as Record<string, unknown>)?.VITE_WORKBOOK_RELEASE_STAGE
-    ) ?? 2;
+    ) ?? 4;
 
   const allowOverride =
     opts.hostname !== undefined || opts.isDev !== undefined

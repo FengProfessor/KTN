@@ -11,13 +11,25 @@ import { isThienThuEnabled } from '@/lib/featureFlags';
 import { syncRemoteVocabulary } from '../services/vocabularyService';
 import { fetchArenaProfile } from '../arena/arenaClient';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { useI18n } from '@/i18n';
 import type { GameModeId } from '../types/game.types';
 import type { ArenaProfile, DifficultyTier } from '../arena/types';
 
+const DisabledGameStub: React.FC<{ onBack: () => void }> = () => null;
+
 const ThienThuAdventureGame = lazyWithRetry(() =>
-  import('../thien-thu/components/ThienThuAdventureGame').then((m) => ({
-    default: m.ThienThuAdventureGame,
-  }))
+  import.meta.env.VITE_ENABLE_THIEN_THU === 'true' || import.meta.env.DEV
+    ? import('../thien-thu/components/ThienThuAdventureGame').then((m) => ({
+        default: m.ThienThuAdventureGame,
+      }))
+    : Promise.resolve({ default: DisabledGameStub })
+);
+const Story2dAdventureGame = lazyWithRetry(() =>
+  import.meta.env.VITE_ENABLE_THIEN_THU === 'true' || import.meta.env.DEV
+    ? import('../story-2d/components/Story2dAdventureGame').then((m) => ({
+        default: m.Story2dAdventureGame,
+      }))
+    : Promise.resolve({ default: DisabledGameStub })
 );
 
 const ALL_GAME_MODES: GameModeId[] = [
@@ -27,6 +39,7 @@ const ALL_GAME_MODES: GameModeId[] = [
   'zombie-defender',
   'wordcrush-solo',
   'thien-thu',
+  'story-2d',
 ];
 
 function clampDifficulty(raw: string | null): DifficultyTier {
@@ -36,6 +49,7 @@ function clampDifficulty(raw: string | null): DifficultyTier {
 }
 
 export const GamesPage: React.FC = () => {
+  const { tr } = useI18n();
   const [searchParams, setSearchParams] = useSearchParams();
   const user = useAuthStore((s) => s.user);
   const thienThuEnabled = isThienThuEnabled();
@@ -44,7 +58,7 @@ export const GamesPage: React.FC = () => {
       Boolean(
         modeId &&
           ALL_GAME_MODES.includes(modeId) &&
-          (thienThuEnabled || modeId !== 'thien-thu')
+          (thienThuEnabled || (modeId !== 'thien-thu' && modeId !== 'story-2d'))
       ),
     [thienThuEnabled]
   );
@@ -198,7 +212,7 @@ export const GamesPage: React.FC = () => {
         <Suspense
           fallback={
             <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950 text-sm font-bold text-amber-200">
-              Đang thắp Ngọn Đèn Thiên Thư 3D...
+              {tr('Đang thắp Ngọn Đèn Thiên Thư 3D...', 'Lighting the 3D Celestial Lamp...')}
             </div>
           }
         >
@@ -208,6 +222,18 @@ export const GamesPage: React.FC = () => {
             onBack={handleBackToLobby}
             onArenaComplete={refreshProfile}
           />
+        </Suspense>
+      )}
+
+      {thienThuEnabled && activeGame === 'story-2d' && (
+        <Suspense
+          fallback={
+            <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#FDFBF7] text-sm font-bold text-[#CB3D30]">
+              {tr('Đang mở Tủ Truyện 2D...', 'Opening 2D Storybook...')}
+            </div>
+          }
+        >
+          <Story2dAdventureGame onBack={handleBackToLobby} />
         </Suspense>
       )}
     </div>

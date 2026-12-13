@@ -1,14 +1,30 @@
 // Trang tư vấn giữ cùng origin với website và API. Toàn bộ nội dung chat đi qua textContent.
-function browser(staffMode, full) {
+function browser(staffMode, full, initialLang) {
   const root = document.querySelector('#content');
   const status = document.querySelector('#status');
-  const dollars = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
-  const dates = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
+  const isEn = !staffMode && String(initialLang || '').toLowerCase() === 'en';
+  const activeLang = isEn ? 'en' : 'vi';
+  const dollars = new Intl.NumberFormat(isEn ? 'en-US' : 'vi-VN', { style: 'currency', currency: 'VND' });
+  const dates = new Intl.DateTimeFormat(isEn ? 'en-US' : 'vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
   const fmt = value => value ? dates.format(new Date(value)) : '—';
   const channels = { web: 'Web', messenger: 'Messenger', zalo_oa: 'Zalo' };
-  const states = { bot: 'Trợ lý đang hỗ trợ', waiting: 'Chờ nhận', open: 'Đang tư vấn', closed: 'Đã đóng' };
-  const outcomes = { registered:'Đã đăng ký', declined:'Từ chối', no_response:'Không phản hồi', other:'Khác' };
-  const senders = { customer: 'Khách', advisor: 'Tư vấn viên', manager: 'Quản lý', bot: 'Trợ lý', system: 'KTN', external: 'Fanpage' };
+  const states = isEn
+    ? { bot: 'Assistant active', waiting: 'Waiting for advisor', open: 'Advisor connected', closed: 'Closed' }
+    : { bot: 'Trợ lý đang hỗ trợ', waiting: 'Chờ nhận', open: 'Đang tư vấn', closed: 'Đã đóng' };
+  const outcomes = isEn
+    ? { registered: 'Enrolled', declined: 'Declined', no_response: 'No response', other: 'Other' }
+    : { registered:'Đã đăng ký', declined:'Từ chối', no_response:'Không phản hồi', other:'Khác' };
+  const senders = isEn
+    ? { customer: 'You', advisor: 'Advisor', manager: 'Manager', bot: 'KTN Assistant', system: 'KTN', external: 'Fanpage' }
+    : { customer: 'Khách', advisor: 'Tư vấn viên', manager: 'Quản lý', bot: 'Trợ lý', system: 'KTN', external: 'Fanpage' };
+  const langSwitchEl = document.getElementById('ktn-consult-lang-switch');
+  if (langSwitchEl) {
+    langSwitchEl.addEventListener('click', () => {
+      const targetLang = isEn ? 'vi' : 'en';
+      try { localStorage.setItem('ktn_app_lang', targetLang); } catch {}
+      try { document.cookie = 'ktn_lang=' + targetLang + ';path=/;max-age=31536000;SameSite=Lax'; } catch {}
+    });
+  }
   const api = '/api/ktn/consultations/';
   let token = '';
   let actor;
@@ -46,7 +62,7 @@ function browser(staffMode, full) {
       if (response.status === 401 && staffMode) {
         sessionStorage.removeItem('ktn_consult_staff');
       }
-      throw Object.assign(new Error(result.message || 'Không tải được dữ liệu.'), { status: response.status });
+      throw Object.assign(new Error(result.message || (isEn ? 'Could not load data.' : 'Không tải được dữ liệu.')), { status: response.status });
     }
     return result;
   }
@@ -92,21 +108,21 @@ function browser(staffMode, full) {
       if (message.id) item.id = 'message-' + message.id;
       const senderLabel = message.sender === 'external' ? (channel === 'zalo_oa' ? 'Zalo OA' : 'Fanpage') : senders[message.sender];
       item.append(node('small', [senderLabel, message.actor_email, fmt(message.created_at),
-        message.delivery && message.delivery !== 'sent' ? (message.delivery_note || 'Đang gửi') : ''].filter(Boolean).join(' · ')),
+        message.delivery && message.delivery !== 'sent' ? (message.delivery_note || (isEn ? 'Sending' : 'Đang gửi')) : ''].filter(Boolean).join(' · ')),
       node('p', message.body));
       // Hiển thị mã QR chuyển khoản inline ngay trong khung chat.
       const qr = message.sender !== 'customer' && /(https:\/\/img\.vietqr\.io\/[^\s)]+)/.exec(message.body || '');
       if (qr) {
         const qrCard = node('div', '', { class: 'qr-card' });
-        qrCard.append(node('img', '', { src: qr[1], alt: 'Mã QR chuyển khoản', class: 'qr-inline', loading: 'lazy' }));
-        item.append(qrCard, link('Xem mã QR chuyển khoản', qr[1]));
+        qrCard.append(node('img', '', { src: qr[1], alt: isEn ? 'Bank transfer QR code' : 'Mã QR chuyển khoản', class: 'qr-inline', loading: 'lazy' }));
+        item.append(qrCard, link(isEn ? 'Open bank transfer QR code' : 'Xem mã QR chuyển khoản', qr[1]));
       }
-      const checkoutMatch = /(?:https?:\/\/[^\s]+)?(\/tu-van#checkout=[^\s]+)/.exec(message.body || '');
+      const checkoutMatch = /(?:https?:\/\/[^\s]+)?(\/(?:en\/)?tu-van#checkout=[^\s]+)/.exec(message.body || '');
       if (checkoutMatch) {
         try {
           const parsed = new URL(checkoutMatch[0], location.origin);
-          if (parsed.origin === location.origin && parsed.pathname === '/tu-van') {
-            item.append(link('Mở trang đăng ký khóa học', parsed.pathname + parsed.hash));
+          if (parsed.origin === location.origin && (parsed.pathname === '/tu-van' || parsed.pathname === '/en/tu-van')) {
+            item.append(link(isEn ? 'Open course enrollment page' : 'Mở trang đăng ký khóa học', (isEn ? '/en/tu-van' : '/tu-van') + parsed.hash));
           }
         } catch { /* Bỏ qua URL không hợp lệ. */ }
       }
@@ -124,41 +140,79 @@ function browser(staffMode, full) {
     const qr = new URL(payment.qrUrl);
     if (qr.origin !== 'https://img.vietqr.io') return;
     const paid = result.paymentStatus === 'paid';
-    container.replaceChildren(node('h2', 'Đăng ký #' + result.id),
-      node('p', paid ? (result.accessStatus === 'approved' ? 'Đã mở khóa. Kiểm tra email để vào học.' : 'Đã nhận tiền. KTN đang mở khóa.') :
-        result.paymentStatus === 'refunded' ? 'Đã hoàn tiền.' : result.paymentStatus === 'cancelled' ? 'Đã hủy.' : 'Chờ chuyển khoản'));
+    const reported = result.paymentSubStatus === 'customer_reported';
+    container.replaceChildren(node('h2', (isEn ? 'Enrollment #' : 'Đăng ký #') + result.id),
+      node('p', paid ? (result.accessStatus === 'approved' ? (isEn ? 'Course unlocked. Check your email or sign in now.' : 'Đã mở khóa. Đăng nhập vào học ngay hoặc kiểm tra email.') : (isEn ? 'Payment received. Unlocking your course shortly.' : 'Đã nhận tiền. KTN đang mở khóa.')) :
+        result.paymentStatus === 'refunded' ? (isEn ? 'Refunded.' : 'Đã hoàn tiền.') : result.paymentStatus === 'cancelled' ? (isEn ? 'Cancelled.' : 'Đã hủy.') : (isEn ? 'Waiting for bank transfer' : 'Chờ chuyển khoản')));
     if (!paid && !['refunded','cancelled'].includes(result.paymentStatus)) {
-      container.append(node('img', '', { src: qr.href, alt: 'Mã QR chuyển khoản', width: '230', height: '260' }),
+      container.append(node('img', '', { src: qr.href, alt: isEn ? 'Bank transfer QR code' : 'Mã QR chuyển khoản', width: '230', height: '260' }),
         node('p', payment.bankName + ' · ' + payment.accountNo + ' · ' + payment.accountName),
-        node('p', dollars.format(result.amount) + ' · Nội dung CK: ' + payment.transferContent));
+        node('p', dollars.format(result.amount) + (isEn ? ' · Transfer memo: ' : ' · Nội dung CK: ') + payment.transferContent),
+        node('small', isEn
+          ? 'After transferring, click below so our team can verify your bank statement and activate your course within 5–15 minutes (business hours).'
+          : 'Sau khi chuyển khoản, bấm nút bên dưới để Quản lý đối chiếu sao kê và kích hoạt khóa học trong 5–15 phút (giờ làm việc).'));
+      const confirmBtn = button(
+        reported
+          ? (isEn ? 'Transfer reported — Pending verification' : 'Đã báo chuyển khoản — Đang chờ duyệt')
+          : (isEn ? 'I have transferred — Notify manager' : 'Tôi đã chuyển khoản — Báo Quản lý duyệt'),
+        async () => {
+          const confirmed = await call('web/confirm-transfer', 'POST', { orderId: result.id });
+          paymentBox(container, { ...result, ...confirmed, paymentSubStatus: 'customer_reported' });
+        },
+        { class: 'chip', ...(reported ? { disabled: '' } : {}) }
+      );
+      if (reported) confirmBtn.disabled = true;
+      container.append(confirmBtn);
     }
-    if (result.accessStatus === 'approved') container.append(link('Đăng nhập học', '/?login=1'));
+    if (result.accessStatus === 'approved') container.append(link(isEn ? 'Sign in to study' : 'Đăng nhập học', isEn ? '/hoc?lang=en' : '/hoc'));
   }
 
   async function checkout(container, onCatalogLoaded) {
-    const catalogData = await call('web/catalog');
+    const catalogData = await call('web/catalog?lang=' + activeLang);
     const { courses, checkoutEnabled } = catalogData;
     if (onCatalogLoaded) onCatalogLoaded(catalogData);
-    const picker = options([['','Chọn khóa video'], ...courses.map(course => [course.id, [course.title, dollars.format(course.price), course.duration].filter(Boolean).join(' · ')])],
-      'Khóa học', 'courseId');
+    const picker = options([['', isEn ? 'Select a video course' : 'Chọn khóa video'], ...courses.map(course => [course.id, [course.title, dollars.format(course.price), course.duration].filter(Boolean).join(' · ')])],
+      isEn ? 'Course' : 'Khóa học', 'courseId');
     picker.required = true;
     picker.value = courses.some(course => course.id === nonce.get('course')) ? nonce.get('course') : '';
+    const durationPicker = options([['1m', isEn ? '1 month · 360,000 VND' : '1 tháng · 360.000 đ'], ['3m', isEn ? '3 months · 1,080,000 VND' : '3 tháng · 1.080.000 đ']],
+      isEn ? 'Duration' : 'Thời hạn', 'durationPreset');
+    const syncDurationPicker = () => {
+      const selected = courses.find(c => c.id === picker.value);
+      if (!selected || selected.isBundle) {
+        durationPicker.hidden = Boolean(selected?.isBundle);
+        return;
+      }
+      durationPicker.hidden = false;
+      const m1 = Number(selected.monthlyPrice || selected.price || 360000);
+      const m3 = Number(selected.combo3MonthsPrice || (m1 * 3));
+      durationPicker.options[0].textContent = (isEn ? '1 month · ' : '1 tháng · ') + dollars.format(m1);
+      durationPicker.options[1].textContent = (isEn ? '3 months · ' : '3 tháng · ') + dollars.format(m3);
+    };
+    picker.addEventListener('change', syncDurationPicker);
+    syncDurationPicker();
     const payment = node('section');
-    const fields = [picker, input('name','text','Họ tên học viên',{ required:'', maxlength:120 }),
-      input('email','email','Email tài khoản học',{ required:'', maxlength:254 }),
-      input('phone','tel','Số điện thoại phụ huynh',{ required:'', maxlength:30 }),
-      node('small','KTN dùng thông tin này để mở khóa học tự động và gửi hướng dẫn đăng nhập qua email.')];
+    const fields = [picker, durationPicker, input('name','text',isEn ? 'Student full name' : 'Họ tên học viên',{ required:'', maxlength:120 }),
+      input('email','email',isEn ? 'Email for student account' : 'Email tài khoản học',{ required:'', maxlength:254 }),
+      input('phone','tel',isEn ? 'Parent phone number' : 'Số điện thoại phụ huynh',{ required:'', maxlength:30 }),
+      node('small', isEn ? 'KTN uses these details to create your account and verify your bank transfer.' : 'KTN dùng thông tin này để tạo tài khoản học và đối chiếu chuyển khoản.')];
     let previous = '';
     const orderStorage = 'ktn_consult_order:' + token.split('.')[1];
     const refreshPayment = async () => {
       const result = await call('web/status?id=' + checkoutOrder);
       paymentBox(payment, result);
     };
-    const buy = form('Tạo mã QR chuyển khoản', fields, async data => {
-      const key = JSON.stringify(data);
+    const buy = form(isEn ? 'Generate bank transfer QR' : 'Tạo mã QR chuyển khoản', fields, async data => {
+      const selected = courses.find(c => c.id === picker.value);
+      const payload = {
+        ...data,
+        durationPreset: selected?.isBundle ? 'unlimited' : (data.durationPreset || '1m'),
+        requestId
+      };
+      const key = JSON.stringify(payload);
       if (key !== previous) requestId = crypto.randomUUID();
       previous = key;
-      const result = await call('web/order', 'POST', { ...data, requestId });
+      const result = await call('web/order', 'POST', { ...payload, requestId });
       checkoutOrder = result.id;
       sessionStorage.setItem(orderStorage, result.id);
       paymentBox(payment, result);
@@ -166,16 +220,16 @@ function browser(staffMode, full) {
     checkoutOrder = sessionStorage.getItem(orderStorage) || '';
     if (checkoutOrder || (nonce.get('course') && picker.value)) container.hidden = false;
     const details = node('details', '', consultOnly ? { open:'' } : {});
-    details.append(node('summary', 'Đăng ký khóa video'), buy);
+    details.append(node('summary', isEn ? 'Enroll in a video course' : 'Đăng ký khóa video'), buy);
     container.append(payment);
     if (checkoutEnabled && courses.length) {
       if (!consultOnly) {
-        const collapseBtn = button('Thu gọn bảng đăng ký', () => { container.hidden = true; }, { class: 'chip', type: 'button' });
+        const collapseBtn = button(isEn ? 'Hide enrollment form' : 'Thu gọn bảng đăng ký', () => { container.hidden = true; }, { class: 'chip', type: 'button' });
         container.prepend(collapseBtn, details);
       } else {
         container.prepend(details);
       }
-    } else if (consultOnly && !checkoutOrder) container.append(node('p','Thanh toán trực tuyến đang tạm ngưng. Liên hệ tư vấn viên KTN.'));
+    } else if (consultOnly && !checkoutOrder) container.append(node('p', isEn ? 'Online checkout is temporarily paused. Please contact a KTN advisor.' : 'Thanh toán trực tuyến đang tạm ngưng. Liên hệ tư vấn viên KTN.'));
     if (checkoutOrder) await refreshPayment();
     setInterval(() => {
       if (checkoutOrder && !document.hidden) void refreshPayment().catch(() => {});
@@ -191,24 +245,42 @@ function browser(staffMode, full) {
     const verifiedCard = node('div', '', { class: 'verified-card', hidden: '' });
     const ticketBanner = node('div', '', { class: 'ticket-banner', hidden: '' });
     const messages = node('div', '', { class: 'messages', 'aria-live': 'polite' });
-    const quickBar = node('div', '', { class: 'quick-replies', role: 'group', 'aria-label': 'Menu tư vấn & hỗ trợ nhanh' });
+    const quickBar = node('div', '', { class: 'quick-replies', role: 'group', 'aria-label': isEn ? 'Quick consultation & support menu' : 'Menu tư vấn & hỗ trợ nhanh' });
     const waitingFallback = node('div', '', { class: 'waiting-fallback', hidden: '' });
-    const ticketCategoryLabels = {
-      tuyen_sinh: 'Tuyển sinh',
-      nghi_hoc: 'Nghỉ học',
-      hoc_bu: 'Học bù',
-      bao_luu: 'Bảo lưu',
-      hoc_phi: 'Học phí',
-      khieu_nai: 'Khiếu nại',
-      ky_thuat: 'Kỹ thuật',
-      khac: 'Khác'
-    };
-    const webStates = {
-      bot: 'Trợ lý KTN trực tuyến',
-      waiting: 'Đang kết nối tư vấn viên trực tuyến...',
-      open: 'Tư vấn viên KTN đang hỗ trợ trực tiếp',
-      closed: 'Phiên tư vấn đã kết thúc'
-    };
+    const ticketCategoryLabels = isEn
+      ? {
+          tuyen_sinh: 'Admissions',
+          nghi_hoc: 'Leave',
+          hoc_bu: 'Make-up class',
+          bao_luu: 'Hold',
+          hoc_phi: 'Tuition',
+          khieu_nai: 'Feedback',
+          ky_thuat: 'Tech support',
+          khac: 'Other'
+        }
+      : {
+          tuyen_sinh: 'Tuyển sinh',
+          nghi_hoc: 'Nghỉ học',
+          hoc_bu: 'Học bù',
+          bao_luu: 'Bảo lưu',
+          hoc_phi: 'Học phí',
+          khieu_nai: 'Khiếu nại',
+          ky_thuat: 'Kỹ thuật',
+          khac: 'Khác'
+        };
+    const webStates = isEn
+      ? {
+          bot: 'KTN Assistant online',
+          waiting: 'Connecting to a live advisor...',
+          open: 'KTN Advisor assisting live',
+          closed: 'Consultation ended'
+        }
+      : {
+          bot: 'Trợ lý KTN trực tuyến',
+          waiting: 'Đang kết nối tư vấn viên trực tuyến...',
+          open: 'Tư vấn viên KTN đang hỗ trợ trực tiếp',
+          closed: 'Phiên tư vấn đã kết thúc'
+        };
     let quickSignature = '';
     let sendQuickHandler = null;
     let activeBotFlow = null;
@@ -220,9 +292,9 @@ function browser(staffMode, full) {
       if (!rb) return null;
       const items = [
         [rb.kids, 'FLOW_KIDS'],
-        [rb.giasu || 'Gia sư 1:1 (Lớp 1→12)', 'FLOW_GIASU'],
+        ...(isEn ? [] : [[rb.giasu || 'Gia sư 1:1 (Lớp 1→12)', 'FLOW_GIASU']]),
         [rb.adult, 'FLOW_ADULT'],
-        [rb.support || 'Hỗ trợ học viên (Lịch · Nghỉ · Bù · Học phí)', 'FLOW_SUPPORT'],
+        [rb.support || (isEn ? 'Student Support (Schedule · Leave · Tuition)' : 'Hỗ trợ học viên (Lịch · Nghỉ · Bù · Học phí)'), 'FLOW_SUPPORT'],
         [rb.trial, 'FLOW_TRIAL'],
         [rb.handoff, 'MENU_HANDOFF']
       ].filter(([label]) => Boolean(label));
@@ -303,6 +375,7 @@ function browser(staffMode, full) {
       const result = await call('web/start', 'POST', {
         sourceTag,
         attribution,
+        lang: activeLang,
         ...(initialFlowStep ? { initialFlowStep } : {})
       });
       token = result.token;
@@ -312,12 +385,14 @@ function browser(staffMode, full) {
     let phoneInputRef = null;
     let newChatBtnRef = null;
     const refresh = async () => {
-      const data = await call('web/thread');
+      const data = await call('web/thread?lang=' + activeLang);
       lastThreadData = data;
       currentStatus = data.status || 'bot';
       stateBadge.textContent = webStates[data.status] || states[data.status] || '';
       if (newChatBtnRef) {
-        newChatBtnRef.textContent = data.status === 'closed' ? '+ Bắt đầu hội thoại mới' : '+ Hội thoại mới';
+        newChatBtnRef.textContent = data.status === 'closed'
+          ? (isEn ? '+ Start new chat' : '+ Bắt đầu hội thoại mới')
+          : (isEn ? '+ New chat' : '+ Hội thoại mới');
       }
       if (data.verifiedCustomer) {
         const vc = data.verifiedCustomer;
@@ -325,7 +400,7 @@ function browser(staffMode, full) {
         const classInfo = firstClass
           ? [firstClass.code, firstClass.scheduleText].filter(Boolean).join(' · ')
           : '';
-        verifiedCard.textContent = ['Đã xác minh: ' + (vc.name || 'Học viên KTN'), vc.studentCode, classInfo]
+        verifiedCard.textContent = [(isEn ? 'Verified: ' : 'Đã xác minh: ') + (vc.name || (isEn ? 'KTN Student' : 'Học viên KTN')), vc.studentCode, classInfo]
           .filter(Boolean)
           .join(' · ');
         verifiedCard.hidden = false;
@@ -334,8 +409,8 @@ function browser(staffMode, full) {
         verifiedCard.textContent = '';
       }
       if (data.activeTicket && data.activeTicket.ticketCode) {
-        const catText = ticketCategoryLabels[data.activeTicket.category] || data.activeTicket.category || 'Hỗ trợ';
-        ticketBanner.textContent = `Phiếu ${data.activeTicket.ticketCode} · ${catText}`;
+        const catText = ticketCategoryLabels[data.activeTicket.category] || data.activeTicket.category || (isEn ? 'Support' : 'Hỗ trợ');
+        ticketBanner.textContent = (isEn ? 'Ticket ' : 'Phiếu ') + data.activeTicket.ticketCode + ' · ' + catText;
         ticketBanner.hidden = false;
       } else {
         ticketBanner.hidden = true;
@@ -354,7 +429,9 @@ function browser(staffMode, full) {
             node(
               'p',
               activeBotFlow?.welcome_message ||
-                'Chào anh/chị! Em là Trợ lý Tư vấn & Hỗ trợ KTN. Anh/chị cần tìm khóa học hay hỗ trợ lịch học, nghỉ học, học bù, học phí ạ?'
+                (isEn
+                  ? 'Hello! I am the Little Kongzi Academy (KTN) Advisor & Support Assistant. Would you like help choosing a Chinese course or support with schedules, leave, or tuition?'
+                  : 'Chào anh/chị! Em là Trợ lý Tư vấn & Hỗ trợ KTN. Anh/chị cần tìm khóa học hay hỗ trợ lịch học, nghỉ học, học bù, học phí ạ?')
             )
           );
         }
@@ -365,41 +442,51 @@ function browser(staffMode, full) {
     if (!consultOnly) {
       root.replaceChildren(chat);
       const leadDetails = node('details', '', { class: 'lead-capture', hidden: '' });
-      const phoneInput = input('phone', 'tel', 'Số điện thoại (VD: 0901234567)', { required: '', maxlength: 30 });
+      const phoneInput = input('phone', 'tel', isEn ? 'Phone number (e.g., 0901234567)' : 'Số điện thoại (VD: 0901234567)', { required: '', maxlength: 30 });
       leadDetailsRef = leadDetails;
       phoneInputRef = phoneInput;
       registration.hidden = !nonce.get('course') && !sessionStorage.getItem('ktn_consult_order:' + (token.split('.')[1] || ''));
-      const fallbackLeadBtn = button('Để lại SĐT nếu bận', () => {
+      const fallbackLeadBtn = button(isEn ? 'Leave phone if busy' : 'Để lại SĐT nếu bận', () => {
         leadDetails.hidden = false;
         leadDetails.open = true;
         phoneInput.focus();
       }, { class: 'chip', type: 'button' });
-      waitingFallback.append(node('small', 'Tư vấn viên đang bận một chút — anh/chị có thể tiếp tục chờ trên web hoặc '), fallbackLeadBtn);
-      const leadForm = form('Gửi thông tin liên hệ', [
-        input('name', 'text', 'Họ tên phụ huynh / học viên', { maxlength: 120 }),
+      waitingFallback.append(node('small', isEn ? 'Our advisors are briefly busy — you can keep waiting here or ' : 'Tư vấn viên đang bận một chút — anh/chị có thể tiếp tục chờ trên web hoặc '), fallbackLeadBtn);
+      const leadForm = form(isEn ? 'Submit contact request' : 'Gửi thông tin liên hệ', [
+        input('name', 'text', isEn ? 'Parent / student full name' : 'Họ tên phụ huynh / học viên', { maxlength: 120 }),
         phoneInput,
-        options([
-          ['Mầm non (5–6 tuổi)', 'Mầm non (5–6 tuổi)'],
-          ['Tiểu học (7–11 tuổi)', 'Tiểu học (7–11 tuổi)'],
-          ['Thiếu niên (12–18 tuổi)', 'Thiếu niên (12–18 tuổi)'],
-          ['Người đi làm 1:1', 'Người đi làm 1:1']
-        ], 'Đối tượng học', 'targetGroup'),
-        input('goal', 'text', 'Mục tiêu học (giao tiếp, HSK/YCT, công việc...)', { maxlength: 200 }),
-        input('timeslot', 'text', 'Khung giờ tiện liên hệ / học thử', { maxlength: 100 })
+        options(isEn
+          ? [
+              ['Preschool (Ages 5–6)', 'Preschool (Ages 5–6)'],
+              ['Primary (Ages 7–11)', 'Primary (Ages 7–11)'],
+              ['Teens (Ages 12–18)', 'Teens (Ages 12–18)'],
+              ['Working Adult 1:1', 'Working Adult 1:1']
+            ]
+          : [
+              ['Mầm non (5–6 tuổi)', 'Mầm non (5–6 tuổi)'],
+              ['Tiểu học (7–11 tuổi)', 'Tiểu học (7–11 tuổi)'],
+              ['Thiếu niên (12–18 tuổi)', 'Thiếu niên (12–18 tuổi)'],
+              ['Người đi làm 1:1', 'Người đi làm 1:1']
+            ], isEn ? 'Learner group' : 'Đối tượng học', 'targetGroup'),
+        input('goal', 'text', isEn ? 'Learning goal (speaking, HSK/YCT, business...)' : 'Mục tiêu học (giao tiếp, HSK/YCT, công việc...)', { maxlength: 200 }),
+        input('timeslot', 'text', isEn ? 'Preferred time to contact / trial' : 'Khung giờ tiện liên hệ / học thử', { maxlength: 100 })
       ], async (data, element) => {
         const cleanedPhone = String(data.phone || '').trim().replace(/[ .-]/g, '');
         if (!/^(0|\+84)[35789]\d{8}$/.test(cleanedPhone)) {
-          throw new Error('Nhập số điện thoại Việt Nam hợp lệ (10 số bắt đầu bằng 03, 05, 07, 08, 09 hoặc +84).');
+          throw new Error(isEn ? 'Enter a valid Vietnamese phone number (10 digits starting with 03, 05, 07, 08, 09 or +84).' : 'Nhập số điện thoại Việt Nam hợp lệ (10 số bắt đầu bằng 03, 05, 07, 08, 09 hoặc +84).');
         }
-        const summary = ['Nhu cầu: ' + (data.targetGroup || 'Tư vấn khóa học'),
-          data.name && 'Họ tên: ' + data.name,
-          'SĐT: ' + cleanedPhone,
-          data.goal && 'Mục tiêu: ' + data.goal,
-          data.timeslot && 'Khung giờ: ' + data.timeslot].filter(Boolean).join(' · ');
+        const summary = [
+          (isEn ? 'Track: ' : 'Nhu cầu: ') + (data.targetGroup || (isEn ? 'Course consultation' : 'Tư vấn khóa học')),
+          data.name && (isEn ? 'Name: ' : 'Họ tên: ') + data.name,
+          (isEn ? 'Phone: ' : 'SĐT: ') + cleanedPhone,
+          data.goal && (isEn ? 'Goal: ' : 'Mục tiêu: ') + data.goal,
+          data.timeslot && (isEn ? 'Timeslot: ' : 'Khung giờ: ') + data.timeslot
+        ].filter(Boolean).join(' · ');
         await call('web/message', 'POST', {
           body: summary,
           requestId: crypto.randomUUID(),
           menuCommand: 'MENU_NEED_PHONE',
+          lang: activeLang,
           lead: { name: data.name || '', phone: cleanedPhone, targetGroup: data.targetGroup || '', goal: data.goal || '', timeslot: data.timeslot || '' }
         });
         element.reset();
@@ -407,68 +494,80 @@ function browser(staffMode, full) {
         leadDetails.hidden = true;
         await refresh();
       });
-      leadDetails.append(node('summary', 'Để lại nhu cầu & số điện thoại'), leadForm);
+      leadDetails.append(node('summary', isEn ? 'Leave learning inquiry & phone number' : 'Để lại nhu cầu & số điện thoại'), leadForm);
       const verifyDetails = node('details', '', { class: 'support-capture', hidden: '' });
-      const verifyPhoneInput = input('phone', 'tel', 'SĐT học viên / phụ huynh (VD: 0912345678)', { required: '', maxlength: 30 });
-      const verifyForm = form('Xác minh ngay', [verifyPhoneInput], async (data, element) => {
+      const verifyPhoneInput = input('phone', 'tel', isEn ? 'Student / parent phone (e.g., 0912345678)' : 'SĐT học viên / phụ huynh (VD: 0912345678)', { required: '', maxlength: 30 });
+      const verifyForm = form(isEn ? 'Verify now' : 'Xác minh ngay', [verifyPhoneInput], async (data, element) => {
         const cleanedPhone = String(data.phone || '').trim().replace(/[ .-]/g, '');
         if (!/^(0|\+84)[35789]\d{8}$/.test(cleanedPhone)) {
-          throw new Error('Nhập SĐT di động Việt Nam hợp lệ (10 số bắt đầu bằng 03, 05, 07, 08, 09 hoặc +84).');
+          throw new Error(isEn ? 'Enter a valid Vietnamese mobile number (10 digits starting with 03, 05, 07, 08, 09 or +84).' : 'Nhập SĐT di động Việt Nam hợp lệ (10 số bắt đầu bằng 03, 05, 07, 08, 09 hoặc +84).');
         }
         const res = await call('web/verify-phone', 'POST', { phone: cleanedPhone });
         if (res?.verified && res?.customer) {
-          notify('Đã xác minh hồ sơ: ' + (res.customer.name || 'Học viên KTN') + '.');
+          notify((isEn ? 'Verified profile: ' : 'Đã xác minh hồ sơ: ') + (res.customer.name || (isEn ? 'KTN Student' : 'Học viên KTN')) + '.');
           element.reset();
           verifyDetails.open = false;
           verifyDetails.hidden = true;
           await refresh();
         } else {
-          notify(res?.message || 'Chưa tìm thấy hồ sơ gắn với số điện thoại này. Bạn có thể tạo phiếu hỗ trợ bên dưới.');
+          notify(isEn ? 'No student record matched this phone number. You can submit a support request below.' : (res?.message || 'Chưa tìm thấy hồ sơ gắn với số điện thoại này. Bạn có thể tạo phiếu hỗ trợ bên dưới.'));
         }
       });
-      verifyDetails.append(node('summary', 'Xác minh SĐT học viên / phụ huynh'), verifyForm);
+      verifyDetails.append(node('summary', isEn ? 'Verify student / parent phone number' : 'Xác minh SĐT học viên / phụ huynh'), verifyForm);
 
       const ticketDetails = node('details', '', { class: 'support-capture', hidden: '' });
-      const ticketCategorySelect = options([
-        ['nghi_hoc', 'Nghỉ học'],
-        ['hoc_bu', 'Học bù'],
-        ['bao_luu', 'Bảo lưu'],
-        ['hoc_phi', 'Học phí'],
-        ['ky_thuat', 'Kỹ thuật'],
-        ['khieu_nai', 'Khiếu nại'],
-        ['khac', 'Khác']
-      ], 'Nhóm yêu cầu hỗ trợ', 'category');
+      const ticketCategorySelect = options(isEn
+        ? [
+            ['nghi_hoc', 'Leave request'],
+            ['hoc_bu', 'Make-up class'],
+            ['bao_luu', 'Course hold'],
+            ['hoc_phi', 'Tuition'],
+            ['ky_thuat', 'Technical issue'],
+            ['khieu_nai', 'Feedback'],
+            ['khac', 'Other']
+          ]
+        : [
+            ['nghi_hoc', 'Nghỉ học'],
+            ['hoc_bu', 'Học bù'],
+            ['bao_luu', 'Bảo lưu'],
+            ['hoc_phi', 'Học phí'],
+            ['ky_thuat', 'Kỹ thuật'],
+            ['khieu_nai', 'Khiếu nại'],
+            ['khac', 'Khác']
+          ], isEn ? 'Support category' : 'Nhóm yêu cầu hỗ trợ', 'category');
       const ticketSummaryInput = node('textarea', '', {
         name: 'summary',
         rows: 2,
         required: '',
         maxlength: 1000,
-        'aria-label': 'Nội dung yêu cầu hỗ trợ',
-        placeholder: 'Ví dụ: Xin nghỉ học tối thứ 6 và nhờ xếp lịch học bù...'
+        'aria-label': isEn ? 'Support request details' : 'Nội dung yêu cầu hỗ trợ',
+        placeholder: isEn ? 'Example: Request leave for Friday evening and arrange a make-up session...' : 'Ví dụ: Xin nghỉ học tối thứ 6 và nhờ xếp lịch học bù...'
       });
-      const ticketClassInput = input('classCode', 'text', 'Mã lớp (không bắt buộc)', { maxlength: 60 });
-      const ticketDateInput = input('preferredDate', 'date', 'Ngày mong muốn (không bắt buộc)');
-      const ticketForm = form('Tạo phiếu hỗ trợ', [
+      const ticketClassInput = input('classCode', 'text', isEn ? 'Class code (optional)' : 'Mã lớp (không bắt buộc)', { maxlength: 60 });
+      const ticketDateInput = input('preferredDate', 'date', isEn ? 'Preferred date (optional)' : 'Ngày mong muốn (không bắt buộc)');
+      const ticketForm = form(isEn ? 'Submit support request' : 'Tạo phiếu hỗ trợ', [
         ticketCategorySelect,
         ticketSummaryInput,
         ticketClassInput,
         ticketDateInput
       ], async (data, element) => {
         const summaryText = String(data.summary || '').trim();
-        if (!summaryText) throw new Error('Vui lòng nhập nội dung yêu cầu hỗ trợ.');
+        if (!summaryText) throw new Error(isEn ? 'Please enter your support request details.' : 'Vui lòng nhập nội dung yêu cầu hỗ trợ.');
         const res = await call('web/ticket', 'POST', {
           category: data.category || 'khac',
           summary: summaryText,
           ...(String(data.classCode || '').trim() ? { classCode: String(data.classCode).trim() } : {}),
           ...(String(data.preferredDate || '').trim() ? { preferredDate: String(data.preferredDate).trim() } : {})
         });
-        notify('Đã tạo phiếu hỗ trợ ' + (res?.ticket?.ticketCode || '') + '. Tư vấn viên KTN sẽ xử lý sớm nhất.');
+        notify(isEn
+          ? 'Support request ' + (res?.ticket?.ticketCode || '') + ' created. A KTN advisor will follow up soon.'
+          : 'Đã tạo phiếu hỗ trợ ' + (res?.ticket?.ticketCode || '') + '. Tư vấn viên KTN sẽ xử lý sớm nhất.');
         element.reset();
         ticketDetails.open = false;
         ticketDetails.hidden = true;
         await refresh();
       });
-      ticketDetails.append(node('summary', 'Gửi yêu cầu hỗ trợ (Nghỉ · Học bù · Bảo lưu · Học phí)'), ticketForm);
+      ticketDetails.append(node('summary', isEn ? 'Submit support request (Leave · Make-up · Hold · Tuition)' : 'Gửi yêu cầu hỗ trợ (Nghỉ · Học bù · Bảo lưu · Học phí)'), ticketForm);
 
       const startNewConversation = async () => {
         const oldConvId = token.split('.')[1] || '';
@@ -496,7 +595,7 @@ function browser(staffMode, full) {
         await begin();
         await refresh();
       };
-      const newChatBtn = button('+ Hội thoại mới', startNewConversation, {
+      const newChatBtn = button(isEn ? '+ New chat' : '+ Hội thoại mới', startNewConversation, {
         class: 'chip chip-new',
         'data-action': 'new-conversation'
       });
@@ -543,26 +642,43 @@ function browser(staffMode, full) {
           leadDetails.open = true;
           phoneInput.focus();
         }
-        await call('web/message', 'POST', { body: label, requestId: crypto.randomUUID(), menuCommand });
+        await call('web/message', 'POST', { body: label, requestId: crypto.randomUUID(), menuCommand, lang: activeLang });
         await refreshAfterSend();
       };
       sendQuickHandler = sendQuick;
-      const menuItems = {
-        MENU_ROOT: [
-          ['Chọn khóa học', 'MENU_FAQ', 'MENU_FAQ'],
-          ['Học phí & Ưu đãi', 'MENU_FAQ', 'MENU_FAQ'],
-          ['Hướng dẫn chuyển khoản', 'MENU_PAYMENT', null],
-          ['Để lại nhu cầu & SĐT', 'MENU_NEED_PHONE', null],
-          ['Gặp tư vấn viên', 'MENU_HANDOFF', null]
-        ],
-        MENU_FAQ: [
-          ['Lộ trình trẻ em (5–18 tuổi)', 'MENU_FAQ', null],
-          ['Tiếng Trung người đi làm 1:1', 'MENU_FAQ', null],
-          ['Hình thức học & thiết bị', 'MENU_FAQ', null],
-          ['Lịch thi HSK / YCT', 'MENU_FAQ', null],
-          ['← Menu chính', 'MENU_ROOT', 'MENU_ROOT']
-        ]
-      };
+      const menuItems = isEn
+        ? {
+            MENU_ROOT: [
+              ['Choose a course', 'MENU_FAQ', 'MENU_FAQ'],
+              ['Tuition & plans', 'MENU_FAQ', 'MENU_FAQ'],
+              ['Bank transfer guide', 'MENU_PAYMENT', null],
+              ['Leave inquiry & phone', 'MENU_NEED_PHONE', null],
+              ['Talk to an advisor', 'MENU_HANDOFF', null]
+            ],
+            MENU_FAQ: [
+              ['Kids roadmap (ages 5–18)', 'MENU_FAQ', null],
+              ['Working adults 1:1', 'MENU_FAQ', null],
+              ['Study format & devices', 'MENU_FAQ', null],
+              ['HSK / YCT exams', 'MENU_FAQ', null],
+              ['← Main menu', 'MENU_ROOT', 'MENU_ROOT']
+            ]
+          }
+        : {
+            MENU_ROOT: [
+              ['Chọn khóa học', 'MENU_FAQ', 'MENU_FAQ'],
+              ['Học phí & Ưu đãi', 'MENU_FAQ', 'MENU_FAQ'],
+              ['Hướng dẫn chuyển khoản', 'MENU_PAYMENT', null],
+              ['Để lại nhu cầu & SĐT', 'MENU_NEED_PHONE', null],
+              ['Gặp tư vấn viên', 'MENU_HANDOFF', null]
+            ],
+            MENU_FAQ: [
+              ['Lộ trình trẻ em (5–18 tuổi)', 'MENU_FAQ', null],
+              ['Tiếng Trung người đi làm 1:1', 'MENU_FAQ', null],
+              ['Hình thức học & thiết bị', 'MENU_FAQ', null],
+              ['Lịch thi HSK / YCT', 'MENU_FAQ', null],
+              ['← Menu chính', 'MENU_ROOT', 'MENU_ROOT']
+            ]
+          };
       function renderQuickMenu(mode) {
         const entries = menuItems[mode] || menuItems.MENU_ROOT;
         quickSignature = mode;
@@ -579,11 +695,18 @@ function browser(staffMode, full) {
       }
       let messageId = '';
       let lastBody = '';
-      const bodyArea = node('textarea', '', { name: 'body', rows: 1, 'aria-label': 'Nội dung tư vấn', placeholder: 'Nhắn câu hỏi hoặc chọn nút phía trên...', maxlength: 4000, required: '' });
-      const composer = form('Gửi', [bodyArea], async (data, element) => {
+      const bodyArea = node('textarea', '', {
+        name: 'body',
+        rows: 1,
+        'aria-label': isEn ? 'Consultation message' : 'Nội dung tư vấn',
+        placeholder: isEn ? 'Type your question or choose a quick option above...' : 'Nhắn câu hỏi hoặc chọn nút phía trên...',
+        maxlength: 4000,
+        required: ''
+      });
+      const composer = form(isEn ? 'Send' : 'Gửi', [bodyArea], async (data, element) => {
         if (lastBody !== data.body || !messageId) messageId = crypto.randomUUID();
         lastBody = data.body;
-        await call('web/message','POST',{ body:data.body, requestId:messageId });
+        await call('web/message','POST',{ body:data.body, requestId:messageId, lang: activeLang });
         element.reset();
         messageId = '';
         await refreshAfterSend();
@@ -606,7 +729,7 @@ function browser(staffMode, full) {
       root.replaceChildren(registration);
     }
     if (consultOnly) {
-      const exit = button('Bắt đầu tư vấn trên web',async () => {
+      const exit = button(isEn ? 'Start consultation chat' : 'Bắt đầu tư vấn trên web',async () => {
         sessionStorage.removeItem('ktn_consult_checkout');
         location.reload();
       });
@@ -619,7 +742,7 @@ function browser(staffMode, full) {
           syncQuickBar(lastThreadData);
           if (!lastThreadData.messages?.length) {
             showMessages(messages, [], 'web');
-            messages.append(node('p', activeBotFlow.welcome_message || 'Bạn muốn tìm khóa học nào cho con?'));
+            messages.append(node('p', activeBotFlow.welcome_message || (isEn ? 'Which course are you looking for?' : 'Bạn muốn tìm khóa học nào cho con?')));
           }
         }
       }
@@ -994,7 +1117,7 @@ function browser(staffMode, full) {
 
 const styles = `
 :root{font-family:'Be Vietnam Pro',system-ui,-apple-system,sans-serif;color:#1c1917;background:#faf7f2;line-height:1.5}
-*{box-sizing:border-box}body{margin:0}header{background:#7f1d1d;color:white}header div,main{max-width:1160px;margin:auto;padding:16px}
+*{box-sizing:border-box}body{margin:0}header{background:#7f1d1d;color:white}header>div,main{max-width:1160px;margin:auto;padding:16px}header .consult-head{display:flex;align-items:center;justify-content:space-between;gap:12px}header .lang-switch{padding:5px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-size:.82rem;font-weight:700;white-space:nowrap;flex-shrink:0}header .lang-switch:hover{background:rgba(255,255,255,.22)}
 header a{color:inherit;font-weight:650;text-decoration:none}h1{margin:6px 0;font-size:clamp(1.4rem,4vw,2rem)}h2{font-size:1.13rem;margin:0 0 8px}
 h3{font-size:1rem;margin:18px 0 7px}a{color:#7f1d1d}button,input,textarea,select{font:inherit;border-radius:8px;padding:8px 11px}
 button{background:#7f1d1d;color:#fff;border:0;cursor:pointer;min-height:40px}button:disabled{opacity:.5}button[aria-pressed=true]{background:#450a0a}
@@ -1019,17 +1142,27 @@ blockquote{margin:4px 0;border-left:3px solid #d0a4a5;padding-left:10px}img{max-
 body.embed{background:#fff;height:100%}body.embed header{display:none}body.embed main{max-width:none;padding:8px 10px;min-height:100vh;display:flex;flex-direction:column}body.embed #content{flex:1;display:flex;flex-direction:column;gap:8px}body.embed .panel:first-child{flex:1;display:flex;flex-direction:column;margin-bottom:0}body.embed .messages{flex:1;max-height:none}
 `;
 
-export function consultationPage(staff, full, embed = false) {
+export function consultationPage(staff, full, embed = false, initialLang = 'vi', buildHeadExtraHtml = null) {
   const nonce = crypto.randomUUID().replace(/-/g,'');
-  const title = staff ? 'Hộp thư tư vấn' : 'Tư vấn & Hỗ trợ';
+  const isEn = !staff && String(initialLang || '').toLowerCase() === 'en';
+  const title = staff ? 'Hộp thư tư vấn' : (isEn ? 'Consultation & Support' : 'Tư vấn & Hỗ trợ');
+  const brandLabel = isEn ? 'Little Kongzi Academy' : 'Học Viện Khổng Tử Nhí';
+  const brandHref = isEn ? '/en' : '/';
+  const langSwitchHtml = !staff && !embed
+    ? `<a id="ktn-consult-lang-switch" class="lang-switch" href="${isEn ? '/tu-van' : '/en/tu-van'}" hreflang="${isEn ? 'vi-VN' : 'en'}">${isEn ? 'Tiếng Việt' : 'English'}</a>`
+    : '';
   const bodyAttr = embed ? ' class="embed"' : '';
-  return new Response(`<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="robots" content="noindex"><title>${title} · KTN</title><style nonce="${nonce}">${styles}</style></head><body${bodyAttr}>
-  <header><div><a href="/">Học Viện Khổng Tử Nhí</a><h1>${title}</h1></div></header>
+  const headExtraHtml = !staff && typeof buildHeadExtraHtml === 'function' ? String(buildHeadExtraHtml(nonce) || '') : '';
+  const cspHeader = headExtraHtml
+    ? `default-src 'none'; script-src 'nonce-${nonce}' https://www.googletagmanager.com https://connect.facebook.net https://www.clarity.ms https://static.cloudflareinsights.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com; style-src 'nonce-${nonce}'; connect-src 'self' https://www.google-analytics.com https://region1.google-analytics.com https://www.googletagmanager.com https://www.facebook.com https://www.clarity.ms https://cloudflareinsights.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://ad.doubleclick.net https://stats.g.doubleclick.net https://www.google.com https://www.google.com.vn https://pagead2.googlesyndication.com; img-src https://img.vietqr.io https://www.google-analytics.com https://www.googletagmanager.com https://www.facebook.com https://c.clarity.ms https://www.googleadservices.com https://googleads.g.doubleclick.net https://ad.doubleclick.net https://stats.g.doubleclick.net https://www.google.com https://www.google.com.vn https://pagead2.googlesyndication.com; frame-src https://www.googletagmanager.com https://bid.g.doubleclick.net https://td.doubleclick.net; base-uri 'none'; frame-ancestors 'self'; form-action 'self'`
+    : `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; connect-src 'self'; img-src https://img.vietqr.io; base-uri 'none'; frame-ancestors 'self'; form-action 'self'`;
+  return new Response(`<!doctype html><html lang="${isEn ? 'en' : 'vi'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex"><title>${title} · KTN</title><style nonce="${nonce}">${styles}</style>${headExtraHtml ? '\n  ' + headExtraHtml : ''}</head><body${bodyAttr}>
+  <header><div class="consult-head"><div><a href="${brandHref}">${brandLabel}</a><h1>${title}</h1></div>${langSwitchHtml}</div></header>
   <main><p id="status" role="status"></p><div id="content"></div></main>
-  <script nonce="${nonce}">(function(){const __name=fn=>fn;(${browser.toString()})(${Boolean(staff)},${Boolean(full)});})();</script></body></html>`, { headers: {
+  <script nonce="${nonce}">(function(){const __name=fn=>fn;(${browser.toString()})(${Boolean(staff)},${Boolean(full)},${JSON.stringify(isEn ? 'en' : 'vi')});})();</script></body></html>`, { headers: {
     'Content-Type':'text/html; charset=utf-8', 'Cache-Control':'no-store', 'Referrer-Policy':'strict-origin-when-cross-origin',
-    'Content-Security-Policy':`default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; connect-src 'self'; img-src https://img.vietqr.io; base-uri 'none'; frame-ancestors 'self'; form-action 'self'`
+    'Content-Security-Policy': cspHeader
   } });
 }
 
@@ -1039,13 +1172,28 @@ export function consultationPublicWidgetScript() {
   if (window.__ktnPublicChatWidgetLoaded) return;
   window.__ktnPublicChatWidgetLoaded = true;
 
-  var DISALLOWED_PREFIXES = ['/custom-page/so-lien-lac', '/so-lien-lac', '/sll-', '/flashcards', '/tu-van', '/api/'];
+  var DISALLOWED_PREFIXES = ['/custom-page/so-lien-lac', '/so-lien-lac', '/sll-', '/flashcards', '/en/flashcards', '/tu-van', '/en/tu-van', '/api/'];
   function isAllowedPath(pathname) {
     var p = String(pathname || '/').toLowerCase();
     for (var i = 0; i < DISALLOWED_PREFIXES.length; i++) {
       if (p.indexOf(DISALLOWED_PREFIXES[i]) === 0) return false;
     }
     return true;
+  }
+
+  function getWidgetLang() {
+    try {
+      if (window.KTN_I18N && typeof window.KTN_I18N.getLang === 'function') {
+        return window.KTN_I18N.getLang() === 'en' ? 'en' : 'vi';
+      }
+    } catch (e) {}
+    try {
+      var p = String(window.location.pathname || '/').toLowerCase();
+      if (p === '/en' || p.indexOf('/en/') === 0) return 'en';
+      var qLang = new URLSearchParams(window.location.search || '').get('lang');
+      if (qLang && qLang.toLowerCase() === 'en') return 'en';
+    } catch (e) {}
+    return 'vi';
   }
 
   function mountWidget() {
@@ -1082,9 +1230,12 @@ export function consultationPublicWidgetScript() {
     }
 
     function buildConsultHref(embedMode) {
+      var lang = getWidgetLang();
+      var giasu = isGiaSuPath(window.location.pathname);
+      var baseConsult = (lang === 'en' && !giasu) ? '/en/tu-van' : '/tu-van';
       var qs = [];
       if (embedMode) qs.push('embed=1');
-      if (isGiaSuPath(window.location.pathname)) {
+      if (giasu) {
         qs.push('nguon=gia-su');
         try {
           var sp = new URLSearchParams(window.location.search || '');
@@ -1092,7 +1243,7 @@ export function consultationPublicWidgetScript() {
           if (cap) qs.push('cap=' + encodeURIComponent(cap));
         } catch (e) {}
       }
-      return '/tu-van' + (qs.length ? '?' + qs.join('&') : '');
+      return baseConsult + (qs.length ? '?' + qs.join('&') : '');
     }
 
     var wrap = document.createElement('div');
@@ -1100,28 +1251,23 @@ export function consultationPublicWidgetScript() {
 
     var panel = document.createElement('section');
     panel.className = 'ktn-chat-panel';
-    panel.setAttribute('aria-label', 'Tư vấn & Hỗ trợ Khổng Tử Nhí');
 
     var head = document.createElement('div');
     head.className = 'ktn-chat-head';
     var title = document.createElement('p');
     title.className = 'ktn-chat-title';
-    title.textContent = 'Khổng Tử Nhí · Tư vấn & Hỗ trợ';
 
     var actions = document.createElement('div');
     actions.className = 'ktn-chat-actions';
 
     var expand = document.createElement('a');
     expand.className = 'ktn-chat-expand';
-    expand.href = buildConsultHref(false);
     expand.target = '_blank';
     expand.rel = 'noopener noreferrer';
-    expand.textContent = 'Mở rộng ↗';
 
     var closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'ktn-chat-close';
-    closeBtn.setAttribute('aria-label', 'Đóng hộp chat');
     closeBtn.textContent = '✕';
 
     var body = document.createElement('div');
@@ -1131,10 +1277,31 @@ export function consultationPublicWidgetScript() {
     fab.type = 'button';
     fab.className = 'ktn-chat-fab';
     fab.setAttribute('aria-expanded', 'false');
-    fab.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg><span>Tư vấn & Hỗ trợ</span>';
+    fab.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg><span data-ktn-fab-text="1">Tư vấn & Hỗ trợ</span>';
 
     var isOpen = false;
     var iframeMounted = false;
+    var frameEl = null;
+
+    function applyWidgetLang() {
+      var lang = getWidgetLang();
+      var en = lang === 'en' && !isGiaSuPath(window.location.pathname);
+      panel.setAttribute('aria-label', en ? 'Little Kongzi Academy · Consultation & Support' : 'Tư vấn & Hỗ trợ Khổng Tử Nhí');
+      title.textContent = en ? 'Little Kongzi Academy · Consultation' : 'Khổng Tử Nhí · Tư vấn & Hỗ trợ';
+      expand.textContent = en ? 'Expand ↗' : 'Mở rộng ↗';
+      expand.href = buildConsultHref(false);
+      closeBtn.setAttribute('aria-label', en ? 'Close chat window' : 'Đóng hộp chat');
+      var fabSpan = fab.querySelector('[data-ktn-fab-text]');
+      if (fabSpan) fabSpan.textContent = en ? 'Consultation & Support' : 'Tư vấn & Hỗ trợ';
+      if (iframeMounted && frameEl) {
+        var desired = buildConsultHref(true);
+        if (frameEl.getAttribute('data-consult-src') !== desired) {
+          frameEl.setAttribute('data-consult-src', desired);
+          frameEl.src = desired;
+          frameEl.title = en ? 'Little Kongzi Academy · Consultation & Support' : 'Tư vấn & Hỗ trợ Khổng Tử Nhí';
+        }
+      }
+    }
 
     function setOpen(next) {
       isOpen = Boolean(next);
@@ -1143,14 +1310,18 @@ export function consultationPublicWidgetScript() {
       fab.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
       if (isOpen && !iframeMounted) {
         iframeMounted = true;
-        var frame = document.createElement('iframe');
-        frame.className = 'ktn-chat-iframe';
-        frame.src = buildConsultHref(true);
-        frame.title = 'Tư vấn & Hỗ trợ Khổng Tử Nhí';
-        frame.setAttribute('allow', 'clipboard-write');
-        body.appendChild(frame);
+        frameEl = document.createElement('iframe');
+        frameEl.className = 'ktn-chat-iframe';
+        var initialSrc = buildConsultHref(true);
+        frameEl.setAttribute('data-consult-src', initialSrc);
+        frameEl.src = initialSrc;
+        frameEl.title = getWidgetLang() === 'en' ? 'Little Kongzi Academy · Consultation & Support' : 'Tư vấn & Hỗ trợ Khổng Tử Nhí';
+        frameEl.setAttribute('allow', 'clipboard-write');
+        body.appendChild(frameEl);
       }
     }
+
+    applyWidgetLang();
 
     fab.addEventListener('click', function(){ setOpen(true); });
     closeBtn.addEventListener('click', function(){ setOpen(false); });
@@ -1175,10 +1346,14 @@ export function consultationPublicWidgetScript() {
       var allowed = isAllowedPath(curPath);
       host.style.display = allowed ? '' : 'none';
       wrap.classList.toggle('is-giasu', isGiaSuPath(curPath));
-      expand.href = buildConsultHref(false);
+      applyWidgetLang();
       if (!allowed && isOpen) setOpen(false);
     }
 
+    window.addEventListener('ktn-lang-change', applyWidgetLang);
+    window.addEventListener('storage', function(e){
+      if (!e || e.key === 'ktn_app_lang') applyWidgetLang();
+    });
     window.addEventListener('popstate', syncVisibility);
     window.addEventListener('hashchange', syncVisibility);
     window.setInterval(syncVisibility, 1000);

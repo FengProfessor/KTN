@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {
   ArrowLeft,
   Dices,
@@ -43,10 +44,12 @@ import {
 import { preloadPopupAtlases } from '../three/PopUpStandeeKit';
 import type { RealmId } from '../types/thienThu.types';
 import {
+  createBoatV11ModelRig,
   createHeartLampLandmark,
   createHouseRig,
   createVehicleRig,
 } from '../three/VehicleAndPropFactory';
+import { preloadWaterV11Assets } from '../three/WaterV11ShaderKit';
 
 export type MuseumTabId = 'radicals' | 'compounds' | 'world' | 'leaves' | 'flowers' | 'vehicles';
 export type MuseumLightMood = 'morning' | 'autumn' | 'moonlit';
@@ -191,6 +194,7 @@ export const ThienThuArtifactMuseum: React.FC<ThienThuArtifactMuseumProps> = ({
   const [lightMood, setLightMood] = useState<MuseumLightMood>('morning');
   const [autoSpin, setAutoSpin] = useState<boolean>(true);
   const [combineAnimProgress, setCombineAnimProgress] = useState<number>(0); // 0 = tắt, >0 = đang bay hợp chữ
+  const [v12ReadyTick, setV12ReadyTick] = useState<number>(0);
 
   const threeStateRef = useRef<{
     scene: THREE.Scene;
@@ -244,7 +248,7 @@ export const ThienThuArtifactMuseum: React.FC<ThienThuArtifactMuseumProps> = ({
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.96;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     const canvas = renderer.domElement;
     canvas.style.width = '100%';
@@ -265,17 +269,24 @@ export const ThienThuArtifactMuseum: React.FC<ThienThuArtifactMuseumProps> = ({
     const hemiLight = new THREE.HemisphereLight('#E8FFFC', '#1E5B55', 0.72);
     scene.add(hemiLight);
 
-    const fillLight = new THREE.DirectionalLight('#E0F2FE', 0.28);
-    fillLight.position.set(3.2, 4.0, -2.6);
+    const fillLight = new THREE.DirectionalLight('#C8E8FF', 0.32);
+    fillLight.position.set(3.4, 3.8, -2.6);
     fillLight.castShadow = false;
     scene.add(fillLight);
 
-    const sunLight = new THREE.DirectionalLight('#FFF6E0', 2.38);
-    sunLight.position.set(-4.2, 6.0, 4.4);
+    const sunLight = new THREE.DirectionalLight('#FFE4B0', 2.85);
+    sunLight.position.set(-4.8, 5.4, 4.2);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(2048, 2048);
-    sunLight.shadow.radius = 2.4;
-    sunLight.shadow.bias = -0.0003;
+    sunLight.shadow.camera.near = 1;
+    sunLight.shadow.camera.far = 18;
+    sunLight.shadow.camera.left = -2.8;
+    sunLight.shadow.camera.right = 2.8;
+    sunLight.shadow.camera.top = 2.8;
+    sunLight.shadow.camera.bottom = -2.8;
+    sunLight.shadow.radius = 2.6;
+    sunLight.shadow.bias = -0.0004;
+    sunLight.shadow.normalBias = 0.02;
     scene.add(sunLight);
 
     // Đĩa bệ trưng bày đá ngọc nhẹ dưới mẫu vật
@@ -283,15 +294,28 @@ export const ThienThuArtifactMuseum: React.FC<ThienThuArtifactMuseumProps> = ({
       new THREE.CylinderGeometry(1.75, 1.92, 0.16, 36),
       new THREE.MeshStandardMaterial({ color: '#0E4C56', roughness: 0.7 })
     );
-    plinthMesh.position.y = -0.18;
+    plinthMesh.position.y = -0.09;
     plinthMesh.receiveShadow = true;
     scene.add(plinthMesh);
 
     const stageGroup = new THREE.Group();
     scene.add(stageGroup);
 
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const roomEnv = new RoomEnvironment();
+    const envRT = pmrem.fromScene(roomEnv, 0.04);
+    scene.environment = envRT.texture;
+    scene.environmentIntensity = 0.55;
+    roomEnv.dispose();
+    pmrem.dispose();
+
     texturesRef.current = new GlyphTextureCache();
     preloadPopupAtlases(() => {
+      const s = threeStateRef.current;
+      if (s) s.renderer.render(s.scene, s.camera);
+    });
+    void preloadWaterV11Assets().then(() => {
+      setV12ReadyTick((n) => n + 1);
       const s = threeStateRef.current;
       if (s) s.renderer.render(s.scene, s.camera);
     });
@@ -374,6 +398,7 @@ export const ThienThuArtifactMuseum: React.FC<ThienThuArtifactMuseumProps> = ({
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', onResize);
       controls.dispose();
+      envRT.dispose();
       texturesRef.current?.disposeAll();
       renderer.dispose();
       if (canvas.parentNode === host) host.removeChild(canvas);
@@ -423,12 +448,12 @@ export const ThienThuArtifactMuseum: React.FC<ThienThuArtifactMuseumProps> = ({
         forMuseum: true,
         textures,
       });
-      rig.scale.setScalar(1.85);
-      rig.position.y = 0.08;
+      rig.scale.setScalar(1.25);
+      rig.position.y = 0.0;
       st.stageGroup.add(rig);
       st.animateExtra = (t) => rig.userData.animateRadical?.(t);
-      st.camera.position.set(1.9, 1.55, 2.35);
-      st.controls.target.set(0, 0.55, 0);
+      st.camera.position.set(1.65, 1.42, 2.55);
+      st.controls.target.set(0, 0.54, 0);
     } else if (activeTab === 'compounds') {
       const meta = HANZI_ARTIFACT_CATALOG[selectedCompound];
       const resultRig = createHanziArtifactRig(selectedCompound, {
@@ -478,8 +503,13 @@ export const ThienThuArtifactMuseum: React.FC<ThienThuArtifactMuseumProps> = ({
       st.controls.target.set(0, 0.35, 0);
     } else {
       // Phương Tiện, Kiến Trúc & Nhân Vật
-      if (
-        selectedVehicle === 'thanh_ngoc_thuyen' ||
+      if (selectedVehicle === 'thanh_ngoc_thuyen') {
+        const rig = createBoatV11ModelRig();
+        st.stageGroup.add(rig.root);
+        st.animateExtra = (t) => rig.animate(t, 1.8);
+        st.camera.position.set(2.8, 2.05, 3.2);
+        st.controls.target.set(0, 0.35, 0);
+      } else if (
         selectedVehicle === 'loc_xa_tieu_hung' ||
         selectedVehicle === 'bach_hac_thu_phap'
       ) {
@@ -531,7 +561,7 @@ export const ThienThuArtifactMuseum: React.FC<ThienThuArtifactMuseumProps> = ({
     }
 
     st.controls.update();
-  }, [activeTab, selectedRadical, selectedCompound, selectedWorldArtifact, selectedLeaf, selectedFlower, selectedVehicle, floraSeed, lightMood]);
+  }, [activeTab, selectedRadical, selectedCompound, selectedWorldArtifact, selectedLeaf, selectedFlower, selectedVehicle, floraSeed, lightMood, v12ReadyTick]);
 
   // Kích hoạt hoạt ảnh hợp chữ 3D (ví dụ 日 + 月 → 明)
   const triggerCombineDemo = () => {

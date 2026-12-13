@@ -18,6 +18,7 @@ import {
   Settings,
   RectangleHorizontal,
   Expand,
+  Clock,
 } from 'lucide-react';
 import { useI18n, translateCourseTitle } from '@/i18n';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -48,7 +49,8 @@ export type VideoPlayerStatus =
   | 'paused'
   | 'error'
   | 'unentitled'
-  | 'expired';
+  | 'expired'
+  | 'unavailable';
 
 interface VideoQualityOption {
   id: string;
@@ -86,6 +88,7 @@ interface HlsVideoPlayerProps {
   onCapabilityChecked?: (report: DrmCapabilityReport) => void;
   statusOverride?: VideoPlayerStatus | null;
   unentitledReason?: string | null;
+  unavailableMessage?: string | null;
   isCompleted: boolean;
   onMarkCompleted: () => void;
   onRetryStream: () => void;
@@ -121,6 +124,7 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
   onCapabilityChecked,
   statusOverride,
   unentitledReason,
+  unavailableMessage,
   isCompleted,
   onMarkCompleted,
   onRetryStream,
@@ -528,7 +532,8 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
       statusOverride === 'unentitled' ||
       statusOverride === 'expired' ||
       statusOverride === 'error' ||
-      statusOverride === 'loading'
+      statusOverride === 'loading' ||
+      statusOverride === 'unavailable'
     ) {
       cleanupHls();
       cleanupShaka();
@@ -537,7 +542,10 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
       setFallbackNotice(null);
       setQualityOptions([]);
       setSelectedQualityId('auto');
-      if (statusOverride === 'expired' && videoRef.current) {
+      if (
+        (statusOverride === 'expired' || statusOverride === 'unavailable') &&
+        videoRef.current
+      ) {
         try {
           videoRef.current.pause();
           videoRef.current.removeAttribute('src');
@@ -1069,7 +1077,8 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
   const lockedControls =
     effectiveStatus === 'unentitled' ||
     effectiveStatus === 'expired' ||
-    effectiveStatus === 'error';
+    effectiveStatus === 'error' ||
+    effectiveStatus === 'unavailable';
   const showOverlayControls =
     effectiveStatus !== 'playing' || controlsVisible || settingsOpen;
 
@@ -1280,6 +1289,37 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
               >
                 <RotateCcw className="h-4 w-4" />
                 <span>{tr('Thử lại', 'Retry')}</span>
+              </button>
+            </div>
+          )}
+
+          {/* State 2b: Video Unavailable / Coming Soon */}
+          {effectiveStatus === 'unavailable' && (
+            <div
+              data-testid="video-unavailable-state"
+              className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-gradient-to-br from-stone-950 via-stone-900 to-stone-950 p-5 text-center text-white"
+            >
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/20 text-amber-300 ring-1 ring-amber-400/40 sm:h-14 sm:w-14">
+                <Clock className="h-6 w-6 sm:h-7 sm:w-7" />
+              </div>
+              <h3 className="mt-2.5 font-display text-sm font-bold sm:text-base">
+                {tr('Video bài giảng đang cập nhật', 'Lesson video coming soon')}
+              </h3>
+              <p className="mt-1 max-w-md text-xs leading-relaxed text-stone-300">
+                {unavailableMessage ||
+                  tr(
+                    'Video của bài học này đang được cập nhật. Em vẫn có thể xem tài liệu, nghe audio và làm bài tập ở bên dưới.',
+                    'The video for this lesson is being updated. You can still access materials, audio, and homework below.'
+                  )}
+              </p>
+              <button
+                type="button"
+                data-testid="retry-unavailable-video-btn"
+                onClick={onRetryStream}
+                className="mt-3.5 inline-flex items-center gap-2 rounded-xl border border-stone-600 bg-stone-800 px-4 py-2 text-xs font-bold text-white shadow-md hover:bg-stone-700"
+              >
+                <RotateCcw className="h-4 w-4" />
+                <span>{tr('Kiểm tra lại', 'Check again')}</span>
               </button>
             </div>
           )}

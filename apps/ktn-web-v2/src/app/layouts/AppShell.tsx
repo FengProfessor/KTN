@@ -26,7 +26,7 @@ import { formatRelativeTime, resolveNotificationLink } from '@/lib/utils';
 import { KtnHomework, KtnNotification, KtnOrder } from '@/types/ktn.types';
 import { RouteErrorBoundary } from '@/components/shared/ErrorBoundary';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
-import { translateNotificationItem, useI18n } from '@/i18n';
+import { trStatic, translateNotificationItem, useI18n } from '@/i18n';
 import {
   DEFAULT_VAPID_PUBLIC_KEY,
   hasMatchingApplicationServerKey,
@@ -95,7 +95,7 @@ function isStudentPermissionRefreshNotifType(rawType?: string): boolean {
 
 function formatInAppToastTitle(rawTitle: string): string {
   const trimmed = String(rawTitle || '').trim();
-  if (!trimmed) return '🔔 Thông báo mới';
+  if (!trimmed) return trStatic('🔔 Thông báo mới', '🔔 New notification');
   return /^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(trimmed)
     ? trimmed
     : `🔔 ${trimmed}`;
@@ -470,26 +470,37 @@ export const AppShell: React.FC = () => {
     }
   }, [notificationsSummaryQuery.data, queryClient]);
 
-  const teacherHomeworksQuery = useQuery<KtnHomework[]>({
+  const teacherHomeworksQuery = useQuery<number>({
     queryKey: ['ktn-homeworks', 'teacher-badge', user?.email, isDemoMode],
     queryFn: async () => {
-      if (isDemoMode) return DEMO_HOMEWORKS;
-      return ktnApi.getHomeworks();
+      if (isDemoMode) return DEMO_HOMEWORKS.filter((h) => h.status === 'pending').length;
+      if (typeof ktnApi.getHomeworkPendingCount === 'function') {
+        return ktnApi.getHomeworkPendingCount();
+      }
+      const rows = await ktnApi.getHomeworks();
+      return Array.isArray(rows) ? rows.filter((h) => h.status === 'pending').length : 0;
     },
     enabled: !isRestoringLiveSession && effectiveRole === 'teacher' && (Boolean(user) || isDemoMode),
-    staleTime: 15000,
+    staleTime: 45_000,
     refetchIntervalInBackground: false,
   });
 
   const teacherForumSummaryQuery = useQuery<{ openCount: number }>({
-    queryKey: ['ktn-teacher-forum-summary', user?.email, isDemoMode],
+    queryKey: ['ktn-teacher-forum-summary', user?.email, effectiveRole, isDemoMode],
     queryFn: async () => {
-      if (isDemoMode) return { openCount: 1 };
-      const res = await ktnApi.getForumQuestions({ status: 'open' });
-      return { openCount: Number(res.summary?.openCount || res.questions?.length || 0) };
+      if (isDemoMode) return { openCount: effectiveRole === 'admin' ? 2 : 1 };
+      const res = await ktnApi.getForumQuestions({ status: 'open', summaryOnly: true });
+      const count =
+        effectiveRole === 'admin'
+          ? (res.summary?.unansweredCount ?? res.summary?.openCount ?? res.openCount ?? res.questions?.length ?? 0)
+          : (res.summary?.openCount ?? res.openCount ?? res.questions?.length ?? 0);
+      return { openCount: Number(count) };
     },
-    enabled: !isRestoringLiveSession && effectiveRole === 'teacher' && (Boolean(user) || isDemoMode),
-    staleTime: 15000,
+    enabled:
+      !isRestoringLiveSession &&
+      (effectiveRole === 'teacher' || effectiveRole === 'admin') &&
+      (Boolean(user) || isDemoMode),
+    staleTime: 45_000,
     refetchIntervalInBackground: false,
   });
 
@@ -520,6 +531,25 @@ export const AppShell: React.FC = () => {
       effectiveRole === 'admin' &&
       (Boolean(user) || isDemoMode),
     staleTime: 20000,
+    refetchIntervalInBackground: false,
+  });
+
+  const adminConsultationsBadgeQuery = useQuery<{ waitingCount: number }>({
+    queryKey: ['ktn-admin-consultations-alerts', user?.email, isDemoMode],
+    queryFn: async () => {
+      if (isDemoMode) return { waitingCount: 2 };
+      if (typeof ktnApi?.getConsultationAlerts !== 'function') return { waitingCount: 0 };
+      const res = await ktnApi.getConsultationAlerts();
+      const waiting = Number(res?.waitingCount || 0);
+      const unread = Number(res?.unreadCount || 0);
+      return { waitingCount: waiting > 0 ? waiting : unread };
+    },
+    enabled:
+      !isRestoringLiveSession &&
+      effectiveRole === 'admin' &&
+      (Boolean(user) || isDemoMode),
+    staleTime: 30000,
+    retry: false,
     refetchIntervalInBackground: false,
   });
 
@@ -775,6 +805,7 @@ export const AppShell: React.FC = () => {
         }
         if (pushType === 'forum_question' || pushType === 'forum_answer') {
           queryClient.invalidateQueries({ queryKey: ['ktn-teacher-forum-summary'] });
+          queryClient.invalidateQueries({ queryKey: ['ktn-admin-forum-list'] });
           queryClient.invalidateQueries({ queryKey: ['ktn-teacher-home-forum-summary'] });
           queryClient.invalidateQueries({ queryKey: ['ktn-teacher-forum-inbox'] });
           queryClient.invalidateQueries({ queryKey: ['ktn-lesson-forum'] });
@@ -873,10 +904,7 @@ export const AppShell: React.FC = () => {
     }
   }, [isIsolatedRole, notificationsList, user?.email, isDemoMode, addToast, lang, tr]);
 
-  const pendingGradingCount = useMemo(
-    () => (teacherHomeworksQuery.data || []).filter((h) => h.status === 'pending').length,
-    [teacherHomeworksQuery.data]
-  );
+  const pendingGradingCount = Number(teacherHomeworksQuery.data || 0);
 
   const openForumBadgeCount = teacherForumSummaryQuery.data?.openCount || 0;
 
@@ -887,6 +915,7 @@ export const AppShell: React.FC = () => {
   );
 
   const pendingBlogCount = adminBlogBadgeQuery.data?.pendingReview || 0;
+  const waitingConsultationsCount = adminConsultationsBadgeQuery.data?.waitingCount || 0;
 
   const navBadges = useMemo<Partial<Record<NavBadgeKey, number>>>(
     () => ({
@@ -896,8 +925,9 @@ export const AppShell: React.FC = () => {
       forum: openForumBadgeCount,
       orders: pendingOrdersCount,
       blog: pendingBlogCount,
+      consultations: waitingConsultationsCount,
     }),
-    [totalUnreadChat, unreadNotifications, pendingGradingCount, openForumBadgeCount, pendingOrdersCount, pendingBlogCount]
+    [totalUnreadChat, unreadNotifications, pendingGradingCount, openForumBadgeCount, pendingOrdersCount, pendingBlogCount, waitingConsultationsCount]
   );
 
   const markAllReadMutation = useMutation({
@@ -1053,7 +1083,7 @@ export const AppShell: React.FC = () => {
         title: tr('Khổng Tử Nhí', 'Khong Tu Nhi'),
         subtitle: tr('Đang tải...', 'Loading...'),
       }
-    : resolveHeaderTitle(location.pathname, effectiveRole, user, lang);
+    : resolveHeaderTitle(location.pathname, effectiveRole, user, lang, location.search);
   const isChatRoute =
     location.pathname === '/chat' || location.pathname.startsWith('/chat/');
   const isFlashcardsRoute =
@@ -1185,35 +1215,33 @@ export const AppShell: React.FC = () => {
                 </button>
               )}
 
-              {effectiveRole !== 'admin' && (
-                <button
-                  type="button"
-                  data-testid="header-lang-toggle"
-                  onClick={toggleLang}
-                  title={tr('Chuyển ngôn ngữ (Tiếng Việt / English)', 'Switch language (Vietnamese / English)')}
-                  aria-label={tr('Chuyển ngôn ngữ', 'Switch language')}
-                  className="inline-flex h-8 shrink-0 items-center rounded-xl border border-stone-200 bg-stone-50 p-0.5 text-[9.5px] font-extrabold shadow-2xs transition-colors hover:border-amber-300 sm:h-9 sm:text-[11px]"
+              <button
+                type="button"
+                data-testid="header-lang-toggle"
+                onClick={toggleLang}
+                title={tr('Chuyển ngôn ngữ (Tiếng Việt / English)', 'Switch language (Vietnamese / English)')}
+                aria-label={tr('Chuyển ngôn ngữ', 'Switch language')}
+                className="inline-flex h-8 shrink-0 items-center rounded-xl border border-stone-200 bg-stone-50 p-0.5 text-[9.5px] font-extrabold shadow-2xs transition-colors hover:border-amber-300 sm:h-9 sm:text-[11px]"
+              >
+                <span
+                  className={
+                    lang === 'vi'
+                      ? 'rounded-lg bg-red-800 px-1 py-0.5 text-white sm:px-1.5'
+                      : 'px-1 py-0.5 text-stone-500 sm:px-1.5'
+                  }
                 >
-                  <span
-                    className={
-                      lang === 'vi'
-                        ? 'rounded-lg bg-red-800 px-1 py-0.5 text-white sm:px-1.5'
-                        : 'px-1 py-0.5 text-stone-500 sm:px-1.5'
-                    }
-                  >
-                    VI
-                  </span>
-                  <span
-                    className={
-                      lang === 'en'
-                        ? 'rounded-lg bg-red-800 px-1 py-0.5 text-white sm:px-1.5'
-                        : 'px-1 py-0.5 text-stone-500 sm:px-1.5'
-                    }
-                  >
-                    EN
-                  </span>
-                </button>
-              )}
+                  VI
+                </span>
+                <span
+                  className={
+                    lang === 'en'
+                      ? 'rounded-lg bg-red-800 px-1 py-0.5 text-white sm:px-1.5'
+                      : 'px-1 py-0.5 text-stone-500 sm:px-1.5'
+                  }
+                >
+                  EN
+                </span>
+              </button>
 
               {/* Notification Bell & Dropdown (hidden for consultation-only advisor & writer roles, and hidden on student mobile where bottom nav has Alerts) */}
               {!isIsolatedRole && (
@@ -1522,7 +1550,7 @@ export const AppShell: React.FC = () => {
               >
                 <img
                   src="/icons/icon-192.png"
-                  alt="Khổng Tử Nhí"
+                  alt={tr('Khổng Tử Nhí', 'Little Kongzi Academy')}
                   className="h-10 w-10 shrink-0 rounded-xl border border-stone-200 object-cover"
                 />
                 <div className="min-w-0 flex-1">
@@ -1757,7 +1785,7 @@ export const AppShell: React.FC = () => {
                   <div className="flex items-center gap-2.5">
                     <img
                       src="/icons/icon-192.png"
-                      alt="Khổng Tử Nhí"
+                      alt={tr('Khổng Tử Nhí', 'Little Kongzi Academy')}
                       className="h-10 w-10 rounded-xl border border-stone-200 object-cover"
                     />
                     <div>

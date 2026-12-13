@@ -21,6 +21,11 @@ import {
   createPopUpStandeeGroup,
   getPopupRadicalEntry,
 } from './PopUpStandeeKit';
+import {
+  getHeroRadicalMeshClone,
+  HERO_RADICAL_NODE_MAP,
+  preloadWaterV11Assets,
+} from './WaterV11ShaderKit';
 
 export interface HanziArtifactMeta {
   glyph: string;
@@ -810,51 +815,27 @@ export function createHanziArtifactRig(
   let rippleOuter: THREE.Mesh | null = null;
   let sparkleRingGroup: THREE.Group | null = null;
 
-  // 1. Đài bệ hữu cơ tự nhiên theo từng cõi (trên Thủy Giới nâng thành Đài Bảo Vật tỏa hào quang mềm)
+  // 1. Đài bệ hữu cơ tự nhiên theo từng cõi (trên Thủy Giới gọn 1 vòng sóng ngọc để nhường sân khấu cho Điêu Khắc 3D & Bóng Đổ)
+  const canonicalGlyph = RADICAL_VARIANT_ALIAS[glyph] ?? glyph;
+  const hasBlenderHeroSculpt = Boolean(HERO_RADICAL_NODE_MAP[canonicalGlyph]);
+
   if (withPedestal) {
     if (realm === 'water') {
-      const haloPlane = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.95, 1.95),
-        new THREE.MeshBasicMaterial({
-          map: getRadicalGlowHaloTexture(accentHex),
-          transparent: true,
-          opacity: 0.92,
-          depthWrite: false,
-        })
-      );
-      haloPlane.rotation.x = -Math.PI / 2;
-      haloPlane.position.y = 0.012;
-      haloPlane.renderOrder = 2;
-
-      rippleInner = new THREE.Mesh(
-        new THREE.RingGeometry(0.42, 0.5, 28),
-        new THREE.MeshBasicMaterial({
-          color: '#FEF08A',
-          transparent: true,
-          opacity: 0.48,
-          side: THREE.DoubleSide,
-          depthWrite: false,
-        })
-      );
-      rippleInner.rotation.x = -Math.PI / 2;
-      rippleInner.position.y = 0.016;
-      rippleInner.renderOrder = 2;
-
       rippleOuter = new THREE.Mesh(
-        new THREE.RingGeometry(0.5, 0.58, 28),
+        new THREE.RingGeometry(0.56, 0.70, 28),
         new THREE.MeshBasicMaterial({
-          color: '#6EE7B7',
+          color: opts.isCorrupted ? '#C084FC' : '#6EE7B7',
           transparent: true,
-          opacity: 0.5,
+          opacity: 0.56,
           side: THREE.DoubleSide,
           depthWrite: false,
         })
       );
       rippleOuter.rotation.x = -Math.PI / 2;
-      rippleOuter.position.y = 0.018;
+      rippleOuter.position.y = 0.022;
       rippleOuter.renderOrder = 2;
 
-      root.add(haloPlane, rippleInner, rippleOuter);
+      root.add(rippleOuter);
     } else if (realm === 'land') {
       const pebbleCushion = new THREE.Mesh(
         createSmoothBoulderGeometry(0.44, 0.18, glyph.charCodeAt(0) * 0.17, true),
@@ -896,19 +877,21 @@ export function createHanziArtifactRig(
       );
       cloudDisc.receiveShadow = true;
       root.add(cloudDisc);
-    } else {
-      // Bảo tàng: Bệ gỗ trắc viền đồng mượt 32 cạnh
+    } else if (!hasBlenderHeroSculpt || !opts.forMuseum) {
+      // Bảo tàng (cho 52 bộ thủ không dùng GLB có sẵn bệ): Bệ gỗ trắc viền đồng mượt 32 cạnh
       const woodBase = new THREE.Mesh(
         new THREE.CylinderGeometry(0.56, 0.64, 0.16, 32),
-        getSharedStandardMaterial('art-museum-pedestal', { color: '#451A03', roughness: 0.42 })
+        getSharedStandardMaterial('art-museum-pedestal', { color: '#7C431C', roughness: 0.48 })
       );
-      woodBase.position.y = -0.04;
+      woodBase.position.y = 0.04;
+      woodBase.castShadow = true;
+      woodBase.receiveShadow = true;
       const goldTrim = new THREE.Mesh(
         new THREE.TorusGeometry(0.55, 0.024, 10, 32),
         getSharedStandardMaterial('art-brass', { color: '#D97706', roughness: 0.28, metalness: 0.6 })
       );
       goldTrim.rotation.x = Math.PI / 2;
-      goldTrim.position.y = 0.04;
+      goldTrim.position.y = 0.12;
       root.add(woodBase, goldTrim);
     }
   }
@@ -925,21 +908,78 @@ export function createHanziArtifactRig(
     transparent: true,
     side: THREE.DoubleSide,
   });
+  const woodCrestMat = new THREE.MeshBasicMaterial({
+    map: opts.textures.getWoodEngravedGlyphCrestTexture(glyph, accentHex, Boolean(opts.isCorrupted)),
+    transparent: true,
+    side: THREE.DoubleSide,
+  });
 
   if (opts.forMuseum) {
-    // Trong Bảo Tàng 3D: Với 62 bộ thủ Sách Bật Nổi 2.5D, giữ nguyên tượng + bệ chữ Hán tinh khiết từ Gemini ở chính giữa (không đè chữ gạch vàng lên mặt!)
-    const sculpture = buildHanziSculpture3D(glyph, { seamless: true, forMuseum: true });
-    const canonical = RADICAL_VARIANT_ALIAS[glyph] ?? glyph;
-    const isPopUpRadical = Boolean(getPopupRadicalEntry(canonical));
+    // Trong Bảo Tàng 3D: Dùng Điêu Khắc Tượng Hình 3D + Chữ khắc gỗ tròn trên bệ (giống hệt ảnh Gemini Bộ Thủ)
+    const isPopUpRadical = Boolean(getPopupRadicalEntry(canonicalGlyph));
 
-    if (isPopUpRadical) {
-      sculpture.scale.setScalar(1.12);
-      sculpture.position.set(0, 0.04, 0);
+    if (hasBlenderHeroSculpt) {
+      const sculptSlot = new THREE.Group();
+      sculptSlot.position.set(0, 0.02, 0);
+      sculptSlot.scale.setScalar(1.18);
+      root.add(sculptSlot);
+
+      let attached = false;
+      const attachHero = () => {
+        if (attached) return;
+        const hero = getHeroRadicalMeshClone(canonicalGlyph);
+        if (!hero) return;
+        attached = true;
+        sculptSlot.add(hero);
+      };
+      attachHero();
+      if (!attached) {
+        void preloadWaterV11Assets().then(() => {
+          attachHero();
+        });
+      }
+
+      const frontCrest = new THREE.Mesh(new THREE.CircleGeometry(0.145, 28), woodCrestMat);
+      frontCrest.position.set(0, 0.145, 0.56);
+      frontCrest.rotation.x = -0.18;
+      frontCrest.renderOrder = 6;
+      root.add(frontCrest);
+
+      root.userData.animateRadical = (t: number) => {
+        sculptSlot.position.y = 0.02 + Math.sin(t * 1.9) * 0.015;
+        sculptSlot.rotation.y = Math.sin(t * 0.9) * 0.12;
+      };
+    } else if (isPopUpRadical) {
+      const sculpture = buildHanziSculpture3D(glyph, { seamless: true, forMuseum: true });
+      sculpture.scale.setScalar(1.32);
+      sculpture.position.set(0, 0.12, 0);
+      sculpture.traverse((obj) => {
+        if (obj instanceof THREE.Mesh) {
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+        }
+      });
       root.add(sculpture);
-      root.userData.animateRadical = sculpture.userData.animateRadical;
+      const baseAnim = sculpture.userData.animateRadical as ((t: number) => void) | undefined;
+      root.userData.animateRadical = (t: number) => {
+        baseAnim?.(t);
+      };
+
+      const frontCrest = new THREE.Mesh(new THREE.CircleGeometry(0.145, 28), woodCrestMat);
+      frontCrest.position.set(0, 0.075, 0.61);
+      frontCrest.rotation.x = -0.32;
+      frontCrest.renderOrder = 6;
+      root.add(frontCrest);
     } else {
+      const sculpture = buildHanziSculpture3D(glyph, { seamless: true, forMuseum: true });
       sculpture.scale.setScalar(1.08);
-      sculpture.position.set(-0.15, 0.05, -0.04);
+      sculpture.position.set(-0.15, 0.12, -0.04);
+      sculpture.traverse((obj) => {
+        if (obj instanceof THREE.Mesh) {
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+        }
+      });
       root.add(sculpture);
       root.userData.animateRadical = sculpture.userData.animateRadical;
 
@@ -956,94 +996,209 @@ export function createHanziArtifactRig(
           }
         )
       );
-      glyph3DMesh.position.set(0.24, 0.32, 0.04);
+      glyph3DMesh.position.set(0.24, 0.38, 0.04);
       glyph3DMesh.rotation.x = -0.22;
       glyph3DMesh.castShadow = true;
       root.add(glyph3DMesh);
 
       const badgeMesh = new THREE.Mesh(new THREE.CircleGeometry(0.15, 32), badgeMat);
-      badgeMesh.position.set(0, 0.06, 0.52);
-      badgeMesh.rotation.x = -0.82;
+      badgeMesh.position.set(0, 0.08, 0.59);
+      badgeMesh.rotation.x = -0.45;
       root.add(badgeMesh);
     }
   } else {
-    // Trên bản đồ & khoang chở: Thủy Giới V10.1 dùng cỡ Hero (1.48) + Thẻ Ngọc Thư Pháp + Tinh Quang
-    const sculpture = buildHanziSculpture3D(glyph, { seamless: true, forMuseum: false });
-    const canonical = RADICAL_VARIANT_ALIAS[glyph] ?? glyph;
-    const isPopUpRadical = Boolean(getPopupRadicalEntry(canonical));
-    const isWaterHero = realm === 'water' && withPedestal && isPopUpRadical;
-    sculpture.scale.setScalar(isWaterHero ? 1.48 : isPopUpRadical ? 1.18 : 1.08);
-    sculpture.position.set(0, isWaterHero ? 0.05 : 0.03, isPopUpRadical ? -0.04 : -0.07);
-    root.add(sculpture);
+    // Trên bản đồ Thủy Giới V12: Bộ Thủ là Điêu Khắc 3D Tượng Hình Thật Blender Cycles + Đế Gỗ Sồi + Huy Hiệu Chữ Hán + Đổ Bóng!
+    const isPopUpRadical = Boolean(getPopupRadicalEntry(canonicalGlyph));
+    const useSculptedWaterHero = realm === 'water' && withPedestal && hasBlenderHeroSculpt;
 
-    if (isWaterHero) {
-      const plaqueTex = opts.textures.getRadicalHeroPlaqueTexture(
-        glyph,
-        pinyin,
-        meta?.meaningVi ?? '',
-        accentHex,
-        showPinyin,
-        opts.isCorrupted
+    if (useSculptedWaterHero) {
+      const sculptSlot = new THREE.Group();
+      sculptSlot.position.set(0, 0.14, 0);
+      sculptSlot.scale.setScalar(1.48);
+      root.add(sculptSlot);
+
+      let attached = false;
+      let fallbackNode: THREE.Object3D | null = null;
+      const attachHero = () => {
+        if (attached) return;
+        const hero = getHeroRadicalMeshClone(canonicalGlyph);
+        if (!hero) return;
+        attached = true;
+        fallbackNode?.removeFromParent();
+        fallbackNode = null;
+        sculptSlot.add(hero);
+      };
+      attachHero();
+      if (!attached) {
+        fallbackNode = buildHanziSculpture3D(glyph, { seamless: true, forMuseum: false });
+        sculptSlot.add(fallbackNode);
+        void preloadWaterV11Assets().then(() => {
+          attachHero();
+        });
+      }
+
+      // Quầng sáng ấm nhẹ dưới chân đế thay cho cột sáng mây mờ cũ (0% che khối 3D!)
+      const glowHalo = new THREE.Mesh(
+        new THREE.CircleGeometry(0.68, 24),
+        new THREE.MeshBasicMaterial({
+          map: getRadicalGlowHaloTexture(opts.isCorrupted ? '#A855F7' : accentHex),
+          transparent: true,
+          opacity: 0.56,
+          depthWrite: false,
+        })
       );
-      const plaqueMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.36, 0.64),
-        new THREE.MeshBasicMaterial({ map: plaqueTex, transparent: true, side: THREE.DoubleSide })
-      );
-      plaqueMesh.position.set(0, 0.22, 0.46);
-      plaqueMesh.rotation.x = -Math.PI / 4;
-      plaqueMesh.renderOrder = 7;
-      root.add(plaqueMesh);
+      glowHalo.rotation.x = -Math.PI / 2;
+      glowHalo.position.y = 0.025;
+      glowHalo.renderOrder = 2;
+      root.add(glowHalo);
 
-      sparkleRingGroup = new THREE.Group();
-      const motesMesh = new THREE.Mesh(getSharedSparkleMotesGeometry(), getSharedSparkleMat());
-      motesMesh.renderOrder = 6;
-      sparkleRingGroup.add(motesMesh);
-      root.add(sparkleRingGroup);
-    }
+      // Huy hiệu chữ Hán khắc gỗ tròn mặt trước đế (chữ 日, 月, 氵, 木, 目 rõ nét 100% ngoài mép đế sồi, không che tượng 3D phía trên!)
+      const crestMesh = new THREE.Mesh(new THREE.CircleGeometry(0.25, 28), woodCrestMat);
+      crestMesh.position.set(0, 0.30, 0.76);
+      crestMesh.rotation.x = -0.34;
+      crestMesh.renderOrder = 6;
+      root.add(crestMesh);
 
-    const baseAnimate = sculpture.userData.animateRadical as ((t: number) => void) | undefined;
-    root.userData.animateRadical = (t: number) => {
-      baseAnimate?.(t);
-      if (rippleOuter) {
-        const pulse = (t * 0.55) % 1;
-        rippleOuter.scale.setScalar(0.85 + pulse * 0.7);
-        const m = rippleOuter.material as THREE.MeshBasicMaterial;
-        m.opacity = (1 - pulse) * 0.55;
+      // Nhãn ngọc tối mỏng gọn không cắt chữ "..."
+      if (showPinyin) {
+        const pillTex = opts.textures.getJadeWhisperPillTexture(
+          pinyin,
+          meta?.meaningVi ?? 'Bộ thủ',
+          Boolean(opts.isCorrupted)
+        );
+        const pillMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.18, 0.26),
+          new THREE.MeshBasicMaterial({ map: pillTex, transparent: true, side: THREE.DoubleSide })
+        );
+        pillMesh.position.set(0, 0.06, 1.09);
+        pillMesh.rotation.x = -Math.PI / 4;
+        pillMesh.renderOrder = 7;
+        root.add(pillMesh);
       }
-      if (rippleInner) {
-        const m = rippleInner.material as THREE.MeshBasicMaterial;
-        m.opacity = 0.4 + Math.sin(t * 2.8) * 0.14;
-      }
-      if (sparkleRingGroup) {
-        sparkleRingGroup.rotation.y = t * 0.9;
-        sparkleRingGroup.position.y = Math.sin(t * 2.2) * 0.06;
-      }
-    };
 
-    if (!isPopUpRadical) {
-      const sealGroup = new THREE.Group();
-      const puckGeo = new THREE.CylinderGeometry(0.18, 0.2, 0.055, 32);
-      puckGeo.rotateX(Math.PI / 2);
-      const puckMat = getSharedStandardMaterial(
-        opts.isCorrupted ? 'art-seal-puck-corrupt' : 'art-seal-puck-jade',
-        {
-          color: opts.isCorrupted ? '#4C1D95' : '#FAF5E8',
-          roughness: 0.3,
-          metalness: 0.06,
+      root.userData.animateRadical = (t: number) => {
+        sculptSlot.position.y = 0.14 + Math.sin(t * 2.3) * 0.055;
+        sculptSlot.rotation.y = Math.sin(t * 1.15) * 0.24;
+        if (rippleOuter) {
+          const pulse = (t * 0.52) % 1;
+          rippleOuter.scale.setScalar(0.88 + pulse * 0.68);
+          const m = rippleOuter.material as THREE.MeshBasicMaterial;
+          m.opacity = (1 - pulse) * 0.54;
         }
-      );
-      const puckMesh = new THREE.Mesh(puckGeo, puckMat);
-      puckMesh.castShadow = true;
+      };
+    } else {
+      const sculpture = buildHanziSculpture3D(glyph, { seamless: true, forMuseum: false });
+      sculpture.scale.setScalar(isPopUpRadical ? 1.18 : 1.08);
+      sculpture.position.set(0, 0.03, isPopUpRadical ? -0.04 : -0.07);
+      sculpture.traverse((obj) => {
+        if (obj instanceof THREE.Mesh) {
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+        }
+      });
+      root.add(sculpture);
 
-      const faceMesh = new THREE.Mesh(new THREE.CircleGeometry(0.17, 32), badgeMat);
-      faceMesh.position.z = 0.029;
+      const baseAnimate = sculpture.userData.animateRadical as ((t: number) => void) | undefined;
+      root.userData.animateRadical = (t: number) => {
+        baseAnimate?.(t);
+        if (rippleOuter) {
+          const pulse = (t * 0.55) % 1;
+          rippleOuter.scale.setScalar(0.85 + pulse * 0.7);
+          const m = rippleOuter.material as THREE.MeshBasicMaterial;
+          m.opacity = (1 - pulse) * 0.55;
+        }
+      };
 
-      sealGroup.add(puckMesh, faceMesh);
-      sealGroup.position.set(0, 0.13, 0.21);
-      sealGroup.rotation.x = -0.72;
-      root.add(sealGroup);
+      if (!isPopUpRadical) {
+        const sealGroup = new THREE.Group();
+        const puckGeo = new THREE.CylinderGeometry(0.18, 0.2, 0.055, 32);
+        puckGeo.rotateX(Math.PI / 2);
+        const puckMat = getSharedStandardMaterial(
+          opts.isCorrupted ? 'art-seal-puck-corrupt' : 'art-seal-puck-jade',
+          {
+            color: opts.isCorrupted ? '#4C1D95' : '#FAF5E8',
+            roughness: 0.3,
+            metalness: 0.06,
+          }
+        );
+        const puckMesh = new THREE.Mesh(puckGeo, puckMat);
+        puckMesh.castShadow = true;
+
+        const faceMesh = new THREE.Mesh(new THREE.CircleGeometry(0.17, 32), badgeMat);
+        faceMesh.position.z = 0.029;
+
+        sealGroup.add(puckMesh, faceMesh);
+        sealGroup.position.set(0, 0.13, 0.21);
+        sealGroup.rotation.x = -0.72;
+        root.add(sealGroup);
+      }
     }
   }
 
   return root;
+}
+
+/**
+ * Đúc viên Ngọc Ấn Bộ Thủ 3D thật vát cạnh: vành vàng + núm sen gộp chung 1 mesh kim loại, thân ngọc bích & mặt chữ Hán sắc nét.
+ */
+export function buildJadeGoldSealDisc(
+  glyph: string,
+  accentHex: string,
+  textures: GlyphTextureCache,
+  isCorrupted = false,
+  radius = 0.54,
+  doubleSidedFace = true
+): THREE.Group {
+  const grp = new THREE.Group();
+  const faceTex = textures.getJadeSealFaceTexture(glyph, accentHex, isCorrupted);
+
+  const rimMat = getSharedStandardMaterial(
+    isCorrupted ? 'jade-seal-gold-corrupt' : 'jade-seal-gold-rim',
+    {
+      color: isCorrupted ? '#C084FC' : '#EAB308',
+      roughness: 0.28,
+      metalness: 0.72,
+      emissive: isCorrupted ? '#6B21A8' : '#78350F',
+      emissiveIntensity: 0.25,
+    }
+  );
+  const jadeBodyMat = getSharedStandardMaterial(
+    isCorrupted ? 'jade-seal-body-corrupt' : 'jade-seal-body-emerald',
+    {
+      color: isCorrupted ? '#312E81' : '#115E59',
+      roughness: 0.34,
+      metalness: 0.14,
+      emissive: isCorrupted ? '#4C1D95' : '#0F766E',
+      emissiveIntensity: 0.18,
+    }
+  );
+
+  // Thân ngọc 3D + vành vàng gộp núm sen (chỉ 3–4 mesh/ấn ngọc -> tối ưu FPS mobile < 150)
+  const jadeDiscGeo = new THREE.CylinderGeometry(radius * 0.94, radius * 0.94, radius * 0.24, 24);
+  jadeDiscGeo.rotateX(Math.PI / 2);
+  const jadeDisc = new THREE.Mesh(jadeDiscGeo, jadeBodyMat);
+  jadeDisc.castShadow = true;
+
+  const bezelPart = new THREE.TorusGeometry(radius * 0.96, radius * 0.085, 8, 24);
+  const knotPart = new THREE.OctahedronGeometry(radius * 0.16, 1);
+  knotPart.scale(1.0, 1.35, 0.85);
+  knotPart.translate(0, radius * 1.08, 0);
+  const goldTrim = new THREE.Mesh(mergeGeometryParts([bezelPart, knotPart]), rimMat);
+  bezelPart.dispose();
+  knotPart.dispose();
+  goldTrim.castShadow = true;
+
+  const faceMat = new THREE.MeshBasicMaterial({ map: faceTex, transparent: true });
+  const frontFace = new THREE.Mesh(new THREE.CircleGeometry(radius * 0.9, 24), faceMat);
+  frontFace.position.z = radius * 0.125;
+
+  grp.add(jadeDisc, goldTrim, frontFace);
+
+  if (doubleSidedFace) {
+    const backFace = new THREE.Mesh(new THREE.CircleGeometry(radius * 0.9, 24), faceMat);
+    backFace.rotation.y = Math.PI;
+    backFace.position.z = -radius * 0.125;
+    grp.add(backFace);
+  }
+  return grp;
 }

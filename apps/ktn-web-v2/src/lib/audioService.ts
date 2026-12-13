@@ -1,8 +1,9 @@
 /**
  * Audio Service for KTN Chinese Interactive Games, Flashcards, and Radicals
  * Provides synthesized Web Audio sound effects (0 external audio assets required)
- * and Web Speech API Chinese TTS pronunciation with fallback.
+ * and Native Mandarin human MP3 pronunciation with Web Speech API fallback.
  */
+import { resolveNativeChineseAudioUrl } from './nativeAudioResolver';
 
 export type SfxKind = 'flip' | 'ok' | 'err' | 'pop' | 'shoot' | 'hit' | 'win' | 'gameover';
 
@@ -247,10 +248,7 @@ export function playComboSfx(streak: number): void {
   }
 }
 
-/**
- * Pronounce Chinese text with Web Speech API
- */
-export function speakChinese(text: string, rate = 0.88): void {
+function speakChineseWebSpeech(text: string, rate = 0.88): void {
   if (isSoundMuted()) return;
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
 
@@ -271,6 +269,19 @@ export function speakChinese(text: string, rate = 0.88): void {
   } catch {
     // Ignore TTS speech errors
   }
+}
+
+/**
+ * Pronounce Chinese text: Native Mandarin human MP3 first, falling back to Web Speech API
+ */
+export function speakChinese(text: string, rate = 0.88): void {
+  if (isSoundMuted()) return;
+  const nativeUrl = resolveNativeChineseAudioUrl(text);
+  if (nativeUrl && typeof Audio !== 'undefined') {
+    playWordPronunciation(text, nativeUrl, rate);
+    return;
+  }
+  speakChineseWebSpeech(text, rate);
 }
 
 /**
@@ -300,22 +311,26 @@ export function playTileDragNote(stepIndex: number): void {
 }
 
 /**
- * Plays authentic Lộ 1-7 native MP3 audio first, falling back gracefully to Web Speech TTS
+ * Plays authentic Native Mandarin human MP3 audio first, falling back gracefully to Web Speech TTS
  */
 export function playWordPronunciation(hanzi: string, audioUrl?: string, rate = 0.88): void {
   if (isSoundMuted()) return;
-  if (audioUrl && typeof Audio !== 'undefined') {
+  const resolvedUrl = audioUrl || resolveNativeChineseAudioUrl(hanzi) || '';
+  if (resolvedUrl && typeof Audio !== 'undefined') {
     try {
       if (!sharedWordAudioEl) {
         sharedWordAudioEl = new Audio();
       }
       sharedWordAudioEl.pause();
-      sharedWordAudioEl.src = audioUrl;
+      sharedWordAudioEl.src = resolvedUrl;
       sharedWordAudioEl.currentTime = 0;
+      sharedWordAudioEl.onerror = () => {
+        speakChineseWebSpeech(hanzi, rate);
+      };
       const playPromise = sharedWordAudioEl.play();
       if (playPromise && typeof playPromise.catch === 'function') {
         playPromise.catch(() => {
-          speakChinese(hanzi, rate);
+          speakChineseWebSpeech(hanzi, rate);
         });
       }
       return;
@@ -323,5 +338,5 @@ export function playWordPronunciation(hanzi: string, audioUrl?: string, rate = 0
       // fall back to TTS below
     }
   }
-  speakChinese(hanzi, rate);
+  speakChineseWebSpeech(hanzi, rate);
 }

@@ -26,6 +26,7 @@ import {
 import { isSoundMuted, toggleSound } from '../services/audioService';
 import { HUB_GAME_ART } from '../assets/gameArtAssets';
 import { DIFFICULTY_LIST, getDifficultyConfig } from '../arena/difficultyEngine';
+import { getLocalizedRankTierName, getLocalizedTierName, getLocalizedTierSubtitle } from '../arena/arenaI18n';
 import { ArenaLeaderboardPanel } from './arena/ArenaLeaderboardPanel';
 import { WordCrushPvPArena } from './arena/WordCrushPvPArena';
 import { MascotCheerDuo } from './common/CheeringMascotRig';
@@ -228,7 +229,7 @@ export const GameHub: React.FC<GameHubProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
-          {arenaProfile && (
+          {arenaProfile && user?.role !== 'teacher' && user?.role !== 'admin' && (
             <button
               type="button"
               onClick={() => handleTabChange('leaderboard')}
@@ -238,7 +239,7 @@ export const GameHub: React.FC<GameHubProps> = ({
               <span className="text-base">{arenaProfile.rankTier.emoji}</span>
               <div className="leading-tight">
                 <p className="text-[11px] font-black text-red-900">
-                  {arenaProfile.rankTier.nameVi} · {tr('Hạng', 'Rank')} {arenaProfile.mmr}
+                  {getLocalizedRankTierName(arenaProfile.rankTier.id, lang, arenaProfile.rankTier.nameVi)} · {tr('Hạng', 'Rank')} {arenaProfile.mmr}
                 </p>
                 <p className="text-[10px] font-bold text-stone-600">
                   {arenaProfile.totalArenaPoints} {tr('Điểm Đấu Trường', 'Arena Pts')}
@@ -263,9 +264,46 @@ export const GameHub: React.FC<GameHubProps> = ({
         </div>
       </header>
 
+      {(user?.role === 'teacher' || user?.role === 'admin') && (
+        <div
+          data-testid="teacher-games-presentation-banner"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50/90 px-3.5 py-2 text-xs shadow-2xs"
+        >
+          <div className="flex min-w-0 items-center gap-2 text-amber-950">
+            <GraduationCap className="h-4 w-4 shrink-0 text-red-800" />
+            <span className="font-bold">
+              {tr(
+                'Chế độ trình chiếu Giáo viên · Không ghi điểm lên BXH học sinh',
+                'Teacher Classroom Mode · Scores do not affect student leaderboard'
+              )}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              data-testid="teacher-games-open-radicals-btn"
+              onClick={() => navigate('/radicals')}
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-800 hover:bg-amber-100"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-red-800" />
+              <span>{tr('60 Bộ thủ', '60 Radicals')}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="teacher-games-open-flashcards-btn"
+              onClick={() => navigate('/flashcards')}
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-800 hover:bg-amber-100"
+            >
+              <Layers className="h-3.5 w-3.5 text-red-800" />
+              <span>Flashcards</span>
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Primary Mode Switcher: 4 Core Solo Games | WordCrush Pinyin | BXH Online */}
       <nav
-        aria-label="Chế độ đấu trường"
+        aria-label={tr('Chế độ đấu trường', 'Arena modes')}
         className="grid grid-cols-3 gap-1.5 rounded-2xl border border-[#CFA355]/50 bg-[#FAF6F0] p-1 shadow-xs"
       >
         <button
@@ -488,7 +526,7 @@ export const GameHub: React.FC<GameHubProps> = ({
                   {tr('2. Độ khó & thưởng điểm', '2. Difficulty & Score Bonus')}
                 </h2>
                 <span className={`rounded-full border px-2 py-0.5 text-[10.5px] font-extrabold ${tierCfg.chipColor}`}>
-                  {tierCfg.badgeEmoji} {tierCfg.nameVi} · ×{tierCfg.multiplier} {tr('điểm', 'pts')}
+                  {tierCfg.badgeEmoji} {getLocalizedTierName(tierCfg.tier, lang, tierCfg.nameVi)} · ×{tierCfg.multiplier} {tr('điểm', 'pts')}
                 </span>
               </div>
 
@@ -514,15 +552,72 @@ export const GameHub: React.FC<GameHubProps> = ({
                         </span>
                       </div>
                       <span className="mt-1 text-[10px] leading-tight font-black text-stone-900 sm:text-[10.5px]">
-                        {d.nameVi}
+                        {getLocalizedTierName(d.tier, lang, d.nameVi)}
                       </span>
                     </button>
                   );
                 })}
               </div>
-              <p className="mt-1.5 truncate text-[11px] font-medium text-stone-600">{tierCfg.subtitleVi}</p>
+              <p className="mt-1.5 truncate text-[11px] font-medium text-stone-600">
+                {getLocalizedTierSubtitle(tierCfg.tier, lang, tierCfg.subtitleVi)}
+              </p>
             </section>
           </div>
+
+          {/* Featured 2D Side-Scrolling Story Anthology Banner (Local-only pilot unless VITE_ENABLE_THIEN_THU=true) */}
+          {isThienThuEnabled() && (
+            <section
+              data-testid="story-2d-pilot-banner"
+              className="relative overflow-hidden rounded-2xl border-2 border-[#CB3D30]/40 bg-gradient-to-r from-[#FDFBF7] via-[#FFF6E5] to-[#FDE8D7] p-3 text-[#1F2937] shadow-md sm:rounded-3xl sm:p-4"
+            >
+              <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#CB3D30] px-2.5 py-0.5 text-[10px] font-black text-white">
+                      <Sparkles className="h-3 w-3 shrink-0" />
+                      {tr('Mới · Truyện Cổ Chạy Ngang 2D', 'New · 2D Side-Scroll Stories')}
+                    </span>
+                    <span className="rounded-full bg-amber-200/80 px-2 py-0.5 text-[10px] font-extrabold text-amber-950">
+                      {tr('4 Tập · Hội Thoại Đời Thường', '4 Episodes · Real Dialogue')}
+                    </span>
+                  </div>
+                  <h2 className="mt-1.5 font-display text-sm font-black text-[#1F2937] sm:text-base">
+                    {tr(
+                      'Hành Trình Truyện Cổ & Phố Cổ 2D — 4 Tập Phiêu Lưu',
+                      '2D Storybook & Old Town Adventure — 4 Episodes'
+                    )}
+                  </h2>
+                  <p className="mt-0.5 text-[11px] leading-snug font-medium text-stone-700 sm:text-xs">
+                    {tr(
+                      'Dạo Phố Bánh Bao sáng sớm, nhảy lá sen Đầm Sen Tìm Mẹ, chia lê nhà Khổng Dung và cùng Tư Mã Quang đập chum cứu bạn!',
+                      'Stroll Dawn Baozi Street, hop lily pads with Tadpoles, share pears with Kong Rong, and rescue A Minh with Sima Guang!'
+                    )}
+                  </p>
+                </div>
+
+                <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
+                  <button
+                    type="button"
+                    data-testid="open-story2d-route-btn"
+                    onClick={() => navigate('/truyen-2d')}
+                    className="inline-flex min-h-[38px] w-full shrink-0 items-center justify-center gap-1.5 rounded-xl border border-amber-400 bg-white px-3 py-1.5 text-xs font-extrabold whitespace-nowrap text-amber-950 transition hover:bg-amber-50 active:scale-95 sm:w-auto"
+                  >
+                    <span>📖 {tr('Mở Tủ 4 Tập', 'Open 4 Episodes')}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="play-btn-story-2d"
+                    onClick={() => onSelectGame('story-2d', selectedLevelId)}
+                    className="inline-flex min-h-[38px] w-full shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#CB3D30] px-3.5 py-1.5 text-xs font-black whitespace-nowrap text-white shadow-md transition hover:bg-red-800 active:scale-95 sm:w-auto"
+                  >
+                    <Play className="h-3.5 w-3.5 fill-white" />
+                    <span>{tr('Chơi truyện 2D ngay', 'Play 2D Stories')}</span>
+                  </button>
+                </div>
+              </div>
+            </section>
+          )}
 
           {/* Featured 3D Adventure Pilot Card (Local-only pilot unless VITE_ENABLE_THIEN_THU=true) */}
           {isThienThuEnabled() && (
@@ -657,7 +752,7 @@ export const GameHub: React.FC<GameHubProps> = ({
 
                       <div className="mt-1.5 flex items-center justify-between border-t border-stone-100 pt-1.5 sm:mt-2 sm:pt-2">
                         <span className="hidden text-[11px] font-bold text-stone-500 sm:inline">
-                          {currentLevelDef.code} · {tierCfg.nameVi}
+                          {currentLevelDef.code} · {getLocalizedTierName(tierCfg.tier, lang, tierCfg.nameVi)}
                         </span>
 
                         <button

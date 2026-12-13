@@ -1060,7 +1060,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
         const linkedForumQId = String(
           existingSubmission.workbook_answers?._forumQuestionId || ''
         ).trim();
-        const isWebCourseSub = !String(classCode || '').trim();
+        const isCourseForumSub = !String(courseId || '').toUpperCase().startsWith('CLASS_');
         return (
         <div
           data-testid="homework-top-submitted-banner"
@@ -1082,10 +1082,10 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
                   )
                 : status === 'revision_requested'
                 ? tr('Giáo viên nhắc cần sửa và nộp lại', 'Teacher requested revision')
-                : isWebCourseSub
+                : isCourseForumSub
                 ? tr(
-                    `Đã gửi lên Hỏi đáp lúc ${formatChatTimestamp(existingSubmission.submitted_at)} · Chờ thầy/cô nhận chấm`,
-                    `Posted to Q&A at ${formatChatTimestamp(existingSubmission.submitted_at)} · Waiting for teacher grading`
+                    `Đã đăng lên Diễn đàn (Bài tập) lúc ${formatChatTimestamp(existingSubmission.submitted_at)} · Chờ thầy/cô chấm`,
+                    `Posted to Forum (Homework) at ${formatChatTimestamp(existingSubmission.submitted_at)} · Waiting for teacher grading`
                   )
                 : tr(
                     `Đã nộp bài lúc ${formatChatTimestamp(existingSubmission.submitted_at)} · Chờ giáo viên chấm`,
@@ -1099,14 +1099,14 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
             )}
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-            {isWebCourseSub && onOpenForumQuestion && (
+            {isCourseForumSub && onOpenForumQuestion && (
               <button
                 type="button"
                 data-testid="homework-open-forum-btn"
                 onClick={() => onOpenForumQuestion(linkedForumQId || undefined)}
                 className="inline-flex min-h-[30px] items-center rounded-lg border border-red-300 bg-white px-2.5 py-1 text-[11px] font-bold text-red-800 hover:bg-red-50"
               >
-                {tr('Xem trên Hỏi đáp →', 'View in Q&A →')}
+                {tr('Xem trên Diễn đàn →', 'View in Forum →')}
               </button>
             )}
             <button
@@ -1175,7 +1175,11 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
                 }`}
               >
                 <BookOpen className="h-3.5 w-3.5" />
-                <span>{sbtQuestionCount > 0 ? `Làm bài tập · ${sbtQuestionCount} câu` : 'Làm bài tập'}</span>
+                <span>
+                  {sbtQuestionCount > 0
+                    ? tr(`Làm bài tập · ${sbtQuestionCount} câu`, `Do workbook · ${sbtQuestionCount} Qs`)
+                    : tr('Làm bài tập', 'Do workbook')}
+                </span>
               </button>
               {hasInteractiveMock && (
                 <button
@@ -1189,7 +1193,9 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
                   }`}
                 >
                   <FileText className="h-3.5 w-3.5" />
-                  <span>Đề thi thử cuối khóa ({mockQuestionCount} câu)</span>
+                  <span>
+                    {tr(`Đề thi thử cuối khóa (${mockQuestionCount} câu)`, `Final mock exam (${mockQuestionCount} Qs)`)}
+                  </span>
                 </button>
               )}
               {hasInteractiveSgk && (
@@ -1204,7 +1210,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
                   }`}
                 >
                   <Sparkles className="h-3.5 w-3.5" />
-                  <span>Đọc giáo trình nghe theo dòng (SGK)</span>
+                  <span>{tr('Đọc giáo trình nghe theo dòng (SGK)', 'Read textbook with line-by-line audio')}</span>
                 </button>
               )}
             </div>
@@ -1217,7 +1223,12 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
                 className="mt-3 flex items-center gap-2.5 rounded-2xl border border-stone-200 bg-stone-50 p-4 text-xs font-semibold text-stone-700"
               >
                 <Loader2 className="h-4 w-4 animate-spin text-red-800" />
-                <span>Đang tải đề thi thử {mockQuestionCount} câu &amp; file nghe...</span>
+                <span>
+                  {tr(
+                    `Đang tải đề thi thử ${mockQuestionCount} câu & file nghe...`,
+                    `Loading ${mockQuestionCount}-question mock exam & audio...`
+                  )}
+                </span>
               </div>
             ) : matchedMockBundle && sbtMaterial?.url ? (
               <InteractivePdfOverlayWorkbook
@@ -1279,7 +1290,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
                 className="mt-3 flex items-center gap-2.5 rounded-2xl border border-stone-200 bg-stone-50 p-4 text-xs font-semibold text-stone-700"
               >
                 <Loader2 className="h-4 w-4 animate-spin text-red-800" />
-                <span>Đang mở giáo trình luyện nghe theo dòng...</span>
+                <span>{tr('Đang mở giáo trình luyện nghe theo dòng...', 'Opening textbook with line-by-line audio...')}</span>
               </div>
             ) : matchedSgkBundle && sgkMaterial?.url ? (
               <InteractivePdfOverlayWorkbook
@@ -1304,7 +1315,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
               className="mt-3 flex items-center gap-2.5 rounded-2xl border border-stone-200 bg-stone-50 p-4 text-xs font-semibold text-stone-700"
             >
               <Loader2 className="h-4 w-4 animate-spin text-red-800" />
-              <span>Đang tải bài tập tương tác và âm thanh từng câu...</span>
+              <span>{tr('Đang tải bài tập tương tác và âm thanh từng câu...', 'Loading interactive workbook and question audio...')}</span>
             </div>
           ) : resolvedMode === 'overlay' && pdfOverlayConfig && sbtMaterial?.url ? (
             <InteractivePdfOverlayWorkbook
@@ -1374,7 +1385,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
                     className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-red-800 px-3 py-1 text-xs font-bold text-white hover:bg-red-900"
                   >
                     <Sparkles className="h-3.5 w-3.5" />
-                    <span>Quay lại làm trực tiếp trên trang sách</span>
+                    <span>{tr('Quay lại làm trực tiếp trên trang sách', 'Back to interactive book page')}</span>
                   </button>
                 </div>
               )}
@@ -1416,7 +1427,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
                       className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-red-800 px-3 py-1 text-xs font-bold text-white hover:bg-red-900"
                     >
                       <Sparkles className="h-3.5 w-3.5" />
-                      <span>Quay lại bài tập trên trang sách</span>
+                      <span>{tr('Quay lại bài tập trên trang sách', 'Back to book page exercises')}</span>
                     </button>
                   </div>
                 )}
@@ -1467,9 +1478,9 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
                 onClick={() => {
                   const ctxPage = activeSbtCtx?.printedPage;
                   const ctxTag = activeSbtCtx?.topicTag || tr('Nghe SBT', 'Listening');
-                  const pageSuffix = ctxPage ? ` (Trang ${ctxPage})` : '';
+                  const pageSuffix = ctxPage ? tr(` (Trang ${ctxPage})`, ` (Page ${ctxPage})`) : '';
                   onAskInForum({
-                    title: `[${ctxTag}] Bài ${lessonNum}${pageSuffix}: `,
+                    title: `[${ctxTag}] ${tr('Bài', 'Lesson')} ${lessonNum}${pageSuffix}: `,
                     topicTag: ctxTag,
                   });
                 }}
@@ -1591,6 +1602,10 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
               ]
             : [];
         const primaryAtt = allSubmittedAttachments[0] || null;
+        const linkedSummaryForumQId = String(
+          existingSubmission.workbook_answers?._forumQuestionId || ''
+        ).trim();
+        const isCourseForumSummary = !String(courseId || '').toUpperCase().startsWith('CLASS_');
         return (
         <div
           data-testid="homework-submitted-summary-card"
@@ -1601,17 +1616,29 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
               <CheckCircle2 className="h-4 w-4 text-emerald-600" />
               <span>{tr('Đã nộp:', 'Submitted:')} {formatChatTimestamp(existingSubmission.submitted_at)}</span>
             </div>
-            {primaryAtt && (
-              <a
-                data-testid="homework-submitted-file-link"
-                href={primaryAtt.resolvedUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="text-xs font-bold text-red-800 underline hover:text-red-950"
-              >
-                {tr('Xem / Tải bài làm', 'View / Download')} ({primaryAtt.title})
-              </a>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {isCourseForumSummary && onOpenForumQuestion && (
+                <button
+                  type="button"
+                  data-testid="homework-summary-open-forum-btn"
+                  onClick={() => onOpenForumQuestion(linkedSummaryForumQId || undefined)}
+                  className="text-xs font-bold text-red-800 hover:underline"
+                >
+                  {tr('Xem trên Diễn đàn →', 'View in Forum →')}
+                </button>
+              )}
+              {primaryAtt && (
+                <a
+                  data-testid="homework-submitted-file-link"
+                  href={primaryAtt.resolvedUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-xs font-bold text-red-800 underline hover:text-red-950"
+                >
+                  {tr('Xem / Tải bài làm', 'View / Download')} ({primaryAtt.title})
+                </a>
+              )}
+            </div>
           </div>
 
           {allSubmittedAttachments.length > 0 && (
@@ -1649,7 +1676,8 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
                   {att.isVideo && (
                     <video
                       controls
-                      preload="metadata"
+                      playsInline
+                      preload="none"
                       src={att.resolvedUrl}
                       className="max-h-56 w-full max-w-md rounded-lg border border-stone-200 bg-black"
                     />
@@ -1750,7 +1778,8 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
                     {gradedVideo && (
                       <video
                         controls
-                        preload="metadata"
+                        playsInline
+                        preload="none"
                         data-testid="homework-feedback-video"
                         src={resolveUploadedMediaUrl(gradedVideo)}
                         className="max-h-56 w-full max-w-md rounded-lg border border-stone-200 bg-black"

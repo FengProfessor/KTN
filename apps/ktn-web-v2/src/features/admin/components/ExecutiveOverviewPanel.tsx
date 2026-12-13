@@ -111,6 +111,7 @@ function describeAuditAction(entry: KtnAdminAuditLogEntry, tr: (vi: string, en: 
     class_save: ['Lưu thông tin lớp học', 'Saved class details'],
     class_created: ['Tạo lớp học mới', 'Created new class'],
     class_updated: ['Cập nhật thông tin lớp học', 'Updated class details'],
+    class_deleted: ['Xóa lớp học', 'Deleted class'],
     class_schedule_update: ['Cập nhật lịch học lớp', 'Updated class schedule'],
     teacher_save: ['Lưu hồ sơ giáo viên', 'Saved teacher profile'],
     ops_manager_save: ['Cập nhật tài khoản Quản lý vận hành', 'Updated Ops Manager account'],

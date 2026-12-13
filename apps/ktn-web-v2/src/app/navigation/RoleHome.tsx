@@ -38,6 +38,20 @@ export const RoleHome: React.FC = () => {
   const isDemoMode = useUiStore((s) => s.isDemoMode);
   const { tr } = useI18n();
 
+  const role = user?.role;
+  const isKnownRole =
+    role === 'teacher' ||
+    role === 'admin' ||
+    role === 'advisor' ||
+    role === 'writer' ||
+    role === 'student';
+
+  useEffect(() => {
+    if (!isRestoring && !isDemoMode && user && !isKnownRole) {
+      useAuthStore.getState().clearLocalSessionOnly();
+    }
+  }, [isRestoring, isDemoMode, user, isKnownRole]);
+
   if (isRestoring && !isDemoMode) {
     return (
       <div
@@ -55,20 +69,6 @@ export const RoleHome: React.FC = () => {
   if (!user && !isDemoMode) {
     return <Navigate to="/login" replace />;
   }
-
-  const role = user?.role;
-  const isKnownRole =
-    role === 'teacher' ||
-    role === 'admin' ||
-    role === 'advisor' ||
-    role === 'writer' ||
-    role === 'student';
-
-  useEffect(() => {
-    if (!isRestoring && !isDemoMode && user && !isKnownRole) {
-      useAuthStore.getState().clearLocalSessionOnly();
-    }
-  }, [isRestoring, isDemoMode, user, isKnownRole]);
 
   switch (role) {
     case 'teacher':

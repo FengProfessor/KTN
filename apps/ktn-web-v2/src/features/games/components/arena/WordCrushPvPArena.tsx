@@ -17,9 +17,16 @@ import {
   Bomb,
   Crown,
 } from 'lucide-react';
+import { useI18n, type AppLanguage } from '@/i18n';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { playComboSfx, playSfx, playWordPronunciation } from '../../services/audioService';
 import { DIFFICULTY_LIST, getDifficultyConfig } from '../../arena/difficultyEngine';
+import {
+  formatArenaNote,
+  getLocalizedBotMeta,
+  getLocalizedRankTierName,
+  getLocalizedTierName,
+} from '../../arena/arenaI18n';
 import {
   FLASHCARD_LEVELS,
   loadSmartWordCrushFlashcards,
@@ -59,36 +66,59 @@ interface WordCrushPvPArenaProps {
   onOpenLeaderboard?: () => void;
 }
 
-const PVP_TIER_RULES: Record<DifficultyTier, { summary: string }> = {
-  1: { summary: 'Bảng 7×7 · Nối ngang/dọc · Có sẵn vần Pinyin gợi ý' },
-  2: { summary: 'Bảng 8×8 · Nối ngang/dọc · Gợi ý số chữ cái từng từ' },
-  3: { summary: 'Bảng 8×8 · Nối 8 hướng cả đường chéo' },
-  4: { summary: 'Bảng 9×9 · Đoán bóng hình · Uốn 8 hướng · Có Ô Băng Giá' },
-  5: { summary: 'Bảng 9×9 · Đoán bóng hình · Uốn 8 hướng · Ô Băng & Ô Bom' },
+const PVP_TIER_RULES: Record<DifficultyTier, { summaryVi: string; summaryEn: string }> = {
+  1: {
+    summaryVi: 'Bảng 7×7 · Nối ngang/dọc · Có sẵn vần Pinyin gợi ý',
+    summaryEn: '7×7 Grid · Horizontal/Vertical · Pinyin hints included',
+  },
+  2: {
+    summaryVi: 'Bảng 8×8 · Nối ngang/dọc · Gợi ý số chữ cái từng từ',
+    summaryEn: '8×8 Grid · Horizontal/Vertical · Word length hints shown',
+  },
+  3: {
+    summaryVi: 'Bảng 8×8 · Nối 8 hướng cả đường chéo',
+    summaryEn: '8×8 Grid · Connect in all 8 directions including diagonals',
+  },
+  4: {
+    summaryVi: 'Bảng 9×9 · Đoán bóng hình · Uốn 8 hướng · Có Ô Băng Giá',
+    summaryEn: '9×9 Grid · Silhouette clues · 8-way bending · Ice tiles',
+  },
+  5: {
+    summaryVi: 'Bảng 9×9 · Đoán bóng hình · Uốn 8 hướng · Ô Băng & Ô Bom',
+    summaryEn: '9×9 Grid · Silhouette clues · 8-way bending · Ice & Bomb tiles',
+  },
 };
 
-function formatBotDisplayName(rawName: string): string {
-  return rawName
+function formatBotDisplayName(rawName: string, lang: AppLanguage): string {
+  const cleaned = rawName
     .replace(/\s*\(AI\)\s*/gi, '')
     .replace(/Tiến Sĩ Hán/gi, 'Tiến Sĩ Minh')
     .trim();
+  if (lang !== 'en') return cleaned;
+  return cleaned
+    .replace(/^Đồng Sinh$/i, 'Little Apprentice')
+    .replace(/^Tú Tài Nhí$/i, 'Junior Scholar')
+    .replace(/^Cử Nhân$/i, 'Bright Graduate')
+    .replace(/^Tiến Sĩ Minh$/i, 'Master Minh')
+    .replace(/^Trạng Nguyên$/i, 'Grand Champion');
 }
 
-function formatOpponentEvent(rawEvent?: string | null): string {
-  if (!rawEvent) return 'Hai bạn đang cùng giải chung 1 bảng chữ Pinyin!';
-  return rawEvent
+function formatOpponentEvent(rawEvent?: string | null, lang: AppLanguage = 'vi'): string {
+  if (!rawEvent) {
+    return lang === 'en'
+      ? 'Both players are solving the same Pinyin board!'
+      : 'Hai bạn đang cùng giải chung 1 bảng chữ Pinyin!';
+  }
+  const cleaned = rawEvent
     .replace(/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\s]+/u, '')
     .replace(/\s*\(AI\)\s*/gi, '')
     .replace(/Tiến Sĩ Hán/gi, 'Tiến Sĩ Minh')
     .trim();
-}
-
-function formatPvpNoteVi(note: string): string {
-  return note
-    .replace(/\bAP\b/g, 'điểm BXH')
-    .replace(/\bMMR\b/g, 'điểm hạng')
-    .replace(/Bot AI/g, 'Bạn thi đấu máy')
-    .replace(/chịu phạt 1\.25×/g, 'trừ thêm 25% điểm');
+  if (lang !== 'en') return cleaned;
+  return formatBotDisplayName(cleaned, 'en')
+    .replace(/vừa ghép chuẩn\s*/gi, 'just matched ')
+    .replace(/đang dẫn trước/gi, 'is taking the lead')
+    .replace(/đạt chuỗi combo/gi, 'hit combo streak');
 }
 
 const PvpTierBadgeSvg: React.FC<{ tier: DifficultyTier; className?: string }> = ({
@@ -221,6 +251,7 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
   onMatchFinished,
   onOpenLeaderboard,
 }) => {
+  const { lang, tr } = useI18n();
   const user = useAuthStore((s) => s.user);
   const [selectedLevelId, setSelectedLevelId] = useState<FlashcardLevelId>(() =>
     mapLevelIdToFlashcardTrack(defaultLevelId)
@@ -272,7 +303,9 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
 
   const cfg = getDifficultyConfig(selectedTier);
   const tierBot = KTN_ARENA_BOTS[selectedTier];
-  const tierBotDisplayName = formatBotDisplayName(tierBot.name);
+  const tierBotMeta = getLocalizedBotMeta(tierBot, lang);
+  const tierBotDisplayName = tierBotMeta.name;
+  const localizedTierName = getLocalizedTierName(cfg.tier, lang, cfg.nameVi);
 
   useEffect(() => {
     myStatsRef.current = {
@@ -335,7 +368,7 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
       setCreatedRoomCode(res.roomCode);
       setCreatedRoomMatchId(res.matchId || null);
     } else {
-      setRoomError(res.message || 'Không tạo được phòng.');
+      setRoomError(res.message || tr('Không tạo được phòng.', 'Could not create room.'));
     }
   };
 
@@ -365,7 +398,7 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
   const handleJoinRoomCode = async () => {
     const clean = joinRoomInput.replace(/\D/g, '').slice(0, 4);
     if (clean.length !== 4) {
-      setRoomError('Vui lòng nhập đủ 4 chữ số mã phòng.');
+      setRoomError(tr('Vui lòng nhập đủ 4 chữ số mã phòng.', 'Please enter all 4 digits of the room code.'));
       return;
     }
     setRoomError(null);
@@ -373,7 +406,7 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
     if (res.ok && res.match) {
       beginMatch(res.match);
     } else {
-      setRoomError(res.message || 'Không vào được phòng đấu.');
+      setRoomError(res.message || tr('Không vào được phòng đấu.', 'Could not join the room.'));
     }
   };
 
@@ -517,10 +550,14 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
       if (outcome.matchedTarget.isWeakSrs) {
         recordGameWordMastery(user, outcome.matchedTarget.id);
       }
+      const targetMeaning =
+        lang === 'en'
+          ? outcome.matchedTarget.meaningEn || outcome.matchedTarget.meaning
+          : outcome.matchedTarget.meaning;
       setFlashHint({
         ok: true,
-        text: `+${outcome.pointsEarned}đ · ${outcome.matchedTarget.pinyin} (${outcome.matchedTarget.meaning})${
-          outcome.bombExploded ? ' · Nổ bom -45đ' : ''
+        text: `+${outcome.pointsEarned}${tr('đ', ' pts')} · ${outcome.matchedTarget.pinyin} (${targetMeaning})${
+          outcome.bombExploded ? tr(' · Nổ bom -45đ', ' · Bomb blast -45 pts') : ''
         }`,
       });
       triggerMood(nextCombo >= 2 ? 'combo' : 'cheer', 1000);
@@ -547,7 +584,7 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
       triggerMood('oops', 900);
       setFlashHint({
         ok: false,
-        text: 'Từ chưa khớp bảng chữ Pinyin — thử nối lại nhé!',
+        text: tr('Từ chưa khớp bảng chữ Pinyin — thử nối lại nhé!', 'No Pinyin match on the board — try connecting again!'),
       });
     }
   };
@@ -585,15 +622,22 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
           <Swords className="h-8 w-8" />
         </div>
         <h3 className="text-xl font-black text-red-950">
-          Đang tìm bạn đấu WordCrush Pinyin... ({searchElapsed}s)
+          {tr('Đang tìm bạn đấu WordCrush Pinyin...', 'Finding a WordCrush Pinyin match...')} ({searchElapsed}s)
         </h3>
         <p className="mt-1 text-sm font-medium text-stone-600">
-          Tầng {cfg.tier} — {cfg.nameVi} (Nhân {cfg.multiplier}× điểm BXH) · Chủ đề{' '}
-          <span className="font-bold">{activeTrack?.labelVi || selectedLevelId.toUpperCase()}</span>
+          {tr('Tầng', 'Tier')} {cfg.tier} — {localizedTierName} (
+          {tr(`Nhân ${cfg.multiplier}× điểm BXH`, `${cfg.multiplier}× Leaderboard Pts`)}) · {tr('Chủ đề', 'Topic')}{' '}
+          <span className="font-bold">
+            {(lang === 'en' ? activeTrack?.labelEn : activeTrack?.labelVi) || selectedLevelId.toUpperCase()}
+          </span>
         </p>
         <p className="mt-2 text-xs font-semibold text-amber-800">
-          Nếu chưa có bạn học sẵn sàng sau 6 giây, hệ thống tự mời{' '}
-          <span className="font-black">{tierBotDisplayName}</span> (Hạng {tierBot.mmr}) so tài cùng bé!
+          {tr(
+            'Nếu chưa có bạn học sẵn sàng sau 6 giây, hệ thống tự mời ',
+            'If no classmate is ready within 6 seconds, we will invite '
+          )}
+          <span className="font-black">{tierBotDisplayName}</span> ({tr('Hạng', 'Rating')} {tierBot.mmr})
+          {tr(' so tài cùng bé!', ' to play with you!')}
         </p>
 
         <div className="mt-5 flex flex-wrap justify-center gap-3">
@@ -604,14 +648,14 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
             className="inline-flex items-center gap-2 rounded-2xl bg-red-800 px-5 py-2.5 text-sm font-bold text-white shadow hover:bg-red-900"
           >
             <Bot className="h-4 w-4" />
-            Đấu ngay với {tierBotDisplayName}
+            {tr('Đấu ngay với', 'Play now vs')} {tierBotDisplayName}
           </button>
           <button
             type="button"
             onClick={handleCancelSearch}
             className="rounded-2xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-bold text-stone-700 hover:bg-stone-50"
           >
-            Hủy tìm trận
+            {tr('Hủy tìm trận', 'Cancel search')}
           </button>
         </div>
 
@@ -621,7 +665,10 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
           mood="cheer"
           compact
           variant="parchment"
-          message={`Tiểu Long & Tiểu Hùng đang tìm bạn đấu vừa sức... (${searchElapsed}s)`}
+          message={tr(
+            `Tiểu Long & Tiểu Hùng đang tìm bạn đấu vừa sức... (${searchElapsed}s)`,
+            `Little Dragon & Little Panda are finding a fair match... (${searchElapsed}s)`
+          )}
           className="mt-5 text-left"
         />
       </div>
@@ -635,7 +682,7 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
     const oppScore = oppPlayer.score;
     const totalBar = Math.max(100, myScore + oppScore);
     const myPct = Math.max(15, Math.min(85, Math.round((myScore / totalBar) * 100)));
-    const oppName = formatBotDisplayName(oppPlayer.name);
+    const oppName = formatBotDisplayName(oppPlayer.name, lang);
     const oppLatestEvent = 'latestEvent' in oppPlayer ? oppPlayer.latestEvent : undefined;
 
     return (
@@ -645,14 +692,16 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-400 font-black text-red-950">
-                BẠN
+                {tr('BẠN', 'YOU')}
               </div>
               <div>
                 <p className="text-sm font-extrabold leading-tight">
                   {myPlayer.name}{' '}
-                  <span className="text-amber-300">(Hạng {myPlayer.mmr})</span>
+                  <span className="text-amber-300">({tr('Hạng', 'Rating')} {myPlayer.mmr})</span>
                 </p>
-                <p className="font-mono text-lg font-black text-amber-200">{myScore} điểm · {myWords} từ</p>
+                <p className="font-mono text-lg font-black text-amber-200">
+                  {myScore} {tr('điểm', 'pts')} · {myWords} {tr('từ', 'words')}
+                </p>
               </div>
             </div>
 
@@ -662,17 +711,17 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
                 {remainingSec}s
               </div>
               <span className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-200/80">
-                Tầng {cfg.tier} · {cfg.nameVi} ({cfg.multiplier}×)
+                {tr('Tầng', 'Tier')} {cfg.tier} · {localizedTierName} ({cfg.multiplier}×)
               </span>
             </div>
 
             <div className="flex items-center gap-2.5 text-right">
               <div>
                 <p className="text-sm font-extrabold leading-tight">
-                  {oppName} <span className="text-sky-200">(Hạng {oppPlayer.mmr})</span>
+                  {oppName} <span className="text-sky-200">({tr('Hạng', 'Rating')} {oppPlayer.mmr})</span>
                 </p>
                 <p className="font-mono text-lg font-black text-sky-200">
-                  {oppPlayer.score} điểm · {oppPlayer.wordsCrushed} từ
+                  {oppPlayer.score} {tr('điểm', 'pts')} · {oppPlayer.wordsCrushed} {tr('từ', 'words')}
                 </p>
               </div>
               <PvpBotPortraitSvg tier={selectedTier} className="h-10 w-10 shrink-0" />
@@ -692,16 +741,16 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
               {wsConnected && (
                 <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/25 px-2 py-0.5 text-[10px] font-black text-emerald-200">
                   <Wifi className="h-3 w-3" />
-                  Kết nối trực tiếp ổn định
+                  {tr('Kết nối trực tiếp ổn định', 'Live connection stable')}
                 </span>
               )}
               {match.isGhost && (
                 <span className="rounded-full border border-indigo-400/40 bg-indigo-500/25 px-2 py-0.5 text-[10px] font-black text-indigo-200">
-                  Thử thách kỷ lục bạn học
+                  {tr('Thử thách kỷ lục bạn học', 'Classmate ghost challenge')}
                 </span>
               )}
               <span className="text-amber-100/90">
-                {formatOpponentEvent(oppLatestEvent)}
+                {formatOpponentEvent(oppLatestEvent, lang)}
               </span>
             </div>
             <button
@@ -711,7 +760,7 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
               className="inline-flex items-center gap-1 rounded-xl border border-rose-300/40 bg-rose-950/60 px-2.5 py-1 text-[11px] font-bold text-rose-200 hover:bg-rose-800"
             >
               <ShieldAlert className="h-3.5 w-3.5" />
-              Rời trận sớm (trừ thêm 25% điểm)
+              {tr('Rời trận sớm (trừ thêm 25% điểm)', 'Leave early (25% extra deduction)')}
             </button>
           </div>
         </div>
@@ -753,7 +802,7 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
       : bd
       ? bd.finalArenaPoints > 0 && bd.mmrDelta >= 0 && myScore >= oppPlayer.score
       : myScore > oppPlayer.score;
-    const oppName = formatBotDisplayName(oppPlayer.name);
+    const oppName = formatBotDisplayName(oppPlayer.name, lang);
 
     return (
       <div
@@ -769,10 +818,19 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
           variant="parchment"
           message={
             isWin
-              ? 'Xuất sắc! Tiểu Long & Tiểu Hùng chúc mừng bé chiến thắng WordCrush Pinyin!'
+              ? tr(
+                  'Xuất sắc! Tiểu Long & Tiểu Hùng chúc mừng bé chiến thắng WordCrush Pinyin!',
+                  'Awesome! Little Dragon & Little Panda congratulate you on winning WordCrush Pinyin!'
+                )
               : isDraw
-              ? 'Hai bạn ngang tài ngang sức quá — ván sau bứt phá nhé!'
-              : 'Cố lên nhé! Chỉ một chút nữa là bé vượt qua rồi!'
+              ? tr(
+                  'Hai bạn ngang tài ngang sức quá — ván sau bứt phá nhé!',
+                  'What an even match — take the lead next round!'
+                )
+              : tr(
+                  'Cố lên nhé! Chỉ một chút nữa là bé vượt qua rồi!',
+                  'Keep going! You were right on the verge of victory!'
+                )
           }
           className="mb-4"
         />
@@ -790,10 +848,15 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
             <Trophy className="h-7 w-7" />
           </div>
           <h3 className="text-2xl font-black text-stone-900">
-            {isWin ? 'Chiến Thắng Vang Dội!' : isDraw ? 'Bất Phân Thắng Bại!' : 'Chưa Vượt Qua — Cố Lên Nhé!'}
+            {isWin
+              ? tr('Chiến Thắng Vang Dội!', 'Resounding Victory!')
+              : isDraw
+              ? tr('Bất Phân Thắng Bại!', 'Close Draw!')
+              : tr('Chưa Vượt Qua — Cố Lên Nhé!', 'Almost There — Keep Going!')}
           </h3>
           <p className="mt-1 text-sm font-medium text-stone-600">
-            WordCrush Pinyin Đối Kháng · Tầng {cfg.tier} ({cfg.nameVi} {cfg.multiplier}×)
+            {tr('WordCrush Pinyin Đối Kháng', 'WordCrush Pinyin 1v1')} · {tr('Tầng', 'Tier')} {cfg.tier} (
+            {localizedTierName} {cfg.multiplier}×)
           </p>
         </div>
 
@@ -802,13 +865,15 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
           <div className="rounded-xl bg-amber-50 p-3 text-center">
             <p className="text-xs font-bold text-stone-500">{myPlayer.name}</p>
             <p className="font-mono text-2xl font-black text-red-900">{myScore}</p>
-            <p className="text-xs font-semibold text-stone-600">{myWords} từ · Combo ×{bestCombo}</p>
+            <p className="text-xs font-semibold text-stone-600">
+              {myWords} {tr('từ', 'words')} · Combo ×{bestCombo}
+            </p>
           </div>
           <div className="rounded-xl bg-sky-50 p-3 text-center">
             <p className="text-xs font-bold text-stone-500">{oppName}</p>
             <p className="font-mono text-2xl font-black text-sky-900">{oppPlayer.score}</p>
             <p className="text-xs font-semibold text-stone-600">
-              {oppPlayer.wordsCrushed} từ · {oppPlayer.accuracy}%
+              {oppPlayer.wordsCrushed} {tr('từ', 'words')} · {oppPlayer.accuracy}%
             </p>
           </div>
         </div>
@@ -818,31 +883,36 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
           <div className="mt-4 rounded-2xl border border-stone-200 bg-white/90 p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <span className="text-xs font-bold uppercase text-stone-500">Điểm Bảng Xếp Hạng</span>
+                <span className="text-xs font-bold uppercase text-stone-500">
+                  {tr('Điểm Bảng Xếp Hạng', 'Leaderboard Points')}
+                </span>
                 <p
                   data-testid="pvp-ap-delta"
                   className={`font-mono text-2xl font-black ${
                     bd.finalArenaPoints >= 0 ? 'text-emerald-600' : 'text-rose-600'
                   }`}
                 >
-                  {bd.finalArenaPoints >= 0 ? `+${bd.finalArenaPoints}` : bd.finalArenaPoints} điểm
+                  {bd.finalArenaPoints >= 0 ? `+${bd.finalArenaPoints}` : bd.finalArenaPoints}{' '}
+                  {tr('điểm', 'pts')}
                 </p>
               </div>
               <div className="text-right">
-                <span className="text-xs font-bold uppercase text-stone-500">Điểm Trình Độ Khoa Bảng</span>
+                <span className="text-xs font-bold uppercase text-stone-500">
+                  {tr('Điểm Trình Độ Khoa Bảng', 'Hall of Fame Rating')}
+                </span>
                 <p
                   data-testid="pvp-mmr-delta"
                   className={`font-mono text-2xl font-black ${
                     bd.mmrDelta >= 0 ? 'text-amber-700' : 'text-rose-600'
                   }`}
                 >
-                  {bd.mmrDelta >= 0 ? `+${bd.mmrDelta}` : bd.mmrDelta} hạng
+                  {bd.mmrDelta >= 0 ? `+${bd.mmrDelta}` : bd.mmrDelta} {tr('hạng', 'rating')}
                 </p>
               </div>
             </div>
             <ul className="mt-2.5 space-y-1 border-t border-stone-100 pt-2 text-xs text-stone-600">
               {bd.notes.map((n, i) => (
-                <li key={i}>• {formatPvpNoteVi(n)}</li>
+                <li key={i}>• {formatArenaNote(n, lang)}</li>
               ))}
             </ul>
           </div>
@@ -855,7 +925,7 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
             className="flex-1 inline-flex items-center justify-center gap-2 rounded-2xl bg-red-800 px-4 py-3 text-sm font-bold text-white shadow hover:bg-red-900"
           >
             <RotateCcw className="h-4 w-4" />
-            Tái đấu ngay
+            {tr('Tái đấu ngay', 'Rematch now')}
           </button>
           {onOpenLeaderboard && (
             <button
@@ -864,7 +934,7 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
               className="inline-flex items-center justify-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900 hover:bg-amber-100"
             >
               <Trophy className="h-4 w-4" />
-              Xem BXH
+              {tr('Xem BXH', 'View Rankings')}
             </button>
           )}
           <button
@@ -873,7 +943,7 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
             className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-stone-200 bg-white px-4 py-3 text-sm font-bold text-stone-700 hover:bg-stone-50"
           >
             <ArrowLeft className="h-4 w-4" />
-            Đổi độ khó
+            {tr('Đổi độ khó', 'Change Difficulty')}
           </button>
         </div>
       </div>
@@ -889,28 +959,42 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
           <div className="min-w-0 flex-1">
             <div className="inline-flex items-center gap-1.5 rounded-full bg-red-100 px-2.5 py-0.5 text-[11px] font-extrabold text-red-800">
               <Swords className="h-3.5 w-3.5" />
-              ĐẤU TRƯỜNG 1V1 · WORDCRUSH PINYIN
+              {tr('ĐẤU TRƯỜNG 1V1 · WORDCRUSH PINYIN', '1V1 ARENA · WORDCRUSH PINYIN')}
             </div>
             <h3 className="mt-1.5 text-xl font-black text-red-950">
-              Thách Đấu Bạn Học Hoặc Bạn Máy Thông Minh
+              {tr(
+                'Thách Đấu Bạn Học Hoặc Bạn Máy Thông Minh',
+                'Challenge a Classmate or Smart Practice Partner'
+              )}
             </h3>
             <p className="mt-0.5 text-xs font-medium text-stone-700 sm:text-sm">
-              Cả hai thi đấu trên{' '}
-              <span className="font-bold text-red-900">cùng 1 bảng chữ Pinyin 90 giây</span>. Thắng
-              nhận thêm{' '}
-              <span className="font-bold text-emerald-700">điểm BXH &amp; điểm hạng</span>, thua bị
-              trừ nhẹ. Nếu chưa có bạn học ghép phòng, hệ thống tự mời bạn máy đúng trình độ!
+              {tr('Cả hai thi đấu trên ', 'Both players compete on ')}
+              <span className="font-bold text-red-900">
+                {tr('cùng 1 bảng chữ Pinyin 90 giây', 'the same 90-second Pinyin board')}
+              </span>
+              {tr('. Thắng nhận thêm ', '. Winners earn bonus ')}
+              <span className="font-bold text-emerald-700">
+                {tr('điểm BXH & điểm hạng', 'Leaderboard Pts & Rating')}
+              </span>
+              {tr(
+                ', thua bị trừ nhẹ. Nếu chưa có bạn học ghép phòng, hệ thống tự mời bạn máy đúng trình độ!',
+                ', with a small deduction on defeat. If no classmate is waiting, we match you with a level-matched partner!'
+              )}
             </p>
           </div>
           {profile && (
             <div className="shrink-0 rounded-2xl border border-amber-300 bg-white/95 px-4 py-2.5 text-left shadow-xs sm:text-right">
-              <span className="text-[11px] font-bold text-stone-500">Danh hiệu hiện tại</span>
+              <span className="text-[11px] font-bold text-stone-500">
+                {tr('Danh hiệu hiện tại', 'Current Title')}
+              </span>
               <p className="text-base font-black text-red-900">
-                {profile.rankTier.nameVi} · Hạng {profile.mmr}
+                {getLocalizedRankTierName(profile.rankTier.id, lang, profile.rankTier.nameVi)} ·{' '}
+                {tr('Hạng', 'Rating')} {profile.mmr}
               </p>
               <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
                 <span>
-                  {profile.pvpWins} Thắng / {profile.pvpLosses} Thua · Chuỗi {profile.pvpStreak}
+                  {profile.pvpWins} {tr('Thắng', 'Wins')} / {profile.pvpLosses} {tr('Thua', 'Losses')} ·{' '}
+                  {tr('Chuỗi', 'Streak')} {profile.pvpStreak}
                 </span>
                 <Flame className="h-3.5 w-3.5 text-amber-500" />
               </p>
@@ -925,11 +1009,11 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
           <div className="space-y-3">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <h4 className="text-sm font-extrabold text-stone-900">
-                1. Chọn Chủ Đề &amp; Cấp Độ Thi Đấu
+                {tr('1. Chọn Chủ Đề & Cấp Độ Thi Đấu', '1. Choose Topic & Difficulty Tier')}
               </h4>
               <div
                 role="group"
-                aria-label="Chọn chủ đề Flashcard Lộ 1 đến Lộ 7"
+                aria-label={tr('Chọn chủ đề Flashcard Lộ 1 đến Lộ 7', 'Choose Flashcard Track Level 1 to Level 7')}
                 className="flex flex-wrap items-center gap-1"
               >
                 {FLASHCARD_LEVELS.map((l) => {
@@ -946,7 +1030,7 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
                           : 'border border-stone-200 bg-stone-50 text-stone-700 hover:bg-sky-50'
                       }`}
                     >
-                      {l.labelVi}
+                      {lang === 'en' ? l.labelEn : l.labelVi}
                     </button>
                   );
                 })}
@@ -974,8 +1058,12 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
                         ×{d.multiplier}
                       </span>
                     </div>
-                    <p className="mt-1.5 text-xs font-black text-stone-900">Tầng {d.tier}</p>
-                    <p className="text-[11px] font-bold text-red-800">{d.nameVi}</p>
+                    <p className="mt-1.5 text-xs font-black text-stone-900">
+                      {tr('Tầng', 'Tier')} {d.tier}
+                    </p>
+                    <p className="text-[11px] font-bold text-red-800">
+                      {getLocalizedTierName(d.tier, lang, d.nameVi)}
+                    </p>
                   </button>
                 );
               })}
@@ -983,17 +1071,23 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
 
             <div className="rounded-2xl border border-amber-200 bg-amber-50/75 px-3.5 py-2.5 text-xs text-stone-700">
               <span className="font-extrabold text-amber-950">
-                Luật Tầng {cfg.tier} ({cfg.nameVi}):
+                {tr(`Luật Tầng ${cfg.tier} (${localizedTierName}):`, `Tier ${cfg.tier} Rules (${localizedTierName}):`)}
               </span>{' '}
-              {PVP_TIER_RULES[cfg.tier].summary}.{' '}
+              {lang === 'en' ? PVP_TIER_RULES[cfg.tier].summaryEn : PVP_TIER_RULES[cfg.tier].summaryVi}.{' '}
               <span className="font-bold text-emerald-700">
-                Thắng dự kiến +{Math.round(45 * cfg.multiplier)} điểm BXH
+                {tr(
+                  `Thắng dự kiến +${Math.round(45 * cfg.multiplier)} điểm BXH`,
+                  `Win est. +${Math.round(45 * cfg.multiplier)} Leaderboard Pts`
+                )}
               </span>{' '}
               ·{' '}
               <span className="font-bold text-rose-700">
-                Thua -{Math.round(24 * cfg.multiplier)} điểm
+                {tr(
+                  `Thua -${Math.round(24 * cfg.multiplier)} điểm`,
+                  `Loss -${Math.round(24 * cfg.multiplier)} pts`
+                )}
               </span>{' '}
-              (giảm 25% khi bám sát ≥85%).
+              {tr('(giảm 25% khi bám sát ≥85%).', '(25% smaller drop if within ≥85% score).')}
             </div>
           </div>
 
@@ -1001,9 +1095,11 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
           <div className="space-y-2 rounded-2xl border border-[#E6D5B8] bg-[#FFFDF8] p-3">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-black uppercase tracking-wide text-[#5C3718]">
-                Ô Đặc Biệt &amp; Mẹo Ghi Điểm Cao
+                {tr('Ô Đặc Biệt & Mẹo Ghi Điểm Cao', 'Special Tiles & High-Score Tips')}
               </span>
-              <span className="text-[10px] font-bold text-amber-800">Áp dụng chung toàn bảng</span>
+              <span className="text-[10px] font-bold text-amber-800">
+                {tr('Áp dụng chung toàn bảng', 'Shared across the board')}
+              </span>
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div className="flex items-center gap-2.5 rounded-xl border border-amber-200/80 bg-amber-50/70 px-2.5 py-2">
@@ -1011,8 +1107,12 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
                   <Sparkles className="h-4 w-4" />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[11px] font-black text-stone-900">Ô Vàng Kim (+35%)</p>
-                  <p className="text-[10px] text-stone-600">Nối qua ô lấp lánh để nhân điểm từ.</p>
+                  <p className="text-[11px] font-black text-stone-900">
+                    {tr('Ô Vàng Kim (+35%)', 'Golden Tile (+35%)')}
+                  </p>
+                  <p className="text-[10px] text-stone-600">
+                    {tr('Nối qua ô lấp lánh để nhân điểm từ.', 'Connect through sparkling tiles for a score boost.')}
+                  </p>
                 </div>
               </div>
               <div className="flex items-center gap-2.5 rounded-xl border border-amber-200/80 bg-orange-50/65 px-2.5 py-2">
@@ -1020,8 +1120,12 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
                   <Zap className="h-4 w-4" />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[11px] font-black text-stone-900">Ô Tia Chớp (+55đ)</p>
-                  <p className="text-[10px] text-stone-600">Cộng ngay điểm thưởng tốc độ tức thì.</p>
+                  <p className="text-[11px] font-black text-stone-900">
+                    {tr('Ô Tia Chớp (+55đ)', 'Lightning Tile (+55 pts)')}
+                  </p>
+                  <p className="text-[10px] text-stone-600">
+                    {tr('Cộng ngay điểm thưởng tốc độ tức thì.', 'Grants an instant speed bonus.')}
+                  </p>
                 </div>
               </div>
               <div className="flex items-center gap-2.5 rounded-xl border border-sky-200/80 bg-sky-50/70 px-2.5 py-2">
@@ -1029,8 +1133,12 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
                   <Snowflake className="h-4 w-4" />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[11px] font-black text-stone-900">Ô Băng Giá (Tầng 4–5)</p>
-                  <p className="text-[10px] text-stone-600">Thử thách bảng cao cấp thêm kịch tính.</p>
+                  <p className="text-[11px] font-black text-stone-900">
+                    {tr('Ô Băng Giá (Tầng 4–5)', 'Ice Tile (Tier 4–5)')}
+                  </p>
+                  <p className="text-[10px] text-stone-600">
+                    {tr('Thử thách bảng cao cấp thêm kịch tính.', 'Adds an exciting challenge on advanced boards.')}
+                  </p>
                 </div>
               </div>
               <div className="flex items-center gap-2.5 rounded-xl border border-rose-200/80 bg-rose-50/70 px-2.5 py-2">
@@ -1038,14 +1146,23 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
                   <Bomb className="h-4 w-4" />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[11px] font-black text-stone-900">Ô Bom Hẹn Giờ (Tầng 5)</p>
-                  <p className="text-[10px] text-stone-600">Gỡ nhanh trước khi hết lượt đếm.</p>
+                  <p className="text-[11px] font-black text-stone-900">
+                    {tr('Ô Bom Hẹn Giờ (Tầng 5)', 'Timer Bomb Tile (Tier 5)')}
+                  </p>
+                  <p className="text-[10px] text-stone-600">
+                    {tr('Gỡ nhanh trước khi hết lượt đếm.', 'Defuse quickly before the countdown runs out.')}
+                  </p>
                 </div>
               </div>
             </div>
             <div className="flex items-center gap-1.5 rounded-xl bg-[#FDF4E2] px-2.5 py-1.5 text-[11px] font-bold text-[#6E441F]">
               <Crown className="h-3.5 w-3.5 shrink-0 text-amber-600" />
-              <span>Từ Chủ Đề dài (+35%) &amp; Từ Cần Ôn (+25%) giúp bứt điểm rất nhanh!</span>
+              <span>
+                {tr(
+                  'Từ Chủ Đề dài (+35%) & Từ Cần Ôn (+25%) giúp bứt điểm rất nhanh!',
+                  'Long topic words (+35%) & review words (+25%) give huge score bursts!'
+                )}
+              </span>
             </div>
           </div>
         </div>
@@ -1055,10 +1172,10 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
           <div>
             <div className="flex items-center justify-between">
               <span className="text-xs font-extrabold uppercase tracking-wide text-stone-500">
-                Bạn Thi Đấu Máy Vừa Sức
+                {tr('Bạn Thi Đấu Máy Vừa Sức', 'Level-Matched Practice Partner')}
               </span>
               <span className="rounded-full bg-stone-100 px-2 py-0.5 font-mono text-[11px] font-bold text-stone-700">
-                Hạng {tierBot.mmr}
+                {tr('Hạng', 'Rating')} {tierBot.mmr}
               </span>
             </div>
 
@@ -1066,22 +1183,24 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
               <PvpBotPortraitSvg tier={selectedTier} className="h-12 w-12 shrink-0" />
               <div className="min-w-0">
                 <p className="text-sm font-black text-stone-900">{tierBotDisplayName}</p>
-                <p className="text-xs font-bold text-red-800">{tierBot.titleVi}</p>
-                <p className="mt-0.5 text-[11px] text-stone-600">{tierBot.taglineVi}</p>
+                <p className="text-xs font-bold text-red-800">{tierBotMeta.title}</p>
+                <p className="mt-0.5 text-[11px] text-stone-600">{tierBotMeta.tagline}</p>
               </div>
             </div>
 
             <div className="mt-3 grid grid-cols-3 gap-2 text-center text-[11px]">
               <div className="rounded-xl bg-stone-50 p-2">
-                <span className="block text-stone-500">Tốc độ</span>
-                <strong className="font-mono text-stone-900">{tierBot.wordsPerMinute} từ/ph</strong>
+                <span className="block text-stone-500">{tr('Tốc độ', 'Speed')}</span>
+                <strong className="font-mono text-stone-900">
+                  {tierBot.wordsPerMinute} {tr('từ/ph', 'wpm')}
+                </strong>
               </div>
               <div className="rounded-xl bg-stone-50 p-2">
-                <span className="block text-stone-500">Chính xác</span>
+                <span className="block text-stone-500">{tr('Chính xác', 'Accuracy')}</span>
                 <strong className="font-mono text-stone-900">{Math.round(tierBot.accuracy * 100)}%</strong>
               </div>
               <div className="rounded-xl bg-stone-50 p-2">
-                <span className="block text-stone-500">Combo</span>
+                <span className="block text-stone-500">{tr('Combo', 'Combo')}</span>
                 <strong className="font-mono text-stone-900">{Math.round(tierBot.comboChance * 100)}%</strong>
               </div>
             </div>
@@ -1095,7 +1214,7 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
               className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-red-800 to-red-700 px-4 py-3 text-sm font-black text-white shadow-md hover:from-red-900 hover:to-red-800"
             >
               <Users className="h-4 w-4" />
-              Tìm Bạn Học So Tài (Tự ghép sau 6s)
+              {tr('Tìm Bạn Học So Tài (Tự ghép sau 6s)', 'Find Classmate Match (Auto-match in 6s)')}
             </button>
             <button
               type="button"
@@ -1104,7 +1223,7 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
               className="flex w-full items-center justify-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-extrabold text-amber-900 hover:bg-amber-100"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              Đấu Luyện Ngay Với {tierBotDisplayName}
+              {tr('Đấu Luyện Ngay Với', 'Practice Now With')} {tierBotDisplayName}
             </button>
 
             {/* Challenge Classmate via 4-Digit Room Code */}
@@ -1112,7 +1231,7 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-sky-950">
                   <Gamepad2 className="h-3.5 w-3.5 text-sky-700" />
-                  Thách Đấu Bạn Học Bằng Mã 4 Số
+                  {tr('Thách Đấu Bạn Học Bằng Mã 4 Số', 'Challenge a Friend via 4-Digit Code')}
                 </span>
                 <button
                   type="button"
@@ -1120,12 +1239,12 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
                   onClick={handleCreateRoomCode}
                   className="rounded-xl bg-sky-700 px-2.5 py-1 text-[11px] font-extrabold text-white hover:bg-sky-800"
                 >
-                  Tạo mã phòng
+                  {tr('Tạo mã phòng', 'Create Room Code')}
                 </button>
               </div>
               {createdRoomCode && (
                 <p className="mt-1.5 rounded-xl border border-sky-200 bg-white px-2.5 py-1 text-center font-mono text-sm font-black tracking-widest text-red-900">
-                  Mã phòng: {createdRoomCode}
+                  {tr('Mã phòng:', 'Room Code:')} {createdRoomCode}
                 </p>
               )}
               <div className="mt-2 flex gap-1.5">
@@ -1134,7 +1253,7 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
                   maxLength={4}
                   value={joinRoomInput}
                   onChange={(e) => setJoinRoomInput(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                  placeholder="Nhập mã 4 số..."
+                  placeholder={tr('Nhập mã 4 số...', 'Enter 4-digit code...')}
                   data-testid="pvp-join-room-input"
                   className="w-full rounded-xl border border-sky-200 bg-white px-2.5 py-1 font-mono text-xs font-bold text-stone-800"
                 />
@@ -1144,7 +1263,7 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
                   onClick={handleJoinRoomCode}
                   className="shrink-0 rounded-xl bg-red-800 px-3 py-1 text-xs font-extrabold text-white hover:bg-red-900"
                 >
-                  Vào phòng
+                  {tr('Vào phòng', 'Join Room')}
                 </button>
               </div>
               {roomError && (
@@ -1161,7 +1280,10 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
         mood="idle"
         compact
         variant="parchment"
-        message="Tiểu Long & Tiểu Hùng sẵn sàng cổ vũ bé so tài WordCrush Pinyin!"
+        message={tr(
+          'Tiểu Long & Tiểu Hùng sẵn sàng cổ vũ bé so tài WordCrush Pinyin!',
+          'Little Dragon & Little Panda are ready to cheer you on in WordCrush Pinyin!'
+        )}
       />
     </div>
   );

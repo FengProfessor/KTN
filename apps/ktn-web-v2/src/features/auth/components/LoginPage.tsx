@@ -1,4 +1,4 @@
-import React, { Suspense, useState } from 'react';
+import React, { Suspense, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useAuthStore, DEMO_USERS } from '@/stores/useAuthStore';
 import { useUiStore, isDemoAllowedInEnv } from '@/stores/useUiStore';
+import { useI18n } from '@/i18n';
 import { formatShortPersonName, sanitizePostLoginRedirect } from '@/lib/utils';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import type { UserRole } from '@/types/ktn.types';
@@ -28,68 +29,69 @@ const WebChatbotWidget = lazyWithRetry(() =>
   }))
 );
 
-const loginSchema = z.object({
-  email: z.string().trim().min(1, 'Vui lòng nhập email hoặc mã học viên'),
-  password: z.string().min(1, 'Vui lòng nhập mật khẩu'),
-});
+type LoginFormValues = {
+  email: string;
+  password: string;
+};
 
-type LoginFormValues = z.infer<typeof loginSchema>;
-
-const DEV_TEST_ACCOUNTS = [
-  {
-    label: 'Học sinh (Hoàng Ngân)',
-    sub: 'Lớp YCT2-04 + Khóa HSK1',
-    email: 'hoangngan@khongtunhi.com',
-    role: 'student' as const,
-    icon: UserCheck,
-    badgeColor: 'bg-emerald-100 text-emerald-900',
-  },
-  {
-    label: 'Học sinh mua khóa Web (Tạ Phong)',
-    sub: 'Chỉ mua khóa HSK 1–3, chưa vào lớp',
-    email: 'taphong2002@gmail.com',
-    role: 'student' as const,
-    icon: UserCheck,
-    badgeColor: 'bg-sky-100 text-sky-900',
-  },
-  {
-    label: 'Học sinh (Chưa mở khóa)',
-    sub: 'Kiểm thử trạng thái chưa xếp lớp',
-    email: 'taphong2002vip@gmail.com',
-    role: 'student' as const,
-    icon: Eye,
-    badgeColor: 'bg-amber-100 text-amber-900',
-  },
-  {
-    label: 'Giáo viên (Cô Mỹ Linh)',
-    sub: 'Chấm bài, giao bài & lớp phụ trách',
-    email: 'linh.lam@khongtunhi.com',
-    role: 'teacher' as const,
-    icon: GraduationCap,
-    badgeColor: 'bg-red-100 text-red-900',
-  },
-  {
-    label: 'Quản lý / Học vụ',
-    sub: 'Duyệt đơn, học viên & phân quyền',
-    email: 'quanly@khongtunhi.com',
-    role: 'admin' as const,
-    icon: ShieldCheck,
-    badgeColor: 'bg-stone-200 text-stone-900',
-  },
-  {
-    label: 'Tư vấn viên (Minh Anh)',
-    sub: 'Chỉ truy cập Hộp thư Tư vấn KTN',
-    email: 'advisor1@khongtunhi.com',
-    role: 'advisor' as const,
-    icon: Headset,
-    badgeColor: 'bg-sky-100 text-sky-900',
-  },
-];
+function getDevTestAccounts(tr: (vi: string, en: string) => string) {
+  return [
+    {
+      label: tr('Học sinh (Hoàng Ngân)', 'Student (Hoang Ngan)'),
+      sub: tr('Lớp YCT2-04 + Khóa HSK1', 'Class YCT2-04 + HSK1 Course'),
+      email: 'hoangngan@khongtunhi.com',
+      role: 'student' as const,
+      icon: UserCheck,
+      badgeColor: 'bg-emerald-100 text-emerald-900',
+    },
+    {
+      label: tr('Học sinh mua khóa Web (Tạ Phong)', 'Web Course Student (Ta Phong)'),
+      sub: tr('Chỉ mua khóa HSK 1–3, chưa vào lớp', 'HSK 1–3 online courses only'),
+      email: 'taphong2002@gmail.com',
+      role: 'student' as const,
+      icon: UserCheck,
+      badgeColor: 'bg-sky-100 text-sky-900',
+    },
+    {
+      label: tr('Học sinh (Chưa mở khóa)', 'Student (Unassigned)'),
+      sub: tr('Kiểm thử trạng thái chưa xếp lớp', 'Test unassigned account state'),
+      email: 'taphong2002vip@gmail.com',
+      role: 'student' as const,
+      icon: Eye,
+      badgeColor: 'bg-amber-100 text-amber-900',
+    },
+    {
+      label: tr('Giáo viên (Cô Mỹ Linh)', 'Teacher (Ms. My Linh)'),
+      sub: tr('Chấm bài, giao bài & lớp phụ trách', 'Grading, homework & classes'),
+      email: 'linh.lam@khongtunhi.com',
+      role: 'teacher' as const,
+      icon: GraduationCap,
+      badgeColor: 'bg-red-100 text-red-900',
+    },
+    {
+      label: tr('Quản lý / Học vụ', 'Admin / Academic Manager'),
+      sub: tr('Duyệt đơn, học viên & phân quyền', 'Orders, students & permissions'),
+      email: 'quanly@khongtunhi.com',
+      role: 'admin' as const,
+      icon: ShieldCheck,
+      badgeColor: 'bg-stone-200 text-stone-900',
+    },
+    {
+      label: tr('Tư vấn viên (Minh Anh)', 'Advisor (Minh Anh)'),
+      sub: tr('Chỉ truy cập Hộp thư Tư vấn KTN', 'Consultation Inbox access only'),
+      email: 'advisor1@khongtunhi.com',
+      role: 'advisor' as const,
+      icon: Headset,
+      badgeColor: 'bg-sky-100 text-sky-900',
+    },
+  ];
+}
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
+  const { lang, toggleLang, tr } = useI18n();
   const user = useAuthStore((s) => s.user);
   const isRestoring = useAuthStore((s) => s.isRestoring);
   const login = useAuthStore((s) => s.login);
@@ -102,6 +104,22 @@ export const LoginPage: React.FC = () => {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+
+  const loginSchema = useMemo(
+    () =>
+      z.object({
+        email: z
+          .string()
+          .trim()
+          .min(1, tr('Vui lòng nhập email hoặc mã học viên', 'Please enter your email or student ID')),
+        password: z
+          .string()
+          .min(1, tr('Vui lòng nhập mật khẩu', 'Please enter your password')),
+      }),
+    [tr]
+  );
+
+  const devTestAccounts = useMemo(() => getDevTestAccounts(tr), [tr]);
 
   const consumeRedirectTarget = React.useCallback(
     (
@@ -159,8 +177,9 @@ export const LoginPage: React.FC = () => {
       setDemoMode(false);
       const loggedInUser = await login(values.email.trim(), values.password);
       syncModeUser(false);
+      const shortName = formatShortPersonName(loggedInUser.name) || loggedInUser.name;
       addToast({
-        title: `Chào ${formatShortPersonName(loggedInUser.name) || loggedInUser.name}!`,
+        title: tr(`Chào ${shortName}!`, `Welcome, ${shortName}!`),
         variant: 'success',
       });
       navigate(consumeRedirectTarget(loggedInUser), { replace: true });
@@ -171,7 +190,7 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const handleQuickLogin = async (acc: (typeof DEV_TEST_ACCOUNTS)[number]) => {
+  const handleQuickLogin = async (acc: (typeof devTestAccounts)[number]) => {
     setValue('email', acc.email);
     setValue('password', devHarnessToken);
     await onSubmit({ email: acc.email, password: devHarnessToken });
@@ -193,18 +212,48 @@ export const LoginPage: React.FC = () => {
       <div className="mx-auto w-full max-w-md overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-md lg:max-w-4xl lg:grid lg:grid-cols-12">
         {/* Compact Brand Header on Mobile / Left Column on Desktop */}
         <div className="flex flex-col justify-between bg-gradient-to-br from-red-900 to-red-800 px-4 py-3.5 text-white sm:p-6 lg:col-span-5">
-          <div className="flex items-center gap-2.5 lg:flex-col lg:items-start">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-400 font-display text-xs font-extrabold text-stone-950">
-              KTN
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2.5 lg:flex-col lg:items-start">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-400 font-display text-xs font-extrabold text-stone-950">
+                KTN
+              </div>
+              <div className="min-w-0">
+                <h1 className="font-display text-base font-extrabold leading-tight sm:text-xl">
+                  {tr('Học Viện Khổng Tử Nhí', 'Little Kongzi Academy')}
+                </h1>
+                <p className="text-[11px] text-red-100 sm:mt-1 sm:text-xs">
+                  {tr('Học tập, Lớp học & Sổ liên lạc', 'Study Hub, Classes & Student Portal')}
+                </p>
+              </div>
             </div>
-            <div>
-              <h1 className="font-display text-base font-extrabold leading-tight sm:text-xl">
-                Học Viện Khổng Tử Nhí
-              </h1>
-              <p className="text-[11px] text-red-100 sm:mt-1 sm:text-xs">
-                Học tập, Lớp học & Sổ liên lạc
-              </p>
-            </div>
+
+            <button
+              type="button"
+              data-testid="login-lang-toggle"
+              onClick={toggleLang}
+              title={tr('Chuyển ngôn ngữ (Tiếng Việt / English)', 'Switch language (Vietnamese / English)')}
+              aria-label={tr('Chuyển ngôn ngữ', 'Switch language')}
+              className="inline-flex h-8 shrink-0 items-center rounded-xl border border-stone-200 bg-stone-50 p-0.5 text-[9.5px] font-extrabold shadow-2xs transition-colors hover:border-amber-300 sm:h-9 sm:text-[11px]"
+            >
+              <span
+                className={
+                  lang === 'vi'
+                    ? 'rounded-lg bg-red-800 px-1 py-0.5 text-white sm:px-1.5'
+                    : 'px-1 py-0.5 text-stone-500 sm:px-1.5'
+                }
+              >
+                VI
+              </span>
+              <span
+                className={
+                  lang === 'en'
+                    ? 'rounded-lg bg-red-800 px-1 py-0.5 text-white sm:px-1.5'
+                    : 'px-1 py-0.5 text-stone-500 sm:px-1.5'
+                }
+              >
+                EN
+              </span>
+            </button>
           </div>
 
           {showDevTools && (
@@ -216,7 +265,7 @@ export const LoginPage: React.FC = () => {
                 className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-amber-400 px-3 py-2 text-xs font-extrabold text-stone-950 shadow-2xs hover:bg-amber-300"
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>Xem giao diện Demo</span>
+                <span>{tr('Xem giao diện Demo', 'Explore Demo Mode')}</span>
               </button>
             </div>
           )}
@@ -225,7 +274,7 @@ export const LoginPage: React.FC = () => {
         {/* Login Form Column */}
         <div className="p-4 sm:p-6 lg:col-span-7">
           <h2 className="font-display text-base font-bold text-stone-900 sm:text-lg">
-            Đăng nhập
+            {tr('Đăng nhập', 'Sign in')}
           </h2>
 
           {authError && (
@@ -245,7 +294,7 @@ export const LoginPage: React.FC = () => {
                 htmlFor="login-email"
                 className="block text-xs font-bold text-stone-800"
               >
-                Email hoặc Mã học viên
+                {tr('Email hoặc Mã học viên', 'Email or Student ID')}
               </label>
               <input
                 id="login-email"
@@ -255,7 +304,7 @@ export const LoginPage: React.FC = () => {
                 spellCheck={false}
                 autoComplete="username"
                 data-testid="login-email-input"
-                placeholder="nhap-email@khongtunhi.com"
+                placeholder={tr('nhap-email@khongtunhi.com', 'email@khongtunhi.com')}
                 {...register('email', {
                   onChange: () => {
                     if (useAuthStore.getState().error) {
@@ -277,7 +326,7 @@ export const LoginPage: React.FC = () => {
                 htmlFor="login-password"
                 className="block text-xs font-bold text-stone-800"
               >
-                Mật khẩu
+                {tr('Mật khẩu', 'Password')}
               </label>
               <div className="relative mt-1">
                 <input
@@ -298,7 +347,11 @@ export const LoginPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  aria-label={
+                    showPassword
+                      ? tr('Ẩn mật khẩu', 'Hide password')
+                      : tr('Hiện mật khẩu', 'Show password')
+                  }
                   data-testid="toggle-password-visibility-btn"
                   className="absolute inset-y-0 right-0 flex items-center pr-3 text-stone-400 hover:text-stone-700"
                 >
@@ -327,7 +380,7 @@ export const LoginPage: React.FC = () => {
               ) : (
                 <LogIn className="h-4 w-4" />
               )}
-              <span>Đăng nhập</span>
+              <span>{tr('Đăng nhập', 'Sign in')}</span>
             </button>
           </form>
 
@@ -337,10 +390,10 @@ export const LoginPage: React.FC = () => {
               className="mt-4 border-t border-stone-200 pt-3"
             >
               <p className="text-[11px] font-bold text-stone-500">
-                Chọn nhanh vai trò kiểm thử (Dev/QA):
+                {tr('Chọn nhanh vai trò kiểm thử (Dev/QA):', 'Quick test sign-in:')}
               </p>
               <div className="mt-2 grid grid-cols-2 gap-1.5">
-                {DEV_TEST_ACCOUNTS.map((acc) => {
+                {devTestAccounts.map((acc) => {
                   const Icon = acc.icon;
                   return (
                     <button

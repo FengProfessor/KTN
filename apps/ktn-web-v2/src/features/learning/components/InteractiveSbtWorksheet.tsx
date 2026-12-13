@@ -25,6 +25,7 @@ import type {
   SbtSection,
 } from '../data/hskInteractiveWorksheets';
 import type { InlineSbtAudioTrack } from './InlineSbtWorkbookViewer';
+import { useI18n } from '@/i18n';
 
 interface InteractiveSbtWorksheetProps {
   worksheet: SbtInteractiveWorksheet;
@@ -72,6 +73,7 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
   onAskInForum,
   onSubmitWorksheetResult,
 }) => {
+  const { tr } = useI18n();
   const draftKey = getDraftKey(worksheet.courseId, worksheet.lessonNum);
 
   const [answers, setAnswers] = useState<Record<string, string>>(() => {
@@ -200,7 +202,7 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
         setIsPlaying(true);
       } catch {
         setIsPlaying(false);
-        setAudioError('Chưa phát được tệp nghe.');
+        setAudioError(tr('Chưa phát được tệp nghe.', 'Unable to play audio track.'));
       }
     } else {
       el.pause();
@@ -278,21 +280,29 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
   const handleSubmitToTeacher = async () => {
     const wrongList = autoGradedQuestions
       .filter((q) => !isAnswerCorrect(q, answers[q.id]))
-      .map((q) => `Câu ${q.num}`)
+      .map((q) => `${tr('Câu', 'Q')} ${q.num}`)
       .slice(0, 12);
     const pct = autoTotalCount > 0 ? Math.round((correctCount / autoTotalCount) * 100) : 0;
     const scoreLine =
       autoTotalCount > 0
-        ? `Đã hoàn thành: ${answeredCount}/${totalCount} câu · Tự chấm: ${correctCount}/${autoTotalCount} câu (${pct}%)${
-            openTotalCount > 0 ? ` · Tự luận: ${openAnsweredCount}/${openTotalCount} câu` : ''
-          }.`
-        : `Đã hoàn thành: ${answeredCount}/${totalCount} câu tự luận (GV chấm).`;
+        ? tr(
+            `Đã hoàn thành: ${answeredCount}/${totalCount} câu · Tự chấm: ${correctCount}/${autoTotalCount} câu (${pct}%)${
+              openTotalCount > 0 ? ` · Tự luận: ${openAnsweredCount}/${openTotalCount} câu` : ''
+            }.`,
+            `Completed: ${answeredCount}/${totalCount} · Auto-graded: ${correctCount}/${autoTotalCount} (${pct}%)${
+              openTotalCount > 0 ? ` · Open-ended: ${openAnsweredCount}/${openTotalCount}` : ''
+            }.`
+          )
+        : tr(
+            `Đã hoàn thành: ${answeredCount}/${totalCount} câu tự luận (GV chấm).`,
+            `Completed: ${answeredCount}/${totalCount} open-ended items (Teacher review).`
+          );
     const summaryLines = [
-      `[Bài tập tương tác ${worksheet.titleVi}]`,
+      tr(`[Bài tập tương tác ${worksheet.titleVi}]`, `[Interactive Worksheet · ${worksheet.titleVi}]`),
       scoreLine,
       wrongList.length > 0
-        ? `Câu cần chú ý / xem lại: ${wrongList.join(', ')}.`
-        : 'Đạt trọn vẹn tất cả câu tự chấm!',
+        ? tr(`Câu cần chú ý / xem lại: ${wrongList.join(', ')}.`, `Items to review: ${wrongList.join(', ')}.`)
+        : tr('Đạt trọn vẹn tất cả câu tự chấm!', 'All auto-graded items correct!'),
     ];
     await onSubmitWorksheetResult(summaryLines.join('\n'));
   };
@@ -311,7 +321,11 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
               const Icon =
                 skill === 'listening' ? Headphones : skill === 'writing' ? PenLine : BookOpen;
               const label =
-                skill === 'listening' ? 'Nghe' : skill === 'writing' ? 'Viết' : 'Đọc';
+                skill === 'listening'
+                  ? tr('Nghe', 'Listening')
+                  : skill === 'writing'
+                  ? tr('Viết', 'Writing')
+                  : tr('Đọc', 'Reading');
               return (
                 <button
                   key={skill}
@@ -328,7 +342,7 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
 
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="rounded-lg bg-stone-100 px-2 py-1 text-[11px] font-bold tabular-nums text-stone-700">
-              {answeredCount}/{totalCount} câu
+              {answeredCount}/{totalCount} {tr('câu', 'items')}
             </span>
             {isChecked && autoTotalCount > 0 && (
               <span
@@ -339,8 +353,10 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
                     : 'bg-amber-100 text-amber-950'
                 }`}
               >
-                Đúng {correctCount}/{autoTotalCount}
-                {openTotalCount > 0 ? ` · ${openAnsweredCount}/${openTotalCount} tự luận` : ''}
+                {tr(`Đúng ${correctCount}/${autoTotalCount}`, `Score ${correctCount}/${autoTotalCount}`)}
+                {openTotalCount > 0
+                  ? tr(` · ${openAnsweredCount}/${openTotalCount} tự luận`, ` · ${openAnsweredCount}/${openTotalCount} open`)
+                  : ''}
               </span>
             )}
             <button
@@ -355,7 +371,7 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
               }`}
             >
               {showVietsub ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
-              <span>Bản dịch</span>
+              <span>{tr('Bản dịch', 'Translations')}</span>
             </button>
             {onSwitchToPdfMode && (
               <button
@@ -365,7 +381,7 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
                 className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-stone-700 hover:bg-stone-100"
               >
                 <FileText className="h-3 w-3 text-red-800" />
-                <span>Sách in gốc</span>
+                <span>{tr('Sách in gốc', 'Original Book')}</span>
               </button>
             )}
           </div>
@@ -384,7 +400,7 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
                   data-testid="interactive-audio-play-btn"
                   onClick={handleTogglePlay}
                   disabled={!activeTrack?.url}
-                  aria-label={isPlaying ? 'Tạm dừng' : 'Phát bài nghe'}
+                  aria-label={isPlaying ? tr('Tạm dừng', 'Pause') : tr('Phát bài nghe', 'Play audio')}
                   className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-800 text-white shadow-xs transition-colors hover:bg-red-900 disabled:opacity-50"
                 >
                   {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="ml-0.5 h-4 w-4" />}
@@ -421,7 +437,10 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
                 <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-stone-800">
                   <span className="truncate">
                     {activeQuestionAudio
-                      ? `Đang phát Câu ${activeQuestionAudio.qNum} (${formatClock(activeQuestionAudio.startSec)}–${formatClock(activeQuestionAudio.endSec)})`
+                      ? tr(
+                          `Đang phát Câu ${activeQuestionAudio.qNum} (${formatClock(activeQuestionAudio.startSec)}–${formatClock(activeQuestionAudio.endSec)})`,
+                          `Playing Q${activeQuestionAudio.qNum} (${formatClock(activeQuestionAudio.startSec)}–${formatClock(activeQuestionAudio.endSec)})`
+                        )
                       : activeTrack?.name}
                   </span>
                   <span className="shrink-0 tabular-nums text-stone-600">
@@ -439,7 +458,7 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
                     if (audioRef.current) audioRef.current.currentTime = v;
                     setCurrentTime(v);
                   }}
-                  aria-label="Thanh tua âm thanh"
+                  aria-label={tr('Thanh tua âm thanh', 'Audio seek bar')}
                   className="mt-1 h-1.5 w-full cursor-pointer accent-red-800"
                 />
               </div>
@@ -523,21 +542,21 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
 
                 {section.guideVi?.trim() && (
                   <div className="mt-2 rounded-xl border border-amber-200 bg-amber-50/75 px-3 py-2 text-xs leading-relaxed text-amber-950">
-                    <span className="font-bold">Hướng dẫn làm bài: </span>
+                    <span className="font-bold">{tr('Hướng dẫn làm bài:', 'Instructions:')} </span>
                     <span>{section.guideVi}</span>
                   </div>
                 )}
 
                 {section.example && (
                   <div className="mt-2 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs text-stone-700">
-                    <span className="font-bold text-stone-900">Ví dụ (例如): </span>
+                    <span className="font-bold text-stone-900">{tr('Ví dụ (例如):', 'Example (例如):')} </span>
                     <span className="font-medium text-stone-900">{section.example.promptZh}</span>
                     {section.example.promptPinyin && (
                       <span className="ml-1.5 text-stone-500">({section.example.promptPinyin})</span>
                     )}
                     {showVietsub && section.example.promptVi && (
                       <span className="block text-[11.5px] text-red-900">
-                        Dịch nghĩa: {section.example.promptVi}
+                        {tr('Dịch nghĩa:', 'Meaning:')} {section.example.promptVi}
                       </span>
                     )}
                     <span className="mt-0.5 block font-semibold text-emerald-800">
@@ -570,16 +589,16 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
                           {opt.imageUrl ? (
                             <img
                               src={opt.imageUrl}
-                              alt={`Hình ${opt.key}: ${opt.vietsub || ''}`}
+                              alt={tr(`Hình ${opt.key}: ${opt.vietsub || ''}`, `Picture ${opt.key}: ${opt.vietsub || ''}`)}
                               className="mx-auto h-28 w-full rounded-lg bg-white object-contain sm:h-36"
                             />
                           ) : (
                             <div className="flex min-h-[84px] flex-col items-center justify-center rounded-lg border border-dashed border-stone-200 bg-white px-2.5 py-3 text-center text-xs text-stone-700">
                               <span className="font-semibold text-stone-800">
-                                {opt.vietsub || opt.labelZh || `Hình ${opt.key}`}
+                                {opt.vietsub || opt.labelZh || tr(`Hình ${opt.key}`, `Picture ${opt.key}`)}
                               </span>
                               <span className="mt-1 text-[10.5px] text-stone-500">
-                                Xem tranh gốc ở chế độ Trang sách
+                                {tr('Xem tranh gốc ở chế độ Trang sách', 'View original illustration in Book view')}
                               </span>
                             </div>
                           )}
@@ -647,10 +666,10 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="inline-flex min-h-[26px] items-center rounded-lg bg-stone-900 px-2 py-0.5 text-xs font-extrabold text-white">
-                            Câu {q.num}
+                            {tr(`Câu ${q.num}`, `Q${q.num}`)}
                           </span>
                           <span className="text-[11px] font-medium text-stone-500">
-                            Tr.{q.pageNum}
+                            {tr(`Tr.${q.pageNum}`, `p.${q.pageNum}`)}
                           </span>
                           {q.audioSlice && sbtAudioTracks.length > 0 && (
                             <button
@@ -664,7 +683,7 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
                               }`}
                             >
                               <Volume2 className="h-3.5 w-3.5" />
-                              <span>Nghe câu {q.num}</span>
+                              <span>{tr(`Nghe câu ${q.num}`, `Play Q${q.num}`)}</span>
                             </button>
                           )}
                         </div>
@@ -680,7 +699,7 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
                               className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-stone-200 bg-white px-2 py-1 text-[11px] font-semibold text-stone-700 hover:bg-stone-100"
                             >
                               <HelpCircle className="h-3 w-3 text-red-800" />
-                              <span>Lời thoại &amp; bản dịch</span>
+                              <span>{tr('Lời thoại & bản dịch', 'Transcript & translation')}</span>
                             </button>
                           )}
                           <button
@@ -690,7 +709,7 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
                             className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-950 hover:bg-amber-100"
                           >
                             <Lightbulb className="h-3 w-3 text-amber-700" />
-                            <span>Gợi ý</span>
+                            <span>{tr('Gợi ý', 'Hint')}</span>
                           </button>
                         </div>
                       </div>
@@ -698,7 +717,7 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
                       {/* Hint Panel */}
                       {hintOpen && (
                         <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-950">
-                          <strong>Mẹo làm nhanh:</strong> {q.hintVi}
+                          <strong>{tr('Mẹo làm nhanh:', 'Quick tip:')}</strong> {q.hintVi}
                         </div>
                       )}
 
@@ -718,7 +737,7 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
                             )}
                           {q.transcriptVi && (
                             <p className="mt-0.5 font-medium text-red-900 whitespace-pre-line">
-                              Dịch nghĩa: {q.transcriptVi}
+                              {tr('Dịch nghĩa:', 'Meaning:')} {q.transcriptVi}
                             </p>
                           )}
                         </div>
@@ -739,7 +758,7 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
                                   data-testid={`sbt-input-q-${q.num}`}
                                   value={userVal}
                                   onChange={(e) => updateAnswer(q.id, e.target.value)}
-                                  placeholder="Gõ chữ Hán..."
+                                  placeholder={tr('Gõ chữ Hán...', 'Type Hanzi...')}
                                   className="h-10 w-24 rounded-lg border-2 border-red-300 bg-red-50/40 px-2 text-center text-base font-bold text-red-950 focus:border-red-800 focus:bg-white focus:outline-none"
                                 />
                                 <span>{q.blankAfterZh}</span>
@@ -836,16 +855,16 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
                                 {opt.imageUrl ? (
                                   <img
                                     src={opt.imageUrl}
-                                    alt={`Đáp án ${opt.key}: ${opt.vietsub || ''}`}
+                                    alt={tr(`Đáp án ${opt.key}: ${opt.vietsub || ''}`, `Option ${opt.key}: ${opt.vietsub || ''}`)}
                                     className="h-24 w-full rounded-lg object-contain sm:h-32"
                                   />
                                 ) : (
                                   <div className="flex min-h-[72px] flex-col items-center justify-center rounded-lg border border-dashed border-stone-200 bg-stone-50 px-2 py-2.5 text-center text-xs text-stone-700">
                                     <span className="font-semibold text-stone-800">
-                                      {opt.vietsub || opt.labelZh || `Tranh ${opt.key}`}
+                                      {opt.vietsub || opt.labelZh || tr(`Tranh ${opt.key}`, `Picture ${opt.key}`)}
                                     </span>
                                     <span className="mt-1 text-[10px] text-stone-500">
-                                      Xem tranh gốc ở chế độ Trang sách
+                                      {tr('Xem tranh gốc ở chế độ Trang sách', 'View original illustration in Book view')}
                                     </span>
                                   </div>
                                 )}
@@ -967,24 +986,24 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
                               {correct ? (
                                 <>
                                   <CheckCircle2 className="h-4 w-4" />
-                                  <span>Chính xác!</span>
+                                  <span>{tr('Chính xác!', 'Correct!')}</span>
                                 </>
                               ) : isOpenEnded ? (
                                 openAnswered ? (
                                   <>
                                     <CheckCircle2 className="h-4 w-4" />
-                                    <span>Đã ghi nhận · Giáo viên sẽ góp ý</span>
+                                    <span>{tr('Đã ghi nhận · Giáo viên sẽ góp ý', 'Recorded · Teacher will review')}</span>
                                   </>
                                 ) : (
                                   <>
                                     <HelpCircle className="h-4 w-4" />
-                                    <span>Câu tự luận · Tự viết hoặc chụp vở gửi thầy/cô</span>
+                                    <span>{tr('Câu tự luận · Tự viết hoặc chụp vở gửi thầy/cô', 'Open-ended · Write or upload notebook photo')}</span>
                                   </>
                                 )
                               ) : (
                                 <>
                                   <XCircle className="h-4 w-4" />
-                                  <span>Đáp án đúng: {q.acceptedAnswers[0]}</span>
+                                  <span>{tr(`Đáp án đúng: ${q.acceptedAnswers[0]}`, `Correct answer: ${q.acceptedAnswers[0]}`)}</span>
                                 </>
                               )}
                             </span>
@@ -994,14 +1013,17 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
                                 type="button"
                                 onClick={() =>
                                   onAskInForum({
-                                    title: `[SBT Câu ${q.num} · Bài ${worksheet.lessonNum}] (Tr.${q.pageNum}): `,
-                                    topicTag: q.audioSlice ? 'Nghe SBT' : 'Đọc · Viết SBT',
+                                    title: tr(
+                                      `[SBT Câu ${q.num} · Bài ${worksheet.lessonNum}] (Tr.${q.pageNum}): `,
+                                      `[Workbook Q${q.num} · Lesson ${worksheet.lessonNum}] (p.${q.pageNum}): `
+                                    ),
+                                    topicTag: q.audioSlice ? tr('Nghe SBT', 'Workbook Listening') : tr('Đọc · Viết SBT', 'Workbook Reading/Writing'),
                                   })
                                 }
                                 className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 text-[11px] font-bold text-stone-700 hover:border-red-300 hover:text-red-900"
                               >
                                 <MessageSquare className="h-3 w-3" />
-                                <span>Hỏi thầy/cô câu {q.num}</span>
+                                <span>{tr(`Hỏi thầy/cô câu ${q.num}`, `Ask teacher Q${q.num}`)}</span>
                               </button>
                             )}
                           </div>
@@ -1029,16 +1051,30 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
           >
             <p className="text-sm font-extrabold">
               {autoTotalCount > 0
-                ? `Kết quả tự chấm: ${correctCount}/${autoTotalCount} câu đúng (${Math.round(
-                    (correctCount / autoTotalCount) * 100
-                  )}%)`
-                : `Đã làm ${openAnsweredCount}/${openTotalCount} câu tự luận (GV chấm)`}
+                ? tr(
+                    `Kết quả tự chấm: ${correctCount}/${autoTotalCount} câu đúng (${Math.round(
+                      (correctCount / autoTotalCount) * 100
+                    )}%)`,
+                    `Auto-graded result: ${correctCount}/${autoTotalCount} correct (${Math.round(
+                      (correctCount / autoTotalCount) * 100
+                    )}%)`
+                  )
+                : tr(
+                    `Đã làm ${openAnsweredCount}/${openTotalCount} câu tự luận (GV chấm)`,
+                    `Answered ${openAnsweredCount}/${openTotalCount} open-ended items (Teacher review)`
+                  )}
               {autoTotalCount > 0 && openTotalCount > 0
-                ? ` · ${openAnsweredCount}/${openTotalCount} câu tự luận (GV chấm)`
+                ? tr(
+                    ` · ${openAnsweredCount}/${openTotalCount} câu tự luận (GV chấm)`,
+                    ` · ${openAnsweredCount}/${openTotalCount} open-ended (Teacher review)`
+                  )
                 : ''}
             </p>
             <p className="mt-0.5 text-emerald-900">
-              Xem lời thoại dịch tiếng Việt và giải thích chi tiết ngay dưới từng câu, sau đó bấm nút Nộp bài để giáo viên ghi nhận tiến độ.
+              {tr(
+                'Xem lời thoại dịch tiếng Việt và giải thích chi tiết ngay dưới từng câu, sau đó bấm nút Nộp bài để giáo viên ghi nhận tiến độ.',
+                'View transcripts and detailed explanations under each question, then click Submit so your teacher can record your progress.'
+              )}
             </p>
           </div>
         )}
@@ -1052,7 +1088,7 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
               className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-amber-600 px-4 py-2 text-xs font-extrabold text-white shadow-xs transition-colors hover:bg-amber-700"
             >
               <CheckCircle2 className="h-4 w-4" />
-              <span>Kiểm tra đáp án</span>
+              <span>{tr('Kiểm tra đáp án', 'Check answers')}</span>
             </button>
 
             <button
@@ -1062,7 +1098,7 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
               className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-bold text-stone-700 hover:bg-stone-100"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              <span>Làm lại</span>
+              <span>{tr('Làm lại', 'Reset')}</span>
             </button>
           </div>
 
@@ -1076,8 +1112,11 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
             <Send className="h-3.5 w-3.5" />
             <span>
               {isSubmitting
-                ? 'Đang nộp...'
-                : `Nộp bài cho giáo viên (${answeredCount}/${totalCount})`}
+                ? tr('Đang nộp...', 'Submitting...')
+                : tr(
+                    `Nộp bài cho giáo viên (${answeredCount}/${totalCount})`,
+                    `Submit to teacher (${answeredCount}/${totalCount})`
+                  )}
             </span>
           </button>
         </div>

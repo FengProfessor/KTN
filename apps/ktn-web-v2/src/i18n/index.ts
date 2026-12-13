@@ -1,18 +1,22 @@
 import { useCallback } from 'react';
 import { useUiStore } from '@/stores/useUiStore';
 import {
+  APP_LANGUAGE_COOKIE_KEY,
   APP_LANGUAGE_STORAGE_KEY,
   persistLanguage,
   readInitialLanguage,
   syncDocumentLang,
+  syncDocumentTitle,
   type AppLanguage,
 } from './langStorage';
 
 export {
+  APP_LANGUAGE_COOKIE_KEY,
   APP_LANGUAGE_STORAGE_KEY,
   persistLanguage,
   readInitialLanguage,
   syncDocumentLang,
+  syncDocumentTitle,
   type AppLanguage,
 };
 

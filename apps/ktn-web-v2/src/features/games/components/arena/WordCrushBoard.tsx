@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Flame, Snowflake, Bomb, Zap, Volume2, Sparkles, Check, Lightbulb } from 'lucide-react';
 import { getDifficultyConfig } from '../../arena/difficultyEngine';
+import { getLocalizedTierName } from '../../arena/arenaI18n';
+import { useI18n } from '@/i18n';
 import {
   buildStraightRayPath,
   findBoardHintCell,
@@ -68,6 +70,7 @@ export const WordCrushBoard: React.FC<WordCrushBoardProps> = ({
   sabotage,
   flashHint,
 }) => {
+  const { lang, tr } = useI18n();
   const cfg = getDifficultyConfig(board.difficulty);
   const [activePath, setActivePath] = useState<Array<{ row: number; col: number }>>([]);
   const [dragOrigin, setDragOrigin] = useState<{ row: number; col: number } | null>(null);
@@ -420,14 +423,17 @@ export const WordCrushBoard: React.FC<WordCrushBoardProps> = ({
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-xs font-black uppercase tracking-wide text-[#083846]">
-              Hình gợi ý ({board.targets.filter((t) => !t.found).length} từ còn lại)
+              {tr(
+                `Hình gợi ý (${board.targets.filter((t) => !t.found).length} từ còn lại)`,
+                `Picture Clues (${board.targets.filter((t) => !t.found).length} left)`
+              )}
             </span>
             {isFeverMode && (
               <span
                 data-testid="wordcrush-fever-badge"
                 className="animate-pulse rounded-full bg-gradient-to-r from-amber-400 to-orange-500 px-2 py-0.5 text-[10px] font-black text-red-950 shadow-xs"
               >
-                🔥 HỎA LỰC ×1.5
+                {tr('🔥 HỎA LỰC ×1.5', '🔥 FEVER ×1.5')}
               </span>
             )}
           </div>
@@ -444,10 +450,10 @@ export const WordCrushBoard: React.FC<WordCrushBoardProps> = ({
               }`}
             >
               <Lightbulb className="h-3 w-3 text-amber-500" />
-              Gợi ý ({hintCharges})
+              {tr(`Gợi ý (${hintCharges})`, `Hint (${hintCharges})`)}
             </button>
             <span className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${cfg.chipColor}`}>
-              {cfg.badgeEmoji} {cfg.nameVi} · ×{cfg.multiplier}
+              {cfg.badgeEmoji} {getLocalizedTierName(cfg.tier, lang, cfg.nameVi)} · ×{cfg.multiplier}
             </span>
           </div>
         </div>
@@ -475,7 +481,7 @@ export const WordCrushBoard: React.FC<WordCrushBoardProps> = ({
                   </span>
                 ) : target.isSpangram ? (
                   <span className="absolute top-1 left-1 z-10 rounded-full bg-amber-400 px-1.5 py-0.5 text-[8px] font-black text-red-950 shadow-2xs">
-                    👑 Chủ đề
+                    {tr('👑 Chủ đề', '👑 Theme')}
                   </span>
                 ) : target.isWeakSrs ? (
                   <span className="absolute top-1 left-1 z-10 rounded-full bg-rose-500 px-1.5 py-0.5 text-[8px] font-black text-white shadow-2xs">
@@ -503,7 +509,11 @@ export const WordCrushBoard: React.FC<WordCrushBoardProps> = ({
 
                 <div className="mt-1 w-full min-w-0">
                   <p className="line-clamp-2 text-[11px] font-extrabold leading-tight text-stone-800">
-                    {hideMeaning ? 'Đoán bóng hình' : getConciseCueMeaning(target.meaning)}
+                    {hideMeaning
+                      ? tr('Đoán bóng hình', 'Mystery silhouette')
+                      : getConciseCueMeaning(
+                          lang === 'en' ? target.meaningEn || target.meaning : target.meaning
+                        )}
                   </p>
                   {target.found ? (
                     <>
@@ -520,11 +530,13 @@ export const WordCrushBoard: React.FC<WordCrushBoardProps> = ({
                     </p>
                   ) : cfg.tier === 2 ? (
                     <p className="font-mono text-[9px] font-bold leading-tight text-stone-500">
-                      {target.plainChars.length} chữ cái
+                      {target.plainChars.length} {tr('chữ cái', 'letters')}
                     </p>
                   ) : (
                     <p className="font-mono text-[9px] font-bold leading-tight text-amber-700">
-                      {board.allowWinding ? 'Uốn 8 hướng' : 'Nối 8 hướng'}
+                      {board.allowWinding
+                        ? tr('Uốn 8 hướng', '8-way curve')
+                        : tr('Nối 8 hướng', '8-way line')}
                     </p>
                   )}
                 </div>
@@ -532,7 +544,7 @@ export const WordCrushBoard: React.FC<WordCrushBoardProps> = ({
                 <button
                   type="button"
                   onClick={() => playWordPronunciation(target.hanzi, target.audioUrl)}
-                  aria-label="Nghe phát âm"
+                  aria-label={tr('Nghe phát âm', 'Play pronunciation')}
                   className="mt-1 flex h-5 w-5 items-center justify-center rounded-full bg-sky-100 text-[#0E5A6D] hover:bg-sky-200"
                 >
                   <Volume2 className="h-3 w-3" />
@@ -553,7 +565,9 @@ export const WordCrushBoard: React.FC<WordCrushBoardProps> = ({
           }`}
         >
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-bold uppercase text-cyan-200">Đang chọn:</span>
+            <span className="text-[11px] font-bold uppercase text-cyan-200">
+              {tr('Đang chọn:', 'Selected:')}
+            </span>
             <span
               data-testid="wordcrush-formed-hanzi"
               className={`font-mono text-lg font-black tracking-widest ${
@@ -581,7 +595,7 @@ export const WordCrushBoard: React.FC<WordCrushBoardProps> = ({
                 onClick={() => updateActivePath([])}
                 className="rounded-xl bg-white/15 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-white/25"
               >
-                Bỏ chọn
+                {tr('Bỏ chọn', 'Clear')}
               </button>
             )}
           </div>
@@ -593,7 +607,7 @@ export const WordCrushBoard: React.FC<WordCrushBoardProps> = ({
             data-testid="wordcrush-toned-flash-banner"
             className="animate-spring-pop mt-2 flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-300 to-emerald-400 px-3 py-1.5 text-center text-xs font-black text-stone-950 shadow-md"
           >
-            <span>✨ Đúng rồi!</span>
+            <span>{tr('✨ Đúng rồi!', '✨ Match!')}</span>
             <span className="font-mono text-sm uppercase tracking-wide text-red-900">
               {flashOverlay.pinyin}
             </span>
@@ -614,7 +628,7 @@ export const WordCrushBoard: React.FC<WordCrushBoardProps> = ({
 
         {!flashOverlay && !flashHint && invalidDragFlash && (
           <div className="mt-2 rounded-xl bg-amber-400/20 px-3 py-1 text-center text-[11px] font-bold text-amber-100">
-            Chưa khớp từ gợi ý — kéo thử đường khác nhé!
+            {tr('Chưa khớp từ gợi ý — kéo thử đường khác nhé!', 'Not a target word — try another path!')}
           </div>
         )}
       </div>
@@ -748,15 +762,21 @@ export const WordCrushBoard: React.FC<WordCrushBoardProps> = ({
           {sabotageActive && sabotage && (
             <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center rounded-2xl bg-sky-900/35 backdrop-blur-[1.5px]">
               <span className="rounded-full bg-white/95 px-3 py-1 text-xs font-black text-sky-900 shadow-lg">
-                {sabotage.kind === 'freeze' ? '❄️ Đóng băng' : '🌫️ Mây mù'} từ {sabotage.fromName}!
+                {sabotage.kind === 'freeze' ? tr('❄️ Đóng băng', '❄️ Frozen') : tr('🌫️ Mây mù', '🌫️ Mist')} {tr('từ', 'from')} {sabotage.fromName}!
               </span>
             </div>
           )}
         </div>
 
         <p className="mt-2 text-center text-[11px] font-semibold text-cyan-100/85">
-          Chạm từng chữ cái hoặc kéo {board.allowWinding ? 'uốn khúc ' : 'thẳng '}(
-          {board.allowDiagonal ? '8 hướng cả đường chéo' : 'ngang / dọc'}) để nối từ Pinyin không dấu — đúng sẽ hiện thanh điệu &amp; giữ màu đánh dấu!
+          {tr(
+            `Chạm từng chữ cái hoặc kéo ${board.allowWinding ? 'uốn khúc ' : 'thẳng '}(${
+              board.allowDiagonal ? '8 hướng cả đường chéo' : 'ngang / dọc'
+            }) để nối từ Pinyin không dấu — đúng sẽ hiện thanh điệu & giữ màu đánh dấu!`,
+            `Tap letters or drag ${board.allowWinding ? 'a winding path ' : 'in a straight line '}(${
+              board.allowDiagonal ? '8 ways incl. diagonals' : 'horizontal / vertical'
+            }) to connect untoned Pinyin — matches reveal tones & highlight!`
+          )}
         </p>
       </div>
     </div>

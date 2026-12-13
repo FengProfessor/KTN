@@ -5,6 +5,8 @@ import { MascotCheerDuo, useMascotMood } from '../common/CheeringMascotRig';
 import { WordCrushBoard } from '../arena/WordCrushBoard';
 import { applyCrushMove, createWordCrushBoard } from '../../arena/wordCrushEngine';
 import { getDifficultyConfig } from '../../arena/difficultyEngine';
+import { getLocalizedTierName } from '../../arena/arenaI18n';
+import { useI18n } from '@/i18n';
 import {
   FLASHCARD_LEVELS,
   loadSmartWordCrushFlashcards,
@@ -34,6 +36,7 @@ export const WordCrushSoloGame: React.FC<WordCrushSoloGameProps> = ({
   onBack,
   onArenaComplete,
 }) => {
+  const { lang, tr } = useI18n();
   const user = useAuthStore((s) => s.user);
   const userRef = useRef(user);
   userRef.current = user;
@@ -265,9 +268,13 @@ export const WordCrushSoloGame: React.FC<WordCrushSoloGameProps> = ({
       if (res.matchedTarget.isWeakSrs) {
         recordGameWordMastery(userRef.current, res.matchedTarget.id);
       }
+      const wordMeaning =
+        lang === 'en'
+          ? res.matchedTarget.meaningEn || res.matchedTarget.meaning
+          : res.matchedTarget.meaning;
       setFlashHint({
         ok: true,
-        text: `+${res.pointsEarned}đ · ${res.matchedTarget.pinyin} (${res.matchedTarget.meaning})`,
+        text: `+${res.pointsEarned}${tr('đ', ' pts')} · ${res.matchedTarget.pinyin} (${wordMeaning})`,
       });
       triggerMood(nextCombo >= 2 ? 'combo' : 'cheer', 1100);
       if (res.bombExploded && cfg.maxLives !== null) {
@@ -281,7 +288,7 @@ export const WordCrushSoloGame: React.FC<WordCrushSoloGameProps> = ({
       setCombo(0);
       playSfx('err');
       triggerMood('oops', 900);
-      setFlashHint({ ok: false, text: 'Chưa khớp từ Pinyin nào!' });
+      setFlashHint({ ok: false, text: tr('Chưa khớp từ Pinyin nào!', 'No Pinyin word matched!') });
       if (cfg.maxLives !== null) {
         setHearts((h) => {
           const nh = h - 1;
@@ -297,13 +304,17 @@ export const WordCrushSoloGame: React.FC<WordCrushSoloGameProps> = ({
       <div className="space-y-1.5">
         <GameHeaderHud
           modeId="wordcrush-solo"
-          title={`WordCrush Pinyin · ${cfg.nameVi}`}
-          levelLabel={activeTrackMeta?.labelVi || 'Kho ảnh'}
+          title={`WordCrush Pinyin · ${getLocalizedTierName(cfg.tier, lang, cfg.nameVi)}`}
+          levelLabel={
+            lang === 'en'
+              ? activeTrackMeta?.labelEn || 'Flashcards'
+              : activeTrackMeta?.labelVi || 'Kho ảnh'
+          }
           score={score}
           timerSeconds={secondsLeft}
           hearts={cfg.maxLives !== null ? hearts : undefined}
           maxHearts={cfg.maxLives ?? undefined}
-          waveText={`${wordsCrushed} từ`}
+          waveText={`${wordsCrushed} ${tr('từ', 'words')}`}
           onBack={onBack}
           onRestart={initGame}
         />
@@ -311,7 +322,7 @@ export const WordCrushSoloGame: React.FC<WordCrushSoloGameProps> = ({
         {/* Compact Single-Row Flashcard Track Selector (Lộ 1 - Lộ 7) */}
         <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-2 rounded-xl border border-[#CFA355]/45 bg-[#FFFDF8] px-2.5 py-1.5 shadow-2xs">
           <span className="shrink-0 text-[11px] font-extrabold text-stone-700">
-            Chủ đề:
+            {tr('Chủ đề:', 'Topic:')}
           </span>
           <div className="flex flex-nowrap items-center gap-1 overflow-x-auto [scrollbar-width:none] sm:flex-wrap sm:overflow-visible">
             {FLASHCARD_LEVELS.map((lvl) => (
@@ -326,7 +337,8 @@ export const WordCrushSoloGame: React.FC<WordCrushSoloGameProps> = ({
                     : 'border border-stone-200 bg-white text-stone-700 hover:bg-sky-50'
                 }`}
               >
-                {lvl.labelVi} <span className="hidden sm:inline">({lvl.count})</span>
+                {lang === 'en' ? lvl.labelEn : lvl.labelVi}{' '}
+                <span className="hidden sm:inline">({lvl.count})</span>
               </button>
             ))}
           </div>
@@ -345,7 +357,7 @@ export const WordCrushSoloGame: React.FC<WordCrushSoloGameProps> = ({
         <div
           data-testid="wordcrush-board-skeleton"
           aria-busy="true"
-          aria-label="Đang chuẩn bị bảng chữ WordCrush Pinyin"
+          aria-label={tr('Đang chuẩn bị bảng chữ WordCrush Pinyin', 'Preparing WordCrush Pinyin board')}
           className="mx-auto flex w-full max-w-2xl flex-col overflow-hidden rounded-3xl border-2 border-[#0F5E72] bg-gradient-to-b from-[#0D5668] via-[#0B4959] to-[#083A48] shadow-[0_12px_32px_rgba(8,56,70,0.38)]"
         >
           <div className="border-b-4 border-[#06323F] bg-[#FFFDF8] px-3 py-3 sm:px-4">

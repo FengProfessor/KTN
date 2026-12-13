@@ -29,8 +29,8 @@ import {
   getPreferredAudioSource,
   playFlashcardAudio,
   playFlashcardSfx,
+  playNativeChineseWord,
   resolveFlashcardAssetBase,
-  speakChineseTts,
   stopFlashcardAudio,
   type FlashcardAudioSource,
 } from '../services/flashcardsAudio';
@@ -232,7 +232,7 @@ export const FlashcardsPage: React.FC = () => {
   }, []);
 
   const speakExample = useCallback((text: string) => {
-    speakChineseTts(text);
+    void playNativeChineseWord(text);
   }, []);
 
   // Auto-audio when changing active card

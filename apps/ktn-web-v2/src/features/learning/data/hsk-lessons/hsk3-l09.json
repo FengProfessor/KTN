@@ -1,10 +1,10 @@
 {
-  "key": "6b0300000000000000000003:9",
-  "courseId": "6b0300000000000000000003",
+  "key": "6b1817bc5c4bbe2a8257d2ef:9",
+  "courseId": "6b1817bc5c4bbe2a8257d2ef",
   "lessonNum": 9,
   "overlay": {
-    "key": "6b0300000000000000000003:9",
-    "courseId": "6b0300000000000000000003",
+    "key": "6b1817bc5c4bbe2a8257d2ef:9",
+    "courseId": "6b1817bc5c4bbe2a8257d2ef",
     "lessonNum": 9,
     "documentMode": "sbt",
     "titleVi": "Bài 9: 打不好没关系 — Sách bài tập trang 75–84",
@@ -1308,8 +1308,8 @@
     ]
   },
   "worksheet": {
-    "key": "6b0300000000000000000003:9",
-    "courseId": "6b0300000000000000000003",
+    "key": "6b1817bc5c4bbe2a8257d2ef:9",
+    "courseId": "6b1817bc5c4bbe2a8257d2ef",
     "lessonNum": 9,
     "titleZh": "打不好没关系",
     "titleVi": "Bài 9: Chơi không tốt cũng không sao",

@@ -56,7 +56,7 @@ export const StudentIntroVideoModal: React.FC<StudentIntroVideoModalProps> = ({
   onCloseRewatch,
   onGoToNotifications,
 }) => {
-  const { tr } = useI18n();
+  const { lang, tr } = useI18n();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const lastTimeRef = useRef<number | null>(null);
   const maxWatchedPosRef = useRef<Record<StudentIntroVariant, number>>({
@@ -88,7 +88,7 @@ export const StudentIntroVideoModal: React.FC<StudentIntroVideoModalProps> = ({
   const [hasEnded, setHasEnded] = useState<boolean>(false);
   const [lockHint, setLockHint] = useState<string | null>(null);
 
-  const sources = useMemo(() => resolveStudentIntroVideoSources(variant), [variant]);
+  const sources = useMemo(() => resolveStudentIntroVideoSources(variant, lang), [variant, lang]);
   const activeSrc = sources[Math.min(sourceIndex, Math.max(0, sources.length - 1))] || '';
 
   const showTemporaryHint = useCallback((msg: string) => {
@@ -213,7 +213,12 @@ export const StudentIntroVideoModal: React.FC<StudentIntroVideoModalProps> = ({
     if (!open || mediaFailed) return;
     lastTimeRef.current = null;
     void attemptSmartPlayback();
-  }, [open, variant, sourceIndex, mediaFailed, attemptSmartPlayback]);
+  }, [open, variant, lang, sourceIndex, mediaFailed, attemptSmartPlayback]);
+
+  useEffect(() => {
+    setSourceIndex(0);
+    setMediaFailed(false);
+  }, [lang]);
 
   const recalculateWatchState = useCallback(
     (effectiveDuration: number, endedFlag: boolean) => {
@@ -586,10 +591,11 @@ export const StudentIntroVideoModal: React.FC<StudentIntroVideoModalProps> = ({
             >
               <video
                 ref={videoRef}
-                key={variant}
+                key={`${variant}:${lang}`}
                 src={activeSrc}
                 data-testid="student-intro-video-element"
                 data-variant={variant}
+                data-lang={lang}
                 controls
                 playsInline
                 preload="metadata"

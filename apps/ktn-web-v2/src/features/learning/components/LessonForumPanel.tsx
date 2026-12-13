@@ -10,9 +10,6 @@ import {
   Clock,
   Video,
   Paperclip,
-  Bell,
-  BellOff,
-  Sparkles,
   UserCheck,
   ShieldAlert,
   Loader2,
@@ -20,27 +17,35 @@ import {
   X,
   Image as ImageIcon,
   Volume2,
-  Award,
   Mic,
   Lock,
   AlertTriangle,
 } from 'lucide-react';
 import { ktnApi, KtnApiError, resolveUploadedMediaUrl } from '@/services/api/ktnApiClient';
+import { compressShortVideoIfNeeded } from '@/lib/mediaCompression';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useUiStore } from '@/stores/useUiStore';
 import { formatRelativeTimeVi } from '@/lib/utils';
-import { useI18n, translateRoleLabel } from '@/i18n';
+import { useI18n } from '@/i18n';
 import {
   VoiceRecorder,
   getAudioExtensionFromMime,
   normalizeAudioMimeType,
 } from '@/features/chat/components/VoiceRecorder';
 import {
-  detectAttachmentKind,
   normalizeForumAttachmentRecord,
   normalizeForumAnswerRecord,
   normalizeForumQuestionRecord,
 } from '@/features/teacher/components/TeacherForumInbox';
+import {
+  detectAttachmentKind,
+  ForumCommentThread,
+  ForumCompactMediaStrip,
+  ForumEntryTypeBadge,
+  ForumHomeworkSummaryRow,
+  getCleanQuestionDisplay,
+  parseHomeworkSummary,
+} from '@/features/forum/forumThreadShared';
 import type {
   KtnForumAttachment,
   KtnForumQuestion,
@@ -86,33 +91,6 @@ export function formatLessonHeading(
     return cleanTitle;
   }
   return `${prefix}: ${cleanTitle}`;
-}
-
-function formatTeacherAnswerRoleBadge(
-  teacherTitle?: string | null,
-  authorRole?: string | null,
-  lang: 'vi' | 'en' = 'vi'
-): string {
-  const rawTitle = String(teacherTitle || '').trim();
-  const rawLower = rawTitle.toLowerCase();
-  const rawRoleKeys = new Set(['teacher', 'admin', 'student', 'advisor', 'writer']);
-  if (rawTitle && !rawRoleKeys.has(rawLower)) {
-    if (lang === 'en') {
-      if (rawLower === 'giáo viên hướng dẫn') return 'Instructor';
-      if (rawLower === 'giáo viên' || rawLower === 'giáo viên ktn') return 'Teacher';
-      return rawTitle;
-    }
-    if (rawLower === 'instructor') return 'Giáo viên hướng dẫn';
-    if (rawLower === 'teacher') return 'Giáo viên';
-    return rawTitle;
-  }
-  const effectiveRole =
-    rawLower === 'teacher' || rawLower === 'admin'
-      ? rawLower
-      : authorRole === 'admin'
-      ? 'admin'
-      : 'teacher';
-  return translateRoleLabel(effectiveRole, lang);
 }
 
 interface LessonForumPanelProps {
@@ -168,7 +146,10 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'unanswered' | 'answered' | 'mine'>('all');
+  const [entryTypeFilter, setEntryTypeFilter] = useState<'all' | 'homework' | 'qa'>('all');
   const [showAskForm, setShowAskForm] = useState(false);
+  const [replyOpenMap, setReplyOpenMap] = useState<Record<string, boolean>>({});
+  const [expandedDetailMap, setExpandedDetailMap] = useState<Record<string, boolean>>({});
 
   // Ask question form states
   const [questionTitle, setQuestionTitle] = useState('');
@@ -252,6 +233,15 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
     };
   }, []);
 
+  // Reset local filter & composer state cleanly whenever switching to another lesson
+  useEffect(() => {
+    setStatusFilter('all');
+    setEntryTypeFilter('all');
+    setSearchQuery('');
+    setReplyOpenMap({});
+    setExpandedDetailMap({});
+  }, [courseId, lessonNumber]);
+
   // Auto-open ask form when user clicks "Ask at this time" / "Hỏi về đoạn này" on the video player
   useEffect(() => {
     if (
@@ -267,8 +257,8 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
         prev.trim()
           ? prev
           : tr(
-              `Thắc mắc tại đoạn ${formatted} — Bài ${lessonNumber}`,
-              `Question at ${formatted} — Lesson ${lessonNumber}`
+              `Thắc mắc tại đoạn ${formatted}`,
+              `Question at ${formatted}`
             )
       );
       setQuestionContent((prev) =>
@@ -305,13 +295,21 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
     }
   }, [highlightQuestionId]);
 
+  const [pageLimit, setPageLimit] = useState<number>(20);
+
+  useEffect(() => {
+    setPageLimit(20);
+  }, [courseId, unitId, lessonNumber, statusFilter, entryTypeFilter, searchQuery]);
+
   const forumQueryKey = [
     'ktn-lesson-forum',
     courseId,
     unitId,
     lessonNumber,
     statusFilter,
+    entryTypeFilter,
     searchQuery,
+    pageLimit,
     isDemoMode,
     isDemoMode ? lang : 'live',
   ];
@@ -319,12 +317,15 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
   const questionsQuery = useQuery({
     queryKey: forumQueryKey,
     enabled: !isUnentitledStudent,
+    placeholderData: (prev) => prev,
+    staleTime: 30_000,
     queryFn: async () => {
       if (isDemoMode) {
         return {
           ok: true,
           totalCount: 1,
           openCount: 0,
+          pagination: { limit: 20, offset: 0, total: 1, hasMore: false },
           questions: [
             {
               id: `demo-fq-${unitId}`,
@@ -381,9 +382,11 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
         courseId,
         unitId,
         lessonNum: lessonNumber,
+        entryType: entryTypeFilter !== 'all' ? entryTypeFilter : undefined,
         status: statusFilter === 'mine' ? 'all' : statusFilter,
         mine: statusFilter === 'mine',
         q: searchQuery.trim() || undefined,
+        limit: pageLimit,
       });
     },
   });
@@ -434,25 +437,37 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
         };
       })
       .filter((q) => {
-        // Strict lesson & course scoping: ensure student questions display under the exact lesson
+        // Lesson-level scoping: preserve multi-part continuity (e.g. 12.1 & 12.2 share Lesson 12) while keeping other lessons isolated
         if (courseId && q.course_id && q.course_id !== courseId) {
           return false;
         }
-        if (unitId && q.unit_id && q.unit_id !== unitId) {
+        const qLessonNum = Number(q.lesson_number || 0);
+        const targetLessonNum = Number(lessonNumber || 0);
+        const matchesUnit = Boolean(unitId && q.unit_id && q.unit_id === unitId);
+        const matchesLessonNum = targetLessonNum > 0 && qLessonNum === targetLessonNum;
+        if (unitId && q.unit_id && !matchesUnit && !matchesLessonNum) {
           return false;
         }
-        if (
-          !q.unit_id &&
-          Number.isFinite(lessonNumber) &&
-          Number(q.lesson_number || 0) > 0 &&
-          Number(q.lesson_number) !== Number(lessonNumber)
-        ) {
+        if (!q.unit_id && targetLessonNum > 0 && qLessonNum > 0 && qLessonNum !== targetLessonNum) {
+          return false;
+        }
+
+        const isHwEntry = q.entry_type === 'homework_submission' || Boolean(q.homework_id);
+        if (entryTypeFilter === 'homework' && !isHwEntry) {
+          return false;
+        }
+        if (entryTypeFilter === 'qa' && isHwEntry) {
           return false;
         }
 
         const ansCount = Math.max(Number(q.answersCount || 0), (q.answers || []).length);
+        const isPendingHw =
+          (q.entry_type === 'homework_submission' || Boolean(q.homework_id)) &&
+          q.homework_status === 'pending' &&
+          q.status !== 'answered' &&
+          q.status !== 'resolved';
         const isResolvedOrAnswered =
-          q.status === 'answered' || q.status === 'resolved' || ansCount > 0;
+          !isPendingHw && (q.status === 'answered' || q.status === 'resolved' || ansCount > 0);
         if (isExpiredReadOnly && !q.isOwnQuestion) {
           return false;
         }
@@ -483,6 +498,8 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
     unitId,
     lessonNumber,
     statusFilter,
+    entryTypeFilter,
+    isExpiredReadOnly,
     searchQuery,
   ]);
 
@@ -492,12 +509,12 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
     if (!file) return;
 
     const mediaCategory = detectAttachmentKind(file.type, file.name);
-    const maxBytes = mediaCategory === 'video' ? 100 * 1024 * 1024 : 20 * 1024 * 1024;
+    const maxBytes = mediaCategory === 'video' ? 50 * 1024 * 1024 : 20 * 1024 * 1024;
     if (file.size > maxBytes) {
       addToast({
         title:
           mediaCategory === 'video'
-            ? tr('Video vượt quá giới hạn 100MB', 'Video exceeds 100MB limit')
+            ? tr('Video vượt quá giới hạn 50MB', 'Video exceeds 50MB limit')
             : tr('Tệp đính kèm vượt quá 20MB', 'Attachment exceeds 20MB limit'),
         description: tr(
           'Vui lòng chọn tệp nhẹ hơn để tải lên nhanh hơn.',
@@ -510,11 +527,20 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
 
     setIsUploadingQuestionAttachment(true);
     try {
+      let uploadTargetFile = file;
+      if (mediaCategory === 'video' && file.size > 6 * 1024 * 1024 && !isDemoMode) {
+        const compVid = await compressShortVideoIfNeeded(file, {
+          maxDurationSec: 180,
+          minBytes: 6 * 1024 * 1024,
+          targetMaxDim: 720,
+        }).catch(() => ({ file, compressed: false }));
+        if (compVid.file) uploadTargetFile = compVid.file;
+      }
       if (isDemoMode) {
         const localUrl =
           typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function'
-            ? trackBlobUrl(URL.createObjectURL(file)) || `https://cdn.khongtunhi.com/demo/${encodeURIComponent(file.name)}`
-            : `https://cdn.khongtunhi.com/demo/${encodeURIComponent(file.name)}`;
+            ? trackBlobUrl(URL.createObjectURL(uploadTargetFile)) || `https://cdn.khongtunhi.com/demo/${encodeURIComponent(uploadTargetFile.name)}`
+            : `https://cdn.khongtunhi.com/demo/${encodeURIComponent(uploadTargetFile.name)}`;
         setQuestionAttachments((prev) => [
           ...prev,
           normalizeForumAttachmentRecord({
@@ -522,12 +548,12 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
             name: file.name,
             url: localUrl,
             type: mediaCategory,
-            fileType: file.type,
-            size: file.size,
+            fileType: uploadTargetFile.type,
+            size: uploadTargetFile.size,
           }),
         ]);
       } else {
-        const uploaded = await ktnApi.uploadChatFile(file, file.name);
+        const uploaded = await ktnApi.uploadChatFile(uploadTargetFile, uploadTargetFile.name, undefined, { scope: 'forum' });
         setQuestionAttachments((prev) => [
           ...prev,
           normalizeForumAttachmentRecord({
@@ -535,8 +561,8 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
             name: file.name,
             url: uploaded.fileUrl,
             type: mediaCategory,
-            fileType: uploaded.fileType || file.type,
-            size: uploaded.size ?? file.size,
+            fileType: uploaded.fileType || uploadTargetFile.type,
+            size: uploaded.size ?? uploadTargetFile.size,
           }),
         ]);
       }
@@ -558,13 +584,19 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
 
   const createQuestionMutation = useMutation({
     mutationFn: async () => {
-      const cleanTitle = questionTitle.trim();
       const cleanContent = questionContent.trim();
-      if (cleanTitle.length < 3 || cleanContent.length < 5) {
+      const rawTitleInput = questionTitle.trim();
+      const firstSentence = cleanContent.split(/\r?\n/)[0]?.trim() || '';
+      const autoTitle =
+        firstSentence.length > 65
+          ? `${firstSentence.slice(0, 62).trimEnd()}...`
+          : firstSentence;
+      const cleanTitle = rawTitleInput || autoTitle;
+      if (cleanContent.length < 5 || cleanTitle.length < 3) {
         throw new Error(
           tr(
-            'Vui lòng nhập tiêu đề ngắn và nội dung câu hỏi chi tiết (tối thiểu 5 ký tự).',
-            'Please enter a short title and detailed question (min 5 characters).'
+            'Vui lòng nhập nội dung câu hỏi chi tiết (tối thiểu 5 ký tự).',
+            'Please enter a detailed question (min 5 characters).'
           )
         );
       }
@@ -690,12 +722,12 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
     e.target.value = '';
     if (!file) return;
 
-    if (file.size > 100 * 1024 * 1024) {
+    if (file.size > 50 * 1024 * 1024) {
       addToast({
         title: tr('Video vượt quá dung lượng cho phép', 'Video exceeds size limit'),
         description: tr(
-          'Vui lòng chọn video hướng dẫn tối đa 100MB (MP4/MOV/WebM).',
-          'Please choose a guidance video up to 100MB (MP4/MOV/WebM).'
+          'Vui lòng chọn video hướng dẫn tối đa 50MB (MP4/MOV/WebM).',
+          'Please choose a guidance video up to 50MB (MP4/MOV/WebM).'
         ),
         variant: 'error',
       });
@@ -704,31 +736,45 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
 
     setUploadingVideoProgressMap((prev) => ({ ...prev, [questionId]: 1 }));
     try {
+      let uploadTargetVideo = file;
+      if (file.size > 6 * 1024 * 1024 && !isDemoMode) {
+        const compVid = await compressShortVideoIfNeeded(file, {
+          maxDurationSec: 180,
+          minBytes: 6 * 1024 * 1024,
+          targetMaxDim: 720,
+        }).catch(() => ({ file, compressed: false }));
+        if (compVid.file) uploadTargetVideo = compVid.file;
+      }
       const localPreview =
         typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function'
-          ? trackBlobUrl(URL.createObjectURL(file))
+          ? trackBlobUrl(URL.createObjectURL(uploadTargetVideo))
           : undefined;
       if (isDemoMode) {
         setAnswerVideoMap((prev) => ({
           ...prev,
           [questionId]: {
-            url: localPreview || `https://cdn.khongtunhi.com/demo/${encodeURIComponent(file.name)}`,
+            url: localPreview || `https://cdn.khongtunhi.com/demo/${encodeURIComponent(uploadTargetVideo.name)}`,
             fileName: file.name,
-            fileSize: file.size,
+            fileSize: uploadTargetVideo.size,
             previewUrl: localPreview,
           },
         }));
       } else {
-        const uploaded = await ktnApi.uploadChatFile(file, file.name, (pct) => {
-          setUploadingVideoProgressMap((prev) => ({ ...prev, [questionId]: pct }));
-        });
+        const uploaded = await ktnApi.uploadChatFile(
+          uploadTargetVideo,
+          uploadTargetVideo.name,
+          (pct) => {
+            setUploadingVideoProgressMap((prev) => ({ ...prev, [questionId]: pct }));
+          },
+          { scope: 'forum' }
+        );
         revokeBlobUrl(answerVideoMap[questionId]?.previewUrl);
         setAnswerVideoMap((prev) => ({
           ...prev,
           [questionId]: {
             url: uploaded.fileUrl,
             fileName: file.name,
-            fileSize: uploaded.size ?? file.size,
+            fileSize: uploaded.size ?? uploadTargetVideo.size,
             previewUrl: localPreview,
           },
         }));
@@ -764,12 +810,12 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
     if (!file) return;
 
     const mediaCategory = detectAttachmentKind(file.type, file.name);
-    const maxBytes = mediaCategory === 'video' ? 100 * 1024 * 1024 : 20 * 1024 * 1024;
+    const maxBytes = mediaCategory === 'video' ? 50 * 1024 * 1024 : 20 * 1024 * 1024;
     if (file.size > maxBytes) {
       addToast({
         title:
           mediaCategory === 'video'
-            ? tr('Video vượt quá giới hạn 100MB', 'Video exceeds 100MB limit')
+            ? tr('Video vượt quá giới hạn 50MB', 'Video exceeds 50MB limit')
             : tr('Tệp đính kèm vượt quá 20MB', 'Attachment exceeds 20MB limit'),
         description: tr(
           'Vui lòng chọn tệp nhẹ hơn để tải lên nhanh hơn.',
@@ -782,11 +828,20 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
 
     setUploadingAnswerAttachmentFor(questionId);
     try {
+      let uploadTargetFile = file;
+      if (mediaCategory === 'video' && file.size > 6 * 1024 * 1024 && !isDemoMode) {
+        const compVid = await compressShortVideoIfNeeded(file, {
+          maxDurationSec: 180,
+          minBytes: 6 * 1024 * 1024,
+          targetMaxDim: 720,
+        }).catch(() => ({ file, compressed: false }));
+        if (compVid.file) uploadTargetFile = compVid.file;
+      }
       if (isDemoMode) {
         const localUrl =
           typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function'
-            ? trackBlobUrl(URL.createObjectURL(file)) || `https://cdn.khongtunhi.com/demo/${encodeURIComponent(file.name)}`
-            : `https://cdn.khongtunhi.com/demo/${encodeURIComponent(file.name)}`;
+            ? trackBlobUrl(URL.createObjectURL(uploadTargetFile)) || `https://cdn.khongtunhi.com/demo/${encodeURIComponent(uploadTargetFile.name)}`
+            : `https://cdn.khongtunhi.com/demo/${encodeURIComponent(uploadTargetFile.name)}`;
         setAnswerAttachmentsMap((prev) => ({
           ...prev,
           [questionId]: [
@@ -796,13 +851,13 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
               name: file.name,
               url: localUrl,
               type: mediaCategory,
-              fileType: file.type,
-              size: file.size,
+              fileType: uploadTargetFile.type,
+              size: uploadTargetFile.size,
             }),
           ],
         }));
       } else {
-        const uploaded = await ktnApi.uploadChatFile(file, file.name);
+        const uploaded = await ktnApi.uploadChatFile(uploadTargetFile, uploadTargetFile.name, undefined, { scope: 'forum' });
         setAnswerAttachmentsMap((prev) => ({
           ...prev,
           [questionId]: [
@@ -812,8 +867,8 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
               name: file.name,
               url: uploaded.fileUrl,
               type: mediaCategory,
-              fileType: uploaded.fileType || file.type,
-              size: uploaded.size ?? file.size,
+              fileType: uploaded.fileType || uploadTargetFile.type,
+              size: uploaded.size ?? uploadTargetFile.size,
             }),
           ],
         }));
@@ -1130,11 +1185,14 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
           return {
             ...ans,
             is_accepted: vars.markAccepted ? true : ans.is_accepted,
-            helpful_count:
-              typeof (res as any)?.helpfulCount === 'number'
-                ? Number((res as any).helpfulCount)
-                : (ans.helpful_count || 0) + (res?.alreadyVoted ? 0 : 1),
-            viewerHasVotedHelpful: true,
+            helpful_count: vars.markAccepted
+              ? ans.helpful_count
+              : typeof (res as any)?.helpfulCount === 'number'
+              ? Number((res as any).helpfulCount)
+              : (ans.helpful_count || 0) + (res?.alreadyVoted ? 0 : 1),
+            viewerHasVotedHelpful: vars.markAccepted
+              ? ans.viewerHasVotedHelpful
+              : true,
           };
         });
         return {
@@ -1267,8 +1325,6 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
     },
   });
 
-  const cleanLessonLabel = formatLessonHeading(lessonNumber, lessonTitle, lang);
-
   if (effectiveAccessMode === 'unentitled') {
     return (
       <div
@@ -1302,30 +1358,340 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
     );
   }
 
+  const renderAnswersAndReplySection = (
+    q: KtnForumQuestion,
+    answers: any[],
+    hasAccepted: boolean
+  ) => {
+    const uploadPct = uploadingVideoProgressMap[q.id];
+    const stagedVideo = answerVideoMap[q.id];
+    const stagedAudio = answerAudioMap[q.id];
+    const stagedAttachments = answerAttachmentsMap[q.id] || [];
+    const isReplyOpen = Boolean(replyOpenMap[q.id]);
+
+    const replyComposerNode =
+      !isExpiredReadOnly && isReplyOpen ? (
+        <div className="space-y-2 rounded-lg border border-stone-200 bg-stone-50/75 p-2.5">
+          <textarea
+            rows={2}
+            data-testid={`forum-answer-content-input-${q.id}`}
+            value={answerContentMap[q.id] || ''}
+            onChange={(e) =>
+              setAnswerContentMap((prev) => ({
+                ...prev,
+                [q.id]: e.target.value,
+              }))
+            }
+            placeholder={
+              isTeacherOrAdmin
+                ? tr(
+                    'Nhập lời giải cho học viên (tối thiểu 15 ký tự để tính điểm)...',
+                    'Write explanation for student (min 15 chars for points)...'
+                  )
+                : tr('Nhập bình luận / phản hồi...', 'Write your comment...')
+            }
+            className="w-full min-w-0 rounded-lg border border-stone-200 bg-white p-2 text-xs text-stone-900 focus:border-red-800 focus:outline-hidden"
+          />
+
+          {uploadPct !== null && uploadPct !== undefined && (
+            <div className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 p-2">
+              <div className="flex items-center justify-between text-[11px] font-bold text-amber-900">
+                <span className="inline-flex items-center gap-1.5">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  {tr('Đang tải video...', 'Uploading video...')}
+                </span>
+                <span>{uploadPct}%</span>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-amber-200">
+                <div className="h-full bg-red-800 transition-[width] duration-200" style={{ width: `${uploadPct}%` }} />
+              </div>
+            </div>
+          )}
+
+          {stagedVideo && (
+            <div className="space-y-1.5 rounded-lg border border-emerald-200 bg-emerald-50/50 p-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-bold text-emerald-900">
+                  <Video className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+                  <span className="truncate">{stagedVideo.fileName} (+5đ)</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    revokeBlobUrl(stagedVideo.previewUrl);
+                    setAnswerVideoMap((prev) => ({ ...prev, [q.id]: null }));
+                  }}
+                  className="shrink-0 text-xs font-bold text-red-700 hover:underline"
+                >
+                  {tr('Gỡ', 'Remove')}
+                </button>
+              </div>
+              <video
+                controls
+                playsInline
+                preload="none"
+                src={stagedVideo.previewUrl || stagedVideo.url}
+                className="max-h-40 w-full rounded-lg bg-black object-contain"
+              />
+            </div>
+          )}
+
+          {stagedAudio && (
+            <div className="space-y-1.5 rounded-lg border border-amber-200 bg-amber-50/50 p-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-bold text-amber-950">
+                  <Mic className="h-3.5 w-3.5 shrink-0 text-red-800" />
+                  <span className="truncate">{stagedAudio.fileName} (+2đ)</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setAnswerAudioMap((prev) => ({ ...prev, [q.id]: null }))}
+                  className="shrink-0 text-xs font-bold text-red-700 hover:underline"
+                >
+                  {tr('Gỡ', 'Remove')}
+                </button>
+              </div>
+              <audio
+                controls
+                preload="none"
+                src={stagedAudio.previewUrl || resolveUploadedMediaUrl(stagedAudio.url)}
+                className="h-7 w-full"
+              />
+            </div>
+          )}
+
+          {showVoiceRecorderFor === q.id && (
+            <div className="rounded-lg border border-red-200 bg-red-50/30 p-2">
+              <VoiceRecorder
+                context="homework"
+                submitLabel={
+                  uploadingAnswerAudioFor === q.id
+                    ? tr('Đang tải lên...', 'Uploading...')
+                    : tr('Đính kèm bản thu (+2đ)', 'Attach voice (+2 pts)')
+                }
+                onSendVoice={(blob, _dur, previewUrl) => {
+                  void handleUploadAnswerVoice(q.id, blob, previewUrl);
+                }}
+                onCancel={() => setShowVoiceRecorderFor(null)}
+              />
+            </div>
+          )}
+
+          {stagedAttachments.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {stagedAttachments.map((att, idx) => (
+                <span
+                  key={att.id || idx}
+                  className="inline-flex max-w-full items-center gap-1 rounded-lg border border-stone-200 bg-white px-2 py-0.5 text-[11px] font-medium text-stone-700"
+                >
+                  <Paperclip className="h-3 w-3 shrink-0 text-red-800" />
+                  <span className="max-w-[140px] truncate">{att.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      revokeBlobUrl(att.url);
+                      setAnswerAttachmentsMap((prev) => ({
+                        ...prev,
+                        [q.id]: (prev[q.id] || []).filter((_, i) => i !== idx),
+                      }));
+                    }}
+                    className="text-stone-400 hover:text-red-700"
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {isTeacherOrAdmin && (
+                <>
+                  <label className="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-950 hover:bg-amber-100">
+                    <Video className="h-3 w-3 text-red-800" />
+                    <span>{tr('Video (+5đ)', 'Video (+5)')}</span>
+                    <input
+                      type="file"
+                      accept="video/mp4,video/quicktime,video/webm,video/*"
+                      data-testid={`forum-answer-video-input-${q.id}`}
+                      onChange={(e) => handleUploadAnswerVideo(q.id, e)}
+                      disabled={uploadPct !== null && uploadPct !== undefined}
+                      className="hidden"
+                    />
+                  </label>
+
+                  <button
+                    type="button"
+                    data-testid={`forum-answer-voice-btn-${q.id}`}
+                    onClick={() =>
+                      setShowVoiceRecorderFor((prev) => (prev === q.id ? null : q.id))
+                    }
+                    className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-[11px] font-bold text-red-900 hover:bg-red-100"
+                  >
+                    <Mic className="h-3 w-3 text-red-800" />
+                    <span>{tr('Ghi âm (+2đ)', 'Voice (+2)')}</span>
+                  </button>
+                </>
+              )}
+
+              <label className="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-lg border border-stone-200 bg-white px-2 py-1 text-[11px] font-semibold text-stone-700 hover:bg-stone-100">
+                {uploadingAnswerAttachmentFor === q.id ? (
+                  <Loader2 className="h-3 w-3 animate-spin text-red-800" />
+                ) : (
+                  <Paperclip className="h-3 w-3 text-stone-600" />
+                )}
+                <span>{tr('Ảnh / Tệp', 'Photo / File')}</span>
+                <input
+                  type="file"
+                  accept="image/*,audio/*,video/*,.pdf"
+                  data-testid={`forum-answer-attachment-input-${q.id}`}
+                  onChange={(e) => handleUploadAnswerAttachment(q.id, e)}
+                  disabled={uploadingAnswerAttachmentFor === q.id}
+                  className="hidden"
+                />
+              </label>
+            </div>
+
+            <div className="flex items-center justify-end gap-1.5">
+              <button
+                type="button"
+                onClick={() => setReplyOpenMap((prev) => ({ ...prev, [q.id]: false }))}
+                className="inline-flex min-h-[32px] items-center rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-xs font-semibold text-stone-600 hover:bg-stone-100"
+              >
+                {tr('Đóng', 'Close')}
+              </button>
+              <button
+                type="button"
+                data-testid={`forum-submit-answer-btn-${q.id}`}
+                onClick={() => submitAnswerMutation.mutate(q.id)}
+                disabled={
+                  submitAnswerMutation.isPending ||
+                  (uploadPct !== null && uploadPct !== undefined)
+                }
+                className="inline-flex min-h-[32px] items-center justify-center gap-1 rounded-lg bg-red-800 px-3 py-1 text-xs font-bold text-white hover:bg-red-900 disabled:opacity-50"
+              >
+                {submitAnswerMutation.isPending ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <Send className="h-3 w-3" />
+                )}
+                <span>
+                  {isTeacherOrAdmin ? tr('Gửi lời giải', 'Post Answer') : tr('Gửi', 'Send')}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null;
+
+    return (
+      <ForumCommentThread
+        questionId={q.id}
+        answers={answers}
+        lang={lang}
+        forceExpandAll={isReplyOpen || expandedQuestionId === q.id}
+        answerCardTestIdPrefix="forum-answer-card"
+        videoTestIdPrefix="forum-answer-video"
+        audioTestIdPrefix="forum-answer-audio"
+        composerSlot={replyComposerNode}
+        renderAnswerHeaderActions={(ans, isTeacherAnswer) => {
+          if (!isTeacherAnswer) return null;
+          return (
+            <span className="inline-flex items-center gap-2">
+              {!isExpiredReadOnly &&
+              String(ans.author_email || '').toLowerCase() !==
+                String(user?.email || '').toLowerCase() ? (
+                <button
+                  type="button"
+                  data-testid={`forum-helpful-btn-${ans.id}`}
+                  onClick={() =>
+                    helpfulMutation.mutate({
+                      answerId: ans.id,
+                      questionId: q.id,
+                    })
+                  }
+                  disabled={helpfulMutation.isPending}
+                  className={`inline-flex items-center gap-1 rounded px-1 py-0.5 text-[11px] touch-manipulation transition-colors ${
+                    ans.viewerHasVotedHelpful
+                      ? 'font-semibold text-red-800'
+                      : 'text-stone-500 hover:text-stone-900'
+                  }`}
+                >
+                  <ThumbsUp className="h-3 w-3" />
+                  <span>{ans.helpful_count || 0}</span>
+                </button>
+              ) : (
+                <span className="inline-flex items-center gap-1 text-[11px] text-stone-400">
+                  <ThumbsUp className="h-3 w-3" />
+                  <span>{ans.helpful_count || 0}</span>
+                </span>
+              )}
+
+              {!isExpiredReadOnly &&
+                (q.isOwnQuestion || user?.role === 'admin') &&
+                !hasAccepted &&
+                !ans.is_accepted && (
+                  <button
+                    type="button"
+                    data-testid={`forum-accept-answer-btn-${ans.id}`}
+                    onClick={() =>
+                      helpfulMutation.mutate({
+                        answerId: ans.id,
+                        questionId: q.id,
+                        markAccepted: true,
+                      })
+                    }
+                    disabled={helpfulMutation.isPending}
+                    className="text-[11px] font-semibold text-red-800 touch-manipulation hover:underline"
+                  >
+                    {tr('Đã hiểu bài', 'Mark Helpful')}
+                  </button>
+                )}
+
+              {isTeacherOrAdmin && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    moderateMutation.mutate({
+                      targetType: 'answer',
+                      targetId: ans.id,
+                      action: 'hide',
+                    })
+                  }
+                  className="inline-flex items-center gap-0.5 text-[11px] text-stone-400 touch-manipulation hover:text-red-800"
+                  title={tr('Ẩn bình luận', 'Hide comment')}
+                >
+                  <ShieldAlert className="h-3 w-3" />
+                  <span className="sr-only">{tr('Ẩn', 'Hide')}</span>
+                </button>
+              )}
+            </span>
+          );
+        }}
+      />
+    );
+  };
+
   return (
-    <div data-testid="lesson-forum-panel" className="mt-3 w-full min-w-0 space-y-3">
+    <div data-testid="lesson-forum-panel" className="mt-2 w-full min-w-0 space-y-2">
       {isExpiredReadOnly && (
         <div
           data-testid="forum-expired-readonly-banner"
-          className="flex flex-col gap-2.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950 sm:flex-row sm:items-center sm:justify-between"
+          className="flex flex-col gap-2 rounded-lg border-l-2 border-red-800 bg-stone-50 px-3 py-2 text-xs text-stone-800 sm:flex-row sm:items-center sm:justify-between"
         >
-          <div className="flex min-w-0 items-start gap-2">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
-            <div className="min-w-0">
-              <p className="font-bold text-amber-950">
-                {tr('Khóa học đã hết hạn — Chỉ xem câu hỏi cũ', 'Access expired — Read-only view')}
-              </p>
-              <p className="mt-0.5 text-[11px] text-amber-800">
-                {tr('Gia hạn khóa học để tiếp tục đặt câu hỏi.', 'Renew access to post new questions.')}
-              </p>
-            </div>
+          <div className="flex min-w-0 items-center gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-red-800" />
+            <span className="font-semibold">
+              {tr('Khóa học đã hết hạn — Chỉ xem câu hỏi cũ', 'Access expired — Read-only view')}
+            </span>
           </div>
           {onRequestConsultOrRenew && (
             <button
               type="button"
               data-testid="forum-expired-renew-btn"
               onClick={onRequestConsultOrRenew}
-              className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-red-800 px-3.5 py-2 text-xs font-bold text-white hover:bg-red-900"
+              className="inline-flex min-h-[36px] shrink-0 items-center justify-center rounded-lg bg-red-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-900"
             >
               <span>{tr('Gia hạn khóa học', 'Renew Access')}</span>
             </button>
@@ -1333,35 +1699,96 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
         </div>
       )}
 
-      {/* Header Context Banner */}
-      <div className="space-y-1.5 rounded-xl border border-amber-200/80 bg-gradient-to-r from-amber-50/90 via-white to-red-50/50 px-3 py-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 flex-1 items-center gap-1.5 text-xs font-bold text-red-900">
-            <MessageSquare className="h-3.5 w-3.5 shrink-0 text-red-800" />
-            <span className="shrink-0">{tr('Hỏi đáp', 'Q&A')}</span>
-            <span className="shrink-0 text-stone-400">·</span>
-            <span className="min-w-0 truncate rounded bg-red-100 px-1.5 py-0.5 text-[11px] font-bold text-red-900">
-              {cleanLessonLabel}
-            </span>
+      {/* Single-Row Desktop / 2-Line Mobile Minimal Toolbar */}
+      <div className="space-y-1">
+        <div className="flex flex-col gap-1.5 md:flex-row md:items-center md:justify-between md:border-b md:border-stone-200">
+          <div className="order-2 flex items-center gap-4 overflow-x-auto whitespace-nowrap border-b border-stone-200 md:order-1 md:border-b-0">
+            {(
+              [
+                { id: 'all', label: tr('Tất cả', 'All') },
+                { id: 'unanswered', label: tr('Chưa trả lời', 'Unanswered') },
+                { id: 'answered', label: tr('Đã giải đáp', 'Answered') },
+                ...(!isTeacherOrAdmin
+                  ? [{ id: 'mine' as const, label: tr('Của em', 'Mine') }]
+                  : []),
+              ] as const
+            ).map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                data-testid={`forum-filter-${f.id}`}
+                onClick={() => setStatusFilter(f.id)}
+                className={`-mb-px inline-flex min-h-[36px] shrink-0 items-center border-b-2 px-0.5 text-xs font-semibold whitespace-nowrap touch-manipulation transition-colors ${
+                  statusFilter === f.id
+                    ? 'border-red-800 text-stone-950'
+                    : 'border-transparent text-stone-500 hover:text-stone-800'
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
           </div>
 
-          {!isExpiredReadOnly && (
-            <button
-              type="button"
-              data-testid="forum-open-ask-form-btn"
-              onClick={() => setShowAskForm((prev) => !prev)}
-              className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl bg-red-800 px-3 py-1.5 text-xs font-bold text-white shadow-2xs transition-colors hover:bg-red-900"
-            >
-              {showAskForm ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-              <span>{showAskForm ? tr('Đóng', 'Close') : tr('Đặt câu hỏi', 'Ask')}</span>
-            </button>
-          )}
+          <div className="order-1 flex items-center gap-2 md:order-2 md:pb-1.5">
+            <div className="relative min-w-0 flex-1 md:w-52 md:flex-initial">
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-stone-400" />
+              <input
+                type="text"
+                data-testid="forum-search-input"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={tr(`Tìm trong Bài ${lessonNumber}...`, `Search Lesson ${lessonNumber}...`)}
+                className="min-h-[34px] w-full min-w-0 rounded-lg border border-stone-200 bg-white py-1 pr-2.5 pl-8 text-xs text-stone-900 focus:border-red-800 focus:outline-hidden"
+              />
+            </div>
+
+            {!isExpiredReadOnly && (
+              <button
+                type="button"
+                data-testid="forum-open-ask-form-btn"
+                onClick={() => setShowAskForm((prev) => !prev)}
+                className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg bg-red-800 px-3 py-1 text-xs font-semibold text-white touch-manipulation transition-[transform,background-color] duration-100 hover:bg-red-900 active:scale-[0.97]"
+              >
+                {showAskForm ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+                <span className="sm:hidden">{showAskForm ? tr('Đóng', 'Close') : tr('Hỏi', 'Ask')}</span>
+                <span className="hidden sm:inline">
+                  {showAskForm ? tr('Đóng', 'Close') : tr('Đặt câu hỏi', 'Ask')}
+                </span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 text-[11.5px]">
+          {(
+            [
+              { id: 'all', label: tr('Tất cả', 'All') },
+              { id: 'homework', label: tr('Bài tập', 'Homework') },
+              { id: 'qa', label: tr('Hỏi đáp', 'Q&A') },
+            ] as const
+          ).map((tp, idx) => (
+            <React.Fragment key={tp.id}>
+              {idx > 0 && <span className="text-stone-300">·</span>}
+              <button
+                type="button"
+                data-testid={`forum-type-${tp.id}`}
+                onClick={() => setEntryTypeFilter(tp.id)}
+                className={`min-h-[28px] whitespace-nowrap touch-manipulation transition-colors ${
+                  entryTypeFilter === tp.id
+                    ? 'font-bold text-stone-950'
+                    : 'text-stone-500 hover:text-stone-900'
+                }`}
+              >
+                {tp.label}
+              </button>
+            </React.Fragment>
+          ))}
         </div>
 
         {isTeacherOrAdmin && (
           <p
             data-testid="forum-points-policy-notice"
-            className="text-[11px] leading-snug text-amber-900/90"
+            className="text-[11px] leading-[1.4] text-stone-400"
           >
             {tr(
               'Điểm thi đua dùng để xét thưởng chuyên môn, không tự quy đổi thành lương.',
@@ -1375,7 +1802,7 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
       {showAskForm && !isExpiredReadOnly && (
         <div
           data-testid="forum-ask-question-form"
-          className="space-y-3 rounded-2xl border border-red-200 bg-red-50/30 p-3 shadow-2xs sm:p-3.5"
+          className="space-y-3 rounded-xl border border-red-200 bg-red-50/30 p-3 sm:p-3.5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h4 className="font-display text-sm font-bold text-red-950">
@@ -1434,7 +1861,7 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
             <div className="min-w-0 sm:col-span-2">
               <label className="mb-1 block text-[11px] font-bold text-stone-700">
-                {tr('Tiêu đề *', 'Title *')}
+                {tr('Tiêu đề (tùy chọn)', 'Title (optional)')}
               </label>
               <input
                 type="text"
@@ -1533,7 +1960,7 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
               data-testid="forum-submit-question-btn"
               onClick={() => createQuestionMutation.mutate()}
               disabled={createQuestionMutation.isPending || isUploadingQuestionAttachment}
-              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-red-800 px-4 py-2 text-xs font-bold text-white shadow-2xs hover:bg-red-900 disabled:opacity-50"
+              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-red-800 px-4 py-2 text-xs font-bold text-white shadow-2xs touch-manipulation transition-[transform,background-color] duration-100 hover:bg-red-900 active:scale-[0.97] disabled:opacity-50"
             >
               {createQuestionMutation.isPending ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1546,829 +1973,306 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
         </div>
       )}
 
-      {/* Search & Status Filter Bar */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative w-full min-w-0 sm:flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-stone-400" />
-          <input
-            type="text"
-            data-testid="forum-search-input"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={tr('Tìm câu hỏi...', 'Search questions...')}
-            className="min-h-[38px] w-full min-w-0 rounded-xl border border-stone-200 bg-stone-50 py-2 pr-3 pl-8 text-xs text-stone-900 focus:border-red-800 focus:bg-white focus:outline-hidden"
-          />
-        </div>
-
-        <div className="flex w-full min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap pb-0.5 sm:w-auto">
-          {(
-            [
-              { id: 'all', label: tr('Tất cả', 'All') },
-              { id: 'unanswered', label: tr('Chưa trả lời', 'Unanswered') },
-              { id: 'answered', label: tr('Đã giải đáp', 'Answered') },
-              ...(!isTeacherOrAdmin
-                ? [{ id: 'mine' as const, label: tr('Của em', 'Mine') }]
-                : []),
-            ] as const
-          ).map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              data-testid={`forum-filter-${f.id}`}
-              onClick={() => setStatusFilter(f.id)}
-              className={`inline-flex min-h-[38px] shrink-0 items-center rounded-xl px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-colors ${
-                statusFilter === f.id
-                  ? 'bg-red-800 text-white'
-                  : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Questions List */}
+      {/* Frameless Compact Thread Stream */}
       {questionsQuery.isLoading ? (
-        <div className="flex items-center justify-center rounded-xl border border-stone-200 bg-stone-50 py-8 text-xs text-stone-600">
+        <div className="flex items-center justify-center py-8 text-xs text-stone-500">
           <Loader2 className="mr-2 h-4 w-4 animate-spin text-red-800" />
           {tr('Đang tải câu hỏi...', 'Loading questions...')}
         </div>
       ) : questions.length === 0 ? (
         <div
           data-testid="forum-empty-state"
-          className="rounded-2xl border border-dashed border-stone-300 bg-stone-50/70 px-4 py-6 text-center"
+          className="px-4 py-8 text-center text-xs text-stone-500"
         >
-          <MessageSquare className="mx-auto h-6 w-6 text-stone-400" />
-          <p className="mt-2 text-xs font-bold text-stone-800">
+          <p className="font-semibold text-stone-700">
             {tr('Chưa có câu hỏi', 'No questions yet')}
           </p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div
+          data-testid="student-forum-compact-list"
+          className="divide-y divide-stone-200/70"
+        >
           {questions.map((q: KtnForumQuestion) => {
-            const isExpanded = expandedQuestionId === q.id || questions.length <= 3;
             const answers = q.answers || [];
             const hasAccepted = Boolean(
               q.accepted_answer_id || answers.some((a) => a.is_accepted)
             );
-            const uploadPct = uploadingVideoProgressMap[q.id];
-            const stagedVideo = answerVideoMap[q.id];
-            const stagedAudio = answerAudioMap[q.id];
-            const stagedAttachments = answerAttachmentsMap[q.id] || [];
+            const isHomework =
+              q.entry_type === 'homework_submission' || Boolean(q.homework_id);
+            const isPendingHw =
+              isHomework &&
+              q.homework_status === 'pending' &&
+              q.status !== 'answered' &&
+              q.status !== 'resolved';
+            const hwSummary = isHomework ? parseHomeworkSummary(q, lang) : null;
+            const isDetailExpanded = Boolean(expandedDetailMap[q.id]);
 
             return (
               <div
                 key={q.id}
                 data-forum-question-id={q.id}
                 data-testid={`forum-question-card-${q.id}`}
-                className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xs"
+                className="py-2.5"
               >
-                {/* Question Header & Body (3-tier hierarchy) */}
-                <div className="p-3 sm:p-4">
-                  {/* Tier 1: Status & lesson badges + relative time */}
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                      {hasAccepted || q.status === 'resolved' ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
-                          <CheckCircle2 className="h-3 w-3 shrink-0" />
-                          {tr('Đã hiểu bài', 'Resolved')}
-                        </span>
-                      ) : answers.length > 0 ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-bold text-sky-900">
-                          {tr(`${answers.length} phản hồi`, `${answers.length} replies`)}
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
-                          {tr('Chờ giải đáp', 'Awaiting reply')}
-                        </span>
-                      )}
-
-                      {(q.entry_type === 'homework_submission' || Boolean(q.homework_id)) && (
-                        <>
-                          <span
-                            data-testid={`forum-hw-tag-${q.id}`}
-                            className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-0.5 text-[11px] font-bold text-red-900"
-                          >
-                            {tr('Bài tập đã nộp', 'Submitted homework')}
-                          </span>
-                          {q.homework_status === 'revision_requested' ? (
-                            <span
-                              data-testid={`forum-hw-status-${q.id}`}
-                              className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-900"
-                            >
-                              {tr('Cần làm lại', 'Revision requested')}
-                            </span>
-                          ) : q.homework_status === 'graded' ||
-                            (q.homework_score !== null && q.homework_score !== undefined) ? (
-                            <span
-                              data-testid={`forum-hw-status-${q.id}`}
-                              className="inline-flex items-center gap-1 rounded-full bg-emerald-700 px-2.5 py-0.5 text-[11px] font-bold text-white"
-                            >
-                              {tr('Đã chấm:', 'Graded:')}{' '}
-                              {q.homework_score !== null && q.homework_score !== undefined
-                                ? `${q.homework_score}/10`
-                                : tr('Đạt', 'Passed')}
-                            </span>
-                          ) : (
-                            <span
-                              data-testid={`forum-hw-status-${q.id}`}
-                              className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-900 ring-1 ring-amber-200"
-                            >
-                              {tr('Chờ thầy/cô chấm', 'Awaiting grading')}
-                            </span>
-                          )}
-                        </>
-                      )}
-
-                      <span
-                        data-testid={`forum-question-lesson-badge-${q.id}`}
-                        className="inline-flex max-w-full items-center truncate rounded-md bg-stone-100 px-2 py-0.5 text-[10.5px] font-semibold text-stone-700"
-                      >
-                        {formatLessonHeading(
-                          q.lesson_number || lessonNumber,
-                          q.lesson_title_snapshot || lessonTitle,
-                          lang
-                        )}
-                      </span>
-
-                      {q.video_timestamp_seconds !== null &&
-                        q.video_timestamp_seconds !== undefined && (
-                          <button
-                            type="button"
-                            data-testid={`forum-seek-timestamp-${q.id}`}
-                            onClick={() =>
-                              (onSeekVideoTimestamp || onSeekToTimestamp)?.(
-                                Number(q.video_timestamp_seconds)
-                              )
-                            }
-                            className="inline-flex min-h-[28px] items-center gap-1 rounded-full bg-red-50 px-2.5 py-0.5 font-mono text-[11px] font-bold text-red-900 ring-1 ring-red-200 hover:bg-red-100"
-                            title={tr(
-                              'Tua video tới đoạn này',
-                              'Seek video to timestamp'
-                            )}
-                          >
-                            <Play className="h-2.5 w-2.5 fill-red-800 text-red-800" />
-                            <span>
-                              {q.video_timestamp_label ||
-                                formatSecondsToTimestamp(q.video_timestamp_seconds)}
-                            </span>
-                          </button>
-                        )}
-
-                      {q.claimed_by_name &&
-                        (q.status === 'open' || q.status === 'claimed') && (
-                          <span
-                            data-testid={`forum-claimed-badge-${q.id}`}
-                            className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10.5px] font-semibold text-sky-900"
-                          >
-                            <UserCheck className="h-3 w-3 shrink-0" />
-                            {q.claimed_by_name} {tr('đang hỗ trợ', 'is assisting')}
-                          </span>
-                        )}
-                    </div>
-
+                {/* Line 1: Entry type tag + Author + time + ONE calm status indicator */}
+                <div className="flex items-baseline justify-between gap-2">
+                  <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                    <ForumEntryTypeBadge
+                      isHomework={isHomework}
+                      lang={lang}
+                      testId={isHomework ? `forum-hw-tag-${q.id}` : `forum-qa-tag-${q.id}`}
+                    />
+                    <strong className="truncate text-[12.5px] font-semibold text-stone-900">
+                      {q.student_name}
+                    </strong>
                     <span className="shrink-0 text-[11px] text-stone-400">
-                      {formatRelativeTimeVi(q.created_at)}
+                      · {formatRelativeTimeVi(q.created_at)}
                     </span>
-                  </div>
-
-                  {/* Tier 2: Content & media */}
-                  <h4
-                    onClick={() =>
-                      setExpandedQuestionId((prev) => (prev === q.id ? null : q.id))
-                    }
-                    className="mt-2 cursor-pointer font-display text-sm font-bold text-stone-900 hover:text-red-900"
-                  >
-                    {q.title}
-                  </h4>
-
-                  <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-stone-700">
-                    {q.content}
-                  </p>
-
-                  {/* Question Attachments */}
-                  {q.attachments && q.attachments.length > 0 && (
-                    <div className="mt-2.5 flex flex-wrap gap-2">
-                      {q.attachments.map((att, idx) => {
-                        const mediaUrl = resolveUploadedMediaUrl(att.url);
-                        const kind = detectAttachmentKind(att.kind || att.type, mediaUrl);
-                        return (
-                          <div key={att.id || idx} className="max-w-full overflow-hidden rounded-xl border border-stone-200 bg-stone-50 p-2">
-                            {kind === 'image' ? (
-                              <a href={mediaUrl} target="_blank" rel="noopener noreferrer">
-                                <img
-                                  src={mediaUrl}
-                                  alt={att.name}
-                                  className="max-h-40 max-w-full rounded-lg object-contain"
-                                />
-                              </a>
-                            ) : kind === 'audio' ? (
-                              <div className="space-y-1">
-                                <p className="truncate text-[11px] font-semibold text-stone-700">
-                                  {att.name}
-                                </p>
-                                <audio controls preload="none" src={mediaUrl} className="h-8 w-full max-w-full sm:w-56" />
-                              </div>
-                            ) : kind === 'video' ? (
-                              <div className="space-y-1">
-                                <p className="truncate text-[11px] font-semibold text-stone-700">
-                                  {att.name}
-                                </p>
-                                <video
-                                  controls
-                                  playsInline
-                                  preload="metadata"
-                                  src={mediaUrl}
-                                  className="max-h-44 max-w-full rounded-lg bg-black object-contain"
-                                />
-                              </div>
-                            ) : (
-                              <a
-                                href={mediaUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 text-xs font-bold text-red-800 hover:underline"
-                              >
-                                <Paperclip className="h-3.5 w-3.5 shrink-0" />
-                                <span className="truncate">{att.name}</span>
-                              </a>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {/* Tier 3: Student meta & Action Bar (>= 38px touch target, >= 8px gap) */}
-                  <div className="mt-3 flex flex-col gap-2 border-t border-stone-100 pt-2.5 text-[11px] text-stone-500 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                      <span className="font-semibold text-stone-700">
-                        {q.student_name}
+                    <span
+                      data-testid={`forum-question-lesson-badge-${q.id}`}
+                      className="sr-only"
+                    >
+                      {formatLessonHeading(
+                        q.lesson_number || lessonNumber,
+                        q.lesson_title_snapshot || lessonTitle,
+                        lang
+                      )}
+                    </span>
+                    {isTeacherOrAdmin && q.class_code && (
+                      <span className="text-[11px] font-medium text-stone-500">
+                        · {q.class_code}
                       </span>
-                      {isTeacherOrAdmin && q.student_email && (
-                        <span className="max-w-full truncate rounded bg-stone-100 px-1.5 py-0.5 text-[10px] text-stone-600">
-                          {q.student_email}
-                        </span>
-                      )}
-                      {isTeacherOrAdmin && q.class_code && (
-                        <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
-                          {q.class_code}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        data-testid={`forum-follow-btn-${q.id}`}
-                        onClick={() =>
-                          followMutation.mutate({
-                            questionId: q.id,
-                            following: !q.isFollowing,
-                          })
-                        }
-                        className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-colors ${
-                          q.isFollowing
-                            ? 'bg-amber-100 text-amber-900'
-                            : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
-                        }`}
-                      >
-                        {q.isFollowing ? (
-                          <>
-                            <Bell className="h-3.5 w-3.5 text-amber-700" />
-                            <span>
-                              {tr('Đang theo dõi', 'Following')} ({q.followCount || 1})
-                            </span>
-                          </>
-                        ) : (
-                          <>
-                            <BellOff className="h-3.5 w-3.5" />
-                            <span>{tr('Theo dõi câu hỏi', 'Follow')}</span>
-                          </>
-                        )}
-                      </button>
-
-                      {isTeacherOrAdmin &&
-                        (q.status === 'open' || q.status === 'claimed') &&
-                        (!q.claimed_by_email ? (
-                          <button
-                            type="button"
-                            data-testid={`forum-claim-btn-${q.id}`}
-                            onClick={() =>
-                              claimMutation.mutate({ questionId: q.id, action: 'claim' })
-                            }
-                            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-bold text-sky-900 hover:bg-sky-100"
-                          >
-                            <UserCheck className="h-3.5 w-3.5" />
-                            <span>{tr('Nhận trả lời', 'Claim')}</span>
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            data-testid={`forum-unclaim-btn-${q.id}`}
-                            onClick={() =>
-                              claimMutation.mutate({ questionId: q.id, action: 'unclaim' })
-                            }
-                            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50"
-                          >
-                            <span>{tr('Nhường lại', 'Release')}</span>
-                          </button>
-                        ))}
-
-                      {isTeacherOrAdmin && (
+                    )}
+                    {q.video_timestamp_seconds !== null &&
+                      q.video_timestamp_seconds !== undefined && (
                         <button
                           type="button"
+                          data-testid={`forum-seek-timestamp-${q.id}`}
                           onClick={() =>
-                            moderateMutation.mutate({
-                              targetType: 'question',
-                              targetId: q.id,
-                              action: q.status === 'resolved' ? 'reopen' : 'resolve',
-                            })
+                            (onSeekVideoTimestamp || onSeekToTimestamp)?.(
+                              Number(q.video_timestamp_seconds)
+                            )
                           }
-                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50"
+                          className="inline-flex items-center gap-0.5 font-mono text-[11px] font-medium text-red-800 touch-manipulation hover:underline"
+                          title={tr('Tua video tới đoạn này', 'Seek video to timestamp')}
                         >
-                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />
+                          <Play className="h-2.5 w-2.5 fill-red-800 text-red-800" />
                           <span>
-                            {q.status === 'resolved'
-                              ? tr('Mở lại', 'Reopen')
-                              : tr('Đã giải quyết', 'Resolve')}
+                            {q.video_timestamp_label ||
+                              formatSecondsToTimestamp(q.video_timestamp_seconds)}
                           </span>
                         </button>
                       )}
+                  </div>
 
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setExpandedQuestionId((prev) => (prev === q.id ? null : q.id))
-                        }
-                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-red-50 px-3 py-1.5 text-xs font-bold text-red-900 hover:bg-red-100"
-                      >
-                        <MessageSquare className="h-3.5 w-3.5" />
-                        <span>
-                          {answers.length > 0
-                            ? tr(`${answers.length} trả lời`, `${answers.length} replies`)
-                            : tr('Trả lời', 'Reply')}
+                  <div className="flex shrink-0 items-center gap-1.5 text-[11px]">
+                    {isHomework ? (
+                      <>
+                        {q.homework_status === 'revision_requested' ? (
+                          <span
+                            data-testid={`forum-hw-status-${q.id}`}
+                            className="font-semibold text-red-800"
+                          >
+                            {tr('Làm lại', 'Revision')}
+                          </span>
+                        ) : q.homework_status === 'graded' ||
+                          (q.homework_score !== null && q.homework_score !== undefined) ? (
+                          <span
+                            data-testid={`forum-hw-status-${q.id}`}
+                            className="rounded bg-stone-100 px-1.5 py-0.5 font-bold text-stone-900"
+                          >
+                            {q.homework_score !== null && q.homework_score !== undefined
+                              ? `${q.homework_score}/10`
+                              : tr('Đạt', 'Passed')}
+                          </span>
+                        ) : (
+                          <span
+                            data-testid={`forum-hw-status-${q.id}`}
+                            className="font-semibold text-red-800"
+                          >
+                            {tr('Chờ chấm', 'Pending')}
+                          </span>
+                        )}
+                      </>
+                    ) : hasAccepted || q.status === 'resolved' ? (
+                      <span className="inline-flex items-center gap-0.5 font-medium text-stone-500">
+                        <CheckCircle2 className="h-3 w-3 shrink-0 text-stone-600" />
+                        {tr('Đã hiểu bài', 'Resolved')}
+                      </span>
+                    ) : isPendingHw || answers.length === 0 ? (
+                      <span className="font-medium text-red-800">
+                        {tr('Chờ trả lời', 'Awaiting reply')}
+                      </span>
+                    ) : null}
+
+                    {q.claimed_by_name &&
+                      (q.status === 'open' || q.status === 'claimed') && (
+                        <span
+                          data-testid={`forum-claimed-badge-${q.id}`}
+                          className="font-medium text-stone-500"
+                        >
+                          · {q.claimed_by_name}
                         </span>
-                      </button>
-                    </div>
+                      )}
                   </div>
                 </div>
 
-                {/* Expanded Answers & Teacher Video/Text Answer Composer */}
-                {isExpanded && (
-                  <div className="border-t border-stone-200 bg-stone-50/60 p-3 sm:p-4">
-                    {/* Existing Answers */}
-                    {answers.length > 0 && (
-                      <div className="mb-3 space-y-2.5">
-                        {answers.map((ans) => {
-                          const isTeacherAnswer =
-                            ans.author_role === 'teacher' || ans.author_role === 'admin';
-                          return (
-                            <div
-                              key={ans.id}
-                              data-testid={`forum-answer-card-${ans.id}`}
-                              className={`rounded-xl border p-3 ${
-                                ans.is_accepted
-                                  ? 'border-emerald-300 bg-emerald-50/70'
-                                  : isTeacherAnswer
-                                  ? 'border-amber-200 bg-white'
-                                  : 'border-stone-200 bg-white'
+                {/* Line 2: Homework goes straight to 1-line summary (no redundant lesson line); Q&A shows non-duplicate title + body */}
+                <div className="mt-0.5">
+                  {hwSummary ? (
+                    <ForumHomeworkSummaryRow
+                      question={q}
+                      lang={lang}
+                      expanded={isDetailExpanded}
+                      onToggleExpand={() =>
+                        setExpandedDetailMap((prev) => ({ ...prev, [q.id]: !prev[q.id] }))
+                      }
+                    />
+                  ) : (() => {
+                    const { displayTitle, displayContent } = getCleanQuestionDisplay(
+                      q.title,
+                      q.content
+                    );
+                    return (
+                      <>
+                        {displayTitle && (
+                          <h4 className="text-[13.5px] font-semibold leading-[1.35] text-stone-900">
+                            {displayTitle}
+                          </h4>
+                        )}
+                        {displayContent && (
+                          <div>
+                            <p
+                              className={`${
+                                displayTitle ? 'mt-0.5 text-[13px] text-stone-600' : 'text-[13px] text-stone-800'
+                              } whitespace-pre-line leading-[1.45] ${
+                                isDetailExpanded ? '' : 'line-clamp-2'
                               }`}
                             >
-                              {/* Answer Tier 1: Author & Role Badge */}
-                              <div className="flex flex-wrap items-center justify-between gap-2">
-                                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                                  <span className="text-xs font-bold text-stone-900">
-                                    {ans.author_name}
-                                  </span>
-                                  {isTeacherAnswer && (
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-red-800 px-2 py-0.5 text-[10px] font-bold text-white">
-                                      <Award className="h-2.5 w-2.5 text-amber-300" />
-                                      {formatTeacherAnswerRoleBadge(
-                                        ans.teacher_title,
-                                        ans.author_role,
-                                        lang
-                                      )}
-                                    </span>
-                                  )}
-                                  {ans.is_accepted && (
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-700 px-2 py-0.5 text-[10px] font-bold text-white">
-                                      <CheckCircle2 className="h-2.5 w-2.5" />
-                                      {tr('Hiểu bài', 'Accepted')}
-                                    </span>
-                                  )}
-                                  {ans.homework_score !== null && ans.homework_score !== undefined && (
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-700 px-2 py-0.5 text-[10px] font-bold text-white">
-                                      {tr('Điểm:', 'Score:')} {ans.homework_score}/10
-                                    </span>
-                                  )}
-                                  {ans.video_url && (
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
-                                      <Video className="h-2.5 w-2.5" />
-                                      {tr('Video', 'Video')}
-                                    </span>
-                                  )}
-                                </div>
-                                <span className="shrink-0 text-[11px] text-stone-400">
-                                  {formatRelativeTimeVi(ans.created_at)}
-                                </span>
-                              </div>
-
-                              {/* Answer Tier 2: Content & Media */}
-                              <p className="mt-1.5 whitespace-pre-line text-xs leading-relaxed text-stone-800">
-                                {ans.content}
-                              </p>
-
-                              {ans.video_url && (
-                                <div className="mt-2.5 overflow-hidden rounded-xl border border-stone-200 bg-stone-950">
-                                  <video
-                                    controls
-                                    playsInline
-                                    preload="metadata"
-                                    data-testid={`forum-answer-video-${ans.id}`}
-                                    src={resolveUploadedMediaUrl(ans.video_url)}
-                                    className="max-h-72 w-full object-contain"
-                                  />
-                                </div>
-                              )}
-
-                              {ans.audio_url && (
-                                <div className="mt-2.5 flex min-w-0 items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/60 px-2.5 py-2">
-                                  <Mic className="h-3.5 w-3.5 shrink-0 text-red-800" />
-                                  <audio
-                                    controls
-                                    preload="none"
-                                    data-testid={`forum-answer-audio-${ans.id}`}
-                                    src={resolveUploadedMediaUrl(ans.audio_url)}
-                                    className="h-8 min-w-0 flex-1"
-                                  />
-                                </div>
-                              )}
-
-                              {ans.attachments && ans.attachments.length > 0 && (
-                                <div className="mt-2 flex flex-wrap gap-2">
-                                  {ans.attachments.map((att, idx) => {
-                                    const mediaUrl = resolveUploadedMediaUrl(att.url);
-                                    const kind = detectAttachmentKind(
-                                      att.kind || att.type,
-                                      mediaUrl
-                                    );
-                                    return (
-                                      <div
-                                        key={att.id || idx}
-                                        className="max-w-full rounded-lg border border-stone-200 bg-stone-50 p-1.5"
-                                      >
-                                        {kind === 'image' ? (
-                                          <a
-                                            href={mediaUrl}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                          >
-                                            <img
-                                              src={mediaUrl}
-                                              alt={att.name}
-                                              className="max-h-36 max-w-full rounded object-contain"
-                                            />
-                                          </a>
-                                        ) : kind === 'audio' ? (
-                                          <audio
-                                            controls
-                                            preload="none"
-                                            src={mediaUrl}
-                                            className="h-8 w-full max-w-full sm:w-56"
-                                          />
-                                        ) : kind === 'video' ? (
-                                          <video
-                                            controls
-                                            playsInline
-                                            preload="metadata"
-                                            src={mediaUrl}
-                                            className="max-h-40 max-w-full rounded bg-black object-contain"
-                                          />
-                                        ) : (
-                                          <a
-                                            href={mediaUrl}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="text-xs font-bold text-red-800 hover:underline"
-                                          >
-                                            {att.name}
-                                          </a>
-                                        )}
-                                      </div>
-                                    );
-                                  })}
-                                </div>
-                              )}
-
-                              {/* Answer Tier 3: Action Bar (>= 38px touch target, >= 8px gap) */}
-                              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 pt-1">
-                                <div className="flex flex-wrap items-center gap-2">
-                                  {!isExpiredReadOnly &&
-                                  String(ans.author_email || '').toLowerCase() !==
-                                    String(user?.email || '').toLowerCase() ? (
-                                    <button
-                                      type="button"
-                                      data-testid={`forum-helpful-btn-${ans.id}`}
-                                      onClick={() =>
-                                        helpfulMutation.mutate({
-                                          answerId: ans.id,
-                                          questionId: q.id,
-                                        })
-                                      }
-                                      disabled={helpfulMutation.isPending}
-                                      className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-colors ${
-                                        ans.viewerHasVotedHelpful
-                                          ? 'bg-amber-500 text-stone-950'
-                                          : 'border border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
-                                      }`}
-                                    >
-                                      <ThumbsUp className="h-3.5 w-3.5" />
-                                      <span>
-                                        {tr('Hữu ích', 'Helpful')} ({ans.helpful_count || 0})
-                                      </span>
-                                    </button>
-                                  ) : (
-                                    <span className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-semibold text-stone-500">
-                                      <ThumbsUp className="h-3.5 w-3.5" />
-                                      <span>
-                                        {tr('Hữu ích', 'Helpful')} ({ans.helpful_count || 0})
-                                      </span>
-                                    </span>
-                                  )}
-
-                                  {!isExpiredReadOnly &&
-                                    (q.isOwnQuestion || user?.role === 'admin') &&
-                                    isTeacherAnswer &&
-                                    !hasAccepted &&
-                                    !ans.is_accepted && (
-                                      <button
-                                        type="button"
-                                        data-testid={`forum-accept-answer-btn-${ans.id}`}
-                                        onClick={() =>
-                                          helpfulMutation.mutate({
-                                            answerId: ans.id,
-                                            questionId: q.id,
-                                            markAccepted: true,
-                                          })
-                                        }
-                                        disabled={helpfulMutation.isPending}
-                                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-800"
-                                      >
-                                        <Sparkles className="h-3.5 w-3.5" />
-                                        <span>
-                                          {tr('Đã hiểu bài', 'Mark Helpful')}
-                                        </span>
-                                      </button>
-                                    )}
-                                </div>
-
-                                {isTeacherOrAdmin && (
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      moderateMutation.mutate({
-                                        targetType: 'answer',
-                                        targetId: ans.id,
-                                        action: 'hide',
-                                      })
-                                    }
-                                    className="inline-flex min-h-[38px] items-center gap-1 rounded-xl px-2.5 text-xs text-stone-500 hover:bg-red-50 hover:text-red-700"
-                                  >
-                                    <ShieldAlert className="h-3.5 w-3.5" />
-                                    <span>{tr('Ẩn', 'Hide')}</span>
-                                  </button>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    {/* Reply / Teacher Video Answer Composer */}
-                    {!isExpiredReadOnly && (
-                      <div className="space-y-2.5 pt-1">
-                        <textarea
-                          rows={2}
-                          data-testid={`forum-answer-content-input-${q.id}`}
-                          value={answerContentMap[q.id] || ''}
-                          onChange={(e) =>
-                            setAnswerContentMap((prev) => ({
-                              ...prev,
-                              [q.id]: e.target.value,
-                            }))
-                          }
-                          placeholder={
-                            isTeacherOrAdmin
-                              ? tr(
-                                  'Nhập lời giải cho học viên (tối thiểu 15 ký tự để tính điểm)...',
-                                  'Write explanation for student (min 15 chars for points)...'
-                                )
-                              : tr('Nhập phản hồi...', 'Write your reply...')
-                          }
-                          className="w-full min-w-0 rounded-xl border border-stone-300 bg-white p-2.5 text-xs text-stone-900 focus:border-red-800 focus:outline-hidden"
-                        />
-
-                        {/* Video upload progress bar */}
-                        {uploadPct !== null && uploadPct !== undefined && (
-                          <div className="space-y-1 rounded-xl border border-amber-200 bg-amber-50 p-2.5">
-                            <div className="flex items-center justify-between text-[11px] font-bold text-amber-900">
-                              <span className="inline-flex items-center gap-1.5">
-                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                {tr('Đang tải video...', 'Uploading video...')}
-                              </span>
-                              <span>{uploadPct}%</span>
-                            </div>
-                            <div className="h-2 w-full overflow-hidden rounded-full bg-amber-200">
-                              <div
-                                className="h-full bg-red-800 transition-all"
-                                style={{ width: `${uploadPct}%` }}
-                              />
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Staged Teacher Guidance Video Preview before sending */}
-                        {stagedVideo && (
-                          <div className="space-y-1.5 rounded-xl border border-emerald-200 bg-emerald-50/50 p-2.5">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-bold text-emerald-900">
-                                <Video className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
-                                <span className="truncate">{stagedVideo.fileName} (+5đ)</span>
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  revokeBlobUrl(stagedVideo.previewUrl);
-                                  setAnswerVideoMap((prev) => ({ ...prev, [q.id]: null }));
-                                }}
-                                className="shrink-0 text-xs font-bold text-red-700 hover:underline"
-                              >
-                                {tr('Gỡ', 'Remove')}
-                              </button>
-                            </div>
-                            <video
-                              controls
-                              playsInline
-                              preload="metadata"
-                              src={stagedVideo.previewUrl || stagedVideo.url}
-                              className="max-h-48 w-full rounded-lg bg-black object-contain"
-                            />
-                          </div>
-                        )}
-
-                        {/* Staged Teacher Pronunciation Audio Preview */}
-                        {stagedAudio && (
-                          <div className="space-y-1.5 rounded-xl border border-amber-200 bg-amber-50/50 p-2.5">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-bold text-amber-950">
-                                <Mic className="h-3.5 w-3.5 shrink-0 text-red-800" />
-                                <span className="truncate">{stagedAudio.fileName} (+2đ)</span>
-                              </span>
+                              {displayContent}
+                            </p>
+                            {(displayContent.length > 140 || displayContent.includes('\n')) && (
                               <button
                                 type="button"
                                 onClick={() =>
-                                  setAnswerAudioMap((prev) => ({ ...prev, [q.id]: null }))
+                                  setExpandedDetailMap((prev) => ({
+                                    ...prev,
+                                    [q.id]: !prev[q.id],
+                                  }))
                                 }
-                                className="shrink-0 text-xs font-bold text-red-700 hover:underline"
+                                className="mt-0.5 text-[11px] font-medium text-red-800 hover:underline"
                               >
-                                {tr('Gỡ', 'Remove')}
+                                {isDetailExpanded
+                                  ? tr('Thu gọn', 'Show less')
+                                  : tr('Xem thêm', 'Read more')}
                               </button>
-                            </div>
-                            <audio
-                              controls
-                              preload="none"
-                              src={stagedAudio.previewUrl || resolveUploadedMediaUrl(stagedAudio.url)}
-                              className="h-8 w-full"
-                            />
-                          </div>
-                        )}
-
-                        {showVoiceRecorderFor === q.id && (
-                          <div className="rounded-xl border border-red-200 bg-red-50/30 p-2.5">
-                            <VoiceRecorder
-                              context="homework"
-                              submitLabel={
-                                uploadingAnswerAudioFor === q.id
-                                  ? tr('Đang tải lên...', 'Uploading...')
-                                  : tr('Đính kèm bản thu (+2đ)', 'Attach voice (+2 pts)')
-                              }
-                              onSendVoice={(blob, _dur, previewUrl) => {
-                                void handleUploadAnswerVoice(q.id, blob, previewUrl);
-                              }}
-                              onCancel={() => setShowVoiceRecorderFor(null)}
-                            />
-                          </div>
-                        )}
-
-                        {/* Staged Answer Attachments */}
-                        {stagedAttachments.length > 0 && (
-                          <div className="flex flex-wrap gap-2">
-                            {stagedAttachments.map((att, idx) => (
-                              <span
-                                key={att.id || idx}
-                                className="inline-flex max-w-full items-center gap-1 rounded-lg border border-stone-200 bg-white px-2 py-1 text-[11px] font-medium text-stone-700"
-                              >
-                                <Paperclip className="h-3 w-3 shrink-0 text-red-800" />
-                                <span className="max-w-[150px] truncate">{att.name}</span>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    revokeBlobUrl(att.url);
-                                    setAnswerAttachmentsMap((prev) => ({
-                                      ...prev,
-                                      [q.id]: (prev[q.id] || []).filter((_, i) => i !== idx),
-                                    }));
-                                  }}
-                                  className="text-stone-400 hover:text-red-700"
-                                >
-                                  ×
-                                </button>
-                              </span>
-                            ))}
-                          </div>
-                        )}
-
-                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                          <div className="flex flex-wrap items-center gap-2">
-                            {isTeacherOrAdmin && (
-                              <>
-                                <label className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-950 hover:bg-amber-100">
-                                  <Video className="h-3.5 w-3.5 text-red-800" />
-                                  <span>{tr('Video (+5đ)', 'Video (+5pt)')}</span>
-                                  <input
-                                    type="file"
-                                    accept="video/mp4,video/quicktime,video/webm,video/*"
-                                    data-testid={`forum-answer-video-input-${q.id}`}
-                                    onChange={(e) => handleUploadAnswerVideo(q.id, e)}
-                                    disabled={uploadPct !== null && uploadPct !== undefined}
-                                    className="hidden"
-                                  />
-                                </label>
-
-                                <button
-                                  type="button"
-                                  data-testid={`forum-answer-voice-btn-${q.id}`}
-                                  onClick={() =>
-                                    setShowVoiceRecorderFor((prev) => (prev === q.id ? null : q.id))
-                                  }
-                                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-900 hover:bg-red-100"
-                                >
-                                  <Mic className="h-3.5 w-3.5 text-red-800" />
-                                  <span>{tr('Ghi âm (+2đ)', 'Voice (+2pt)')}</span>
-                                </button>
-                              </>
                             )}
-
-                            <label className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100">
-                              {uploadingAnswerAttachmentFor === q.id ? (
-                                <Loader2 className="h-3.5 w-3.5 animate-spin text-red-800" />
-                              ) : (
-                                <Paperclip className="h-3.5 w-3.5 text-stone-600" />
-                              )}
-                              <span>{tr('Ảnh / Tệp', 'Photo / File')}</span>
-                              <input
-                                type="file"
-                                accept="image/*,audio/*,video/*,.pdf"
-                                data-testid={`forum-answer-attachment-input-${q.id}`}
-                                onChange={(e) => handleUploadAnswerAttachment(q.id, e)}
-                                disabled={uploadingAnswerAttachmentFor === q.id}
-                                className="hidden"
-                              />
-                            </label>
                           </div>
+                        )}
+                        {q.attachments && q.attachments.length > 0 && (
+                          <ForumCompactMediaStrip attachments={q.attachments} lang={lang} />
+                        )}
+                      </>
+                    );
+                  })()}
 
-                          <button
-                            type="button"
-                            data-testid={`forum-submit-answer-btn-${q.id}`}
-                            onClick={() => submitAnswerMutation.mutate(q.id)}
-                            disabled={
-                              submitAnswerMutation.isPending ||
-                              (uploadPct !== null && uploadPct !== undefined)
-                            }
-                            className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl bg-red-800 px-4 py-2 text-xs font-bold text-white hover:bg-red-900 disabled:opacity-50 sm:w-auto"
-                          >
-                            {submitAnswerMutation.isPending ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            ) : (
-                              <Send className="h-3.5 w-3.5" />
-                            )}
-                            <span>
-                              {isTeacherOrAdmin
-                                ? tr('Gửi lời giải', 'Post Answer')
-                                : tr('Gửi phản hồi', 'Post Reply')}
-                            </span>
-                          </button>
-                        </div>
-                      </div>
+                  {/* Line 3: Minimal text micro-actions */}
+                  <div className="mt-1 flex flex-wrap items-center gap-3 text-[11.5px] text-stone-500">
+                    {!isExpiredReadOnly && (
+                      <button
+                        type="button"
+                        data-testid={`forum-open-reply-btn-${q.id}`}
+                        onClick={() =>
+                          setReplyOpenMap((prev) => ({ ...prev, [q.id]: !prev[q.id] }))
+                        }
+                        className="font-medium text-stone-600 touch-manipulation hover:text-red-800 hover:underline"
+                      >
+                        {replyOpenMap[q.id]
+                          ? tr('Đóng trả lời', 'Close')
+                          : answers.length > 0
+                          ? tr(`Phản hồi (${answers.length})`, `Reply (${answers.length})`)
+                          : tr('Trả lời', 'Reply')}
+                      </button>
                     )}
+
+                    <button
+                      type="button"
+                      data-testid={`forum-follow-btn-${q.id}`}
+                      onClick={() =>
+                        followMutation.mutate({
+                          questionId: q.id,
+                          following: !q.isFollowing,
+                        })
+                      }
+                      className={`touch-manipulation hover:underline ${
+                        q.isFollowing
+                          ? 'font-medium text-stone-900'
+                          : 'text-stone-500 hover:text-stone-800'
+                      }`}
+                    >
+                      {q.isFollowing
+                        ? `${tr('Đang theo dõi', 'Following')} (${q.followCount || 1})`
+                        : tr('Theo dõi câu hỏi', 'Follow')}
+                    </button>
+
+                    {isTeacherOrAdmin &&
+                      (q.status === 'open' || q.status === 'claimed') &&
+                      (!q.claimed_by_email ? (
+                        <button
+                          type="button"
+                          data-testid={`forum-claim-btn-${q.id}`}
+                          onClick={() =>
+                            claimMutation.mutate({ questionId: q.id, action: 'claim' })
+                          }
+                          className="inline-flex items-center gap-1 font-medium text-red-800 touch-manipulation hover:underline"
+                        >
+                          <UserCheck className="h-3 w-3" />
+                          <span>{tr('Nhận trả lời', 'Claim')}</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          data-testid={`forum-unclaim-btn-${q.id}`}
+                          onClick={() =>
+                            claimMutation.mutate({ questionId: q.id, action: 'unclaim' })
+                          }
+                          className="font-medium text-stone-500 touch-manipulation hover:text-stone-800"
+                        >
+                          {tr('Nhường lại', 'Release')}
+                        </button>
+                      ))}
                   </div>
-                )}
+                </div>
+
+                {/* Line 4: Frameless thread rail */}
+                {renderAnswersAndReplySection(q, answers, hasAccepted)}
               </div>
             );
           })}
+
+          {questionsQuery.data?.pagination?.hasMore && (
+            <div className="pt-2 text-center">
+              <button
+                type="button"
+                data-testid="lesson-forum-load-more-btn"
+                onClick={() => setPageLimit((prev) => prev + 20)}
+                disabled={questionsQuery.isFetching}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-4 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-60"
+              >
+                {questionsQuery.isFetching ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <span>{tr('Đang tải thêm...', 'Loading more...')}</span>
+                  </>
+                ) : (
+                  <span>
+                    {tr('Xem thêm bài cũ', 'Load older posts')}
+                  </span>
+                )}
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

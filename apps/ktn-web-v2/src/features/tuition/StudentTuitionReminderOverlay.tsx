@@ -38,7 +38,7 @@ function readSnoozedFlag(email?: string | null): boolean {
 }
 
 export const StudentTuitionReminderOverlay: React.FC = () => {
-  const { tr } = useI18n();
+  const { lang, tr } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -218,7 +218,7 @@ export const StudentTuitionReminderOverlay: React.FC = () => {
               {activeModalItems.map((item) => {
                 const badge = getStudentTuitionBadgeMeta(item.effectiveStatus, item.daysUntilDue);
                 const amount = item.remainingAmount || item.amountDue;
-                const copyStr = `${item.paymentInfo.bankName} - STK: ${item.paymentInfo.accountNo} - Nội dung: ${item.paymentInfo.transferContent} - Số tiền: ${formatTuitionVnd(amount)}`;
+                const copyStr = `${item.paymentInfo.bankName} - ${tr('STK', 'Acc')}: ${item.paymentInfo.accountNo} - ${tr('Nội dung', 'Memo')}: ${item.paymentInfo.transferContent} - ${tr('Số tiền', 'Amount')}: ${formatTuitionVnd(amount)}`;
 
                 return (
                   <div
@@ -236,7 +236,7 @@ export const StudentTuitionReminderOverlay: React.FC = () => {
                         </p>
                       </div>
                       <span className={`rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold ${badge.pillClass}`}>
-                        {badge.labelVi}
+                        {lang === 'en' ? badge.labelEn : badge.labelVi}
                       </span>
                     </div>
 

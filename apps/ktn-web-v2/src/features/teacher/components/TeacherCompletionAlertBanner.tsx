@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
+  CalendarCheck2,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -14,10 +15,13 @@ import { useAuthStore } from '@/stores/useAuthStore';
 import { useUiStore } from '@/stores/useUiStore';
 import { useI18n } from '@/i18n';
 import { formatVnDateShort } from '../utils/scheduleCalendarUtils';
+import { CalendarDatePicker } from '@/components/ui/CalendarDatePicker';
+import { ScrollTimePicker } from '@/components/ui/ScrollTimePicker';
 import {
   TeacherCompletionProofModal,
   type CompletionProofSessionTarget,
 } from './TeacherCompletionProofModal';
+import { WebStartAnchorModal } from './WebStartAnchorModal';
 import type {
   KtnPendingCompletionSession,
   KtnPendingCompletionsResponse,
@@ -50,6 +54,7 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
   const addToast = useUiStore((s) => s.addToast);
 
   const [expandedAll, setExpandedAll] = useState(false);
+  const [collapsedBanner, setCollapsedBanner] = useState(false);
   const [postponeKey, setPostponeKey] = useState<string | null>(null);
   const [postponeReason, setPostponeReason] = useState('');
   const [makeupDate, setMakeupDate] = useState('');
@@ -57,6 +62,11 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
   const [postponeError, setPostponeError] = useState('');
   const [dismissingItems, setDismissingItems] = useState<DismissingItem[]>([]);
   const [proofModalItem, setProofModalItem] = useState<KtnPendingCompletionSession | null>(null);
+  const [anchorModalTarget, setAnchorModalTarget] = useState<{
+    classCode: string;
+    className?: string;
+    initialSessionNum: number;
+  } | null>(null);
 
   useEffect(() => {
     if (dismissingItems.length === 0) return;
@@ -101,6 +111,7 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
       proofImageUrl?: string;
       recordingUrl?: string;
       assignmentId?: string;
+      source?: 'sheet' | 'calendar_or_banner';
     }) => {
       if (vars.action === 'taught' && vars.assignmentId) {
         return ktnApi.completeTeachingAssignment({
@@ -190,6 +201,24 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
     [scopedItems, dismissingKeySet]
   );
 
+  const unanchoredClasses = useMemo(() => {
+    const map = new Map<
+      string,
+      { classCode: string; className?: string; initialSessionNum: number }
+    >();
+    for (const item of activePendingItems) {
+      if (item.assignmentId || item.hasWebStartAnchor !== false) continue;
+      const code = String(item.classCode || '').trim().toUpperCase();
+      if (!code || map.has(code)) continue;
+      map.set(code, {
+        classCode: item.classCode,
+        className: item.className,
+        initialSessionNum: item.sessionNum || 1,
+      });
+    }
+    return Array.from(map.values());
+  }, [activePendingItems]);
+
   const showCutoffNotice = Boolean(data?.isNearMonthEnd && data?.cutoffNotice);
   if (
     !data ||
@@ -244,10 +273,14 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
 
   const handleOpenClass = (item: KtnPendingCompletionSession) => {
     if (onOpenClassSession) {
-      onOpenClassSession(item.classCode, item.sessionNum);
+      onOpenClassSession(item.classCode, item.sessionNum || 1);
       return;
     }
-    navigate(`/teacher?class=${encodeURIComponent(item.classCode)}&session=${item.sessionNum}`);
+    navigate(
+      item.sessionNum && item.sessionNum >= 1
+        ? `/teacher?class=${encodeURIComponent(item.classCode)}&session=${item.sessionNum}`
+        : `/teacher?class=${encodeURIComponent(item.classCode)}`
+    );
   };
 
   return (
@@ -267,8 +300,8 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
         )}
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
-            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0 flex-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <h2 className="font-display text-sm font-extrabold text-stone-900">
                 {isAllDismissing
                   ? tr('Đã chấm công xong', 'All caught up')
@@ -285,14 +318,14 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
               {!isAllDismissing && (
                 <p className="text-xs text-stone-600">
                   {tr(
-                    'Chỉ buổi bấm Đã dạy mới tính công.',
-                    'Only sessions marked Taught are counted.'
+                    'Chỉ buổi bấm Đã dạy mới tính công. Web tính từ 10/12/2026.',
+                    'Only sessions marked Taught are counted. Web tracking starts 10/12/2026.'
                   )}
                 </p>
               )}
             </div>
-            {isAllDismissing && (
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-800">
+            {isAllDismissing ? (
+              <div className="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-emerald-800">
                 <span>
                   {tr(`Tự tắt sau ${maxRemainingSec}s`, `Closing in ${maxRemainingSec}s`)}
                 </span>
@@ -305,6 +338,25 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
                   <X className="h-3.5 w-3.5" />
                 </button>
               </div>
+            ) : (
+              <button
+                type="button"
+                data-testid="pending-banner-collapse-btn"
+                onClick={() => setCollapsedBanner((prev) => !prev)}
+                className="inline-flex shrink-0 min-h-[36px] items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100"
+              >
+                {collapsedBanner ? (
+                  <>
+                    <ChevronDown className="h-3.5 w-3.5" />
+                    <span>{tr('Mở rộng', 'Expand')}</span>
+                  </>
+                ) : (
+                  <>
+                    <ChevronUp className="h-3.5 w-3.5" />
+                    <span>{tr('Thu gọn', 'Collapse')}</span>
+                  </>
+                )}
+              </button>
             )}
           </div>
           {!isAllDismissing && showCutoffNotice && (
@@ -318,7 +370,38 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
         </div>
       </div>
 
+      {!collapsedBanner && (
       <div className={`mt-2 divide-y ${isAllDismissing ? 'divide-emerald-200/60' : 'divide-amber-200/60'}`}>
+        {unanchoredClasses.length > 0 && !isAllDismissing && (
+          <div className="flex flex-wrap items-center gap-2 pb-2">
+            <span className="text-[11px] font-bold text-amber-900">
+              {tr('Lớp mới lên web:', 'New to web:')}
+            </span>
+            {unanchoredClasses.map((cls) => (
+              <button
+                key={`anchor-strip-${cls.classCode}`}
+                type="button"
+                data-testid={`pending-set-web-anchor-${cls.classCode}`}
+                onClick={() =>
+                  setAnchorModalTarget({
+                    classCode: cls.classCode,
+                    className: cls.className,
+                    initialSessionNum: cls.initialSessionNum,
+                  })
+                }
+                className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-amber-950 shadow-2xs hover:bg-amber-100"
+                title={tr('Ẩn các buổi học trước ngày trung tâm dùng web', 'Skip sessions before web rollout')}
+              >
+                <CalendarCheck2 className="h-3.5 w-3.5 shrink-0 text-amber-700" />
+                <span>
+                  {unanchoredClasses.length === 1
+                    ? tr('Đặt mốc nhận web', 'Set web start')
+                    : tr(`Đặt mốc ${cls.classCode}`, `Set ${cls.classCode}`)}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
         {dismissingItems.map((d) => {
           const pct = Math.max(0, Math.min(100, (d.remainingSec / DISMISS_COUNTDOWN_SEC) * 100));
           return (
@@ -332,8 +415,8 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
                   <Check className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
                   <span className="truncate">
                     {tr(
-                      `Đã chấm công · ${d.item.classCode} · B${d.item.sessionNum}`,
-                      `Marked taught · ${d.item.classCode} · S${d.item.sessionNum}`
+                      `Đã chấm công · ${d.item.classCode}${d.item.sessionNum ? ` · B${d.item.sessionNum}` : ''}`,
+                      `Marked taught · ${d.item.classCode}${d.item.sessionNum ? ` · S${d.item.sessionNum}` : ''}`
                     )}
                   </span>
                 </span>
@@ -369,7 +452,7 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
         })}
 
         {visibleItems.map((item) => {
-          const itemKey = `${item.classCode}|${item.sessionDate}|${item.sessionNum}`;
+          const itemKey = `${item.classCode}|${item.sessionDate}|${item.sessionNum ?? 'unnumbered'}`;
           const isPostponeOpen = postponeKey === itemKey;
           const shortDate = formatVnDateShort(item.sessionDate).slice(0, 5);
           return (
@@ -378,7 +461,7 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
               data-testid={`pending-completion-item-${item.classCode}-${item.sessionDate}`}
               className="py-2 first:pt-1 last:pb-0.5"
             >
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <button
                   type="button"
                   data-testid={`pending-open-class-${item.classCode}-${item.sessionDate}`}
@@ -388,9 +471,11 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
                   <span className="font-display font-extrabold text-stone-900">
                     {item.classCode}
                   </span>
-                  <span className="font-semibold text-stone-700">
-                    · B{item.sessionNum}
-                  </span>
+                  {item.sessionNum && item.sessionNum >= 1 && (
+                    <span className="font-semibold text-stone-700">
+                      · B{item.sessionNum}
+                    </span>
+                  )}
                   <span className="text-stone-500">
                     · {shortDate} {item.startTime}
                   </span>
@@ -411,13 +496,13 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
                   )}
                 </button>
 
-                <div className="flex shrink-0 items-center gap-1">
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
                   <button
                     type="button"
                     data-testid={`pending-confirm-taught-${item.classCode}-${item.sessionDate}`}
                     disabled={actionMutation.isPending}
                     onClick={() => setProofModalItem(item)}
-                    className="inline-flex min-h-[36px] items-center justify-center gap-1 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-emerald-800 disabled:opacity-60"
+                    className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-emerald-800 disabled:opacity-60"
                   >
                     <Check className="h-3.5 w-3.5 shrink-0" />
                     <span>{tr('Đã dạy', 'Taught')}</span>
@@ -429,7 +514,7 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
                       data-testid={`pending-postpone-toggle-${item.classCode}-${item.sessionDate}`}
                       disabled={actionMutation.isPending}
                       onClick={() => openPostponeForm(item)}
-                      className={`inline-flex min-h-[36px] items-center justify-center rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                      className={`inline-flex min-h-[38px] items-center justify-center rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                         isPostponeOpen
                           ? 'bg-amber-200/80 text-amber-950'
                           : 'text-stone-600 hover:bg-amber-100'
@@ -461,19 +546,19 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
                     className="min-w-0 w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-xs text-stone-900 focus:border-amber-600 focus:outline-none"
                   />
                   <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                    <input
-                      type="date"
-                      aria-label={tr('Ngày học bù (tùy chọn)', 'Makeup date (optional)')}
+                    <CalendarDatePicker
+                      ariaLabel={tr('Ngày học bù (tùy chọn)', 'Makeup date (optional)')}
+                      allowClear
+                      placeholder={tr('Ngày học bù (tùy chọn)', 'Makeup date (optional)')}
                       value={makeupDate}
-                      onChange={(e) => setMakeupDate(e.target.value)}
-                      className="min-w-0 w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs text-stone-900"
+                      onChange={setMakeupDate}
                     />
-                    <input
-                      type="time"
-                      aria-label={tr('Giờ học bù (tùy chọn)', 'Makeup time (optional)')}
+                    <ScrollTimePicker
+                      ariaLabel={tr('Giờ học bù (tùy chọn)', 'Makeup time (optional)')}
+                      allowClear
+                      placeholder={tr('Giờ bù (24h)', 'Makeup time')}
                       value={makeupTime}
-                      onChange={(e) => setMakeupTime(e.target.value)}
-                      className="min-w-0 w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs text-stone-900"
+                      onChange={setMakeupTime}
                     />
                   </div>
                   {postponeError && (
@@ -510,7 +595,7 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
                         }
                         actionMutation.mutate({
                           classCode: item.classCode,
-                          sessionNum: item.sessionNum,
+                          sessionNum: item.sessionNum || 1,
                           action: 'postponed',
                           sessionDate: item.sessionDate,
                           postponeReason: reason,
@@ -529,8 +614,9 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
           );
         })}
       </div>
+      )}
 
-      {activePendingItems.length > 2 && (
+      {!collapsedBanner && activePendingItems.length > 2 && (
         <div className="mt-1.5 flex justify-end">
           <button
             type="button"
@@ -562,14 +648,22 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
             ? ({
                 title: proofModalItem.trialStudentName
                   ? `${proofModalItem.classCode} · ${tr('HS:', 'Student:')} ${proofModalItem.trialStudentName}`
-                  : `${proofModalItem.classCode} — ${tr('Buổi', 'Session')} ${proofModalItem.sessionNum}`,
+                  : `${proofModalItem.classCode}${
+                      proofModalItem.sessionNum
+                        ? ` — ${tr('Buổi', 'Session')} ${proofModalItem.sessionNum}`
+                        : ''
+                    }`,
                 subtitle: `${formatVnDateShort(proofModalItem.sessionDate)} · ${proofModalItem.startTime || ''}${
                   proofModalItem.originalTeacherName
                     ? ` · ${tr('Thay cô', 'Sub for')} ${proofModalItem.originalTeacherName}`
                     : ''
                 }`,
                 classCode: proofModalItem.classCode,
-                sessionNum: proofModalItem.sessionNum,
+                sessionNum: proofModalItem.sessionNum || 1,
+                initialSessionDate: proofModalItem.sessionDate,
+                allowEditDate: !proofModalItem.assignmentId,
+                initialSessionNum: proofModalItem.sessionNum || 1,
+                allowEditSessionNum: !proofModalItem.assignmentId && !proofModalItem.sessionNum,
                 assignmentId: proofModalItem.assignmentId,
                 badgeLabel:
                   proofModalItem.assignmentType === 'substitute'
@@ -587,18 +681,27 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
             : null
         }
         onClose={() => setProofModalItem(null)}
-        onSubmit={async ({ proofImageUrl, recordingUrl }) => {
+        onSubmit={async ({ proofImageUrl, recordingUrl, sessionDate, sessionNum }) => {
           if (!proofModalItem) return;
           await actionMutation.mutateAsync({
             classCode: proofModalItem.classCode,
-            sessionNum: proofModalItem.sessionNum,
+            sessionNum: sessionNum || proofModalItem.sessionNum || 1,
             action: 'taught',
-            sessionDate: proofModalItem.sessionDate,
+            sessionDate: sessionDate || proofModalItem.sessionDate,
             proofImageUrl,
             recordingUrl: recordingUrl || undefined,
             assignmentId: proofModalItem.assignmentId,
+            source: 'calendar_or_banner',
           });
         }}
+      />
+
+      <WebStartAnchorModal
+        open={Boolean(anchorModalTarget)}
+        classCode={anchorModalTarget?.classCode || ''}
+        className={anchorModalTarget?.className}
+        initialSessionNum={anchorModalTarget?.initialSessionNum || 1}
+        onClose={() => setAnchorModalTarget(null)}
       />
     </section>
   );

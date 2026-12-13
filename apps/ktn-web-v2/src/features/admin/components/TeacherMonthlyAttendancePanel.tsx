@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
   Calendar,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
@@ -15,6 +16,7 @@ import {
   Loader2,
   RefreshCw,
   Search,
+  UserCheck,
   X,
 } from 'lucide-react';
 import type {
@@ -298,7 +300,43 @@ export const TeacherMonthlyAttendancePanel: React.FC<
   >('all');
   const [selectedTeacherKey, setSelectedTeacherKey] = useState<string | null>(null);
   const [showUpcomingInDrilldown, setShowUpcomingInDrilldown] = useState<boolean>(false);
+  const [showAuditLogs, setShowAuditLogs] = useState<boolean>(false);
+  const [rejectingId, setRejectingId] = useState<string | null>(null);
+  const [rejectReasonInput, setRejectReasonInput] = useState<string>('');
   const appliedInitialEmailRef = useRef<string | null>(null);
+  const queryClient = useQueryClient();
+
+  const reviewMutation = useMutation({
+    mutationFn: async (vars: {
+      assignmentId: string;
+      decision: 'approve' | 'reject';
+      rejectionReason?: string;
+    }) => {
+      if (isDemoMode) return { ok: true };
+      return ktnApi.reviewTeachingAssignment(vars);
+    },
+    onSuccess: (_res, vars) => {
+      setRejectingId(null);
+      setRejectReasonInput('');
+      void queryClient.invalidateQueries({ queryKey: ['ktn-admin-teacher-attendance-summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['teacher-monthly-payroll-self'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-teaching-assignments'] });
+      addToast({
+        title:
+          vars.decision === 'approve'
+            ? tr('Đã duyệt công buổi đặc biệt', 'Approved session credit')
+            : tr('Đã từ chối ghi nhận công buổi', 'Rejected session credit'),
+        variant: vars.decision === 'approve' ? 'success' : 'warning',
+      });
+    },
+    onError: (err) => {
+      addToast({
+        title: tr('Không xử lý được yêu cầu duyệt', 'Could not review request'),
+        description: err instanceof Error ? err.message : undefined,
+        variant: 'error',
+      });
+    },
+  });
 
   useEffect(() => {
     setShowUpcomingInDrilldown(false);
@@ -351,6 +389,16 @@ export const TeacherMonthlyAttendancePanel: React.FC<
       reconciliationStatus: reconciliationFilter,
     });
   }, [summaryQuery.data, searchInput, reconciliationFilter]);
+  const auditLogs = useMemo(() => {
+    const raw = summaryQuery.data?.auditLogs || [];
+    const q = searchInput.trim().toLowerCase();
+    if (!q) return raw;
+    return raw.filter((log) =>
+      [log.classCode, log.actorName, log.actorEmail, log.teacherEmail, log.detail]
+        .filter(Boolean)
+        .some((val) => String(val).toLowerCase().includes(q))
+    );
+  }, [summaryQuery.data?.auditLogs, searchInput]);
 
   useEffect(() => {
     const normTarget = (initialTeacherEmail || '').trim().toLowerCase();
@@ -418,6 +466,20 @@ export const TeacherMonthlyAttendancePanel: React.FC<
         </span>
       );
     }
+    if (sessionType === 'native_teacher') {
+      return (
+        <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold text-indigo-900">
+          {tr('GV bản ngữ', 'Native')}
+        </span>
+      );
+    }
+    if (sessionType === 'assistant') {
+      return (
+        <span className="rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-bold text-teal-900">
+          {tr('Trợ giảng', 'TA')}
+        </span>
+      );
+    }
     if (sessionType === 'makeup') {
       return (
         <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
@@ -443,6 +505,22 @@ export const TeacherMonthlyAttendancePanel: React.FC<
         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-900">
           <CheckCircle2 className="h-3 w-3 shrink-0" />
           <span>{tr('Đã dạy', 'Taught')}</span>
+        </span>
+      );
+    }
+    if (status === 'pending_approval') {
+      return (
+        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+          <Clock className="h-3 w-3 shrink-0" />
+          <span>{tr('Chờ duyệt', 'Pending')}</span>
+        </span>
+      );
+    }
+    if (status === 'rejected') {
+      return (
+        <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-800">
+          <X className="h-3 w-3 shrink-0" />
+          <span>{tr('Từ chối', 'Rejected')}</span>
         </span>
       );
     }
@@ -705,7 +783,7 @@ export const TeacherMonthlyAttendancePanel: React.FC<
                               data-testid={`drilldown-record-link-${det.id}`}
                               className="inline-flex items-center gap-1 rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-[10.5px] font-bold text-[#991B1B] hover:bg-red-100"
                             >
-                              <span>Record</span>
+                              <span>{tr('Video', 'Video')}</span>
                               <ExternalLink className="h-3 w-3" />
                             </a>
                           )}
@@ -801,7 +879,7 @@ export const TeacherMonthlyAttendancePanel: React.FC<
                                     data-testid={`drilldown-record-link-${det.id}`}
                                     className="inline-flex items-center gap-1 rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-bold text-[#991B1B] hover:bg-red-100"
                                   >
-                                    <span>Record</span>
+                                    <span>{tr('Video', 'Video')}</span>
                                     <ExternalLink className="h-3 w-3" />
                                   </a>
                                 )}
@@ -1181,6 +1259,148 @@ export const TeacherMonthlyAttendancePanel: React.FC<
         </span>
       </div>
 
+      {/* Pending Co-Teaching Approvals Queue */}
+      {(() => {
+        const rawPending = summaryQuery.data?.pendingApprovals || [];
+        const q = searchInput.trim().toLowerCase();
+        const visiblePending = q
+          ? rawPending.filter((p) =>
+              [p.classCode, p.teacherName, p.teacherEmail, p.originalTeacherName, p.notes]
+                .filter(Boolean)
+                .some((v) => String(v).toLowerCase().includes(q))
+            )
+          : rawPending;
+        if (visiblePending.length === 0) return null;
+        return (
+          <div
+            data-testid="monthly-pending-approvals-card"
+            className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5 shadow-2xs space-y-2.5"
+          >
+            <div className="flex items-center gap-2">
+              <UserCheck className="h-4 w-4 text-indigo-700 shrink-0" />
+              <h3 className="font-display text-xs font-extrabold text-indigo-950">
+                {tr(
+                  `Buổi bản ngữ & Trợ giảng chờ duyệt (${visiblePending.length})`,
+                  `Pending Co-Teaching Approvals (${visiblePending.length})`
+                )}
+              </h3>
+            </div>
+            <div className="space-y-2">
+              {visiblePending.map((p) => {
+                const aId = p.assignmentId || p.id.replace(/^COTEACH-/, '');
+                const isRejecting = rejectingId === aId;
+                return (
+                  <div
+                    key={p.id}
+                    data-testid={`pending-approval-row-${aId}`}
+                    className="rounded-xl border border-indigo-200/80 bg-white p-2.5 text-xs space-y-2"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {renderSessionTypeBadge(p.sessionType)}
+                          <span className="font-extrabold text-stone-900">
+                            {p.teacherName || p.teacherEmail}
+                          </span>
+                          <span className="rounded bg-red-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-red-900">
+                            {p.classCode}
+                          </span>
+                          {p.sessionNum && (
+                            <span className="font-semibold text-stone-700">
+                              · {tr(`Buổi ${p.sessionNum}`, `S${p.sessionNum}`)}
+                            </span>
+                          )}
+                          <span className="text-stone-500">
+                            · {formatYmdToDdMmYyyy(p.sessionDate)}
+                          </span>
+                        </div>
+                        {p.notes && (
+                          <p className="text-[11px] text-stone-600">{p.notes}</p>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {p.proofImageUrl && (
+                          <button
+                            type="button"
+                            onClick={() => setProofLightboxUrl(resolveMediaUrl(p.proofImageUrl || ''))}
+                            className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 text-[11px] font-bold text-stone-700 hover:bg-stone-50"
+                          >
+                            <ImageIcon className="h-3.5 w-3.5 text-red-800" />
+                            <span>{tr('Xem ảnh', 'Photo')}</span>
+                          </button>
+                        )}
+                        {p.recordingUrl && (
+                          <a
+                            href={p.recordingUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 text-[11px] font-bold text-red-800 hover:bg-red-50"
+                          >
+                            <span>{tr('Video', 'Video')}</span>
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          data-testid={`approve-co-teach-${aId}`}
+                          disabled={reviewMutation.isPending}
+                          onClick={() =>
+                            reviewMutation.mutate({ assignmentId: aId, decision: 'approve' })
+                          }
+                          className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-emerald-700 px-3 text-[11px] font-bold text-white hover:bg-emerald-800 disabled:opacity-50"
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                          <span>{tr('Duyệt', 'Approve')}</span>
+                        </button>
+                        <button
+                          type="button"
+                          data-testid={`reject-co-teach-${aId}`}
+                          disabled={reviewMutation.isPending}
+                          onClick={() => {
+                            setRejectReasonInput('');
+                            setRejectingId(isRejecting ? null : aId);
+                          }}
+                          className="inline-flex min-h-[34px] items-center rounded-lg border border-rose-200 bg-rose-50 px-2.5 text-[11px] font-bold text-rose-800 hover:bg-rose-100"
+                        >
+                          <span>{tr('Từ chối', 'Reject')}</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {isRejecting && (
+                      <div className="flex flex-wrap items-center gap-2 border-t border-stone-100 pt-2">
+                        <input
+                          type="text"
+                          value={rejectReasonInput}
+                          onChange={(e) => setRejectReasonInput(e.target.value)}
+                          placeholder={tr('Lý do từ chối...', 'Rejection reason...')}
+                          className="min-h-[34px] min-w-[200px] flex-1 rounded-lg border border-stone-300 px-2.5 text-xs"
+                        />
+                        <button
+                          type="button"
+                          disabled={reviewMutation.isPending}
+                          onClick={() =>
+                            reviewMutation.mutate({
+                              assignmentId: aId,
+                              decision: 'reject',
+                              rejectionReason: rejectReasonInput.trim() || 'Chưa đủ minh chứng',
+                            })
+                          }
+                          className="inline-flex min-h-[34px] items-center rounded-lg bg-rose-700 px-3 text-[11px] font-bold text-white hover:bg-rose-800"
+                        >
+                          {tr('Xác nhận từ chối', 'Confirm reject')}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Loading / Error / Empty / Data */}
       {summaryQuery.isLoading ? (
         <div
@@ -1269,9 +1489,24 @@ export const TeacherMonthlyAttendancePanel: React.FC<
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-2">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                       <span className="font-semibold text-emerald-800">
-                        {tr('Đã dạy:', 'Taught:')}{' '}
+                        {tr('Tổng công:', 'Total:')}{' '}
                         <strong className="font-extrabold">{row.completedCountedCount}</strong>
                       </span>
+                      {(row.mainTaughtCount || 0) > 0 && (
+                        <span className="rounded bg-stone-100 px-1.5 py-0.5 text-[10.5px] font-bold text-stone-700">
+                          {tr(`Chính: ${row.mainTaughtCount}`, `Main: ${row.mainTaughtCount}`)}
+                        </span>
+                      )}
+                      {(row.nativeTaughtCount || 0) > 0 && (
+                        <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10.5px] font-bold text-indigo-800 border border-indigo-200">
+                          {tr(`Bản ngữ: ${row.nativeTaughtCount}`, `Native: ${row.nativeTaughtCount}`)}
+                        </span>
+                      )}
+                      {(row.assistantTaughtCount || 0) > 0 && (
+                        <span className="rounded bg-teal-50 px-1.5 py-0.5 text-[10.5px] font-bold text-teal-800 border border-teal-200">
+                          {tr(`Trợ giảng: ${row.assistantTaughtCount}`, `TA: ${row.assistantTaughtCount}`)}
+                        </span>
+                      )}
                       {(row.substituteTaughtCount || 0) > 0 && (
                         <span className="rounded bg-sky-50 px-1.5 py-0.5 text-[10.5px] font-bold text-sky-800 border border-sky-200">
                           {tr(`Thay: ${row.substituteTaughtCount}`, `Sub: ${row.substituteTaughtCount}`)}
@@ -1350,8 +1585,17 @@ export const TeacherMonthlyAttendancePanel: React.FC<
                 <tr className="border-b border-stone-200 text-stone-500">
                   <th className="pb-2 pr-2 font-bold">{tr('Giáo viên', 'Teacher')}</th>
                   <th className="pb-2 pr-2 font-bold">{tr('Lớp (Số buổi)', 'Classes (Sessions)')}</th>
+                  <th className="whitespace-nowrap pb-2 pr-2 text-right font-bold text-stone-700">
+                    {tr('GV chính', 'Main')}
+                  </th>
+                  <th className="whitespace-nowrap pb-2 pr-2 text-right font-bold text-indigo-900">
+                    {tr('Bản ngữ', 'Native')}
+                  </th>
+                  <th className="whitespace-nowrap pb-2 pr-2 text-right font-bold text-teal-900">
+                    {tr('Trợ giảng', 'TA')}
+                  </th>
                   <th className="whitespace-nowrap pb-2 pr-2 text-right font-bold text-emerald-900">
-                    {tr('Đã dạy', 'Taught')}
+                    {tr('Tổng công', 'Total')}
                   </th>
                   <th className="whitespace-nowrap pb-2 pr-2 text-right font-bold text-amber-900">
                     {tr('Chưa chấm', 'Pending')}
@@ -1366,6 +1610,12 @@ export const TeacherMonthlyAttendancePanel: React.FC<
                 {items.map((row) => {
                   const rowKey = makeTeacherRowKey(row.teacherEmail, row.teacherCode);
                   const isSelected = selectedTeacherKey === rowKey;
+                  const nativeCnt = row.nativeTaughtCount || 0;
+                  const assistantCnt = row.assistantTaughtCount || 0;
+                  const mainCnt =
+                    typeof row.mainTaughtCount === 'number'
+                      ? row.mainTaughtCount
+                      : Math.max(0, row.completedCountedCount - nativeCnt - assistantCnt);
                   return (
                     <React.Fragment key={rowKey}>
                       <tr
@@ -1396,6 +1646,16 @@ export const TeacherMonthlyAttendancePanel: React.FC<
                           {renderClassBreakdownPills(row)}
                         </td>
 
+                        <td className="py-2.5 pr-2 text-right font-bold text-stone-800">
+                          {mainCnt}
+                        </td>
+                        <td className="py-2.5 pr-2 text-right font-bold text-indigo-800">
+                          {nativeCnt > 0 ? nativeCnt : <span className="text-stone-300">0</span>}
+                        </td>
+                        <td className="py-2.5 pr-2 text-right font-bold text-teal-800">
+                          {assistantCnt > 0 ? assistantCnt : <span className="text-stone-300">0</span>}
+                        </td>
+
                         <td
                           data-testid={`monthly-row-counted-${rowKey}`}
                           className="py-2.5 pr-2 text-right font-extrabold text-emerald-800"
@@ -1403,7 +1663,8 @@ export const TeacherMonthlyAttendancePanel: React.FC<
                           <div>{row.completedCountedCount}</div>
                           {((row.substituteTaughtCount || 0) > 0 ||
                             (row.trialTaughtCount || 0) > 0 ||
-                            (row.extraTaughtCount || 0) > 0) && (
+                            (row.extraTaughtCount || 0) > 0 ||
+                            (row.pendingApprovalCount || 0) > 0) && (
                             <div className="mt-1 flex flex-wrap justify-end gap-1 font-bold">
                               {(row.substituteTaughtCount || 0) > 0 && (
                                 <span className="rounded bg-sky-50 px-1.5 py-0.5 text-[10px] text-sky-800 border border-sky-200">
@@ -1418,6 +1679,11 @@ export const TeacherMonthlyAttendancePanel: React.FC<
                               {(row.extraTaughtCount || 0) > 0 && (
                                 <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] text-amber-800 border border-amber-200">
                                   {tr(`Thêm: ${row.extraTaughtCount}`, `Extra: ${row.extraTaughtCount}`)}
+                                </span>
+                              )}
+                              {(row.pendingApprovalCount || 0) > 0 && (
+                                <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] text-indigo-800 border border-indigo-200">
+                                  {tr(`Chờ duyệt: ${row.pendingApprovalCount}`, `Pending: ${row.pendingApprovalCount}`)}
                                 </span>
                               )}
                             </div>
@@ -1473,7 +1739,7 @@ export const TeacherMonthlyAttendancePanel: React.FC<
                       </tr>
                       {isSelected && (
                         <tr className="bg-red-50/30">
-                          <td colSpan={6} className="p-2.5">
+                          <td colSpan={9} className="p-2.5">
                             {renderInlineDrilldown(row, 'desktop')}
                           </td>
                         </tr>
@@ -1490,6 +1756,22 @@ export const TeacherMonthlyAttendancePanel: React.FC<
                   <td colSpan={2} className="py-2.5 pr-2">
                     {tr(`Tổng (${items.length} GV)`, `Total (${items.length})`)}
                   </td>
+                  <td className="py-2.5 pr-2 text-right text-stone-800">
+                    {items.reduce(
+                      (s, r) =>
+                        s +
+                        (typeof r.mainTaughtCount === 'number'
+                          ? r.mainTaughtCount
+                          : Math.max(0, r.completedCountedCount - (r.nativeTaughtCount || 0) - (r.assistantTaughtCount || 0))),
+                      0
+                    )}
+                  </td>
+                  <td className="py-2.5 pr-2 text-right text-indigo-800">
+                    {items.reduce((s, r) => s + (r.nativeTaughtCount || 0), 0)}
+                  </td>
+                  <td className="py-2.5 pr-2 text-right text-teal-800">
+                    {items.reduce((s, r) => s + (r.assistantTaughtCount || 0), 0)}
+                  </td>
                   <td className="py-2.5 pr-2 text-right text-emerald-900">
                     {filteredTotals.totalCountedSessions}
                   </td>
@@ -1504,6 +1786,60 @@ export const TeacherMonthlyAttendancePanel: React.FC<
               </tfoot>
             </table>
           </div>
+        </div>
+      )}
+
+      {auditLogs.length > 0 && (
+        <div
+          data-testid="monthly-attendance-audit-strip"
+          className="rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 shadow-2xs"
+        >
+          <button
+            type="button"
+            data-testid="monthly-attendance-audit-toggle"
+            onClick={() => setShowAuditLogs((prev) => !prev)}
+            className="flex w-full items-center justify-between gap-2 text-left text-xs font-extrabold text-stone-800"
+          >
+            <span>
+              {tr(
+                `Lịch sử chỉnh sửa chấm công & mốc web (${auditLogs.length})`,
+                `Attendance & anchor audit log (${auditLogs.length})`
+              )}
+            </span>
+            {showAuditLogs ? (
+              <ChevronUp className="h-4 w-4 text-stone-500" />
+            ) : (
+              <ChevronDown className="h-4 w-4 text-stone-500" />
+            )}
+          </button>
+          {showAuditLogs && (
+            <div className="mt-2.5 max-h-64 divide-y divide-stone-100 overflow-y-auto border-t border-stone-100 pt-2">
+              {auditLogs.map((log) => (
+                <div
+                  key={log.id}
+                  data-testid={`monthly-audit-row-${log.id}`}
+                  className="flex flex-wrap items-center justify-between gap-2 py-1.5 text-[11px]"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="rounded bg-red-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-red-900">
+                        {log.classCode}
+                      </span>
+                      <span className="font-semibold text-stone-900">{log.detail}</span>
+                    </div>
+                    <p className="text-stone-500">
+                      {tr('Người sửa:', 'By:')} {log.actorName || log.actorEmail}
+                    </p>
+                  </div>
+                  {log.createdAt && (
+                    <span className="shrink-0 text-[10.5px] font-medium text-stone-500">
+                      {formatVnDateTime(log.createdAt)}
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

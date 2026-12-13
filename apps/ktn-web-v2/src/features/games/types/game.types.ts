@@ -20,7 +20,8 @@ export type GameModeId =
   | 'balloon-pop'
   | 'zombie-defender'
   | 'wordcrush-solo'
-  | 'thien-thu';
+  | 'thien-thu'
+  | 'story-2d';
 
 export interface GameModeMeta {
   id: GameModeId;

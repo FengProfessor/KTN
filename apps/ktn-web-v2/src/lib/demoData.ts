@@ -218,7 +218,7 @@ export const DEMO_COURSES: KtnCourse[] = [
     lessonSample: 'Bài 1: 他请我们吃了北京烤鸭'
   },
   {
-    id: '6b0300000000000000000003',
+    id: '6b1817bc5c4bbe2a8257d2ef',
     code: 'HSK3-30',
     title: 'Khóa học Tiêu Chuẩn New HSK 3 (3.0)',
     shortTitle: 'HSK3 3.0',
@@ -228,11 +228,12 @@ export const DEMO_COURSES: KtnCourse[] = [
     price: 360000,
     oldPrice: 600000,
     description:
-      '18 bài chuẩn New HSK 3 (3.0) kèm Giáo trình in màu, Sách bài tập và 144 file nghe chuẩn Bắc Kinh.',
+      '18 bài chuẩn New HSK 3 (3.0) kèm video bài giảng (đang cập nhật nối tiếp từ Bài 1–4), Giáo trình in màu, Sách bài tập và 163 file nghe chuẩn Bắc Kinh.',
     thumb:
-      'https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/1794357758090-hsk2_gemini_thumb.jpg',
-    demoVideoUrl: null,
-    demoDurationSeconds: 0,
+      'https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/1796777912856-hsk3_gemini_thumb.png',
+    demoVideoUrl:
+      'https://media.izteach.vn/3529cd2b-7af6-4fda-887c-392a79393d6a/6b181876bab4bf00023f2990/playlist.m3u8',
+    demoDurationSeconds: 90,
     lessonSample: 'Bài 1: 我们去机场接你们 (Anh chị sẽ đến sân bay đón các em)'
   },
   {

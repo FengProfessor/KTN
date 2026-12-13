@@ -336,6 +336,187 @@ export class GlyphTextureCache {
     return tex;
   }
 
+  /**
+   * Mặt Ngọc Ấn Hoàng Kim V11 (512×512): đĩa ngọc ngà sáng + viền chỉ kim + chữ Hán thư pháp cực nét 248px.
+   */
+  public getJadeSealFaceTexture(
+    glyph: string,
+    accentHex: string,
+    isCorrupted = false
+  ): THREE.CanvasTexture {
+    const key = `jadeseal:${glyph}:${accentHex}:${isCorrupted ? 'c' : 'n'}`;
+    const existing = this.cache.get(key);
+    if (existing) return existing;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 512;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.clearRect(0, 0, 512, 512);
+      const grad = ctx.createRadialGradient(210, 185, 24, 256, 256, 256);
+      if (isCorrupted) {
+        grad.addColorStop(0, '#4338CA');
+        grad.addColorStop(1, '#1E1B4B');
+      } else {
+        grad.addColorStop(0, '#FFFDF7');
+        grad.addColorStop(0.68, '#F6ECCF');
+        grad.addColorStop(1, '#DFC48C');
+      }
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(256, 256, 248, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Vòng chỉ màu bộ thủ thanh lịch + vòng kim tuyến trong
+      ctx.strokeStyle = isCorrupted ? '#C084FC' : accentHex || '#0D9488';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.arc(256, 256, 224, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = isCorrupted ? 'rgba(233,213,255,0.45)' : 'rgba(180,83,9,0.36)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(256, 256, 206, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Chữ Hán thư pháp lớn rõ từ bên kia hồ
+      ctx.fillStyle = isCorrupted ? '#F5F3FF' : '#111E2B';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = 'bold 246px "Noto Serif SC", "PingFang SC", "Microsoft YaHei", serif';
+      ctx.fillText(glyph, 256, 266);
+
+      // Triện đỏ chu sa nhỏ tinh tế góc dưới phải
+      if (!isCorrupted) {
+        ctx.fillStyle = '#B91C1C';
+        ctx.beginPath();
+        ctx.roundRect(368, 372, 46, 46, 10);
+        ctx.fill();
+        ctx.fillStyle = '#FFF7ED';
+        ctx.font = 'bold 26px "Noto Serif SC", serif';
+        ctx.fillText('印', 391, 397);
+      }
+    }
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    tex.needsUpdate = true;
+    this.cache.set(key, tex);
+    return tex;
+  }
+
+  /**
+   * Dải nhãn ngọc tối mỏng trang nhã (KHÔNG cắt dấu ... bao giờ): pinyin + nghĩa vừa khít độ rộng.
+   */
+  public getJadeWhisperPillTexture(
+    pinyin: string,
+    meaningVi: string,
+    isCorrupted = false
+  ): THREE.CanvasTexture {
+    const label = pinyin ? `${pinyin} · ${meaningVi}` : meaningVi;
+    const key = `whisper:${label}:${isCorrupted ? 'c' : 'n'}`;
+    const existing = this.cache.get(key);
+    if (existing) return existing;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 112;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.clearRect(0, 0, 512, 112);
+
+      ctx.fillStyle = isCorrupted ? 'rgba(30, 27, 75, 0.86)' : 'rgba(6, 36, 38, 0.84)';
+      ctx.beginPath();
+      ctx.roundRect(8, 8, 496, 96, 48);
+      ctx.fill();
+
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = isCorrupted ? '#C084FC' : '#FBBF24';
+      ctx.stroke();
+
+      // Tự co cỡ chữ vừa khít 460px để tuyệt đối không cắt dấu "..."
+      let fontSize = 40;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      while (fontSize > 22) {
+        ctx.font = `700 ${fontSize}px "Plus Jakarta Sans", system-ui, sans-serif`;
+        if (ctx.measureText(label).width <= 454) break;
+        fontSize -= 2;
+      }
+      ctx.fillStyle = '#FFFDF5';
+      ctx.fillText(label, 256, 58);
+    }
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    tex.needsUpdate = true;
+    this.cache.set(key, tex);
+    return tex;
+  }
+
+  /**
+   * Huy hiệu gỗ sồi khắc chữ Hán thư pháp viền vàng (gắn gọn lên chân đế Bộ Thủ 3D, không che điêu khắc phía trên).
+   */
+  public getWoodEngravedGlyphCrestTexture(
+    glyph: string,
+    accentHex: string,
+    isCorrupted = false
+  ): THREE.CanvasTexture {
+    const key = `woodcrest:${glyph}:${accentHex}:${isCorrupted ? 'c' : 'n'}`;
+    const existing = this.cache.get(key);
+    if (existing) return existing;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.clearRect(0, 0, 256, 256);
+      const grad = ctx.createRadialGradient(108, 96, 16, 128, 128, 126);
+      if (isCorrupted) {
+        grad.addColorStop(0, '#4338CA');
+        grad.addColorStop(1, '#1E1B4B');
+      } else {
+        grad.addColorStop(0, '#FFF5DC');
+        grad.addColorStop(0.72, '#E9BF7E');
+        grad.addColorStop(1, '#B46F2F');
+      }
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(128, 128, 122, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = isCorrupted ? '#C084FC' : '#F59E0B';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.arc(128, 128, 117, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = isCorrupted ? 'rgba(233,213,255,0.45)' : accentHex || '#0D9488';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(128, 128, 102, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = isCorrupted ? '#FAF5FF' : '#29150A';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = 'bold 142px "Noto Serif SC", "PingFang SC", "Microsoft YaHei", serif';
+      ctx.fillText(glyph, 128, 134);
+    }
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    tex.needsUpdate = true;
+    this.cache.set(key, tex);
+    return tex;
+  }
+
   public disposeAll(): void {
     for (const tex of this.cache.values()) {
       tex.dispose();

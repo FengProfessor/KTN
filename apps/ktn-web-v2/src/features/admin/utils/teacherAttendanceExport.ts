@@ -97,6 +97,8 @@ function getSessionTypeViLabel(
   if (sessionType === 'extra') return 'Dạy thêm';
   if (sessionType === 'substitute') return 'Dạy thay';
   if (sessionType === 'trial') return 'Dạy thử';
+  if (sessionType === 'native_teacher') return 'GV bản ngữ';
+  if (sessionType === 'assistant') return 'Trợ giảng';
   return 'Chính khóa';
 }
 
@@ -104,6 +106,8 @@ function getSessionStatusViLabel(
   sessionStatus: KtnTeacherSessionAuditItem['sessionStatus']
 ): string {
   if (sessionStatus === 'taught') return 'Đã dạy';
+  if (sessionStatus === 'pending_approval') return 'Chờ duyệt';
+  if (sessionStatus === 'rejected') return 'Từ chối';
   if (sessionStatus === 'postponed_cancelled') return 'Hoãn';
   if (sessionStatus === 'upcoming_scheduled') return 'Sắp tới';
   return 'Chưa chấm công';
@@ -128,7 +132,9 @@ function getScheduledTaughtCount(row: KtnTeacherMonthlyAttendanceRow): number {
   const extra = Number(row.extraTaughtCount) || 0;
   const sub = Number(row.substituteTaughtCount) || 0;
   const trial = Number(row.trialTaughtCount) || 0;
-  return Math.max(0, total - extra - sub - trial);
+  const nativeTaught = Number(row.nativeTaughtCount) || 0;
+  const assistantTaught = Number(row.assistantTaughtCount) || 0;
+  return Math.max(0, total - extra - sub - trial - nativeTaught - assistantTaught);
 }
 
 function formatOperatorLabel(det: KtnTeacherSessionAuditItem): string {
@@ -147,11 +153,14 @@ export function buildTeacherAttendanceWorkbookSheets(
   const items = Array.isArray(summary.items) ? summary.items : [];
   const details = Array.isArray(summary.sessionDetails) ? summary.sessionDetails : [];
 
-  // Sheet 1: TongHop_Thang (no double-counting: scheduled + substitute + trial + extra = total counted)
+  // Sheet 1: TongHop_Thang (no double-counting: scheduled + substitute + trial + extra + native + assistant = total counted)
   let sumScheduledTaught = 0;
   let sumSubstituteTaught = 0;
   let sumTrialTaught = 0;
   let sumExtraTaught = 0;
+  let sumNativeTaught = 0;
+  let sumAssistantTaught = 0;
+  let sumPendingApprovals = 0;
   let sumTotalCounted = 0;
   let sumUncompleted = 0;
   let sumPostponed = 0;
@@ -161,6 +170,9 @@ export function buildTeacherAttendanceWorkbookSheets(
     const subTaught = Number(row.substituteTaughtCount) || 0;
     const trialTaught = Number(row.trialTaughtCount) || 0;
     const extraTaught = Number(row.extraTaughtCount) || 0;
+    const nativeTaught = Number(row.nativeTaughtCount) || 0;
+    const assistantTaught = Number(row.assistantTaughtCount) || 0;
+    const pendingApproval = Number(row.pendingApprovalCount) || 0;
     const totalCounted = Number(row.completedCountedCount) || 0;
     const uncompleted = Number(row.uncompletedExcludedCount) || 0;
     const postponed = Number(row.postponedExcludedCount) || 0;
@@ -169,6 +181,9 @@ export function buildTeacherAttendanceWorkbookSheets(
     sumSubstituteTaught += subTaught;
     sumTrialTaught += trialTaught;
     sumExtraTaught += extraTaught;
+    sumNativeTaught += nativeTaught;
+    sumAssistantTaught += assistantTaught;
+    sumPendingApprovals += pendingApproval;
     sumTotalCounted += totalCounted;
     sumUncompleted += uncompleted;
     sumPostponed += postponed;
@@ -182,6 +197,9 @@ export function buildTeacherAttendanceWorkbookSheets(
       subTaught,
       trialTaught,
       extraTaught,
+      nativeTaught,
+      assistantTaught,
+      pendingApproval,
       totalCounted,
       uncompleted,
       postponed,
@@ -202,6 +220,9 @@ export function buildTeacherAttendanceWorkbookSheets(
       'Dạy thay',
       'Dạy thử',
       'Buổi dạy thêm',
+      'GV bản ngữ (Đã duyệt)',
+      'Trợ giảng (Đã duyệt)',
+      'Chờ duyệt',
       'Tổng buổi tính công',
       'Chưa chấm công',
       'Buổi hoãn',
@@ -218,6 +239,9 @@ export function buildTeacherAttendanceWorkbookSheets(
       sumSubstituteTaught,
       sumTrialTaught,
       sumExtraTaught,
+      sumNativeTaught,
+      sumAssistantTaught,
+      sumPendingApprovals,
       sumTotalCounted,
       sumUncompleted,
       sumPostponed,

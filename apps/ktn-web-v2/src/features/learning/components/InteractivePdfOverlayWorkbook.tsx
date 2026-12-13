@@ -24,12 +24,14 @@ import {
   Settings,
   ShieldCheck,
   Trash2,
+  Video,
   Volume2,
   X,
   XCircle,
 } from 'lucide-react';
 import { VoiceRecorder } from '@/features/chat/components/VoiceRecorder';
 import { formatChatTimestamp } from '@/lib/utils';
+import { useI18n } from '@/i18n';
 import type { KtnLearningMaterial, KtnUserSession } from '@/types/ktn.types';
 import type {
   SbtInteractiveWorksheet,
@@ -96,14 +98,17 @@ function getDraftKey(courseId: string, lessonNum: number): string {
   return `ktn_sbt_ws_v1_${courseId}_L${lessonNum}`;
 }
 
-function formatShortTrackLabel(tr: InlineSbtAudioTrack): string {
-  const hay = `${tr.name || ''} ${tr.filename || ''}`;
+function formatShortTrackLabel(
+  track: InlineSbtAudioTrack,
+  tr: (vi: string, en: string) => string
+): string {
+  const hay = `${track.name || ''} ${track.filename || ''}`;
   if (hay.includes('模拟测试') || hay.includes('Đề thi thử') || hay.includes('sbt-mock')) {
-    return 'Đề thi thử';
+    return tr('Đề thi thử', 'Mock Test');
   }
-  if (hay.includes('语音')) return 'Ngữ âm';
-  if (hay.includes('模拟测练')) return 'Luyện đề';
-  if (hay.includes('听读练')) return 'Nghe & Đọc';
+  if (hay.includes('语音')) return tr('Ngữ âm', 'Phonetics');
+  if (hay.includes('模拟测练')) return tr('Luyện đề', 'Practice');
+  if (hay.includes('听读练')) return tr('Nghe & Đọc', 'Listen & Read');
   const m = hay.match(/(?:Bài|第)\s*0*(\d+)(?:\s*课)?/i);
   if (
     m &&
@@ -112,11 +117,11 @@ function formatShortTrackLabel(tr: InlineSbtAudioTrack): string {
       hay.includes('Sách bài tập') ||
       hay.includes('sbt-'))
   ) {
-    return `Bài ${Number(m[1])} · Nghe`;
+    return tr(`Bài ${Number(m[1])} · Nghe`, `Lesson ${Number(m[1])} · Audio`);
   }
   const mSbt = hay.match(/hsk\d+-sbt-0*(\d+)/i);
-  if (mSbt) return `Bài ${Number(mSbt[1])} · Nghe`;
-  return tr.name.replace(/\s*·\s*Nghe.*/i, '').trim() || tr.filename || 'Nghe bài';
+  if (mSbt) return tr(`Bài ${Number(mSbt[1])} · Nghe`, `Lesson ${Number(mSbt[1])} · Audio`);
+  return track.name.replace(/\s*·\s*Nghe.*/i, '').trim() || track.filename || tr('Nghe bài', 'Lesson Audio');
 }
 
 function formatClock(sec: number): string {
@@ -234,6 +239,7 @@ const OverlayPdfPageCard: React.FC<OverlayPdfPageCardProps> = React.memo(({
   onPlaySlice,
   onOpenPopover,
 }) => {
+  const { tr } = useI18n();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
@@ -261,24 +267,38 @@ const OverlayPdfPageCard: React.FC<OverlayPdfPageCardProps> = React.memo(({
       .map((ov) => questionsById.get(ov.questionId)?.num)
       .filter((n): n is NonNullable<typeof n> => n !== undefined && n !== null && String(n).trim() !== '');
     if (nums.length > 0 && nums.every((n) => /^P\d+\.\d+$/i.test(String(n)))) {
-      return `Trang ${pageCfg.printedPage} · Ngữ âm (${nums.length} câu)`;
+      return tr(
+        `Trang ${pageCfg.printedPage} · Ngữ âm (${nums.length} câu)`,
+        `Page ${pageCfg.printedPage} · Phonetics (${nums.length} items)`
+      );
     }
     if (nums.length > 0 && nums.every((n) => /^TV\d+$/i.test(String(n)))) {
-      return `Trang ${pageCfg.printedPage} · Từ vựng 1–${nums.length}`;
+      return tr(
+        `Trang ${pageCfg.printedPage} · Từ vựng 1–${nums.length}`,
+        `Page ${pageCfg.printedPage} · Vocabulary 1–${nums.length}`
+      );
     }
     if (nums.length >= 2) {
-      return `Trang ${pageCfg.printedPage} · Câu ${formatDisplayNum(nums[0])}–${formatDisplayNum(
-        nums[nums.length - 1]
-      )}`;
+      return tr(
+        `Trang ${pageCfg.printedPage} · Câu ${formatDisplayNum(nums[0])}–${formatDisplayNum(
+          nums[nums.length - 1]
+        )}`,
+        `Page ${pageCfg.printedPage} · Q${formatDisplayNum(nums[0])}–${formatDisplayNum(
+          nums[nums.length - 1]
+        )}`
+      );
     }
     if (nums.length === 1) {
-      return `Trang ${pageCfg.printedPage} · Câu ${formatDisplayNum(nums[0])}`;
+      return tr(
+        `Trang ${pageCfg.printedPage} · Câu ${formatDisplayNum(nums[0])}`,
+        `Page ${pageCfg.printedPage} · Q${formatDisplayNum(nums[0])}`
+      );
     }
     if (pageCfg.inlineAction === 'photo_writing') {
-      return `Trang ${pageCfg.printedPage} · Viết 📷`;
+      return tr(`Trang ${pageCfg.printedPage} · Viết 📷`, `Page ${pageCfg.printedPage} · Write 📷`);
     }
-    return `Trang ${pageCfg.printedPage}`;
-  }, [pageCfg.printedPage, pageCfg.inlineAction, pageCfg.questionOverlays, questionsById]);
+    return tr(`Trang ${pageCfg.printedPage}`, `Page ${pageCfg.printedPage}`);
+  }, [pageCfg.printedPage, pageCfg.inlineAction, pageCfg.questionOverlays, questionsById, tr]);
 
   const pinDensity = useMemo<'ultra' | 'compact' | 'medium' | 'normal'>(() => {
     const pts = pageCfg.questionOverlays
@@ -454,7 +474,7 @@ const OverlayPdfPageCard: React.FC<OverlayPdfPageCardProps> = React.memo(({
               onClick={() => setShowPageGuide((v) => !v)}
               className="inline-flex shrink-0 items-center gap-0.5 rounded px-1.5 py-0.5 text-[10.5px] font-semibold text-stone-600 hover:bg-stone-200/60 hover:text-stone-900"
             >
-              <span>Hướng dẫn</span>
+              <span>{tr('Hướng dẫn', 'Guide')}</span>
               {showPageGuide ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
             </button>
           )}
@@ -479,8 +499,14 @@ const OverlayPdfPageCard: React.FC<OverlayPdfPageCardProps> = React.memo(({
             <Loader2 className="h-5 w-5 animate-spin text-red-800" />
             <span>
               {isSgkMode
-                ? `Đang mở trang giáo trình ${pageCfg.printedPage}...`
-                : `Đang mở trang SBT ${pageCfg.printedPage}...`}
+                ? tr(
+                    `Đang mở trang giáo trình ${pageCfg.printedPage}...`,
+                    `Opening textbook page ${pageCfg.printedPage}...`
+                  )
+                : tr(
+                    `Đang mở trang SBT ${pageCfg.printedPage}...`,
+                    `Opening workbook page ${pageCfg.printedPage}...`
+                  )}
             </span>
           </div>
         )}
@@ -552,7 +578,7 @@ const OverlayPdfPageCard: React.FC<OverlayPdfPageCardProps> = React.memo(({
                 <button
                   type="button"
                   data-testid={`overlay-play-${pin.id}`}
-                  aria-label={`Nghe ${pin.numLabel}`}
+                  aria-label={tr(`Nghe ${pin.numLabel}`, `Listen ${pin.numLabel}`)}
                   onClick={() =>
                     onPlaySlice({
                       trackMatch: pin.trackMatch,
@@ -575,7 +601,7 @@ const OverlayPdfPageCard: React.FC<OverlayPdfPageCardProps> = React.memo(({
                   <button
                     type="button"
                     data-testid={`overlay-info-${pin.id}`}
-                    aria-label={`Bản dịch câu ${pin.numLabel}`}
+                    aria-label={tr(`Bản dịch câu ${pin.numLabel}`, `Translation for ${pin.numLabel}`)}
                     onClick={() =>
                       onOpenPopover({
                         kind: 'practice',
@@ -605,11 +631,11 @@ const OverlayPdfPageCard: React.FC<OverlayPdfPageCardProps> = React.memo(({
                   type="button"
                   data-testid={`overlay-line-cue-${cue.id}`}
                   data-cue-active={isCueActive ? 'true' : 'false'}
-                  aria-label={`Nghe dòng: ${cue.textZh}`}
+                  aria-label={tr(`Nghe dòng: ${cue.textZh}`, `Play line: ${cue.textZh}`)}
                   title={
                     cue.textVi
-                      ? `Bấm để nghe lại: ${cue.textVi}`
-                      : `Bấm để nghe lại: ${cue.textZh}`
+                      ? tr(`Bấm để nghe lại: ${cue.textVi}`, `Tap to replay: ${cue.textZh}`)
+                      : tr(`Bấm để nghe lại: ${cue.textZh}`, `Tap to replay: ${cue.textZh}`)
                   }
                   onClick={() =>
                     onPlaySlice({
@@ -742,7 +768,7 @@ const OverlayPdfPageCard: React.FC<OverlayPdfPageCardProps> = React.memo(({
                   <button
                     type="button"
                     data-testid={`overlay-play-q-${q.num}`}
-                    aria-label={`Nghe câu ${q.num}`}
+                    aria-label={tr(`Nghe câu ${q.num}`, `Play question ${q.num}`)}
                     onClick={() =>
                       onPlaySlice({
                         trackMatch: q.audioSlice!.trackMatch,
@@ -767,7 +793,10 @@ const OverlayPdfPageCard: React.FC<OverlayPdfPageCardProps> = React.memo(({
                   <button
                     type="button"
                     data-testid={`overlay-info-q-${q.num}`}
-                    aria-label={`Xem dịch nghĩa và gợi ý câu ${q.num}`}
+                    aria-label={tr(
+                      `Xem dịch nghĩa và gợi ý câu ${q.num}`,
+                      `View translation and hint for question ${q.num}`
+                    )}
                     onClick={() => onOpenPopover({ kind: 'question', question: q })}
                     style={{ left: `${ov.infoPos.x}%`, top: `${mapY(ov.infoPos.y)}%` }}
                     className={`pointer-events-auto absolute z-10 inline-flex ${pinSizeCls} -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full shadow-2xs transition-transform hover:scale-110 ${
@@ -810,7 +839,7 @@ const OverlayPdfPageCard: React.FC<OverlayPdfPageCardProps> = React.memo(({
                         key={z.key}
                         type="button"
                         data-testid={`overlay-opt-${q.id}-${z.key}`}
-                        aria-label={`Câu ${q.num} chọn ${z.key}`}
+                        aria-label={tr(`Câu ${q.num} chọn ${z.key}`, `Question ${q.num} option ${z.key}`)}
                         aria-pressed={selected}
                         onClick={() => onSelectAnswer(q.id, z.key)}
                         style={{
@@ -854,7 +883,7 @@ const OverlayPdfPageCard: React.FC<OverlayPdfPageCardProps> = React.memo(({
                     <button
                       type="button"
                       data-testid={`overlay-box-${q.id}`}
-                      aria-label={`Chọn đáp án câu ${q.num}`}
+                      aria-label={tr(`Chọn đáp án câu ${q.num}`, `Select answer for question ${q.num}`)}
                       onClick={() =>
                         onSetPickerQid(activePickerQid === q.id ? null : q.id)
                       }
@@ -937,7 +966,7 @@ const OverlayPdfPageCard: React.FC<OverlayPdfPageCardProps> = React.memo(({
                     <input
                       type="text"
                       data-testid={`overlay-input-${q.id}`}
-                      aria-label={`Nhập đáp án câu ${q.num}`}
+                      aria-label={tr(`Nhập đáp án câu ${q.num}`, `Enter answer for question ${q.num}`)}
                       value={userVal}
                       onChange={(e) => onSelectAnswer(q.id, e.target.value)}
                       placeholder={ov.placeholder || ''}
@@ -971,12 +1000,15 @@ const OverlayPdfPageCard: React.FC<OverlayPdfPageCardProps> = React.memo(({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="font-semibold text-amber-950">
-              Tập viết xong ra vở/sách giấy, chụp ảnh đính kèm để nộp chung 1 lần với bài làm bên dưới:
+              {tr(
+                'Tập viết xong ra vở/sách giấy, chụp ảnh hoặc quay video ngắn đính kèm để nộp chung 1 lần với bài làm bên dưới:',
+                'After practicing writing in your notebook/book, attach a photo or short video below to submit together:'
+              )}
             </p>
             <input
               ref={photoInputRef}
               type="file"
-              accept="image/*"
+              accept="image/*,video/*"
               multiple
               onChange={(e) => {
                 if (e.target.files && e.target.files.length > 0 && onPickPhotoFiles) {
@@ -993,18 +1025,31 @@ const OverlayPdfPageCard: React.FC<OverlayPdfPageCardProps> = React.memo(({
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-red-800 px-3.5 py-2 text-xs font-extrabold text-white shadow-xs transition-colors hover:bg-red-900"
             >
               <Camera className="h-4 w-4" />
-              <span>Chụp / Chọn ảnh vở viết</span>
+              <span>{tr('Chụp ảnh / Video vở viết', 'Upload Photo / Video')}</span>
             </button>
           </div>
-          {attachedFiles.some((f) => f.mimeType.startsWith('image/')) && (
+          {attachedFiles.some(
+            (f) => f.mimeType.startsWith('image/') || f.mimeType.startsWith('video/')
+          ) && (
             <div className="mt-2.5 flex flex-wrap gap-2">
               {attachedFiles.map((f, idx) =>
-                f.mimeType.startsWith('image/') ? (
+                f.mimeType.startsWith('image/') || f.mimeType.startsWith('video/') ? (
                   <div
                     key={`${f.name}-${idx}`}
                     className="relative flex items-center gap-2 rounded-lg border border-amber-300 bg-white p-1.5 pr-7 shadow-2xs"
                   >
-                    {f.previewUrl ? (
+                    {f.mimeType.startsWith('video/') ? (
+                      f.previewUrl ? (
+                        <video
+                          muted
+                          preload="metadata"
+                          src={f.previewUrl}
+                          className="h-10 w-14 rounded bg-black object-cover"
+                        />
+                      ) : (
+                        <Video className="h-5 w-5 text-red-800" />
+                      )
+                    ) : f.previewUrl ? (
                       <img
                         src={f.previewUrl}
                         alt={f.name}
@@ -1019,7 +1064,7 @@ const OverlayPdfPageCard: React.FC<OverlayPdfPageCardProps> = React.memo(({
                     {onRemoveAttachedFile && (
                       <button
                         type="button"
-                        aria-label={`Xóa ${f.name}`}
+                        aria-label={tr(`Xóa ${f.name}`, `Remove ${f.name}`)}
                         onClick={() => onRemoveAttachedFile(idx)}
                         className="absolute right-1 top-1 rounded p-0.5 text-stone-400 hover:bg-red-50 hover:text-red-700"
                       >
@@ -1041,7 +1086,10 @@ const OverlayPdfPageCard: React.FC<OverlayPdfPageCardProps> = React.memo(({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="font-semibold text-stone-800">
-              Luyện đọc to theo băng mẫu — muốn thầy/cô nghe sửa phát âm thì thu âm tại đây (tùy chọn):
+              {tr(
+                'Luyện đọc to theo băng mẫu — muốn thầy/cô nghe sửa phát âm thì thu âm tại đây (tùy chọn):',
+                'Practice reading aloud with the audio — record yourself here for teacher pronunciation feedback (optional):'
+              )}
             </p>
             {!showVoiceRecorder && (
               <button
@@ -1051,7 +1099,7 @@ const OverlayPdfPageCard: React.FC<OverlayPdfPageCardProps> = React.memo(({
                 className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-red-300 bg-white px-3 py-1.5 text-xs font-extrabold text-red-900 shadow-2xs hover:bg-red-50"
               >
                 <Mic className="h-3.5 w-3.5 text-red-800" />
-                <span>Thu âm đọc lại</span>
+                <span>{tr('Thu âm đọc lại', 'Record reading')}</span>
               </button>
             )}
           </div>
@@ -1059,7 +1107,7 @@ const OverlayPdfPageCard: React.FC<OverlayPdfPageCardProps> = React.memo(({
           {showVoiceRecorder && onAttachVoiceRecording && (
             <div className="mt-2.5">
               <VoiceRecorder
-                submitLabel="Đính kèm bản thu này"
+                submitLabel={tr('Đính kèm bản thu này', 'Attach this recording')}
                 onCancel={() => setShowVoiceRecorder(false)}
                 onRecordingReady={(blob, durationSec, previewUrl) => {
                   onAttachVoiceRecording(blob, durationSec, previewUrl);
@@ -1093,12 +1141,12 @@ const OverlayPdfPageCard: React.FC<OverlayPdfPageCardProps> = React.memo(({
                     {onRemoveAttachedFile && (
                       <button
                         type="button"
-                        aria-label={`Xóa ${f.name}`}
+                        aria-label={tr(`Xóa ${f.name}`, `Remove ${f.name}`)}
                         onClick={() => onRemoveAttachedFile(idx)}
                         className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-semibold text-stone-500 hover:bg-red-50 hover:text-red-700"
                       >
                         <Trash2 className="h-3 w-3" />
-                        <span>Xóa</span>
+                        <span>{tr('Xóa', 'Remove')}</span>
                       </button>
                     )}
                   </div>
@@ -1137,6 +1185,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
   onAskInForum,
   onSubmitWorksheetResult,
 }) => {
+  const { tr } = useI18n();
   const rolloutFlags = useMemo(
     () => rolloutFlagsProp ?? getWorkbookRolloutFlags(),
     [rolloutFlagsProp]
@@ -1196,9 +1245,9 @@ export const InteractivePdfOverlayWorkbook: React.FC<
   const [docError, setDocError] = useState<string | null>(null);
 
   const { primaryLine, secondaryLine } = useMemo(
-    () => buildLearnerWatermarkLines(user, 'KHỔNG TỬ NHÍ · SÁCH BÀI TẬP'),
+    () => buildLearnerWatermarkLines(user, tr('KHỔNG TỬ NHÍ · SÁCH BÀI TẬP', 'LITTLE KONGZI · WORKBOOK')),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [user?.id, user?.email, user?.name, overlayConfig.key]
+    [user?.id, user?.email, user?.name, overlayConfig.key, tr]
   );
 
   useEffect(() => {
@@ -1230,7 +1279,11 @@ export const InteractivePdfOverlayWorkbook: React.FC<
       .catch((err) => {
         if (cancelled) return;
         setIsLoadingDoc(false);
-        setDocError(err instanceof Error ? err.message : 'Chưa tải được trang sách bài tập.');
+        setDocError(
+          err instanceof Error
+            ? err.message
+            : tr('Chưa tải được trang sách bài tập.', 'Could not load workbook pages.')
+        );
       });
 
     return () => {
@@ -1512,7 +1565,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
     activePlayingQuestionNum && (isPlaying || activeAudioSlice !== null)
   );
   const audioTimeLabel = isPlayingQuestion && activePlayingQuestionNum
-    ? `Câu ${formatDisplayNum(activePlayingQuestionNum)} · ${formatClock(currentTime)}`
+    ? `${tr('Câu', 'Q')} ${formatDisplayNum(activePlayingQuestionNum)} · ${formatClock(currentTime)}`
     : `${formatClock(currentTime)}/${formatClock(duration)}`;
 
   useEffect(() => {
@@ -1693,19 +1746,19 @@ export const InteractivePdfOverlayWorkbook: React.FC<
             className="inline-flex min-h-[34px] items-center justify-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2 text-[11px] font-bold text-stone-700 hover:bg-stone-100"
           >
             <RotateCcw className="h-3 w-3" />
-            <span>Lùi 5s</span>
+            <span>{tr('Lùi 5s', '-5s')}</span>
           </button>
           <button
             type="button"
             onClick={() => handleSeekOffset(5)}
             className="inline-flex min-h-[34px] items-center justify-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2 text-[11px] font-bold text-stone-700 hover:bg-stone-100"
           >
-            <span>Tới 5s</span>
+            <span>{tr('Tới 5s', '+5s')}</span>
             <RotateCw className="h-3 w-3" />
           </button>
           <button
             type="button"
-            aria-label="Đổi tốc độ phát"
+            aria-label={tr('Đổi tốc độ phát', 'Change playback speed')}
             onClick={() => setPlaybackRate((r) => (r === 1 ? 0.85 : 1))}
             className={`inline-flex min-h-[34px] items-center justify-center rounded-lg border px-2 text-[11px] font-bold tabular-nums transition-colors ${
               playbackRate === 0.85
@@ -1728,7 +1781,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
               onClick={() => setLineSyncEnabled((v) => !v)}
               className="flex min-h-[34px] w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-left text-[11.5px] font-semibold text-stone-800 hover:bg-stone-50"
             >
-              <span>Gạch chân theo lời đọc</span>
+              <span>{tr('Gạch chân theo lời đọc', 'Highlight active line')}</span>
               <span
                 aria-hidden="true"
                 className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
@@ -1754,7 +1807,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                 !lineSyncEnabled ? 'opacity-55' : ''
               }`}
             >
-              <span>Tự cuộn theo câu</span>
+              <span>{tr('Tự cuộn theo câu', 'Auto-scroll to line')}</span>
               <span
                 aria-hidden="true"
                 className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
@@ -1773,15 +1826,15 @@ export const InteractivePdfOverlayWorkbook: React.FC<
 
         {scope === 'mobile' && sbtAudioTracks.length > 1 && (
           <div className="flex flex-wrap gap-1 border-t border-stone-100 pt-2">
-            {sbtAudioTracks.map((tr, tIdx) => {
+            {sbtAudioTracks.map((track, tIdx) => {
               const isSel = tIdx === selectedTrackIdx;
               return (
                 <button
-                  key={tr.id || tIdx}
+                  key={track.id || tIdx}
                   type="button"
                   data-testid={`mobile-track-pill-${tIdx}`}
-                  title={tr.name}
-                  aria-label={tr.name}
+                  title={track.name}
+                  aria-label={track.name}
                   onClick={() => handleSelectTrack(tIdx)}
                   className={`inline-flex h-[26px] items-center whitespace-nowrap rounded-lg border px-2 text-[11px] font-bold transition-colors ${
                     isSel
@@ -1789,7 +1842,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                       : 'border-stone-200 bg-white text-stone-700 hover:border-red-300 hover:bg-red-50'
                   }`}
                 >
-                  {formatShortTrackLabel(tr)}
+                  {formatShortTrackLabel(track, tr)}
                 </button>
               );
             })}
@@ -1918,14 +1971,14 @@ export const InteractivePdfOverlayWorkbook: React.FC<
     }> = [];
     const getGroupMeta = (item: (typeof questionNavItems)[number]) => {
       if (/^TV\d+$/i.test(item.num)) {
-        return { key: 'vocab', name: 'Từ vựng' };
+        return { key: 'vocab', name: tr('Từ vựng', 'Vocab') };
       }
       if (/^P\d+\.\d+$/i.test(item.num)) {
-        return { key: 'yuyin', name: 'Ngữ âm' };
+        return { key: 'yuyin', name: tr('Ngữ âm', 'Phonetics') };
       }
-      if (item.skill === 'listening') return { key: 'listening', name: 'Nghe' };
-      if (item.skill === 'writing') return { key: 'writing', name: 'Viết' };
-      return { key: 'reading', name: 'Đọc' };
+      if (item.skill === 'listening') return { key: 'listening', name: tr('Nghe', 'Listening') };
+      if (item.skill === 'writing') return { key: 'writing', name: tr('Viết', 'Writing') };
+      return { key: 'reading', name: tr('Đọc', 'Reading') };
     };
     for (const item of questionNavItems) {
       const gm = getGroupMeta(item);
@@ -1940,9 +1993,9 @@ export const InteractivePdfOverlayWorkbook: React.FC<
       const first = formatDisplayNum(g.items[0]?.num || '');
       const last = formatDisplayNum(g.items[g.items.length - 1]?.num || '');
       if (g.groupKey === 'vocab') {
-        g.label = `Từ vựng 1–${g.items.length}`;
+        g.label = tr(`Từ vựng 1–${g.items.length}`, `Vocab 1–${g.items.length}`);
       } else if (g.groupKey === 'yuyin') {
-        g.label = 'Ngữ âm';
+        g.label = tr('Ngữ âm', 'Phonetics');
       } else {
         g.label =
           first && last && first !== last
@@ -1951,7 +2004,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
       }
     }
     return groups;
-  }, [questionNavItems]);
+  }, [questionNavItems, tr]);
 
   const photoWritingPage = useMemo(() => {
     const matches = overlayConfig.pages.filter((p) => p.inlineAction === 'photo_writing');
@@ -2158,37 +2211,54 @@ export const InteractivePdfOverlayWorkbook: React.FC<
     const photoCount = attachedFiles.filter((f) => f.mimeType.startsWith('image/')).length;
     const audioCount = attachedFiles.filter((f) => f.mimeType.startsWith('audio/')).length;
     const attachParts: string[] = [];
-    if (photoCount > 0) attachParts.push(`${photoCount} ảnh vở viết`);
-    if (audioCount > 0) attachParts.push(`${audioCount} bản thu âm đọc lại`);
+    if (photoCount > 0) attachParts.push(tr(`${photoCount} ảnh vở viết`, `${photoCount} notebook photo(s)`));
+    if (audioCount > 0) attachParts.push(tr(`${audioCount} bản thu âm đọc lại`, `${audioCount} voice recording(s)`));
     const attachNote =
-      attachParts.length > 0 ? `\nĐính kèm: ${attachParts.join(' · ')}.` : '';
+      attachParts.length > 0 ? `\n${tr('Đính kèm:', 'Attached:')} ${attachParts.join(' · ')}.` : '';
 
     if (totalCount === 0) {
       return (
         [
-          `[Bài tập luyện nghe & đọc trên trang sách · ${overlayConfig.titleVi}]`,
-          'Học viên xác nhận đã nghe băng và luyện đọc đầy đủ các mục trong sách bài tập.',
+          tr(
+            `[Bài tập luyện nghe & đọc trên trang sách · ${overlayConfig.titleVi}]`,
+            `[Workbook listening & reading practice · ${overlayConfig.titleVi}]`
+          ),
+          tr(
+            'Học viên xác nhận đã nghe băng và luyện đọc đầy đủ các mục trong sách bài tập.',
+            'Student confirmed completing all listening and reading sections in the workbook.'
+          ),
         ].join('\n') + attachNote
       );
     }
     const wrongList = autoGradedQuestions
       .filter((q) => !isAnswerCorrect(q, answers[q.id]))
-      .map((q) => `Câu ${formatDisplayNum(q.num)}`)
+      .map((q) => `${tr('Câu', 'Q')} ${formatDisplayNum(q.num)}`)
       .slice(0, 12);
     const pct = autoTotalCount > 0 ? Math.round((correctCount / autoTotalCount) * 100) : 0;
     const scoreLine =
       autoTotalCount > 0
-        ? `Đã làm: ${answeredCount}/${totalCount} câu · Tự chấm: ${correctCount}/${autoTotalCount} câu (${pct}%)${
-            openTotalCount > 0 ? ` · Tự luận (GV chấm): ${openAnsweredCount}/${openTotalCount} câu` : ''
-          }.`
-        : `Đã làm: ${openAnsweredCount}/${openTotalCount} câu tự luận (GV chấm).`;
+        ? tr(
+            `Đã làm: ${answeredCount}/${totalCount} câu · Tự chấm: ${correctCount}/${autoTotalCount} câu (${pct}%)${
+              openTotalCount > 0 ? ` · Tự luận (GV chấm): ${openAnsweredCount}/${openTotalCount} câu` : ''
+            }.`,
+            `Answered: ${answeredCount}/${totalCount} · Auto-graded: ${correctCount}/${autoTotalCount} (${pct}%)${
+              openTotalCount > 0 ? ` · Open-ended (Teacher): ${openAnsweredCount}/${openTotalCount}` : ''
+            }.`
+          )
+        : tr(
+            `Đã làm: ${openAnsweredCount}/${openTotalCount} câu tự luận (GV chấm).`,
+            `Answered: ${openAnsweredCount}/${openTotalCount} open-ended items (Teacher review).`
+          );
     return (
       [
-        `[Bài tập trực tiếp trên sách · ${overlayConfig.titleVi}]`,
+        tr(
+          `[Bài tập trực tiếp trên sách · ${overlayConfig.titleVi}]`,
+          `[Interactive workbook · ${overlayConfig.titleVi}]`
+        ),
         scoreLine,
         wrongList.length > 0
-          ? `Câu cần ôn lại: ${wrongList.join(', ')}.`
-          : 'Đạt trọn vẹn tất cả câu tự chấm!',
+          ? tr(`Câu cần ôn lại: ${wrongList.join(', ')}.`, `Items to review: ${wrongList.join(', ')}.`)
+          : tr('Đạt trọn vẹn tất cả câu tự chấm!', 'All auto-graded items correct!'),
       ].join('\n') + attachNote
     );
   };
@@ -2244,9 +2314,9 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                 <span>
                   {answeredCount === totalCount
                     ? hideSubmitBar
-                      ? `Xong ${totalCount}/${totalCount} · Xem đáp án`
-                      : `Xong ${totalCount}/${totalCount} · Nộp bài`
-                    : `Đã làm ${answeredCount}/${totalCount} câu`}
+                      ? tr(`Xong ${totalCount}/${totalCount} · Xem đáp án`, `Done ${totalCount}/${totalCount} · Check`)
+                      : tr(`Xong ${totalCount}/${totalCount} · Nộp bài`, `Done ${totalCount}/${totalCount} · Submit`)
+                    : tr(`Đã làm ${answeredCount}/${totalCount} câu`, `Answered ${answeredCount}/${totalCount}`)}
                 </span>
                 {answeredCount < totalCount && (
                   <span className="h-1.5 w-14 overflow-hidden rounded-full bg-stone-200">
@@ -2267,8 +2337,10 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                     : 'bg-amber-100 text-amber-950'
                 }`}
               >
-                Đúng {correctCount}/{autoTotalCount}
-                {openTotalCount > 0 ? ` · ${openAnsweredCount}/${openTotalCount} tự luận` : ''}
+                {tr(`Đúng ${correctCount}/${autoTotalCount}`, `Score ${correctCount}/${autoTotalCount}`)}
+                {openTotalCount > 0
+                  ? tr(` · ${openAnsweredCount}/${openTotalCount} tự luận`, ` · ${openAnsweredCount}/${openTotalCount} open`)
+                  : ''}
               </span>
             )}
           </div>
@@ -2286,7 +2358,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
               }`}
             >
               {hidePins ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3 text-red-800" />}
-              <span>{hidePins ? 'Hiện nút' : 'Ẩn nút'}</span>
+              <span>{hidePins ? tr('Hiện nút', 'Show pins') : tr('Ẩn nút', 'Hide pins')}</span>
             </button>
             {onSwitchToCardMode && (
               <button
@@ -2296,7 +2368,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                 className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-stone-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-stone-700 hover:bg-stone-100"
               >
                 <LayoutList className="h-3 w-3 text-red-800" />
-                <span>Dạng thẻ lớn</span>
+                <span>{tr('Dạng thẻ lớn', 'Card view')}</span>
               </button>
             )}
             {onOpenFullPdf && (
@@ -2306,7 +2378,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                 className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-stone-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-stone-700 hover:bg-stone-100"
               >
                 <Maximize2 className="h-3 w-3 text-red-800" />
-                <span className="hidden sm:inline">Phóng to</span>
+                <span className="hidden sm:inline">{tr('Phóng to', 'Fullscreen')}</span>
               </button>
             )}
           </div>
@@ -2334,7 +2406,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                       key={item.id}
                       type="button"
                       data-testid={`question-nav-chip-${item.num}`}
-                      aria-label={`Đi tới câu ${item.num}`}
+                      aria-label={tr(`Đi tới câu ${item.num}`, `Jump to question ${item.num}`)}
                       onClick={() => scrollToQuestion(item)}
                       className={getNavChipCls(item, 'sm')}
                     >
@@ -2356,7 +2428,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                     onClick={scrollToWritingPage}
                     className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2 text-[10.5px] font-bold text-amber-950 hover:bg-amber-100"
                   >
-                    <span>Viết 📷</span>
+                    <span>{tr('Viết 📷', 'Write 📷')}</span>
                   </button>
                 </>
               )}
@@ -2369,7 +2441,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                 className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md border border-stone-300 bg-white px-2 text-[10.5px] font-bold text-stone-700 hover:border-red-300 hover:bg-red-50 hover:text-red-900"
               >
                 <LayoutGrid className="h-3 w-3 text-red-800" />
-                <span>Tất cả</span>
+                <span>{tr('Tất cả', 'All')}</span>
               </button>
             )}
           </div>
@@ -2397,7 +2469,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                   data-testid="overlay-audio-play-btn"
                   onClick={handleTogglePlay}
                   disabled={!activeTrack?.url}
-                  aria-label={isPlaying ? 'Tạm dừng' : 'Phát'}
+                  aria-label={isPlaying ? tr('Tạm dừng', 'Pause') : tr('Phát', 'Play')}
                   className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-800 text-white shadow-xs hover:bg-red-900 disabled:opacity-50"
                 >
                   {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="ml-0.5 h-3.5 w-3.5" />}
@@ -2415,7 +2487,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                     lastReportedTimeRef.current = v;
                     setCurrentTime(v);
                   }}
-                  aria-label="Thanh tua âm thanh"
+                  aria-label={tr('Thanh tua âm thanh', 'Audio seek bar')}
                   className="h-1.5 min-w-[72px] flex-1 cursor-pointer accent-red-800"
                 />
 
@@ -2423,8 +2495,8 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                   type="button"
                   data-testid="audio-time-rewind-btn"
                   onClick={() => handleSeekOffset(-5)}
-                  title="Chạm để lùi 5 giây"
-                  aria-label="Thời gian phát — chạm để lùi 5 giây"
+                  title={tr('Chạm để lùi 5 giây', 'Tap to rewind 5s')}
+                  aria-label={tr('Thời gian phát — chạm để lùi 5 giây', 'Playback time — tap to rewind 5s')}
                   className="inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-md px-1.5 text-[11px] font-bold tabular-nums text-stone-700 transition-colors hover:bg-amber-100/90 hover:text-red-900 active:bg-amber-200/80"
                 >
                   {audioTimeLabel}
@@ -2435,7 +2507,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                     type="button"
                     data-testid="audio-settings-btn"
                     aria-expanded={openAudioSettingsMenu === 'top'}
-                    aria-label="Cài đặt âm thanh"
+                    aria-label={tr('Cài đặt âm thanh', 'Audio settings')}
                     onClick={() =>
                       setOpenAudioSettingsMenu((curr) => (curr === 'top' ? null : 'top'))
                     }
@@ -2458,7 +2530,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                     <div
                       data-testid="audio-settings-panel"
                       role="dialog"
-                      aria-label="Cài đặt phát âm thanh"
+                      aria-label={tr('Cài đặt phát âm thanh', 'Audio playback settings')}
                       className="absolute right-0 top-full z-40 mt-1.5 w-[264px] max-w-[calc(100vw-2rem)] rounded-xl border border-stone-200 bg-white p-2.5 shadow-xl"
                     >
                       {renderAudioSettingsContent('top')}
@@ -2475,16 +2547,16 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                       : ''
                   }`}
                 >
-                  {sbtAudioTracks.map((tr, tIdx) => {
+                  {sbtAudioTracks.map((track, tIdx) => {
                     const isSel = tIdx === selectedTrackIdx;
-                    const shortLabel = formatShortTrackLabel(tr);
+                    const shortLabel = formatShortTrackLabel(track, tr);
                     return (
                       <button
-                        key={tr.id || tIdx}
+                        key={track.id || tIdx}
                         type="button"
                         data-testid={`overlay-track-pill-${tIdx}`}
-                        title={tr.name}
-                        aria-label={tr.name}
+                        title={track.name}
+                        aria-label={track.name}
                         onClick={() => handleSelectTrack(tIdx)}
                         className={`inline-flex h-[26px] shrink-0 items-center whitespace-nowrap rounded-lg border px-2 text-[11px] font-bold transition-colors ${
                           isSel
@@ -2510,7 +2582,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                   className="inline-flex h-6 items-center gap-1 rounded-md border border-stone-200 bg-white px-2 text-[10.5px] font-semibold text-stone-700 hover:bg-stone-100"
                 >
                   <ChevronDown className="h-3 w-3 text-red-800" />
-                  <span>{isSgkMode ? 'Phụ đề' : 'Hiện lời thoại'}</span>
+                  <span>{isSgkMode ? tr('Phụ đề', 'Captions') : tr('Hiện lời thoại', 'Show transcript')}</span>
                 </button>
               </div>
             )}
@@ -2523,7 +2595,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline gap-1.5">
                     <span className="rounded bg-red-800 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
-                      {activeLineCue.speaker || 'Đang đọc'}
+                      {activeLineCue.speaker || tr('Đang đọc', 'Speaking')}
                     </span>
                     <span className="font-bold text-stone-900">{activeLineCue.textZh}</span>
                     {formatUniqueCuePinyin(activeLineCue.textZh, activeLineCue.pinyin) && (
@@ -2542,12 +2614,12 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                   type="button"
                   data-testid="toggle-caption-btn"
                   aria-expanded="true"
-                  aria-label="Thu gọn phụ đề"
+                  aria-label={tr('Thu gọn phụ đề', 'Collapse captions')}
                   onClick={() => setCaptionCollapsed(true)}
                   className="inline-flex shrink-0 items-center gap-0.5 rounded border border-stone-200 bg-stone-50 px-1.5 py-0.5 text-[10px] font-semibold text-stone-600 hover:bg-stone-100"
                 >
                   <ChevronUp className="h-3 w-3" />
-                  <span className="hidden sm:inline">Thu gọn</span>
+                  <span className="hidden sm:inline">{tr('Thu gọn', 'Hide')}</span>
                 </button>
               </div>
             )}
@@ -2674,8 +2746,14 @@ export const InteractivePdfOverlayWorkbook: React.FC<
           <ShieldCheck className="h-3.5 w-3.5 text-red-800" />
           <span>
             {totalCount === 0
-              ? 'Nghe và luyện đọc xong toàn bộ các mục ở trên rồi bấm nút bên dưới để xác nhận nộp bài.'
-              : 'Làm bài xong bấm “Kiểm tra & Nộp bài” để xem đáp án đúng/sai và gửi thầy/cô.'}
+              ? tr(
+                  'Nghe và luyện đọc xong toàn bộ các mục ở trên rồi bấm nút bên dưới để xác nhận nộp bài.',
+                  'Listen and read through all items above, then tap below to confirm submission.'
+                )
+              : tr(
+                  'Làm bài xong bấm “Kiểm tra & Nộp bài” để xem đáp án đúng/sai và gửi thầy/cô.',
+                  'When finished, tap “Check & Submit” to view results and send to your teacher.'
+                )}
           </span>
         </div>
 
@@ -2696,7 +2774,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
             className="mb-2 inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-900"
           >
             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-            <span>Đã nộp bài · {formatChatTimestamp(submittedAt)}</span>
+            <span>{tr('Đã nộp bài', 'Submitted')} · {formatChatTimestamp(submittedAt)}</span>
           </div>
         )}
 
@@ -2707,23 +2785,32 @@ export const InteractivePdfOverlayWorkbook: React.FC<
           >
             <ShieldCheck className="h-3.5 w-3.5 text-red-800" />
             <span>
-              Kèm{' '}
+              {tr('Kèm', 'Attached:')}{' '}
               {[
                 attachedFiles.filter((f) => f.mimeType.startsWith('image/')).length > 0
-                  ? `${attachedFiles.filter((f) => f.mimeType.startsWith('image/')).length} ảnh vở viết`
+                  ? tr(
+                      `${attachedFiles.filter((f) => f.mimeType.startsWith('image/')).length} ảnh vở viết`,
+                      `${attachedFiles.filter((f) => f.mimeType.startsWith('image/')).length} photo(s)`
+                    )
                   : '',
                 attachedFiles.filter((f) => f.mimeType.startsWith('audio/')).length > 0
-                  ? `${attachedFiles.filter((f) => f.mimeType.startsWith('audio/')).length} bản thu âm`
+                  ? tr(
+                      `${attachedFiles.filter((f) => f.mimeType.startsWith('audio/')).length} bản thu âm`,
+                      `${attachedFiles.filter((f) => f.mimeType.startsWith('audio/')).length} recording(s)`
+                    )
                   : '',
                 attachedFiles.filter(
                   (f) => !f.mimeType.startsWith('image/') && !f.mimeType.startsWith('audio/')
                 ).length > 0
-                  ? `${attachedFiles.filter((f) => !f.mimeType.startsWith('image/') && !f.mimeType.startsWith('audio/')).length} tệp`
+                  ? tr(
+                      `${attachedFiles.filter((f) => !f.mimeType.startsWith('image/') && !f.mimeType.startsWith('audio/')).length} tệp`,
+                      `${attachedFiles.filter((f) => !f.mimeType.startsWith('image/') && !f.mimeType.startsWith('audio/')).length} file(s)`
+                    )
                   : '',
               ]
                 .filter(Boolean)
                 .join(' & ')}{' '}
-              sẽ nộp chung
+              {tr('sẽ nộp chung', 'to submit together')}
             </span>
           </div>
         )}
@@ -2735,16 +2822,30 @@ export const InteractivePdfOverlayWorkbook: React.FC<
           >
             <p className="text-sm font-extrabold">
               {autoTotalCount > 0
-                ? `Kết quả chấm tự động: ${correctCount}/${autoTotalCount} câu đúng (${Math.round(
-                    (correctCount / autoTotalCount) * 100
-                  )}%)`
-                : `Đã làm ${openAnsweredCount}/${openTotalCount} câu tự luận (giáo viên sẽ xem và góp ý)`}
+                ? tr(
+                    `Kết quả chấm tự động: ${correctCount}/${autoTotalCount} câu đúng (${Math.round(
+                      (correctCount / autoTotalCount) * 100
+                    )}%)`,
+                    `Auto-graded result: ${correctCount}/${autoTotalCount} correct (${Math.round(
+                      (correctCount / autoTotalCount) * 100
+                    )}%)`
+                  )
+                : tr(
+                    `Đã làm ${openAnsweredCount}/${openTotalCount} câu tự luận (giáo viên sẽ xem và góp ý)`,
+                    `Answered ${openAnsweredCount}/${openTotalCount} open-ended items (teacher will review)`
+                  )}
               {autoTotalCount > 0 && openTotalCount > 0
-                ? ` · Tự luận: ${openAnsweredCount}/${openTotalCount} câu (GV chấm)`
+                ? tr(
+                    ` · Tự luận: ${openAnsweredCount}/${openTotalCount} câu (GV chấm)`,
+                    ` · Open-ended: ${openAnsweredCount}/${openTotalCount} (Teacher)`
+                  )
                 : ''}
             </p>
             <p className="mt-0.5 text-emerald-900">
-              Câu đúng hiện viền xanh, câu làm sai hiện viền đỏ, câu chưa điền hiện viền vàng kèm đáp án chuẩn. Chạm nút 💬 bên cạnh câu bất kỳ để xem bản dịch &amp; giải thích chi tiết!
+              {tr(
+                'Câu đúng hiện viền xanh, câu làm sai hiện viền đỏ, câu chưa điền hiện viền vàng kèm đáp án chuẩn. Chạm nút 💬 bên cạnh câu bất kỳ để xem bản dịch & giải thích chi tiết!',
+                'Correct items are outlined in green, incorrect in red, and unanswered in yellow with the answer key. Tap 💬 next to any item for translation & explanation!'
+              )}
             </p>
           </div>
         )}
@@ -2759,7 +2860,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                 className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-950 hover:bg-amber-100"
               >
                 <Check className="h-3.5 w-3.5" />
-                <span>Xem trước kết quả</span>
+                <span>{tr('Xem trước kết quả', 'Check answers')}</span>
               </button>
             )}
 
@@ -2770,7 +2871,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-bold text-stone-700 hover:bg-stone-100"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              <span>Làm lại</span>
+              <span>{tr('Làm lại', 'Reset')}</span>
             </button>
           </div>
 
@@ -2784,14 +2885,14 @@ export const InteractivePdfOverlayWorkbook: React.FC<
             <Send className="h-3.5 w-3.5" />
             <span>
               {isSubmitting
-                ? 'Đang nộp...'
+                ? tr('Đang nộp...', 'Submitting...')
                 : totalCount === 0
                 ? submittedAt
-                  ? 'Cập nhật & Nộp lại'
-                  : 'Xác nhận đã nghe & luyện xong · Nộp bài'
+                  ? tr('Cập nhật & Nộp lại', 'Update & Resubmit')
+                  : tr('Xác nhận đã nghe & luyện xong · Nộp bài', 'Confirm completed · Submit')
                 : submittedAt
-                ? `Cập nhật & Nộp lại (${answeredCount}/${totalCount})`
-                : `Kiểm tra & Nộp bài (${answeredCount}/${totalCount})`}
+                ? tr(`Cập nhật & Nộp lại (${answeredCount}/${totalCount})`, `Update & Resubmit (${answeredCount}/${totalCount})`)
+                : tr(`Kiểm tra & Nộp bài (${answeredCount}/${totalCount})`, `Check & Submit (${answeredCount}/${totalCount})`)}
             </span>
           </button>
         </div>
@@ -2810,17 +2911,29 @@ export const InteractivePdfOverlayWorkbook: React.FC<
               className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-950"
             >
               <p className="text-sm font-extrabold">
-                Kết quả hiểu bài: {correctCount}/{autoTotalCount} câu đúng (
-                {autoTotalCount > 0 ? Math.round((correctCount / autoTotalCount) * 100) : 0}%)
+                {tr(
+                  `Kết quả hiểu bài: ${correctCount}/${autoTotalCount} câu đúng (${
+                    autoTotalCount > 0 ? Math.round((correctCount / autoTotalCount) * 100) : 0
+                  }%)`,
+                  `Comprehension result: ${correctCount}/${autoTotalCount} correct (${
+                    autoTotalCount > 0 ? Math.round((correctCount / autoTotalCount) * 100) : 0
+                  }%)`
+                )}
               </p>
               <p className="mt-0.5 text-emerald-900">
-                Các câu đúng hiện viền xanh, câu chưa đúng hiện đáp án chuẩn ngay trên trang sách.
+                {tr(
+                  'Các câu đúng hiện viền xanh, câu chưa đúng hiện đáp án chuẩn ngay trên trang sách.',
+                  'Correct answers have a green border; missed ones show the answer key directly on the page.'
+                )}
               </p>
             </div>
           )}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold text-stone-700">
-              Kiểm tra đáp án câu hỏi đọc hiểu ngay trên trang sách ({answeredCount}/{totalCount} câu):
+              {tr(
+                `Kiểm tra đáp án câu hỏi đọc hiểu ngay trên trang sách (${answeredCount}/${totalCount} câu):`,
+                `Check reading comprehension answers on the page (${answeredCount}/${totalCount}):`
+              )}
             </span>
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -2830,7 +2943,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                 className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-red-800 px-3.5 py-2 text-xs font-extrabold text-white shadow-xs hover:bg-red-900"
               >
                 <Check className="h-3.5 w-3.5" />
-                <span>Xem đáp án</span>
+                <span>{tr('Xem đáp án', 'Check answers')}</span>
               </button>
               <button
                 type="button"
@@ -2839,7 +2952,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                 className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-bold text-stone-700 hover:bg-stone-100"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                <span>Làm lại</span>
+                <span>{tr('Làm lại', 'Reset')}</span>
               </button>
             </div>
           </div>
@@ -2851,19 +2964,22 @@ export const InteractivePdfOverlayWorkbook: React.FC<
         <div
           data-testid="pdf-overlay-popover"
           role="dialog"
-          aria-label="Bản dịch và hướng dẫn chi tiết"
+          aria-label={tr('Bản dịch và hướng dẫn chi tiết', 'Translation and detailed guide')}
           className="fixed inset-x-3 bottom-[148px] z-40 rounded-2xl border border-stone-300 bg-white p-3.5 shadow-2xl sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[420px] sm:p-4"
         >
           <div className="flex items-start justify-between gap-2 border-b border-stone-100 pb-2">
             <div>
               {activePopover.kind === 'practice' ? (
                 <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-950">
-                  Trang {activePopover.printedPage} · {activePopover.practice.numLabel}
+                  {tr('Trang', 'Page')} {activePopover.printedPage} · {activePopover.practice.numLabel}
                 </span>
               ) : (
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="rounded-md bg-red-800 px-2 py-0.5 text-[11px] font-bold text-white">
-                    Câu {formatDisplayNum(activePopover.question.num)} · Trang {activePopover.question.pageNum}
+                    {tr(
+                      `Câu ${formatDisplayNum(activePopover.question.num)} · Trang ${activePopover.question.pageNum}`,
+                      `Q${formatDisplayNum(activePopover.question.num)} · Page ${activePopover.question.pageNum}`
+                    )}
                   </span>
                   {isChecked && (
                     <span
@@ -2883,11 +2999,11 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                       {isOpenEndedQuestion(activePopover.question) ? (
                         String(answers[activePopover.question.id] || '').trim().length > 0 ? (
                           <>
-                            <CheckCircle2 className="h-3.5 w-3.5" /> Đã ghi nhận · Giáo viên sẽ góp ý
+                            <CheckCircle2 className="h-3.5 w-3.5" /> {tr('Đã ghi nhận · Giáo viên sẽ góp ý', 'Recorded · Teacher will review')}
                           </>
                         ) : (
                           <>
-                            <Check className="h-3.5 w-3.5" /> Tự viết câu hoặc chụp ảnh vở gửi thầy/cô
+                            <Check className="h-3.5 w-3.5" /> {tr('Tự viết câu hoặc chụp ảnh vở gửi thầy/cô', 'Write sentence or upload notebook photo')}
                           </>
                         )
                       ) : isAnswerCorrect(
@@ -2895,11 +3011,11 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                           answers[activePopover.question.id]
                         ) ? (
                         <>
-                          <CheckCircle2 className="h-3.5 w-3.5" /> Chính xác
+                          <CheckCircle2 className="h-3.5 w-3.5" /> {tr('Chính xác', 'Correct')}
                         </>
                       ) : (
                         <>
-                          <XCircle className="h-3.5 w-3.5" /> Đáp án đúng:{' '}
+                          <XCircle className="h-3.5 w-3.5" /> {tr('Đáp án đúng:', 'Correct answer:')}{' '}
                           {activePopover.question.acceptedAnswers[0]}
                         </>
                       )}
@@ -2913,7 +3029,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
               type="button"
               data-testid="pdf-overlay-popover-close"
               onClick={() => setActivePopover(null)}
-              aria-label="Đóng khung hướng dẫn"
+              aria-label={tr('Đóng khung hướng dẫn', 'Close guide')}
               className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-stone-500 hover:bg-stone-100"
             >
               <X className="h-4 w-4" />
@@ -2925,7 +3041,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
               <>
                 <p className="font-bold text-stone-900">{activePopover.practice.titleVi}</p>
                 <p className="rounded-lg bg-amber-50 p-2 text-amber-950">
-                  <strong>Hướng dẫn:</strong> {activePopover.practice.guideVi}
+                  <strong>{tr('Hướng dẫn:', 'Guide:')}</strong> {activePopover.practice.guideVi}
                 </p>
                 <ul className="space-y-1 text-stone-700">
                   {activePopover.practice.vietsubNotes.map((line, i) => (
@@ -2940,7 +3056,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                 {activePopover.question.transcriptZh && (
                   <div className="rounded-xl border border-stone-200 bg-stone-50 p-2.5">
                     <p className="text-[10.5px] font-bold uppercase text-stone-500">
-                      Lời thoại &amp; bản dịch băng nghe
+                      {tr('Lời thoại & bản dịch băng nghe', 'Audio Transcript & Translation')}
                     </p>
                     <p className="mt-1 whitespace-pre-line text-sm font-bold text-stone-900">
                       {activePopover.question.transcriptZh}
@@ -2954,7 +3070,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                       )}
                     {activePopover.question.transcriptVi && (
                       <p className="mt-1 whitespace-pre-line font-semibold text-red-900">
-                        Dịch nghĩa: {activePopover.question.transcriptVi}
+                        {tr('Dịch nghĩa:', 'Meaning:')} {activePopover.question.transcriptVi}
                       </p>
                     )}
                   </div>
@@ -2974,19 +3090,19 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                       )}
                     {activePopover.question.promptVi && (
                       <p className="mt-1 font-semibold text-red-900">
-                        Dịch nghĩa: {activePopover.question.promptVi}
+                        {tr('Dịch nghĩa:', 'Meaning:')} {activePopover.question.promptVi}
                       </p>
                     )}
                   </div>
                 )}
 
                 <div className="rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-amber-950">
-                  <strong>Mẹo làm bài:</strong> {activePopover.question.hintVi}
+                  <strong>{tr('Mẹo làm bài:', 'Tip:')}</strong> {activePopover.question.hintVi}
                 </div>
 
                 {isChecked && (
                   <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-2.5 text-emerald-950">
-                    <strong>Giải thích đáp án:</strong> {activePopover.question.explanationVi}
+                    <strong>{tr('Giải thích đáp án:', 'Explanation:')}</strong> {activePopover.question.explanationVi}
                   </div>
                 )}
 
@@ -3005,7 +3121,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                       className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-red-800 px-3 py-1 font-bold text-white hover:bg-red-900"
                     >
                       <Volume2 className="h-3.5 w-3.5" />
-                      <span>Nghe lại câu {activePopover.question.num}</span>
+                      <span>{tr(`Nghe lại câu ${activePopover.question.num}`, `Replay Q${activePopover.question.num}`)}</span>
                     </button>
                   )}
 
@@ -3015,19 +3131,28 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                       onClick={() => {
                         const qDisp = formatDisplayNum(activePopover.question.num);
                         const forumPrefix = isMockMode
-                          ? `[Đề thi thử Câu ${qDisp}] (Tr.${activePopover.question.pageNum}): `
+                          ? tr(
+                              `[Đề thi thử Câu ${qDisp}] (Tr.${activePopover.question.pageNum}): `,
+                              `[Mock Test Q${qDisp}] (p.${activePopover.question.pageNum}): `
+                            )
                           : isSgkMode
-                          ? `[SGK Bài ${overlayConfig.lessonNum} · Câu ${qDisp}] (Tr.${activePopover.question.pageNum}): `
-                          : `[SBT Câu ${qDisp} · Bài ${overlayConfig.lessonNum}] (Tr.${activePopover.question.pageNum}): `;
+                          ? tr(
+                              `[SGK Bài ${overlayConfig.lessonNum} · Câu ${qDisp}] (Tr.${activePopover.question.pageNum}): `,
+                              `[Textbook Lesson ${overlayConfig.lessonNum} · Q${qDisp}] (p.${activePopover.question.pageNum}): `
+                            )
+                          : tr(
+                              `[SBT Câu ${qDisp} · Bài ${overlayConfig.lessonNum}] (Tr.${activePopover.question.pageNum}): `,
+                              `[Workbook Q${qDisp} · Lesson ${overlayConfig.lessonNum}] (p.${activePopover.question.pageNum}): `
+                            );
                         const forumTag = isMockMode
                           ? activePopover.question.audioSlice
-                            ? 'Nghe Đề thi thử'
-                            : 'Đọc · Viết Đề thi thử'
+                            ? tr('Nghe Đề thi thử', 'Mock Test Listening')
+                            : tr('Đọc · Viết Đề thi thử', 'Mock Test Reading/Writing')
                           : isSgkMode
-                          ? 'Bài đọc SGK'
+                          ? tr('Bài đọc SGK', 'Textbook Reading')
                           : activePopover.question.audioSlice
-                          ? 'Nghe SBT'
-                          : 'Đọc · Viết SBT';
+                          ? tr('Nghe SBT', 'Workbook Listening')
+                          : tr('Đọc · Viết SBT', 'Workbook Reading/Writing');
                         onAskInForum({
                           title: forumPrefix,
                           topicTag: forumTag,
@@ -3037,7 +3162,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                       className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1 font-bold text-stone-700 hover:bg-stone-50"
                     >
                       <MessageSquare className="h-3.5 w-3.5" />
-                      <span>Hỏi thầy/cô câu này</span>
+                      <span>{tr('Hỏi thầy/cô câu này', 'Ask teacher about this')}</span>
                     </button>
                   )}
                 </div>
@@ -3061,7 +3186,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
               <div className="mb-1 flex items-center justify-between gap-1.5 border-b border-stone-100 pb-1 text-[11px]">
                 <p className="min-w-0 flex-1 truncate font-semibold text-stone-800">
                   <span className="mr-1 rounded bg-red-800 px-1 py-0.5 text-[9.5px] font-bold text-white">
-                    {activeLineCue.speaker || 'Đọc'}
+                    {activeLineCue.speaker || tr('Đọc', 'Read')}
                   </span>
                   {activeLineCue.textZh}
                   {formatUniqueCuePinyin(activeLineCue.textZh, activeLineCue.pinyin)
@@ -3070,7 +3195,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                 </p>
                 <button
                   type="button"
-                  aria-label="Ẩn dòng phụ đề"
+                  aria-label={tr('Ẩn dòng phụ đề', 'Hide captions')}
                   onClick={() => setCaptionCollapsed(true)}
                   className="shrink-0 rounded p-0.5 text-stone-400 hover:bg-stone-100 hover:text-stone-700"
                 >
@@ -3087,7 +3212,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                   data-testid="mobile-mini-play-btn"
                   onClick={handleTogglePlay}
                   disabled={!activeTrack?.url}
-                  aria-label={isPlaying ? 'Tạm dừng' : 'Phát'}
+                  aria-label={isPlaying ? tr('Tạm dừng', 'Pause') : tr('Phát', 'Play')}
                   className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-800 text-white shadow-xs hover:bg-red-900 disabled:opacity-50"
                 >
                   {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="ml-0.5 h-3.5 w-3.5" />}
@@ -3104,15 +3229,15 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                     lastReportedTimeRef.current = v;
                     setCurrentTime(v);
                   }}
-                  aria-label="Tua âm thanh di động"
+                  aria-label={tr('Tua âm thanh di động', 'Mobile audio seek')}
                   className="h-1.5 min-w-[56px] flex-1 cursor-pointer accent-red-800"
                 />
                 <button
                   type="button"
                   data-testid="mobile-audio-time-rewind-btn"
                   onClick={() => handleSeekOffset(-5)}
-                  title="Chạm để lùi 5 giây"
-                  aria-label="Thời gian phát — chạm để lùi 5 giây"
+                  title={tr('Chạm để lùi 5 giây', 'Tap to rewind 5s')}
+                  aria-label={tr('Thời gian phát — chạm để lùi 5 giây', 'Playback time — tap to rewind 5s')}
                   className="inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-md px-1 text-[10.5px] font-bold tabular-nums text-stone-700 active:bg-amber-100"
                 >
                   {audioTimeLabel}
@@ -3122,7 +3247,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                     type="button"
                     data-testid="mobile-audio-settings-btn"
                     aria-expanded={openAudioSettingsMenu === 'mobile'}
-                    aria-label="Cài đặt âm thanh"
+                    aria-label={tr('Cài đặt âm thanh', 'Audio settings')}
                     onClick={() =>
                       setOpenAudioSettingsMenu((curr) => (curr === 'mobile' ? null : 'mobile'))
                     }
@@ -3145,7 +3270,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                     <div
                       data-testid="mobile-audio-settings-panel"
                       role="dialog"
-                      aria-label="Cài đặt phát âm thanh"
+                      aria-label={tr('Cài đặt phát âm thanh', 'Audio playback settings')}
                       className="absolute bottom-full right-0 z-40 mb-2 w-[264px] max-w-[calc(100vw-2rem)] rounded-xl border border-stone-200 bg-white p-2.5 shadow-xl"
                     >
                       {renderAudioSettingsContent('mobile')}
@@ -3159,7 +3284,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                     onClick={() => setIsQuestionGridOpen(true)}
                     className="inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-lg border border-stone-300 bg-stone-50 px-2 text-[11px] font-extrabold tabular-nums text-stone-800"
                   >
-                    {totalCount > 0 ? `${answeredCount}/${totalCount} ▴` : 'Viết ▴'}
+                    {totalCount > 0 ? `${answeredCount}/${totalCount} ▴` : tr('Viết ▴', 'Write ▴')}
                   </button>
                 )}
               </div>
@@ -3178,9 +3303,9 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                     <span className="truncate">
                       {answeredCount === totalCount
                         ? hideSubmitBar
-                          ? `Xong ${totalCount}/${totalCount} · Xem đáp án`
-                          : `Xong ${totalCount}/${totalCount} · Nộp bài`
-                        : `Đã làm ${answeredCount}/${totalCount} câu`}
+                          ? tr(`Xong ${totalCount}/${totalCount} · Xem đáp án`, `Done ${totalCount}/${totalCount} · Check`)
+                          : tr(`Xong ${totalCount}/${totalCount} · Nộp bài`, `Done ${totalCount}/${totalCount} · Submit`)
+                        : tr(`Đã làm ${answeredCount}/${totalCount} câu`, `Answered ${answeredCount}/${totalCount}`)}
                     </span>
                     {answeredCount < totalCount && (
                       <span className="h-1 flex-1 overflow-hidden rounded-full bg-stone-200">
@@ -3210,9 +3335,9 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                   <span className="truncate">
                     {answeredCount === totalCount
                       ? hideSubmitBar
-                        ? `Xong ${totalCount}/${totalCount} · Xem đáp án`
-                        : `Xong ${totalCount}/${totalCount} · Nộp bài`
-                      : `Đã làm ${answeredCount}/${totalCount} câu`}
+                        ? tr(`Xong ${totalCount}/${totalCount} · Xem đáp án`, `Done ${totalCount}/${totalCount} · Check`)
+                        : tr(`Xong ${totalCount}/${totalCount} · Nộp bài`, `Done ${totalCount}/${totalCount} · Submit`)
+                      : tr(`Đã làm ${answeredCount}/${totalCount} câu`, `Answered ${answeredCount}/${totalCount}`)}
                   </span>
                   {answeredCount < totalCount && (
                     <span className="h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-stone-200">
@@ -3224,7 +3349,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                   )}
                 </button>
               ) : (
-                <span className="text-xs font-bold text-stone-700">Luyện tập trên sách</span>
+                <span className="text-xs font-bold text-stone-700">{tr('Luyện tập trên sách', 'Practice on book')}</span>
               )}
               {(questionNavItems.length > 0 || photoWritingPage !== null) && (
                 <button
@@ -3233,7 +3358,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                   onClick={() => setIsQuestionGridOpen(true)}
                   className="inline-flex min-h-[34px] shrink-0 items-center rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-extrabold tabular-nums text-stone-800 hover:bg-stone-50"
                 >
-                  {totalCount > 0 ? `${answeredCount}/${totalCount} ▴` : 'Mở bảng ▴'}
+                  {totalCount > 0 ? `${answeredCount}/${totalCount} ▴` : tr('Mở bảng ▴', 'Open grid ▴')}
                 </button>
               )}
             </div>
@@ -3247,7 +3372,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
           data-testid="question-nav-grid-sheet"
           role="dialog"
           aria-modal="true"
-          aria-label="Bảng chọn nhanh câu hỏi"
+          aria-label={tr('Bảng chọn nhanh câu hỏi', 'Question quick-jump grid')}
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 sm:items-center sm:p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setIsQuestionGridOpen(false);
@@ -3259,16 +3384,19 @@ export const InteractivePdfOverlayWorkbook: React.FC<
           >
             <div className="mb-3 flex items-center justify-between gap-2 border-b border-stone-100 pb-2">
               <div>
-                <p className="text-sm font-extrabold text-stone-900">Bảng số câu</p>
+                <p className="text-sm font-extrabold text-stone-900">{tr('Bảng số câu', 'Question Grid')}</p>
                 <p className="text-[11px] font-semibold text-stone-500">
                   {totalCount > 0
-                    ? `Đã làm ${answeredCount}/${totalCount} câu — chạm vào số để nhảy tới câu`
-                    : 'Chạm để mở mục bài tập'}
+                    ? tr(
+                        `Đã làm ${answeredCount}/${totalCount} câu — chạm vào số để nhảy tới câu`,
+                        `Answered ${answeredCount}/${totalCount} — tap a number to jump`
+                      )
+                    : tr('Chạm để mở mục bài tập', 'Tap to jump to exercise')}
                 </p>
               </div>
               <button
                 type="button"
-                aria-label="Đóng bảng số câu"
+                aria-label={tr('Đóng bảng số câu', 'Close question grid')}
                 onClick={() => setIsQuestionGridOpen(false)}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-stone-200 bg-stone-50 text-stone-600 hover:bg-stone-100"
               >
@@ -3308,7 +3436,12 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                     onClick={scrollToWritingPage}
                     className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-extrabold text-amber-950 hover:bg-amber-100"
                   >
-                    <span>Viết 📷 · Chụp ảnh vở viết (Trang {photoWritingPage})</span>
+                    <span>
+                      {tr(
+                        `Viết 📷 · Chụp ảnh vở viết (Trang ${photoWritingPage})`,
+                        `Write 📷 · Upload notebook photo (Page ${photoWritingPage})`
+                      )}
+                    </span>
                   </button>
                 </div>
               )}

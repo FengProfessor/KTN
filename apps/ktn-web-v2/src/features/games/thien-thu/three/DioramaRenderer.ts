@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { RealmId } from '../types/thienThu.types';
 import { DioramaPostProcessor, type PostProcessThemeConfig } from './DioramaPostProcessor';
 
@@ -31,23 +32,23 @@ const THEME_VISUALS: Record<
     dayBg: new THREE.Color('#094B45'),
     nightBg: new THREE.Color('#060A1E'),
     fogColor: new THREE.Color('#12685E'),
-    sunColor: '#FFF7E4',
-    sunIntensity: 2.45,
-    hemiSky: '#E8FFFC',
-    hemiGround: '#1B5E5A',
-    hemiIntensity: 0.72,
-    fillIntensity: 0.28,
+    sunColor: '#FFE4B0',
+    sunIntensity: 2.85,
+    hemiSky: '#C8E6FA',
+    hemiGround: '#0D3842',
+    hemiIntensity: 0.52,
+    fillIntensity: 0.22,
     post: {
-      bloomStrength: 0.22,
-      bloomThreshold: 1.05,
-      tiltStrength: 0.22,
-      saturation: 1.04,
-      exposure: 1.0,
-      vignetteColor: new THREE.Color('#052026'),
-      vignetteStrength: 0.12,
-      dayShadowTint: new THREE.Color('#E8FCF9'),
-      dayHighlightTint: new THREE.Color('#FFFDF5'),
-      duskTint: new THREE.Color('#8BA6E8'),
+      bloomStrength: 0.34,
+      bloomThreshold: 0.86,
+      tiltStrength: 0.26,
+      saturation: 1.09,
+      exposure: 1.04,
+      vignetteColor: new THREE.Color('#041520'),
+      vignetteStrength: 0.24,
+      dayShadowTint: new THREE.Color('#BEDFF2'),
+      dayHighlightTint: new THREE.Color('#FFF2D4'),
+      duskTint: new THREE.Color('#7C9EE6'),
     },
   },
   land: {
@@ -108,7 +109,8 @@ export class DioramaRenderer {
   private readonly sunLight: THREE.DirectionalLight;
   private readonly fillLight: THREE.DirectionalLight;
   private readonly hemiLight: THREE.HemisphereLight;
-  private readonly sunOffset = new THREE.Vector3(-11.5, 13.5, 9.5);
+  private readonly sunOffset = new THREE.Vector3(-22.0, 10.5, 5.5);
+  private envRT: THREE.WebGLRenderTarget | null = null;
 
   private isMobileProfile = false;
   private currentRealm: RealmId = 'water';
@@ -116,7 +118,7 @@ export class DioramaRenderer {
   private lookAhead = new THREE.Vector2(0, 0);
   private boatScreenProj = new THREE.Vector3();
   private smoothBoatUV = new THREE.Vector2(0.5, 0.46);
-  private readonly shadowExtent = 14.5;
+  private readonly shadowExtent = 16.5;
   private readonly shadowRes: number;
 
   constructor(container: HTMLElement, preserveDrawingBuffer = false) {
@@ -148,8 +150,8 @@ export class DioramaRenderer {
     this.renderer.setSize(width, height, false);
     this.renderer.setPixelRatio(effectiveDpr);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.shadowMap.enabled = !this.isMobileProfile;
-    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     const canvas = this.renderer.domElement;
     canvas.style.width = '100%';
@@ -169,21 +171,30 @@ export class DioramaRenderer {
     this.scene.add(this.fillLight);
 
     this.shadowRes = this.isMobileProfile ? 1024 : 2048;
-    this.sunLight = new THREE.DirectionalLight('#FFF7E4', 2.15);
+    this.sunLight = new THREE.DirectionalLight('#FFE4B0', 2.85);
     this.sunLight.position.copy(this.sunOffset);
-    this.sunLight.castShadow = !this.isMobileProfile;
+    this.sunLight.castShadow = !this.isMobileProfile || this.currentRealm === 'water';
     this.sunLight.shadow.mapSize.set(this.shadowRes, this.shadowRes);
     this.sunLight.shadow.camera.near = 4;
-    this.sunLight.shadow.camera.far = 55;
+    this.sunLight.shadow.camera.far = 65;
     this.sunLight.shadow.camera.left = -this.shadowExtent;
     this.sunLight.shadow.camera.right = this.shadowExtent;
     this.sunLight.shadow.camera.top = this.shadowExtent;
     this.sunLight.shadow.camera.bottom = -this.shadowExtent;
-    this.sunLight.shadow.radius = 2.6;
-    this.sunLight.shadow.bias = -0.00025;
-    this.sunLight.shadow.normalBias = 0.022;
+    this.sunLight.shadow.radius = 2.8;
+    this.sunLight.shadow.bias = -0.0004;
+    this.sunLight.shadow.normalBias = 0.032;
     this.scene.add(this.sunLight);
     this.scene.add(this.sunLight.target);
+
+    // Ánh sáng môi trường nhẹ (IBL) cho độ phản chiếu kim loại vàng trên Ngọc Ấn Bộ Thủ 3D
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    const roomEnv = new RoomEnvironment();
+    this.envRT = pmrem.fromScene(roomEnv, 0.04);
+    this.scene.environment = this.envRT.texture;
+    this.scene.environmentIntensity = 0.45;
+    roomEnv.dispose();
+    pmrem.dispose();
 
     this.postProcessor = new DioramaPostProcessor(this.renderer, width, height, effectiveDpr);
     this.setRealmMood('water', 0, 0.25);
@@ -218,6 +229,7 @@ export class DioramaRenderer {
 
     this.sunLight.color.set(tv.sunColor);
     this.sunLight.intensity = tv.sunIntensity * (1 - nightFactor * 0.42 + healRatio * 0.08);
+    this.sunLight.castShadow = !this.isMobileProfile || realm === 'water';
     this.hemiLight.color.set(tv.hemiSky);
     this.hemiLight.groundColor.set(tv.hemiGround);
     this.hemiLight.intensity = tv.hemiIntensity * (1 - nightFactor * 0.22);
@@ -324,6 +336,7 @@ export class DioramaRenderer {
   }
 
   public dispose(): void {
+    this.envRT?.dispose();
     this.postProcessor.dispose();
     this.renderer.dispose();
     if (this.renderer.domElement.parentNode === this.container) {

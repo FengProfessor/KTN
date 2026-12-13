@@ -10,6 +10,8 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { useI18n } from '@/i18n';
+import { CalendarDatePicker } from '@/components/ui/CalendarDatePicker';
 import { ktnApi, resolveMediaUrl } from '@/services/api/ktnApiClient';
 
 export interface CompletionProofSessionTarget {
@@ -17,6 +19,10 @@ export interface CompletionProofSessionTarget {
   subtitle?: string;
   classCode?: string;
   sessionNum?: number;
+  initialSessionDate?: string;
+  allowEditDate?: boolean;
+  initialSessionNum?: number;
+  allowEditSessionNum?: boolean;
   assignmentId?: string;
   badgeLabel?: string;
   badgeTone?: 'slate' | 'sky' | 'violet';
@@ -29,7 +35,12 @@ export interface TeacherCompletionProofModalProps {
   target: CompletionProofSessionTarget | null;
   mode?: 'complete' | 'edit_record';
   onClose: () => void;
-  onSubmit: (result: { proofImageUrl: string; recordingUrl: string }) => Promise<void>;
+  onSubmit: (result: {
+    proofImageUrl: string;
+    recordingUrl: string;
+    sessionDate?: string;
+    sessionNum?: number;
+  }) => Promise<void>;
 }
 
 function getBadgeClass(tone?: 'slate' | 'sky' | 'violet'): string {
@@ -85,12 +96,15 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
   onClose,
   onSubmit
 }) => {
+  const { tr } = useI18n();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [imageSource, setImageSource] = useState<'picker' | 'paste' | 'drop' | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [previewObjectUrl, setPreviewObjectUrl] = useState<string>('');
   const [recordingUrl, setRecordingUrl] = useState<string>('');
+  const [sessionDateInput, setSessionDateInput] = useState<string>('');
+  const [sessionNumInput, setSessionNumInput] = useState<string>('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [pasteHint, setPasteHint] = useState('');
@@ -102,6 +116,9 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
     setIsDragging(false);
     setPreviewObjectUrl('');
     setRecordingUrl(String(target.initialRecordingUrl || '').trim());
+    setSessionDateInput(String(target.initialSessionDate || '').trim().slice(0, 10));
+    const initNum = target.initialSessionNum ?? target.sessionNum;
+    setSessionNumInput(initNum && initNum >= 1 ? String(initNum) : '');
     setSubmitting(false);
     setErrorMsg('');
     setPasteHint('');
@@ -155,7 +172,12 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
       return;
     }
     if (file.type && !file.type.startsWith('image/')) {
-      setErrorMsg('Vui lòng chọn hoặc dán tệp hình ảnh (PNG, JPG hoặc ảnh chụp màn hình).');
+      setErrorMsg(
+        tr(
+          'Vui lòng chọn hoặc dán tệp hình ảnh (PNG, JPG hoặc ảnh chụp màn hình).',
+          'Please choose or paste an image file (PNG, JPG, or screenshot).'
+        )
+      );
       return;
     }
     const normalized = normalizeImageFile(file, source === 'paste' ? 'anh-dan' : 'anh-buoi-hoc');
@@ -183,13 +205,23 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
             return;
           }
         }
-        setPasteHint('Trong bộ nhớ tạm chưa có ảnh. Hãy chụp màn hình hoặc sao chép ảnh trước, rồi bấm Ctrl+V.');
+        setPasteHint(
+          tr(
+            'Trong bộ nhớ tạm chưa có ảnh. Hãy chụp màn hình hoặc sao chép ảnh trước, rồi bấm Ctrl+V.',
+            'No image found in clipboard. Take a screenshot or copy an image first, then press Ctrl+V.'
+          )
+        );
         return;
       }
     } catch {
       // Fallback hint when clipboard permission requires direct Ctrl+V
     }
-    setPasteHint('Nhấn Ctrl+V (hoặc Cmd+V trên Mac) để dán ảnh vừa chụp ngay vào khung bên dưới.');
+    setPasteHint(
+      tr(
+        'Nhấn Ctrl+V (hoặc Cmd+V trên Mac) để dán ảnh vừa chụp ngay vào khung bên dưới.',
+        'Press Ctrl+V (or Cmd+V on Mac) to paste your screenshot directly below.'
+      )
+    );
   };
 
   const handleClearImage = () => {
@@ -209,12 +241,22 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
 
     const cleanRecordUrl = recordingUrl.trim();
     if (cleanRecordUrl && !/^https?:\/\//i.test(cleanRecordUrl)) {
-      setErrorMsg('Link video ghi lại buổi học cần bắt đầu bằng https:// hoặc http://.');
+      setErrorMsg(
+        tr(
+          'Link video ghi lại buổi học cần bắt đầu bằng https:// hoặc http://.',
+          'The lesson recording link must start with https:// or http://.'
+        )
+      );
       return;
     }
 
     if (!isEditRecordOnly && !selectedFile && !existingProofUrl) {
-      setErrorMsg('Vui lòng thêm ảnh minh chứng buổi học trước khi bấm xác nhận đã dạy.');
+      setErrorMsg(
+        tr(
+          'Vui lòng thêm ảnh minh chứng buổi học trước khi bấm xác nhận đã dạy.',
+          'Please attach a lesson proof photo before confirming completion.'
+        )
+      );
       return;
     }
 
@@ -231,19 +273,47 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
       }
 
       if (!isEditRecordOnly && !finalProofUrl) {
-        setErrorMsg('Không thể lưu ảnh minh chứng. Vui lòng chọn ảnh lại.');
+        setErrorMsg(
+          tr(
+            'Không thể lưu ảnh minh chứng. Vui lòng chọn ảnh lại.',
+            'Could not save the proof image. Please select an image again.'
+          )
+        );
+        return;
+      }
+
+      if (!isEditRecordOnly && target.allowEditDate && !/^\d{4}-\d{2}-\d{2}$/.test(sessionDateInput)) {
+        setErrorMsg(tr('Vui lòng chọn ngày dạy thực tế hợp lệ.', 'Please choose a valid session date.'));
+        setSubmitting(false);
+        return;
+      }
+
+      const parsedNum =
+        !isEditRecordOnly && target.allowEditSessionNum && sessionNumInput.trim()
+          ? Math.floor(Number(sessionNumInput))
+          : target.sessionNum;
+      if (!isEditRecordOnly && target.allowEditSessionNum && (!parsedNum || parsedNum < 1)) {
+        setErrorMsg(tr('Vui lòng nhập số buổi hợp lệ (>= 1).', 'Please enter a valid session number.'));
+        setSubmitting(false);
         return;
       }
 
       await onSubmit({
         proofImageUrl: finalProofUrl,
-        recordingUrl: cleanRecordUrl
+        recordingUrl: cleanRecordUrl,
+        ...(target.allowEditDate && /^\d{4}-\d{2}-\d{2}$/.test(sessionDateInput)
+          ? { sessionDate: sessionDateInput }
+          : {}),
+        ...(parsedNum && parsedNum >= 1 ? { sessionNum: parsedNum } : {}),
       });
     } catch (err) {
       const msg =
         err instanceof Error && err.message
           ? err.message
-          : 'Chưa lưu được xác nhận buổi dạy. Vui lòng thử lại.';
+          : tr(
+              'Chưa lưu được xác nhận buổi dạy. Vui lòng thử lại.',
+              'Could not save lesson completion. Please try again.'
+            );
       setErrorMsg(msg);
     } finally {
       setSubmitting(false);
@@ -255,7 +325,11 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
       data-testid="completion-proof-modal"
       role="dialog"
       aria-modal="true"
-      aria-label={isEditRecordOnly ? 'Cập nhật link record buổi học' : 'Gửi minh chứng hoàn thành buổi dạy'}
+      aria-label={
+        isEditRecordOnly
+          ? tr('Cập nhật link record buổi học', 'Update lesson recording link')
+          : tr('Gửi minh chứng hoàn thành buổi dạy', 'Submit lesson completion proof')
+      }
       className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/55 p-3 sm:p-4 backdrop-blur-[1px]"
       onClick={(ev) => {
         if (ev.target === ev.currentTarget && !submitting) onClose();
@@ -271,7 +345,9 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
                 </span>
               )}
               <h3 className="text-sm sm:text-base font-extrabold text-stone-900 truncate">
-                {isEditRecordOnly ? 'Cập nhật link record buổi học' : 'Minh chứng xác nhận đã dạy'}
+                {isEditRecordOnly
+                  ? tr('Video xem lại buổi học', 'Update Lesson Video Link')
+                  : tr('Minh chứng xác nhận đã dạy', 'Lesson Completion Proof')}
               </h3>
             </div>
             <p className="mt-1 text-xs font-semibold text-stone-700 truncate">{target.title}</p>
@@ -283,7 +359,7 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
             type="button"
             disabled={submitting}
             onClick={onClose}
-            aria-label="Đóng hộp thoại minh chứng"
+            aria-label={tr('Đóng hộp thoại minh chứng', 'Close completion proof dialog')}
             className="rounded-lg p-1.5 text-stone-400 hover:bg-stone-200/60 hover:text-stone-700 disabled:opacity-50"
           >
             <X className="h-4 w-4" />
@@ -291,6 +367,54 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
         </div>
 
         <form onSubmit={handleSubmit} className="p-4 space-y-4">
+          {!isEditRecordOnly && (target.allowEditDate || target.allowEditSessionNum) && (
+            <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-stone-200 bg-stone-50/70 p-2.5 sm:grid-cols-2">
+              {target.allowEditDate && (
+                <div className={target.allowEditSessionNum ? '' : 'sm:col-span-2'}>
+                  <label
+                    htmlFor="completion-proof-date-input-trigger"
+                    className="mb-1 block text-[11px] font-bold text-stone-800"
+                  >
+                    {tr('Ngày dạy thực tế (DD/MM/YYYY)', 'Actual session date (DD/MM/YYYY)')}
+                  </label>
+                  <CalendarDatePicker
+                    testId="completion-proof-date-input"
+                    ariaLabel={tr('Ngày dạy thực tế', 'Actual session date')}
+                    value={sessionDateInput}
+                    disabled={submitting}
+                    onChange={(d) => {
+                      setErrorMsg('');
+                      setSessionDateInput(d);
+                    }}
+                  />
+                </div>
+              )}
+              {target.allowEditSessionNum && (
+                <div>
+                  <label
+                    htmlFor="completion-proof-session-num-input"
+                    className="mb-1 block text-[11px] font-bold text-stone-800"
+                  >
+                    {tr('Số buổi', 'Session #')}
+                  </label>
+                  <input
+                    id="completion-proof-session-num-input"
+                    data-testid="completion-proof-session-num-input"
+                    type="number"
+                    min="1"
+                    value={sessionNumInput}
+                    onChange={(ev) => {
+                      setErrorMsg('');
+                      setSessionNumInput(ev.target.value);
+                    }}
+                    disabled={submitting}
+                    className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-900 focus:border-[#991B1B] focus:outline-none"
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
           {!isEditRecordOnly && (
             <div>
               <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
@@ -299,7 +423,7 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
                   className="text-xs font-bold text-stone-800 flex items-center gap-1.5"
                 >
                   <Camera className="h-3.5 w-3.5 text-[#991B1B]" />
-                  Ảnh minh chứng buổi học <span className="text-rose-600">*</span>
+                  {tr('Ảnh minh chứng buổi học', 'Lesson Proof Photo')} <span className="text-rose-600">*</span>
                 </label>
                 <div className="flex items-center gap-1.5">
                   <button
@@ -310,7 +434,7 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
                     className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2 py-0.5 text-[11px] font-bold text-stone-700 hover:border-[#991B1B]/40 hover:text-[#991B1B] disabled:opacity-50"
                   >
                     <ClipboardPaste className="h-3 w-3" />
-                    <span>Dán ảnh (Ctrl+V)</span>
+                    <span>{tr('Dán ảnh (Ctrl+V)', 'Paste photo (Ctrl+V)')}</span>
                   </button>
                   {selectedFile && (
                     <button
@@ -321,11 +445,21 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
                       className="inline-flex items-center gap-0.5 rounded-lg border border-stone-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-stone-500 hover:border-rose-300 hover:text-rose-700 disabled:opacity-50"
                     >
                       <X className="h-3 w-3" />
-                      <span>Xóa ảnh</span>
+                      <span>{tr('Xóa ảnh', 'Remove photo')}</span>
                     </button>
                   )}
                 </div>
               </div>
+
+              <p
+                data-testid="completion-proof-coteacher-hint"
+                className="mb-2 text-[11px] font-medium leading-snug text-amber-900 bg-amber-50/75 border border-amber-200 rounded-lg px-2.5 py-1.5"
+              >
+                {tr(
+                  'Lưu ý: Nếu buổi có trợ giảng hoặc GV bản ngữ, cần chụp ảnh lớp có đầy đủ các thành viên (bạn, GV bản ngữ, trợ giảng, học sinh).',
+                  'Note: If a TA or Native Teacher joins, capture a class photo with all members (you, Native Teacher, TA, students).'
+                )}
+              </p>
 
               <label
                 htmlFor="completion-proof-file-input"
@@ -342,7 +476,12 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
                   if (dropped) {
                     applyIncomingFile(dropped, 'drop');
                   } else {
-                    setErrorMsg('Vui lòng thả tệp hình ảnh (PNG, JPG hoặc ảnh chụp màn hình).');
+                    setErrorMsg(
+                      tr(
+                        'Vui lòng thả tệp hình ảnh (PNG, JPG hoặc ảnh chụp màn hình).',
+                        'Please drop an image file (PNG, JPG, or screenshot).'
+                      )
+                    );
                   }
                 }}
                 className={`block cursor-pointer rounded-xl border-2 border-dashed p-3 transition-colors ${
@@ -369,7 +508,7 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
                     {displayPreviewUrl ? (
                       <img
                         src={displayPreviewUrl}
-                        alt="Xem trước ảnh minh chứng buổi học"
+                        alt={tr('Xem trước ảnh minh chứng buổi học', 'Lesson proof photo preview')}
                         className="h-16 w-24 rounded-lg border border-stone-200 object-cover bg-white shrink-0"
                       />
                     ) : (
@@ -383,11 +522,14 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
                         className="text-xs font-bold text-emerald-800 truncate"
                       >
                         {imageSource === 'paste'
-                          ? 'Đã dán ảnh chụp màn hình'
-                          : selectedFile?.name || 'Ảnh minh chứng đã đính kèm'}
+                          ? tr('Đã dán ảnh chụp màn hình', 'Screenshot pasted')
+                          : selectedFile?.name || tr('Ảnh minh chứng đã đính kèm', 'Proof photo attached')}
                       </p>
                       <p className="mt-0.5 text-[11px] text-stone-600">
-                        Nhấn Ctrl+V để dán ảnh khác, hoặc chạm để chọn từ máy
+                        {tr(
+                          'Nhấn Ctrl+V để dán ảnh khác, hoặc chạm để chọn từ máy',
+                          'Press Ctrl+V to paste another photo, or click to pick from device'
+                        )}
                       </p>
                     </div>
                   </div>
@@ -397,10 +539,16 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
                       <Upload className="h-4 w-4" />
                     </div>
                     <p className="text-xs font-bold text-stone-800">
-                      Dán ảnh trực tiếp (Ctrl+V) hoặc chọn từ máy
+                      {tr(
+                        'Chạm chọn ảnh hoặc nhấn Ctrl+V',
+                        'Paste photo (Ctrl+V) or choose from device'
+                      )}
                     </p>
                     <p className="mt-0.5 text-[11px] text-stone-500">
-                      Chụp màn hình lớp học rồi nhấn Ctrl+V để dán ngay, không cần lưu file
+                      {tr(
+                        'Không cần lưu ảnh về máy',
+                        'No file saving needed'
+                      )}
                     </p>
                   </div>
                 )}
@@ -420,14 +568,16 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
           {isEditRecordOnly && existingProofUrl && (
             <div className="flex items-center gap-2.5 rounded-xl border border-stone-200 bg-stone-50 p-2.5">
               <ImageIcon className="h-4 w-4 text-emerald-700 shrink-0" />
-              <span className="text-xs font-medium text-stone-700 flex-1">Ảnh minh chứng đã được lưu</span>
+              <span className="text-xs font-medium text-stone-700 flex-1">
+                {tr('Ảnh minh chứng đã được lưu', 'Proof photo saved')}
+              </span>
               <a
                 href={resolveMediaUrl(existingProofUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-xs font-bold text-[#991B1B] hover:underline"
               >
-                Xem ảnh <ExternalLink className="h-3 w-3" />
+                {tr('Xem ảnh', 'View photo')} <ExternalLink className="h-3 w-3" />
               </a>
             </div>
           )}
@@ -439,9 +589,11 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
             >
               <span className="inline-flex items-center gap-1.5">
                 <Link2 className="h-3.5 w-3.5 text-stone-600" />
-                Link video ghi lại buổi học
+                {tr('Video xem lại', 'Lesson Video Link')}
               </span>
-              <span className="text-[11px] font-normal text-stone-500">Không bắt buộc ngay</span>
+              <span className="text-[11px] font-normal text-stone-500">
+                {tr('Tùy chọn', 'Optional')}
+              </span>
             </label>
             <input
               id="completion-proof-recording-input"
@@ -453,7 +605,10 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
                 setRecordingUrl(ev.target.value);
               }}
               disabled={submitting}
-              placeholder="Dán link ghi hình Zoom / Google Drive (có thể bổ sung sau)"
+              placeholder={tr(
+                'Dán link Zoom / Google Drive...',
+                'Paste Zoom / Google Drive link...'
+              )}
               className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs sm:text-sm text-stone-900 placeholder:text-stone-400 focus:border-[#991B1B] focus:outline-none focus:ring-2 focus:ring-[#991B1B]/15"
             />
           </div>
@@ -473,25 +628,27 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
               data-testid="completion-proof-cancel-btn"
               disabled={submitting}
               onClick={onClose}
-              className="rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs font-bold text-stone-700 hover:bg-stone-50 disabled:opacity-50"
+              className="min-h-[40px] rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs font-bold text-stone-700 hover:bg-stone-50 disabled:opacity-50"
             >
-              Hủy
+              {tr('Hủy', 'Cancel')}
             </button>
             <button
               type="submit"
               data-testid="completion-proof-submit-btn"
               disabled={submitting}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-emerald-700 disabled:opacity-60 shadow-2xs"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-emerald-700 disabled:opacity-60 shadow-2xs"
             >
               {submitting ? (
                 <>
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  Đang lưu minh chứng...
+                  {tr('Đang lưu minh chứng...', 'Saving proof...')}
                 </>
               ) : (
                 <>
                   <Check className="h-3.5 w-3.5" />
-                  {isEditRecordOnly ? 'Lưu link ghi hình' : 'Xác nhận đã dạy'}
+                  {isEditRecordOnly
+                    ? tr('Lưu link ghi hình', 'Save Recording Link')
+                    : tr('Xác nhận đã dạy', 'Confirm Taught')}
                 </>
               )}
             </button>

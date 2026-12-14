@@ -131,15 +131,28 @@ export const TeacherMonthlyPayrollDrawer: React.FC = () => {
         onClick={() => setOpen(true)}
         className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-extrabold transition-colors ${
           missingCount > 0
+            ? 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
+            : countedCount !== null
             ? 'border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
             : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
         }`}
       >
-        <CalendarCheck className="h-3.5 w-3.5 text-emerald-700" />
+        <CalendarCheck
+          className={`h-3.5 w-3.5 ${
+            missingCount > 0 ? 'text-amber-700' : 'text-emerald-700'
+          }`}
+        />
         <span>
-          {countedCount !== null
-            ? tr(`Công tháng này: ${countedCount}`, `Month total: ${countedCount}`)
-            : tr('Công tháng này', 'Monthly total')}
+          {(() => {
+            const monthText =
+              month === initialMonth
+                ? tr('Công tháng này', 'Month total')
+                : tr(
+                    `Công tháng ${formatMonthLabel(month)}`,
+                    `Month ${formatMonthLabel(month)}`
+                  );
+            return countedCount !== null ? `${monthText}: ${countedCount}` : monthText;
+          })()}
         </span>
       </button>
 

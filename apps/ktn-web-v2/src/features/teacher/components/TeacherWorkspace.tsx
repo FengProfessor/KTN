@@ -105,7 +105,18 @@ export const TeacherWorkspace: React.FC = () => {
     queryKey: ['ktn-homeworks', 'teacher-all', user?.email, isDemoMode],
     queryFn: async () => {
       if (isDemoMode) return DEMO_HOMEWORKS;
-      return ktnApi.getHomeworks();
+      const [recent, pending] = await Promise.all([
+        ktnApi.getHomeworks(),
+        ktnApi.getHomeworks({ status: 'pending', limit: 200 }).catch(() => [] as KtnHomework[]),
+      ]);
+      const byId = new Map<string, KtnHomework>();
+      for (const item of pending) {
+        if (item?.id) byId.set(item.id, item);
+      }
+      for (const item of recent) {
+        if (item?.id && !byId.has(item.id)) byId.set(item.id, item);
+      }
+      return byId.size > 0 ? Array.from(byId.values()) : recent;
     },
     enabled: (Boolean(user) || isDemoMode) && !isForumRoute,
   });
@@ -988,7 +999,9 @@ export const TeacherWorkspace: React.FC = () => {
                             </span>
                             {hw.status === 'graded' ? (
                               <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-900">
-                                {tr('Đã chấm:', 'Graded:')} {hw.score ?? 10}/10
+                                {hw.score !== null && hw.score !== undefined
+                                  ? `${tr('Đã chấm:', 'Graded:')} ${hw.score}/10`
+                                  : tr('Đã chấm', 'Graded')}
                               </span>
                             ) : hw.status === 'revision_requested' ? (
                               <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-extrabold text-red-900">
@@ -1115,6 +1128,8 @@ export const TeacherWorkspace: React.FC = () => {
         onGradedSuccess={() => {
           void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-class-sheet'] });
           void queryClient.invalidateQueries({ queryKey: ['ktn-homeworks'] });
+          void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-forum-inbox'] });
+          void queryClient.invalidateQueries({ queryKey: ['ktn-lesson-forum'] });
         }}
         onNextStudent={() => {
           const curEm = (

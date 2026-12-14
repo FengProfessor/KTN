@@ -22,6 +22,8 @@ import {
   Calendar,
   Clock,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
   AlertTriangle,
   Award,
   BookOpen,
@@ -110,6 +112,7 @@ import {
 } from '@/features/admin/components/OrderDetailDrawer';
 
 import { AdminBulkImportModal } from '@/features/admin/components/AdminBulkImportModal';
+import { ClassRosterInlinePanel } from '@/features/admin/components/ClassRosterInlinePanel';
 const SepayReconciliationPanel = lazyWithRetry(() =>
   import('@/features/admin/components/SepayReconciliationPanel').then((m) => ({
     default: m.SepayReconciliationPanel,
@@ -594,6 +597,7 @@ export const AdminWorkspace: React.FC = () => {
 
   // Safe Soft-Delete Class modal state (C2)
   const [classToDelete, setClassToDelete] = useState<KtnClassWithCounts | null>(null);
+  const [expandedClassRosterIds, setExpandedClassRosterIds] = useState<Record<string, boolean>>({});
   const [deleteClassConfirmInput, setDeleteClassConfirmInput] = useState('');
   const [deleteClassError, setDeleteClassError] = useState<string | null>(null);
   const [deleteClassBlockedStudentCount, setDeleteClassBlockedStudentCount] = useState<
@@ -757,6 +761,48 @@ export const AdminWorkspace: React.FC = () => {
   const demoClassesRef = React.useRef<KtnClassWithCounts[] | null>(null);
   const lastKnownClassStudentCountsRef = React.useRef<Record<string, number>>({});
 
+  const getMergedDemoStudentsPool = (): KtnStudentRecord[] => {
+    const baseDemoRows: KtnStudentRecord[] = [
+      {
+        code: 'KTN-2026-089',
+        email: 'hoangngan@khongtunhi.com',
+        name: 'Bé Nguyễn Hoàng Ngân',
+        class_code: 'YCT2-04',
+        has_live_class: true,
+        has_online_courses: true,
+        online_courses: [
+          {
+            id: '6adadba969897b0002482ca5',
+            code: 'HSK1-30',
+            title: 'Khóa học Tiêu Chuẩn New HSK 1 (3.0)',
+            shortTitle: 'HSK1 3.0',
+          },
+        ],
+        studentCase: 'both',
+        accountStatus: 'ready_to_login',
+        syncStatus: 'synced',
+      },
+      {
+        code: 'KTN-2026-VIP',
+        email: 'taphong2002vip@gmail.com',
+        name: 'Tạ Phong (Chưa cấp khóa)',
+        class_code: null,
+        has_live_class: false,
+        has_online_courses: false,
+        online_courses: [],
+        studentCase: 'unassigned',
+        accountStatus: 'ready_to_login',
+        syncStatus: 'synced',
+      },
+    ];
+    const mergedMap = new Map<string, KtnStudentRecord>();
+    baseDemoRows.forEach((r) => mergedMap.set(r.email.toLowerCase(), r));
+    Object.entries(demoStudentOverridesRef.current).forEach(([em, row]) => {
+      mergedMap.set(em.toLowerCase(), row);
+    });
+    return Array.from(mergedMap.values());
+  };
+
   const studentSearchQuery = useQuery<KtnStudentSearchResult>({
     queryKey: [
       'ktn-admin-students',
@@ -771,47 +817,9 @@ export const AdminWorkspace: React.FC = () => {
     ],
     queryFn: async ({ signal }) => {
       if (isDemoMode) {
-        const baseDemoRows: KtnStudentRecord[] = [
-          {
-            code: 'KTN-2026-089',
-            email: 'hoangngan@khongtunhi.com',
-            name: 'Bé Nguyễn Hoàng Ngân',
-            class_code: 'YCT2-04',
-            has_live_class: true,
-            has_online_courses: true,
-            online_courses: [
-              {
-                id: '6adadba969897b0002482ca5',
-                code: 'HSK1-30',
-                title: 'Khóa học Tiêu Chuẩn New HSK 1 (3.0)',
-                shortTitle: 'HSK1 3.0',
-              },
-            ],
-            studentCase: 'both',
-            accountStatus: 'ready_to_login',
-            syncStatus: 'synced',
-          },
-          {
-            code: 'KTN-2026-VIP',
-            email: 'taphong2002vip@gmail.com',
-            name: 'Tạ Phong (Chưa cấp khóa)',
-            class_code: null,
-            has_live_class: false,
-            has_online_courses: false,
-            online_courses: [],
-            studentCase: 'unassigned',
-            accountStatus: 'ready_to_login',
-            syncStatus: 'synced',
-          },
-        ];
-        const mergedMap = new Map<string, KtnStudentRecord>();
-        baseDemoRows.forEach((r) => mergedMap.set(r.email.toLowerCase(), r));
-        Object.entries(demoStudentOverridesRef.current).forEach(([em, row]) => {
-          mergedMap.set(em.toLowerCase(), row);
-        });
         const qNorm = debouncedQ.trim().toLowerCase();
         const accFilterLower = accountStatusFilter.toLowerCase();
-        const demoRows = Array.from(mergedMap.values()).filter((stu) => {
+        const demoRows = getMergedDemoStudentsPool().filter((stu) => {
           const effStatus = String(
             stu.lifecycleStatus || stu.accountStatus || stu.account_status || 'ready_to_login'
           ).toLowerCase();
@@ -1243,7 +1251,9 @@ export const AdminWorkspace: React.FC = () => {
       if (emailKey) {
         demoStudentOverridesRef.current[emailKey] = res.student;
       }
-      setSelectedStudentSnapshot(res.student);
+      if (selectedStudentEmail && selectedStudentEmail.toLowerCase() === emailKey) {
+        setSelectedStudentSnapshot(res.student);
+      }
     }
     queryClient.invalidateQueries({ queryKey: ['ktn-admin-students'] });
     queryClient.invalidateQueries({ queryKey: ['ktn-admin-class-students'] });
@@ -1271,8 +1281,25 @@ export const AdminWorkspace: React.FC = () => {
     });
   };
 
-  const buildBaseDemoStudent = (email: string): KtnStudentRecord =>
-    selectedStudent || {
+  const buildBaseDemoStudent = (email: string): KtnStudentRecord => {
+    const emailKey = String(email || '').trim().toLowerCase();
+    const override = emailKey ? demoStudentOverridesRef.current[emailKey] : undefined;
+    if (override) return override;
+    const fromPool = getMergedDemoStudentsPool().find(
+      (s) => String(s.email || '').trim().toLowerCase() === emailKey
+    );
+    if (fromPool) return fromPool;
+    const fromLoaded = studentsList.find(
+      (s) => String(s.email || '').trim().toLowerCase() === emailKey
+    );
+    if (fromLoaded) return fromLoaded;
+    if (
+      selectedStudent &&
+      String(selectedStudent.email || '').trim().toLowerCase() === emailKey
+    ) {
+      return selectedStudent;
+    }
+    return {
       code: 'KTN-DEMO',
       email,
       name: email,
@@ -1282,6 +1309,84 @@ export const AdminWorkspace: React.FC = () => {
       online_courses: [],
       studentCase: 'unassigned',
     };
+  };
+
+  const applyClassStudentCountDeltas = (
+    removedClasses: string[],
+    addedClasses: string[]
+  ) => {
+    const removedSet = new Set(
+      removedClasses.map((c) => String(c || '').trim().toUpperCase()).filter(Boolean)
+    );
+    const addedSet = new Set(
+      addedClasses.map((c) => String(c || '').trim().toUpperCase()).filter(Boolean)
+    );
+    removedSet.forEach((c) => {
+      if (addedSet.has(c)) {
+        removedSet.delete(c);
+        addedSet.delete(c);
+      }
+    });
+    if (removedSet.size === 0 && addedSet.size === 0) return;
+
+    removedSet.forEach((clsCode) => {
+      if (typeof lastKnownClassStudentCountsRef.current[clsCode] === 'number') {
+        lastKnownClassStudentCountsRef.current[clsCode] = Math.max(
+          0,
+          lastKnownClassStudentCountsRef.current[clsCode] - 1
+        );
+      }
+    });
+    addedSet.forEach((clsCode) => {
+      lastKnownClassStudentCountsRef.current[clsCode] =
+        (lastKnownClassStudentCountsRef.current[clsCode] ?? 0) + 1;
+    });
+
+    const updateClassCounts = (list: KtnClassWithCounts[]) =>
+      list.map((c) => {
+        const code = String(c.id || '').trim().toUpperCase();
+        const rawCount =
+          c.studentCount ??
+          c.student_count ??
+          c.activeStudentCount ??
+          c.studentsCount ??
+          c.students_count;
+        if (typeof rawCount !== 'number') return c;
+        if (removedSet.has(code)) {
+          const dec = Math.max(0, rawCount - 1);
+          return {
+            ...c,
+            studentCount: dec,
+            student_count: dec,
+            activeStudentCount: dec,
+          };
+        }
+        if (addedSet.has(code)) {
+          const inc = rawCount + 1;
+          return {
+            ...c,
+            studentCount: inc,
+            student_count: inc,
+            activeStudentCount: inc,
+          };
+        }
+        return c;
+      });
+
+    if (isDemoMode && demoClassesRef.current) {
+      demoClassesRef.current = updateClassCounts(demoClassesRef.current);
+    }
+    queryClient.setQueriesData<KtnClassWithCounts[]>(
+      {
+        queryKey: ['ktn-classes'],
+        predicate: (q) =>
+          q.queryKey.length < 3 ||
+          q.queryKey[2] === isDemoMode ||
+          q.queryKey[3] === isDemoMode,
+      },
+      (prev) => (Array.isArray(prev) ? updateClassCounts(prev) : prev)
+    );
+  };
 
   const grantCoursesMutation = useMutation({
     mutationFn: async (params: {
@@ -1475,29 +1580,63 @@ export const AdminWorkspace: React.FC = () => {
       email: string;
       classCode: string | null;
       enrolledClasses?: string[];
+      prevClasses?: string[];
     }) => {
       setDrawerActionError(null);
-      const prevClassCode = selectedStudent?.class_code || null;
+      const emailNorm = params.email.trim().toLowerCase();
+      const baseStudent =
+        selectedStudent &&
+        String(selectedStudent.email || '').trim().toLowerCase() === emailNorm
+          ? selectedStudent
+          : buildBaseDemoStudent(params.email);
+      const prevClasses =
+        Array.isArray(params.prevClasses) && params.prevClasses.length > 0
+          ? params.prevClasses
+          : Array.from(
+              new Set(
+                [
+                  baseStudent.class_code,
+                  ...(Array.isArray(baseStudent.enrolledClasses)
+                    ? baseStudent.enrolledClasses
+                    : []),
+                ]
+                  .map((c) => String(c || '').trim().toUpperCase())
+                  .filter(Boolean)
+              )
+            );
       if (isDemoMode) {
         await new Promise((r) => setTimeout(r, 250));
-        const base = buildBaseDemoStudent(params.email);
+        const nextEnrolled = Array.isArray(params.enrolledClasses)
+          ? params.enrolledClasses
+              .map((c) => String(c || '').trim().toUpperCase())
+              .filter(Boolean)
+          : params.classCode
+            ? [String(params.classCode).trim().toUpperCase()]
+            : [];
+        const hasOnline =
+          Boolean(baseStudent.has_online_courses) ||
+          (Array.isArray(baseStudent.online_courses) &&
+            baseStudent.online_courses.length > 0);
         const updatedStudent: KtnStudentRecord = {
-          ...base,
+          ...baseStudent,
           class_code: params.classCode,
-          ...(Array.isArray(params.enrolledClasses)
-            ? { enrolledClasses: params.enrolledClasses }
-            : {}),
-          has_live_class: Boolean(
-            params.classCode ||
-              (Array.isArray(params.enrolledClasses) && params.enrolledClasses.length > 0)
-          ),
+          enrolledClasses: nextEnrolled,
+          has_live_class: nextEnrolled.length > 0 || Boolean(params.classCode),
+          studentCase:
+            (nextEnrolled.length > 0 || Boolean(params.classCode)) && hasOnline
+              ? 'both'
+              : nextEnrolled.length > 0 || Boolean(params.classCode)
+                ? 'sll_only'
+                : hasOnline
+                  ? 'online_only'
+                  : 'unassigned',
         };
         return {
           message: params.classCode
-            ? tr(`Đã chuyển sang lớp ${params.classCode}!`, `Transferred to class ${params.classCode}!`)
+            ? tr(`Đã cập nhật lớp ${params.classCode}!`, `Updated class ${params.classCode}!`)
             : tr('Đã bỏ xếp lớp trực tiếp!', 'Unassigned from offline class!'),
           student: updatedStudent,
-          prevClassCode,
+          prevClasses,
         };
       }
       const res = await ktnApi.assignStudentClass({
@@ -1505,63 +1644,26 @@ export const AdminWorkspace: React.FC = () => {
         classCode: params.classCode,
         enrolledClasses: params.enrolledClasses,
       });
-      return { ...res, prevClassCode };
+      return { ...res, prevClasses };
     },
     onSuccess: (res, vars) => {
-      const prevClass = (res.prevClassCode || '').trim().toUpperCase();
-      const nextClass = (vars.classCode || '').trim().toUpperCase();
-      if (prevClass !== nextClass) {
-        if (
-          prevClass &&
-          typeof lastKnownClassStudentCountsRef.current[prevClass] === 'number'
-        ) {
-          lastKnownClassStudentCountsRef.current[prevClass] = Math.max(
-            0,
-            lastKnownClassStudentCountsRef.current[prevClass] - 1
-          );
-        }
-        if (nextClass) {
-          lastKnownClassStudentCountsRef.current[nextClass] =
-            (lastKnownClassStudentCountsRef.current[nextClass] ?? 0) + 1;
-        }
-        const updateClassCounts = (list: KtnClassWithCounts[]) =>
-          list.map((c) => {
-            const code = String(c.id || '').trim().toUpperCase();
-            const rawCount =
-              c.studentCount ??
-              c.student_count ??
-              c.activeStudentCount ??
-              c.studentsCount ??
-              c.students_count;
-            if (typeof rawCount !== 'number') return c;
-            if (code === prevClass) {
-              const dec = Math.max(0, rawCount - 1);
-              return {
-                ...c,
-                studentCount: dec,
-                student_count: dec,
-                activeStudentCount: dec,
-              };
-            }
-            if (code === nextClass) {
-              const inc = rawCount + 1;
-              return {
-                ...c,
-                studentCount: inc,
-                student_count: inc,
-                activeStudentCount: inc,
-              };
-            }
-            return c;
-          });
-        if (isDemoMode && demoClassesRef.current) {
-          demoClassesRef.current = updateClassCounts(demoClassesRef.current);
-        }
-        queryClient.setQueriesData<KtnClassWithCounts[]>(
-          { queryKey: ['ktn-classes'], predicate: (q) => q.queryKey.length < 3 || q.queryKey[2] === isDemoMode || q.queryKey[3] === isDemoMode },
-          (prev) => (Array.isArray(prev) ? updateClassCounts(prev) : prev)
-        );
-      }
+      const prevSet = new Set(
+        (res.prevClasses || [])
+          .map((c) => String(c || '').trim().toUpperCase())
+          .filter(Boolean)
+      );
+      const nextSet = new Set(
+        [
+          vars.classCode,
+          ...(Array.isArray(vars.enrolledClasses) ? vars.enrolledClasses : []),
+        ]
+          .map((c) => String(c || '').trim().toUpperCase())
+          .filter(Boolean)
+      );
+      const removedClasses = Array.from(prevSet).filter((c) => !nextSet.has(c));
+      const addedClasses = Array.from(nextSet).filter((c) => !prevSet.has(c));
+      applyClassStudentCountDeltas(removedClasses, addedClasses);
+
       handleStudentMutationSuccess(
         res,
         vars.email,
@@ -1580,6 +1682,99 @@ export const AdminWorkspace: React.FC = () => {
       setDrawerActionError(err.message);
       addToast({
         title: tr('Không thể cập nhật lớp trực tiếp', 'Unable to update offline class'),
+        description: err.message,
+        variant: 'error',
+      });
+    },
+  });
+
+  const createStudentInClassMutation = useMutation({
+    mutationFn: async (params: {
+      name: string;
+      email: string;
+      phone?: string;
+      parentName?: string;
+      classCode: string;
+    }) => {
+      const cleanEmail = params.email.trim().toLowerCase();
+      const cleanClass = params.classCode.trim().toUpperCase();
+      if (isDemoMode) {
+        await new Promise((r) => setTimeout(r, 250));
+        const existing = getMergedDemoStudentsPool().find(
+          (s) => String(s.email || '').trim().toLowerCase() === cleanEmail
+        );
+        const prevClasses = existing
+          ? Array.from(
+              new Set(
+                [
+                  existing.class_code,
+                  ...(Array.isArray(existing.enrolledClasses)
+                    ? existing.enrolledClasses
+                    : []),
+                ]
+                  .map((c) => String(c || '').trim().toUpperCase())
+                  .filter(Boolean)
+              )
+            )
+          : [];
+        const nextClasses = Array.from(new Set([...prevClasses, cleanClass]));
+        const hasOnline =
+          Boolean(existing?.has_online_courses) ||
+          (Array.isArray(existing?.online_courses) &&
+            existing.online_courses.length > 0);
+        const createdStudent: KtnStudentRecord = {
+          ...(existing || {}),
+          code: existing?.code || `KTN-${Date.now().toString().slice(-6)}`,
+          email: cleanEmail,
+          name: params.name.trim(),
+          phone: params.phone || existing?.phone || '',
+          parent_name: params.parentName || existing?.parent_name || '',
+          class_code: existing?.class_code || cleanClass,
+          enrolledClasses: nextClasses,
+          has_live_class: true,
+          has_online_courses: hasOnline,
+          online_courses: existing?.online_courses || [],
+          studentCase: hasOnline ? 'both' : 'sll_only',
+          accountStatus: existing?.accountStatus || 'ready_to_login',
+          syncStatus: 'synced',
+        };
+        return {
+          ok: true,
+          accountCreated: !existing,
+          existingAccount: Boolean(existing),
+          initialPassword: existing ? null : '12345678',
+          student: createdStudent,
+          addedToClass: !prevClasses.includes(cleanClass) ? cleanClass : null,
+          message: tr(
+            `Đã thêm ${params.name.trim()} vào lớp ${cleanClass}!`,
+            `Added ${params.name.trim()} to class ${cleanClass}!`
+          ),
+        };
+      }
+      const res = await ktnApi.provisionStudent({
+        name: params.name.trim(),
+        email: cleanEmail,
+        phone: params.phone?.trim() || undefined,
+        parentName: params.parentName?.trim() || undefined,
+        classCode: cleanClass,
+        courseIds: [],
+        idempotencyKey: `PROV-CLS-${Date.now()}:${cleanEmail}`,
+      });
+      return { ...res, addedToClass: cleanClass };
+    },
+    onSuccess: (res, vars) => {
+      if (res.addedToClass) {
+        applyClassStudentCountDeltas([], [res.addedToClass]);
+      }
+      handleStudentMutationSuccess(
+        res,
+        vars.email,
+        tr(`Đã thêm học viên vào lớp ${vars.classCode}!`, `Added student to ${vars.classCode}!`)
+      );
+    },
+    onError: (err: Error) => {
+      addToast({
+        title: tr('Chưa thêm được học viên vào lớp', 'Could not add student to class'),
         description: err.message,
         variant: 'error',
       });
@@ -1937,10 +2132,12 @@ export const AdminWorkspace: React.FC = () => {
       action: 'suspend' | 'archive' | 'restore' | 'delete';
       reason?: string;
       confirmDelete?: boolean;
+      prevClasses?: string[];
     }) => {
       setDrawerActionError(null);
       if (isDemoMode) {
         await new Promise((r) => setTimeout(r, 300));
+        const base = buildBaseDemoStudent(params.email);
         const nextStatus =
           params.action === 'suspend'
             ? ('suspended' as const)
@@ -1957,15 +2154,13 @@ export const AdminWorkspace: React.FC = () => {
           reverseSyncBlocked: params.action === 'delete',
           preservedOrders: true,
           upstreamVerified: false,
-          student: selectedStudent
-            ? {
-                ...selectedStudent,
-                accountStatus: nextStatus,
-                account_status: nextStatus,
-                lifecycleStatus:
-                  nextStatus === 'ready_to_login' ? 'active' : nextStatus,
-              }
-            : undefined,
+          student: {
+            ...base,
+            accountStatus: nextStatus,
+            account_status: nextStatus,
+            lifecycleStatus:
+              nextStatus === 'ready_to_login' ? 'active' : nextStatus,
+          },
           message:
             params.action === 'delete'
               ? tr(
@@ -1975,7 +2170,12 @@ export const AdminWorkspace: React.FC = () => {
               : tr('Đã cập nhật trạng thái tài khoản học viên!', 'Updated student account status!'),
         };
       }
-      return ktnApi.manageStudentLifecycle(params);
+      return ktnApi.manageStudentLifecycle({
+        email: params.email,
+        action: params.action,
+        reason: params.reason,
+        confirmDelete: params.confirmDelete,
+      });
     },
     onSuccess: (res, vars) => {
       const resRecord = res as unknown as Record<string, unknown>;
@@ -1995,6 +2195,13 @@ export const AdminWorkspace: React.FC = () => {
       const nextLifecycle =
         nextStatus === 'ready_to_login' ? ('active' as const) : nextStatus;
 
+      const emailKey = String(res.student?.email || vars.email || '').trim().toLowerCase();
+      const baseFallback =
+        selectedStudent &&
+        String(selectedStudent.email || '').trim().toLowerCase() === emailKey
+          ? selectedStudent
+          : buildBaseDemoStudent(vars.email);
+
       const updatedStudent: KtnStudentRecord | null = res.student
         ? {
             ...res.student,
@@ -2002,9 +2209,9 @@ export const AdminWorkspace: React.FC = () => {
             account_status: res.student.account_status || nextStatus,
             lifecycleStatus: res.student.lifecycleStatus || nextLifecycle,
           }
-        : selectedStudent
+        : baseFallback
         ? {
-            ...selectedStudent,
+            ...baseFallback,
             accountStatus: nextStatus,
             account_status: nextStatus,
             lifecycleStatus: nextLifecycle,
@@ -2012,11 +2219,31 @@ export const AdminWorkspace: React.FC = () => {
         : null;
 
       if (updatedStudent) {
-        const emailKey = (updatedStudent.email || vars.email || '').toLowerCase();
         if (emailKey) {
           demoStudentOverridesRef.current[emailKey] = updatedStudent;
         }
-        setSelectedStudentSnapshot(updatedStudent);
+        if (selectedStudentEmail && selectedStudentEmail.toLowerCase() === emailKey) {
+          setSelectedStudentSnapshot(updatedStudent);
+        }
+      }
+
+      if (
+        vars.action === 'delete' ||
+        vars.action === 'archive' ||
+        vars.action === 'suspend'
+      ) {
+        const prevCls =
+          Array.isArray(vars.prevClasses) && vars.prevClasses.length > 0
+            ? vars.prevClasses
+            : updatedStudent
+              ? [
+                  updatedStudent.class_code || '',
+                  ...(Array.isArray(updatedStudent.enrolledClasses)
+                    ? updatedStudent.enrolledClasses
+                    : []),
+                ]
+              : [];
+        applyClassStudentCountDeltas(prevCls, []);
       }
 
       queryClient.invalidateQueries({ queryKey: ['ktn-admin-students'] });
@@ -2359,6 +2586,12 @@ export const AdminWorkspace: React.FC = () => {
       setDeleteClassConfirmInput('');
       setDeleteClassBlockedStudentCount(null);
       delete lastKnownClassStudentCountsRef.current[cleanCode];
+      setExpandedClassRosterIds((prev) => {
+        if (!prev[cleanCode]) return prev;
+        const next = { ...prev };
+        delete next[cleanCode];
+        return next;
+      });
       if (recentlyCreatedClass?.id.toUpperCase() === cleanCode) {
         setRecentlyCreatedClass(null);
       }
@@ -3022,28 +3255,25 @@ export const AdminWorkspace: React.FC = () => {
 
     if (isDemoMode) {
       const demoPool = new Map<string, KtnStudentRecord>();
-      const fallbackDemo: KtnStudentRecord = {
-        code: 'KTN-2026-089',
-        email: 'hoangngan@khongtunhi.com',
-        name: 'Bé Nguyễn Hoàng Ngân',
-        class_code: 'YCT2-04',
-        has_live_class: true,
-        has_online_courses: true,
-        online_courses: [],
-        studentCase: 'both',
-        accountStatus: 'ready_to_login',
-        syncStatus: 'synced',
-      };
-      demoPool.set(fallbackDemo.email.toLowerCase(), fallbackDemo);
-      for (const s of studentsList) {
+      for (const s of getMergedDemoStudentsPool()) {
         if (s?.email) demoPool.set(s.email.toLowerCase(), s);
       }
-      for (const [em, s] of Object.entries(demoStudentOverridesRef.current)) {
-        demoPool.set(em.toLowerCase(), s);
+      for (const s of studentsList) {
+        if (s?.email && !demoStudentOverridesRef.current[s.email.toLowerCase()]) {
+          demoPool.set(s.email.toLowerCase(), s);
+        }
       }
       return Array.from(demoPool.values()).filter((stu) => {
         const life = String(stu.lifecycleStatus || '').toLowerCase();
-        if (life === 'deleted' || life === 'archived') return false;
+        const acc = String(stu.accountStatus || stu.account_status || '').toLowerCase();
+        if (
+          life === 'deleted' ||
+          life === 'archived' ||
+          acc === 'deleted' ||
+          acc === 'archived'
+        ) {
+          return false;
+        }
         const mainMatch = String(stu.class_code || '').trim().toUpperCase() === normCode;
         const enrolledMatch =
           Array.isArray(stu.enrolledClasses) &&
@@ -3053,7 +3283,7 @@ export const AdminWorkspace: React.FC = () => {
     }
 
     return queryClient.fetchQuery({
-      queryKey: ['ktn-admin-class-students', normCode],
+      queryKey: ['ktn-admin-class-students', normCode, isDemoMode],
       staleTime: forceRefresh ? 0 : 60_000,
       gcTime: 5 * 60_000,
       queryFn: async ({ signal: querySignal }) => {
@@ -3064,6 +3294,57 @@ export const AdminWorkspace: React.FC = () => {
         return Array.isArray(res?.items) ? res.items : [];
       },
     });
+  };
+
+  const handleSearchAllStudentsForRoster = async (
+    rawQuery: string,
+    signal?: AbortSignal
+  ): Promise<KtnStudentRecord[]> => {
+    const cleanQ = rawQuery.trim();
+    if (isDemoMode) {
+      const qNorm = normalizeVietnameseText(cleanQ);
+      const demoPool = new Map<string, KtnStudentRecord>();
+      for (const s of getMergedDemoStudentsPool()) {
+        if (s?.email) demoPool.set(s.email.toLowerCase(), s);
+      }
+      for (const s of studentsList) {
+        if (s?.email && !demoStudentOverridesRef.current[s.email.toLowerCase()]) {
+          demoPool.set(s.email.toLowerCase(), s);
+        }
+      }
+      return Array.from(demoPool.values()).filter((stu) => {
+        const life = String(stu.lifecycleStatus || '').toLowerCase();
+        const acc = String(stu.accountStatus || stu.account_status || '').toLowerCase();
+        if (
+          life === 'deleted' ||
+          life === 'archived' ||
+          acc === 'deleted' ||
+          acc === 'archived'
+        ) {
+          return false;
+        }
+        if (!qNorm) return true;
+        const hay = normalizeVietnameseText(
+          [stu.name, stu.email, stu.code, stu.phone].filter(Boolean).join(' ')
+        );
+        return hay.includes(qNorm);
+      });
+    }
+
+    const res = await ktnApi.searchStudents(
+      { q: cleanQ || undefined, limit: 15, offset: 0 },
+      signal
+    );
+    return Array.isArray(res?.items) ? res.items : [];
+  };
+
+  const toggleClassRoster = (classCode: string) => {
+    const clean = String(classCode || '').trim().toUpperCase();
+    if (!clean) return;
+    setExpandedClassRosterIds((prev) => ({
+      ...prev,
+      [clean]: !prev[clean],
+    }));
   };
 
   const closeStudentDrawer = () => {
@@ -4838,12 +5119,15 @@ export const AdminWorkspace: React.FC = () => {
                       ? 'border-l-4 border-l-amber-400 bg-amber-50/40 px-2.5 -mx-2 rounded-r-xl'
                       : '';
 
+                const isRosterExpanded = Boolean(expandedClassRosterIds[cls.id.toUpperCase()]);
+
                 return (
                   <div
                     key={cls.id}
                     data-testid={`admin-class-row-${cls.id}`}
-                    className={`flex flex-wrap items-center justify-between gap-3 py-3 ${rowHighlightCls}`}
+                    className={`py-3 ${rowHighlightCls}`}
                   >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="truncate text-xs font-bold text-stone-900 sm:text-sm">
@@ -4896,15 +5180,18 @@ export const AdminWorkspace: React.FC = () => {
                             : cls.teacher_name}
                         </strong>
                         {' · '}
-                        <span
+                        <button
+                          type="button"
                           data-testid={`class-student-count-${cls.id}`}
-                          className={`font-semibold ${
-                            activeStudentCount > 0 ? 'text-sky-900' : 'text-stone-500'
+                          onClick={() => toggleClassRoster(cls.id)}
+                          aria-expanded={isRosterExpanded}
+                          className={`inline-flex items-center gap-0.5 rounded px-1 py-0.5 font-semibold underline decoration-dotted underline-offset-2 transition-colors hover:bg-sky-50 ${
+                            activeStudentCount > 0 ? 'text-sky-900' : 'text-stone-600'
                           }`}
                         >
                           {activeStudentCount}{' '}
                           {tr('học viên', activeStudentCount === 1 ? 'student' : 'students')}
-                        </span>
+                        </button>
                         {' · '}
                         <span className="text-stone-500">
                           {tr('Buổi', 'Session')}{' '}
@@ -4945,6 +5232,26 @@ export const AdminWorkspace: React.FC = () => {
                     </div>
 
                     <div className="flex w-full shrink-0 flex-wrap items-center gap-1.5 sm:w-auto sm:flex-nowrap sm:gap-2">
+                      <button
+                        type="button"
+                        data-testid={`admin-class-students-btn-${cls.id}`}
+                        aria-expanded={isRosterExpanded}
+                        onClick={() => toggleClassRoster(cls.id)}
+                        className={`inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold sm:min-h-[34px] sm:flex-initial ${
+                          isRosterExpanded
+                            ? 'border-sky-300 bg-sky-50 text-sky-950 hover:bg-sky-100'
+                            : 'border-stone-300 bg-white text-stone-800 hover:bg-stone-100'
+                        }`}
+                      >
+                        <Users className="h-3.5 w-3.5 text-red-800" />
+                        <span>{tr('Học viên', 'Students')}</span>
+                        {isRosterExpanded ? (
+                          <ChevronUp className="h-3.5 w-3.5" />
+                        ) : (
+                          <ChevronDown className="h-3.5 w-3.5" />
+                        )}
+                      </button>
+
                       <button
                         type="button"
                         data-testid={`class-open-chat-btn-${cls.id}`}
@@ -5012,6 +5319,38 @@ export const AdminWorkspace: React.FC = () => {
                         </span>
                       </button>
                     </div>
+                    </div>
+
+                    {isRosterExpanded && (
+                      <ClassRosterInlinePanel
+                        classItem={{
+                          id: cls.id,
+                          name: cls.name,
+                          teacher_name: cls.teacher_name,
+                          studentCount: activeStudentCount,
+                        }}
+                        allClasses={classesList}
+                        isDemoMode={isDemoMode}
+                        isOpsManager={isOpsManager}
+                        onLoadClassStudents={handleLoadAssignedClassStudents}
+                        onSearchAllStudents={handleSearchAllStudentsForRoster}
+                        onAddOrUpdateStudentClasses={(params) =>
+                          assignClassMutation.mutateAsync(params)
+                        }
+                        onCreateStudentInClass={(params) =>
+                          createStudentInClassMutation.mutateAsync(params)
+                        }
+                        onUpdateStudentProfile={(params) =>
+                          updateProfileMutation.mutateAsync(params)
+                        }
+                        onDeleteStudentAccount={
+                          isOpsManager
+                            ? undefined
+                            : (params) => manageLifecycleMutation.mutateAsync(params)
+                        }
+                        onOpenStudentProfile={(stu) => openStudentDrawer(stu)}
+                      />
+                    )}
                   </div>
                 );
               })}

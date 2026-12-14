@@ -234,7 +234,21 @@ export const WebStartAnchorModal: React.FC<WebStartAnchorModalProps> = ({
           {lastUpdatedByName && (
             <p className="text-[11px] text-stone-500">
               {tr('Cập nhật gần nhất bởi:', 'Last updated by:')} <span className="font-semibold text-stone-700">{lastUpdatedByName}</span>
-              {lastUpdatedAt ? ` · ${formatVnDateShort(lastUpdatedAt.slice(0, 10))}` : ''}
+              {lastUpdatedAt
+                ? ` · ${(() => {
+                    const parsed = new Date(lastUpdatedAt);
+                    if (Number.isNaN(parsed.getTime())) {
+                      return formatVnDateShort(lastUpdatedAt.slice(0, 10));
+                    }
+                    const vnYmd = new Intl.DateTimeFormat('en-CA', {
+                      timeZone: 'Asia/Ho_Chi_Minh',
+                      year: 'numeric',
+                      month: '2-digit',
+                      day: '2-digit',
+                    }).format(parsed);
+                    return formatVnDateShort(vnYmd);
+                  })()}`
+                : ''}
             </p>
           )}
 

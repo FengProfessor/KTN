@@ -938,9 +938,13 @@ export const LearningPage: React.FC = () => {
         };
       }
 
+      const effectiveMaxFiles = Math.max(
+        1,
+        Math.min(10, Number(activeLesson.homeworkAssignment?.maxFiles) || 5)
+      );
       const filesList =
         Array.isArray(params.files) && params.files.length > 0
-          ? params.files.slice(0, 3)
+          ? params.files.slice(0, effectiveMaxFiles)
           : params.file
           ? [{ blob: params.file, name: params.fileName || `btvn-bai-${targetLessonNum}.dat` }]
           : [];
@@ -948,7 +952,7 @@ export const LearningPage: React.FC = () => {
       if (filesList.length === 0 || params.submissionMode === 'text') {
         return ktnApi.submitHomework({
           courseId: activeCourse.id,
-          classCode: user?.classCode || '',
+          classCode: '',
           lessonNum: targetLessonNum,
           lessonTitle: activeLesson.title,
           unitId: activeLesson.unitId || activeLesson._id || activeLesson.id || null,
@@ -985,7 +989,7 @@ export const LearningPage: React.FC = () => {
       const primary = uploadedItems[0];
       return ktnApi.submitHomework({
         courseId: activeCourse.id,
-        classCode: user?.classCode || '',
+        classCode: '',
         lessonNum: targetLessonNum,
         lessonTitle: activeLesson.title,
         unitId: activeLesson.unitId || activeLesson._id || activeLesson.id || null,

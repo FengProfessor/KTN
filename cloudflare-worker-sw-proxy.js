@@ -7215,6 +7215,45 @@ async function getTeacherAssignedClassCodes(env, teacherEmail, preloadedClassesR
   return Array.from(classSet);
 }
 
+async function hasTeacherClassOrActiveAssignmentAccess(env, teacherEmail, classCode) {
+  const email = normalizeEmail(teacherEmail || '');
+  const normalizeClassCode = (c) => String(c || '').trim().toUpperCase();
+  const targetClass = normalizeClassCode(classCode);
+  if (!email || !targetClass) return false;
+
+  const assignedClasses = await getTeacherAssignedClassCodes(env, email);
+  if (assignedClasses.some((c) => normalizeClassCode(c) === targetClass)) {
+    return true;
+  }
+
+  const assignRes = await fetchAllSupabaseRows(
+    env,
+    'ktn_dlp_alerts?room_id=eq.CLASS_TEACHING_ASSIGNMENT&order=created_at.desc,id.asc',
+    { pageSize: 1000, maxPages: 5 }
+  ).catch(() => ({ ok: false, data: [] }));
+  const rows = assignRes?.ok && Array.isArray(assignRes.data) ? assignRes.data : [];
+  for (const row of rows) {
+    let parsed = null;
+    try {
+      parsed = typeof row?.blocked_content === 'string'
+        ? JSON.parse(row.blocked_content || '{}')
+        : row;
+    } catch {
+      parsed = null;
+    }
+    if (!parsed || typeof parsed !== 'object') continue;
+    const status = String(parsed.status || '').trim().toLowerCase();
+    if (status === 'cancelled' || status === 'rejected') continue;
+    if (
+      normalizeEmail(parsed.assignedTeacherEmail || '') === email &&
+      normalizeClassCode(parsed.classCode || '') === targetClass
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 async function getTeacherAssignedCourseIds(env, teacherEmail, preloadedTeacherRow = undefined, preloadedCoursesRes = null) {
   const email = normalizeEmail(teacherEmail || '');
   if (!email) return [];
@@ -8296,7 +8335,7 @@ function resolveEffectiveRequestNowMs(request, emailOrSession = '', env = null) 
     ? emailOrSession
     : (emailOrSession?.email || '');
   const role = typeof emailOrSession === 'object' && emailOrSession ? emailOrSession.role : '';
-  if (!isQaTestEmail(email) && role !== 'admin') return Date.now();
+  if (isRealProductionHost(request) && !isQaTestEmail(email) && role !== 'admin') return Date.now();
   const parsedMs = /^\d{10,15}$/.test(simHeader) ? Number(simHeader) : Date.parse(simHeader);
   if (Number.isFinite(parsedMs) && parsedMs > 946684800000 && parsedMs < 4102444800000) {
     return parsedMs;
@@ -17886,7 +17925,8 @@ export default {
           .then(({ runTeacherCompletionReminderCron }) =>
             runTeacherCompletionReminderCron(env, teacherAttendanceDependencies, {
               nowMs: scheduledMs,
-              fromCron: true
+              fromCron: true,
+              defaultWebStartDate: String(env.KTN_WEB_ATTENDANCE_START_DATE || '2026-12-10').trim()
             })
           )
           .catch((err) => {
@@ -19936,6 +19976,7 @@ export default {
     // Mọi endpoint LMS / Chat lớp / Thông báo học vụ / Đơn hàng tổng / Admin khác đều trả 403.
     // ------------------------------------------------------------------------
     if (path.startsWith('/api/ktn/')) {
+      const isPublicBlogRoute = path === '/api/ktn/blog/public' || path === '/api/ktn/blog/public/track';
       const isWriterAllowedRoute = path === '/api/ktn/blog' || path.startsWith('/api/ktn/blog/');
       const isAdvisorAllowedNonConsultationRoute =
         (path === '/api/ktn/courses' && request.method === 'GET') ||
@@ -19945,7 +19986,7 @@ export default {
         (path === '/api/ktn/push/ack' && request.method === 'POST') ||
         (path === '/api/ktn/push/send' && request.method === 'POST');
 
-      if (!isAdvisorAllowedNonConsultationRoute || !isWriterAllowedRoute) {
+      if (!isPublicBlogRoute && (!isAdvisorAllowedNonConsultationRoute || !isWriterAllowedRoute)) {
         const rawAuthHeader = request.headers.get('Authorization') || '';
         const rawCookieHeader = request.headers.get('Cookie') || '';
         const hasSessionCredential =
@@ -23634,6 +23675,14 @@ export default {
       const allowedTypesInput = Array.isArray(body.allowedTypes)
         ? body.allowedTypes.map(t => String(t || '').trim().toLowerCase()).filter(t => ['audio', 'image', 'pdf', 'video', 'text'].includes(t))
         : [];
+      const rawSampleAttachmentUrl = String(body.sampleAttachmentUrl || body.sampleMaterialUrl || '').trim().slice(0, 1000);
+      if (rawSampleAttachmentUrl && (!/^https:\/\//i.test(rawSampleAttachmentUrl) || /\s/.test(rawSampleAttachmentUrl))) {
+        return jsonResponse({
+          ok: false,
+          error: 'INVALID_SAMPLE_ATTACHMENT_URL',
+          message: 'Đường dẫn tài liệu mẫu phải bắt đầu bằng https://.'
+        }, 400);
+      }
       const configPayload = {
         courseId,
         lessonNum,
@@ -23646,7 +23695,7 @@ export default {
         maxFiles: Math.max(1, Math.min(5, Number(body.maxFiles) || 3)),
         deadline: body.deadline ? String(body.deadline).trim().slice(0, 120) : null,
         completionCriteria: body.completionCriteria ? String(body.completionCriteria).trim().slice(0, 500) : null,
-        sampleAttachmentUrl: body.sampleAttachmentUrl ? String(body.sampleAttachmentUrl).trim().slice(0, 1000) : null,
+        sampleAttachmentUrl: rawSampleAttachmentUrl || null,
         updatedBy: session.email,
         updatedAt: new Date().toISOString()
       };
@@ -27557,7 +27606,8 @@ export default {
         .then(({ runTeacherCompletionReminderCron }) =>
           runTeacherCompletionReminderCron(env, teacherAttendanceDependencies, {
             nowMs: resolvedNowMs,
-            classCode: targetClassCode || ''
+            classCode: targetClassCode || '',
+            defaultWebStartDate: String(env.KTN_WEB_ATTENDANCE_START_DATE || '2026-12-10').trim()
           })
         )
         .catch((err) => {
@@ -28063,7 +28113,7 @@ export default {
           supabaseRequest(env, teacherQuery),
           supabaseRequest(env, 'ktn_classes?select=id,name,teacher_code,teacher_email,schedule,active').catch(() => ({ ok: false })),
           isLite ? Promise.resolve({ ok: true, data: [] }) : fetchAllKtnStudents(env, 'email,class_code'),
-          isLite ? Promise.resolve({ ok: true, data: [] }) : supabaseRequest(env, 'ktn_homeworks?select=id,class_code,status,score,teacher_feedback,updated_at&limit=1000').catch(() => ({ ok: false })),
+          isLite ? Promise.resolve({ ok: true, data: [] }) : fetchAllSupabaseRows(env, 'ktn_homeworks?select=id,class_code,course_id,status,score,teacher_feedback,submitted_at,updated_at&order=submitted_at.desc,id.asc', { pageSize: 1000, maxPages: 5 }).catch(() => ({ ok: false })),
           isLite ? Promise.resolve({ ok: true, data: [] }) : supabaseRequest(env, 'ktn_dlp_alerts?room_id=eq.ATTENDANCE_LOG&limit=500').catch(() => ({ ok: false })),
           isLite ? Promise.resolve({ ok: true, data: [] }) : fetchAllSupabaseRows(env, 'ktn_class_sessions?select=*&order=id.asc', { pageSize: 1000, maxPages: 10 }).catch(() => ({ ok: false })),
           isLite ? Promise.resolve({ ok: true, data: [] }) : fetchAllSupabaseRows(env, 'ktn_dlp_alerts?room_id=eq.CLASS_SESSION_META&order=created_at.desc,id.asc', { pageSize: 1000, maxPages: 6 }).catch(() => ({ ok: false })),
@@ -28158,11 +28208,14 @@ export default {
             parseLegacyScheduleSuggestion
           });
 
-          const classHomeworks = homeworkRows.filter(
-            hw => hw.class_code && classSet.has(String(hw.class_code).trim().toUpperCase())
-          );
+          const classHomeworks = homeworkRows.filter((hw) => {
+            const hwCid = String(hw?.course_id || '').trim().toUpperCase();
+            if (hwCid && !hwCid.startsWith('CLASS_')) return false;
+            const hwCls = String(hw?.class_code || (hwCid.startsWith('CLASS_') ? hwCid.slice(6) : '')).trim().toUpperCase();
+            return Boolean(hwCls && classSet.has(hwCls));
+          });
           const gradedHomeworksCount = classHomeworks.filter(
-            hw => hw.status === 'graded' || (hw.score !== null && hw.score !== undefined) || Boolean(hw.teacher_feedback)
+            (hw) => hw.status === 'graded'
           ).length;
           const pendingHomeworksCount = Math.max(0, classHomeworks.length - gradedHomeworksCount);
 
@@ -32133,6 +32186,8 @@ export default {
         normalizeEmail,
         checkStudentLifecycleAccess,
         getTeacherAssignedClassCodes,
+        hasTeacherClassOrActiveAssignmentAccess,
+        hasTeacherClassAccess: hasTeacherClassOrActiveAssignmentAccess,
         getVnDateTimeParts,
         emitTargetedLifecycleNotification,
         shouldAwaitPushSynchronously
@@ -32145,7 +32200,7 @@ export default {
     // Removed legacy DEFAULT_SESSIONS_BY_CLASS hardcoded sample sessions (classes read strictly from Supabase ktn_class_sessions)
 
     const MAX_HOMEWORK_FILE_BYTES = 50 * 1024 * 1024;
-    const ALLOWED_HW_EXT_REGEX = /\.(wav|mp3|m4a|webm|ogg|aac|mp4|m4v|mov|jpg|jpeg|png|webp|gif|pdf|doc|docx|ppt|pptx)(\?|$)/i;
+    const ALLOWED_HW_EXT_REGEX = /\.(wav|mp3|m4a|webm|ogg|aac|mp4|m4v|mov|jpg|jpeg|png|webp|gif|heic|heif|pdf|doc|docx|ppt|pptx)(\?|$)/i;
     const DANGEROUS_HW_EXT_REGEX = /\.(exe|bat|cmd|sh|php|pl|py|js|mjs|cjs|html|htm|svg|xml|jar|msi|apk|dll|scr)(\?|$)/i;
     const DANGEROUS_UPLOAD_MIME_REGEX = /^(application\/(x-msdownload|x-executable|x-msdos-program|x-sh|x-csh|x-httpd-php|javascript|x-javascript|ecmascript|vnd\.microsoft\.portable-executable|java-archive|x-msi)|text\/(html|javascript|xml|x-php|x-python|x-shellscript)|image\/svg\+xml)$/i;
     const ALLOWED_HW_MIME_SET = new Set([
@@ -32159,6 +32214,8 @@ export default {
       'image/png',
       'image/webp',
       'image/gif',
+      'image/heic',
+      'image/heif',
       'audio/mpeg',
       'audio/mp3',
       'audio/mp4',
@@ -32178,7 +32235,7 @@ export default {
 
     const validateAndAuthorizeUploadRequest = async (session, body, { isStrictHomeworkRoute = false, routePath = '' } = {}) => {
       const folderHint = String(body.folder || '').trim();
-      const scopeHint = String(body.scope || body.uploadScope || body.purpose || '').trim().toLowerCase();
+      const scopeHint = String(body.scope || body.scopeHint || body.uploadScope || body.purpose || '').trim().toLowerCase();
       const targetClassCode = String(
         body.classCode ||
         body.class_code ||
@@ -32251,8 +32308,8 @@ export default {
           };
         }
         if (targetClassCode && scopeHint !== 'teaching_proof') {
-          const assignedClasses = await getTeacherAssignedClassCodes(env, session.email);
-          if (!assignedClasses.includes(targetClassCode)) {
+          const hasAccess = await hasTeacherClassOrActiveAssignmentAccess(env, session.email, targetClassCode);
+          if (!hasAccess) {
             return {
               ok: false,
               status: 403,
@@ -32286,7 +32343,7 @@ export default {
         folderHint.toLowerCase().includes('forum')
       );
       const rawNameHint = String(body.fileName || '').trim().toLowerCase();
-      const isImageUpload = rawFileType.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|heic)$/i.test(rawNameHint);
+      const isImageUpload = rawFileType.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|heic|heif)$/i.test(rawNameHint);
       const isAudioUpload = !rawFileType.startsWith('video/') && (rawFileType.startsWith('audio/') || /\.(mp3|wav|m4a|ogg|aac)$/i.test(rawNameHint));
       const isVideoUpload = rawFileType.startsWith('video/') || /\.(mp4|mov|m4v)$/i.test(rawNameHint);
 
@@ -32332,6 +32389,7 @@ export default {
         'image/gif': '.gif',
         'image/bmp': '.bmp',
         'image/heic': '.heic',
+        'image/heif': '.heif',
         'audio/wav': '.wav',
         'audio/x-wav': '.wav',
         'audio/mpeg': '.mp3',
@@ -32412,6 +32470,7 @@ export default {
       if (!att || typeof att !== 'object') return null;
       const url = String(att.url || att.fileUrl || att.publicUrl || att.cdnUrl || '').trim();
       if (!url) return null;
+      if (!/^(https?:\/\/|\/api\/ktn\/)/i.test(url) || /\s/.test(url)) return null;
       const name = String(att.name || att.fileName || url.split('/').pop() || `Tai_lieu_${attIdx + 1}`).trim();
       const mimeType = String(att.mimeType || att.fileType || att.contentType || 'application/octet-stream').trim();
       const sizeBytes = Number.isFinite(Number(att.sizeBytes ?? att.fileSize ?? att.size))
@@ -32475,13 +32534,33 @@ export default {
       }
     };
 
-    const sanitizeProofImageUrl = (raw) => {
+    const sanitizeProofImageUrl = (raw, {
+      allowLocalMedia = !isRealProductionHost(request),
+      r2PublicBase = env?.KTN_MEDIA_R2_PUBLIC_BASE || ''
+    } = {}) => {
       const str = String(raw || '').trim();
-      if (!str || /\s/.test(str)) return '';
-      if (/^\/api\/ktn\/local-media\?key=[^#\s]+$/i.test(str)) {
+      if (!str || /\s/.test(str) || str.includes('..')) return '';
+      if (allowLocalMedia && /^\/api\/ktn\/local-media\?key=[^#\s]+$/i.test(str)) {
         return str;
       }
-      return sanitizeSafeExternalUrl(str);
+      if (/^\/api\/ktn\/media\/r2\/[^#\s]+$/i.test(str)) {
+        return str;
+      }
+      const externalUrl = sanitizeSafeExternalUrl(str);
+      if (!externalUrl) return '';
+      if (!allowLocalMedia) {
+        const cleanR2Base = String(r2PublicBase || '').trim().replace(/\/+$/, '');
+        const trustedPrefixes = [
+          'https://d21acfi38wn3iy.cloudfront.net/',
+          'https://online-learning-izteach-6-aws-source-bucket.s3-ap-southeast-1.amazonaws.com/',
+          'https://khongtunhi.com/api/ktn/media/r2/',
+          ...(cleanR2Base ? [`${cleanR2Base}/`] : [])
+        ];
+        if (!trustedPrefixes.some((p) => externalUrl.startsWith(p))) {
+          return '';
+        }
+      }
+      return externalUrl;
     };
 
     const validateRecordingOrExternalUrl = (raw) => {
@@ -32899,7 +32978,8 @@ export default {
         teacherAssignedClasses = assignedClasses;
         teacherAssignedCourses = assignedCourses;
         if (reqClass) {
-          if (!assignedClasses.includes(reqClass)) {
+          const hasAccess = await hasTeacherClassOrActiveAssignmentAccess(env, session.email, reqClass);
+          if (!hasAccess) {
             return jsonResponse({
               ok: false,
               message: `Cô không phụ trách lớp ${reqClass} nên không có quyền xem bài tập của lớp này.`
@@ -32925,17 +33005,21 @@ export default {
             });
           }
           if (assignedClasses.length > 0 && assignedCourses.length > 0) {
-            const clsQ = `ktn_homeworks?select=${selectCols}&class_code=in.(${assignedClasses.map(c => encodeURIComponent(c)).join(',')})&order=submitted_at.desc${statusFilterParam}&limit=${pageLimit + 1}&offset=0`;
-            const crsQ = `ktn_homeworks?select=${selectCols}&course_id=in.(${assignedCourses.map(c => encodeURIComponent(c)).join(',')})&order=submitted_at.desc${statusFilterParam}&limit=${pageLimit + 1}&offset=0`;
+            const fetchWindow = pageOffset + pageLimit + 1;
+            const clsQ = `ktn_homeworks?select=${selectCols}&class_code=in.(${assignedClasses.map(c => encodeURIComponent(c)).join(',')})&order=submitted_at.desc${statusFilterParam}&limit=${fetchWindow}&offset=0`;
+            const crsQ = `ktn_homeworks?select=${selectCols}&course_id=in.(${assignedCourses.map(c => encodeURIComponent(c)).join(',')})&order=submitted_at.desc${statusFilterParam}&limit=${fetchWindow}&offset=0`;
             dualQueryPromise = Promise.all([supabaseRequest(env, clsQ), supabaseRequest(env, crsQ)]).then(([r1, r2]) => {
               if (!r1.ok && !r2.ok) return r1;
               const mergedMap = new Map();
               for (const r of [...(Array.isArray(r1.data) ? r1.data : []), ...(Array.isArray(r2.data) ? r2.data : [])]) {
                 if (r && r.id && !mergedMap.has(String(r.id))) mergedMap.set(String(r.id), r);
               }
-              const sortedMerged = Array.from(mergedMap.values()).sort(
+              let sortedMerged = Array.from(mergedMap.values()).sort(
                 (a, b) => (Date.parse(b.submitted_at || '') || 0) - (Date.parse(a.submitted_at || '') || 0)
               );
+              if (allowedHwStatuses.has(reqStatus)) {
+                sortedMerged = sortedMerged.filter((r) => String(r?.status || '').trim().toLowerCase() === reqStatus);
+              }
               return { ok: true, status: 200, data: sortedMerged.slice(pageOffset, pageOffset + pageLimit + 1) };
             });
           } else if (assignedClasses.length > 0) {
@@ -32951,7 +33035,10 @@ export default {
       if (!sbRes.ok) {
         return jsonResponse({ ok: false, message: 'Chưa tải được danh sách bài tập từ cơ sở dữ liệu.' }, sbRes.status || 503);
       }
-      const rawRows = Array.isArray(sbRes.data) ? sbRes.data : [];
+      let rawRows = Array.isArray(sbRes.data) ? sbRes.data : [];
+      if (allowedHwStatuses.has(reqStatus)) {
+        rawRows = rawRows.filter((r) => String(r?.status || '').trim().toLowerCase() === reqStatus);
+      }
       const hasMore = rawRows.length > pageLimit;
       let rows = hasMore ? rawRows.slice(0, pageLimit) : rawRows;
       if (session.role === 'teacher' && !reqClass) {
@@ -33016,22 +33103,36 @@ export default {
         : (String(body.fileType || firstAtt?.fileType || firstAtt?.mediaType || 'audio').split(';')[0].trim() || 'audio');
       const vendorId = env.IZTEACH_VENDOR_ID || DEFAULT_VENDOR_ID;
 
-      // Chặn triệt để lỗi nộp bài thiếu fileUrl thật (trừ khi bài tập cho phép nộp câu trả lời dạng chữ thuần submissionMode === 'text'), tự nhét video mẫu, chèn URL ngoài hệ thống S3/CloudFront của KTN hoặc dùng đường dẫn của học sinh khác!
+      // Chặn triệt để lỗi nộp bài thiếu fileUrl thật (trừ khi bài tập cho phép nộp câu trả lời dạng chữ thuần submissionMode === 'text'), tự nhét video mẫu, chèn URL ngoài hệ thống S3/CloudFront/R2 của KTN hoặc dùng đường dẫn của học sinh khác!
       const validCdnPrefix = `https://d21acfi38wn3iy.cloudfront.net/resource/homeworks/${vendorId}/`;
       const validS3Prefix = `https://online-learning-izteach-6-aws-source-bucket.s3-ap-southeast-1.amazonaws.com/resource/homeworks/${vendorId}/`;
+      const r2PublicBaseClean = String(env.KTN_MEDIA_R2_PUBLIC_BASE || '').trim().replace(/\/+$/, '');
+      const validR2Prefixes = [
+        '/api/ktn/media/r2/homeworks/',
+        'https://khongtunhi.com/api/ktn/media/r2/homeworks/',
+        ...(r2PublicBaseClean ? [`${r2PublicBaseClean}/homeworks/`] : [])
+      ];
       const studentFolder = normalizeEmail(session.email).replace(/[^a-z0-9]/g, '_');
 
       if (!isTextOnlySubmission) {
-        const candidateUrls = [
+        const candidateUrls = Array.from(new Set([
           fileUrl,
           ...rawAttachments.map(a => String(a?.fileUrl || a?.cdnUrl || a?.playUrl || '').trim()).filter(Boolean)
-        ];
+        ]));
+        if (candidateUrls.length === 0) {
+          return jsonResponse({
+            ok: false,
+            message: 'Tệp bài làm phải thuộc định dạng hợp lệ và được tải lên kho lưu trữ chính thức của Học Viện Khổng Tử Nhí trước khi nộp bài!'
+          }, 400);
+        }
 
         for (const u of candidateUrls) {
+          const matchedR2Prefix = validR2Prefixes.find((p) => u.startsWith(p));
+          const isValidS3OrCdn = u.startsWith(validCdnPrefix) || u.startsWith(validS3Prefix);
           if (
             !u ||
             u.includes('..') ||
-            (!u.startsWith(validCdnPrefix) && !u.startsWith(validS3Prefix)) ||
+            (!isValidS3OrCdn && !matchedR2Prefix) ||
             /hw_btvn_bai_1\.mp4|BTVN BAI 1\.mp4/i.test(u) ||
             DANGEROUS_HW_EXT_REGEX.test(u) ||
             !ALLOWED_HW_EXT_REGEX.test(u)
@@ -33041,7 +33142,16 @@ export default {
               message: 'Tệp bài làm phải thuộc định dạng hợp lệ và được tải lên kho lưu trữ chính thức của Học Viện Khổng Tử Nhí trước khi nộp bài!'
             }, 400);
           }
-          const relPath = u.startsWith(validCdnPrefix) ? u.slice(validCdnPrefix.length) : u.slice(validS3Prefix.length);
+
+          let relPath = '';
+          let r2Key = '';
+          if (isValidS3OrCdn) {
+            relPath = u.startsWith(validCdnPrefix) ? u.slice(validCdnPrefix.length) : u.slice(validS3Prefix.length);
+          } else {
+            const afterHw = u.slice(matchedR2Prefix.length);
+            r2Key = `homeworks/${afterHw}`;
+            relPath = afterHw.startsWith(`${vendorId}/`) ? afterHw.slice(vendorId.length + 1) : afterHw;
+          }
           const relParts = relPath.split('/').filter(Boolean);
           if (relParts.length >= 2 && relParts[0] !== studentFolder) {
             return jsonResponse({
@@ -33049,25 +33159,44 @@ export default {
               message: 'Không được phép sử dụng đường dẫn tệp bài làm của học sinh khác.'
             }, 403);
           }
-        }
 
-        // Kiểm tra tệp bài làm thực sự tồn tại trên kho S3/CloudFront và có dung lượng > 0 byte
-        const headCheckUrl = fileUrl.startsWith(validS3Prefix)
-          ? (validCdnPrefix + fileUrl.slice(validS3Prefix.length))
-          : fileUrl;
-        const headRes = await fetch(headCheckUrl, { method: 'HEAD' }).catch(() => null);
-        const headSize = headRes ? Number(headRes.headers.get('content-length') || 0) : 0;
-        if (!headRes || !headRes.ok || headSize <= 0) {
-          return jsonResponse({
-            ok: false,
-            message: 'Tệp bài làm chưa được tải lên kho lưu trữ hoặc có dung lượng 0 byte. Em vui lòng tải tệp lên trước khi nộp bài!'
-          }, 400);
-        }
-        if (headSize > MAX_HOMEWORK_FILE_BYTES) {
-          return jsonResponse({
-            ok: false,
-            message: 'Dung lượng tệp bài làm vượt quá giới hạn tối đa 50MB.'
-          }, 400);
+          // Kiểm tra từng tệp bài làm thực sự tồn tại trên kho R2 hoặc S3/CloudFront và có dung lượng > 0 byte
+          if (matchedR2Prefix && env?.KTN_MEDIA_R2 && typeof env.KTN_MEDIA_R2.head === 'function') {
+            const headObj = await env.KTN_MEDIA_R2.head(r2Key).catch(() => null);
+            const headSize = Number(headObj?.size || 0);
+            if (!headObj || headSize <= 0) {
+              return jsonResponse({
+                ok: false,
+                message: 'Tệp bài làm chưa được tải lên kho lưu trữ hoặc có dung lượng 0 byte. Em vui lòng tải tệp lên trước khi nộp bài!'
+              }, 400);
+            }
+            if (headSize > MAX_HOMEWORK_FILE_BYTES) {
+              return jsonResponse({
+                ok: false,
+                message: 'Dung lượng tệp bài làm vượt quá giới hạn tối đa 50MB.'
+              }, 400);
+            }
+          } else {
+            const headCheckUrl = u.startsWith(validS3Prefix)
+              ? (validCdnPrefix + u.slice(validS3Prefix.length))
+              : u.startsWith('/api/ktn/media/r2/')
+                ? `${url.origin}${u}`
+                : u;
+            const headRes = await fetch(headCheckUrl, { method: 'HEAD' }).catch(() => null);
+            const headSize = headRes ? Number(headRes.headers.get('content-length') || 0) : 0;
+            if (!headRes || !headRes.ok || headSize <= 0) {
+              return jsonResponse({
+                ok: false,
+                message: 'Tệp bài làm chưa được tải lên kho lưu trữ hoặc có dung lượng 0 byte. Em vui lòng tải tệp lên trước khi nộp bài!'
+              }, 400);
+            }
+            if (headSize > MAX_HOMEWORK_FILE_BYTES) {
+              return jsonResponse({
+                ok: false,
+                message: 'Dung lượng tệp bài làm vượt quá giới hạn tối đa 50MB.'
+              }, 400);
+            }
+          }
         }
       }
 
@@ -33206,7 +33335,7 @@ export default {
             realOnlineCourses.map(c => String(c?.id || c || '').trim()).filter(Boolean)
           );
         }
-        realClassCode = reqClass || null;
+        realClassCode = null;
       }
 
       // 3. Máy chủ tự xác định ID bài nộp từ tài khoản đã xác thực; từ chối nếu client truyền ID của học sinh khác
@@ -33354,7 +33483,7 @@ export default {
           student_code: sbStudent?.code || session.code || session.id,
           student_email: session.email,
           student_name: sbStudent?.name || session.name,
-          class_code: realClassCode,
+          class_code: isLiveClassHomework ? realClassCode : null,
           course_id: courseId,
           lesson_num: lessonNum,
           lesson_title: String(body.lessonTitle || `Bài ${lessonNum}`),
@@ -33692,7 +33821,14 @@ export default {
         ? 'revision_requested'
         : 'graded';
       const cleanFeedback = String(body.teacherFeedback || body.feedback || '');
-      const cleanAudioUrl = String(body.teacherAudioUrl || '');
+      const cleanAudioUrl = String(body.teacherAudioUrl || '').trim();
+      if (cleanAudioUrl && (!/^(https:\/\/|\/api\/ktn\/)/i.test(cleanAudioUrl) || /\s/.test(cleanAudioUrl))) {
+        return jsonResponse({
+          ok: false,
+          error: 'INVALID_AUDIO_URL',
+          message: 'Đường dẫn tệp âm thanh nhận xét phải bắt đầu bằng https:// hoặc /api/ktn/.'
+        }, 400);
+      }
       const expectedFileUrl = String(body.expectedFileUrl || '').trim();
       const gradeLockKey = `GRADE|${hwId || `${studentEmailHint}:${cleanClassCodeHint}:${resolvedLessonNumHint || 0}`}`;
 
@@ -33749,11 +33885,20 @@ export default {
               stuEnrolledClassesForGrade = extractStudentEnrolledClasses(stuClsRes.data[0]);
             }
           }
-          const canGradeByClass = Boolean(
+          let canGradeByClass = Boolean(
             hadExplicitHwClass
               ? assignedClasses.includes(hwClass)
               : stuEnrolledClassesForGrade.some((c) => assignedClasses.includes(c))
           );
+          if (!canGradeByClass) {
+            const candidateCls = hadExplicitHwClass ? [hwClass] : stuEnrolledClassesForGrade;
+            for (const candCls of candidateCls) {
+              if (candCls && await hasTeacherClassOrActiveAssignmentAccess(env, session.email, candCls)) {
+                canGradeByClass = true;
+                break;
+              }
+            }
+          }
           const canGradeByCourse = Boolean(hwCourseId && !hwCourseId.startsWith('class_') && assignedCourses.includes(hwCourseId));
           if (!canGradeByClass && !canGradeByCourse) {
             return jsonResponse({
@@ -34072,6 +34217,35 @@ export default {
         if (!unitResolution.isLiveClass && linkedForumQId) {
           const prevForumQ = await loadForumQuestionById(env, linkedForumQId).catch(() => null);
           if (prevForumQ) {
+            const gradeAnsContent =
+              cleanFeedback ||
+              (savedHw.score !== null && savedHw.score !== undefined
+                ? `Thầy/Cô đã chấm bài tập (${savedHw.score}/10) cho em nhé.`
+                : nextStatus === 'revision_requested'
+                  ? 'Thầy/Cô gửi nhận xét yêu cầu em làm lại bài tập nhé.'
+                  : 'Thầy/Cô đã chấm bài tập cho em nhé.');
+            await saveForumAnswer(
+              env,
+              {
+                id: `FA-GRADE-${savedHw.id}`,
+                question_id: linkedForumQId,
+                author_id: session.code || session.id || session.email,
+                author_email: session.email,
+                author_name: session.name || session.email,
+                author_role: session.role || 'teacher',
+                teacher_id: session.code || session.id || session.email,
+                content: gradeAnsContent,
+                audio_url: cleanAudioUrl || null,
+                audio_verified: Boolean(cleanAudioUrl),
+                homework_score: savedHw.score ?? null,
+                homework_status: savedHw.status || nextStatus,
+                status: 'visible',
+                created_at: nowIso,
+                updated_at: nowIso
+              },
+              session
+            ).catch(() => null);
+            const linkedAnswers = await loadAllForumAnswers(env, [linkedForumQId]).catch(() => []);
             await saveForumQuestion(
               env,
               {
@@ -34081,6 +34255,7 @@ export default {
                 homework_status: savedHw.status || nextStatus,
                 homework_graded_by_name: session.name || session.email,
                 homework_graded_at: savedHw.graded_at || nowIso,
+                answer_count: Math.max(Number(prevForumQ.answer_count || 0), linkedAnswers.length),
                 claim_expires_at: null,
                 updated_at: nowIso
               },
@@ -34204,8 +34379,8 @@ export default {
         }
 
         if (session.role === 'teacher') {
-          const assignedClasses = await getTeacherAssignedClassCodes(env, session.email);
-          if (!assignedClasses.includes(classCode)) {
+          const hasAccess = await hasTeacherClassOrActiveAssignmentAccess(env, session.email, classCode);
+          if (!hasAccess) {
             return jsonResponse({
               ok: false,
               error: 'TEACHER_CLASS_SCOPE_FORBIDDEN',
@@ -34274,8 +34449,8 @@ export default {
           }, 403);
         }
         if (session.role === 'teacher') {
-          const assignedClasses = await getTeacherAssignedClassCodes(env, session.email);
-          if (!assignedClasses.includes(classCode)) {
+          const hasAccess = await hasTeacherClassOrActiveAssignmentAccess(env, session.email, classCode);
+          if (!hasAccess) {
             return jsonResponse({
               ok: false,
               error: 'TEACHER_CLASS_SCOPE_FORBIDDEN',
@@ -34372,6 +34547,14 @@ export default {
                 message: 'Tệp đính kèm chứa định dạng thực thi không an toàn.'
               }, 400);
             }
+            const attUrl = String(att?.url || att?.fileUrl || att?.publicUrl || att?.cdnUrl || '').trim();
+            if (attUrl && (!/^(https?:\/\/|\/api\/ktn\/)/i.test(attUrl) || /\s/.test(attUrl))) {
+              return jsonResponse({
+                ok: false,
+                error: 'INVALID_ATTACHMENT_URL',
+                message: 'Đường dẫn tệp đính kèm không hợp lệ (chỉ chấp nhận https://, http:// hoặc /api/ktn/).'
+              }, 400);
+            }
           }
         }
 
@@ -34450,14 +34633,15 @@ export default {
 
             if (isAppendMode && !isSameContentAsPrev) {
               // Caller requested append_exercise with a colliding ID (e.g. concurrent multi-tab create) -> allocate a new non-colliding ID
-              let nextNum = mergedList.length + 1;
+              const maxExistingNum = mergedList.reduce((mx, e) => Math.max(mx, Number(e?.num || 0) || 0), 0);
+              let nextNum = maxExistingNum + 1;
               let newId = `${classCode}-B${sessionNum}-E${nextNum}`;
               while (mergedList.some(e => String(e.id || '').trim() === newId)) {
                 nextNum++;
                 newId = `${classCode}-B${sessionNum}-E${nextNum}`;
               }
               const normNew = normalizeSessionExerciseItem(
-                { ...exWithStatus, id: newId, num: mergedList.length + 1 },
+                { ...exWithStatus, id: newId, num: nextNum },
                 mergedList.length,
                 classCode,
                 sessionNum
@@ -34490,14 +34674,20 @@ export default {
               }
             }
           } else {
-            let nextNum = mergedList.length + 1;
+            const maxExistingNum = mergedList.reduce((mx, e) => Math.max(mx, Number(e?.num || 0) || 0), 0);
+            const rawExNum = Math.floor(Number(exWithStatus?.num || exWithStatus?.order || 0));
+            const hasUniqueIncomingNum =
+              Number.isInteger(rawExNum) &&
+              rawExNum >= 1 &&
+              !mergedList.some(e => Number(e?.num || 0) === rawExNum);
+            let nextNum = hasUniqueIncomingNum ? rawExNum : (maxExistingNum + 1);
             let resolvedId = explicitId || `${classCode}-B${sessionNum}-E${nextNum}`;
             while (mergedList.some(e => String(e.id || '').trim() === resolvedId)) {
               nextNum++;
               resolvedId = `${classCode}-B${sessionNum}-E${nextNum}`;
             }
             const normAdded = normalizeSessionExerciseItem(
-              { ...exWithStatus, id: resolvedId, num: mergedList.length + 1 },
+              { ...exWithStatus, id: resolvedId, num: nextNum },
               mergedList.length,
               classCode,
               sessionNum
@@ -34508,20 +34698,42 @@ export default {
           }
         });
 
-        const exercises = mergedList.map((ex, idx) => ({
-          ...ex,
-          num: idx + 1
-        }));
+        const usedExNums = new Set();
+        let fallbackExNum = mergedList.reduce((mx, e) => Math.max(mx, Number(e?.num || 0) || 0), 0);
+        const exercises = mergedList.map((ex) => {
+          let exNum = Math.floor(Number(ex?.num || 0));
+          if (!Number.isInteger(exNum) || exNum < 1 || usedExNums.has(exNum)) {
+            fallbackExNum += 1;
+            exNum = fallbackExNum;
+          }
+          usedExNums.add(exNum);
+          return {
+            ...ex,
+            num: exNum
+          };
+        });
 
         const sessionDateVal = String(
           body.sessionDate ?? body.session_date ?? existingDbRow?.session_date ?? ''
         ).trim();
+        const explicitSessionStatus = String(body.sessionStatus ?? body.session_status ?? '').trim().toLowerCase();
         const rawSessionStatus = String(
-          body.sessionStatus ?? existingDbRow?.status ?? 'scheduled'
+          body.sessionStatus ?? body.session_status ?? existingDbRow?.status ?? 'scheduled'
         ).trim().toLowerCase();
         const sessionStatusVal = ['scheduled', 'taught', 'postponed'].includes(rawSessionStatus)
           ? rawSessionStatus
           : 'scheduled';
+        if (session.role === 'teacher' && explicitSessionStatus === 'taught') {
+          const reqNowMsForSess = resolveEffectiveRequestNowMs(request, session, env);
+          const dateForLockCheck = sessionDateVal || String(existingDbRow?.session_date || '').trim() || getVnDateTimeParts(reqNowMsForSess).dateStr;
+          if (isDateInPastVnMonth(dateForLockCheck, reqNowMsForSess)) {
+            return jsonResponse({
+              ok: false,
+              error: 'PAST_MONTH_LOCKED',
+              message: 'Buổi dạy tháng trước đã khóa, vui lòng liên hệ Quản lý để cập nhật.'
+            }, 403);
+          }
+        }
         let recordingUrlVal = sanitizeSafeExternalUrl(existingDbRow?.recording_url ?? '');
         if (body.recordingUrl !== undefined || body.recording_url !== undefined) {
           const rawRecInput = String(body.recordingUrl ?? body.recording_url ?? '').trim();
@@ -34569,6 +34781,12 @@ export default {
           }
         }
 
+        let existingProofImageUrl = sanitizeProofImageUrl(existingDbRow?.proof_image_url || '');
+        if (!existingProofImageUrl) {
+          const mergedForProof = await getMergedClassSessions(classCode).catch(() => []);
+          const matchedMerged = mergedForProof.find((s) => Number(s.session_num || s.sessionNum) === sessionNum);
+          existingProofImageUrl = sanitizeProofImageUrl(matchedMerged?.proof_image_url || matchedMerged?.proofImageUrl || '');
+        }
         const rowToSave = {
           id: `${classCode}-B${sessionNum}`,
           class_code: classCode,
@@ -34583,6 +34801,7 @@ export default {
           taught_at: existingDbRow?.taught_at ?? null,
           taught_by_email: existingDbRow?.taught_by_email ?? '',
           teacher_code: existingDbRow?.teacher_code ?? '',
+          proof_image_url: existingProofImageUrl,
           recording_url: recordingUrlVal,
           summary: summaryVal,
           updated_by: session.email,
@@ -34652,7 +34871,7 @@ export default {
           const assignEventId = String(
             body.eventId || body.clientRequestId || `NOTIF-ASSIGN-${classCode}-S${sessionNum}-${exSig}`
           ).trim();
-          const assignActionUrl = `/custom-page/so-lien-lac-test#/classrooms?class=${encodeURIComponent(classCode)}&session=${sessionNum}`;
+          const assignActionUrl = `/custom-page/so-lien-lac#/classrooms?class=${encodeURIComponent(classCode)}&session=${sessionNum}`;
           const assignPushPromise = dispatchWebPushForQuery(
             env,
             '',
@@ -34755,8 +34974,8 @@ export default {
         return jsonResponse({ ok: false, message: 'Thiếu mã lớp hoặc email học viên cần nhắc nộp bài.' }, 400);
       }
       if (session.role === 'teacher') {
-        const assignedClasses = await getTeacherAssignedClassCodes(env, session.email);
-        if (!assignedClasses.includes(classCode)) {
+        const hasAccess = await hasTeacherClassOrActiveAssignmentAccess(env, session.email, classCode);
+        if (!hasAccess) {
           return jsonResponse({
             ok: false,
             error: 'TEACHER_CLASS_SCOPE_FORBIDDEN',
@@ -34781,7 +35000,7 @@ export default {
               : `HW-REMIND-${classCode}-S${sessionNum}-${stuEmail}-${vnDateStr}`,
         title: `Nhắc nộp BTVN · ${classCode}`,
         body: `${hwTitle}: Con nhớ chụp/nộp bài tập Buổi ${sessionNum} cho cô nhé!`,
-        actionUrl: `/custom-page/so-lien-lac-test#/classrooms?class=${encodeURIComponent(classCode)}&session=${sessionNum}`,
+        actionUrl: `/custom-page/so-lien-lac#/classrooms?class=${encodeURIComponent(classCode)}&session=${sessionNum}`,
         actionLabel: 'Nộp bài ngay',
         meta: { classCode, sessionNum, homeworkTitle: hwTitle },
         request,
@@ -34848,8 +35067,8 @@ export default {
         return jsonResponse({ ok: false, message: 'Thông tin lớp học, buổi học hoặc thao tác không hợp lệ.' }, 400);
       }
       if (session.role === 'teacher') {
-        const assignedClasses = await getTeacherAssignedClassCodes(env, session.email);
-        if (!assignedClasses.includes(classCode)) {
+        const hasAccess = await hasTeacherClassOrActiveAssignmentAccess(env, session.email, classCode);
+        if (!hasAccess) {
           return jsonResponse({
             ok: false,
             error: 'TEACHER_CLASS_SCOPE_FORBIDDEN',
@@ -34881,6 +35100,13 @@ export default {
       };
       if (action === 'set_web_start_anchor' || (action === 'set_current_lesson' && hasWebStartDateIn)) {
         const webStartDate = hasWebStartDateIn ? rawWebStartDateIn : vnToday;
+        if (session.role === 'teacher' && webStartDate > vnToday) {
+          return jsonResponse({
+            ok: false,
+            error: 'INVALID_ANCHOR_DATE',
+            message: 'Mốc ngày bắt đầu nhận web không được lớn hơn ngày hôm nay.'
+          }, 400);
+        }
         const schedMap = await loadAllClassScheduleConfigs(env, [classCode]);
         const curCfg = schedMap.get(classCode) || null;
         const schedPayload = curCfg
@@ -34983,15 +35209,21 @@ export default {
         if (!targetDate) {
           return jsonResponse({ ok: false, message: 'Vui lòng chọn ngày dạy hợp lệ (YYYY-MM-DD).' }, 400);
         }
-        if (
-          session.role === 'teacher' &&
-          (isDateInPastVnMonth(existingReqDate, reqNowMs) || isDateInPastVnMonth(targetDate, reqNowMs))
-        ) {
-          return jsonResponse({
-            ok: false,
-            error: 'PAST_MONTH_LOCKED',
-            message: 'Buổi dạy tháng trước đã khóa, vui lòng liên hệ Quản lý để điều chỉnh.'
-          }, 403);
+        if (isDateInPastVnMonth(existingReqDate, reqNowMs) || isDateInPastVnMonth(targetDate, reqNowMs)) {
+          if (session.role === 'teacher') {
+            return jsonResponse({
+              ok: false,
+              error: 'PAST_MONTH_LOCKED',
+              message: 'Buổi dạy tháng trước đã khóa, vui lòng liên hệ Quản lý để điều chỉnh.'
+            }, 403);
+          }
+          if (isOpsManagerSession(session)) {
+            return jsonResponse({
+              ok: false,
+              error: 'SENIOR_ADMIN_ONLY',
+              message: 'Chỉ Quản lý cấp cao mới được chỉnh sửa buổi dạy thuộc tháng trước.'
+            }, 403);
+          }
         }
         const targetNum = body.newSessionNum !== undefined
           ? Math.floor(Number(body.newSessionNum))
@@ -35049,17 +35281,60 @@ export default {
               prefer: 'return=minimal'
             }).catch(() => null),
             (async () => {
-              const attUp = await supabaseRequest(
+              let attRowsRes = await supabaseRequest(
                 env,
-                `ktn_attendance?class_code=eq.${encodeURIComponent(classCode)}&lesson_num=eq.${sessionNum}`,
-                { method: 'PATCH', prefer: 'return=minimal', body: { lesson_num: targetNum, session_num: targetNum } }
-              ).catch(() => null);
-              if ((!attUp || !attUp.ok) && attUp?.status === 400) {
-                await supabaseRequest(
+                `ktn_attendance?class_code=eq.${encodeURIComponent(classCode)}&or=(lesson_num.eq.${sessionNum},session_num.eq.${sessionNum})&select=*&limit=500`
+              ).catch(() => ({ ok: false, data: [] }));
+              if ((!attRowsRes || !attRowsRes.ok) && attRowsRes?.status === 400) {
+                attRowsRes = await supabaseRequest(
                   env,
-                  `ktn_attendance?class_code=eq.${encodeURIComponent(classCode)}&lesson_num=eq.${sessionNum}`,
-                  { method: 'PATCH', prefer: 'return=minimal', body: { lesson_num: targetNum } }
-                ).catch(() => null);
+                  `ktn_attendance?class_code=eq.${encodeURIComponent(classCode)}&lesson_num=eq.${sessionNum}&select=*&limit=500`
+                ).catch(() => ({ ok: false, data: [] }));
+              }
+              const oldAttRows = attRowsRes?.ok && Array.isArray(attRowsRes.data) ? attRowsRes.data : [];
+              if (oldAttRows.length > 0) {
+                const newAttRows = [];
+                const oldAttIds = [];
+                for (const r of oldAttRows) {
+                  const stuEmail = normalizeEmail(r?.student_email || r?.studentEmail || '');
+                  const stuToken = stuEmail || String(r?.student_code || r?.studentCode || r?.id || '').trim().toLowerCase();
+                  if (!stuToken) continue;
+                  const newAttId = `ATT-${classCode}-S${targetNum}-${stuToken}`;
+                  if (r?.id) oldAttIds.push(String(r.id));
+                  newAttRows.push({
+                    ...r,
+                    id: newAttId,
+                    lesson_num: targetNum,
+                    session_num: targetNum,
+                    updated_by: session.email,
+                    updated_at: nowIso
+                  });
+                }
+                if (newAttRows.length > 0) {
+                  let upAttRes = await supabaseRequest(env, 'ktn_attendance', {
+                    method: 'POST',
+                    prefer: 'resolution=merge-duplicates,return=minimal',
+                    body: newAttRows
+                  }).catch(() => null);
+                  if ((!upAttRes || !upAttRes.ok) && upAttRes?.status === 400) {
+                    const v2Bodies = newAttRows.map(({ session_num, updated_by, updated_at, student_name, ...rest }) => rest);
+                    upAttRes = await supabaseRequest(env, 'ktn_attendance', {
+                      method: 'POST',
+                      prefer: 'resolution=merge-duplicates,return=minimal',
+                      body: v2Bodies
+                    }).catch(() => null);
+                  }
+                  if (upAttRes && upAttRes.ok) {
+                    for (const oldId of oldAttIds) {
+                      if (!newAttRows.some((nr) => nr.id === oldId)) {
+                        await supabaseRequest(env, `ktn_attendance?id=eq.${encodeURIComponent(oldId)}`, {
+                          method: 'DELETE',
+                          prefer: 'return=minimal'
+                        }).catch(() => null);
+                      }
+                    }
+                  }
+                }
               }
             })(),
             (async () => {
@@ -35180,12 +35455,21 @@ export default {
         if (!requestedExisting || existingReqStatus !== 'taught') {
           return jsonResponse({ ok: false, message: `Buổi ${sessionNum} chưa ở trạng thái Đã dạy.` }, 400);
         }
-        if (session.role === 'teacher' && isDateInPastVnMonth(existingReqDate, reqNowMs)) {
-          return jsonResponse({
-            ok: false,
-            error: 'PAST_MONTH_LOCKED',
-            message: 'Buổi dạy tháng trước đã khóa, vui lòng liên hệ Quản lý để hủy chấm công.'
-          }, 403);
+        if (isDateInPastVnMonth(existingReqDate, reqNowMs)) {
+          if (session.role === 'teacher') {
+            return jsonResponse({
+              ok: false,
+              error: 'PAST_MONTH_LOCKED',
+              message: 'Buổi dạy tháng trước đã khóa, vui lòng liên hệ Quản lý để hủy chấm công.'
+            }, 403);
+          }
+          if (isOpsManagerSession(session)) {
+            return jsonResponse({
+              ok: false,
+              error: 'SENIOR_ADMIN_ONLY',
+              message: 'Chỉ Quản lý cấp cao mới được hủy chấm công buổi dạy thuộc tháng trước.'
+            }, 403);
+          }
         }
         const rowToSave = {
           id: `${classCode}-B${sessionNum}`,
@@ -35233,12 +35517,21 @@ export default {
       }
 
       if (action === 'delete_session') {
-        if (session.role === 'teacher' && isDateInPastVnMonth(existingReqDate, reqNowMs)) {
-          return jsonResponse({
-            ok: false,
-            error: 'PAST_MONTH_LOCKED',
-            message: 'Buổi dạy tháng trước đã khóa, vui lòng liên hệ Quản lý để xóa.'
-          }, 403);
+        if (isDateInPastVnMonth(existingReqDate, reqNowMs)) {
+          if (session.role === 'teacher') {
+            return jsonResponse({
+              ok: false,
+              error: 'PAST_MONTH_LOCKED',
+              message: 'Buổi dạy tháng trước đã khóa, vui lòng liên hệ Quản lý để xóa.'
+            }, 403);
+          }
+          if (isOpsManagerSession(session)) {
+            return jsonResponse({
+              ok: false,
+              error: 'SENIOR_ADMIN_ONLY',
+              message: 'Chỉ Quản lý cấp cao mới được xóa buổi dạy thuộc tháng trước.'
+            }, 403);
+          }
         }
         let attCheck = await supabaseRequest(
           env,
@@ -35341,19 +35634,25 @@ export default {
         }
       }
 
-      if (
-        session.role === 'teacher' &&
-        action === 'taught' &&
-        existingSess &&
-        String(existingSess.status || '').toLowerCase() === 'taught' &&
-        isDateInPastVnMonth(extractSessionVnYmd(existingSess), reqNowMs) &&
-        extractSessionVnYmd(existingSess) !== incomingDate
-      ) {
-        return jsonResponse({
-          ok: false,
-          error: 'PAST_MONTH_LOCKED',
-          message: 'Buổi dạy tháng trước đã khóa, vui lòng liên hệ Quản lý để đổi ngày.'
-        }, 403);
+      const existingSessVnYmd = extractSessionVnYmd(existingSess);
+      const isPastMonthTarget =
+        isDateInPastVnMonth(incomingDate, reqNowMs) ||
+        isDateInPastVnMonth(existingSessVnYmd, reqNowMs);
+      if (isPastMonthTarget && (action === 'taught' || action === 'scheduled' || action === 'postponed')) {
+        if (session.role === 'teacher') {
+          return jsonResponse({
+            ok: false,
+            error: 'PAST_MONTH_LOCKED',
+            message: 'Buổi dạy tháng trước đã khóa, vui lòng liên hệ Quản lý để cập nhật.'
+          }, 403);
+        }
+        if (isOpsManagerSession(session)) {
+          return jsonResponse({
+            ok: false,
+            error: 'SENIOR_ADMIN_ONLY',
+            message: 'Chỉ Quản lý cấp cao mới được điều chỉnh buổi dạy thuộc tháng trước.'
+          }, 403);
+        }
       }
 
       const sessionDate = incomingDate;
@@ -35497,6 +35796,21 @@ export default {
           ? Number(clsRow.current_lesson)
           : effectiveSessionNum;
 
+        if (session.role === 'admin') {
+          await appendSessionAuditLog({
+            action: 'SESSION_POSTPONED',
+            classCode,
+            sessionNum: effectiveSessionNum,
+            sessionDate,
+            actorEmail: session.email,
+            actorName: session.name || session.email,
+            actorRole: session.role,
+            teacherEmail: resolvedTeacherEmail,
+            detail: `Admin đánh dấu hoãn Buổi ${effectiveSessionNum} (${fmtVnDate(sessionDate)}): ${postponeReason}`,
+            createdAt: nowIso
+          });
+        }
+
         return jsonResponse({
           ok: true,
           classCode,
@@ -35510,9 +35824,10 @@ export default {
 
       // action === 'taught' or 'scheduled'
       if (session.role === 'teacher' && action === 'taught' && sessionDate) {
-        const assignRes = await supabaseRequest(
+        const assignRes = await fetchAllSupabaseRows(
           env,
-          'ktn_dlp_alerts?room_id=eq.CLASS_TEACHING_ASSIGNMENT&select=blocked_content&limit=500'
+          'ktn_dlp_alerts?room_id=eq.CLASS_TEACHING_ASSIGNMENT&select=blocked_content&order=created_at.desc,id.asc',
+          { pageSize: 1000, maxPages: 5 }
         ).catch(() => ({ ok: false, data: [] }));
         const rawAssignRows = assignRes?.ok && Array.isArray(assignRes.data) ? assignRes.data : [];
         const allAssigns = rawAssignRows
@@ -35558,9 +35873,19 @@ export default {
             return jsonResponse({ ok: false, error: 'INVALID_PROOF_IMAGE_URL', message: 'Đường dẫn ảnh minh chứng chưa hợp lệ.' }, 400);
           }
           resolvedProofImageUrl = cleanProof;
-        } else {
-          resolvedProofImageUrl = '';
         }
+      }
+      if (
+        session.role === 'teacher' &&
+        action === 'taught' &&
+        isRealProductionHost(request) &&
+        !resolvedProofImageUrl
+      ) {
+        return jsonResponse({
+          ok: false,
+          error: 'PROOF_IMAGE_REQUIRED',
+          message: 'Vui lòng tải ảnh minh chứng buổi dạy trước khi xác nhận Đã dạy.'
+        }, 400);
       }
       const nextSessionStatus = action === 'taught' ? 'taught' : 'scheduled';
       const rowToSave = {
@@ -35628,6 +35953,23 @@ export default {
           method: 'PATCH',
           prefer: 'return=minimal',
           body: { current_lesson: updatedCurrentLesson, updated_at: nowIso }
+        });
+      }
+
+      if (session.role === 'admin') {
+        await appendSessionAuditLog({
+          action: action === 'taught' ? 'SESSION_TAUGHT_ADMIN' : 'SESSION_SCHEDULED_ADMIN',
+          classCode,
+          sessionNum: effectiveSessionNum,
+          sessionDate,
+          actorEmail: session.email,
+          actorName: session.name || session.email,
+          actorRole: session.role,
+          teacherEmail: resolvedTeacherEmail,
+          detail: action === 'taught'
+            ? `Admin xác nhận Đã dạy Buổi ${effectiveSessionNum} (${fmtVnDate(sessionDate)})`
+            : `Admin chuyển Buổi ${effectiveSessionNum} (${fmtVnDate(sessionDate)}) về Chờ dạy`,
+          createdAt: nowIso
         });
       }
 
@@ -35783,8 +36125,8 @@ export default {
         return jsonResponse({ ok: false, message: 'Thiếu mã lớp classCode.' }, 400);
       }
       if (session.role === 'teacher') {
-        const assignedClasses = await getTeacherAssignedClassCodes(env, session.email);
-        if (!assignedClasses.includes(classCode)) {
+        const hasAccess = await hasTeacherClassOrActiveAssignmentAccess(env, session.email, classCode);
+        if (!hasAccess) {
           return jsonResponse({
             ok: false,
             error: 'TEACHER_CLASS_SCOPE_FORBIDDEN',
@@ -35854,6 +36196,8 @@ export default {
         ...(hwClassRes.ok && Array.isArray(hwClassRes.data) ? hwClassRes.data : []),
         ...(hwCourseRes.ok && Array.isArray(hwCourseRes.data) ? hwCourseRes.data : [])
       ]) {
+        const hwCourseId = String(h?.course_id || '').trim().toUpperCase();
+        if (hwCourseId && !hwCourseId.startsWith('CLASS_')) continue;
         if (h?.id && !hwMap.has(h.id)) hwMap.set(h.id, h);
       }
       const homeworks = Array.from(hwMap.values());
@@ -36242,7 +36586,7 @@ export default {
           eventIdPrefix: `SUB-REQ-${record.id}`,
           title: `Cần dạy thay · ${classCode} (${formatVnDateShort(sessionDate)})`,
           body: `${origName} báo bận (${startTime}): ${smartTruncate(requestReason, 80)}`,
-          actionUrl: '/custom-page/so-lien-lac-test#/admin/teachers?tab=assignments',
+          actionUrl: '/custom-page/so-lien-lac#/admin/teachers?tab=assignments',
           actionLabel: 'Phân công ngay',
           meta: { assignmentId: record.id, classCode, sessionDate },
           request,
@@ -36306,6 +36650,19 @@ export default {
         return jsonResponse({ ok: false, message: 'Không lưu được phân công dạy thay.' }, 502);
       }
 
+      await appendSessionAuditLog({
+        action: 'SUBSTITUTE_ASSIGNED',
+        classCode: updated.classCode,
+        sessionNum: updated.sessionNum || null,
+        sessionDate: updated.sessionDate,
+        actorEmail: normalizeEmail(session.email),
+        actorName: session.name || session.email,
+        actorRole: session.role,
+        teacherEmail: subEmail,
+        detail: `Phân công ${updated.assignedTeacherName} dạy thay ${updated.originalTeacherName || updated.originalTeacherEmail} (${updated.sessionDate})`,
+        createdAt: nowIso
+      });
+
       await Promise.all([
         emitTargetedLifecycleNotification(env, {
           eventId: `SUB-ASSIGN-${updated.id}-${subEmail}`,
@@ -36318,7 +36675,7 @@ export default {
           sessionDate: updated.sessionDate,
           title: `Lịch dạy thay · ${updated.classCode} (${formatVnDateShort(updated.sessionDate)})`,
           body: `Quản lý phân công cô dạy thay ${updated.originalTeacherName || updated.originalTeacherEmail} lúc ${updated.startTime}–${updated.endTime}. Cô gắn link phòng học trên Lịch dạy nhé.`,
-          actionUrl: '/custom-page/so-lien-lac-test#/',
+          actionUrl: '/custom-page/so-lien-lac#/',
           actionLabel: 'Xem Lịch dạy',
           meta: { assignmentId: updated.id, classCode: updated.classCode, sessionDate: updated.sessionDate },
           request,
@@ -36336,7 +36693,7 @@ export default {
               sessionDate: updated.sessionDate,
               title: `Đã xếp người dạy thay · ${updated.classCode}`,
               body: `${updated.assignedTeacherName} đã nhận dạy thay buổi ${formatVnDateShort(updated.sessionDate)} (${updated.startTime}).`,
-              actionUrl: '/custom-page/so-lien-lac-test#/',
+              actionUrl: '/custom-page/so-lien-lac#/',
               actionLabel: 'Xem Lịch dạy',
               request,
               ctx
@@ -36421,6 +36778,19 @@ export default {
         return jsonResponse({ ok: false, message: 'Không lưu được lịch dạy thử.' }, 502);
       }
 
+      await appendSessionAuditLog({
+        action: 'TRIAL_ASSIGNED',
+        classCode: 'DẠY THỬ',
+        sessionNum: 1,
+        sessionDate,
+        actorEmail: normalizeEmail(session.email),
+        actorName: session.name || session.email,
+        actorRole: session.role,
+        teacherEmail: subEmail,
+        detail: `Giao lịch dạy thử cho ${record.assignedTeacherName} · HS ${trialStudentName} (${sessionDate})`,
+        createdAt: nowIso
+      });
+
       await emitTargetedLifecycleNotification(env, {
         eventId: `TRIAL-ASSIGN-${record.id}-${subEmail}`,
         type: 'teacher_trial_assigned',
@@ -36432,7 +36802,7 @@ export default {
         sessionDate,
         title: `Lịch dạy thử mới · ${trialStudentName}`,
         body: `Lịch ngày ${formatVnDateShort(sessionDate)} (${startTime}–${resolvedEnd})${trialLevelNote ? ` · ${trialLevelNote}` : ''}.`,
-        actionUrl: '/custom-page/so-lien-lac-test#/',
+        actionUrl: '/custom-page/so-lien-lac#/',
         actionLabel: 'Xem Lịch dạy',
         meta: { assignmentId: record.id, sessionDate },
         request,
@@ -36454,16 +36824,65 @@ export default {
       if (!existing) {
         return jsonResponse({ ok: false, message: 'Không tìm thấy lịch phân công.' }, 404);
       }
+      const nowIso = new Date().toISOString();
       const updated = {
         ...existing,
         status: 'cancelled',
         updatedBy: normalizeEmail(session.email),
-        updatedAt: new Date().toISOString()
+        updatedAt: nowIso
       };
       const saveRes = await saveTeachingAssignmentRecord(updated);
       if (!saveRes.ok) {
         return jsonResponse({ ok: false, message: 'Không thể hủy phân công.' }, 502);
       }
+      if (
+        existing.type === 'substitute' &&
+        existing.status === 'completed' &&
+        existing.classCode &&
+        existing.sessionDate
+      ) {
+        const mergedList = await getMergedClassSessions(existing.classCode).catch(() => []);
+        const mirroredRow = mergedList.find(
+          (s) =>
+            String(s.session_date || s.sessionDate || '').trim() === existing.sessionDate &&
+            normalizeEmail(s.taught_by_email || s.taughtByEmail || '') === normalizeEmail(existing.assignedTeacherEmail || '')
+        );
+        if (mirroredRow) {
+          const mNum = Number(mirroredRow.session_num || mirroredRow.sessionNum || 1);
+          await saveClassSessionWithFallback({
+            id: mirroredRow.id || `${existing.classCode}-B${mNum}`,
+            class_code: existing.classCode,
+            session_num: mNum,
+            session_title: String(mirroredRow.session_title || `Buổi ${mNum}`),
+            exercises: Array.isArray(mirroredRow.exercises) ? mirroredRow.exercises : [],
+            session_date: existing.sessionDate,
+            status: 'scheduled',
+            postpone_reason: '',
+            makeup_date: '',
+            makeup_time: '',
+            taught_at: null,
+            taught_by_email: '',
+            teacher_code: '',
+            proof_image_url: '',
+            recording_url: sanitizeSafeExternalUrl(mirroredRow.recording_url || ''),
+            summary: String(mirroredRow.summary || ''),
+            updated_by: normalizeEmail(session.email),
+            updated_at: nowIso
+          }).catch(() => null);
+        }
+      }
+      await appendSessionAuditLog({
+        action: 'ASSIGNMENT_CANCELLED',
+        classCode: existing.classCode || 'DẠY THỬ',
+        sessionNum: existing.sessionNum || null,
+        sessionDate: existing.sessionDate,
+        actorEmail: normalizeEmail(session.email),
+        actorName: session.name || session.email,
+        actorRole: session.role,
+        teacherEmail: existing.assignedTeacherEmail || existing.originalTeacherEmail || '',
+        detail: `Hủy phân công ${existing.type} (${existing.id}) · ${existing.sessionDate}`,
+        createdAt: nowIso
+      });
       return jsonResponse({ ok: true, assignment: updated });
     }
 
@@ -36533,6 +36952,7 @@ export default {
       if (rawParticipants.length === 0) {
         return jsonResponse({ ok: false, message: 'Vui lòng chọn ít nhất 1 GV bản ngữ hoặc Trợ giảng.' }, 400);
       }
+      const reqNowMs = resolveEffectiveRequestNowMs(request, session, env);
       if (session.role === 'teacher') {
         const assignedClasses = await getTeacherAssignedClassCodes(env, session.email);
         if (!assignedClasses.includes(classCode)) {
@@ -36542,7 +36962,7 @@ export default {
             message: `Cô không phụ trách lớp ${classCode}.`
           }, 403);
         }
-        const curVnMonth = getVnDateTimeParts(Date.now()).dateStr.slice(0, 7);
+        const curVnMonth = getVnDateTimeParts(reqNowMs).dateStr.slice(0, 7);
         if (sessionDate.slice(0, 7) < curVnMonth) {
           return jsonResponse({
             ok: false,
@@ -36562,11 +36982,12 @@ export default {
       }
       let resolvedProofUrl = sanitizeProofImageUrl(body.proofImageUrl || '');
 
-      const [clsRes, teaListRes, actorRes, mergedSessList] = await Promise.all([
+      const [clsRes, teaListRes, actorRes, mergedSessList, existingAssignments] = await Promise.all([
         supabaseRequest(env, `ktn_classes?id=eq.${encodeURIComponent(classCode)}&select=id,name,teacher_code,teacher_email,active&limit=1`),
         supabaseRequest(env, 'ktn_teachers?select=code,name,email,active,status&limit=500').catch(() => ({ ok: false, data: [] })),
         supabaseRequest(env, `ktn_teachers?email=eq.${encodeURIComponent(normalizeEmail(session.email))}&select=code,email,name&limit=1`).catch(() => ({ ok: false, data: [] })),
-        getMergedClassSessions(classCode)
+        getMergedClassSessions(classCode),
+        loadTeachingAssignmentsList().catch(() => [])
       ]);
       const clsRow = clsRes?.ok && Array.isArray(clsRes.data) ? clsRes.data[0] : null;
       if (!clsRow || clsRow.active === false) {
@@ -36598,19 +37019,32 @@ export default {
       const origEmail = normalizeEmail(clsRow.teacher_email || session.email);
       const origTeaRow = teaByEmail.get(origEmail) || actorRow;
       const origName = String(origTeaRow?.name || session.name || origEmail).trim();
-      const origCode = String(clsRow.teacher_code || origTeaRow?.code || '').trim().toUpperCase();
+      const origCode = String(clsRow.teacher_code || origTeacherRowCodeOrEmpty(origTeaRow) || '').trim().toUpperCase();
+      function origTeacherRowCodeOrEmpty(r) { return r?.code || ''; }
       const startTime = normalizeTimeHHMM(body.startTime || '', '19:30');
       const endTime = normalizeTimeHHMM(body.endTime || '', '20:45');
       const cleanNotes = String(body.notes || '').trim();
       const replacesPrimaryCredit = Boolean(body.replacesPrimaryCredit);
-      const nowIso = new Date().toISOString();
+      const nowIso = new Date(reqNowMs).toISOString();
+
+      const existingCoteachById = new Map();
+      for (const exA of Array.isArray(existingAssignments) ? existingAssignments : []) {
+        if (
+          exA &&
+          String(exA.id || '').startsWith('COTEACH_') &&
+          String(exA.classCode || '').trim().toUpperCase() === classCode &&
+          String(exA.sessionDate || '').trim() === sessionDate
+        ) {
+          existingCoteachById.set(exA.id, exA);
+        }
+      }
 
       const fmtCoDate = (ymd) => {
         const m = String(ymd || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
         return m ? `${m[3]}/${m[2]}/${m[1]}` : (ymd || '—');
       };
 
-      const savedAssignments = [];
+      const validatedParticipants = [];
       const seenParticipantKeys = new Set();
       for (const rawPart of rawParticipants) {
         const role = rawPart?.role === 'native_teacher' ? 'native_teacher' : rawPart?.role === 'assistant' ? 'assistant' : '';
@@ -36619,14 +37053,35 @@ export default {
         const dedupKey = `${role}::${teaEmail}`;
         if (seenParticipantKeys.has(dedupKey)) continue;
         seenParticipantKeys.add(dedupKey);
+        if (teaEmail === origEmail && (role === 'native_teacher' || (role === 'assistant' && !replacesPrimaryCredit))) {
+          return jsonResponse({
+            ok: false,
+            error: 'SELF_ASSIGNMENT_FORBIDDEN',
+            message: 'Giáo viên đứng lớp chính không thể tự thêm chính mình vào vai trò đồng giảng này.'
+          }, 400);
+        }
         const teaRec = teaByEmail.get(teaEmail);
         if (!teaRec) {
           return jsonResponse({ ok: false, message: `Không tìm thấy giáo viên ${teaEmail} trong danh sách đang hoạt động.` }, 404);
         }
+        validatedParticipants.push({ role, teaEmail, teaRec });
+      }
+
+      const savedAssignments = [];
+      const newlySavedAssignments = [];
+      const skippedAssignments = [];
+      for (const { role, teaEmail, teaRec } of validatedParticipants) {
         const tCode = String(teaRec.code || '').trim().toUpperCase();
         const tName = String(teaRec.name || teaEmail).trim();
         const safeEmailSlug = teaEmail.replace(/[^a-z0-9]/g, '').slice(0, 12) || 'tea';
         const recId = `COTEACH_${classCode}_${sessionDate}_${role}_${tCode || safeEmailSlug}`;
+        const existingCoteach = existingCoteachById.get(recId) || null;
+        if (session.role === 'teacher' && existingCoteach && existingCoteach.status === 'completed') {
+          const preserved = { ...existingCoteach, skipped: true };
+          savedAssignments.push(preserved);
+          skippedAssignments.push(preserved);
+          continue;
+        }
         const isDirectApproved = session.role === 'admin';
         const record = {
           id: recId,
@@ -36669,6 +37124,7 @@ export default {
           return jsonResponse({ ok: false, message: `Không lưu được phân công cho ${tName}.` }, 502);
         }
         savedAssignments.push(record);
+        newlySavedAssignments.push(record);
 
         await supabaseRequest(env, 'ktn_dlp_alerts', {
           method: 'POST',
@@ -36702,8 +37158,8 @@ export default {
         return jsonResponse({ ok: false, message: 'Không có giáo viên hợp lệ để thêm vào buổi học.' }, 400);
       }
 
-      if (session.role !== 'admin') {
-        const summaryParts = savedAssignments.map(
+      if (session.role !== 'admin' && newlySavedAssignments.length > 0) {
+        const summaryParts = newlySavedAssignments.map(
           (a) => `${a.type === 'native_teacher' ? 'GV bản ngữ' : 'Trợ giảng'}: ${a.assignedTeacherName}`
         );
         const adminEmails = getAcademicSupportAdminEmails(env);
@@ -36717,14 +37173,14 @@ export default {
             eventIdPrefix: `COTEACH-REQ-${classCode}-${sessionDate}`,
             title: `Duyệt buổi đặc biệt · ${classCode} (${fmtCoDate(sessionDate)})`,
             body: `${origName} báo ${summaryParts.join(', ')}. Bấm để kiểm tra ảnh/video và duyệt công.`,
-            actionUrl: '/custom-page/so-lien-lac-test#/admin/teachers?tab=attendance',
+            actionUrl: '/custom-page/so-lien-lac#/admin/teachers?tab=attendance',
             actionLabel: 'Kiểm tra & Duyệt',
-            meta: { classCode, sessionDate, assignmentIds: savedAssignments.map((a) => a.id) },
+            meta: { classCode, sessionDate, assignmentIds: newlySavedAssignments.map((a) => a.id) },
             request,
             ctx
           }).catch(() => null);
         }
-        for (const a of savedAssignments) {
+        for (const a of newlySavedAssignments) {
           if (a.assignedTeacherEmail && a.assignedTeacherEmail !== normalizeEmail(session.email)) {
             await emitTargetedLifecycleNotification(env, {
               eventId: `COTEACH-TEA-${a.id}-${Date.now().toString(36)}`,
@@ -36737,7 +37193,7 @@ export default {
               sessionDate,
               title: `Ghi nhận ${a.type === 'native_teacher' ? 'GV bản ngữ' : 'Trợ giảng'} · ${classCode}`,
               body: `${origName} đã thêm bạn vào buổi ${fmtCoDate(sessionDate)} (đang chờ Quản lý duyệt công).`,
-              actionUrl: '/custom-page/so-lien-lac-test#/',
+              actionUrl: '/custom-page/so-lien-lac#/',
               actionLabel: 'Xem lịch sử công',
               request,
               ctx
@@ -36746,13 +37202,20 @@ export default {
         }
       }
 
-      return jsonResponse({ ok: true, assignments: savedAssignments });
+      return jsonResponse({ ok: true, assignments: savedAssignments, skipped: skippedAssignments });
     }
 
     if (path === '/api/ktn/admin/teaching-assignments/review' && request.method === 'POST') {
       const session = await extractSessionFromRequest(request, env);
       if (!session || session.role !== 'admin') {
         return jsonResponse({ ok: false, message: 'Chỉ Quản lý mới được duyệt hoặc từ chối buổi bản ngữ / trợ giảng.' }, 403);
+      }
+      if (isOpsManagerSession(session)) {
+        return jsonResponse({
+          ok: false,
+          error: 'SENIOR_ADMIN_ONLY',
+          message: 'Chỉ Quản lý cấp cao mới được duyệt hoặc từ chối công GV bản ngữ / Trợ giảng.'
+        }, 403);
       }
       const body = await request.json().catch(() => ({}));
       const assignmentId = String(body.assignmentId || body.id || '').trim();
@@ -36789,32 +37252,18 @@ export default {
         const m = String(ymd || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
         return m ? `${m[3]}/${m[2]}/${m[1]}` : (ymd || '—');
       };
-      await supabaseRequest(env, 'ktn_dlp_alerts', {
-        method: 'POST',
-        prefer: 'return=minimal',
-        body: [{
-          id: `AUDIT_REV_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`.toUpperCase(),
-          room_id: 'CLASS_SESSION_AUDIT',
-          sender_email: normalizeEmail(session.email),
-          sender_name: String(session.name || session.email).slice(0, 120),
-          sender_role: session.role,
-          reason: decision === 'approve' ? 'CO_TEACHER_APPROVED' : 'CO_TEACHER_REJECTED',
-          blocked_content: JSON.stringify({
-            id: `CTREV-${Date.now().toString(36)}`,
-            action: decision === 'approve' ? 'CO_TEACHER_APPROVED' : 'CO_TEACHER_REJECTED',
-            classCode: existing.classCode,
-            sessionNum: existing.sessionNum,
-            sessionDate: existing.sessionDate,
-            actorEmail: normalizeEmail(session.email),
-            actorName: session.name || session.email,
-            actorRole: session.role,
-            teacherEmail: existing.assignedTeacherEmail,
-            detail: `${decision === 'approve' ? 'Duyệt công' : 'Từ chối công'} ${roleText} (${existing.assignedTeacherName}) · ${fmtRevDate(existing.sessionDate)}${decision === 'reject' && updated.rejectionReason ? ` · ${updated.rejectionReason}` : ''}`,
-            createdAt: nowIso
-          }),
-          created_at: nowIso
-        }]
-      }).catch(() => null);
+      await appendSessionAuditLog({
+        action: decision === 'approve' ? 'CO_TEACHER_APPROVED' : 'CO_TEACHER_REJECTED',
+        classCode: existing.classCode,
+        sessionNum: existing.sessionNum,
+        sessionDate: existing.sessionDate,
+        actorEmail: normalizeEmail(session.email),
+        actorName: session.name || session.email,
+        actorRole: session.role,
+        teacherEmail: existing.assignedTeacherEmail,
+        detail: `${decision === 'approve' ? 'Duyệt công' : 'Từ chối công'} ${roleText} (${existing.assignedTeacherName}) · ${fmtRevDate(existing.sessionDate)}${decision === 'reject' && updated.rejectionReason ? ` · ${updated.rejectionReason}` : ''}`,
+        createdAt: nowIso
+      });
 
       const recipients = Array.from(
         new Set([existing.assignedTeacherEmail, existing.createdBy, existing.originalTeacherEmail].filter(Boolean))
@@ -36833,7 +37282,7 @@ export default {
           body: decision === 'approve'
             ? `${existing.assignedTeacherName} đã được cộng công ${roleText} buổi ${fmtRevDate(existing.sessionDate)}.`
             : `Buổi ${fmtRevDate(existing.sessionDate)} (${existing.assignedTeacherName}) bị từ chối: ${updated.rejectionReason}`,
-          actionUrl: '/custom-page/so-lien-lac-test#/',
+          actionUrl: '/custom-page/so-lien-lac#/',
           actionLabel: 'Xem bảng công',
           request,
           ctx
@@ -36932,6 +37381,14 @@ export default {
       if (session.role === 'teacher' && existing.assignedTeacherEmail !== normalizeEmail(session.email)) {
         return jsonResponse({ ok: false, message: 'Bạn không được phân công đứng lớp buổi này.' }, 403);
       }
+      const reqNowMs = resolveEffectiveRequestNowMs(request, session, env);
+      if (session.role === 'teacher' && isDateInPastVnMonth(existing.sessionDate, reqNowMs)) {
+        return jsonResponse({
+          ok: false,
+          error: 'PAST_MONTH_LOCKED',
+          message: 'Buổi dạy tháng trước đã khóa, vui lòng liên hệ Quản lý để xác nhận.'
+        }, 403);
+      }
       if (existing.status === 'cancelled') {
         return jsonResponse({
           ok: false,
@@ -36954,7 +37411,7 @@ export default {
         resolvedRecordingUrl = recCheck.url;
       }
 
-      const nowIso = new Date().toISOString();
+      const nowIso = new Date(reqNowMs).toISOString();
       const taughtAt = existing.status === 'completed' && existing.taughtAt ? existing.taughtAt : nowIso;
       const updated = {
         ...existing,
@@ -36977,13 +37434,25 @@ export default {
         const sameDateRow = mergedList.find(
           (s) => String(s.session_date || s.sessionDate || '').trim() === existing.sessionDate
         );
-        const effNum = sameDateRow
+        const maxExistingNum = mergedList.reduce(
+          (mx, s) => Math.max(mx, Number(s.session_num || s.sessionNum || 0)),
+          0
+        );
+        let effNum = sameDateRow
           ? Number(sameDateRow.session_num || sameDateRow.sessionNum)
-          : Math.max(
-              1,
-              existing.sessionNum ||
-                mergedList.reduce((mx, s) => Math.max(mx, Number(s.session_num || s.sessionNum || 0)), 0) + 1
-            );
+          : Number(existing.sessionNum || 0);
+        if (!sameDateRow) {
+          const conflictOnDiffDate = effNum >= 1
+            ? mergedList.find(
+                (s) =>
+                  Number(s.session_num || s.sessionNum) === effNum &&
+                  String(s.session_date || s.sessionDate || '').trim() !== existing.sessionDate
+              )
+            : null;
+          if (!effNum || effNum < 1 || conflictOnDiffDate) {
+            effNum = maxExistingNum + 1;
+          }
+        }
         await saveClassSessionWithFallback({
           id: `${existing.classCode}-B${effNum}`,
           class_code: existing.classCode,
@@ -37005,6 +37474,19 @@ export default {
           updated_at: nowIso
         }).catch(() => null);
       }
+
+      await appendSessionAuditLog({
+        action: existing.type === 'trial' ? 'TRIAL_COMPLETED' : 'SUBSTITUTE_COMPLETED',
+        classCode: existing.classCode || 'DẠY THỬ',
+        sessionNum: existing.sessionNum || null,
+        sessionDate: existing.sessionDate,
+        actorEmail: normalizeEmail(session.email),
+        actorName: session.name || session.email,
+        actorRole: session.role,
+        teacherEmail: existing.assignedTeacherEmail || '',
+        detail: `Hoàn thành buổi ${existing.type === 'trial' ? 'dạy thử' : 'dạy thay'} (${existing.id}) · ${existing.sessionDate}`,
+        createdAt: nowIso
+      });
 
       return jsonResponse({ ok: true, assignment: updated });
     }
@@ -39923,8 +40405,10 @@ export default {
             const exList = rawExList.filter(ex => String(ex?.status || '').trim().toLowerCase() !== 'draft');
             if (exList.length === 0) continue;
             const sTitle = String(cs.session_title || cs.title || `Buổi ${sNum}`).trim();
+            const exCount = exList.length;
+            const firstExId = String(exList[0]?.id || exList[0]?.num || '1').trim();
             items.push({
-              id: `NOTIF-ASSIGN-${csClassCode}-S${sNum}-${cs.updated_at || cs.id || sNum}`,
+              id: `NOTIF-ASSIGN-${csClassCode}-S${sNum}-EX${exCount}-${firstExId}`,
               type: 'homework_assigned',
               classCode: csClassCode,
               sessionNum: sNum,
@@ -42235,10 +42719,15 @@ export default {
           }, 400);
         }
       }
-      const nextHwStatus =
-        body.homeworkStatus === 'revision_requested' || body.homeworkStatus === 'needs_revision'
+      const rawHwStatus = String(body.homeworkStatus || '').trim().toLowerCase();
+      const explicitHwStatus =
+        rawHwStatus === 'revision_requested' || rawHwStatus === 'needs_revision'
           ? 'revision_requested'
-          : 'graded';
+          : rawHwStatus === 'graded'
+            ? 'graded'
+            : null;
+      const shouldGradeHomework = Boolean(explicitHwStatus || parsedHwScore !== null);
+      const nextHwStatus = explicitHwStatus || (parsedHwScore !== null ? 'graded' : null);
 
       const rawAttachments = Array.isArray(body.attachments) ? body.attachments : [];
       const cleanAttachments = [];
@@ -42461,7 +42950,7 @@ export default {
         audio_verified: audioVerified,
         response_business_minutes: responseBusinessMinutes,
         homework_score: (isTeacherOrStaff && q.homework_id && parsedHwScore !== null) ? parsedHwScore : null,
-        homework_status: (isTeacherOrStaff && q.homework_id) ? nextHwStatus : null,
+        homework_status: (isTeacherOrStaff && q.homework_id && shouldGradeHomework) ? nextHwStatus : null,
         is_accepted: false, // Chỉ Học viên chủ câu hỏi (hoặc Quản lý qua nút duyệt) mới xác nhận Hiểu bài (+10đ)
         helpful_count: 0,
         helpful_voter_emails: [],
@@ -42473,7 +42962,7 @@ export default {
       await saveForumAnswer(env, ansRecord, session);
 
       let gradedHwRow = null;
-      if (isTeacherOrStaff && q.homework_id) {
+      if (isTeacherOrStaff && q.homework_id && shouldGradeHomework) {
         const hwLookupRes = await supabaseRequest(
           env,
           `ktn_homeworks?id=eq.${encodeURIComponent(q.homework_id)}&select=*&limit=1`
@@ -42506,6 +42995,7 @@ export default {
                   teacherEmail: myEmail,
                   videoUrl: rawVideoUrl || null,
                   audioUrl: effectiveAudioUrl || null,
+                  attachments: cleanAttachments,
                   gradedAt: nowIso
                 }
               }
@@ -42513,6 +43003,13 @@ export default {
           }).catch(() => ({ ok: false, data: [] }));
           if (patchedHwRes.ok && Array.isArray(patchedHwRes.data) && patchedHwRes.data[0]) {
             gradedHwRow = patchedHwRes.data[0];
+            if (
+              nextHwStatus === 'graded' &&
+              gradedHwRow.course_id &&
+              !String(gradedHwRow.course_id).toUpperCase().startsWith('CLASS_')
+            ) {
+              await mirrorHomeworkToIzTeach(env, gradedHwRow, true).catch(() => null);
+            }
           }
         }
       }
@@ -42533,7 +43030,7 @@ export default {
         first_answered_at: q.first_answered_at || (isTeacherOrStaff ? nowIso : null),
         first_response_business_minutes:
           q.first_response_business_minutes ?? (priorTeacherAnswers.length === 0 ? responseBusinessMinutes : null),
-        ...(isTeacherOrStaff && q.homework_id
+        ...(isTeacherOrStaff && q.homework_id && shouldGradeHomework
           ? {
               homework_score: gradedHwRow ? gradedHwRow.score : (parsedHwScore !== null ? parsedHwScore : (q.homework_score ?? null)),
               homework_status: gradedHwRow ? gradedHwRow.status : nextHwStatus,

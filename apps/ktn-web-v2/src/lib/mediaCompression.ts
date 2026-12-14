@@ -39,7 +39,7 @@ export function isVideoFile(file: Pick<File, 'type' | 'name'>): boolean {
 export function isImageFile(file: Pick<File, 'type' | 'name'>): boolean {
   const mime = String(file.type || '').toLowerCase();
   if (mime.startsWith('image/')) return true;
-  return /\.(png|jpe?g|webp|gif|bmp|heic)$/i.test(String(file.name || ''));
+  return /\.(png|jpe?g|webp|gif|bmp|heic|heif)$/i.test(String(file.name || ''));
 }
 
 export function formatVideoDuration(seconds: number): string {
@@ -128,6 +128,92 @@ export async function probeVideoMetadata(
   }
 }
 
+interface DecodedImageSource {
+  source: CanvasImageSource;
+  width: number;
+  height: number;
+  cleanup: () => void;
+}
+
+async function decodeImageSourceWithFallback(file: File): Promise<DecodedImageSource | null> {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bitmap = await createImageBitmap(file);
+      if (bitmap.width > 0 && bitmap.height > 0) {
+        return {
+          source: bitmap,
+          width: bitmap.width,
+          height: bitmap.height,
+          cleanup: () => bitmap.close?.(),
+        };
+      }
+      bitmap.close?.();
+    } catch {
+      // Fall back to HTMLImageElement decoding below
+    }
+  }
+
+  if (
+    typeof Image === 'undefined' ||
+    typeof URL === 'undefined' ||
+    typeof URL.createObjectURL !== 'function'
+  ) {
+    return null;
+  }
+
+  let objectUrl = '';
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  try {
+    objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    const loaded = await new Promise<boolean>((resolve) => {
+      const finish = (ok: boolean) => {
+        if (timer) {
+          clearTimeout(timer);
+          timer = null;
+        }
+        resolve(ok);
+      };
+      timer = setTimeout(() => finish(false), 5000);
+      img.onload = () => finish(img.naturalWidth > 0 && img.naturalHeight > 0);
+      img.onerror = () => finish(false);
+      img.src = objectUrl;
+    });
+
+    if (!loaded) {
+      if (typeof URL.revokeObjectURL === 'function') {
+        URL.revokeObjectURL(objectUrl);
+      }
+      return null;
+    }
+
+    return {
+      source: img,
+      width: img.naturalWidth || img.width,
+      height: img.naturalHeight || img.height,
+      cleanup: () => {
+        if (objectUrl && typeof URL.revokeObjectURL === 'function') {
+          try {
+            URL.revokeObjectURL(objectUrl);
+          } catch {
+            // ignore revoke errors
+          }
+        }
+      },
+    };
+  } catch {
+    if (timer) clearTimeout(timer);
+    if (objectUrl && typeof URL.revokeObjectURL === 'function') {
+      try {
+        URL.revokeObjectURL(objectUrl);
+      } catch {
+        // ignore revoke errors
+      }
+    }
+    return null;
+  }
+}
+
 export async function compressImageIfNeeded(
   file: File,
   opts?: { minBytes?: number; maxDim?: number; quality?: number; preferWebp?: boolean }
@@ -137,16 +223,17 @@ export async function compressImageIfNeeded(
   const maxDim = opts?.maxDim ?? 1920;
   const quality = opts?.quality ?? 0.82;
   const mime = (file.type || '').toLowerCase();
-  const preferWebp = opts?.preferWebp ?? (mime !== 'image/svg+xml' && mime !== 'image/gif');
+  const isHeicLike =
+    mime === 'image/heic' ||
+    mime === 'image/heif' ||
+    /\.(heic|heif)$/i.test(String(file.name || ''));
+  const preferWebp =
+    !isHeicLike && (opts?.preferWebp ?? (mime !== 'image/svg+xml' && mime !== 'image/gif'));
 
   const isRasterCompressible =
-    mime === 'image/jpeg' || mime === 'image/png' || mime === 'image/webp';
+    mime === 'image/jpeg' || mime === 'image/png' || mime === 'image/webp' || isHeicLike;
 
-  if (
-    !isRasterCompressible ||
-    typeof document === 'undefined' ||
-    typeof createImageBitmap !== 'function'
-  ) {
+  if (!isRasterCompressible || typeof document === 'undefined') {
     return {
       file,
       compressed: false,
@@ -156,17 +243,32 @@ export async function compressImageIfNeeded(
     };
   }
 
+  let decoded: DecodedImageSource | null = null;
   try {
-    const bitmap = await createImageBitmap(file);
-    const origW = bitmap.width || 0;
-    const origH = bitmap.height || 0;
+    decoded = await decodeImageSourceWithFallback(file);
+    if (!decoded) {
+      return {
+        file,
+        compressed: false,
+        originalBytes,
+        finalBytes: originalBytes,
+        mimeType: mime || undefined,
+      };
+    }
+
+    const origW = decoded.width || 0;
+    const origH = decoded.height || 0;
     const scale = Math.min(1, maxDim / Math.max(origW || 1, origH || 1));
     const targetW = Math.max(1, Math.round((origW || 1) * scale));
     const targetH = Math.max(1, Math.round((origH || 1) * scale));
 
-    // Ảnh đã nhỏ dưới ngưỡng và không vượt kích thước: giữ nguyên nhưng vẫn trả width/height cho CLS
-    if (originalBytes <= minBytes && scale >= 1 && (!preferWebp || mime === 'image/webp')) {
-      bitmap.close?.();
+    // Ảnh đã nhỏ dưới ngưỡng và không vượt kích thước (không phải HEIC cần transcode): giữ nguyên
+    if (
+      !isHeicLike &&
+      originalBytes <= minBytes &&
+      scale >= 1 &&
+      (!preferWebp || mime === 'image/webp')
+    ) {
       return {
         file,
         compressed: false,
@@ -183,7 +285,6 @@ export async function compressImageIfNeeded(
     canvas.height = targetH;
     const ctx = canvas.getContext('2d');
     if (!ctx) {
-      bitmap.close?.();
       return {
         file,
         compressed: false,
@@ -191,7 +292,7 @@ export async function compressImageIfNeeded(
         finalBytes: originalBytes,
         width: origW || undefined,
         height: origH || undefined,
-        mimeType: mime,
+        mimeType: mime || undefined,
       };
     }
 
@@ -201,7 +302,7 @@ export async function compressImageIfNeeded(
 
     if (preferWebp) {
       // WebP hỗ trợ kênh trong suốt (alpha) của PNG nên vẽ trực tiếp không cần nền trắng
-      ctx.drawImage(bitmap, 0, 0, targetW, targetH);
+      ctx.drawImage(decoded.source, 0, 0, targetW, targetH);
       outBlob = await new Promise<Blob | null>((resolve) =>
         canvas.toBlob((b) => resolve(b), 'image/webp', quality)
       );
@@ -220,17 +321,16 @@ export async function compressImageIfNeeded(
       } else {
         ctx.clearRect(0, 0, targetW, targetH);
       }
-      ctx.drawImage(bitmap, 0, 0, targetW, targetH);
+      ctx.drawImage(decoded.source, 0, 0, targetW, targetH);
       outBlob = await new Promise<Blob | null>((resolve) =>
         canvas.toBlob((b) => resolve(b), 'image/jpeg', quality)
       );
     }
 
-    bitmap.close?.();
     canvas.width = 0;
     canvas.height = 0;
 
-    if (outBlob && outBlob.size > 0 && (outBlob.size < originalBytes || scale < 1)) {
+    if (outBlob && outBlob.size > 0 && (isHeicLike || outBlob.size < originalBytes || scale < 1)) {
       const baseName = file.name.replace(/\.[^/.]+$/, '') || 'image';
       const compressedFile = new File([outBlob], `${baseName}.${outExt}`, {
         type: outMime,
@@ -253,10 +353,12 @@ export async function compressImageIfNeeded(
       finalBytes: originalBytes,
       width: origW || undefined,
       height: origH || undefined,
-      mimeType: mime,
+      mimeType: mime || undefined,
     };
   } catch {
     // Fallback to original image if canvas/decode fails
+  } finally {
+    decoded?.cleanup();
   }
 
   return { file, compressed: false, originalBytes, finalBytes: originalBytes, mimeType: mime || undefined };

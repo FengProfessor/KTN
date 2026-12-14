@@ -238,7 +238,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
     'image',
     'pdf',
   ]);
-  const [cfgMaxFiles, setCfgMaxFiles] = useState(3);
+  const [cfgMaxFiles, setCfgMaxFiles] = useState(5);
   const [cfgDeadline, setCfgDeadline] = useState('');
   const [cfgCriteria, setCfgCriteria] = useState('');
 
@@ -398,7 +398,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
       ),
       relatedPages: null,
       allowedTypes: ['audio', 'image', 'pdf', 'text'],
-      maxFiles: 3,
+      maxFiles: 5,
       deadline: null,
       completionCriteria: tr(
         'Nộp tệp thu âm rõ tiếng hoặc ảnh bài viết rõ nét.',
@@ -408,6 +408,10 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
 
   const isAssigned = effectiveAssignment.assigned !== false;
   const allowsTextOnly = Boolean(effectiveAssignment.allowedTypes?.includes('text'));
+  const effectiveMaxFiles = Math.max(
+    1,
+    Math.min(10, Number(effectiveAssignment.maxFiles) || 5)
+  );
   const status = existingSubmission?.status || 'not_submitted';
 
   const openConfigEditor = () => {
@@ -423,7 +427,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
         ? (effectiveAssignment.allowedTypes as Array<'audio' | 'image' | 'pdf' | 'video' | 'text'>)
         : ['audio', 'image', 'pdf', 'text']
     );
-    setCfgMaxFiles(effectiveAssignment.maxFiles || 3);
+    setCfgMaxFiles(effectiveAssignment.maxFiles || 5);
     setCfgDeadline(effectiveAssignment.deadline || '');
     setCfgCriteria(effectiveAssignment.completionCriteria || '');
     setConfigError(null);
@@ -445,7 +449,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
         instructions: cfgInstructions.trim(),
         relatedPages: cfgRelatedPages.trim() || null,
         allowedTypes: cfgAllowedTypes.length > 0 ? cfgAllowedTypes : ['audio', 'image', 'pdf', 'text'],
-        maxFiles: Math.max(1, Math.min(10, Number(cfgMaxFiles) || 3)),
+        maxFiles: Math.max(1, Math.min(10, Number(cfgMaxFiles) || 5)),
         deadline: cfgDeadline.trim() || null,
         completionCriteria: cfgCriteria.trim() || null,
       });
@@ -463,7 +467,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
           instructions: cfgInstructions.trim(),
           relatedPages: cfgRelatedPages.trim() || null,
           allowedTypes: cfgAllowedTypes.length > 0 ? cfgAllowedTypes : ['audio', 'image', 'pdf', 'text'],
-          maxFiles: Math.max(1, Math.min(10, Number(cfgMaxFiles) || 3)),
+          maxFiles: Math.max(1, Math.min(10, Number(cfgMaxFiles) || 5)),
           deadline: cfgDeadline.trim() || null,
           completionCriteria: cfgCriteria.trim() || null,
         };
@@ -491,7 +495,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
     const cleanCoursePrefix = courseId.slice(0, 6);
     const fileName = `ThuAm-${cleanCoursePrefix}-Bai${lessonNum}-${durationSec}s.${ext}`;
     const normalizedFile = new File([blob], fileName, { type: cleanMime });
-    const maxAllowed = Math.min(3, Math.max(1, Number(effectiveAssignment.maxFiles || 3)));
+    const maxAllowed = effectiveMaxFiles;
     if (previewUrl) previewUrlsRef.current.add(previewUrl);
     setSelectedFiles((prev) => [
       {
@@ -509,7 +513,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
   const processPickedFiles = async (picked: File[]) => {
     if (picked.length === 0) return;
 
-    const maxAllowed = Math.min(3, Math.max(1, Number(effectiveAssignment.maxFiles || 3)));
+    const maxAllowed = effectiveMaxFiles;
     const nextItems: Array<{
       blob: File | Blob;
       name: string;
@@ -517,39 +521,40 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
       mimeType: string;
       previewUrl?: string;
     }> = [];
+    const skippedReasons: string[] = [];
 
     for (const rawFile of picked) {
       if (rawFile.size <= 0) {
-        setSubmitError(
+        skippedReasons.push(
           tr(
-            'Tệp vừa chọn bị rỗng (0 byte). Vui lòng chọn tệp hợp lệ.',
-            'The selected file is empty (0 bytes). Please choose a valid file.'
+            `"${rawFile.name}" bị rỗng (0 byte).`,
+            `"${rawFile.name}" is empty (0 bytes).`
           )
         );
-        return;
+        continue;
       }
 
       let processedFile: File = rawFile;
       if (isVideoFile(rawFile)) {
         if (rawFile.size > MAX_RAW_VIDEO_BEFORE_COMPRESS_BYTES) {
-          setSubmitError(
+          skippedReasons.push(
             tr(
-              'Video vượt quá giới hạn xử lý 200MB. Con hãy tải video lên Google Drive / VooV Cloud rồi dán link nhé.',
-              'Video exceeds 200MB limit. Please upload to Google Drive / VooV Cloud and paste the link.'
+              `"${rawFile.name}" vượt quá giới hạn xử lý 200MB (nên tải lên Google Drive / VooV Cloud rồi dán link).`,
+              `"${rawFile.name}" exceeds 200MB limit (please upload to Google Drive / VooV Cloud and paste the link).`
             )
           );
-          return;
+          continue;
         }
         const meta = await probeVideoMetadata(rawFile);
         const dur = meta?.durationSec ?? null;
         if (dur !== null && dur > LONG_VIDEO_DURATION_SEC) {
-          setSubmitError(
+          skippedReasons.push(
             tr(
-              `Video dài ${formatVideoDuration(dur)} (> 30 phút). Con hãy đăng lên Google Drive hoặc VooV Cloud rồi gửi link nhé.`,
-              `Video is ${formatVideoDuration(dur)} (> 30 min). Please upload to Google Drive / VooV Cloud and share the link.`
+              `"${rawFile.name}" dài ${formatVideoDuration(dur)} (> 30 phút, nên đăng Google Drive / VooV Cloud rồi gửi link).`,
+              `"${rawFile.name}" is ${formatVideoDuration(dur)} (> 30 min, please upload to Google Drive / VooV Cloud and share the link).`
             )
           );
-          return;
+          continue;
         }
         if (
           rawFile.size > AUTO_COMPRESS_VIDEO_MIN_BYTES &&
@@ -565,13 +570,13 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
       }
 
       if (processedFile.size > 50 * 1024 * 1024) {
-        setSubmitError(
+        skippedReasons.push(
           tr(
-            'Tệp vượt quá giới hạn 50MB. Vui lòng chọn tệp nhỏ hơn hoặc dán link Google Drive.',
-            'File exceeds the 50MB limit. Please choose a smaller file or share a Google Drive link.'
+            `"${rawFile.name}" vượt quá giới hạn 50MB.`,
+            `"${rawFile.name}" exceeds the 50MB limit.`
           )
         );
-        return;
+        continue;
       }
 
       if (!isVideoFile(processedFile)) {
@@ -595,8 +600,29 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
       });
     }
 
-    setSelectedFiles((prev) => [...prev, ...nextItems].slice(0, maxAllowed));
-    setSubmitError(null);
+    const totalAfterAdd = selectedFiles.length + nextItems.length;
+    if (nextItems.length > 0) {
+      setSelectedFiles((prev) => [...prev, ...nextItems].slice(0, maxAllowed));
+      if (totalAfterAdd > maxAllowed) {
+        skippedReasons.push(
+          tr(
+            `Chỉ giữ tối đa ${maxAllowed} tệp đính kèm.`,
+            `Only up to ${maxAllowed} files can be attached.`
+          )
+        );
+      }
+    }
+
+    if (skippedReasons.length > 0) {
+      setSubmitError(
+        tr(
+          `Một số tệp không hợp lệ đã bị bỏ qua: ${skippedReasons.join(' ')}`,
+          `Some invalid files were skipped: ${skippedReasons.join(' ')}`
+        )
+      );
+    } else {
+      setSubmitError(null);
+    }
   };
 
   const handleFilePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -721,13 +747,18 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
 
   const renderStatusBadge = () => {
     if (status === 'graded') {
+      const hasNumericScore =
+        typeof existingSubmission?.score === 'number' &&
+        Number.isFinite(existingSubmission.score);
       return (
         <span
           data-testid="homework-status-graded"
           className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-900"
         >
           <Award className="h-4 w-4 text-emerald-700" />
-          {tr('Đã chấm điểm:', 'Graded:')} {existingSubmission?.score ?? 10}/10
+          {hasNumericScore
+            ? `${tr('Đã chấm điểm:', 'Graded:')} ${existingSubmission.score}/10`
+            : tr('Đã chấm', 'Graded')}
         </span>
       );
     }
@@ -978,7 +1009,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
                 min={1}
                 max={10}
                 value={cfgMaxFiles}
-                onChange={(e) => setCfgMaxFiles(Number(e.target.value) || 3)}
+                onChange={(e) => setCfgMaxFiles(Number(e.target.value) || 5)}
                 className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs"
               />
             </div>
@@ -1076,10 +1107,13 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
             <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
             <span className="font-bold">
               {status === 'graded'
-                ? tr(
-                    `Đã chấm điểm: ${existingSubmission.score ?? 10}/10`,
-                    `Graded: ${existingSubmission.score ?? 10}/10`
-                  )
+                ? typeof existingSubmission.score === 'number' &&
+                  Number.isFinite(existingSubmission.score)
+                  ? tr(
+                      `Đã chấm điểm: ${existingSubmission.score}/10`,
+                      `Graded: ${existingSubmission.score}/10`
+                    )
+                  : tr('Đã chấm', 'Graded')
                 : status === 'revision_requested'
                 ? tr('Giáo viên nhắc cần sửa và nộp lại', 'Teacher requested revision')
                 : isCourseForumSub
@@ -1772,7 +1806,42 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
                 const forumMeta = (existingSubmission.workbook_answers as Record<string, any> | undefined)?._gradedViaForum;
                 const gradedVideo = String(forumMeta?.videoUrl || '').trim();
                 const gradedAudio = String(existingSubmission.teacher_audio_url || forumMeta?.audioUrl || '').trim();
-                if (!gradedVideo && !gradedAudio) return null;
+                const gradedAttachments = Array.isArray(forumMeta?.attachments)
+                  ? (forumMeta.attachments as Array<Record<string, any>>)
+                      .map((att, idx) => {
+                        const rawUrl = String(att?.url || att?.fileUrl || att?.cdnUrl || '').trim();
+                        if (!rawUrl) return null;
+                        const resolvedUrl = resolveUploadedMediaUrl(rawUrl);
+                        const mimeOrKind = String(att?.kind || att?.fileType || att?.type || att?.mediaType || '').toLowerCase();
+                        const name = String(
+                          att?.name || att?.title || tr(`Tệp đính kèm ${idx + 1}`, `Attachment ${idx + 1}`)
+                        ).trim();
+                        const isImage =
+                          mimeOrKind === 'image' ||
+                          mimeOrKind.startsWith('image/') ||
+                          /\.(png|jpe?g|webp|gif|bmp|svg|heic|heif)(\?|$)/i.test(rawUrl) ||
+                          /\.(png|jpe?g|webp|gif|bmp|svg|heic|heif)(\?|$)/i.test(name);
+                        const isAudio =
+                          mimeOrKind === 'audio' ||
+                          mimeOrKind.startsWith('audio/') ||
+                          /\.(mp3|wav|m4a|ogg|aac|webm)(\?|$)/i.test(rawUrl);
+                        const isVideo =
+                          mimeOrKind === 'video' ||
+                          mimeOrKind.startsWith('video/') ||
+                          /\.(mp4|mov|m4v|webm)(\?|$)/i.test(rawUrl);
+                        return {
+                          key: String(att?.id || `${rawUrl}-${idx}`),
+                          name,
+                          resolvedUrl,
+                          isImage,
+                          isAudio,
+                          isVideo,
+                        };
+                      })
+                      .filter((x): x is NonNullable<typeof x> => Boolean(x))
+                  : [];
+
+                if (!gradedVideo && !gradedAudio && gradedAttachments.length === 0) return null;
                 return (
                   <div className="mt-2 space-y-2">
                     {gradedVideo && (
@@ -1793,6 +1862,65 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
                         src={resolveUploadedMediaUrl(gradedAudio)}
                         className="h-8 w-full max-w-sm"
                       />
+                    )}
+                    {gradedAttachments.length > 0 && (
+                      <div
+                        data-testid="homework-feedback-attachments"
+                        className="flex flex-wrap items-center gap-2"
+                      >
+                        {gradedAttachments.map((att) =>
+                          att.isImage ? (
+                            <button
+                              key={att.key}
+                              type="button"
+                              onClick={() =>
+                                setActiveLightboxAttachment({
+                                  name: att.name,
+                                  url: att.resolvedUrl,
+                                  kind: 'image',
+                                })
+                              }
+                              className="group relative overflow-hidden rounded-lg border border-stone-200 bg-white p-0.5 hover:border-red-300"
+                            >
+                              <img
+                                src={att.resolvedUrl}
+                                alt={att.name}
+                                loading="lazy"
+                                className="h-20 w-auto max-w-[160px] cursor-zoom-in rounded object-cover transition-opacity group-hover:opacity-90"
+                              />
+                            </button>
+                          ) : att.isAudio ? (
+                            <audio
+                              key={att.key}
+                              controls
+                              preload="none"
+                              src={att.resolvedUrl}
+                              className="h-8 w-full max-w-sm"
+                            />
+                          ) : att.isVideo ? (
+                            <video
+                              key={att.key}
+                              controls
+                              playsInline
+                              preload="none"
+                              src={att.resolvedUrl}
+                              className="max-h-48 w-full max-w-sm rounded-lg border border-stone-200 bg-black"
+                            />
+                          ) : (
+                            <a
+                              key={att.key}
+                              href={att.resolvedUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              download={att.name}
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-800 hover:bg-red-50"
+                            >
+                              <FileText className="h-3.5 w-3.5 shrink-0" />
+                              <span className="max-w-[200px] truncate">{att.name}</span>
+                            </a>
+                          )
+                        )}
+                      </div>
                     )}
                   </div>
                 );
@@ -1908,8 +2036,8 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
                   <span>
                     {selectedFiles.length > 0
                       ? tr(
-                          `Thêm tệp (${selectedFiles.length}/${Math.min(3, effectiveAssignment.maxFiles || 3)})`,
-                          `Add file (${selectedFiles.length}/${Math.min(3, effectiveAssignment.maxFiles || 3)})`
+                          `Thêm tệp (${selectedFiles.length}/${effectiveMaxFiles})`,
+                          `Add file (${selectedFiles.length}/${effectiveMaxFiles})`
                         )
                       : tr('Chọn ảnh / tệp', 'Choose file')}
                   </span>

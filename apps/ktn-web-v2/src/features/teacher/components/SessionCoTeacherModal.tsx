@@ -474,9 +474,9 @@ export const SessionCoTeacherModal: React.FC<SessionCoTeacherModalProps> = ({
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-teaching-assignments'] });
-      void queryClient.invalidateQueries({ queryKey: ['teacher-pending-completions'] });
-      void queryClient.invalidateQueries({ queryKey: ['teacher-monthly-payroll-self'] });
-      void queryClient.invalidateQueries({ queryKey: ['teacher-monthly-attendance'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-pending-completions'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-monthly-attendance-summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-admin-teacher-attendance-summary'] });
       addToast({
         title:
           user?.role === 'admin'

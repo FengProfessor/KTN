@@ -5,6 +5,7 @@ import {
   CalendarDays,
   Camera,
   Check,
+  ClipboardCopy,
   Clock,
   CreditCard,
   ExternalLink,
@@ -43,6 +44,7 @@ import {
   getVnNowParts,
   previewAnchorSessionDates,
 } from '../utils/scheduleCalendarUtils';
+import { buildClassSessionParentReport } from '../utils/btvnReportBuilder';
 import { StudentHoverCard } from './StudentHoverCard';
 import { SessionCoTeacherModal } from './SessionCoTeacherModal';
 import { TeacherCompletionProofModal } from './TeacherCompletionProofModal';
@@ -600,19 +602,107 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
     return map;
   }, [attendanceList]);
 
-  // Index homeworks by `${email}|${sNum}` (keep most recent / highest priority)
-  const homeworkMap = useMemo(() => {
-    const map = new Map<string, KtnHomework>();
+  // Index ALL homeworks by `${email}|${sNum}` (prioritize pending / revision_requested first, then lesson_num asc)
+  const homeworkListMap = useMemo(() => {
+    const rankStatus = (status?: string | null): number => {
+      if (status === 'pending') return 0;
+      if (status === 'revision_requested') return 1;
+      return 2;
+    };
+    const map = new Map<string, KtnHomework[]>();
     for (const hw of homeworksList) {
       const em = String(hw.student_email || '').trim().toLowerCase();
       const ln = Number(hw.lesson_num || 0);
       const sNum = ln >= 100 ? Math.floor(ln / 100) : ln;
       if (!em || sNum < 1) continue;
       const key = `${em}|${sNum}`;
-      if (!map.has(key)) map.set(key, hw);
+      const list = map.get(key) || [];
+      list.push(hw);
+      map.set(key, list);
     }
+    map.forEach((list) => {
+      list.sort(
+        (a, b) =>
+          rankStatus(a.status) - rankStatus(b.status) ||
+          Number(a.lesson_num || 0) - Number(b.lesson_num || 0)
+      );
+    });
     return map;
   }, [homeworksList]);
+
+  const homeworkMap = useMemo(() => {
+    const map = new Map<string, KtnHomework>();
+    homeworkListMap.forEach((list, key) => {
+      if (list.length > 0) map.set(key, list[0]);
+    });
+    return map;
+  }, [homeworkListMap]);
+
+  const remindedAttendanceSessionsRef = useRef<Set<number>>(new Set());
+
+  const getSessionDateForNum = (sessionNum: number): string => {
+    const sObj = sessionMap.get(sessionNum);
+    const raw = String(sObj?.session_date || sObj?.sessionDate || '').trim().slice(0, 10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : getHoChiMinhCalendarDateString();
+  };
+
+  const handleCopyBtvnReport = async (sNum: number, fallbackDate?: string) => {
+    const sObj = sessionMap.get(sNum);
+    const reportDate =
+      String(sObj?.session_date || sObj?.sessionDate || '').trim().slice(0, 10) ||
+      fallbackDate ||
+      '';
+    const reportText = buildClassSessionParentReport({
+      className: effectiveClassInfo?.name || classCode,
+      classCode,
+      sessionNum: sNum,
+      sessionDate: reportDate,
+      recordingUrl: sObj?.recording_url || sObj?.recordingUrl || '',
+      exercises: sObj?.exercises || [],
+      students,
+      attendanceByEmail: attendanceMap,
+      homeworksByEmailSession: homeworkListMap,
+    });
+    let copied = false;
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(reportText);
+        copied = true;
+      }
+    } catch {
+      copied = false;
+    }
+    if (!copied && typeof document !== 'undefined') {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = reportText;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        copied = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch {
+        copied = false;
+      }
+    }
+    if (copied) {
+      addToast({
+        title: tr(`Đã copy báo cáo Buổi ${sNum}`, `Copied Session ${sNum} report`),
+        description: tr(
+          'Sẵn sàng dán vào nhóm Zalo phụ huynh.',
+          'Ready to paste into parent group.'
+        ),
+        variant: 'success',
+      });
+    } else {
+      addToast({
+        title: tr('Không thể tự động copy báo cáo', 'Could not copy report automatically'),
+        description: tr('Vui lòng kiểm tra quyền clipboard của trình duyệt.', 'Please check browser clipboard permissions.'),
+        variant: 'error',
+      });
+    }
+  };
 
   const saveSingleAttMutation = useMutation({
     mutationFn: async (vars: {
@@ -620,7 +710,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
       sessionNum: number;
       status: AttStatus;
     }) => {
-      const vnToday = getHoChiMinhCalendarDateString();
+      const sessionDate = getSessionDateForNum(vars.sessionNum);
       if (isDemoMode) {
         return {
           ok: true,
@@ -632,7 +722,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
               student_email: vars.student.email,
               student_name: vars.student.name,
               session_num: vars.sessionNum,
-              date: vnToday,
+              date: sessionDate,
               status: vars.status,
             },
           ],
@@ -641,7 +731,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
       return ktnApi.saveAttendance({
         classCode,
         sessionNum: vars.sessionNum,
-        date: vnToday,
+        date: sessionDate,
         records: [
           {
             studentEmail: vars.student.email,
@@ -655,7 +745,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
       const qKey = ['ktn-teacher-class-sheet', classCode, user?.email, isDemoMode];
       await queryClient.cancelQueries({ queryKey: qKey });
       const prev = queryClient.getQueryData<KtnTeacherClassSheetResponse>(qKey);
-      const vnToday = getHoChiMinhCalendarDateString();
+      const sessionDate = getSessionDateForNum(vars.sessionNum);
       if (prev) {
         const emLower = vars.student.email.trim().toLowerCase();
         const filtered = prev.attendance.filter(
@@ -665,20 +755,33 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
               Number(r.session_num || r.lesson_num) === vars.sessionNum
             )
         );
+        const nextAttendance = [
+          ...filtered,
+          {
+            class_code: classCode,
+            student_email: vars.student.email,
+            student_name: vars.student.name,
+            session_num: vars.sessionNum,
+            lesson_num: vars.sessionNum,
+            date: sessionDate,
+            status: vars.status,
+          },
+        ];
+        const nextStudents = prev.students.map((stu) => {
+          if (String(stu.email || '').trim().toLowerCase() !== emLower) return stu;
+          const myRecs = nextAttendance.filter(
+            (r) => String(r.student_email || '').trim().toLowerCase() === emLower
+          );
+          const presentCnt = myRecs.filter((r) => r.status === 'present' || r.status === 'late').length;
+          return {
+            ...stu,
+            attendanceRate: myRecs.length > 0 ? Math.round((presentCnt / myRecs.length) * 100) : stu.attendanceRate,
+          };
+        });
         queryClient.setQueryData<KtnTeacherClassSheetResponse>(qKey, {
           ...prev,
-          attendance: [
-            ...filtered,
-            {
-              class_code: classCode,
-              student_email: vars.student.email,
-              student_name: vars.student.name,
-              session_num: vars.sessionNum,
-              lesson_num: vars.sessionNum,
-              date: vnToday,
-              status: vars.status,
-            },
-          ],
+          students: nextStudents,
+          attendance: nextAttendance,
         });
       }
       return { prev, qKey };
@@ -694,26 +797,56 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
       });
     },
     onSuccess: (_data, vars) => {
+      const sObj = sessionMap.get(vars.sessionNum);
+      const isScheduledNotTaught =
+        sObj?.status !== 'taught' && sObj?.status !== 'postponed';
+      const shouldRemindPayroll =
+        isScheduledNotTaught && !remindedAttendanceSessionsRef.current.has(vars.sessionNum);
+      if (shouldRemindPayroll) {
+        remindedAttendanceSessionsRef.current.add(vars.sessionNum);
+      }
       if (vars.status === 'absent_unexcused' || vars.status === 'late') {
         addToast({
           title: tr('Đã lưu & gửi thông báo', 'Saved & notified student'),
-          description: `${vars.student.name}`,
+          description: shouldRemindPayroll
+            ? `${vars.student.name} · ${tr(
+                'Nhớ xác nhận "Đã dạy" + ảnh minh chứng để tính công buổi này.',
+                'Remember to confirm "Taught" + proof photo to count payroll.'
+              )}`
+            : `${vars.student.name}`,
           variant: 'success',
         });
+      } else if (shouldRemindPayroll) {
+        addToast({
+          title: tr(
+            `Đã lưu điểm danh Buổi ${vars.sessionNum}`,
+            `Saved attendance for Session ${vars.sessionNum}`
+          ),
+          description: tr(
+            `Nhớ bấm Buổi ${vars.sessionNum} → "Đã dạy" + ảnh minh chứng để tính công buổi này.`,
+            `Remember to tap Session ${vars.sessionNum} → "Taught" + proof photo to count payroll.`
+          ),
+          variant: 'warning',
+        });
+      }
+    },
+    onSettled: () => {
+      if (!isDemoMode) {
+        void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-monthly-attendance-summary'] });
       }
     },
   });
 
   const markAllPresentMutation = useMutation({
     mutationFn: async (sessionNum: number) => {
-      const vnToday = getHoChiMinhCalendarDateString();
+      const sessionDate = getSessionDateForNum(sessionNum);
       if (isDemoMode) {
         return { ok: true };
       }
       return ktnApi.saveAttendance({
         classCode,
         sessionNum,
-        date: vnToday,
+        date: sessionDate,
         records: students.map((s) => ({
           studentEmail: s.email,
           studentName: s.name,
@@ -725,7 +858,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
       const qKey = ['ktn-teacher-class-sheet', classCode, user?.email, isDemoMode];
       await queryClient.cancelQueries({ queryKey: qKey });
       const prev = queryClient.getQueryData<KtnTeacherClassSheetResponse>(qKey);
-      const vnToday = getHoChiMinhCalendarDateString();
+      const sessionDate = getSessionDateForNum(sessionNum);
       if (prev) {
         const rest = prev.attendance.filter(
           (r) => Number(r.session_num || r.lesson_num) !== sessionNum
@@ -736,12 +869,25 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
           student_name: s.name,
           session_num: sessionNum,
           lesson_num: sessionNum,
-          date: vnToday,
+          date: sessionDate,
           status: 'present',
         }));
+        const nextAttendance = [...rest, ...allPresent];
+        const nextStudents = prev.students.map((stu) => {
+          const emLower = String(stu.email || '').trim().toLowerCase();
+          const myRecs = nextAttendance.filter(
+            (r) => String(r.student_email || '').trim().toLowerCase() === emLower
+          );
+          const presentCnt = myRecs.filter((r) => r.status === 'present' || r.status === 'late').length;
+          return {
+            ...stu,
+            attendanceRate: myRecs.length > 0 ? Math.round((presentCnt / myRecs.length) * 100) : stu.attendanceRate,
+          };
+        });
         queryClient.setQueryData<KtnTeacherClassSheetResponse>(qKey, {
           ...prev,
-          attendance: [...rest, ...allPresent],
+          students: nextStudents,
+          attendance: nextAttendance,
         });
       }
       return { prev, qKey };
@@ -755,10 +901,27 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
       });
     },
     onSuccess: (_res, sNum) => {
+      const sObj = sessionMap.get(sNum);
+      const isScheduledNotTaught =
+        sObj?.status !== 'taught' && sObj?.status !== 'postponed';
+      if (isScheduledNotTaught) {
+        remindedAttendanceSessionsRef.current.add(sNum);
+      }
       addToast({
         title: tr(`Cả lớp có mặt · Buổi ${sNum}`, `All Present · Session ${sNum}`),
+        description: isScheduledNotTaught
+          ? tr(
+              `Nhớ bấm Buổi ${sNum} → "Đã dạy" + ảnh minh chứng để tính công buổi này.`,
+              `Remember to tap Session ${sNum} → "Taught" + proof photo to count payroll.`
+            )
+          : undefined,
         variant: 'success',
       });
+    },
+    onSettled: () => {
+      if (!isDemoMode) {
+        void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-monthly-attendance-summary'] });
+      }
     },
   });
 
@@ -1715,17 +1878,20 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                               {tr('Chưa chấm', 'Unconfirmed')}
                             </button>
                           )}
-                          {recUrl && (
-                            <a
-                              href={recUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              title={tr('Video xem lại', 'Replay video')}
-                              className="text-red-700 hover:text-red-900"
-                            >
-                              <Video className="h-3 w-3" />
-                            </a>
-                          )}
+                          {(() => {
+                            const safeRecUrl = recUrl ? sanitizeMeetingUrl(recUrl) : '';
+                            return safeRecUrl ? (
+                              <a
+                                href={safeRecUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title={tr('Video xem lại', 'Replay video')}
+                                className="text-red-700 hover:text-red-900"
+                              >
+                                <Video className="h-3 w-3" />
+                              </a>
+                            ) : null;
+                          })()}
                         </div>
                         {sDate && /^\d{4}-\d{2}-\d{2}$/.test(sDate) && (
                           <p
@@ -1777,6 +1943,16 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                           >
                             <Video className="h-3 w-3" />
                             <span>{recUrl ? tr('Video', 'Video') : tr('+ Video', '+ Video')}</span>
+                          </button>
+                          <button
+                            type="button"
+                            data-testid={`sheet-copy-btvn-report-btn-${sNum}`}
+                            onClick={() => void handleCopyBtvnReport(sNum, sDate)}
+                            className="inline-flex min-h-[36px] items-center gap-1 rounded-md border border-stone-200 bg-white px-2 py-0.5 text-[10px] font-bold text-stone-700 transition-colors hover:border-red-300 hover:text-red-800"
+                            title={tr(`Copy báo cáo BTVN Buổi ${sNum} gửi Zalo phụ huynh`, `Copy Session ${sNum} parent report`)}
+                          >
+                            <ClipboardCopy className="h-3 w-3" />
+                            <span>{tr('Báo cáo BTVN', 'BTVN Report')}</span>
                           </button>
                         </div>
                       </th>
@@ -1897,6 +2073,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                           const sObj = sessionMap.get(sNum) || null;
                           const publishedEx = sObj?.exercises?.find((ex) => ex.status !== 'draft') || null;
                           const attSt = attendanceMap.get(`${stuEmLower}|${sNum}`) || null;
+                          const hwList = homeworkListMap.get(`${stuEmLower}|${sNum}`) || [];
                           const hw = homeworkMap.get(`${stuEmLower}|${sNum}`) || null;
 
                           return (
@@ -1970,6 +2147,14 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                                       </>
                                     ) : (
                                       <Clock className="h-3.5 w-3.5 shrink-0" />
+                                    )}
+                                    {hwList.length > 1 && (
+                                      <span
+                                        data-testid={`sheet-hw-multi-badge-${stu.email}-S${sNum}`}
+                                        className="ml-0.5 rounded bg-white/80 px-1 py-0 text-[9px] font-extrabold text-stone-800"
+                                      >
+                                        {tr(`${hwList.length} bài`, `${hwList.length} ex`)}
+                                      </span>
                                     )}
                                   </button>
                                 ) : (
@@ -2230,6 +2415,17 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                     <span>{tr('+ Bản ngữ / TG', '+ Native / TA')}</span>
                   </button>
                 )}
+
+                <button
+                  type="button"
+                  data-testid="sheet-modal-copy-btvn-report-btn"
+                  onClick={() => void handleCopyBtvnReport(activeSessionNum, resolvedSessionDate)}
+                  className="inline-flex min-h-[36px] items-center justify-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-100"
+                  title={tr(`Copy báo cáo BTVN Buổi ${activeSessionNum} gửi Zalo phụ huynh`, `Copy Session ${activeSessionNum} parent report`)}
+                >
+                  <ClipboardCopy className="h-3.5 w-3.5 shrink-0 text-red-800" />
+                  <span>{tr('Báo cáo BTVN', 'BTVN Report')}</span>
+                </button>
 
                 {!isActiveSessionPastMonthLocked && activeSessionObj?.status !== 'taught' && (
                   <button
@@ -2606,16 +2802,21 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                         <Video className="h-3.5 w-3.5 shrink-0 text-red-700" />
                         {tr('Video xem lại:', 'Replay video:')}
                       </span>
-                      <a
-                        href={activeRecordingUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        data-testid="sheet-recording-open-link"
-                        className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50/70 px-2.5 py-1 text-xs font-bold text-red-900 hover:bg-red-100"
-                      >
-                        <span>{formatRecordingSourceLabel(activeRecordingUrl, lang === 'en' ? 'en' : 'vi')}</span>
-                        <ExternalLink className="h-3 w-3 shrink-0" />
-                      </a>
+                      {(() => {
+                        const safeActiveRecUrl = sanitizeMeetingUrl(activeRecordingUrl);
+                        return safeActiveRecUrl ? (
+                          <a
+                            href={safeActiveRecUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            data-testid="sheet-recording-open-link"
+                            className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50/70 px-2.5 py-1 text-xs font-bold text-red-900 hover:bg-red-100"
+                          >
+                            <span>{formatRecordingSourceLabel(safeActiveRecUrl, lang === 'en' ? 'en' : 'vi')}</span>
+                            <ExternalLink className="h-3 w-3 shrink-0" />
+                          </a>
+                        ) : null;
+                      })()}
                     </div>
                     <button
                       type="button"
@@ -2784,7 +2985,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
             allowOverwriteDate: true,
             source: 'sheet',
             proofImageUrl,
-            recordingUrl: recordingUrl || undefined,
+            recordingUrl: recordingUrl.trim(),
           });
         }}
       />

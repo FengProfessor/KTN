@@ -806,7 +806,9 @@ export const StudentHome: React.FC = () => {
                   ) : isGraded ? (
                     <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-md bg-emerald-700 px-1.5 py-0.5 text-[10.5px] font-extrabold text-white">
                       <CheckCircle2 className="h-2.5 w-2.5" />
-                      {hw.score}/10
+                      {typeof hw.score === 'number' && Number.isFinite(hw.score)
+                        ? `${hw.score}/10`
+                        : tr('Đã chấm', 'Graded')}
                     </span>
                   ) : (
                     <span className="shrink-0 whitespace-nowrap rounded-md bg-amber-100 px-1.5 py-0.5 text-[10.5px] font-extrabold text-amber-900">

@@ -2133,6 +2133,8 @@ export interface KtnBlogAnalyticsTopPost {
 
 export interface KtnBlogCampaignStat {
   campaign: string;
+  utmSource?: string;
+  utmMedium?: string;
   views: number;
   giftClicks: number;
   consultClicks: number;

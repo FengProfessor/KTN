@@ -598,7 +598,11 @@ describe('KTN Teacher LMS V3 & 4 Production Bugfixes Suite', () => {
     const anchorRes = await harness.workerModule.fetch(
       new Request('http://localhost/api/ktn/teacher/session-action', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${linhTeacherToken}`, 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: `Bearer ${linhTeacherToken}`,
+          'Content-Type': 'application/json',
+          'X-KTN-QA-Simulated-Now': '2026-11-26T03:00:00Z',
+        },
         body: JSON.stringify({ classCode: 'YCT2-04', action: 'set_current_lesson', sessionNum: 32 }),
       }),
       harness.env
@@ -610,7 +614,11 @@ describe('KTN Teacher LMS V3 & 4 Production Bugfixes Suite', () => {
     const badPostpone = await harness.workerModule.fetch(
       new Request('http://localhost/api/ktn/teacher/session-action', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${linhTeacherToken}`, 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: `Bearer ${linhTeacherToken}`,
+          'Content-Type': 'application/json',
+          'X-KTN-QA-Simulated-Now': '2026-11-26T03:00:00Z',
+        },
         body: JSON.stringify({ classCode: 'YCT2-04', action: 'postponed', sessionNum: 32 }),
       }),
       harness.env
@@ -621,7 +629,11 @@ describe('KTN Teacher LMS V3 & 4 Production Bugfixes Suite', () => {
     const okPostpone = await harness.workerModule.fetch(
       new Request('http://localhost/api/ktn/teacher/session-action', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${linhTeacherToken}`, 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: `Bearer ${linhTeacherToken}`,
+          'Content-Type': 'application/json',
+          'X-KTN-QA-Simulated-Now': '2026-11-23T03:00:00Z',
+        },
         body: JSON.stringify({
           classCode: 'YCT2-04',
           action: 'postponed',
@@ -655,7 +667,11 @@ describe('KTN Teacher LMS V3 & 4 Production Bugfixes Suite', () => {
     const taughtRes = await harness.workerModule.fetch(
       new Request('http://localhost/api/ktn/teacher/session-action', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${linhTeacherToken}`, 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: `Bearer ${linhTeacherToken}`,
+          'Content-Type': 'application/json',
+          'X-KTN-QA-Simulated-Now': '2026-11-26T03:00:00Z',
+        },
         body: JSON.stringify({
           classCode: 'YCT2-04',
           action: 'taught',
@@ -675,7 +691,11 @@ describe('KTN Teacher LMS V3 & 4 Production Bugfixes Suite', () => {
     await harness.workerModule.fetch(
       new Request('http://localhost/api/ktn/attendance', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${linhTeacherToken}`, 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: `Bearer ${linhTeacherToken}`,
+          'Content-Type': 'application/json',
+          'X-KTN-QA-Simulated-Now': '2026-11-26T03:00:00Z',
+        },
         body: JSON.stringify({
           classCode: 'YCT2-04',
           sessionNum: 32,
@@ -695,7 +715,11 @@ describe('KTN Teacher LMS V3 & 4 Production Bugfixes Suite', () => {
     await harness.workerModule.fetch(
       new Request('http://localhost/api/ktn/attendance', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${linhTeacherToken}`, 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: `Bearer ${linhTeacherToken}`,
+          'Content-Type': 'application/json',
+          'X-KTN-QA-Simulated-Now': '2026-11-26T03:00:00Z',
+        },
         body: JSON.stringify({
           classCode: 'YCT2-04',
           sessionNum: 32,
@@ -719,7 +743,11 @@ describe('KTN Teacher LMS V3 & 4 Production Bugfixes Suite', () => {
     const saveSessRes = await harness.workerModule.fetch(
       new Request('http://localhost/api/ktn/class-sessions', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${linhTeacherToken}`, 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: `Bearer ${linhTeacherToken}`,
+          'Content-Type': 'application/json',
+          'X-KTN-QA-Simulated-Now': '2026-11-26T03:00:00Z',
+        },
         body: JSON.stringify({
           classCode: 'YCT2-04',
           sessionNum: 32,
@@ -753,7 +781,11 @@ describe('KTN Teacher LMS V3 & 4 Production Bugfixes Suite', () => {
     const remindRes = await harness.workerModule.fetch(
       new Request('http://localhost/api/ktn/homeworks/remind', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${linhTeacherToken}`, 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: `Bearer ${linhTeacherToken}`,
+          'Content-Type': 'application/json',
+          'X-KTN-QA-Simulated-Now': '2026-11-26T03:00:00Z',
+        },
         body: JSON.stringify({
           classCode: 'YCT2-04',
           sessionNum: 32,
@@ -775,7 +807,11 @@ describe('KTN Teacher LMS V3 & 4 Production Bugfixes Suite', () => {
     const offlineGradeRes = await harness.workerModule.fetch(
       new Request('http://localhost/api/ktn/homeworks/grade', {
         method: 'PATCH',
-        headers: { Authorization: `Bearer ${linhTeacherToken}`, 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: `Bearer ${linhTeacherToken}`,
+          'Content-Type': 'application/json',
+          'X-KTN-QA-Simulated-Now': '2026-11-26T03:00:00Z',
+        },
         body: JSON.stringify({
           submissionMode: 'offline_graded',
           classCode: 'YCT2-04',
@@ -800,7 +836,11 @@ describe('KTN Teacher LMS V3 & 4 Production Bugfixes Suite', () => {
     const updateRecRes = await harness.workerModule.fetch(
       new Request('http://localhost/api/ktn/class-sessions', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${linhTeacherToken}`, 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: `Bearer ${linhTeacherToken}`,
+          'Content-Type': 'application/json',
+          'X-KTN-QA-Simulated-Now': '2026-11-26T03:00:00Z',
+        },
         body: JSON.stringify({
           classCode: 'YCT2-04',
           sessionNum: 32,
@@ -831,7 +871,11 @@ describe('KTN Teacher LMS V3 & 4 Production Bugfixes Suite', () => {
     const badSessRes = await harness.workerModule.fetch(
       new Request('http://localhost/api/ktn/class-sessions', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${linhTeacherToken}`, 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: `Bearer ${linhTeacherToken}`,
+          'Content-Type': 'application/json',
+          'X-KTN-QA-Simulated-Now': '2026-11-26T03:00:00Z',
+        },
         body: JSON.stringify({
           classCode: 'YCT2-04',
           sessionNum: 0,
@@ -1853,7 +1897,11 @@ describe('KTN Teacher LMS V3 & 4 Production Bugfixes Suite', () => {
     const badUrlRes = await harness.workerModule.fetch(
       new Request('http://localhost/api/ktn/teacher/session-meeting-link', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${linhTeacherToken}`, 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: `Bearer ${linhTeacherToken}`,
+          'Content-Type': 'application/json',
+          'X-KTN-QA-Simulated-Now': '2026-11-26T03:00:00Z',
+        },
         body: JSON.stringify({
           classCode: 'YCT2-04',
           dateStr: '2026-12-15',
@@ -1871,7 +1919,11 @@ describe('KTN Teacher LMS V3 & 4 Production Bugfixes Suite', () => {
     const setRes = await harness.workerModule.fetch(
       new Request('http://localhost/api/ktn/teacher/session-meeting-link', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${linhTeacherToken}`, 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: `Bearer ${linhTeacherToken}`,
+          'Content-Type': 'application/json',
+          'X-KTN-QA-Simulated-Now': '2026-11-26T03:00:00Z',
+        },
         body: JSON.stringify({
           classCode: 'YCT2-04',
           dateStr: '2026-12-15',
@@ -1955,7 +2007,11 @@ describe('KTN Teacher LMS V3 & 4 Production Bugfixes Suite', () => {
     const clearRes = await harness.workerModule.fetch(
       new Request('http://localhost/api/ktn/teacher/session-meeting-link', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${linhTeacherToken}`, 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: `Bearer ${linhTeacherToken}`,
+          'Content-Type': 'application/json',
+          'X-KTN-QA-Simulated-Now': '2026-11-26T03:00:00Z',
+        },
         body: JSON.stringify({
           classCode: 'YCT2-04',
           dateStr: '2026-12-15',
@@ -2143,7 +2199,11 @@ describe('KTN Teacher LMS V3 & 4 Production Bugfixes Suite', () => {
     const teacherRes = await harness.workerModule.fetch(
       new Request('http://localhost/api/ktn/classes/schedule', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${linhTeacherToken}`, 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: `Bearer ${linhTeacherToken}`,
+          'Content-Type': 'application/json',
+          'X-KTN-QA-Simulated-Now': '2026-11-26T03:00:00Z',
+        },
         body: JSON.stringify({
           classCode: 'YCT2-04',
           status: 'paused',

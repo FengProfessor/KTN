@@ -335,7 +335,7 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
         if (ev.target === ev.currentTarget && !submitting) onClose();
       }}
     >
-      <div className="w-full max-w-md rounded-2xl border border-stone-200 bg-white shadow-2xl overflow-hidden">
+      <div className="max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-stone-200 bg-white shadow-2xl">
         <div className="flex items-start justify-between gap-3 border-b border-stone-100 bg-stone-50/70 px-4 py-3.5">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -598,7 +598,8 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
             <input
               id="completion-proof-recording-input"
               data-testid="completion-proof-recording-input"
-              type="url"
+              type="text"
+              inputMode="url"
               value={recordingUrl}
               onChange={(ev) => {
                 setErrorMsg('');

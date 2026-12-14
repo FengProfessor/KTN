@@ -105,6 +105,8 @@ export const ALLOWED_HOMEWORK_ATTACHMENT_EXTENSIONS: Record<string, string> = {
   png: 'image/png',
   webp: 'image/webp',
   gif: 'image/gif',
+  heic: 'image/heic',
+  heif: 'image/heif',
   mp3: 'audio/mpeg',
   m4a: 'audio/mp4',
   wav: 'audio/wav',
@@ -295,6 +297,17 @@ export function registerLocalUploadedMediaPreview(remoteUrl: string, file: Blob)
 export function resolveUploadedMediaUrl(url?: string | null): string {
   const clean = String(url || '').trim();
   if (!clean) return '';
+  // Strip control characters and whitespace before protocol check to prevent bypasses
+  // eslint-disable-next-line no-control-regex
+  const normalizedProto = clean.replace(/[\u0000-\u0020]+/g, '').toLowerCase();
+  if (
+    normalizedProto.startsWith('javascript:') ||
+    normalizedProto.startsWith('vbscript:') ||
+    normalizedProto.startsWith('data:text/html') ||
+    normalizedProto.startsWith('data:application/')
+  ) {
+    return '';
+  }
   const localPreview = localUploadedBlobUrls.get(clean);
   if (localPreview) return localPreview;
   if (
@@ -1327,10 +1340,17 @@ export const ktnApi = {
     deadline?: string | null;
     completionCriteria?: string | null;
     sampleMaterialUrl?: string | null;
+    sampleAttachmentUrl?: string | null;
   }): Promise<{ ok: boolean; config: KtnHomeworkAssignment }> {
+    const sampleUrl = payload.sampleAttachmentUrl ?? payload.sampleMaterialUrl;
     return ktnRequest('/api/ktn/courses/homework-configs', {
       method: 'POST',
-      body: JSON.stringify(payload)
+      body: JSON.stringify({
+        ...payload,
+        ...(sampleUrl !== undefined
+          ? { sampleMaterialUrl: sampleUrl, sampleAttachmentUrl: sampleUrl }
+          : {})
+      })
     });
   },
 
@@ -1618,6 +1638,7 @@ export const ktnApi = {
     folder?: string;
     classCode?: string;
     sessionNum?: number;
+    scope?: string;
     scopeHint?: string;
   }): Promise<{
     ok: boolean;
@@ -1626,15 +1647,26 @@ export const ktnApi = {
     s3Key?: string;
   }> {
     const folder = payload.folder || 'homework-assignments';
+    const resolvedScope =
+      payload.scope ||
+      payload.scopeHint ||
+      (folder === 'teaching-proofs' ? 'teaching_proof' : undefined);
     const isSessionAssignmentUpload =
       Boolean(payload.classCode) &&
       folder !== 'chat' &&
       folder !== 'forum' &&
       folder !== 'teaching-proofs' &&
-      payload.scopeHint !== 'teaching_proof';
+      payload.scopeHint !== 'teaching_proof' &&
+      resolvedScope !== 'teaching_proof';
     const primaryPath = isSessionAssignmentUpload
       ? '/api/ktn/class-sessions/upload-url'
       : '/api/ktn/upload-url';
+    const bodyPayload = {
+      ...payload,
+      folder,
+      ...(resolvedScope ? { scope: resolvedScope } : {}),
+      ...(payload.scopeHint ? { scopeHint: payload.scopeHint } : {})
+    };
 
     try {
       return await ktnRequest<{
@@ -1644,10 +1676,7 @@ export const ktnApi = {
         s3Key?: string;
       }>(primaryPath, {
         method: 'POST',
-        body: JSON.stringify({
-          ...payload,
-          folder
-        })
+        body: JSON.stringify(bodyPayload)
       });
     } catch (err) {
       if (err instanceof KtnApiError && (err.status === 404 || err.status === 405)) {
@@ -1659,10 +1688,7 @@ export const ktnApi = {
               fileUrl: string;
             }>('/api/ktn/upload-url', {
               method: 'POST',
-              body: JSON.stringify({
-                ...payload,
-                folder
-              })
+              body: JSON.stringify(bodyPayload)
             });
           } catch (fallbackErr) {
             if (
@@ -1769,7 +1795,17 @@ export const ktnApi = {
 
     const mimeType =
       (rawFile.type && rawFile.type.split(';')[0].trim()) || mappedMime || 'application/octet-stream';
-    const effectiveSize = sizeBytes || 2048;
+    if (sizeBytes <= 0) {
+      throw new KtnApiError({
+        message: trStatic(
+          `Tệp "${fileName}" bị rỗng (0 byte). Vui lòng chọn tệp hợp lệ.`,
+          `File "${fileName}" is empty (0 bytes). Please choose a valid file.`
+        ),
+        status: 400,
+        code: 'EMPTY_FILE'
+      });
+    }
+    const effectiveSize = sizeBytes;
 
     params.onProgress?.(10);
 
@@ -1837,10 +1873,27 @@ export const ktnApi = {
     };
   },
 
-  async getHomeworks(classCode?: string): Promise<KtnHomework[]> {
-    const q = classCode ? `?classCode=${encodeURIComponent(classCode)}` : '';
+  async getHomeworks(
+    classCodeOrParams?:
+      | string
+      | { classCode?: string; status?: string; limit?: number; offset?: number }
+  ): Promise<KtnHomework[]> {
+    const sp = new URLSearchParams();
+    if (typeof classCodeOrParams === 'string') {
+      if (classCodeOrParams.trim()) sp.set('classCode', classCodeOrParams.trim());
+    } else if (classCodeOrParams && typeof classCodeOrParams === 'object') {
+      if (classCodeOrParams.classCode?.trim()) sp.set('classCode', classCodeOrParams.classCode.trim());
+      if (classCodeOrParams.status?.trim()) sp.set('status', classCodeOrParams.status.trim());
+      if (typeof classCodeOrParams.limit === 'number' && Number.isFinite(classCodeOrParams.limit)) {
+        sp.set('limit', String(classCodeOrParams.limit));
+      }
+      if (typeof classCodeOrParams.offset === 'number' && Number.isFinite(classCodeOrParams.offset)) {
+        sp.set('offset', String(classCodeOrParams.offset));
+      }
+    }
+    const qs = sp.toString();
     const res = await ktnRequest<{ ok: boolean; homeworks: KtnHomework[] }>(
-      `/api/ktn/homeworks${q}`
+      `/api/ktn/homeworks${qs ? `?${qs}` : ''}`
     );
     return Array.isArray(res.homeworks) ? res.homeworks : [];
   },
@@ -1863,12 +1916,24 @@ export const ktnApi = {
       jpeg: 'image/jpeg',
       webp: 'image/webp',
       gif: 'image/gif',
+      heic: 'image/heic',
+      heif: 'image/heif',
       pdf: 'application/pdf',
       mp4: 'video/mp4',
       mov: 'video/quicktime'
     };
     const fileType = (file.type || extMimeMap[ext] || 'application/octet-stream').split(';')[0].trim() || 'application/octet-stream';
-    const fileSize = file.size || 2048;
+    const fileSize = Number(file.size || 0);
+    if (fileSize <= 0) {
+      throw new KtnApiError({
+        message: trStatic(
+          `Tệp "${fileName}" bị rỗng (0 byte). Vui lòng chọn tệp hợp lệ.`,
+          `File "${fileName}" is empty (0 bytes). Please choose a valid file.`
+        ),
+        status: 400,
+        code: 'EMPTY_FILE'
+      });
+    }
     const presign = await ktnRequest<{
       ok: boolean;
       signedUrl: string;
@@ -1977,6 +2042,7 @@ export const ktnApi = {
       gif: 'image/gif',
       bmp: 'image/bmp',
       heic: 'image/heic',
+      heif: 'image/heif',
       pdf: 'application/pdf',
       mp3: 'audio/mpeg',
       wav: 'audio/wav',
@@ -1998,7 +2064,17 @@ export const ktnApi = {
       pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
     };
     const fileType = (uploadFileObj.type || extMimeMap[ext] || 'application/octet-stream').split(';')[0].trim() || 'application/octet-stream';
-    const fileSize = uploadFileObj.size || 2048;
+    const fileSize = Number(uploadFileObj.size || 0);
+    if (fileSize <= 0) {
+      throw new KtnApiError({
+        message: trStatic(
+          `Tệp "${effectiveFileName}" bị rỗng (0 byte). Vui lòng chọn tệp hợp lệ.`,
+          `File "${effectiveFileName}" is empty (0 bytes). Please choose a valid file.`
+        ),
+        status: 400,
+        code: 'EMPTY_FILE'
+      });
+    }
 
     if (fileSize > 100 * 1024 * 1024) {
       throw new KtnApiError({
@@ -2215,6 +2291,7 @@ export const ktnApi = {
       classCode?: string;
       sessionNum?: number;
       assignmentId?: string;
+      scopeHint?: string;
     }
   ): Promise<{
     proofImageUrl: string;
@@ -2232,7 +2309,17 @@ export const ktnApi = {
     const mimeType =
       (finalFile.type && finalFile.type.split(';')[0].trim()) || 'image/jpeg';
     const fileName = finalFile.name || `minh-chung-${Date.now()}.jpg`;
-    const sizeBytes = finalFile.size || 2048;
+    const sizeBytes = Number(finalFile.size || 0);
+    if (sizeBytes <= 0) {
+      throw new KtnApiError({
+        message: trStatic(
+          'Ảnh minh chứng bị rỗng (0 byte). Vui lòng chọn lại ảnh hợp lệ.',
+          'Proof photo is empty (0 bytes). Please select a valid image.'
+        ),
+        status: 400,
+        code: 'EMPTY_FILE'
+      });
+    }
     const session = getStoredSession();
 
     if (session?.token === 'DEMO-MODE-ONLY') {
@@ -2241,6 +2328,7 @@ export const ktnApi = {
       return { proofImageUrl: demoUrl, fileName, mimeType, sizeBytes };
     }
 
+    const proofScope = meta?.scopeHint || 'teaching_proof';
     const presign = await this.presignUpload({
       fileName,
       fileType: mimeType,
@@ -2248,7 +2336,8 @@ export const ktnApi = {
       folder: 'teaching-proofs',
       classCode: meta?.classCode,
       sessionNum: meta?.sessionNum,
-      scopeHint: 'teaching_proof'
+      scope: proofScope,
+      scopeHint: proofScope
     });
 
     const uploadRes = await fetch(presign.signedUrl, {

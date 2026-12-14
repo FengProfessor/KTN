@@ -9,6 +9,7 @@ import {
   ExternalLink,
   Smartphone,
   Monitor,
+  Tablet,
   CheckCircle2,
   Loader2,
   Globe2,
@@ -270,9 +271,10 @@ export const BlogAnalyticsPanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) 
 
   const summary = data?.summary;
   const dailyTrend = data?.dailyTrend || [];
+  const visibleDailyTrend = useMemo(() => dailyTrend.slice(-14), [dailyTrend]);
   const maxDailyViews = useMemo(
-    () => Math.max(1, ...dailyTrend.map((d) => d.views)),
-    [dailyTrend]
+    () => Math.max(1, ...visibleDailyTrend.map((d) => d.views)),
+    [visibleDailyTrend]
   );
 
   const shareOrigin = useMemo(() => {
@@ -362,11 +364,20 @@ export const BlogAnalyticsPanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) 
       const targetUrl = targetSlug ? `/blog/${encodeURIComponent(targetSlug)}` : '/blog';
       const resp = await fetch(targetUrl, { cache: 'no-store' });
       const html = await resp.text();
+      const hasTrackUrl = targetSlug ? html.includes('/api/ktn/blog/public/track') : html.includes('/blog');
+      const hasTrackSyntaxBug = html.includes('/^https?:///') || html.includes('.replace(/s+/g');
+      const trackHealthy = resp.ok && hasTrackUrl && !hasTrackSyntaxBug;
       const results: LiveCheckItem[] = [
         {
           label: 'Bộ đếm nội bộ KTN',
-          ok: resp.ok && (targetSlug ? html.includes('/api/ktn/blog/public/track') : html.includes('/blog')),
-          detail: resp.ok ? 'Đang chạy sẵn sàng trên trang bài viết' : 'Không tải được trang thử',
+          ok: trackHealthy,
+          detail: !resp.ok
+            ? 'Không tải được trang thử'
+            : hasTrackSyntaxBug
+            ? 'Mã đo lường trên trang công khai đang bị lỗi cú pháp — cần cập nhật bản mới'
+            : hasTrackUrl
+            ? 'Đang chạy sẵn sàng trên trang bài viết'
+            : 'Chưa thấy mã đo lường trên trang bài viết',
         },
       ];
       const checks: Array<{ label: string; val: string; needle: (v: string) => string }> = [
@@ -524,12 +535,17 @@ export const BlogAnalyticsPanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) 
       {/* Biểu đồ ngày + Nguồn người đọc & Thiết bị */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="rounded-xl border border-stone-200 bg-white p-4 lg:col-span-2">
-          <div>
+          <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-stone-900">Lượt đọc theo ngày</h2>
+            {visibleDailyTrend.length > 0 && (
+              <span className="text-[11px] text-stone-500">
+                {visibleDailyTrend.length <= 7 ? '7 ngày qua' : `${visibleDailyTrend.length} ngày gần nhất`}
+              </span>
+            )}
           </div>
 
           <div className="mt-4 flex h-40 items-end gap-1.5 border-b border-stone-200 pb-2">
-            {dailyTrend.slice(-14).map((pt) => {
+            {visibleDailyTrend.map((pt) => {
               const barPct = Math.max(pt.views > 0 ? 10 : 3, Math.round((pt.views / maxDailyViews) * 100));
               return (
                 <div
@@ -551,12 +567,12 @@ export const BlogAnalyticsPanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) 
             })}
           </div>
           <div className="mt-1.5 flex gap-1.5">
-            {dailyTrend.slice(-14).map((pt, i) => (
+            {visibleDailyTrend.map((pt, i) => (
               <span
                 key={pt.date}
                 className="flex-1 text-center text-[10px] text-stone-500"
               >
-                {i % 2 === 0 || dailyTrend.slice(-14).length <= 7 ? formatDayShort(pt.date) : ''}
+                {i % 2 === 0 || visibleDailyTrend.length <= 7 ? formatDayShort(pt.date) : ''}
               </span>
             ))}
           </div>
@@ -594,19 +610,21 @@ export const BlogAnalyticsPanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) 
 
           <div className="border-t border-stone-100 pt-3">
             <h3 className="text-xs font-bold text-stone-800">Thiết bị phụ huynh hay đọc</h3>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              {(data?.devices || []).slice(0, 2).map((dev) => (
+            <div className="mt-2 grid grid-cols-3 gap-2">
+              {(data?.devices || []).slice(0, 3).map((dev) => (
                 <div
                   key={dev.device}
                   className="flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-2"
                 >
                   {dev.device === 'mobile' ? (
                     <Smartphone className="h-4 w-4 shrink-0 text-gray-500" />
+                  ) : dev.device === 'tablet' ? (
+                    <Tablet className="h-4 w-4 shrink-0 text-gray-500" />
                   ) : (
                     <Monitor className="h-4 w-4 shrink-0 text-gray-500" />
                   )}
                   <div className="min-w-0">
-                    <p className="text-[11px] text-gray-500">{dev.label}</p>
+                    <p className="truncate text-[11px] text-gray-500">{dev.label}</p>
                     <p className="text-xs font-bold text-gray-900">{dev.percent}%</p>
                   </div>
                 </div>
@@ -692,8 +710,18 @@ export const BlogAnalyticsPanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) 
             ) : (
               <div className="mt-3 divide-y divide-stone-100 text-xs">
                 {campaigns.slice(0, 8).map((c) => (
-                  <div key={c.campaign} className="flex items-center justify-between gap-2 py-2">
-                    <span className="font-mono font-semibold text-stone-900 truncate">{c.campaign}</span>
+                  <div
+                    key={`${c.campaign}::${c.utmSource || ''}::${c.utmMedium || ''}`}
+                    className="flex items-center justify-between gap-2 py-2"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-mono font-semibold text-stone-900 truncate">{c.campaign}</p>
+                      {(c.utmSource || c.utmMedium) && (
+                        <p className="text-[11px] text-stone-500 truncate">
+                          {[c.utmSource, c.utmMedium].filter(Boolean).join(' · ')}
+                        </p>
+                      )}
+                    </div>
                     <div className="flex items-center gap-2 shrink-0 text-stone-700">
                       <span>{c.views} đọc</span>
                       <span className="text-stone-400">·</span>

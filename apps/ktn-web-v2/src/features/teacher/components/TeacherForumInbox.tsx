@@ -1103,7 +1103,9 @@ export const TeacherForumInbox: React.FC = () => {
         }));
       } else {
         const audioFile = new File([blob], fileName, { type: normMime });
-        const uploadRes = await ktnApi.uploadFileWithProgress(audioFile);
+        const uploadRes = await ktnApi.uploadFileWithProgress(audioFile, undefined, {
+          scope: 'forum',
+        });
         setAnswerAudioByQid((prev) => ({
           ...prev,
           [questionId]: { url: uploadRes.fileUrl, fileName, previewUrl },

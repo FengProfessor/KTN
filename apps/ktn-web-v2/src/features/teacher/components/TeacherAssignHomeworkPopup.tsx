@@ -133,7 +133,7 @@ export const TeacherAssignHomeworkPopup: React.FC<TeacherAssignHomeworkPopupProp
           : tr('Tải tệp thất bại', 'Upload failed');
       setFormError(failMsg);
       const isPermanentValidation =
-        /50MB|không được hỗ trợ|unsupported|exceeds/i.test(failMsg);
+        /50MB|10MB|kích thước|không được hỗ trợ|unsupported|exceeds/i.test(failMsg);
       if (isPermanentValidation) {
         setUploads((prev) => prev.filter((u) => u.localId !== item.localId));
       } else {
@@ -360,7 +360,7 @@ export const TeacherAssignHomeworkPopup: React.FC<TeacherAssignHomeworkPopupProp
           sessionNum,
           title: cleanTitle,
           summary: cleanPrompt,
-          recordingUrl: sanitizedRecUrl || undefined,
+          recordingUrl: sanitizedRecUrl,
           postToClassChat: targetStatus === 'published' && postToClassChat,
           mode: 'upsert',
           status: targetStatus,
@@ -573,7 +573,8 @@ export const TeacherAssignHomeworkPopup: React.FC<TeacherAssignHomeworkPopupProp
               {tr('Link video xem lại buổi học (tùy chọn)', 'Replay video link (optional)')}
             </label>
             <input
-              type="url"
+              type="text"
+              inputMode="url"
               data-testid="assign-hw-recording-url-input"
               value={recordingUrl}
               onChange={(e) => setRecordingUrl(e.target.value)}

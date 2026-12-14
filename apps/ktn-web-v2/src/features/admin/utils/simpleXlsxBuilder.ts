@@ -49,7 +49,7 @@ function escapeXmlText(raw: string): string {
 }
 
 function sanitizeSpreadsheetString(raw: string): string {
-  if (/^[=+\-@]/.test(raw) || /^[\t\r\n]/.test(raw)) {
+  if (/^[\s]*[=+\-@\t\r]/.test(raw)) {
     return `'${raw}`;
   }
   return raw;

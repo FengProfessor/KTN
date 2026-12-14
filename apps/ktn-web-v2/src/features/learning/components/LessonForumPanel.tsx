@@ -901,7 +901,9 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
         }));
       } else {
         const audioFile = new File([blob], fileName, { type: normMime });
-        const uploaded = await ktnApi.uploadChatFile(audioFile, fileName);
+        const uploaded = await ktnApi.uploadChatFile(audioFile, fileName, undefined, {
+          scope: 'forum',
+        });
         setAnswerAudioMap((prev) => ({
           ...prev,
           [questionId]: { url: uploaded.fileUrl, fileName, previewUrl },

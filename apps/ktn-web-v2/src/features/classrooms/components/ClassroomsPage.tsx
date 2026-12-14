@@ -46,6 +46,57 @@ import {
   resolveStudentOnlineCourses,
 } from '@/features/dashboard/utils/studentFlowUtils';
 
+function isSafeAttachmentUrl(raw?: string | null): boolean {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return true;
+  return /^https?:\/\//i.test(trimmed);
+}
+
+function renderTextWithClickableLinks(text?: string | null): React.ReactNode {
+  const raw = String(text || '');
+  if (!raw) return null;
+  const urlRegex = /https?:\/\/[^\s<>"']+/gi;
+  const nodes: React.ReactNode[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let keyIdx = 0;
+
+  while ((match = urlRegex.exec(raw)) !== null) {
+    if (match.index > lastIndex) {
+      nodes.push(raw.slice(lastIndex, match.index));
+    }
+    const matchedStr = match[0];
+    const cleanUrl = matchedStr.replace(/[.,;:!?)\]}'"]+$/, '');
+    const trailing = matchedStr.slice(cleanUrl.length);
+    if (/^https?:\/\//i.test(cleanUrl)) {
+      nodes.push(
+        <a
+          key={`link-${keyIdx++}`}
+          href={cleanUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-semibold text-red-800 underline break-all hover:text-red-950"
+        >
+          {cleanUrl}
+        </a>
+      );
+      if (trailing) {
+        nodes.push(trailing);
+      }
+    } else {
+      nodes.push(matchedStr);
+    }
+    lastIndex = match.index + matchedStr.length;
+  }
+
+  if (lastIndex < raw.length) {
+    nodes.push(raw.slice(lastIndex));
+  }
+
+  return nodes.length > 0 ? nodes : raw;
+}
+
 export const ClassroomsPage: React.FC = () => {
   const { lang, isEn, tr } = useI18n();
   const navigate = useNavigate();
@@ -287,14 +338,19 @@ export const ClassroomsPage: React.FC = () => {
       file?: File | Blob | null;
       fileName?: string;
       files?: Array<{ blob: File | Blob; name: string }>;
+      maxFiles?: number;
       submissionMode?: 'file' | 'text';
       textAnswer?: string;
       onProgress?: (percent: number) => void;
     }) => {
       const liveCourseId = `CLASS_${activeClassCode}`;
+      const effectiveMaxFiles = Math.max(
+        1,
+        Math.min(10, Number(payload.maxFiles) || 5)
+      );
       const filesList =
         payload.files && payload.files.length > 0
-          ? payload.files.slice(0, 3)
+          ? payload.files.slice(0, effectiveMaxFiles)
           : payload.file
           ? [{ blob: payload.file, name: payload.fileName || `btvn-lop-${activeClassCode}-${payload.lessonNum}.dat` }]
           : [];
@@ -985,8 +1041,8 @@ export const ClassroomsPage: React.FC = () => {
                     {activeSession.title || activeSession.session_title}
                   </h3>
                   {activeSession.summary && (
-                    <p className="mt-1 text-xs leading-relaxed text-stone-700">
-                      {activeSession.summary}
+                    <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-stone-700">
+                      {renderTextWithClickableLinks(activeSession.summary)}
                     </p>
                   )}
 
@@ -1083,7 +1139,10 @@ export const ClassroomsPage: React.FC = () => {
                                         className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800"
                                       >
                                         <CheckCircle2 className="h-3 w-3" />
-                                        {tr('Đã chấm:', 'Graded:')} {matchedHw.score}/10
+                                        {typeof matchedHw.score === 'number' &&
+                                        Number.isFinite(matchedHw.score)
+                                          ? `${tr('Đã chấm:', 'Graded:')} ${matchedHw.score}/10`
+                                          : tr('Đã chấm', 'Graded')}
                                       </span>
                                     ) : matchedHw?.status === 'revision_requested' ? (
                                       <span
@@ -1111,8 +1170,8 @@ export const ClassroomsPage: React.FC = () => {
                                       </span>
                                     )}
                                   </div>
-                                  <p className="mt-0.5 text-xs text-stone-600">
-                                    {ex.prompt || ex.instruction}
+                                  <p className="mt-0.5 whitespace-pre-wrap text-xs text-stone-600">
+                                    {renderTextWithClickableLinks(ex.prompt || ex.instruction)}
                                   </p>
                                 </div>
 
@@ -1155,11 +1214,12 @@ export const ClassroomsPage: React.FC = () => {
                                   <div className="space-y-2">
                                     {teacherAttachments.map((att) => {
                                       const resolvedUrl = resolveUploadedMediaUrl(att.url);
+                                      const safeUrl = isSafeAttachmentUrl(resolvedUrl);
                                       const mimeLower = (att.mimeType || '').toLowerCase();
                                       const nameLower = (att.name || '').toLowerCase();
                                       const isImage =
                                         mimeLower.startsWith('image/') ||
-                                        /\.(jpg|jpeg|png|webp|gif)$/i.test(nameLower);
+                                        /\.(jpg|jpeg|png|webp|gif|heic|heif)$/i.test(nameLower);
                                       const isPdf =
                                         mimeLower.includes('pdf') ||
                                         nameLower.endsWith('.pdf');
@@ -1178,7 +1238,7 @@ export const ClassroomsPage: React.FC = () => {
                                         >
                                           <div className="flex flex-wrap items-center justify-between gap-2">
                                             <div className="flex min-w-0 flex-1 items-center gap-2">
-                                              {isImage && resolvedUrl ? (
+                                              {isImage && safeUrl ? (
                                                 <img
                                                   src={resolvedUrl}
                                                   alt={att.name}
@@ -1198,7 +1258,7 @@ export const ClassroomsPage: React.FC = () => {
                                             </div>
 
                                             <div className="flex shrink-0 items-center gap-1.5">
-                                              {(isImage || isPdf) && resolvedUrl && (
+                                              {(isImage || isPdf) && safeUrl && (
                                                 <button
                                                   type="button"
                                                   data-testid={`student-preview-attachment-btn-${att.id}`}
@@ -1213,7 +1273,7 @@ export const ClassroomsPage: React.FC = () => {
                                                   </span>
                                                 </button>
                                               )}
-                                              {resolvedUrl && (
+                                              {safeUrl ? (
                                                 <a
                                                   href={resolvedUrl}
                                                   download={att.name}
@@ -1225,11 +1285,19 @@ export const ClassroomsPage: React.FC = () => {
                                                   <Download className="h-3.5 w-3.5" />
                                                   <span>{tr('Tải về', 'Download')}</span>
                                                 </a>
-                                              )}
+                                              ) : resolvedUrl ? (
+                                                <span
+                                                  data-testid={`student-unsafe-attachment-label-${att.id}`}
+                                                  aria-disabled="true"
+                                                  className="inline-flex cursor-not-allowed items-center gap-1 rounded-lg border border-stone-200 bg-stone-100 px-2.5 py-1 text-[11px] font-semibold text-stone-500"
+                                                >
+                                                  {tr('Liên kết không an toàn', 'Unsafe link')}
+                                                </span>
+                                              ) : null}
                                             </div>
                                           </div>
 
-                                          {isAudio && resolvedUrl && (
+                                          {isAudio && safeUrl && (
                                             <audio
                                               controls
                                               src={resolvedUrl}
@@ -1238,7 +1306,7 @@ export const ClassroomsPage: React.FC = () => {
                                             />
                                           )}
 
-                                          {isVideo && resolvedUrl && (
+                                          {isVideo && safeUrl && (
                                             <video
                                               controls
                                               src={resolvedUrl}
@@ -1284,7 +1352,7 @@ export const ClassroomsPage: React.FC = () => {
                                           ? ['image', 'pdf', 'video', 'text']
                                           : ['audio', 'image', 'pdf', 'video', 'text'],
                                   deadline: ex.dueDate || null,
-                                  maxFiles: 3,
+                                  maxFiles: 5,
                                 }}
                                 existingSubmission={matchedHw || null}
                                 isSubmitting={submitLiveClassHwMutation.isPending}
@@ -1307,6 +1375,7 @@ export const ClassroomsPage: React.FC = () => {
                                     file,
                                     fileName,
                                     files,
+                                    maxFiles: 5,
                                     submissionMode,
                                     textAnswer,
                                     onProgress,
@@ -1351,20 +1420,38 @@ export const ClassroomsPage: React.FC = () => {
               </button>
             </div>
             <div className="mt-3 max-h-[70vh] overflow-auto">
-              {(previewAttachment.mimeType || '').toLowerCase().startsWith('image/') ||
-              /\.(jpg|jpeg|png|webp|gif)$/i.test(previewAttachment.name) ? (
-                <img
-                  src={resolveUploadedMediaUrl(previewAttachment.url)}
-                  alt={previewAttachment.name}
-                  className="mx-auto max-h-[60vh] rounded-xl object-contain"
-                />
-              ) : (
-                <iframe
-                  title={previewAttachment.name}
-                  src={resolveUploadedMediaUrl(previewAttachment.url)}
-                  className="h-[60vh] w-full rounded-xl border border-stone-200"
-                />
-              )}
+              {(() => {
+                const previewResolvedUrl = resolveUploadedMediaUrl(previewAttachment.url);
+                if (!isSafeAttachmentUrl(previewResolvedUrl)) {
+                  return (
+                    <div
+                      data-testid="student-unsafe-preview-notice"
+                      className="rounded-xl border border-stone-200 bg-stone-50 p-4 text-center text-xs font-semibold text-stone-600"
+                    >
+                      {tr(
+                        'Không thể xem trước tệp do đường dẫn không an toàn.',
+                        'Cannot preview file due to an unsafe URL.'
+                      )}
+                    </div>
+                  );
+                }
+                const isPreviewImg =
+                  (previewAttachment.mimeType || '').toLowerCase().startsWith('image/') ||
+                  /\.(jpg|jpeg|png|webp|gif|heic|heif)$/i.test(previewAttachment.name);
+                return isPreviewImg ? (
+                  <img
+                    src={previewResolvedUrl}
+                    alt={previewAttachment.name}
+                    className="mx-auto max-h-[60vh] rounded-xl object-contain"
+                  />
+                ) : (
+                  <iframe
+                    title={previewAttachment.name}
+                    src={previewResolvedUrl}
+                    className="h-[60vh] w-full rounded-xl border border-stone-200"
+                  />
+                );
+              })()}
             </div>
           </div>
         </div>

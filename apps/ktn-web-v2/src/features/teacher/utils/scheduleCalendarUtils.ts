@@ -116,7 +116,7 @@ function enumerateActiveConfigOccurrences(
   const cursor = new Date(Date.UTC(sy, sm - 1, sd));
   const endMs = Date.UTC(ey, em - 1, ed);
 
-  for (let guard = 0; guard < 180 && cursor.getTime() < endMs; guard++) {
+  for (let guard = 0; guard < 400 && cursor.getTime() < endMs; guard++) {
     const dateStr = `${cursor.getUTCFullYear()}-${String(cursor.getUTCMonth() + 1).padStart(2, '0')}-${String(cursor.getUTCDate()).padStart(2, '0')}`;
     const dow = cursor.getUTCDay();
     cursor.setUTCDate(cursor.getUTCDate() + 1);
@@ -517,6 +517,9 @@ export function parseTimeToMinutes(hhmm: string, fallback = 19 * 60 + 30): numbe
 
 export function classifyCalendarBlockState(
   block: Pick<CalendarSessionBlock, 'dateStr' | 'endMinutes' | 'status' | 'isHandedOff' | 'isPreWebStart'> & {
+    startMinutes?: number;
+    startTime?: string;
+    endTime?: string;
     classItem?: Pick<KtnClassItem, 'scheduleConfig'>;
   },
   nowMs = Date.now()
@@ -539,9 +542,28 @@ export function classifyCalendarBlockState(
   }
   const vnNow = getVnNowParts(nowMs);
   const nowMinutes = parseTimeToMinutes(vnNow.timeStr, 0);
-  const isEnded =
-    block.dateStr < vnNow.dateStr ||
-    (block.dateStr === vnNow.dateStr && block.endMinutes <= nowMinutes);
+  const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(block.dateStr || '').trim());
+  let isEnded: boolean;
+  if (dateMatch) {
+    const dayMidnightVnMs =
+      Date.UTC(Number(dateMatch[1]), Number(dateMatch[2]) - 1, Number(dateMatch[3])) -
+      7 * 3600 * 1000;
+    const hasMidnightRollover =
+      block.endMinutes < 24 * 60 &&
+      ((typeof block.startTime === 'string' &&
+        typeof block.endTime === 'string' &&
+        block.startTime !== '' &&
+        block.endTime !== '' &&
+        parseTimeToMinutes(block.endTime, 0) <= parseTimeToMinutes(block.startTime, 0)) ||
+        (typeof block.startMinutes === 'number' && block.endMinutes <= block.startMinutes));
+    const endEpochMs =
+      dayMidnightVnMs + block.endMinutes * 60_000 + (hasMidnightRollover ? 86400_000 : 0);
+    isEnded = endEpochMs <= nowMs;
+  } else {
+    isEnded =
+      block.dateStr < vnNow.dateStr ||
+      (block.dateStr === vnNow.dateStr && block.endMinutes <= nowMinutes);
+  }
   return isEnded ? 'unconfirmed_overdue' : 'upcoming';
 }
 

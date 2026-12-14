@@ -15,7 +15,7 @@ import {
 import { useI18n } from '@/i18n';
 import { getServerNowMs, ktnApi, resolveMediaUrl } from '@/services/api/ktnApiClient';
 import { useUiStore } from '@/stores/useUiStore';
-import { formatYmdToDdMmYyyy, getHoChiMinhCalendarDateString } from '@/lib/utils';
+import { formatYmdToDdMmYyyy, getHoChiMinhCalendarDateString, sanitizeMeetingUrl } from '@/lib/utils';
 import type { KtnTeacherRecord, KtnTeachingAssignment } from '@/types/ktn.types';
 
 export interface TeacherAssignmentsPanelProps {
@@ -481,7 +481,8 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
               <input
                 id="trial-meeting-input"
                 data-testid="trial-meeting-input"
-                type="url"
+                type="text"
+                inputMode="url"
                 value={trialMeetingUrl}
                 onChange={(e) => setTrialMeetingUrl(e.target.value)}
                 placeholder="https://meet.google.com/..."
@@ -605,16 +606,19 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                         <div className="font-bold text-stone-900">
                           {it.assignedTeacherName || it.assignedTeacherEmail || '—'}
                         </div>
-                        {it.meetingUrl && (
-                          <a
-                            href={it.meetingUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:underline"
-                          >
-                            <Video className="h-3 w-3" /> {tr('Link phòng', 'Room link')}
-                          </a>
-                        )}
+                        {(() => {
+                          const safeMeetingUrl = it.meetingUrl ? sanitizeMeetingUrl(it.meetingUrl) : '';
+                          return safeMeetingUrl ? (
+                            <a
+                              href={safeMeetingUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:underline"
+                            >
+                              <Video className="h-3 w-3" /> {tr('Link phòng', 'Room link')}
+                            </a>
+                          ) : null;
+                        })()}
                       </td>
                       <td className="whitespace-nowrap py-2.5 pr-2">
                         {it.status === 'completed' ? (
@@ -645,17 +649,20 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                           ) : (
                             <span className="text-stone-400">—</span>
                           )}
-                          {it.recordingUrl && (
-                            <a
-                              href={it.recordingUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-[11px] font-bold text-[#991B1B] hover:bg-red-100"
-                            >
-                              <span>{tr('Record', 'Recording')}</span>
-                              <ExternalLink className="h-3 w-3" />
-                            </a>
-                          )}
+                          {(() => {
+                            const safeRecUrl = it.recordingUrl ? sanitizeMeetingUrl(it.recordingUrl) : '';
+                            return safeRecUrl ? (
+                              <a
+                                href={safeRecUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-[11px] font-bold text-[#991B1B] hover:bg-red-100"
+                              >
+                                <span>{tr('Record', 'Recording')}</span>
+                                <ExternalLink className="h-3 w-3" />
+                              </a>
+                            ) : null;
+                          })()}
                         </div>
                       </td>
                       <td className="whitespace-nowrap py-2.5 text-right">

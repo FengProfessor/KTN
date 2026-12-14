@@ -29,6 +29,14 @@ import type {
 
 const DISMISS_COUNTDOWN_SEC = 3;
 
+function makePendingCompletionKey(
+  classCode: string,
+  sessionDate: string,
+  sessionNum?: number | null
+): string {
+  return `${classCode}|${sessionDate}|${sessionNum ?? 'unnumbered'}`;
+}
+
 interface DismissingItem {
   itemKey: string;
   item: KtnPendingCompletionSession;
@@ -112,6 +120,7 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
       recordingUrl?: string;
       assignmentId?: string;
       source?: 'sheet' | 'calendar_or_banner';
+      itemKey?: string;
     }) => {
       if (vars.action === 'taught' && vars.assignmentId) {
         return ktnApi.completeTeachingAssignment({
@@ -130,9 +139,13 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
       setMakeupTime('');
       setPostponeError('');
       if (vars.action === 'taught') {
-        const itemKey = `${vars.classCode}|${vars.sessionDate}|${vars.sessionNum}`;
+        const itemKey =
+          vars.itemKey ||
+          makePendingCompletionKey(vars.classCode, vars.sessionDate, vars.sessionNum);
         const existingItem = (pendingQuery.data?.items || []).find(
-          (it) => `${it.classCode}|${it.sessionDate}|${it.sessionNum}` === itemKey
+          (it) =>
+            makePendingCompletionKey(it.classCode, it.sessionDate, it.sessionNum) ===
+            itemKey
         );
         const snapshot: KtnPendingCompletionSession = existingItem || {
           classCode: vars.classCode,
@@ -166,6 +179,7 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
       void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-calendar-sessions'] });
       void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-class-sheet'] });
       void queryClient.invalidateQueries({ queryKey: ['ktn-class-sessions'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-monthly-attendance-summary'] });
       void queryClient.invalidateQueries({ queryKey: ['ktn-admin-teacher-attendance-summary'] });
       void queryClient.invalidateQueries({ queryKey: ['ktn-admin-teaching-assignments'] });
       void queryClient.invalidateQueries({ queryKey: ['chat-messages'] });
@@ -196,7 +210,10 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
   const activePendingItems = useMemo(
     () =>
       scopedItems.filter(
-        (item) => !dismissingKeySet.has(`${item.classCode}|${item.sessionDate}|${item.sessionNum}`)
+        (item) =>
+          !dismissingKeySet.has(
+            makePendingCompletionKey(item.classCode, item.sessionDate, item.sessionNum)
+          )
       ),
     [scopedItems, dismissingKeySet]
   );
@@ -258,7 +275,7 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
   );
 
   const openPostponeForm = (item: KtnPendingCompletionSession) => {
-    const key = `${item.classCode}|${item.sessionDate}|${item.sessionNum}`;
+    const key = makePendingCompletionKey(item.classCode, item.sessionDate, item.sessionNum);
     if (postponeKey === key) {
       setPostponeKey(null);
       setPostponeError('');
@@ -452,7 +469,11 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
         })}
 
         {visibleItems.map((item) => {
-          const itemKey = `${item.classCode}|${item.sessionDate}|${item.sessionNum ?? 'unnumbered'}`;
+          const itemKey = makePendingCompletionKey(
+            item.classCode,
+            item.sessionDate,
+            item.sessionNum
+          );
           const isPostponeOpen = postponeKey === itemKey;
           const shortDate = formatVnDateShort(item.sessionDate).slice(0, 5);
           return (
@@ -689,9 +710,14 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
             action: 'taught',
             sessionDate: sessionDate || proofModalItem.sessionDate,
             proofImageUrl,
-            recordingUrl: recordingUrl || undefined,
+            recordingUrl: recordingUrl.trim(),
             assignmentId: proofModalItem.assignmentId,
             source: 'calendar_or_banner',
+            itemKey: makePendingCompletionKey(
+              proofModalItem.classCode,
+              proofModalItem.sessionDate,
+              proofModalItem.sessionNum
+            ),
           });
         }}
       />

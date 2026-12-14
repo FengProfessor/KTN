@@ -1285,7 +1285,8 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
                 {tr('Link phòng học (tùy chọn)', 'Live classroom link (optional)')}
               </label>
               <input
-                type="url"
+                type="text"
+                inputMode="url"
                 data-testid="schedule-meeting-url-input"
                 value={meetingUrl}
                 onChange={(e) => setMeetingUrl(e.target.value)}

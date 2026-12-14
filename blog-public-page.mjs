@@ -2493,14 +2493,15 @@ export function renderBlogDetailHtml({
       var postId = ${JSON.stringify(String(post.id || ''))};
       if (!slug && !postId) return;
       var dayKey = new Date().toISOString().slice(0, 10);
-      var vidKey = 'ktn_blog_vid_' + dayKey;
+      var legacyVidKey = 'ktn_blog_vid_' + dayKey;
+      var vidKey = 'ktn_blog_vid';
       var vid = '';
       try {
-        vid = localStorage.getItem(vidKey) || '';
+        vid = localStorage.getItem(vidKey) || localStorage.getItem(legacyVidKey) || '';
         if (!vid) {
           vid = 'v_' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
-          localStorage.setItem(vidKey, vid);
         }
+        localStorage.setItem(vidKey, vid);
       } catch (e) {
         vid = 'v_' + Math.random().toString(36).slice(2, 12);
       }
@@ -2542,18 +2543,39 @@ export function renderBlogDetailHtml({
           readSeconds: Math.min(3600, activeSec),
           maxScrollPct: maxPct
         });
-        var usedBeacon = false;
-        if (navigator.sendBeacon) {
+        var tryBeacon = function() {
+          if (!navigator.sendBeacon) return false;
           try {
-            usedBeacon = navigator.sendBeacon(trackUrl, new Blob([payload], { type: 'text/plain;charset=UTF-8' }));
-          } catch (e) { usedBeacon = false; }
-        }
-        if (!usedBeacon) {
+            return navigator.sendBeacon(trackUrl, new Blob([payload], { type: 'text/plain;charset=UTF-8' }));
+          } catch (e) {
+            return false;
+          }
+        };
+        var tryFetch = function(keepaliveFlag) {
+          if (typeof fetch !== 'function') return false;
           try {
-            fetch(trackUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: Boolean(useBeacon) })
+            fetch(trackUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: payload,
+              keepalive: Boolean(keepaliveFlag),
+              credentials: 'omit'
+            })
               .then(function(r){ return r.text(); })
               .catch(function(){});
-          } catch (e) {}
+            return true;
+          } catch (e) {
+            return false;
+          }
+        };
+        if (useBeacon) {
+          if (!tryBeacon()) {
+            tryFetch(true);
+          }
+        } else {
+          if (!tryFetch(true)) {
+            tryBeacon();
+          }
         }
         if (typeof window.gtag === 'function') {
           try {
@@ -2585,7 +2607,7 @@ export function renderBlogDetailHtml({
         var a = e.target && e.target.closest ? e.target.closest('a,button') : null;
         if (!a) return;
         var href = a.getAttribute('href') || '';
-        var label = (a.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+        var label = (a.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 80);
         var explicit = a.getAttribute('data-ktn-track');
         if (explicit) {
           sendEv(explicit, true, { targetUrl: href.slice(0, 300), linkLabel: label });
@@ -2595,16 +2617,22 @@ export function renderBlogDetailHtml({
           sendEv('gift_click', true, { targetUrl: href.slice(0, 300), linkLabel: label });
         } else if (href.indexOf('/tu-van') !== -1 || href.indexOf('zalo.me') !== -1 || href.indexOf('tel:') === 0) {
           sendEv('consult_click', true, { targetUrl: href.slice(0, 300), linkLabel: label });
-        } else if (/^https?:\/\//i.test(href) && href.indexOf(window.location.hostname) === -1) {
+        } else if (new RegExp('^https?://', 'i').test(href) && href.indexOf(window.location.hostname) === -1) {
           sendEv('outbound_click', true, { targetUrl: href.slice(0, 300), linkLabel: label });
         }
       });
-      window.addEventListener('pagehide', function() {
-        clearInterval(timer);
+      var flushReadComplete = function() {
         if (!sentComplete && (maxPct >= 60 || activeSec >= 20)) {
           sentComplete = true;
           sendEv('read_complete', true);
         }
+      };
+      document.addEventListener('visibilitychange', function() {
+        if (document.visibilityState === 'hidden') flushReadComplete();
+      });
+      window.addEventListener('pagehide', function() {
+        clearInterval(timer);
+        flushReadComplete();
       });
       sendEv('view', false);
       checkScroll();

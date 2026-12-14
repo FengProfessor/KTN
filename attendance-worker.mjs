@@ -40,6 +40,8 @@ export async function handleAttendanceRequest(request, url, env, ctx, deps) {
     normalizeEmail,
     checkStudentLifecycleAccess,
     getTeacherAssignedClassCodes,
+    hasTeacherClassOrActiveAssignmentAccess,
+    hasTeacherClassAccess,
     getVnDateTimeParts,
     emitTargetedLifecycleNotification,
     shouldAwaitPushSynchronously,
@@ -61,11 +63,15 @@ export async function handleAttendanceRequest(request, url, env, ctx, deps) {
     if (session.role === 'student') {
       const lifeCheck = await checkStudentLifecycleAccess(env, session.email);
       if (lifeCheck.blockedResponse) return lifeCheck.blockedResponse;
-      query = `ktn_attendance?student_email=eq.${encodeURIComponent(session.email)}&order=date.desc&limit=200`;
+      const studentClassFilter = reqClass ? `&class_code=eq.${encodeURIComponent(reqClass)}` : '';
+      query = `ktn_attendance?student_email=eq.${encodeURIComponent(session.email)}${studentClassFilter}&order=date.desc&limit=200`;
     } else if (session.role === 'teacher') {
-      const assignedClasses = await getTeacherAssignedClassCodes(env, session.email);
+      const checkClassAccess = hasTeacherClassOrActiveAssignmentAccess || hasTeacherClassAccess;
       if (reqClass) {
-        if (!assignedClasses.includes(reqClass)) {
+        const hasAccess = typeof checkClassAccess === 'function'
+          ? await checkClassAccess(env, session.email, reqClass)
+          : (await getTeacherAssignedClassCodes(env, session.email)).includes(reqClass);
+        if (!hasAccess) {
           return jsonResponse(
             {
               ok: false,
@@ -76,6 +82,7 @@ export async function handleAttendanceRequest(request, url, env, ctx, deps) {
         }
         query = `ktn_attendance?class_code=eq.${encodeURIComponent(reqClass)}&order=date.desc&limit=500`;
       } else {
+        const assignedClasses = await getTeacherAssignedClassCodes(env, session.email);
         if (assignedClasses.length === 0) {
           return jsonResponse({
             ok: true,
@@ -116,6 +123,9 @@ export async function handleAttendanceRequest(request, url, env, ctx, deps) {
       date: r.date || (r.recorded_at ? String(r.recorded_at).slice(0, 10) : ''),
       note: r.note ?? r.teacher_note ?? '',
     }));
+    if (session.role === 'student' && reqClass) {
+      records = records.filter((r) => String(r.class_code || '').trim().toUpperCase() === reqClass);
+    }
     if (reqSessionNum !== null && Number.isFinite(reqSessionNum)) {
       records = records.filter((r) => Number(r.session_num || 1) === reqSessionNum);
     }
@@ -148,8 +158,11 @@ export async function handleAttendanceRequest(request, url, env, ctx, deps) {
     }
 
     if (session.role === 'teacher') {
-      const assignedClasses = await getTeacherAssignedClassCodes(env, session.email);
-      if (!assignedClasses.includes(classCode)) {
+      const checkClassAccess = hasTeacherClassOrActiveAssignmentAccess || hasTeacherClassAccess;
+      const hasAccess = typeof checkClassAccess === 'function'
+        ? await checkClassAccess(env, session.email, classCode)
+        : (await getTeacherAssignedClassCodes(env, session.email)).includes(classCode);
+      if (!hasAccess) {
         return jsonResponse(
           {
             ok: false,

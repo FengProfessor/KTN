@@ -141,7 +141,15 @@ function formatOperatorLabel(det: KtnTeacherSessionAuditItem): string {
   const actor = String(det.updatedBy || det.taughtByEmail || '').trim();
   if (!actor) return '';
   const teacherEmail = String(det.teacherEmail || '').trim().toLowerCase();
-  if (det.updatedBy && teacherEmail && det.updatedBy.trim().toLowerCase() !== teacherEmail) {
+  const isCoTeacherSession = ['native_teacher', 'assistant'].includes(
+    String(det.sessionType || '')
+  );
+  if (
+    !isCoTeacherSession &&
+    det.updatedBy &&
+    teacherEmail &&
+    det.updatedBy.trim().toLowerCase() !== teacherEmail
+  ) {
     return `${actor} (Quản lý chấm hộ)`;
   }
   return actor;
@@ -259,7 +267,26 @@ export function buildTeacherAttendanceWorkbookSheets(
   for (const row of items) {
     const breakdowns =
       Array.isArray(row.classBreakdown) && row.classBreakdown.length > 0
-        ? row.classBreakdown
+        ? (() => {
+            const list = [...row.classBreakdown];
+            const trialCount = Number(row.trialTaughtCount) || 0;
+            const hasTrialBucket = list.some((b) => {
+              const code = String(b.classCode || '').trim().toUpperCase();
+              return code === 'DẠY THỬ' || code === 'DAY_THU' || code === 'TRIAL';
+            });
+            const currentSum = list.reduce((s, b) => s + (Number(b.taughtCount) || 0), 0);
+            const totalCounted = Number(row.completedCountedCount) || 0;
+            if (!hasTrialBucket && trialCount > 0 && currentSum < totalCounted) {
+              list.push({
+                classCode: 'DẠY THỬ',
+                className: 'Dạy thử',
+                taughtCount: trialCount,
+                uncompletedCount: 0,
+                postponedCount: 0,
+              });
+            }
+            return list;
+          })()
         : (() => {
             const byClass = new Map<
               string,
@@ -272,21 +299,33 @@ export function buildTeacherAttendanceWorkbookSheets(
               ) {
                 continue;
               }
-              const cid = String(det.classCode || '').trim();
+              const rawCid = String(det.classCode || '').trim();
+              const cid =
+                det.sessionType === 'trial' && !rawCid ? 'DẠY THỬ' : rawCid;
               if (!cid) continue;
               if (!byClass.has(cid)) {
                 byClass.set(cid, {
                   classCode: cid,
-                  className: det.className || `Lớp ${cid}`,
+                  className:
+                    cid === 'DẠY THỬ'
+                      ? 'Dạy thử'
+                      : det.className || `Lớp ${cid}`,
                   taughtCount: 0,
                   uncompletedCount: 0,
                   postponedCount: 0,
                 });
               }
               const entry = byClass.get(cid)!;
-              if (det.sessionStatus === 'taught') entry.taughtCount += 1;
-              else if (det.sessionStatus === 'uncompleted_excluded') entry.uncompletedCount += 1;
-              else if (det.sessionStatus === 'postponed_cancelled') entry.postponedCount += 1;
+              if (det.sessionStatus === 'taught' && det.isCountedForPayroll !== false) {
+                entry.taughtCount +=
+                  det.isCountedForPayroll === true
+                    ? Number(det.countedValue) || 1
+                    : 1;
+              } else if (det.sessionStatus === 'uncompleted_excluded') {
+                entry.uncompletedCount += 1;
+              } else if (det.sessionStatus === 'postponed_cancelled') {
+                entry.postponedCount += 1;
+              }
             }
             for (const clsCode of row.assignedClasses || []) {
               if (!byClass.has(clsCode)) {
@@ -298,6 +337,25 @@ export function buildTeacherAttendanceWorkbookSheets(
                   postponedCount: 0,
                 });
               }
+            }
+            const trialCount = Number(row.trialTaughtCount) || 0;
+            const currentSum = Array.from(byClass.values()).reduce(
+              (s, b) => s + b.taughtCount,
+              0
+            );
+            const totalCounted = Number(row.completedCountedCount) || 0;
+            if (
+              trialCount > 0 &&
+              !byClass.has('DẠY THỬ') &&
+              currentSum < totalCounted
+            ) {
+              byClass.set('DẠY THỬ', {
+                classCode: 'DẠY THỬ',
+                className: 'Dạy thử',
+                taughtCount: trialCount,
+                uncompletedCount: 0,
+                postponedCount: 0,
+              });
             }
             return Array.from(byClass.values()).sort((a, b) =>
               a.classCode.localeCompare(b.classCode)
@@ -513,6 +571,9 @@ export function buildTeacherAttendanceExportCsv(
       'Buổi sắp diễn ra',
       'Trạng thái đối soát',
       'Xác nhận gần nhất',
+      'GV bản ngữ (Đã duyệt)',
+      'Trợ giảng (Đã duyệt)',
+      'Chờ duyệt',
     ],
     ...items.map((row) => [
       row.teacherCode || '',
@@ -529,6 +590,9 @@ export function buildTeacherAttendanceExportCsv(
       Number(row.upcomingScheduledCount) || 0,
       getReconciliationViLabel(row),
       row.lastConfirmedAt ? formatVnDateTime(row.lastConfirmedAt, 'vi') : '—',
+      Number(row.nativeTaughtCount) || 0,
+      Number(row.assistantTaughtCount) || 0,
+      Number(row.pendingApprovalCount) || 0,
     ]),
     [],
     ['Chi tiết Đối soát từng Buổi dạy'],

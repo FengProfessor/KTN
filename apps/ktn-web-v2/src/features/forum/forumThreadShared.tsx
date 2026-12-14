@@ -26,7 +26,7 @@ export function detectAttachmentKind(
   if (
     t === 'image' ||
     t.startsWith('image/') ||
-    /\.(png|jpe?g|webp|gif|bmp|svg)(\?|$)/i.test(u)
+    /\.(png|jpe?g|webp|gif|bmp|svg|heic|heif)(\?|$)/i.test(u)
   ) {
     return 'image';
   }

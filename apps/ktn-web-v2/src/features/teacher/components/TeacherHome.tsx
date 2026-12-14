@@ -384,6 +384,29 @@ export const TeacherHome: React.FC = () => {
   const [popoverEditDateInput, setPopoverEditDateInput] = useState<string>('');
   const [confirmPopoverUnconfirm, setConfirmPopoverUnconfirm] = useState<boolean>(false);
 
+  const coTeacherExistingList = useMemo(() => {
+    if (!coTeacherTarget) return [];
+    const all = [
+      ...(teachingAssignmentsQuery.data?.outgoing || []),
+      ...(teachingAssignmentsQuery.data?.incoming || []),
+    ];
+    const seen = new Set<string>();
+    const targetCode = String(coTeacherTarget.classCode || '').trim().toUpperCase();
+    const list: KtnTeachingAssignment[] = [];
+    for (const a of all) {
+      if (!a || (a.assignmentType !== 'native_teacher' && a.assignmentType !== 'assistant')) continue;
+      if (a.status === 'cancelled') continue;
+      if (String(a.classCode || '').trim().toUpperCase() !== targetCode) continue;
+      const matchesNum = coTeacherTarget.sessionNum !== null && a.sessionNum === coTeacherTarget.sessionNum;
+      const matchesDate = Boolean(coTeacherTarget.sessionDate && a.sessionDate === coTeacherTarget.sessionDate);
+      if (!matchesNum && !matchesDate) continue;
+      if (seen.has(a.id)) continue;
+      seen.add(a.id);
+      list.push(a);
+    }
+    return list;
+  }, [coTeacherTarget, teachingAssignmentsQuery.data]);
+
   const livePopoverBlock = useMemo(() => {
     if (!activePopover) return null;
     return weekBlocks.find((b) => b.id === activePopover.block.id) || activePopover.block;
@@ -1523,8 +1546,8 @@ export const TeacherHome: React.FC = () => {
             }
             className={
               popoverPos.isMobileSheet
-                ? 'fixed inset-x-3 bottom-16 z-50 !mt-0 mx-auto max-w-sm rounded-2xl border border-stone-200 bg-white p-3.5 shadow-2xl'
-                : 'fixed z-50 !mt-0 w-72 max-w-[calc(100vw-24px)] rounded-xl border border-stone-200 bg-white p-3 shadow-2xl'
+                ? 'fixed inset-x-3 bottom-16 z-50 !mt-0 mx-auto max-h-[85dvh] max-w-sm overflow-y-auto rounded-2xl border border-stone-200 bg-white p-3.5 shadow-2xl'
+                : 'fixed z-50 !mt-0 max-h-[85dvh] w-72 max-w-[calc(100vw-24px)] overflow-y-auto rounded-xl border border-stone-200 bg-white p-3 shadow-2xl'
             }
           >
           <div className="flex items-start justify-between gap-2 border-b border-stone-100 pb-2">
@@ -2285,15 +2308,21 @@ export const TeacherHome: React.FC = () => {
             </div>
           ) : !showPostponeForm ? (
             <div className="mt-2.5 space-y-1.5">
-              <div
-                className={`grid gap-2 ${
-                  livePopoverBlock.assignmentId
-                    ? 'grid-cols-1'
-                    : livePopoverBlock.status === 'taught'
+              {(() => {
+                const isActiveSub =
+                  Boolean(livePopoverBlock.assignmentId) &&
+                  livePopoverBlock.assignmentType === 'substitute' &&
+                  !livePopoverBlock.isHandedOff;
+                const showEnterClassBtn = !livePopoverBlock.assignmentId || isActiveSub;
+                const gridColsClass = livePopoverBlock.assignmentId
+                  ? showEnterClassBtn
                     ? 'grid-cols-2'
-                    : 'grid-cols-3'
-                }`}
-              >
+                    : 'grid-cols-1'
+                  : livePopoverBlock.status === 'taught'
+                  ? 'grid-cols-2'
+                  : 'grid-cols-3';
+                return (
+              <div className={`grid gap-2 ${gridColsClass}`}>
                 <button
                   type="button"
                   data-testid="calendar-action-taught-btn"
@@ -2339,47 +2368,47 @@ export const TeacherHome: React.FC = () => {
                   )}
                 </button>
 
-                {!livePopoverBlock.assignmentId && (
-                  <>
-                    {livePopoverBlock.status !== 'taught' && (
-                      <button
-                        type="button"
-                        data-testid="calendar-action-postpone-btn"
-                        onClick={() => {
-                          pinPopover();
-                          setPopoverError('');
-                          setShowLinkEditor(false);
-                          setShowSubstituteForm(false);
-                          setShowPostponeForm(true);
-                        }}
-                        className="flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2 py-2 text-[11px] font-bold text-amber-900 hover:bg-amber-100"
-                      >
-                        <PauseCircle className="h-4 w-4" />
-                        <span>{tr('Hoãn', 'Postpone')}</span>
-                      </button>
-                    )}
+                {!livePopoverBlock.assignmentId && livePopoverBlock.status !== 'taught' && (
+                  <button
+                    type="button"
+                    data-testid="calendar-action-postpone-btn"
+                    onClick={() => {
+                      pinPopover();
+                      setPopoverError('');
+                      setShowLinkEditor(false);
+                      setShowSubstituteForm(false);
+                      setShowPostponeForm(true);
+                    }}
+                    className="flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2 py-2 text-[11px] font-bold text-amber-900 hover:bg-amber-100"
+                  >
+                    <PauseCircle className="h-4 w-4" />
+                    <span>{tr('Hoãn', 'Postpone')}</span>
+                  </button>
+                )}
 
-                    <button
-                      type="button"
-                      data-testid="calendar-action-enter-class-btn"
-                      onClick={() => {
-                        const cls = livePopoverBlock.classCode;
-                        const sNum = Math.floor(Number(anchorOverride) || livePopoverBlock.sessionNum || 0);
-                        setActivePopover(null);
-                        navigate(
-                          sNum >= 1
-                            ? `/teacher?class=${encodeURIComponent(cls)}&session=${sNum}`
-                            : `/teacher?class=${encodeURIComponent(cls)}`
-                        );
-                      }}
-                      className="flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-lg bg-red-800 px-2 py-2 text-[11px] font-bold text-white hover:bg-red-900"
-                    >
-                      <ArrowRight className="h-4 w-4" />
-                      <span>{tr('Mở lớp', 'Open class')}</span>
-                    </button>
-                  </>
+                {showEnterClassBtn && (
+                  <button
+                    type="button"
+                    data-testid="calendar-action-enter-class-btn"
+                    onClick={() => {
+                      const cls = livePopoverBlock.classCode;
+                      const sNum = Math.floor(Number(anchorOverride) || livePopoverBlock.sessionNum || 0);
+                      setActivePopover(null);
+                      navigate(
+                        sNum >= 1
+                          ? `/teacher?class=${encodeURIComponent(cls)}&session=${sNum}`
+                          : `/teacher?class=${encodeURIComponent(cls)}`
+                      );
+                    }}
+                    className="flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-lg bg-red-800 px-2 py-2 text-[11px] font-bold text-white hover:bg-red-900"
+                  >
+                    <ArrowRight className="h-4 w-4" />
+                    <span>{tr('Mở lớp', 'Open class')}</span>
+                  </button>
                 )}
               </div>
+                );
+              })()}
 
               {livePopoverBlock.status === 'taught' && (
                 <>
@@ -2768,7 +2797,7 @@ export const TeacherHome: React.FC = () => {
               proofModalState.block.dateStr ||
               getVnNowParts(serverNowMs).dateStr,
             proofImageUrl,
-            recordingUrl: recordingUrl || undefined,
+            recordingUrl: recordingUrl.trim(),
             assignmentId: proofModalState.block.assignmentId,
             source: 'calendar_or_banner',
           });
@@ -2839,6 +2868,7 @@ export const TeacherHome: React.FC = () => {
         endTime={coTeacherTarget?.endTime}
         existingProofUrl={coTeacherTarget?.proofImageUrl}
         existingRecordingUrl={coTeacherTarget?.recordingUrl}
+        existingCoTeachers={coTeacherExistingList}
         onClose={() => setCoTeacherTarget(null)}
       />
     </div>

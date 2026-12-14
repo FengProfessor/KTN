@@ -713,8 +713,7 @@ export const AdminForumPage: React.FC = () => {
             attachments: qAttachments,
             video_url: cleanVideo || null,
             homework_score: isHomework ? parsedScore : null,
-            homework_status:
-              isHomework && parsedScore !== null ? hwGradeStatus : null,
+            homework_status: isHomework ? hwGradeStatus : null,
             is_accepted: false,
             helpful_count: 0,
             status: 'visible',
@@ -732,8 +731,7 @@ export const AdminForumPage: React.FC = () => {
         videoUrl: cleanVideo || undefined,
         videoFileSize: qVideo?.size ?? undefined,
         homeworkScore: isHomework && parsedScore !== null ? parsedScore : undefined,
-        homeworkStatus:
-          isHomework && parsedScore !== null ? hwGradeStatus : undefined,
+        homeworkStatus: isHomework ? hwGradeStatus : undefined,
       });
       return { ...res, parsedScore, hwGradeStatus };
     },
@@ -749,7 +747,7 @@ export const AdminForumPage: React.FC = () => {
               homework_score:
                 res.parsedScore !== null ? res.parsedScore : item.homework_score,
               homework_status:
-                res.parsedScore !== null
+                q.entry_type === 'homework_submission' || Boolean(q.homework_id)
                   ? res.hwGradeStatus
                   : item.homework_status,
               answers: nextAnswers,

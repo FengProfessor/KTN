@@ -5,19 +5,25 @@ import { createLocalWorkerHarness } from '../../server/local-worker-middleware.m
 // @ts-ignore Test session token helper
 import { signTestSessionToken } from '../e2e/teacher-tiers/test-harness-utils.mjs';
 
+// @ts-ignore Blog public HTML renderer ESM module
+import { renderBlogDetailHtml, renderBlogListHtml, renderBlogNotFoundHtml } from '../../../../blog-public-page.mjs';
+
 async function callHarness(
   harness: ReturnType<typeof createLocalWorkerHarness>,
   method: string,
   path: string,
-  opts: { token?: string; body?: unknown; userAgent?: string } = {}
+  opts: { token?: string; body?: unknown; userAgent?: string; contentType?: string } = {}
 ): Promise<{ status: number; headers: Record<string, string>; body: string; json: () => any }> {
   const headers: Record<string, string> = {};
   if (opts.token) headers.authorization = `Bearer ${opts.token}`;
   if (opts.userAgent) headers['user-agent'] = opts.userAgent;
   let bodyBuf: Buffer | undefined;
   if (opts.body !== undefined) {
-    headers['content-type'] = 'application/json';
-    bodyBuf = Buffer.from(JSON.stringify(opts.body), 'utf8');
+    headers['content-type'] = opts.contentType || 'application/json';
+    bodyBuf = Buffer.from(
+      typeof opts.body === 'string' ? opts.body : JSON.stringify(opts.body),
+      'utf8'
+    );
   }
 
   return new Promise((resolve, reject) => {
@@ -630,5 +636,114 @@ describe('KTN Blog & Writer Role Worker Integration', () => {
     expect(robotsRes.status).toBe(200);
     expect(robotsRes.body).toContain('Disallow: /go/');
     expect(robotsRes.body).toContain('Disallow: /blog/preview/');
+  });
+
+  it('compiles all inline SSR scripts without SyntaxError, accepts text/plain beacon with advisor session, and dedupes uniqueReaders site-wide', async () => {
+    const dummyPost = {
+      id: '11111111-1111-4111-8111-111111111111',
+      slug: 'test-post',
+      title: 'Test Post',
+      category: 'tieng-trung-tre-em',
+      content_html: '<h2>Hello</h2><p>World</p><a href="https://example.com">Ext</a>',
+      published_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    const cfg = {
+      ga4MeasurementId: 'G-TEST12345',
+      googleAdsId: 'AW-123456789',
+      metaPixelId: '1234567890',
+      clarityProjectId: 'abcd1234',
+      cfAnalyticsToken: '0123456789abcdef0123456789abcdef',
+      googleSiteVerification: 'verify_1234567890',
+    };
+    const pages = [
+      renderBlogDetailHtml({ post: dummyPost, relatedPosts: [], analyticsConfig: cfg, nonce: 'testnonce', lang: 'vi' }),
+      renderBlogDetailHtml({ post: dummyPost, relatedPosts: [], analyticsConfig: cfg, nonce: 'testnonce', lang: 'en' }),
+      renderBlogListHtml({ posts: [dummyPost], analyticsConfig: cfg, nonce: 'testnonce', lang: 'vi' }),
+      renderBlogNotFoundHtml({ recentPosts: [dummyPost], nonce: 'testnonce', lang: 'vi' }),
+    ];
+    for (const html of pages) {
+      const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+      for (const m of scripts) {
+        const attrs = m[1] || '';
+        const scriptBody = m[2] || '';
+        if (attrs.includes('application/ld+json') || attrs.includes('src=')) continue;
+        expect(() => new Function(scriptBody)).not.toThrow();
+        expect(scriptBody).not.toContain('/^https?:///');
+        expect(scriptBody).not.toContain('.replace(/s+/g');
+      }
+    }
+
+    const harness = createLocalWorkerHarness();
+    const browserUa =
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+    const seniorToken = await signTestSessionToken({
+      id: 'ADMIN-SENIOR-TRACK',
+      email: 'quanly@khongtunhi.com',
+      name: 'Quản Lý Cấp Cao KTN',
+      role: 'admin',
+      roles: ['admin'],
+      adminTier: 'senior',
+    });
+    const advisorToken = await signTestSessionToken({
+      id: 'ADVISOR-TRACK-01',
+      email: 'tuvan@khongtunhi.com',
+      name: 'Tư Vấn Viên',
+      role: 'advisor',
+      roles: ['advisor'],
+    });
+
+    const baselineRes = await callHarness(harness, 'GET', '/api/ktn/blog/analytics?days=7', {
+      token: seniorToken,
+    });
+    expect(baselineRes.status).toBe(200);
+    const baselineViews = baselineRes.json().summary.totalViews;
+    const baselineUnique = baselineRes.json().summary.uniqueReaders;
+
+    // Advisor cookie/bearer session + text/plain sendBeacon format must NOT be blocked
+    const vId = 'v_cross_post_unique_01';
+    const trackPost1 = await callHarness(harness, 'POST', '/api/ktn/blog/public/track', {
+      token: advisorToken,
+      userAgent: browserUa,
+      contentType: 'text/plain;charset=UTF-8',
+      body: JSON.stringify({
+        slug: 'lo-trinh-hoc-tieng-trung-cho-be-5-6-tuoi',
+        eventType: 'view',
+        visitorId: vId,
+        referrer: 'https://www.google.com/',
+        deviceType: 'mobile',
+      }),
+    });
+    expect(trackPost1.status).toBe(200);
+    expect(trackPost1.json().counted).toBe(true);
+
+    // Same visitor views a second distinct published post
+    const trackPost2 = await callHarness(harness, 'POST', '/api/ktn/blog/public/track', {
+      token: advisorToken,
+      userAgent: browserUa,
+      contentType: 'text/plain;charset=UTF-8',
+      body: JSON.stringify({
+        slug: 'tang-tron-bo-giao-trinh-yct-1-4-va-vo-tap-viet-chu-han',
+        eventType: 'view',
+        visitorId: vId,
+        referrer: 'https://www.google.com/',
+        deviceType: 'mobile',
+      }),
+    });
+    expect(trackPost2.status).toBe(200);
+    expect(trackPost2.json().counted).toBe(true);
+
+    const afterRes = await callHarness(harness, 'GET', '/api/ktn/blog/analytics?days=7', {
+      token: seniorToken,
+    });
+    expect(afterRes.status).toBe(200);
+    const afterJson = afterRes.json();
+    expect(afterJson.summary.totalViews).toBe(baselineViews + 2);
+    expect(afterJson.summary.uniqueReaders).toBe(baselineUnique + 1);
+    const dailySum = (afterJson.dailyTrend || []).reduce(
+      (sum: number, pt: { views?: number }) => sum + Number(pt.views || 0),
+      0
+    );
+    expect(dailySum).toBe(afterJson.summary.totalViews);
   });
 });

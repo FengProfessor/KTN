@@ -319,7 +319,8 @@ export const TeacherMonthlyAttendancePanel: React.FC<
       setRejectingId(null);
       setRejectReasonInput('');
       void queryClient.invalidateQueries({ queryKey: ['ktn-admin-teacher-attendance-summary'] });
-      void queryClient.invalidateQueries({ queryKey: ['teacher-monthly-payroll-self'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-monthly-attendance-summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-pending-completions'] });
       void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-teaching-assignments'] });
       addToast({
         title:
@@ -699,7 +700,11 @@ export const TeacherMonthlyAttendancePanel: React.FC<
                 {visibleSessions.map((det) => {
                   const visibleNote = getVisibleSessionNote(det);
                   const stuAttCount = Number(det.studentAttendanceCount) || 0;
+                  const isCoTeacherSession = ['native_teacher', 'assistant'].includes(
+                    String(det.sessionType || '')
+                  );
                   const isProxyMarked =
+                    !isCoTeacherSession &&
                     Boolean(det.updatedBy) &&
                     Boolean(det.teacherEmail) &&
                     det.updatedBy.trim().toLowerCase() !==

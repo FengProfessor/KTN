@@ -446,13 +446,21 @@ describe('KTN Teacher Attendance, Pending Reminders & Monthly Payroll Engine (M1
 
     it('prevents date overwrites in session-action, cleans stale postponed exceptions, and handles 2-tier PGRST204 fallback', async () => {
       // 1. Mark session 18 on 2026-11-10 as taught with notes
-      const res1 = await callWorker(harness, 'POST', '/api/ktn/teacher/session-action', linhToken, {
-        classCode: 'YCT2-04',
-        sessionNum: 18,
-        sessionDate: '2026-11-10',
-        action: 'taught',
-        notes: 'Ôn tập bài 18',
-      });
+      const novSimHeaders = { 'X-KTN-QA-Simulated-Now': '2026-11-28T03:00:00Z' };
+      const res1 = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        {
+          classCode: 'YCT2-04',
+          sessionNum: 18,
+          sessionDate: '2026-11-10',
+          action: 'taught',
+          notes: 'Ôn tập bài 18',
+        },
+        novSimHeaders
+      );
       expect(res1.status).toBe(200);
       expect(res1.data.sessionNum).toBe(18);
       expect(res1.data.sessionItem.taughtByEmail).toBe('linh.lam@khongtunhi.com');
@@ -460,12 +468,19 @@ describe('KTN Teacher Attendance, Pending Reminders & Monthly Payroll Engine (M1
       expect(res1.data.sessionItem.summary).toBe('Ôn tập bài 18');
 
       // 2. Call again with SAME sessionNum=18 but DIFFERENT sessionDate='2026-11-13' -> must NOT overwrite 2026-11-10!
-      const res2 = await callWorker(harness, 'POST', '/api/ktn/teacher/session-action', linhToken, {
-        classCode: 'YCT2-04',
-        sessionNum: 18,
-        sessionDate: '2026-11-13',
-        action: 'taught',
-      });
+      const res2 = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        {
+          classCode: 'YCT2-04',
+          sessionNum: 18,
+          sessionDate: '2026-11-13',
+          action: 'taught',
+        },
+        novSimHeaders
+      );
       expect(res2.status).toBe(200);
       expect(res2.data.sessionNum).toBe(19);
       const yct2Sessions = harness.state.tables.ktn_class_sessions.filter(
@@ -494,20 +509,34 @@ describe('KTN Teacher Attendance, Pending Reminders & Monthly Payroll Engine (M1
         }),
         created_at: '2026-10-01T00:00:00Z',
       });
-      const postp = await callWorker(harness, 'POST', '/api/ktn/teacher/session-action', linhToken, {
-        classCode: 'YCT2-04',
-        sessionNum: 20,
-        sessionDate: '2026-11-17',
-        action: 'postponed',
-        postponeReason: 'Bận đột xuất',
-      });
+      const postp = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        {
+          classCode: 'YCT2-04',
+          sessionNum: 20,
+          sessionDate: '2026-11-17',
+          action: 'postponed',
+          postponeReason: 'Bận đột xuất',
+        },
+        novSimHeaders
+      );
       expect(postp.status).toBe(200);
-      const taughtSame = await callWorker(harness, 'POST', '/api/ktn/teacher/session-action', linhToken, {
-        classCode: 'YCT2-04',
-        sessionNum: 20,
-        sessionDate: '2026-11-17',
-        action: 'taught',
-      });
+      const taughtSame = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        {
+          classCode: 'YCT2-04',
+          sessionNum: 20,
+          sessionDate: '2026-11-17',
+          action: 'taught',
+        },
+        novSimHeaders
+      );
       expect(taughtSame.status).toBe(200);
       expect(taughtSame.data.sessionNum).toBe(20);
       const schedRow = harness.state.tables.ktn_dlp_alerts.find(
@@ -553,12 +582,19 @@ describe('KTN Teacher Attendance, Pending Reminders & Monthly Payroll Engine (M1
       expect(beforeList.data.teacher.teachingVerificationStatus).toBe('unverified');
 
       // Mark 1 taught session for linh.lam (YCT2-04) and verify both endpoints reflect it immediately
-      await callWorker(harness, 'POST', '/api/ktn/teacher/session-action', linhToken, {
-        classCode: 'YCT2-04',
-        sessionNum: 18,
-        sessionDate: '2026-11-10',
-        action: 'taught',
-      });
+      await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        {
+          classCode: 'YCT2-04',
+          sessionNum: 18,
+          sessionDate: '2026-11-10',
+          action: 'taught',
+        },
+        { 'X-KTN-QA-Simulated-Now': '2026-11-28T03:00:00Z' }
+      );
 
       const afterList = await callWorker(harness, 'GET', '/api/ktn/teachers?teacherEmail=linh.lam@khongtunhi.com', adminToken);
       expect(afterList.data.teacher.confirmedSessionsCount).toBe(1);
@@ -598,15 +634,22 @@ describe('KTN Teacher Attendance, Pending Reminders & Monthly Payroll Engine (M1
       });
 
       // Mark Nov 20 as taught; leave Nov 24 & Nov 27 unconfirmed
-      await callWorker(harness, 'POST', '/api/ktn/teacher/session-action', linhToken, {
-        classCode: 'YCT2-04',
-        sessionNum: 18,
-        sessionDate: '2026-11-20',
-        action: 'taught',
-      });
+      const simNowIso = '2026-11-29T03:00:00Z';
+      await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        {
+          classCode: 'YCT2-04',
+          sessionNum: 18,
+          sessionDate: '2026-11-20',
+          action: 'taught',
+        },
+        { 'X-KTN-QA-Simulated-Now': simNowIso }
+      );
 
       // Check pending-completions at 2026-11-29 10:00 VN (near month-end: 2 days left)
-      const simNowIso = '2026-11-29T03:00:00Z';
       const pendingRes = await callWorker(
         harness,
         'GET',
@@ -688,12 +731,19 @@ describe('KTN Teacher Attendance, Pending Reminders & Monthly Payroll Engine (M1
       ).toBe(false);
 
       // Direct cron check after marking Nov 24 taught -> only Nov 27 remains unreminded on a clean log
-      await callWorker(harness, 'POST', '/api/ktn/teacher/session-action', linhToken, {
-        classCode: 'YCT2-04',
-        sessionNum: 19,
-        sessionDate: '2026-11-24',
-        action: 'taught',
-      });
+      await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        {
+          classCode: 'YCT2-04',
+          sessionNum: 19,
+          sessionDate: '2026-11-24',
+          action: 'taught',
+        },
+        { 'X-KTN-QA-Simulated-Now': simNowIso }
+      );
       const pendingAfter = await callWorker(
         harness,
         'GET',
@@ -706,12 +756,19 @@ describe('KTN Teacher Attendance, Pending Reminders & Monthly Payroll Engine (M1
       expect(pendingAfter.data.items[0].sessionDate).toBe('2026-11-27');
 
       // Direct exported cron call stops reminding once taught
-      await callWorker(harness, 'POST', '/api/ktn/teacher/session-action', linhToken, {
-        classCode: 'YCT2-04',
-        sessionNum: 20,
-        sessionDate: '2026-11-27',
-        action: 'taught',
-      });
+      await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        {
+          classCode: 'YCT2-04',
+          sessionNum: 20,
+          sessionDate: '2026-11-27',
+          action: 'taught',
+        },
+        { 'X-KTN-QA-Simulated-Now': simNowIso }
+      );
       const cleanDeps = {
         supabaseRequest: async (_env: any, p: string) => {
           if (p.startsWith('ktn_classes')) return { ok: true, data: harness.state.tables.ktn_classes };
@@ -838,12 +895,19 @@ describe('KTN Teacher Attendance, Pending Reminders & Monthly Payroll Engine (M1
         updated_at: '2026-11-03T12:30:00Z',
       });
 
-      const res = await callWorker(harness, 'POST', '/api/ktn/teacher/session-action', linhToken, {
-        classCode: 'YCT2-04',
-        sessionNum: 1,
-        sessionDate: '2026-11-10',
-        action: 'taught',
-      });
+      const res = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        {
+          classCode: 'YCT2-04',
+          sessionNum: 1,
+          sessionDate: '2026-11-10',
+          action: 'taught',
+        },
+        { 'X-KTN-QA-Simulated-Now': '2026-11-28T03:00:00Z' }
+      );
       expect(res.status).toBe(200);
       expect(res.data.sessionNum).toBe(2);
 

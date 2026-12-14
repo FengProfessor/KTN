@@ -73,12 +73,15 @@ const BLOG_TRACKING_QUERY_PARAMS = [
   'bai',
 ];
 
+const BLOG_EDGE_CACHE_VERSION = '2';
+
 function getNormalizedEdgeCacheKey(requestUrl) {
   try {
     const u = new URL(requestUrl);
     for (const p of BLOG_TRACKING_QUERY_PARAMS) {
       u.searchParams.delete(p);
     }
+    u.searchParams.set('_ktn_cv', BLOG_EDGE_CACHE_VERSION);
     return new Request(u.toString(), { method: 'GET' });
   } catch {
     return null;
@@ -99,7 +102,14 @@ async function purgeBlogEdgeCache(origin, slugs = []) {
         .map((s) => `${cleanOrigin}/blog/${encodeURIComponent(String(s))}`),
     ];
     await Promise.all(
-      urls.map((u) => caches.default.delete(new Request(u, { method: 'GET' })).catch(() => false))
+      urls.flatMap((u) => {
+        const versionedKey = getNormalizedEdgeCacheKey(u);
+        const tasks = [caches.default.delete(new Request(u, { method: 'GET' })).catch(() => false)];
+        if (versionedKey) {
+          tasks.push(caches.default.delete(versionedKey).catch(() => false));
+        }
+        return tasks;
+      })
     );
   } catch {
     // ignore cache purge errors
@@ -112,6 +122,20 @@ function createNonceToken() {
   } catch {
     return Math.random().toString(36).slice(2) + Date.now().toString(36);
   }
+}
+
+const VN_TZ_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+function toVnDateKey(input = Date.now()) {
+  const ms = typeof input === 'number' ? input : Date.parse(String(input || ''));
+  if (!Number.isFinite(ms)) return '';
+  return new Date(ms + VN_TZ_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+function getVnDayStartIso(daysAgo = 0) {
+  const vnDayStr = toVnDateKey(Date.now() - Math.max(0, daysAgo) * 86400000);
+  if (!vnDayStr) return new Date().toISOString();
+  return new Date(`${vnDayStr}T00:00:00+07:00`).toISOString();
 }
 
 function htmlResponse(html, status = 200, extraHeaders = {}) {
@@ -933,7 +957,7 @@ export async function handleBlogRequest(request, env, ctx, deps) {
           }).catch(() => null);
         }
         if (linkRow.post_id) {
-          const visitorFallback = await computeVisitorHashFallback(request, env, new Date().toISOString().slice(0, 10));
+          const visitorFallback = await computeVisitorHashFallback(request, env, toVnDateKey());
           const { channel, referrerHost } = classifyTrafficSource(
             request.headers.get('Referer') || '',
             linkRow.utm_source || '',
@@ -1388,10 +1412,10 @@ export async function handleBlogRequest(request, env, ctx, deps) {
 
     const nowMs = Date.now();
     const nowIso = new Date(nowMs).toISOString();
-    const todayUtc = nowIso.slice(0, 10);
+    const todayVn = toVnDateKey(nowMs);
     let visitorHash = String(body.visitorId || '').trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
     if (!visitorHash || visitorHash === 'anon') {
-      visitorHash = await computeVisitorHashFallback(request, env, todayUtc);
+      visitorHash = await computeVisitorHashFallback(request, env, todayVn);
     }
 
     const { channel, referrerHost } = classifyTrafficSource(
@@ -1431,13 +1455,13 @@ export async function handleBlogRequest(request, env, ctx, deps) {
         isDuplicate = true;
       } else {
         const seenToday = recentEvents.some(
-          (ev) => ev.event_type === 'view' && String(ev.created_at || '').slice(0, 10) === todayUtc
+          (ev) => ev.event_type === 'view' && toVnDateKey(ev.created_at) === todayVn
         );
         isNewDailyReader = !seenToday;
       }
     } else if (eventType === 'read_complete') {
       isDuplicate = recentEvents.some(
-        (ev) => ev.event_type === 'read_complete' && String(ev.created_at || '').slice(0, 10) === todayUtc
+        (ev) => ev.event_type === 'read_complete' && toVnDateKey(ev.created_at) === todayVn
       );
     } else {
       isDuplicate = recentEvents.some(
@@ -2207,7 +2231,7 @@ export async function handleBlogRequest(request, env, ctx, deps) {
       const posts = postsRes?.ok && Array.isArray(postsRes.data) ? postsRes.data : [];
       const postMap = new Map(posts.map((p) => [String(p.id), p]));
 
-      const sinceIso = days > 0 ? new Date(Date.now() - days * 86400000).toISOString() : '';
+      const sinceIso = days > 0 ? getVnDayStartIso(days - 1) : '';
       const sinceClause = sinceIso ? `created_at=gte.${encodeURIComponent(sinceIso)}&` : '';
       const [eventsRes, shortlinksRes] = await Promise.all([
         supabaseRequest(env, `ktn_blog_events?${sinceClause}order=created_at.desc&limit=5000`).catch(() => ({
@@ -2244,7 +2268,7 @@ export async function handleBlogRequest(request, env, ctx, deps) {
 
       const chartDays = days > 0 ? Math.min(days, 30) : 14;
       for (let d = chartDays - 1; d >= 0; d--) {
-        const key = new Date(Date.now() - d * 86400000).toISOString().slice(0, 10);
+        const key = toVnDateKey(Date.now() - d * 86400000);
         dailyBuckets.set(key, { date: key, views: 0, giftClicks: 0, consultClicks: 0 });
       }
 
@@ -2260,7 +2284,7 @@ export async function handleBlogRequest(request, env, ctx, deps) {
       for (const ev of scopedEvents) {
         const pid = String(ev.post_id);
         const evType = String(ev.event_type || '');
-        const dayKey = String(ev.created_at || '').slice(0, 10);
+        const dayKey = toVnDateKey(ev.created_at);
         const bucket = dailyBuckets.get(dayKey);
         const pStat = postWindowStats.get(pid) || {
           views: 0,
@@ -2274,9 +2298,9 @@ export async function handleBlogRequest(request, env, ctx, deps) {
 
         if (evType === 'view') {
           windowViews += 1;
-          uniqueVisitorSet.add(`${pid}:${ev.visitor_hash}`);
+          if (ev.visitor_hash) uniqueVisitorSet.add(String(ev.visitor_hash));
           pStat.views += 1;
-          pStat.uniqueSet.add(String(ev.visitor_hash || ''));
+          if (ev.visitor_hash) pStat.uniqueSet.add(String(ev.visitor_hash));
           if (bucket) bucket.views += 1;
 
           const ch = String(ev.source_channel || 'direct');
@@ -2346,9 +2370,12 @@ export async function handleBlogRequest(request, env, ctx, deps) {
 
       // Sửa chuẩn bộ lọc thời gian: chỉ dùng allTimeTotals khi chọn Toàn thời gian (days === 0)
       const useAllTimeTotals = days === 0;
+      const eventsCoverAllViews = rawEvents.length < 5000 && windowViews >= allTimeTotals.views;
       const totalViews = useAllTimeTotals ? Math.max(allTimeTotals.views, windowViews) : windowViews;
       const totalUniqueReaders = useAllTimeTotals
-        ? Math.max(allTimeTotals.uniqueReaders, uniqueVisitorSet.size)
+        ? eventsCoverAllViews
+          ? uniqueVisitorSet.size
+          : Math.max(allTimeTotals.uniqueReaders, uniqueVisitorSet.size)
         : uniqueVisitorSet.size;
       const totalGiftClicks = useAllTimeTotals ? Math.max(allTimeTotals.giftClicks, windowGiftClicks) : windowGiftClicks;
       const totalConsultClicks = useAllTimeTotals
@@ -2386,12 +2413,28 @@ export async function handleBlogRequest(request, env, ctx, deps) {
         .filter((p) => p.status === 'published' || Number(p.view_count || 0) > 0)
         .map((p) => {
           const wStat = postWindowStats.get(String(p.id));
-          const views = useAllTimeTotals ? Number(p.view_count || 0) : wStat?.views || 0;
-          const giftClicks = useAllTimeTotals ? Number(p.gift_click_count || 0) : wStat?.giftClicks || 0;
-          const consultClicks = useAllTimeTotals ? Number(p.consult_click_count || 0) : wStat?.consultClicks || 0;
-          const readCompletes = useAllTimeTotals ? Number(p.read_complete_count || 0) : wStat?.readCompletes || 0;
+          const views = useAllTimeTotals ? Math.max(Number(p.view_count || 0), wStat?.views || 0) : wStat?.views || 0;
+          const giftClicks = useAllTimeTotals
+            ? Math.max(Number(p.gift_click_count || 0), wStat?.giftClicks || 0)
+            : wStat?.giftClicks || 0;
+          const consultClicks = useAllTimeTotals
+            ? Math.max(Number(p.consult_click_count || 0), wStat?.consultClicks || 0)
+            : wStat?.consultClicks || 0;
+          const readCompletes = useAllTimeTotals
+            ? Math.max(Number(p.read_complete_count || 0), wStat?.readCompletes || 0)
+            : wStat?.readCompletes || 0;
           const pAvgSec =
             wStat && wStat.readSecSamples > 0 ? Math.round(wStat.readSecSum / wStat.readSecSamples) : 0;
+          const postEventsCoverAllViews = rawEvents.length < 5000 && (wStat?.views || 0) >= Number(p.view_count || 0);
+          const uniqueReaders = useAllTimeTotals
+            ? postEventsCoverAllViews
+              ? wStat
+                ? wStat.uniqueSet.size
+                : 0
+              : Math.max(Number(p.unique_reader_count || 0), wStat ? wStat.uniqueSet.size : 0)
+            : wStat
+            ? wStat.uniqueSet.size
+            : 0;
 
           return {
             id: p.id,
@@ -2401,11 +2444,7 @@ export async function handleBlogRequest(request, env, ctx, deps) {
             hasGift: Boolean(p.gift_file_json?.url || p.category === 'tai-lieu-mien-phi'),
             authorDisplayName: p.author_display_name || 'Ban biên tập KTN',
             views,
-            uniqueReaders: useAllTimeTotals
-              ? Number(p.unique_reader_count || 0) || (wStat ? wStat.uniqueSet.size : 0)
-              : wStat
-              ? wStat.uniqueSet.size
-              : 0,
+            uniqueReaders,
             giftClicks,
             consultClicks,
             readCompletes,

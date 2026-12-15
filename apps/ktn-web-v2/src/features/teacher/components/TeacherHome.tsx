@@ -1055,10 +1055,10 @@ export const TeacherHome: React.FC = () => {
                   }
                 }}
                 className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3 py-1 text-xs font-extrabold text-stone-700 hover:bg-stone-50"
-                title={tr('Đổi giờ, hoãn hoặc thêm buổi học lẻ (giữ nguyên lịch cố định)', 'Edit or add individual sessions')}
+                title={tr('Sửa lịch học cố định của lớp hoặc đổi/thêm buổi lẻ', 'Edit weekly schedule or adjust single sessions')}
               >
                 <CalendarDays className="h-3.5 w-3.5 text-red-800" />
-                <span>{tr('Đổi / Thêm buổi', 'Edit / Add sessions')}</span>
+                <span>{tr('Sửa lịch lớp', 'Edit schedule')}</span>
               </button>
               {scheduleClassPickerOpen && classesList.length > 1 && (
                 <div
@@ -2809,6 +2809,7 @@ export const TeacherHome: React.FC = () => {
         mode="edit_schedule"
         role="teacher"
         classItem={scheduleModalClassItem}
+        allClasses={classesList}
         isSubmitting={scheduleSaving}
         onClose={() => setScheduleModalClassItem(null)}
         onSaveClassAndSchedule={async ({ schedulePayload }) => {
@@ -2820,6 +2821,7 @@ export const TeacherHome: React.FC = () => {
                 queryClient.invalidateQueries({ queryKey: ['ktn-classes'] }),
                 queryClient.invalidateQueries({ queryKey: ['ktn-teacher-calendar-sessions'] }),
                 queryClient.invalidateQueries({ queryKey: ['ktn-teacher-pending-completions'] }),
+                queryClient.invalidateQueries({ queryKey: ['ktn-teacher-class-sheet'] }),
                 queryClient.invalidateQueries({ queryKey: ['ktn-teacher-monthly-attendance-summary'] }),
                 queryClient.invalidateQueries({ queryKey: ['ktn-admin-teacher-attendance-summary'] }),
               ]);
@@ -2827,7 +2829,7 @@ export const TeacherHome: React.FC = () => {
             const editedCode = scheduleModalClassItem?.id || schedulePayload.classCode;
             setScheduleModalClassItem(null);
             addToast({
-              title: tr(`Đã cập nhật buổi học lớp ${editedCode}`, `Updated sessions for ${editedCode}`),
+              title: tr(`Đã cập nhật lịch học lớp ${editedCode}`, `Updated schedule for ${editedCode}`),
               variant: 'success',
             });
           } catch (err) {

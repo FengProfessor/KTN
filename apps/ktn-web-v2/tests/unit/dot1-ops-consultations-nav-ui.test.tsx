@@ -5,6 +5,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { getRoleNavigation } from '@/app/navigation/navigationConfig';
 import { AppRouter } from '@/app/router/AppRouter';
 import { AdminHome } from '@/features/admin/components/AdminHome';
+import { ConsultationAnalyticsPanel } from '@/features/consultations/components/ConsultationAnalyticsPanel';
+import { ConsultationSettingsPanel } from '@/features/consultations/components/ConsultationSettingsPanel';
+import { ConsultationThreadPane } from '@/features/consultations/components/ConsultationThreadPane';
+import { sanitizePostLoginRedirect } from '@/lib/utils';
 import { DEMO_USERS, useAuthStore } from '@/stores/useAuthStore';
 import { useUiStore } from '@/stores/useUiStore';
 import { ktnApi, saveStoredSession } from '@/services/api/ktnApiClient';
@@ -94,5 +98,182 @@ describe('Dot 1: Consultations #1 priority for both Senior Admin and Ops Manager
     const crmHeading = await screen.findByTestId('consultation-crm-workspace', {}, { timeout: 5000 });
     expect(crmHeading).toBeInTheDocument();
     expect(screen.queryByTestId('role-forbidden-guard')).toBeNull();
+  });
+
+  it('preserves consultation deep-links in sanitizePostLoginRedirect for ops_manager while still blocking /admin/orders and /admin/more', () => {
+    expect(
+      sanitizePostLoginRedirect('/admin/consultations?thread=con-1', {
+        role: 'admin',
+        adminTier: 'ops',
+      })
+    ).toBe('/admin/consultations?thread=con-1');
+    expect(
+      sanitizePostLoginRedirect('/consultations?thread=con-2', {
+        role: 'admin',
+        adminTier: 'ops',
+      })
+    ).toBe('/consultations?thread=con-2');
+    expect(
+      sanitizePostLoginRedirect('/admin/orders', {
+        role: 'admin',
+        adminTier: 'ops',
+      })
+    ).toBe('/admin/students');
+    expect(
+      sanitizePostLoginRedirect('/admin/more', {
+        role: 'admin',
+        adminTier: 'ops',
+      })
+    ).toBe('/admin/students');
+  });
+
+  it('hides crm-open-order-btn and shows senior approval hint in ConsultationThreadPane when isOpsManager is true', () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <ConsultationThreadPane
+            thread={{
+              id: 'con-ops-1',
+              channel: 'web',
+              status: 'open',
+              reply_pending: false,
+              customer_name: 'Phụ huynh Minh',
+              created_at: '2026-12-14T01:00:00Z',
+              updated_at: '2026-12-14T01:05:00Z',
+              has_paid_pending: false,
+            }}
+            messages={[]}
+            events={[]}
+            flags={[]}
+            orders={[
+              {
+                order_id: 'ORD-123456',
+                ktn_orders: {
+                  course_name: 'Khóa học Tiêu Chuẩn New HSK 1 (3.0)',
+                  amount: 360000,
+                  payment_status: 'pending_verification',
+                  approval_status: 'pending',
+                },
+              },
+            ]}
+            hasEarlier={false}
+            isLoading={false}
+            isManager={true}
+            isOpsManager={true}
+            advisors={[]}
+            draftText=""
+            composerMode="reply"
+            onDraftChange={() => {}}
+            onComposerModeChange={() => {}}
+            onComposerFocusChange={() => {}}
+            onLoadEarlier={() => {}}
+            onSendMessage={async () => {}}
+            onAssign={async () => {}}
+            onFollowUp={async () => {}}
+            onCloseThread={async () => {}}
+            onReopenThread={async () => {}}
+            onCreateCheckoutLink={async () => {}}
+            onOpenCreateOrder={() => {}}
+            onOpenLinkStudent={() => {}}
+            onRetryPayment={async () => {}}
+            onSaveTimeslotNote={async () => {}}
+          />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    expect(screen.queryByTestId('crm-open-order-btn-ORD-123456')).toBeNull();
+    expect(screen.getByTestId('crm-order-senior-hint-ORD-123456')).toHaveTextContent(
+      'Chờ Quản lý cấp cao duyệt đơn'
+    );
+  });
+
+  it('hides total revenue in ConsultationAnalyticsPanel for ops_manager and renders paid order count', async () => {
+    useUiStore.getState().setDemoMode(false);
+    vi.spyOn(ktnApi, 'getConsultationReport').mockResolvedValue({
+      start: '2026-12-08',
+      end: '2026-12-14',
+      responseMinutes: 3.2,
+      conversations: [],
+      assigned: [],
+      overdue: [],
+      flags: [],
+      paid: [
+        {
+          order_id: 'ORD-888001',
+          consultation_id: 'con-1',
+          owner_email: 'advisor1@khongtunhi.com',
+          channel: 'web',
+          course_name: 'HSK 1',
+          amount: 360000,
+          approval_status: 'approved',
+          paid_at: '2026-12-14T02:00:00Z',
+        },
+      ],
+      revenue: null,
+    });
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <ConsultationAnalyticsPanel
+            isDemoMode={false}
+            isOpsManager={true}
+            advisors={[]}
+            onOpenThread={() => {}}
+          />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    const paidCount = await screen.findByTestId('crm-analytics-paid-count');
+    expect(paidCount).toHaveTextContent('1 đơn');
+    expect(screen.queryByText('Doanh thu chốt')).toBeNull();
+    expect(screen.queryByTestId('crm-analytics-revenue-value')).toBeNull();
+  });
+
+  it('restricts ConsultationSettingsPanel staff role controls to advisor-only for ops_manager and locks manager rows', () => {
+    render(
+      <MemoryRouter>
+        <ConsultationSettingsPanel
+          isDemoMode={true}
+          isOpsManager={true}
+          advisors={[
+            {
+              email: 'quanly@khongtunhi.com',
+              name: 'Chủ Học Viện',
+              active: true,
+              role: 'manager',
+            },
+            {
+              email: 'advisor1@khongtunhi.com',
+              name: 'Tư vấn viên 1',
+              active: true,
+              role: 'advisor',
+            },
+          ]}
+          courses={[]}
+          onAdvisorsChanged={() => {}}
+        />
+      </MemoryRouter>
+    );
+
+    const newRoleSelect = screen.getByTestId('crm-new-advisor-role') as HTMLSelectElement;
+    const newRoleOptions = Array.from(newRoleSelect.options).map((o) => o.value);
+    expect(newRoleOptions).toEqual(['advisor']);
+
+    expect(screen.getByTestId('crm-advisor-senior-locked-quanly@khongtunhi.com')).toHaveTextContent(
+      'Chỉ Quản lý cấp cao chỉnh sửa'
+    );
+    expect(screen.queryByTestId('crm-advisor-role-select-quanly@khongtunhi.com')).toBeNull();
+
+    const advisorRoleSelect = screen.getByTestId(
+      'crm-advisor-role-select-advisor1@khongtunhi.com'
+    ) as HTMLSelectElement;
+    const advisorRowOptions = Array.from(advisorRoleSelect.options).map((o) => o.value);
+    expect(advisorRowOptions).toEqual(['advisor']);
+    expect(screen.getByTestId('crm-change-pwd-btn-advisor1@khongtunhi.com')).toBeInTheDocument();
   });
 });

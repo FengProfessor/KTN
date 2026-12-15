@@ -2166,7 +2166,7 @@ describe('KTN Teacher LMS V3 & 4 Production Bugfixes Suite', () => {
     });
   });
 
-  it('Worker RBAC: teacher POST /api/ktn/classes/schedule cannot alter official class schedule, only exceptions & customSessions', async () => {
+  it('Worker RBAC: teacher POST /api/ktn/classes/schedule allows 1-time weekly update, locks afterwards (allowing Tab 2), and supports Admin unlock', async () => {
     const adminInit = await harness.workerModule.fetch(
       new Request('http://localhost/api/ktn/classes/schedule', {
         method: 'POST',
@@ -2195,7 +2195,28 @@ describe('KTN Teacher LMS V3 & 4 Production Bugfixes Suite', () => {
       .toISOString()
       .slice(0, 10);
 
-    // Teacher tries to overwrite official daysOfWeek/startTime/mode/meetingUrl alongside adding per-session edits
+    // Invalid slot time before lock returns 400 INVALID_SCHEDULE_SLOT_TIME
+    const invalidTimeRes = await harness.workerModule.fetch(
+      new Request('http://localhost/api/ktn/classes/schedule', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${linhTeacherToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          classCode: 'YCT2-04',
+          daysOfWeek: [1],
+          scheduleSlots: [{ dayOfWeek: 1, startTime: '20:00', endTime: '19:00' }],
+          teacherWeeklyUpdate: true,
+        }),
+      }),
+      harness.env
+    );
+    expect(invalidTimeRes.status).toBe(400);
+    const invalidTimeData = await invalidTimeRes.json();
+    expect(invalidTimeData.error).toBe('INVALID_SCHEDULE_SLOT_TIME');
+
+    // 1st valid Teacher weekly update succeeds & locks weekly schedule for future teacher edits
     const teacherRes = await harness.workerModule.fetch(
       new Request('http://localhost/api/ktn/classes/schedule', {
         method: 'POST',
@@ -2207,12 +2228,18 @@ describe('KTN Teacher LMS V3 & 4 Production Bugfixes Suite', () => {
         body: JSON.stringify({
           classCode: 'YCT2-04',
           status: 'paused',
-          daysOfWeek: [1, 3, 5],
-          startTime: '08:00',
-          endTime: '09:00',
+          effectiveFrom: '2026-12-01',
+          daysOfWeek: [1, 4],
+          scheduleSlots: [
+            { dayOfWeek: 1, startTime: '18:00', endTime: '19:30' },
+            { dayOfWeek: 4, startTime: '20:00', endTime: '21:30' },
+          ],
+          startTime: '18:00',
+          endTime: '19:30',
           mode: 'custom_sessions',
           scheduleMode: 'custom_sessions',
           meetingUrl: 'https://zoom.us/j/999888777',
+          teacherWeeklyUpdate: true,
           exceptions: [
             {
               date: excDate,
@@ -2239,13 +2266,34 @@ describe('KTN Teacher LMS V3 & 4 Production Bugfixes Suite', () => {
     expect(teacherRes.status).toBe(200);
     const teacherData = await teacherRes.json();
 
-    // Official class-wide schedule stays 100% intact
+    // Weekly days + independent per-day times are updated & locked
+    expect(teacherData.scheduleConfig.teacherWeeklyLocked).toBe(true);
+    expect(teacherData.officialScheduleText).toBe('T2 (18:00–19:30) · T5 (20:00–21:30)');
+    expect(teacherData.scheduleConfig.daysOfWeek).toEqual([1, 4]);
+    expect(teacherData.scheduleConfig.scheduleSlots).toEqual([
+      { dayOfWeek: 1, startTime: '18:00', endTime: '19:30' },
+      { dayOfWeek: 4, startTime: '20:00', endTime: '21:30' },
+    ]);
+
+    // Admin-only fields stay 100% locked
     expect(teacherData.scheduleConfig.status).toBe('confirmed');
-    expect(teacherData.scheduleConfig.daysOfWeek).toEqual([2, 4]);
-    expect(teacherData.scheduleConfig.startTime).toBe('20:00');
-    expect(teacherData.scheduleConfig.endTime).toBe('21:00');
     expect(teacherData.scheduleConfig.mode).toBe('weekly');
     expect(teacherData.scheduleConfig.meetingUrl).toBe('https://meet.google.com/official-room');
+    expect(teacherData.scheduleConfig.effectiveFrom).toBe('2026-11-01');
+
+    // Upcoming sessions reflect distinct times for Mon (18:00) & Thu (20:00)
+    const monSession = (teacherData.upcomingSessions || []).find(
+      (s: any) => s.dayOfWeek === 1 && !s.isExtraSession
+    );
+    const thuSession = (teacherData.upcomingSessions || []).find(
+      (s: any) => s.dayOfWeek === 4 && !s.isExtraSession && s.date !== excDate
+    );
+    expect(monSession?.startTime).toBe('18:00');
+    expect(monSession?.endTime).toBe('19:30');
+    if (thuSession) {
+      expect(thuSession.startTime).toBe('20:00');
+      expect(thuSession.endTime).toBe('21:30');
+    }
 
     // Per-session exceptions & extra customSessions ARE saved and emitted in upcomingSessions
     expect(teacherData.scheduleConfig.exceptions).toHaveLength(1);
@@ -2257,5 +2305,95 @@ describe('KTN Teacher LMS V3 & 4 Production Bugfixes Suite', () => {
     );
     expect(extraUpcoming).toBeTruthy();
     expect(extraUpcoming.isExtraSession).toBe(true);
+
+    // 2nd Teacher attempt to modify weekly schedule (even with resetTeacherWeeklyLock tamper) -> 403 LOCKED
+    const lockedRes = await harness.workerModule.fetch(
+      new Request('http://localhost/api/ktn/classes/schedule', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${linhTeacherToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          classCode: 'YCT2-04',
+          daysOfWeek: [2, 5],
+          scheduleSlots: [{ dayOfWeek: 2, startTime: '19:00', endTime: '20:30' }],
+          resetTeacherWeeklyLock: true,
+        }),
+      }),
+      harness.env
+    );
+    expect(lockedRes.status).toBe(403);
+    const lockedData = await lockedRes.json();
+    expect(lockedData.error).toBe('TEACHER_WEEKLY_SCHEDULE_LOCKED');
+
+    // Teacher CAN still save Tab-2-only exception/customSession changes while locked
+    const secondExtraDate = new Date(Date.now() + 4 * 86400 * 1000 + 7 * 3600 * 1000)
+      .toISOString()
+      .slice(0, 10);
+    const tab2Res = await harness.workerModule.fetch(
+      new Request('http://localhost/api/ktn/classes/schedule', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${linhTeacherToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          classCode: 'YCT2-04',
+          daysOfWeek: [1, 4],
+          scheduleSlots: {
+            '1': { startTime: '18:00', endTime: '19:30' },
+            '4': { startTime: '20:00', endTime: '21:30' },
+          },
+          teacherWeeklyUpdate: false,
+          exceptions: teacherData.scheduleConfig.exceptions,
+          customSessions: [
+            ...teacherData.scheduleConfig.customSessions,
+            { date: secondExtraDate, startTime: '10:00', endTime: '11:30', title: 'Buổi bổ sung 2' },
+          ],
+        }),
+      }),
+      harness.env
+    );
+    expect(tab2Res.status).toBe(200);
+    const tab2Data = await tab2Res.json();
+    expect(tab2Data.scheduleConfig.teacherWeeklyLocked).toBe(true);
+    expect(tab2Data.scheduleConfig.customSessions).toHaveLength(2);
+
+    // Admin unlocks teacher weekly edit -> Teacher can edit 1 more time -> re-locks
+    const adminUnlockRes = await harness.workerModule.fetch(
+      new Request('http://localhost/api/ktn/classes/schedule', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          classCode: 'YCT2-04',
+          daysOfWeek: [1, 4],
+          scheduleSlots: [
+            { dayOfWeek: 1, startTime: '18:00', endTime: '19:30' },
+            { dayOfWeek: 4, startTime: '20:00', endTime: '21:30' },
+          ],
+          resetTeacherWeeklyLock: true,
+        }),
+      }),
+      harness.env
+    );
+    expect(adminUnlockRes.status).toBe(200);
+    const adminUnlockData = await adminUnlockRes.json();
+    expect(adminUnlockData.scheduleConfig.teacherWeeklyLocked).toBe(false);
+
+    const relockRes = await harness.workerModule.fetch(
+      new Request('http://localhost/api/ktn/classes/schedule', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${linhTeacherToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          classCode: 'YCT2-04',
+          daysOfWeek: [2, 5],
+          scheduleSlots: [
+            { dayOfWeek: 2, startTime: '18:30', endTime: '20:00' },
+            { dayOfWeek: 5, startTime: '19:30', endTime: '21:00' },
+          ],
+          teacherWeeklyUpdate: true,
+        }),
+      }),
+      harness.env
+    );
+    expect(relockRes.status).toBe(200);
+    const relockData = await relockRes.json();
+    expect(relockData.scheduleConfig.teacherWeeklyLocked).toBe(true);
+    expect(relockData.officialScheduleText).toBe('T3 (18:30–20:00) · T6 (19:30–21:00)');
   });
 });

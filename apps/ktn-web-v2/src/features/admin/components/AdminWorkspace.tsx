@@ -33,6 +33,9 @@ import {
   UserCheck,
   UserCircle,
   HelpCircle,
+  Archive,
+  Download,
+  XCircle,
 } from 'lucide-react';
 import {
   parseKtnCenterBulkCsv,
@@ -91,10 +94,15 @@ import {
   classifyAdminClassTrack,
   countClassesByTrack,
   filterAdminClasses,
+  getClassLessonProgress,
   getClassTrackLabel,
   type AdminClassStatusFilter,
   type AdminClassTrackId,
 } from '@/features/admin/components/classTrackFilter';
+import {
+  buildWeeklyClassesReportText,
+  downloadClassesProgressXlsx,
+} from '@/features/admin/utils/classProgressExport';
 import {
   detectEmailTypoWarning,
   findSameClassDuplicateStudents,
@@ -161,6 +169,7 @@ const TeacherForumCompetitionPanel = lazyWithRetry(() =>
 import {
   CourseDurationMode,
   CourseDurationPreset,
+  KtnClassCloseRequest,
   KtnClassItem,
   KtnCourse,
   KtnCourseGrantRequest,
@@ -267,6 +276,12 @@ export const AdminWorkspace: React.FC = () => {
   const teacherPageLimit = 20;
 
   // Classes tab search, track pills, tuition prioritization & status filter state
+  const [classViewMode, setClassViewMode] = useState<'active' | 'closed'>('active');
+  const [showClassesGuideModal, setShowClassesGuideModal] = useState(false);
+  const [highlightedCloseRequestClass, setHighlightedCloseRequestClass] = useState<string | null>(() => {
+    const raw = (searchParams.get('closeRequest') || '').trim().toUpperCase();
+    return raw || null;
+  });
   const [classSearchInput, setClassSearchInput] = useState<string>('');
   const [classTrackFilter, setClassTrackFilter] = useState<AdminClassTrackId>('ALL');
   const [classStatusFilter, setClassStatusFilter] = useState<AdminClassStatusFilter>(() =>
@@ -284,7 +299,13 @@ export const AdminWorkspace: React.FC = () => {
       setTuitionDrawerClassCode(tc);
     }
     if (searchParams.get('tuition') === 'attention') {
+      setClassViewMode('active');
       setClassStatusFilter('TUITION_ATTENTION');
+    }
+    const cr = (searchParams.get('closeRequest') || '').trim().toUpperCase();
+    if (cr) {
+      setClassViewMode('active');
+      setHighlightedCloseRequestClass(cr);
     }
   }, [searchParams]);
 
@@ -604,6 +625,15 @@ export const AdminWorkspace: React.FC = () => {
     number | null
   >(null);
 
+  // Close / Reopen Class & Teacher Close Request modal state
+  const [classToClose, setClassToClose] = useState<KtnClassWithCounts | null>(null);
+  const [closeClassReason, setCloseClassReason] = useState('Đã hoàn thành khóa học');
+  const [closeClassNotifyTeacher, setCloseClassNotifyTeacher] = useState(true);
+  const [closeClassError, setCloseClassError] = useState<string | null>(null);
+  const [closeRequestToReject, setCloseRequestToReject] = useState<KtnClassCloseRequest | null>(null);
+  const [rejectCloseReason, setRejectCloseReason] = useState('');
+  const [demoCloseRequests, setDemoCloseRequests] = useState<KtnClassCloseRequest[]>([]);
+
   // Safe Soft-Delete Teacher confirmation modal state (Milestone M3)
   const [teacherToDelete, setTeacherToDelete] = useState<KtnTeacherRecord | null>(null);
 
@@ -896,6 +926,48 @@ export const AdminWorkspace: React.FC = () => {
       return (list || []).filter((c) => c.active !== false);
     },
     enabled: Boolean(user) || isDemoMode,
+  });
+
+  const closedClassesQuery = useQuery<KtnClassWithCounts[]>({
+    queryKey: ['ktn-classes-closed', user?.email, isDemoMode],
+    queryFn: async () => {
+      if (isDemoMode) {
+        if (!demoClassesRef.current) {
+          demoClassesRef.current = DEMO_CLASSES.map((c) => ({ ...c }));
+        }
+        return demoClassesRef.current.filter(
+          (c) => c.active === false && c.lifecycleStatus === 'closed'
+        );
+      }
+      if (typeof ktnApi?.getClasses !== 'function') return [];
+      try {
+        return await ktnApi.getClasses({ scope: 'closed' });
+      } catch {
+        return [];
+      }
+    },
+    enabled: (Boolean(user) || isDemoMode) && (activeTab === 'all' || activeTab === 'classes'),
+    staleTime: 30_000,
+    retry: false,
+  });
+
+  const classCloseRequestsQuery = useQuery<KtnClassCloseRequest[]>({
+    queryKey: ['ktn-class-close-requests', user?.email, isDemoMode],
+    queryFn: async () => {
+      if (isDemoMode) {
+        return demoCloseRequests.filter((r) => r.status === 'pending');
+      }
+      if (typeof ktnApi?.getClassCloseRequests !== 'function') return [];
+      try {
+        const res = await ktnApi.getClassCloseRequests({ status: 'pending' });
+        return Array.isArray(res?.requests) ? res.requests : [];
+      } catch {
+        return [];
+      }
+    },
+    enabled: (Boolean(user) || isDemoMode) && (activeTab === 'all' || activeTab === 'classes'),
+    staleTime: 30_000,
+    retry: false,
   });
 
   const getDemoTeachersList = (): KtnTeacherRecord[] => {
@@ -1644,9 +1716,25 @@ export const AdminWorkspace: React.FC = () => {
         classCode: params.classCode,
         enrolledClasses: params.enrolledClasses,
       });
-      return { ...res, prevClasses };
+      return { ...res, prevClasses, baseStudent };
     },
     onSuccess: (res, vars) => {
+      const effectiveStudent =
+        res.student ||
+        ('baseStudent' in res ? (res as { baseStudent?: KtnStudentRecord }).baseStudent : undefined);
+      const effStatus = String(
+        effectiveStudent?.lifecycleStatus ||
+          effectiveStudent?.accountStatus ||
+          effectiveStudent?.account_status ||
+          ''
+      ).toLowerCase();
+      const isNonCountedStudent = [
+        'suspended',
+        'locked',
+        'archived',
+        'deleted',
+        'dropped',
+      ].includes(effStatus);
       const prevSet = new Set(
         (res.prevClasses || [])
           .map((c) => String(c || '').trim().toUpperCase())
@@ -1660,9 +1748,11 @@ export const AdminWorkspace: React.FC = () => {
           .map((c) => String(c || '').trim().toUpperCase())
           .filter(Boolean)
       );
-      const removedClasses = Array.from(prevSet).filter((c) => !nextSet.has(c));
-      const addedClasses = Array.from(nextSet).filter((c) => !prevSet.has(c));
-      applyClassStudentCountDeltas(removedClasses, addedClasses);
+      if (!isNonCountedStudent) {
+        const removedClasses = Array.from(prevSet).filter((c) => !nextSet.has(c));
+        const addedClasses = Array.from(nextSet).filter((c) => !prevSet.has(c));
+        applyClassStudentCountDeltas(removedClasses, addedClasses);
+      }
 
       handleStudentMutationSuccess(
         res,
@@ -1757,6 +1847,7 @@ export const AdminWorkspace: React.FC = () => {
         phone: params.phone?.trim() || undefined,
         parentName: params.parentName?.trim() || undefined,
         classCode: cleanClass,
+        preserveExistingClasses: true,
         courseIds: [],
         idempotencyKey: `PROV-CLS-${Date.now()}:${cleanEmail}`,
       });
@@ -1769,7 +1860,12 @@ export const AdminWorkspace: React.FC = () => {
       handleStudentMutationSuccess(
         res,
         vars.email,
-        tr(`Đã thêm học viên vào lớp ${vars.classCode}!`, `Added student to ${vars.classCode}!`)
+        res.existingAccount
+          ? tr(
+              `Đã giữ nguyên mật khẩu & lớp cũ của ${vars.name.trim()}, đồng thời thêm vào lớp ${vars.classCode}!`,
+              `Preserved existing password & classes for ${vars.name.trim()} and added to ${vars.classCode}!`
+            )
+          : tr(`Đã thêm học viên vào lớp ${vars.classCode}!`, `Added student to ${vars.classCode}!`)
       );
     },
     onError: (err: Error) => {
@@ -2759,6 +2855,298 @@ export const AdminWorkspace: React.FC = () => {
     },
   });
 
+  const applyClassRemovedFromActiveCaches = (cleanCode: string) => {
+    delete lastKnownClassStudentCountsRef.current[cleanCode];
+    setExpandedClassRosterIds((prev) => {
+      if (!prev[cleanCode]) return prev;
+      const next = { ...prev };
+      delete next[cleanCode];
+      return next;
+    });
+    if (recentlyCreatedClass?.id.toUpperCase() === cleanCode) {
+      setRecentlyCreatedClass(null);
+    }
+    if (selectedClassForSchedule?.id.toUpperCase() === cleanCode) {
+      setSelectedClassForSchedule(null);
+      setScheduleModalOpen(false);
+    }
+    if (tuitionDrawerClassCode?.trim().toUpperCase() === cleanCode) {
+      setTuitionDrawerClassCode(null);
+    }
+    const uiStore = useUiStore.getState();
+    if (String(uiStore.selectedClassCode || '').trim().toUpperCase() === cleanCode) {
+      uiStore.setSelectedClassCode('');
+    }
+    const activeRid = String(uiStore.activeRoomId || '').trim().toUpperCase();
+    if (activeRid === `CLASS:${cleanCode}` || activeRid === cleanCode) {
+      uiStore.setActiveRoomId('general');
+    }
+    if (classFilter.toUpperCase() === cleanCode) {
+      setClassFilter('ALL');
+    }
+    if (newStuClassCode.toUpperCase() === cleanCode) {
+      setNewStuClassCode('');
+    }
+    setNewTeacherClasses((prev) => prev.filter((c) => c.toUpperCase() !== cleanCode));
+
+    queryClient.setQueriesData<KtnClassWithCounts[]>(
+      {
+        queryKey: ['ktn-classes'],
+        predicate: (q) =>
+          q.queryKey.length < 3 || q.queryKey[2] === isDemoMode || q.queryKey[3] === isDemoMode,
+      },
+      (prev) => {
+        if (!Array.isArray(prev)) return prev;
+        return prev.filter(
+          (c) => String(c.id || '').trim().toUpperCase() !== cleanCode && c.active !== false
+        );
+      }
+    );
+    queryClient.setQueriesData<ChatRoom[]>(
+      {
+        queryKey: ['chat-rooms'],
+        predicate: (q) => q.queryKey.length < 3 || q.queryKey[2] === isDemoMode,
+      },
+      (prev) => {
+        if (!Array.isArray(prev)) return prev;
+        return prev.filter(
+          (r) =>
+            String(r.classCode || '').trim().toUpperCase() !== cleanCode &&
+            String(r.roomId || '').trim().toUpperCase() !== `CLASS:${cleanCode}`
+        );
+      }
+    );
+  };
+
+  const invalidateAfterClassLifecycleChange = () => {
+    queryClient.invalidateQueries({ queryKey: ['ktn-classes'] });
+    queryClient.invalidateQueries({ queryKey: ['ktn-classes-closed'] });
+    queryClient.invalidateQueries({ queryKey: ['ktn-class-close-requests'] });
+    queryClient.invalidateQueries({ queryKey: ['ktn-executive-overview'] });
+    queryClient.invalidateQueries({ queryKey: ['chat-rooms'] });
+    queryClient.invalidateQueries({ queryKey: ['ktn-admin-teachers'] });
+    queryClient.invalidateQueries({ queryKey: ['ktn-admin-teachers-search'] });
+    queryClient.invalidateQueries({ queryKey: ['ktn-admin-teacher-attendance-summary'] });
+    queryClient.invalidateQueries({ queryKey: ['ktn-admin-students'] });
+    queryClient.invalidateQueries({ queryKey: ['ktn-admin-class-students'] });
+    queryClient.invalidateQueries({ queryKey: ['ktn-tuition-overview'] });
+    queryClient.invalidateQueries({ queryKey: ['ktn-tuition-class'] });
+    queryClient.invalidateQueries({ queryKey: ['ktn-admin-student-detail-lookup'] });
+    queryClient.invalidateQueries({ queryKey: ['ktn-admin-sync-status'] });
+    queryClient.invalidateQueries({ queryKey: ['ktn-admin-audit-logs'] });
+  };
+
+  const closeClassMutation = useMutation({
+    mutationFn: async (params: {
+      classCode: string;
+      reason?: string;
+      notifyTeacher?: boolean;
+    }) => {
+      setCloseClassError(null);
+      const cleanCode = params.classCode.trim().toUpperCase();
+      if (isDemoMode) {
+        await new Promise((r) => setTimeout(r, 200));
+        if (!demoClassesRef.current) {
+          demoClassesRef.current = DEMO_CLASSES.map((c) => ({ ...c }));
+        }
+        const nowIso = new Date().toISOString();
+        const vnDate = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+        demoClassesRef.current = demoClassesRef.current.map((c) =>
+          c.id.toUpperCase() === cleanCode
+            ? {
+                ...c,
+                active: false,
+                lifecycleStatus: 'closed',
+                closedAt: nowIso,
+                closedDate: vnDate,
+                closedByEmail: user?.email || 'quanly@khongtunhi.com',
+                closedByName: user?.name || 'Quản lý',
+                closeReason: params.reason || 'Đã hoàn thành khóa học',
+                previousTeacherName: c.teacher_name,
+                previousTeacherEmail: c.teacher_email,
+                previousTeacherCode: c.teacher_code,
+                closedStudentCount: classStudentCountLookup[c.id] ?? c.studentCount ?? 0,
+              }
+            : c
+        );
+        setDemoCloseRequests((prev) =>
+          prev.map((r) =>
+            r.classCode === cleanCode && r.status === 'pending'
+              ? { ...r, status: 'approved' as const }
+              : r
+          )
+        );
+        return {
+          ok: true,
+          closed: true,
+          classCode: cleanCode,
+          payrollPreserved: true,
+          historyPreserved: true,
+          message: tr(
+            `Đã đóng lớp ${cleanCode}. Dữ liệu chấm công vẫn được giữ nguyên 100%.`,
+            `Closed class ${cleanCode}. Payroll data preserved.`
+          ),
+        };
+      }
+      return ktnApi.closeClass({
+        classCode: cleanCode,
+        reason: params.reason,
+        notifyTeacher: params.notifyTeacher !== false,
+      });
+    },
+    onSuccess: (res, vars) => {
+      const cleanCode = vars.classCode.trim().toUpperCase();
+      setClassToClose(null);
+      setCloseClassReason('Đã hoàn thành khóa học');
+      setCloseClassError(null);
+      applyClassRemovedFromActiveCaches(cleanCode);
+      invalidateAfterClassLifecycleChange();
+      addToast({
+        title: tr(`Đã đóng lớp ${cleanCode}`, `Closed class ${cleanCode}`),
+        description:
+          res.message ||
+          tr(
+            'Giữ nguyên 100% chấm công GV, điểm danh, học phí và tin nhắn cũ.',
+            'Teacher payroll, attendance, tuition, and chat history stay 100% intact.'
+          ),
+        variant: 'success',
+      });
+    },
+    onError: (err: Error) => {
+      const msg = err.message || tr('Không thể đóng lớp học.', 'Could not close class.');
+      setCloseClassError(msg);
+      addToast({
+        title: tr('Chưa thể đóng lớp', 'Unable to close class'),
+        description: msg,
+        variant: 'error',
+      });
+    },
+  });
+
+  const reopenClassMutation = useMutation({
+    mutationFn: async (classCode: string) => {
+      const cleanCode = classCode.trim().toUpperCase();
+      if (isDemoMode) {
+        await new Promise((r) => setTimeout(r, 200));
+        if (!demoClassesRef.current) {
+          demoClassesRef.current = DEMO_CLASSES.map((c) => ({ ...c }));
+        }
+        demoClassesRef.current = demoClassesRef.current.map((c) =>
+          c.id.toUpperCase() === cleanCode
+            ? {
+                ...c,
+                active: true,
+                lifecycleStatus: 'active',
+              }
+            : c
+        );
+        return {
+          ok: true,
+          reopened: true,
+          classCode: cleanCode,
+          teacherRestored: true,
+          message: tr(`Đã mở lại lớp ${cleanCode}.`, `Reopened class ${cleanCode}.`),
+        };
+      }
+      return ktnApi.reopenClass({ classCode: cleanCode });
+    },
+    onSuccess: (res, classCode) => {
+      const cleanCode = classCode.trim().toUpperCase();
+      invalidateAfterClassLifecycleChange();
+      setClassViewMode('active');
+      addToast({
+        title: tr(`Đã mở lại lớp ${cleanCode}`, `Reopened class ${cleanCode}`),
+        description: tr('Lớp đã quay lại danh sách đang hoạt động.', 'Class is active again.'),
+        variant: 'success',
+      });
+    },
+    onError: (err: Error) => {
+      addToast({
+        title: tr('Chưa mở lại được lớp', 'Could not reopen class'),
+        description: err.message,
+        variant: 'error',
+      });
+    },
+  });
+
+  const reviewCloseRequestMutation = useMutation({
+    mutationFn: async (params: {
+      request: KtnClassCloseRequest;
+      decision: 'approve' | 'reject';
+      reviewNote?: string;
+    }) => {
+      const { request, decision, reviewNote } = params;
+      const cleanCode = request.classCode.trim().toUpperCase();
+      if (isDemoMode) {
+        await new Promise((r) => setTimeout(r, 200));
+        setDemoCloseRequests((prev) =>
+          prev.map((r) =>
+            r.id === request.id
+              ? { ...r, status: decision === 'approve' ? 'approved' : 'rejected', reviewNote }
+              : r
+          )
+        );
+        if (decision === 'approve' && demoClassesRef.current) {
+          const nowIso = new Date().toISOString();
+          demoClassesRef.current = demoClassesRef.current.map((c) =>
+            c.id.toUpperCase() === cleanCode
+              ? {
+                  ...c,
+                  active: false,
+                  lifecycleStatus: 'closed',
+                  closedAt: nowIso,
+                  closeReason: reviewNote || request.reason,
+                  previousTeacherName: c.teacher_name,
+                  requestedByName: request.teacherName,
+                }
+              : c
+          );
+        }
+        return {
+          ok: true,
+          decision,
+          classCode: cleanCode,
+          request: { ...request, status: decision === 'approve' ? 'approved' : 'rejected' },
+        };
+      }
+      return ktnApi.reviewClassCloseRequest({
+        requestId: request.id,
+        decision,
+        reviewNote,
+      });
+    },
+    onSuccess: (_res, vars) => {
+      const cleanCode = vars.request.classCode.trim().toUpperCase();
+      setCloseRequestToReject(null);
+      setRejectCloseReason('');
+      if (highlightedCloseRequestClass === cleanCode) {
+        setHighlightedCloseRequestClass(null);
+      }
+      if (vars.decision === 'approve') {
+        applyClassRemovedFromActiveCaches(cleanCode);
+      }
+      invalidateAfterClassLifecycleChange();
+      addToast({
+        title:
+          vars.decision === 'approve'
+            ? tr(`Đã duyệt đóng lớp ${cleanCode}`, `Approved closing ${cleanCode}`)
+            : tr(`Đã từ chối đề xuất đóng lớp ${cleanCode}`, `Rejected closing ${cleanCode}`),
+        description:
+          vars.decision === 'approve'
+            ? tr('Giữ nguyên 100% dữ liệu chấm công giáo viên.', 'Teacher payroll records stay preserved.')
+            : tr('Lớp tiếp tục hoạt động bình thường.', 'Class remains active.'),
+        variant: 'success',
+      });
+    },
+    onError: (err: Error) => {
+      addToast({
+        title: tr('Chưa xử lý được đề xuất', 'Could not review request'),
+        description: err.message,
+        variant: 'error',
+      });
+    },
+  });
+
   const deleteTeacherMutation = useMutation({
     mutationFn: async (teacher: KtnTeacherRecord) => {
       const teacherId = (teacher as { id?: string }).id || teacher.code || teacher.email;
@@ -2999,6 +3387,24 @@ export const AdminWorkspace: React.FC = () => {
     accountStatusFilter,
   ]);
 
+  const closedClassesList = closedClassesQuery.data || [];
+  const pendingCloseRequests = useMemo(
+    () => (classCloseRequestsQuery.data || []).filter((r) => r.status === 'pending'),
+    [classCloseRequestsQuery.data]
+  );
+  const pendingCloseClassCodes = useMemo(() => {
+    const set = new Set<string>();
+    for (const req of pendingCloseRequests) {
+      if (req.classCode) set.add(req.classCode.trim().toUpperCase());
+    }
+    return set;
+  }, [pendingCloseRequests]);
+
+  const nearCompletion80Count = useMemo(
+    () => classesList.filter((cls) => getClassLessonProgress(cls).isNearCompletion).length,
+    [classesList]
+  );
+
   const { baseCounts: classTrackBaseCounts, matchingCounts: classTrackMatchingCounts } =
     useMemo(
       () =>
@@ -3006,8 +3412,9 @@ export const AdminWorkspace: React.FC = () => {
           query: classSearchInput,
           statusFilter: classStatusFilter,
           getStudentCount: (cls) => classStudentCountLookup[cls.id] ?? 0,
+          pendingCloseClassCodes,
         }),
-      [classesList, classSearchInput, classStatusFilter, classStudentCountLookup]
+      [classesList, classSearchInput, classStatusFilter, classStudentCountLookup, pendingCloseClassCodes]
     );
 
   const tuitionOverviewQuery = useQuery({
@@ -3038,6 +3445,7 @@ export const AdminWorkspace: React.FC = () => {
       trackFilter: classTrackFilter,
       statusFilter: classStatusFilter,
       getStudentCount: (cls) => classStudentCountLookup[cls.id] ?? 0,
+      pendingCloseClassCodes,
     }).filter((cls) => {
       if (classStatusFilter === 'TUITION_ATTENTION') {
         const st = tuitionRollupByClass.get(cls.id.toUpperCase())?.classStatus;
@@ -3049,27 +3457,48 @@ export const AdminWorkspace: React.FC = () => {
       return true;
     });
 
-    if (!prioritizeTuitionClasses || tuitionRollupByClass.size === 0) {
+    const compareProgressDesc = (a: KtnClassWithCounts, b: KtnClassWithCounts) => {
+      const pa = getClassLessonProgress(a);
+      const pb = getClassLessonProgress(b);
+      const ratioA = pa.total ? pa.current / pa.total : -1;
+      const ratioB = pb.total ? pb.current / pb.total : -1;
+      if (ratioB !== ratioA) return ratioB - ratioA;
+      return pb.current - pa.current;
+    };
+
+    if (!prioritizeTuitionClasses) {
+      if (
+        classStatusFilter === 'NEAR_COMPLETION_80' ||
+        classStatusFilter === 'COMPLETED_LESSONS'
+      ) {
+        return [...base].sort(compareProgressDesc);
+      }
       return base;
     }
 
-    const rank: Record<string, number> = {
-      overdue: 0,
-      due_soon: 1,
-      collecting: 2,
-      unconfigured: 3,
-      paid_full: 4,
+    const getPriorityRank = (cls: KtnClassWithCounts): number => {
+      const rollup = tuitionRollupByClass.get(cls.id.toUpperCase());
+      const tuitionSt = rollup?.classStatus || 'unconfigured';
+      const progress = getClassLessonProgress(cls);
+      if (tuitionSt === 'overdue') return 0;
+      if (tuitionSt === 'due_soon') return 1;
+      if (progress.isCompletedLessons && tuitionSt !== 'paid_full') return 1;
+      if (progress.isNearCompletion && tuitionSt !== 'paid_full') return 2;
+      if (tuitionSt === 'collecting') return 3;
+      if (tuitionSt === 'paid_full') return 5;
+      return 4;
     };
+
     return [...base].sort((a, b) => {
+      const wa = getPriorityRank(a);
+      const wb = getPriorityRank(b);
+      if (wa !== wb) return wa - wb;
       const ra = tuitionRollupByClass.get(a.id.toUpperCase());
       const rb = tuitionRollupByClass.get(b.id.toUpperCase());
-      const wa = rank[ra?.classStatus || 'unconfigured'] ?? 3;
-      const wb = rank[rb?.classStatus || 'unconfigured'] ?? 3;
-      if (wa !== wb) return wa - wb;
       const da = ra?.daysUntilNearestDue;
       const db = rb?.daysUntilNearestDue;
       if (typeof da === 'number' && typeof db === 'number' && da !== db) return da - db;
-      return 0;
+      return compareProgressDesc(a, b);
     });
   }, [
     classesList,
@@ -3077,9 +3506,32 @@ export const AdminWorkspace: React.FC = () => {
     classTrackFilter,
     classStatusFilter,
     classStudentCountLookup,
+    pendingCloseClassCodes,
     tuitionRollupByClass,
     prioritizeTuitionClasses,
   ]);
+
+  const filteredClosedClassesList = useMemo(() => {
+    const qNorm = normalizeVietnameseText(classSearchInput);
+    if (!qNorm) return closedClassesList;
+    const tokens = qNorm.split(' ').filter(Boolean);
+    return closedClassesList.filter((cls) => {
+      const haystack = normalizeVietnameseText(
+        [
+          cls.id,
+          cls.name,
+          cls.previousTeacherName,
+          cls.teacher_name,
+          cls.closeReason,
+          cls.requestedByName,
+          cls.closedByName,
+        ]
+          .filter(Boolean)
+          .join(' ')
+      );
+      return tokens.every((tok) => haystack.includes(tok));
+    });
+  }, [closedClassesList, classSearchInput]);
 
   const hasActiveClassFilters =
     Boolean(classSearchInput.trim()) ||
@@ -3530,15 +3982,22 @@ export const AdminWorkspace: React.FC = () => {
         </h2>
         <p className="mt-1.5 text-xs text-stone-600">
           {tr(
-            'Tài khoản Quản lý vận hành phụ trách Lớp học, Lịch học, Học viên và Giáo viên. Vui lòng liên hệ Quản lý cấp cao khi cần xử lý đơn hàng hoặc cài đặt hệ thống.',
-            'Ops Manager accounts handle classes, schedules, students, and teachers only.'
+            'Tài khoản Quản lý vận hành phụ trách Tư vấn khách hàng, Lớp học, Lịch học, Học viên và Giáo viên. Vui lòng liên hệ Quản lý cấp cao khi cần xử lý đơn hàng hoặc cài đặt hệ thống.',
+            'Ops Manager accounts handle customer consultations, classes, schedules, students, and teachers only.'
           )}
         </p>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           <button
             type="button"
-            onClick={() => navigate('/admin/classes')}
+            onClick={() => navigate('/admin/consultations')}
             className="min-h-[38px] rounded-xl bg-red-800 px-4 py-1.5 text-xs font-bold text-white hover:bg-red-900"
+          >
+            {tr('Về Tư vấn', 'Go to Consultations')}
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/admin/classes')}
+            className="min-h-[38px] rounded-xl border border-stone-300 bg-white px-4 py-1.5 text-xs font-bold text-stone-800 hover:bg-stone-100"
           >
             {tr('Về Lớp học', 'Go to Classes')}
           </button>
@@ -3560,6 +4019,7 @@ export const AdminWorkspace: React.FC = () => {
       {(() => {
         const allNavTabs = [
           { id: 'all', label: tr('Tất cả', 'Overview'), to: '/admin' },
+          { id: 'consultations', label: tr('Tư vấn', 'Consults'), to: '/admin/consultations' },
           {
             id: 'students',
             label: `${tr('Học viên', 'Students')} (${totalStudentsCount})`,
@@ -3654,17 +4114,15 @@ export const AdminWorkspace: React.FC = () => {
                 <GraduationCap className="h-3.5 w-3.5 text-red-800" />
                 <span>{tr('+ Tạo giáo viên', '+ Add teacher')}</span>
               </button>
-              {!isOpsManager && (
-                <button
-                  type="button"
-                  data-testid="admin-open-create-advisor-btn"
-                  onClick={() => navigate('/admin/consultations?tab=settings')}
-                  className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-bold text-red-900 hover:bg-red-100"
-                >
-                  <UserPlus className="h-3.5 w-3.5 text-red-800" />
-                  <span>{tr('+ Tạo TK tư vấn', '+ Add advisor')}</span>
-                </button>
-              )}
+              <button
+                type="button"
+                data-testid="admin-open-create-advisor-btn"
+                onClick={() => navigate('/admin/consultations?tab=settings')}
+                className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-bold text-red-900 hover:bg-red-100"
+              >
+                <UserPlus className="h-3.5 w-3.5 text-red-800" />
+                <span>{tr('+ Tạo TK tư vấn', '+ Add advisor')}</span>
+              </button>
             </div>
           </div>
         );
@@ -4833,14 +5291,34 @@ export const AdminWorkspace: React.FC = () => {
           data-testid="admin-classes-section"
           className="rounded-xl border border-stone-200 bg-white p-3 shadow-2xs sm:p-4"
         >
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="flex min-w-0 items-center gap-2 font-display text-sm font-bold text-stone-900">
-              <GraduationCap className="h-4 w-4 shrink-0 text-red-800" />
-              <span className="truncate">
-                <span className="hidden sm:inline">{tr('Danh sách lớp học', 'Classes')}</span>
-                <span className="sm:hidden">{tr('Lớp học', 'Classes')}</span> ({classesList.length})
-              </span>
-            </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <h2 className="flex min-w-0 items-center gap-2 font-display text-sm font-bold text-stone-900">
+                <GraduationCap className="h-4 w-4 shrink-0 text-red-800" />
+                <span className="truncate">
+                  {classViewMode === 'closed' ? (
+                    <>
+                      {tr('Lớp đã đóng', 'Closed classes')} ({closedClassesList.length})
+                    </>
+                  ) : (
+                    <>
+                      <span className="hidden sm:inline">{tr('Danh sách lớp học', 'Classes')}</span>
+                      <span className="sm:hidden">{tr('Lớp học', 'Classes')}</span> ({classesList.length})
+                    </>
+                  )}
+                </span>
+              </h2>
+              <button
+                type="button"
+                data-testid="admin-classes-guide-btn"
+                aria-label={tr('Hướng dẫn nhanh', 'Quick guide')}
+                title={tr('Hướng dẫn nhanh quản lý lớp', 'Quick class management guide')}
+                onClick={() => setShowClassesGuideModal(true)}
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-stone-200 bg-stone-50 text-stone-500 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-800"
+              >
+                <HelpCircle className="h-3.5 w-3.5" />
+              </button>
+            </div>
 
             <div className="flex shrink-0 items-center gap-1.5">
               {activeTab === 'classes' && !isOpsManager && (
@@ -4851,13 +5329,13 @@ export const AdminWorkspace: React.FC = () => {
                     setBulkError(null);
                     setShowBulkImportModal(true);
                   }}
-                  className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-red-900 hover:bg-amber-100"
+                  className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-100"
                 >
-                  <Upload className="h-3.5 w-3.5 text-red-800" />
+                  <Upload className="h-3.5 w-3.5 text-stone-600" />
                   <span className="hidden sm:inline">
                     {tr('Nhập Excel', 'Import Excel')}
                   </span>
-                  <span className="sm:hidden">Excel</span>
+                  <span className="sm:hidden">{tr('Nhập', 'Import')}</span>
                 </button>
               )}
 
@@ -4876,6 +5354,107 @@ export const AdminWorkspace: React.FC = () => {
                 <span className="sm:hidden">{tr('+ Tạo lớp', '+ New')}</span>
               </button>
             </div>
+          </div>
+
+          {/* Active vs Closed Classes View Switcher + Report Actions */}
+          <div className="mt-2.5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+            <div className="inline-flex self-start rounded-xl bg-stone-100 p-1 text-xs font-bold">
+              <button
+                type="button"
+                data-testid="admin-classes-view-active"
+                onClick={() => setClassViewMode('active')}
+                className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-lg px-3 py-1 transition-colors ${
+                  classViewMode === 'active'
+                    ? 'bg-white text-red-900 shadow-2xs'
+                    : 'text-stone-600 hover:text-stone-900'
+                }`}
+              >
+                <span>{tr('Đang hoạt động', 'Active')}</span>
+                <span className="rounded-full bg-stone-100 px-1.5 py-0.5 text-[10px] font-extrabold text-stone-700">
+                  {classesList.length}
+                </span>
+              </button>
+              <button
+                type="button"
+                data-testid="admin-classes-view-closed"
+                onClick={() => setClassViewMode('closed')}
+                className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-lg px-3 py-1 transition-colors ${
+                  classViewMode === 'closed'
+                    ? 'bg-white text-stone-900 shadow-2xs'
+                    : 'text-stone-600 hover:text-stone-900'
+                }`}
+              >
+                <Archive className="h-3.5 w-3.5 text-stone-500" />
+                <span>{tr('Đã đóng', 'Closed')}</span>
+                <span className="rounded-full bg-stone-200/80 px-1.5 py-0.5 text-[10px] font-extrabold text-stone-700">
+                  {closedClassesList.length}
+                </span>
+              </button>
+            </div>
+
+            {classViewMode === 'active' && (
+              <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:items-center">
+                <button
+                  type="button"
+                  data-testid="admin-classes-copy-report-btn"
+                  disabled={filteredClassesList.length === 0}
+                  onClick={() => {
+                    const text = buildWeeklyClassesReportText(filteredClassesList, {
+                      studentCounts: classStudentCountLookup,
+                      tuitionRollupByClass,
+                      nearCompletionOnly:
+                        classStatusFilter === 'NEAR_COMPLETION_80' ||
+                        classStatusFilter === 'COMPLETED_LESSONS',
+                    });
+                    navigator.clipboard?.writeText(text).catch(() => {});
+                    addToast({
+                      title: tr(
+                        `Đã copy báo cáo (${filteredClassesList.length} lớp)`,
+                        `Copied report (${filteredClassesList.length} classes)`
+                      ),
+                      description: tr(
+                        'Bạn có thể dán ngay vào Zalo để gửi báo cáo tuần.',
+                        'Paste directly into chat to send the weekly report.'
+                      ),
+                      variant: 'success',
+                    });
+                  }}
+                  className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-100 disabled:opacity-50 sm:min-h-[34px]"
+                  title={tr('Sao chép nhanh danh sách báo cáo tuần gửi Zalo', 'Copy weekly report text')}
+                >
+                  <Copy className="h-3.5 w-3.5 text-red-800" />
+                  <span>{tr('Copy báo cáo', 'Copy report')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="admin-classes-export-excel-btn"
+                  disabled={filteredClassesList.length === 0}
+                  onClick={() => {
+                    const exportRes = downloadClassesProgressXlsx(filteredClassesList, {
+                      studentCounts: classStudentCountLookup,
+                      tuitionRollupByClass,
+                      nearCompletionOnly:
+                        classStatusFilter === 'NEAR_COMPLETION_80' ||
+                        classStatusFilter === 'COMPLETED_LESSONS',
+                    });
+                    addToast({
+                      title: tr(
+                        `Đã tải Excel (${exportRes.rowCount} lớp)`,
+                        `Downloaded Excel (${exportRes.rowCount} classes)`
+                      ),
+                      description: exportRes.filename,
+                      variant: 'success',
+                    });
+                  }}
+                  className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50/80 px-2.5 py-1.5 text-xs font-bold text-emerald-900 hover:bg-emerald-100 disabled:opacity-50 sm:min-h-[34px]"
+                  title={tr('Tải danh sách lớp đang lọc ra file Excel', 'Export filtered classes to Excel')}
+                >
+                  <Download className="h-3.5 w-3.5 text-emerald-700" />
+                  <span>{tr('Xuất Excel', 'Export Excel')}</span>
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Search & Quick Learning-Path / Course Filters */}
@@ -4912,123 +5491,285 @@ export const AdminWorkspace: React.FC = () => {
                 )}
               </div>
 
-              <button
-                type="button"
-                data-testid="admin-classes-mobile-filter-btn"
-                aria-label={tr('Bộ lọc lớp học', 'Filter classes')}
-                title={tr('Bộ lọc lớp học', 'Filter classes')}
-                onClick={() => setShowMobileClassFilters((prev) => !prev)}
-                className={`relative inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border sm:hidden ${
-                  classStatusFilter !== 'ALL' || showMobileClassFilters
-                    ? 'border-red-800 bg-red-50 text-red-900'
-                    : 'border-stone-300 bg-stone-50 text-stone-700'
-                }`}
-              >
-                <SlidersHorizontal className="h-4 w-4" />
-                {classStatusFilter !== 'ALL' && (
-                  <span className="absolute right-1.5 top-1.5 inline-block h-1.5 w-1.5 rounded-full bg-red-700" />
-                )}
-              </button>
+              {classViewMode === 'active' && (
+                <>
+                  <button
+                    type="button"
+                    data-testid="admin-classes-mobile-filter-btn"
+                    aria-label={tr('Bộ lọc lớp học', 'Filter classes')}
+                    title={tr('Bộ lọc lớp học', 'Filter classes')}
+                    onClick={() => setShowMobileClassFilters((prev) => !prev)}
+                    className={`relative inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border sm:hidden ${
+                      classStatusFilter !== 'ALL' || showMobileClassFilters
+                        ? 'border-red-800 bg-red-50 text-red-900'
+                        : 'border-stone-300 bg-stone-50 text-stone-700'
+                    }`}
+                  >
+                    <SlidersHorizontal className="h-4 w-4" />
+                    {classStatusFilter !== 'ALL' && (
+                      <span className="absolute right-1.5 top-1.5 inline-block h-1.5 w-1.5 rounded-full bg-red-700" />
+                    )}
+                  </button>
 
-              <select
-                data-testid="admin-class-status-filter"
-                value={classStatusFilter}
-                onChange={(e) =>
-                  setClassStatusFilter(e.target.value as AdminClassStatusFilter)
-                }
-                aria-label={tr('Lọc trạng thái lớp học', 'Filter classes by status')}
-                className={`min-h-[38px] min-w-0 max-w-full rounded-xl border border-stone-300 bg-stone-50 px-2.5 py-1.5 text-xs font-semibold text-stone-800 focus:border-red-800 focus:bg-white focus:outline-none ${
-                  showMobileClassFilters ? 'block w-full sm:w-auto' : 'hidden sm:block'
-                }`}
-              >
-                <option value="ALL">{tr('Tất cả trạng thái', 'All statuses')}</option>
-                <option value="TUITION_ATTENTION">
-                  {tr('Thu phí: Sắp hạn / Quá hạn', 'Tuition: Due soon / Overdue')}
-                </option>
-                <option value="TUITION_PAID">
-                  {tr('Thu phí: Đã thu đủ', 'Tuition: Fully paid')}
-                </option>
-                <option value="CONFIRMED">
-                  {tr('Đã có lịch chính thức', 'Official schedule set')}
-                </option>
-                <option value="UNCONFIRMED">
-                  {tr('Chưa có lịch chính thức', 'No official schedule yet')}
-                </option>
-                <option value="NO_TEACHER">
-                  {tr('Chưa phân công GV', 'No teacher assigned')}
-                </option>
-                <option value="EMPTY">{tr('Chưa có học viên (0 HS)', 'Empty (0 students)')}</option>
-              </select>
+                  <select
+                    data-testid="admin-class-status-filter"
+                    value={classStatusFilter}
+                    onChange={(e) =>
+                      setClassStatusFilter(e.target.value as AdminClassStatusFilter)
+                    }
+                    aria-label={tr('Lọc trạng thái lớp học', 'Filter classes by status')}
+                    className={`min-h-[38px] min-w-0 max-w-full rounded-xl border border-stone-300 bg-stone-50 px-2.5 py-1.5 text-xs font-semibold text-stone-800 focus:border-red-800 focus:bg-white focus:outline-none ${
+                      showMobileClassFilters ? 'block w-full sm:w-auto' : 'hidden sm:block'
+                    }`}
+                  >
+                    <option value="ALL">{tr('Tất cả trạng thái', 'All statuses')}</option>
+                    <option value="NEAR_COMPLETION_80">
+                      {tr('Sắp xong (≥ 80% buổi)', 'Near end (≥ 80%)')}
+                    </option>
+                    <option value="COMPLETED_LESSONS">
+                      {tr('Đủ buổi (≥ 100%)', 'Done (≥ 100%)')}
+                    </option>
+                    {pendingCloseRequests.length > 0 && (
+                      <option value="CLOSE_REQUESTED">
+                        {tr(
+                          `Chờ duyệt đóng (${pendingCloseRequests.length})`,
+                          `Close pending (${pendingCloseRequests.length})`
+                        )}
+                      </option>
+                    )}
+                    <option value="TUITION_ATTENTION">
+                      {tr('Học phí: Sắp / Quá hạn', 'Tuition: Due / Overdue')}
+                    </option>
+                    <option value="TUITION_PAID">
+                      {tr('Học phí: Đã thu đủ', 'Tuition: Paid full')}
+                    </option>
+                    <option value="CONFIRMED">
+                      {tr('Đã cài lịch chính thức', 'Official schedule set')}
+                    </option>
+                    <option value="UNCONFIRMED">
+                      {tr('Chưa cài lịch chính thức', 'No official schedule yet')}
+                    </option>
+                    <option value="NO_TEACHER">
+                      {tr('Chưa phân công GV', 'No teacher assigned')}
+                    </option>
+                    <option value="EMPTY">{tr('Chưa có học viên (0 HS)', 'Empty (0 students)')}</option>
+                  </select>
 
-              <button
-                type="button"
-                data-testid="admin-class-tuition-priority-btn"
-                onClick={() => setPrioritizeTuitionClasses((prev) => !prev)}
-                className={`inline-flex min-h-[36px] items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors ${
-                  prioritizeTuitionClasses
-                    ? 'border-amber-300 bg-amber-50 text-amber-950'
-                    : 'border-stone-300 bg-white text-stone-600 hover:bg-stone-100'
-                }`}
-                title={tr('Đẩy lớp sắp đến hạn / quá hạn lên đầu danh sách', 'Bubble due/overdue tuition classes to top')}
-              >
-                <AlertCircle className="h-3.5 w-3.5 text-amber-700" />
-                <span>{tr('Ưu tiên sắp đến hạn', 'Prioritize due')}</span>
-              </button>
+                  <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:items-center">
+                    <button
+                      type="button"
+                      data-testid="admin-class-near-completion-btn"
+                      onClick={() =>
+                        setClassStatusFilter((prev) =>
+                          prev === 'NEAR_COMPLETION_80' ? 'ALL' : 'NEAR_COMPLETION_80'
+                        )
+                      }
+                      className={`inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl border px-2 py-1.5 text-[11px] font-bold transition-colors sm:min-h-[36px] sm:px-2.5 sm:text-xs ${
+                        classStatusFilter === 'NEAR_COMPLETION_80'
+                          ? 'border-red-800 bg-red-800 text-white shadow-2xs'
+                          : 'border-stone-300 bg-white text-stone-800 hover:border-amber-300 hover:bg-amber-50/60'
+                      }`}
+                      title={tr(
+                        'Lọc các lớp đã học từ 80% tổng số buổi trở lên để nhắc thu phí / báo cáo tuần',
+                        'Filter classes at 80%+ lesson progress'
+                      )}
+                    >
+                      <Award
+                        className={`h-3.5 w-3.5 shrink-0 ${
+                          classStatusFilter === 'NEAR_COMPLETION_80' ? 'text-amber-200' : 'text-amber-700'
+                        }`}
+                      />
+                      <span className="hidden truncate sm:inline">{tr('Sắp xong ≥ 80%', '80%+ Done')}</span>
+                      <span className="truncate sm:hidden">{tr('Đạt ≥ 80%', '80%+')}</span>
+                      <span
+                        className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${
+                          classStatusFilter === 'NEAR_COMPLETION_80'
+                            ? 'bg-red-900 text-amber-100'
+                            : 'bg-amber-100 text-amber-900'
+                        }`}
+                      >
+                        ({nearCompletion80Count})
+                      </span>
+                    </button>
 
-              {hasActiveClassFilters && (
-                <button
-                  type="button"
-                  data-testid="admin-class-reset-filters-btn"
-                  onClick={resetClassFilters}
-                  className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-100"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  <span>{tr('Xóa lọc', 'Reset')}</span>
-                </button>
+                    <button
+                      type="button"
+                      data-testid="admin-class-tuition-priority-btn"
+                      onClick={() => setPrioritizeTuitionClasses((prev) => !prev)}
+                      className={`inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl border px-2 py-1.5 text-[11px] font-bold transition-colors sm:min-h-[36px] sm:px-2.5 sm:text-xs ${
+                        prioritizeTuitionClasses
+                          ? 'border-amber-300 bg-amber-50/90 text-amber-950'
+                          : 'border-stone-300 bg-white text-stone-600 hover:bg-stone-100'
+                      }`}
+                      title={tr(
+                        'Đẩy lớp quá hạn, sắp đến hạn hoặc đã học ≥ 80% buổi lên đầu danh sách',
+                        'Bubble overdue, due soon, and 80%+ classes to top'
+                      )}
+                    >
+                      <AlertCircle className="h-3.5 w-3.5 shrink-0 text-amber-700" />
+                      <span className="hidden truncate sm:inline">
+                        {tr('Ưu tiên sắp đến hạn', 'Prioritize due')}
+                      </span>
+                      <span className="truncate sm:hidden">
+                        {tr('Ưu tiên sắp hạn', 'Prioritize')}
+                      </span>
+                    </button>
+                  </div>
+
+                  {hasActiveClassFilters && (
+                    <button
+                      type="button"
+                      data-testid="admin-class-reset-filters-btn"
+                      onClick={resetClassFilters}
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-100"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      <span>{tr('Xóa lọc', 'Reset')}</span>
+                    </button>
+                  )}
+                </>
               )}
             </div>
 
-            <div
-              data-testid="admin-class-track-pills"
-              className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap"
-            >
-              {ADMIN_CLASS_TRACKS.filter(
-                (track) =>
-                  track.id === 'ALL' ||
-                  (classTrackBaseCounts[track.id] || 0) > 0 ||
-                  classTrackFilter === track.id
-              ).map((track) => {
-                const active = classTrackFilter === track.id;
-                const count = classTrackMatchingCounts[track.id] ?? 0;
-                return (
-                  <button
-                    key={track.id}
-                    type="button"
-                    data-testid={`class-track-pill-${track.id}`}
-                    onClick={() => setClassTrackFilter(track.id)}
-                    className={`min-h-[32px] shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
-                      active
-                        ? 'bg-red-800 text-white shadow-2xs'
-                        : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
-                    }`}
-                  >
-                    {lang === 'en' ? track.labelEn : track.labelVi} ({count})
-                  </button>
-                );
-              })}
-            </div>
+            {classViewMode === 'active' && (
+              <>
+                <div
+                  data-testid="admin-class-track-pills"
+                  className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap"
+                >
+                  {ADMIN_CLASS_TRACKS.filter(
+                    (track) =>
+                      track.id === 'ALL' ||
+                      (classTrackBaseCounts[track.id] || 0) > 0 ||
+                      classTrackFilter === track.id
+                  ).map((track) => {
+                    const active = classTrackFilter === track.id;
+                    const count = classTrackMatchingCounts[track.id] ?? 0;
+                    return (
+                      <button
+                        key={track.id}
+                        type="button"
+                        data-testid={`class-track-pill-${track.id}`}
+                        onClick={() => setClassTrackFilter(track.id)}
+                        className={`min-h-[32px] shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                          active
+                            ? 'bg-red-800 text-white shadow-2xs'
+                            : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+                        }`}
+                      >
+                        {lang === 'en' ? track.labelEn : track.labelVi} ({count})
+                      </button>
+                    );
+                  })}
+                </div>
 
-            {hasActiveClassFilters && (
-              <div
-                data-testid="admin-class-filter-summary"
-                className="text-[11px] font-semibold text-stone-600"
-              >
-                {tr('Đang hiển thị', 'Showing')}{' '}
-                <strong className="text-red-900">{filteredClassesList.length}</strong> /{' '}
-                {classesList.length} {tr('lớp', 'classes')}
-              </div>
+                {hasActiveClassFilters && (
+                  <div
+                    data-testid="admin-class-filter-summary"
+                    className="text-[11px] font-semibold text-stone-600"
+                  >
+                    {tr('Đang hiển thị', 'Showing')}{' '}
+                    <strong className="text-red-900">{filteredClassesList.length}</strong> /{' '}
+                    {classesList.length} {tr('lớp', 'classes')}
+                  </div>
+                )}
+              </>
             )}
           </div>
+
+          {classViewMode === 'active' && pendingCloseRequests.length > 0 && (
+            <div
+              data-testid="admin-pending-close-requests-panel"
+              className="mt-3 space-y-2 rounded-xl border border-amber-300 bg-amber-50/70 p-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="flex items-center gap-1.5 text-xs font-extrabold text-amber-950">
+                  <Bell className="h-4 w-4 text-amber-700" />
+                  <span>
+                    {tr(
+                      `Chờ duyệt đóng lớp (${pendingCloseRequests.length})`,
+                      `Pending close requests (${pendingCloseRequests.length})`
+                    )}
+                  </span>
+                </p>
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                  <span>
+                    {tr('Giữ nguyên 100% chấm công', '100% payroll preserved')}
+                  </span>
+                </span>
+              </div>
+
+              <div className="space-y-2">
+                {pendingCloseRequests.map((req) => {
+                  const isHighlighted =
+                    highlightedCloseRequestClass === req.classCode.trim().toUpperCase();
+                  return (
+                    <div
+                      key={req.id}
+                      data-testid={`pending-close-request-card-${req.id}`}
+                      className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3 rounded-xl border bg-white p-2.5 text-xs ${
+                        isHighlighted
+                          ? 'border-red-500 ring-2 ring-red-200'
+                          : 'border-amber-200'
+                      }`}
+                    >
+                      <div className="w-full min-w-0 space-y-0.5 sm:w-auto sm:flex-1">
+                        <p className="font-bold text-stone-900">
+                          {req.classCode} · {req.className || req.classCode}
+                        </p>
+                        <p className="text-[11px] text-stone-600">
+                          <strong className="text-stone-800">{req.teacherName || req.teacherEmail}</strong>
+                          {' · '}
+                          {req.totalLessons
+                            ? `${tr('Buổi', 'Session')} ${req.currentLesson}/${req.totalLessons}`
+                            : `${tr('Buổi', 'Session')} ${req.currentLesson}`}
+                          {' · '}
+                          {req.studentCount} {tr('HS', 'students')}
+                        </p>
+                        {req.reason && (
+                          <p className="text-[11px] italic text-stone-600">
+                            {tr('Lý do:', 'Reason:')} “{req.reason}”
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <button
+                          type="button"
+                          data-testid={`approve-close-request-btn-${req.id}`}
+                          disabled={reviewCloseRequestMutation.isPending}
+                          onClick={() =>
+                            reviewCloseRequestMutation.mutate({
+                              request: req,
+                              decision: 'approve',
+                            })
+                          }
+                          className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-800 disabled:opacity-60"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          <span>{tr('Duyệt đóng', 'Approve')}</span>
+                        </button>
+                        <button
+                          type="button"
+                          data-testid={`reject-close-request-btn-${req.id}`}
+                          disabled={reviewCloseRequestMutation.isPending}
+                          onClick={() => {
+                            setCloseRequestToReject(req);
+                            setRejectCloseReason('');
+                          }}
+                          className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-100 disabled:opacity-60"
+                        >
+                          <XCircle className="h-3.5 w-3.5" />
+                          <span>{tr('Từ chối', 'Reject')}</span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {recentlyCreatedClass && (
             <div
@@ -5074,7 +5815,99 @@ export const AdminWorkspace: React.FC = () => {
             </div>
           )}
 
-          {filteredClassesList.length === 0 ? (
+          {classViewMode === 'closed' ? (
+            <div data-testid="admin-closed-classes-list" className="mt-3 space-y-2.5">
+              <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-950">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+                <span>
+                  {tr(
+                    'Đã lưu trữ an toàn · Giữ nguyên 100% chấm công, điểm danh, học phí và tin nhắn cũ.',
+                    'Safely archived · 100% payroll, attendance, tuition, and chat history preserved.'
+                  )}
+                </span>
+              </div>
+
+              {filteredClosedClassesList.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-stone-200 bg-stone-50 p-6 text-center text-xs font-semibold text-stone-500">
+                  {closedClassesList.length === 0
+                    ? tr('Chưa có lớp học nào được đóng.', 'No closed classes yet.')
+                    : tr('Không tìm thấy lớp đã đóng phù hợp.', 'No matching closed classes.')}
+                </div>
+              ) : (
+                <div className="divide-y divide-stone-100">
+                  {filteredClosedClassesList.map((cls) => {
+                    const trackId = classifyAdminClassTrack(cls);
+                    const prevTeacher =
+                      cls.previousTeacherName ||
+                      (cls.teacher_name && cls.teacher_name !== 'Chưa phân công giáo viên'
+                        ? cls.teacher_name
+                        : '—');
+                    const closedDateDisplay = cls.closedDate
+                      ? cls.closedDate.split('-').reverse().join('/')
+                      : cls.closedAt
+                        ? new Date(cls.closedAt).toLocaleDateString('vi-VN')
+                        : '—';
+                    return (
+                      <div
+                        key={cls.id}
+                        data-testid={`admin-closed-class-row-${cls.id}`}
+                        className="flex flex-col justify-between gap-2.5 py-3 sm:flex-row sm:items-center sm:gap-3"
+                      >
+                        <div className="w-full min-w-0 space-y-1 sm:w-auto sm:flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="truncate text-xs font-bold text-stone-900 sm:text-sm">
+                              {cls.id} · {cls.name}
+                            </p>
+                            <span className="rounded-md bg-stone-100 px-2 py-0.5 text-[10px] font-bold text-stone-700">
+                              {getClassTrackLabel(trackId, lang)}
+                            </span>
+                            <span className="rounded-full bg-stone-200/80 px-2 py-0.5 text-[10px] font-bold text-stone-700">
+                              {tr('Đã đóng', 'Closed')} · {closedDateDisplay}
+                            </span>
+                          </div>
+                          <p className="text-[11px] font-medium text-stone-600">
+                            {tr('GV phụ trách:', 'Teacher:')}{' '}
+                            <strong className="text-stone-800">{prevTeacher}</strong>
+                            {' · '}
+                            {cls.total_lessons
+                              ? `${tr('Buổi', 'Session')} ${cls.current_lesson}/${cls.total_lessons}`
+                              : `${tr('Buổi', 'Session')} ${cls.current_lesson}`}
+                            {typeof cls.closedStudentCount === 'number'
+                              ? ` · ${cls.closedStudentCount} ${tr('học viên lúc đóng', 'students at close')}`
+                              : ''}
+                          </p>
+                          {(cls.closeReason || cls.closedByName || cls.requestedByName) && (
+                            <p className="text-[11px] text-stone-500">
+                              {cls.closeReason ? `${tr('Lý do:', 'Reason:')} ${cls.closeReason}` : ''}
+                              {cls.requestedByName
+                                ? `${cls.closeReason ? ' · ' : ''}${tr('GV đề xuất:', 'Requested by:')} ${cls.requestedByName}`
+                                : ''}
+                              {cls.closedByName
+                                ? `${cls.closeReason || cls.requestedByName ? ' · ' : ''}${tr('Người duyệt/đóng:', 'Closed by:')} ${cls.closedByName}`
+                                : ''}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-2">
+                          <button
+                            type="button"
+                            data-testid={`admin-reopen-class-btn-${cls.id}`}
+                            disabled={reopenClassMutation.isPending}
+                            onClick={() => reopenClassMutation.mutate(cls.id)}
+                            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-900 hover:bg-emerald-100 disabled:opacity-60"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" />
+                            <span>{tr('Mở lại lớp', 'Reopen class')}</span>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ) : filteredClassesList.length === 0 ? (
             <div
               data-testid="admin-classes-empty-state"
               className="mt-4 rounded-xl border border-dashed border-stone-200 bg-stone-50 p-6 text-center"
@@ -5106,6 +5939,8 @@ export const AdminWorkspace: React.FC = () => {
                   ? `${tr('Lớp', 'Class')} ${cls.id} — ${translateScheduleText(cls.officialScheduleText!, lang)}`
                   : tr('Chưa có lịch học chính thức', 'No official schedule yet');
                 const activeStudentCount = classStudentCountLookup[cls.id] ?? getClassActiveStudentCount(cls);
+                const lessonProgress = getClassLessonProgress(cls);
+                const hasPendingCloseReq = pendingCloseClassCodes.has(cls.id.toUpperCase());
                 const tuitionRollup = tuitionRollupByClass.get(cls.id.toUpperCase()) || null;
                 const tuitionStatus = tuitionRollup?.classStatus || 'unconfigured';
                 const tuitionBadge =
@@ -5117,7 +5952,11 @@ export const AdminWorkspace: React.FC = () => {
                     ? 'border-l-4 border-l-rose-500 bg-rose-50/40 px-2.5 -mx-2 rounded-r-xl'
                     : tuitionStatus === 'due_soon'
                       ? 'border-l-4 border-l-amber-400 bg-amber-50/40 px-2.5 -mx-2 rounded-r-xl'
-                      : '';
+                      : lessonProgress.isCompletedLessons
+                        ? 'border-l-4 border-l-rose-400 bg-rose-50/25 px-2.5 -mx-2 rounded-r-xl'
+                        : lessonProgress.isNearCompletion
+                          ? 'border-l-4 border-l-amber-400 bg-amber-50/25 px-2.5 -mx-2 rounded-r-xl'
+                          : '';
 
                 const isRosterExpanded = Boolean(expandedClassRosterIds[cls.id.toUpperCase()]);
 
@@ -5139,6 +5978,34 @@ export const AdminWorkspace: React.FC = () => {
                         >
                           {getClassTrackLabel(trackId, lang)}
                         </span>
+                        {lessonProgress.isNearCompletion && (
+                          <span
+                            data-testid={`class-progress-badge-${cls.id}`}
+                            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                              lessonProgress.isCompletedLessons
+                                ? 'border-rose-200 bg-rose-50 text-rose-800'
+                                : 'border-amber-300 bg-amber-50 text-amber-950'
+                            }`}
+                          >
+                            {lessonProgress.isCompletedLessons
+                              ? tr(
+                                  `Đủ buổi · ${lessonProgress.percent}%`,
+                                  `Done · ${lessonProgress.percent}%`
+                                )
+                              : tr(
+                                  `${lessonProgress.percent}% · Còn ${lessonProgress.remainingLessons} buổi`,
+                                  `${lessonProgress.percent}% · ${lessonProgress.remainingLessons} left`
+                                )}
+                          </span>
+                        )}
+                        {hasPendingCloseReq && (
+                          <span
+                            data-testid={`class-close-pending-badge-${cls.id}`}
+                            className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-900"
+                          >
+                            {tr('Chờ duyệt đóng', 'Close pending')}
+                          </span>
+                        )}
                         {tuitionBadge && tuitionRollup && (
                           <span
                             data-testid={`class-tuition-badge-${cls.id}`}
@@ -5154,22 +6021,14 @@ export const AdminWorkspace: React.FC = () => {
                             </span>
                           </span>
                         )}
-                        {!isConfirmed && (
-                          <span
-                            data-testid={`class-schedule-status-${cls.id}`}
-                            className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900"
-                          >
-                            {tr('Chưa có lịch học chính thức', 'No official schedule yet')}
-                          </span>
-                        )}
-                        {isConfirmed && (
-                          <span
-                            data-testid={`class-schedule-status-${cls.id}`}
-                            className="sr-only"
-                          >
-                            {tr('Đã có lịch chính thức', 'Official schedule set')}
-                          </span>
-                        )}
+                        <span
+                          data-testid={`class-schedule-status-${cls.id}`}
+                          className="sr-only"
+                        >
+                          {isConfirmed
+                            ? tr('Đã có lịch chính thức', 'Official schedule set')
+                            : tr('Chưa có lịch học chính thức', 'No official schedule yet')}
+                        </span>
                       </div>
 
                       <p className="text-[11px] font-medium text-stone-600">
@@ -5193,12 +6052,34 @@ export const AdminWorkspace: React.FC = () => {
                           {tr('học viên', activeStudentCount === 1 ? 'student' : 'students')}
                         </button>
                         {' · '}
-                        <span className="text-stone-500">
-                          {tr('Buổi', 'Session')}{' '}
-                          {cls.total_lessons
-                            ? `${cls.current_lesson}/${cls.total_lessons}`
-                            : cls.current_lesson}
-                        </span>
+                        {cls.total_lessons && cls.total_lessons > 0 ? (
+                          <span className="inline-flex items-center gap-1.5 align-middle text-stone-600">
+                            <span>
+                              {tr('Buổi', 'Session')} {cls.current_lesson}/{cls.total_lessons}
+                            </span>
+                            <span
+                              aria-hidden="true"
+                              className="inline-block h-1.5 w-14 overflow-hidden rounded-full bg-stone-200"
+                            >
+                              <span
+                                className={`block h-full rounded-full ${
+                                  lessonProgress.isCompletedLessons
+                                    ? 'bg-rose-500'
+                                    : lessonProgress.isNearCompletion
+                                      ? 'bg-amber-500'
+                                      : 'bg-emerald-600'
+                                }`}
+                                style={{
+                                  width: `${Math.min(100, Math.max(0, lessonProgress.percent ?? 0))}%`,
+                                }}
+                              />
+                            </span>
+                          </span>
+                        ) : (
+                          <span className="text-stone-500">
+                            {tr('Buổi', 'Session')} {cls.current_lesson}
+                          </span>
+                        )}
                       </p>
 
                       <div className="flex flex-wrap items-center gap-2 text-[11px]">
@@ -5231,24 +6112,24 @@ export const AdminWorkspace: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="flex w-full shrink-0 flex-wrap items-center gap-1.5 sm:w-auto sm:flex-nowrap sm:gap-2">
+                    <div className="grid w-full shrink-0 grid-cols-6 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-1.5">
                       <button
                         type="button"
                         data-testid={`admin-class-students-btn-${cls.id}`}
                         aria-expanded={isRosterExpanded}
                         onClick={() => toggleClassRoster(cls.id)}
-                        className={`inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold sm:min-h-[34px] sm:flex-initial ${
+                        className={`col-span-2 inline-flex min-h-[38px] items-center justify-center gap-1 whitespace-nowrap rounded-xl border px-2 py-1.5 text-[11px] font-bold sm:min-h-[34px] sm:gap-1.5 sm:px-3 sm:text-xs ${
                           isRosterExpanded
                             ? 'border-sky-300 bg-sky-50 text-sky-950 hover:bg-sky-100'
                             : 'border-stone-300 bg-white text-stone-800 hover:bg-stone-100'
                         }`}
                       >
-                        <Users className="h-3.5 w-3.5 text-red-800" />
+                        <Users className="h-3.5 w-3.5 shrink-0 text-red-800" />
                         <span>{tr('Học viên', 'Students')}</span>
                         {isRosterExpanded ? (
-                          <ChevronUp className="h-3.5 w-3.5" />
+                          <ChevronUp className="h-3.5 w-3.5 shrink-0" />
                         ) : (
-                          <ChevronDown className="h-3.5 w-3.5" />
+                          <ChevronDown className="h-3.5 w-3.5 shrink-0" />
                         )}
                       </button>
 
@@ -5256,12 +6137,12 @@ export const AdminWorkspace: React.FC = () => {
                         type="button"
                         data-testid={`class-open-chat-btn-${cls.id}`}
                         onClick={() => openClassChatRoom(cls.id)}
-                        className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-900 hover:bg-emerald-100 sm:min-h-[34px] sm:flex-initial"
+                        className="col-span-2 inline-flex min-h-[38px] items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-emerald-200 bg-emerald-50 px-2 py-1.5 text-[11px] font-bold text-emerald-900 hover:bg-emerald-100 sm:min-h-[34px] sm:gap-1.5 sm:px-3 sm:text-xs"
                       >
-                        <MessageSquare className="h-3.5 w-3.5" />
+                        <MessageSquare className="h-3.5 w-3.5 shrink-0" />
                         <span data-testid={`admin-open-chat-btn-${cls.id}`}>
                           <span className="sm:hidden">Chat</span>
-                          <span className="hidden sm:inline">{tr('Mở nhóm chat', 'Open group chat')}</span>
+                          <span className="hidden sm:inline">{tr('Nhóm chat', 'Group chat')}</span>
                         </span>
                       </button>
 
@@ -5269,13 +6150,13 @@ export const AdminWorkspace: React.FC = () => {
                         type="button"
                         data-testid={`admin-class-tuition-btn-${cls.id}`}
                         onClick={() => setTuitionDrawerClassCode(cls.id)}
-                        className={`inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold sm:min-h-[34px] sm:flex-initial ${
+                        className={`col-span-2 inline-flex min-h-[38px] items-center justify-center gap-1 whitespace-nowrap rounded-xl border px-2 py-1.5 text-[11px] font-bold sm:min-h-[34px] sm:gap-1.5 sm:px-3 sm:text-xs ${
                           tuitionStatus === 'overdue' || tuitionStatus === 'due_soon'
                             ? 'border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100'
                             : 'border-stone-300 bg-white text-stone-800 hover:bg-stone-100'
                         }`}
                       >
-                        <ClipboardList className="h-3.5 w-3.5 text-red-800" />
+                        <ClipboardList className="h-3.5 w-3.5 shrink-0 text-red-800" />
                         <span>{tr('Thu phí', 'Tuition')}</span>
                       </button>
 
@@ -5287,11 +6168,11 @@ export const AdminWorkspace: React.FC = () => {
                           setScheduleModalMode('edit_schedule');
                           setScheduleModalOpen(true);
                         }}
-                        className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-900 hover:bg-red-100 sm:min-h-[34px] sm:flex-initial"
+                        className="col-span-2 inline-flex min-h-[38px] items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-red-200 bg-red-50 px-2 py-1.5 text-[11px] font-bold text-red-900 hover:bg-red-100 sm:min-h-[34px] sm:gap-1.5 sm:px-3 sm:text-xs"
                       >
-                        <Calendar className="h-3.5 w-3.5" />
+                        <Calendar className="h-3.5 w-3.5 shrink-0" />
                         <span className="hidden sm:inline">
-                          {isConfirmed ? tr('Chỉnh lịch', 'Edit schedule') : tr('Cài lịch học', 'Set schedule')}
+                          {isConfirmed ? tr('Chỉnh lịch', 'Edit schedule') : tr('Cài lịch', 'Set schedule')}
                         </span>
                         <span className="sm:hidden">
                           {isConfirmed ? tr('Lịch', 'Schedule') : tr('Cài lịch', 'Set')}
@@ -5300,20 +6181,45 @@ export const AdminWorkspace: React.FC = () => {
 
                       <button
                         type="button"
+                        data-testid={`admin-close-class-btn-${cls.id}`}
+                        onClick={() => {
+                          setClassToClose(cls);
+                          setCloseClassReason('Đã hoàn thành khóa học');
+                          setCloseClassNotifyTeacher(true);
+                          setCloseClassError(null);
+                        }}
+                        className={`col-span-2 inline-flex min-h-[38px] items-center justify-center gap-1 whitespace-nowrap rounded-xl border px-2 py-1.5 text-[11px] font-bold sm:min-h-[34px] sm:gap-1.5 sm:px-3 sm:text-xs ${
+                          lessonProgress.isNearCompletion || hasPendingCloseReq
+                            ? 'border-amber-300 bg-amber-50/90 text-amber-950 hover:bg-amber-100'
+                            : 'border-stone-300 bg-stone-50 text-stone-800 hover:border-amber-300 hover:bg-amber-50 hover:text-amber-950'
+                        }`}
+                        title={tr('Đóng lớp khi kết thúc khóa (giữ nguyên toàn bộ chấm công)', 'Close finished class (preserves payroll)')}
+                      >
+                        <Archive className="h-3.5 w-3.5 shrink-0 text-amber-800" />
+                        <span className="sm:hidden">{tr('Đóng', 'Close')}</span>
+                        <span className="hidden sm:inline">{tr('Đóng lớp', 'Close class')}</span>
+                      </button>
+
+                      <button
+                        type="button"
                         data-testid={`admin-delete-class-btn-${cls.id}`}
                         aria-label={tr('Xóa lớp', 'Delete class')}
+                        title={tr('Xóa lớp (chỉ dùng khi tạo nhầm)', 'Delete class (only for mistakes)')}
                         onClick={() => {
                           setClassToDelete(cls);
                           setDeleteClassConfirmInput('');
                           setDeleteClassError(null);
                           setDeleteClassBlockedStudentCount(activeStudentCount);
                         }}
-                        className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-700 hover:border-red-300 hover:bg-red-50 hover:text-red-900 sm:min-h-[34px] sm:px-3"
+                        className="col-span-2 inline-flex min-h-[38px] items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-stone-200 bg-white px-2 py-1.5 text-[11px] font-bold text-stone-400 hover:border-red-300 hover:bg-red-50 hover:text-red-700 sm:h-[34px] sm:min-h-[34px] sm:w-[34px] sm:px-0"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                        <span aria-hidden="true" className="sm:hidden">
+                          {tr('Xóa', 'Delete')}
+                        </span>
                         <span
                           data-testid={`class-delete-btn-${cls.id}`}
-                          className="sr-only sm:not-sr-only"
+                          className="sr-only"
                         >
                           {tr('Xóa lớp', 'Delete class')}
                         </span>
@@ -5349,6 +6255,7 @@ export const AdminWorkspace: React.FC = () => {
                             : (params) => manageLifecycleMutation.mutateAsync(params)
                         }
                         onOpenStudentProfile={(stu) => openStudentDrawer(stu)}
+                        onCollapse={() => toggleClassRoster(cls.id)}
                       />
                     )}
                   </div>
@@ -5356,6 +6263,326 @@ export const AdminWorkspace: React.FC = () => {
               })}
             </div>
           )}
+        </div>
+      )}
+
+      {/* Quick Class Management Guide Modal */}
+      {showClassesGuideModal && (
+        <div
+          data-testid="admin-classes-guide-modal"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        >
+          <div className="w-full max-w-lg rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl">
+            <div className="flex items-start justify-between gap-2 border-b border-stone-200 pb-3">
+              <div>
+                <h3 className="flex items-center gap-1.5 font-display text-sm font-bold text-stone-900">
+                  <HelpCircle className="h-4 w-4 text-red-800" />
+                  <span>{tr('Hướng dẫn nhanh quản lý lớp học', 'Quick class management guide')}</span>
+                </h3>
+                <p className="mt-0.5 text-xs text-stone-500">
+                  {tr(
+                    'Thao tác 1 chạm cho Quản lý & Giáo viên mỗi tuần',
+                    'One-tap workflow for Admins & Teachers'
+                  )}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label={tr('Đóng hướng dẫn', 'Close guide')}
+                onClick={() => setShowClassesGuideModal(false)}
+                className="rounded-lg p-1 text-stone-500 hover:bg-stone-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-2.5 text-xs text-stone-700">
+              <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3">
+                <p className="font-extrabold text-amber-950">
+                  {tr(
+                    '1. Lọc lớp sắp xong (≥ 80%) & Gửi báo cáo tuần',
+                    '1. Filter ≥ 80% classes & send weekly reports'
+                  )}
+                </p>
+                <p className="mt-1 leading-relaxed">
+                  {tr(
+                    'Bấm "Sắp xong ≥ 80%" → bấm "Copy báo cáo" để dán thẳng vào Zalo, hoặc bấm "Xuất Excel". Nút "Ưu tiên sắp đến hạn" tự đẩy lớp ≥ 80% lên đầu kể cả khi chưa cài học phí.',
+                    'Tap "80%+ Done" → tap "Copy report" for chat or "Export Excel". "Prioritize due" ranks ≥ 80% classes first even without tuition setup.'
+                  )}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-stone-200 bg-stone-50 p-3">
+                <p className="font-extrabold text-stone-900">
+                  {tr(
+                    '2. Cài tổng số buổi & cập nhật buổi dạy',
+                    '2. Set total lessons & track progress'
+                  )}
+                </p>
+                <p className="mt-1 leading-relaxed">
+                  {tr(
+                    'Bấm "Chỉnh lịch" (hoặc "+ Tạo lớp mới") → nhập ô "Tổng số buổi" (VD: 25 hoặc 8) → Lưu. Giáo viên mở lớp bấm "+ Buổi" sau mỗi buổi dạy (hoặc "Chấm công từ..." nếu nhận lớp giữa khóa).',
+                    'Tap "Edit schedule" (or "+ New class") → set "Total Sessions" → Save. Teachers tap "+ Session" after teaching.'
+                  )}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
+                <p className="font-extrabold text-emerald-950">
+                  {tr(
+                    '3. Đóng lớp an toàn vs Xóa lớp',
+                    '3. Safe Close vs Delete'
+                  )}
+                </p>
+                <p className="mt-1 leading-relaxed text-emerald-950">
+                  {tr(
+                    'Dùng "Đóng lớp" khi kết thúc khóa: giữ nguyên 100% chấm công giáo viên và mở lại được trong thẻ "Đã đóng". Chỉ dùng biểu tượng Thùng rác (Xóa) cho lớp tạo nhầm chưa có học viên.',
+                    'Use "Close class" for finished classes (100% payroll kept, reopenable in "Closed"). Only use the Trash icon for empty mistakes.'
+                  )}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-4 flex justify-end">
+              <button
+                type="button"
+                data-testid="close-admin-classes-guide-btn"
+                onClick={() => setShowClassesGuideModal(false)}
+                className="rounded-xl bg-red-800 px-4 py-2 text-xs font-bold text-white hover:bg-red-900"
+              >
+                {tr('Đã hiểu', 'Got it')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Close Class Modal (1-tap confirmation, preserves 100% payroll & history) */}
+      {classToClose && (
+        <div
+          data-testid="admin-close-class-modal"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl">
+            <div className="flex items-start justify-between gap-2 border-b border-stone-200 pb-3">
+              <div>
+                <h3 className="flex items-center gap-1.5 font-display text-sm font-bold text-stone-900">
+                  <Archive className="h-4 w-4 text-amber-700" />
+                  <span>
+                    {tr(
+                      `Đóng lớp · ${classToClose.id}`,
+                      `Close class · ${classToClose.id}`
+                    )}
+                  </span>
+                </h3>
+                <p className="mt-0.5 text-xs text-stone-500">
+                  {classToClose.id} · {classToClose.name}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label={tr('Đóng hộp thoại', 'Close dialog')}
+                onClick={() => {
+                  setClassToClose(null);
+                  setCloseClassError(null);
+                }}
+                className="rounded-lg p-1 text-stone-500 hover:bg-stone-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                closeClassMutation.mutate({
+                  classCode: classToClose.id,
+                  reason: closeClassReason,
+                  notifyTeacher: closeClassNotifyTeacher,
+                });
+              }}
+              className="mt-4 space-y-3 text-xs"
+            >
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-emerald-950">
+                <p className="flex items-center gap-1.5 font-bold text-emerald-900">
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-700" />
+                  <span>
+                    {tr(
+                      'Giữ nguyên 100% chấm công & lịch sử',
+                      '100% payroll & history preserved'
+                    )}
+                  </span>
+                </p>
+                <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[11px] leading-relaxed text-emerald-900">
+                  <li>
+                    {tr(
+                      'Chấm công GV, điểm danh, bài tập, học phí và tin nhắn cũ đều được giữ nguyên.',
+                      'Payroll, attendance, homework, tuition, and chat history stay intact.'
+                    )}
+                  </li>
+                  <li>
+                    {tr(
+                      'Lớp chuyển vào mục "Đã đóng", ngừng nhắc lịch và mở lại được bất cứ lúc nào.',
+                      'Moves to "Closed", pauses reminders, and can be reopened anytime.'
+                    )}
+                  </li>
+                </ul>
+              </div>
+
+              <div>
+                <p className="mb-1.5 font-bold text-stone-700">
+                  {tr('Lý do đóng lớp:', 'Reason:')}
+                </p>
+                <div className="mb-2 flex flex-wrap gap-1.5">
+                  {[
+                    tr('Đã hoàn thành khóa học', 'Course completed'),
+                    tr('Gộp sang lớp khác', 'Merged into another class'),
+                    tr('Tạm dừng lớp', 'Class paused'),
+                  ].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setCloseClassReason(preset)}
+                      className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                        closeClassReason === preset
+                          ? 'border-red-800 bg-red-50 text-red-900'
+                          : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+                <input
+                  type="text"
+                  data-testid="admin-close-class-reason-input"
+                  value={closeClassReason}
+                  onChange={(e) => setCloseClassReason(e.target.value)}
+                  placeholder={tr('Nhập ghi chú đóng lớp (tùy chọn)...', 'Optional closing note...')}
+                  className="w-full rounded-xl border border-stone-300 px-3 py-2 text-xs text-stone-900 focus:border-red-800 focus:outline-none"
+                />
+              </div>
+
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-stone-700">
+                <input
+                  type="checkbox"
+                  checked={closeClassNotifyTeacher}
+                  onChange={(e) => setCloseClassNotifyTeacher(e.target.checked)}
+                  className="h-4 w-4 rounded border-stone-300 text-red-800 focus:ring-red-800"
+                />
+                <span>
+                  {tr('Thông báo cho giáo viên', 'Notify assigned teacher')}
+                </span>
+              </label>
+
+              {closeClassError && (
+                <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-800">
+                  {closeClassError}
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setClassToClose(null);
+                    setCloseClassError(null);
+                  }}
+                  className="rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs font-bold text-stone-700 hover:bg-stone-50"
+                >
+                  {tr('Hủy', 'Cancel')}
+                </button>
+                <button
+                  type="submit"
+                  data-testid="confirm-admin-close-class-btn"
+                  disabled={closeClassMutation.isPending}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-red-800 px-4 py-2 text-xs font-bold text-white hover:bg-red-900 disabled:opacity-50"
+                >
+                  <Archive className="h-3.5 w-3.5" />
+                  <span>
+                    {closeClassMutation.isPending
+                      ? tr('Đang đóng...', 'Closing...')
+                      : tr('Đóng lớp', 'Close class')}
+                  </span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Reject Teacher Close Request Modal */}
+      {closeRequestToReject && (
+        <div
+          data-testid="admin-reject-close-request-modal"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl">
+            <div className="flex items-start justify-between gap-2 border-b border-stone-200 pb-3">
+              <div>
+                <h3 className="font-display text-sm font-bold text-stone-900">
+                  {tr(
+                    `Từ chối đề xuất đóng lớp ${closeRequestToReject.classCode}`,
+                    `Reject close request · ${closeRequestToReject.classCode}`
+                  )}
+                </h3>
+                <p className="mt-0.5 text-xs text-stone-500">
+                  {closeRequestToReject.teacherName} · {closeRequestToReject.className}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label={tr('Đóng hộp thoại', 'Close dialog')}
+                onClick={() => setCloseRequestToReject(null)}
+                className="rounded-lg p-1 text-stone-500 hover:bg-stone-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                reviewCloseRequestMutation.mutate({
+                  request: closeRequestToReject,
+                  decision: 'reject',
+                  reviewNote: rejectCloseReason,
+                });
+              }}
+              className="mt-4 space-y-3 text-xs"
+            >
+              <div>
+                <label className="mb-1 block font-bold text-stone-700">
+                  {tr('Ghi chú gửi giáo viên (tùy chọn)', 'Note for teacher (optional)')}
+                </label>
+                <input
+                  type="text"
+                  data-testid="reject-close-request-note-input"
+                  value={rejectCloseReason}
+                  onChange={(e) => setRejectCloseReason(e.target.value)}
+                  placeholder={tr('VD: Lớp đang chờ đóng học phí khóa mới...', 'e.g. Waiting for renewal tuition...')}
+                  className="w-full rounded-xl border border-stone-300 px-3 py-2 text-xs text-stone-900 focus:border-red-800 focus:outline-none"
+                />
+              </div>
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setCloseRequestToReject(null)}
+                  className="rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs font-bold text-stone-700 hover:bg-stone-50"
+                >
+                  {tr('Hủy', 'Cancel')}
+                </button>
+                <button
+                  type="submit"
+                  data-testid="confirm-reject-close-request-btn"
+                  disabled={reviewCloseRequestMutation.isPending}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-stone-800 px-4 py-2 text-xs font-bold text-white hover:bg-stone-950 disabled:opacity-50"
+                >
+                  <XCircle className="h-3.5 w-3.5" />
+                  <span>{tr('Xác nhận từ chối', 'Confirm reject')}</span>
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
 
@@ -5805,7 +7032,8 @@ export const AdminWorkspace: React.FC = () => {
               JSON.stringify(prevSched.customSessions || []) !==
                 JSON.stringify(schedulePayload.customSessions || []) ||
               JSON.stringify(prevSched.exceptions || []) !==
-                JSON.stringify(schedulePayload.exceptions || []);
+                JSON.stringify(schedulePayload.exceptions || []) ||
+              Boolean(schedulePayload.resetTeacherWeeklyLock);
 
             let savedClassItem: KtnClassWithCounts;
             let serverMessage: string | undefined;

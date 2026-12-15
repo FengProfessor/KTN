@@ -98,7 +98,8 @@ export function inspectDlpClient(text: string): DlpCheckResult {
   const s = String(text || '').trim();
   if (!s) return { blocked: false, reasons: [] };
   const reasons: string[] = [];
-  if (/(?<!\d)(?:\+?84|0)(?:\s*[.-]?\s*\d){8,9}(?!\d)/.test(s)) {
+  const textWithoutUrls = s.replace(/https?:\/\/[^\s<>")]+/gi, ' ');
+  if (/(?<!\d)(?:\+?84|0)\s*(?:3|5|7|8|9)(?:[\s.-]*\d){8}(?!\d)/.test(textWithoutUrls)) {
     reasons.push(
       trStatic(
         'Vì an toàn lớp học, không chia sẻ số điện thoại cá nhân trong nhóm lớp.',
@@ -482,6 +483,29 @@ export function resolveNotificationLink(
     return applyRoleSafety(cleanRoute);
   }
 
+  // 0.43. Class Close Lifecycle notifications (teacher request -> admin review -> teacher result)
+  if (
+    type === 'class_close_requested' ||
+    type === 'class_closed' ||
+    type === 'class_close_rejected'
+  ) {
+    const cls = normalizeClassCodeValue(notifClassCodeRaw || queryClass);
+    if (type === 'class_close_requested') {
+      if (effectiveRole === 'admin') {
+        return cls
+          ? `/admin/classes?closeRequest=${encodeURIComponent(cls)}`
+          : '/admin/classes';
+      }
+      return applyRoleSafety(cls ? `/teacher/classes?class=${encodeURIComponent(cls)}` : '/teacher/classes');
+    }
+    if (type === 'class_closed') {
+      return applyRoleSafety('/teacher/classes');
+    }
+    return applyRoleSafety(
+      cls ? `/teacher/classes?class=${encodeURIComponent(cls)}` : '/teacher/classes'
+    );
+  }
+
   // 0.45. Tuition Collection & Reminder deep-links across Student / Teacher / Admin
   if (
     type === 'tuition_due_soon' ||
@@ -843,11 +867,7 @@ export function sanitizePostLoginRedirect(
       cleanedPathOnly === '/admin/orders' ||
       cleanedPathOnly.startsWith('/admin/orders/') ||
       cleanedPathOnly === '/admin/more' ||
-      cleanedPathOnly.startsWith('/admin/more/') ||
-      cleanedPathOnly === '/admin/consultations' ||
-      cleanedPathOnly.startsWith('/admin/consultations/') ||
-      cleanedPathOnly === '/consultations' ||
-      cleanedPathOnly.startsWith('/consultations/');
+      cleanedPathOnly.startsWith('/admin/more/');
     if (isOpsBlocked) {
       return '/admin/students';
     }

@@ -5,6 +5,7 @@ import {
   classifyAdminClassTrack,
   countClassesByTrack,
   filterAdminClasses,
+  getClassLessonProgress,
   getClassTrackLabel,
 } from '@/features/admin/components/classTrackFilter';
 import type { KtnClassItem } from '@/types/ktn.types';
@@ -219,5 +220,92 @@ describe('Admin class track classification and search/filter logic', () => {
     expect(getClassTrackLabel('LO_MINI', 'en')).toBe('Mini Track');
     expect(getClassTrackLabel('ONE_ON_ONE', 'vi')).toBe('Kèm 1-1');
     expect(getClassTrackLabel('VAN_HOA_TH_THCS', 'en')).toBe('K-9 Subjects');
+  });
+
+  it('accurately computes >=80% near-completion and >=100% completed lesson boundaries', () => {
+    expect(getClassLessonProgress(makeClass({ current_lesson: 19, total_lessons: 25 }))).toMatchObject({
+      current: 19,
+      total: 25,
+      percent: 76,
+      remainingLessons: 6,
+      isNearCompletion: false,
+      isCompletedLessons: false,
+    });
+    expect(getClassLessonProgress(makeClass({ current_lesson: 20, total_lessons: 25 }))).toMatchObject({
+      current: 20,
+      total: 25,
+      percent: 80,
+      remainingLessons: 5,
+      isNearCompletion: true,
+      isCompletedLessons: false,
+    });
+    expect(getClassLessonProgress(makeClass({ current_lesson: 23, total_lessons: 25 }))).toMatchObject({
+      current: 23,
+      total: 25,
+      percent: 92,
+      remainingLessons: 2,
+      isNearCompletion: true,
+      isCompletedLessons: false,
+    });
+    expect(getClassLessonProgress(makeClass({ current_lesson: 25, total_lessons: 25 }))).toMatchObject({
+      current: 25,
+      total: 25,
+      percent: 100,
+      remainingLessons: 0,
+      isNearCompletion: true,
+      isCompletedLessons: true,
+    });
+    expect(getClassLessonProgress(makeClass({ current_lesson: 26, total_lessons: 25 }))).toMatchObject({
+      current: 26,
+      total: 25,
+      percent: 104,
+      remainingLessons: 0,
+      isNearCompletion: true,
+      isCompletedLessons: true,
+    });
+    expect(getClassLessonProgress(makeClass({ current_lesson: 6, total_lessons: 8 }))).toMatchObject({
+      percent: 75,
+      isNearCompletion: false,
+    });
+    expect(getClassLessonProgress(makeClass({ current_lesson: 7, total_lessons: 8 }))).toMatchObject({
+      percent: 88,
+      isNearCompletion: true,
+    });
+    expect(getClassLessonProgress(makeClass({ current_lesson: 0, total_lessons: 0 }))).toMatchObject({
+      total: null,
+      percent: null,
+      isNearCompletion: false,
+      isCompletedLessons: false,
+    });
+    expect(getClassLessonProgress(makeClass({ current_lesson: 10, total_lessons: null }))).toMatchObject({
+      total: null,
+      percent: null,
+      isNearCompletion: false,
+      isCompletedLessons: false,
+    });
+
+    const progressClasses = [
+      makeClass({ id: 'C-19', current_lesson: 19, total_lessons: 25 }),
+      makeClass({ id: 'C-20', current_lesson: 20, total_lessons: 25 }),
+      makeClass({ id: 'C-23', current_lesson: 23, total_lessons: 25 }),
+      makeClass({ id: 'C-26', current_lesson: 26, total_lessons: 25 }),
+      makeClass({ id: 'C-NULL', current_lesson: 12, total_lessons: null }),
+    ];
+
+    const near80 = filterAdminClasses(progressClasses, {
+      query: '',
+      trackFilter: 'ALL',
+      statusFilter: 'NEAR_COMPLETION_80',
+      getStudentCount: () => 2,
+    });
+    expect(near80.map((c) => c.id)).toEqual(['C-20', 'C-23', 'C-26']);
+
+    const completed = filterAdminClasses(progressClasses, {
+      query: '',
+      trackFilter: 'ALL',
+      statusFilter: 'COMPLETED_LESSONS',
+      getStudentCount: () => 2,
+    });
+    expect(completed.map((c) => c.id)).toEqual(['C-26']);
   });
 });

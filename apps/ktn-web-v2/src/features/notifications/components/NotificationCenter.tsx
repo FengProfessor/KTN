@@ -470,6 +470,9 @@ export const NotificationCenter: React.FC = () => {
           n.type === 'class_created' ||
           n.type === 'class_joined' ||
           n.type === 'class_removed' ||
+          n.type === 'class_closed' ||
+          n.type === 'class_close_requested' ||
+          n.type === 'class_close_rejected' ||
           n.type === 'class_teacher_changed' ||
           n.type === 'teaching_completion_reminder'
         );
@@ -493,6 +496,9 @@ export const NotificationCenter: React.FC = () => {
       notifType === 'class_created' ||
       notifType === 'class_joined' ||
       notifType === 'class_removed' ||
+      notifType === 'class_closed' ||
+      notifType === 'class_close_requested' ||
+      notifType === 'class_close_rejected' ||
       notifType === 'class_teacher_changed' ||
       notifType === 'schedule_changed' ||
       notifType === 'session_cancelled' ||
@@ -503,6 +509,10 @@ export const NotificationCenter: React.FC = () => {
     ) {
       queryClient.invalidateQueries({ queryKey: ['ktn-student-me'] });
       queryClient.invalidateQueries({ queryKey: ['ktn-classes'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-classes-closed'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-class-close-requests'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-teacher-close-requests'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-executive-overview'] });
       queryClient.invalidateQueries({ queryKey: ['chat-rooms'] });
       queryClient.invalidateQueries({ queryKey: ['ktn-courses-catalog'] });
       if (

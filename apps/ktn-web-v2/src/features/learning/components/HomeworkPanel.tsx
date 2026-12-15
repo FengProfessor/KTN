@@ -184,6 +184,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
       size: number;
       mimeType: string;
       previewUrl?: string;
+      isVoiceRecording?: boolean;
     }>
   >([]);
   const selectedFile = selectedFiles[0] || null;
@@ -194,7 +195,9 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
   const [hwCompressStatus, setHwCompressStatus] = useState<{
     fileName: string;
     percent: number;
+    rawSizeBytes?: number;
   } | null>(null);
+  const hwCompressAbortRef = useRef<AbortController | null>(null);
   const [isRevising, setIsRevising] = useState(false);
   const [voluntaryOpen, setVoluntaryOpen] = useState(false);
   const [studyGuideOpen, setStudyGuideOpen] = useState(false);
@@ -259,6 +262,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
 
   useEffect(() => {
     return () => {
+      hwCompressAbortRef.current?.abort();
       clearPreviewUrls();
     };
   }, []);
@@ -496,17 +500,34 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
     const fileName = `ThuAm-${cleanCoursePrefix}-Bai${lessonNum}-${durationSec}s.${ext}`;
     const normalizedFile = new File([blob], fileName, { type: cleanMime });
     const maxAllowed = effectiveMaxFiles;
-    if (previewUrl) previewUrlsRef.current.add(previewUrl);
-    setSelectedFiles((prev) => [
-      {
-        blob: normalizedFile,
-        name: fileName,
-        size: normalizedFile.size,
-        mimeType: cleanMime,
-        previewUrl,
-      },
-      ...prev.filter((f) => !f.mimeType.startsWith('audio/')).slice(0, maxAllowed - 1),
-    ]);
+    const ownedPreviewUrl =
+      typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function'
+        ? URL.createObjectURL(normalizedFile)
+        : previewUrl;
+    if (ownedPreviewUrl) previewUrlsRef.current.add(ownedPreviewUrl);
+    setSelectedFiles((prev) => {
+      for (const oldItem of prev) {
+        if (oldItem.isVoiceRecording && oldItem.previewUrl && oldItem.previewUrl.startsWith('blob:')) {
+          try {
+            URL.revokeObjectURL(oldItem.previewUrl);
+          } catch {
+            // ignore
+          }
+          previewUrlsRef.current.delete(oldItem.previewUrl);
+        }
+      }
+      return [
+        {
+          blob: normalizedFile,
+          name: fileName,
+          size: normalizedFile.size,
+          mimeType: cleanMime,
+          previewUrl: ownedPreviewUrl,
+          isVoiceRecording: true,
+        },
+        ...prev.filter((f) => !f.isVoiceRecording).slice(0, maxAllowed - 1),
+      ];
+    });
     setSubmitError(null);
   };
 
@@ -560,15 +581,46 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
           rawFile.size > AUTO_COMPRESS_VIDEO_MIN_BYTES &&
           (dur === null || dur <= AUTO_COMPRESS_VIDEO_MAX_DURATION_SEC)
         ) {
-          setHwCompressStatus({ fileName: rawFile.name, percent: 1 });
+          hwCompressAbortRef.current?.abort();
+          const ac = new AbortController();
+          hwCompressAbortRef.current = ac;
+          setHwCompressStatus({ fileName: rawFile.name, percent: 1, rawSizeBytes: rawFile.size });
           const compRes = await compressShortVideoIfNeeded(rawFile, {
-            onProgress: (pct) => setHwCompressStatus({ fileName: rawFile.name, percent: pct }),
+            signal: ac.signal,
+            onProgress: (pct) => setHwCompressStatus({ fileName: rawFile.name, percent: pct, rawSizeBytes: rawFile.size }),
           });
+          if (hwCompressAbortRef.current === ac) hwCompressAbortRef.current = null;
           setHwCompressStatus(null);
           processedFile = compRes.file;
         }
       }
 
+      if (!isVideoFile(processedFile)) {
+        const imgRes = await compressImageIfNeeded(processedFile, { minBytes: 2 * 1024 * 1024 });
+        processedFile = imgRes.file;
+      }
+
+      const cleanMimeCheck = (processedFile.type || '').split(';')[0].trim().toLowerCase();
+      const isImgCheck = cleanMimeCheck.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|heic|heif)$/i.test(processedFile.name);
+      const isAudCheck = !isVideoFile(processedFile) && (cleanMimeCheck.startsWith('audio/') || /\.(mp3|wav|m4a|ogg|aac)$/i.test(processedFile.name));
+      if (isImgCheck && processedFile.size > 10 * 1024 * 1024) {
+        skippedReasons.push(
+          tr(
+            `Ảnh "${rawFile.name}" vượt quá giới hạn 10MB/ảnh sau xử lý.`,
+            `Image "${rawFile.name}" exceeds the 10MB limit.`
+          )
+        );
+        continue;
+      }
+      if (isAudCheck && processedFile.size > 20 * 1024 * 1024) {
+        skippedReasons.push(
+          tr(
+            `Tệp âm thanh "${rawFile.name}" vượt quá giới hạn 20MB.`,
+            `Audio "${rawFile.name}" exceeds the 20MB limit.`
+          )
+        );
+        continue;
+      }
       if (processedFile.size > 50 * 1024 * 1024) {
         skippedReasons.push(
           tr(
@@ -577,11 +629,6 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
           )
         );
         continue;
-      }
-
-      if (!isVideoFile(processedFile)) {
-        const imgRes = await compressImageIfNeeded(processedFile, { minBytes: 2 * 1024 * 1024 });
-        processedFile = imgRes.file;
       }
 
       const cleanMime = (processedFile.type || 'application/octet-stream').split(';')[0].trim();
@@ -2049,13 +2096,25 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
             {hwCompressStatus && (
               <div
                 data-testid="hw-video-compressing-banner"
-                className="flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900"
               >
-                <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-amber-700" />
-                <span className="truncate">
-                  {tr('Đang tự động giảm dung lượng video:', 'Compressing video:')}{' '}
-                  {hwCompressStatus.fileName} ({hwCompressStatus.percent}%)
-                </span>
+                <div className="flex min-w-0 flex-1 items-center gap-2">
+                  <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-amber-700" />
+                  <span className="truncate">
+                    {tr('Đang tự động giảm dung lượng video:', 'Compressing video:')}{' '}
+                    {hwCompressStatus.fileName} ({hwCompressStatus.percent}%)
+                  </span>
+                </div>
+                {Number(hwCompressStatus.rawSizeBytes || 0) <= 50 * 1024 * 1024 && (
+                  <button
+                    type="button"
+                    data-testid="hw-video-skip-compress-btn"
+                    onClick={() => hwCompressAbortRef.current?.abort()}
+                    className="shrink-0 rounded-lg border border-amber-400 bg-white px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100"
+                  >
+                    {tr('Bỏ qua nén, dùng video gốc', 'Skip compression')}
+                  </button>
+                )}
               </div>
             )}
 

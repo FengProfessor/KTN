@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
   Check,
+  ChevronUp,
   Copy,
   Edit3,
   ExternalLink,
@@ -74,6 +75,19 @@ export interface ClassRosterInlinePanelProps {
     prevClasses: string[];
   }) => Promise<unknown>;
   onOpenStudentProfile: (student: KtnStudentRecord) => void;
+  onCollapse?: () => void;
+}
+
+const VALID_PHONE_REGEX = /^[\d\s+().-]{8,20}$/;
+
+function isSuspendedStudentRow(stu: KtnStudentRecord): boolean {
+  const lifecycle = String(stu.lifecycleStatus || '').trim().toLowerCase();
+  const account = String(stu.accountStatus || stu.account_status || '').trim().toLowerCase();
+  return (
+    lifecycle === 'suspended' ||
+    account === 'suspended' ||
+    account === 'locked'
+  );
 }
 
 function getStudentClassList(stu: KtnStudentRecord): string[] {
@@ -143,6 +157,7 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
   onUpdateStudentProfile,
   onDeleteStudentAccount,
   onOpenStudentProfile,
+  onCollapse,
 }) => {
   const { tr } = useI18n();
   const queryClient = useQueryClient();
@@ -152,7 +167,15 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
   const [rosterSearch, setRosterSearch] = useState('');
   const [copiedEmail, setCopiedEmail] = useState<string | null>(null);
   const [inlineError, setInlineError] = useState<string | null>(null);
+  const [recentlyAddedEmail, setRecentlyAddedEmail] = useState<string | null>(null);
   const copyTimerRef = useRef<number | null>(null);
+  const recentAddTimerRef = useRef<number | null>(null);
+  const actionInFlightRef = useRef(false);
+  const existingSearchInputRef = useRef<HTMLInputElement | null>(null);
+  const newNameInputRef = useRef<HTMLInputElement | null>(null);
+  const editNameInputRef = useRef<HTMLInputElement | null>(null);
+  const onSearchAllStudentsRef = useRef(onSearchAllStudents);
+  onSearchAllStudentsRef.current = onSearchAllStudents;
 
   // Add student panel state
   const [showAddPanel, setShowAddPanel] = useState(false);
@@ -160,6 +183,8 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
   const [existingSearch, setExistingSearch] = useState('');
   const [existingCandidates, setExistingCandidates] = useState<KtnStudentRecord[]>([]);
   const [searchingExisting, setSearchingExisting] = useState(false);
+  const [searchExistingError, setSearchExistingError] = useState<string | null>(null);
+  const [searchRetryNonce, setSearchRetryNonce] = useState(0);
   const [addingExistingEmail, setAddingExistingEmail] = useState<string | null>(null);
 
   // Create new student form state
@@ -182,12 +207,47 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
   const [confirmDeleteEmail, setConfirmDeleteEmail] = useState<string | null>(null);
   const [busyStudentEmail, setBusyStudentEmail] = useState<string | null>(null);
 
+  const isPanelBusy = Boolean(
+    addingExistingEmail || isCreatingStudent || isSavingEdit || busyStudentEmail
+  );
+
   useEffect(() => {
     return () => {
       if (copyTimerRef.current !== null) {
         window.clearTimeout(copyTimerRef.current);
       }
+      if (recentAddTimerRef.current !== null) {
+        window.clearTimeout(recentAddTimerRef.current);
+      }
     };
+  }, []);
+
+  useEffect(() => {
+    if (!showAddPanel) return;
+    const timer = window.setTimeout(() => {
+      (addTab === 'existing' ? existingSearchInputRef : newNameInputRef).current?.focus();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [showAddPanel, addTab]);
+
+  useEffect(() => {
+    if (!editingEmail) return;
+    const timer = window.setTimeout(() => {
+      editNameInputRef.current?.focus();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [editingEmail]);
+
+  const markRecentlyAdded = useCallback((email: string) => {
+    const norm = String(email || '').trim().toLowerCase();
+    if (!norm) return;
+    setRecentlyAddedEmail(norm);
+    if (recentAddTimerRef.current !== null) {
+      window.clearTimeout(recentAddTimerRef.current);
+    }
+    recentAddTimerRef.current = window.setTimeout(() => {
+      setRecentlyAddedEmail(null);
+    }, 4000);
   }, []);
 
   const rosterQuery = useQuery<KtnStudentRecord[]>({
@@ -201,6 +261,12 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
     () => (Array.isArray(rosterQuery.data) ? rosterQuery.data : []).filter((s) => !isInactiveStudentRow(s)),
     [rosterQuery.data]
   );
+
+  const suspendedCount = useMemo(
+    () => rosterStudents.filter((s) => isSuspendedStudentRow(s)).length,
+    [rosterStudents]
+  );
+  const activeRosterCount = Math.max(0, rosterStudents.length - suspendedCount);
 
   const filteredRosterStudents = useMemo(() => {
     const q = normalizeVietnameseText(rosterSearch);
@@ -230,8 +296,12 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       setSearchingExisting(true);
+      setSearchExistingError(null);
       try {
-        const items = await onSearchAllStudents(existingSearch, controller.signal);
+        const items = await onSearchAllStudentsRef.current(
+          existingSearch,
+          controller.signal
+        );
         if (!controller.signal.aborted) {
           setExistingCandidates(
             (Array.isArray(items) ? items : []).filter((s) => !isInactiveStudentRow(s))
@@ -240,6 +310,11 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
       } catch (err) {
         if (!controller.signal.aborted && !(err instanceof Error && err.name === 'AbortError')) {
           setExistingCandidates([]);
+          setSearchExistingError(
+            err instanceof Error
+              ? err.message
+              : tr('Không tìm được danh sách học viên lúc này.', 'Unable to search students.')
+          );
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -251,21 +326,43 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [showAddPanel, addTab, existingSearch, onSearchAllStudents]);
+  }, [showAddPanel, addTab, existingSearch, searchRetryNonce, tr]);
 
   const activeTargetClasses = useMemo(
     () => allClasses.filter((c) => c.active !== false),
     [allClasses]
   );
 
+  const activeClassIdSet = useMemo(
+    () =>
+      new Set(
+        allClasses
+          .filter((c) => c.active !== false)
+          .map((c) => String(c.id || '').trim().toUpperCase())
+          .filter(Boolean)
+      ),
+    [allClasses]
+  );
+
+  const filterToActiveClasses = useCallback(
+    (list: string[]) => {
+      if (activeClassIdSet.size === 0) return list;
+      return list.filter((c) => activeClassIdSet.has(String(c || '').trim().toUpperCase()));
+    },
+    [activeClassIdSet]
+  );
+
   const newEmailTypo = useMemo(() => detectEmailTypoWarning(newEmail), [newEmail]);
+  const cleanNewEmailLower = newEmail.trim().toLowerCase();
+  const isNewEmailAlreadyInClass = Boolean(
+    cleanNewEmailLower && rosterEmailSet.has(cleanNewEmailLower)
+  );
   const duplicateNewStudents = useMemo(
     () => findSameClassDuplicateStudents(newName, normClassCode, rosterStudents),
     [newName, normClassCode, rosterStudents]
   );
 
   const refreshRoster = useCallback(async () => {
-    setInlineError(null);
     const fresh = await onLoadClassStudents(normClassCode, undefined, true);
     queryClient.setQueryData(
       ['ktn-admin-class-students', 'inline', normClassCode, isDemoMode],
@@ -289,20 +386,27 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
 
   const handleAddExistingStudent = async (stu: KtnStudentRecord) => {
     const cleanEmail = String(stu.email || '').trim().toLowerCase();
-    if (!cleanEmail) return;
+    if (!cleanEmail || actionInFlightRef.current || isPanelBusy) return;
+    actionInFlightRef.current = true;
     setInlineError(null);
     setAddingExistingEmail(cleanEmail);
     try {
       const prevClasses = getStudentClassList(stu);
-      const nextClasses = Array.from(new Set([...prevClasses, normClassCode]));
+      const activePrevClasses = filterToActiveClasses(prevClasses);
+      const nextClasses = Array.from(new Set([...activePrevClasses, normClassCode]));
       const currPrimary = String(stu.class_code || '').trim().toUpperCase();
-      const nextPrimary = currPrimary || normClassCode;
+      const nextPrimary =
+        currPrimary && activePrevClasses.includes(currPrimary)
+          ? currPrimary
+          : nextClasses[0] || normClassCode;
       await onAddOrUpdateStudentClasses({
         email: cleanEmail,
         classCode: nextPrimary,
         enrolledClasses: nextClasses,
         prevClasses,
       });
+      setRosterSearch('');
+      markRecentlyAdded(cleanEmail);
       await refreshRoster();
       setExistingCandidates((prev) =>
         prev.map((item) =>
@@ -318,14 +422,17 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
           : tr('Không thể thêm học viên vào lớp.', 'Unable to add student to class.')
       );
     } finally {
+      actionInFlightRef.current = false;
       setAddingExistingEmail(null);
     }
   };
 
   const handleCreateNewStudent = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (actionInFlightRef.current || isPanelBusy) return;
     const cleanName = newName.trim();
     const cleanEmail = newEmail.trim().toLowerCase();
+    const cleanPhone = newPhone.trim();
     if (!cleanName || !VALID_EMAIL_REGEX.test(cleanEmail)) {
       setInlineError(
         tr(
@@ -335,13 +442,32 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
       );
       return;
     }
+    if (rosterEmailSet.has(cleanEmail)) {
+      setInlineError(
+        tr(
+          `Email này đã có trong danh sách lớp ${normClassCode}. Hãy bấm Sửa ở danh sách bên dưới nếu cần cập nhật.`,
+          `This email is already in ${normClassCode}. Click Edit below if you need to update.`
+        )
+      );
+      return;
+    }
+    if (cleanPhone && !VALID_PHONE_REGEX.test(cleanPhone)) {
+      setInlineError(
+        tr(
+          'Số điện thoại chưa đúng định dạng (cần 8–20 chữ số).',
+          'Invalid phone number format (8–20 digits expected).'
+        )
+      );
+      return;
+    }
+    actionInFlightRef.current = true;
     setInlineError(null);
     setIsCreatingStudent(true);
     try {
       await onCreateStudentInClass({
         name: cleanName,
         email: cleanEmail,
-        phone: newPhone.trim() || undefined,
+        phone: cleanPhone || undefined,
         parentName: newParent.trim() || undefined,
         classCode: normClassCode,
       });
@@ -350,6 +476,8 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
       setNewPhone('');
       setNewParent('');
       setShowAddPanel(false);
+      setRosterSearch('');
+      markRecentlyAdded(cleanEmail);
       await refreshRoster();
     } catch (err) {
       setInlineError(
@@ -358,12 +486,15 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
           : tr('Không thể tạo học viên vào lớp.', 'Unable to add student to class.')
       );
     } finally {
+      actionInFlightRef.current = false;
       setIsCreatingStudent(false);
     }
   };
 
   const openEditRow = (stu: KtnStudentRecord) => {
+    if (isPanelBusy) return;
     setInlineError(null);
+    setShowAddPanel(false);
     setConfirmRemoveEmail(null);
     setConfirmDeleteEmail(null);
     setEditingEmail(stu.email);
@@ -375,12 +506,22 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
 
   const handleSaveEditRow = async (e: React.FormEvent, stu: KtnStudentRecord) => {
     e.preventDefault();
+    if (actionInFlightRef.current || isPanelBusy) return;
     const cleanName = editName.trim();
     const cleanPhone = editPhone.trim();
     const cleanParent = editParent.trim();
     const targetCls = String(editTargetClass || '').trim().toUpperCase();
     if (!cleanName) {
       setInlineError(tr('Họ tên học viên không được để trống.', 'Student name cannot be empty.'));
+      return;
+    }
+    if (cleanPhone && !VALID_PHONE_REGEX.test(cleanPhone)) {
+      setInlineError(
+        tr(
+          'Số điện thoại chưa đúng định dạng (cần 8–20 chữ số).',
+          'Invalid phone number format (8–20 digits expected).'
+        )
+      );
       return;
     }
     const profileChanged =
@@ -394,29 +535,34 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
       return;
     }
 
+    actionInFlightRef.current = true;
     setInlineError(null);
     setIsSavingEdit(true);
+    let profileSaved = false;
     try {
       if (profileChanged) {
         await onUpdateStudentProfile({
           email: stu.email,
           name: cleanName,
-          phone: cleanPhone,
+          phone: cleanPhone || undefined,
           parentName: cleanParent,
           code: stu.code,
         });
+        profileSaved = true;
       }
       if (classChanged) {
         const prevClasses = getStudentClassList(stu);
-        const withoutCurrent = prevClasses.filter((c) => c !== normClassCode);
+        const withoutCurrent = filterToActiveClasses(
+          prevClasses.filter((c) => c !== normClassCode)
+        );
         const nextClasses = targetCls
           ? Array.from(new Set([...withoutCurrent, targetCls]))
           : withoutCurrent;
         const currPrimary = String(stu.class_code || '').trim().toUpperCase();
         const nextPrimary =
-          currPrimary === normClassCode || !currPrimary
-            ? targetCls || nextClasses[0] || null
-            : currPrimary;
+          currPrimary && currPrimary !== normClassCode && nextClasses.includes(currPrimary)
+            ? currPrimary
+            : targetCls || nextClasses[0] || null;
         await onAddOrUpdateStudentClasses({
           email: stu.email,
           classCode: nextPrimary,
@@ -427,25 +573,41 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
       setEditingEmail(null);
       await refreshRoster();
     } catch (err) {
-      setInlineError(
-        err instanceof Error
-          ? err.message
-          : tr('Không thể lưu thay đổi cho học viên.', 'Failed to update student.')
-      );
+      if (profileSaved) {
+        await refreshRoster().catch(() => {});
+        const msg = err instanceof Error ? err.message : String(err || '');
+        setInlineError(
+          tr(
+            `Đã lưu thông tin hồ sơ, nhưng chưa chuyển được lớp${msg ? `: ${msg}` : ''}. Vui lòng thử lại.`,
+            `Profile saved, but class transfer failed${msg ? `: ${msg}` : ''}. Please try again.`
+          )
+        );
+      } else {
+        setInlineError(
+          err instanceof Error
+            ? err.message
+            : tr('Không thể lưu thay đổi cho học viên.', 'Failed to update student.')
+        );
+      }
     } finally {
+      actionInFlightRef.current = false;
       setIsSavingEdit(false);
     }
   };
 
   const handleRemoveFromClass = async (stu: KtnStudentRecord) => {
+    if (actionInFlightRef.current || isPanelBusy) return;
+    actionInFlightRef.current = true;
     setInlineError(null);
     setBusyStudentEmail(stu.email);
     try {
       const prevClasses = getStudentClassList(stu);
-      const nextClasses = prevClasses.filter((c) => c !== normClassCode);
+      const nextClasses = filterToActiveClasses(
+        prevClasses.filter((c) => c !== normClassCode)
+      );
       const currPrimary = String(stu.class_code || '').trim().toUpperCase();
       const nextPrimary =
-        currPrimary && currPrimary !== normClassCode
+        currPrimary && currPrimary !== normClassCode && nextClasses.includes(currPrimary)
           ? currPrimary
           : nextClasses[0] || null;
       await onAddOrUpdateStudentClasses({
@@ -454,6 +616,14 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
         enrolledClasses: nextClasses,
         prevClasses,
       });
+      const removedEmail = String(stu.email || '').trim().toLowerCase();
+      setExistingCandidates((prev) =>
+        prev.map((item) =>
+          String(item.email || '').trim().toLowerCase() === removedEmail
+            ? { ...item, class_code: nextPrimary, enrolledClasses: nextClasses }
+            : item
+        )
+      );
       setConfirmRemoveEmail(null);
       await refreshRoster();
     } catch (err) {
@@ -463,12 +633,14 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
           : tr('Không thể gỡ học viên khỏi lớp.', 'Unable to remove student from class.')
       );
     } finally {
+      actionInFlightRef.current = false;
       setBusyStudentEmail(null);
     }
   };
 
   const handleDeleteStudentAccount = async (stu: KtnStudentRecord) => {
-    if (!onDeleteStudentAccount || isOpsManager) return;
+    if (!onDeleteStudentAccount || isOpsManager || actionInFlightRef.current || isPanelBusy) return;
+    actionInFlightRef.current = true;
     setInlineError(null);
     setBusyStudentEmail(stu.email);
     try {
@@ -483,6 +655,10 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
         ),
         prevClasses,
       });
+      const deletedEmail = String(stu.email || '').trim().toLowerCase();
+      setExistingCandidates((prev) =>
+        prev.filter((item) => String(item.email || '').trim().toLowerCase() !== deletedEmail)
+      );
       setConfirmDeleteEmail(null);
       await refreshRoster();
     } catch (err) {
@@ -492,21 +668,51 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
           : tr('Không thể xóa tài khoản học viên.', 'Unable to delete student account.')
       );
     } finally {
+      actionInFlightRef.current = false;
       setBusyStudentEmail(null);
+    }
+  };
+
+  const handlePanelKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'Escape' || isPanelBusy) return;
+    if (editingEmail || confirmRemoveEmail || confirmDeleteEmail || showAddPanel) {
+      e.stopPropagation();
+      setEditingEmail(null);
+      setConfirmRemoveEmail(null);
+      setConfirmDeleteEmail(null);
+      setShowAddPanel(false);
+    }
+  };
+
+  const handleQuickSwitchToCreateNew = () => {
+    const raw = existingSearch.trim();
+    setInlineError(null);
+    setAddTab('new');
+    if (raw.includes('@')) {
+      setNewEmail(raw);
+    } else if (raw) {
+      setNewName(raw);
     }
   };
 
   return (
     <div
       data-testid={`class-inline-roster-${normClassCode}`}
-      className="mt-2.5 min-w-0 rounded-xl border border-stone-200 bg-white p-2.5 shadow-2xs sm:p-3"
+      onKeyDown={handlePanelKeyDown}
+      className="mt-2.5 min-w-0 overflow-x-hidden rounded-xl border border-stone-200 bg-white p-2.5 shadow-2xs sm:p-3"
     >
       {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2.5">
         <div className="flex min-w-0 items-center gap-1.5">
           <Users className="h-3.5 w-3.5 shrink-0 text-red-800" />
           <span className="text-xs font-extrabold text-stone-900">
-            {tr('Danh sách học viên', 'Class students')} ({rosterStudents.length})
+            {tr('Danh sách học viên', 'Class students')}{' '}
+            {suspendedCount > 0
+              ? tr(
+                  `(${activeRosterCount} đang học · ${suspendedCount} tạm khóa)`,
+                  `(${activeRosterCount} active · ${suspendedCount} suspended)`
+                )
+              : `(${rosterStudents.length})`}
           </span>
         </div>
 
@@ -527,6 +733,7 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
             type="button"
             data-testid={`class-roster-refresh-${normClassCode}`}
             onClick={() => {
+              setInlineError(null);
               refreshRoster().catch((err) =>
                 addToast({
                   title: tr('Không thể tải lại danh sách', 'Refresh failed'),
@@ -535,7 +742,7 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
                 })
               );
             }}
-            disabled={rosterQuery.isFetching}
+            disabled={rosterQuery.isFetching || isPanelBusy}
             aria-label={tr('Tải lại danh sách học viên', 'Refresh class students')}
             className="inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-lg border border-stone-300 bg-white text-stone-600 hover:bg-stone-100 disabled:opacity-50"
           >
@@ -547,11 +754,15 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
           <button
             type="button"
             data-testid={`class-roster-add-toggle-${normClassCode}`}
+            disabled={isPanelBusy}
             onClick={() => {
               setInlineError(null);
+              setEditingEmail(null);
+              setConfirmRemoveEmail(null);
+              setConfirmDeleteEmail(null);
               setShowAddPanel((prev) => !prev);
             }}
-            className={`inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
+            className={`inline-flex min-h-[34px] w-full shrink-0 items-center justify-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition-colors disabled:opacity-50 sm:w-auto ${
               showAddPanel
                 ? 'border border-stone-300 bg-stone-100 text-stone-800'
                 : 'bg-red-800 text-white hover:bg-red-900'
@@ -628,6 +839,7 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
               <div className="relative">
                 <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-stone-400" />
                 <input
+                  ref={existingSearchInputRef}
                   type="search"
                   data-testid={`class-roster-existing-search-${normClassCode}`}
                   value={existingSearch}
@@ -645,13 +857,42 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-red-800" />
                   <span>{tr('Đang tìm học viên...', 'Searching students...')}</span>
                 </div>
+              ) : searchExistingError ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-200 bg-white px-3 py-2 text-xs text-red-800">
+                  <span>{searchExistingError}</span>
+                  <button
+                    type="button"
+                    onClick={() => setSearchRetryNonce((n) => n + 1)}
+                    className="rounded-lg bg-red-800 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-red-900"
+                  >
+                    {tr('Thử lại', 'Retry')}
+                  </button>
+                </div>
               ) : existingCandidates.length === 0 ? (
-                <p className="rounded-lg bg-white px-3 py-2 text-xs text-stone-500">
-                  {tr(
-                    'Không tìm thấy học viên phù hợp. Bạn có thể chuyển sang tab “Tạo học viên mới”.',
-                    'No matching students found. Switch to "Create new student" tab.'
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-xs text-stone-500">
+                  <span>
+                    {tr(
+                      'Không tìm thấy học viên phù hợp. Bạn có thể chuyển sang tab “Tạo học viên mới”.',
+                      'No matching students found. Switch to "Create new student" tab.'
+                    )}
+                  </span>
+                  {existingSearch.trim() && (
+                    <button
+                      type="button"
+                      data-testid={`class-roster-quick-switch-new-${normClassCode}`}
+                      onClick={handleQuickSwitchToCreateNew}
+                      className="inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-lg bg-red-800 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-red-900"
+                    >
+                      <UserPlus className="h-3 w-3" />
+                      <span>
+                        {tr(
+                          `Tạo mới “${existingSearch.trim()}” vào lớp`,
+                          `Create "${existingSearch.trim()}" in class`
+                        )}
+                      </span>
+                    </button>
                   )}
-                </p>
+                </div>
               ) : (
                 <div className="max-h-56 space-y-1.5 overflow-y-auto pr-0.5">
                   {existingCandidates.map((cand) => {
@@ -694,7 +935,7 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
                           <button
                             type="button"
                             data-testid={`class-roster-add-existing-btn-${candEmail}`}
-                            disabled={isBusy}
+                            disabled={isBusy || isPanelBusy}
                             onClick={() => handleAddExistingStudent(cand)}
                             className="inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-lg bg-red-800 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-red-900 disabled:opacity-50"
                           >
@@ -716,6 +957,7 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
             <form onSubmit={handleCreateNewStudent} className="space-y-2">
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <input
+                  ref={newNameInputRef}
                   type="text"
                   data-testid={`class-roster-new-name-${normClassCode}`}
                   value={newName}
@@ -764,7 +1006,22 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
                 </div>
               )}
 
-              {duplicateNewStudents.length > 0 && (
+              {isNewEmailAlreadyInClass && (
+                <div
+                  data-testid={`class-roster-new-email-exists-${normClassCode}`}
+                  className="flex items-start gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-950"
+                >
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />
+                  <span>
+                    {tr(
+                      `Email ${cleanNewEmailLower} đã có trong danh sách lớp ${normClassCode}. Hãy bấm Sửa ở danh sách bên dưới nếu cần cập nhật.`,
+                      `${cleanNewEmailLower} is already in ${normClassCode}. Use Edit below to update.`
+                    )}
+                  </span>
+                </div>
+              )}
+
+              {duplicateNewStudents.length > 0 && !isNewEmailAlreadyInClass && (
                 <div className="flex items-start gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-900">
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />
                   <span>
@@ -779,15 +1036,16 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
               <div className="flex items-center justify-end gap-2">
                 <button
                   type="button"
+                  disabled={isCreatingStudent}
                   onClick={() => setShowAddPanel(false)}
-                  className="min-h-[34px] rounded-lg border border-stone-300 bg-white px-3 py-1 text-xs font-bold text-stone-700 hover:bg-stone-50"
+                  className="min-h-[34px] rounded-lg border border-stone-300 bg-white px-3 py-1 text-xs font-bold text-stone-700 hover:bg-stone-50 disabled:opacity-50"
                 >
                   {tr('Hủy', 'Cancel')}
                 </button>
                 <button
                   type="submit"
                   data-testid={`class-roster-create-submit-${normClassCode}`}
-                  disabled={isCreatingStudent}
+                  disabled={isCreatingStudent || isPanelBusy}
                   className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-red-800 px-3.5 py-1 text-xs font-bold text-white hover:bg-red-900 disabled:opacity-50"
                 >
                   {isCreatingStudent ? (
@@ -856,12 +1114,17 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
               const isConfirmingRemove = confirmRemoveEmail === stu.email;
               const isConfirmingDelete = confirmDeleteEmail === stu.email;
               const isBusyThis = busyStudentEmail === stu.email;
+              const isJustAdded = recentlyAddedEmail === stuEmail;
 
               return (
                 <div
                   key={stuEmail || `${stu.code}-${idx}`}
                   data-testid={`class-inline-student-row-${normClassCode}-${stuEmail}`}
-                  className="rounded-xl border border-stone-200 bg-stone-50/60 p-2.5 transition-colors hover:bg-stone-50"
+                  className={`rounded-xl border p-2.5 transition-colors ${
+                    isJustAdded
+                      ? 'border-emerald-300 bg-emerald-50/50 ring-1 ring-emerald-200'
+                      : 'border-stone-200 bg-stone-50/60 hover:bg-stone-50'
+                  }`}
                 >
                   <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                     <div className="min-w-0 flex-1 space-y-0.5">
@@ -872,6 +1135,11 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
                         <span className="text-xs font-extrabold text-stone-900">
                           {stu.name || tr('Chưa có tên', 'Unnamed')}
                         </span>
+                        {isJustAdded && (
+                          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-900">
+                            {tr('Vừa thêm', 'Just added')}
+                          </span>
+                        )}
                         {stu.code && (
                           <span className="rounded bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-stone-600">
                             {stu.code}
@@ -922,51 +1190,62 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                    <div className="flex w-full items-center gap-1 sm:w-auto sm:shrink-0 sm:gap-1.5">
                       <button
                         type="button"
                         data-testid={`class-inline-edit-btn-${stuEmail}`}
-                        onClick={() =>
-                          isEditingThis ? setEditingEmail(null) : openEditRow(stu)
-                        }
-                        className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-800 hover:bg-stone-100"
+                        disabled={isPanelBusy && !isEditingThis}
+                        onClick={() => {
+                          if (isSavingEdit) return;
+                          if (isEditingThis) {
+                            setEditingEmail(null);
+                          } else {
+                            openEditRow(stu);
+                          }
+                        }}
+                        className="inline-flex min-h-[34px] flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-stone-300 bg-white px-2 py-1 text-[11px] font-bold text-stone-800 hover:bg-stone-100 disabled:opacity-50 sm:min-h-[32px] sm:flex-initial sm:px-2.5"
                       >
-                        <Edit3 className="h-3 w-3 text-red-800" />
+                        <Edit3 className="h-3 w-3 shrink-0 text-red-800" />
                         <span>{tr('Sửa', 'Edit')}</span>
                       </button>
 
                       <button
                         type="button"
                         data-testid={`class-inline-remove-btn-${stuEmail}`}
-                        disabled={isBusyThis}
+                        disabled={isBusyThis || isPanelBusy}
                         onClick={() => {
+                          setInlineError(null);
+                          setShowAddPanel(false);
                           setEditingEmail(null);
                           setConfirmDeleteEmail(null);
                           setConfirmRemoveEmail(
                             isConfirmingRemove ? null : stu.email
                           );
                         }}
-                        className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-950 hover:bg-amber-100 disabled:opacity-50"
+                        className="inline-flex min-h-[34px] flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-950 hover:bg-amber-100 disabled:opacity-50 sm:min-h-[32px] sm:flex-initial sm:px-2.5"
                       >
-                        <UserMinus className="h-3 w-3" />
-                        <span>{tr('Gỡ khỏi lớp', 'Remove')}</span>
+                        <UserMinus className="h-3 w-3 shrink-0" />
+                        <span className="sm:hidden">{tr('Gỡ lớp', 'Remove')}</span>
+                        <span className="hidden sm:inline">{tr('Gỡ khỏi lớp', 'Remove')}</span>
                       </button>
 
                       {!isOpsManager && onDeleteStudentAccount && (
                         <button
                           type="button"
                           data-testid={`class-inline-delete-btn-${stuEmail}`}
-                          disabled={isBusyThis}
+                          disabled={isBusyThis || isPanelBusy}
                           onClick={() => {
+                            setInlineError(null);
+                            setShowAddPanel(false);
                             setEditingEmail(null);
                             setConfirmRemoveEmail(null);
                             setConfirmDeleteEmail(
                               isConfirmingDelete ? null : stu.email
                             );
                           }}
-                          className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1 text-[11px] font-bold text-red-800 hover:bg-red-50 disabled:opacity-50"
+                          className="inline-flex min-h-[34px] flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-red-200 bg-white px-2 py-1 text-[11px] font-bold text-red-800 hover:bg-red-50 disabled:opacity-50 sm:min-h-[32px] sm:flex-initial sm:px-2.5"
                         >
-                          <Trash2 className="h-3 w-3" />
+                          <Trash2 className="h-3 w-3 shrink-0" />
                           <span>{tr('Xóa', 'Delete')}</span>
                         </button>
                       )}
@@ -974,12 +1253,13 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
                       <button
                         type="button"
                         data-testid={`class-inline-profile-btn-${stuEmail}`}
+                        disabled={isPanelBusy}
                         onClick={() => onOpenStudentProfile(stu)}
-                        className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-stone-200 bg-white px-2 py-1 text-[11px] font-bold text-stone-700 hover:bg-stone-100"
+                        className="inline-flex min-h-[34px] flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-stone-200 bg-white px-2 py-1 text-[11px] font-bold text-stone-700 hover:bg-stone-100 disabled:opacity-50 sm:min-h-[32px] sm:flex-initial sm:px-2.5"
                         title={tr('Mở hồ sơ đầy đủ (khóa học video, mật khẩu...)', 'Open full profile')}
                       >
-                        <ExternalLink className="h-3 w-3" />
-                        <span className="hidden sm:inline">{tr('Hồ sơ', 'Profile')}</span>
+                        <ExternalLink className="h-3 w-3 shrink-0" />
+                        <span>{tr('Hồ sơ', 'Profile')}</span>
                       </button>
                     </div>
                   </div>
@@ -997,6 +1277,7 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
                             {tr('Họ tên học viên', 'Student name')}
                           </label>
                           <input
+                            ref={editNameInputRef}
                             type="text"
                             data-testid={`class-inline-edit-name-${stuEmail}`}
                             value={editName}
@@ -1038,11 +1319,16 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
                             onChange={(e) => setEditTargetClass(e.target.value)}
                             className="min-h-[34px] w-full rounded-lg border border-stone-300 bg-white px-2 text-xs font-semibold text-stone-900 focus:border-red-800 focus:outline-none"
                           >
-                            {activeTargetClasses.map((clsOption) => (
-                              <option key={clsOption.id} value={clsOption.id.toUpperCase()}>
-                                {clsOption.id} · {clsOption.name}
-                              </option>
-                            ))}
+                            {activeTargetClasses.map((clsOption) => {
+                              const optCode = clsOption.id.toUpperCase();
+                              const isOtherEnrolled = otherClasses.includes(optCode);
+                              return (
+                                <option key={clsOption.id} value={optCode}>
+                                  {clsOption.id} · {clsOption.name}
+                                  {isOtherEnrolled ? ` ${tr('(đang học)', '(enrolled)')}` : ''}
+                                </option>
+                              );
+                            })}
                             <option value="">
                               {tr('— Bỏ xếp lớp này —', '— Unassign from this class —')}
                             </option>
@@ -1050,18 +1336,55 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
                         </div>
                       </div>
 
+                      {stu.phone && !editPhone.trim() && (
+                        <p className="text-[11px] text-stone-500">
+                          {tr(
+                            `Để trống sẽ giữ nguyên SĐT cũ (${stu.phone}); nhập số mới nếu muốn thay đổi.`,
+                            `Leave empty to keep previous phone (${stu.phone}); enter a new number to change it.`
+                          )}
+                        </p>
+                      )}
+
+                      {editTargetClass !== normClassCode && (
+                        <p
+                          data-testid={`class-inline-transfer-hint-${stuEmail}`}
+                          className="rounded-md bg-sky-50 px-2.5 py-1.5 text-[11px] font-medium text-sky-900"
+                        >
+                          {editTargetClass === ''
+                            ? tr(
+                                `Sẽ gỡ khỏi lớp ${normClassCode} (giữ nguyên tài khoản, khóa học video và các lớp khác nếu có).`,
+                                `Will unassign from ${normClassCode} (account, video courses, and other classes stay intact).`
+                              )
+                            : otherClasses.includes(editTargetClass)
+                              ? tr(
+                                  `Học viên đã học lớp ${editTargetClass} — lưu sẽ gỡ khỏi lớp ${normClassCode}.`,
+                                  `Student is already in ${editTargetClass} — saving will remove from ${normClassCode}.`
+                                )
+                              : otherClasses.length > 0
+                                ? tr(
+                                    `Đổi lớp ${normClassCode} → ${editTargetClass} (giữ nguyên: ${otherClasses.join(', ')}).`,
+                                    `Move ${normClassCode} → ${editTargetClass} (keeping: ${otherClasses.join(', ')}).`
+                                  )
+                                : tr(
+                                    `Chuyển từ lớp ${normClassCode} → ${editTargetClass}.`,
+                                    `Transfer from ${normClassCode} → ${editTargetClass}.`
+                                  )}
+                        </p>
+                      )}
+
                       <div className="flex flex-wrap items-center justify-end gap-1.5">
                         <button
                           type="button"
+                          disabled={isSavingEdit}
                           onClick={() => setEditingEmail(null)}
-                          className="min-h-[32px] rounded-lg border border-stone-300 bg-white px-3 py-1 text-xs font-bold text-stone-700 hover:bg-stone-50"
+                          className="min-h-[32px] rounded-lg border border-stone-300 bg-white px-3 py-1 text-xs font-bold text-stone-700 hover:bg-stone-50 disabled:opacity-50"
                         >
                           {tr('Hủy', 'Cancel')}
                         </button>
                         <button
                           type="submit"
                           data-testid={`class-inline-save-edit-btn-${stuEmail}`}
-                          disabled={isSavingEdit}
+                          disabled={isSavingEdit || isPanelBusy}
                           className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-red-800 px-3 py-1 text-xs font-bold text-white hover:bg-red-900 disabled:opacity-50"
                         >
                           {isSavingEdit && <Loader2 className="h-3 w-3 animate-spin" />}
@@ -1086,15 +1409,16 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
+                          disabled={isBusyThis}
                           onClick={() => setConfirmRemoveEmail(null)}
-                          className="min-h-[30px] rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-700"
+                          className="min-h-[30px] rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-700 disabled:opacity-50"
                         >
                           {tr('Hủy', 'Cancel')}
                         </button>
                         <button
                           type="button"
                           data-testid={`class-inline-confirm-remove-btn-${stuEmail}`}
-                          disabled={isBusyThis}
+                          disabled={isBusyThis || isPanelBusy}
                           onClick={() => handleRemoveFromClass(stu)}
                           className="inline-flex min-h-[30px] items-center gap-1 rounded-lg bg-amber-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-amber-800 disabled:opacity-50"
                         >
@@ -1120,15 +1444,16 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
+                          disabled={isBusyThis}
                           onClick={() => setConfirmDeleteEmail(null)}
-                          className="min-h-[30px] rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-700"
+                          className="min-h-[30px] rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-700 disabled:opacity-50"
                         >
                           {tr('Hủy', 'Cancel')}
                         </button>
                         <button
                           type="button"
                           data-testid={`class-inline-confirm-delete-btn-${stuEmail}`}
-                          disabled={isBusyThis}
+                          disabled={isBusyThis || isPanelBusy}
                           onClick={() => handleDeleteStudentAccount(stu)}
                           className="inline-flex min-h-[30px] items-center gap-1 rounded-lg bg-red-800 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-red-900 disabled:opacity-50"
                         >
@@ -1141,6 +1466,25 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
                 </div>
               );
             })}
+
+            {onCollapse && filteredRosterStudents.length >= 4 && (
+              <div className="flex justify-center pt-1">
+                <button
+                  type="button"
+                  data-testid={`class-inline-collapse-bottom-${normClassCode}`}
+                  onClick={onCollapse}
+                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-stone-200 bg-stone-50 px-3 py-1 text-xs font-bold text-stone-700 hover:bg-stone-100"
+                >
+                  <ChevronUp className="h-3.5 w-3.5" />
+                  <span>
+                    {tr(
+                      `Thu gọn danh sách lớp ${normClassCode}`,
+                      `Collapse ${normClassCode} roster`
+                    )}
+                  </span>
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>

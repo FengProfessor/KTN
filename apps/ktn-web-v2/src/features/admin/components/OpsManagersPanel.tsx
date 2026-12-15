@@ -169,8 +169,8 @@ export const OpsManagersPanel: React.FC<OpsManagersPanelProps> = ({ isDemoMode }
           </div>
           <p className="mt-0.5 text-xs text-stone-600">
             {tr(
-              'Xử lý Lớp học (tạo, sửa, xóa lớp), Lịch học, Học viên, Giáo viên, Mở/gia hạn khóa học web, Nhắc học phí & Đề xuất chốt phí. Không xóa tài khoản học viên/giáo viên, không thu hồi khóa học và không xem doanh thu tổng.',
-              'Handles classes (create, edit, delete), schedules, students, teachers, opening/extending web courses, and tuition proposals only.'
+              'Xử lý Tư vấn khách hàng (Hộp thư, tạo đơn QR, kiểm duyệt & quản lý Tư vấn viên), Lớp học (tạo, sửa, xóa lớp), Lịch học, Học viên, Giáo viên, Mở/gia hạn khóa học web, Nhắc học phí & Đề xuất chốt phí. Không xóa tài khoản học viên/giáo viên, không thu hồi khóa học và không xem doanh thu tổng.',
+              'Handles consultations (inbox, QR orders, review & advisors), classes (create, edit, delete), schedules, students, teachers, opening/extending web courses, and tuition proposals only.'
             )}
           </p>
         </div>

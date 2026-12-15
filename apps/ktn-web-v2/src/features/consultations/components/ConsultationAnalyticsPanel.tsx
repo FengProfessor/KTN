@@ -14,6 +14,7 @@ import { formatVnDateTime, serializeReportToCsv } from '../utils/consultationHel
 
 interface ConsultationAnalyticsPanelProps {
   isDemoMode: boolean;
+  isOpsManager?: boolean;
   advisors: ConsultationAdvisor[];
   onOpenThread: (consultationId: string) => void;
 }
@@ -65,6 +66,7 @@ const DEMO_REPORT: ConsultationReportResponse = {
 
 export const ConsultationAnalyticsPanel: React.FC<ConsultationAnalyticsPanelProps> = ({
   isDemoMode,
+  isOpsManager = false,
   advisors,
   onOpenThread,
 }) => {
@@ -281,10 +283,31 @@ export const ConsultationAnalyticsPanel: React.FC<ConsultationAnalyticsPanelProp
           onClick={() => setDrillGroup('paid')}
           className="rounded-2xl border border-stone-200 bg-white p-3 text-left hover:border-red-300"
         >
-          <p className="text-[11px] font-bold text-stone-500">{tr('Doanh thu chốt', 'Revenue')}</p>
-          <p className="mt-1 font-display text-base font-extrabold text-emerald-800">
-            {formatVnd(report.revenue)}
-          </p>
+          {isOpsManager || report.revenue === null ? (
+            <>
+              <p className="text-[11px] font-bold text-stone-500">
+                {tr('Đơn đã chốt', 'Paid Orders')}
+              </p>
+              <p
+                data-testid="crm-analytics-paid-count"
+                className="mt-1 font-display text-base font-extrabold text-emerald-800"
+              >
+                {report.paid.length} {tr('đơn', 'orders')}
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-[11px] font-bold text-stone-500">
+                {tr('Doanh thu chốt', 'Revenue')}
+              </p>
+              <p
+                data-testid="crm-analytics-revenue-value"
+                className="mt-1 font-display text-base font-extrabold text-emerald-800"
+              >
+                {formatVnd(report.revenue)}
+              </p>
+            </>
+          )}
         </button>
       </div>
 

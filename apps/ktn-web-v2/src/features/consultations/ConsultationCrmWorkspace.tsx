@@ -227,6 +227,7 @@ export const ConsultationCrmWorkspace: React.FC = () => {
   const actor = profileQuery.data?.actor;
   const isManager =
     user?.role === 'admin' || actor?.admin === true || actor?.role === 'manager';
+  const isOpsManager = user?.role === 'admin' && user?.adminTier === 'ops';
   const currentEmail = actor?.email || user?.email || '';
 
   useEffect(() => {
@@ -1238,6 +1239,7 @@ export const ConsultationCrmWorkspace: React.FC = () => {
               threadError={threadErrorMessage}
               onRetryThread={() => void threadQuery.refetch()}
               isManager={isManager}
+              isOpsManager={isOpsManager}
               advisors={advisorsQuery.data?.advisors || []}
               draftText={draftText}
               composerMode={composerMode}
@@ -1403,6 +1405,7 @@ export const ConsultationCrmWorkspace: React.FC = () => {
       {subTab === 'analytics' && isManager && (
         <ConsultationAnalyticsPanel
           isDemoMode={isDemoMode}
+          isOpsManager={isOpsManager}
           advisors={advisorsQuery.data?.advisors || []}
           onOpenThread={(id) => {
             if (id !== selectedId) {
@@ -1420,6 +1423,7 @@ export const ConsultationCrmWorkspace: React.FC = () => {
       {subTab === 'settings' && isManager && (
         <ConsultationSettingsPanel
           isDemoMode={isDemoMode}
+          isOpsManager={isOpsManager}
           advisors={advisorsQuery.data?.advisors || []}
           courses={coursesQuery.data || []}
           onAdvisorsChanged={() =>

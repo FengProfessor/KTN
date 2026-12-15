@@ -1516,6 +1516,7 @@ export async function runConsultationJobs(env, deps) {
   if (!webActive && !sepaySandbox) return;
   const store = db(env, deps);
   const oldestSend = new Date(Date.now() - 10 * 60000).toISOString();
+  const cutoff24h = new Date(Date.now() - 24 * 3600000).toISOString();
   await Promise.allSettled([
     processPayments(env, deps, store),
     full &&
@@ -1531,7 +1532,32 @@ export async function runConsultationJobs(env, deps) {
         .query('ktn_consultations?next_review_at=not.is.null&order=next_review_at&limit=4')
         .then(conversations =>
           Promise.allSettled(rows(conversations).map(conversation => flagThread(env, store, deps, conversation)))
+        ),
+    webActive &&
+      store
+        .query(
+          `ktn_consultations?channel=eq.web&status=in.(bot,waiting)&last_customer_at=is.null&last_reply_at=is.null&ticket_code=is.null&updated_at=lt.${eq(cutoff24h)}&select=id&limit=100`
         )
+        .then(async candidates => {
+          const ids = rows(candidates).map(c => c?.id).filter(Boolean);
+          if (ids.length === 0) return;
+          const idList = ids.map(eq).join(',');
+          const [msgHits, ordHits] = await Promise.all([
+            store.query(`ktn_consultation_messages?consultation_id=in.(${idList})&select=consultation_id&limit=200`).catch(() => []),
+            store.query(`ktn_consultation_orders?consultation_id=in.(${idList})&select=consultation_id&limit=200`).catch(() => [])
+          ]);
+          const nonEmpty = new Set([
+            ...rows(msgHits).map(m => m?.consultation_id).filter(Boolean),
+            ...rows(ordHits).map(o => o?.consultation_id).filter(Boolean)
+          ]);
+          const closeIds = ids.filter(id => !nonEmpty.has(id));
+          if (closeIds.length === 0) return;
+          await store.patch(`ktn_consultations?id=in.(${closeIds.map(eq).join(',')})`, {
+            status: 'closed',
+            outcome: 'no_response',
+            updated_at: now()
+          });
+        })
   ]);
 }
 
@@ -1639,7 +1665,11 @@ async function managerRoute(suffix, request, env, ctx, deps, store, actor) {
   if (suffix === 'profile' && method === 'GET') return { actor };
   if (suffix === 'report' && method === 'GET') {
     requireManager(actor);
-    return report(store, url.searchParams, full);
+    const reportData = await report(store, url.searchParams, full);
+    if (actor?.adminTier === 'ops') {
+      return { ...reportData, revenue: null };
+    }
+    return reportData;
   }
   if (suffix === 'report.csv' && method === 'GET') {
     requireManager(actor);
@@ -1918,6 +1948,7 @@ async function managerRoute(suffix, request, env, ctx, deps, store, actor) {
   }
   if (suffix === 'advisors' && method === 'PUT') {
     requireManager(actor);
+    const isOpsActor = actor?.adminTier === 'ops';
     const input = parse(await bodyOf(request, 10000));
     const email = tidy(input.email, 254).toLowerCase();
     const name = tidy(input.name, 120);
@@ -1929,6 +1960,23 @@ async function managerRoute(suffix, request, env, ctx, deps, store, actor) {
         throw new RequestError('Vai trò tư vấn viên không hợp lệ (advisor hoặc manager).', 400);
       }
       role = cleanRole;
+    }
+    if (isOpsActor && role === 'manager') {
+      throw new RequestError(
+        'Quản lý vận hành chỉ được tạo hoặc cập nhật tài khoản Tư vấn viên.',
+        403,
+        'SENIOR_ADMIN_ONLY'
+      );
+    }
+    if (isOpsActor) {
+      const existingAdvisor = await store.one('ktn_advisors?email=eq.' + eq(email) + '&limit=1');
+      if (existingAdvisor && existingAdvisor.role === 'manager') {
+        throw new RequestError(
+          'Quản lý vận hành không được chỉnh sửa hoặc khóa tài khoản Quản lý.',
+          403,
+          'SENIOR_ADMIN_ONLY'
+        );
+      }
     }
     const rawPassword = typeof input.password === 'string' ? input.password.trim() : '';
     const minLen = role === 'manager' ? 8 : 6;

@@ -377,18 +377,20 @@ export const AdminHome: React.FC = () => {
               onClick={() => navigate('/admin/blog')}
             />
           </>
-        ) : (
-          <>
-            <QuickActionTile
-              icon={UserPlus}
-              label={tr('Tạo TK Tư vấn', 'Advisor Accounts')}
-              status={tr('Cấp tài khoản & mật khẩu', 'Create & hand over')}
-              accent="red"
-              testId="admin-quick-advisors"
-              onClick={() => navigate('/admin/consultations?tab=settings')}
-            />
-          </>
-        )}
+        ) : null}
+
+        <QuickActionTile
+          icon={UserPlus}
+          label={tr('Tạo TK Tư vấn', 'Advisor Accounts')}
+          status={
+            isOpsManager
+              ? tr('Quản lý Tư vấn viên', 'Manage advisors')
+              : tr('Cấp tài khoản & mật khẩu', 'Create & hand over')
+          }
+          accent="red"
+          testId="admin-quick-advisors"
+          onClick={() => navigate('/admin/consultations?tab=settings')}
+        />
 
         <QuickActionTile
           icon={UserCheck}

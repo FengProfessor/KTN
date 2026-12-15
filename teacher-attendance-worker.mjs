@@ -267,7 +267,7 @@ export function enumerateClassOccurrencesInRange(cfg, fromYmd, toYmd, options = 
   if (!cfg || typeof cfg !== 'object') return [];
   const cfgStatus = String(cfg.status || '').trim().toLowerCase();
   if (cfgStatus === 'paused' && !options.includePaused) return [];
-  if (cfgStatus !== 'confirmed' && !options.includeUnconfirmed) return [];
+  if (cfgStatus !== 'confirmed' && !(cfgStatus === 'paused' && options.includePaused) && !options.includeUnconfirmed) return [];
 
   const startClean = normalizeYmd(fromYmd);
   const endClean = normalizeYmd(toYmd);
@@ -1565,9 +1565,12 @@ export function computeMonthlyTeacherAttendanceSummary({
     }
     const usedSessionKeys = new Set();
 
-    // 1. Expand confirmed schedule occurrences in [rangeStart, rangeEnd] (for archived classes, preserve matched recorded sessions cleanly)
-    if (cfg && cfg.status === 'confirmed' && (!isArchivedClass || hasRangeRecordedSessions)) {
-      const occs = enumerateClassOccurrencesInRange(cfg, rangeStart, rangeEnd);
+    // 1. Expand confirmed schedule occurrences in [rangeStart, rangeEnd] (for archived/closed classes, preserve matched recorded sessions cleanly)
+    const shouldExpandArchivedPaused = Boolean(isArchivedClass && cfg && cfg.status === 'paused' && hasRangeRecordedSessions);
+    if (cfg && (cfg.status === 'confirmed' || shouldExpandArchivedPaused) && (!isArchivedClass || hasRangeRecordedSessions)) {
+      const occs = enumerateClassOccurrencesInRange(cfg, rangeStart, rangeEnd, {
+        includePaused: shouldExpandArchivedPaused
+      });
       const anchor = resolveClassWebStartAnchor(cfg);
       const effectiveWebStartDate =
         anchor.webStartDate && defaultCutoverDate
@@ -2259,7 +2262,7 @@ export function computeTeacherTeachingStats({
  */
 export async function runTeacherCompletionReminderCron(env, deps, options = {}) {
   const safeNowMs = Number.isFinite(Number(options?.nowMs)) ? Number(options.nowMs) : Date.now();
-  const lookbackDays = Math.max(1, Math.min(31, Number(options?.lookbackDays || 14)));
+  const lookbackDays = Math.max(1, Math.min(31, Number(options?.lookbackDays || 7)));
   const graceMinutes = Math.max(0, Number(options?.graceMinutes ?? 30));
   const filterClassCode = normalizeClassCode(options?.classCode || '');
 
@@ -2301,8 +2304,8 @@ export async function runTeacherCompletionReminderCron(env, deps, options = {}) 
     deps.supabaseRequest(
       env,
       filterClassCode
-        ? `ktn_classes?id=eq.${encodeURIComponent(filterClassCode)}&active=eq.true&select=id,name,teacher_code,teacher_email,current_lesson,active`
-        : 'ktn_classes?active=eq.true&select=id,name,teacher_code,teacher_email,current_lesson,active&limit=2000'
+        ? `ktn_classes?id=eq.${encodeURIComponent(filterClassCode)}&active=eq.true&select=id,name,teacher_code,teacher_email,current_lesson,total_lessons,active`
+        : 'ktn_classes?active=eq.true&select=id,name,teacher_code,teacher_email,current_lesson,total_lessons,active&limit=2000'
     ).catch(() => ({ ok: false, data: [] })),
     deps.supabaseRequest(
       env,
@@ -2339,6 +2342,16 @@ export async function runTeacherCompletionReminderCron(env, deps, options = {}) 
   ]);
 
   const classes = clsRes?.ok && Array.isArray(clsRes.data) ? clsRes.data : [];
+  const completedClassSet = new Set(
+    classes
+      .filter((c) => {
+        const total = Number(c?.total_lessons || 0);
+        const cur = Number(c?.current_lesson || 0);
+        return total > 0 && cur >= total;
+      })
+      .map((c) => String(c?.id || '').trim().toUpperCase())
+      .filter(Boolean)
+  );
   const teachers = teaRes?.ok && Array.isArray(teaRes.data) ? teaRes.data : [];
   const classSessions = sessRes?.ok && Array.isArray(sessRes.data) ? sessRes.data : [];
   const metaRows = metaRes?.ok && Array.isArray(metaRes.data) ? metaRes.data : [];
@@ -2392,16 +2405,35 @@ export async function runTeacherCompletionReminderCron(env, deps, options = {}) 
       defaultWebStartDate
     });
 
+    const dateSlotCounts = new Map();
+    for (const pItem of pendingRes.items) {
+      if (filterClassCode && pItem.classCode !== filterClassCode) continue;
+      if (completedClassSet.has(String(pItem.classCode || '').trim().toUpperCase())) continue;
+      const gk = `${pItem.classCode}|${pItem.sessionDate}|${pItem.isMakeup ? 1 : 0}`;
+      dateSlotCounts.set(gk, (dateSlotCounts.get(gk) || 0) + 1);
+    }
+
     for (const item of pendingRes.items) {
       if (filterClassCode && item.classCode !== filterClassCode) continue;
+      if (completedClassSet.has(String(item.classCode || '').trim().toUpperCase())) continue;
       const timeToken = String(item.startTime || '').replace(/[^0-9]/g, '') || `S${item.sessionNum || 1}`;
       const makeupToken = item.isMakeup ? '_MK' : '';
-      const dedupKey = `TEACHER_COMPLETION_REMIND_${item.classCode}_${item.sessionDate}_${timeToken}${makeupToken}_${t.email}`;
+      const gk = `${item.classCode}|${item.sessionDate}|${item.isMakeup ? 1 : 0}`;
+      const hasMultipleSameDate = (dateSlotCounts.get(gk) || 0) > 1;
+      const timeSuffix = hasMultipleSameDate ? `_${timeToken}` : '';
+      const legacyDedupKey = `TEACHER_COMPLETION_REMIND_${item.classCode}_${item.sessionDate}_${timeToken}${makeupToken}_${t.email}`;
+      const stableDedupKey = `TEACHER_COMPLETION_REMIND_${item.classCode}_${item.sessionDate}${makeupToken}_${t.email}`;
+      const dedupKey = `TEACHER_COMPLETION_REMIND_${item.classCode}_${item.sessionDate}${timeSuffix}${makeupToken}_${t.email}`;
       const notifEventId = `NOTIF_${dedupKey}`;
-      if (alreadySentIds.has(dedupKey)) {
+      if (
+        alreadySentIds.has(dedupKey) ||
+        alreadySentIds.has(legacyDedupKey) ||
+        (!hasMultipleSameDate && alreadySentIds.has(stableDedupKey))
+      ) {
         skippedAlreadyReminded += 1;
         continue;
       }
+      alreadySentIds.add(dedupKey);
 
       const dateDisplay = formatVnDateDisplay(item.sessionDate);
       const title = nearEnd.isNearMonthEnd
@@ -2424,7 +2456,7 @@ export async function runTeacherCompletionReminderCron(env, deps, options = {}) 
           sessionNum: item.sessionNum,
           title,
           body,
-          actionUrl: `/custom-page/so-lien-lac#/teacher?class=${encodeURIComponent(item.classCode)}`,
+          actionUrl: `/custom-page/so-lien-lac-test#/teacher?class=${encodeURIComponent(item.classCode)}`,
           actionLabel: 'Chấm công ngay',
           meta: {
             classCode: item.classCode,

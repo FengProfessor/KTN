@@ -20,8 +20,57 @@ export type AdminClassTrackId =
   | 'VAN_HOA_THPT'
   | 'OTHER';
 
+export const DEFAULT_NEAR_COMPLETION_THRESHOLD = 80;
+
+export interface ClassLessonProgress {
+  current: number;
+  total: number | null;
+  percent: number | null;
+  remainingLessons: number | null;
+  isNearCompletion: boolean;
+  isCompletedLessons: boolean;
+}
+
+/**
+ * Computes lesson completion progress for a class using exact integer arithmetic
+ * to avoid floating-point rounding drift at the 80% / 100% boundaries.
+ */
+export function getClassLessonProgress(
+  cls: Pick<KtnClassItem, 'current_lesson' | 'total_lessons'>,
+  thresholdPercent = DEFAULT_NEAR_COMPLETION_THRESHOLD
+): ClassLessonProgress {
+  const current = Math.max(0, Number(cls.current_lesson || 0) || 0);
+  const rawTotal = cls.total_lessons;
+  const total =
+    rawTotal !== null && rawTotal !== undefined && Number(rawTotal) > 0
+      ? Number(rawTotal)
+      : null;
+  if (!total) {
+    return {
+      current,
+      total: null,
+      percent: null,
+      remainingLessons: null,
+      isNearCompletion: false,
+      isCompletedLessons: false,
+    };
+  }
+  const safeThreshold = Math.max(1, Math.min(100, Math.round(thresholdPercent)));
+  return {
+    current,
+    total,
+    percent: Math.round((current / total) * 100),
+    remainingLessons: Math.max(0, total - current),
+    isNearCompletion: current * 100 >= total * safeThreshold,
+    isCompletedLessons: current >= total,
+  };
+}
+
 export type AdminClassStatusFilter =
   | 'ALL'
+  | 'NEAR_COMPLETION_80'
+  | 'COMPLETED_LESSONS'
+  | 'CLOSE_REQUESTED'
   | 'CONFIRMED'
   | 'UNCONFIRMED'
   | 'NO_TEACHER'
@@ -173,9 +222,19 @@ export function matchesClassSearchQuery(
 export function matchesClassStatusFilter<T extends KtnClassItem>(
   cls: T,
   status: AdminClassStatusFilter,
-  getStudentCount: (item: T) => number
+  getStudentCount: (item: T) => number,
+  extra?: { pendingCloseClassCodes?: ReadonlySet<string> }
 ): boolean {
   if (status === 'ALL') return true;
+  if (status === 'NEAR_COMPLETION_80') {
+    return getClassLessonProgress(cls).isNearCompletion;
+  }
+  if (status === 'COMPLETED_LESSONS') {
+    return getClassLessonProgress(cls).isCompletedLessons;
+  }
+  if (status === 'CLOSE_REQUESTED') {
+    return Boolean(extra?.pendingCloseClassCodes?.has(String(cls.id || '').trim().toUpperCase()));
+  }
   const isConfirmed =
     cls.scheduleStatus === 'confirmed' && Boolean(cls.officialScheduleText);
   if (status === 'CONFIRMED') return isConfirmed;
@@ -199,6 +258,7 @@ export interface FilterAdminClassesParams<T extends KtnClassItem> {
   trackFilter: AdminClassTrackId;
   statusFilter: AdminClassStatusFilter;
   getStudentCount: (item: T) => number;
+  pendingCloseClassCodes?: ReadonlySet<string>;
 }
 
 /**
@@ -209,11 +269,13 @@ export function filterAdminClasses<T extends KtnClassItem>(
   classes: readonly T[],
   params: FilterAdminClassesParams<T>
 ): T[] {
-  const { query, trackFilter, statusFilter, getStudentCount } = params;
+  const { query, trackFilter, statusFilter, getStudentCount, pendingCloseClassCodes } = params;
   return classes.filter((cls) => {
     const trackId = classifyAdminClassTrack(cls);
     if (trackFilter !== 'ALL' && trackId !== trackFilter) return false;
-    if (!matchesClassStatusFilter(cls, statusFilter, getStudentCount)) return false;
+    if (!matchesClassStatusFilter(cls, statusFilter, getStudentCount, { pendingCloseClassCodes })) {
+      return false;
+    }
     return matchesClassSearchQuery(cls, trackId, query);
   });
 }
@@ -243,7 +305,9 @@ export function countClassesByTrack<T extends KtnClassItem>(
     baseCounts.ALL += 1;
     baseCounts[trackId] += 1;
     if (
-      matchesClassStatusFilter(cls, params.statusFilter, params.getStudentCount) &&
+      matchesClassStatusFilter(cls, params.statusFilter, params.getStudentCount, {
+        pendingCloseClassCodes: params.pendingCloseClassCodes,
+      }) &&
       matchesClassSearchQuery(cls, trackId, params.query)
     ) {
       matchingCounts.ALL += 1;

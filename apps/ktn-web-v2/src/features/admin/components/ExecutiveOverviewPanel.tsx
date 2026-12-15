@@ -111,6 +111,10 @@ function describeAuditAction(entry: KtnAdminAuditLogEntry, tr: (vi: string, en: 
     class_save: ['Lưu thông tin lớp học', 'Saved class details'],
     class_created: ['Tạo lớp học mới', 'Created new class'],
     class_updated: ['Cập nhật thông tin lớp học', 'Updated class details'],
+    class_closed: ['Đóng lớp kết thúc khóa', 'Closed finished class'],
+    class_close_requested: ['Đề xuất đóng lớp học', 'Requested class close'],
+    class_close_rejected: ['Từ chối đề xuất đóng lớp', 'Rejected class close request'],
+    class_reopened: ['Mở lại lớp học', 'Reopened class'],
     class_deleted: ['Xóa lớp học', 'Deleted class'],
     class_schedule_update: ['Cập nhật lịch học lớp', 'Updated class schedule'],
     teacher_save: ['Lưu hồ sơ giáo viên', 'Saved teacher profile'],
@@ -228,6 +232,44 @@ export const ExecutiveOverviewPanel: React.FC<ExecutiveOverviewPanelProps> = ({
     },
   });
 
+  const reviewClassCloseRequestMutation = useMutation({
+    mutationFn: async (payload: {
+      requestId: string;
+      decision: 'approve' | 'reject';
+    }) => {
+      if (isDemoMode) {
+        return { ok: true };
+      }
+      return ktnApi.reviewClassCloseRequest({
+        requestId: payload.requestId,
+        decision: payload.decision,
+      });
+    },
+    onSuccess: (_res, vars) => {
+      addToast({
+        title:
+          vars.decision === 'approve'
+            ? tr('Đã duyệt đóng lớp học. Chấm công giáo viên vẫn giữ nguyên.', 'Class close approved.')
+            : tr('Đã từ chối đề xuất đóng lớp.', 'Class close request rejected.'),
+        variant: 'success',
+      });
+      queryClient.invalidateQueries({ queryKey: ['ktn-executive-overview'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-class-close-requests'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-classes'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-classes-closed'] });
+      queryClient.invalidateQueries({ queryKey: ['chat-rooms'] });
+    },
+    onError: (err) => {
+      addToast({
+        title:
+          err instanceof Error
+            ? err.message
+            : tr('Chưa xử lý được đề xuất đóng lớp.', 'Failed to review close request.'),
+        variant: 'error',
+      });
+    },
+  });
+
   const data = overviewQuery.data;
   const metrics = data?.metrics;
   const monthlySeries = metrics?.revenue?.monthlySeries || [];
@@ -275,6 +317,13 @@ export const ExecutiveOverviewPanel: React.FC<ExecutiveOverviewPanelProps> = ({
     }
     if (item.type === 'course_request') {
       reviewCourseRequestMutation.mutate({
+        requestId: item.id,
+        decision,
+      });
+      return;
+    }
+    if (item.type === 'class_close_request') {
+      reviewClassCloseRequestMutation.mutate({
         requestId: item.id,
         decision,
       });
@@ -667,7 +716,8 @@ export const ExecutiveOverviewPanel: React.FC<ExecutiveOverviewPanelProps> = ({
                           data-testid={`exec-approve-${item.id}`}
                           disabled={
                             reviewTuitionProposalMutation.isPending ||
-                            reviewCourseRequestMutation.isPending
+                            reviewCourseRequestMutation.isPending ||
+                            reviewClassCloseRequestMutation.isPending
                           }
                           onClick={() => handlePendingAction(item, 'approve')}
                           className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1 text-xs font-bold text-white hover:bg-emerald-800 disabled:opacity-60"
@@ -675,14 +725,17 @@ export const ExecutiveOverviewPanel: React.FC<ExecutiveOverviewPanelProps> = ({
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           {item.type === 'tuition_proposal'
                             ? tr('Duyệt chốt', 'Approve paid')
-                            : tr('Duyệt mở khóa', 'Approve')}
+                            : item.type === 'class_close_request'
+                              ? tr('Duyệt đóng lớp', 'Approve close')
+                              : tr('Duyệt mở khóa', 'Approve')}
                         </button>
                         <button
                           type="button"
                           data-testid={`exec-reject-${item.id}`}
                           disabled={
                             reviewTuitionProposalMutation.isPending ||
-                            reviewCourseRequestMutation.isPending
+                            reviewCourseRequestMutation.isPending ||
+                            reviewClassCloseRequestMutation.isPending
                           }
                           onClick={() => handlePendingAction(item, 'reject')}
                           className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-bold text-stone-700 hover:bg-stone-100 disabled:opacity-60"

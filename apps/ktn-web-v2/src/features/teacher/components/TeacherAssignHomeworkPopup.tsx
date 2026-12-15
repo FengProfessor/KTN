@@ -83,7 +83,8 @@ export const TeacherAssignHomeworkPopup: React.FC<TeacherAssignHomeworkPopupProp
     setTitle(dedupedTitle);
     setPrompt(primaryEx?.prompt || existingSession?.summary || '');
     setRecordingUrl(existingSession?.recording_url || existingSession?.recordingUrl || '');
-    setPostToClassChat(true);
+    const hasExistingExercise = Boolean(primaryEx?.title || existingExercises.length > 0);
+    setPostToClassChat(!hasExistingExercise);
     setNotifyStudentsOnUpdate(false);
     setUploads(
       Array.isArray(primaryEx?.attachments)
@@ -355,9 +356,17 @@ export const TeacherAssignHomeworkPopup: React.FC<TeacherAssignHomeworkPopupProp
           updatedAt: new Date().toISOString(),
         };
       } else {
+        const existingSessionDateStr = String(
+          existingSession?.session_date || existingSession?.sessionDate || ''
+        )
+          .trim()
+          .slice(0, 10);
         savedSession = await ktnApi.saveClassSession({
           classCode,
           sessionNum,
+          ...(/^\d{4}-\d{2}-\d{2}$/.test(existingSessionDateStr)
+            ? { sessionDate: existingSessionDateStr }
+            : {}),
           title: cleanTitle,
           summary: cleanPrompt,
           recordingUrl: sanitizedRecUrl,

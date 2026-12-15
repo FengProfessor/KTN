@@ -27,6 +27,7 @@ import type {
   CourseDurationPreset,
   CustomClassSession,
   KtnAttendanceResponse,
+  KtnClassCloseRequest,
   KtnClassItem,
   KtnClassSession,
   KtnCourse,
@@ -1354,10 +1355,19 @@ export const ktnApi = {
     });
   },
 
-  async getClasses(options?: { lite?: boolean }): Promise<KtnClassItem[]> {
-    const query = options?.lite ? '?lite=1' : '';
-    const res = await ktnRequest<{ ok: boolean; classes: KtnClassItem[] }>(`/api/ktn/classes${query}`);
-    return (Array.isArray(res.classes) ? res.classes : []).filter((c) => c.active !== false);
+  async getClasses(options?: { lite?: boolean; scope?: 'active' | 'closed' }): Promise<KtnClassItem[]> {
+    const params = new URLSearchParams();
+    if (options?.lite) params.set('lite', '1');
+    if (options?.scope === 'closed') params.set('scope', 'closed');
+    const qs = params.toString();
+    const res = await ktnRequest<{ ok: boolean; classes: KtnClassItem[] }>(
+      `/api/ktn/classes${qs ? `?${qs}` : ''}`
+    );
+    const list = Array.isArray(res.classes) ? res.classes : [];
+    if (options?.scope === 'closed') {
+      return list;
+    }
+    return list.filter((c) => c.active !== false);
   },
 
   async saveClass(payload: {
@@ -1511,6 +1521,125 @@ export const ktnApi = {
     );
   },
 
+  async closeClass(payload: {
+    classCode: string;
+    reason?: string;
+    notifyTeacher?: boolean;
+  }): Promise<{
+    ok: boolean;
+    closed?: boolean;
+    classCode: string;
+    unassignedStudentCount?: number;
+    cancelledProposalCount?: number;
+    historyPreserved?: boolean;
+    payrollPreserved?: boolean;
+    message?: string;
+  }> {
+    const cleanCode = String(payload.classCode || '').trim().toUpperCase();
+    return ktnRequest('/api/ktn/classes/close', {
+      method: 'POST',
+      body: JSON.stringify({
+        classCode: cleanCode,
+        ...(payload.reason ? { reason: payload.reason.trim() } : {}),
+        notifyTeacher: payload.notifyTeacher !== false,
+      }),
+    });
+  },
+
+  async reopenClass(payload: {
+    classCode: string;
+    restoreTeacher?: boolean;
+    restoreSchedule?: boolean;
+  }): Promise<{
+    ok: boolean;
+    reopened?: boolean;
+    classCode: string;
+    teacherRestored?: boolean;
+    message?: string;
+  }> {
+    const cleanCode = String(payload.classCode || '').trim().toUpperCase();
+    return ktnRequest('/api/ktn/classes/reopen', {
+      method: 'POST',
+      body: JSON.stringify({
+        classCode: cleanCode,
+        restoreTeacher: payload.restoreTeacher !== false,
+        restoreSchedule: payload.restoreSchedule !== false,
+      }),
+    });
+  },
+
+  async getClassCloseRequests(params?: {
+    status?: 'pending' | 'all';
+    classCode?: string;
+  }): Promise<{
+    ok: boolean;
+    requests: KtnClassCloseRequest[];
+    pendingCount: number;
+  }> {
+    const qs = new URLSearchParams();
+    if (params?.status) qs.set('status', params.status);
+    if (params?.classCode) qs.set('classCode', params.classCode.trim().toUpperCase());
+    const q = qs.toString();
+    return ktnRequest(`/api/ktn/classes/close-requests${q ? `?${q}` : ''}`);
+  },
+
+  async requestCloseClass(payload: {
+    classCode: string;
+    reason?: string;
+  }): Promise<{
+    ok: boolean;
+    request: KtnClassCloseRequest;
+    notifiedAdminCount?: number;
+    message?: string;
+  }> {
+    const cleanCode = String(payload.classCode || '').trim().toUpperCase();
+    return ktnRequest('/api/ktn/classes/close-request', {
+      method: 'POST',
+      body: JSON.stringify({
+        classCode: cleanCode,
+        ...(payload.reason ? { reason: payload.reason.trim() } : {}),
+      }),
+    });
+  },
+
+  async cancelClassCloseRequest(payload: {
+    requestId?: string;
+    classCode?: string;
+  }): Promise<{
+    ok: boolean;
+    request: KtnClassCloseRequest;
+    message?: string;
+  }> {
+    return ktnRequest('/api/ktn/classes/close-request/cancel', {
+      method: 'POST',
+      body: JSON.stringify({
+        ...(payload.requestId ? { requestId: payload.requestId } : {}),
+        ...(payload.classCode ? { classCode: payload.classCode.trim().toUpperCase() } : {}),
+      }),
+    });
+  },
+
+  async reviewClassCloseRequest(payload: {
+    requestId: string;
+    decision: 'approve' | 'reject';
+    reviewNote?: string;
+  }): Promise<{
+    ok: boolean;
+    decision: 'approve' | 'reject';
+    classCode: string;
+    request: KtnClassCloseRequest;
+    message?: string;
+  }> {
+    return ktnRequest('/api/ktn/classes/close-requests/review', {
+      method: 'POST',
+      body: JSON.stringify({
+        requestId: payload.requestId,
+        decision: payload.decision,
+        ...(payload.reviewNote ? { reviewNote: payload.reviewNote.trim() } : {}),
+      }),
+    });
+  },
+
   async getClassSchedule(classCode: string): Promise<{
     ok: boolean;
     classCode: string;
@@ -1549,6 +1678,8 @@ export const ktnApi = {
     meetingUrl?: string;
     status?: 'confirmed' | 'unconfirmed' | 'paused';
     notifyMembers?: boolean;
+    teacherWeeklyUpdate?: boolean;
+    resetTeacherWeeklyLock?: boolean;
   }): Promise<{
     ok: boolean;
     classCode: string;
@@ -1934,79 +2065,135 @@ export const ktnApi = {
         code: 'EMPTY_FILE'
       });
     }
-    const presign = await ktnRequest<{
-      ok: boolean;
-      signedUrl: string;
-      fileUrl: string;
-    }>('/api/ktn/homeworks/upload-url', {
-      method: 'POST',
-      body: JSON.stringify({ fileName, fileType, fileSize })
-    });
+    const cacheKeyObj = typeof file === 'object' && file !== null ? file : null;
+    const hwCacheStore: WeakMap<object, { fileUrl: string; fileType: string; size: number }> =
+      ((globalThis as Record<string, unknown>).__ktnHwUploadCache as WeakMap<object, { fileUrl: string; fileType: string; size: number }>) ||
+      (() => {
+        const m = new WeakMap<object, { fileUrl: string; fileType: string; size: number }>();
+        (globalThis as Record<string, unknown>).__ktnHwUploadCache = m;
+        return m;
+      })();
+    if (cacheKeyObj) {
+      const cachedUpload = hwCacheStore.get(cacheKeyObj);
+      if (cachedUpload && cachedUpload.fileUrl) {
+        onProgress?.(100);
+        return cachedUpload;
+      }
+    }
 
-    onProgress?.(5);
-    if (onProgress && typeof XMLHttpRequest !== 'undefined') {
-      await new Promise<void>((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open('PUT', presign.signedUrl, true);
-        xhr.setRequestHeader('Content-Type', fileType);
-        xhr.upload.onprogress = (evt) => {
-          if (evt.lengthComputable && evt.total > 0) {
-            onProgress(Math.min(99, Math.max(5, Math.round((evt.loaded / evt.total) * 100))));
-          }
-        };
-        xhr.onload = () => {
-          if (xhr.status >= 200 && xhr.status < 300) {
-            onProgress(100);
-            resolve();
-          } else {
+    const runSingleUpload = async (): Promise<{ fileUrl: string; fileType: string; size: number }> => {
+      const presign = await ktnRequest<{
+        ok: boolean;
+        signedUrl: string;
+        fileUrl: string;
+      }>('/api/ktn/homeworks/upload-url', {
+        method: 'POST',
+        body: JSON.stringify({ fileName, fileType, fileSize }),
+        timeoutMs: 20000
+      });
+
+      onProgress?.(5);
+      if (onProgress && typeof XMLHttpRequest !== 'undefined') {
+        await new Promise<void>((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open('PUT', presign.signedUrl, true);
+          xhr.timeout = 90_000;
+          xhr.setRequestHeader('Content-Type', fileType);
+          xhr.upload.onprogress = (evt) => {
+            if (evt.lengthComputable && evt.total > 0) {
+              onProgress(Math.min(99, Math.max(5, Math.round((evt.loaded / evt.total) * 100))));
+            }
+          };
+          xhr.onload = () => {
+            if (xhr.status >= 200 && xhr.status < 300) {
+              onProgress(100);
+              resolve();
+            } else {
+              reject(
+                new KtnApiError({
+                  message: trStatic(
+                    'Không thể tải tệp bài làm lên kho lưu trữ. Em vui lòng thử lại.',
+                    'Unable to upload your homework file. Please try again.'
+                  ),
+                  status: xhr.status || 502
+                })
+              );
+            }
+          };
+          xhr.onerror = () => {
             reject(
               new KtnApiError({
                 message: trStatic(
-                  'Không thể tải tệp bài làm lên kho lưu trữ. Em vui lòng thử lại.',
-                  'Unable to upload your homework file. Please try again.'
+                  'Lỗi kết nối mạng khi tải tệp bài làm lên kho lưu trữ.',
+                  'Network error while uploading your homework file.'
                 ),
-                status: xhr.status || 502
+                status: 0,
+                isNetworkError: true
               })
             );
-          }
-        };
-        xhr.onerror = () => {
-          reject(
-            new KtnApiError({
-              message: trStatic(
-                'Lỗi kết nối mạng khi tải tệp bài làm lên kho lưu trữ.',
-                'Network error while uploading your homework file.'
-              ),
-              status: 0,
-              isNetworkError: true
-            })
-          );
-        };
-        xhr.send(file);
-      });
-    } else {
-      const uploadRes = await fetch(presign.signedUrl, {
-        method: 'PUT',
-        headers: { 'Content-Type': fileType },
-        body: file
-      });
-      if (!uploadRes.ok) {
-        throw new KtnApiError({
-          message: trStatic(
-            'Không thể tải tệp bài làm lên kho lưu trữ. Em vui lòng thử lại.',
-            'Unable to upload your homework file. Please try again.'
-          ),
-          status: uploadRes.status || 502
+          };
+          xhr.ontimeout = () => {
+            reject(
+              new KtnApiError({
+                message: trStatic(
+                  'Hết thời gian chờ khi tải tệp bài làm lên kho lưu trữ.',
+                  'Upload timed out while uploading homework file.'
+                ),
+                status: 0,
+                isNetworkError: true
+              })
+            );
+          };
+          xhr.send(file);
         });
+      } else {
+        const uploadRes = await fetch(presign.signedUrl, {
+          method: 'PUT',
+          headers: { 'Content-Type': fileType },
+          body: file
+        });
+        if (!uploadRes.ok) {
+          throw new KtnApiError({
+            message: trStatic(
+              'Không thể tải tệp bài làm lên kho lưu trữ. Em vui lòng thử lại.',
+              'Unable to upload your homework file. Please try again.'
+            ),
+            status: uploadRes.status || 502
+          });
+        }
+        onProgress?.(100);
       }
-      onProgress?.(100);
-    }
-    registerLocalUploadedMediaPreview(presign.fileUrl, file);
-    return {
-      fileUrl: presign.fileUrl,
-      fileType,
-      size: fileSize
+      registerLocalUploadedMediaPreview(presign.fileUrl, file);
+      return {
+        fileUrl: presign.fileUrl,
+        fileType,
+        size: fileSize
+      };
     };
+
+    const retryDelaysMs = [800, 1600];
+    let lastErr: unknown;
+    for (let attempt = 0; attempt <= retryDelaysMs.length; attempt += 1) {
+      try {
+        const result = await runSingleUpload();
+        if (cacheKeyObj) hwCacheStore.set(cacheKeyObj, result);
+        return result;
+      } catch (err) {
+        lastErr = err;
+        const isTransient =
+          !(err instanceof KtnApiError) ||
+          err.isNetworkError ||
+          err.status === 0 ||
+          err.status === 408 ||
+          err.status === 429 ||
+          err.status >= 500;
+        if (!isTransient || attempt >= retryDelaysMs.length) {
+          throw err;
+        }
+        await new Promise((r) => setTimeout(r, retryDelaysMs[attempt]));
+      }
+    }
+    throw lastErr;
   },
 
   async uploadChatFile(
@@ -3030,6 +3217,7 @@ export const ktnApi = {
     phone?: string;
     parentName?: string;
     classCode?: string | null;
+    preserveExistingClasses?: boolean;
     courseIds?: string[];
     durationPreset?: CourseDurationPreset;
     durationMode?: CourseDurationMode;
@@ -3085,7 +3273,7 @@ export const ktnApi = {
   },
 
   async manageStudentCourses(payload: {
-    action: 'grant' | 'revoke' | 'set' | 'assign_class';
+    action: 'grant' | 'revoke' | 'set' | 'assign_class' | 'update_profile';
     email: string;
     code?: string;
     name?: string;
@@ -3229,7 +3417,7 @@ export const ktnApi = {
     consultationId?: string;
   }) {
     return this.manageStudentCourses({
-      action: 'assign_class',
+      action: 'update_profile',
       email: params.email.trim(),
       name: params.name.trim(),
       phone: params.phone !== undefined ? params.phone.trim() : undefined,

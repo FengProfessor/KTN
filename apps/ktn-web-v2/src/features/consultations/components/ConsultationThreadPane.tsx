@@ -79,6 +79,7 @@ interface ConsultationThreadPaneProps {
   threadError?: string | null;
   onRetryThread?: () => void;
   isManager: boolean;
+  isOpsManager?: boolean;
   advisors: ConsultationAdvisor[];
   draftText: string;
   composerMode: 'reply' | 'note';
@@ -119,6 +120,7 @@ export const ConsultationThreadPane: React.FC<ConsultationThreadPaneProps> = ({
   threadError = null,
   onRetryThread,
   isManager,
+  isOpsManager = false,
   advisors,
   draftText,
   composerMode,
@@ -1043,7 +1045,7 @@ export const ConsultationThreadPane: React.FC<ConsultationThreadPaneProps> = ({
                             <span>{tr('Thử cấp lại', 'Retry activation')}</span>
                           </button>
                         )}
-                        {isManager && (
+                        {isManager && !isOpsManager && (
                           <button
                             type="button"
                             data-testid={`crm-open-order-btn-${link.order_id}`}
@@ -1054,6 +1056,14 @@ export const ConsultationThreadPane: React.FC<ConsultationThreadPaneProps> = ({
                           >
                             {tr('Mở đơn', 'Open order')}
                           </button>
+                        )}
+                        {isManager && isOpsManager && ord?.approval_status === 'pending' && (
+                          <span
+                            data-testid={`crm-order-senior-hint-${link.order_id}`}
+                            className="rounded border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-900"
+                          >
+                            {tr('Chờ Quản lý cấp cao duyệt đơn', 'Awaiting Senior Admin approval')}
+                          </span>
                         )}
                       </div>
                     </div>

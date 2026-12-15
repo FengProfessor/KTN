@@ -179,6 +179,48 @@ describe('Dot 1: Web Bot + Manual VietQR + Student Renewal + /hoc Redirects', ()
     expect(Array.isArray(opsThread.json.orders)).toBe(true);
     expect(opsThread.json.orders.length).toBeGreaterThan(0);
 
+    // Ops Manager can manage advisor accounts (role='advisor'), but is blocked from creating/editing manager accounts
+    const createAdvisorRes = await world.request('/api/ktn/consultations/staff/advisors', {
+      method: 'PUT',
+      token: opsToken,
+      json: { email: 'tuvan.moi@khongtunhi.com', name: 'Tư vấn mới', role: 'advisor', active: true },
+    });
+    expect(createAdvisorRes.status).toBe(200);
+    expect(createAdvisorRes.json.advisor.role).toBe('advisor');
+
+    const blockedCreateManager = await world.request('/api/ktn/consultations/staff/advisors', {
+      method: 'PUT',
+      token: opsToken,
+      json: { email: 'fake.mgr@khongtunhi.com', name: 'Leo quyền', role: 'manager', active: true },
+    });
+    expect(blockedCreateManager.status).toBe(403);
+    expect(blockedCreateManager.json.error).toBe('SENIOR_ADMIN_ONLY');
+
+    // Existing manager account seeded by Senior Admin cannot be modified or locked by Ops Manager
+    const seedMgrRes = await world.request('/api/ktn/consultations/staff/advisors', {
+      method: 'PUT',
+      token: seniorToken,
+      json: { email: 'senior.mgr@khongtunhi.com', name: 'Quản lý Tư vấn', role: 'manager', active: true },
+    });
+    expect(seedMgrRes.status).toBe(200);
+
+    const blockedEditManager = await world.request('/api/ktn/consultations/staff/advisors', {
+      method: 'PUT',
+      token: opsToken,
+      json: { email: 'senior.mgr@khongtunhi.com', name: 'Bị hạ quyền', role: 'advisor', active: false },
+    });
+    expect(blockedEditManager.status).toBe(403);
+    expect(blockedEditManager.json.error).toBe('SENIOR_ADMIN_ONLY');
+
+    // Consultation report masks revenue to null for Ops Manager while Senior Admin sees numeric revenue
+    const opsReportRes = await world.request('/api/ktn/consultations/staff/report', { token: opsToken });
+    expect(opsReportRes.status).toBe(200);
+    expect(opsReportRes.json.revenue).toBeNull();
+
+    const seniorReportRes = await world.request('/api/ktn/consultations/staff/report', { token: seniorToken });
+    expect(seniorReportRes.status).toBe(200);
+    expect(typeof seniorReportRes.json.revenue).toBe('number');
+
     // Pilot mode keeps /web/order blocked (404)
     Object.assign(world.env, { KTN_CONSULTATION_MODE: 'pilot', KTN_SEPAY_SANDBOX: 'false' });
     const pilotOrder = await world.request('/api/ktn/consultations/web/order', {

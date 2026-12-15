@@ -38,6 +38,7 @@ import { detectConsultationExamplePii } from '../utils/consultationHelpers';
 
 interface ConsultationSettingsPanelProps {
   isDemoMode: boolean;
+  isOpsManager?: boolean;
   advisors: ConsultationAdvisor[];
   courses: KtnCourse[];
   onAdvisorsChanged: () => void;
@@ -162,6 +163,7 @@ type PreviewFlowStep =
 
 export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps> = ({
   isDemoMode,
+  isOpsManager = false,
   advisors,
   courses,
   onAdvisorsChanged,
@@ -435,12 +437,15 @@ export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps>
             className="min-w-[140px] flex-1 rounded-xl border border-stone-200 px-3 py-1.5 text-xs"
           />
           <select
-            value={newAdvRole}
-            onChange={(e) => setNewAdvRole(e.target.value as ConsultationAdvisorRole)}
+            data-testid="crm-new-advisor-role"
+            value={isOpsManager ? 'advisor' : newAdvRole}
+            onChange={(e) =>
+              setNewAdvRole((isOpsManager ? 'advisor' : e.target.value) as ConsultationAdvisorRole)
+            }
             className="rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-xs"
           >
             <option value="advisor">{tr('Tư vấn viên', 'Advisor')}</option>
-            <option value="manager">{tr('Quản lý', 'Manager')}</option>
+            {!isOpsManager && <option value="manager">{tr('Quản lý', 'Manager')}</option>}
           </select>
           <input
             type="password"
@@ -448,7 +453,9 @@ export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps>
             value={newAdvPassword}
             onChange={(e) => setNewAdvPassword(e.target.value)}
             placeholder={tr(
-              newAdvRole === 'manager' ? 'Mật khẩu Web (>=8 ký tự)' : 'Mật khẩu Web (>=6 ký tự)',
+              !isOpsManager && newAdvRole === 'manager'
+                ? 'Mật khẩu Web (>=8 ký tự)'
+                : 'Mật khẩu Web (>=6 ký tự)',
               'Web Password'
             )}
             className="min-w-[165px] rounded-xl border border-stone-200 px-3 py-1.5 text-xs"
@@ -458,8 +465,9 @@ export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps>
             data-testid="crm-add-advisor-btn"
             disabled={!newAdvEmail.trim() || savingAdv}
             onClick={async () => {
+              const targetRole: ConsultationAdvisorRole = isOpsManager ? 'advisor' : newAdvRole;
               const pwd = newAdvPassword.trim();
-              const minLen = newAdvRole === 'manager' ? 8 : 6;
+              const minLen = targetRole === 'manager' ? 8 : 6;
               if (pwd && pwd.length < minLen) {
                 addToast({
                   title: tr(`Mật khẩu phải từ ${minLen} ký tự trở lên.`, `Password must be at least ${minLen} chars.`),
@@ -471,7 +479,7 @@ export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps>
                 email: newAdvEmail.trim(),
                 name: newAdvName.trim() || newAdvEmail.trim(),
                 active: true,
-                role: newAdvRole,
+                role: targetRole,
                 ...(pwd ? { password: pwd } : {}),
               });
               setNewAdvEmail('');
@@ -582,7 +590,9 @@ export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps>
         )}
 
         <div className="mt-3 divide-y divide-stone-100">
-          {advisors.map((adv) => (
+          {advisors.map((adv) => {
+            const isLockedManagerRow = Boolean(isOpsManager && adv.role === 'manager');
+            return (
             <div key={adv.email} className="space-y-2 py-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -603,64 +613,75 @@ export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps>
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <select
-                    aria-label={tr('Vai trò nhân sự', 'Staff role')}
-                    data-testid={`crm-advisor-role-select-${adv.email}`}
-                    disabled={savingAdv}
-                    value={adv.role === 'manager' ? 'manager' : 'advisor'}
-                    onChange={(e) =>
-                      void handleSaveAdvisor({
-                        email: adv.email,
-                        name: adv.name,
-                        active: adv.active !== false,
-                        role: e.target.value as ConsultationAdvisorRole,
-                      })
-                    }
-                    className="rounded-lg border border-stone-200 bg-white px-2 py-1 text-[11px] font-bold text-stone-700"
-                  >
-                    <option value="advisor">{tr('Tư vấn viên (chỉ Tư vấn)', 'Advisor (Consult only)')}</option>
-                    <option value="manager">{tr('Quản lý', 'Manager')}</option>
-                  </select>
-                  <button
-                    type="button"
-                    data-testid={`crm-change-pwd-btn-${adv.email}`}
-                    onClick={() => {
-                      if (editingPwdEmail === adv.email) {
-                        setEditingPwdEmail(null);
-                        setEditingPwdValue('');
-                      } else {
-                        setEditingPwdEmail(adv.email);
-                        setEditingPwdValue('');
-                      }
-                    }}
-                    className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-700 hover:bg-stone-50"
-                  >
-                    <KeyRound className="h-3 w-3 text-red-800" />
-                    <span>{tr('Đặt / Đổi MK', 'Set Password')}</span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={savingAdv}
-                    onClick={() =>
-                      void handleSaveAdvisor({
-                        email: adv.email,
-                        name: adv.name,
-                        active: !(adv.active !== false),
-                        role: adv.role || 'advisor',
-                      })
-                    }
-                    className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold ${
-                      adv.active !== false
-                        ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                        : 'border-stone-200 bg-stone-100 text-stone-600'
-                    }`}
-                  >
-                    {adv.active !== false ? tr('Đang hoạt động', 'Active') : tr('Tạm khóa', 'Inactive')}
-                  </button>
+                  {isLockedManagerRow ? (
+                    <span
+                      data-testid={`crm-advisor-senior-locked-${adv.email}`}
+                      className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-900"
+                    >
+                      {tr('Chỉ Quản lý cấp cao chỉnh sửa', 'Senior Admin only')}
+                    </span>
+                  ) : (
+                    <>
+                      <select
+                        aria-label={tr('Vai trò nhân sự', 'Staff role')}
+                        data-testid={`crm-advisor-role-select-${adv.email}`}
+                        disabled={savingAdv}
+                        value={adv.role === 'manager' ? 'manager' : 'advisor'}
+                        onChange={(e) =>
+                          void handleSaveAdvisor({
+                            email: adv.email,
+                            name: adv.name,
+                            active: adv.active !== false,
+                            role: (isOpsManager ? 'advisor' : e.target.value) as ConsultationAdvisorRole,
+                          })
+                        }
+                        className="rounded-lg border border-stone-200 bg-white px-2 py-1 text-[11px] font-bold text-stone-700"
+                      >
+                        <option value="advisor">{tr('Tư vấn viên (chỉ Tư vấn)', 'Advisor (Consult only)')}</option>
+                        {!isOpsManager && <option value="manager">{tr('Quản lý', 'Manager')}</option>}
+                      </select>
+                      <button
+                        type="button"
+                        data-testid={`crm-change-pwd-btn-${adv.email}`}
+                        onClick={() => {
+                          if (editingPwdEmail === adv.email) {
+                            setEditingPwdEmail(null);
+                            setEditingPwdValue('');
+                          } else {
+                            setEditingPwdEmail(adv.email);
+                            setEditingPwdValue('');
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-700 hover:bg-stone-50"
+                      >
+                        <KeyRound className="h-3 w-3 text-red-800" />
+                        <span>{tr('Đặt / Đổi MK', 'Set Password')}</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={savingAdv}
+                        onClick={() =>
+                          void handleSaveAdvisor({
+                            email: adv.email,
+                            name: adv.name,
+                            active: !(adv.active !== false),
+                            role: adv.role || 'advisor',
+                          })
+                        }
+                        className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold ${
+                          adv.active !== false
+                            ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                            : 'border-stone-200 bg-stone-100 text-stone-600'
+                        }`}
+                      >
+                        {adv.active !== false ? tr('Đang hoạt động', 'Active') : tr('Tạm khóa', 'Inactive')}
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
 
-              {editingPwdEmail === adv.email && (
+              {!isLockedManagerRow && editingPwdEmail === adv.email && (
                 <div className="flex flex-wrap items-center gap-2 rounded-xl border border-stone-200 bg-stone-50 p-2">
                   <input
                     type="password"
@@ -703,7 +724,8 @@ export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps>
                 </div>
               )}
             </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 

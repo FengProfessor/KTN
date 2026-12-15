@@ -1188,6 +1188,7 @@ export async function runTuitionReminderCron(env, deps, options = {}) {
 
     let planChanged = false;
     for (const s of rollup.students) {
+      if (studentRemindersSent >= 12) break;
       if (!s.needsReminder) continue;
       const d = Number(s.daysUntilDue);
       const shouldSendToday =
@@ -2227,7 +2228,7 @@ async function autoResolvePendingTuitionProposals(
 
   const qRes = await deps.supabaseRequest(
     env,
-    'ktn_dlp_alerts?room_id=eq.APPROVAL_QUEUE&order=created_at.desc&limit=200'
+    'ktn_dlp_alerts?room_id=eq.APPROVAL_QUEUE&order=created_at.desc&limit=1000'
   ).catch(() => ({ ok: false, data: [] }));
   if (!qRes?.ok || !Array.isArray(qRes.data)) return 0;
 

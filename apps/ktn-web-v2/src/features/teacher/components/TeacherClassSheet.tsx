@@ -2,6 +2,7 @@ import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
+  Archive,
   CalendarDays,
   Camera,
   Check,
@@ -13,6 +14,7 @@ import {
   Pencil,
   Plus,
   RotateCcw,
+  ShieldCheck,
   Trash2,
   MessageSquare,
   FilePlus2,
@@ -49,6 +51,7 @@ import { StudentHoverCard } from './StudentHoverCard';
 import { SessionCoTeacherModal } from './SessionCoTeacherModal';
 import { TeacherCompletionProofModal } from './TeacherCompletionProofModal';
 import type {
+  KtnClassCloseRequest,
   KtnClassItem,
   KtnClassSession,
   KtnHomework,
@@ -279,7 +282,17 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
     setRecordingEditorOpen(false);
     setRecordingPostToChat(true);
     setRecordingError('');
+    setCloseClassModalOpen(false);
+    setCloseClassReason('Đã dạy xong hết khóa');
+    setCloseClassError('');
   }, [classCode]);
+
+  const [closeClassModalOpen, setCloseClassModalOpen] = useState(false);
+  const [closeClassReason, setCloseClassReason] = useState('Đã dạy xong hết khóa');
+  const [closeClassError, setCloseClassError] = useState('');
+  const [demoCloseRequestByClass, setDemoCloseRequestByClass] = useState<
+    Record<string, KtnClassCloseRequest | null>
+  >({});
 
   useEffect(() => {
     if (focusSessionNum && focusSessionNum >= 1) {
@@ -429,6 +442,110 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
       (user?.role === 'teacher' || user?.role === 'admin' || isDemoMode),
     staleTime: 30_000,
     retry: false,
+  });
+
+  const closeRequestsQuery = useQuery<KtnClassCloseRequest[]>({
+    queryKey: ['ktn-teacher-close-requests', classCode, user?.email, isDemoMode],
+    queryFn: async () => {
+      if (isDemoMode) {
+        const cur = demoCloseRequestByClass[classCode];
+        return cur ? [cur] : [];
+      }
+      if (typeof ktnApi?.getClassCloseRequests !== 'function') return [];
+      try {
+        const res = await ktnApi.getClassCloseRequests({ classCode, status: 'pending' });
+        return Array.isArray(res?.requests) ? res.requests : [];
+      } catch {
+        return [];
+      }
+    },
+    enabled: Boolean(classCode),
+    staleTime: 30_000,
+    retry: false,
+  });
+
+  const pendingCloseRequest = useMemo(() => {
+    if (isDemoMode) {
+      const cur = demoCloseRequestByClass[classCode];
+      return cur && cur.status === 'pending' ? cur : null;
+    }
+    return (closeRequestsQuery.data || []).find((r) => r.status === 'pending') || null;
+  }, [isDemoMode, demoCloseRequestByClass, classCode, closeRequestsQuery.data]);
+
+  const requestCloseClassMutation = useMutation({
+    mutationFn: async (reasonText: string) => {
+      setCloseClassError('');
+      if (isDemoMode) {
+        await new Promise((r) => setTimeout(r, 150));
+        const req: KtnClassCloseRequest = {
+          id: `DEMO_CCLOSE_${classCode}_${Date.now()}`,
+          classCode,
+          className: effectiveClassInfo?.name || classCode,
+          teacherEmail: user?.email || 'teacher@khongtunhi.com',
+          teacherName: user?.name || 'Giáo viên',
+          currentLesson: Number(effectiveClassInfo?.current_lesson || 0),
+          totalLessons: effectiveClassInfo?.total_lessons ?? null,
+          studentCount: students.length,
+          reason: reasonText.trim() || 'Đã dạy xong hết khóa',
+          status: 'pending',
+          createdAt: new Date().toISOString(),
+        };
+        setDemoCloseRequestByClass((prev) => ({ ...prev, [classCode]: req }));
+        return { ok: true, request: req };
+      }
+      return ktnApi.requestCloseClass({
+        classCode,
+        reason: reasonText.trim() || undefined,
+      });
+    },
+    onSuccess: (res) => {
+      setCloseClassModalOpen(false);
+      setCloseClassError('');
+      queryClient.invalidateQueries({ queryKey: ['ktn-teacher-close-requests'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-class-close-requests'] });
+      addToast({
+        title: tr('Đã gửi đề xuất đóng lớp', 'Close request sent'),
+        description: tr(
+          `Quản lý đã nhận thông báo duyệt lớp ${classCode}.`,
+          `Admin was notified to review ${classCode}.`
+        ),
+        variant: 'success',
+      });
+    },
+    onError: (err: Error) => {
+      const msg = err.message || tr('Chưa gửi được đề xuất đóng lớp.', 'Could not submit close request.');
+      setCloseClassError(msg);
+      addToast({
+        title: tr('Chưa gửi được đề xuất đóng lớp', 'Could not submit close request'),
+        description: msg,
+        variant: 'error',
+      });
+    },
+  });
+
+  const cancelCloseRequestMutation = useMutation({
+    mutationFn: async (req: KtnClassCloseRequest) => {
+      if (isDemoMode) {
+        setDemoCloseRequestByClass((prev) => ({ ...prev, [classCode]: null }));
+        return { ok: true, request: { ...req, status: 'cancelled' as const } };
+      }
+      return ktnApi.cancelClassCloseRequest({ requestId: req.id, classCode });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['ktn-teacher-close-requests'] });
+      queryClient.invalidateQueries({ queryKey: ['ktn-class-close-requests'] });
+      addToast({
+        title: tr(`Đã thu hồi đề xuất đóng lớp ${classCode}`, `Cancelled close request for ${classCode}`),
+        variant: 'success',
+      });
+    },
+    onError: (err: Error) => {
+      addToast({
+        title: tr('Chưa thu hồi được đề xuất', 'Could not cancel request'),
+        description: err.message,
+        variant: 'error',
+      });
+    },
   });
 
   const classPendingItems = useMemo(() => {
@@ -643,7 +760,11 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
   const getSessionDateForNum = (sessionNum: number): string => {
     const sObj = sessionMap.get(sessionNum);
     const raw = String(sObj?.session_date || sObj?.sessionDate || '').trim().slice(0, 10);
-    return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : getHoChiMinhCalendarDateString();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+    const pendingMatch = classPendingItems.find((it) => it.sessionNum === sessionNum);
+    const fromPending = String(pendingMatch?.sessionDate || '').trim().slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(fromPending)) return fromPending;
+    return getHoChiMinhCalendarDateString(getServerNowMs());
   };
 
   const handleCopyBtvnReport = async (sNum: number, fallbackDate?: string) => {
@@ -1335,7 +1456,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
       .trim()
       .slice(0, 10);
     if (fromNext) return fromNext;
-    return getHoChiMinhCalendarDateString();
+    return getHoChiMinhCalendarDateString(getServerNowMs());
   }, [activeSessionObj, activePendingMatch, effectiveClassInfo]);
 
   const activeSessionCoTeachers = useMemo(() => {
@@ -1374,10 +1495,20 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
 
   const isActiveSessionPastMonthLocked = useMemo(() => {
     if (user?.role === 'admin') return false;
-    if (activeSessionObj?.status !== 'taught') return false;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(resolvedSessionDate)) return false;
-    return resolvedSessionDate.slice(0, 7) < vnTodayStr.slice(0, 7);
-  }, [user?.role, activeSessionObj?.status, resolvedSessionDate, vnTodayStr]);
+    const targetDate = String(
+      activeSessionObj?.session_date || activeSessionObj?.sessionDate || resolvedSessionDate || ''
+    )
+      .trim()
+      .slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(targetDate)) return false;
+    return targetDate.slice(0, 7) < vnTodayStr.slice(0, 7);
+  }, [
+    user?.role,
+    activeSessionObj?.session_date,
+    activeSessionObj?.sessionDate,
+    resolvedSessionDate,
+    vnTodayStr,
+  ]);
 
   const openOrAddSessionColumn = (targetNum: number) => {
     if (!Number.isInteger(targetNum) || targetNum < 1) return;
@@ -1454,9 +1585,36 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
             <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[11px] font-bold text-stone-700">
               {students.length} {tr('học sinh', 'students')}
             </span>
+            {effectiveClassInfo?.total_lessons && effectiveClassInfo.total_lessons > 0 && (() => {
+              const curL = Number(effectiveClassInfo.current_lesson || 0);
+              const totL = Number(effectiveClassInfo.total_lessons);
+              const isNear80 = curL * 100 >= totL * 80;
+              const isDone = curL >= totL;
+              const pct = Math.round((curL / totL) * 100);
+              return (
+                <span
+                  data-testid="sheet-lesson-progress-pill"
+                  className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                    isDone
+                      ? 'bg-rose-100 text-rose-900'
+                      : isNear80
+                        ? 'bg-amber-100 text-amber-950'
+                        : 'bg-stone-100 text-stone-600'
+                  }`}
+                >
+                  {isDone
+                    ? tr(`Buổi ${curL}/${totL} · Đủ buổi`, `Session ${curL}/${totL} · Done`)
+                    : isNear80
+                      ? tr(`Buổi ${curL}/${totL} · ${pct}%`, `Session ${curL}/${totL} · ${pct}%`)
+                      : `${tr('Buổi', 'Session')} ${curL}/${totL}`}
+                </span>
+              );
+            })()}
           </div>
-          {effectiveClassInfo?.schedule && (
-            <p className="text-[11px] text-stone-500">{effectiveClassInfo.schedule}</p>
+          {(effectiveClassInfo?.officialScheduleText || effectiveClassInfo?.schedule) && (
+            <p className="text-[11px] text-stone-500">
+              {effectiveClassInfo?.officialScheduleText || effectiveClassInfo?.schedule}
+            </p>
           )}
         </div>
 
@@ -1616,10 +1774,10 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
             data-testid="sheet-edit-schedule-btn"
             onClick={() => setScheduleModalOpen(true)}
             className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-100"
-            title={tr('Đổi giờ, hoãn hoặc thêm buổi học lẻ (giữ nguyên lịch cố định)', 'Edit or add individual sessions')}
+            title={tr('Sửa lịch học cố định của lớp hoặc đổi/thêm buổi lẻ', 'Edit weekly schedule or adjust single sessions')}
           >
             <CalendarDays className="h-3.5 w-3.5 text-red-800" />
-            <span>{tr('Đổi / Thêm buổi', 'Edit / Add sessions')}</span>
+            <span>{tr('Sửa lịch lớp', 'Edit schedule')}</span>
           </button>
 
           <button
@@ -1695,6 +1853,48 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
               {tr('+ Học viên', '+ Student')}
             </button>
           )}
+
+          {pendingCloseRequest ? (
+            <div className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-950">
+              <Clock className="h-3.5 w-3.5 text-amber-700" />
+              <span data-testid="sheet-close-request-pending-badge">
+                {tr('Chờ duyệt đóng lớp', 'Close pending')}
+              </span>
+              <button
+                type="button"
+                data-testid="sheet-cancel-close-request-btn"
+                disabled={cancelCloseRequestMutation.isPending}
+                onClick={() => cancelCloseRequestMutation.mutate(pendingCloseRequest)}
+                className="ml-1 rounded border border-amber-300 bg-white px-1.5 py-0.5 text-[10px] font-bold text-amber-900 hover:bg-amber-100 disabled:opacity-50"
+              >
+                {tr('Thu hồi', 'Cancel')}
+              </button>
+            </div>
+          ) : (() => {
+            const curL = Number(effectiveClassInfo?.current_lesson || 0);
+            const totL = Number(effectiveClassInfo?.total_lessons || 0);
+            const isNear80 = totL > 0 && curL * 100 >= totL * 80;
+            return (
+              <button
+                type="button"
+                data-testid="sheet-request-close-class-btn"
+                onClick={() => {
+                  setCloseClassError('');
+                  setCloseClassReason('Đã dạy xong hết khóa');
+                  setCloseClassModalOpen(true);
+                }}
+                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-colors ${
+                  isNear80
+                    ? 'border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100'
+                    : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-100'
+                }`}
+                title={tr('Đề xuất Quản lý đóng lớp khi đã dạy xong khóa học', 'Request admin to close finished class')}
+              >
+                <Archive className="h-3.5 w-3.5 text-amber-700" />
+                <span>{tr('Đóng lớp', 'Close class')}</span>
+              </button>
+            );
+          })()}
         </div>
       </div>
 
@@ -2995,6 +3195,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
         mode="edit_schedule"
         role="teacher"
         classItem={effectiveClassInfo}
+        allClasses={queryClient.getQueryData<KtnClassItem[]>(['ktn-classes']) || []}
         isSubmitting={scheduleModalSubmitting}
         onClose={() => setScheduleModalOpen(false)}
         onSaveClassAndSchedule={async ({ schedulePayload }) => {
@@ -3013,7 +3214,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
             }
             setScheduleModalOpen(false);
             addToast({
-              title: tr(`Đã cập nhật buổi học lớp ${classCode}`, `Updated sessions for ${classCode}`),
+              title: tr(`Đã cập nhật lịch học lớp ${classCode}`, `Updated schedule for ${classCode}`),
               variant: 'success',
             });
           } catch (err) {
@@ -3043,6 +3244,129 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
         existingCoTeachers={activeSessionCoTeachers}
         onClose={() => setCoTeacherModalOpen(false)}
       />
+
+      {closeClassModalOpen && (
+        <div
+          data-testid="teacher-close-class-modal"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl">
+            <div className="flex items-start justify-between gap-2 border-b border-stone-200 pb-3">
+              <div>
+                <h3 className="flex items-center gap-1.5 font-display text-sm font-bold text-stone-900">
+                  <Archive className="h-4 w-4 text-amber-700" />
+                  <span>
+                    {tr(`Đề xuất đóng lớp · ${classCode}`, `Request to close · ${classCode}`)}
+                  </span>
+                </h3>
+                <p className="mt-0.5 text-xs text-stone-500">
+                  {effectiveClassInfo?.name || classCode} · {students.length} {tr('học sinh', 'students')}
+                  {effectiveClassInfo?.total_lessons
+                    ? ` · ${tr('Buổi', 'Session')} ${effectiveClassInfo.current_lesson}/${effectiveClassInfo.total_lessons}`
+                    : ''}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label={tr('Đóng hộp thoại', 'Close dialog')}
+                onClick={() => setCloseClassModalOpen(false)}
+                className="rounded-lg p-1 text-stone-500 hover:bg-stone-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                requestCloseClassMutation.mutate(closeClassReason);
+              }}
+              className="mt-4 space-y-3 text-xs"
+            >
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-emerald-950">
+                <p className="flex items-center gap-1.5 font-bold text-emerald-900">
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-700" />
+                  <span>
+                    {tr(
+                      'Gửi Quản lý duyệt · Giữ nguyên 100% công dạy',
+                      'Sent to Admin · 100% payroll preserved'
+                    )}
+                  </span>
+                </p>
+                <p className="mt-1 text-[11px] leading-relaxed text-emerald-900">
+                  {tr(
+                    'Toàn bộ buổi đã dạy, điểm danh và bài tập của cô vẫn được tính đầy đủ.',
+                    'All taught sessions, attendance, and homework remain fully counted.'
+                  )}
+                </p>
+              </div>
+
+              <div>
+                <p className="mb-1.5 font-bold text-stone-700">
+                  {tr('Chọn nhanh lý do:', 'Quick reason:')}
+                </p>
+                <div className="mb-2 flex flex-wrap gap-1.5">
+                  {[
+                    tr('Đã dạy xong hết khóa', 'Finished all lessons'),
+                    tr('Lớp gộp sang lớp mới', 'Merged to new class'),
+                    tr('Học viên tạm dừng', 'Students paused'),
+                  ].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setCloseClassReason(preset)}
+                      className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                        closeClassReason === preset
+                          ? 'border-red-800 bg-red-50 text-red-900'
+                          : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+                <input
+                  type="text"
+                  data-testid="teacher-close-class-reason-input"
+                  value={closeClassReason}
+                  onChange={(e) => setCloseClassReason(e.target.value)}
+                  placeholder={tr('Ghi chú thêm cho Quản lý (tùy chọn)...', 'Optional note for Admin...')}
+                  className="w-full rounded-xl border border-stone-300 px-3 py-2 text-xs text-stone-900 focus:border-red-800 focus:outline-none"
+                />
+              </div>
+
+              {closeClassError && (
+                <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-800">
+                  {closeClassError}
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setCloseClassModalOpen(false)}
+                  className="rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs font-bold text-stone-700 hover:bg-stone-50"
+                >
+                  {tr('Hủy', 'Cancel')}
+                </button>
+                <button
+                  type="submit"
+                  data-testid="confirm-teacher-close-class-btn"
+                  disabled={requestCloseClassMutation.isPending}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-red-800 px-4 py-2 text-xs font-bold text-white hover:bg-red-900 disabled:opacity-50"
+                >
+                  <Archive className="h-3.5 w-3.5" />
+                  <span>
+                    {requestCloseClassMutation.isPending
+                      ? tr('Đang gửi...', 'Submitting...')
+                      : tr('Gửi đề xuất', 'Send request')}
+                  </span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

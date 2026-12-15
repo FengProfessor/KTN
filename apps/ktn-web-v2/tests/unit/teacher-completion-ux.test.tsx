@@ -473,11 +473,14 @@ describe('M2 Teacher Completion Warnings & 1-Click Completion UX', () => {
   });
 
   it('4. TeacherClassSheet shows compact reminder strip + 1-click Xác nhận đã dạy & Hoãn with sessionDate', async () => {
+    const vnMonth = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 7);
+    const curSessionDate = `${vnMonth}-05`;
+    const curDisplayDate = `05/${vnMonth.slice(5, 7)}/${vnMonth.slice(0, 4)}`;
     vi.spyOn(ktnApi, 'getTeacherPendingCompletions').mockResolvedValue({
       ok: true,
       teacherEmail: 'linh.lam@khongtunhi.com',
-      asOfDate: '2026-11-29',
-      month: '2026-11',
+      asOfDate: `${vnMonth}-10`,
+      month: vnMonth,
       isNearMonthEnd: false,
       cutoffNotice: null,
       pendingCount: 1,
@@ -486,10 +489,10 @@ describe('M2 Teacher Completion Warnings & 1-Click Completion UX', () => {
           classCode: 'YCT2-04',
           className: 'Lớp YCT 2',
           sessionNum: 6,
-          sessionDate: '2026-11-27',
+          sessionDate: curSessionDate,
           startTime: '19:00',
           endTime: '20:30',
-          endEpochMs: Date.parse('2026-11-27T13:30:00Z'),
+          endEpochMs: Date.parse(`${curSessionDate}T13:30:00Z`),
           teacherEmail: 'linh.lam@khongtunhi.com',
           teacherName: 'Cô Lâm Mỹ Linh',
           status: 'uncompleted_excluded',
@@ -515,7 +518,7 @@ describe('M2 Teacher Completion Warnings & 1-Click Completion UX', () => {
           sessionNum: 6,
           session_title: 'Buổi 6',
           title: 'Buổi 6',
-          session_date: '2026-11-27',
+          session_date: curSessionDate,
           status: 'scheduled',
           exercises: [],
         },
@@ -549,7 +552,7 @@ describe('M2 Teacher Completion Warnings & 1-Click Completion UX', () => {
     const bar = await screen.findByTestId('sheet-session-action-modal');
     expect(screen.queryByTestId('teacher-completion-alert-banner')).not.toBeInTheDocument();
     expect(bar).toHaveTextContent('Buổi 6');
-    expect(bar).toHaveTextContent('27/11/2026');
+    expect(bar).toHaveTextContent(curDisplayDate);
     expect(bar).toHaveTextContent('Chưa chấm công');
 
     vi.spyOn(ktnApi, 'uploadSessionProofImage').mockResolvedValue({
@@ -570,7 +573,7 @@ describe('M2 Teacher Completion Warnings & 1-Click Completion UX', () => {
           classCode: 'YCT2-04',
           sessionNum: 6,
           action: 'taught',
-          sessionDate: '2026-11-27',
+          sessionDate: curSessionDate,
           proofImageUrl: '/api/ktn/local-media?key=proof-sheet.png',
         })
       );
@@ -1575,7 +1578,7 @@ describe('M2 Teacher Completion Warnings & 1-Click Completion UX', () => {
     });
   });
 
-  it('18. ClassScheduleModal (teacher role) locks official weekly schedule and edits only per-session exceptions & extra sessions', async () => {
+  it('18. ClassScheduleModal (teacher role) edits independent weekly session rows and single-session exceptions/extra sessions', async () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
     const futureDate = getHoChiMinhCalendarDateString(Date.now() + 2 * 86400_000);
     const excDate = getHoChiMinhCalendarDateString(Date.now() + 5 * 86400_000);
@@ -1616,8 +1619,18 @@ describe('M2 Teacher Completion Warnings & 1-Click Completion UX', () => {
       />
     );
 
-    // Official class schedule is read-only summary; admin weekly/status/mode controls are hidden
-    expect(screen.getByTestId('teacher-official-schedule-readonly')).toHaveTextContent(
+    // Opens on Weekly Schedule tab with 1-time notice, Buổi 1 & Buổi 2; admin-only controls remain hidden
+    expect(screen.getByTestId('teacher-schedule-tabs')).toBeInTheDocument();
+    expect(screen.getByTestId('teacher-weekly-onetime-notice')).toHaveTextContent(
+      'Chỉ được chỉnh 1 lần duy nhất khi nhận lớp'
+    );
+    expect(screen.getByTestId('teacher-weekly-onetime-notice')).toHaveTextContent(
+      'Đổi / Thêm 1 buổi lẻ'
+    );
+    expect(screen.getByTestId('teacher-weekly-schedule-editor')).toBeInTheDocument();
+    expect(screen.getByTestId('teacher-weekly-row-0')).toBeInTheDocument();
+    expect(screen.getByTestId('teacher-weekly-row-1')).toBeInTheDocument();
+    expect(screen.getByTestId('schedule-live-summary')).toHaveTextContent(
       'Lớp HSK-N07 — Thứ 3 & Thứ 5 — 20:00–21:00'
     );
     expect(screen.queryByTestId('schedule-day-btn-2')).not.toBeInTheDocument();
@@ -1625,6 +1638,23 @@ describe('M2 Teacher Completion Warnings & 1-Click Completion UX', () => {
     expect(screen.queryByTestId('schedule-mode-select')).not.toBeInTheDocument();
     expect(screen.queryByTestId('schedule-start-time-input')).not.toBeInTheDocument();
     expect(screen.queryByTestId('schedule-meeting-url-input')).not.toBeInTheDocument();
+
+    // Edit Buổi 1 to Thứ 2 (18:00–19:30) and Buổi 2 end time to 21:30
+    fireEvent.change(screen.getByTestId('teacher-weekly-day-0'), { target: { value: '1' } });
+    fireEvent.change(screen.getByTestId('teacher-weekly-start-0'), { target: { value: '18:00' } });
+    expect((screen.getByTestId('teacher-weekly-end-0') as HTMLInputElement).value).toBe('19:00');
+    fireEvent.change(screen.getByTestId('teacher-weekly-end-0'), { target: { value: '19:30' } });
+    fireEvent.change(screen.getByTestId('teacher-weekly-end-1'), { target: { value: '21:30' } });
+
+    expect(screen.getByTestId('schedule-live-summary')).toHaveTextContent(
+      'Lớp HSK-N07 — T2 (18:00–19:30) · T5 (20:00–21:30)'
+    );
+
+    // Switch to Single Session tab
+    fireEvent.click(screen.getByTestId('teacher-tab-single'));
+    expect(screen.getByTestId('teacher-current-weekly-summary')).toHaveTextContent(
+      'T2 (18:00–19:30) · T5 (20:00–21:30)'
+    );
 
     // Add 1 rescheduled session exception
     fireEvent.change(screen.getByTestId('exception-date-input'), {
@@ -1662,13 +1692,23 @@ describe('M2 Teacher Completion Warnings & 1-Click Completion UX', () => {
     expect(screen.getByTestId('extra-sessions-list')).toHaveTextContent('Phụ đạo cuối tuần');
     expect(screen.getByTestId('schedule-upcoming-preview')).toHaveTextContent('Phụ đạo cuối tuần');
 
-    // Save and verify official schedule is untouched while exceptions & customSessions are passed
+    // Click Save -> shows 2-step confirmation box before calling onSave
     fireEvent.click(screen.getByTestId('save-class-schedule-btn'));
+    expect(screen.getByTestId('teacher-weekly-confirm-box')).toBeInTheDocument();
+    expect(onSave).not.toHaveBeenCalled();
+
+    // Confirm lock & save -> calls onSave with teacherWeeklyUpdate: true
+    fireEvent.click(screen.getByTestId('confirm-teacher-weekly-lock-btn'));
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     const submitted = onSave.mock.calls[0][0];
-    expect(submitted.schedulePayload.daysOfWeek).toEqual([2, 4]);
-    expect(submitted.schedulePayload.startTime).toBe('20:00');
-    expect(submitted.schedulePayload.endTime).toBe('21:00');
+    expect(submitted.schedulePayload.teacherWeeklyUpdate).toBe(true);
+    expect(submitted.schedulePayload.daysOfWeek).toEqual([1, 4]);
+    expect(submitted.schedulePayload.scheduleSlots).toEqual({
+      '1': { startTime: '18:00', endTime: '19:30' },
+      '4': { startTime: '20:00', endTime: '21:30' },
+    });
+    expect(submitted.schedulePayload.startTime).toBe('18:00');
+    expect(submitted.schedulePayload.endTime).toBe('19:30');
     expect(submitted.schedulePayload.mode).toBe('weekly');
     expect(submitted.schedulePayload.meetingUrl).toBe('https://zoom.us/j/123456');
     expect(submitted.schedulePayload.exceptions).toHaveLength(1);
@@ -1680,6 +1720,152 @@ describe('M2 Teacher Completion Warnings & 1-Click Completion UX', () => {
         title: 'Phụ đạo cuối tuần',
       },
     ]);
+  });
+
+  it('18b. ClassScheduleModal (teacher role) defaults unscheduled class to 1 row (Buổi 1), adds Buổi 2 with smart weekday pairing, and blocks invalid end <= start times', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    renderWithApp(
+      <ClassScheduleModal
+        open={true}
+        mode="edit_schedule"
+        role="teacher"
+        classItem={{
+          id: 'HSK-NEW',
+          name: 'HSK · Lớp mới',
+          teacher_code: 'GV-08',
+          teacher_name: 'Cô Linh',
+          teacher_email: 'linh.lam@khongtunhi.com',
+          schedule: 'Chưa có lịch học chính thức',
+          total_lessons: 24,
+          current_lesson: 0,
+          active: true,
+          scheduleStatus: 'unconfirmed',
+          scheduleConfig: null,
+        }}
+        onClose={vi.fn()}
+        onSaveClassAndSchedule={onSave}
+      />
+    );
+
+    // Defaults to 1 row (Buổi 1) with no delete button on single row
+    expect(screen.getByTestId('teacher-weekly-row-0')).toBeInTheDocument();
+    expect(screen.queryByTestId('teacher-weekly-row-1')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('teacher-weekly-remove-0')).not.toBeInTheDocument();
+    expect(screen.getByTestId('teacher-weekly-add-row-btn')).toHaveTextContent('Thêm buổi 2');
+
+    // Set Buổi 1 to Thứ 2, 18:00 (auto-shifts end to 19:00)
+    fireEvent.change(screen.getByTestId('teacher-weekly-day-0'), { target: { value: '1' } });
+    fireEvent.change(screen.getByTestId('teacher-weekly-start-0'), { target: { value: '18:00' } });
+    expect((screen.getByTestId('teacher-weekly-end-0') as HTMLInputElement).value).toBe('19:00');
+
+    // Click "+ Thêm buổi 2" -> smartly preselects Thứ 5 ('4') & copies 18:00–19:00
+    fireEvent.click(screen.getByTestId('teacher-weekly-add-row-btn'));
+    expect(screen.getByTestId('teacher-weekly-row-1')).toBeInTheDocument();
+    expect((screen.getByTestId('teacher-weekly-day-1') as HTMLSelectElement).value).toBe('4');
+    expect(screen.getByTestId('teacher-weekly-remove-1')).toBeInTheDocument();
+    expect(screen.getByTestId('teacher-weekly-add-row-btn')).toHaveTextContent('Thêm buổi 3');
+
+    // Invalid time range (endTime <= startTime) blocks submission with inline error
+    fireEvent.change(screen.getByTestId('teacher-weekly-end-1'), { target: { value: '17:30' } });
+    fireEvent.click(screen.getByTestId('save-class-schedule-btn'));
+    expect(await screen.findByTestId('schedule-modal-error')).toHaveTextContent(
+      'Giờ kết thúc phải sau giờ bắt đầu'
+    );
+    expect(onSave).not.toHaveBeenCalled();
+
+    // Remove Buổi 2 -> returns to 1 row & hides delete button; Save succeeds cleanly
+    fireEvent.click(screen.getByTestId('teacher-weekly-remove-1'));
+    expect(screen.queryByTestId('teacher-weekly-row-1')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('teacher-weekly-remove-0')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('save-class-schedule-btn'));
+    expect(screen.getByTestId('teacher-weekly-confirm-box')).toBeInTheDocument();
+    expect(onSave).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId('confirm-teacher-weekly-lock-btn'));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave.mock.calls[0][0].schedulePayload.teacherWeeklyUpdate).toBe(true);
+    expect(onSave.mock.calls[0][0].schedulePayload.daysOfWeek).toEqual([1]);
+    expect(onSave.mock.calls[0][0].schedulePayload.scheduleSlots).toEqual({
+      '1': { startTime: '18:00', endTime: '19:00' },
+    });
+    expect(onSave.mock.calls[0][0].schedulePayload.status).toBe('confirmed');
+  });
+
+  it('18c. ClassScheduleModal (teacher role) locks Tab 1 after 1-time save, defaults to Tab 2, and saves single-session edits in 1 click', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const futureDate = getHoChiMinhCalendarDateString(Date.now() + 3 * 86400_000);
+
+    renderWithApp(
+      <ClassScheduleModal
+        open={true}
+        mode="edit_schedule"
+        role="teacher"
+        classItem={{
+          id: 'HSK-LOCKED',
+          name: 'HSK · Đã chốt lịch',
+          teacher_code: 'GV-08',
+          teacher_name: 'Cô Linh',
+          teacher_email: 'linh.lam@khongtunhi.com',
+          schedule: 'T2 (18:00–19:30) · T5 (20:00–21:30)',
+          total_lessons: 25,
+          current_lesson: 5,
+          active: true,
+          scheduleConfig: {
+            classCode: 'HSK-LOCKED',
+            daysOfWeek: [1, 4],
+            startTime: '18:00',
+            endTime: '19:30',
+            scheduleSlots: [
+              { dayOfWeek: 1, startTime: '18:00', endTime: '19:30' },
+              { dayOfWeek: 4, startTime: '20:00', endTime: '21:30' },
+            ],
+            timezone: 'Asia/Ho_Chi_Minh',
+            effectiveFrom: '2026-11-14',
+            effectiveUntil: null,
+            mode: 'weekly',
+            scheduleMode: 'weekly',
+            customSessions: [],
+            exceptions: [],
+            teacherWeeklyLocked: true,
+            teacherWeeklyLockedAt: '2026-12-14T03:00:00.000Z',
+            status: 'confirmed',
+          },
+        }}
+        onClose={vi.fn()}
+        onSaveClassAndSchedule={onSave}
+      />
+    );
+
+    // Defaults directly to Tab 2 ("Đổi / Thêm 1 buổi lẻ")
+    expect(screen.getByTestId('exception-date-input')).toBeInTheDocument();
+    expect(screen.getByTestId('teacher-current-weekly-summary')).toHaveTextContent(
+      'T2 (18:00–19:30) · T5 (20:00–21:30)'
+    );
+
+    // Switching to Tab 1 renders read-only locked view without editable dropdowns/add button
+    fireEvent.click(screen.getByTestId('teacher-tab-weekly'));
+    const lockedView = screen.getByTestId('teacher-weekly-locked-view');
+    expect(lockedView).toHaveTextContent('Lịch cố định hằng tuần đã khóa');
+    expect(lockedView).toHaveTextContent('Đổi / Thêm 1 buổi lẻ');
+    expect(screen.queryByTestId('teacher-weekly-day-0')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('teacher-weekly-add-row-btn')).not.toBeInTheDocument();
+
+    // Quick button switches back to Tab 2 -> adding extra session saves in 1 click without lock prompt
+    fireEvent.click(screen.getByTestId('teacher-switch-to-single-tab-btn'));
+    fireEvent.change(screen.getByTestId('extra-session-date-input'), {
+      target: { value: futureDate },
+    });
+    fireEvent.change(screen.getByTestId('extra-session-title-input'), {
+      target: { value: 'Học bù thứ 7' },
+    });
+    fireEvent.click(screen.getByTestId('add-extra-session-btn'));
+
+    fireEvent.click(screen.getByTestId('save-class-schedule-btn'));
+    expect(screen.queryByTestId('teacher-weekly-confirm-box')).not.toBeInTheDocument();
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave.mock.calls[0][0].schedulePayload.teacherWeeklyUpdate).toBe(false);
+    expect(onSave.mock.calls[0][0].schedulePayload.customSessions).toHaveLength(1);
   });
 
   it('19. computeWeekCalendarBlocks renders weekly recurring blocks AND extra customSessions in the same week', () => {
@@ -1764,6 +1950,9 @@ describe('M2 Teacher Completion Warnings & 1-Click Completion UX', () => {
         onSaveClassAndSchedule={vi.fn()}
       />
     );
+
+    // Switch to Single Session tab, then test pickers
+    fireEvent.click(screen.getByTestId('teacher-tab-single'));
 
     // 1. Click date picker button -> opens month grid -> 1-click day picks & closes with DD/MM/YYYY
     fireEvent.click(screen.getByTestId('extra-session-date-input-btn'));

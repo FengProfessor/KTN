@@ -174,7 +174,17 @@ export async function handleAttendanceRequest(request, url, env, ctx, deps) {
     }
 
     const sessionNum = Math.max(1, Number(body.sessionNum || 1));
-    const attDate = String(body.date || body.sessionDate || getVnDateTimeParts(Date.now()).dateStr).trim();
+    let attDate = String(body.date || body.sessionDate || getVnDateTimeParts(Date.now()).dateStr).trim();
+    if (typeof supabaseRequest === 'function') {
+      const sessLookup = await supabaseRequest(
+        env,
+        `ktn_class_sessions?class_code=eq.${encodeURIComponent(classCode)}&session_num=eq.${sessionNum}&select=session_date&limit=1`
+      ).catch(() => ({ ok: false, data: [] }));
+      const dbSessDate = String(sessLookup?.data?.[0]?.session_date || '').trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dbSessDate)) {
+        attDate = dbSessDate;
+      }
+    }
     const rawEntries = Array.isArray(body.records)
       ? body.records
       : body.studentEmail

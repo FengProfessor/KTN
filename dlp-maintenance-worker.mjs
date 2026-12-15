@@ -5,7 +5,7 @@
 // ============================================================================
 
 export const EPHEMERAL_DLP_RETENTION_RULES = [
-  { prefix: 'PUSH_EVENT_DEDUP', match: 'prefix_or_eq', retentionDays: 14 },
+  { prefix: 'PUSH_EVENT_DEDUP', match: 'prefix_or_eq', retentionDays: 3 },
   {
     prefix: 'AUTH_REVOKED',
     match: 'prefix_or_eq',
@@ -14,7 +14,7 @@ export const EPHEMERAL_DLP_RETENTION_RULES = [
   },
   { prefix: 'PROVISIONING_JOB', match: 'prefix_or_eq', retentionDays: 30 },
   { prefix: 'CLASS_CREATE_IDEMPOTENCY', match: 'prefix_or_eq', retentionDays: 30 },
-  { prefix: 'CLASS_REMINDER_LOG', match: 'prefix_or_eq', retentionDays: 45 },
+  { prefix: 'CLASS_REMINDER_LOG', match: 'prefix_or_eq', retentionDays: 8 },
 ];
 
 export const PROTECTED_DLP_PREFIXES = new Set([
@@ -52,7 +52,7 @@ export async function pruneEphemeralDlpState(env, supabaseRequest, nowMs = Date.
     }
 
     try {
-      const delRes = await supabaseRequest(env, `ktn_dlp_alerts?${filter}`, {
+      const delRes = await supabaseRequest(env, `ktn_dlp_alerts?select=id&${filter}`, {
         method: 'DELETE',
         prefer: 'return=representation',
       });

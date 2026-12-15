@@ -191,28 +191,39 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
       const isImg = isImageFile(file);
       const isVid = isVideoFile(file);
 
-      if (!isVid && !isImg && file.size > 100 * 1024 * 1024) {
-        addToast({
-          title: tr('Tệp quá lớn', 'File too large'),
-          description: tr(
-            'Vui lòng chọn ảnh, âm thanh hoặc tài liệu nhỏ hơn 100MB.',
-            'Please select an image, audio, or document smaller than 100MB.'
-          ),
-          variant: 'error',
-        });
-        return;
+      const isAud = file.type.startsWith('audio/') || /\.(wav|mp3|m4a|ogg|aac)$/i.test(file.name);
+      if (!isVid && !isImg) {
+        const maxNonMediaBytes = isAud ? 20 * 1024 * 1024 : 50 * 1024 * 1024;
+        if (file.size > maxNonMediaBytes) {
+          addToast({
+            title: isAud ? tr('Âm thanh quá lớn (>20MB)', 'Audio too large (>20MB)') : tr('Tài liệu quá lớn (>50MB)', 'File too large (>50MB)'),
+            description: isAud
+              ? tr('Vui lòng chọn tệp âm thanh tối đa 20MB.', 'Please select an audio file up to 20MB.')
+              : tr('Vui lòng chọn tài liệu hoặc PDF tối đa 50MB.', 'Please select a document or PDF up to 50MB.'),
+            variant: 'error',
+          });
+          return;
+        }
       }
 
       if (isImg) {
         if (file.size <= AUTO_COMPRESS_IMAGE_MIN_BYTES) {
+          if (file.size > 10 * 1024 * 1024) {
+            addToast({
+              title: tr('Ảnh quá lớn (>10MB)', 'Image too large (>10MB)'),
+              description: tr('Vui lòng chọn ảnh tối đa 10MB.', 'Please select an image up to 10MB.'),
+              variant: 'error',
+            });
+            return;
+          }
           stageProcessedFile(file);
           return;
         }
         const res = await compressImageIfNeeded(file);
-        if (res.file.size > 100 * 1024 * 1024) {
+        if (res.file.size > 10 * 1024 * 1024) {
           addToast({
-            title: tr('Ảnh quá lớn', 'Image too large'),
-            description: tr('Vui lòng chọn ảnh nhỏ hơn 100MB.', 'Please select an image smaller than 100MB.'),
+            title: tr('Ảnh quá lớn (>10MB)', 'Image too large (>10MB)'),
+            description: tr('Ảnh sau xử lý vẫn vượt quá 10MB (định dạng HEIC lớn vui lòng chụp màn hình hoặc nén nhỏ trước khi gửi).', 'Image still exceeds 10MB after compression.'),
             variant: 'error',
           });
           return;

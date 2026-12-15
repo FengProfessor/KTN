@@ -291,7 +291,10 @@ describe('Admin Class Inline Student Roster (View, Add, Edit/Transfer, Remove, D
         enrolledClasses: ['YCT1-01', 'YCT2-04'],
       });
     });
-    expect(await within(inlinePanel).findByText('Bé Lớp Khác')).toBeInTheDocument();
+    const addedRow = await screen.findByTestId(
+      'class-inline-student-row-YCT2-04-other@khongtunhi.com'
+    );
+    expect(within(addedRow).getByText('Bé Lớp Khác')).toBeInTheDocument();
 
     // 3. Switch to "Tạo học viên mới" and create a student directly in YCT2-04
     fireEvent.click(screen.getByTestId('class-roster-add-tab-new-YCT2-04'));
@@ -501,5 +504,296 @@ describe('Admin Class Inline Student Roster (View, Add, Edit/Transfer, Remove, D
     fireEvent.click(screen.getByTestId('class-roster-create-submit-YCT2-04'));
 
     expect(await within(panel).findByText('Bé Demo Mới')).toBeInTheDocument();
+  });
+
+  it('enforces inline roster UX guards: blocks duplicate same-class email, supports quick-switch to create new, handles partial edit failure, displays suspended count clearly, and sends update_profile action', async () => {
+    const stuSuspended = buildStudent({
+      code: 'KTN-SUSP-01',
+      email: 'susp@khongtunhi.com',
+      name: 'Bé Tạm Khóa',
+      phone: '0988777666',
+      class_code: 'YCT2-04',
+      enrolledClasses: ['YCT2-04'],
+      accountStatus: 'suspended',
+      account_status: 'suspended',
+      lifecycleStatus: 'suspended',
+    });
+    const stuActive = buildStudent({
+      code: 'KTN-ACT-01',
+      email: 'active@khongtunhi.com',
+      name: 'Bé Đang Học',
+      phone: '0911223344',
+      parent_name: 'Mẹ Lan',
+      class_code: 'YCT2-04',
+      enrolledClasses: ['YCT2-04'],
+    });
+
+    vi.spyOn(ktnApi, 'getClasses').mockResolvedValue(TEST_CLASSES);
+    vi.spyOn(ktnApi, 'getCourses').mockResolvedValue(DEMO_COURSES);
+    vi.spyOn(ktnApi, 'getOrders').mockResolvedValue([]);
+    vi.spyOn(ktnApi, 'searchAdminTeachers').mockResolvedValue({
+      ok: true,
+      items: [],
+      totalCount: 0,
+      limit: 20,
+      offset: 0,
+      hasMore: false,
+    });
+    vi.spyOn(ktnApi, 'getTuitionOverview').mockResolvedValue({
+      ok: true,
+      todayYmd: '2026-12-14',
+      classes: [],
+      summary: {
+        totalClasses: 2,
+        paidFullClasses: 0,
+        overdueClasses: 0,
+        dueSoonClasses: 0,
+        collectingClasses: 0,
+        unconfiguredClasses: 2,
+        totalUnpaidStudents: 0,
+        totalCollectedVnd: 0,
+        totalRemainingVnd: 0,
+      },
+      paymentConfig: {
+        bankId: 'MB',
+        bankName: 'MB Bank',
+        accountNo: '00000000',
+        accountName: 'HOC VIEN KTN',
+        transferContent: 'KTN HOC PHI',
+        qrUrl: '',
+        hotline: '0900000000',
+        hasBankAccount: false,
+      },
+    });
+    vi.spyOn(ktnApi, 'searchStudents').mockImplementation(async (params) => {
+      if (params?.classCode === 'YCT2-04') {
+        const items = [stuActive, stuSuspended];
+        return {
+          ok: true,
+          items,
+          students: items,
+          totalCount: 2,
+          limit: 500,
+          offset: 0,
+          hasMore: false,
+          nextCursor: null,
+          query: params.q || '',
+          queryMs: 1,
+        };
+      }
+      return {
+        ok: true,
+        items: [],
+        students: [],
+        totalCount: 0,
+        limit: 15,
+        offset: 0,
+        hasMore: false,
+        nextCursor: null,
+        query: params?.q || '',
+        queryMs: 1,
+      };
+    });
+
+    const provisionSpy = vi.spyOn(ktnApi, 'provisionStudent').mockResolvedValue({
+      ok: true,
+      operationId: 'PROV-UX-1',
+      syncStatus: 'synced',
+      accountStatus: 'ready_to_login',
+      accountProvisioned: true,
+      readyToLogin: true,
+      fullySynced: true,
+      accountCreated: true,
+      existingAccount: false,
+      credentialMode: 'new_account_initial_password',
+      initialPassword: '12345678',
+      student: buildStudent({
+        code: 'KTN-UX-1',
+        email: 'brandnew@khongtunhi.com',
+        name: 'Bé Mới PreFill',
+        class_code: 'YCT2-04',
+        enrolledClasses: ['YCT2-04'],
+      }),
+      message: 'OK',
+    });
+
+    const manageCoursesSpy = vi
+      .spyOn(ktnApi, 'manageStudentCourses')
+      .mockImplementation(async (payload) => {
+        if (payload.action === 'assign_class') {
+          throw new Error('Không thể chuyển lớp lúc này');
+        }
+        return {
+          student: { ...stuActive, name: payload.name || stuActive.name },
+          message: 'Đã lưu hồ sơ',
+        };
+      });
+
+    renderClassesTab(queryClient);
+    fireEvent.click(await screen.findByTestId('admin-class-students-btn-YCT2-04'));
+
+    const panel = await screen.findByTestId('class-inline-roster-YCT2-04');
+    // 1. Transparent count breakdown when suspended student exists
+    expect(await within(panel).findByText(/1 đang học · 1 tạm khóa/)).toBeInTheDocument();
+
+    // 2. Quick switch from empty existing search pre-fills email in Create New tab
+    fireEvent.click(screen.getByTestId('class-roster-add-toggle-YCT2-04'));
+    fireEvent.change(screen.getByTestId('class-roster-existing-search-YCT2-04'), {
+      target: { value: 'active@khongtunhi.com' },
+    });
+    const quickSwitchBtn = await screen.findByTestId(
+      'class-roster-quick-switch-new-YCT2-04'
+    );
+    fireEvent.click(quickSwitchBtn);
+
+    const newEmailInput = screen.getByTestId('class-roster-new-email-YCT2-04') as HTMLInputElement;
+    expect(newEmailInput.value).toBe('active@khongtunhi.com');
+
+    // 3. Submitting an email already in class blocks request & shows warning
+    fireEvent.change(screen.getByTestId('class-roster-new-name-YCT2-04'), {
+      target: { value: 'Trùng Email' },
+    });
+    expect(
+      screen.getByTestId('class-roster-new-email-exists-YCT2-04')
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('class-roster-create-submit-YCT2-04'));
+    expect(provisionSpy).not.toHaveBeenCalled();
+
+    // Change email to brand new -> submit passes preserveExistingClasses: true
+    fireEvent.change(newEmailInput, {
+      target: { value: 'brandnew@khongtunhi.com' },
+    });
+    fireEvent.click(screen.getByTestId('class-roster-create-submit-YCT2-04'));
+    await waitFor(() => {
+      expect(provisionSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          email: 'brandnew@khongtunhi.com',
+          classCode: 'YCT2-04',
+          preserveExistingClasses: true,
+        })
+      );
+    });
+
+    // 4. Edit profile + transfer class partial failure: updateStudentProfile sends action: 'update_profile',
+    // and when assign_class throws, panel shows clear partial-failure banner
+    fireEvent.click(screen.getByTestId('class-inline-edit-btn-active@khongtunhi.com'));
+    fireEvent.change(screen.getByTestId('class-inline-edit-name-active@khongtunhi.com'), {
+      target: { value: 'Bé Đang Học Sửa' },
+    });
+    fireEvent.change(screen.getByTestId('class-inline-edit-class-active@khongtunhi.com'), {
+      target: { value: 'HSK1-01' },
+    });
+    expect(
+      screen.getByTestId('class-inline-transfer-hint-active@khongtunhi.com')
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('class-inline-save-edit-btn-active@khongtunhi.com'));
+
+    await waitFor(() => {
+      expect(manageCoursesSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'update_profile',
+          email: 'active@khongtunhi.com',
+          name: 'Bé Đang Học Sửa',
+        })
+      );
+      expect(screen.getByTestId('class-inline-error-YCT2-04')).toHaveTextContent(
+        'Đã lưu thông tin hồ sơ, nhưng chưa chuyển được lớp'
+      );
+    });
+  });
+
+  it('auto-focuses inputs on Add/Edit and renders a working bottom collapse button when roster has >= 4 students', async () => {
+    const fourStudents = [1, 2, 3, 4].map((i) =>
+      buildStudent({
+        code: `KTN-0${i}`,
+        email: `stu${i}@khongtunhi.com`,
+        name: `Bé Thứ ${i}`,
+        class_code: 'YCT2-04',
+        enrolledClasses: ['YCT2-04'],
+      })
+    );
+
+    vi.spyOn(ktnApi, 'getClasses').mockResolvedValue(TEST_CLASSES);
+    vi.spyOn(ktnApi, 'getCourses').mockResolvedValue(DEMO_COURSES);
+    vi.spyOn(ktnApi, 'getOrders').mockResolvedValue([]);
+    vi.spyOn(ktnApi, 'searchAdminTeachers').mockResolvedValue({
+      ok: true,
+      items: [],
+      totalCount: 0,
+      limit: 20,
+      offset: 0,
+      hasMore: false,
+    });
+    vi.spyOn(ktnApi, 'getTuitionOverview').mockResolvedValue({
+      ok: true,
+      todayYmd: '2026-12-14',
+      classes: [],
+      summary: {
+        totalClasses: 2,
+        paidFullClasses: 0,
+        overdueClasses: 0,
+        dueSoonClasses: 0,
+        collectingClasses: 0,
+        unconfiguredClasses: 2,
+        totalUnpaidStudents: 0,
+        totalCollectedVnd: 0,
+        totalRemainingVnd: 0,
+      },
+      paymentConfig: {
+        bankId: 'MB',
+        bankName: 'MB Bank',
+        accountNo: '00000000',
+        accountName: 'HOC VIEN KTN',
+        transferContent: 'KTN HOC PHI',
+        qrUrl: '',
+        hotline: '0900000000',
+        hasBankAccount: false,
+      },
+    });
+    vi.spyOn(ktnApi, 'searchStudents').mockImplementation(async (params) => {
+      const items = params?.classCode === 'YCT2-04' ? fourStudents : [];
+      return {
+        ok: true,
+        items,
+        students: items,
+        totalCount: items.length,
+        limit: 500,
+        offset: 0,
+        hasMore: false,
+        nextCursor: null,
+        query: params?.q || '',
+        queryMs: 1,
+      };
+    });
+
+    renderClassesTab(queryClient);
+    fireEvent.click(await screen.findByTestId('admin-class-students-btn-YCT2-04'));
+    await screen.findByTestId('class-inline-student-row-YCT2-04-stu4@khongtunhi.com');
+
+    // Auto-focus existing search on + Thêm học viên
+    fireEvent.click(screen.getByTestId('class-roster-add-toggle-YCT2-04'));
+    await waitFor(() => {
+      expect(document.activeElement).toBe(
+        screen.getByTestId('class-roster-existing-search-YCT2-04')
+      );
+    });
+
+    // Auto-focus name input on Sửa
+    fireEvent.click(screen.getByTestId('class-inline-edit-btn-stu1@khongtunhi.com'));
+    await waitFor(() => {
+      expect(document.activeElement).toBe(
+        screen.getByTestId('class-inline-edit-name-stu1@khongtunhi.com')
+      );
+    });
+
+    // Bottom collapse button renders when >= 4 students and collapses panel when clicked
+    const collapseBtn = screen.getByTestId('class-inline-collapse-bottom-YCT2-04');
+    expect(collapseBtn).toBeInTheDocument();
+    fireEvent.click(collapseBtn);
+    await waitFor(() => {
+      expect(
+        screen.queryByTestId('class-inline-roster-YCT2-04')
+      ).not.toBeInTheDocument();
+    });
   });
 });

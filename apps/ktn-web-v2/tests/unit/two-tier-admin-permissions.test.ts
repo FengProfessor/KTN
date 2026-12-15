@@ -553,4 +553,102 @@ describe('KTN Two-Tier Admin Permissions (Quản lý cấp cao vs Quản lý v�
     expect(multiStuAfterB?.class_code).toBeNull();
     expect(multiStuAfterB?.has_live_class).toBe(false);
   });
+
+  it('preserves multi-class on provision with preserveExistingClasses, keeps suspended status on update_profile/unassign, and prunes legacy archived class residue safely', async () => {
+    harness.state.tables.ktn_classes.push(
+      { id: 'PROV-A', name: 'Lớp A', active: true, schedule: '20:00 T2' },
+      { id: 'PROV-B', name: 'Lớp B', active: true, schedule: '20:00 T4' },
+      { id: 'OLD-ARCHIVED', name: 'Lớp Cũ Lưu Trữ', active: false, schedule: '' }
+    );
+    harness.state.tables.ktn_students.push(
+      {
+        code: '20269901',
+        email: '20269901@khongtunhi.com',
+        name: 'Bé Học Hai Lớp',
+        phone: '0909111222',
+        class_code: 'PROV-A',
+        enrolled_classes: ['PROV-A'],
+        aliases: ['__class:PROV-A'],
+        has_live_class: true,
+        has_online_courses: false,
+        online_courses: [],
+        account_status: 'active',
+      },
+      {
+        code: '20269902',
+        email: '20269902@khongtunhi.com',
+        name: 'Bé Đang Tạm Khóa',
+        phone: '0909333444',
+        class_code: 'PROV-A',
+        enrolled_classes: ['PROV-A', 'OLD-ARCHIVED'],
+        aliases: ['__class:PROV-A', '__class:OLD-ARCHIVED'],
+        has_live_class: true,
+        has_online_courses: false,
+        online_courses: [],
+        account_status: 'suspended',
+      }
+    );
+
+    // 1. Provision existing student into PROV-B with preserveExistingClasses: true -> keeps PROV-A + adds PROV-B
+    const provMulti = await callApi(
+      harness,
+      'POST',
+      '/api/ktn/admin/students/provision',
+      seniorToken,
+      {
+        name: 'Bé Học Hai Lớp',
+        email: '20269901@khongtunhi.com',
+        classCode: 'PROV-B',
+        preserveExistingClasses: true,
+        courseIds: [],
+      }
+    );
+    expect(provMulti.status).toBe(200);
+    expect(provMulti.data.ok).toBe(true);
+    const stuMulti = harness.state.tables.ktn_students.find(
+      (s: any) => s.email === '20269901@khongtunhi.com'
+    );
+    expect(stuMulti.class_code).toBe('PROV-A');
+    expect(stuMulti.enrolled_classes).toEqual(expect.arrayContaining(['PROV-A', 'PROV-B']));
+
+    // 2. Updating profile of suspended student keeps account_status === 'suspended'
+    const updateSusp = await callApi(harness, 'POST', '/api/ktn/students/courses', seniorToken, {
+      action: 'update_profile',
+      email: '20269902@khongtunhi.com',
+      name: 'Bé Đang Tạm Khóa (Sửa)',
+    });
+    expect(updateSusp.status).toBe(200);
+    expect(updateSusp.data.accountStatus).toBe('suspended');
+
+    // 3. Assigning a student who has legacy OLD-ARCHIVED residue to PROV-B succeeds and prunes OLD-ARCHIVED
+    const transferWithLegacy = await callApi(
+      harness,
+      'POST',
+      '/api/ktn/students/courses',
+      seniorToken,
+      {
+        action: 'assign_class',
+        email: '20269902@khongtunhi.com',
+        classCode: 'PROV-B',
+        enrolledClasses: ['PROV-B', 'OLD-ARCHIVED'],
+      }
+    );
+    expect(transferWithLegacy.status).toBe(200);
+    expect(transferWithLegacy.data.student.enrolled_classes).toEqual(['PROV-B']);
+
+    // 4. Attempting to newly assign an un-enrolled archived class still returns 409
+    const rejectNewArchived = await callApi(
+      harness,
+      'POST',
+      '/api/ktn/students/courses',
+      seniorToken,
+      {
+        action: 'assign_class',
+        email: '20269901@khongtunhi.com',
+        classCode: 'OLD-ARCHIVED',
+        enrolledClasses: ['PROV-A', 'OLD-ARCHIVED'],
+      }
+    );
+    expect(rejectNewArchived.status).toBe(409);
+  });
 });

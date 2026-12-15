@@ -363,6 +363,10 @@ export interface ClassScheduleConfig {
   webStartUpdatedBy?: string | null;
   webStartUpdatedByName?: string | null;
   webStartUpdatedAt?: string | null;
+  teacherWeeklyLocked?: boolean;
+  teacherWeeklyLockedAt?: string | null;
+  teacherWeeklyLockedBy?: string | null;
+  teacherWeeklyLockedByName?: string | null;
   status: 'confirmed' | 'unconfirmed' | 'paused';
   updatedBy?: string | null;
   updatedAt?: string | null;
@@ -392,6 +396,38 @@ export interface KtnClassItem {
     endTime?: string;
     legacyText?: string;
   } | null;
+  lifecycleStatus?: 'active' | 'closed' | 'deleted';
+  closedAt?: string;
+  closedDate?: string;
+  closedByEmail?: string;
+  closedByName?: string;
+  requestedByEmail?: string;
+  requestedByName?: string;
+  closeReason?: string;
+  previousTeacherName?: string;
+  previousTeacherEmail?: string;
+  previousTeacherCode?: string;
+  closedStudentCount?: number;
+}
+
+export interface KtnClassCloseRequest {
+  id: string;
+  classCode: string;
+  className: string;
+  teacherEmail: string;
+  teacherCode?: string;
+  teacherName: string;
+  currentLesson: number;
+  totalLessons: number | null;
+  studentCount: number;
+  reason?: string;
+  status: 'pending' | 'approved' | 'rejected' | 'cancelled';
+  createdAt: string;
+  updatedAt?: string;
+  reviewedByEmail?: string;
+  reviewedByName?: string;
+  reviewedAt?: string;
+  reviewNote?: string;
 }
 
 export interface KtnExerciseAttachment {
@@ -498,6 +534,9 @@ export type NotificationType =
   | 'class_reminder'
   | 'class_schedule_reminder'
   | 'class_removed'
+  | 'class_closed'
+  | 'class_close_requested'
+  | 'class_close_rejected'
   | 'schedule_changed'
   | 'session_cancelled'
   | 'course_granted'
@@ -1684,7 +1723,7 @@ export interface ConsultationReportResponse {
     approval_status: string;
     paid_at: string;
   }>;
-  revenue: number;
+  revenue: number | null;
 }
 
 export interface SepayReconciliationLog {
@@ -1915,7 +1954,7 @@ export interface KtnAdminAuditLogEntry {
 
 export interface KtnPendingApprovalItem {
   id: string;
-  type: 'tuition_proposal' | 'course_request' | 'order_pending';
+  type: 'tuition_proposal' | 'course_request' | 'order_pending' | 'class_close_request';
   title: string;
   subtitle: string;
   note?: string;
@@ -1924,6 +1963,10 @@ export interface KtnPendingApprovalItem {
   courseId?: string;
   orderId?: string;
   proposedAmount?: number;
+  teacherName?: string;
+  currentLesson?: number;
+  totalLessons?: number | null;
+  studentCount?: number;
   createdAt?: string;
 }
 

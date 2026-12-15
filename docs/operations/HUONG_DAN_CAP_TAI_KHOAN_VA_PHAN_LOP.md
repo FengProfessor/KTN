@@ -85,7 +85,7 @@ Khi một học sinh chuyển từ lớp `YCT2-04` lên `YCT3-02`, hoặc nghỉ
 
 ## BẢNG TÓM TẮT TÀI KHOẢN DÙNG NGAY ĐỂ KIỂM TRA
 
-> Mật khẩu mặc định của các tài khoản dưới đây là mật khẩu chuẩn hệ thống đã bàn giao (xem chi tiết kỹ thuật tại [DANH_SACH_TAI_KHOAN_VA_API_KY_THUAT.md](file:///d:/Vibe/khongtunhi_sofl_style/DANH_SACH_TAI_KHOAN_VA_API_KY_THUAT.md)).
+> Mật khẩu mặc định của các tài khoản dưới đây là mật khẩu chuẩn hệ thống đã bàn giao (tham khảo `.env.example` và tài liệu bàn giao nội bộ).
 
 | Đối tượng | Email đăng nhập (Gmail) | Email đăng nhập (Domain) | Vai trò & Lớp mặc định |
 | :--- | :--- | :--- | :--- |

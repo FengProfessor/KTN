@@ -2044,8 +2044,8 @@ test('TC-T1-F7-05: Export button & panel copy contain 0% technical jargon', asyn
 // F8: R3 Research Document (5 tests)
 // ============================================================================
 
-const R3_PATH = path.join(REPO_ROOT, 'docs', 'NGHIEN_CUU_CHAM_CONG_KE_TOAN_KTN.md');
-const R4_PATH = path.join(REPO_ROOT, 'docs', 'KICH_BAN_HUONG_DAN_CHAM_CONG_GIAO_VIEN_KTN.md');
+const R3_PATH = path.join(REPO_ROOT, 'docs', 'specs', 'NGHIEN_CUU_CHAM_CONG_KE_TOAN_KTN.md');
+const R4_PATH = path.join(REPO_ROOT, 'docs', 'operations', 'KICH_BAN_HUONG_DAN_CHAM_CONG_GIAO_VIEN_KTN.md');
 const R4_SCREENSHOT_DIR = path.join(REPO_ROOT, 'docs', 'screenshots', 'teacher-attendance-guide');
 
 test('TC-T1-F8-01: R3 research file exists at canonical path and is substantial UTF-8 Vietnamese Markdown', async () => {

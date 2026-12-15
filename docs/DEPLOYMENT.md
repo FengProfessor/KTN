@@ -38,7 +38,7 @@ npx wrangler deploy
 
 ```powershell
 $env:KTN_ALLOW_PROD_CUSTOM_PAGE_OVERWRITE = "true"
-node deploy_ktn_react_v2_izteach.cjs --live --allow-prod-page-overwrite --tag v3.10.0
+node deploy_ktn_react_v2_izteach.cjs --live --allow-prod-page-overwrite --tag v3.12.1
 ```
 
 ### Bước C — Phát hành Trang chủ chia tách (nếu có thay đổi `index.html`)
@@ -49,7 +49,7 @@ node deploy_homepage_split_demo_live.cjs --live
 ## 4. Xác minh sau phát hành (Post-Deploy Smoke Checks)
 
 1. `GET https://khongtunhi.com/tu-van` -> HTTP `200`, header CSP chứa `https://ad.doubleclick.net`, danh mục gói hiển thị HSK 3 và VietQR.
-2. `GET https://khongtunhi.com/hoc` -> HTTP `302` về CDN mới (`v3.10.0`) hoặc đọc manifest trả về tag khớp release.
+2. `GET https://khongtunhi.com/hoc` -> HTTP `302` về CDN mới (`v3.12.1`) hoặc đọc manifest trả về tag khớp release.
 3. Kiểm tra bundle `AdminWorkspace-*.js` trên live không chứa dữ liệu SĐT thật.
 4. Nếu cần rollback khẩn cấp:
 ```bash

@@ -12,7 +12,7 @@ Toàn bộ API `/api/ktn/*`, `/tu-van`, `/sw.js`, `/manifest.json` đi qua entry
 | [`attendance-worker.mjs`](../attendance-worker.mjs), [`teacher-attendance-worker.mjs`](../teacher-attendance-worker.mjs) | Điểm danh lớp học, thống kê chuyên cần và đồng bộ thông báo phụ huynh |
 | [`tuition-worker.mjs`](../tuition-worker.mjs) | Đề xuất học phí, phê duyệt 2 cấp và theo dõi công nợ |
 | [`forum-competition-worker.mjs`](../forum-competition-worker.mjs) | Diễn đàn bài tập công khai & bảng xếp hạng thi đua |
-| [`blog-admin-worker.mjs`](../blog-admin-worker.mjs), [`blog-public-worker.mjs`](../blog-public-worker.mjs) | CMS Blog Pro, short-link tracking, redirects & SEO SSR |
+| [`blog-worker.mjs`](../blog-worker.mjs), [`blog-public-page.mjs`](../blog-public-page.mjs), [`blog-html-engine.mjs`](../blog-html-engine.mjs) | CMS Blog Pro, short-link tracking, redirects & SEO SSR |
 | [`r2-media-worker.mjs`](../r2-media-worker.mjs) | Upload media streaming thẳng `ReadableStream` lên Cloudflare R2 cho file `> 4 MiB` (tránh tràn 128 MiB Worker RAM) |
 | [`dlp-maintenance-worker.mjs`](../dlp-maintenance-worker.mjs) | Cron hàng ngày (`0 3 * * *`) dọn key tạm hết hạn trong `ktn_dlp_alerts` theo TTL từng prefix, bảo vệ tuyệt đối config hệ thống |
 | [`arena-worker.mjs`](../arena-worker.mjs), [`arena-match-do.mjs`](../arena-match-do.mjs) | WebSocket Arena đối kháng realtime trên Durable Object `KtnArenaMatchDO` kèm `alarm()` tự giải phóng storage (30 phút phòng mở / 10 phút sau kết thúc) |

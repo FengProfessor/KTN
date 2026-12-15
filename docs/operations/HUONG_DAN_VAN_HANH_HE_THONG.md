@@ -143,6 +143,6 @@ Trên **Bảng Điều Hành Quản Lý Trung Tâm**, tại bảng **Danh sách 
 
 ## 6. Danh Sách Các Tài Liệu Hướng Dẫn Đi Kèm
 
-- [HUONG_DAN_VAN_HANH_HE_THONG.md](file:///d:/Vibe/khongtunhi_sofl_style/HUONG_DAN_VAN_HANH_HE_THONG.md): Tài liệu tổng thể từ A–Z (file này).
-- [HUONG_DAN_CAP_TAI_KHOAN_VA_PHAN_LOP.md](file:///d:/Vibe/khongtunhi_sofl_style/HUONG_DAN_CAP_TAI_KHOAN_VA_PHAN_LOP.md): Cẩm nang thao tác nhanh từng bước (SOP Step-by-step) dành cho Quản lý Trung tâm & Giáo vụ sử dụng hàng ngày.
-- [DANH_SACH_TAI_KHOAN_VA_API_KY_THUAT.md](file:///d:/Vibe/khongtunhi_sofl_style/DANH_SACH_TAI_KHOAN_VA_API_KY_THUAT.md): Tài liệu kỹ thuật, danh sách 17 tài khoản thật đã khởi tạo và cấu trúc API `izTeach` dành cho Kỹ thuật viên.
+- [HUONG_DAN_VAN_HANH_HE_THONG.md](./HUONG_DAN_VAN_HANH_HE_THONG.md): Tài liệu tổng thể từ A–Z (file này).
+- [HUONG_DAN_CAP_TAI_KHOAN_VA_PHAN_LOP.md](./HUONG_DAN_CAP_TAI_KHOAN_VA_PHAN_LOP.md): Cẩm nang thao tác nhanh từng bước (SOP Step-by-step) dành cho Quản lý Trung tâm & Giáo vụ sử dụng hàng ngày.
+- [IZTEACH_BACKEND_API_SPEC.md](../specs/IZTEACH_BACKEND_API_SPEC.md): Đặc tả API backend `izTeach` và cấu hình kỹ thuật dành cho Kỹ thuật viên.

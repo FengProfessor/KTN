@@ -29,7 +29,7 @@ Trong **Tư vấn → Dữ liệu chatbot**, chọn **Nạp mẫu để rà soá
 
 Các tình huống là mẫu tổng hợp. Cần dùng ca thật đã ẩn danh để kiểm chứng tần suất và bổ sung cách tư vấn riêng của KTN. Tài liệu của trung tâm khác chỉ dùng để tìm nhóm câu hỏi. [KTN](https://khongtunhi.com/) · [YCT](https://www.chinesetest.cn/YCT?lang=en) · [HSK](https://www.chinesetest.cn/HSK?lang=en) · [Cẩm nang phụ huynh CNLingo](https://www.cnlingo.cn/vi/kids-chinese)
 
-Xem [nghiên cứu và ma trận tình huống](./NGHIEN_CUU_TU_VAN_KTN.md) để rà phạm vi trước khi bật bot.
+Xem [nghiên cứu và ma trận tình huống](../specs/NGHIEN_CUU_TU_VAN_KTN.md) để rà phạm vi trước khi bật bot.
 
 ## Tài khoản và kết nối đầy đủ
 

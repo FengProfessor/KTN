@@ -199,6 +199,6 @@ Toàn bộ cẩm nang trên đã được đóng gói thành **3 video hướng 
 | 2 | `docs/videos/02_Huong_Dan_Quan_Tri_Cho_Quan_Ly_KTN.mp4` | **02:45** | Hướng dẫn cho **Chủ trung tâm / Quản lý (`admin`)**: phân quyền 4 vai trò bảo mật, tạo tài khoản Tư vấn viên trong 30 giây, cấu hình Bot & bảng giá, giám sát Tab **Cảnh báo AI** & **Báo cáo doanh thu CSV**. |
 | 3 | `docs/videos/03_Kich_Ban_Tu_Van_Chuan_Thuc_Chien_KTN.mp4` | **04:57** | **6 Kịch bản Tư vấn Chuẩn Thực chiến** (hội thoại 2 giọng Phụ huynh & Tư vấn viên): Lộ Mini 4–6 tuổi, Lộ 1 & câu hỏi vàng tách Web vs Zoom, xử lý câu hỏi sửa phát âm, Test đầu vào `200.000đ`, khách VIP & 1:1, và chốt đơn VietQR 1 chạm. |
 
-- **Báo cáo nghiên cứu công cụ GitHub & kiến trúc tạo video tự động:** xem `docs/NGHIEN_CUU_GITHUB_VIDEO_HUONG_DAN.md`.
+- **Báo cáo nghiên cứu công cụ GitHub & kiến trúc tạo video tự động:** xem [../specs/NGHIEN_CUU_GITHUB_VIDEO_HUONG_DAN.md](../specs/NGHIEN_CUU_GITHUB_VIDEO_HUONG_DAN.md).
 - **Tự động cập nhật video khi đổi bảng giá / giao diện:** chạy `npm run build:all` trong thư mục `apps/ktn-video-studio/`.
 

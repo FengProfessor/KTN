@@ -35,8 +35,8 @@ import {
 
 const { tests, test } = createTestRegistry('Tier 3');
 
-const R3_PATH = path.join(REPO_ROOT, 'docs', 'NGHIEN_CUU_CHAM_CONG_KE_TOAN_KTN.md');
-const R4_PATH = path.join(REPO_ROOT, 'docs', 'KICH_BAN_HUONG_DAN_CHAM_CONG_GIAO_VIEN_KTN.md');
+const R3_PATH = path.join(REPO_ROOT, 'docs', 'specs', 'NGHIEN_CUU_CHAM_CONG_KE_TOAN_KTN.md');
+const R4_PATH = path.join(REPO_ROOT, 'docs', 'operations', 'KICH_BAN_HUONG_DAN_CHAM_CONG_GIAO_VIEN_KTN.md');
 const R4_SCREENSHOT_DIR = path.join(REPO_ROOT, 'docs', 'screenshots', 'teacher-attendance-guide');
 
 async function openAdminMonthlyAttendanceTab(page, baseUrl) {

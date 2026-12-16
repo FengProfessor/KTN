@@ -456,6 +456,11 @@ export async function loadWatchdogConfig(env, deps) {
     githubRepo: String(parsed.githubRepo || 'FengProfessor/KTN').trim(),
     githubWorkflow: String(parsed.githubWorkflow || 'watchdog-autofix.yml').trim(),
     autofixSecret: String(parsed.autofixSecret || '').trim(),
+    geminiOauthCreds: String(parsed.geminiOauthCreds || '').trim(),
+    geminiAccountEmail: String(parsed.geminiAccountEmail || '').trim(),
+    geminiOauthClientId: String(parsed.geminiOauthClientId || env?.GEMINI_CLI_OAUTH_CLIENT_ID || '').trim(),
+    geminiOauthClientSecret: String(parsed.geminiOauthClientSecret || env?.GEMINI_CLI_OAUTH_CLIENT_SECRET || '').trim(),
+    pendingGooglePkce: parsed.pendingGooglePkce || null,
     updatedAt: parsed.updatedAt || null,
   };
 }
@@ -814,6 +819,168 @@ async function discardAutofixJob(env, deps, jobId) {
   job.updatedAt = new Date(getNowMs(deps)).toISOString();
   await saveAutofixJob(env, deps, job);
   return { ok: true, job, message: 'Đã hủy bỏ bản nháp — web thật khongtunhi.com giữ nguyên không thay đổi.' };
+}
+
+const GEMINI_OAUTH_REDIRECT_URI = 'https://codeassist.google.com/authcode';
+const GEMINI_OAUTH_SCOPES = [
+  'https://www.googleapis.com/auth/cloud-platform',
+  'https://www.googleapis.com/auth/userinfo.email',
+  'https://www.googleapis.com/auth/userinfo.profile',
+].join(' ');
+
+function bytesToBase64Url(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+async function sha256Base64Url(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(text || '')));
+  return bytesToBase64Url(new Uint8Array(buf));
+}
+
+function extractGoogleOauthCode(rawInput) {
+  const trimmed = String(rawInput || '').trim();
+  if (!trimmed) return { code: '', state: '' };
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const u = new URL(trimmed);
+      return {
+        code: String(u.searchParams.get('code') || '').trim(),
+        state: String(u.searchParams.get('state') || '').trim(),
+      };
+    } catch {
+      return { code: '', state: '' };
+    }
+  }
+  return { code: trimmed, state: '' };
+}
+
+export async function startGeminiGoogleOauthFlow(env, deps) {
+  const config = await loadWatchdogConfig(env, deps);
+  if (!config.geminiOauthClientId || !config.geminiOauthClientSecret) {
+    return {
+      ok: false,
+      status: 400,
+      message: 'Chưa nạp cấu hình cổng đăng nhập Google trên máy chủ.',
+    };
+  }
+  const nowMs = getNowMs(deps);
+  const vBytes = new Uint8Array(32);
+  crypto.getRandomValues(vBytes);
+  const codeVerifier = bytesToBase64Url(vBytes);
+  const codeChallenge = await sha256Base64Url(codeVerifier);
+  const sBytes = new Uint8Array(16);
+  crypto.getRandomValues(sBytes);
+  const state = bytesToBase64Url(sBytes);
+
+  await saveWatchdogConfig(env, deps, {
+    pendingGooglePkce: {
+      codeVerifier,
+      state,
+      expiresAt: new Date(nowMs + 15 * 60 * 1000).toISOString(),
+    },
+  });
+
+  const params = new URLSearchParams({
+    client_id: config.geminiOauthClientId,
+    redirect_uri: GEMINI_OAUTH_REDIRECT_URI,
+    response_type: 'code',
+    access_type: 'offline',
+    prompt: 'consent',
+    scope: GEMINI_OAUTH_SCOPES,
+    code_challenge_method: 'S256',
+    code_challenge: codeChallenge,
+    state,
+  });
+  return {
+    ok: true,
+    authUrl: `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`,
+    message: 'Hãy mở trang Google, chọn tài khoản Gmail muốn dùng hạn mức rồi dán mã xác nhận vào đây.',
+  };
+}
+
+export async function completeGeminiGoogleOauthFlow(env, deps, rawCodeInput) {
+  const config = await loadWatchdogConfig(env, deps);
+  const pending = config.pendingGooglePkce;
+  const nowMs = getNowMs(deps);
+  if (!pending?.codeVerifier || !pending?.expiresAt || Date.parse(pending.expiresAt) <= nowMs) {
+    return {
+      ok: false,
+      status: 400,
+      message: 'Phiên chờ đăng nhập Google đã hết hạn. Hãy bấm mở lại trang đăng nhập bước 1.',
+    };
+  }
+  const { code, state } = extractGoogleOauthCode(rawCodeInput);
+  if (!code || code.length < 10) {
+    return {
+      ok: false,
+      status: 400,
+      message: 'Mã xác nhận Google chưa đúng. Hãy chép trọn mã Google vừa cấp.',
+    };
+  }
+  if (state && pending.state && !constantTimeEqual(state, pending.state)) {
+    return {
+      ok: false,
+      status: 400,
+      message: 'Mã phiên đăng nhập không khớp. Hãy mở lại trang đăng nhập mới.',
+    };
+  }
+
+  const fetchFn = getFetchImpl(deps);
+  const tokenRes = await fetchFn('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: config.geminiOauthClientId,
+      client_secret: config.geminiOauthClientSecret,
+      code,
+      code_verifier: pending.codeVerifier,
+      redirect_uri: GEMINI_OAUTH_REDIRECT_URI,
+      grant_type: 'authorization_code',
+    }).toString(),
+  });
+  const tokens = await tokenRes.json().catch(() => ({}));
+  if (!tokenRes.ok || !tokens?.access_token) {
+    return {
+      ok: false,
+      status: 400,
+      message: 'Không đổi được mã Google (có thể mã đã hết hạn hoặc bị dùng rồi). Hãy lấy mã mới nhé.',
+    };
+  }
+
+  const userRes = await fetchFn('https://www.googleapis.com/oauth2/v2/userinfo', {
+    headers: { Authorization: `Bearer ${tokens.access_token}` },
+  });
+  const userInfo = await userRes.json().catch(() => ({}));
+  const email = String(userInfo?.email || '').trim();
+  const prevCreds = (() => {
+    try {
+      return config.geminiOauthCreds ? JSON.parse(config.geminiOauthCreds) : {};
+    } catch {
+      return {};
+    }
+  })();
+  const storedCreds = {
+    access_token: tokens.access_token,
+    refresh_token: tokens.refresh_token || prevCreds.refresh_token || '',
+    scope: tokens.scope || GEMINI_OAUTH_SCOPES,
+    token_type: tokens.token_type || 'Bearer',
+    id_token: tokens.id_token || undefined,
+    expiry_date: tokens.expires_in ? nowMs + Number(tokens.expires_in) * 1000 : nowMs + 3600 * 1000,
+  };
+
+  await saveWatchdogConfig(env, deps, {
+    geminiOauthCreds: JSON.stringify(storedCreds),
+    geminiAccountEmail: email || config.geminiAccountEmail || 'Tài khoản Google đã kết nối',
+    pendingGooglePkce: null,
+  });
+
+  return {
+    ok: true,
+    email: email || config.geminiAccountEmail || 'Tài khoản Google đã kết nối',
+    message: `Đã chuyển sang dùng hạn mức tài khoản Google: ${email || 'mới'} (100% hạn mức đăng nhập).`,
+  };
 }
 
 async function telegramCall(deps, botToken, method, payload = null) {
@@ -1748,6 +1915,8 @@ async function buildOverviewPayload(env, deps) {
     systemLimits: WATCHDOG_SYSTEM_LIMITS,
     autofix: {
       configured: Boolean(config.githubPat && config.autofixSecret),
+      googleEmail: config.geminiAccountEmail || '',
+      hasGoogleQuota: Boolean(config.geminiOauthCreds),
       jobs: (rawAutofixJobs || []).map((j) => ({
         jobId: j.jobId,
         status: j.status,
@@ -1870,6 +2039,7 @@ async function handleTelegramWebhook(request, env, deps) {
           { command: 'trangthai', description: 'Xem tình hình sức khỏe web & 7 vai trò' },
           { command: 'kiemtra', description: 'Quét kiểm tra toàn bộ web ngay' },
           { command: 'sua', description: 'Nhờ Bot tự sửa web theo mô tả rồi gửi duyệt' },
+          { command: 'dangnhap', description: 'Đăng nhập hoặc đổi tài khoản Google cho Bot' },
         ],
       }).catch(() => null);
       const ov = await buildOverviewPayload(env, deps);
@@ -1913,6 +2083,40 @@ async function handleTelegramWebhook(request, env, deps) {
         reply_markup: await buildBotMenuKeyboard(env, nowMs),
       });
       return deps.jsonResponse({ ok: true });
+    }
+
+    if (/^\/dangnhap(?:@\S+)?\b/i.test(text) || (config.pendingGooglePkce && /^(?:4\/|https:\/\/codeassist\.google\.com\/authcode)/.test(text))) {
+      const rawCode = /^\/dangnhap/i.test(text) ? text.replace(/^\/dangnhap(?:@\S+)?\s*/i, '').trim() : text.trim();
+      if (!rawCode) {
+        const startRes = await startGeminiGoogleOauthFlow(env, deps);
+        if (!startRes.ok) {
+          await telegramCall(deps, config.botToken, 'sendMessage', {
+            chat_id: chatId,
+            text: `⚠️ ${escapeTelegramHtml(startRes.message)}`,
+            parse_mode: 'HTML',
+          });
+          return deps.jsonResponse({ ok: true });
+        }
+        await telegramCall(deps, config.botToken, 'sendMessage', {
+          chat_id: chatId,
+          text:
+            `🔑 <b>Đổi / Đăng nhập tài khoản Google cho Bot tự sửa</b>\n\n` +
+            `1️⃣ Bấm nút bên dưới để chọn Gmail muốn dùng hạn mức.\n` +
+            `2️⃣ Đăng nhập xong, chép đoạn mã Google cấp rồi gửi lại vào đây (hoặc gõ <code>/dangnhap MÃ_VỪA_CHÉP</code>).`,
+          parse_mode: 'HTML',
+          reply_markup: {
+            inline_keyboard: [[{ text: '🔑 Mở trang đăng nhập Google', url: startRes.authUrl }]],
+          },
+        });
+        return deps.jsonResponse({ ok: true, oauthStarted: true });
+      }
+      const exRes = await completeGeminiGoogleOauthFlow(env, deps, rawCode);
+      await telegramCall(deps, config.botToken, 'sendMessage', {
+        chat_id: chatId,
+        text: `${exRes.ok ? '✅' : '⚠️'} ${escapeTelegramHtml(exRes.message)}`,
+        parse_mode: 'HTML',
+      });
+      return deps.jsonResponse({ ok: true, googleEmail: exRes.email || '' });
     }
 
     if (/^\/sua(?:@\S+)?\b/i.test(text)) {
@@ -2293,6 +2497,7 @@ export async function handleWatchdogRequest(request, env, ctx, deps) {
           prompt: job.prompt,
           plainSummary: job.plainSummary || '',
           fingerprint: job.fingerprint || '',
+          geminiOauthCreds: config.geminiOauthCreds || '',
         },
       });
     }
@@ -2623,6 +2828,18 @@ export async function handleWatchdogRequest(request, env, ctx, deps) {
       if (typeof body?.autofixSecret === 'string' && body.autofixSecret.trim()) {
         patch.autofixSecret = body.autofixSecret.trim();
       }
+      if (typeof body?.geminiOauthCreds === 'string' && body.geminiOauthCreds.trim()) {
+        patch.geminiOauthCreds = body.geminiOauthCreds.trim();
+      }
+      if (typeof body?.geminiAccountEmail === 'string' && body.geminiAccountEmail.trim()) {
+        patch.geminiAccountEmail = body.geminiAccountEmail.trim();
+      }
+      if (typeof body?.geminiOauthClientId === 'string' && body.geminiOauthClientId.trim()) {
+        patch.geminiOauthClientId = body.geminiOauthClientId.trim();
+      }
+      if (typeof body?.geminiOauthClientSecret === 'string' && body.geminiOauthClientSecret.trim()) {
+        patch.geminiOauthClientSecret = body.geminiOauthClientSecret.trim();
+      }
       const nextCfg = await saveWatchdogConfig(env, deps, patch);
       if (nextCfg.botToken) {
         await telegramCall(deps, nextCfg.botToken, 'setMyCommands', {
@@ -2630,14 +2847,24 @@ export async function handleWatchdogRequest(request, env, ctx, deps) {
             { command: 'trangthai', description: 'Xem tình hình sức khỏe web & 7 vai trò' },
             { command: 'kiemtra', description: 'Quét kiểm tra toàn bộ web ngay' },
             { command: 'sua', description: 'Nhờ Bot tự sửa web theo mô tả rồi gửi duyệt' },
+            { command: 'dangnhap', description: 'Đăng nhập hoặc đổi tài khoản Google cho Bot' },
           ],
         }).catch(() => null);
       }
       return deps.jsonResponse({
         ok: true,
         configured: Boolean(nextCfg.githubPat && nextCfg.autofixSecret),
+        googleEmail: nextCfg.geminiAccountEmail || '',
         message: 'Đã lưu kết nối máy ảo tự sửa web từ xa.',
       });
+    }
+    if (action === 'google_oauth_start') {
+      const startRes = await startGeminiGoogleOauthFlow(env, deps);
+      return deps.jsonResponse(startRes, startRes.ok ? 200 : startRes.status || 400);
+    }
+    if (action === 'google_oauth_exchange') {
+      const exRes = await completeGeminiGoogleOauthFlow(env, deps, String(body?.code || ''));
+      return deps.jsonResponse(exRes, exRes.ok ? 200 : exRes.status || 400);
     }
     if (action === 'start') {
       const resJob = await createAndDispatchAutofixJob(env, deps, {

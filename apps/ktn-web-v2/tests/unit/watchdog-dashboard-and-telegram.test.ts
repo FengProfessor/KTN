@@ -121,10 +121,29 @@ function createInMemoryDlpDeps(overrides: {
   };
 
   const mockFetch = async (url: string, init: any = {}) => {
-    const body = init?.body ? JSON.parse(String(init.body)) : {};
+    const rawBody = init?.body ? String(init.body) : '';
+    let body: any = {};
+    if (rawBody) {
+      try {
+        body = JSON.parse(rawBody);
+      } catch {
+        body = Object.fromEntries(new URLSearchParams(rawBody).entries());
+      }
+    }
     tgCalls.push({ url: String(url), body });
     if (String(url).endsWith('/getMe')) {
       return jsonResponse({ ok: true, result: { id: 999, username: 'ktn_watchdog_test_bot' } });
+    }
+    if (String(url) === 'https://oauth2.googleapis.com/token') {
+      return jsonResponse({
+        access_token: 'mock-google-access-token',
+        refresh_token: 'mock-google-refresh-token',
+        expires_in: 3600,
+        token_type: 'Bearer',
+      });
+    }
+    if (String(url) === 'https://www.googleapis.com/oauth2/v2/userinfo') {
+      return jsonResponse({ email: 'quota.owner@gmail.com' });
     }
     return jsonResponse({ ok: true, result: { message_id: tgCalls.length } });
   };
@@ -770,6 +789,123 @@ describe('Watchdog 7-Role Error Dashboard & 1-Tap Telegram Bot', () => {
     const doneMsg = tgCalls.filter((c) => c.url.endsWith('/sendMessage')).slice(-1)[0];
     expect(doneMsg.body.text).toContain('ĐÃ CẬP NHẬT THÀNH CÔNG LÊN WEB THẬT');
     expect(JARGON_FORBIDDEN_RE.test(doneMsg.body.text)).toBe(false);
+  });
+
+  it('supports pure Google OAuth quota login/switching via Web dashboard and Telegram /dangnhap', async () => {
+    const tgCalls: Array<{ url: string; body: any }> = [];
+    const { env, deps } = createInMemoryDlpDeps({ tgCalls });
+    const ownerToken = await signWatchdogOwnerToken(env, 3600, deps.nowMs());
+    const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${ownerToken}` };
+
+    // Pair Telegram & configure autofix OAuth client settings
+    await handleWatchdogRequest(
+      new Request('https://khongtunhi.com/api/ktn/watchdog/telegram/configure', {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({ botToken: '123456789:AABBCCDDEEFFGGHHIIJJKKLLMMNNOO' }),
+      }),
+      env,
+      null,
+      deps
+    );
+    const whSecret = tgCalls.find((c) => c.url.endsWith('/setWebhook'))!.body.secret_token;
+    await handleWatchdogRequest(
+      new Request('https://khongtunhi.com/api/ktn/watchdog/telegram-webhook', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Telegram-Bot-Api-Secret-Token': whSecret },
+        body: JSON.stringify({ message: { chat: { id: 888001 }, from: { first_name: 'ChuWeb' }, text: '/start' } }),
+      }),
+      env,
+      null,
+      deps
+    );
+    await handleWatchdogRequest(
+      new Request('https://khongtunhi.com/api/ktn/watchdog/autofix', {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({
+          action: 'configure_github',
+          githubPat: 'ghp_test_token_1234567890',
+          autofixSecret: 'af_sec_oauth_test',
+          geminiOauthClientId: 'mock-client-id.apps.googleusercontent.com',
+          geminiOauthClientSecret: 'mock-client-secret',
+        }),
+      }),
+      env,
+      null,
+      deps
+    );
+
+    // 1. Start OAuth from Telegram /dangnhap -> sends link button cleanly without jargon
+    const dnStartRes = await handleWatchdogRequest(
+      new Request('https://khongtunhi.com/api/ktn/watchdog/telegram-webhook', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Telegram-Bot-Api-Secret-Token': whSecret },
+        body: JSON.stringify({ message: { chat: { id: 888001 }, text: '/dangnhap' } }),
+      }),
+      env,
+      null,
+      deps
+    );
+    expect(dnStartRes.status).toBe(200);
+    expect((await dnStartRes.json()).oauthStarted).toBe(true);
+    const oauthMsg = tgCalls.filter((c) => c.url.endsWith('/sendMessage')).slice(-1)[0];
+    expect(JARGON_FORBIDDEN_RE.test(oauthMsg.body.text)).toBe(false);
+    const linkBtnUrl = oauthMsg.body.reply_markup.inline_keyboard[0][0].url;
+    expect(linkBtnUrl).toContain('accounts.google.com/o/oauth2/v2/auth');
+    expect(linkBtnUrl).toContain('code_challenge_method=S256');
+
+    // 2. Paste Google authorization code directly in Telegram -> switches quota account & passes creds to runner
+    const dnDoneRes = await handleWatchdogRequest(
+      new Request('https://khongtunhi.com/api/ktn/watchdog/telegram-webhook', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Telegram-Bot-Api-Secret-Token': whSecret },
+        body: JSON.stringify({ message: { chat: { id: 888001 }, text: '4/0AfTestGoogleAuthCodeXYZ' } }),
+      }),
+      env,
+      null,
+      deps
+    );
+    expect(dnDoneRes.status).toBe(200);
+    expect((await dnDoneRes.json()).googleEmail).toBe('quota.owner@gmail.com');
+
+    // 3. Overview displays googleEmail and dispatches fresh geminiOauthCreds to runner propose job
+    const ov = await (
+      await handleWatchdogRequest(
+        new Request('https://khongtunhi.com/api/ktn/watchdog/overview', { headers: authHeaders }),
+        env,
+        null,
+        deps
+      )
+    ).json();
+    expect(ov.autofix.googleEmail).toBe('quota.owner@gmail.com');
+    expect(ov.autofix.hasGoogleQuota).toBe(true);
+
+    const startJob = await (
+      await handleWatchdogRequest(
+        new Request('https://khongtunhi.com/api/ktn/watchdog/autofix', {
+          method: 'POST',
+          headers: authHeaders,
+          body: JSON.stringify({ action: 'start', instruction: 'Kiểm tra câu chào Tư vấn' }),
+        }),
+        env,
+        null,
+        deps
+      )
+    ).json();
+    const runnerPayload = await (
+      await handleWatchdogRequest(
+        new Request('https://khongtunhi.com/api/ktn/watchdog/autofix-job', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Watchdog-Autofix-Secret': 'af_sec_oauth_test' },
+          body: JSON.stringify({ jobId: startJob.job.jobId, mode: 'propose' }),
+        }),
+        env,
+        null,
+        deps
+      )
+    ).json();
+    expect(JSON.parse(runnerPayload.job.geminiOauthCreds).refresh_token).toBe('mock-google-refresh-token');
   });
 
   it('allows robots.txt Disallow: /suc-khoe-web and auto-captures /api/ktn/* HTTP 500 in worker runtime', async () => {

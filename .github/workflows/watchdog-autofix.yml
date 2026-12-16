@@ -51,7 +51,6 @@ jobs:
           KTN_WATCHDOG_BASE_URL: https://khongtunhi.com
           KTN_AUTOFIX_SECRET: ${{ secrets.KTN_AUTOFIX_SECRET }}
           GEMINI_CLI_OAUTH_CREDS: ${{ secrets.GEMINI_CLI_OAUTH_CREDS }}
-          GEMINI_API_KEY_FALLBACK: ${{ secrets.GEMINI_API_KEY_FALLBACK }}
         run: node scripts/run-watchdog-autofix.mjs --mode=propose --job-id="${{ inputs.job_id }}"
 
   deploy-approved:

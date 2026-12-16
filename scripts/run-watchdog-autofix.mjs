@@ -74,27 +74,21 @@ async function callWatchdogApi(endpoint, payload) {
   return { ok: res.ok, status: res.status, data: json, text };
 }
 
-function writeGeminiCredentials(useApiKeyFallback = false) {
+function writeGeminiOauthCredentials(jobOauthCreds = '') {
   const geminiDir = path.join(os.homedir(), '.gemini');
   fs.mkdirSync(geminiDir, { recursive: true, mode: 0o700 });
 
-  const oauthRaw = String(process.env.GEMINI_CLI_OAUTH_CREDS || '').trim();
-  if (!useApiKeyFallback && oauthRaw) {
-    fs.writeFileSync(path.join(geminiDir, 'oauth_creds.json'), oauthRaw, { mode: 0o600 });
-    fs.writeFileSync(
-      path.join(geminiDir, 'settings.json'),
-      JSON.stringify({ security: { auth: { selectedType: 'oauth-personal' } } }, null, 2),
-      { mode: 0o600 }
-    );
-    return 'oauth-personal';
+  const oauthRaw = String(jobOauthCreds || process.env.GEMINI_CLI_OAUTH_CREDS || '').trim();
+  if (!oauthRaw) {
+    throw new Error('MISSING_GOOGLE_LOGIN_SESSION');
   }
-
+  fs.writeFileSync(path.join(geminiDir, 'oauth_creds.json'), oauthRaw, { mode: 0o600 });
   fs.writeFileSync(
     path.join(geminiDir, 'settings.json'),
-    JSON.stringify({ security: { auth: { selectedType: 'gemini-api-key' } } }, null, 2),
+    JSON.stringify({ security: { auth: { selectedType: 'oauth-personal' } } }, null, 2),
     { mode: 0o600 }
   );
-  return 'gemini-api-key';
+  return 'oauth-personal';
 }
 
 function cleanupProtectedPaths() {
@@ -161,34 +155,26 @@ function buildGeminiPrompt(jobPrompt, retryFeedback = '') {
   return base.join('\n');
 }
 
-function invokeGemini(promptText) {
-  const authMode = writeGeminiCredentials(false);
+function invokeGemini(promptText, jobOauthCreds = '') {
+  const authMode = writeGeminiOauthCredentials(jobOauthCreds);
   const baseEnv = { ...process.env };
-  if (authMode === 'oauth-personal') {
-    delete baseEnv.GEMINI_API_KEY;
-  } else if (process.env.GEMINI_API_KEY_FALLBACK) {
-    baseEnv.GEMINI_API_KEY = process.env.GEMINI_API_KEY_FALLBACK;
-  }
+  delete baseEnv.GEMINI_API_KEY;
+  delete baseEnv.GOOGLE_API_KEY;
+  delete baseEnv.GEMINI_API_KEY_FALLBACK;
 
-  let res = runCmdCapture('gemini', ['--skip-trust', '-y', '-p', promptText], {
+  const res = runCmdCapture('gemini', ['--skip-trust', '-y', '-p', promptText], {
     env: baseEnv,
     timeoutMs: 420_000,
   });
 
-  if (!res.ok && authMode === 'oauth-personal' && process.env.GEMINI_API_KEY_FALLBACK) {
-    const authErr = /oauth|unauthenticated|credential|login|refresh|token|quota|429/i.test(res.output);
-    if (authErr) {
-      console.log('[Autofix] OAuth mode unavailable or exhausted, retrying with GEMINI_API_KEY_FALLBACK...');
-      const fbMode = writeGeminiCredentials(true);
-      const fbEnv = { ...process.env, GEMINI_API_KEY: process.env.GEMINI_API_KEY_FALLBACK };
-      res = runCmdCapture('gemini', ['--skip-trust', '-y', '-p', promptText], {
-        env: fbEnv,
-        timeoutMs: 420_000,
-      });
-      return { ...res, authUsed: fbMode };
-    }
+  if (!res.ok && /oauth|unauthenticated|credential|login|invalid_grant|refresh|token/i.test(res.output)) {
+    return {
+      ...res,
+      authExpired: true,
+      authUsed: authMode,
+    };
   }
-  return { ...res, authUsed: authMode };
+  return { ...res, authExpired: false, authUsed: authMode };
 }
 
 async function handlePropose(jobId) {
@@ -202,9 +188,20 @@ async function handlePropose(jobId) {
   runCmd('git', ['config', 'user.email', 'watchdog@khongtunhi.com']);
   runCmd('git', ['checkout', '-B', job.branch]);
 
-  const gRes = invokeGemini(buildGeminiPrompt(job.prompt));
+  const gRes = invokeGemini(buildGeminiPrompt(job.prompt), job.geminiOauthCreds || '');
   const summaryData = readSummaryFile();
   cleanupProtectedPaths();
+
+  if (gRes.authExpired) {
+    await callWatchdogApi('/api/ktn/watchdog/autofix-callback', {
+      jobId,
+      event: 'failed',
+      authUsed: gRes.authUsed,
+      errorReason:
+        'Phiên đăng nhập tài khoản Google đã hết hạn — bạn hãy bấm Đổi / Đăng nhập tài khoản Google trên Bảng Sức Khỏe Web hoặc gõ /dangnhap trong Telegram.',
+    });
+    return;
+  }
 
   if (!gRes.ok && !summaryData) {
     await callWatchdogApi('/api/ktn/watchdog/autofix-callback', {
@@ -232,7 +229,8 @@ async function handlePropose(jobId) {
   if (!gateCheck.ok) {
     console.log(`[Autofix] Gate failed (${gateCheck.failedGate}), giving Gemini 1 repair pass...`);
     const retryRes = invokeGemini(
-      buildGeminiPrompt(job.prompt, `[${gateCheck.failedGate}]\n${gateCheck.tail}`)
+      buildGeminiPrompt(job.prompt, `[${gateCheck.failedGate}]\n${gateCheck.tail}`),
+      job.geminiOauthCreds || ''
     );
     const retrySummary = readSummaryFile();
     cleanupProtectedPaths();

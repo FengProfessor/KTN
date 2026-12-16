@@ -621,7 +621,21 @@ export function renderWatchdogDashboardHtml({
           <input id="wd-autofix-input" type="text" minlength="4" maxlength="500" placeholder="Nhắn việc muốn Bot tự sửa (ví dụ: Đổi lời chào trang Tư vấn)..." class="wd-input" data-testid="watchdog-autofix-input">
           <button type="submit" id="wd-autofix-submit-btn" class="wd-btn wd-btn-primary" data-testid="watchdog-autofix-submit">🤖 Giao Bot sửa &amp; kiểm thử</button>
         </form>
-        <p class="wd-muted" style="font-size:12px;margin-top:8px;">Bot tự chạy trên máy ảo miễn phí (tắt máy ở nhà vẫn dùng được), làm trên bản nháp và chạy kiểm thử xong mới hỏi bạn duyệt đưa lên web thật.</p>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;">
+          <span id="wd-google-account-label" class="wd-muted" style="font-size:12.5px;">Đang kiểm tra tài khoản Google...</span>
+          <button type="button" id="wd-google-login-toggle" class="wd-btn wd-btn-soft" style="min-height:36px;padding:6px 12px;font-size:12.5px;" data-testid="watchdog-google-login-toggle">🔑 Đổi / Đăng nhập tài khoản Google</button>
+        </div>
+        <div id="wd-google-oauth-box" class="hidden" style="margin-top:10px;padding:12px;border-radius:10px;background:#FAFAF9;border:1px solid #E7E5E4;">
+          <div id="wd-google-step1-wrap">
+            <a id="wd-google-auth-link" href="#" target="_blank" rel="noopener noreferrer" class="wd-btn wd-btn-green" style="width:100%;" data-testid="watchdog-google-auth-link">1️⃣ Mở trang Google chọn tài khoản &amp; lấy mã</a>
+            <p class="wd-muted" style="font-size:12px;margin-top:6px;">Đăng nhập Gmail bạn muốn dùng hạn mức rồi chép mã Google cấp dán vào ô bên dưới:</p>
+          </div>
+          <form id="wd-google-code-form" class="wd-inline-form is-row" style="margin-top:8px;">
+            <input id="wd-google-code-input" type="text" required placeholder="Dán mã Google vừa chép hoặc đường dẫn..." class="wd-input" data-testid="watchdog-google-code-input">
+            <button type="submit" id="wd-google-code-save" class="wd-btn wd-btn-primary" data-testid="watchdog-google-code-save">2️⃣ Lưu đăng nhập Google</button>
+          </form>
+        </div>
+        <p class="wd-muted" style="font-size:12px;margin-top:8px;">Bot chạy thuần bằng hạn mức tài khoản Google đã đăng nhập trên máy ảo miễn phí (tắt máy ở nhà vẫn dùng được), làm trên bản nháp và kiểm thử xong mới hỏi bạn duyệt đưa lên web thật.</p>
         <div id="wd-autofix-jobs" class="wd-list" style="margin-top:12px;" data-testid="watchdog-autofix-jobs"></div>
       </div>
     </section>
@@ -910,10 +924,16 @@ export function renderWatchdogDashboardHtml({
         // Render Remote Autofix Jobs
         var afState = ov.autofix || {};
         var afPill = document.getElementById('wd-autofix-status-pill');
+        var afGoogleLbl = document.getElementById('wd-google-account-label');
         var afJobsRoot = document.getElementById('wd-autofix-jobs');
         if (afPill) {
           afPill.className = 'wd-pill ' + (afState.configured ? 'wd-pill-green' : 'wd-pill-neutral');
           afPill.textContent = afState.configured ? '🟢 Máy ảo miễn phí 24/7 sẵn sàng' : 'Chưa gắn máy ảo tự sửa';
+        }
+        if (afGoogleLbl) {
+          afGoogleLbl.textContent = afState.googleEmail
+            ? ('👤 Đang dùng hạn mức Google: ' + afState.googleEmail + ' (thuần tài khoản đăng nhập)')
+            : (afState.hasGoogleQuota ? '👤 Đã gắn phiên đăng nhập Google (100% hạn mức tài khoản)' : '⚠️ Chưa đăng nhập tài khoản Google cho Bot');
         }
         var hasInFlightAutofix = false;
         if (afJobsRoot) {
@@ -1308,6 +1328,54 @@ export function renderWatchdogDashboardHtml({
         }
         await runAutofixCall({ action: 'start', instruction: textVal }, btn);
         inp.value = '';
+      });
+
+      document.getElementById('wd-google-login-toggle').addEventListener('click', async function () {
+        var box = document.getElementById('wd-google-oauth-box');
+        if (!box.classList.contains('hidden')) {
+          box.classList.add('hidden');
+          return;
+        }
+        var btn = this;
+        btn.disabled = true;
+        try {
+          var res = await apiJson('/api/ktn/watchdog/autofix', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'google_oauth_start' })
+          });
+          var linkEl = document.getElementById('wd-google-auth-link');
+          if (linkEl && res.authUrl) linkEl.href = res.authUrl;
+          box.classList.remove('hidden');
+        } catch (err) {
+          showToast(err.message || 'Chưa tạo được đường dẫn đăng nhập Google.', true);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById('wd-google-code-form').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var inp = document.getElementById('wd-google-code-input');
+        var btn = document.getElementById('wd-google-code-save');
+        var codeVal = (inp.value || '').trim();
+        if (!codeVal) return;
+        btn.disabled = true;
+        try {
+          var res = await apiJson('/api/ktn/watchdog/autofix', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'google_oauth_exchange', code: codeVal })
+          });
+          inp.value = '';
+          document.getElementById('wd-google-oauth-box').classList.add('hidden');
+          showToast(res.message || 'Đã lưu tài khoản Google mới cho Bot!', false);
+          await loadOverview(false);
+        } catch (err) {
+          showToast(err.message || 'Mã đăng nhập chưa hợp lệ, hãy thử lại.', true);
+        } finally {
+          btn.disabled = false;
+        }
       });
 
       loadOverview(false);

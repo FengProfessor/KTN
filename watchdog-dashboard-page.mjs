@@ -611,6 +611,21 @@ export function renderWatchdogDashboardHtml({
       <div id="wd-meter-grid" class="wd-meter-grid" data-testid="watchdog-meter-grid"></div>
     </section>
 
+    <section aria-label="Giao việc sửa web từ xa">
+      <div class="wd-section-title">
+        <span>🤖 Bot tự sửa web từ xa (khi đi vắng)</span>
+        <span id="wd-autofix-status-pill" class="wd-pill wd-pill-neutral">Đang kiểm tra kết nối</span>
+      </div>
+      <div class="wd-card" style="margin-bottom:18px;">
+        <form id="wd-autofix-form" class="wd-inline-form is-row" style="margin-top:0;">
+          <input id="wd-autofix-input" type="text" minlength="4" maxlength="500" placeholder="Nhắn việc muốn Bot tự sửa (ví dụ: Đổi lời chào trang Tư vấn)..." class="wd-input" data-testid="watchdog-autofix-input">
+          <button type="submit" id="wd-autofix-submit-btn" class="wd-btn wd-btn-primary" data-testid="watchdog-autofix-submit">🤖 Giao Bot sửa &amp; kiểm thử</button>
+        </form>
+        <p class="wd-muted" style="font-size:12px;margin-top:8px;">Bot tự chạy trên máy ảo miễn phí (tắt máy ở nhà vẫn dùng được), làm trên bản nháp và chạy kiểm thử xong mới hỏi bạn duyệt đưa lên web thật.</p>
+        <div id="wd-autofix-jobs" class="wd-list" style="margin-top:12px;" data-testid="watchdog-autofix-jobs"></div>
+      </div>
+    </section>
+
     <section aria-label="Danh sách lỗi đã gộp">
       <div class="wd-tabs" role="tablist">
         <button type="button" class="wd-tab is-active" data-tab="open" data-testid="watchdog-tab-open">Đang cần xử lý (<span id="wd-count-open">0</span>)</button>
@@ -892,6 +907,68 @@ export function renderWatchdogDashboardHtml({
           }
         }
 
+        // Render Remote Autofix Jobs
+        var afState = ov.autofix || {};
+        var afPill = document.getElementById('wd-autofix-status-pill');
+        var afJobsRoot = document.getElementById('wd-autofix-jobs');
+        if (afPill) {
+          afPill.className = 'wd-pill ' + (afState.configured ? 'wd-pill-green' : 'wd-pill-neutral');
+          afPill.textContent = afState.configured ? '🟢 Máy ảo miễn phí 24/7 sẵn sàng' : 'Chưa gắn máy ảo tự sửa';
+        }
+        var hasInFlightAutofix = false;
+        if (afJobsRoot) {
+          afJobsRoot.innerHTML = '';
+          var jobs = Array.isArray(afState.jobs) ? afState.jobs : [];
+          for (var jIdx = 0; jIdx < jobs.length; jIdx++) {
+            (function (job) {
+              if (job.status === 'running' || job.status === 'approved_for_deploy') hasInFlightAutofix = true;
+              var jc = el('div', 'wd-infra-card');
+              var jTop = el('div', 'wd-err-top');
+              jTop.appendChild(el('strong', '', job.plainSummary || 'Yêu cầu sửa web'));
+              var stMap = {
+                running: { cls: 'wd-pill-amber', text: '⏳ Bot đang đọc & sửa' },
+                awaiting_approval: { cls: 'wd-pill-amber', text: '🟡 Chờ bạn duyệt lên web thật' },
+                approved_for_deploy: { cls: 'wd-pill-amber', text: '🚀 Đang đưa lên web thật' },
+                deployed: { cls: 'wd-pill-green', text: '✅ Đã lên web thật' },
+                failed: { cls: 'wd-pill-red', text: '⚠️ Chưa đạt kiểm thử' },
+                no_change: { cls: 'wd-pill-neutral', text: 'Không cần sửa thêm' },
+                cancelled: { cls: 'wd-pill-neutral', text: 'Đã hủy bản nháp' },
+                deploy_failed: { cls: 'wd-pill-red', text: '⚠️ Lỗi khi đưa lên web thật' }
+              };
+              var st = stMap[job.status] || { cls: 'wd-pill-neutral', text: job.status || 'Đang xử lý' };
+              jTop.appendChild(el('span', 'wd-pill ' + st.cls, st.text));
+              jc.appendChild(jTop);
+              if (job.summaryVi) jc.appendChild(el('div', 'wd-muted', 'Đã làm: ' + job.summaryVi));
+              if (job.errorReason) jc.appendChild(el('div', 'wd-muted', job.errorReason));
+              jc.appendChild(el('div', 'wd-muted', 'Cập nhật: ' + formatTime(job.updatedAt || job.createdAt)));
+              if (job.status === 'awaiting_approval') {
+                var jActs = el('div', 'wd-actions-row');
+                jActs.style.marginTop = '6px';
+                var appBtn = el('button', 'wd-btn wd-btn-green', '🚀 Duyệt đưa lên web thật');
+                appBtn.type = 'button';
+                appBtn.addEventListener('click', function () {
+                  runAutofixCall({ action: 'approve', jobId: job.jobId }, appBtn);
+                });
+                var disBtn = el('button', 'wd-btn wd-btn-danger-soft', '❌ Hủy bản nháp');
+                disBtn.type = 'button';
+                disBtn.addEventListener('click', function () {
+                  runAutofixCall({ action: 'discard', jobId: job.jobId }, disBtn);
+                });
+                jActs.appendChild(appBtn);
+                jActs.appendChild(disBtn);
+                jc.appendChild(jActs);
+              }
+              afJobsRoot.appendChild(jc);
+            })(jobs[jIdx]);
+          }
+        }
+        if (hasInFlightAutofix && !state._afPollTimer) {
+          state._afPollTimer = setInterval(function () { loadOverview(true); }, 15000);
+        } else if (!hasInFlightAutofix && state._afPollTimer) {
+          clearInterval(state._afPollTimer);
+          state._afPollTimer = null;
+        }
+
         // Group filtering & counts
         var allGroups = Array.isArray(ov.groups) ? ov.groups : [];
         var roleFiltered = state.selectedRole === 'all'
@@ -1000,6 +1077,14 @@ export function renderWatchdogDashboardHtml({
         actions.appendChild(copyBtn);
 
         if (g.status !== 'resolved') {
+          var botFixBtn = el('button', 'wd-btn wd-btn-primary', '🤖 Nhờ Bot tự sửa');
+          botFixBtn.type = 'button';
+          botFixBtn.setAttribute('data-testid', 'watchdog-bot-autofix-btn');
+          botFixBtn.addEventListener('click', function () {
+            runAutofixCall({ action: 'start', fingerprint: g.fingerprint }, botFixBtn);
+          });
+          actions.appendChild(botFixBtn);
+
           var doneBtn = el('button', 'wd-btn wd-btn-green', '✅ Đã xong');
           doneBtn.type = 'button';
           doneBtn.setAttribute('data-testid', 'watchdog-resolve-btn');
@@ -1193,6 +1278,36 @@ export function renderWatchdogDashboardHtml({
         } finally {
           btn.disabled = false;
         }
+      });
+
+      async function runAutofixCall(payload, btn) {
+        if (btn) btn.disabled = true;
+        try {
+          var res = await apiJson('/api/ktn/watchdog/autofix', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          showToast(res.message || 'Đã gửi yêu cầu tới Bot sửa web từ xa.', false);
+          await loadOverview(false);
+        } catch (err) {
+          showToast(err.message || 'Chưa gửi được yêu cầu cho Bot.', true);
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      }
+
+      document.getElementById('wd-autofix-form').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var inp = document.getElementById('wd-autofix-input');
+        var btn = document.getElementById('wd-autofix-submit-btn');
+        var textVal = (inp.value || '').trim();
+        if (textVal.length < 4) {
+          showToast('Hãy mô tả ngắn gọn việc cần Bot sửa (từ 4 ký tự).', true);
+          return;
+        }
+        await runAutofixCall({ action: 'start', instruction: textVal }, btn);
+        inp.value = '';
       });
 
       loadOverview(false);

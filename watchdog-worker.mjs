@@ -10,6 +10,7 @@ import { renderWatchdogDashboardHtml } from './watchdog-dashboard-page.mjs';
 export const WATCHDOG_CONFIG_ID = 'WD_CFG_DEFAULT';
 export const WATCHDOG_CONFIG_ROOM = 'WATCHDOG_CONFIG';
 export const WATCHDOG_ERROR_ROOM = 'WATCHDOG_ERROR_GROUP';
+export const WATCHDOG_AUTOFIX_ROOM = 'WATCHDOG_AUTOFIX';
 export const WATCHDOG_PATROL_SNAPSHOT_ID = 'WD_PATROL_SNAPSHOT';
 export const WATCHDOG_COOLDOWN_MS = 20 * 60 * 1000;
 export const WATCHDOG_MAX_GROUPS = 200;
@@ -451,6 +452,10 @@ export async function loadWatchdogConfig(env, deps) {
     ownerPasscodeHash: String(parsed.ownerPasscodeHash || '').trim(),
     lastMorningDigestDate: String(parsed.lastMorningDigestDate || '').trim(),
     cooldownMs: Number(parsed.cooldownMs || WATCHDOG_COOLDOWN_MS),
+    githubPat: String(parsed.githubPat || '').trim(),
+    githubRepo: String(parsed.githubRepo || 'FengProfessor/KTN').trim(),
+    githubWorkflow: String(parsed.githubWorkflow || 'watchdog-autofix.yml').trim(),
+    autofixSecret: String(parsed.autofixSecret || '').trim(),
     updatedAt: parsed.updatedAt || null,
   };
 }
@@ -563,6 +568,254 @@ async function saveWatchdogGroup(env, deps, group) {
   });
 }
 
+async function loadAutofixJob(env, deps, jobId) {
+  const cleanId = String(jobId || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 48);
+  if (!cleanId) return null;
+  const res = await deps
+    .supabaseRequest(
+      env,
+      `ktn_dlp_alerts?id=eq.${encodeURIComponent(`WD_FIX_${cleanId}`)}&room_id=eq.${encodeURIComponent(
+        WATCHDOG_AUTOFIX_ROOM
+      )}&limit=1`
+    )
+    .catch(() => ({ ok: false, data: [] }));
+  const row = res?.ok && Array.isArray(res.data) && res.data[0] ? res.data[0] : null;
+  if (!row?.blocked_content) return null;
+  try {
+    return JSON.parse(row.blocked_content);
+  } catch {
+    return null;
+  }
+}
+
+async function loadRecentAutofixJobs(env, deps, limit = 10) {
+  const res = await deps
+    .supabaseRequest(
+      env,
+      `ktn_dlp_alerts?room_id=eq.${encodeURIComponent(WATCHDOG_AUTOFIX_ROOM)}&order=created_at.desc&limit=${limit}`
+    )
+    .catch(() => ({ ok: false, data: [] }));
+  const rows = res?.ok && Array.isArray(res.data) ? res.data : [];
+  const jobs = [];
+  for (const r of rows) {
+    try {
+      const parsed = JSON.parse(r.blocked_content || '{}');
+      if (parsed && parsed.jobId) jobs.push(parsed);
+    } catch {}
+  }
+  jobs.sort((a, b) => Date.parse(b.updatedAt || b.createdAt || 0) - Date.parse(a.updatedAt || a.createdAt || 0));
+  return jobs;
+}
+
+async function saveAutofixJob(env, deps, job) {
+  return upsertWatchdogRow(env, deps, {
+    id: `WD_FIX_${job.jobId}`,
+    roomId: WATCHDOG_AUTOFIX_ROOM,
+    senderEmail: 'watchdog@khongtunhi.com',
+    senderName: 'KTN Watchdog Autofix',
+    senderRole: 'system',
+    payload: job,
+    reason: sanitizeUiText(job.plainSummary || 'WATCHDOG_AUTOFIX', 180) || 'WATCHDOG_AUTOFIX',
+    resolved: job.status === 'deployed' || job.status === 'cancelled',
+  });
+}
+
+async function dispatchGithubAutofixWorkflow(deps, config, mode, jobId) {
+  const fetchFn = getFetchImpl(deps);
+  if (!config?.githubPat || !config?.githubRepo || typeof fetchFn !== 'function') {
+    return { ok: false, status: 400, message: 'Chưa gắn khóa kết nối máy ảo từ xa.' };
+  }
+  const repo = config.githubRepo;
+  const wf = config.githubWorkflow || 'watchdog-autofix.yml';
+  const url = `https://api.github.com/repos/${repo}/actions/workflows/${encodeURIComponent(wf)}/dispatches`;
+  const res = await fetchFn(url, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${config.githubPat}`,
+      Accept: 'application/vnd.github+json',
+      'User-Agent': 'KTN-Watchdog-Worker/1.0',
+      'X-GitHub-Api-Version': '2022-11-28',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      ref: 'main',
+      inputs: {
+        mode: String(mode),
+        job_id: String(jobId),
+      },
+    }),
+  });
+  if (res.status === 204 || res.ok) {
+    return { ok: true, status: res.status };
+  }
+  const errText = await res.text().catch(() => '');
+  return {
+    ok: false,
+    status: res.status,
+    message: `Máy ảo từ xa phản hồi chưa nhận việc (${res.status}): ${errText.slice(0, 140)}`,
+  };
+}
+
+async function deleteGithubBranch(deps, config, branchName) {
+  const fetchFn = getFetchImpl(deps);
+  if (!config?.githubPat || !config?.githubRepo || !branchName || typeof fetchFn !== 'function') return false;
+  const url = `https://api.github.com/repos/${config.githubRepo}/git/refs/heads/${branchName
+    .split('/')
+    .map(encodeURIComponent)
+    .join('/')}`;
+  const res = await fetchFn(url, {
+    method: 'DELETE',
+    headers: {
+      Authorization: `Bearer ${config.githubPat}`,
+      Accept: 'application/vnd.github+json',
+      'User-Agent': 'KTN-Watchdog-Worker/1.0',
+      'X-GitHub-Api-Version': '2022-11-28',
+    },
+  }).catch(() => null);
+  return Boolean(res && (res.ok || res.status === 204 || res.status === 422 || res.status === 404));
+}
+
+export async function createAndDispatchAutofixJob(
+  env,
+  deps,
+  { source = 'dashboard', fingerprint = '', userInstruction = '', plainSummary = '' } = {}
+) {
+  const config = await loadWatchdogConfig(env, deps);
+  if (!config.githubPat || !config.autofixSecret) {
+    return {
+      ok: false,
+      status: 400,
+      message: 'Chưa gắn bộ kết nối máy ảo tự sửa từ xa. Hãy hoàn tất bước cài đặt khóa trước.',
+    };
+  }
+  const nowMs = getNowMs(deps);
+  const recent = await loadRecentAutofixJobs(env, deps, 10);
+  if (fingerprint) {
+    const dup = recent.find(
+      (j) =>
+        j.fingerprint === fingerprint &&
+        (j.status === 'running' || j.status === 'awaiting_approval') &&
+        nowMs - Date.parse(j.createdAt || 0) < 10 * 60 * 1000
+    );
+    if (dup) {
+      return {
+        ok: false,
+        status: 409,
+        message:
+          dup.status === 'awaiting_approval'
+            ? 'Thẻ lỗi này đã sửa xong bản nháp và đang chờ bạn bấm Duyệt đưa lên web thật.'
+            : 'Bot đang xử lý lỗi này trên máy ảo rồi, bạn chờ vài phút nhé.',
+        job: dup,
+      };
+    }
+  }
+
+  let prompt = '';
+  let summary = sanitizeUiText(plainSummary || userInstruction, 140);
+  if (fingerprint) {
+    const grp = await loadWatchdogGroupByFingerprint(env, deps, fingerprint);
+    if (!grp) {
+      return { ok: false, status: 404, message: 'Không tìm thấy thẻ lỗi để giao Bot sửa.' };
+    }
+    prompt = grp.aiPrompt || buildAiFixPrompt(grp);
+    if (userInstruction) {
+      prompt += `\n\nYêu cầu bổ sung từ chủ hệ thống:\n${userInstruction}`;
+    }
+    summary = summary || sanitizeUiText(grp.plainTitle, 140);
+  } else {
+    const cleanInst = String(userInstruction || '').trim();
+    if (cleanInst.length < 4) {
+      return { ok: false, status: 400, message: 'Bạn hãy mô tả ngắn việc cần Bot sửa (từ 4 ký tự trở lên).' };
+    }
+    prompt =
+      `Hãy thực hiện yêu cầu sau từ chủ hệ thống KTN trong dự án d:\\Vibe\\khongtunhi_sofl_style:\n` +
+      `- Yêu cầu: ${cleanInst}\n` +
+      `- Luôn kiểm tra kỹ các luồng liên quan, viết code sạch, không để lộ thuật ngữ kỹ thuật ra giao diện người dùng cuối, và giữ nguyên phân quyền hiện hành.`;
+    summary = summary || sanitizeUiText(cleanInst, 140);
+  }
+
+  const jobId = `fx_${nowMs.toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+  const nowIso = new Date(nowMs).toISOString();
+  const job = {
+    jobId,
+    source,
+    fingerprint: fingerprint || '',
+    branch: `autofix/${jobId}`,
+    status: 'running',
+    plainSummary: summary || 'Yêu cầu sửa web từ xa',
+    prompt,
+    proposedSha: '',
+    changedFiles: [],
+    summaryVi: '',
+    errorReason: '',
+    authUsed: '',
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+  await saveAutofixJob(env, deps, job);
+
+  const disp = await dispatchGithubAutofixWorkflow(deps, config, 'propose', jobId);
+  if (!disp.ok) {
+    job.status = 'failed';
+    job.errorReason = disp.message || 'Không khởi động được máy ảo từ xa.';
+    job.updatedAt = new Date(getNowMs(deps)).toISOString();
+    await saveAutofixJob(env, deps, job);
+    return { ok: false, status: disp.status || 502, message: job.errorReason, job };
+  }
+
+  return {
+    ok: true,
+    job,
+    message: 'Đã bật máy ảo từ xa để Trợ lý Gemini tự đọc mã, sửa lỗi và chạy kiểm thử (~2–4 phút). Xong sẽ báo ngay về Telegram để bạn duyệt.',
+  };
+}
+
+async function approveAndDeployAutofixJob(env, deps, jobId) {
+  const config = await loadWatchdogConfig(env, deps);
+  const job = await loadAutofixJob(env, deps, jobId);
+  if (!job) {
+    return { ok: false, status: 404, message: 'Không tìm thấy bản nháp sửa web này.' };
+  }
+  if (job.status === 'deployed') {
+    return { ok: true, alreadyDone: true, message: 'Bản sửa này đã được đưa lên web thật rồi.', job };
+  }
+  if (job.status !== 'awaiting_approval' || !job.proposedSha) {
+    return { ok: false, status: 400, message: 'Bản nháp này chưa sẵn sàng hoặc đã bị hủy.' };
+  }
+  job.status = 'approved_for_deploy';
+  job.approvedAt = new Date(getNowMs(deps)).toISOString();
+  job.updatedAt = job.approvedAt;
+  await saveAutofixJob(env, deps, job);
+
+  const disp = await dispatchGithubAutofixWorkflow(deps, config, 'deploy', jobId);
+  if (!disp.ok) {
+    job.status = 'awaiting_approval';
+    job.updatedAt = new Date(getNowMs(deps)).toISOString();
+    await saveAutofixJob(env, deps, job);
+    return { ok: false, status: disp.status || 502, message: disp.message || 'Chưa kích hoạt được bước đưa lên web thật.' };
+  }
+  return {
+    ok: true,
+    job,
+    message: 'Đã nhận lệnh duyệt! Máy ảo đang gộp bản sửa và cập nhật lên khongtunhi.com (~1–2 phút), xong sẽ báo tin mừng ngay.',
+  };
+}
+
+async function discardAutofixJob(env, deps, jobId) {
+  const config = await loadWatchdogConfig(env, deps);
+  const job = await loadAutofixJob(env, deps, jobId);
+  if (!job) {
+    return { ok: false, status: 404, message: 'Không tìm thấy bản nháp sửa web này.' };
+  }
+  if (job.branch) {
+    await deleteGithubBranch(deps, config, job.branch);
+  }
+  job.status = 'cancelled';
+  job.updatedAt = new Date(getNowMs(deps)).toISOString();
+  await saveAutofixJob(env, deps, job);
+  return { ok: true, job, message: 'Đã hủy bỏ bản nháp — web thật khongtunhi.com giữ nguyên không thay đổi.' };
+}
+
 async function telegramCall(deps, botToken, method, payload = null) {
   const fetchFn = getFetchImpl(deps);
   if (!botToken || typeof fetchFn !== 'function') {
@@ -598,10 +851,13 @@ async function buildGroupKeyboard(env, group, nowMs) {
   if (group.repairKind) {
     actionRow.push({ text: '🔧 Tự chạy sửa lại', callback_data: `wd:fix:${group.fingerprint}` });
   }
+  actionRow.push({ text: '🤖 Nhờ Bot tự sửa', callback_data: `wd:af_err:${group.fingerprint}` });
   actionRow.push({ text: '📋 Copy cho AI', callback_data: `wd:ai:${group.fingerprint}` });
-  actionRow.push({ text: '✅ Đã xong', callback_data: `wd:done:${group.fingerprint}` });
   rows.push(actionRow);
-  rows.push([{ text: '🔕 Tạm ẩn 24h', callback_data: `wd:mute:${group.fingerprint}` }]);
+  rows.push([
+    { text: '✅ Đã xong', callback_data: `wd:done:${group.fingerprint}` },
+    { text: '🔕 Tạm ẩn 24h', callback_data: `wd:mute:${group.fingerprint}` },
+  ]);
   return { inline_keyboard: rows };
 }
 
@@ -1387,10 +1643,11 @@ export async function executeWatchdogRepair(env, deps, fingerprint) {
 }
 
 async function buildOverviewPayload(env, deps) {
-  const [config, snapshot, rawGroups] = await Promise.all([
+  const [config, snapshot, rawGroups, rawAutofixJobs] = await Promise.all([
     loadWatchdogConfig(env, deps),
     loadPatrolSnapshot(env, deps),
     loadAllWatchdogGroups(env, deps),
+    loadRecentAutofixJobs(env, deps, 8),
   ]);
 
   const nowMs = getNowMs(deps);
@@ -1489,6 +1746,20 @@ async function buildOverviewPayload(env, deps) {
     infraLights,
     quotaMeters,
     systemLimits: WATCHDOG_SYSTEM_LIMITS,
+    autofix: {
+      configured: Boolean(config.githubPat && config.autofixSecret),
+      jobs: (rawAutofixJobs || []).map((j) => ({
+        jobId: j.jobId,
+        status: j.status,
+        plainSummary: sanitizeUiText(j.plainSummary || '', 140),
+        summaryVi: sanitizeUiText(j.summaryVi || '', 300),
+        errorReason: sanitizeUiText(j.errorReason || '', 220),
+        changedFilesCount: Array.isArray(j.changedFiles) ? j.changedFiles.length : 0,
+        fingerprint: j.fingerprint || '',
+        createdAt: j.createdAt,
+        updatedAt: j.updatedAt,
+      })),
+    },
     groups,
     telegram: {
       paired: Boolean(config.botToken && config.ownerChatId),
@@ -1598,6 +1869,7 @@ async function handleTelegramWebhook(request, env, deps) {
         commands: [
           { command: 'trangthai', description: 'Xem tình hình sức khỏe web & 7 vai trò' },
           { command: 'kiemtra', description: 'Quét kiểm tra toàn bộ web ngay' },
+          { command: 'sua', description: 'Nhờ Bot tự sửa web theo mô tả rồi gửi duyệt' },
         ],
       }).catch(() => null);
       const ov = await buildOverviewPayload(env, deps);
@@ -1641,6 +1913,29 @@ async function handleTelegramWebhook(request, env, deps) {
         reply_markup: await buildBotMenuKeyboard(env, nowMs),
       });
       return deps.jsonResponse({ ok: true });
+    }
+
+    if (/^\/sua(?:@\S+)?\b/i.test(text)) {
+      const instruction = text.replace(/^\/sua(?:@\S+)?\s*/i, '').trim();
+      if (instruction.length < 4) {
+        await telegramCall(deps, config.botToken, 'sendMessage', {
+          chat_id: chatId,
+          text:
+            '🤖 Hãy gõ lệnh kèm yêu cầu ngắn, ví dụ:\n<code>/sua Đổi dòng thông báo ở trang Tư vấn cho rõ hơn</code>\n\nBot sẽ mở máy ảo sửa bản nháp, tự chạy kiểm thử xong mới hỏi ý kiến bạn duyệt đưa lên web thật.',
+          parse_mode: 'HTML',
+        });
+        return deps.jsonResponse({ ok: true });
+      }
+      const resJob = await createAndDispatchAutofixJob(env, deps, {
+        source: 'telegram_command',
+        userInstruction: instruction,
+      });
+      await telegramCall(deps, config.botToken, 'sendMessage', {
+        chat_id: chatId,
+        text: `${resJob.ok ? '⏳' : '⚠️'} ${escapeTelegramHtml(resJob.message)}`,
+        parse_mode: 'HTML',
+      });
+      return deps.jsonResponse({ ok: true, started: Boolean(resJob.ok) });
     }
 
     const ov = await buildOverviewPayload(env, deps);
@@ -1732,6 +2027,54 @@ async function handleTelegramWebhook(request, env, deps) {
       });
       return deps.jsonResponse({ ok: true });
     }
+
+    if (kind === 'af_err') {
+      const resJob = await createAndDispatchAutofixJob(env, deps, {
+        source: 'telegram_error_button',
+        fingerprint: arg,
+      });
+      await telegramCall(deps, config.botToken, 'answerCallbackQuery', {
+        callback_query_id: cb.id,
+        text: (resJob.message || '').slice(0, 180),
+        show_alert: !resJob.ok,
+      }).catch(() => null);
+      await telegramCall(deps, config.botToken, 'sendMessage', {
+        chat_id: chatId,
+        text: `${resJob.ok ? '🤖' : '⚠️'} ${escapeTelegramHtml(resJob.message)}`,
+        parse_mode: 'HTML',
+      });
+      return deps.jsonResponse({ ok: true, started: Boolean(resJob.ok) });
+    }
+
+    if (kind === 'af_ok') {
+      const appRes = await approveAndDeployAutofixJob(env, deps, arg);
+      await telegramCall(deps, config.botToken, 'answerCallbackQuery', {
+        callback_query_id: cb.id,
+        text: (appRes.message || '').slice(0, 180),
+        show_alert: !appRes.ok,
+      }).catch(() => null);
+      await telegramCall(deps, config.botToken, 'sendMessage', {
+        chat_id: chatId,
+        text: `${appRes.ok ? '🚀' : '⚠️'} ${escapeTelegramHtml(appRes.message)}`,
+        parse_mode: 'HTML',
+      });
+      return deps.jsonResponse({ ok: true, approved: Boolean(appRes.ok) });
+    }
+
+    if (kind === 'af_no') {
+      const disRes = await discardAutofixJob(env, deps, arg);
+      await telegramCall(deps, config.botToken, 'answerCallbackQuery', {
+        callback_query_id: cb.id,
+        text: (disRes.message || '').slice(0, 180),
+        show_alert: !disRes.ok,
+      }).catch(() => null);
+      await telegramCall(deps, config.botToken, 'sendMessage', {
+        chat_id: chatId,
+        text: `${disRes.ok ? '🗑️' : '⚠️'} ${escapeTelegramHtml(disRes.message)}`,
+        parse_mode: 'HTML',
+      });
+      return deps.jsonResponse({ ok: true, discarded: Boolean(disRes.ok) });
+    }
   }
 
   return deps.jsonResponse({ ok: true });
@@ -1746,13 +2089,22 @@ export async function runWatchdogScheduledJobs(env, ctx, deps, opts = {}) {
   // Daily 30-day retention cleanup (0 3 * * *)
   if (!cronExpr || cronExpr === '0 3 * * *') {
     const cutoff30dIso = new Date(nowMs - 30 * 86400 * 1000).toISOString();
-    await effectiveDeps
-      .supabaseRequest(
-        env,
-        `ktn_dlp_alerts?room_id=eq.${encodeURIComponent(WATCHDOG_ERROR_ROOM)}&created_at=lt.${encodeURIComponent(cutoff30dIso)}`,
-        { method: 'DELETE', prefer: 'return=minimal' }
-      )
-      .catch(() => null);
+    await Promise.all([
+      effectiveDeps
+        .supabaseRequest(
+          env,
+          `ktn_dlp_alerts?room_id=eq.${encodeURIComponent(WATCHDOG_ERROR_ROOM)}&created_at=lt.${encodeURIComponent(cutoff30dIso)}`,
+          { method: 'DELETE', prefer: 'return=minimal' }
+        )
+        .catch(() => null),
+      effectiveDeps
+        .supabaseRequest(
+          env,
+          `ktn_dlp_alerts?room_id=eq.${encodeURIComponent(WATCHDOG_AUTOFIX_ROOM)}&created_at=lt.${encodeURIComponent(cutoff30dIso)}`,
+          { method: 'DELETE', prefer: 'return=minimal' }
+        )
+        .catch(() => null),
+    ]);
   }
 
   // Run active patrol & anti-spam cooldown flush every 15 minutes
@@ -1900,6 +2252,155 @@ export async function handleWatchdogRequest(request, env, ctx, deps) {
   // 3. Telegram webhook endpoint
   if (path === '/api/ktn/watchdog/telegram-webhook' && method === 'POST') {
     return handleTelegramWebhook(request, env, deps);
+  }
+
+  // 3b. Remote autofix runner endpoints (authenticated by X-Watchdog-Autofix-Secret)
+  if ((path === '/api/ktn/watchdog/autofix-job' || path === '/api/ktn/watchdog/autofix-callback') && method === 'POST') {
+    const config = await loadWatchdogConfig(env, deps);
+    const incomingSecret = String(request.headers.get('X-Watchdog-Autofix-Secret') || '').trim();
+    if (!config.autofixSecret || !constantTimeEqual(incomingSecret, config.autofixSecret)) {
+      return deps.jsonResponse({ ok: false, error: 'INVALID_AUTOFIX_SECRET' }, 403);
+    }
+    const body = await request.json().catch(() => ({}));
+    const jobId = String(body?.jobId || '').trim();
+    const job = await loadAutofixJob(env, deps, jobId);
+    if (!job) {
+      return deps.jsonResponse({ ok: false, error: 'AUTOFIX_JOB_NOT_FOUND' }, 404);
+    }
+
+    if (path === '/api/ktn/watchdog/autofix-job') {
+      const reqMode = String(body?.mode || 'propose').trim();
+      if (reqMode === 'deploy') {
+        if (job.status !== 'approved_for_deploy' || !job.proposedSha) {
+          return deps.jsonResponse({ ok: false, error: 'AUTOFIX_NOT_APPROVED' }, 403);
+        }
+        return deps.jsonResponse({
+          ok: true,
+          job: {
+            jobId: job.jobId,
+            branch: job.branch,
+            proposedSha: job.proposedSha,
+            fingerprint: job.fingerprint || '',
+            plainSummary: job.plainSummary || '',
+          },
+        });
+      }
+      return deps.jsonResponse({
+        ok: true,
+        job: {
+          jobId: job.jobId,
+          branch: job.branch,
+          prompt: job.prompt,
+          plainSummary: job.plainSummary || '',
+          fingerprint: job.fingerprint || '',
+        },
+      });
+    }
+
+    // Callback from GitHub runner
+    const event = String(body?.event || '').trim();
+    const nowIso = new Date(nowMs).toISOString();
+    job.updatedAt = nowIso;
+    if (body?.authUsed) job.authUsed = String(body.authUsed).slice(0, 40);
+
+    if (event === 'proposed') {
+      job.status = 'awaiting_approval';
+      job.proposedSha = String(body?.proposedSha || '').trim();
+      job.changedFiles = Array.isArray(body?.changedFiles) ? body.changedFiles.slice(0, 30) : [];
+      job.summaryVi = sanitizeUiText(body?.summaryVi || 'Đã sửa xong theo yêu cầu và vượt qua đủ 5 vòng kiểm thử.', 400);
+      await saveAutofixJob(env, deps, job);
+
+      if (config.botToken && config.ownerChatId) {
+        const magicToken = await signWatchdogOwnerToken(env, 86400 * 3, nowMs);
+        const filesCount = job.changedFiles.length;
+        const msgText =
+          `🤖 <b>ĐÃ SỬA XONG BẢN NHÁP — CHỜ BẠN DUYỆT</b>\n\n` +
+          `<b>Yêu cầu:</b> ${escapeTelegramHtml(job.plainSummary || 'Sửa web từ xa')}\n` +
+          `<b>Tóm tắt việc đã làm:</b> ${escapeTelegramHtml(job.summaryVi)}\n` +
+          `<b>Kiểm thử tự động:</b> Đạt 5/5 vòng (${filesCount} tệp đổi)\n\n` +
+          `<i>Web thật vẫn an toàn nguyên vẹn, chỉ cập nhật khi bạn bấm nút duyệt bên dưới.</i>`;
+        await telegramCall(deps, config.botToken, 'sendMessage', {
+          chat_id: config.ownerChatId,
+          text: msgText,
+          parse_mode: 'HTML',
+          reply_markup: {
+            inline_keyboard: [
+              [
+                { text: '🚀 Duyệt đưa lên web thật', callback_data: `wd:af_ok:${job.jobId}` },
+                { text: '❌ Hủy bỏ bản nháp', callback_data: `wd:af_no:${job.jobId}` },
+              ],
+              [{ text: '📊 Mở Bảng Sức Khỏe Web', url: buildPublicDashboardUrl(env, magicToken) }],
+            ],
+          },
+        }).catch(() => null);
+      }
+      return deps.jsonResponse({ ok: true, status: job.status });
+    }
+
+    if (event === 'no_change' || event === 'failed') {
+      job.status = event;
+      job.errorReason = sanitizeUiText(
+        body?.errorReason || body?.summaryVi || (event === 'no_change' ? 'Bot kiểm tra xong nhưng chưa thấy điểm cần sửa.' : 'Chạy kiểm thử chưa đạt nên đã giữ nguyên web thật.'),
+        280
+      );
+      await saveAutofixJob(env, deps, job);
+      if (config.botToken && config.ownerChatId) {
+        await telegramCall(deps, config.botToken, 'sendMessage', {
+          chat_id: config.ownerChatId,
+          text: `⚠️ <b>Chưa tạo được bản nháp lên web</b>\n\n<b>Yêu cầu:</b> ${escapeTelegramHtml(
+            job.plainSummary
+          )}\n<b>Lý do:</b> ${escapeTelegramHtml(job.errorReason)}\n\nWeb thật không có gì thay đổi.`,
+          parse_mode: 'HTML',
+        }).catch(() => null);
+      }
+      return deps.jsonResponse({ ok: true, status: job.status });
+    }
+
+    if (event === 'deployed') {
+      job.status = 'deployed';
+      job.deployedCommit = String(body?.deployedCommit || job.proposedSha || '').slice(0, 40);
+      await saveAutofixJob(env, deps, job);
+      if (job.fingerprint) {
+        const grp = await loadWatchdogGroupByFingerprint(env, deps, job.fingerprint);
+        if (grp) {
+          grp.status = 'resolved';
+          grp.resolvedAt = nowIso;
+          grp.sinceLastAlertCount = 0;
+          await saveWatchdogGroup(env, deps, grp);
+        }
+      }
+      if (config.botToken && config.ownerChatId) {
+        const magicToken = await signWatchdogOwnerToken(env, 86400 * 3, nowMs);
+        await telegramCall(deps, config.botToken, 'sendMessage', {
+          chat_id: config.ownerChatId,
+          text:
+            `🎉 <b>ĐÃ CẬP NHẬT THÀNH CÔNG LÊN WEB THẬT!</b>\n\n` +
+            `<b>Nội dung:</b> ${escapeTelegramHtml(job.summaryVi || job.plainSummary)}\n` +
+            `<b>Trang kiểm tra:</b> khongtunhi.com đã chạy bản mới nhất.`,
+          parse_mode: 'HTML',
+          reply_markup: {
+            inline_keyboard: [[{ text: '📊 Mở Bảng Sức Khỏe Web', url: buildPublicDashboardUrl(env, magicToken) }]],
+          },
+        }).catch(() => null);
+      }
+      return deps.jsonResponse({ ok: true, status: job.status });
+    }
+
+    if (event === 'deploy_failed') {
+      job.status = 'deploy_failed';
+      job.errorReason = sanitizeUiText(body?.errorReason || 'Bước cập nhật ra web thật gặp trục trặc.', 240);
+      await saveAutofixJob(env, deps, job);
+      if (config.botToken && config.ownerChatId) {
+        await telegramCall(deps, config.botToken, 'sendMessage', {
+          chat_id: config.ownerChatId,
+          text: `🚨 <b>Cập nhật lên web thật chưa hoàn tất</b>\n\n<b>Lý do:</b> ${escapeTelegramHtml(job.errorReason)}`,
+          parse_mode: 'HTML',
+        }).catch(() => null);
+      }
+      return deps.jsonResponse({ ok: true, status: job.status });
+    }
+
+    return deps.jsonResponse({ ok: false, error: 'UNKNOWN_AUTOFIX_EVENT' }, 400);
   }
 
   // 4. Owner Unlock / Logout
@@ -2106,6 +2607,55 @@ export async function handleWatchdogRequest(request, env, ctx, deps) {
       ownerLabel: '',
     });
     return deps.jsonResponse({ ok: true, message: 'Đã ngắt kết nối Telegram.' });
+  }
+
+  if (path === '/api/ktn/watchdog/autofix' && method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const action = String(body?.action || '').trim();
+    if (action === 'configure_github') {
+      const cfg = await loadWatchdogConfig(env, deps);
+      const patch = {};
+      if (typeof body?.githubPat === 'string' && body.githubPat.trim()) patch.githubPat = body.githubPat.trim();
+      if (typeof body?.githubRepo === 'string' && body.githubRepo.trim()) patch.githubRepo = body.githubRepo.trim();
+      if (typeof body?.githubWorkflow === 'string' && body.githubWorkflow.trim()) {
+        patch.githubWorkflow = body.githubWorkflow.trim();
+      }
+      if (typeof body?.autofixSecret === 'string' && body.autofixSecret.trim()) {
+        patch.autofixSecret = body.autofixSecret.trim();
+      }
+      const nextCfg = await saveWatchdogConfig(env, deps, patch);
+      if (nextCfg.botToken) {
+        await telegramCall(deps, nextCfg.botToken, 'setMyCommands', {
+          commands: [
+            { command: 'trangthai', description: 'Xem tình hình sức khỏe web & 7 vai trò' },
+            { command: 'kiemtra', description: 'Quét kiểm tra toàn bộ web ngay' },
+            { command: 'sua', description: 'Nhờ Bot tự sửa web theo mô tả rồi gửi duyệt' },
+          ],
+        }).catch(() => null);
+      }
+      return deps.jsonResponse({
+        ok: true,
+        configured: Boolean(nextCfg.githubPat && nextCfg.autofixSecret),
+        message: 'Đã lưu kết nối máy ảo tự sửa web từ xa.',
+      });
+    }
+    if (action === 'start') {
+      const resJob = await createAndDispatchAutofixJob(env, deps, {
+        source: 'dashboard',
+        fingerprint: String(body?.fingerprint || '').trim(),
+        userInstruction: String(body?.instruction || '').trim(),
+      });
+      return deps.jsonResponse(resJob, resJob.ok ? 200 : resJob.status || 400);
+    }
+    if (action === 'approve') {
+      const appRes = await approveAndDeployAutofixJob(env, deps, String(body?.jobId || '').trim());
+      return deps.jsonResponse(appRes, appRes.ok ? 200 : appRes.status || 400);
+    }
+    if (action === 'discard') {
+      const disRes = await discardAutofixJob(env, deps, String(body?.jobId || '').trim());
+      return deps.jsonResponse(disRes, disRes.ok ? 200 : disRes.status || 400);
+    }
+    return deps.jsonResponse({ ok: false, message: 'Thao tác tự sửa không hợp lệ.' }, 400);
   }
 
   return deps.jsonResponse({ ok: false, error: 'NOT_FOUND', message: 'Không tìm thấy đường dẫn.' }, 404);

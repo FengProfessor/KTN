@@ -1,0 +1,80 @@
+name: KTN Watchdog Remote Gemini Autofix
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Execution mode (propose or deploy)
+        required: true
+        type: choice
+        options:
+          - propose
+          - deploy
+      job_id:
+        description: Watchdog Autofix Job ID
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: watchdog-autofix-${{ inputs.mode }}-${{ inputs.job_id }}
+  cancel-in-progress: false
+
+jobs:
+  propose-fix:
+    if: inputs.mode == 'propose'
+    name: Gemini CLI Propose & Verify Fix
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: apps/ktn-web-v2/package-lock.json
+
+      - name: Install Web V2 dependencies & Gemini CLI
+        run: |
+          npm --prefix apps/ktn-web-v2 ci
+          npm install -g @google/gemini-cli@0.51.0
+
+      - name: Run Gemini CLI Autofix & 5 Verification Gates
+        env:
+          KTN_WATCHDOG_BASE_URL: https://khongtunhi.com
+          KTN_AUTOFIX_SECRET: ${{ secrets.KTN_AUTOFIX_SECRET }}
+          GEMINI_CLI_OAUTH_CREDS: ${{ secrets.GEMINI_CLI_OAUTH_CREDS }}
+          GEMINI_API_KEY_FALLBACK: ${{ secrets.GEMINI_API_KEY_FALLBACK }}
+        run: node scripts/run-watchdog-autofix.mjs --mode=propose --job-id="${{ inputs.job_id }}"
+
+  deploy-approved:
+    if: inputs.mode == 'deploy'
+    name: Deploy Owner-Approved Fix to Live Production
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 20
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+
+      - name: Merge Approved Commit & Deploy Live
+        env:
+          KTN_WATCHDOG_BASE_URL: https://khongtunhi.com
+          KTN_AUTOFIX_SECRET: ${{ secrets.KTN_AUTOFIX_SECRET }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          IZTEACH_ADMIN_PASSWORD: ${{ secrets.IZTEACH_ADMIN_PASSWORD }}
+        run: node scripts/run-watchdog-autofix.mjs --mode=deploy --job-id="${{ inputs.job_id }}"

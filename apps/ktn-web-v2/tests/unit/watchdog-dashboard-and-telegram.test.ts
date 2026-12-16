@@ -610,6 +610,168 @@ describe('Watchdog 7-Role Error Dashboard & 1-Tap Telegram Bot', () => {
     expect(Array.from(rows.keys()).some((k) => k.startsWith('WD_ERR_'))).toBe(true);
   });
 
+  it('supports 2-step remote Gemini autofix via Telegram /sua, 1-tap approve/deploy, and blocks unapproved deploy', async () => {
+    const tgCalls: Array<{ url: string; body: any }> = [];
+    const { env, deps } = createInMemoryDlpDeps({ tgCalls });
+    const ownerToken = await signWatchdogOwnerToken(env, 3600, deps.nowMs());
+    const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${ownerToken}` };
+
+    // 1. Pair Telegram owner & configure GitHub autofix runner secret
+    await handleWatchdogRequest(
+      new Request('https://khongtunhi.com/api/ktn/watchdog/telegram/configure', {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({ botToken: '123456789:AABBCCDDEEFFGGHHIIJJKKLLMMNNOO' }),
+      }),
+      env,
+      null,
+      deps
+    );
+    const whSecret = tgCalls.find((c) => c.url.endsWith('/setWebhook'))!.body.secret_token;
+    await handleWatchdogRequest(
+      new Request('https://khongtunhi.com/api/ktn/watchdog/telegram-webhook', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Telegram-Bot-Api-Secret-Token': whSecret },
+        body: JSON.stringify({ message: { chat: { id: 888001 }, from: { first_name: 'ChuWeb' }, text: '/start' } }),
+      }),
+      env,
+      null,
+      deps
+    );
+    const cfgGhRes = await handleWatchdogRequest(
+      new Request('https://khongtunhi.com/api/ktn/watchdog/autofix', {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({
+          action: 'configure_github',
+          githubPat: 'ghp_test_token_1234567890',
+          githubRepo: 'FengProfessor/KTN',
+          autofixSecret: 'af_secret_9876543210',
+        }),
+      }),
+      env,
+      null,
+      deps
+    );
+    expect(cfgGhRes.status).toBe(200);
+
+    // 2. Owner sends /sua command on Telegram -> dispatches GitHub workflow propose mode
+    const suaRes = await handleWatchdogRequest(
+      new Request('https://khongtunhi.com/api/ktn/watchdog/telegram-webhook', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Telegram-Bot-Api-Secret-Token': whSecret },
+        body: JSON.stringify({
+          message: { chat: { id: 888001 }, text: '/sua Đổi dòng chào trang Tư vấn cho thân thiện hơn' },
+        }),
+      }),
+      env,
+      null,
+      deps
+    );
+    expect(suaRes.status).toBe(200);
+    expect((await suaRes.json()).started).toBe(true);
+
+    const proposeDispatch = tgCalls.find((c) => c.url.includes('/actions/workflows/') && c.body?.inputs?.mode === 'propose');
+    expect(proposeDispatch).toBeTruthy();
+    const jobId = proposeDispatch!.body.inputs.job_id;
+    expect(jobId).toMatch(/^fx_/);
+
+    // Unapproved deploy job fetch MUST be rejected with 403
+    const prematureDeploy = await handleWatchdogRequest(
+      new Request('https://khongtunhi.com/api/ktn/watchdog/autofix-job', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Watchdog-Autofix-Secret': 'af_secret_9876543210' },
+        body: JSON.stringify({ jobId, mode: 'deploy' }),
+      }),
+      env,
+      null,
+      deps
+    );
+    expect(prematureDeploy.status).toBe(403);
+
+    // 3. Runner fetches prompt cleanly via secret header -> posts proposed callback
+    const jobFetchRes = await handleWatchdogRequest(
+      new Request('https://khongtunhi.com/api/ktn/watchdog/autofix-job', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Watchdog-Autofix-Secret': 'af_secret_9876543210' },
+        body: JSON.stringify({ jobId, mode: 'propose' }),
+      }),
+      env,
+      null,
+      deps
+    );
+    expect(jobFetchRes.status).toBe(200);
+    expect((await jobFetchRes.json()).job.prompt).toContain('Đổi dòng chào');
+
+    const proposedCb = await handleWatchdogRequest(
+      new Request('https://khongtunhi.com/api/ktn/watchdog/autofix-callback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Watchdog-Autofix-Secret': 'af_secret_9876543210' },
+        body: JSON.stringify({
+          jobId,
+          event: 'proposed',
+          proposedSha: 'deadbeef1234567890',
+          changedFiles: ['consultation-page.mjs'],
+          summaryVi: 'Đã cập nhật câu chào ở màn hình Tư vấn gọn gàng và dễ hiểu hơn.',
+        }),
+      }),
+      env,
+      null,
+      deps
+    );
+    expect(proposedCb.status).toBe(200);
+
+    const approvalMsg = tgCalls.filter((c) => c.url.endsWith('/sendMessage')).slice(-1)[0];
+    expect(approvalMsg.body.text).toContain('CHỜ BẠN DUYỆT');
+    expect(JARGON_FORBIDDEN_RE.test(approvalMsg.body.text)).toBe(false);
+    expect(JSON.stringify(approvalMsg.body.reply_markup)).toContain(`wd:af_ok:${jobId}`);
+
+    // 4. Owner taps Approve button in Telegram -> dispatches deploy workflow & unlocks autofix-job deploy fetch
+    const approveRes = await handleWatchdogRequest(
+      new Request('https://khongtunhi.com/api/ktn/watchdog/telegram-webhook', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Telegram-Bot-Api-Secret-Token': whSecret },
+        body: JSON.stringify({
+          callback_query: { id: 'cb-af-1', data: `wd:af_ok:${jobId}`, message: { chat: { id: 888001 } } },
+        }),
+      }),
+      env,
+      null,
+      deps
+    );
+    expect(approveRes.status).toBe(200);
+    expect((await approveRes.json()).approved).toBe(true);
+
+    const approvedFetch = await handleWatchdogRequest(
+      new Request('https://khongtunhi.com/api/ktn/watchdog/autofix-job', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Watchdog-Autofix-Secret': 'af_secret_9876543210' },
+        body: JSON.stringify({ jobId, mode: 'deploy' }),
+      }),
+      env,
+      null,
+      deps
+    );
+    expect(approvedFetch.status).toBe(200);
+    expect((await approvedFetch.json()).job.proposedSha).toBe('deadbeef1234567890');
+
+    // 5. Deployed callback notifies Telegram cleanly
+    const depCb = await handleWatchdogRequest(
+      new Request('https://khongtunhi.com/api/ktn/watchdog/autofix-callback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Watchdog-Autofix-Secret': 'af_secret_9876543210' },
+        body: JSON.stringify({ jobId, event: 'deployed', deployedCommit: 'deadbeef1234567890' }),
+      }),
+      env,
+      null,
+      deps
+    );
+    expect(depCb.status).toBe(200);
+    const doneMsg = tgCalls.filter((c) => c.url.endsWith('/sendMessage')).slice(-1)[0];
+    expect(doneMsg.body.text).toContain('ĐÃ CẬP NHẬT THÀNH CÔNG LÊN WEB THẬT');
+    expect(JARGON_FORBIDDEN_RE.test(doneMsg.body.text)).toBe(false);
+  });
+
   it('allows robots.txt Disallow: /suc-khoe-web and auto-captures /api/ktn/* HTTP 500 in worker runtime', async () => {
     const world = await createTestWorld({ mode: 'sandbox' });
     try {

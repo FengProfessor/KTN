@@ -892,7 +892,7 @@ export async function collectWatchdogQuotaMeters(env, deps, options = {}) {
   const countResults = await Promise.all(
     QUOTA_CORE_TABLES.map((tbl) =>
       deps
-        .supabaseRequest(env, `${tbl.key}?select=id&limit=1`, {
+        .supabaseRequest(env, `${tbl.key}?select=*&limit=1`, {
           method: 'HEAD',
           prefer: 'count=exact',
         })
@@ -943,7 +943,7 @@ export async function collectWatchdogQuotaMeters(env, deps, options = {}) {
   const aiTodayRes = await deps
     .supabaseRequest(
       env,
-      `ktn_consultation_messages?sender=eq.ai&created_at=gte.${encodeURIComponent(vnStartUtcIso)}&select=id&limit=1`,
+      `ktn_consultation_messages?sender=eq.ai&created_at=gte.${encodeURIComponent(vnStartUtcIso)}&select=*&limit=1`,
       { method: 'HEAD', prefer: 'count=exact' }
     )
     .catch(() => ({ ok: false, data: [] }));
@@ -968,7 +968,7 @@ export async function collectWatchdogQuotaMeters(env, deps, options = {}) {
     const grpHead = await deps
       .supabaseRequest(
         env,
-        `ktn_dlp_alerts?room_id=eq.${encodeURIComponent(WATCHDOG_ERROR_ROOM)}&select=id&limit=1`,
+        `ktn_dlp_alerts?room_id=eq.${encodeURIComponent(WATCHDOG_ERROR_ROOM)}&select=*&limit=1`,
         { method: 'HEAD', prefer: 'count=exact' }
       )
       .catch(() => ({ ok: false, data: [] }));

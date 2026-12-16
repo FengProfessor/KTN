@@ -1249,34 +1249,43 @@ async function handleTelegramWebhook(request, env, deps) {
     const senderLabel = [msg.from?.first_name, msg.from?.last_name].filter(Boolean).join(' ').trim() ||
       (msg.from?.username ? `@${msg.from.username}` : `Chat ${chatId}`);
 
+    const arg = text.startsWith('/start') ? text.replace(/^\/start\s*/i, '').trim() : '';
+    const pairNotExpired = !config.pairingExpiresAt || Date.parse(config.pairingExpiresAt) > nowMs;
+    const hasExactCode =
+      text.startsWith('/start') &&
+      Boolean(arg) &&
+      Boolean(config.pairingCode) &&
+      constantTimeEqual(arg, config.pairingCode) &&
+      pairNotExpired;
+    const isFirstOwnerClaim = !config.ownerChatId && Boolean(config.pairingCode) && pairNotExpired;
+
+    if (hasExactCode || isFirstOwnerClaim) {
+      const nextCfg = await saveWatchdogConfig(env, deps, {
+        ownerChatId: chatId,
+        ownerLabel: senderLabel,
+        pairingCode: '',
+        pairingExpiresAt: null,
+      });
+      await telegramCall(deps, nextCfg.botToken, 'setMyCommands', {
+        commands: [
+          { command: 'trangthai', description: 'Xem tình hình sức khỏe web & 7 vai trò' },
+          { command: 'kiemtra', description: 'Quét kiểm tra toàn bộ web ngay' },
+        ],
+      }).catch(() => null);
+      const ov = await buildOverviewPayload(env, deps);
+      await telegramCall(deps, nextCfg.botToken, 'sendMessage', {
+        chat_id: chatId,
+        text:
+          `✅ <b>Đã khóa thành công về Telegram của bạn (${escapeTelegramHtml(senderLabel)})!</b>\n` +
+          `Từ giờ mọi lỗi phát sinh ở bất kỳ vai trò nào sẽ được báo về đây.\n\n` +
+          buildTelegramSummaryHtml(ov, '📋 Tình hình hiện tại'),
+        parse_mode: 'HTML',
+        reply_markup: await buildBotMenuKeyboard(env, nowMs),
+      });
+      return deps.jsonResponse({ ok: true, paired: true });
+    }
+
     if (text.startsWith('/start')) {
-      const arg = text.replace(/^\/start\s*/i, '').trim();
-      const pairNotExpired = !config.pairingExpiresAt || Date.parse(config.pairingExpiresAt) > nowMs;
-      if (arg && config.pairingCode && constantTimeEqual(arg, config.pairingCode) && pairNotExpired) {
-        const nextCfg = await saveWatchdogConfig(env, deps, {
-          ownerChatId: chatId,
-          ownerLabel: senderLabel,
-          pairingCode: '',
-          pairingExpiresAt: null,
-        });
-        await telegramCall(deps, nextCfg.botToken, 'setMyCommands', {
-          commands: [
-            { command: 'trangthai', description: 'Xem tình hình sức khỏe web & 7 vai trò' },
-            { command: 'kiemtra', description: 'Quét kiểm tra toàn bộ web ngay' },
-          ],
-        }).catch(() => null);
-        const ov = await buildOverviewPayload(env, deps);
-        await telegramCall(deps, nextCfg.botToken, 'sendMessage', {
-          chat_id: chatId,
-          text:
-            `✅ <b>Đã khóa thành công về Telegram của bạn (${escapeTelegramHtml(senderLabel)})!</b>\n` +
-            `Từ giờ mọi lỗi phát sinh ở bất kỳ vai trò nào sẽ được báo về đây.\n\n` +
-            buildTelegramSummaryHtml(ov, '📋 Tình hình hiện tại'),
-          parse_mode: 'HTML',
-          reply_markup: await buildBotMenuKeyboard(env, nowMs),
-        });
-        return deps.jsonResponse({ ok: true, paired: true });
-      }
       if (config.ownerChatId && constantTimeEqual(chatId, config.ownerChatId)) {
         const ov = await buildOverviewPayload(env, deps);
         await telegramCall(deps, config.botToken, 'sendMessage', {

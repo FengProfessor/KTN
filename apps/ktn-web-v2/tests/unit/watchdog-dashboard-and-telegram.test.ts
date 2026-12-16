@@ -502,6 +502,53 @@ describe('Watchdog 7-Role Error Dashboard & 1-Tap Telegram Bot', () => {
     expect(aiCopyMsg.body.text).toContain('/api/ktn/attendance');
   });
 
+  it('pairs first owner on bare /start when deep-link param is stripped and rejects subsequent strangers', async () => {
+    const tgCalls: Array<{ url: string; body: any }> = [];
+    const { env, deps } = createInMemoryDlpDeps({ tgCalls });
+    const ownerToken = await signWatchdogOwnerToken(env, 3600, deps.nowMs());
+    await handleWatchdogRequest(
+      new Request('https://khongtunhi.com/api/ktn/watchdog/telegram/configure', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ownerToken}` },
+        body: JSON.stringify({ botToken: '123456789:AABBCCDDEEFFGGHHIIJJKKLLMMNNOO' }),
+      }),
+      env,
+      null,
+      deps
+    );
+    const whSecret = tgCalls.find((c) => c.url.endsWith('/setWebhook'))!.body.secret_token;
+
+    // Bare /start from owner pairs immediately
+    const bareRes = await handleWatchdogRequest(
+      new Request('https://khongtunhi.com/api/ktn/watchdog/telegram-webhook', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Telegram-Bot-Api-Secret-Token': whSecret },
+        body: JSON.stringify({ message: { chat: { id: 888001 }, from: { first_name: 'ChuWeb' }, text: '/start' } }),
+      }),
+      env,
+      null,
+      deps
+    );
+    expect(bareRes.status).toBe(200);
+    expect((await bareRes.json()).paired).toBe(true);
+
+    // Subsequent message from stranger is blocked
+    const beforeStranger = tgCalls.length;
+    const strangerRes = await handleWatchdogRequest(
+      new Request('https://khongtunhi.com/api/ktn/watchdog/telegram-webhook', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Telegram-Bot-Api-Secret-Token': whSecret },
+        body: JSON.stringify({ message: { chat: { id: 888999 }, text: 'ok' } }),
+      }),
+      env,
+      null,
+      deps
+    );
+    expect(strangerRes.status).toBe(200);
+    expect((await strangerRes.json()).ignored).toBe('UNAUTHORIZED_CHAT');
+    expect(tgCalls.length).toBe(beforeStranger);
+  });
+
   it('allows robots.txt Disallow: /suc-khoe-web and auto-captures /api/ktn/* HTTP 500 in worker runtime', async () => {
     const world = await createTestWorld({ mode: 'sandbox' });
     try {

@@ -1,6 +1,6 @@
 # AGENTS.md — Quy Chuẩn Kiến Trúc KTN V2 (Storefront + 4 Roles LMS/CRM)
 
-> Áp dụng bắt buộc cho mọi Agent / Subagent khi đọc, sửa, build hoặc deploy trong `d:\Vibe\khongtunhi_sofl_style\`. Nạp kèm skill `/du-an-ktn` và `/cach-lam-viec-chuan`.
+> Áp dụng bắt buộc cho mọi Agent / Subagent khi đọc, sửa, build hoặc deploy trong `FengProfessor/KTN` (`d:\Vibe\khongtunhi_sofl_style\`). Nạp đầy đủ 4 skill sẵn trong repo: [du-an-ktn](.agents/skills/du-an-ktn/SKILL.md), [cach-lam-viec-chuan](.agents/skills/cach-lam-viec-chuan/SKILL.md), [thiet-ke-app-mobile](.agents/skills/thiet-ke-app-mobile/SKILL.md), và [thiet-ke-web-chuan-gu](.agents/skills/thiet-ke-web-chuan-gu/SKILL.md).
 
 ---
 

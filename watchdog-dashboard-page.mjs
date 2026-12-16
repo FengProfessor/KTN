@@ -452,6 +452,32 @@ export function renderWatchdogDashboardHtml({
     }
     .wd-alert-msg.ok { background: var(--green-soft); color: #065F46; }
     .wd-alert-msg.err { background: var(--red-soft); color: #991B1B; }
+    .wd-prompt-preview {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #FAFAF9;
+      border: 1px solid #E7E5E4;
+      max-width: 100%;
+    }
+    .wd-prompt-preview-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .wd-prompt-pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #374151;
+    }
     .hidden { display: none !important; }
   `;
 
@@ -622,12 +648,12 @@ export function renderWatchdogDashboardHtml({
           <button type="submit" id="wd-autofix-submit-btn" class="wd-btn wd-btn-soft" data-testid="watchdog-autofix-submit">📋 Chép đề bài cho AI</button>
           <a id="wd-antigravity-open-link" href="https://antigravity.google.com" target="_blank" rel="noopener noreferrer" class="wd-btn wd-btn-primary" data-testid="watchdog-antigravity-link">☁️ Mở Antigravity Cloud</a>
         </form>
-        <div id="wd-prompt-preview-wrap" class="hidden" style="margin-top:10px;padding:10px;border-radius:10px;background:#FAFAF9;border:1px solid #E7E5E4;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+        <div id="wd-prompt-preview-wrap" class="wd-prompt-preview hidden">
+          <div class="wd-prompt-preview-head">
             <strong style="font-size:12.5px;">Đề bài chuẩn đã tạo (chạm để chép nếu máy chưa tự lưu):</strong>
             <button type="button" id="wd-prompt-preview-copy" class="wd-btn wd-btn-soft" style="min-height:34px;padding:4px 10px;font-size:12px;">📋 Chép lại</button>
           </div>
-          <pre id="wd-prompt-preview-text" style="margin:0;white-space:pre-wrap;word-break:break-word;font-size:12px;color:#374151;"></pre>
+          <pre id="wd-prompt-preview-text" class="wd-prompt-pre"></pre>
         </div>
         <form id="wd-deploy-check-form" class="wd-inline-form is-row" style="margin-top:10px;">
           <input id="wd-deploy-branch-input" type="text" maxlength="120" placeholder="Nhánh cần phát hành (để trống = tự tìm bản mới nhất)..." class="wd-input" data-testid="watchdog-deploy-branch-input">

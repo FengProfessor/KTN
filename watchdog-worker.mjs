@@ -769,9 +769,12 @@ export async function recordWatchdogServerError(env, ctx, deps, request, respons
   }
 }
 
-async function resolveSyntheticGroupIfCleared(env, deps, explicitFingerprint) {
+async function resolveSyntheticGroupIfCleared(env, deps, explicitFingerprint, activeFpMap = null) {
   const fp = (await sha256Hex(explicitFingerprint)).slice(0, 16);
-  const existing = await loadWatchdogGroupByFingerprint(env, deps, fp);
+  if (activeFpMap && !activeFpMap.has(fp)) {
+    return false;
+  }
+  const existing = activeFpMap ? activeFpMap.get(fp) : await loadWatchdogGroupByFingerprint(env, deps, fp);
   if (existing && existing.status !== 'resolved') {
     existing.status = 'resolved';
     existing.resolvedAt = new Date(getNowMs(deps)).toISOString();
@@ -786,6 +789,10 @@ export async function runWatchdogPatrol(env, deps, options = {}) {
   const nowMs = getNowMs(deps);
   const nowIso = new Date(nowMs).toISOString();
   const baseUrl = String(env?.KTN_CONSULTATION_PUBLIC_URL || 'https://khongtunhi.com').replace(/\/+$/, '');
+  const existingGroups = await loadAllWatchdogGroups(env, deps).catch(() => []);
+  const activeFpMap = new Map(
+    existingGroups.filter((g) => g && g.fingerprint && g.status !== 'resolved').map((g) => [g.fingerprint, g])
+  );
   const infraLights = [];
 
   // 1. Public pages check (run when deps.probeFetch provided or real public URL)
@@ -815,8 +822,8 @@ export async function runWatchdogPatrol(env, deps, options = {}) {
         const res = await pFetch(`${baseUrl}${r.path}`, {
           method: 'GET',
           redirect: 'manual',
-          headers: { 'User-Agent': 'KTN-Watchdog-Patrol/1.0' },
-        });
+          headers: { 'User-Agent': 'KTN-Watchdog-Patrol/1.0', 'X-KTN-Watchdog-Probe': '1' },
+        }, env);
         st = Number(res?.status || 0);
         try { await res?.body?.cancel?.(); } catch {}
       } catch (err) {
@@ -827,7 +834,7 @@ export async function runWatchdogPatrol(env, deps, options = {}) {
       const fpKey = `patrol|probe_down|${r.path}`;
       if (healthy) {
         okCount++;
-        await resolveSyntheticGroupIfCleared(env, deps, fpKey).catch(() => null);
+        await resolveSyntheticGroupIfCleared(env, deps, fpKey, activeFpMap).catch(() => null);
       } else {
         downRoutes.push(r.label);
         await recordWatchdogEvent(env, deps, {
@@ -870,7 +877,7 @@ export async function runWatchdogPatrol(env, deps, options = {}) {
   const dbMs = Math.max(1, Date.now() - dbT0);
   const dbFp = 'patrol|database|ping';
   if (dbRes?.ok) {
-    await resolveSyntheticGroupIfCleared(env, deps, dbFp).catch(() => null);
+    await resolveSyntheticGroupIfCleared(env, deps, dbFp, activeFpMap).catch(() => null);
     infraLights.push({
       key: 'database',
       label: INFRA_LABELS.database,
@@ -926,7 +933,7 @@ export async function runWatchdogPatrol(env, deps, options = {}) {
       overridePlainReason: 'Tạo hoặc cấp khóa học chưa đồng bộ trọn vẹn sang hệ thống bài giảng.',
     }).catch(() => null);
   } else if (provRes?.ok) {
-    await resolveSyntheticGroupIfCleared(env, deps, provFp).catch(() => null);
+    await resolveSyntheticGroupIfCleared(env, deps, provFp, activeFpMap).catch(() => null);
   }
 
   // 3b. Paid orders still pending approval > 2 hours -> senior role
@@ -954,7 +961,7 @@ export async function runWatchdogPatrol(env, deps, options = {}) {
       overridePlainReason: 'Khách đã chuyển khoản thành công nhưng tài khoản học vẫn đang chờ duyệt cấp khóa.',
     }).catch(() => null);
   } else if (paidRes?.ok) {
-    await resolveSyntheticGroupIfCleared(env, deps, paidFp).catch(() => null);
+    await resolveSyntheticGroupIfCleared(env, deps, paidFp, activeFpMap).catch(() => null);
   }
 
   // 3c. Consultation payment mismatches (last 7d) -> advisor role
@@ -980,7 +987,7 @@ export async function runWatchdogPatrol(env, deps, options = {}) {
       overridePlainReason: 'Tiền khách chuyển khác với giá trị đơn nên hệ thống chưa tự động mở khóa.',
     }).catch(() => null);
   } else if (payMismatchRes?.ok) {
-    await resolveSyntheticGroupIfCleared(env, deps, mismatchFp).catch(() => null);
+    await resolveSyntheticGroupIfCleared(env, deps, mismatchFp, activeFpMap).catch(() => null);
   }
 
   // 3d. Failed consultation outbox messages (last 24h) -> advisor role
@@ -1005,7 +1012,7 @@ export async function runWatchdogPatrol(env, deps, options = {}) {
       rawMessage: `${failedMsgs.length} advisor/manager consultation message(s) failed delivery`,
     }).catch(() => null);
   } else if (msgFailRes?.ok) {
-    await resolveSyntheticGroupIfCleared(env, deps, msgFp).catch(() => null);
+    await resolveSyntheticGroupIfCleared(env, deps, msgFp, activeFpMap).catch(() => null);
   }
 
   // 4. Media storage & AI/Payments infra lights
@@ -1412,7 +1419,8 @@ export async function runWatchdogScheduledJobs(env, ctx, deps, opts = {}) {
   }
 
   // Run active patrol & anti-spam cooldown flush every 15 minutes
-  const shouldPatrol = !cronExpr || cronExpr === '0 3 * * *' || new Date(nowMs).getUTCMinutes() % 15 === 0;
+  const shouldPatrol =
+    opts.forcePatrol === true || !cronExpr || cronExpr === '0 3 * * *' || new Date(nowMs).getUTCMinutes() % 15 === 0;
   if (!shouldPatrol) {
     return { ok: true, skipped: true };
   }

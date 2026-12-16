@@ -537,7 +537,7 @@ export function renderWatchdogDashboardHtml({
         overview: null,
         selectedRole: 'all',
         selectedTab: 'open',
-        settingsOpen: false,
+        settingsOpen: window.location.search.indexOf('setup=telegram') !== -1,
         pairPollTimer: null
       };
 

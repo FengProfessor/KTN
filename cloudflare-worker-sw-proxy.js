@@ -17280,10 +17280,21 @@ const forumCompetitionDependencies = {
   markSupabaseTableUnavailable
 };
 
+let _ktnWatchdogInWorkerFetch = null;
+
 const watchdogDependencies = {
   supabaseRequest,
   jsonResponse,
   extractSessionFromRequest,
+  probeFetch: async (probeUrl, init = {}, probeEnv) => {
+    const headers = new Headers(init?.headers || {});
+    if (!headers.has('X-KTN-Watchdog-Probe')) headers.set('X-KTN-Watchdog-Probe', '1');
+    const req = new Request(probeUrl, { method: init?.method || 'GET', headers });
+    if (typeof _ktnWatchdogInWorkerFetch === 'function' && probeEnv) {
+      return _ktnWatchdogInWorkerFetch(req, probeEnv, null);
+    }
+    return fetch(req, init);
+  },
   verifyOwnerInitialPasscode: async (env, passcode) => {
     const raw = String(passcode || '').trim();
     if (!raw) return false;
@@ -18949,6 +18960,7 @@ export default {
   // 1. HẸN GIỜ TỰ ĐỘNG MỖI 24H CHỐNG NGỦ ĐÔNG SUPABASE & ĐỒNG BỘ HỌC VIÊN
   // ==========================================================================
   async scheduled(event, env, ctx) {
+    _ktnWatchdogInWorkerFetch = (req, pEnv, pCtx) => this._handleFetch(req, pEnv, pCtx);
     if (env.KTN_CONSULTATIONS_ENABLED === 'true') {
       ctx.waitUntil(import('./consultation-worker.mjs').then(({ runConsultationJobs }) =>
         runConsultationJobs(env, consultationDependencies)).catch(() =>
@@ -19033,14 +19045,22 @@ export default {
       globalThis.__ktnLastAdminDigestCronState = adminDigestResult;
 
       // 1f. Watchdog tuần tra ngầm 7 vai trò & trang công khai + xả lỗi lặp Telegram + điểm danh sáng 8h
-      const watchdogCronResult = await import('./watchdog-worker.mjs')
-        .then(({ runWatchdogScheduledJobs }) =>
-          runWatchdogScheduledJobs(env, ctx, watchdogDependencies, { nowMs: scheduledMs, cronExpr })
-        )
-        .catch((err) => ({
-          ok: false,
-          error: err?.message || 'WATCHDOG_CRON_ERROR'
-        }));
+      // Lệch pha sang phút :05, :20, :35, :50 để tránh chạm trần 50 subrequests cùng các cron nặng ở :00/:15/:30/:45
+      const shouldRunWatchdogCron = !cronExpr || cronExpr === '0 3 * * *' || (scheduledMinute % 15 === 5);
+      const watchdogCronResult = shouldRunWatchdogCron
+        ? await import('./watchdog-worker.mjs')
+            .then(({ runWatchdogScheduledJobs }) =>
+              runWatchdogScheduledJobs(env, ctx, watchdogDependencies, {
+                nowMs: scheduledMs,
+                cronExpr,
+                forcePatrol: true
+              })
+            )
+            .catch((err) => ({
+              ok: false,
+              error: err?.message || 'WATCHDOG_CRON_ERROR'
+            }))
+        : { ok: true, skipped: true, staggeredMinute: scheduledMinute };
       globalThis.__ktnLastWatchdogCronState = watchdogCronResult;
 
       // 2. Đồng bộ học viên định kỳ mỗi ngày (0 3 * * *) + dọn dẹp log quá 30/90/180 ngày + tự xóa video chat quá 60 ngày
@@ -19214,10 +19234,11 @@ export default {
   // 2. XỬ LÝ HTTP REQUEST & CỔNG API /api/ktn/*
   // ==========================================================================
   async fetch(request, env, ctx) {
+    _ktnWatchdogInWorkerFetch = (req, pEnv, pCtx) => this._handleFetch(req, pEnv, pCtx);
     const response = await this._handleFetch(request, env, ctx);
     try {
       const status = Number(response?.status || 0);
-      if (status >= 500) {
+      if (status >= 500 && request.headers.get('X-KTN-Watchdog-Probe') !== '1') {
         const reqUrl = new URL(request.url);
         const p = reqUrl.pathname;
         if (

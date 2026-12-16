@@ -211,7 +211,7 @@ export const AdminWorkspace: React.FC = () => {
   const [showMobileStudentFilters, setShowMobileStudentFilters] = useState(false);
   const [showMobileClassFilters, setShowMobileClassFilters] = useState(false);
 
-  const rawTeacherSubTab = searchParams.get('tab');
+  const rawTeacherSubTab = searchParams.get('tab') || searchParams.get('subTab');
   const teacherSubTab: 'roster' | 'attendance' | 'assignments' | 'competition' =
     activeTab === 'teachers' && rawTeacherSubTab === 'attendance'
       ? 'attendance'
@@ -3418,18 +3418,6 @@ export const AdminWorkspace: React.FC = () => {
     [classesList]
   );
 
-  const { baseCounts: classTrackBaseCounts, matchingCounts: classTrackMatchingCounts } =
-    useMemo(
-      () =>
-        countClassesByTrack(classesList, {
-          query: classSearchInput,
-          statusFilter: classStatusFilter,
-          getStudentCount: (cls) => classStudentCountLookup[cls.id] ?? 0,
-          pendingCloseClassCodes,
-        }),
-      [classesList, classSearchInput, classStatusFilter, classStudentCountLookup, pendingCloseClassCodes]
-    );
-
   const tuitionOverviewQuery = useQuery({
     queryKey: ['ktn-tuition-overview', user?.email, isDemoMode],
     queryFn: async () => {
@@ -3451,6 +3439,42 @@ export const AdminWorkspace: React.FC = () => {
     }
     return map;
   }, [tuitionOverviewQuery.data]);
+
+  const tuitionScopedClassesForTracks = useMemo(() => {
+    if (classStatusFilter === 'TUITION_ATTENTION') {
+      return classesList.filter((cls) => {
+        const st = tuitionRollupByClass.get(cls.id.toUpperCase())?.classStatus;
+        return st === 'overdue' || st === 'due_soon';
+      });
+    }
+    if (classStatusFilter === 'TUITION_PAID') {
+      return classesList.filter(
+        (cls) => tuitionRollupByClass.get(cls.id.toUpperCase())?.classStatus === 'paid_full'
+      );
+    }
+    return classesList;
+  }, [classesList, classStatusFilter, tuitionRollupByClass]);
+
+  const { baseCounts: classTrackBaseCounts, matchingCounts: classTrackMatchingCounts } =
+    useMemo(
+      () =>
+        countClassesByTrack(tuitionScopedClassesForTracks, {
+          query: classSearchInput,
+          statusFilter:
+            classStatusFilter === 'TUITION_ATTENTION' || classStatusFilter === 'TUITION_PAID'
+              ? 'ALL'
+              : classStatusFilter,
+          getStudentCount: (cls) => classStudentCountLookup[cls.id] ?? 0,
+          pendingCloseClassCodes,
+        }),
+      [
+        tuitionScopedClassesForTracks,
+        classSearchInput,
+        classStatusFilter,
+        classStudentCountLookup,
+        pendingCloseClassCodes,
+      ]
+    );
 
   const filteredClassesList = useMemo(() => {
     const base = filterAdminClasses(classesList, {

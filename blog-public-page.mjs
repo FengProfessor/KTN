@@ -1070,7 +1070,7 @@ function renderSharedHeader(activePath = '/blog', { consultHref = '/tu-van', lan
   const effectiveConsult = isEn && consultHref === '/tu-van' ? '/en/tu-van' : consultHref;
   const homeHref = isEn ? '/en' : '/';
   const blogHref = isEn ? '/en/blog' : '/blog';
-  const portalHref = isEn ? '/custom-page/so-lien-lac-test?lang=en' : '/custom-page/so-lien-lac-test';
+  const portalHref = isEn ? '/hoc?lang=en' : '/hoc';
   const thirdNav = isEn
     ? `<a href="/en/flashcards/">Flashcards</a>`
     : `<a href="/gia-su">Gia sư lớp 1–12</a>`;

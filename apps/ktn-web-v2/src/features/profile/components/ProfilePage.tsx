@@ -22,7 +22,7 @@ import {
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useUiStore } from '@/stores/useUiStore';
 import { ktnApi } from '@/services/api/ktnApiClient';
-import { getInitials } from '@/lib/utils';
+import { computeCourseExpirationInfo, getInitials } from '@/lib/utils';
 import { useI18n } from '@/i18n';
 import {
   resolveStudentEnrolledClassCodes,
@@ -101,7 +101,7 @@ export const ProfilePage: React.FC = () => {
     user,
     studentMeQuery.data,
     isDemoMode
-  ).length;
+  ).filter((course) => !computeCourseExpirationInfo(course, Date.now(), lang).isExpired).length;
 
   const handleSubmitPasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();

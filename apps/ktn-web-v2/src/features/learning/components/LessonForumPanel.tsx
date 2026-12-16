@@ -1651,7 +1651,7 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
                   </button>
                 )}
 
-              {isTeacherOrAdmin && (
+              {(user?.role === 'teacher' || (user?.role === 'admin' && user?.adminTier !== 'ops')) && (
                 <button
                   type="button"
                   onClick={() =>

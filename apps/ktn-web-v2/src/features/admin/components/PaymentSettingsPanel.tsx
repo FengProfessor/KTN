@@ -533,6 +533,16 @@ export const PaymentSettingsPanel: React.FC<PaymentSettingsPanelProps> = ({ isDe
             </div>
           </div>
 
+          <div className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-[11px] text-stone-700">
+            <span className="font-bold text-stone-900">
+              {tr('Gói Kèm 1:1 Người đi làm (cố định):', 'Adult 1:1 Live Packages (fixed):')}
+            </span>{' '}
+            {tr(
+              'Gói Cơ bản 8 buổi: 963.000đ · Gói Tiêu chuẩn / Nhập hàng & Đàm phán 12 buổi: 1.500.000đ.',
+              'Basic 8 sessions: 963,000đ · Standard / Sourcing & Negotiation 12 sessions: 1,500,000đ.'
+            )}
+          </div>
+
           <div>
             <label className="mb-1 block text-[11px] font-semibold text-stone-700">
               {tr('Khi cấp dưới 1 tháng (theo ngày/tuần), thu tiền:', 'When granting under 1 month (days/weeks), charge:')}

@@ -440,7 +440,7 @@ export const AppRouter: React.FC = () => {
           <Route
             path="profile"
             element={
-              <RequireRole allowed={['student', 'teacher', 'admin']}>
+              <RequireRole allowed={['student', 'teacher', 'admin', 'writer']}>
                 <ProfilePage />
               </RequireRole>
             }

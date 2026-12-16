@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   X,
   CheckCircle2,
@@ -91,14 +91,40 @@ export const TeacherGradingPopup: React.FC<TeacherGradingPopupProps> = ({
     }
   }, [open, homework?.id, unsubmittedContext?.student?.email, unsubmittedContext?.sessionNum]);
 
+  const isDirty = useMemo(() => {
+    if (!open) return false;
+    const origScore =
+      homework?.score !== null && homework?.score !== undefined ? String(homework.score) : '';
+    const origFeedback = homework?.teacher_feedback || '';
+    const origAudio = homework?.teacher_audio_url || '';
+    return (
+      scoreInput !== origScore ||
+      feedbackInput !== origFeedback ||
+      audioUrlInput !== origAudio
+    );
+  }, [open, homework, scoreInput, feedbackInput, audioUrlInput]);
+
+  const requestSafeClose = useCallback(() => {
+    if (isSaving) return;
+    if (isDirty) {
+      if (
+        typeof window !== 'undefined' &&
+        !window.confirm(tr('Bạn có nhận xét/điểm chưa lưu. Đóng cửa sổ chấm bài?', 'You have unsaved grading changes. Close dialog?'))
+      ) {
+        return;
+      }
+    }
+    onClose();
+  }, [isSaving, isDirty, onClose, tr]);
+
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') requestSafeClose();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+  }, [open, requestSafeClose]);
 
   if (!open || (!homework && !unsubmittedContext)) return null;
 
@@ -295,7 +321,7 @@ export const TeacherGradingPopup: React.FC<TeacherGradingPopupProps> = ({
     <div
       data-testid="teacher-grading-popup-backdrop"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) requestSafeClose();
       }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-2 sm:p-4"
     >
@@ -348,7 +374,7 @@ export const TeacherGradingPopup: React.FC<TeacherGradingPopupProps> = ({
           <button
             type="button"
             data-testid="close-grading-popup-btn"
-            onClick={onClose}
+            onClick={requestSafeClose}
             className="rounded-lg p-1 text-stone-500 hover:bg-stone-200 hover:text-stone-900"
             aria-label={tr('Đóng', 'Close')}
           >

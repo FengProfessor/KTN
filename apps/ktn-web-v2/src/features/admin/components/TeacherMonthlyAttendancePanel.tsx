@@ -33,6 +33,7 @@ import {
   makeTeacherRowKey,
 } from '@/features/admin/utils/teacherAttendanceExport';
 import { useUiStore } from '@/stores/useUiStore';
+import { useAuthStore } from '@/stores/useAuthStore';
 import { useI18n } from '@/i18n';
 
 export interface TeacherMonthlyAttendancePanelProps {
@@ -275,6 +276,8 @@ export const TeacherMonthlyAttendancePanel: React.FC<
   TeacherMonthlyAttendancePanelProps
 > = ({ isDemoMode, initialTeacherEmail, onOpenTeacherDrawer }) => {
   const { lang, tr } = useI18n();
+  const user = useAuthStore((s) => s.user);
+  const isOpsManager = user?.role === 'admin' && user?.adminTier === 'ops';
   const addToast = useUiStore((s) => s.addToast);
 
   const defaultMonth = useMemo(
@@ -1346,30 +1349,38 @@ export const TeacherMonthlyAttendancePanel: React.FC<
                             <ExternalLink className="h-3 w-3" />
                           </a>
                         )}
-                        <button
-                          type="button"
-                          data-testid={`approve-co-teach-${aId}`}
-                          disabled={reviewMutation.isPending}
-                          onClick={() =>
-                            reviewMutation.mutate({ assignmentId: aId, decision: 'approve' })
-                          }
-                          className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-emerald-700 px-3 text-[11px] font-bold text-white hover:bg-emerald-800 disabled:opacity-50"
-                        >
-                          <Check className="h-3.5 w-3.5" />
-                          <span>{tr('Duyệt', 'Approve')}</span>
-                        </button>
-                        <button
-                          type="button"
-                          data-testid={`reject-co-teach-${aId}`}
-                          disabled={reviewMutation.isPending}
-                          onClick={() => {
-                            setRejectReasonInput('');
-                            setRejectingId(isRejecting ? null : aId);
-                          }}
-                          className="inline-flex min-h-[34px] items-center rounded-lg border border-rose-200 bg-rose-50 px-2.5 text-[11px] font-bold text-rose-800 hover:bg-rose-100"
-                        >
-                          <span>{tr('Từ chối', 'Reject')}</span>
-                        </button>
+                        {!isOpsManager ? (
+                          <>
+                            <button
+                              type="button"
+                              data-testid={`approve-co-teach-${aId}`}
+                              disabled={reviewMutation.isPending}
+                              onClick={() =>
+                                reviewMutation.mutate({ assignmentId: aId, decision: 'approve' })
+                              }
+                              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-emerald-700 px-3 text-[11px] font-bold text-white hover:bg-emerald-800 disabled:opacity-50"
+                            >
+                              <Check className="h-3.5 w-3.5" />
+                              <span>{tr('Duyệt', 'Approve')}</span>
+                            </button>
+                            <button
+                              type="button"
+                              data-testid={`reject-co-teach-${aId}`}
+                              disabled={reviewMutation.isPending}
+                              onClick={() => {
+                                setRejectReasonInput('');
+                                setRejectingId(isRejecting ? null : aId);
+                              }}
+                              className="inline-flex min-h-[34px] items-center rounded-lg border border-rose-200 bg-rose-50 px-2.5 text-[11px] font-bold text-rose-800 hover:bg-rose-100"
+                            >
+                              <span>{tr('Từ chối', 'Reject')}</span>
+                            </button>
+                          </>
+                        ) : (
+                          <span className="inline-flex min-h-[30px] items-center rounded-lg border border-amber-200 bg-amber-50 px-2.5 text-[11px] font-bold text-amber-900">
+                            {tr('Chờ Quản lý cấp cao duyệt', 'Awaiting Senior Admin')}
+                          </span>
+                        )}
                       </div>
                     </div>
 

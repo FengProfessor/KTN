@@ -705,6 +705,20 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
     }
   }, [classCode, focusSessionNum, sessionKey]);
 
+  // Index attendance note by `${email}|${sNum}`
+  const attendanceNoteMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const r of attendanceList) {
+      const em = String(r.student_email || '').trim().toLowerCase();
+      const sNum = Number(r.session_num || r.lesson_num || 0);
+      const noteText = String(r.note ?? (r as { teacher_note?: string }).teacher_note ?? '').trim();
+      if (em && sNum >= 1 && noteText) {
+        map.set(`${em}|${sNum}`, noteText);
+      }
+    }
+    return map;
+  }, [attendanceList]);
+
   // Index attendance by `${email}|${sNum}`
   const attendanceMap = useMemo(() => {
     const map = new Map<string, AttStatus>();
@@ -849,6 +863,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
           ],
         };
       }
+      const existingNote = attendanceNoteMap.get(`${vars.student.email.trim().toLowerCase()}|${vars.sessionNum}`) || undefined;
       return ktnApi.saveAttendance({
         classCode,
         sessionNum: vars.sessionNum,
@@ -858,6 +873,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
             studentEmail: vars.student.email,
             studentName: vars.student.name,
             status: vars.status,
+            ...(existingNote !== undefined ? { note: existingNote } : {}),
           },
         ],
       });
@@ -968,11 +984,15 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
         classCode,
         sessionNum,
         date: sessionDate,
-        records: students.map((s) => ({
-          studentEmail: s.email,
-          studentName: s.name,
-          status: 'present',
-        })),
+        records: students.map((s) => {
+          const existingNote = attendanceNoteMap.get(`${s.email.trim().toLowerCase()}|${sessionNum}`) || undefined;
+          return {
+            studentEmail: s.email,
+            studentName: s.name,
+            status: 'present',
+            ...(existingNote !== undefined ? { note: existingNote } : {}),
+          };
+        }),
       });
     },
     onMutate: async (sessionNum) => {
@@ -1494,7 +1514,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
   }, [activeSessionNum, attendanceList, homeworksList]);
 
   const isActiveSessionPastMonthLocked = useMemo(() => {
-    if (user?.role === 'admin') return false;
+    if (user?.role === 'admin' && user?.adminTier !== 'ops') return false;
     const targetDate = String(
       activeSessionObj?.session_date || activeSessionObj?.sessionDate || resolvedSessionDate || ''
     )
@@ -2275,6 +2295,11 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                           const attSt = attendanceMap.get(`${stuEmLower}|${sNum}`) || null;
                           const hwList = homeworkListMap.get(`${stuEmLower}|${sNum}`) || [];
                           const hw = homeworkMap.get(`${stuEmLower}|${sNum}`) || null;
+                          const sDateStr = getSessionDateForNum(sNum);
+                          const isAttLockedPastMonth =
+                            user?.role === 'teacher' &&
+                            Boolean(sDateStr) &&
+                            sDateStr.slice(0, 7) < vnTodayStr.slice(0, 7);
 
                           return (
                             <React.Fragment key={`${stuEmLower}-s${sNum}`}>
@@ -2282,8 +2307,15 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                               <td className="border-r border-stone-100 p-1 text-center">
                                 <button
                                   type="button"
+                                  disabled={isAttLockedPastMonth}
                                   data-testid={`sheet-att-cell-${stu.email}-S${sNum}`}
+                                  title={
+                                    isAttLockedPastMonth
+                                      ? tr('Tháng trước đã chốt công — liên hệ Quản lý nếu cần chỉnh điểm danh.', 'Past month locked — contact Admin to adjust.')
+                                      : undefined
+                                  }
                                   onClick={(e) => {
+                                    if (isAttLockedPastMonth) return;
                                     const rect = e.currentTarget.getBoundingClientRect();
                                     clearHoverTimer();
                                     setHoverStudent(null);
@@ -2298,7 +2330,9 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                                       },
                                     });
                                   }}
-                                  className="inline-flex min-h-[28px] w-full items-center justify-center rounded-md hover:bg-stone-100"
+                                  className={`inline-flex min-h-[28px] w-full items-center justify-center rounded-md ${
+                                    isAttLockedPastMonth ? 'cursor-not-allowed opacity-70' : 'hover:bg-stone-100'
+                                  }`}
                                 >
                                   {renderAttBadge(attSt)}
                                 </button>
@@ -2323,12 +2357,32 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                                     data-testid={`sheet-hw-cell-${stu.email}-S${sNum}`}
                                     data-status={hw.status}
                                     onClick={() => {
-                                      const siblings = students.map((st) => ({
-                                        homework: homeworkMap.get(`${String(st.email).toLowerCase()}|${sNum}`) || null,
-                                        student: st,
-                                        sessionNum: sNum,
-                                        homeworkTitle: publishedEx?.title || `BTVN Buổi ${sNum}`,
-                                      }));
+                                      const siblings: Array<{
+                                        homework?: KtnHomework | null;
+                                        student: KtnTeacherSheetStudent;
+                                        sessionNum: number;
+                                        homeworkTitle?: string;
+                                      }> = [];
+                                      for (const st of students) {
+                                        const stList = homeworkListMap.get(`${String(st.email).toLowerCase()}|${sNum}`) || [];
+                                        if (stList.length > 0) {
+                                          for (const item of stList) {
+                                            siblings.push({
+                                              homework: item,
+                                              student: st,
+                                              sessionNum: sNum,
+                                              homeworkTitle: item.lesson_title || publishedEx?.title || `BTVN Buổi ${sNum}`,
+                                            });
+                                          }
+                                        } else {
+                                          siblings.push({
+                                            homework: null,
+                                            student: st,
+                                            sessionNum: sNum,
+                                            homeworkTitle: publishedEx?.title || `BTVN Buổi ${sNum}`,
+                                          });
+                                        }
+                                      }
                                       onOpenGradingPopup({
                                         homework: hw,
                                         orderedSiblings: siblings,
@@ -2892,6 +2946,11 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                           ? tr('Bản ngữ:', 'Native:')
                           : tr('Trợ giảng:', 'TA:')}{' '}
                         {ct.assignedTeacherName || ct.assignedTeacherEmail}
+                        {ct.assignmentType === 'native_teacher' && ct.replacesPrimaryCredit && (
+                          <em className="ml-1 not-italic font-extrabold text-amber-800">
+                            ({tr('Thay công GV chính', 'Replaces primary')})
+                          </em>
+                        )}
                       </span>
                       <span className="opacity-80">
                         ·{' '}
@@ -3283,6 +3342,26 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
               }}
               className="mt-4 space-y-3 text-xs"
             >
+              {classPendingItems.length > 0 && (
+                <div
+                  data-testid="teacher-close-class-pending-warning"
+                  className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950"
+                >
+                  <p className="font-bold text-amber-900">
+                    {tr(
+                      `Lưu ý: Lớp còn ${classPendingItems.length} buổi học chưa bấm "Đã dạy" + ảnh minh chứng.`,
+                      `Warning: ${classPendingItems.length} past session(s) have not been marked Taught with proof photo.`
+                    )}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-amber-800">
+                    {tr(
+                      'Nên xác nhận xong các buổi đã dạy trước khi đóng lớp để bảo đảm đầy đủ công.',
+                      'Confirm taught sessions before closing the class so payroll stays complete.'
+                    )}
+                  </p>
+                </div>
+              )}
+
               <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-emerald-950">
                 <p className="flex items-center gap-1.5 font-bold text-emerald-900">
                   <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-700" />

@@ -1081,7 +1081,7 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                           </span>
                         )}
                       </div>
-                      {!isOpsManager && student.consultation_id && onOpenConsultation && (
+                      {student.consultation_id && onOpenConsultation && (
                         <button
                           type="button"
                           data-testid="drawer-open-consultation-btn"
@@ -1226,22 +1226,20 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                         placeholder={tr('Nhập mã hội thoại...', 'Enter thread ref...')}
                         className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-2 py-1.5 font-mono text-xs font-semibold"
                       />
-                      {!isOpsManager && (
-                        <button
-                          type="button"
-                          data-testid="drawer-link-consultation-btn"
-                          disabled={
-                            !editConsultationId.trim() ||
-                            !String(student.code || '').trim() ||
-                            isLinkingConsultation
-                          }
-                          onClick={() => void handleLinkConsultationClick()}
-                          className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-sky-300 bg-sky-100 px-2 py-1 text-[11px] font-bold text-sky-950 hover:bg-sky-200 disabled:opacity-40"
-                        >
-                          <Link2 className="h-3 w-3" />
-                          <span>{tr('Liên kết hội thoại', 'Link thread')}</span>
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        data-testid="drawer-link-consultation-btn"
+                        disabled={
+                          !editConsultationId.trim() ||
+                          !String(student.code || '').trim() ||
+                          isLinkingConsultation
+                        }
+                        onClick={() => void handleLinkConsultationClick()}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-sky-300 bg-sky-100 px-2 py-1 text-[11px] font-bold text-sky-950 hover:bg-sky-200 disabled:opacity-40"
+                      >
+                        <Link2 className="h-3 w-3" />
+                        <span>{tr('Liên kết hội thoại', 'Link thread')}</span>
+                      </button>
                     </div>
                   </div>
                 </div>

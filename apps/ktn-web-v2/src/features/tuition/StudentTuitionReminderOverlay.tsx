@@ -37,7 +37,9 @@ function readSnoozedFlag(email?: string | null): boolean {
   }
 }
 
-export const StudentTuitionReminderOverlay: React.FC = () => {
+export const StudentTuitionReminderOverlay: React.FC<{ suppressed?: boolean }> = ({
+  suppressed = false,
+}) => {
   const { lang, tr } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
@@ -59,7 +61,8 @@ export const StudentTuitionReminderOverlay: React.FC = () => {
   const [transferNotes, setTransferNotes] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    if (searchParams.get('tuition') === 'open' && isStudent) {
+    const tuitionParam = searchParams.get('tuition');
+    if ((tuitionParam === 'open' || tuitionParam === '1') && isStudent) {
       setManualOpen(true);
     }
   }, [searchParams, isStudent]);
@@ -98,26 +101,57 @@ export const StudentTuitionReminderOverlay: React.FC = () => {
   const overlayItems = data?.overlayItems || [];
   const bannerItems = data?.bannerItems || [];
   const allItems = data?.allItems || [];
-  const strictLock = Boolean(data?.strictLock);
-  const isLearningOrClass =
-    location.pathname.startsWith('/learning') || location.pathname.startsWith('/classrooms');
+  const lockedOverlayItems = useMemo(
+    () => overlayItems.filter((item) => Boolean(item.strictLock)),
+    [overlayItems]
+  );
+  const rawStrictLock = Boolean(data?.strictLock || lockedOverlayItems.length > 0);
+  const isLearningRoute = location.pathname.startsWith('/learning');
+  const isClassroomsRoute = location.pathname.startsWith('/classrooms');
+  const activeRouteClassCode = String(searchParams.get('class') || '').trim().toUpperCase();
+  const hasActiveOnlineCourses = Boolean(
+    user?.hasOnlineCourses &&
+      Array.isArray(user?.onlineCourses) &&
+      user.onlineCourses.some((c) => c && !c.isExpired)
+  );
+  const strictLockForCurrentRoute = useMemo(() => {
+    if (!rawStrictLock) return false;
+    if (isClassroomsRoute) {
+      if (activeRouteClassCode) {
+        return lockedOverlayItems.some(
+          (item) => String(item.classCode || '').trim().toUpperCase() === activeRouteClassCode
+        );
+      }
+      return lockedOverlayItems.length > 0;
+    }
+    if (isLearningRoute) {
+      return !hasActiveOnlineCourses && lockedOverlayItems.length > 0;
+    }
+    return false;
+  }, [rawStrictLock, isClassroomsRoute, isLearningRoute, activeRouteClassCode, lockedOverlayItems, hasActiveOnlineCourses]);
 
   const activeModalItems: KtnStudentSelfTuitionItem[] = useMemo(() => {
-    if (strictLock && isLearningOrClass && overlayItems.length > 0) {
+    if (strictLockForCurrentRoute && overlayItems.length > 0) {
+      if (isClassroomsRoute && activeRouteClassCode) {
+        const matched = lockedOverlayItems.filter(
+          (item) => String(item.classCode || '').trim().toUpperCase() === activeRouteClassCode
+        );
+        return matched.length > 0 ? matched : overlayItems;
+      }
       return overlayItems;
     }
     if (manualOpen) {
       return bannerItems.length > 0 ? bannerItems : allItems;
     }
-    if (overlayItems.length > 0 && (!snoozed || (strictLock && isLearningOrClass))) {
+    if (overlayItems.length > 0 && (!snoozed || strictLockForCurrentRoute)) {
       return overlayItems;
     }
     return [];
-  }, [manualOpen, bannerItems, allItems, overlayItems, snoozed, strictLock, isLearningOrClass]);
+  }, [manualOpen, bannerItems, allItems, overlayItems, lockedOverlayItems, snoozed, strictLockForCurrentRoute, isClassroomsRoute, activeRouteClassCode]);
 
-  if (isDemoMode || !isStudent || !data || !data.ok) return null;
+  if (suppressed || isDemoMode || !isStudent || !data || !data.ok) return null;
 
-  const canDismissModal = !(strictLock && isLearningOrClass);
+  const canDismissModal = !strictLockForCurrentRoute;
   const showBanner = bannerItems.length > 0 && activeModalItems.length === 0;
   const primaryBanner = bannerItems[0];
 

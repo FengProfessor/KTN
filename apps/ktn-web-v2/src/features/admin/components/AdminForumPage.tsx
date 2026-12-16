@@ -18,7 +18,8 @@ import {
   Unlock,
   X,
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { TeacherForumCompetitionPanel } from './TeacherForumCompetitionPanel';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useUiStore } from '@/stores/useUiStore';
 import { useI18n } from '@/i18n';
@@ -246,7 +247,10 @@ export const AdminForumPage: React.FC = () => {
   const { lang, tr } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeForumSection: 'forum' | 'competition' =
+    searchParams.get('tab') === 'competition' ? 'competition' : 'forum';
+  const paramQuestionId = (searchParams.get('questionId') || '').trim();
   const isOpsManager = user?.role === 'admin' && user?.adminTier === 'ops';
   const isSeniorAdmin = user?.role === 'admin' && !isOpsManager;
 
@@ -254,7 +258,7 @@ export const AdminForumPage: React.FC = () => {
   const [selectedCourseId, setSelectedCourseId] = useState<string>('');
   const [searchInput, setSearchInput] = useState<string>('');
   const [debouncedSearch, setDebouncedSearch] = useState<string>('');
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(() => paramQuestionId || null);
   const [replyOpenId, setReplyOpenId] = useState<string | null>(null);
 
   const [extraPages, setExtraPages] = useState<KtnForumQuestion[]>([]);
@@ -286,6 +290,12 @@ export const AdminForumPage: React.FC = () => {
     }, 250);
     return () => window.clearTimeout(t);
   }, [searchInput]);
+
+  useEffect(() => {
+    if (paramQuestionId) {
+      setExpandedId(paramQuestionId);
+    }
+  }, [paramQuestionId]);
 
   useEffect(() => {
     if (!isSeniorAdmin && activeFilter === 'hidden') {
@@ -885,6 +895,52 @@ export const AdminForumPage: React.FC = () => {
 
   return (
     <div data-testid="admin-forum-page" className="mx-auto max-w-5xl space-y-3">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          data-testid="admin-forum-section-qa"
+          onClick={() => {
+            const next = new URLSearchParams(searchParams);
+            next.delete('tab');
+            setSearchParams(next, { replace: true });
+          }}
+          className={`min-h-[36px] rounded-xl px-3.5 py-1.5 text-xs font-bold transition-colors ${
+            activeForumSection === 'forum'
+              ? 'bg-red-800 text-white shadow-2xs'
+              : 'border border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
+          }`}
+        >
+          {tr('Hỏi đáp bài học', 'Lesson Q&A')}
+        </button>
+        <button
+          type="button"
+          data-testid="admin-forum-section-competition"
+          onClick={() => {
+            const next = new URLSearchParams(searchParams);
+            next.set('tab', 'competition');
+            setSearchParams(next, { replace: true });
+          }}
+          className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-colors ${
+            activeForumSection === 'competition'
+              ? 'bg-red-800 text-white shadow-2xs'
+              : 'border border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
+          }`}
+        >
+          <Trophy className="h-3.5 w-3.5" />
+          <span>{tr('Thi đua giáo viên', 'Teacher Leaderboard')}</span>
+        </button>
+      </div>
+
+      {activeForumSection === 'competition' ? (
+        <TeacherForumCompetitionPanel
+          isDemoMode={isDemoMode}
+          isOpsManager={isOpsManager}
+          onOpenTeacherDrawer={(email) =>
+            navigate(`/admin/teachers?teacherEmail=${encodeURIComponent(email)}`)
+          }
+        />
+      ) : (
+        <>
       <input
         ref={fileInputRef}
         type="file"
@@ -1534,6 +1590,8 @@ export const AdminForumPage: React.FC = () => {
             <span>{tr('Xem thêm', 'Load more')}</span>
           </button>
         </div>
+      )}
+        </>
       )}
     </div>
   );

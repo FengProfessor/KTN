@@ -119,6 +119,9 @@ export function sanitizeTuitionPlan(raw = {}, fallbackClassCode = '') {
     overlayMode: normalizeOverlayMode(raw?.overlayMode),
     strictLock: Boolean(raw?.strictLock),
     markedFullyPaid: Boolean(raw?.markedFullyPaid),
+    ...(raw?.preMarkFullSnapshot && typeof raw.preMarkFullSnapshot === 'object' && !Array.isArray(raw.preMarkFullSnapshot)
+      ? { preMarkFullSnapshot: raw.preMarkFullSnapshot }
+      : {}),
     bankNote: String(raw?.bankNote || '').trim().slice(0, 500),
     students: studentsObj,
     updatedBy: String(raw?.updatedBy || '').trim().slice(0, 200),
@@ -1410,7 +1413,7 @@ export async function handleTuitionRequest(request, env, ctx, deps) {
         cycleLabel: plan.cycleLabel,
         markedFullyPaid: plan.markedFullyPaid,
         overlayMode: plan.overlayMode,
-        strictLock: Boolean(plan.strictLock && computed.showOverlay),
+        strictLock: Boolean(plan.strictLock && computed.showOverlay && !stored.transferClaimedAt),
         bankNote: plan.bankNote || '',
         ...computed,
         transferClaimedAt: stored.transferClaimedAt || null,
@@ -1421,14 +1424,24 @@ export async function handleTuitionRequest(request, env, ctx, deps) {
     }
 
     const overlayItems = allItems.filter((item) => item.showOverlay);
-    const bannerItems = allItems.filter((item) => item.needsReminder);
-    const strictLock = overlayItems.some((item) => item.strictLock);
+    const statusPriority = { overdue: 0, due_today: 1, due_soon: 2, upcoming: 3 };
+    const bannerItems = allItems
+      .filter((item) => item.needsReminder)
+      .sort((a, b) => {
+        const pa = statusPriority[a.effectiveStatus] ?? 9;
+        const pb = statusPriority[b.effectiveStatus] ?? 9;
+        if (pa !== pb) return pa - pb;
+        return Number(a.daysUntilDue ?? 999) - Number(b.daysUntilDue ?? 999);
+      });
+    const lockedClassCodes = overlayItems.filter((item) => item.strictLock).map((item) => item.classCode);
+    const strictLock = lockedClassCodes.length > 0;
 
     return deps.jsonResponse({
       ok: true,
       todayYmd,
       shouldShowOverlay: overlayItems.length > 0,
       strictLock,
+      lockedClassCodes,
       overlayItems,
       bannerItems,
       allItems,
@@ -1841,9 +1854,38 @@ export async function handleTuitionRequest(request, env, ctx, deps) {
       const markedFullyPaid = body?.markedFullyPaid !== false;
       const markAllStudentsPaid = body?.markAllStudentsPaid === true;
       const nowIso = new Date().toISOString();
-      const nextStudents = { ...existingPlan.students };
+      let nextStudents = { ...existingPlan.students };
+      let nextPreSnapshot = existingPlan.preMarkFullSnapshot;
 
       if (markedFullyPaid && markAllStudentsPaid) {
+        if (!nextPreSnapshot) {
+          const snapRes = await deps.supabaseRequest(
+            env,
+            `ktn_dlp_alerts?id=eq.${encodeURIComponent(`TUITION_MARK_FULL_SNAP_${classCode}`)}&limit=1`
+          ).catch(() => null);
+          if (snapRes?.ok && Array.isArray(snapRes.data) && snapRes.data[0]?.blocked_content) {
+            try {
+              nextPreSnapshot = JSON.parse(snapRes.data[0].blocked_content);
+            } catch {}
+          }
+        }
+        if (!nextPreSnapshot) {
+          nextPreSnapshot = JSON.parse(JSON.stringify(existingPlan.students || {}));
+          await deps.supabaseRequest(env, 'ktn_dlp_alerts?on_conflict=id', {
+            method: 'POST',
+            prefer: 'resolution=merge-duplicates,return=minimal',
+            body: {
+              id: `TUITION_MARK_FULL_SNAP_${classCode}`,
+              room_id: 'TUITION_CLASS_PLAN_SNAPSHOT',
+              sender_email: session.email,
+              sender_name: classCode,
+              sender_role: session.role || 'admin',
+              reason: 'TUITION_MARK_FULL_SNAPSHOT',
+              blocked_content: JSON.stringify(nextPreSnapshot),
+              created_at: nowIso
+            }
+          }).catch(() => null);
+        }
         for (const stu of classStudents) {
           const prev = nextStudents[stu.email] || { email: stu.email, status: 'unpaid' };
           if (prev.status === 'exempt') continue;
@@ -1860,11 +1902,54 @@ export async function handleTuitionRequest(request, env, ctx, deps) {
             updatedAt: nowIso
           }, stu.email);
         }
+      } else if (!markedFullyPaid) {
+        let restoredFromSnap = nextPreSnapshot;
+        if (!restoredFromSnap) {
+          const snapRes = await deps.supabaseRequest(
+            env,
+            `ktn_dlp_alerts?id=eq.${encodeURIComponent(`TUITION_MARK_FULL_SNAP_${classCode}`)}&limit=1`
+          ).catch(() => null);
+          if (snapRes?.ok && Array.isArray(snapRes.data) && snapRes.data[0]?.blocked_content) {
+            try {
+              restoredFromSnap = JSON.parse(snapRes.data[0].blocked_content);
+            } catch {}
+          }
+        }
+        if (
+          body?.keepStudentStatuses !== true &&
+          restoredFromSnap &&
+          typeof restoredFromSnap === 'object'
+        ) {
+          const snapCopy = JSON.parse(JSON.stringify(restoredFromSnap));
+          for (const stu of classStudents) {
+            if (snapCopy[stu.email]) {
+              nextStudents[stu.email] = snapCopy[stu.email];
+            } else if (nextStudents[stu.email]) {
+              nextStudents[stu.email] = sanitizeStudentRecordInput({
+                ...nextStudents[stu.email],
+                email: stu.email,
+                status: 'unpaid',
+                amountPaid: 0,
+                paidAt: undefined,
+                paidMethod: undefined,
+                updatedBy: session.email,
+                updatedAt: nowIso
+              }, stu.email);
+            }
+          }
+        }
+        nextPreSnapshot = undefined;
+        await deps.supabaseRequest(
+          env,
+          `ktn_dlp_alerts?id=eq.${encodeURIComponent(`TUITION_MARK_FULL_SNAP_${classCode}`)}`,
+          { method: 'DELETE', prefer: 'return=minimal' }
+        ).catch(() => null);
       }
 
       const saved = await saveClassTuitionPlan(env, deps, classCode, {
         ...existingPlan,
         markedFullyPaid,
+        preMarkFullSnapshot: nextPreSnapshot,
         students: nextStudents
       }, session);
       if (!saved.ok) {

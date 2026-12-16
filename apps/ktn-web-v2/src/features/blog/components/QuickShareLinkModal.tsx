@@ -55,7 +55,7 @@ export const QuickShareLinkModal: React.FC<QuickShareLinkModalProps> = ({
       });
       if (res?.ok && Array.isArray(res.links)) {
         setLinks(res.links);
-        if (!qrTargetUrl && res.links[0]?.shortUrl) {
+        if (res.links[0]?.shortUrl && (Boolean(campaignVal) || !qrTargetUrl)) {
           setQrTargetUrl(res.links[0].shortUrl);
         }
       }
@@ -136,7 +136,7 @@ export const QuickShareLinkModal: React.FC<QuickShareLinkModalProps> = ({
       aria-modal="true"
       aria-label="Lấy link chia sẻ và dò nguồn khách 1 chạm"
     >
-      <div className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-2xl border border-stone-200 bg-white shadow-xl overflow-hidden">
+      <div className="w-full max-w-2xl max-h-[90dvh] flex flex-col rounded-2xl border border-stone-200 bg-white shadow-xl overflow-hidden">
         <div className="flex items-center justify-between px-4 py-3 border-b border-stone-200">
           <div>
             <h2 className="text-base font-bold text-stone-900">Link chia sẻ & dò nguồn khách</h2>

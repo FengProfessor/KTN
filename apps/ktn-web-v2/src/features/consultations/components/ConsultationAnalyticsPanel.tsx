@@ -97,7 +97,18 @@ export const ConsultationAnalyticsPanel: React.FC<ConsultationAnalyticsPanelProp
     },
   });
 
-  const report = reportQuery.data || DEMO_REPORT;
+  const EMPTY_LIVE_REPORT: ConsultationReportResponse = {
+    start: fromDate,
+    end: toDate,
+    responseMinutes: null,
+    conversations: [],
+    assigned: [],
+    overdue: [],
+    flags: [],
+    paid: [],
+    revenue: 0,
+  };
+  const report = reportQuery.data || (isDemoMode ? DEMO_REPORT : EMPTY_LIVE_REPORT);
 
   const handleExportCsv = async () => {
     try {
@@ -288,12 +299,16 @@ export const ConsultationAnalyticsPanel: React.FC<ConsultationAnalyticsPanelProp
               <p className="text-[11px] font-bold text-stone-500">
                 {tr('Đơn đã chốt', 'Paid Orders')}
               </p>
-              <p
-                data-testid="crm-analytics-paid-count"
-                className="mt-1 font-display text-base font-extrabold text-emerald-800"
-              >
-                {report.paid.length} {tr('đơn', 'orders')}
-              </p>
+              {reportQuery.isLoading && !isDemoMode ? (
+                <p className="mt-1 font-display text-base font-extrabold text-stone-400">…</p>
+              ) : (
+                <p
+                  data-testid="crm-analytics-paid-count"
+                  className="mt-1 font-display text-base font-extrabold text-emerald-800"
+                >
+                  {report.paid.length} {tr('đơn', 'orders')}
+                </p>
+              )}
             </>
           ) : (
             <>

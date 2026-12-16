@@ -116,7 +116,9 @@ export function buildClassSessionParentReport({
   }
 
   const absentTotal = excusedNames.length + unexcusedNames.length;
-  if (students.length > 0 && markedCount === 0) {
+  if (students.length === 0) {
+    lines.push('👥 Sĩ số: 0 HS (Lớp chưa có học viên)');
+  } else if (markedCount === 0) {
     lines.push(`👥 Sĩ số: ${students.length} HS (Chưa điểm danh)`);
   } else {
     lines.push(

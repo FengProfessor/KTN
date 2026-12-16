@@ -165,7 +165,9 @@ export const ConsultationCrmWorkspace: React.FC = () => {
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [offset, setOffset] = useState(0);
-  const [threadOffset, setThreadOffset] = useState(0);
+  const [earlierMessages, setEarlierMessages] = useState<ConsultationMessage[]>([]);
+  const [earlierOffset, setEarlierOffset] = useState(0);
+  const [hasMoreEarlier, setHasMoreEarlier] = useState<boolean | null>(null);
 
   const [draftText, setDraftText] = useState('');
   const [composerMode, setComposerMode] = useState<'reply' | 'note'>('reply');
@@ -203,7 +205,9 @@ export const ConsultationCrmWorkspace: React.FC = () => {
   useEffect(() => {
     setDraftText('');
     setComposerMode('reply');
-    setThreadOffset(0);
+    setEarlierMessages([]);
+    setEarlierOffset(0);
+    setHasMoreEarlier(null);
   }, [selectedId]);
 
   const profileQuery = useQuery({
@@ -324,9 +328,7 @@ export const ConsultationCrmWorkspace: React.FC = () => {
   });
 
   const shouldPausePolling =
-    composerFocused ||
-    Boolean(draftText.trim()) ||
-    (typeof document !== 'undefined' && document.hidden);
+    typeof document !== 'undefined' && document.hidden;
 
   const inboxQuery = useQuery({
     queryKey: [
@@ -420,7 +422,7 @@ export const ConsultationCrmWorkspace: React.FC = () => {
     flags: ConsultationFlag[];
     orders: ConsultationThreadOrderLink[];
   } | null>({
-    queryKey: ['ktn-consultation-thread', selectedId, threadOffset, isDemoMode],
+    queryKey: ['ktn-consultation-thread', selectedId, isDemoMode],
     queryFn: async () => {
       if (!selectedId) return null;
       if (isDemoMode) {
@@ -435,7 +437,7 @@ export const ConsultationCrmWorkspace: React.FC = () => {
           orders: [],
         };
       }
-      return ktnApi.getConsultationThread(selectedId, threadOffset || undefined);
+      return ktnApi.getConsultationThread(selectedId);
     },
     enabled: Boolean(selectedId),
     refetchInterval: subTab === 'inbox' && selectedId && !shouldPausePolling ? 7000 : false,
@@ -705,7 +707,9 @@ export const ConsultationCrmWorkspace: React.FC = () => {
         setComposerMode('reply');
       }
       setSelectedId(id);
-      setThreadOffset(0);
+      setEarlierMessages([]);
+      setEarlierOffset(0);
+      setHasMoreEarlier(null);
       addToast({ title: tr('Đã nhận ca tư vấn', 'Claimed consultation'), variant: 'success' });
       invalidateInboxAndThread();
     },
@@ -811,10 +815,25 @@ export const ConsultationCrmWorkspace: React.FC = () => {
     id: c.id,
     title: c.title,
     price: c.price,
+    monthlyPrice: c.monthlyPrice ?? null,
+    combo3MonthsPrice: c.combo3MonthsPrice ?? null,
     isBundle: c.isBundle,
   }));
 
   const currentThread = threadQuery.data?.conversation || null;
+  const mergedThreadMessages = React.useMemo(() => {
+    const latest = threadQuery.data?.messages || [];
+    if (earlierMessages.length === 0) return latest;
+    const seen = new Set<string>();
+    const combined: ConsultationMessage[] = [];
+    for (const m of [...earlierMessages, ...latest]) {
+      if (!m?.id || seen.has(m.id)) continue;
+      seen.add(m.id);
+      combined.push(m);
+    }
+    combined.sort((a, b) => (Date.parse(a.created_at || '') || 0) - (Date.parse(b.created_at || '') || 0));
+    return combined;
+  }, [earlierMessages, threadQuery.data?.messages]);
   const inboxItems = inboxQuery.data?.conversations || [];
   const allFlags = threadQuery.data?.flags || [];
   const threadErrorMessage = threadQuery.isError
@@ -1195,7 +1214,9 @@ export const ConsultationCrmWorkspace: React.FC = () => {
                   setComposerMode('reply');
                 }
                 setSelectedId(item.id);
-                setThreadOffset(0);
+                setEarlierMessages([]);
+                setEarlierOffset(0);
+                setHasMoreEarlier(null);
                 setMobileShowThread(true);
               }}
               onClaim={async (id) => {
@@ -1230,11 +1251,11 @@ export const ConsultationCrmWorkspace: React.FC = () => {
               key={currentThread?.id || selectedId || 'empty'}
               thread={currentThread}
               verifiedCustomer={threadQuery.data?.verifiedCustomer ?? null}
-              messages={threadQuery.data?.messages || []}
+              messages={mergedThreadMessages}
               events={threadQuery.data?.events || []}
               flags={allFlags}
               orders={threadQuery.data?.orders || []}
-              hasEarlier={Boolean(threadQuery.data?.hasEarlier)}
+              hasEarlier={hasMoreEarlier !== null ? hasMoreEarlier : Boolean(threadQuery.data?.hasEarlier)}
               isLoading={threadQuery.isLoading}
               threadError={threadErrorMessage}
               onRetryThread={() => void threadQuery.refetch()}
@@ -1246,7 +1267,20 @@ export const ConsultationCrmWorkspace: React.FC = () => {
               onDraftChange={setDraftText}
               onComposerModeChange={setComposerMode}
               onComposerFocusChange={setComposerFocused}
-              onLoadEarlier={() => setThreadOffset((p) => p + 40)}
+              onLoadEarlier={async () => {
+                if (!selectedId || isDemoMode) return;
+                const nextOffset = earlierOffset + 50;
+                try {
+                  const res = await ktnApi.getConsultationThread(selectedId, nextOffset);
+                  if (res?.messages?.length) {
+                    setEarlierMessages((prev) => [...res.messages, ...prev]);
+                  }
+                  setEarlierOffset(nextOffset);
+                  setHasMoreEarlier(Boolean(res?.hasEarlier));
+                } catch {
+                  // ignore load-earlier failure
+                }
+              }}
               onSendMessage={handleSendMessage}
               onClaimCurrent={
                 currentThread && !currentThread.owner_email && currentThread.status !== 'closed'
@@ -1336,6 +1370,23 @@ export const ConsultationCrmWorkspace: React.FC = () => {
                   });
                 }
               }}
+              onReportTransfer={async (orderId, note) => {
+                if (!selectedId || isDemoMode) return;
+                try {
+                  await ktnApi.reportConsultationOrderTransfer(selectedId, { orderId, note });
+                  invalidateInboxAndThread();
+                  addToast({
+                    title: tr('Đã báo khách chuyển khoản tới Quản lý', 'Transfer reported to Senior Admin'),
+                    variant: 'success',
+                  });
+                } catch (err) {
+                  addToast({
+                    title: tr('Chưa báo được chuyển khoản', 'Failed to report transfer'),
+                    description: err instanceof Error ? err.message : undefined,
+                    variant: 'error',
+                  });
+                }
+              }}
               onSaveTimeslotNote={async (timeslot) => {
                 try {
                   await opMutation.mutateAsync({
@@ -1395,7 +1446,9 @@ export const ConsultationCrmWorkspace: React.FC = () => {
               setComposerMode('reply');
             }
             setSelectedId(id);
-            setThreadOffset(0);
+            setEarlierMessages([]);
+            setEarlierOffset(0);
+            setHasMoreEarlier(null);
             setMobileShowThread(true);
             setSubTab('inbox');
           }}
@@ -1413,7 +1466,9 @@ export const ConsultationCrmWorkspace: React.FC = () => {
               setComposerMode('reply');
             }
             setSelectedId(id);
-            setThreadOffset(0);
+            setEarlierMessages([]);
+            setEarlierOffset(0);
+            setHasMoreEarlier(null);
             setMobileShowThread(true);
             setSubTab('inbox');
           }}

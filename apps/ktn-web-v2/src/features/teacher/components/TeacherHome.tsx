@@ -319,6 +319,7 @@ export const TeacherHome: React.FC = () => {
 
   // Grading modal triggered from GlobalPendingGradingDrawer
   const [gradingTargetHw, setGradingTargetHw] = useState<KtnHomework | null>(null);
+  const [gradingQueue, setGradingQueue] = useState<KtnHomework[]>([]);
 
   // Popover state on block click/hover
   const [activePopover, setActivePopover] = useState<{
@@ -693,9 +694,16 @@ export const TeacherHome: React.FC = () => {
       const cfg = vars.block.classItem.scheduleConfig;
       const prevExceptions = Array.isArray(cfg?.exceptions) ? cfg.exceptions : [];
       const nextExceptions = [
-        ...prevExceptions.filter((ex) => ex.date !== vars.block.dateStr),
+        ...prevExceptions.filter((ex) =>
+          vars.block.isMakeup
+            ? !(
+                ex.newDate === vars.block.dateStr ||
+                (vars.block.originalDate && ex.date === vars.block.originalDate)
+              )
+            : ex.date !== vars.block.dateStr
+        ),
         {
-          date: vars.block.dateStr,
+          date: vars.block.isMakeup && vars.block.originalDate ? vars.block.originalDate : vars.block.dateStr,
           type: 'rescheduled' as const,
           newDate: vars.newDate,
           startTime: vars.startTime,
@@ -718,6 +726,7 @@ export const TeacherHome: React.FC = () => {
         meetingUrl: cfg?.meetingUrl || '',
         status: cfg?.status || 'confirmed',
         notifyMembers: vars.notifyMembers,
+        teacherWeeklyUpdate: false,
       });
     },
     onSuccess: (_res, vars) => {
@@ -1091,7 +1100,10 @@ export const TeacherHome: React.FC = () => {
           )}
           <GlobalPendingGradingPillAndDrawer
             pendingHomeworks={pendingHomeworks}
-            onSelectHomework={(hw) => setGradingTargetHw(hw)}
+            onSelectHomework={(hw, orderedList) => {
+              setGradingTargetHw(hw);
+              setGradingQueue(Array.isArray(orderedList) && orderedList.length > 0 ? orderedList : pendingHomeworks);
+            }}
           />
         </div>
 
@@ -1805,6 +1817,24 @@ export const TeacherHome: React.FC = () => {
                               {tr('Mặc định cả lớp', 'Class default')}
                             </button>
                           </div>
+                          {(() => {
+                            const vnToday = getVnNowParts(serverNowMs);
+                            const [hh, mm] = String(vnToday.timeStr || '00:00').split(':').map(Number);
+                            const nowMins = (Number.isFinite(hh) ? hh : 0) * 60 + (Number.isFinite(mm) ? mm : 0);
+                            const isTodayNearStart =
+                              livePopoverBlock.dateStr === vnToday.dateStr &&
+                              livePopoverBlock.startMinutes - nowMins <= 35 &&
+                              livePopoverBlock.startMinutes - nowMins >= -15;
+                            if (!isTodayNearStart) return null;
+                            return (
+                              <p className="rounded border border-amber-200 bg-amber-50 px-2 py-1 text-[10px] font-medium text-amber-900">
+                                {tr(
+                                  'Sắp đến giờ học: hãy bật gửi Chat lớp nếu vừa đổi link mới.',
+                                  'Class starting soon: tick Post to Class Chat if changing link.'
+                                )}
+                              </p>
+                            );
+                          })()}
                           <label className="flex cursor-pointer items-start gap-1.5 text-[10px] text-stone-600">
                             <input
                               type="checkbox"
@@ -1955,7 +1985,7 @@ export const TeacherHome: React.FC = () => {
                               classCode: livePopoverBlock.classCode,
                               dateStr: livePopoverBlock.dateStr,
                               startTime: livePopoverBlock.startTime,
-                              scope: 'session',
+                              scope: linkSource === 'class_default' ? 'class_default' : 'session',
                               mode: 'clear',
                               assignmentId: livePopoverBlock.assignmentId,
                             });
@@ -2436,7 +2466,7 @@ export const TeacherHome: React.FC = () => {
                   </button>
 
                   {!livePopoverBlock.assignmentId &&
-                    (user?.role === 'admin' ||
+                    ((user?.role === 'admin' && user?.adminTier !== 'ops') ||
                       livePopoverBlock.dateStr.slice(0, 7) >=
                         getVnNowParts(serverNowMs).dateStr.slice(0, 7)) && (
                       <div className="grid grid-cols-2 gap-1.5">
@@ -2743,8 +2773,26 @@ export const TeacherHome: React.FC = () => {
       {/* Direct Grading Popup from Pending Drawer */}
       <TeacherGradingPopup
         open={Boolean(gradingTargetHw)}
-        onClose={() => setGradingTargetHw(null)}
+        onClose={() => {
+          setGradingTargetHw(null);
+          setGradingQueue([]);
+        }}
         homework={gradingTargetHw}
+        hasNextStudent={(() => {
+          if (!gradingTargetHw) return false;
+          const idx = gradingQueue.findIndex((h) => h.id === gradingTargetHw.id);
+          return idx >= 0 && idx + 1 < gradingQueue.length;
+        })()}
+        onNextStudent={() => {
+          if (!gradingTargetHw) return;
+          const idx = gradingQueue.findIndex((h) => h.id === gradingTargetHw.id);
+          const nextHw = idx >= 0 ? gradingQueue[idx + 1] : null;
+          if (nextHw) setGradingTargetHw(nextHw);
+          else {
+            setGradingTargetHw(null);
+            setGradingQueue([]);
+          }
+        }}
         onGradedSuccess={() => {
           void queryClient.invalidateQueries({ queryKey: ['ktn-homeworks'] });
           void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-class-sheet'] });

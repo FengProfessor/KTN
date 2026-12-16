@@ -3,6 +3,23 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.13.0] - 2026-12-16
+
+### Added & Fixed (6-Role QA Remediation Waves 1–4)
+- **Wave 1 — Revenue, VietQR, Consultations, Leads & Shortlinks**:
+  - Supported 1:1 Adult live packages (`ADULT_1V1_BASIC` = 963,000 VND, `ADULT_1V1_STANDARD` = 1,500,000 VND) and fixed 360k single-course duration calculation across public/staff orders and SePay auto-provisioning.
+  - Accepted Vietnamese `02...` landline numbers in `/api/ktn/leads` (+ `giasu.html`), deduplicated rapid submissions safely, reopened `closed` threads on fresh customer messages, guarded `auto_assign` RPC to advisors, preserved manager claim metadata, added `report_transfer` on staff consultation threads, and resolved `/go/` 26-char prefix collisions deterministically with FNV-1a suffixes.
+  - Restricted `rel="manifest"` injection to V2 portal paths (`/custom-page/so-lien-lac-test`) while excluding V1 `/custom-page/so-lien-lac`.
+- **Wave 2 — Student & Teacher Learning / Attendance / Payroll Integrity**:
+  - Synchronized `HSK_MINI` <-> `6adadba969897b0002482ca5` forum entitlement & multi-class Arena leaderboard filtering, persisted emoji reactions (`POST /api/ktn/messages/react`) and unmark progress (`completed: false`), exempted Meeting ID/Passcode from false-positive DLP alerts, cleared `strictLock` immediately when `transferClaimedAt` is set, and excluded `/learning` lockouts for active online course learners.
+  - Enforced `PAST_MONTH_ATTENDANCE_LOCKED` for teacher edits while preserving existing attendance notes on status toggles, fixed co-teach/substitute payroll replacement matching when approved DB sessions omit `startTime`, scoped `teacher/class-sheet` strictly by `CLASS_<code>`, awarded forum grading contribution points, and deduplicated instant Zoom link announcements.
+- **Wave 3 — Admin Operations, Scale Pagination, Tuition & Exports**:
+  - Preserved `closedStudentEmails` across close/reopen, reset `current_lesson` when recreating previously closed classes, preserved `__prev_class:` across teacher deactivation/reactivation, merged `enrolled_classes` + cleared stale `STU_LIFE_` flags during `bulk-import`, added explicit `allowClearPhone` handling, and paginated `sync-check`, `CLASS_SESSION_AUDIT`, `executive-overview`, and `admin/forum/questions` past 1,000 rows using stable `,email.asc` ordering.
+  - Restored `preMarkFullSnapshot` on `mark-full` undo, counted paid-only revenue in `executive-overview`, added Ops installment proposal inputs and `"QL báo đã CK"` status in `ClassTuitionDrawer`, re-enabled consultation drawer actions for `ops`, hid only the 4 already-backend-blocked `403 SENIOR_ADMIN_ONLY` UI buttons for `ops`, added `?tab=competition` & `?questionId=` support to `AdminForumPage`, and upgraded Forum Competition exports to real OOXML `.xlsx` workbooks (`buildForumCompetitionExportXlsx`).
+- **Wave 4 — Mobile `390x844`, Writer Desk, SEO & Public Routing**:
+  - Added `/profile` access + `"Đổi mật khẩu"` shortcut for `writer` while keeping all `writer` editorial permissions open, redirected `/dang-bai/*` & `/viet-bai/*` preserving subpaths, separated `/giao-vien/recruitment` SEO canonical/metadata, added `/giao-vien/recruitment` and verified `/ebook-detail/*` routes to `/sitemap.xml`, preserved `/en/blog/` and query parameters across 301 slug redirects, allowed `blog/` uploads in `r2-media-worker.mjs`, routed public blog/consultation portal links through `/hoc`, updated editorial tuition pricing, and tuned `100dvh`/`overflow-x-clip` across mobile views.
+- **CI Regression Coverage**: Added `qa-6-roles-wave1-4-worker.test.ts` and `qa-6-roles-wave1-4-ui.test.tsx` to `test:unit:ci` (26 suites).
+
 ## [3.12.2] - 2026-12-16
 
 ### Fixed

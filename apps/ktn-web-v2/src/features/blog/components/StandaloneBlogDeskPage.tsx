@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   ExternalLink,
+  KeyRound,
   Loader2,
   LogIn,
   LogOut,
@@ -125,20 +126,31 @@ export const StandaloneBlogDeskPage: React.FC<StandaloneBlogDeskPageProps> = ({ 
             </a>
 
             {user && (
-              <button
-                type="button"
-                data-testid="desk-logout-btn"
-                onClick={async () => {
-                  queryClient.clear();
-                  await logout();
-                  navigate('/dang-bai', { replace: true });
-                }}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-gray-600 hover:bg-gray-100"
-                title="Đăng xuất"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Đăng xuất</span>
-              </button>
+              <>
+                <Link
+                  to="/profile"
+                  data-testid="desk-profile-password-link"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                  title="Đổi mật khẩu tài khoản"
+                >
+                  <KeyRound className="h-3.5 w-3.5 text-gray-500" />
+                  <span className="hidden sm:inline">Đổi mật khẩu</span>
+                </Link>
+                <button
+                  type="button"
+                  data-testid="desk-logout-btn"
+                  onClick={async () => {
+                    queryClient.clear();
+                    await logout();
+                    navigate('/dang-bai', { replace: true });
+                  }}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-gray-600 hover:bg-gray-100"
+                  title="Đăng xuất"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Đăng xuất</span>
+                </button>
+              </>
             )}
           </div>
         </div>

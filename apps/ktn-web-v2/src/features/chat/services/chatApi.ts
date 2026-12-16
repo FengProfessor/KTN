@@ -763,6 +763,17 @@ export function normalizeServerMessage(raw: Record<string, unknown>): ChatMessag
       ? raw.client_message_id.trim()
       : extractClientMessageIdFromServerId(serverId);
 
+  const rawMeta = (raw.metadata && typeof raw.metadata === 'object' ? raw.metadata : null) as Record<string, unknown> | null;
+  const parsedReactions = Array.isArray(rawMeta?.reactions)
+    ? (rawMeta.reactions as Array<Record<string, unknown>>)
+        .filter((r) => r && typeof r.emoji === 'string' && Array.isArray(r.users) && r.users.length > 0)
+        .map((r) => ({
+          emoji: String(r.emoji),
+          count: Number(r.count || (r.users as unknown[]).length || 0),
+          users: (r.users as unknown[]).map((u) => String(u || '')).filter(Boolean),
+        }))
+    : [];
+
   return {
     id: serverId,
     clientMessageId: resolvedClientMsgId,
@@ -775,7 +786,7 @@ export function normalizeServerMessage(raw: Record<string, unknown>): ChatMessag
     attachment_url: isRecalled ? '' : attUrl,
     attachment: isRecalled ? null : parseAttachmentFromUrl(attUrl),
     replyTo,
-    reactions: [],
+    reactions: parsedReactions,
     created_at: String(raw.created_at || new Date().toISOString()),
     status: 'sent',
     ...(isRecalled ? { recalled: true } : {}),
@@ -1073,6 +1084,24 @@ export const chatApi = {
           ? res.memberCount
           : (res.teachers?.length || 0) + (res.students?.length || 0),
       viewerRole: res.viewerRole,
+    };
+  },
+
+  async reactToMessage(
+    roomId: string,
+    messageId: string,
+    emoji: string
+  ): Promise<{ ok: boolean; reactions: ChatMessage['reactions'] }> {
+    const res = await ktnRequest<{
+      ok: boolean;
+      reactions?: ChatMessage['reactions'];
+    }>('/api/ktn/messages/react', {
+      method: 'POST',
+      body: JSON.stringify({ roomId, messageId, emoji }),
+    });
+    return {
+      ok: Boolean(res?.ok),
+      reactions: Array.isArray(res?.reactions) ? res.reactions : [],
     };
   },
 

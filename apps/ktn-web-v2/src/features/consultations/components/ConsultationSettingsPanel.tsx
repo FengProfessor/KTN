@@ -512,7 +512,7 @@ export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps>
                       ? window.location.hash
                         ? `${window.location.origin}${window.location.pathname}#/login`
                         : `${window.location.origin}/login`
-                      : 'https://khongtunhi.com/custom-page/so-lien-lac-test#/login'}
+                      : 'https://khongtunhi.com/hoc'}
                   </span>
                 </p>
                 <p className="text-[11px] text-emerald-900">
@@ -537,7 +537,7 @@ export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps>
                         ? window.location.hash
                           ? `${window.location.origin}${window.location.pathname}#/login`
                           : `${window.location.origin}/login`
-                        : 'https://khongtunhi.com/custom-page/so-lien-lac-test#/login';
+                        : 'https://khongtunhi.com/hoc';
                     const roleLabel =
                       lastCreatedCredentials.role === 'manager'
                         ? 'Quản lý Tư vấn'

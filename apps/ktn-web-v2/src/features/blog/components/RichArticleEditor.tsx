@@ -1184,7 +1184,7 @@ export const RichArticleEditor: React.FC<RichArticleEditorProps> = ({
                     .chain()
                     .focus()
                     .insertContent(
-                      '<table><thead><tr><th>Chương trình tại KTN</th><th>Độ tuổi / Trình độ</th><th>Học phí tham khảo</th></tr></thead><tbody><tr><td>Tiếng Trung Trẻ Em (nhóm nhỏ)</td><td>4 – 18 tuổi</td><td>Từ 360.000đ / tháng</td></tr><tr><td>Tiếng Trung Người Đi Làm 1:1</td><td>Giao tiếp / Công sở</td><td>963.000đ – 1.500.000đ / gói</td></tr><tr><td>Gia sư Sư phạm K12 (1:1)</td><td>Lớp 1 – 12</td><td>Bám sát SGK mới</td></tr></tbody></table>'
+                      '<table><thead><tr><th>Chương trình tại KTN</th><th>Độ tuổi / Trình độ</th><th>Học phí tham khảo</th></tr></thead><tbody><tr><td>Tiếng Trung Trẻ Em (nhóm nhỏ)</td><td>4 – 18 tuổi</td><td>Từ 360.000đ / tháng</td></tr><tr><td>Tiếng Trung Người Đi Làm 1:1</td><td>Giao tiếp / Công sở</td><td>963.000đ – 1.500.000đ / gói</td></tr><tr><td>Gia sư Sư phạm K12 (1:1)</td><td>Lớp 1 – 12</td><td>Từ 115.000đ / buổi · Bám sát SGK</td></tr></tbody></table>'
                     )
                     .run();
                   setInsertMenuOpen(false);

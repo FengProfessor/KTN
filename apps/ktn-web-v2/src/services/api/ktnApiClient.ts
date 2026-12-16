@@ -348,6 +348,8 @@ export class KtnApiError extends Error {
   public readonly syncStatus?: string;
   public readonly isNetworkError: boolean;
   public readonly dlpBlocked: boolean;
+  public readonly existingStudent?: Record<string, unknown>;
+  public readonly data?: Record<string, unknown> | null;
 
   constructor(options: {
     message: string;
@@ -356,6 +358,8 @@ export class KtnApiError extends Error {
     syncStatus?: string;
     isNetworkError?: boolean;
     dlpBlocked?: boolean;
+    existingStudent?: Record<string, unknown>;
+    data?: Record<string, unknown> | null;
   }) {
     super(options.message);
     this.name = 'KtnApiError';
@@ -364,6 +368,8 @@ export class KtnApiError extends Error {
     this.syncStatus = options.syncStatus;
     this.isNetworkError = Boolean(options.isNetworkError);
     this.dlpBlocked = Boolean(options.dlpBlocked);
+    this.existingStudent = options.existingStudent;
+    this.data = options.data;
   }
 }
 
@@ -708,7 +714,12 @@ export async function ktnRequest<T>(
       status: res.status || 500,
       code: errCode,
       syncStatus: typeof data?.syncStatus === 'string' ? data.syncStatus : undefined,
-      dlpBlocked: Boolean(data?.dlpBlocked)
+      dlpBlocked: Boolean(data?.dlpBlocked),
+      existingStudent:
+        data?.existingStudent && typeof data.existingStudent === 'object'
+          ? (data.existingStudent as Record<string, unknown>)
+          : undefined,
+      data,
     });
   }
 
@@ -2893,6 +2904,7 @@ export const ktnApi = {
     completedLessons?: string[];
     courseId?: string;
     lessonNum?: number;
+    completed?: boolean;
   }): Promise<{ ok: boolean; email?: string; completedLessons: string[] }> {
     const res = await ktnRequest<{
       ok: boolean;
@@ -4532,6 +4544,18 @@ export const ktnApi = {
     queuedAt?: string | null;
     verifiedCustomer?: ConsultationVerifiedCustomer | null;
     activeTicket?: ConsultationActiveTicket | null;
+    orders?: Array<{
+      id: string;
+      orderId: string;
+      courseId?: string | null;
+      courseName: string;
+      amount: number;
+      durationPreset?: string;
+      paymentStatus: string;
+      paymentSubStatus?: string;
+      approvalStatus: string;
+      payment: KtnVietQrPaymentInfo | null;
+    }>;
   }> {
     const res = await consultationWebRequest<{
       status?: ConsultationStatus;
@@ -4544,6 +4568,18 @@ export const ktnApi = {
       queuedAt?: string | null;
       verifiedCustomer?: ConsultationVerifiedCustomer | null;
       activeTicket?: ConsultationActiveTicket | null;
+      orders?: Array<{
+        id: string;
+        orderId: string;
+        courseId?: string | null;
+        courseName: string;
+        amount: number;
+        durationPreset?: string;
+        paymentStatus: string;
+        paymentSubStatus?: string;
+        approvalStatus: string;
+        payment: KtnVietQrPaymentInfo | null;
+      }>;
     }>('/api/ktn/consultations/web/thread', webToken);
     const normalizedMenu = Array.isArray(res.menu)
       ? res.menu
@@ -4558,7 +4594,8 @@ export const ktnApi = {
       ...(typeof res.advisorAssigned === 'boolean' ? { advisorAssigned: res.advisorAssigned } : {}),
       ...(res.queuedAt !== undefined ? { queuedAt: res.queuedAt } : {}),
       verifiedCustomer: res.verifiedCustomer ?? null,
-      activeTicket: res.activeTicket ?? null
+      activeTicket: res.activeTicket ?? null,
+      ...(Array.isArray(res.orders) ? { orders: res.orders } : {})
     };
   },
 
@@ -4641,6 +4678,7 @@ export const ktnApi = {
     webToken: string,
     payload: {
       courseId: string;
+      durationPreset?: CourseDurationPreset;
       name: string;
       email: string;
       phone: string;
@@ -4699,6 +4737,34 @@ export const ktnApi = {
       accessStatus: String(res.accessStatus || res.approval_status || 'pending'),
       payment: res.payment || res.paymentInfo || res.payment_info || null
     };
+  },
+
+  async confirmWebConsultationTransfer(
+    webToken: string,
+    orderId: string
+  ): Promise<{
+    ok: boolean;
+    orderId: string;
+    paymentSubStatus: string;
+    message?: string;
+  }> {
+    return consultationWebRequest('/api/ktn/consultations/web/confirm-transfer', webToken, {
+      method: 'POST',
+      body: JSON.stringify({ orderId })
+    });
+  },
+
+  async reportConsultationOrderTransfer(
+    consultationId: string,
+    payload: { orderId: string; note?: string }
+  ): Promise<{ ok: boolean; orderId: string; paymentSubStatus?: string; alreadyApproved?: boolean }> {
+    return consultationStaffRequest(
+      `/api/ktn/consultations/staff/thread/${encodeURIComponent(consultationId)}/report_transfer`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      }
+    );
   },
 
   // --- Consultation Staff & Zalo OA CRM (/api/ktn/consultations/staff/*) ---

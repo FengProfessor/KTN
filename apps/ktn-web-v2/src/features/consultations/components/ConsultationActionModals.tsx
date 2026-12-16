@@ -24,16 +24,37 @@ import { isSafeVietQrUrl, validateVnPhone } from '../utils/consultationHelpers';
 
 const FIXED_ORDER_DURATION_PRESETS = new Set(['1w', '2w', '1m', '2m', '3m', 'unlimited']);
 
+const ADULT_1V1_CONSULT_PACKAGES: ConsultationCatalogCourse[] = [
+  {
+    id: 'ADULT_1V1_BASIC',
+    title: 'Kèm 1:1 Người đi làm — Gói Cơ bản (8 buổi)',
+    price: 963000,
+    isBundle: false,
+  },
+  {
+    id: 'ADULT_1V1_STANDARD',
+    title: 'Kèm 1:1 Người đi làm — Gói Tiêu chuẩn / Nhập hàng & Đàm phán (12 buổi)',
+    price: 1500000,
+    isBundle: false,
+  },
+];
+
+function isFixedConsultationPackage(course?: ConsultationCatalogCourse): boolean {
+  if (!course) return false;
+  const cid = String(course.id || '').toUpperCase();
+  return cid === 'BUNDLE_YCT_ALL' || Boolean(course.isBundle) || cid.startsWith('ADULT_1V1');
+}
+
 function computeConsultationOrderAmount(
   course: ConsultationCatalogCourse | undefined,
   durationPreset: CourseDurationPreset
 ): number {
-  const isBundle = course?.id === 'BUNDLE_YCT_ALL' || Boolean(course?.isBundle);
+  const isFixed = isFixedConsultationPackage(course);
   const monthlyPrice = course?.monthlyPrice ?? course?.price ?? 360000;
   return estimateCourseDurationAmount({
     monthlyPrice,
     threeMonthsPrice: course?.combo3MonthsPrice,
-    isBundle,
+    isBundle: isFixed,
     bundlePrice: course?.price,
     preset: durationPreset,
     shortTermMode: course?.shortTermMode || 'full_month',
@@ -61,7 +82,11 @@ export const CreateConsultationOrderModal: React.FC<CreateOrderModalProps> = ({
 }) => {
   const { tr } = useI18n();
   const addToast = useUiStore((s) => s.addToast);
-  const [courseId, setCourseId] = useState(courses[0]?.id || '6adadba969897b0002482ca5');
+  const effectiveCourses = React.useMemo(() => {
+    const existingIds = new Set(courses.map((c) => c.id));
+    return [...courses, ...ADULT_1V1_CONSULT_PACKAGES.filter((p) => !existingIds.has(p.id))];
+  }, [courses]);
+  const [courseId, setCourseId] = useState(effectiveCourses[0]?.id || '6adadba969897b0002482ca5');
   const [name, setName] = useState(thread.customer_name || '');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState(thread.customer_phone || '');
@@ -69,6 +94,7 @@ export const CreateConsultationOrderModal: React.FC<CreateOrderModalProps> = ({
   const [customDurationOpen, setCustomDurationOpen] = useState(false);
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [isSendingQr, setIsSendingQr] = useState(false);
   const submittingRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [createdResult, setCreatedResult] = useState<{
@@ -79,8 +105,9 @@ export const CreateConsultationOrderModal: React.FC<CreateOrderModalProps> = ({
 
   useEffect(() => {
     submittingRef.current = false;
+    setIsSendingQr(false);
     if (open) {
-      setCourseId(courses[0]?.id || '6adadba969897b0002482ca5');
+      setCourseId(effectiveCourses[0]?.id || '6adadba969897b0002482ca5');
       setName(thread.customer_name || '');
       setPhone(thread.customer_phone || '');
       setEmail('');
@@ -99,9 +126,8 @@ export const CreateConsultationOrderModal: React.FC<CreateOrderModalProps> = ({
 
   if (!open) return null;
 
-  const selectedCourse = courses.find((c) => c.id === courseId) || courses[0];
-  const isBundleCourse =
-    selectedCourse?.id === 'BUNDLE_YCT_ALL' || Boolean(selectedCourse?.isBundle);
+  const selectedCourse = effectiveCourses.find((c) => c.id === courseId) || effectiveCourses[0];
+  const isBundleCourse = isFixedConsultationPackage(selectedCourse);
   const computedAmount = computeConsultationOrderAmount(selectedCourse, durationPreset);
   const unit1m = selectedCourse?.monthlyPrice ?? selectedCourse?.price ?? 360000;
   const unit2m = unit1m * 2;
@@ -285,18 +311,23 @@ export const CreateConsultationOrderModal: React.FC<CreateOrderModalProps> = ({
                 <button
                   type="button"
                   data-testid="crm-created-order-send-thread-btn"
+                  disabled={isSendingQr}
                   onClick={async () => {
+                    if (isSendingQr) return;
+                    setIsSendingQr(true);
                     try {
                       await onSendQrToThread(qrSummaryText);
                       onClose();
                     } catch {
                       // parent opMutation.onError surfaces error toast
+                    } finally {
+                      setIsSendingQr(false);
                     }
                   }}
-                  className="inline-flex items-center gap-1 rounded-xl bg-red-800 px-3 py-2 text-xs font-bold text-white hover:bg-red-900"
+                  className="inline-flex items-center gap-1 rounded-xl bg-red-800 px-3 py-2 text-xs font-bold text-white hover:bg-red-900 disabled:opacity-50"
                 >
-                  <Send className="h-3.5 w-3.5" />
-                  {tr('Gửi QR vào hội thoại', 'Send QR to thread')}
+                  {isSendingQr ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+                  {isSendingQr ? tr('Đang gửi...', 'Sending...') : tr('Gửi QR vào hội thoại', 'Send QR to thread')}
                 </button>
               )}
               <button
@@ -326,16 +357,18 @@ export const CreateConsultationOrderModal: React.FC<CreateOrderModalProps> = ({
                 onChange={(e) => {
                   const nextId = e.target.value;
                   setCourseId(nextId);
-                  const nextCourse = courses.find((c) => c.id === nextId);
-                  const nextIsBundle =
-                    nextCourse?.id === 'BUNDLE_YCT_ALL' || Boolean(nextCourse?.isBundle);
-                  if (!nextIsBundle && durationPreset === 'unlimited') {
+                  const nextCourse = effectiveCourses.find((c) => c.id === nextId);
+                  const nextIsFixed = isFixedConsultationPackage(nextCourse);
+                  if (nextIsFixed) {
+                    setCustomDurationOpen(false);
+                    setDurationPreset('unlimited');
+                  } else if (durationPreset === 'unlimited') {
                     setDurationPreset('1m');
                   }
                 }}
                 className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs"
               >
-                {courses.map((c) => (
+                {effectiveCourses.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.title} ({formatVnd(c.price)})
                   </option>
@@ -384,6 +417,14 @@ export const CreateConsultationOrderModal: React.FC<CreateOrderModalProps> = ({
                   placeholder="phuhuynh@example.com"
                   className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-xs"
                 />
+                {!email.trim() && (
+                  <p className="mt-1 text-[10px] text-amber-700">
+                    {tr(
+                      'Nên xin email học viên trước để tự động mở tài khoản ngay khi nhận tiền.',
+                      'Recommend entering student email for instant auto-activation.'
+                    )}
+                  </p>
+                )}
               </div>
               <div>
                 <label className="block font-bold text-stone-700">
@@ -408,28 +449,28 @@ export const CreateConsultationOrderModal: React.FC<CreateOrderModalProps> = ({
                 >
                   <option value="1w">
                     {supportsMonthlyScaling
-                      ? `1w (${tr('1 tuần', '1 wk')} · ${formatVnd(
+                      ? `${tr('1 tuần', '1 wk')} · ${formatVnd(
                           computeConsultationOrderAmount(selectedCourse, '1w')
-                        )})`
-                      : '1w'}
+                        )}`
+                      : tr('1 tuần', '1 wk')}
                   </option>
                   <option value="2w">
                     {supportsMonthlyScaling
-                      ? `2w (${tr('2 tuần', '2 wks')} · ${formatVnd(
+                      ? `${tr('2 tuần', '2 wks')} · ${formatVnd(
                           computeConsultationOrderAmount(selectedCourse, '2w')
-                        )})`
-                      : '2w'}
+                        )}`
+                      : tr('2 tuần', '2 wks')}
                   </option>
                   <option value="1m">
-                    {supportsMonthlyScaling ? `1m (1 tháng · ${formatVnd(unit1m)})` : '1m'}
+                    {supportsMonthlyScaling ? `1 tháng · ${formatVnd(unit1m)}` : '1 tháng'}
                   </option>
                   <option value="2m">
-                    {supportsMonthlyScaling ? `2m (2 tháng · ${formatVnd(unit2m)})` : '2m'}
+                    {supportsMonthlyScaling ? `2 tháng · ${formatVnd(unit2m)}` : '2 tháng'}
                   </option>
                   <option value="3m">
-                    {supportsMonthlyScaling ? `3m (3 tháng · ${formatVnd(unit3m)})` : '3m'}
+                    {supportsMonthlyScaling ? `3 tháng · ${formatVnd(unit3m)}` : '3 tháng'}
                   </option>
-                  {isBundleCourse && <option value="unlimited">unlimited</option>}
+                  {isBundleCourse && <option value="unlimited">{tr('Trọn gói', 'Full package')}</option>}
                   <option value="custom">{tr('Tự nhập số ngày/tuần/tháng…', 'Custom duration…')}</option>
                 </select>
                 {isCustomDurationMode && (

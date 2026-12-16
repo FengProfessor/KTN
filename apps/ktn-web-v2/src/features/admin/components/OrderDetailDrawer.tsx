@@ -355,11 +355,26 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
         : order?.amount || 360000
     )
   );
+const resolveDefaultOrderDurationPreset = (ord?: KtnOrder | null): CourseDurationPreset => {
+  const explicit = ord?.duration_preset || ord?.durationPreset;
+  if (explicit) return explicit;
+  const cid = String(ord?.course_id || '').trim().toUpperCase();
+  const isFixedOrLegacy =
+    cid === 'BUNDLE_YCT_ALL' ||
+    cid.startsWith('ADULT_1V1') ||
+    Number(ord?.amount) === 2990000 ||
+    Number(ord?.amount) === 890000;
+  if (isFixedOrLegacy) return 'unlimited';
+  if (Number(ord?.amount) === 1080000) return '3m';
+  if (Number(ord?.amount) === 720000) return '2m';
+  return '1m';
+};
+
   const [selectedClassCode, setSelectedClassCode] = useState(
     () => order?.existing_student?.class_code || ''
   );
   const [selectedDurationPreset, setSelectedDurationPreset] = useState<CourseDurationPreset>(
-    () => order?.duration_preset || order?.durationPreset || 'unlimited'
+    () => resolveDefaultOrderDurationPreset(order)
   );
   const [showConfirmApproveModal, setShowConfirmApproveModal] = useState(false);
   const [confirmRefund, setConfirmRefund] = useState(false);
@@ -382,7 +397,7 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
       )
     );
     setSelectedClassCode(order?.existing_student?.class_code || '');
-    setSelectedDurationPreset(order?.duration_preset || order?.durationPreset || 'unlimited');
+    setSelectedDurationPreset(resolveDefaultOrderDurationPreset(order));
     setShowConfirmApproveModal(false);
     setConfirmRefund(false);
     setLocalActionError(null);
@@ -420,7 +435,7 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
       )
     );
     setSelectedClassCode(order.existing_student?.class_code || '');
-    setSelectedDurationPreset(order.duration_preset || order.durationPreset || 'unlimited');
+    setSelectedDurationPreset(resolveDefaultOrderDurationPreset(order));
     setShowConfirmApproveModal(false);
     setConfirmRefund(false);
   }, [

@@ -845,7 +845,12 @@ async function notifyConsultationPush(store, env, deps, opts = {}) {
 async function handoffWithMessage(store, conversation, after, body) {
   try {
     await action(store, conversation.id, 'queue', { ...after, body });
-    await store.rpc('auto_assign', { p_id: conversation.id });
+    const advisorsCheck = rows(
+      await store.query('ktn_advisors?select=email,role&active=eq.true&role=eq.advisor&limit=1').catch(() => [])
+    );
+    if (advisorsCheck.length > 0) {
+      await store.rpc('auto_assign', { p_id: conversation.id });
+    }
   } catch (error) {
     if (error.status !== 409) throw error;
   }
@@ -1164,6 +1169,42 @@ async function customerRoute(suffix, request, env, ctx, deps, store) {
           slaDueAt: conversation.sla_due_at || null
         }
       : null;
+    let webOrders = [];
+    if (webBotCheckoutMode(env) || isSepaySandbox(env)) {
+      const ordLinks = rows(
+        await store
+          .query(
+            'ktn_consultation_orders?consultation_id=eq.' +
+              id +
+              '&select=order_id,payment_info,ktn_orders(order_id,course_id,course_name,amount,payment_status,approval_status,note)&order=created_at.desc,order_id&limit=10'
+          )
+          .catch(() => [])
+      );
+      webOrders = ordLinks
+        .filter(item => item?.order_id)
+        .map(item => {
+          const ko = item.ktn_orders || {};
+          const rawNote = String(ko.note || '');
+          let meta = {};
+          const marker = rawNote.match(/<!--KTN_META:(.*?)-->/s);
+          if (marker) {
+            try { meta = JSON.parse(marker[1]); } catch {}
+          }
+          const pi = item.payment_info && typeof item.payment_info === 'object' ? item.payment_info : {};
+          return {
+            id: item.order_id,
+            orderId: item.order_id,
+            courseId: ko.course_id || null,
+            courseName: ko.course_name || 'Khóa học KTN',
+            amount: Number(ko.amount || 0),
+            durationPreset: meta.duration_preset || '1m',
+            paymentStatus: ko.payment_status || 'pending_verification',
+            paymentSubStatus: meta.payment_sub_status || 'unpaid',
+            approvalStatus: ko.approval_status || 'pending',
+            payment: pi
+          };
+        });
+    }
     return {
       status: conversation.status,
       messages,
@@ -1172,7 +1213,8 @@ async function customerRoute(suffix, request, env, ctx, deps, store) {
       advisorAssigned: Boolean(conversation.owner_email),
       queuedAt: conversation.queued_at || null,
       verifiedCustomer,
-      activeTicket
+      activeTicket,
+      orders: webOrders
     };
   }
   if (suffix === 'web/message' && method === 'POST') {
@@ -1665,7 +1707,7 @@ async function managerRoute(suffix, request, env, ctx, deps, store, actor) {
   if (suffix === 'profile' && method === 'GET') return { actor };
   if (suffix === 'report' && method === 'GET') {
     requireManager(actor);
-    const reportData = await report(store, url.searchParams, full);
+    const reportData = await report(store, url.searchParams, full || webActive);
     if (actor?.adminTier === 'ops') {
       return { ...reportData, revenue: null };
     }
@@ -1673,7 +1715,7 @@ async function managerRoute(suffix, request, env, ctx, deps, store, actor) {
   }
   if (suffix === 'report.csv' && method === 'GET') {
     requireManager(actor);
-    const data = await report(store, url.searchParams, full);
+    const data = await report(store, url.searchParams, full || webActive);
     const csv = buildReportCsv(data);
     return new Response(csv, {
       status: 200,
@@ -2105,11 +2147,12 @@ async function managerRoute(suffix, request, env, ctx, deps, store, actor) {
         : andGroups.length > 1
           ? '&and=(' + andGroups.join(',') + ')'
           : '';
-    const allowedStates = full ? ['waiting', 'open', 'closed', 'bot'] : ['waiting', 'open', 'closed'];
+    const inboxBotAllowed = full || webBotCheckoutMode(env);
+    const allowedStates = inboxBotAllowed ? ['waiting', 'open', 'closed', 'bot'] : ['waiting', 'open', 'closed'];
     const condition = allowedStates.includes(status) ? '&status=eq.' + status :
       status === 'overdue' ? '&status=neq.closed&is_overdue=eq.true' :
       status === 'unanswered' ? '&status=in.(waiting,open)&reply_pending=eq.true' :
-      full && status === 'paid_pending' ? '&has_paid_pending=eq.true' : '';
+      inboxBotAllowed && status === 'paid_pending' ? '&has_paid_pending=eq.true' : '';
     const categoryFilter = SUPPORT_CATEGORIES.has(categoryParam) ? '&category=eq.' + categoryParam : '';
     let rawConvs;
     try {
@@ -2186,22 +2229,24 @@ async function managerRoute(suffix, request, env, ctx, deps, store, actor) {
       const rawMessages = rows(messages);
       const hasEarlier = rawMessages.length > 50;
       const pageMessages = rawMessages.slice(0, 50).reverse();
+      const noteMessages = rows(events)
+        .filter(ev => ev?.kind === 'note' && ev?.detail?.body)
+        .map(ev => ({
+          id: 'note-' + String(ev.id),
+          consultation_id: id,
+          sender: 'note',
+          actor_email: ev.actor_email || null,
+          body: String(ev.detail.body),
+          delivery: 'sent',
+          created_at: ev.created_at
+        }));
       if (offset === 0) {
         const earliestMsgTs = pageMessages[0] ? Date.parse(pageMessages[0].created_at || '') : 0;
-        const noteMessages = rows(events)
-          .filter(ev => ev?.kind === 'note' && ev?.detail?.body)
-          .filter(ev => !hasEarlier || !earliestMsgTs || Date.parse(ev.created_at || '') >= earliestMsgTs)
-          .map(ev => ({
-            id: 'note-' + String(ev.id),
-            consultation_id: id,
-            sender: 'note',
-            actor_email: ev.actor_email || null,
-            body: String(ev.detail.body),
-            delivery: 'sent',
-            created_at: ev.created_at
-          }));
-        if (noteMessages.length) {
-          pageMessages.push(...noteMessages);
+        const visibleNotes = noteMessages.filter(
+          ev => !hasEarlier || !earliestMsgTs || Date.parse(ev.created_at || '') >= earliestMsgTs
+        );
+        if (visibleNotes.length) {
+          pageMessages.push(...visibleNotes);
           pageMessages.sort((a, b) => (Date.parse(a.created_at || '') || 0) - (Date.parse(b.created_at || '') || 0));
         }
       }
@@ -2216,6 +2261,7 @@ async function managerRoute(suffix, request, env, ctx, deps, store, actor) {
         conversation: enrichStaffConversation(sanitizeConversation(conversation)),
         verifiedCustomer,
         messages: pageMessages,
+        noteMessages,
         hasEarlier,
         events,
         flags,
@@ -2304,6 +2350,57 @@ async function managerRoute(suffix, request, env, ctx, deps, store, actor) {
           RequestError
         });
       }
+      if (operation === 'report_transfer') {
+        const conversation = await store.one('ktn_consultations?id=eq.' + id);
+        if (!conversation) throw new RequestError('Không tìm thấy cuộc tư vấn.', 404);
+        if (!actor.admin && conversation.owner_email !== actor.email) {
+          throw new RequestError('Bạn không phụ trách cuộc tư vấn này.', 403);
+        }
+        const orderId = tidy(input.order_id || input.orderId, 20);
+        if (!orderPattern.test(orderId)) throw new RequestError('Mã đơn không hợp lệ.', 400);
+        const [link, ord] = await Promise.all([
+          store.one('ktn_consultation_orders?consultation_id=eq.' + id + '&order_id=eq.' + eq(orderId)),
+          store.one('ktn_orders?order_id=eq.' + eq(orderId))
+        ]);
+        if (!link || !ord) throw new RequestError('Không tìm thấy đơn hàng.', 404);
+        if (ord.approval_status === 'approved') {
+          return { ok: true, alreadyApproved: true, orderId };
+        }
+        const txNote = tidy(input.note || input.txRef || '', 400);
+        const rawNote = String(ord.note || '');
+        const marker = rawNote.match(/<!--KTN_META:(.*?)-->/s);
+        let meta = {};
+        let customerNote = rawNote;
+        if (marker) {
+          customerNote = rawNote.slice(0, marker.index).trim();
+          try { meta = JSON.parse(marker[1]); } catch {}
+        }
+        const nextMeta = {
+          ...meta,
+          payment_sub_status: ord.payment_status === 'paid' ? 'verified_paid' : 'customer_reported',
+          customer_reported_at: new Date().toISOString(),
+          customer_reported_by: actor.email,
+          ...(txNote ? { payment_tx_ref: txNote, contact_note: meta.contact_note || txNote } : {})
+        };
+        const updatedNote = typeof deps?.serializeOrderNoteWithMeta === 'function'
+          ? deps.serializeOrderNoteWithMeta(customerNote, nextMeta)
+          : `${customerNote}\n<!--KTN_META:${JSON.stringify(nextMeta)}-->`.trim();
+        await store.patch('ktn_orders?order_id=eq.' + eq(orderId), {
+          note: updatedNote,
+          updated_at: new Date().toISOString()
+        });
+        await store.query('ktn_consultation_events', {
+          method: 'POST',
+          prefer: 'return=minimal',
+          body: {
+            consultation_id: id,
+            actor_email: actor.email,
+            kind: 'payment_reported',
+            detail: { order_id: orderId, note: txNote || null }
+          }
+        }).catch(() => null);
+        return { ok: true, orderId, paymentSubStatus: nextMeta.payment_sub_status };
+      }
       if (!['claim', 'assign', 'reply', 'note', 'follow_up', 'close', 'reopen'].includes(operation)) throw new RequestError('Thao tác không hợp lệ.');
       if (operation === 'assign') requireManager(actor);
       const payload = {};
@@ -2319,6 +2416,20 @@ async function managerRoute(suffix, request, env, ctx, deps, store, actor) {
         payload.at = at?.toISOString() ?? null;
       }
       if (operation === 'close') payload.outcome = tidy(input.outcome, 30);
+      if (operation === 'claim' && actor?.admin && actor?.email) {
+        await store.query('ktn_advisors', {
+          method: 'POST',
+          prefer: 'resolution=ignore-duplicates,return=minimal',
+          body: {
+            email: actor.email,
+            name: actor.name || actor.email,
+            role: 'manager',
+            active: true,
+            created_at: now(),
+            updated_at: now()
+          }
+        }).catch(() => null);
+      }
       const result = await action(store, id, operation, payload, actor);
       if (result.message?.delivery === 'queued') task(ctx, sendOutbox(env, store, id), 'Messenger send failed');
       if (operation === 'assign' && payload.email && payload.email !== actor.email) {
@@ -2371,10 +2482,10 @@ export async function handleConsultation(request, env, ctx, deps) {
           analyticsBuilder = nonce => templateTags.replaceAll('__KTN_CSP_NONCE__', nonce);
         }
       }
-      return consultationPage(isStaffPage, webBotCheckoutMode(env), isEmbed, pageLang, analyticsBuilder);
+      return consultationPage(isStaffPage, isStaffPage ? fullMode(env) : webBotCheckoutMode(env), isEmbed, pageLang, analyticsBuilder);
     }
     const webOrderPilotBlocked = !webBotCheckoutMode(env) && !isSepaySandbox(env) && ['web/order', 'web/status', 'web/confirm-transfer'].includes(suffix);
-    const sepayPilotBlocked = !fullMode(env) && !isSepaySandbox(env) && ['sepay', 'sepay/sandbox'].includes(suffix);
+    const sepayPilotBlocked = !fullMode(env) && !isSepaySandbox(env) && !String(env.KTN_SEPAY_API_KEY || '').trim() && ['sepay', 'sepay/sandbox'].includes(suffix);
     const metaPilotBlocked = !fullMode(env) && suffix === 'meta';
     const zaloPilotBlocked = !fullMode(env) && isZaloRoute && env.KTN_ZALO_SANDBOX !== 'true';
     if (webOrderPilotBlocked || sepayPilotBlocked || metaPilotBlocked || zaloPilotBlocked) {

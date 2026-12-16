@@ -121,10 +121,48 @@ export const TeacherWorkspace: React.FC = () => {
     enabled: (Boolean(user) || isDemoMode) && !isForumRoute,
   });
 
+  const { data: teachingAssignData } = useQuery({
+    queryKey: ['ktn-teacher-teaching-assignments', user?.email, isDemoMode],
+    queryFn: async () => {
+      if (isDemoMode || typeof ktnApi?.getTeacherTeachingAssignments !== 'function') {
+        return { ok: true, incoming: [], outgoing: [] };
+      }
+      return ktnApi.getTeacherTeachingAssignments();
+    },
+    enabled: (Boolean(user) || isDemoMode) && !isForumRoute && user?.role === 'teacher',
+    staleTime: 30_000,
+  });
+
   const classesList = useMemo(() => {
     const raw = classesQuery.data ?? (isDemoMode ? DEMO_CLASSES : []);
-    return filterTeacherAssignedClasses(raw, user, isDemoMode);
-  }, [classesQuery.data, isDemoMode, user]);
+    const primaryList = filterTeacherAssignedClasses(raw, user, isDemoMode);
+    const seen = new Set(primaryList.map((c) => c.id.toUpperCase()));
+    const incoming = Array.isArray(teachingAssignData?.incoming) ? teachingAssignData.incoming : [];
+    const extraClasses: KtnClassItem[] = [];
+    for (const inc of incoming) {
+      if (!inc || inc.status === 'cancelled' || inc.status === 'rejected' || inc.status === 'pending_assign') continue;
+      if (inc.assignmentType === 'trial') continue;
+      const cc = String(inc.classCode || '').trim().toUpperCase();
+      if (!cc || seen.has(cc)) continue;
+      seen.add(cc);
+      const fromAll = raw.find((r) => String(r.id || '').trim().toUpperCase() === cc && r.active !== false);
+      if (fromAll) {
+        extraClasses.push(fromAll);
+      } else {
+        extraClasses.push({
+          id: cc,
+          name: inc.className || cc,
+          teacher_code: '',
+          teacher_name: inc.originalTeacherName || inc.assignedTeacherName || '',
+          schedule: inc.startTime && inc.endTime ? `${inc.startTime}–${inc.endTime}` : '',
+          total_lessons: 0,
+          current_lesson: inc.sessionNum || 1,
+          active: true,
+        });
+      }
+    }
+    return [...primaryList, ...extraClasses];
+  }, [classesQuery.data, isDemoMode, user, teachingAssignData?.incoming]);
 
   const effectiveClassId = useMemo(() => {
     if (selectedClassId && classesList.some((c) => c.id.toUpperCase() === selectedClassId)) {
@@ -548,11 +586,23 @@ export const TeacherWorkspace: React.FC = () => {
       const cleanStuEmail = reqStudentEmail.trim().toLowerCase();
       const cleanCourseId = reqCourseId.trim();
       const stObj = modalStudentsList.find((s) => s.email.toLowerCase() === cleanStuEmail);
-      const targetClassCode = stObj?.class_code || effectiveClassId;
+      const stuClassCandidates = Array.from(
+        new Set(
+          [
+            stObj?.class_code,
+            ...(Array.isArray(stObj?.enrolledClasses) ? stObj.enrolledClasses : []),
+            effectiveClassId,
+          ]
+            .map((c) => String(c || '').trim().toUpperCase())
+            .filter(Boolean)
+        )
+      );
       const isAssignedClass =
         user?.role === 'admin' ||
-        classesList.some(
-          (c) => String(c.id || '').trim().toUpperCase() === String(targetClassCode || '').trim().toUpperCase()
+        stuClassCandidates.some((targetCls) =>
+          classesList.some(
+            (c) => String(c.id || '').trim().toUpperCase() === targetCls
+          )
         );
       if (!isAssignedClass) {
         throw new Error(
@@ -584,7 +634,7 @@ export const TeacherWorkspace: React.FC = () => {
         studentEmail: cleanStuEmail,
         studentId: stObj?.code,
         studentName: stObj?.name,
-        classCode: targetClassCode,
+        classCode: stuClassCandidates[0] || effectiveClassId,
         requestedCourseId: cleanCourseId,
         requestedCourseTitle: courseObj?.title,
         reason: cleanReason,
@@ -677,12 +727,27 @@ export const TeacherWorkspace: React.FC = () => {
         <div className="flex items-center gap-2">
           <GlobalPendingGradingPillAndDrawer
             pendingHomeworks={pendingHomeworks}
-            onSelectHomework={(hw) => {
+            onSelectHomework={(hw, orderedList) => {
+              const queue = Array.isArray(orderedList) && orderedList.length > 0 ? orderedList : pendingHomeworks;
+              const siblings = queue.map((item) => {
+                const ln = Number(item.lesson_num || 1);
+                const sNum = ln >= 100 ? Math.floor(ln / 100) : ln;
+                return {
+                  homework: item,
+                  student: {
+                    code: item.student_code || '',
+                    email: item.student_email,
+                    name: item.student_name || item.student_email,
+                  } as KtnTeacherSheetStudent,
+                  sessionNum: sNum,
+                  homeworkTitle: item.lesson_title || undefined,
+                };
+              });
               setGradingPopupState({
                 open: true,
                 homework: hw,
                 unsubmittedContext: null,
-                orderedSiblings: [],
+                orderedSiblings: siblings,
               });
             }}
           />
@@ -1115,13 +1180,16 @@ export const TeacherWorkspace: React.FC = () => {
         homework={gradingPopupState.homework}
         unsubmittedContext={gradingPopupState.unsubmittedContext}
         hasNextStudent={(() => {
+          const curHwId = gradingPopupState.homework?.id || '';
           const curEm = (
             gradingPopupState.homework?.student_email ||
             gradingPopupState.unsubmittedContext?.student.email ||
             ''
           ).toLowerCase();
-          const idx = gradingPopupState.orderedSiblings.findIndex(
-            (s) => s.student.email.toLowerCase() === curEm
+          const idx = gradingPopupState.orderedSiblings.findIndex((s) =>
+            curHwId
+              ? s.homework?.id === curHwId
+              : !s.homework && s.student.email.toLowerCase() === curEm
           );
           return idx >= 0 && idx + 1 < gradingPopupState.orderedSiblings.length;
         })()}
@@ -1132,13 +1200,16 @@ export const TeacherWorkspace: React.FC = () => {
           void queryClient.invalidateQueries({ queryKey: ['ktn-lesson-forum'] });
         }}
         onNextStudent={() => {
+          const curHwId = gradingPopupState.homework?.id || '';
           const curEm = (
             gradingPopupState.homework?.student_email ||
             gradingPopupState.unsubmittedContext?.student.email ||
             ''
           ).toLowerCase();
-          const idx = gradingPopupState.orderedSiblings.findIndex(
-            (s) => s.student.email.toLowerCase() === curEm
+          const idx = gradingPopupState.orderedSiblings.findIndex((s) =>
+            curHwId
+              ? s.homework?.id === curHwId
+              : !s.homework && s.student.email.toLowerCase() === curEm
           );
           const next = idx >= 0 ? gradingPopupState.orderedSiblings[idx + 1] : null;
           if (!next) {

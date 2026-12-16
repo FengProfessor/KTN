@@ -795,15 +795,33 @@ export async function handleArenaRequest(request, env, ctx, deps) {
       }
     }
 
-    if (!baseRows) {
-      const [profRes, evtRes] = await Promise.all([
+      if (!baseRows) {
+      const [profRes, evtRes, enrolledStuRes] = await Promise.all([
         fetchArenaPaginated(env, deps, 'ktn_arena_profiles?select=*&order=mmr.desc'),
         fetchArenaPaginated(
           env,
           deps,
           `ktn_arena_score_events?select=*&created_at=gte.${encodeURIComponent(window.startIso)}&created_at=lt.${encodeURIComponent(window.endIso)}&order=created_at.desc`
         ),
+        scope === 'class' && classCode
+          ? fetchArenaPaginated(env, deps, 'ktn_students?select=email,class_code,enrolled_classes').catch(() => ({ data: [] }))
+          : Promise.resolve({ data: [] }),
       ]);
+
+      const multiClassEmailSet = new Set();
+      if (scope === 'class' && classCode && Array.isArray(enrolledStuRes?.data)) {
+        for (const sr of enrolledStuRes.data) {
+          const sEmail = String(sr?.email || '').trim().toLowerCase();
+          if (!sEmail) continue;
+          const primaryCls = String(sr?.class_code || '').trim().toUpperCase();
+          const secList = Array.isArray(sr?.enrolled_classes)
+            ? sr.enrolled_classes.map((c) => String(c || '').trim().toUpperCase())
+            : [];
+          if (primaryCls === classCode || secList.includes(classCode)) {
+            multiClassEmailSet.add(sEmail);
+          }
+        }
+      }
 
       const profiles = Array.isArray(profRes?.data) ? profRes.data : [];
       const events = Array.isArray(evtRes?.data) ? evtRes.data : [];
@@ -829,7 +847,8 @@ export async function handleArenaRequest(request, env, ctx, deps) {
         const email = String(p.student_email || '').toLowerCase();
         if (isExcludedLeaderboardEmail(email)) continue;
         const pClass = String(p.class_code || '').toUpperCase();
-        if (scope === 'class' && (!classCode || pClass !== classCode)) continue;
+        if (scope === 'class' && (!classCode || (pClass !== classCode && !multiClassEmailSet.has(email)))) continue;
+        const resolvedDisplayClass = (scope === 'class' && classCode && multiClassEmailSet.has(email)) ? classCode : pClass;
         const st = agg.get(email);
         if (!st || st.games === 0) continue;
         const wins = st.wins;
@@ -841,7 +860,7 @@ export async function handleArenaRequest(request, env, ctx, deps) {
           _rawEmail: email,
           displayName: cleanName,
           avatarInitials: toInitials(cleanName),
-          classCode: pClass,
+          classCode: resolvedDisplayClass,
           mmr,
           rankTier: getRankTier(mmr),
           arenaPoints: Math.max(0, Math.round(st.points)),
@@ -938,7 +957,7 @@ export async function handleArenaRequest(request, env, ctx, deps) {
       if (displayName && displayName !== String(existing.display_name || '').trim()) {
         patch.display_name = displayName;
       }
-      if (classCode && classCode !== String(existing.class_code || '').trim().toUpperCase()) {
+      if (classCode !== String(existing.class_code || '').trim().toUpperCase()) {
         patch.class_code = classCode;
       }
       if (Object.keys(patch).length > 0) {

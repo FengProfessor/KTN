@@ -97,6 +97,7 @@ interface ConsultationThreadPaneProps {
   onOpenCreateOrder: () => void;
   onOpenLinkStudent: () => void;
   onRetryPayment: (orderId: string, txId: string) => Promise<void>;
+  onReportTransfer?: (orderId: string, note?: string) => Promise<void>;
   onSaveTimeslotNote: (timeslot: string) => Promise<void>;
   onReviewFlag?: (
     consultationId: string,
@@ -138,6 +139,7 @@ export const ConsultationThreadPane: React.FC<ConsultationThreadPaneProps> = ({
   onOpenCreateOrder,
   onOpenLinkStudent,
   onRetryPayment,
+  onReportTransfer,
   onSaveTimeslotNote,
   onReviewFlag,
   onLearnExample,
@@ -157,6 +159,8 @@ export const ConsultationThreadPane: React.FC<ConsultationThreadPaneProps> = ({
   const [flagNotes, setFlagNotes] = useState<Record<string, string>>({});
   const [reviewingFlagId, setReviewingFlagId] = useState<string | null>(null);
   const [retryingOrderId, setRetryingOrderId] = useState<string | null>(null);
+  const [reportingOrderId, setReportingOrderId] = useState<string | null>(null);
+  const [expandedQrOrderId, setExpandedQrOrderId] = useState<string | null>(null);
   const retryingOrderIdRef = useRef<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
@@ -464,14 +468,31 @@ export const ConsultationThreadPane: React.FC<ConsultationThreadPaneProps> = ({
                           : 'rounded-2xl rounded-tr-sm bg-red-800 text-white'
                     }`}
                   >
-                    <p className="whitespace-pre-wrap">{msg.body}</p>
+                    <p className="whitespace-pre-wrap">{qrUrl ? msg.body.replace(/VietQR:\s*https:\/\/\S+/gi, '').trim() : msg.body}</p>
                     {qrUrl && (
-                      <div className="mt-2 inline-block rounded-xl border border-stone-200 bg-white p-1.5">
+                      <div className="mt-2 space-y-1.5 rounded-xl border border-stone-200 bg-white p-2 text-stone-800">
                         <img
                           src={qrUrl}
                           alt="VietQR"
-                          className="h-28 w-28 rounded-lg object-contain"
+                          className="h-32 w-32 rounded-lg object-contain"
                         />
+                        <div className="flex flex-wrap gap-1.5">
+                          <a
+                            href={qrUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="rounded border border-stone-200 bg-stone-50 px-2 py-0.5 text-[10px] font-bold text-stone-700 hover:bg-stone-100"
+                          >
+                            {tr('Mở ảnh QR', 'Open QR')}
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => void navigator.clipboard?.writeText(msg.body)}
+                            className="rounded border border-stone-200 bg-stone-50 px-2 py-0.5 text-[10px] font-bold text-stone-700 hover:bg-stone-100"
+                          >
+                            {tr('Sao chép CK', 'Copy transfer')}
+                          </button>
+                        </div>
                       </div>
                     )}
                   </div>
@@ -1004,22 +1025,99 @@ export const ConsultationThreadPane: React.FC<ConsultationThreadPaneProps> = ({
               <div className="mt-1.5 space-y-1.5">
                 {orders.map((link) => {
                   const ord = link.ktn_orders;
+                  const pInfo = link.payment_info || link.paymentInfo || null;
+                  const payLabel =
+                    ord?.payment_status === 'paid'
+                      ? tr('Đã thanh toán', 'Paid')
+                      : ord?.payment_status === 'refunded'
+                        ? tr('Đã hoàn tiền', 'Refunded')
+                        : tr('Chờ thanh toán', 'Pending payment');
+                  const appLabel =
+                    ord?.approval_status === 'approved'
+                      ? tr('Đã duyệt mở khóa', 'Approved')
+                      : ord?.approval_status === 'cancelled' || ord?.approval_status === 'rejected'
+                        ? tr('Đã hủy', 'Cancelled')
+                        : tr('Chờ duyệt', 'Pending approval');
                   const retryablePayment = ord?.ktn_consultation_payments?.find(
                     (p) => p.status === 'needs_review' || p.error
                   );
+                  const isQrExpanded = expandedQrOrderId === link.order_id;
                   return (
                     <div
                       key={link.order_id}
-                      className="space-y-1 rounded-lg border border-stone-200 bg-stone-50 p-2"
+                      className="space-y-1.5 rounded-lg border border-stone-200 bg-stone-50 p-2"
                     >
-                      <div className="font-mono font-bold text-red-900">{link.order_id}</div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono font-bold text-red-900">{link.order_id}</span>
+                        {ord && (
+                          <span className="font-bold text-stone-900">{formatVnd(ord.amount)}</span>
+                        )}
+                      </div>
                       {ord && (
                         <div className="text-[11px] text-stone-700">
-                          {ord.course_name} · {formatVnd(ord.amount)} · {ord.payment_status}/
-                          {ord.approval_status}
+                          {ord.course_name} · {payLabel} · {appLabel}
+                        </div>
+                      )}
+                      {retryablePayment?.error && (
+                        <div className="rounded border border-amber-200 bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-900">
+                          {retryablePayment.error}
+                        </div>
+                      )}
+                      {isQrExpanded && pInfo && (
+                        <div className="space-y-1 rounded-lg border border-stone-200 bg-white p-2 text-[10px] text-stone-800">
+                          {pInfo.qrUrl && (
+                            <img
+                              src={pInfo.qrUrl}
+                              alt={`VietQR ${link.order_id}`}
+                              className="h-28 w-28 rounded border border-stone-100 object-contain"
+                            />
+                          )}
+                          <p className="font-bold">
+                            {pInfo.bankName} · {pInfo.accountNo || pInfo.accountNumber}
+                          </p>
+                          <p className="font-mono font-bold text-red-900">{pInfo.transferContent}</p>
                         </div>
                       )}
                       <div className="flex flex-wrap items-center gap-1.5">
+                        {pInfo?.qrUrl && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedQrOrderId((prev) =>
+                                prev === link.order_id ? null : link.order_id
+                              )
+                            }
+                            className="rounded border border-stone-200 bg-white px-2 py-0.5 text-[10px] font-bold text-stone-700 hover:bg-stone-100"
+                          >
+                            {isQrExpanded ? tr('Ẩn QR', 'Hide QR') : tr('Xem lại QR', 'View QR')}
+                          </button>
+                        )}
+                        {onReportTransfer &&
+                          ord &&
+                          ord.approval_status === 'pending' &&
+                          ord.payment_status !== 'paid' && (
+                            <button
+                              type="button"
+                              data-testid={`crm-report-transfer-btn-${link.order_id}`}
+                              disabled={reportingOrderId === link.order_id}
+                              onClick={async () => {
+                                if (reportingOrderId === link.order_id) return;
+                                setReportingOrderId(link.order_id);
+                                try {
+                                  await onReportTransfer(link.order_id);
+                                } finally {
+                                  setReportingOrderId((prev) =>
+                                    prev === link.order_id ? null : prev
+                                  );
+                                }
+                              }}
+                              className="rounded border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-900 hover:bg-emerald-100 disabled:opacity-50"
+                            >
+                              {reportingOrderId === link.order_id
+                                ? tr('Đang báo...', 'Reporting...')
+                                : tr('Báo khách đã CK', 'Report transferred')}
+                            </button>
+                          )}
                         {retryablePayment && isManager && (
                           <button
                             type="button"

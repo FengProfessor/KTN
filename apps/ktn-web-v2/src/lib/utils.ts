@@ -98,7 +98,9 @@ export function inspectDlpClient(text: string): DlpCheckResult {
   const s = String(text || '').trim();
   if (!s) return { blocked: false, reasons: [] };
   const reasons: string[] = [];
-  const textWithoutUrls = s.replace(/https?:\/\/[^\s<>")]+/gi, ' ');
+  const textWithoutUrls = s
+    .replace(/https?:\/\/[^\s<>")]+/gi, ' ')
+    .replace(/\b(?:meeting\s*id|id\s*(?:phòng|zoom|lớp|cuộc\s*họp)|mã\s*phòng|passcode|mật\s*khẩu\s*phòng)\s*[:#-]?\s*[\d\s.-]{6,14}/gi, ' ');
   if (/(?<!\d)(?:\+?84|0)\s*(?:3|5|7|8|9)(?:[\s.-]*\d){8}(?!\d)/.test(textWithoutUrls)) {
     reasons.push(
       trStatic(
@@ -107,7 +109,7 @@ export function inspectDlpClient(text: string): DlpCheckResult {
       )
     );
   }
-  if (/(?:zalo\.me|facebook\.com|fb\.com|m\.me|t\.me)\//i.test(s)) {
+  if (/(?:https?:\/\/)?(?:www\.)?(?:zalo\.me|facebook\.com|fb\.com|m\.me|t\.me)(?:\/|\b)/i.test(s)) {
     reasons.push(
       trStatic(
         'Vì an toàn lớp học, không gửi liên kết mạng xã hội ngoài luồng.',
@@ -555,7 +557,24 @@ export function resolveNotificationLink(
     return applyRoleSafety(qs ? `/teacher/forum${qs}` : '/teacher/forum');
   }
 
-  // 0.55. Teacher Lesson Completion Reminder -> opens /teacher?class=<CODE> (or /teacher)
+  // 0.55. Teacher Lesson Completion & Teaching Assignment Notifications -> open TeacherHome (/) or /teacher?class=...
+  if (
+    type === 'teaching_assignment_created' ||
+    type === 'teaching_assignment_updated' ||
+    type === 'teaching_assignment_assigned' ||
+    type === 'teaching_assignment_completed' ||
+    type === 'teaching_assignment_cancelled' ||
+    type === 'substitute_requested' ||
+    type === 'substitute_assigned' ||
+    type === 'co_teacher_requested' ||
+    type === 'co_teacher_reviewed'
+  ) {
+    if (effectiveRole === 'admin') {
+      return '/admin/payroll';
+    }
+    return applyRoleSafety('/');
+  }
+
   if (type === 'teaching_completion_reminder') {
     const cls = normalizeClassCodeValue(
       notifClassCodeRaw ||

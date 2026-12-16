@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { CalendarDatePicker } from '@/components/ui/CalendarDatePicker';
+import { extractRecordingUrlFromText } from '@/lib/utils';
 import { ktnApi, resolveMediaUrl } from '@/services/api/ktnApiClient';
 
 export interface CompletionProofSessionTarget {
@@ -239,16 +240,19 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
     if (submitting) return;
     setErrorMsg('');
 
-    const cleanRecordUrl = recordingUrl.trim();
-    if (cleanRecordUrl && !/^https?:\/\//i.test(cleanRecordUrl)) {
+    const rawRec = recordingUrl.trim();
+    const parsedRec = rawRec ? extractRecordingUrlFromText(rawRec, 'vi') : { url: '' };
+    if (rawRec && (parsedRec.error || !parsedRec.url)) {
       setErrorMsg(
-        tr(
-          'Link video ghi lại buổi học cần bắt đầu bằng https:// hoặc http://.',
-          'The lesson recording link must start with https:// or http://.'
-        )
+        parsedRec.error ||
+          tr(
+            'Link video ghi lại buổi học cần bắt đầu bằng https:// hoặc http://.',
+            'The lesson recording link must start with https:// or http://.'
+          )
       );
       return;
     }
+    const cleanRecordUrl = parsedRec.url || '';
 
     if (!isEditRecordOnly && !selectedFile && !existingProofUrl) {
       setErrorMsg(

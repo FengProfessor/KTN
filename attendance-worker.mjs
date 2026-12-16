@@ -185,6 +185,23 @@ export async function handleAttendanceRequest(request, url, env, ctx, deps) {
         attDate = dbSessDate;
       }
     }
+    const currentVnMonth = String(getVnDateTimeParts(Date.now()).dateStr || '').slice(0, 7);
+    if (
+      session.role === 'teacher' &&
+      /^\d{4}-\d{2}/.test(attDate) &&
+      currentVnMonth &&
+      attDate.slice(0, 7) < currentVnMonth
+    ) {
+      return jsonResponse(
+        {
+          ok: false,
+          error: 'PAST_MONTH_ATTENDANCE_LOCKED',
+          message: `Bảng điểm danh tháng ${attDate.slice(0, 7)} đã chốt công, giáo viên không thể tự chỉnh sửa. Vui lòng liên hệ Quản lý.`,
+        },
+        403
+      );
+    }
+
     const rawEntries = Array.isArray(body.records)
       ? body.records
       : body.studentEmail
@@ -195,6 +212,27 @@ export async function handleAttendanceRequest(request, url, env, ctx, deps) {
       return jsonResponse({ ok: false, message: 'Danh sách điểm danh trống.' }, 400);
     }
 
+    const existingNotesByEmail = new Map();
+    const needsNoteLookup = rawEntries.some(
+      (entry) => entry && entry.note === undefined && entry.teacher_note === undefined
+    );
+    if (needsNoteLookup && typeof supabaseRequest === 'function') {
+      const prevAttRes = await supabaseRequest(
+        env,
+        `ktn_attendance?class_code=eq.${encodeURIComponent(classCode)}&select=student_email,session_num,lesson_num,note,teacher_note&limit=500`
+      ).catch(() => ({ ok: false, data: [] }));
+      if (prevAttRes?.ok && Array.isArray(prevAttRes.data)) {
+        for (const r of prevAttRes.data) {
+          const rEmail = normalizeEmail(r?.student_email || '');
+          const rNum = Number(r?.session_num ?? r?.lesson_num ?? 0);
+          if (rEmail && rNum === sessionNum) {
+            const existingNote = String(r?.note ?? r?.teacher_note ?? '').trim();
+            if (existingNote) existingNotesByEmail.set(rEmail, existingNote);
+          }
+        }
+      }
+    }
+
     const nowAttIso = new Date().toISOString();
     const preparedEntries = [];
     for (const entry of rawEntries) {
@@ -203,7 +241,10 @@ export async function handleAttendanceRequest(request, url, env, ctx, deps) {
       const stuName = String(entry.studentName || entry.student_name || stuEmail.split('@')[0]).trim();
       const rawStatus = String(entry.status || '').trim().toLowerCase();
       const status = VALID_ATT_STATUS.has(rawStatus) ? rawStatus : 'present';
-      const note = String(entry.note || '').trim();
+      const hasExplicitNote = entry.note !== undefined || entry.teacher_note !== undefined;
+      const note = hasExplicitNote
+        ? String(entry.note ?? entry.teacher_note ?? '').trim()
+        : (existingNotesByEmail.get(stuEmail) || '');
       const rawClientAttId = String(entry.id || '').trim();
       const attId =
         session.role === 'admin' && rawClientAttId.startsWith(`ATT-${classCode}-`)

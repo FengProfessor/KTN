@@ -86,6 +86,7 @@ export const ClassTuitionDrawer: React.FC<ClassTuitionDrawerProps> = ({
   const [editNote, setEditNote] = useState('');
   const [confirmNewCycle, setConfirmNewCycle] = useState(false);
   const [confirmMarkFull, setConfirmMarkFull] = useState(false);
+  const [proposeAmountByEmail, setProposeAmountByEmail] = useState<Record<string, string>>({});
 
   useEffect(() => {
     setConfirmNewCycle(false);
@@ -681,7 +682,9 @@ export const ClassTuitionDrawer: React.FC<ClassTuitionDrawerProps> = ({
                                 )}
                                 {stu.teacherReportedAt && !isPaid && (
                                   <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-900">
-                                    {tr('GV báo đã CK', 'Teacher reported paid')}
+                                    {/(?:quản\s*lý|\bops\b|\badmin\b)/i.test(String(stu.teacherReportNote || ''))
+                                      ? tr('QL báo đã CK', 'Ops reported paid')
+                                      : tr('GV báo đã CK', 'Teacher reported paid')}
                                   </span>
                                 )}
                               </div>
@@ -724,27 +727,63 @@ export const ClassTuitionDrawer: React.FC<ClassTuitionDrawerProps> = ({
                                 </button>
                               ) : (
                                 !isPaid &&
-                                stu.effectiveStatus !== 'exempt' && (
-                                  <button
-                                    type="button"
-                                    data-testid={`tuition-propose-paid-${stu.email}`}
-                                    disabled={proposePaidMutation.isPending || rollup?.markedFullyPaid}
-                                    onClick={() =>
-                                      proposePaidMutation.mutate({
-                                        studentEmail: stu.email,
-                                        amountPaid: stu.amountDue || rollup?.defaultAmount || 0,
-                                        note: tr(
-                                          'Quản lý vận hành báo đã nhận chuyển khoản (chờ cấp cao duyệt)',
-                                          'Ops manager proposed paid'
-                                        ),
-                                      })
-                                    }
-                                    className="inline-flex items-center gap-1 rounded-lg border border-indigo-300 bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-900 hover:bg-indigo-100 disabled:opacity-50"
-                                  >
-                                    <CheckCircle2 className="h-3 w-3" />
-                                    <span>{tr('Báo đề xuất đã đóng', 'Propose Paid')}</span>
-                                  </button>
-                                )
+                                stu.effectiveStatus !== 'exempt' && (() => {
+                                  const defaultDueVal = Math.max(
+                                    0,
+                                    (stu.amountDue || rollup?.defaultAmount || 0) - (stu.amountPaid || 0)
+                                  ) || (stu.amountDue || rollup?.defaultAmount || 0);
+                                  const draftAmtStr =
+                                    proposeAmountByEmail[stu.email] !== undefined
+                                      ? proposeAmountByEmail[stu.email]
+                                      : String(defaultDueVal || '');
+                                  return (
+                                    <div className="inline-flex items-center gap-1">
+                                      <input
+                                        type="number"
+                                        min={0}
+                                        step={10000}
+                                        data-testid={`tuition-propose-amount-${stu.email}`}
+                                        value={draftAmtStr}
+                                        onChange={(e) =>
+                                          setProposeAmountByEmail((prev) => ({
+                                            ...prev,
+                                            [stu.email]: e.target.value,
+                                          }))
+                                        }
+                                        placeholder={tr('Số tiền', 'Amount')}
+                                        aria-label={tr('Số tiền đề xuất đã đóng', 'Proposed paid amount')}
+                                        className="w-24 rounded-lg border border-indigo-200 bg-white px-2 py-1 text-[11px] font-semibold text-stone-900 focus:border-indigo-500 focus:outline-none"
+                                      />
+                                      <button
+                                        type="button"
+                                        data-testid={`tuition-propose-paid-${stu.email}`}
+                                        disabled={proposePaidMutation.isPending || rollup?.markedFullyPaid}
+                                        onClick={() => {
+                                          const parsedAmt = Math.max(0, Math.round(Number(draftAmtStr || 0) || 0));
+                                          const submitAmt = parsedAmt > 0 ? parsedAmt : defaultDueVal;
+                                          proposePaidMutation.mutate({
+                                            studentEmail: stu.email,
+                                            amountPaid: submitAmt,
+                                            note:
+                                              submitAmt < (stu.amountDue || rollup?.defaultAmount || 0)
+                                                ? tr(
+                                                    `Quản lý vận hành báo đã nhận CK đợt (${formatTuitionVnd(submitAmt)})`,
+                                                    `Ops manager proposed partial payment (${submitAmt})`
+                                                  )
+                                                : tr(
+                                                    'Quản lý vận hành báo đã nhận chuyển khoản (chờ cấp cao duyệt)',
+                                                    'Ops manager proposed paid'
+                                                  ),
+                                          });
+                                        }}
+                                        className="inline-flex items-center gap-1 rounded-lg border border-indigo-300 bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-900 hover:bg-indigo-100 disabled:opacity-50"
+                                      >
+                                        <CheckCircle2 className="h-3 w-3" />
+                                        <span>{tr('Báo đề xuất đã đóng', 'Propose Paid')}</span>
+                                      </button>
+                                    </div>
+                                  );
+                                })()
                               )}
 
                               {!isPaid && stu.effectiveStatus !== 'exempt' && (

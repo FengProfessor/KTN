@@ -123,7 +123,8 @@ export function isCourseOverlayEnabled(
   courseId: string,
   flags: WorkbookRolloutFlags = getWorkbookRolloutFlags()
 ): boolean {
-  const cleanCid = String(courseId || '').trim().toLowerCase();
-  if (!cleanCid) return false;
+  const raw = String(courseId || '').trim().toLowerCase();
+  if (!raw) return false;
+  const cleanCid = raw === 'hsk_mini' || raw === 'hsk-mini' ? HSK1_CID : raw;
   return flags.enabledCourseIds.includes(cleanCid);
 }

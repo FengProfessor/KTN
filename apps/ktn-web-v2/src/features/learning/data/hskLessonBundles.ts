@@ -29,7 +29,8 @@ function resolveCourseIdFromDigit(digit: string): string {
 }
 
 function normalizeKey(courseId: string, lessonNum: number): string {
-  const cleanCid = String(courseId || '').trim().toLowerCase();
+  const raw = String(courseId || '').trim().toLowerCase();
+  const cleanCid = raw === 'hsk_mini' || raw === 'hsk-mini' ? HSK1_COURSE_ID : raw;
   const num = Number(lessonNum) || 0;
   return `${cleanCid}:${num}`;
 }

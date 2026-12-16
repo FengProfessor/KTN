@@ -6,7 +6,7 @@ import type { KtnHomework } from '@/types/ktn.types';
 
 interface GlobalPendingGradingDrawerProps {
   pendingHomeworks: KtnHomework[];
-  onSelectHomework: (hw: KtnHomework) => void;
+  onSelectHomework: (hw: KtnHomework, orderedList?: KtnHomework[]) => void;
 }
 
 export const GlobalPendingGradingPillAndDrawer: React.FC<GlobalPendingGradingDrawerProps> = ({
@@ -96,7 +96,7 @@ export const GlobalPendingGradingPillAndDrawer: React.FC<GlobalPendingGradingDra
                       data-testid={`pending-drawer-item-${hw.id}`}
                       onClick={() => {
                         setOpen(false);
-                        onSelectHomework(hw);
+                        onSelectHomework(hw, sortedPending);
                       }}
                       className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-amber-50/60"
                     >

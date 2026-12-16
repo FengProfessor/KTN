@@ -1021,8 +1021,8 @@ ${contentHtml}
       data-testid="blog-editor-page"
       className={
         standaloneBasePath
-          ? 'min-h-screen bg-white text-[#171412]'
-          : '-mx-4 -my-4 min-h-[calc(100vh-56px)] bg-white text-[#171412] sm:-mx-6'
+          ? 'min-h-[100dvh] bg-white text-[#171412] overflow-x-clip'
+          : '-mx-4 -my-4 min-h-[calc(100dvh-56px)] bg-white text-[#171412] sm:-mx-6 overflow-x-clip'
       }
     >
       {/* 1 THANH TRÊN CÙNG DUY NHẤT (56px, phẳng chuẩn CMS) */}
@@ -1062,7 +1062,7 @@ ${contentHtml}
             </span>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex min-w-0 shrink items-center gap-1.5 overflow-x-auto">
             <button
               type="button"
               data-testid="header-open-guide-btn"

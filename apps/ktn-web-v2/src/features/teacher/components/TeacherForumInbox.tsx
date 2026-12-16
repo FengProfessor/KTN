@@ -497,6 +497,26 @@ export const TeacherForumInbox: React.FC = () => {
     refetchIntervalInBackground: false,
   });
 
+  const deepLinkedMissingQuery = useQuery({
+    queryKey: ['ktn-teacher-forum-question-fallback', deepLinkedQuestionId, isDemoMode],
+    queryFn: async () => {
+      if (!deepLinkedQuestionId || isDemoMode) return null;
+      const res = await ktnApi.getForumQuestions({
+        search: deepLinkedQuestionId,
+        limit: 5,
+      });
+      const list = Array.isArray(res?.questions) ? res.questions : [];
+      return list.find((q) => String(q.id) === String(deepLinkedQuestionId)) || null;
+    },
+    enabled: Boolean(
+      deepLinkedQuestionId &&
+        !isDemoMode &&
+        forumQuery.isSuccess &&
+        !(forumQuery.data?.questions || []).some((q) => String(q.id) === String(deepLinkedQuestionId))
+    ),
+    staleTime: 30_000,
+  });
+
   const leaderboardQuery = useQuery<KtnForumLeaderboardResponse>({
     queryKey: ['ktn-forum-leaderboard', selectedMonth, periodType, isDemoMode, isDemoMode ? lang : 'live'],
     queryFn: async (): Promise<KtnForumLeaderboardResponse> => {
@@ -1128,7 +1148,12 @@ export const TeacherForumInbox: React.FC = () => {
   };
 
   const allNormalizedQuestions = useMemo(() => {
-    const rawList = forumQuery.data?.questions || [];
+    const baseList = forumQuery.data?.questions || [];
+    const fallbackQ = deepLinkedMissingQuery.data;
+    const rawList =
+      fallbackQ && !baseList.some((q) => String(q.id) === String(fallbackQ.id))
+        ? [fallbackQ, ...baseList]
+        : baseList;
     return rawList.map((raw) => {
       const base = normalizeForumQuestionRecord(
         raw as unknown as Record<string, unknown>,
@@ -1144,7 +1169,7 @@ export const TeacherForumInbox: React.FC = () => {
         lang
       );
     });
-  }, [forumQuery.data?.questions, localQuestionPatches, lang]);
+  }, [forumQuery.data?.questions, deepLinkedMissingQuery.data, localQuestionPatches, lang]);
 
   const isPendingHw = (q: KtnForumQuestion) =>
     (q.entry_type === 'homework_submission' || Boolean(q.homework_id)) &&
@@ -2046,10 +2071,28 @@ export const TeacherForumInbox: React.FC = () => {
                               </span>
                             </span>
                             {tsBadge && (
-                              <span className="inline-flex items-center gap-0.5 font-mono text-[11px] font-medium text-red-800">
+                              <button
+                                type="button"
+                                data-testid={`teacher-forum-ts-btn-${q.id}`}
+                                onClick={() =>
+                                  navigate(
+                                    `/learning?courseId=${encodeURIComponent(
+                                      q.course_id || group.courseId || ''
+                                    )}&lesson=${encodeURIComponent(
+                                      String(q.lesson_num || group.lessonNum || 1)
+                                    )}&unitId=${encodeURIComponent(
+                                      String(q.unit_id || '')
+                                    )}&tab=forum&questionId=${encodeURIComponent(q.id)}&t=${encodeURIComponent(
+                                      String(Math.max(0, Math.floor(Number(q.video_timestamp_seconds) || 0)))
+                                    )}`
+                                  )
+                                }
+                                title={tr('Mở video đúng đoạn thời gian này', 'Open video at this timestamp')}
+                                className="inline-flex items-center gap-0.5 rounded bg-red-50 px-1.5 py-0.5 font-mono text-[11px] font-medium text-red-800 hover:bg-red-100"
+                              >
                                 <PlayCircle className="h-3 w-3 shrink-0" />
-                                {tsBadge}
-                              </span>
+                                <span>{tsBadge}</span>
+                              </button>
                             )}
                           </div>
 

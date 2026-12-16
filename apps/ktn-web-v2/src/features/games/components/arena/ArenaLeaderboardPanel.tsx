@@ -57,7 +57,24 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
   const [loading, setLoading] = useState(false);
   const [showFairRulesModal, setShowFairRulesModal] = useState(false);
 
-  const activeClassCode = String(user?.classCode || profile?.classCode || '').trim();
+  const enrolledClassList = Array.from(
+    new Set(
+      [
+        user?.classCode,
+        ...(Array.isArray(user?.enrolledClasses) ? user.enrolledClasses : []),
+        profile?.classCode,
+      ]
+        .map((c) => String(c || '').trim().toUpperCase())
+        .filter(Boolean)
+    )
+  );
+  const [selectedClassCode, setSelectedClassCode] = useState<string>(enrolledClassList[0] || '');
+  useEffect(() => {
+    if (enrolledClassList.length > 0 && !enrolledClassList.includes(selectedClassCode)) {
+      setSelectedClassCode(enrolledClassList[0]);
+    }
+  }, [enrolledClassList.join(','), selectedClassCode]);
+  const activeClassCode = selectedClassCode || enrolledClassList[0] || '';
   const hasClassCode = Boolean(activeClassCode);
 
   const loadLeaderboard = useCallback(async (opts?: { nocache?: boolean }) => {
@@ -233,6 +250,20 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
               <Users className="h-3.5 w-3.5 shrink-0" />
               {tr('Lớp', 'Class')} {activeClassCode || tr('của bạn', 'Yours')}
             </button>
+            {scope === 'class' && enrolledClassList.length > 1 && (
+              <select
+                aria-label={tr('Chọn lớp xếp hạng', 'Select class leaderboard')}
+                value={activeClassCode}
+                onChange={(e) => setSelectedClassCode(e.target.value)}
+                className="rounded-lg border border-stone-200 bg-stone-50 px-1.5 py-0.5 text-[11px] font-bold text-stone-700"
+              >
+                {enrolledClassList.map((cls) => (
+                  <option key={cls} value={cls}>
+                    {cls}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
           <div className="inline-flex max-w-full flex-wrap gap-0.5 rounded-xl border border-stone-200 bg-white p-0.5 text-xs font-bold">

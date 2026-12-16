@@ -449,6 +449,7 @@ export interface KtnSessionExercise {
   type: 'audio' | 'photo' | 'video' | string;
   submissionType?: 'mixed' | 'file' | 'audio' | 'text' | string;
   dueDate?: string;
+  deadline?: string;
   status?: 'draft' | 'published';
   attachments?: KtnExerciseAttachment[];
 }

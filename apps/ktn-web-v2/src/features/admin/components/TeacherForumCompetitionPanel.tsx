@@ -36,7 +36,7 @@ import {
   normalizeViSearchText,
 } from '@/lib/utils';
 import { formatVnDateTime } from '@/features/consultations/utils/consultationHelpers';
-import { downloadForumCompetitionCsv } from '@/features/admin/utils/forumCompetitionExport';
+import { downloadForumCompetitionXlsx } from '@/features/admin/utils/forumCompetitionExport';
 import { normalizeForumQuestionRecord } from '@/features/teacher/components/TeacherForumInbox';
 import { useUiStore } from '@/stores/useUiStore';
 import { useI18n } from '@/i18n';
@@ -336,7 +336,7 @@ export const TeacherForumCompetitionPanel: React.FC<TeacherForumCompetitionPanel
           questions: buildDemoQuestions(selectedMonth),
         };
       }
-      return ktnApi.getForumQuestions({ status: 'all', includeHidden: true });
+      return ktnApi.getForumQuestions({ status: 'all', includeHidden: true, limit: 300 });
     },
     enabled: !isOpsManager && (effectiveSubView === 'moderation' || isDemoMode),
   });
@@ -654,7 +654,7 @@ export const TeacherForumCompetitionPanel: React.FC<TeacherForumCompetitionPanel
                 data-testid="admin-competition-export-excel-btn"
                 disabled={!canExportLiveOrDemo || reportQuery.isLoading}
                 onClick={() =>
-                  downloadForumCompetitionCsv(report, {
+                  downloadForumCompetitionXlsx(report, {
                     filteredLeaderboard,
                     filteredEvents,
                   })

@@ -1117,7 +1117,7 @@ function browser(staffMode, full, initialLang) {
 
 const styles = `
 :root{font-family:'Be Vietnam Pro',system-ui,-apple-system,sans-serif;color:#1c1917;background:#faf7f2;line-height:1.5}
-*{box-sizing:border-box}body{margin:0}header{background:#7f1d1d;color:white}header>div,main{max-width:1160px;margin:auto;padding:16px}header .consult-head{display:flex;align-items:center;justify-content:space-between;gap:12px}header .lang-switch{padding:5px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-size:.82rem;font-weight:700;white-space:nowrap;flex-shrink:0}header .lang-switch:hover{background:rgba(255,255,255,.22)}
+*{box-sizing:border-box}body{margin:0;overflow-x:hidden}header{background:#7f1d1d;color:white}header>div,main{max-width:1160px;margin:auto;padding:16px}header .consult-head{display:flex;align-items:center;justify-content:space-between;gap:12px}header .lang-switch{padding:5px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-size:.82rem;font-weight:700;white-space:nowrap;flex-shrink:0}header .lang-switch:hover{background:rgba(255,255,255,.22)}
 header a{color:inherit;font-weight:650;text-decoration:none}h1{margin:6px 0;font-size:clamp(1.4rem,4vw,2rem)}h2{font-size:1.13rem;margin:0 0 8px}
 h3{font-size:1rem;margin:18px 0 7px}a{color:#7f1d1d}button,input,textarea,select{font:inherit;border-radius:8px;padding:8px 11px}
 button{background:#7f1d1d;color:#fff;border:0;cursor:pointer;min-height:40px}button:disabled{opacity:.5}button[aria-pressed=true]{background:#450a0a}
@@ -1211,7 +1211,7 @@ export function consultationPublicWidgetScript() {
       '.ktn-chat-wrap{position:fixed;right:84px;bottom:max(24px,env(safe-area-inset-bottom,24px));z-index:2147483000;display:flex;flex-direction:column;align-items:flex-end;gap:10px}' +
       '.ktn-chat-fab{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 18px;border:0;border-radius:999px;background:linear-gradient(135deg,#991B1B,#7F1D1D);color:#fff;font:600 14px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;cursor:pointer;box-shadow:0 10px 28px rgba(127,29,29,.32);transition:transform .16s ease,box-shadow .16s ease}' +
       '.ktn-chat-fab:hover{transform:translateY(-1px);box-shadow:0 14px 32px rgba(127,29,29,.4)}' +
-      '.ktn-chat-panel{display:none;flex-direction:column;width:390px;max-width:calc(100vw - 24px);height:min(600px,calc(100vh - 96px));background:#fff;border:1px solid #e7dad1;border-radius:18px;overflow:hidden;box-shadow:0 20px 48px rgba(28,25,23,.22)}' +
+      '.ktn-chat-panel{display:none;flex-direction:column;width:390px;max-width:calc(100vw - 24px);height:min(600px,calc(100vh - 96px));height:min(600px,calc(100dvh - 96px));background:#fff;border:1px solid #e7dad1;border-radius:18px;overflow:hidden;box-shadow:0 20px 48px rgba(28,25,23,.22)}' +
       '.ktn-chat-panel.open{display:flex}' +
       '.ktn-chat-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:linear-gradient(135deg,#991B1B,#7F1D1D);color:#fff}' +
       '.ktn-chat-title{font:700 13.5px/1.25 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
@@ -1222,7 +1222,7 @@ export function consultationPublicWidgetScript() {
       '.ktn-chat-close:hover{background:rgba(255,255,255,.28)}' +
       '.ktn-chat-body{flex:1 1 auto;min-height:0;background:#fbf7f0}' +
       '.ktn-chat-iframe{width:100%;height:100%;border:0;display:block;background:#fff}' +
-      '@media(max-width:640px){.ktn-chat-wrap{left:8px;right:8px;bottom:max(10px,env(safe-area-inset-bottom,10px));align-items:flex-end}.ktn-chat-wrap.is-giasu{display:none!important}.ktn-chat-fab{margin-right:48px;min-height:42px;padding:0 14px;font-size:13px}.ktn-chat-panel{width:100%;max-width:none;height:min(80vh,620px)}}';
+      '@media(max-width:640px){.ktn-chat-wrap{left:8px;right:8px;bottom:max(10px,env(safe-area-inset-bottom,10px));align-items:flex-end}.ktn-chat-wrap.is-giasu{display:none!important}.ktn-chat-fab{margin-right:48px;min-height:42px;padding:0 14px;font-size:13px}.ktn-chat-panel{width:100%;max-width:none;height:min(80vh,620px);height:min(82dvh,620px)}}';
 
     function isGiaSuPath(pathname) {
       var p = String(pathname || '/').toLowerCase();

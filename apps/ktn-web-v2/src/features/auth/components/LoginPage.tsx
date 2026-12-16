@@ -137,7 +137,15 @@ export const LoginPage: React.FC = () => {
       } catch {
         // ignore storage errors
       }
-      return sanitizePostLoginRedirect(fromQuery || fromStorage, roleOrUser);
+      const rawTarget = fromQuery || fromStorage;
+      if (!rawTarget) {
+        const resolvedRole =
+          typeof roleOrUser === 'object' && roleOrUser !== null ? roleOrUser.role : roleOrUser;
+        if (String(resolvedRole || '').trim().toLowerCase() === 'admin') {
+          return '/admin/consultations';
+        }
+      }
+      return sanitizePostLoginRedirect(rawTarget, roleOrUser);
     },
     [searchParams]
   );

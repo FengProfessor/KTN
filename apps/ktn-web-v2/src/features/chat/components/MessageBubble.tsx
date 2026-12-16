@@ -753,6 +753,20 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                       {formatChatTimestamp(message.created_at)}
                     </span>
                     {status !== 'failed' && renderDeliveryStatus()}
+                    {status !== 'sending' && status !== 'failed' && (
+                      <button
+                        type="button"
+                        data-testid="msg-touch-actions-trigger"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setIsActionsOpen((prev) => !prev);
+                        }}
+                        aria-label={tr('Thao tác tin nhắn', 'Message actions')}
+                        className="inline-flex h-5 w-5 items-center justify-center rounded-full text-stone-400 hover:bg-stone-100 hover:text-stone-700 sm:hidden"
+                      >
+                        ⋯
+                      </button>
+                    )}
                   </div>
                 </>
               )}

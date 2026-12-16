@@ -1047,7 +1047,11 @@ export function mergeTeachingAssignmentsIntoBlocks(
   const weekDateSet = new Set(weekDays.map((d) => d.dateStr));
   const outgoingByKey = new Map<string, KtnTeachingAssignment>();
   for (const out of outgoing || []) {
-    if (!out || out.status === 'cancelled' || out.assignmentType !== 'substitute') continue;
+    if (!out || out.status === 'cancelled' || out.status === 'rejected') continue;
+    const isSubHandoff = out.assignmentType === 'substitute';
+    const isNativeTakeover =
+      out.assignmentType === 'native_teacher' && out.replacesPrimaryCredit === true;
+    if (!isSubHandoff && !isNativeTakeover) continue;
     const key = `${String(out.classCode || '').trim().toUpperCase()}|${out.sessionDate}`;
     outgoingByKey.set(key, out);
   }
@@ -1061,7 +1065,10 @@ export function mergeTeachingAssignmentsIntoBlocks(
       assignmentType: match.assignmentType,
       assignmentStatus: match.status,
       assignedTeacherName: match.assignedTeacherName,
-      isHandedOff: match.status === 'assigned' || match.status === 'completed',
+      isHandedOff:
+        match.assignmentType === 'substitute'
+          ? match.status === 'assigned' || match.status === 'completed'
+          : match.status === 'completed' || match.status === 'pending_approval',
     };
   });
 
@@ -1070,8 +1077,12 @@ export function mergeTeachingAssignmentsIntoBlocks(
     if (
       !inc ||
       inc.status === 'cancelled' ||
+      inc.status === 'rejected' ||
       inc.status === 'pending_assign' ||
-      (inc.assignmentType !== 'substitute' && inc.assignmentType !== 'trial')
+      (inc.assignmentType !== 'substitute' &&
+        inc.assignmentType !== 'trial' &&
+        inc.assignmentType !== 'native_teacher' &&
+        inc.assignmentType !== 'assistant')
     ) {
       continue;
     }

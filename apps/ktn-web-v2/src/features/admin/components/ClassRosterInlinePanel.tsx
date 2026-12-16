@@ -544,7 +544,7 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
         await onUpdateStudentProfile({
           email: stu.email,
           name: cleanName,
-          phone: cleanPhone || undefined,
+          phone: cleanPhone,
           parentName: cleanParent,
           code: stu.code,
         });
@@ -1339,8 +1339,8 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
                       {stu.phone && !editPhone.trim() && (
                         <p className="text-[11px] text-stone-500">
                           {tr(
-                            `Để trống sẽ giữ nguyên SĐT cũ (${stu.phone}); nhập số mới nếu muốn thay đổi.`,
-                            `Leave empty to keep previous phone (${stu.phone}); enter a new number to change it.`
+                            `Bỏ trống và bấm Lưu sẽ xóa SĐT cũ (${stu.phone}) khỏi hồ sơ.`,
+                            `Leave empty and Save to remove the old phone (${stu.phone}).`
                           )}
                         </p>
                       )}

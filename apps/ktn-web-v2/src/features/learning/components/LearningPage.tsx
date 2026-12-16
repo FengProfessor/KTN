@@ -303,9 +303,13 @@ export const LearningPage: React.FC = () => {
     const tab = searchParams.get('tab');
     const bk = searchParams.get('book');
     const qId = searchParams.get('questionId');
+    const seekSec = Number(searchParams.get('t') || searchParams.get('seek'));
     if (cid) setSelectedCourseId(cid);
     if (Number.isFinite(lnum) && lnum > 0) setSelectedLessonNum(lnum);
     if (uid !== null) setSelectedUnitId(uid || null);
+    if (Number.isFinite(seekSec) && seekSec > 0) {
+      setSeekVideoTimestamp({ seconds: seekSec, nonce: Date.now() });
+    }
     if (bk === 'sgk') {
       setPreferredBookTab('sgk');
     } else if (bk === 'mock') {
@@ -380,20 +384,40 @@ export const LearningPage: React.FC = () => {
     return isDemoMode ? DEMO_COURSES : (coursesQuery.data || []).filter((c) => !c.isBundle);
   }, [isDemoMode, coursesQuery.data]);
 
+  const canonicalizeCourseKey = (rawId: string): string => {
+    const clean = String(rawId || '').trim();
+    const low = clean.toLowerCase();
+    if (low === 'hsk_mini' || low === 'hsk-mini') return '6adadba969897b0002482ca5';
+    return clean;
+  };
+
   const entitledCourseMap = useMemo(() => {
     const map = new Map<string, OnlineCourseEntitlement>();
+    const addEntry = (idVal: string, val: OnlineCourseEntitlement) => {
+      if (!idVal) return;
+      const canon = canonicalizeCourseKey(idVal);
+      const prev = map.get(idVal) || map.get(canon);
+      const merged = { ...prev, ...val };
+      map.set(idVal, merged);
+      if (canon !== idVal) {
+        map.set(canon, { ...merged, id: canon });
+      }
+      if (canon === '6adadba969897b0002482ca5') {
+        const miniPrev = map.get('HSK_MINI');
+        map.set('HSK_MINI', { ...miniPrev, ...merged, id: 'HSK_MINI' });
+      }
+    };
     for (const c of user?.onlineCourses || []) {
-      if (c?.id) map.set(c.id, c);
+      if (c?.id) addEntry(c.id, c);
     }
     if (!isDemoMode) {
       for (const c of studentMeQuery.data?.online_courses || []) {
         if (typeof c === 'string') {
           if (!map.has(c)) {
-            map.set(c, { id: c, code: c, title: c });
+            addEntry(c, { id: c, code: c, title: c });
           }
         } else if (c?.id) {
-          const prev = map.get(c.id);
-          map.set(c.id, { ...prev, ...c });
+          addEntry(c.id, c);
         }
       }
       for (const ord of myOrdersQuery.data || []) {
@@ -405,7 +429,7 @@ export const LearningPage: React.FC = () => {
         ) {
           const prev = map.get(ord.course_id);
           if (!prev) {
-            map.set(ord.course_id, {
+            addEntry(ord.course_id, {
               id: ord.course_id,
               code: ord.course_id,
               title: ord.course_name || ord.course_id,
@@ -449,6 +473,9 @@ export const LearningPage: React.FC = () => {
   const isCourseEntitled = (courseId: string): boolean => {
     if (user?.role === 'admin') return true;
     if (user?.role === 'teacher') {
+      if (Boolean(highlightQuestionId || searchParams.get('tab') === 'forum')) {
+        return true;
+      }
       return (
         Array.isArray(user.assignedCourses) &&
         user.assignedCourses.some(
@@ -456,7 +483,7 @@ export const LearningPage: React.FC = () => {
         )
       );
     }
-    if (entitledCourseIdSet.has(courseId)) return true;
+    if (entitledCourseIdSet.has(courseId) || entitledCourseIdSet.has(canonicalizeCourseKey(courseId))) return true;
     if (isDemoMode && entitledCourseIdSet.size === 0) {
       return courseId === DEMO_COURSES[0]?.id;
     }
@@ -1359,12 +1386,13 @@ export const LearningPage: React.FC = () => {
     if (!activeLesson) return;
     const willComplete = !isCurrentLessonCompleted;
     toggleLessonCompleted(activeCourse.id, activeLessonNumber);
-    if (willComplete && !isDemoMode && user?.email) {
+    if (!isDemoMode && user?.email) {
       void ktnApi
         .saveLearningProgress({
           lessonKey: `${activeCourse.id}-L${activeLessonNumber}`,
           courseId: activeCourse.id,
           lessonNum: activeLessonNumber,
+          completed: willComplete,
         })
         .catch(() => null);
     }

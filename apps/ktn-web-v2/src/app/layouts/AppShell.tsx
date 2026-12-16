@@ -1097,8 +1097,11 @@ export const AppShell: React.FC = () => {
     location.pathname === '/learning' || location.pathname.startsWith('/learning/');
   const introUserKey = getStudentIntroStorageKey(user);
   const storedIntroStatus = useMemo(() => loadStudentIntroStatus(user), [user]);
+  const completedLessons = useUiStore((s) => s.completedLessons);
   const hasAcknowledgedIntro = Boolean(
-    introAckByUserKey[introUserKey] || storedIntroStatus.acknowledged
+    introAckByUserKey[introUserKey] ||
+      storedIntroStatus.acknowledged ||
+      (!isDemoMode && completedLessons['SYSTEM_INTRO_ACK:1'])
   );
   const introMandatoryOpen =
     !isRestoringLiveSession &&
@@ -1112,15 +1115,31 @@ export const AppShell: React.FC = () => {
     effectiveRole === 'student' &&
     (introMandatoryOpen || studentIntroRewatchOpen);
 
+  const syncIntroAckToServer = () => {
+    if (!isDemoMode && user?.role === 'student' && user?.email) {
+      useUiStore.getState().toggleLessonCompleted('SYSTEM_INTRO_ACK', 1, true);
+      void ktnApi
+        .saveLearningProgress({
+          lessonKey: 'SYSTEM_INTRO_ACK-L1',
+          courseId: 'SYSTEM_INTRO_ACK',
+          lessonNum: 1,
+          completed: true,
+        })
+        .catch(() => null);
+    }
+  };
+
   const handleAcknowledgeIntro = (preferredVariant: StudentIntroVariant) => {
     saveStudentIntroAcknowledged(user, preferredVariant);
     setIntroAckByUserKey((prev) => ({ ...prev, [introUserKey]: true }));
+    syncIntroAckToServer();
     setStudentIntroRewatchOpen(false);
   };
 
   const handleGoToNotificationsFromIntro = (preferredVariant: StudentIntroVariant) => {
     saveStudentIntroAcknowledged(user, preferredVariant);
     setIntroAckByUserKey((prev) => ({ ...prev, [introUserKey]: true }));
+    syncIntroAckToServer();
     setStudentIntroRewatchOpen(false);
     navigate('/notifications');
   };
@@ -1139,7 +1158,7 @@ export const AppShell: React.FC = () => {
   return (
     <div
       className={`flex flex-col bg-[#FAF8F5] text-stone-900 ${
-        isChatRoute ? 'h-[100dvh] max-h-[100dvh] overflow-hidden' : 'min-h-screen'
+        isChatRoute ? 'h-[100dvh] max-h-[100dvh] overflow-hidden' : 'min-h-screen overflow-x-clip'
       }`}
     >
       <DemoControlBar />
@@ -1528,7 +1547,7 @@ export const AppShell: React.FC = () => {
             <RouteErrorBoundary key={location.pathname}>
               {!isRestoringLiveSession && effectiveRole === 'student' && (
                 <Suspense fallback={null}>
-                  <StudentTuitionReminderOverlay />
+                  <StudentTuitionReminderOverlay suppressed={studentIntroModalOpen} />
                 </Suspense>
               )}
               <Outlet />

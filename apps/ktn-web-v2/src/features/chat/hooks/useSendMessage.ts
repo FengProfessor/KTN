@@ -300,11 +300,48 @@ export function useSendMessage(
 
   const toggleReaction = useCallback(
     (params: { roomId: string; messageId: string; emoji: string }) => {
+      const actorLabel = user?.name || user?.email || trStatic('Thành viên KTN', 'KTN Member');
       toggleReactionStore(
         params.messageId,
         params.emoji,
-        user?.name || user?.email || trStatic('Thành viên KTN', 'KTN Member')
+        actorLabel
       );
+      if (!isDemoMode) {
+        void chatApi
+          .reactToMessage(params.roomId, params.messageId, params.emoji)
+          .then((res) => {
+            queryClient.setQueriesData(
+              { queryKey: ['chat-messages', params.roomId] },
+              (
+                oldData:
+                  | {
+                      messages: ChatMessage[];
+                      pinnedMessage: PinnedAnnouncement | null;
+                      pagination: Record<string, unknown>;
+                    }
+                  | undefined
+              ) => {
+                if (!oldData) return oldData;
+                return {
+                  ...oldData,
+                  messages: (oldData.messages || []).map((m) =>
+                    String(m.id) === String(params.messageId)
+                      ? { ...m, reactions: res.reactions || m.reactions }
+                      : m
+                  ),
+                };
+              }
+            );
+            useUiStore.setState((prev) => {
+              if (!prev.reactionsByMessageId[params.messageId]) return prev;
+              const nextReactionsMap = { ...prev.reactionsByMessageId };
+              delete nextReactionsMap[params.messageId];
+              return { reactionsByMessageId: nextReactionsMap };
+            });
+            void queryClient.invalidateQueries({ queryKey: ['chat-messages', params.roomId] });
+          })
+          .catch(() => null);
+      }
       onBroadcast?.({
         type: 'REACTION_UPDATED',
         roomId: params.roomId,
@@ -312,7 +349,7 @@ export function useSendMessage(
         timestamp: Date.now(),
       });
     },
-    [toggleReactionStore, user?.name, user?.email, onBroadcast]
+    [toggleReactionStore, user?.name, user?.email, isDemoMode, queryClient, onBroadcast]
   );
 
   const pinMutation = useMutation({

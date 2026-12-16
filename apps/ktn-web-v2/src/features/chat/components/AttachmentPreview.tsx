@@ -272,7 +272,7 @@ export const AttachmentPreview: React.FC<AttachmentPreviewProps> = ({
         aria-label={tr('Xem ảnh lớn', 'View full image')}
         className={`${
           hasCaption ? 'mt-1.5 ' : ''
-        }group relative block w-full min-w-[110px] max-h-64 sm:max-h-72 max-w-[230px] sm:max-w-[270px] cursor-zoom-in overflow-hidden rounded-xl border border-black/10 bg-stone-100 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-red-700`}
+        }group relative block w-full min-w-[110px] max-h-56 sm:max-h-72 max-w-[205px] sm:max-w-[260px] cursor-zoom-in overflow-hidden rounded-xl border border-black/10 bg-stone-100 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-red-700`}
       >
         <img
           data-testid="chat-image-thumbnail"
@@ -285,7 +285,7 @@ export const AttachmentPreview: React.FC<AttachmentPreviewProps> = ({
               target.src = attachment.url;
             }
           }}
-          className="min-h-[64px] max-h-64 sm:max-h-72 w-full object-cover transition-transform duration-200 group-hover:scale-[1.01]"
+          className="min-h-[64px] max-h-56 sm:max-h-72 w-full object-cover transition-transform duration-200 group-hover:scale-[1.01]"
         />
       </button>
     );

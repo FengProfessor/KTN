@@ -1156,6 +1156,29 @@ function matchOccurrenceToSession(occ, classSessionsByDate, usedSessionKeys) {
   return null;
 }
 
+function addSlotToDateMap(map, clsUpper, sessionDate, startTime) {
+  if (!clsUpper || !sessionDate) return;
+  const dateKey = `${clsUpper}::${sessionDate}`;
+  let times = map.get(dateKey);
+  if (!times) {
+    times = new Set();
+    map.set(dateKey, times);
+  }
+  const normStart = normalizeTimeHHMM(startTime || '', '');
+  times.add(normStart || '*');
+}
+
+function isSlotReplacedByMap(map, dateKey, startTime, sameDateCount = 0) {
+  const times = map.get(dateKey);
+  if (!times || times.size === 0) return false;
+  if (times.has('*')) return true;
+  const normStart = normalizeTimeHHMM(startTime || '', '');
+  if (!normStart) return true;
+  if (times.has(normStart)) return true;
+  if (sameDateCount === 1) return true;
+  return false;
+}
+
 /**
  * Compute pending (overdue, unconfirmed) teaching sessions for a teacher.
  */
@@ -1194,7 +1217,7 @@ export function computeTeacherPendingCompletions({
   }
 
   // Index active substitute handoffs & native-teacher takeovers so original teacher isn't nagged
-  const handedOffSlotKeys = new Set();
+  const handedOffSlotMap = new Map();
   const normalizedAssignments = parseTeachingAssignmentRows(
     Array.isArray(teachingAssignments) ? teachingAssignments : []
   );
@@ -1209,7 +1232,7 @@ export function computeTeacherPendingCompletions({
       a.status !== 'rejected';
     if (!isSubstituteActive && !isNativeTakeover) continue;
     if (a.originalTeacherEmail === targetEmail && a.classCode && a.sessionDate) {
-      handedOffSlotKeys.add(`${normalizeClassCode(a.classCode)}::${a.sessionDate}`);
+      addSlotToDateMap(handedOffSlotMap, normalizeClassCode(a.classCode), a.sessionDate, a.startTime);
     }
   }
 
@@ -1249,13 +1272,18 @@ export function computeTeacherPendingCompletions({
 
     for (const mStr of monthsToScan) {
       const occs = enumerateClassOccurrencesInMonth(cfg, mStr);
+      const pendingDateCountMap = new Map();
+      for (const o of occs) {
+        if (o.isCancelled) continue;
+        pendingDateCountMap.set(o.date, (pendingDateCountMap.get(o.date) || 0) + 1);
+      }
       for (const occ of occs) {
         if (occ.isCancelled) continue;
         if (effectiveWebStartDate && occ.date < effectiveWebStartDate) continue;
         allClassOccsForNumbering.push(occ);
         if (occ.date < minLookbackDate || occ.date > asOfDate) continue;
         if (occ.endEpochMs > cutoffMs) continue;
-        if (handedOffSlotKeys.has(`${classCode}::${occ.date}`)) continue;
+        if (isSlotReplacedByMap(handedOffSlotMap, `${classCode}::${occ.date}`, occ.startTime, pendingDateCountMap.get(occ.date) || 0)) continue;
 
         const matched = matchOccurrenceToSession(occ, sessionsByDate, usedKeys);
         if (matched && (matched.status === 'taught' || matched.status === 'postponed')) {
@@ -1430,8 +1458,8 @@ export function computeMonthlyTeacherAttendanceSummary({
   );
   const activeSubBySlot = new Map();
   const usedSubAssignments = new Set();
-  const approvedReplacedPrimaryKeySet = new Set();
-  const pendingReplacedPrimaryKeySet = new Set();
+  const approvedReplacedPrimaryMap = new Map();
+  const pendingReplacedPrimaryMap = new Map();
   const trialAssignmentsInRange = [];
   const coTeachingAssignmentsInRange = [];
   for (const a of parsedAssignments) {
@@ -1453,11 +1481,11 @@ export function computeMonthlyTeacherAttendanceSummary({
         a.classCode &&
         a.sessionDate
       ) {
-        const slotKey = `${normalizeClassCode(a.classCode)}::${a.sessionDate}`;
+        const clsUpper = normalizeClassCode(a.classCode);
         if (a.status === 'completed') {
-          approvedReplacedPrimaryKeySet.add(slotKey);
+          addSlotToDateMap(approvedReplacedPrimaryMap, clsUpper, a.sessionDate, a.startTime);
         } else if (a.status === 'pending_approval') {
-          pendingReplacedPrimaryKeySet.add(slotKey);
+          addSlotToDateMap(pendingReplacedPrimaryMap, clsUpper, a.sessionDate, a.startTime);
         }
       }
       if (a.sessionDate >= rangeStart && a.sessionDate <= rangeEnd) {
@@ -1610,10 +1638,13 @@ export function computeMonthlyTeacherAttendanceSummary({
           occ.startTime,
           occsByDate.get(occ.date) || []
         );
-        if (!subAssign && approvedReplacedPrimaryKeySet.has(slotKey)) {
+        const sameDateOccCount = (occsByDate.get(occ.date) || []).length;
+        const isReplacedApproved = isSlotReplacedByMap(approvedReplacedPrimaryMap, slotKey, occ.startTime, sameDateOccCount);
+        const isReplacedPending = isSlotReplacedByMap(pendingReplacedPrimaryMap, slotKey, occ.startTime, sameDateOccCount);
+        if (!subAssign && isReplacedApproved) {
           continue;
         }
-        if (!subAssign && (!matched || matched.status !== 'taught') && pendingReplacedPrimaryKeySet.has(slotKey)) {
+        if (!subAssign && (!matched || matched.status !== 'taught') && isReplacedPending) {
           continue;
         }
         const attr = subAssign
@@ -1724,10 +1755,12 @@ export function computeMonthlyTeacherAttendanceSummary({
 
       const slotKey = `${classCode}::${s.effectiveDate}`;
       const subAssign = pickSubAssignForDate(classCode, s.effectiveDate);
-      if (!subAssign && approvedReplacedPrimaryKeySet.has(slotKey)) {
+      const isReplacedApproved = isSlotReplacedByMap(approvedReplacedPrimaryMap, slotKey, s.startTime, 1);
+      const isReplacedPending = isSlotReplacedByMap(pendingReplacedPrimaryMap, slotKey, s.startTime, 1);
+      if (!subAssign && isReplacedApproved) {
         continue;
       }
-      if (!subAssign && s.status !== 'taught' && pendingReplacedPrimaryKeySet.has(slotKey)) {
+      if (!subAssign && s.status !== 'taught' && isReplacedPending) {
         continue;
       }
       const attr = subAssign

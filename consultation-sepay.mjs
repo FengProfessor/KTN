@@ -162,10 +162,11 @@ export async function createConsultationOrder({
     ...(initialDuration ? { durationPreset: initialDuration } : {})
   });
   const resolvedCourseId = course.courseId || normalizedCourseAlias;
+  const isSpecialPackage = Boolean(course.isBundle || course.isLivePackage);
   let duration = isStaffOrder
-    ? (requestedDuration || normalizeConsultationDuration(config.duration_presets?.[resolvedCourseId] || config.duration_presets?.[courseId]) || '1m')
-    : ((customerSelectedDuration && !course.isBundle ? customerSelectedDuration : '') || normalizeConsultationDuration(config.duration_presets?.[resolvedCourseId] || config.duration_presets?.[courseId]));
-  if (!duration && course.isBundle) {
+    ? (requestedDuration || (isSpecialPackage ? 'unlimited' : normalizeConsultationDuration(config.duration_presets?.[resolvedCourseId] || config.duration_presets?.[courseId]) || '1m'))
+    : ((customerSelectedDuration && !isSpecialPackage ? customerSelectedDuration : '') || (isSpecialPackage ? 'unlimited' : normalizeConsultationDuration(config.duration_presets?.[resolvedCourseId] || config.duration_presets?.[courseId]) || '1m'));
+  if (isSpecialPackage) {
     duration = 'unlimited';
   }
   if (duration && duration !== initialDuration) {
@@ -185,7 +186,7 @@ export async function createConsultationOrder({
       isStaffOrder ? 400 : 503
     );
   }
-  if (!course.isBundle && Number(course.monthlyPrice) > 0 && normalizeConsultationDuration(duration) === 'unlimited') {
+  if (!isSpecialPackage && Number(course.monthlyPrice) > 0 && normalizeConsultationDuration(duration) === 'unlimited') {
     throw new RequestError(
       isStaffOrder
         ? 'Khóa video lẻ không hỗ trợ gói Không giới hạn (hãy nhập số ngày/tuần/tháng).'
@@ -990,6 +991,8 @@ export async function resolveSepayReconciliation({
     throw new RequestError('Thông tin xử lý đối soát không hợp lệ.', 400);
   }
 
+  let provisioned = false;
+  let provisionWarning = null;
   if (retryPayment && res?.log?.order_id) {
     await retryConsultationPayment({
       store,
@@ -1002,7 +1005,52 @@ export async function resolveSepayReconciliation({
       eq,
       RequestError
     });
+    provisioned = true;
+  } else if (resolutionStatus === 'resolved' && res?.log?.order_id) {
+    const resolvedOrdId = tidy(res.log.order_id, 20);
+    const targetOrd = resolvedOrdId ? await store.one('ktn_orders?order_id=eq.' + eq(resolvedOrdId)) : null;
+    if (
+      targetOrd &&
+      targetOrd.approval_status !== 'approved' &&
+      targetOrd.approval_status !== 'rejected' &&
+      targetOrd.approval_status !== 'cancelled'
+    ) {
+      const { customerNote, meta } = parseEmbeddedOrderMeta(targetOrd.note);
+      const paidAtIso = new Date().toISOString();
+      const nextMeta = {
+        ...meta,
+        payment_sub_status: 'verified_paid',
+        payment_verified_by: actor.email,
+        payment_verified_at: paidAtIso,
+        payment_tx_ref: txId,
+        payment_received_amount: Number(res.log?.amount || targetOrd.amount || 0)
+      };
+      await store
+        .patch('ktn_orders?order_id=eq.' + eq(resolvedOrdId), {
+          payment_status: 'paid',
+          ...(typeof deps?.serializeOrderNoteWithMeta === 'function'
+            ? { note: deps.serializeOrderNoteWithMeta(customerNote, nextMeta) }
+            : {}),
+          updated_at: paidAtIso
+        })
+        .catch(() => null);
+      const stuEmail = String(targetOrd.student_email || '').trim().toLowerCase();
+      if (stuEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(stuEmail) && !SYNTHETIC_EMAIL_RE.test(stuEmail) && typeof deps?.approveAndProvisionOrder === 'function') {
+        const provRes = await deps
+          .approveAndProvisionOrder(env, {
+            orderId: resolvedOrdId,
+            approvedBy: actor.email,
+            paymentStatusOverride: 'paid',
+            operationId: 'PROV-RECON-' + resolvedOrdId
+          })
+          .catch(() => null);
+        if (provRes?.ok) provisioned = true;
+        else provisionWarning = provRes?.message || 'Đã xác nhận đã thanh toán, chờ kích hoạt thủ công.';
+      } else {
+        provisionWarning = 'Đã xác nhận đã thanh toán; đơn hàng đang thiếu email học viên để tự mở khóa.';
+      }
+    }
   }
 
-  return { ok: true, log: res.log };
+  return { ok: true, log: res.log, provisioned, warning: provisionWarning };
 }

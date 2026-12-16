@@ -88,6 +88,17 @@ function getNormalizedEdgeCacheKey(requestUrl) {
   }
 }
 
+function sanitizeStoredCustomCss(rawCss) {
+  return stripStyleBreakout(
+    String(rawCss || '')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/@(?:import|charset)\b[^;]*;?/gi, '')
+      .replace(/expression\s*\([^)]*\)/gi, '')
+      .replace(/(?:javascript|vbscript)\s*:/gi, '')
+      .replace(/(?:behavior|-moz-binding)\s*:[^;]+;?/gi, '')
+  ).trim();
+}
+
 async function purgeBlogEdgeCache(origin, slugs = []) {
   try {
     if (typeof caches === 'undefined' || !caches.default) return;
@@ -1261,10 +1272,11 @@ export async function handleBlogRequest(request, env, ctx, deps) {
       ).catch(() => ({ ok: false, data: [] }));
       const targetPost = targetRes?.ok && Array.isArray(targetRes.data) ? targetRes.data[0] : null;
       if (targetPost?.slug && targetPost.slug !== rawSlug) {
+        const redirectBase = isEnBlog ? '/en/blog' : '/blog';
         return new Response(null, {
           status: 301,
           headers: {
-            Location: `${origin}/blog/${encodeURIComponent(targetPost.slug)}`,
+            Location: `${origin}${redirectBase}/${encodeURIComponent(targetPost.slug)}${url.search || ''}`,
             'Cache-Control': 'public, max-age=3600',
           },
         });
@@ -2736,6 +2748,23 @@ export async function handleBlogRequest(request, env, ctx, deps) {
       const campSuffix = campaignSlug ? `-${campaignSlug.slice(0, 14).replace(/-+$/g, '')}` : '';
       const links = [];
 
+      const hashSlug4 = (rawSlug) => {
+        let h = 2166136261;
+        for (let i = 0; i < rawSlug.length; i += 1) {
+          h ^= rawSlug.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return (h >>> 0).toString(36).slice(0, 4).padStart(4, '0');
+      };
+      const normalizeTargetPath = (u) => {
+        try {
+          const parsed = new URL(String(u || ''), origin);
+          return parsed.pathname.replace(/\/+$/, '') || '/';
+        } catch {
+          return String(u || '').trim().replace(/\/+$/, '');
+        }
+      };
+
       for (const chKey of channels) {
         const meta = channelMeta[String(chKey || '').toLowerCase()] || {
           suffix: sanitizeTrackingCodeSlug(chKey) || 'link',
@@ -2743,26 +2772,56 @@ export async function handleBlogRequest(request, env, ctx, deps) {
           utmMedium: 'social',
           label: String(chKey || 'Link chia sẻ'),
         };
-        const code = sanitizeTrackingCodeSlug(`${shortBase}${campSuffix}-${meta.suffix}`);
+        let code = sanitizeTrackingCodeSlug(`${shortBase}${campSuffix}-${meta.suffix}`);
         const nowIso = new Date().toISOString();
         const existingRes = await supabaseRequest(
           env,
           `ktn_tracking_links?code=eq.${encodeURIComponent(code)}&limit=1`
         ).catch(() => null);
-        const existingLink = existingRes?.ok && Array.isArray(existingRes.data) ? existingRes.data[0] : null;
+        let existingLink = existingRes?.ok && Array.isArray(existingRes.data) ? existingRes.data[0] : null;
         if (existingLink) {
-          links.push({
-            channel: chKey,
-            label: meta.label,
-            code: existingLink.code,
-            shortUrl: `${origin}/go/${encodeURIComponent(existingLink.code)}`,
-            destinationUrl: existingLink.destination_url,
-            utmSource: existingLink.utm_source || meta.utmSource,
-            utmMedium: existingLink.utm_medium || meta.utmMedium,
-            utmCampaign: existingLink.utm_campaign || campaignSlug,
-            clickCount: Number(existingLink.click_count || 0),
-          });
-          continue;
+          const samePost = Boolean(postId && existingLink.post_id && existingLink.post_id === postId);
+          const sameDest = normalizeTargetPath(existingLink.destination_url) === normalizeTargetPath(destinationUrl);
+          if (samePost || sameDest) {
+            links.push({
+              channel: chKey,
+              label: meta.label,
+              code: existingLink.code,
+              shortUrl: `${origin}/go/${encodeURIComponent(existingLink.code)}`,
+              destinationUrl: existingLink.destination_url,
+              utmSource: existingLink.utm_source || meta.utmSource,
+              utmMedium: existingLink.utm_medium || meta.utmMedium,
+              utmCampaign: existingLink.utm_campaign || campaignSlug,
+              clickCount: Number(existingLink.click_count || 0),
+            });
+            continue;
+          }
+          const slugHash = hashSlug4(slug);
+          const collisionBase = slug.slice(0, 21).replace(/-+$/g, '');
+          code = sanitizeTrackingCodeSlug(`${collisionBase}-${slugHash}${campSuffix}-${meta.suffix}`);
+          const hashExistingRes = await supabaseRequest(
+            env,
+            `ktn_tracking_links?code=eq.${encodeURIComponent(code)}&limit=1`
+          ).catch(() => null);
+          existingLink = hashExistingRes?.ok && Array.isArray(hashExistingRes.data) ? hashExistingRes.data[0] : null;
+          if (
+            existingLink &&
+            ((postId && existingLink.post_id === postId) ||
+              normalizeTargetPath(existingLink.destination_url) === normalizeTargetPath(destinationUrl))
+          ) {
+            links.push({
+              channel: chKey,
+              label: meta.label,
+              code: existingLink.code,
+              shortUrl: `${origin}/go/${encodeURIComponent(existingLink.code)}`,
+              destinationUrl: existingLink.destination_url,
+              utmSource: existingLink.utm_source || meta.utmSource,
+              utmMedium: existingLink.utm_medium || meta.utmMedium,
+              utmCampaign: existingLink.utm_campaign || campaignSlug,
+              clickCount: Number(existingLink.click_count || 0),
+            });
+            continue;
+          }
         }
         const rowBody = {
           code,
@@ -3158,7 +3217,7 @@ export async function handleBlogRequest(request, env, ctx, deps) {
       const extendedInsertPayload = {
         ...baseInsertPayload,
         render_mode: renderMode,
-        custom_css: cleanCustomCss ? stripStyleBreakout(rawCustomCss) : '',
+        custom_css: cleanCustomCss ? sanitizeStoredCustomCss(rawCustomCss) : '',
         layout_width: layoutWidth,
         scheduled_at: finalStatus === 'scheduled' ? scheduledAt : null,
         canonical_url: canonicalUrl,
@@ -3539,8 +3598,8 @@ export async function handleBlogRequest(request, env, ctx, deps) {
         const desiredSlugRaw = body.slug !== undefined ? body.slug : existing.slug;
         const nextSlug = await ensureUniqueBlogSlug(supabaseRequest, env, desiredSlugRaw || title, postId);
 
-        // Nếu bài đã xuất bản bị đổi đường dẫn -> lưu redirect 301 từ đường dẫn cũ
-        if (existing.status === 'published' && existing.slug && nextSlug !== existing.slug) {
+        // Nếu bài đã từng xuất bản bị đổi đường dẫn -> lưu redirect 301 từ đường dẫn cũ
+        if ((existing.status === 'published' || Boolean(existing.published_at)) && existing.slug && nextSlug !== existing.slug) {
           await supabaseRequest(env, 'ktn_blog_slug_redirects', {
             method: 'POST',
             prefer: 'resolution=merge-duplicates',
@@ -3662,7 +3721,7 @@ export async function handleBlogRequest(request, env, ctx, deps) {
         const extendedUpdatePayload = {
           ...baseUpdatePayload,
           render_mode: renderMode,
-          custom_css: cleanCustomCss ? stripStyleBreakout(rawCustomCss) : '',
+          custom_css: cleanCustomCss ? sanitizeStoredCustomCss(rawCustomCss) : '',
           layout_width: layoutWidth,
           scheduled_at: scheduledAt,
           canonical_url: canonicalUrl,

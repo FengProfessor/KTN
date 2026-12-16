@@ -123,19 +123,52 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({
   const [phoneError, setPhoneError] = useState<string | null>(null);
 
   // VietQR Checkout & Status Form
+  const WEB_ACTIVE_ORDER_STORAGE_KEY = 'ktn_web_chat_active_order_v1';
   const [showOrderForm, setShowOrderForm] = useState(false);
   const [orderCourseId, setOrderCourseId] = useState('');
+  const [orderDurationPreset, setOrderDurationPreset] = useState<'1m' | '3m'>('1m');
   const [orderName, setOrderName] = useState('');
   const [orderEmail, setOrderEmail] = useState('');
   const [orderPhone, setOrderPhone] = useState('');
   const [orderError, setOrderError] = useState<string | null>(null);
-  const [activeOrder, setActiveOrder] = useState<{
+  const [confirmingTransfer, setConfirmingTransfer] = useState(false);
+  const [activeOrder, setActiveOrderState] = useState<{
     id: string;
     amount: number;
     paymentStatus: string;
+    paymentSubStatus?: string;
     accessStatus: string;
     payment: KtnVietQrPaymentInfo | null;
-  } | null>(null);
+  } | null>(() => {
+    try {
+      const raw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('ktn_web_chat_active_order_v1') : null;
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+  const setActiveOrder = (
+    next:
+      | {
+          id: string;
+          amount: number;
+          paymentStatus: string;
+          paymentSubStatus?: string;
+          accessStatus: string;
+          payment: KtnVietQrPaymentInfo | null;
+        }
+      | null
+  ) => {
+    setActiveOrderState(next);
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        if (next) sessionStorage.setItem(WEB_ACTIVE_ORDER_STORAGE_KEY, JSON.stringify(next));
+        else sessionStorage.removeItem(WEB_ACTIVE_ORDER_STORAGE_KEY);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   const listEndRef = useRef<HTMLDivElement | null>(null);
   const msgSeqRef = useRef(0);
@@ -198,11 +231,33 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({
       queuedAt?: string | null;
       verifiedCustomer?: ConsultationVerifiedCustomer | null;
       activeTicket?: ConsultationActiveTicket | null;
+      orders?: Array<{
+        id: string;
+        orderId: string;
+        amount: number;
+        paymentStatus: string;
+        paymentSubStatus?: string;
+        approvalStatus: string;
+        payment: KtnVietQrPaymentInfo | null;
+      }>;
     },
     token: string,
     allowRetry: boolean
   ) => {
     setStatus(threadRes.status);
+    if (Array.isArray(threadRes.orders) && threadRes.orders.length > 0) {
+      const latestOrd = threadRes.orders[0];
+      if (latestOrd && latestOrd.orderId) {
+        setActiveOrder({
+          id: latestOrd.orderId,
+          amount: latestOrd.amount,
+          paymentStatus: latestOrd.paymentStatus,
+          paymentSubStatus: latestOrd.paymentSubStatus,
+          accessStatus: latestOrd.approvalStatus,
+          payment: latestOrd.payment,
+        });
+      }
+    }
     if (threadRes.queuedAt !== undefined) {
       setQueuedAt(threadRes.queuedAt ?? null);
     }
@@ -253,7 +308,14 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({
         !expected ||
         (expected === 'MENU_ROOT'
           ? !threadRes.lead_meta?.menu_state &&
-            menu.some((m) => m.id === 'MENU_PAYMENT' || m.id === 'root_payment')
+            menu.some((m) =>
+              m.id === 'MENU_PAYMENT' ||
+              m.id === 'root_payment' ||
+              m.id === 'FLOW_KIDS' ||
+              m.id === 'FLOW_GIASU' ||
+              m.id === 'FLOW_ADULT' ||
+              m.id === 'FLOW_SUPPORT'
+            )
           : threadRes.lead_meta?.menu_state === expected ||
             menu.some(
               (m) =>
@@ -325,7 +387,9 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({
             {
               id: '6adadba969897b0002482ca5',
               title: 'Khóa học Tiêu Chuẩn New HSK 1 (3.0)',
-              price: 963000,
+              price: 360000,
+              monthlyPrice: 360000,
+              combo3MonthsPrice: 1080000,
             },
           ]);
           setOrderCourseId('6adadba969897b0002482ca5');
@@ -757,9 +821,15 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({
           : nextSyntheticId('req');
       if (isDemoMode) {
         const id = `ORD-${String(Date.now()).slice(-6)}`;
+        const demoCourse = catalog.find((c) => c.id === orderCourseId) || catalog[0];
+        const demoAmount = demoCourse?.isBundle
+          ? (demoCourse.price || 2990000)
+          : orderDurationPreset === '3m'
+            ? (demoCourse?.combo3MonthsPrice || 1080000)
+            : (demoCourse?.monthlyPrice || demoCourse?.price || 360000);
         setActiveOrder({
           id,
-          amount: 963000,
+          amount: demoAmount,
           paymentStatus: 'pending_verification',
           accessStatus: 'pending',
           payment: {
@@ -767,9 +837,9 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({
             bankName: 'MB Bank',
             accountNo: '0909123456',
             accountName: 'HOC VIEN KHONG TU NHI',
-            amount: 963000,
+            amount: demoAmount,
             transferContent: `KTN ${id}`,
-            qrUrl: `https://img.vietqr.io/image/MB-0909123456-compact2.png?amount=963000&addInfo=KTN%20${id}`,
+            qrUrl: `https://img.vietqr.io/image/MB-0909123456-compact2.png?amount=${demoAmount}&addInfo=KTN%20${id}`,
           },
         });
         setShowOrderForm(false);
@@ -793,8 +863,10 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({
           // ignore
         }
       }
+      const selectedCat = catalog.find((c) => c.id === orderCourseId) || catalog[0];
       const created = await ktnApi.createWebConsultationOrder(token, {
         courseId: orderCourseId || catalog[0]?.id || '',
+        ...(selectedCat && !selectedCat.isBundle ? { durationPreset: orderDurationPreset } : {}),
         name: orderName.trim(),
         email: orderEmail.trim(),
         phone: normalizeVnPhone(orderPhone),
@@ -1061,7 +1133,7 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({
             <p className="truncate text-[10px] text-red-100">
               {status === 'waiting' || status === 'open'
                 ? tr('Đang kết nối tư vấn viên', 'Connected with advisor')
-                : tr('Hỗ trợ học viên & tuyển sinh 24/7', '24/7 Advisory & Student Support')}
+                : tr('Giờ làm việc · Phản hồi 5–15 phút', 'Working hours · Reply in 5–15m')}
             </p>
           </div>
         </div>
@@ -1204,13 +1276,26 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({
                     {renderBotBadge(msg)}
                   </div>
                 )}
-                <p className="whitespace-pre-wrap break-words leading-relaxed [overflow-wrap:anywhere]">{msg.body}</p>
+                <p className="whitespace-pre-wrap break-words leading-relaxed [overflow-wrap:anywhere]">
+                  {inlineQrUrl ? msg.body.replace(/VietQR:\s*https:\/\/\S+/gi, '').trim() : msg.body}
+                </p>
                 {inlineQrUrl && (
-                  <img
-                    src={inlineQrUrl}
-                    alt={tr('Mã QR chuyển khoản', 'Transfer QR code')}
-                    className="mt-2 h-36 w-36 rounded-xl border border-stone-200 bg-white object-contain p-1"
-                  />
+                  <div className="mt-2 space-y-1.5 rounded-xl border border-stone-200 bg-white p-2 text-stone-800">
+                    <img
+                      src={inlineQrUrl}
+                      alt={tr('Mã QR chuyển khoản', 'Transfer QR code')}
+                      className="h-36 w-36 rounded-lg object-contain"
+                    />
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => void navigator.clipboard?.writeText(msg.body)}
+                        className="rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 text-[10px] font-bold text-stone-700 hover:bg-stone-100"
+                      >
+                        {tr('Sao chép thông tin CK', 'Copy transfer info')}
+                      </button>
+                    </div>
+                  </div>
                 )}
               </div>
             </div>
@@ -1278,29 +1363,72 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({
               </div>
             )}
             {!isDemoMode && webToken && (
-              <button
-                type="button"
-                data-testid="web-chatbot-refresh-order-btn"
-                onClick={() => {
-                  void ktnApi
-                    .getWebConsultationOrderStatus(webToken, activeOrder.id)
-                    .then((st) => setActiveOrder(st))
-                    .catch((err) => {
-                      addToast({
-                        title: tr(
-                          'Không kiểm tra được trạng thái thanh toán',
-                          'Failed to refresh payment status'
-                        ),
-                        description: err instanceof Error ? err.message : undefined,
-                        variant: 'error',
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                {activeOrder.paymentStatus !== 'paid' && activeOrder.paymentSubStatus !== 'customer_reported' && (
+                  <button
+                    type="button"
+                    data-testid="web-chatbot-confirm-transfer-btn"
+                    disabled={confirmingTransfer}
+                    onClick={() => {
+                      if (confirmingTransfer) return;
+                      setConfirmingTransfer(true);
+                      void ktnApi
+                        .confirmWebConsultationTransfer(webToken, activeOrder.id)
+                        .then((res) => {
+                          setActiveOrder({
+                            ...activeOrder,
+                            paymentSubStatus: res.paymentSubStatus || 'customer_reported',
+                          });
+                          addToast({
+                            title: tr('Đã báo chuyển khoản tới trung tâm', 'Transfer reported'),
+                            variant: 'success',
+                          });
+                        })
+                        .catch((err) => {
+                          addToast({
+                            title: tr('Chưa gửi được xác nhận chuyển khoản', 'Confirm failed'),
+                            description: err instanceof Error ? err.message : undefined,
+                            variant: 'error',
+                          });
+                        })
+                        .finally(() => setConfirmingTransfer(false));
+                    }}
+                    className="rounded-lg bg-emerald-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-800 disabled:opacity-50"
+                  >
+                    {confirmingTransfer
+                      ? tr('Đang báo...', 'Sending...')
+                      : tr('Tôi đã chuyển khoản', 'I have transferred')}
+                  </button>
+                )}
+                {activeOrder.paymentSubStatus === 'customer_reported' && activeOrder.paymentStatus !== 'paid' && (
+                  <span className="rounded-lg bg-white px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                    {tr('Đã báo CK · Chờ đối soát 5–15p', 'Transfer reported')}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  data-testid="web-chatbot-refresh-order-btn"
+                  onClick={() => {
+                    void ktnApi
+                      .getWebConsultationOrderStatus(webToken, activeOrder.id)
+                      .then((st) => setActiveOrder(st))
+                      .catch((err) => {
+                        addToast({
+                          title: tr(
+                            'Không kiểm tra được trạng thái thanh toán',
+                            'Failed to refresh payment status'
+                          ),
+                          description: err instanceof Error ? err.message : undefined,
+                          variant: 'error',
+                        });
                       });
-                    });
-                }}
-                className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-emerald-900 hover:underline"
-              >
-                <RefreshCw className="h-3 w-3" />
-                <span>{tr('Kiểm tra trạng thái thanh toán', 'Refresh payment status')}</span>
-              </button>
+                  }}
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-900 hover:underline"
+                >
+                  <RefreshCw className="h-3 w-3" />
+                  <span>{tr('Kiểm tra trạng thái thanh toán', 'Refresh payment status')}</span>
+                </button>
+              </div>
             )}
           </div>
         )}
@@ -1393,6 +1521,31 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({
                 </option>
               ))}
             </select>
+            {!(catalog.find((c) => c.id === orderCourseId) || catalog[0])?.isBundle && (
+              <div className="grid grid-cols-2 gap-1.5" data-testid="web-chatbot-order-duration-picker">
+                {(['1m', '3m'] as const).map((preset) => {
+                  const selCourse = catalog.find((c) => c.id === orderCourseId) || catalog[0];
+                  const m1 = selCourse?.monthlyPrice || selCourse?.price || 360000;
+                  const m3 = selCourse?.combo3MonthsPrice || m1 * 3;
+                  const pAmount = preset === '3m' ? m3 : m1;
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      data-testid={`web-chatbot-order-duration-${preset}`}
+                      onClick={() => setOrderDurationPreset(preset)}
+                      className={`rounded-lg border px-2 py-1.5 text-left text-[11px] font-bold ${
+                        orderDurationPreset === preset
+                          ? 'border-red-800 bg-red-50 text-red-900'
+                          : 'border-stone-200 bg-white text-stone-700'
+                      }`}
+                    >
+                      {preset === '3m' ? tr('Gói 3 tháng', '3 months') : tr('Gói 1 tháng', '1 month')} · {formatVnd(pAmount)}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             <input
               type="text"
               data-testid="web-chatbot-order-name-input"
@@ -1585,17 +1738,18 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({
           type="button"
           data-testid="web-chatbot-ticket-trigger"
           onClick={() => {
-            setShowTicketForm((prev) => !prev);
+            setShowNeedPhoneForm((prev) => !prev);
+            setShowTicketForm(false);
             setShowVerifyForm(false);
           }}
           className={`inline-flex min-h-[30px] items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold ${
-            showTicketForm
+            showNeedPhoneForm
               ? 'border-red-800 bg-red-800 text-white'
               : 'border-red-200 bg-white text-red-900 hover:bg-red-50'
           }`}
         >
           <Ticket className="h-3 w-3 shrink-0" />
-          <span>{tr('Khách mới · Gửi SĐT', 'New Guest / Support')}</span>
+          <span>{tr('Khách mới · Gửi SĐT', 'New Guest · Phone')}</span>
         </button>
       </div>
 

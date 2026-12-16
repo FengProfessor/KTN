@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   X,
   UploadCloud,
@@ -68,6 +68,7 @@ export const TeacherAssignHomeworkPopup: React.FC<TeacherAssignHomeworkPopupProp
   const [title, setTitle] = useState<string>('');
   const [prompt, setPrompt] = useState<string>('');
   const [recordingUrl, setRecordingUrl] = useState<string>('');
+  const [deadline, setDeadline] = useState<string>('');
   const [postToClassChat, setPostToClassChat] = useState<boolean>(true);
   const [notifyStudentsOnUpdate, setNotifyStudentsOnUpdate] = useState<boolean>(false);
   const [uploads, setUploads] = useState<UploadItem[]>([]);
@@ -83,6 +84,7 @@ export const TeacherAssignHomeworkPopup: React.FC<TeacherAssignHomeworkPopupProp
     setTitle(dedupedTitle);
     setPrompt(primaryEx?.prompt || existingSession?.summary || '');
     setRecordingUrl(existingSession?.recording_url || existingSession?.recordingUrl || '');
+    setDeadline(String(primaryEx?.deadline || '').trim().slice(0, 10));
     const hasExistingExercise = Boolean(primaryEx?.title || existingExercises.length > 0);
     setPostToClassChat(!hasExistingExercise);
     setNotifyStudentsOnUpdate(false);
@@ -100,14 +102,44 @@ export const TeacherAssignHomeworkPopup: React.FC<TeacherAssignHomeworkPopupProp
     );
   }, [open, classCode, sessionNum, existingSession?.updatedAt]);
 
+  const isDirty = useMemo(() => {
+    if (!open) return false;
+    const origTitle = (primaryEx?.title || existingSession?.session_title || '')
+      .trim()
+      .replace(/^(Bài\s*\d+\s*:\s*)\1+/i, '$1');
+    const origPrompt = (primaryEx?.prompt || existingSession?.summary || '').trim();
+    const origRec = (existingSession?.recording_url || existingSession?.recordingUrl || '').trim();
+    const origDeadline = String(primaryEx?.deadline || '').trim().slice(0, 10);
+    return (
+      title.trim() !== origTitle ||
+      prompt.trim() !== origPrompt ||
+      recordingUrl.trim() !== origRec ||
+      deadline.trim() !== origDeadline ||
+      uploads.some((u) => u.status === 'uploading')
+    );
+  }, [open, title, prompt, recordingUrl, deadline, uploads, primaryEx, existingSession]);
+
+  const requestSafeClose = useCallback(() => {
+    if (isSubmitting) return;
+    if (isDirty) {
+      if (
+        typeof window !== 'undefined' &&
+        !window.confirm(tr('Bạn có nội dung chưa lưu. Đóng hộp thoại giao bài tập?', 'You have unsaved changes. Close dialog?'))
+      ) {
+        return;
+      }
+    }
+    onClose();
+  }, [isSubmitting, isDirty, onClose, tr]);
+
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') requestSafeClose();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+  }, [open, requestSafeClose]);
 
   if (!open) return null;
 
@@ -155,7 +187,7 @@ export const TeacherAssignHomeworkPopup: React.FC<TeacherAssignHomeworkPopupProp
 
   const ALLOWED_EXTS = new Set([
     'pdf', 'doc', 'docx', 'ppt', 'pptx',
-    'jpg', 'jpeg', 'png', 'webp', 'gif',
+    'jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif',
     'mp3', 'm4a', 'wav', 'ogg', 'aac',
     'mp4', 'mov', 'webm',
   ]);
@@ -334,6 +366,7 @@ export const TeacherAssignHomeworkPopup: React.FC<TeacherAssignHomeworkPopupProp
         num: 1,
         title: cleanTitle,
         prompt: cleanPrompt,
+        ...(deadline.trim() ? { deadline: deadline.trim() } : {}),
         type: 'mixed',
         submissionType: 'mixed',
         status: targetStatus,
@@ -409,7 +442,7 @@ export const TeacherAssignHomeworkPopup: React.FC<TeacherAssignHomeworkPopupProp
     <div
       data-testid="assign-homework-popup-backdrop"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) requestSafeClose();
       }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-2 sm:p-4"
     >
@@ -435,7 +468,7 @@ export const TeacherAssignHomeworkPopup: React.FC<TeacherAssignHomeworkPopupProp
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestSafeClose}
             className="rounded-lg p-1 text-stone-500 hover:bg-stone-200"
             aria-label={tr('Đóng', 'Close')}
           >
@@ -575,21 +608,35 @@ export const TeacherAssignHomeworkPopup: React.FC<TeacherAssignHomeworkPopupProp
             )}
           </div>
 
-          {/* Replay Video URL */}
-          <div>
-            <label className="mb-1 flex items-center gap-1 text-xs font-bold text-stone-700">
-              <Video className="h-3.5 w-3.5 text-stone-500" />
-              {tr('Link video xem lại buổi học (tùy chọn)', 'Replay video link (optional)')}
-            </label>
-            <input
-              type="text"
-              inputMode="url"
-              data-testid="assign-hw-recording-url-input"
-              value={recordingUrl}
-              onChange={(e) => setRecordingUrl(e.target.value)}
-              placeholder="https://drive.google.com/... hoặc link VooV Cloud"
-              className="w-full rounded-lg border border-stone-300 px-3 py-1.5 text-xs text-stone-900"
-            />
+          {/* Replay Video URL & Optional Deadline */}
+          <div className="grid gap-2 sm:grid-cols-3">
+            <div className="sm:col-span-2">
+              <label className="mb-1 flex items-center gap-1 text-xs font-bold text-stone-700">
+                <Video className="h-3.5 w-3.5 text-stone-500" />
+                {tr('Link video xem lại buổi học (tùy chọn)', 'Replay video link (optional)')}
+              </label>
+              <input
+                type="text"
+                inputMode="url"
+                data-testid="assign-hw-recording-url-input"
+                value={recordingUrl}
+                onChange={(e) => setRecordingUrl(e.target.value)}
+                placeholder="https://drive.google.com/... hoặc link VooV Cloud"
+                className="w-full rounded-lg border border-stone-300 px-3 py-1.5 text-xs text-stone-900"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold text-stone-700">
+                {tr('Hạn nộp (tùy chọn)', 'Deadline (optional)')}
+              </label>
+              <input
+                type="date"
+                data-testid="assign-hw-deadline-input"
+                value={deadline}
+                onChange={(e) => setDeadline(e.target.value)}
+                className="w-full rounded-lg border border-stone-300 px-2.5 py-1.5 text-xs text-stone-900"
+              />
+            </div>
           </div>
 
           {/* Checkboxes */}

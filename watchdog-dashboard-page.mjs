@@ -472,7 +472,7 @@ export function renderWatchdogDashboardHtml({
           <div id="wd-health-subline" class="wd-muted" style="font-size:12.5px;"></div>
         </div>
       </div>
-      <div id="wd-telegram-status-pill" class="wd-pill wd-pill-neutral">Chưa kết nối Telegram</div>
+      <button type="button" id="wd-telegram-status-pill" class="wd-pill wd-pill-neutral" style="border:0;cursor:pointer;" data-testid="watchdog-telegram-status-pill">Chưa gắn Telegram · Bấm để gắn sau</button>
     </section>
 
     <section id="wd-settings-box" class="wd-settings-grid hidden" data-testid="watchdog-settings-box">
@@ -630,14 +630,8 @@ export function renderWatchdogDashboardHtml({
         if (!ov) return;
 
         var tg = ov.telegram || {};
-        var shouldForceSettings = !tg.paired || document.body.getAttribute('data-needs-passcode') === '1';
         var settingsBox = document.getElementById('wd-settings-box');
         if (settingsBox) {
-          settingsBox.classList.toggle('hidden', !(state.settingsOpen || (!tg.paired && state._autoShownOnce !== true)));
-          if (!tg.paired && state._autoShownOnce !== true) {
-            state.settingsOpen = true;
-            state._autoShownOnce = true;
-          }
           settingsBox.classList.toggle('hidden', !state.settingsOpen);
         }
 
@@ -664,7 +658,7 @@ export function renderWatchdogDashboardHtml({
           banner.className = 'wd-health-banner is-ok';
           dot.className = 'wd-dot wd-dot-green';
           headline.textContent = 'Toàn bộ hệ thống đang chạy êm';
-          subline.textContent = shouldForceSettings ? 'Hãy kết nối Telegram và đặt mã khóa riêng của bạn ngay bên dưới.' : 'Cả 7 nhóm người dùng đều không có sự cố tồn đọng.';
+          subline.textContent = 'Cả 7 nhóm người dùng đều đang hoạt động ổn định, không có sự cố tồn đọng.';
         }
 
         var tgPill = document.getElementById('wd-telegram-status-pill');
@@ -680,8 +674,8 @@ export function renderWatchdogDashboardHtml({
           tgPairedLabel.textContent = 'Đang bắn lỗi về Telegram: ' + (tg.ownerLabel || 'Máy của bạn');
           tgStartWrap.classList.add('hidden');
         } else {
-          tgPill.className = 'wd-pill wd-pill-amber';
-          tgPill.textContent = tg.botUsername ? ('Chờ bấm Start trên @' + tg.botUsername) : 'Chưa kết nối Telegram';
+          tgPill.className = tg.botUsername ? 'wd-pill wd-pill-amber' : 'wd-pill wd-pill-neutral';
+          tgPill.textContent = tg.botUsername ? ('Chờ bấm Start trên @' + tg.botUsername) : 'Chưa gắn Telegram · Bấm để gắn sau';
           tgPairedBox.classList.add('hidden');
           if (tg.startLink) {
             tgStartWrap.classList.remove('hidden');
@@ -894,10 +888,19 @@ export function renderWatchdogDashboardHtml({
         }
       }
 
-      document.getElementById('wd-toggle-settings-btn').addEventListener('click', function () {
+      function toggleSettingsBox() {
         state.settingsOpen = !state.settingsOpen;
         renderOverview();
-      });
+        if (state.settingsOpen) {
+          var box = document.getElementById('wd-settings-box');
+          if (box && typeof box.scrollIntoView === 'function') {
+            box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        }
+      }
+
+      document.getElementById('wd-toggle-settings-btn').addEventListener('click', toggleSettingsBox);
+      document.getElementById('wd-telegram-status-pill').addEventListener('click', toggleSettingsBox);
 
       document.getElementById('wd-clear-role-btn').addEventListener('click', function () {
         state.selectedRole = 'all';

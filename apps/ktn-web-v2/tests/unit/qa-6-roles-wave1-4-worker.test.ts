@@ -11,6 +11,11 @@ import {
   loadWorkerInstance,
 // @ts-ignore Root E2E harness ESM module
 } from '../../../../tests/e2e-zalo-crm/harness/worker-client.mjs';
+import {
+  createSupabasePgliteHarness,
+  loadMigrations,
+// @ts-ignore Root PGlite SQL harness ESM module
+} from '../../../../tests/e2e-zalo-crm/harness/pglite-supabase.mjs';
 
 vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
@@ -369,5 +374,99 @@ describe('QA 6-Role Remediation Wave 1–4 Worker & API Regression', () => {
     expect(enRedirectRes.headers.get('location')).toBe(
       'https://khongtunhi.com/en/blog/lo-trinh-yct-moi?utm_source=facebook'
     );
+  });
+
+  it('executes 20261216 consultation SQL migration idempotently on PostgreSQL (PGlite) with <=10 text[] course_ids, advisor-only auto_assign, and manager direct claim', async () => {
+    const pg = await createSupabasePgliteHarness();
+    try {
+      await loadMigrations(pg.db, [
+        'supabase/migrations/20261120_ktn_web_consultation_live_all_in_one.sql',
+        'supabase/migrations/20261121_ktn_consultation_support_upgrade.sql',
+        'supabase/migrations/20261124_ktn_course_pricing_and_hsk_mini.sql',
+        'supabase/migrations/20261213_ktn_consultation_hsk3_and_web_qr.sql',
+        'supabase/migrations/20261216_consultation_auto_assign_and_claim_fix.sql',
+        'supabase/migrations/20261216_consultation_auto_assign_and_claim_fix.sql',
+      ]);
+
+      const guidanceRes = await pg.db.query(
+        `SELECT course_ids, duration_presets FROM public.ktn_consultation_guidance WHERE id = 'default'`
+      );
+      expect(guidanceRes.rows.length).toBe(1);
+      const { course_ids: courseIds, duration_presets: durationPresets } = guidanceRes.rows[0] as {
+        course_ids: string[];
+        duration_presets: Record<string, string>;
+      };
+      expect(Array.isArray(courseIds)).toBe(true);
+      expect(courseIds).toContain('HSK_MINI');
+      expect(courseIds.length).toBeLessThanOrEqual(10);
+      expect(durationPresets.HSK_MINI).toBe('1m');
+
+      const courseRes = await pg.db.query(
+        `SELECT course_id, active FROM public.ktn_courses WHERE course_id = 'HSK_MINI'`
+      );
+      expect(courseRes.rows[0]).toMatchObject({ course_id: 'HSK_MINI', active: true });
+
+      // Reset advisors to only an active manager -> auto_assign must return false
+      await pg.db.exec(`
+        DELETE FROM public.ktn_consultation_events;
+        DELETE FROM public.ktn_consultation_messages;
+        DELETE FROM public.ktn_consultation_orders;
+        DELETE FROM public.ktn_consultations;
+        DELETE FROM public.ktn_consultation_advisor_counters;
+        DELETE FROM public.ktn_advisors;
+        INSERT INTO public.ktn_advisors (email, name, active, role)
+        VALUES ('quanly.test@khongtunhi.com', 'Quản lý Test', true, 'manager');
+      `);
+
+      const waitingInsert1 = await pg.db.query<{ id: string }>(`
+        INSERT INTO public.ktn_consultations (channel, external_id, status)
+        VALUES ('web', 'web-pg-auto-1', 'waiting')
+        RETURNING id
+      `);
+      const convId1 = waitingInsert1.rows[0].id;
+
+      const assignMgrOnly = await pg.db.query<{ ok: boolean }>(
+        `SELECT public.ktn_consultation_auto_assign($1::uuid) AS ok`,
+        [convId1]
+      );
+      expect(assignMgrOnly.rows[0].ok).toBe(false);
+
+      // Now add an active frontline advisor -> auto_assign must assign to the advisor
+      await pg.db.exec(`
+        INSERT INTO public.ktn_advisors (email, name, active, role)
+        VALUES ('tuvan.test@khongtunhi.com', 'Tư vấn Test', true, 'advisor');
+      `);
+      const assignWithAdvisor = await pg.db.query<{ ok: boolean }>(
+        `SELECT public.ktn_consultation_auto_assign($1::uuid) AS ok`,
+        [convId1]
+      );
+      expect(assignWithAdvisor.rows[0].ok).toBe(true);
+      const afterAssign = await pg.db.query<{ owner_email: string; status: string }>(
+        `SELECT owner_email, status FROM public.ktn_consultations WHERE id = $1::uuid`,
+        [convId1]
+      );
+      expect(afterAssign.rows[0]).toEqual({
+        owner_email: 'tuvan.test@khongtunhi.com',
+        status: 'open',
+      });
+
+      // Manager not in ktn_advisors yet can claim directly with uppercase email normalization
+      const waitingInsert2 = await pg.db.query<{ id: string }>(`
+        INSERT INTO public.ktn_consultations (channel, external_id, status)
+        VALUES ('web', 'web-pg-claim-2', 'waiting')
+        RETURNING id
+      `);
+      const convId2 = waitingInsert2.rows[0].id;
+
+      const claimRes = await pg.db.query<{ res: any }>(
+        `SELECT public.ktn_consultation_action($1::uuid, 'claim', 'CEO@khongtunhi.com', true, '{"actor_name":"CEO KTN"}'::jsonb) AS res`,
+        [convId2]
+      );
+      expect(claimRes.rows[0].res?.error).toBeUndefined();
+      expect(claimRes.rows[0].res?.conversation?.owner_email).toBe('ceo@khongtunhi.com');
+      expect(claimRes.rows[0].res?.conversation?.status).toBe('open');
+    } finally {
+      await pg.close();
+    }
   });
 });

@@ -2417,17 +2417,22 @@ async function managerRoute(suffix, request, env, ctx, deps, store, actor) {
       }
       if (operation === 'close') payload.outcome = tidy(input.outcome, 30);
       if (operation === 'claim' && actor?.admin && actor?.email) {
+        const cleanEmail = String(actor.email).trim().toLowerCase();
+        payload.actor_name = actor.name || cleanEmail;
         await store.query('ktn_advisors', {
           method: 'POST',
           prefer: 'resolution=ignore-duplicates,return=minimal',
           body: {
-            email: actor.email,
-            name: actor.name || actor.email,
+            email: cleanEmail,
+            name: actor.name || cleanEmail,
             role: 'manager',
             active: true,
-            created_at: now(),
             updated_at: now()
           }
+        }).catch(() => null);
+        await store.patch('ktn_advisors?email=eq.' + eq(cleanEmail) + '&active=eq.false', {
+          active: true,
+          updated_at: now()
         }).catch(() => null);
       }
       const result = await action(store, id, operation, payload, actor);

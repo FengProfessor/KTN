@@ -25,6 +25,13 @@ const TEST_CLASSES: KtnClassItem[] = [
     studentCount: 1,
     active: true,
   },
+  {
+    ...DEMO_CLASSES[2],
+    id: 'YCT1-01',
+    name: 'Lớp YCT 1 Tối 2-4',
+    studentCount: 1,
+    active: true,
+  },
 ];
 
 function buildStudent(overrides: Partial<KtnStudentRecord>): KtnStudentRecord {

@@ -1,7 +1,7 @@
 {
   "name": "ktn-learning-platform",
   "private": true,
-  "version": "3.12.1",
+  "version": "3.12.2",
   "description": "Học Viện Khổng Tử Nhí (KTN) — Edge-Native K12 Chinese LMS, Electronic Contact Book, 214 Radicals & Web Consultation CRM Platform",
   "scripts": {
     "dev": "npm --prefix apps/ktn-web-v2 run dev",

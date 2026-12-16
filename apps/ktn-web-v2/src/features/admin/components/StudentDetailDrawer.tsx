@@ -198,6 +198,7 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
   // Section C: Live Class Assignment state (Always starts neutral!)
   const [selectedClassCode, setSelectedClassCode] = useState('');
   const [selectedEnrolledClasses, setSelectedEnrolledClasses] = useState<string[]>([]);
+  const [multiClassSearch, setMultiClassSearch] = useState('');
   const [showUnassignConfirm, setShowUnassignConfirm] = useState(false);
 
   // Section E: Account Lifecycle state
@@ -248,6 +249,7 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
     setReplaceTargetCourseIds([]);
     setReplaceConfirmedCheck(false);
     setSelectedClassCode('');
+    setMultiClassSearch('');
     setShowUnassignConfirm(false);
     setPendingLifecycleAction(null);
     setLifecycleReason('');
@@ -369,9 +371,57 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
     return Array.from(set);
   }, [student?.enrolledClasses, currentClassCode]);
 
+  const currentEnrolledClassesKey = currentEnrolledClasses.join('|');
   useEffect(() => {
     setSelectedEnrolledClasses(currentEnrolledClasses);
-  }, [student?.email, currentEnrolledClasses]);
+    // Sync only when student email or serialized class membership changes to avoid resetting unsaved ticks on refetch
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [student?.email, currentEnrolledClassesKey]);
+
+  const activeClassIdSet = useMemo(
+    () =>
+      new Set(
+        classesList
+          .filter((c) => c.active !== false)
+          .map((c) => String(c.id || '').trim().toUpperCase())
+          .filter(Boolean)
+      ),
+    [classesList]
+  );
+
+  const sortedActiveClasses = useMemo(() => {
+    const active = classesList.filter((cls) => cls.active !== false);
+    const hasCreatedAt = active.some((cls) => Boolean(cls.created_at));
+    if (!hasCreatedAt) return active;
+    return [...active].sort((a, b) => {
+      const ta = a.created_at ? Date.parse(a.created_at) : NaN;
+      const tb = b.created_at ? Date.parse(b.created_at) : NaN;
+      const validA = Number.isFinite(ta);
+      const validB = Number.isFinite(tb);
+      if (validA && validB && ta !== tb) return tb - ta;
+      if (validA !== validB) return validB ? 1 : -1;
+      return 0;
+    });
+  }, [classesList]);
+
+  const filteredMultiClasses = useMemo(() => {
+    const qNorm = normalizeVietnameseText(multiClassSearch);
+    const tokens = qNorm ? qNorm.split(' ').filter(Boolean) : [];
+    const checkedSet = new Set(selectedEnrolledClasses.map((c) => c.trim().toUpperCase()));
+    const matched =
+      tokens.length === 0
+        ? sortedActiveClasses
+        : sortedActiveClasses.filter((cls) => {
+            const hay = normalizeVietnameseText(`${cls.id} ${cls.name || ''}`);
+            return tokens.every((tok) => hay.includes(tok));
+          });
+    return [...matched].sort((a, b) => {
+      const aChecked = checkedSet.has(a.id.toUpperCase()) ? 1 : 0;
+      const bChecked = checkedSet.has(b.id.toUpperCase()) ? 1 : 0;
+      if (aChecked !== bChecked) return bChecked - aChecked;
+      return 0;
+    });
+  }, [sortedActiveClasses, multiClassSearch, selectedEnrolledClasses]);
 
   const matchedClassItem = useMemo(() => {
     if (!currentClassCode) return null;
@@ -615,7 +665,12 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
       const prevPrimary = currentClassCode.toUpperCase();
       const remainingSecondary = selectedEnrolledClasses
         .map((c) => c.trim().toUpperCase())
-        .filter((c) => Boolean(c) && c !== prevPrimary);
+        .filter(
+          (c) =>
+            Boolean(c) &&
+            c !== prevPrimary &&
+            (activeClassIdSet.size === 0 || activeClassIdSet.has(c))
+        );
       const nextEnrolled = Array.from(
         new Set([selectedClassCode.toUpperCase(), ...remainingSecondary])
       );
@@ -649,11 +704,16 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
   const handleSaveMultiClasses = async () => {
     if (!student || isAssigningClass) return;
     onClearError();
-    const cleaned = Array.from(
+    const rawCleaned = Array.from(
       new Set(selectedEnrolledClasses.map((c) => c.trim().toUpperCase()).filter(Boolean))
     );
-    const nextPrimary = cleaned.includes(currentClassCode.toUpperCase())
-      ? currentClassCode
+    const cleaned =
+      activeClassIdSet.size > 0
+        ? rawCleaned.filter((c) => activeClassIdSet.has(c))
+        : rawCleaned;
+    const prevPrimaryUpper = currentClassCode.toUpperCase();
+    const nextPrimary = cleaned.includes(prevPrimaryUpper)
+      ? prevPrimaryUpper
       : cleaned[0] || null;
     try {
       await onAssignClass({
@@ -2092,9 +2152,7 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                   <option value="">
                     {tr('— Chưa xếp lớp —', '— Unassigned —')}
                   </option>
-                  {classesList
-                    .filter((cls) => cls.active !== false)
-                    .map((cls) => (
+                  {sortedActiveClasses.map((cls) => (
                       <option
                         key={cls.id}
                         value={cls.id}
@@ -2192,10 +2250,27 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                     </span>
                   )}
                 </div>
-                <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-stone-200 bg-stone-50/70 p-2">
-                  {classesList
-                    .filter((cls) => cls.active !== false)
-                    .map((cls) => {
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-stone-400" />
+                  <input
+                    type="search"
+                    data-testid="drawer-multiclass-search-input"
+                    value={multiClassSearch}
+                    onChange={(e) => setMultiClassSearch(e.target.value)}
+                    placeholder={tr(
+                      'Tìm nhanh mã lớp hoặc tên lớp...',
+                      'Quick search class code or name...'
+                    )}
+                    className="w-full rounded-lg border border-stone-200 bg-white py-1.5 pl-8 pr-2.5 text-[11px] font-medium text-stone-800 placeholder:text-stone-400 focus:border-red-800 focus:outline-none"
+                  />
+                </div>
+                <div className="flex max-h-44 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-stone-200 bg-stone-50/70 p-2">
+                  {filteredMultiClasses.length === 0 ? (
+                    <span className="px-1 py-1 text-[11px] font-medium text-stone-500">
+                      {tr('Không tìm thấy lớp phù hợp.', 'No matching classes.')}
+                    </span>
+                  ) : (
+                    filteredMultiClasses.map((cls) => {
                       const code = cls.id.toUpperCase();
                       const checked = selectedEnrolledClasses.includes(code);
                       return (
@@ -2224,7 +2299,8 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                           <span>{cls.id}</span>
                         </label>
                       );
-                    })}
+                    })
+                  )}
                 </div>
                 {(() => {
                   const multiDupes = selectedEnrolledClasses.flatMap((cc) =>

@@ -3287,6 +3287,19 @@ export const AdminWorkspace: React.FC = () => {
     const raw = classesQuery.data ?? (isDemoMode ? DEMO_CLASSES : []);
     return (Array.isArray(raw) ? raw : []).filter((c) => c.active !== false);
   }, [classesQuery.data, isDemoMode]);
+  const classesNewestFirst: KtnClassWithCounts[] = useMemo(() => {
+    const hasCreatedAt = classesList.some((c) => Boolean(c.created_at));
+    if (!hasCreatedAt) return classesList;
+    return [...classesList].sort((a, b) => {
+      const ta = a.created_at ? Date.parse(a.created_at) : NaN;
+      const tb = b.created_at ? Date.parse(b.created_at) : NaN;
+      const validA = Number.isFinite(ta);
+      const validB = Number.isFinite(tb);
+      if (validA && validB && ta !== tb) return tb - ta;
+      if (validA !== validB) return validB ? 1 : -1;
+      return 0;
+    });
+  }, [classesList]);
   const knownClassIds = useMemo(
     () => new Set(classesList.map((c) => c.id)),
     [classesList]
@@ -3466,6 +3479,15 @@ export const AdminWorkspace: React.FC = () => {
       return pb.current - pa.current;
     };
 
+    const recentIdUpper = recentlyCreatedClass?.id?.trim().toUpperCase() || '';
+
+    const pinRecentIfNeeded = (list: KtnClassWithCounts[]) => {
+      if (!recentIdUpper) return list;
+      const idx = list.findIndex((c) => c.id.toUpperCase() === recentIdUpper);
+      if (idx <= 0) return list;
+      return [list[idx], ...list.slice(0, idx), ...list.slice(idx + 1)];
+    };
+
     if (!prioritizeTuitionClasses) {
       if (
         classStatusFilter === 'NEAR_COMPLETION_80' ||
@@ -3473,10 +3495,11 @@ export const AdminWorkspace: React.FC = () => {
       ) {
         return [...base].sort(compareProgressDesc);
       }
-      return base;
+      return pinRecentIfNeeded(base);
     }
 
     const getPriorityRank = (cls: KtnClassWithCounts): number => {
+      if (recentIdUpper && cls.id.toUpperCase() === recentIdUpper) return -1;
       const rollup = tuitionRollupByClass.get(cls.id.toUpperCase());
       const tuitionSt = rollup?.classStatus || 'unconfigured';
       const progress = getClassLessonProgress(cls);
@@ -3509,6 +3532,7 @@ export const AdminWorkspace: React.FC = () => {
     pendingCloseClassCodes,
     tuitionRollupByClass,
     prioritizeTuitionClasses,
+    recentlyCreatedClass,
   ]);
 
   const filteredClosedClassesList = useMemo(() => {
@@ -4324,7 +4348,7 @@ export const AdminWorkspace: React.FC = () => {
                 className="mt-1 w-full rounded-xl border border-stone-300 px-2.5 py-1.5 text-xs font-bold"
               >
                 <option value="">{tr('— Chưa xếp lớp —', '— Unassigned —')}</option>
-                {classesList.map((c) => (
+                {classesNewestFirst.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.id} · {translateCourseTitle(c.name, lang)}
                   </option>
@@ -5793,7 +5817,32 @@ export const AdminWorkspace: React.FC = () => {
                   {tr('Nhóm chat lớp đã sẵn sàng!', 'Class group chat is ready!')}
                 </span>
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  data-testid="admin-created-class-add-students-btn"
+                  onClick={() => {
+                    const targetCode = recentlyCreatedClass.id.trim().toUpperCase();
+                    setClassViewMode('active');
+                    setClassTrackFilter('ALL');
+                    setClassStatusFilter('ALL');
+                    setClassSearchInput(recentlyCreatedClass.id);
+                    setExpandedClassRosterIds((prev) => ({
+                      ...prev,
+                      [targetCode]: true,
+                    }));
+                    window.requestAnimationFrame(() => {
+                      const rowEl = document.querySelector(
+                        `[data-testid="admin-class-row-${recentlyCreatedClass.id}"]`
+                      );
+                      rowEl?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+                    });
+                  }}
+                  className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg bg-red-800 px-3 py-1 text-xs font-bold text-white hover:bg-red-900"
+                >
+                  <UserPlus className="h-3.5 w-3.5" />
+                  <span>{tr('+ Thêm học viên ngay', '+ Add Students Now')}</span>
+                </button>
                 <button
                   type="button"
                   data-testid="admin-created-class-open-chat-btn"

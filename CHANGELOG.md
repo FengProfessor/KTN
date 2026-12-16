@@ -3,6 +3,18 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.12.2] - 2026-12-16
+
+### Fixed
+- **New Class Creation & Multi-Class Add-Student Reliability (`LOPTHUPHAP`)**:
+  - Fixed multi-isolate `__ktnActiveClassesCache` race in `getTeacherAssignedClassCodes()` so newly created classes are verified against `ktn_classes` instead of stripped from teacher scope (`403 TEACHER_CLASS_SCOPE_FORBIDDEN`), and bypassed cache on write/class-sheet checks.
+  - Guarded `POST /api/ktn/classes` post-write schedule, teacher sync, and Web Push dispatches with `try/catch` to prevent partial-commit failures while resetting `CLASS_LIFECYCLE_<CODE>` when recreating closed class codes.
+  - Updated Postgres trigger `ktn_students_update_search_fields()` (`20261216_fix_student_search_enrolled_classes.sql`) and Worker search (`buildStudentSearchText`, `filterAndRankStudents`, PostgREST fallback) to index all `enrolled_classes`, plus fixed `23505` email-conflict fallback, secondary-class `class_joined` notifications, and `student_class_assign_rejected` sync logs.
+  - Stabilized `StudentDetailDrawer` multi-class checkboxes across background refetches, stripped archived primary classes on save, added quick class search + newest-first ordering, and added `+ Thêm học viên ngay` CTA on `AdminWorkspace` class creation banner.
+- **CI Regression Coverage**: Added `new-class-student-add-hardening.test.ts` and `new-class-student-add-ui.test.tsx` to `test:unit:ci` (24 suites) and aligned `admin-class-inline-roster.test.tsx` `TEST_CLASSES` fixture.
+
+---
+
 ## [3.12.1] - 2026-12-15
 
 ### Added

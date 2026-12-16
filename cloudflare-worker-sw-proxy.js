@@ -7264,6 +7264,8 @@ function invalidateActiveClassesCache() {
   __ktnActiveClassesCache = { key: '', data: null, expiresAt: 0 };
   __ktnChatAccessCache.clear();
   __ktnRosterCache.clear();
+  __ktnTeacherClassesCache.clear();
+  __ktnActiveTeachersCache.clear();
 }
 
 async function getCachedActiveTeachersList(env) {
@@ -7282,9 +7284,16 @@ async function getCachedActiveTeachersList(env) {
   return teaRes;
 }
 
-async function getTeacherAssignedClassCodes(env, teacherEmail, preloadedClassesRes = null, preloadedTeacherRow = undefined) {
+async function getTeacherAssignedClassCodes(
+  env,
+  teacherEmail,
+  preloadedClassesRes = null,
+  preloadedTeacherRow = undefined,
+  options = {}
+) {
   const email = normalizeEmail(teacherEmail || '');
   if (!email) return [];
+  const bypassCache = Boolean(options && options.bypassCache);
   let tRow = null;
   if (preloadedTeacherRow !== undefined) {
     tRow = preloadedTeacherRow;
@@ -7303,12 +7312,18 @@ async function getTeacherAssignedClassCodes(env, teacherEmail, preloadedClassesR
 
   // Đối chiếu nguồn sự thật từ ktn_classes (chỉ lấy lớp active=eq.true tránh tràn limit=1000 bởi lớp cũ)
   const sbUrlKey = String(env?.SUPABASE_URL || '');
-  const canUseClsCache = !preloadedClassesRes && sbUrlKey && !sbUrlKey.includes('mock-supabase');
+  const canUseClsCache =
+    !preloadedClassesRes &&
+    !bypassCache &&
+    Boolean(sbUrlKey) &&
+    (!sbUrlKey.includes('mock-supabase') || env?.KTN_ENABLE_CLASS_CACHE_TEST === '1');
   let allClsRes = (preloadedClassesRes && preloadedClassesRes.ok && Array.isArray(preloadedClassesRes.data))
     ? preloadedClassesRes
     : null;
+  let usedCachedClasses = false;
   if (!allClsRes && canUseClsCache && __ktnActiveClassesCache.key === sbUrlKey && Date.now() < __ktnActiveClassesCache.expiresAt && __ktnActiveClassesCache.data) {
     allClsRes = __ktnActiveClassesCache.data;
+    usedCachedClasses = true;
   }
   if (!allClsRes) {
     allClsRes = await supabaseRequest(
@@ -7338,22 +7353,59 @@ async function getTeacherAssignedClassCodes(env, teacherEmail, preloadedClassesR
         classSet.delete(cid);
       }
     }
-    for (const existingCid of Array.from(classSet)) {
-      if (!seenClassIds.has(existingCid)) {
-        classSet.delete(existingCid);
+    const missingFromSeen = Array.from(classSet).filter((cid) => !seenClassIds.has(cid));
+    if (missingFromSeen.length > 0) {
+      if (usedCachedClasses) {
+        const freshCheck = await supabaseRequest(
+          env,
+          `ktn_classes?id=in.(${missingFromSeen.map((c) => encodeURIComponent(c)).join(',')})&select=id,teacher_email,teacher_code,active`
+        ).catch(() => ({ ok: false, data: null }));
+        if (freshCheck?.ok && Array.isArray(freshCheck.data)) {
+          const freshById = new Map();
+          for (const row of freshCheck.data) {
+            const cid = String(row?.id || '').trim().toUpperCase();
+            if (cid) freshById.set(cid, row);
+          }
+          let cacheWasStale = false;
+          for (const cid of missingFromSeen) {
+            const freshRow = freshById.get(cid);
+            if (!freshRow || freshRow.active === false) {
+              classSet.delete(cid);
+              continue;
+            }
+            const clsTeacherEmail = normalizeEmail(freshRow?.teacher_email || '');
+            const clsTeacherCode = String(freshRow?.teacher_code || '').trim();
+            const belongsToTeacher =
+              clsTeacherEmail === email ||
+              (!clsTeacherEmail && teacherCode && clsTeacherCode && clsTeacherCode.toUpperCase() === teacherCode.toUpperCase());
+            if (belongsToTeacher) {
+              classSet.add(cid);
+              cacheWasStale = true;
+            } else {
+              classSet.delete(cid);
+            }
+          }
+          if (cacheWasStale) {
+            invalidateActiveClassesCache();
+          }
+        }
+      } else {
+        for (const cid of missingFromSeen) {
+          classSet.delete(cid);
+        }
       }
     }
   }
   return Array.from(classSet);
 }
 
-async function hasTeacherClassOrActiveAssignmentAccess(env, teacherEmail, classCode) {
+async function hasTeacherClassOrActiveAssignmentAccess(env, teacherEmail, classCode, options = {}) {
   const email = normalizeEmail(teacherEmail || '');
   const normalizeClassCode = (c) => String(c || '').trim().toUpperCase();
   const targetClass = normalizeClassCode(classCode);
   if (!email || !targetClass) return false;
 
-  const assignedClasses = await getTeacherAssignedClassCodes(env, email);
+  const assignedClasses = await getTeacherAssignedClassCodes(env, email, null, undefined, options);
   if (assignedClasses.some((c) => normalizeClassCode(c) === targetClass)) {
     return true;
   }
@@ -8984,6 +9036,7 @@ function buildStudentSearchText(row) {
     row.parentPhone ||
     extractParentPhoneFromInternalNote(row.internal_note) ||
     extractParentPhoneFromInternalNote(rawParentName);
+  const enrolledClassCodes = extractStudentEnrolledClasses(row);
   const parts = [
     row.code,
     row.name,
@@ -8992,7 +9045,8 @@ function buildStudentSearchText(row) {
     row.phone,
     cleanParentName,
     parentPhone,
-    row.class_code || row.classCode
+    row.class_code || row.classCode,
+    ...enrolledClassCodes
   ];
   return normalizeViSearchText(parts.filter(Boolean).join(' '));
 }
@@ -9184,7 +9238,10 @@ function filterAndRankStudents(rows, filters = {}) {
       continue;
     }
 
-    const searchBlob = stu.search_text || buildStudentSearchText(stu);
+    const enrolledList = extractStudentEnrolledClasses(stu);
+    const enrolledNorm = enrolledList.length > 0 ? normalizeViSearchText(enrolledList.join(' ')) : '';
+    const baseBlob = stu.search_text || buildStudentSearchText(stu);
+    const searchBlob = enrolledNorm ? `${baseBlob} ${enrolledNorm}` : baseBlob;
     const normName = normalizeViSearchText(stu.name || '');
     const compactName = normName.replace(/\s+/g, '');
     const allTokensMatch = queryTokens.every(
@@ -9196,7 +9253,8 @@ function filterAndRankStudents(rows, filters = {}) {
       String(stu.code || '').toLowerCase().includes(lowerRawQuery) ||
       String(stu.phone || '').toLowerCase().includes(lowerRawQuery) ||
       String(stu.parent_phone || stu.parentPhone || '').toLowerCase().includes(lowerRawQuery) ||
-      String(stu.parent_name || stu.parentName || '').toLowerCase().includes(lowerRawQuery);
+      String(stu.parent_name || stu.parentName || '').toLowerCase().includes(lowerRawQuery) ||
+      enrolledList.some((c) => c.toLowerCase().includes(lowerRawQuery));
 
     if (!allTokensMatch && !rawDirectMatch) continue;
 
@@ -11066,14 +11124,22 @@ async function mergeAndUpsertStudentCourses(env, {
       body: basePayload
     });
   }
-  // Nếu xung đột unique email (23505 ktn_students_email_key) do bản ghi vừa được tạo đồng thời với mã code khác, cập nhật trực tiếp theo email
+  // Nếu xung đột unique email (23505 ktn_students_email_key) do bản ghi vừa được tạo đồng thời với mã code khác, cập nhật trực tiếp theo email (giữ đủ enrolled_classes & trạng thái sync)
   if ((!sbRes || !sbRes.ok) && sbRes?.status === 409 && String(sbRes?.data?.code || '') === '23505') {
-    const { code: _omitCode, ...patchV2 } = v2Payload;
+    const { code: _omitCodeExt, ...patchExt } = extendedPayload;
     sbRes = await supabaseRequest(env, `ktn_students?email=eq.${encodeURIComponent(cleanEmail)}`, {
       method: 'PATCH',
       prefer: 'return=representation',
-      body: patchV2
+      body: patchExt
     });
+    if ((!sbRes || !sbRes.ok) && sbRes?.status === 400) {
+      const { code: _omitCode, ...patchV2 } = v2Payload;
+      sbRes = await supabaseRequest(env, `ktn_students?email=eq.${encodeURIComponent(cleanEmail)}`, {
+        method: 'PATCH',
+        prefer: 'return=representation',
+        body: patchV2
+      });
+    }
   }
   if (!sbRes || !sbRes.ok || !Array.isArray(sbRes.data) || sbRes.data.length === 0) {
     return {
@@ -11108,70 +11174,80 @@ async function mergeAndUpsertStudentCourses(env, {
   }
 
   let classJoinedNotification = null;
+  const previousEnrolledSet = new Set(existingEnrolled);
+  const newlyJoinedClasses = cleanEnrolledClasses.filter((c) => c && !previousEnrolledSet.has(c));
+  const orderedNewClasses =
+    effectiveNewClass && newlyJoinedClasses.includes(effectiveNewClass)
+      ? [effectiveNewClass, ...newlyJoinedClasses.filter((c) => c !== effectiveNewClass)]
+      : newlyJoinedClasses;
   if (
     !suppressClassJoinedNotification &&
-    effectiveNewClass &&
-    effectiveNewClass !== previousClassCode
+    orderedNewClasses.length > 0
   ) {
-    const clsLookup = await supabaseRequest(
-      env,
-      `ktn_classes?id=eq.${encodeURIComponent(effectiveNewClass)}&select=*&limit=1`
-    ).catch(() => ({ ok: false, data: [] }));
-    const clsRow = clsLookup.ok && Array.isArray(clsLookup.data) && clsLookup.data[0] ? clsLookup.data[0] : null;
-    if (!clsRow || clsRow.active !== false) {
-      let teacherName = '';
-      const teacherEmail = normalizeEmail(clsRow?.teacher_email || '');
-      const teacherCode = String(clsRow?.teacher_code || '').trim();
-      if (teacherEmail) {
-        const tLookup = await supabaseRequest(
-          env,
-          `ktn_teachers?email=eq.${encodeURIComponent(teacherEmail)}&select=name,active&limit=1`
-        ).catch(() => ({ ok: false, data: [] }));
-        const tRow = tLookup.ok && Array.isArray(tLookup.data) && tLookup.data[0] ? tLookup.data[0] : null;
-        if (tRow && tRow.active !== false && tRow.name) {
-          teacherName = String(tRow.name).trim();
+    for (const targetJoinClass of orderedNewClasses.slice(0, 3)) {
+      const clsLookup = await supabaseRequest(
+        env,
+        `ktn_classes?id=eq.${encodeURIComponent(targetJoinClass)}&select=*&limit=1`
+      ).catch(() => ({ ok: false, data: [] }));
+      const clsRow = clsLookup.ok && Array.isArray(clsLookup.data) && clsLookup.data[0] ? clsLookup.data[0] : null;
+      if (!clsRow || clsRow.active !== false) {
+        let teacherName = '';
+        const teacherEmail = normalizeEmail(clsRow?.teacher_email || '');
+        const teacherCode = String(clsRow?.teacher_code || '').trim();
+        if (teacherEmail) {
+          const tLookup = await supabaseRequest(
+            env,
+            `ktn_teachers?email=eq.${encodeURIComponent(teacherEmail)}&select=name,active&limit=1`
+          ).catch(() => ({ ok: false, data: [] }));
+          const tRow = tLookup.ok && Array.isArray(tLookup.data) && tLookup.data[0] ? tLookup.data[0] : null;
+          if (tRow && tRow.active !== false && tRow.name) {
+            teacherName = String(tRow.name).trim();
+          }
+        } else if (teacherCode) {
+          const tLookup = await supabaseRequest(
+            env,
+            `ktn_teachers?code=ilike.${encodeURIComponent(teacherCode)}&select=name,active&limit=1`
+          ).catch(() => ({ ok: false, data: [] }));
+          const tRow = tLookup.ok && Array.isArray(tLookup.data) && tLookup.data[0] ? tLookup.data[0] : null;
+          if (tRow && tRow.active !== false && tRow.name) {
+            teacherName = String(tRow.name).trim();
+          }
         }
-      } else if (teacherCode) {
-        const tLookup = await supabaseRequest(
+        const shortTeacherName = teacherName ? shortPersonName(teacherName, 'teacher') : '';
+        const baseEventId = `CLASS_JOINED_${targetJoinClass}_${fnv1aHash36(cleanEmail)}_${previousClassCode || 'NONE'}`;
+        const priorJoinRes = await supabaseRequest(
           env,
-          `ktn_teachers?code=ilike.${encodeURIComponent(teacherCode)}&select=name,active&limit=1`
+          `ktn_dlp_alerts?room_id=eq.KTN_LIFECYCLE_NOTIFICATION&sender_email=eq.${encodeURIComponent(cleanEmail)}&sender_name=eq.${encodeURIComponent(targetJoinClass)}&reason=eq.class_joined&select=id`
         ).catch(() => ({ ok: false, data: [] }));
-        const tRow = tLookup.ok && Array.isArray(tLookup.data) && tLookup.data[0] ? tLookup.data[0] : null;
-        if (tRow && tRow.active !== false && tRow.name) {
-          teacherName = String(tRow.name).trim();
+        const priorJoinCount = priorJoinRes.ok && Array.isArray(priorJoinRes.data) ? priorJoinRes.data.length : 0;
+        const eventId = priorJoinCount > 0 ? `${baseEventId}_T${priorJoinCount + 1}` : baseEventId;
+        const actionUrl = `/custom-page/so-lien-lac-test#/classrooms?class=${encodeURIComponent(targetJoinClass)}&roomId=${encodeURIComponent('class:' + targetJoinClass)}`;
+        const chatUrl = `/custom-page/so-lien-lac-test#/messages?roomId=${encodeURIComponent('class:' + targetJoinClass)}`;
+        const emittedJoin = await emitTargetedLifecycleNotification(env, {
+          eventId,
+          type: 'class_joined',
+          recipientEmail: cleanEmail,
+          senderEmail: actorEmail || 'admin@khongtunhi.com',
+          classCode: targetJoinClass,
+          roomId: `class:${targetJoinClass}`,
+          title: `Đã vào lớp ${targetJoinClass}`,
+          body: `${shortTeacherName ? 'GV: ' + shortTeacherName + ' · ' : ''}Xem lịch học và nhóm lớp.`,
+          actionUrl,
+          actionLabel: 'Mở lớp & Nhóm chat',
+          allowSelfPush: true,
+          meta: {
+            classCode: targetJoinClass,
+            previousClassCode: previousClassCode || null,
+            teacherName: teacherName || null,
+            teacherEmail: teacherEmail || null,
+            roomId: `class:${targetJoinClass}`,
+            chatUrl
+          }
+        }).catch(() => null);
+        if (!classJoinedNotification && emittedJoin) {
+          classJoinedNotification = emittedJoin;
         }
       }
-      const shortTeacherName = teacherName ? shortPersonName(teacherName, 'teacher') : '';
-      const baseEventId = `CLASS_JOINED_${effectiveNewClass}_${fnv1aHash36(cleanEmail)}_${previousClassCode || 'NONE'}`;
-      const priorJoinRes = await supabaseRequest(
-        env,
-        `ktn_dlp_alerts?room_id=eq.KTN_LIFECYCLE_NOTIFICATION&sender_email=eq.${encodeURIComponent(cleanEmail)}&sender_name=eq.${encodeURIComponent(effectiveNewClass)}&reason=eq.class_joined&select=id`
-      ).catch(() => ({ ok: false, data: [] }));
-      const priorJoinCount = priorJoinRes.ok && Array.isArray(priorJoinRes.data) ? priorJoinRes.data.length : 0;
-      const eventId = priorJoinCount > 0 ? `${baseEventId}_T${priorJoinCount + 1}` : baseEventId;
-      const actionUrl = `/custom-page/so-lien-lac-test#/classrooms?class=${encodeURIComponent(effectiveNewClass)}&roomId=${encodeURIComponent('class:' + effectiveNewClass)}`;
-      const chatUrl = `/custom-page/so-lien-lac-test#/messages?roomId=${encodeURIComponent('class:' + effectiveNewClass)}`;
-      classJoinedNotification = await emitTargetedLifecycleNotification(env, {
-        eventId,
-        type: 'class_joined',
-        recipientEmail: cleanEmail,
-        senderEmail: actorEmail || 'admin@khongtunhi.com',
-        classCode: effectiveNewClass,
-        roomId: `class:${effectiveNewClass}`,
-        title: `Đã vào lớp ${effectiveNewClass}`,
-        body: `${shortTeacherName ? 'GV: ' + shortTeacherName + ' · ' : ''}Xem lịch học và nhóm lớp.`,
-        actionUrl,
-        actionLabel: 'Mở lớp & Nhóm chat',
-        allowSelfPush: true,
-        meta: {
-          classCode: effectiveNewClass,
-          previousClassCode: previousClassCode || null,
-          teacherName: teacherName || null,
-          teacherEmail: teacherEmail || null,
-          roomId: `class:${effectiveNewClass}`,
-          chatUrl
-        }
-      }).catch(() => null);
     }
   }
 
@@ -25046,11 +25122,23 @@ export default {
       }
 
       const normTokens = normalizeViSearchText(rawQ).split(' ').filter(Boolean);
+      const buildTokenFilterClause = (tok) => {
+        if (/^[a-z0-9_-]{2,40}$/i.test(tok)) {
+          const tokUpper = tok.toUpperCase();
+          return `or(search_text.ilike.*${encodeURIComponent(tok)}*,enrolled_classes.cs.${encodeURIComponent(JSON.stringify([tokUpper]))},aliases.cs.${encodeURIComponent(JSON.stringify([`__class:${tokUpper}`]))})`;
+        }
+        return `search_text.ilike.*${encodeURIComponent(tok)}*`;
+      };
       if (normTokens.length === 1) {
-        pgParts.push(`search_text=ilike.*${encodeURIComponent(normTokens[0])}*`);
+        const tok = normTokens[0];
+        if (/^[a-z0-9_-]{2,40}$/i.test(tok)) {
+          pgOrGroups.push(buildTokenFilterClause(tok));
+        } else {
+          pgParts.push(`search_text=ilike.*${encodeURIComponent(tok)}*`);
+        }
       } else if (normTokens.length > 1) {
         for (const tok of normTokens) {
-          pgAndGroups.push(`search_text.ilike.*${encodeURIComponent(tok)}*`);
+          pgAndGroups.push(buildTokenFilterClause(tok));
         }
       }
       if (pgOrGroups.length === 1 && pgAndGroups.length === 0) {
@@ -26525,6 +26613,18 @@ export default {
             (cleanRawEnrolledInput || []).find((c) => archivedIds.has(c) && !prevStuClasses.has(c)) ||
             null;
           if (invalidNewArchivedId) {
+            await logSyncEvent(env, {
+              eventType: 'student_class_assign_rejected',
+              sourceSystem: 'ktn_worker',
+              targetSystem: 'supabase',
+              entityType: 'student',
+              entityKey: email || session.email,
+              status: 'rejected',
+              errorCode: 'CLASS_ARCHIVED_OR_INACTIVE',
+              errorMessage: `Lớp ${invalidNewArchivedId} đã được lưu trữ nên không thể xếp học viên vào lớp này.`,
+              details: { classCode: targetClassInput || null, enrolledClasses: cleanRawEnrolledInput || null, archivedClass: invalidNewArchivedId, role: session.role },
+              createdBy: session.email
+            }).catch(() => null);
             return jsonResponse({
               ok: false,
               error: 'CLASS_ARCHIVED_OR_INACTIVE',
@@ -26544,14 +26644,38 @@ export default {
             message: 'Giáo viên chỉ được xếp học viên vào lớp mình chủ nhiệm, không được cấp hoặc thu hồi khóa học trực tuyến.'
           }, 403);
         }
-        const assignedClasses = await getTeacherAssignedClassCodes(env, session.email);
+        const assignedClasses = await getTeacherAssignedClassCodes(env, session.email, null, undefined, { bypassCache: true });
         const targetClass = String(body.classCode || '').trim().toUpperCase();
         const unauthorizedMultiClass = (cleanRawEnrolledInput || []).find((c) => !assignedClasses.includes(c));
         if ((!targetClass && !(cleanRawEnrolledInput && cleanRawEnrolledInput.length > 0)) || (targetClass && !assignedClasses.includes(targetClass)) || unauthorizedMultiClass) {
+          await logSyncEvent(env, {
+            eventType: 'student_class_assign_rejected',
+            sourceSystem: 'ktn_worker',
+            targetSystem: 'supabase',
+            entityType: 'student',
+            entityKey: email || session.email,
+            status: 'rejected',
+            errorCode: 'TEACHER_CLASS_SCOPE_FORBIDDEN',
+            errorMessage: 'Cô chỉ được xếp học viên vào lớp cô chủ nhiệm.',
+            details: { classCode: targetClass || null, enrolledClasses: cleanRawEnrolledInput || null, unauthorizedClass: unauthorizedMultiClass || targetClass || null, assignedClasses, role: session.role },
+            createdBy: session.email
+          }).catch(() => null);
           return jsonResponse({ ok: false, message: 'Cô chỉ được xếp học viên vào lớp cô chủ nhiệm.' }, 403);
         }
         const currentStuClass = String(existingStu?.class_code || '').trim().toUpperCase();
         if (currentStuClass && !assignedClasses.includes(currentStuClass)) {
+          await logSyncEvent(env, {
+            eventType: 'student_class_assign_rejected',
+            sourceSystem: 'ktn_worker',
+            targetSystem: 'supabase',
+            entityType: 'student',
+            entityKey: email || session.email,
+            status: 'rejected',
+            errorCode: 'TEACHER_CROSS_CLASS_TRANSFER_FORBIDDEN',
+            errorMessage: `Học viên đang thuộc lớp ${currentStuClass} của giáo viên khác.`,
+            details: { classCode: targetClass || null, currentStuClass, assignedClasses, role: session.role },
+            createdBy: session.email
+          }).catch(() => null);
           return jsonResponse({
             ok: false,
             message: `Học viên đang thuộc lớp ${currentStuClass} của giáo viên khác. Chỉ Quản lý (Admin) mới được chuyển lớp liên giáo viên.`
@@ -27206,7 +27330,7 @@ export default {
           }
 
           if (session.role === 'teacher') {
-            const assignedClasses = await getTeacherAssignedClassCodes(env, session.email);
+            const assignedClasses = await getTeacherAssignedClassCodes(env, session.email, null, undefined, { bypassCache: true });
             if (!existingRow || existingRow.active === false || !assignedClasses.includes(classId)) {
               return jsonResponse({
                 ok: false,
@@ -27326,103 +27450,132 @@ export default {
             }, 502);
           }
 
+          invalidateActiveClassesCache();
+          invalidateTeacherAndRosterCaches();
+
+          // Nếu tạo lại mã lớp từng đóng/lưu trữ trước đây, đặt lại trạng thái vòng đời lớp về 'active'
+          if (!wasActiveClass && existingRow) {
+            await upsertStructuredAlertRecord(env, {
+              id: `CLASS_LIFECYCLE_${classId}`,
+              roomId: 'CLASS_LIFECYCLE_STATE',
+              senderEmail: session.email,
+              senderName: classId,
+              senderRole: session.role || 'admin',
+              payload: {
+                id: `CLASS_LIFECYCLE_${classId}`,
+                classCode: classId,
+                className: row.name || classId,
+                status: 'active',
+                reopenedAt: nowIso,
+                reopenedByEmail: session.email,
+                reopenedByName: session.name || session.email,
+                updatedAt: nowIso
+              },
+              reason: 'CLASS_RECREATED_ACTIVE'
+            }).catch(() => null);
+          }
+
+          const postWriteWarnings = [];
+
           // Nếu gửi kèm cấu hình lịch có cấu trúc (scheduleConfig hoặc daysOfWeek + startTime), lưu luôn cấu hình lịch chính thức
           let savedScheduleResult = null;
           if (
             (body.scheduleConfig && typeof body.scheduleConfig === 'object') ||
             (Array.isArray(body.daysOfWeek) && body.daysOfWeek.length > 0 && body.startTime)
           ) {
-            savedScheduleResult = await saveClassScheduleConfig(
-              env,
-              session,
-              classId,
-              body.scheduleConfig || body
-            );
+            try {
+              savedScheduleResult = await saveClassScheduleConfig(
+                env,
+                session,
+                classId,
+                body.scheduleConfig || body
+              );
+              if (savedScheduleResult && savedScheduleResult.ok === false) {
+                postWriteWarnings.push({
+                  step: 'schedule_sync',
+                  message: savedScheduleResult.message || 'Chưa lưu được cấu hình lịch chi tiết.'
+                });
+                savedScheduleResult = null;
+              }
+            } catch (schedErr) {
+              postWriteWarnings.push({
+                step: 'schedule_sync',
+                message: schedErr?.message || 'SCHEDULE_SYNC_EXCEPTION'
+              });
+              savedScheduleResult = null;
+            }
           }
 
           // Đồng bộ danh sách lớp phụ trách vào bảng ktn_teachers (gỡ cả assigned_classes lẫn aliases __class:<CODE> khỏi giáo viên cũ nếu đổi chủ nhiệm)
           const prevTeacherEmail = wasActiveClass ? normalizeEmail(existingRow?.teacher_email || '') : '';
           let prevTeacherRow = null;
-          if (prevTeacherEmail && prevTeacherEmail !== tEmail) {
-            const prevLookup = await supabaseRequest(env, `ktn_teachers?email=eq.${encodeURIComponent(prevTeacherEmail)}&limit=1`);
-            prevTeacherRow = (prevLookup.ok && Array.isArray(prevLookup.data) && prevLookup.data[0]) || null;
-            if (prevTeacherRow) {
-              const prevMeta = extractTeacherMetaFromRow(prevTeacherRow);
-              const filteredPrev = prevMeta.assignedClasses.filter(c => c && c !== classId);
-              const nextPrevAliases = Array.isArray(prevTeacherRow.aliases)
-                ? prevTeacherRow.aliases.filter(
-                    a => typeof a === 'string' && a.trim().toUpperCase() !== `__CLASS:${classId}`
-                  )
-                : [];
-              let patchPrev = await supabaseRequest(env, `ktn_teachers?code=eq.${encodeURIComponent(prevTeacherRow.code)}`, {
-                method: 'PATCH',
-                body: {
-                  assigned_classes: filteredPrev,
-                  aliases: nextPrevAliases,
-                  updated_at: nowIso
-                }
-              });
-              if ((!patchPrev || !patchPrev.ok) && patchPrev?.status === 400) {
-                patchPrev = await supabaseRequest(env, `ktn_teachers?code=eq.${encodeURIComponent(prevTeacherRow.code)}`, {
-                  method: 'PATCH',
-                  body: { aliases: nextPrevAliases }
-                });
-              }
-              if ((!patchPrev || !patchPrev.ok) && patchPrev?.status === 400) {
-                await supabaseRequest(env, `ktn_teachers?code=eq.${encodeURIComponent(prevTeacherRow.code)}`, {
-                  method: 'PATCH',
-                  body: { assigned_classes: filteredPrev }
-                });
-              }
-            }
-          }
-
           let activeTeacherRow = resolvedTeacherRow;
-          if (tEmail && hasValidActiveTeacher) {
-            if (!activeTeacherRow || normalizeEmail(activeTeacherRow.email) !== tEmail) {
-              const tLookup = await supabaseRequest(env, `ktn_teachers?email=eq.${encodeURIComponent(tEmail)}&limit=1`);
-              activeTeacherRow = (tLookup.ok && Array.isArray(tLookup.data) && tLookup.data[0]) || null;
-            }
-            if (activeTeacherRow && activeTeacherRow.active !== false) {
-              const curMeta = extractTeacherMetaFromRow(activeTeacherRow);
-              const nextAssigned = Array.from(new Set([...curMeta.assignedClasses, classId]));
-              const rawAliases = Array.isArray(activeTeacherRow.aliases) ? activeTeacherRow.aliases : [];
-              const hasClassAlias = rawAliases.some(
-                a => typeof a === 'string' && a.trim().toUpperCase() === `__CLASS:${classId}`
-              );
-              const nextAliases = hasClassAlias ? rawAliases : [...rawAliases, `__class:${classId}`];
-              let patchTea = await supabaseRequest(env, `ktn_teachers?code=eq.${encodeURIComponent(activeTeacherRow.code)}`, {
-                method: 'PATCH',
-                body: { assigned_classes: nextAssigned, aliases: nextAliases, updated_at: nowIso }
-              });
-              if ((!patchTea || !patchTea.ok) && patchTea?.status === 400) {
-                patchTea = await supabaseRequest(env, `ktn_teachers?code=eq.${encodeURIComponent(activeTeacherRow.code)}`, {
+          try {
+            if (prevTeacherEmail && prevTeacherEmail !== tEmail) {
+              const prevLookup = await supabaseRequest(env, `ktn_teachers?email=eq.${encodeURIComponent(prevTeacherEmail)}&limit=1`);
+              prevTeacherRow = (prevLookup.ok && Array.isArray(prevLookup.data) && prevLookup.data[0]) || null;
+              if (prevTeacherRow) {
+                const prevMeta = extractTeacherMetaFromRow(prevTeacherRow);
+                const filteredPrev = prevMeta.assignedClasses.filter(c => c && c !== classId);
+                const nextPrevAliases = Array.isArray(prevTeacherRow.aliases)
+                  ? prevTeacherRow.aliases.filter(
+                      a => typeof a === 'string' && a.trim().toUpperCase() !== `__CLASS:${classId}`
+                    )
+                  : [];
+                let patchPrev = await supabaseRequest(env, `ktn_teachers?code=eq.${encodeURIComponent(prevTeacherRow.code)}`, {
                   method: 'PATCH',
-                  body: { aliases: nextAliases }
+                  body: {
+                    assigned_classes: filteredPrev,
+                    aliases: nextPrevAliases,
+                    updated_at: nowIso
+                  }
                 });
-              }
-              if ((!patchTea || !patchTea.ok) && patchTea?.status === 400) {
-                await supabaseRequest(env, `ktn_teachers?code=eq.${encodeURIComponent(activeTeacherRow.code)}`, {
-                  method: 'PATCH',
-                  body: { assigned_classes: nextAssigned }
-                });
-              }
-            } else if (body.teacherName) {
-              const insTea = await supabaseRequest(env, 'ktn_teachers', {
-                method: 'POST',
-                prefer: 'resolution=merge-duplicates',
-                body: {
-                  code: tCode,
-                  name: String(body.teacherName).trim(),
-                  email: tEmail,
-                  phone: String(body.teacherPhone || ''),
-                  assigned_classes: [classId],
-                  aliases: [`__class:${classId}`],
-                  active: true
+                if ((!patchPrev || !patchPrev.ok) && patchPrev?.status === 400) {
+                  patchPrev = await supabaseRequest(env, `ktn_teachers?code=eq.${encodeURIComponent(prevTeacherRow.code)}`, {
+                    method: 'PATCH',
+                    body: { aliases: nextPrevAliases }
+                  });
                 }
-              });
-              if ((!insTea || !insTea.ok) && insTea?.status === 400) {
-                await supabaseRequest(env, 'ktn_teachers', {
+                if ((!patchPrev || !patchPrev.ok) && patchPrev?.status === 400) {
+                  await supabaseRequest(env, `ktn_teachers?code=eq.${encodeURIComponent(prevTeacherRow.code)}`, {
+                    method: 'PATCH',
+                    body: { assigned_classes: filteredPrev }
+                  });
+                }
+              }
+            }
+
+            if (tEmail && hasValidActiveTeacher) {
+              if (!activeTeacherRow || normalizeEmail(activeTeacherRow.email) !== tEmail) {
+                const tLookup = await supabaseRequest(env, `ktn_teachers?email=eq.${encodeURIComponent(tEmail)}&limit=1`);
+                activeTeacherRow = (tLookup.ok && Array.isArray(tLookup.data) && tLookup.data[0]) || null;
+              }
+              if (activeTeacherRow && activeTeacherRow.active !== false) {
+                const curMeta = extractTeacherMetaFromRow(activeTeacherRow);
+                const nextAssigned = Array.from(new Set([...curMeta.assignedClasses, classId]));
+                const rawAliases = Array.isArray(activeTeacherRow.aliases) ? activeTeacherRow.aliases : [];
+                const hasClassAlias = rawAliases.some(
+                  a => typeof a === 'string' && a.trim().toUpperCase() === `__CLASS:${classId}`
+                );
+                const nextAliases = hasClassAlias ? rawAliases : [...rawAliases, `__class:${classId}`];
+                let patchTea = await supabaseRequest(env, `ktn_teachers?code=eq.${encodeURIComponent(activeTeacherRow.code)}`, {
+                  method: 'PATCH',
+                  body: { assigned_classes: nextAssigned, aliases: nextAliases, updated_at: nowIso }
+                });
+                if ((!patchTea || !patchTea.ok) && patchTea?.status === 400) {
+                  patchTea = await supabaseRequest(env, `ktn_teachers?code=eq.${encodeURIComponent(activeTeacherRow.code)}`, {
+                    method: 'PATCH',
+                    body: { aliases: nextAliases }
+                  });
+                }
+                if ((!patchTea || !patchTea.ok) && patchTea?.status === 400) {
+                  await supabaseRequest(env, `ktn_teachers?code=eq.${encodeURIComponent(activeTeacherRow.code)}`, {
+                    method: 'PATCH',
+                    body: { assigned_classes: nextAssigned }
+                  });
+                }
+              } else if (body.teacherName) {
+                const insTea = await supabaseRequest(env, 'ktn_teachers', {
                   method: 'POST',
                   prefer: 'resolution=merge-duplicates',
                   body: {
@@ -27430,17 +27583,44 @@ export default {
                     name: String(body.teacherName).trim(),
                     email: tEmail,
                     phone: String(body.teacherPhone || ''),
+                    assigned_classes: [classId],
                     aliases: [`__class:${classId}`],
                     active: true
                   }
                 });
+                if ((!insTea || !insTea.ok) && insTea?.status === 400) {
+                  await supabaseRequest(env, 'ktn_teachers', {
+                    method: 'POST',
+                    prefer: 'resolution=merge-duplicates',
+                    body: {
+                      code: tCode,
+                      name: String(body.teacherName).trim(),
+                      email: tEmail,
+                      phone: String(body.teacherPhone || ''),
+                      aliases: [`__class:${classId}`],
+                      active: true
+                    }
+                  });
+                }
               }
             }
+          } catch (teaErr) {
+            postWriteWarnings.push({
+              step: 'teacher_sync',
+              message: teaErr?.message || 'TEACHER_SYNC_EXCEPTION'
+            });
           }
+
+          // Ghi sớm bản ghi idempotency ngay sau khi đồng bộ lớp & GV để các bước thông báo/push không làm mất idempotency
+          const isNewlyCreated = !wasActiveClass;
+          const earlyTeacherName =
+            hasValidActiveTeacher && (activeTeacherRow?.name || body.teacherName)
+              ? String(activeTeacherRow?.name || body.teacherName).trim()
+              : 'Chưa phân công giáo viên';
+          const canonicalRoomId = `class:${classId}`;
 
           // Phát sự kiện thông báo theo đúng nghiệp vụ (B1: class_created, B3: class_teacher_changed, B4: chống trùng DB)
           let notificationDispatch = null;
-          const isNewlyCreated = !wasActiveClass;
           const deepLinkTeacherClasses = `/custom-page/so-lien-lac-test#/teacher/classes?class=${encodeURIComponent(classId)}&roomId=${encodeURIComponent('class:' + classId)}`;
 
           if (isNewlyCreated && hasValidActiveTeacher && tEmail) {
@@ -27481,95 +27661,105 @@ export default {
             const createBodyText = confirmedInitSchedText
               ? smartTruncate(confirmedInitSchedText, 75)
               : 'Xem lịch dạy và nhóm lớp.';
-            notificationDispatch = await emitTargetedLifecycleNotification(env, {
-              eventId: createEventId,
-              type: 'class_created',
-              recipientEmail: tEmail,
-              senderEmail: session.email,
-              classCode: classId,
-              roomId: `class:${classId}`,
-              title: `Nhận lớp · ${classId}`,
-              body: createBodyText,
-              actionUrl: deepLinkTeacherClasses,
-              actionLabel: 'Mở lớp & Nhóm trao đổi',
-              allowSelfPush: true,
-              meta: {
-                classCode: classId,
-                roomId: `class:${classId}`,
-                teacherEmail: tEmail,
-                teacherCode: tCode,
-                ...(confirmedInitSchedText ? { schedule: confirmedInitSchedText } : {})
-              }
-            });
-          } else if (!isNewlyCreated && prevTeacherEmail !== (tEmail || '')) {
-            const priorAssignRes = await supabaseRequest(
-              env,
-              `ktn_dlp_alerts?room_id=eq.KTN_LIFECYCLE_NOTIFICATION&sender_name=eq.${encodeURIComponent(classId)}&reason=eq.class_teacher_changed&select=id`
-            ).catch(() => ({ ok: false, data: [] }));
-            const priorAssignCount =
-              priorAssignRes.ok && Array.isArray(priorAssignRes.data) ? priorAssignRes.data.length : 0;
-            const cycleSuffix = priorAssignCount > 0 ? `_T${priorAssignCount + 1}` : '';
-            const changeEvents = [];
-            if (hasValidActiveTeacher && tEmail) {
-              const assignEventId = `CLASS_TEACHER_ASSIGNED_${classId}_${fnv1aHash36(tEmail)}_FROM_${fnv1aHash36(prevTeacherEmail || 'NONE')}${cycleSuffix}`;
-              const assignedNotif = await emitTargetedLifecycleNotification(env, {
-                eventId: assignEventId,
-                type: 'class_teacher_changed',
+            try {
+              notificationDispatch = await emitTargetedLifecycleNotification(env, {
+                eventId: createEventId,
+                type: 'class_created',
                 recipientEmail: tEmail,
                 senderEmail: session.email,
                 classCode: classId,
                 roomId: `class:${classId}`,
                 title: `Nhận lớp · ${classId}`,
-                body: 'Xem lịch dạy và nhóm lớp.',
+                body: createBodyText,
                 actionUrl: deepLinkTeacherClasses,
-                actionLabel: 'Mở lớp học',
+                actionLabel: 'Mở lớp & Nhóm trao đổi',
                 allowSelfPush: true,
                 meta: {
                   classCode: classId,
                   roomId: `class:${classId}`,
-                  roleInEvent: 'new_teacher',
-                  previousTeacherEmail: prevTeacherEmail || null,
-                  newTeacherEmail: tEmail
+                  teacherEmail: tEmail,
+                  teacherCode: tCode,
+                  ...(confirmedInitSchedText ? { schedule: confirmedInitSchedText } : {})
                 }
               });
-              changeEvents.push(assignedNotif);
+            } catch (notifErr) {
+              postWriteWarnings.push({
+                step: 'notification_dispatch',
+                message: notifErr?.message || 'NOTIFICATION_DISPATCH_EXCEPTION'
+              });
             }
-            if (prevTeacherEmail && (!prevTeacherRow || prevTeacherRow.active !== false)) {
-              const unassignEventId = `CLASS_TEACHER_UNASSIGNED_${classId}_${fnv1aHash36(prevTeacherEmail)}_TO_${fnv1aHash36(tEmail || 'NONE')}${cycleSuffix}`;
-              const unassignedNotif = await emitTargetedLifecycleNotification(env, {
-                eventId: unassignEventId,
-                type: 'class_teacher_changed',
-                recipientEmail: prevTeacherEmail,
-                senderEmail: session.email,
-                classCode: classId,
-                roomId: `class:${classId}`,
-                title: `Gỡ phân công · ${classId}`,
-                body: 'Lớp đã chuyển sang giáo viên khác.',
-                actionUrl: '/custom-page/so-lien-lac-test#/teacher/classes',
-                actionLabel: 'Xem danh sách lớp',
-                allowSelfPush: true,
-                meta: {
+          } else if (!isNewlyCreated && prevTeacherEmail !== (tEmail || '')) {
+            try {
+              const priorAssignRes = await supabaseRequest(
+                env,
+                `ktn_dlp_alerts?room_id=eq.KTN_LIFECYCLE_NOTIFICATION&sender_name=eq.${encodeURIComponent(classId)}&reason=eq.class_teacher_changed&select=id`
+              ).catch(() => ({ ok: false, data: [] }));
+              const priorAssignCount =
+                priorAssignRes.ok && Array.isArray(priorAssignRes.data) ? priorAssignRes.data.length : 0;
+              const cycleSuffix = priorAssignCount > 0 ? `_T${priorAssignCount + 1}` : '';
+              const changeEvents = [];
+              if (hasValidActiveTeacher && tEmail) {
+                const assignEventId = `CLASS_TEACHER_ASSIGNED_${classId}_${fnv1aHash36(tEmail)}_FROM_${fnv1aHash36(prevTeacherEmail || 'NONE')}${cycleSuffix}`;
+                const assignedNotif = await emitTargetedLifecycleNotification(env, {
+                  eventId: assignEventId,
+                  type: 'class_teacher_changed',
+                  recipientEmail: tEmail,
+                  senderEmail: session.email,
                   classCode: classId,
                   roomId: `class:${classId}`,
-                  roleInEvent: 'previous_teacher',
-                  previousTeacherEmail: prevTeacherEmail,
-                  newTeacherEmail: tEmail || null
-                }
+                  title: `Nhận lớp · ${classId}`,
+                  body: 'Xem lịch dạy và nhóm lớp.',
+                  actionUrl: deepLinkTeacherClasses,
+                  actionLabel: 'Mở lớp học',
+                  allowSelfPush: true,
+                  meta: {
+                    classCode: classId,
+                    roomId: `class:${classId}`,
+                    roleInEvent: 'new_teacher',
+                    previousTeacherEmail: prevTeacherEmail || null,
+                    newTeacherEmail: tEmail
+                  }
+                }).catch(() => null);
+                changeEvents.push(assignedNotif);
+              }
+              if (prevTeacherEmail && (!prevTeacherRow || prevTeacherRow.active !== false)) {
+                const unassignEventId = `CLASS_TEACHER_UNASSIGNED_${classId}_${fnv1aHash36(prevTeacherEmail)}_TO_${fnv1aHash36(tEmail || 'NONE')}${cycleSuffix}`;
+                const unassignedNotif = await emitTargetedLifecycleNotification(env, {
+                  eventId: unassignEventId,
+                  type: 'class_teacher_changed',
+                  recipientEmail: prevTeacherEmail,
+                  senderEmail: session.email,
+                  classCode: classId,
+                  roomId: `class:${classId}`,
+                  title: `Gỡ phân công · ${classId}`,
+                  body: 'Lớp đã chuyển sang giáo viên khác.',
+                  actionUrl: '/custom-page/so-lien-lac-test#/teacher/classes',
+                  actionLabel: 'Xem danh sách lớp',
+                  allowSelfPush: true,
+                  meta: {
+                    classCode: classId,
+                    roomId: `class:${classId}`,
+                    roleInEvent: 'previous_teacher',
+                    previousTeacherEmail: prevTeacherEmail,
+                    newTeacherEmail: tEmail || null
+                  }
+                }).catch(() => null);
+                changeEvents.push(unassignedNotif);
+              }
+              notificationDispatch = changeEvents[0] || null;
+            } catch (notifErr) {
+              postWriteWarnings.push({
+                step: 'notification_dispatch',
+                message: notifErr?.message || 'NOTIFICATION_DISPATCH_EXCEPTION'
               });
-              changeEvents.push(unassignedNotif);
             }
-            notificationDispatch = changeEvents[0] || null;
           }
 
-          const resolvedTeacherName =
-            hasValidActiveTeacher && (activeTeacherRow?.name || body.teacherName)
-              ? String(activeTeacherRow?.name || body.teacherName).trim()
-              : 'Chưa phân công giáo viên';
-          const canonicalRoomId = `class:${classId}`;
+          const resolvedTeacherName = earlyTeacherName;
           let activeStuCountForClass = 0;
           if (!isNewlyCreated) {
             const [stuCountRes, stuLifeMap] = await Promise.all([
-              supabaseRequest(env, `ktn_students?class_code=eq.${encodeURIComponent(classId)}&select=*`),
+              supabaseRequest(env, `ktn_students?class_code=eq.${encodeURIComponent(classId)}&select=*`).catch(() => ({ ok: false, data: [] })),
               loadAllStudentLifecycleStates(env).catch(() => new Map())
             ]);
             if (stuCountRes.ok && Array.isArray(stuCountRes.data)) {
@@ -27599,6 +27789,8 @@ export default {
               : {})
           };
 
+          const scheduleSyncWarning = postWriteWarnings.find((w) => w.step === 'schedule_sync')?.message || null;
+          const teacherSyncWarning = postWriteWarnings.find((w) => w.step === 'teacher_sync')?.message || null;
           const responsePayload = {
             ok: true,
             created: isNewlyCreated,
@@ -27615,7 +27807,10 @@ export default {
             },
             classItem: finalClassItem,
             notificationDispatch,
-            pushDispatch: notificationDispatch?.pushResult || null
+            pushDispatch: notificationDispatch?.pushResult || null,
+            ...(scheduleSyncWarning ? { scheduleSyncWarning } : {}),
+            ...(teacherSyncWarning ? { teacherSyncWarning } : {}),
+            ...(postWriteWarnings.length > 0 ? { warnings: postWriteWarnings } : {})
           };
 
           if (isNewlyCreated && clientRequestId) {
@@ -27649,10 +27844,11 @@ export default {
             targetType: 'class',
             targetId: classId,
             reason: `${isNewlyCreated ? 'Tạo lớp' : 'Cập nhật lớp'} ${finalClassItem.name || classId} · GV: ${resolvedTeacherName}`,
-            metadata: { classCode: classId, teacherEmail: tEmail || null, teacherName: resolvedTeacherName }
+            metadata: { classCode: classId, teacherEmail: tEmail || null, teacherName: resolvedTeacherName, warnings: postWriteWarnings.length > 0 ? postWriteWarnings : undefined }
           }).catch(() => null);
 
           invalidateActiveClassesCache();
+          invalidateTeacherAndRosterCaches();
           return jsonResponse(responsePayload);
         });
       }
@@ -36236,7 +36432,7 @@ export default {
         return jsonResponse({ ok: false, message: 'Thiếu mã lớp hoặc email học viên cần nhắc nộp bài.' }, 400);
       }
       if (session.role === 'teacher') {
-        const hasAccess = await hasTeacherClassOrActiveAssignmentAccess(env, session.email, classCode);
+        const hasAccess = await hasTeacherClassOrActiveAssignmentAccess(env, session.email, classCode, { bypassCache: true });
         if (!hasAccess) {
           return jsonResponse({
             ok: false,
@@ -36329,7 +36525,7 @@ export default {
         return jsonResponse({ ok: false, message: 'Thông tin lớp học, buổi học hoặc thao tác không hợp lệ.' }, 400);
       }
       if (session.role === 'teacher') {
-        const hasAccess = await hasTeacherClassOrActiveAssignmentAccess(env, session.email, classCode);
+        const hasAccess = await hasTeacherClassOrActiveAssignmentAccess(env, session.email, classCode, { bypassCache: true });
         if (!hasAccess) {
           return jsonResponse({
             ok: false,
@@ -37418,7 +37614,7 @@ export default {
         return jsonResponse({ ok: false, message: 'Thiếu mã lớp classCode.' }, 400);
       }
       if (session.role === 'teacher') {
-        const hasAccess = await hasTeacherClassOrActiveAssignmentAccess(env, session.email, classCode);
+        const hasAccess = await hasTeacherClassOrActiveAssignmentAccess(env, session.email, classCode, { bypassCache: true });
         if (!hasAccess) {
           return jsonResponse({
             ok: false,
@@ -45514,7 +45710,7 @@ export default {
             message: 'Tài khoản giáo viên đang tạm khóa. Vui lòng liên hệ Quản lý.'
           }, 403);
         }
-        assignedClasses = await getTeacherAssignedClassCodes(env, session.email);
+        assignedClasses = await getTeacherAssignedClassCodes(env, session.email, null, teaRow, { bypassCache: true });
         if (!Array.isArray(assignedClasses) || assignedClasses.length === 0) {
           return jsonResponse({
             ok: false,
@@ -45537,12 +45733,26 @@ export default {
         }, 400);
       }
 
+      const email = normalizeEmail(body.email || body.studentEmail || '');
+
       const clsCheck = await supabaseRequest(
         env,
         `ktn_classes?id=eq.${encodeURIComponent(effectiveClassCode)}&select=id,active&limit=1`
       );
       const clsRow = clsCheck.ok && Array.isArray(clsCheck.data) && clsCheck.data[0] ? clsCheck.data[0] : null;
       if (clsRow && clsRow.active === false) {
+        await logSyncEvent(env, {
+          eventType: 'student_class_assign_rejected',
+          sourceSystem: 'ktn_worker',
+          targetSystem: 'supabase',
+          entityType: 'student',
+          entityKey: email || session.email,
+          status: 'rejected',
+          errorCode: 'CLASS_ARCHIVED_OR_INACTIVE',
+          errorMessage: `Lớp ${effectiveClassCode} đã được lưu trữ nên không thể thêm học viên mới.`,
+          details: { classCode: effectiveClassCode, role: session.role },
+          createdBy: session.email
+        }).catch(() => null);
         return jsonResponse({
           ok: false,
           error: 'CLASS_ARCHIVED_OR_INACTIVE',
@@ -45551,6 +45761,18 @@ export default {
       }
 
       if (session.role === 'teacher' && !assignedClasses.includes(effectiveClassCode)) {
+        await logSyncEvent(env, {
+          eventType: 'student_class_assign_rejected',
+          sourceSystem: 'ktn_worker',
+          targetSystem: 'supabase',
+          entityType: 'student',
+          entityKey: email || session.email,
+          status: 'rejected',
+          errorCode: 'TEACHER_CLASS_SCOPE_FORBIDDEN',
+          errorMessage: `Giáo viên không phụ trách lớp ${effectiveClassCode}.`,
+          details: { classCode: effectiveClassCode, assignedClasses, role: session.role },
+          createdBy: session.email
+        }).catch(() => null);
         return jsonResponse({
           ok: false,
           error: 'TEACHER_CLASS_SCOPE_FORBIDDEN',
@@ -45558,7 +45780,6 @@ export default {
         }, 403);
       }
 
-      const email = normalizeEmail(body.email || body.studentEmail || '');
       const name = String(body.name || body.studentName || '').trim();
       const phone = String(body.studentPhone ?? body.phone ?? '').trim();
       const parentName = String(body.parentName ?? body.parent_name ?? '').trim();
@@ -45611,6 +45832,18 @@ export default {
         if (existingStu) {
           const enrichedExisting = enrichStudentRowV3(existingStu);
           const existingClass = String(existingStu.class_code || '').trim().toUpperCase();
+          await logSyncEvent(env, {
+            eventType: 'student_class_assign_rejected',
+            sourceSystem: 'ktn_worker',
+            targetSystem: 'supabase',
+            entityType: 'student',
+            entityKey: email,
+            status: 'rejected',
+            errorCode: 'STUDENT_ALREADY_EXISTS',
+            errorMessage: `Học viên ${email} đã tồn tại (lớp ${existingClass || 'NONE'}), chặn ghi đè khi tạo từ GV.`,
+            details: { classCode: effectiveClassCode, existingClass: existingClass || null, role: session.role },
+            createdBy: session.email
+          }).catch(() => null);
           return jsonResponse({
             ok: false,
             error: 'STUDENT_ALREADY_EXISTS',
@@ -45644,6 +45877,18 @@ export default {
               const list = extractIzTeachStudentRecords(searchData);
               const foundIz = list.find(u => normalizeEmail(u?.email || u?.user?.email) === email);
               if (foundIz && session.role === 'teacher') {
+                await logSyncEvent(env, {
+                  eventType: 'student_class_assign_rejected',
+                  sourceSystem: 'ktn_worker',
+                  targetSystem: 'supabase',
+                  entityType: 'student',
+                  entityKey: email,
+                  status: 'rejected',
+                  errorCode: 'STUDENT_ALREADY_EXISTS_ON_IZTEACH',
+                  errorMessage: `Email ${email} đã tồn tại trên izTeach CRM khi GV thêm vào lớp ${effectiveClassCode}.`,
+                  details: { classCode: effectiveClassCode, role: session.role },
+                  createdBy: session.email
+                }).catch(() => null);
                 return jsonResponse({
                   ok: false,
                   error: 'STUDENT_ALREADY_EXISTS_ON_IZTEACH',

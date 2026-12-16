@@ -537,6 +537,7 @@ export function renderWatchdogDashboardHtml({
         overview: null,
         selectedRole: 'all',
         selectedTab: 'open',
+        _tabUserChosen: false,
         settingsOpen: window.location.search.indexOf('setup=telegram') !== -1,
         pairPollTimer: null
       };
@@ -707,6 +708,14 @@ export function renderWatchdogDashboardHtml({
             btn.appendChild(pill);
             btn.addEventListener('click', function () {
               state.selectedRole = state.selectedRole === r.key ? 'all' : r.key;
+              state._tabUserChosen = false;
+              if (state.selectedRole !== 'all') {
+                if (r.actionableCount === 0 && r.warningCount > 0) {
+                  state.selectedTab = 'warning';
+                } else if (r.actionableCount > 0) {
+                  state.selectedTab = 'open';
+                }
+              }
               renderOverview();
             });
             roleGrid.appendChild(btn);
@@ -753,6 +762,14 @@ export function renderWatchdogDashboardHtml({
         document.getElementById('wd-count-open').textContent = String(openList.length);
         document.getElementById('wd-count-warning').textContent = String(warnList.length);
         document.getElementById('wd-count-resolved').textContent = String(doneList.length);
+
+        if (!state._tabUserChosen) {
+          if (state.selectedTab === 'open' && openList.length === 0 && warnList.length > 0) {
+            state.selectedTab = 'warning';
+          } else if (state.selectedTab === 'warning' && warnList.length === 0 && openList.length > 0) {
+            state.selectedTab = 'open';
+          }
+        }
 
         var tabButtons = document.querySelectorAll('.wd-tab');
         for (var t = 0; t < tabButtons.length; t++) {
@@ -911,6 +928,7 @@ export function renderWatchdogDashboardHtml({
       for (var t = 0; t < tabEls.length; t++) {
         (function (tabEl) {
           tabEl.addEventListener('click', function () {
+            state._tabUserChosen = true;
             state.selectedTab = tabEl.getAttribute('data-tab') || 'open';
             renderOverview();
           });

@@ -635,11 +635,24 @@ async function sendTelegramAlertForGroup(env, deps, config, group, { isFlushSumm
 
 export async function recordWatchdogEvent(env, deps, rawEvent = {}, options = {}) {
   const endpointRaw = String(rawEvent.endpoint || rawEvent.screenPath || '');
+  const endpointLower = endpointRaw.toLowerCase();
   if (
-    endpointRaw.toLowerCase().includes('/api/ktn/watchdog') ||
-    endpointRaw.toLowerCase().includes('/suc-khoe-web')
+    endpointLower.includes('/api/ktn/watchdog') ||
+    endpointLower.includes('/suc-khoe-web')
   ) {
     return { ok: true, ignored: true, reason: 'SELF_LOOP_GUARD' };
+  }
+
+  const eventKind = String(rawEvent.kind || '').toLowerCase();
+  const methodUpper = String(rawEvent.method || '').toUpperCase();
+  if (
+    eventKind === 'network_timeout' &&
+    (endpointLower.includes('/api/ktn/push/subscribe') ||
+      endpointLower.includes('/api/ktn/notifications/read') ||
+      endpointLower.includes('/api/ktn/teacher/session-action') ||
+      (methodUpper === 'DELETE' && endpointLower.includes('/api/ktn/arena/pvp/matchmake')))
+  ) {
+    return { ok: true, ignored: true, reason: 'BACKGROUND_ABORT_NOISE' };
   }
 
   const nowMs = getNowMs(deps);

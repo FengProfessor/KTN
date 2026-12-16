@@ -451,6 +451,26 @@ describe('Watchdog 7-Role Error Dashboard & 1-Tap Telegram Bot', () => {
     const provGroup = ov.groups.find((g: any) => g.repairKind === 'reconcile_sync');
     expect(provGroup).toBeTruthy();
 
+    // Verify 4 quotaMeters and 4 systemLimits with 0% technical jargon
+    expect(Array.isArray(ov.quotaMeters)).toBe(true);
+    expect(ov.quotaMeters.map((m: any) => m.key)).toEqual([
+      'db_capacity',
+      'server_requests',
+      'ai_replies',
+      'watchdog_storage',
+    ]);
+    for (const m of ov.quotaMeters) {
+      expect(JARGON_FORBIDDEN_RE.test(`${m.label} ${m.usedLabel} ${m.limitLabel} ${m.detail}`)).toBe(false);
+    }
+    expect(Array.isArray(ov.systemLimits)).toBe(true);
+    expect(ov.systemLimits.length).toBe(4);
+    for (const grp of ov.systemLimits) {
+      expect(JARGON_FORBIDDEN_RE.test(grp.title)).toBe(false);
+      for (const item of grp.items) {
+        expect(JARGON_FORBIDDEN_RE.test(`${item.label} ${item.limit}`)).toBe(false);
+      }
+    }
+
     // 6. Trigger 1-tap repair on stuck job -> resolves cleanly
     const repairRes = await handleWatchdogRequest(
       new Request('https://khongtunhi.com/api/ktn/watchdog/action', {
@@ -547,6 +567,47 @@ describe('Watchdog 7-Role Error Dashboard & 1-Tap Telegram Bot', () => {
     expect(strangerRes.status).toBe(200);
     expect((await strangerRes.json()).ignored).toBe('UNAUTHORIZED_CHAT');
     expect(tgCalls.length).toBe(beforeStranger);
+  });
+
+  it('alerts Telegram when a free-tier quota meter crosses 80% threshold', async () => {
+    const tgCalls: Array<{ url: string; body: any }> = [];
+    const { env, deps, rows } = createInMemoryDlpDeps({ tgCalls });
+    const ownerToken = await signWatchdogOwnerToken(env, 3600, deps.nowMs());
+    await handleWatchdogRequest(
+      new Request('https://khongtunhi.com/api/ktn/watchdog/telegram/configure', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ownerToken}` },
+        body: JSON.stringify({ botToken: '123456789:AABBCCDDEEFFGGHHIIJJKKLLMMNNOO' }),
+      }),
+      env,
+      null,
+      deps
+    );
+    const whSecret = tgCalls.find((c) => c.url.endsWith('/setWebhook'))!.body.secret_token;
+    await handleWatchdogRequest(
+      new Request('https://khongtunhi.com/api/ktn/watchdog/telegram-webhook', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Telegram-Bot-Api-Secret-Token': whSecret },
+        body: JSON.stringify({ message: { chat: { id: 888001 }, from: { first_name: 'ChuWeb' }, text: '/start' } }),
+      }),
+      env,
+      null,
+      deps
+    );
+
+    // Seed 85,000/100,000 traffic today (85% >= 80%) via getAndFlushTrafficCount
+    deps.getAndFlushTrafficCount = async () => 85000;
+    const beforeMsgs = tgCalls.filter((c) => c.url.endsWith('/sendMessage')).length;
+    const patrol = await runWatchdogPatrol(env, deps);
+    const reqMeter = patrol.quotaMeters.find((m: any) => m.key === 'server_requests');
+    expect(reqMeter.percent).toBe(85);
+    expect(reqMeter.status).toBe('danger');
+
+    const sentAfter = tgCalls.filter((c) => c.url.endsWith('/sendMessage'));
+    expect(sentAfter.length).toBe(beforeMsgs + 1);
+    expect(sentAfter[sentAfter.length - 1].body.text).toContain('85%');
+    expect(JARGON_FORBIDDEN_RE.test(sentAfter[sentAfter.length - 1].body.text)).toBe(false);
+    expect(Array.from(rows.keys()).some((k) => k.startsWith('WD_ERR_'))).toBe(true);
   });
 
   it('allows robots.txt Disallow: /suc-khoe-web and auto-captures /api/ktn/* HTTP 500 in worker runtime', async () => {

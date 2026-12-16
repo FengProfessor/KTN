@@ -17282,10 +17282,91 @@ const forumCompetitionDependencies = {
 
 let _ktnWatchdogInWorkerFetch = null;
 
+function getVnDateStrForTraffic(nowMs = Date.now()) {
+  return new Date(nowMs + 7 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+function getWatchdogTrafficAcc(nowMs = Date.now()) {
+  if (!globalThis.__ktnWatchdogTrafficAcc) {
+    globalThis.__ktnWatchdogTrafficAcc = {
+      dateStr: getVnDateStrForTraffic(nowMs),
+      pending: 0,
+      lastFlushMs: nowMs,
+      flushing: null
+    };
+  }
+  return globalThis.__ktnWatchdogTrafficAcc;
+}
+
+async function flushWatchdogTrafficToSupabase(env, forceZeroRead = false) {
+  const acc = getWatchdogTrafficAcc();
+  const todayStr = getVnDateStrForTraffic();
+  if (acc.dateStr !== todayStr) {
+    acc.dateStr = todayStr;
+    acc.pending = 0;
+  }
+  const take = acc.pending;
+  if (take <= 0 && !forceZeroRead) return null;
+  if (!env?.SUPABASE_URL || !env?.SUPABASE_SERVICE_ROLE_KEY) return null;
+  if (acc.flushing) {
+    try { await acc.flushing; } catch {}
+  }
+
+  acc.pending = 0;
+  acc.lastFlushMs = Date.now();
+  const run = (async () => {
+    try {
+      const res = await supabaseRequest(
+        env,
+        'ktn_dlp_alerts?id=eq.WD_TRAFFIC_DAILY&room_id=eq.WATCHDOG_CONFIG&limit=1'
+      ).catch(() => ({ ok: false, data: [] }));
+      const row = res?.ok && Array.isArray(res.data) && res.data[0] ? res.data[0] : null;
+      let prev = {};
+      if (row?.blocked_content) {
+        try { prev = JSON.parse(row.blocked_content); } catch {}
+      }
+      const nextCount = (prev.dateStr === todayStr ? Number(prev.count || 0) : 0) + take;
+      const payload = { dateStr: todayStr, count: nextCount, updatedAt: new Date().toISOString() };
+      if (take > 0 || prev.dateStr !== todayStr) {
+        const up = await supabaseRequest(env, 'ktn_dlp_alerts?on_conflict=id', {
+          method: 'POST',
+          prefer: 'resolution=merge-duplicates,return=minimal',
+          body: {
+            id: 'WD_TRAFFIC_DAILY',
+            room_id: 'WATCHDOG_CONFIG',
+            sender_email: 'watchdog@khongtunhi.com',
+            sender_name: 'KTN Watchdog Traffic',
+            sender_role: 'system',
+            blocked_content: JSON.stringify(payload),
+            reason: 'WATCHDOG_TRAFFIC_DAILY',
+            resolved: false,
+            created_at: new Date().toISOString()
+          }
+        });
+        if (!up?.ok) acc.pending += take;
+      }
+      return payload;
+    } catch {
+      acc.pending += take;
+      return null;
+    } finally {
+      acc.flushing = null;
+    }
+  })();
+  acc.flushing = run;
+  return run;
+}
+
 const watchdogDependencies = {
   supabaseRequest,
   jsonResponse,
   extractSessionFromRequest,
+  getAndFlushTrafficCount: async (env) => {
+    const acc = getWatchdogTrafficAcc();
+    const res = await flushWatchdogTrafficToSupabase(env, true).catch(() => null);
+    if (res && typeof res.count === 'number') return res.count;
+    return acc.dateStr === getVnDateStrForTraffic() ? acc.pending : 0;
+  },
   probeFetch: async (probeUrl, init = {}, probeEnv) => {
     const headers = new Headers(init?.headers || {});
     if (!headers.has('X-KTN-Watchdog-Probe')) headers.set('X-KTN-Watchdog-Probe', '1');
@@ -19235,6 +19316,24 @@ export default {
   // ==========================================================================
   async fetch(request, env, ctx) {
     _ktnWatchdogInWorkerFetch = (req, pEnv, pCtx) => this._handleFetch(req, pEnv, pCtx);
+    if (request.method !== 'OPTIONS' && request.headers.get('X-KTN-Watchdog-Probe') !== '1') {
+      const nowMs = Date.now();
+      const todayStr = getVnDateStrForTraffic(nowMs);
+      const acc = getWatchdogTrafficAcc(nowMs);
+      if (acc.dateStr !== todayStr) {
+        acc.dateStr = todayStr;
+        acc.pending = 0;
+      }
+      acc.pending += 1;
+      if (
+        isRealProductionHost(request) &&
+        (acc.pending >= 40 || nowMs - acc.lastFlushMs >= 60_000) &&
+        ctx &&
+        typeof ctx.waitUntil === 'function'
+      ) {
+        ctx.waitUntil(flushWatchdogTrafficToSupabase(env, false));
+      }
+    }
     const response = await this._handleFetch(request, env, ctx);
     try {
       const status = Number(response?.status || 0);

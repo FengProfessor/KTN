@@ -293,6 +293,13 @@ export function translateToPlainVietnamese(event = {}) {
     plainReason = 'Một số thông báo gửi chậm quá 15 phút và cần dọn hàng chờ.';
     repairKind = 'clear_stale_push';
     repairLabel = 'Dọn hàng chờ thông báo';
+  } else if (kind === 'quota_high') {
+    severity = event.severity === 'critical' ? 'critical' : 'error';
+    plainTitle = sanitizeUiText(event.overridePlainTitle || 'Hạn mức gói miễn phí sắp đạt giới hạn an toàn', 140);
+    plainReason = sanitizeUiText(
+      event.overridePlainReason || 'Mức sử dụng đã chạm ngưỡng 80% trần miễn phí — cần dọn bớt hoặc nâng cấp.',
+      180
+    );
   } else if (kind === 'chunk_load') {
     severity = 'warning';
     plainTitle = `${roleLabel} gặp trang cũ chưa kịp tải bản mới`;
@@ -798,6 +805,237 @@ async function resolveSyntheticGroupIfCleared(env, deps, explicitFingerprint, ac
   return false;
 }
 
+const QUOTA_CORE_TABLES = [
+  { key: 'ktn_students', label: 'Học viên' },
+  { key: 'ktn_classes', label: 'Lớp học' },
+  { key: 'ktn_attendance', label: 'Điểm danh' },
+  { key: 'ktn_messages', label: 'Tin nhắn lớp' },
+  { key: 'ktn_consultations', label: 'Tư vấn' },
+  { key: 'ktn_consultation_messages', label: 'Tin tư vấn' },
+  { key: 'ktn_notifications', label: 'Thông báo' },
+  { key: 'ktn_dlp_alerts', label: 'Nhật ký' },
+];
+
+export const WATCHDOG_SYSTEM_LIMITS = [
+  {
+    key: 'upload_sizes',
+    title: 'Dung lượng tệp tải lên tối đa',
+    items: [
+      { label: 'Ảnh chụp bài & ảnh đại diện', limit: 'Tối đa 10 MB / ảnh' },
+      { label: 'Tệp ghi âm giọng nói', limit: 'Tối đa 20 MB / tệp' },
+      { label: 'Quà tặng đính kèm Cẩm nang', limit: 'Tối đa 25 MB / tệp' },
+      { label: 'Bài tập, tài liệu & video hỏi đáp', limit: 'Tối đa 50 MB / tệp' },
+      { label: 'Video bài giảng & nhắn tin lớp', limit: 'Tối đa 100 MB / video' },
+    ],
+  },
+  {
+    key: 'rate_limits',
+    title: 'Giới hạn tốc độ chống nghẽn (mỗi người)',
+    items: [
+      { label: 'Nhắn & tra cứu phòng Tư vấn', limit: '30 lượt / phút' },
+      { label: 'Tải ảnh, ghi âm & tài liệu lên web', limit: '25 lượt / phút' },
+      { label: 'Đăng câu hỏi & trả lời Diễn đàn', limit: '20 lượt / phút' },
+      { label: 'Trần điểm tự luyện Đấu trường', limit: '1.200 điểm / ngày' },
+    ],
+  },
+  {
+    key: 'retention_rules',
+    title: 'Lịch tự dọn dữ liệu cũ (10:00 sáng mỗi ngày)',
+    items: [
+      { label: 'Bảng lỗi web & hàng chờ chuông báo', limit: 'Tự xóa sau 30 ngày' },
+      { label: 'Tệp video gửi trong nhắn tin lớp', limit: 'Tự xóa sau 60 ngày (chữ giữ nguyên)' },
+      { label: 'Thông báo đã đọc / chưa đọc', limit: '90 ngày (đã đọc) · 180 ngày (chưa đọc)' },
+      { label: 'Hồ sơ học viên, điểm danh & học phí', limit: 'Giữ vĩnh viễn (không tự xóa)' },
+    ],
+  },
+  {
+    key: 'watchdog_scope',
+    title: 'Phạm vi bắt lỗi của Bảng Sức Khỏe Web',
+    items: [
+      {
+        label: 'Tự động phát hiện 24/7',
+        limit: 'Lỗi 7 vai trò, sập trang công khai, kẹt đồng bộ bài giảng, đơn thu tiền > 2 giờ, lệch tiền, rớt tin tư vấn & đầy hạn mức >= 80%',
+      },
+      {
+        label: 'Giới hạn ngoài tầm theo dõi',
+        limit: 'Không đọc được tin nhắn ngoài Zalo cá nhân hoặc lỗi gõ nhầm chữ/giá tiền do người nhập hợp lệ',
+      },
+    ],
+  },
+];
+
+function formatViCount(n) {
+  const num = Math.max(0, Math.round(Number(n || 0)));
+  try {
+    return new Intl.NumberFormat('vi-VN').format(num);
+  } catch {
+    return String(num);
+  }
+}
+
+function getConfiguredAiKeyCounts(env = {}) {
+  const geminiRaw = String(env?.KTN_GEMINI_KEYS || env?.GEMINI_API_KEY || '').trim();
+  const geminiKeys = geminiRaw ? geminiRaw.split(',').map((s) => s.trim()).filter(Boolean) : [];
+  const groqKey = String(env?.GROQ_API_KEY || '').trim();
+  const geminiCount = geminiKeys.length;
+  const groqCount = groqKey ? 1 : 0;
+  return { geminiCount, groqCount, totalSources: geminiCount + groqCount };
+}
+
+export async function collectWatchdogQuotaMeters(env, deps, options = {}) {
+  const nowMs = getNowMs(deps);
+  const vnNow = getVnTimeParts(nowMs);
+  const [vnYear, vnMonth, vnDay] = vnNow.dateStr.split('-').map(Number);
+  const vnStartUtcIso = new Date(Date.UTC(vnYear, vnMonth - 1, vnDay) - 7 * 3600 * 1000).toISOString();
+
+  // 1. Core DB table row counts via HEAD count=exact
+  const countResults = await Promise.all(
+    QUOTA_CORE_TABLES.map((tbl) =>
+      deps
+        .supabaseRequest(env, `${tbl.key}?select=id&limit=1`, {
+          method: 'HEAD',
+          prefer: 'count=exact',
+        })
+        .catch(() => ({ ok: false, data: [] }))
+    )
+  );
+  const perTable = {};
+  let totalRows = 0;
+  for (let i = 0; i < QUOTA_CORE_TABLES.length; i++) {
+    const tbl = QUOTA_CORE_TABLES[i];
+    const r = countResults[i];
+    const cnt =
+      typeof r?.totalCount === 'number'
+        ? r.totalCount
+        : r?.ok && Array.isArray(r.data)
+          ? r.data.length
+          : 0;
+    perTable[tbl.key] = cnt;
+    totalRows += cnt;
+  }
+  const dbRowsLimit = 250000;
+  const estimatedMb = Math.max(0.5, Math.round(((totalRows * 2.1) / 1024) * 10) / 10);
+  const dbPercent = Math.min(100, Math.round((totalRows / dbRowsLimit) * 1000) / 10);
+
+  // 2. Daily Worker traffic requests vs 100,000/day free ceiling
+  let reqToday = 0;
+  if (deps && typeof deps.getAndFlushTrafficCount === 'function') {
+    reqToday = Number(await deps.getAndFlushTrafficCount(env).catch(() => 0)) || 0;
+  } else {
+    const trRes = await deps
+      .supabaseRequest(
+        env,
+        `ktn_dlp_alerts?id=eq.WD_TRAFFIC_DAILY&room_id=eq.${encodeURIComponent(WATCHDOG_CONFIG_ROOM)}&limit=1`
+      )
+      .catch(() => ({ ok: false, data: [] }));
+    const trRow = trRes?.ok && Array.isArray(trRes.data) && trRes.data[0] ? trRes.data[0] : null;
+    if (trRow?.blocked_content) {
+      try {
+        const parsed = JSON.parse(trRow.blocked_content);
+        if (parsed.dateStr === vnNow.dateStr) reqToday = Number(parsed.count || 0);
+      } catch {}
+    }
+  }
+  const reqDailyLimit = 100000;
+  const reqPercent = Math.min(100, Math.round((reqToday / reqDailyLimit) * 1000) / 10);
+
+  // 3. Consultation AI replies today vs configured sources
+  const aiTodayRes = await deps
+    .supabaseRequest(
+      env,
+      `ktn_consultation_messages?sender=eq.ai&created_at=gte.${encodeURIComponent(vnStartUtcIso)}&select=id&limit=1`,
+      { method: 'HEAD', prefer: 'count=exact' }
+    )
+    .catch(() => ({ ok: false, data: [] }));
+  const aiToday =
+    typeof aiTodayRes?.totalCount === 'number'
+      ? aiTodayRes.totalCount
+      : aiTodayRes?.ok && Array.isArray(aiTodayRes.data)
+        ? aiTodayRes.data.length
+        : 0;
+  const aiCounts = getConfiguredAiKeyCounts(env);
+  const aiDailyLimit =
+    aiCounts.totalSources > 0
+      ? aiCounts.geminiCount * 1500 + aiCounts.groqCount * 1000
+      : env?.KTN_AI_SANDBOX === 'true'
+        ? 1000
+        : 0;
+  const aiPercent = aiDailyLimit > 0 ? Math.min(100, Math.round((aiToday / aiDailyLimit) * 1000) / 10) : 0;
+
+  // 4. Watchdog stored groups vs WATCHDOG_MAX_GROUPS (200)
+  let groupsCount = Number.isFinite(Number(options.existingGroupsCount)) ? Number(options.existingGroupsCount) : null;
+  if (groupsCount === null) {
+    const grpHead = await deps
+      .supabaseRequest(
+        env,
+        `ktn_dlp_alerts?room_id=eq.${encodeURIComponent(WATCHDOG_ERROR_ROOM)}&select=id&limit=1`,
+        { method: 'HEAD', prefer: 'count=exact' }
+      )
+      .catch(() => ({ ok: false, data: [] }));
+    if (typeof grpHead?.totalCount === 'number') {
+      groupsCount = grpHead.totalCount;
+    } else {
+      const allG = await loadAllWatchdogGroups(env, deps).catch(() => []);
+      groupsCount = allG.length;
+    }
+  }
+  const wdPercent = Math.min(100, Math.round((groupsCount / WATCHDOG_MAX_GROUPS) * 1000) / 10);
+
+  const meterStatus = (pct) => (pct >= 80 ? 'danger' : pct >= 60 ? 'warn' : 'ok');
+
+  return [
+    {
+      key: 'db_capacity',
+      label: 'Kho dữ liệu trung tâm',
+      used: totalRows,
+      limit: dbRowsLimit,
+      percent: dbPercent,
+      status: meterStatus(dbPercent),
+      usedLabel: `${formatViCount(totalRows)} bản ghi (~${estimatedMb} MB)`,
+      limitLabel: '500 MB (~250.000 bản ghi)',
+      detail: `Học viên: ${formatViCount(perTable.ktn_students)} · Tin nhắn lớp: ${formatViCount(
+        perTable.ktn_messages
+      )} · Điểm danh: ${formatViCount(perTable.ktn_attendance)} · Nhật ký: ${formatViCount(perTable.ktn_dlp_alerts)}`,
+    },
+    {
+      key: 'server_requests',
+      label: 'Lượt truy cập máy chủ hôm nay',
+      used: reqToday,
+      limit: reqDailyLimit,
+      percent: reqPercent,
+      status: meterStatus(reqPercent),
+      usedLabel: `${formatViCount(reqToday)} lượt hôm nay`,
+      limitLabel: '100.000 lượt / ngày',
+      detail: 'Tự đặt lại về 0 lúc 00:00 mỗi ngày (cảnh báo trước khi chạm 80.000 lượt)',
+    },
+    {
+      key: 'ai_replies',
+      label: 'Trợ lý tự động Tư vấn hôm nay',
+      used: aiToday,
+      limit: aiDailyLimit,
+      percent: aiPercent,
+      status: meterStatus(aiPercent),
+      usedLabel: `${formatViCount(aiToday)} câu trả lời hôm nay`,
+      limitLabel: aiDailyLimit > 0 ? `${formatViCount(aiDailyLimit)} lượt / ngày` : 'Chưa gắn nguồn dự phòng',
+      detail:
+        aiCounts.totalSources > 0
+          ? `Đang gắn ${aiCounts.totalSources} nguồn dự phòng tự động đổi chiều khi bận`
+          : 'Đang chạy ở chế độ thử nghiệm nội bộ',
+    },
+    {
+      key: 'watchdog_storage',
+      label: 'Bộ nhớ Bảng Sức Khỏe Web',
+      used: groupsCount,
+      limit: WATCHDOG_MAX_GROUPS,
+      percent: wdPercent,
+      status: meterStatus(wdPercent),
+      usedLabel: `${formatViCount(groupsCount)} nhóm sự cố`,
+      limitLabel: `${WATCHDOG_MAX_GROUPS} nhóm tối đa`,
+      detail: 'Tự động xóa các mục cũ quá 30 ngày vào 10:00 sáng để không tốn chỗ',
+    },
+  ];
+}
+
 export async function runWatchdogPatrol(env, deps, options = {}) {
   const nowMs = getNowMs(deps);
   const nowIso = new Date(nowMs).toISOString();
@@ -1063,7 +1301,31 @@ export async function runWatchdogPatrol(env, deps, options = {}) {
     lastPatrolAt: nowIso,
     infraLights,
     driftSummary,
+    quotaMeters: await collectWatchdogQuotaMeters(env, deps, { existingGroupsCount: existingGroups.length }).catch(
+      () => []
+    ),
   };
+
+  for (const m of snapshot.quotaMeters) {
+    const quotaFp = `patrol|quota_high|${m.key}`;
+    if (Number(m.percent || 0) >= 80) {
+      await recordWatchdogEvent(env, deps, {
+        explicitFingerprint: quotaFp,
+        kind: 'quota_high',
+        role: 'senior',
+        severity: Number(m.percent) >= 95 ? 'critical' : 'error',
+        screenPath: '/suc-khoe-web',
+        endpoint: `quota/${m.key}`,
+        errorCode: `QUOTA_${m.key.toUpperCase()}_HIGH`,
+        rawMessage: `${m.label}: ${m.usedLabel} / ${m.limitLabel} (${m.percent}%)`,
+        overridePlainTitle: `Hạn mức "${m.label}" đã dùng tới ${m.percent}%`,
+        overridePlainReason: `Đang ở mức ${m.usedLabel} trên trần miễn phí ${m.limitLabel} — cần dọn bớt hoặc nâng gói trước khi đầy.`,
+      }).catch(() => null);
+    } else {
+      await resolveSyntheticGroupIfCleared(env, deps, quotaFp, activeFpMap).catch(() => null);
+    }
+  }
+
   await savePatrolSnapshot(env, deps, snapshot).catch(() => null);
   return { ok: true, ...snapshot };
 }
@@ -1178,12 +1440,55 @@ async function buildOverviewPayload(env, deps) {
       ? `https://t.me/${encodeURIComponent(config.botUsername)}?start=${encodeURIComponent(config.pairingCode)}`
       : '';
 
+  let quotaMeters =
+    Array.isArray(snapshot?.quotaMeters) && snapshot.quotaMeters.length > 0 ? snapshot.quotaMeters : null;
+  if (!quotaMeters) {
+    quotaMeters = await collectWatchdogQuotaMeters(env, deps, { existingGroupsCount: groups.length }).catch(() => []);
+    if (quotaMeters.length > 0) {
+      await savePatrolSnapshot(env, deps, {
+        ...(snapshot || {}),
+        infraLights,
+        quotaMeters,
+      }).catch(() => null);
+    }
+  } else {
+    // Update live today counters quickly for request traffic & group storage count
+    const liveGroupsIdx = quotaMeters.findIndex((m) => m.key === 'watchdog_storage');
+    if (liveGroupsIdx >= 0) {
+      const wdPct = Math.min(100, Math.round((groups.length / WATCHDOG_MAX_GROUPS) * 1000) / 10);
+      quotaMeters[liveGroupsIdx] = {
+        ...quotaMeters[liveGroupsIdx],
+        used: groups.length,
+        percent: wdPct,
+        status: wdPct >= 80 ? 'danger' : wdPct >= 60 ? 'warn' : 'ok',
+        usedLabel: `${formatViCount(groups.length)} nhóm sự cố`,
+      };
+    }
+    if (deps && typeof deps.getAndFlushTrafficCount === 'function') {
+      const freshReq = Number(await deps.getAndFlushTrafficCount(env).catch(() => -1));
+      const reqIdx = quotaMeters.findIndex((m) => m.key === 'server_requests');
+      if (freshReq >= 0 && reqIdx >= 0) {
+        const reqLim = Number(quotaMeters[reqIdx].limit || 100000);
+        const reqPct = Math.min(100, Math.round((freshReq / reqLim) * 1000) / 10);
+        quotaMeters[reqIdx] = {
+          ...quotaMeters[reqIdx],
+          used: freshReq,
+          percent: reqPct,
+          status: reqPct >= 80 ? 'danger' : reqPct >= 60 ? 'warn' : 'ok',
+          usedLabel: `${formatViCount(freshReq)} lượt hôm nay`,
+        };
+      }
+    }
+  }
+
   return {
     ok: true,
     lastPatrolAt: snapshot?.lastPatrolAt || null,
     counts: { openCriticalAndError, openWarning, resolvedCount },
     roleLights,
     infraLights,
+    quotaMeters,
+    systemLimits: WATCHDOG_SYSTEM_LIMITS,
     groups,
     telegram: {
       paired: Boolean(config.botToken && config.ownerChatId),
@@ -1219,6 +1524,16 @@ function buildTelegramSummaryHtml(overview, titlePrefix = '🛡️ TỔNG QUAN S
     for (const g of openList) {
       lines.push(`• [${escapeTelegramHtml(g.roleLabel)}] ${escapeTelegramHtml(g.plainTitle)} (${g.count} lần)`);
     }
+  }
+  const qList = Array.isArray(overview.quotaMeters) ? overview.quotaMeters : [];
+  const dbMeter = qList.find((m) => m.key === 'db_capacity');
+  const reqMeter = qList.find((m) => m.key === 'server_requests');
+  if (dbMeter || reqMeter) {
+    lines.push('');
+    const parts = [];
+    if (dbMeter) parts.push(`Kho dữ liệu: <b>${dbMeter.percent}%</b>`);
+    if (reqMeter) parts.push(`Truy cập hôm nay: <b>${escapeTelegramHtml(reqMeter.usedLabel)}</b>`);
+    lines.push(`📊 ${parts.join(' · ')}`);
   }
   return lines.join('\n');
 }

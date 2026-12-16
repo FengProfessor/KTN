@@ -266,6 +266,88 @@ export function renderWatchdogDashboardHtml({
       flex-direction: column;
       gap: 4px;
     }
+    .wd-meter-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    @media (min-width: 640px) {
+      .wd-meter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .wd-meter-card {
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .wd-meter-card.is-warn { border-color: #FCD34D; background: #FFFDF7; }
+    .wd-meter-card.is-danger { border-color: #FCA5A5; background: #FFF8F8; }
+    .wd-meter-nums {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 4px 10px;
+      font-size: 13px;
+    }
+    .wd-meter-bar {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #E7E5E4;
+      overflow: hidden;
+    }
+    .wd-meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--green);
+      transition: width 0.25s ease;
+    }
+    .wd-meter-fill.is-warn { background: var(--amber); }
+    .wd-meter-fill.is-danger { background: var(--red); }
+    .wd-limits-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-top: 20px;
+    }
+    @media (min-width: 768px) {
+      .wd-limits-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .wd-limit-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .wd-limit-title {
+      margin: 0 0 10px;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .wd-limit-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .wd-limit-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 13px;
+      border-top: 1px dashed var(--line);
+      padding-top: 7px;
+    }
+    .wd-limit-item:first-child { border-top: 0; padding-top: 0; }
+    .wd-limit-val { font-weight: 600; color: var(--crimson); }
     .wd-tabs {
       display: flex;
       flex-wrap: wrap;
@@ -521,6 +603,14 @@ export function renderWatchdogDashboardHtml({
       <div id="wd-infra-grid" class="wd-infra-grid" data-testid="watchdog-infra-grid"></div>
     </section>
 
+    <section aria-label="Hạn mức gói miễn phí và tải hôm nay">
+      <div class="wd-section-title">
+        <span>📊 Hạn mức gói miễn phí &amp; Tải hôm nay</span>
+        <span class="wd-muted" style="font-size:12px;">Tự báo về Telegram khi chạm ngưỡng 80%</span>
+      </div>
+      <div id="wd-meter-grid" class="wd-meter-grid" data-testid="watchdog-meter-grid"></div>
+    </section>
+
     <section aria-label="Danh sách lỗi đã gộp">
       <div class="wd-tabs" role="tablist">
         <button type="button" class="wd-tab is-active" data-tab="open" data-testid="watchdog-tab-open">Đang cần xử lý (<span id="wd-count-open">0</span>)</button>
@@ -528,6 +618,13 @@ export function renderWatchdogDashboardHtml({
         <button type="button" class="wd-tab" data-tab="resolved" data-testid="watchdog-tab-resolved">Đã xong / Tạm ẩn (<span id="wd-count-resolved">0</span>)</button>
       </div>
       <div id="wd-error-list" class="wd-list" data-testid="watchdog-error-list"></div>
+    </section>
+
+    <section aria-label="Giới hạn thao tác và quy tắc tự dọn">
+      <div class="wd-section-title" style="margin-top:20px;">
+        <span>📏 Giới hạn thao tác &amp; Quy tắc tự dọn đang áp trên web</span>
+      </div>
+      <div id="wd-limits-grid" class="wd-limits-grid" data-testid="watchdog-limits-grid"></div>
     </section>
   </div>
 
@@ -738,6 +835,61 @@ export function renderWatchdogDashboardHtml({
           card.appendChild(row);
           card.appendChild(el('div', 'wd-muted', item.summary || 'Hoạt động bình thường.'));
           infraGrid.appendChild(card);
+        }
+
+        // Render Free Tier Quota Meters
+        var meterGrid = document.getElementById('wd-meter-grid');
+        if (meterGrid) {
+          meterGrid.innerHTML = '';
+          var meters = Array.isArray(ov.quotaMeters) ? ov.quotaMeters : [];
+          for (var mIdx = 0; mIdx < meters.length; mIdx++) {
+            var m = meters[mIdx];
+            var mCard = el('div', 'wd-meter-card' + (m.status === 'danger' ? ' is-danger' : m.status === 'warn' ? ' is-warn' : ''));
+            var mTop = el('div', 'wd-err-top');
+            mTop.appendChild(el('strong', '', m.label));
+            var pctCls = m.status === 'danger' ? 'wd-pill-red' : m.status === 'warn' ? 'wd-pill-amber' : 'wd-pill-green';
+            mTop.appendChild(el('span', 'wd-pill ' + pctCls, String(m.percent || 0) + '%'));
+            mCard.appendChild(mTop);
+
+            var nums = el('div', 'wd-meter-nums');
+            nums.appendChild(el('strong', '', m.usedLabel || '0'));
+            nums.appendChild(el('span', 'wd-muted', 'Trần: ' + (m.limitLabel || '')));
+            mCard.appendChild(nums);
+
+            var bar = el('div', 'wd-meter-bar');
+            var fill = el('div', 'wd-meter-fill' + (m.status === 'danger' ? ' is-danger' : m.status === 'warn' ? ' is-warn' : ''));
+            var visualWidth = Math.max(Number(m.percent || 0), Number(m.used || 0) > 0 ? 2 : 0);
+            fill.style.width = Math.min(100, visualWidth) + '%';
+            bar.appendChild(fill);
+            mCard.appendChild(bar);
+
+            if (m.detail) {
+              mCard.appendChild(el('div', 'wd-muted', m.detail));
+            }
+            meterGrid.appendChild(mCard);
+          }
+        }
+
+        // Render System Limits & Retention Reference Cards
+        var limitsGrid = document.getElementById('wd-limits-grid');
+        if (limitsGrid) {
+          limitsGrid.innerHTML = '';
+          var limitGroups = Array.isArray(ov.systemLimits) ? ov.systemLimits : [];
+          for (var lIdx = 0; lIdx < limitGroups.length; lIdx++) {
+            var lg = limitGroups[lIdx];
+            var lCard = el('div', 'wd-limit-card');
+            lCard.appendChild(el('h3', 'wd-limit-title', lg.title || ''));
+            var ul = el('ul', 'wd-limit-list');
+            var lItems = Array.isArray(lg.items) ? lg.items : [];
+            for (var li = 0; li < lItems.length; li++) {
+              var rowItem = el('li', 'wd-limit-item');
+              rowItem.appendChild(el('span', 'wd-muted', lItems[li].label || ''));
+              rowItem.appendChild(el('span', 'wd-limit-val', lItems[li].limit || ''));
+              ul.appendChild(rowItem);
+            }
+            lCard.appendChild(ul);
+            limitsGrid.appendChild(lCard);
+          }
         }
 
         // Group filtering & counts

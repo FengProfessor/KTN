@@ -1,6 +1,7 @@
 import React from 'react';
 import { RefreshCw, Home, AlertTriangle } from 'lucide-react';
 import { isChunkLoadError, tryAutoReloadOnChunkError } from '@/lib/lazyWithRetry';
+import { reportClientUiCrash } from '@/lib/clientErrorReporter';
 import { trStatic } from '@/i18n';
 
 interface ErrorBoundaryProps {
@@ -37,6 +38,7 @@ class BaseErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundar
 
   componentDidCatch(error: unknown, info: React.ErrorInfo): void {
     console.error(`[KTN ErrorBoundary:${this.props.scope || 'route'}]`, error, info?.componentStack);
+    reportClientUiCrash(error, info?.componentStack, this.props.scope || 'route');
     if (isChunkLoadError(error)) {
       tryAutoReloadOnChunkError();
     }

@@ -3,6 +3,13 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.14.0] - 2026-12-16
+
+### Added (Private 7-Role Error Watchdog Dashboard & 1-Tap Telegram Bot)
+- **Standalone Owner-Only Dashboard (`/suc-khoe-web`)**: Added `watchdog-dashboard-page.mjs` and `watchdog-worker.mjs` with `X-Robots-Tag: noindex, nofollow, noarchive` and `Disallow: /suc-khoe-web` in `/robots.txt`, showing 7 role status tiles (`guest`, `student`, `teacher`, `advisor`, `writer`, `ops`, `senior`), 4 infrastructure health lights, 100% plain-Vietnamese grouped error cards, and 3 quick actions (`Tự chạy sửa lại`, `Chép gửi AI sửa`, `Đã xong` / `Tạm ẩn 24h`).
+- **1-Tap Telegram Bot & Anti-Spam Engine**: Added BotFather token configuration (`getMe` + HMAC `setWebhook` + `t.me/<bot>?start=<code>` owner lock), instant alerts on critical/error issues with 20-minute per-fingerprint cooldown aggregation, morning health digest at 08:00 VN, and callback handlers (`/trangthai`, `/kiemtra`, `wd:ai`, `wd:fix`, `wd:done`, `wd:mute`).
+- **Silent Full-Stack Error Collection & 15-Minute Patrol**: Captured worker 5xx errors automatically in `cloudflare-worker-sw-proxy.js`, silent React/API/upload/chunk errors in `clientErrorReporter.ts`, public guest errors in `blog-public-page.mjs` and `consultation-page.mjs`, and 15-minute HTTP/DB drift patrols (`ktn_provisioning_jobs`, paid pending orders > 2h, payment mismatches, failed consultation messages) with automatic 30-day retention cleanup.
+
 ## [3.13.0] - 2026-12-16
 
 ### Added & Fixed (6-Role QA Remediation Waves 1–4)

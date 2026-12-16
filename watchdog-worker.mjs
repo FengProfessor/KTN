@@ -1,0 +1,1767 @@
+// ============================================================================
+// KTN PRIVATE 7-ROLE ERROR WATCHDOG & 1-TAP TELEGRAM BOT WORKER
+// Storage: public.ktn_dlp_alerts (service_role RLS locked, zero extra migration)
+//   - room_id = 'WATCHDOG_CONFIG' (id = 'WD_CFG_DEFAULT')
+//   - room_id = 'WATCHDOG_ERROR_GROUP' (id = 'WD_ERR_<16-hex-fingerprint>')
+// ============================================================================
+
+import { renderWatchdogDashboardHtml } from './watchdog-dashboard-page.mjs';
+
+export const WATCHDOG_CONFIG_ID = 'WD_CFG_DEFAULT';
+export const WATCHDOG_CONFIG_ROOM = 'WATCHDOG_CONFIG';
+export const WATCHDOG_ERROR_ROOM = 'WATCHDOG_ERROR_GROUP';
+export const WATCHDOG_PATROL_SNAPSHOT_ID = 'WD_PATROL_SNAPSHOT';
+export const WATCHDOG_COOLDOWN_MS = 20 * 60 * 1000;
+export const WATCHDOG_MAX_GROUPS = 200;
+
+export const WATCHDOG_ROLES = [
+  { key: 'guest', label: 'Khách ngoài web' },
+  { key: 'student', label: 'Học viên' },
+  { key: 'teacher', label: 'Giáo viên' },
+  { key: 'advisor', label: 'Tư vấn viên' },
+  { key: 'writer', label: 'Biên tập bài viết' },
+  { key: 'ops', label: 'Quản lý vận hành' },
+  { key: 'senior', label: 'Quản lý cấp cao' },
+];
+
+const ROLE_LABEL_MAP = Object.fromEntries(WATCHDOG_ROLES.map((r) => [r.key, r.label]));
+
+const INFRA_LABELS = {
+  public_pages: 'Các trang công khai',
+  database: 'Cơ sở dữ liệu',
+  media_storage: 'Hệ thống bài giảng & Kho tệp',
+  ai_payments: 'Trợ lý Tư vấn & Thanh toán',
+};
+
+const BOT_UA_RE =
+  /Googlebot|bingbot|AhrefsBot|SemrushBot|Bytespider|PetalBot|MJ12bot|DotBot|YandexBot|Applebot|Baiduspider|DuckDuckBot/i;
+const NOISE_MSG_RE =
+  /ResizeObserver loop|Script error\.?$|chrome-extension:\/\/|moz-extension:\/\/|safari-extension:\/\/|AbortError|The user aborted a request|Load failed|cancelled/i;
+
+const ingestRateBuckets = new Map();
+
+function getNowMs(deps) {
+  if (deps && typeof deps.nowMs === 'function') {
+    const v = Number(deps.nowMs());
+    if (Number.isFinite(v)) return v;
+  }
+  return Date.now();
+}
+
+function getFetchImpl(deps) {
+  if (deps && typeof deps.fetch === 'function') return deps.fetch;
+  return globalThis.fetch;
+}
+
+function getWatchdogSecret(env) {
+  const s =
+    String(env?.KTN_SESSION_SECRET || '').trim() ||
+    String(env?.IZTEACH_ADMIN_PASSWORD || '').trim() ||
+    String(env?.KTN_WATCHDOG_PASSCODE || '').trim();
+  return s;
+}
+
+function constantTimeEqual(a, b) {
+  const s1 = String(a ?? '');
+  const s2 = String(b ?? '');
+  const len = Math.max(s1.length, s2.length);
+  let diff = s1.length ^ s2.length;
+  for (let i = 0; i < len; i++) {
+    diff |= (i < s1.length ? s1.charCodeAt(i) : 0) ^ (i < s2.length ? s2.charCodeAt(i) : 0);
+  }
+  return diff === 0;
+}
+
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(text || '')));
+  return Array.from(new Uint8Array(buf))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+async function hmacHex(secret, message) {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(String(secret || '')),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(String(message || '')));
+  return Array.from(new Uint8Array(sig))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function randomSafeNonce(nowMs = Date.now()) {
+  const bytes = new Uint8Array(12);
+  crypto.getRandomValues(bytes);
+  return (
+    Array.from(bytes, (b) => b.toString(36).padStart(2, '0')).join('') +
+    Number(nowMs).toString(36)
+  ).slice(0, 18);
+}
+
+function parseCookies(request) {
+  const raw = String(request?.headers?.get?.('Cookie') || '');
+  const out = {};
+  for (const part of raw.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx <= 0) continue;
+    const k = part.slice(0, idx).trim();
+    const v = part.slice(idx + 1).trim();
+    try {
+      out[k] = decodeURIComponent(v);
+    } catch {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
+export async function signWatchdogOwnerToken(env, ttlSeconds = 86400 * 7, nowMs = Date.now()) {
+  const secret = getWatchdogSecret(env);
+  if (!secret) return '';
+  const exp = Math.floor(nowMs / 1000) + Math.max(60, Number(ttlSeconds || 3600));
+  const nonce = Math.random().toString(36).slice(2, 10);
+  const body = `${exp}.${nonce}`;
+  const sig = await hmacHex(secret, `wd_owner:${body}`);
+  return `${body}.${sig.slice(0, 32)}`;
+}
+
+export async function verifyWatchdogOwnerToken(env, token, nowMs = Date.now()) {
+  const secret = getWatchdogSecret(env);
+  const raw = String(token || '').trim();
+  if (!secret || !raw) return false;
+  const parts = raw.split('.');
+  if (parts.length !== 3) return false;
+  const [expStr, nonce, sig] = parts;
+  const exp = Number(expStr);
+  if (!Number.isFinite(exp) || !nonce || !sig || exp < Math.floor(nowMs / 1000)) {
+    return false;
+  }
+  const expected = (await hmacHex(secret, `wd_owner:${expStr}.${nonce}`)).slice(0, 32);
+  return constantTimeEqual(sig, expected);
+}
+
+async function isWatchdogAuthorized(request, url, env, deps) {
+  const nowMs = getNowMs(deps);
+  const queryToken = url?.searchParams?.get('t') || '';
+  if (queryToken && (await verifyWatchdogOwnerToken(env, queryToken, nowMs))) {
+    return { authorized: true, via: 'magic_link' };
+  }
+  const cookies = parseCookies(request);
+  if (cookies.ktn_wd_auth && (await verifyWatchdogOwnerToken(env, cookies.ktn_wd_auth, nowMs))) {
+    return { authorized: true, via: 'cookie' };
+  }
+  const authHeader = String(request?.headers?.get?.('Authorization') || '');
+  if (authHeader.startsWith('Bearer ')) {
+    const bearer = authHeader.slice(7).trim();
+    if (await verifyWatchdogOwnerToken(env, bearer, nowMs)) {
+      return { authorized: true, via: 'bearer' };
+    }
+  }
+  return { authorized: false, via: null };
+}
+
+function getVnTimeParts(nowMs = Date.now()) {
+  const d = new Date(nowMs + 7 * 3600 * 1000);
+  return {
+    dateStr: d.toISOString().slice(0, 10),
+    hour: d.getUTCHours(),
+    minute: d.getUTCMinutes(),
+    display: `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} ${String(
+      d.getUTCDate()
+    ).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`,
+  };
+}
+
+function sanitizeUiText(text, maxLen = 180) {
+  return String(text || '')
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/\b(?:https?:\/\/\S+|\/api\/\S+)\b/gi, '')
+    .replace(/\b0\d{8,10}\b/g, '[SĐT]')
+    .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, '[email]')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLen);
+}
+
+export function resolveRoleBucket(input = {}) {
+  const rawRole = String(input.role || '').trim().toLowerCase();
+  const tier = String(input.adminTier || '').trim().toLowerCase();
+  const path = String(input.screenPath || input.endpoint || '').toLowerCase();
+  if (rawRole === 'admin') {
+    return tier === 'ops' ? 'ops' : 'senior';
+  }
+  if (['student', 'teacher', 'advisor', 'writer', 'ops', 'senior', 'guest'].includes(rawRole)) {
+    return rawRole;
+  }
+  if (path.includes('/teacher')) return 'teacher';
+  if (path.includes('/dang-bai') || path.includes('/viet-bai') || path.includes('/admin/blog')) return 'writer';
+  if (path.includes('/admin/consultations') || path.includes('/consultations')) return 'advisor';
+  if (path.includes('/admin/')) return 'ops';
+  if (path.includes('/learning') || path.includes('/classrooms') || path.includes('/arena')) return 'student';
+  return 'guest';
+}
+
+export function resolvePlainScreenName(rawPath = '', customLabel = '') {
+  const p = String(rawPath || '').split('?')[0].toLowerCase();
+  if (customLabel && !/[\/_{}]/.test(customLabel) && customLabel.length <= 60) {
+    return customLabel;
+  }
+  if (p === '/' || p === '/home' || p === '/en') return 'Trang chủ';
+  if (p.includes('/tu-van') || p.includes('/consultations')) return 'Trang Tư vấn';
+  if (p.includes('/gia-su') || p.includes('/recruitment')) return 'Trang Gia sư & Tuyển dụng';
+  if (p.includes('/blog') || p.includes('/cam-nang') || p.includes('/admin/blog')) return 'Trang Cẩm nang';
+  if (p.includes('/dang-bai') || p.includes('/viet-bai')) return 'Màn hình Viết bài';
+  if (p.includes('/book-list') || p.includes('/ebook-detail')) return 'Kho Sách & Học liệu';
+  if (p.includes('/course-online')) return 'Trang Khóa học trực tuyến';
+  if (p.includes('/flashcard')) return 'Màn hình Thẻ ghi nhớ & Bộ thủ';
+  if (p.includes('/arena') || p.includes('/games')) return 'Đấu trường trò chơi';
+  if (p.includes('/learning')) return 'Màn hình Bài học video';
+  if (p.includes('/classrooms')) return 'Màn hình Lớp học';
+  if (p.includes('/teacher')) return 'Màn hình Giáo viên';
+  if (p.includes('/admin/students')) return 'Màn hình Quản lý Học viên';
+  if (p.includes('/admin/classes')) return 'Màn hình Quản lý Lớp học';
+  if (p.includes('/admin/teachers')) return 'Màn hình Quản lý Giáo viên';
+  if (p.includes('/admin/orders')) return 'Màn hình Đơn đăng ký & Học phí';
+  if (p.includes('/admin/forum')) return 'Màn hình Diễn đàn hỏi đáp';
+  if (p.includes('/chat')) return 'Màn hình Nhắn tin';
+  if (p.includes('/notifications')) return 'Màn hình Thông báo';
+  if (p.includes('/login')) return 'Màn hình Đăng nhập';
+  if (p.includes('/profile')) return 'Màn hình Hồ sơ cá nhân';
+  return 'Trang web Khổng Tử Nhí';
+}
+
+function summarizeDeviceLabel(ua = '') {
+  const s = String(ua || '');
+  if (!s) return '';
+  if (/iPhone/i.test(s)) return 'iPhone';
+  if (/iPad/i.test(s)) return 'iPad';
+  if (/Android/i.test(s)) return 'Android';
+  if (/Windows/i.test(s)) return 'Máy tính Windows';
+  if (/Macintosh|Mac OS/i.test(s)) return 'Máy tính Mac';
+  return '';
+}
+
+export function translateToPlainVietnamese(event = {}) {
+  const kind = String(event.kind || 'client_error').toLowerCase();
+  const roleBucket = resolveRoleBucket(event);
+  const roleLabel = ROLE_LABEL_MAP[roleBucket] || 'Người dùng';
+  const plainScreen = resolvePlainScreenName(event.screenPath || event.endpoint || '', event.screenLabel || '');
+  const actionHint = sanitizeUiText(event.lastActionLabel || '', 70);
+  const statusCode = Number(event.statusCode || 0);
+  const errCode = String(event.errorCode || '').trim().toUpperCase();
+  const endpoint = String(event.endpoint || event.screenPath || '').toLowerCase();
+
+  let severity = event.severity && ['critical', 'error', 'warning'].includes(event.severity)
+    ? event.severity
+    : 'error';
+  let plainTitle = `Gặp sự cố khi sử dụng ${plainScreen}`;
+  let plainReason = `Một thao tác ở ${plainScreen} không hoàn tất đúng như bình thường.`;
+  let repairKind = event.repairKind || '';
+  let repairLabel = '';
+
+  if (kind === 'probe_down') {
+    severity = 'critical';
+    plainTitle = `Trang "${plainScreen}" đang không mở được`;
+    plainReason = 'Hệ thống kiểm tra tự động phát hiện người truy cập không tải được trang này.';
+    repairKind = 'run_patrol';
+    repairLabel = 'Quét kiểm tra lại ngay';
+  } else if (kind === 'provisioning_failed') {
+    severity = 'critical';
+    plainTitle = 'Thêm tài khoản hoặc cấp khóa học bị kẹt đồng bộ';
+    plainReason = 'Tài khoản hoặc khóa học đã lưu nhưng chưa đồng bộ sang hệ thống bài giảng cho học viên.';
+    repairKind = 'reconcile_sync';
+    repairLabel = 'Tự đồng bộ lại';
+  } else if (kind === 'paid_order_stuck') {
+    severity = 'critical';
+    plainTitle = 'Có đơn đã chuyển khoản nhưng chưa mở khóa học';
+    plainReason = 'Khách đã thanh toán xong nhưng đơn đang nằm chờ duyệt quá 2 giờ chưa cấp khóa.';
+  } else if (kind === 'payment_mismatch') {
+    severity = 'error';
+    plainTitle = 'Có giao dịch chuyển khoản lệch số tiền cần đối soát';
+    plainReason = 'Tiền khách chuyển chưa khớp với giá trị đơn đăng ký nên hệ thống tạm giữ chờ kiểm tra.';
+  } else if (kind === 'consultation_delivery_failed') {
+    severity = 'error';
+    plainTitle = 'Tin nhắn tư vấn chưa gửi đi được';
+    plainReason = 'Có tin nhắn trả lời khách trong phòng tư vấn bị rớt khi gửi ra ngoài.';
+  } else if (kind === 'push_queue_stuck') {
+    severity = 'warning';
+    plainTitle = 'Chuông thông báo đang bị dồn hàng chờ';
+    plainReason = 'Một số thông báo gửi chậm quá 15 phút và cần dọn hàng chờ.';
+    repairKind = 'clear_stale_push';
+    repairLabel = 'Dọn hàng chờ thông báo';
+  } else if (kind === 'chunk_load') {
+    severity = 'warning';
+    plainTitle = `${roleLabel} gặp trang cũ chưa kịp tải bản mới`;
+    plainReason = `Trình duyệt của ${roleLabel.toLowerCase()} giữ bản cũ sau khi web vừa cập nhật nên tải thiếu màn hình.`;
+  } else if (kind === 'upload_failed') {
+    severity = 'error';
+    plainTitle = `${roleLabel} không tải được ảnh/tệp ở ${plainScreen}`;
+    plainReason = `Quá trình gửi ảnh hoặc tài liệu lên kho lưu trữ bị gián đoạn.`;
+  } else if (kind === 'network_timeout') {
+    severity = 'warning';
+    plainTitle = `${roleLabel} bị mất kết nối mạng khi lưu thao tác`;
+    plainReason = actionHint
+      ? `Mạng bị chậm hoặc đứt quãng ngay lúc ${roleLabel.toLowerCase()} bấm "${actionHint}".`
+      : `Kết nối mạng từ máy của ${roleLabel.toLowerCase()} tới máy chủ bị gián đoạn.`;
+  } else if (kind === 'server_500' || statusCode >= 500) {
+    severity = statusCode === 503 && endpoint.includes('/auth/') ? 'critical' : 'error';
+    if (endpoint.includes('/auth/login')) {
+      severity = 'critical';
+      plainTitle = `${roleLabel} không đăng nhập được vào hệ thống`;
+      plainReason = 'Máy chủ xử lý đăng nhập gặp lỗi đột ngột khiến người dùng bị chặn ở cổng vào.';
+    } else if (endpoint.includes('/orders') || endpoint.includes('/sepay') || endpoint.includes('/tuition')) {
+      severity = 'critical';
+      plainTitle = `${roleLabel} gặp lỗi khi tạo đơn hoặc xử lý học phí`;
+      plainReason = 'Thao tác lưu đơn hoặc xác nhận học phí trên máy chủ bị lỗi đột ngột.';
+    } else if (endpoint.includes('/attendance') || endpoint.includes('/payroll')) {
+      plainTitle = `${roleLabel} gặp lỗi khi lưu điểm danh / bảng công`;
+      plainReason = 'Dữ liệu điểm danh hoặc chấm công chưa lưu được xuống máy chủ.';
+    } else if (endpoint.includes('/blog')) {
+      plainTitle = `${roleLabel} gặp lỗi khi lưu hoặc mở Cẩm nang`;
+      plainReason = 'Hệ thống quản lý bài viết gặp trục trặc khi xử lý yêu cầu.';
+    } else if (endpoint.includes('/consultations')) {
+      severity = 'critical';
+      plainTitle = `Màn hình Tư vấn gặp lỗi xử lý trên máy chủ`;
+      plainReason = 'Yêu cầu ở mục Tư vấn bị gián đoạn đột ngột, cần kiểm tra ngay.';
+    } else {
+      plainTitle = `Chức năng ở ${plainScreen} bị lỗi trên máy chủ`;
+      plainReason = actionHint
+        ? `Khi ${roleLabel.toLowerCase()} bấm "${actionHint}", máy chủ không hoàn tất được thao tác.`
+        : `Thao tác của ${roleLabel.toLowerCase()} tại ${plainScreen} bị máy chủ trả lỗi.`;
+    }
+  } else if (kind === 'ui_crash') {
+    severity = 'critical';
+    plainTitle = `${roleLabel} bị văng màn hình tại ${plainScreen}`;
+    plainReason = `Giao diện tại ${plainScreen} tự dừng đột ngột khi ${roleLabel.toLowerCase()} đang thao tác.`;
+  } else if (kind === 'client_error') {
+    severity = 'error';
+    plainTitle = `${roleLabel} gặp lỗi nút bấm tại ${plainScreen}`;
+    plainReason = actionHint
+      ? `Sau khi bấm "${actionHint}" ở ${plainScreen}, trang web gặp trục trặc và không chạy tiếp được.`
+      : `Một đoạn xử lý trên trình duyệt của ${roleLabel.toLowerCase()} tại ${plainScreen} bị lỗi.`;
+  }
+
+  return {
+    roleBucket,
+    roleLabel,
+    severity,
+    plainTitle,
+    plainReason,
+    plainScreen,
+    repairKind,
+    repairLabel,
+    normalizedKey: `${errCode || statusCode || kind}`,
+  };
+}
+
+export function buildAiFixPrompt(group) {
+  const ctx = group?.technicalContext || {};
+  const lines = [
+    'Hãy kiểm tra và sửa lỗi sau trong dự án KTN (`d:\\Vibe\\khongtunhi_sofl_style`):',
+    `- Tóm tắt: ${group.plainTitle || ''}`,
+    `- Vai trò bị ảnh hưởng: ${group.roleLabel || group.roleBucket} (${group.roleBucket})`,
+    `- Màn hình: ${group.plainScreen || ''} (${ctx.screenPath || 'không rõ route'})`,
+    `- Số lần lặp / người gặp: ${group.count || 1} lần · ${group.affectedUsersCount || 0} người`,
+    ctx.endpoint ? `- Endpoint / Target: ${ctx.method || 'GET'} ${ctx.endpoint}` : '',
+    ctx.statusCode ? `- HTTP Status: ${ctx.statusCode}` : '',
+    ctx.errorCode ? `- Error Code: ${ctx.errorCode}` : '',
+    ctx.lastActionLabel ? `- Thao tác cuối trước lỗi: "${ctx.lastActionLabel}"` : '',
+    ctx.rawMessage ? `- Raw Error Message: ${String(ctx.rawMessage).slice(0, 400)}` : '',
+    ctx.stack ? `- Stack / Component Trace:\n${String(ctx.stack).slice(0, 800)}` : '',
+    'Yêu cầu: giữ nguyên logic nghiệp vụ hiện tại, bổ sung regression test và kiểm tra `[LOCAL]` trước khi báo cáo.',
+  ].filter(Boolean);
+  return lines.join('\n');
+}
+
+async function upsertWatchdogRow(env, deps, { id, roomId, senderEmail, senderName, senderRole, payload, reason, resolved = false }) {
+  const row = {
+    id,
+    room_id: roomId,
+    sender_email: String(senderEmail || 'watchdog@khongtunhi.com').slice(0, 254),
+    sender_name: String(senderName || 'KTN Watchdog').slice(0, 120),
+    sender_role: String(senderRole || 'system').slice(0, 40),
+    blocked_content: JSON.stringify(payload || {}),
+    reason: String(reason || roomId).slice(0, 240),
+    resolved: Boolean(resolved),
+    created_at: new Date(getNowMs(deps)).toISOString(),
+  };
+  const postRes = await deps.supabaseRequest(env, 'ktn_dlp_alerts?on_conflict=id', {
+    method: 'POST',
+    prefer: 'resolution=merge-duplicates,return=minimal',
+    body: row,
+  });
+  if (postRes && postRes.ok) return { ok: true };
+  // Fallback PATCH if merge-duplicates conflicted in custom storage
+  const patchRes = await deps.supabaseRequest(
+    env,
+    `ktn_dlp_alerts?id=eq.${encodeURIComponent(id)}&room_id=eq.${encodeURIComponent(roomId)}`,
+    {
+      method: 'PATCH',
+      prefer: 'return=minimal',
+      body: {
+        sender_email: row.sender_email,
+        sender_name: row.sender_name,
+        sender_role: row.sender_role,
+        blocked_content: row.blocked_content,
+        reason: row.reason,
+        resolved: row.resolved,
+      },
+    }
+  );
+  return { ok: Boolean(patchRes && patchRes.ok), status: patchRes?.status || postRes?.status || 500 };
+}
+
+export async function loadWatchdogConfig(env, deps) {
+  const res = await deps
+    .supabaseRequest(
+      env,
+      `ktn_dlp_alerts?id=eq.${encodeURIComponent(WATCHDOG_CONFIG_ID)}&room_id=eq.${encodeURIComponent(
+        WATCHDOG_CONFIG_ROOM
+      )}&limit=1`
+    )
+    .catch(() => ({ ok: false, data: [] }));
+  const row = res?.ok && Array.isArray(res.data) && res.data[0] ? res.data[0] : null;
+  let parsed = {};
+  if (row?.blocked_content) {
+    try {
+      parsed = JSON.parse(row.blocked_content);
+    } catch {
+      parsed = {};
+    }
+  }
+  return {
+    botToken: String(parsed.botToken || env?.KTN_TELEGRAM_BOT_TOKEN || '').trim(),
+    botUsername: String(parsed.botUsername || '').trim(),
+    webhookSecret: String(parsed.webhookSecret || '').trim(),
+    pairingCode: String(parsed.pairingCode || '').trim(),
+    pairingExpiresAt: parsed.pairingExpiresAt || null,
+    ownerChatId: parsed.ownerChatId ? String(parsed.ownerChatId) : '',
+    ownerLabel: String(parsed.ownerLabel || '').trim(),
+    ownerPasscodeHash: String(parsed.ownerPasscodeHash || '').trim(),
+    lastMorningDigestDate: String(parsed.lastMorningDigestDate || '').trim(),
+    cooldownMs: Number(parsed.cooldownMs || WATCHDOG_COOLDOWN_MS),
+    updatedAt: parsed.updatedAt || null,
+  };
+}
+
+export async function saveWatchdogConfig(env, deps, patch) {
+  const current = await loadWatchdogConfig(env, deps);
+  const next = {
+    ...current,
+    ...patch,
+    updatedAt: new Date(getNowMs(deps)).toISOString(),
+  };
+  await upsertWatchdogRow(env, deps, {
+    id: WATCHDOG_CONFIG_ID,
+    roomId: WATCHDOG_CONFIG_ROOM,
+    senderEmail: 'watchdog@khongtunhi.com',
+    senderName: 'KTN Watchdog Config',
+    senderRole: 'system',
+    payload: next,
+    reason: 'WATCHDOG_CONFIG',
+    resolved: false,
+  });
+  return next;
+}
+
+async function loadPatrolSnapshot(env, deps) {
+  const res = await deps
+    .supabaseRequest(
+      env,
+      `ktn_dlp_alerts?id=eq.${encodeURIComponent(WATCHDOG_PATROL_SNAPSHOT_ID)}&room_id=eq.${encodeURIComponent(
+        WATCHDOG_CONFIG_ROOM
+      )}&limit=1`
+    )
+    .catch(() => ({ ok: false, data: [] }));
+  const row = res?.ok && Array.isArray(res.data) && res.data[0] ? res.data[0] : null;
+  if (!row?.blocked_content) return { lastPatrolAt: null, infraLights: [] };
+  try {
+    return JSON.parse(row.blocked_content);
+  } catch {
+    return { lastPatrolAt: null, infraLights: [] };
+  }
+}
+
+async function savePatrolSnapshot(env, deps, snapshot) {
+  await upsertWatchdogRow(env, deps, {
+    id: WATCHDOG_PATROL_SNAPSHOT_ID,
+    roomId: WATCHDOG_CONFIG_ROOM,
+    senderEmail: 'watchdog@khongtunhi.com',
+    senderName: 'KTN Watchdog Patrol',
+    senderRole: 'system',
+    payload: snapshot,
+    reason: 'WATCHDOG_PATROL_SNAPSHOT',
+    resolved: false,
+  });
+}
+
+async function loadAllWatchdogGroups(env, deps) {
+  const res = await deps
+    .supabaseRequest(
+      env,
+      `ktn_dlp_alerts?room_id=eq.${encodeURIComponent(WATCHDOG_ERROR_ROOM)}&order=created_at.desc&limit=${WATCHDOG_MAX_GROUPS}`
+    )
+    .catch(() => ({ ok: false, data: [] }));
+  const rows = res?.ok && Array.isArray(res.data) ? res.data : [];
+  const groups = [];
+  for (const r of rows) {
+    try {
+      const parsed = JSON.parse(r.blocked_content || '{}');
+      if (!parsed.fingerprint) parsed.fingerprint = String(r.id || '').replace(/^WD_ERR_/, '');
+      if (r.resolved && parsed.status !== 'resolved') parsed.status = 'resolved';
+      groups.push(parsed);
+    } catch {
+      // skip malformed row
+    }
+  }
+  groups.sort((a, b) => Date.parse(b.lastSeenAt || 0) - Date.parse(a.lastSeenAt || 0));
+  return groups;
+}
+
+async function loadWatchdogGroupByFingerprint(env, deps, fingerprint) {
+  const cleanFp = String(fingerprint || '').replace(/[^a-f0-9]/gi, '').slice(0, 32);
+  if (!cleanFp) return null;
+  const id = `WD_ERR_${cleanFp}`;
+  const res = await deps
+    .supabaseRequest(
+      env,
+      `ktn_dlp_alerts?id=eq.${encodeURIComponent(id)}&room_id=eq.${encodeURIComponent(WATCHDOG_ERROR_ROOM)}&limit=1`
+    )
+    .catch(() => ({ ok: false, data: [] }));
+  const row = res?.ok && Array.isArray(res.data) && res.data[0] ? res.data[0] : null;
+  if (!row) return null;
+  try {
+    const parsed = JSON.parse(row.blocked_content || '{}');
+    if (row.resolved && parsed.status !== 'resolved') parsed.status = 'resolved';
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+async function saveWatchdogGroup(env, deps, group) {
+  return upsertWatchdogRow(env, deps, {
+    id: `WD_ERR_${group.fingerprint}`,
+    roomId: WATCHDOG_ERROR_ROOM,
+    senderEmail: group.lastActorEmail || 'guest@khongtunhi.com',
+    senderName: group.lastActorLabel || group.roleLabel || 'Người dùng',
+    senderRole: group.roleBucket || 'guest',
+    payload: group,
+    reason: String(group.plainTitle || 'WATCHDOG_ERROR').slice(0, 200),
+    resolved: group.status === 'resolved',
+  });
+}
+
+async function telegramCall(deps, botToken, method, payload = null) {
+  const fetchFn = getFetchImpl(deps);
+  if (!botToken || typeof fetchFn !== 'function') {
+    return { ok: false, description: 'MISSING_BOT_OR_FETCH' };
+  }
+  const url = `https://api.telegram.org/bot${encodeURIComponent(botToken)}/${method}`;
+  const res = await fetchFn(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: payload ? JSON.stringify(payload) : '{}',
+  });
+  const data = await res.json().catch(() => ({ ok: false, description: `HTTP_${res.status}` }));
+  return data;
+}
+
+function escapeTelegramHtml(text) {
+  return String(text || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function buildPublicDashboardUrl(env, token) {
+  const base = String(env?.KTN_CONSULTATION_PUBLIC_URL || 'https://khongtunhi.com').replace(/\/+$/, '');
+  return `${base}/suc-khoe-web?t=${encodeURIComponent(token)}`;
+}
+
+async function buildGroupKeyboard(env, group, nowMs) {
+  const magicToken = await signWatchdogOwnerToken(env, 86400 * 3, nowMs);
+  const dashUrl = buildPublicDashboardUrl(env, magicToken);
+  const rows = [[{ text: '📊 Mở Bảng Sức Khỏe Web', url: dashUrl }]];
+  const actionRow = [];
+  if (group.repairKind) {
+    actionRow.push({ text: '🔧 Tự chạy sửa lại', callback_data: `wd:fix:${group.fingerprint}` });
+  }
+  actionRow.push({ text: '📋 Copy cho AI', callback_data: `wd:ai:${group.fingerprint}` });
+  actionRow.push({ text: '✅ Đã xong', callback_data: `wd:done:${group.fingerprint}` });
+  rows.push(actionRow);
+  rows.push([{ text: '🔕 Tạm ẩn 24h', callback_data: `wd:mute:${group.fingerprint}` }]);
+  return { inline_keyboard: rows };
+}
+
+function formatTelegramAlertHtml(group, isFlushSummary = false) {
+  const sevIcon = group.severity === 'critical' ? '🚨' : '⚠️';
+  const header = isFlushSummary
+    ? `${sevIcon} <b>BÁO LẠI LỖI ĐANG LẶP · ${escapeTelegramHtml(group.roleLabel)}</b>`
+    : `${sevIcon} <b>LỖI MỚI · ${escapeTelegramHtml(group.roleLabel)}</b>`;
+  const lines = [
+    header,
+    '',
+    `<b>Vấn đề:</b> ${escapeTelegramHtml(group.plainTitle)}`,
+    `<b>Nguyên nhân:</b> ${escapeTelegramHtml(group.plainReason)}`,
+    `<b>Ai gặp:</b> ${escapeTelegramHtml(group.lastActorLabel || 'Khách ngoài web')}`,
+    `<b>Màn hình:</b> ${escapeTelegramHtml(group.plainScreen || 'Trang web')}`,
+  ];
+  if (isFlushSummary && Number(group.sinceLastAlertCount || 0) > 0) {
+    lines.push(`<b>Lặp thêm vừa rồi:</b> +${group.sinceLastAlertCount} lần (Tổng ${group.count || 1} lần · ${group.affectedUsersCount || 1} người)`);
+  } else {
+    lines.push(`<b>Số lần:</b> ${group.count || 1} lần · ${group.affectedUsersCount || 1} người gặp`);
+  }
+  return lines.join('\n');
+}
+
+async function sendTelegramAlertForGroup(env, deps, config, group, { isFlushSummary = false } = {}) {
+  if (!config?.botToken || !config?.ownerChatId) return { ok: false, skipped: true };
+  const nowMs = getNowMs(deps);
+  const replyMarkup = await buildGroupKeyboard(env, group, nowMs);
+  const res = await telegramCall(deps, config.botToken, 'sendMessage', {
+    chat_id: config.ownerChatId,
+    text: formatTelegramAlertHtml(group, isFlushSummary),
+    parse_mode: 'HTML',
+    disable_web_page_preview: true,
+    reply_markup: replyMarkup,
+  });
+  return res;
+}
+
+export async function recordWatchdogEvent(env, deps, rawEvent = {}, options = {}) {
+  const endpointRaw = String(rawEvent.endpoint || rawEvent.screenPath || '');
+  if (
+    endpointRaw.toLowerCase().includes('/api/ktn/watchdog') ||
+    endpointRaw.toLowerCase().includes('/suc-khoe-web')
+  ) {
+    return { ok: true, ignored: true, reason: 'SELF_LOOP_GUARD' };
+  }
+
+  const nowMs = getNowMs(deps);
+  const nowIso = new Date(nowMs).toISOString();
+  const translated = translateToPlainVietnamese(rawEvent);
+  const fpSeed =
+    rawEvent.explicitFingerprint ||
+    `${translated.roleBucket}|${rawEvent.kind || 'client_error'}|${rawEvent.endpoint || rawEvent.screenPath || ''}|${translated.normalizedKey}`;
+  const fingerprint = (await sha256Hex(fpSeed)).slice(0, 16);
+
+  const existing = await loadWatchdogGroupByFingerprint(env, deps, fingerprint);
+  const actorEmail = String(rawEvent.actorEmail || '').trim().toLowerCase();
+  const actorName = sanitizeUiText(rawEvent.actorName || '', 60);
+  const actorLabel = actorName || (actorEmail ? actorEmail : `${translated.roleLabel} (khách)`);
+  const actorKey = actorEmail || String(rawEvent.sessionHint || rawEvent.clientIpHash || 'anon');
+
+  const actors = new Set(Array.isArray(existing?.actorKeys) ? existing.actorKeys : []);
+  if (actorKey) actors.add(actorKey);
+  const actorKeys = Array.from(actors).slice(-100);
+
+  const mutedUntilMs = existing?.mutedUntil ? Date.parse(existing.mutedUntil) : 0;
+  const stillMuted = existing?.status === 'muted' && Number.isFinite(mutedUntilMs) && mutedUntilMs > nowMs;
+  const nextStatus = stillMuted ? 'muted' : 'open';
+
+  const techCtx = {
+    screenPath: String(rawEvent.screenPath || '').slice(0, 200),
+    endpoint: String(rawEvent.endpoint || '').slice(0, 200),
+    method: String(rawEvent.method || '').slice(0, 12),
+    statusCode: Number(rawEvent.statusCode || 0) || undefined,
+    errorCode: String(rawEvent.errorCode || '').slice(0, 80) || undefined,
+    lastActionLabel: sanitizeUiText(rawEvent.lastActionLabel || '', 80) || undefined,
+    rawMessage: String(rawEvent.rawMessage || '').slice(0, 500) || undefined,
+    stack: String(rawEvent.stack || '').slice(0, 1000) || undefined,
+  };
+
+  const group = {
+    fingerprint,
+    roleBucket: translated.roleBucket,
+    roleLabel: translated.roleLabel,
+    severity: translated.severity,
+    plainTitle: rawEvent.overridePlainTitle || translated.plainTitle,
+    plainReason: rawEvent.overridePlainReason || translated.plainReason,
+    plainScreen: translated.plainScreen,
+    repairKind: translated.repairKind || '',
+    repairLabel: translated.repairLabel || '',
+    status: nextStatus,
+    mutedUntil: stillMuted ? existing.mutedUntil : null,
+    count: Number(existing?.count || 0) + 1,
+    sinceLastAlertCount: Number(existing?.sinceLastAlertCount || 0) + 1,
+    affectedUsersCount: Math.max(1, actorKeys.length),
+    actorKeys,
+    lastActorEmail: actorEmail,
+    lastActorLabel: actorLabel,
+    deviceLabel: summarizeDeviceLabel(rawEvent.userAgent || ''),
+    firstSeenAt: existing?.firstSeenAt || nowIso,
+    lastSeenAt: nowIso,
+    lastAlertedAt: existing?.lastAlertedAt || null,
+    technicalContext: techCtx,
+  };
+  group.aiPrompt = buildAiFixPrompt(group);
+
+  let telegramSent = false;
+  const config = await loadWatchdogConfig(env, deps).catch(() => null);
+  const canAlertNow =
+    options.skipTelegram !== true &&
+    group.status === 'open' &&
+    (group.severity === 'critical' || group.severity === 'error') &&
+    Boolean(config?.botToken && config?.ownerChatId);
+
+  if (canAlertNow) {
+    const lastAlertMs = group.lastAlertedAt ? Date.parse(group.lastAlertedAt) : 0;
+    const cooldownMs = Number(config.cooldownMs || WATCHDOG_COOLDOWN_MS);
+    const reopenedAfterResolve = existing?.status === 'resolved';
+    if (!lastAlertMs || reopenedAfterResolve || nowMs - lastAlertMs >= cooldownMs) {
+      const sendRes = await sendTelegramAlertForGroup(env, deps, config, group, {
+        isFlushSummary: Boolean(!reopenedAfterResolve && lastAlertMs && group.sinceLastAlertCount > 1),
+      }).catch(() => ({ ok: false }));
+      if (sendRes?.ok) {
+        telegramSent = true;
+        group.lastAlertedAt = nowIso;
+        group.sinceLastAlertCount = 0;
+      }
+    }
+  }
+
+  await saveWatchdogGroup(env, deps, group);
+  return { ok: true, group, telegramSent };
+}
+
+export async function recordWatchdogServerError(env, ctx, deps, request, response, session = null) {
+  try {
+    if (!request || !response || Number(response.status) < 500) return null;
+    const url = new URL(request.url);
+    const p = url.pathname;
+    if (p.startsWith('/api/ktn/watchdog') || p.startsWith('/suc-khoe-web')) return null;
+    if (!p.startsWith('/api/ktn/') && !p.startsWith('/api/consultations')) return null;
+
+    let rawErrMsg = `HTTP ${response.status}`;
+    let errorCode = '';
+    try {
+      const cloned = response.clone();
+      const bodyJson = await cloned.json().catch(() => null);
+      if (bodyJson) {
+        errorCode = String(bodyJson.error || bodyJson.code || '');
+        if (bodyJson.message) rawErrMsg = String(bodyJson.message);
+      }
+    } catch {
+      // ignore clone read failure
+    }
+
+    return await recordWatchdogEvent(env, deps, {
+      kind: 'server_500',
+      role: session?.role || (p.includes('/consultations/staff') ? 'advisor' : 'guest'),
+      adminTier: session?.adminTier,
+      actorEmail: session?.email || '',
+      actorName: session?.name || '',
+      screenPath: p,
+      endpoint: p,
+      method: request.method,
+      statusCode: response.status,
+      errorCode,
+      rawMessage: rawErrMsg,
+      userAgent: request.headers.get('User-Agent') || '',
+    });
+  } catch {
+    return null;
+  }
+}
+
+async function resolveSyntheticGroupIfCleared(env, deps, explicitFingerprint) {
+  const fp = (await sha256Hex(explicitFingerprint)).slice(0, 16);
+  const existing = await loadWatchdogGroupByFingerprint(env, deps, fp);
+  if (existing && existing.status !== 'resolved') {
+    existing.status = 'resolved';
+    existing.resolvedAt = new Date(getNowMs(deps)).toISOString();
+    existing.sinceLastAlertCount = 0;
+    await saveWatchdogGroup(env, deps, existing);
+    return true;
+  }
+  return false;
+}
+
+export async function runWatchdogPatrol(env, deps, options = {}) {
+  const nowMs = getNowMs(deps);
+  const nowIso = new Date(nowMs).toISOString();
+  const baseUrl = String(env?.KTN_CONSULTATION_PUBLIC_URL || 'https://khongtunhi.com').replace(/\/+$/, '');
+  const infraLights = [];
+
+  // 1. Public pages check (run when deps.probeFetch provided or real public URL)
+  const canProbeHttp =
+    typeof deps?.probeFetch === 'function' ||
+    (!String(env?.SUPABASE_URL || '').includes('mock-supabase.local') && /^https:\/\//.test(baseUrl));
+  const probeRoutes = [
+    { path: '/', label: 'Trang chủ' },
+    { path: '/tu-van', label: 'Trang Tư vấn' },
+    { path: '/hoc', label: 'Cổng Sổ Liên Lạc' },
+    { path: '/blog', label: 'Trang Cẩm nang' },
+    { path: '/gia-su', label: 'Trang Gia sư' },
+    { path: '/course-online', label: 'Trang Khóa học' },
+    { path: '/book-list', label: 'Kho Sách' },
+  ];
+
+  if (canProbeHttp) {
+    const pFetch = typeof deps?.probeFetch === 'function' ? deps.probeFetch : getFetchImpl(deps);
+    let okCount = 0;
+    let totalMs = 0;
+    const downRoutes = [];
+    for (const r of probeRoutes) {
+      const t0 = Date.now();
+      let st = 0;
+      let errStr = '';
+      try {
+        const res = await pFetch(`${baseUrl}${r.path}`, {
+          method: 'GET',
+          redirect: 'manual',
+          headers: { 'User-Agent': 'KTN-Watchdog-Patrol/1.0' },
+        });
+        st = Number(res?.status || 0);
+        try { await res?.body?.cancel?.(); } catch {}
+      } catch (err) {
+        errStr = err?.message || 'FETCH_ERROR';
+      }
+      totalMs += Math.max(1, Date.now() - t0);
+      const healthy = st >= 200 && st < 400;
+      const fpKey = `patrol|probe_down|${r.path}`;
+      if (healthy) {
+        okCount++;
+        await resolveSyntheticGroupIfCleared(env, deps, fpKey).catch(() => null);
+      } else {
+        downRoutes.push(r.label);
+        await recordWatchdogEvent(env, deps, {
+          explicitFingerprint: fpKey,
+          kind: 'probe_down',
+          role: 'guest',
+          screenPath: r.path,
+          screenLabel: r.label,
+          endpoint: r.path,
+          statusCode: st || 503,
+          errorCode: errStr || `HTTP_${st || 0}`,
+          rawMessage: errStr || `Public route ${r.path} returned HTTP ${st}`,
+        }).catch(() => null);
+      }
+    }
+    const avgMs = Math.round(totalMs / probeRoutes.length);
+    infraLights.push({
+      key: 'public_pages',
+      label: INFRA_LABELS.public_pages,
+      status: downRoutes.length > 0 ? 'down' : 'ok',
+      summary:
+        downRoutes.length > 0
+          ? `Đang trục trặc ở: ${downRoutes.join(', ')}`
+          : `${okCount}/${probeRoutes.length} trang mở bình thường (${avgMs} ms)`,
+    });
+  } else {
+    infraLights.push({
+      key: 'public_pages',
+      label: INFRA_LABELS.public_pages,
+      status: 'ok',
+      summary: 'Chế độ kiểm thử cục bộ — các tuyến chính sẵn sàng',
+    });
+  }
+
+  // 2. Database check
+  const dbT0 = Date.now();
+  const dbRes = await deps
+    .supabaseRequest(env, 'ktn_payment_config?select=id&limit=1')
+    .catch((err) => ({ ok: false, status: 500, error: err?.message }));
+  const dbMs = Math.max(1, Date.now() - dbT0);
+  const dbFp = 'patrol|database|ping';
+  if (dbRes?.ok) {
+    await resolveSyntheticGroupIfCleared(env, deps, dbFp).catch(() => null);
+    infraLights.push({
+      key: 'database',
+      label: INFRA_LABELS.database,
+      status: 'ok',
+      summary: `Kết nối ổn định (${dbMs} ms)`,
+    });
+  } else {
+    await recordWatchdogEvent(env, deps, {
+      explicitFingerprint: dbFp,
+      kind: 'server_500',
+      role: 'senior',
+      screenPath: '/admin/overview',
+      endpoint: 'database/health',
+      statusCode: dbRes?.status || 500,
+      errorCode: 'DATABASE_UNREACHABLE',
+      rawMessage: dbRes?.error || 'Supabase health query failed',
+      overridePlainTitle: 'Cơ sở dữ liệu phản hồi chậm hoặc mất kết nối',
+      overridePlainReason: 'Hệ thống kiểm tra không đọc được dữ liệu từ kho lưu trữ trung tâm.',
+    }).catch(() => null);
+    infraLights.push({
+      key: 'database',
+      label: INFRA_LABELS.database,
+      status: 'down',
+      summary: 'Không phản hồi — cần kiểm tra ngay',
+    });
+  }
+
+  // 3. Cross-role silent operational drift checks
+  const driftSummary = { stuckProvisioning: 0, paidOrdersStuck: 0, paymentMismatch: 0, consultFailed: 0 };
+
+  // 3a. Failed provisioning jobs (last 7d) -> ops role
+  const cutoff7d = new Date(nowMs - 7 * 86400 * 1000).toISOString();
+  const provRes = await deps
+    .supabaseRequest(
+      env,
+      `ktn_provisioning_jobs?status=eq.failed&created_at=gte.${encodeURIComponent(cutoff7d)}&select=operation_id,target_email,error_message&limit=10`
+    )
+    .catch(() => ({ ok: false, data: [] }));
+  const failedJobs = provRes?.ok && Array.isArray(provRes.data) ? provRes.data : [];
+  const provFp = 'patrol|drift|provisioning_failed';
+  if (failedJobs.length > 0) {
+    driftSummary.stuckProvisioning = failedJobs.length;
+    await recordWatchdogEvent(env, deps, {
+      explicitFingerprint: provFp,
+      kind: 'provisioning_failed',
+      role: 'ops',
+      actorEmail: failedJobs[0]?.target_email || '',
+      screenPath: '/admin/students',
+      endpoint: '/api/ktn/sync/reconcile',
+      errorCode: 'PROVISIONING_FAILED',
+      rawMessage: `${failedJobs.length} failed provisioning job(s): ${failedJobs[0]?.error_message || failedJobs[0]?.operation_id}`,
+      overridePlainTitle: `Có ${failedJobs.length} học viên bị kẹt đồng bộ tài khoản / khóa học`,
+      overridePlainReason: 'Tạo hoặc cấp khóa học chưa đồng bộ trọn vẹn sang hệ thống bài giảng.',
+    }).catch(() => null);
+  } else if (provRes?.ok) {
+    await resolveSyntheticGroupIfCleared(env, deps, provFp).catch(() => null);
+  }
+
+  // 3b. Paid orders still pending approval > 2 hours -> senior role
+  const cutoff2h = new Date(nowMs - 2 * 3600 * 1000).toISOString();
+  const paidRes = await deps
+    .supabaseRequest(
+      env,
+      `ktn_orders?payment_status=eq.paid&approval_status=eq.pending&updated_at=lt.${encodeURIComponent(cutoff2h)}&select=order_id,student_email,course_name&limit=10`
+    )
+    .catch(() => ({ ok: false, data: [] }));
+  const stuckPaidOrders = paidRes?.ok && Array.isArray(paidRes.data) ? paidRes.data : [];
+  const paidFp = 'patrol|drift|paid_orders_stuck';
+  if (stuckPaidOrders.length > 0) {
+    driftSummary.paidOrdersStuck = stuckPaidOrders.length;
+    await recordWatchdogEvent(env, deps, {
+      explicitFingerprint: paidFp,
+      kind: 'paid_order_stuck',
+      role: 'senior',
+      actorEmail: stuckPaidOrders[0]?.student_email || '',
+      screenPath: '/admin/orders',
+      endpoint: '/api/ktn/orders',
+      errorCode: 'PAID_ORDER_PENDING_OVER_2H',
+      rawMessage: `${stuckPaidOrders.length} paid order(s) stuck pending approval: ${stuckPaidOrders[0]?.order_id}`,
+      overridePlainTitle: `Có ${stuckPaidOrders.length} đơn đã thanh toán chưa duyệt mở khóa quá 2 giờ`,
+      overridePlainReason: 'Khách đã chuyển khoản thành công nhưng tài khoản học vẫn đang chờ duyệt cấp khóa.',
+    }).catch(() => null);
+  } else if (paidRes?.ok) {
+    await resolveSyntheticGroupIfCleared(env, deps, paidFp).catch(() => null);
+  }
+
+  // 3c. Consultation payment mismatches (last 7d) -> advisor role
+  const payMismatchRes = await deps
+    .supabaseRequest(
+      env,
+      `ktn_consultation_payments?status=in.(mismatch,needs_review)&updated_at=gte.${encodeURIComponent(cutoff7d)}&select=transaction_id,order_id,status&limit=10`
+    )
+    .catch(() => ({ ok: false, data: [] }));
+  const mismatches = payMismatchRes?.ok && Array.isArray(payMismatchRes.data) ? payMismatchRes.data : [];
+  const mismatchFp = 'patrol|drift|payment_mismatch';
+  if (mismatches.length > 0) {
+    driftSummary.paymentMismatch = mismatches.length;
+    await recordWatchdogEvent(env, deps, {
+      explicitFingerprint: mismatchFp,
+      kind: 'payment_mismatch',
+      role: 'advisor',
+      screenPath: '/admin/orders',
+      endpoint: '/api/ktn/consultations/sepay',
+      errorCode: 'PAYMENT_MISMATCH',
+      rawMessage: `${mismatches.length} payment(s) flagged mismatch/needs_review (${mismatches[0]?.order_id})`,
+      overridePlainTitle: `Có ${mismatches.length} giao dịch chuyển khoản lệch số tiền cần đối soát`,
+      overridePlainReason: 'Tiền khách chuyển khác với giá trị đơn nên hệ thống chưa tự động mở khóa.',
+    }).catch(() => null);
+  } else if (payMismatchRes?.ok) {
+    await resolveSyntheticGroupIfCleared(env, deps, mismatchFp).catch(() => null);
+  }
+
+  // 3d. Failed consultation outbox messages (last 24h) -> advisor role
+  const cutoff24h = new Date(nowMs - 86400 * 1000).toISOString();
+  const msgFailRes = await deps
+    .supabaseRequest(
+      env,
+      `ktn_consultation_messages?delivery=eq.failed&sender=in.(advisor,manager)&created_at=gte.${encodeURIComponent(cutoff24h)}&select=id,consultation_id&limit=10`
+    )
+    .catch(() => ({ ok: false, data: [] }));
+  const failedMsgs = msgFailRes?.ok && Array.isArray(msgFailRes.data) ? msgFailRes.data : [];
+  const msgFp = 'patrol|drift|consult_delivery_failed';
+  if (failedMsgs.length > 0) {
+    driftSummary.consultFailed = failedMsgs.length;
+    await recordWatchdogEvent(env, deps, {
+      explicitFingerprint: msgFp,
+      kind: 'consultation_delivery_failed',
+      role: 'advisor',
+      screenPath: '/admin/consultations',
+      endpoint: '/api/ktn/consultations',
+      errorCode: 'CONSULTATION_DELIVERY_FAILED',
+      rawMessage: `${failedMsgs.length} advisor/manager consultation message(s) failed delivery`,
+    }).catch(() => null);
+  } else if (msgFailRes?.ok) {
+    await resolveSyntheticGroupIfCleared(env, deps, msgFp).catch(() => null);
+  }
+
+  // 4. Media storage & AI/Payments infra lights
+  infraLights.push({
+    key: 'media_storage',
+    label: INFRA_LABELS.media_storage,
+    status: failedJobs.length > 0 ? 'degraded' : 'ok',
+    summary:
+      failedJobs.length > 0
+        ? `Có ${failedJobs.length} lượt cấp khóa bị kẹt cần bấm đồng bộ lại`
+        : 'Kho bài giảng & tệp đính kèm sẵn sàng',
+  });
+
+  const hasAiKeys = Boolean(
+    String(env?.GEMINI_API_KEY || env?.KTN_GEMINI_KEYS || env?.GROQ_API_KEY || '').trim() ||
+      env?.KTN_AI_SANDBOX === 'true'
+  );
+  const aiStatus =
+    !hasAiKeys || stuckPaidOrders.length > 0 || mismatches.length > 0 ? 'degraded' : 'ok';
+  infraLights.push({
+    key: 'ai_payments',
+    label: INFRA_LABELS.ai_payments,
+    status: aiStatus,
+    summary:
+      stuckPaidOrders.length > 0
+        ? `Có ${stuckPaidOrders.length} đơn đã thu tiền chờ duyệt mở khóa`
+        : mismatches.length > 0
+          ? `Có ${mismatches.length} giao dịch lệch tiền cần kiểm tra`
+          : hasAiKeys
+            ? 'Trợ lý tư vấn & luồng thanh toán sẵn sàng'
+            : 'Chưa gắn khóa AI trực tuyến',
+  });
+
+  const snapshot = {
+    lastPatrolAt: nowIso,
+    infraLights,
+    driftSummary,
+  };
+  await savePatrolSnapshot(env, deps, snapshot).catch(() => null);
+  return { ok: true, ...snapshot };
+}
+
+export async function executeWatchdogRepair(env, deps, fingerprint) {
+  const group = await loadWatchdogGroupByFingerprint(env, deps, fingerprint);
+  if (!group) return { ok: false, message: 'Không tìm thấy thẻ lỗi này.' };
+
+  const repairKind = group.repairKind || '';
+  if (!repairKind) {
+    return {
+      ok: false,
+      message: 'Lỗi này thuộc loại cần sửa mã hoặc kiểm tra thủ công — bạn bấm Chép gửi AI sửa nhé.',
+    };
+  }
+
+  const nowIso = new Date(getNowMs(deps)).toISOString();
+  if (repairKind === 'reconcile_sync') {
+    const recRes =
+      deps && typeof deps.reconcileFailedProvisioning === 'function'
+        ? await deps.reconcileFailedProvisioning(env).catch((e) => ({ ok: false, message: e?.message }))
+        : { ok: false, message: 'Chưa gắn bộ đồng bộ lại.' };
+    if (!recRes?.ok) {
+      return { ok: false, message: recRes?.message || 'Chưa đồng bộ lại được lúc này.' };
+    }
+    group.status = 'resolved';
+    group.resolvedAt = nowIso;
+    group.sinceLastAlertCount = 0;
+    await saveWatchdogGroup(env, deps, group);
+    return { ok: true, message: recRes.message || 'Đã chạy đồng bộ lại và xử lý xong mục kẹt.', group };
+  }
+
+  if (repairKind === 'run_patrol') {
+    await runWatchdogPatrol(env, deps, { fromAction: true });
+    const refreshed = await loadWatchdogGroupByFingerprint(env, deps, fingerprint);
+    if (refreshed?.status === 'resolved') {
+      return { ok: true, message: 'Đã quét kiểm tra lại: trang đã hoạt động bình thường trở lại!', group: refreshed };
+    }
+    return { ok: true, message: 'Đã quét kiểm tra lại, nhưng trang vẫn đang báo trục trặc.', group: refreshed || group };
+  }
+
+  if (repairKind === 'clear_stale_push') {
+    const cutoff15m = new Date(getNowMs(deps) - 15 * 60 * 1000).toISOString();
+    await deps
+      .supabaseRequest(env, `ktn_push_delivery_logs?status=eq.QUEUED&queued_at=lt.${encodeURIComponent(cutoff15m)}`, {
+        method: 'PATCH',
+        prefer: 'return=minimal',
+        body: { status: 'FAILED', gateway_error: 'WATCHDOG_MANUAL_CLEAR', updated_at: nowIso },
+      })
+      .catch(() => null);
+    group.status = 'resolved';
+    group.resolvedAt = nowIso;
+    group.sinceLastAlertCount = 0;
+    await saveWatchdogGroup(env, deps, group);
+    return { ok: true, message: 'Đã dọn sạch hàng chờ thông báo bị kẹt.', group };
+  }
+
+  return { ok: false, message: 'Không hỗ trợ tự sửa cho loại lỗi này.' };
+}
+
+async function buildOverviewPayload(env, deps) {
+  const [config, snapshot, rawGroups] = await Promise.all([
+    loadWatchdogConfig(env, deps),
+    loadPatrolSnapshot(env, deps),
+    loadAllWatchdogGroups(env, deps),
+  ]);
+
+  const nowMs = getNowMs(deps);
+  const groups = [];
+  for (const g of rawGroups) {
+    // Auto-unmute if mute window expired
+    if (g.status === 'muted' && g.mutedUntil && Date.parse(g.mutedUntil) <= nowMs) {
+      g.status = 'open';
+      g.mutedUntil = null;
+    }
+    if (!g.aiPrompt) g.aiPrompt = buildAiFixPrompt(g);
+    groups.push(g);
+  }
+
+  const roleLights = WATCHDOG_ROLES.map((r) => {
+    const active = groups.filter((g) => g.roleBucket === r.key && g.status === 'open');
+    const actionable = active.filter((g) => g.severity === 'critical' || g.severity === 'error');
+    const warnings = active.filter((g) => g.severity === 'warning');
+    return {
+      key: r.key,
+      label: r.label,
+      actionableCount: actionable.length,
+      warningCount: warnings.length,
+      totalCount: active.length,
+      status: actionable.length > 0 ? 'error' : warnings.length > 0 ? 'warning' : 'ok',
+    };
+  });
+
+  const openCriticalAndError = groups.filter(
+    (g) => g.status === 'open' && (g.severity === 'critical' || g.severity === 'error')
+  ).length;
+  const openWarning = groups.filter((g) => g.status === 'open' && g.severity === 'warning').length;
+  const resolvedCount = groups.filter((g) => g.status === 'resolved' || g.status === 'muted').length;
+
+  const infraLights =
+    Array.isArray(snapshot?.infraLights) && snapshot.infraLights.length > 0
+      ? snapshot.infraLights
+      : [
+          { key: 'public_pages', label: INFRA_LABELS.public_pages, status: 'ok', summary: 'Bấm Quét kiểm tra để đo phản hồi trực tiếp' },
+          { key: 'database', label: INFRA_LABELS.database, status: 'ok', summary: 'Sẵn sàng' },
+          { key: 'media_storage', label: INFRA_LABELS.media_storage, status: 'ok', summary: 'Sẵn sàng' },
+          { key: 'ai_payments', label: INFRA_LABELS.ai_payments, status: 'ok', summary: 'Sẵn sàng' },
+        ];
+
+  const startLink =
+    config.botUsername && config.pairingCode
+      ? `https://t.me/${encodeURIComponent(config.botUsername)}?start=${encodeURIComponent(config.pairingCode)}`
+      : '';
+
+  return {
+    ok: true,
+    lastPatrolAt: snapshot?.lastPatrolAt || null,
+    counts: { openCriticalAndError, openWarning, resolvedCount },
+    roleLights,
+    infraLights,
+    groups,
+    telegram: {
+      paired: Boolean(config.botToken && config.ownerChatId),
+      botTokenConfigured: Boolean(config.botToken),
+      botUsername: config.botUsername || '',
+      ownerLabel: config.ownerLabel || '',
+      startLink,
+    },
+  };
+}
+
+function buildTelegramSummaryHtml(overview, titlePrefix = '🛡️ TỔNG QUAN SỨC KHỎE WEB KTN') {
+  const c = overview.counts || {};
+  const lines = [`<b>${escapeTelegramHtml(titlePrefix)}</b>`, ''];
+  if ((c.openCriticalAndError || 0) === 0 && (c.openWarning || 0) === 0) {
+    lines.push('🟢 Toàn bộ 7 vai trò và hệ thống đang chạy êm.');
+  } else {
+    lines.push(`🔴 Lỗi cần sửa: <b>${c.openCriticalAndError || 0}</b> · 🟡 Lỗi nhẹ: <b>${c.openWarning || 0}</b>`);
+  }
+  lines.push('');
+  lines.push('<b>7 Vai trò:</b>');
+  for (const r of overview.roleLights || []) {
+    const icon = r.actionableCount > 0 ? '🔴' : r.warningCount > 0 ? '🟡' : '🟢';
+    const tail = r.actionableCount > 0 ? `${r.actionableCount} lỗi` : r.warningCount > 0 ? `${r.warningCount} nhẹ` : 'Êm';
+    lines.push(`${icon} ${escapeTelegramHtml(r.label)}: <b>${tail}</b>`);
+  }
+  const openList = (overview.groups || [])
+    .filter((g) => g.status === 'open' && (g.severity === 'critical' || g.severity === 'error'))
+    .slice(0, 5);
+  if (openList.length > 0) {
+    lines.push('');
+    lines.push('<b>Việc cần ưu tiên:</b>');
+    for (const g of openList) {
+      lines.push(`• [${escapeTelegramHtml(g.roleLabel)}] ${escapeTelegramHtml(g.plainTitle)} (${g.count} lần)`);
+    }
+  }
+  return lines.join('\n');
+}
+
+async function buildBotMenuKeyboard(env, nowMs) {
+  const magicToken = await signWatchdogOwnerToken(env, 86400 * 3, nowMs);
+  return {
+    inline_keyboard: [
+      [{ text: '📊 Mở Bảng Sức Khỏe Web', url: buildPublicDashboardUrl(env, magicToken) }],
+      [
+        { text: '🔄 Xem tổng quan', callback_data: 'wd:menu:overview' },
+        { text: '🔍 Quét kiểm tra ngay', callback_data: 'wd:menu:patrol' },
+      ],
+    ],
+  };
+}
+
+async function handleTelegramWebhook(request, env, deps) {
+  const config = await loadWatchdogConfig(env, deps);
+  if (!config.botToken) {
+    return deps.jsonResponse({ ok: false, error: 'BOT_NOT_CONFIGURED' }, 404);
+  }
+  if (config.webhookSecret) {
+    const incomingSecret = String(request.headers.get('X-Telegram-Bot-Api-Secret-Token') || '');
+    if (!constantTimeEqual(incomingSecret, config.webhookSecret)) {
+      return deps.jsonResponse({ ok: false, error: 'INVALID_TELEGRAM_SECRET' }, 403);
+    }
+  }
+
+  const update = await request.json().catch(() => null);
+  if (!update || typeof update !== 'object') {
+    return deps.jsonResponse({ ok: true });
+  }
+  const nowMs = getNowMs(deps);
+
+  // 1. Handle messages (/start <pairingCode>, /trangthai, /kiemtra)
+  const msg = update.message;
+  if (msg && msg.chat && msg.chat.id !== undefined) {
+    const chatId = String(msg.chat.id);
+    const text = String(msg.text || '').trim();
+    const senderLabel = [msg.from?.first_name, msg.from?.last_name].filter(Boolean).join(' ').trim() ||
+      (msg.from?.username ? `@${msg.from.username}` : `Chat ${chatId}`);
+
+    if (text.startsWith('/start')) {
+      const arg = text.replace(/^\/start\s*/i, '').trim();
+      const pairNotExpired = !config.pairingExpiresAt || Date.parse(config.pairingExpiresAt) > nowMs;
+      if (arg && config.pairingCode && constantTimeEqual(arg, config.pairingCode) && pairNotExpired) {
+        const nextCfg = await saveWatchdogConfig(env, deps, {
+          ownerChatId: chatId,
+          ownerLabel: senderLabel,
+          pairingCode: '',
+          pairingExpiresAt: null,
+        });
+        await telegramCall(deps, nextCfg.botToken, 'setMyCommands', {
+          commands: [
+            { command: 'trangthai', description: 'Xem tình hình sức khỏe web & 7 vai trò' },
+            { command: 'kiemtra', description: 'Quét kiểm tra toàn bộ web ngay' },
+          ],
+        }).catch(() => null);
+        const ov = await buildOverviewPayload(env, deps);
+        await telegramCall(deps, nextCfg.botToken, 'sendMessage', {
+          chat_id: chatId,
+          text:
+            `✅ <b>Đã khóa thành công về Telegram của bạn (${escapeTelegramHtml(senderLabel)})!</b>\n` +
+            `Từ giờ mọi lỗi phát sinh ở bất kỳ vai trò nào sẽ được báo về đây.\n\n` +
+            buildTelegramSummaryHtml(ov, '📋 Tình hình hiện tại'),
+          parse_mode: 'HTML',
+          reply_markup: await buildBotMenuKeyboard(env, nowMs),
+        });
+        return deps.jsonResponse({ ok: true, paired: true });
+      }
+      if (config.ownerChatId && constantTimeEqual(chatId, config.ownerChatId)) {
+        const ov = await buildOverviewPayload(env, deps);
+        await telegramCall(deps, config.botToken, 'sendMessage', {
+          chat_id: chatId,
+          text: buildTelegramSummaryHtml(ov),
+          parse_mode: 'HTML',
+          reply_markup: await buildBotMenuKeyboard(env, nowMs),
+        });
+      }
+      return deps.jsonResponse({ ok: true });
+    }
+
+    // Reject anyone other than paired owner
+    if (!config.ownerChatId || !constantTimeEqual(chatId, config.ownerChatId)) {
+      return deps.jsonResponse({ ok: true, ignored: 'UNAUTHORIZED_CHAT' });
+    }
+
+    if (text.startsWith('/kiemtra') || text.toLowerCase().includes('kiểm tra')) {
+      await runWatchdogPatrol(env, deps, { fromTelegram: true });
+      const ov = await buildOverviewPayload(env, deps);
+      await telegramCall(deps, config.botToken, 'sendMessage', {
+        chat_id: chatId,
+        text: buildTelegramSummaryHtml(ov, '🔍 KẾT QUẢ VỪA QUÉT KIỂM TRA'),
+        parse_mode: 'HTML',
+        reply_markup: await buildBotMenuKeyboard(env, nowMs),
+      });
+      return deps.jsonResponse({ ok: true });
+    }
+
+    const ov = await buildOverviewPayload(env, deps);
+    await telegramCall(deps, config.botToken, 'sendMessage', {
+      chat_id: chatId,
+      text: buildTelegramSummaryHtml(ov),
+      parse_mode: 'HTML',
+      reply_markup: await buildBotMenuKeyboard(env, nowMs),
+    });
+    return deps.jsonResponse({ ok: true });
+  }
+
+  // 2. Handle inline keyboard callbacks
+  const cb = update.callback_query;
+  if (cb && cb.message?.chat?.id !== undefined) {
+    const chatId = String(cb.message.chat.id);
+    if (!config.ownerChatId || !constantTimeEqual(chatId, config.ownerChatId)) {
+      await telegramCall(deps, config.botToken, 'answerCallbackQuery', {
+        callback_query_id: cb.id,
+        text: 'Chỉ chủ sở hữu đã khóa mới dùng được nút này.',
+        show_alert: true,
+      }).catch(() => null);
+      return deps.jsonResponse({ ok: true, ignored: 'UNAUTHORIZED_CALLBACK' });
+    }
+
+    const data = String(cb.data || '');
+    const parts = data.split(':');
+    const kind = parts[1] || '';
+    const arg = parts[2] || '';
+
+    if (kind === 'menu') {
+      if (arg === 'patrol') {
+        await runWatchdogPatrol(env, deps, { fromTelegram: true });
+      }
+      const ov = await buildOverviewPayload(env, deps);
+      await telegramCall(deps, config.botToken, 'answerCallbackQuery', { callback_query_id: cb.id, text: 'Đã cập nhật!' }).catch(() => null);
+      await telegramCall(deps, config.botToken, 'sendMessage', {
+        chat_id: chatId,
+        text: buildTelegramSummaryHtml(ov, arg === 'patrol' ? '🔍 KẾT QUẢ VỪA QUÉT KIỂM TRA' : '🛡️ TỔNG QUAN SỨC KHỎE WEB'),
+        parse_mode: 'HTML',
+        reply_markup: await buildBotMenuKeyboard(env, nowMs),
+      });
+      return deps.jsonResponse({ ok: true });
+    }
+
+    if (kind === 'ai') {
+      const grp = await loadWatchdogGroupByFingerprint(env, deps, arg);
+      await telegramCall(deps, config.botToken, 'answerCallbackQuery', {
+        callback_query_id: cb.id,
+        text: grp ? 'Đã gửi bản copy cho AI!' : 'Không còn thẻ lỗi này.',
+      }).catch(() => null);
+      if (grp) {
+        await telegramCall(deps, config.botToken, 'sendMessage', {
+          chat_id: chatId,
+          text: `<b>📋 Chạm giữ đoạn dưới để chép &amp; dán cho AI sửa:</b>\n\n<pre>${escapeTelegramHtml(grp.aiPrompt || buildAiFixPrompt(grp))}</pre>`,
+          parse_mode: 'HTML',
+        });
+      }
+      return deps.jsonResponse({ ok: true });
+    }
+
+    if (kind === 'done' || kind === 'mute') {
+      const grp = await loadWatchdogGroupByFingerprint(env, deps, arg);
+      if (grp) {
+        grp.status = kind === 'done' ? 'resolved' : 'muted';
+        grp.mutedUntil = kind === 'mute' ? new Date(nowMs + 86400 * 1000).toISOString() : null;
+        grp.resolvedAt = kind === 'done' ? new Date(nowMs).toISOString() : null;
+        grp.sinceLastAlertCount = 0;
+        await saveWatchdogGroup(env, deps, grp);
+      }
+      await telegramCall(deps, config.botToken, 'answerCallbackQuery', {
+        callback_query_id: cb.id,
+        text: kind === 'done' ? 'Đã đánh dấu xong!' : 'Đã tạm ẩn 24 giờ!',
+      }).catch(() => null);
+      return deps.jsonResponse({ ok: true });
+    }
+
+    if (kind === 'fix') {
+      const rep = await executeWatchdogRepair(env, deps, arg);
+      await telegramCall(deps, config.botToken, 'answerCallbackQuery', {
+        callback_query_id: cb.id,
+        text: rep.message.slice(0, 180),
+        show_alert: !rep.ok,
+      }).catch(() => null);
+      await telegramCall(deps, config.botToken, 'sendMessage', {
+        chat_id: chatId,
+        text: `${rep.ok ? '✅' : '⚠️'} ${escapeTelegramHtml(rep.message)}`,
+        parse_mode: 'HTML',
+      });
+      return deps.jsonResponse({ ok: true });
+    }
+  }
+
+  return deps.jsonResponse({ ok: true });
+}
+
+export async function runWatchdogScheduledJobs(env, ctx, deps, opts = {}) {
+  const nowMs = opts.nowMs && Number.isFinite(Number(opts.nowMs)) ? Number(opts.nowMs) : getNowMs(deps);
+  const cronExpr = String(opts.cronExpr || '').trim();
+  const vnNow = getVnTimeParts(nowMs);
+  const effectiveDeps = { ...deps, nowMs: () => nowMs };
+
+  // Daily 30-day retention cleanup (0 3 * * *)
+  if (!cronExpr || cronExpr === '0 3 * * *') {
+    const cutoff30dIso = new Date(nowMs - 30 * 86400 * 1000).toISOString();
+    await effectiveDeps
+      .supabaseRequest(
+        env,
+        `ktn_dlp_alerts?room_id=eq.${encodeURIComponent(WATCHDOG_ERROR_ROOM)}&created_at=lt.${encodeURIComponent(cutoff30dIso)}`,
+        { method: 'DELETE', prefer: 'return=minimal' }
+      )
+      .catch(() => null);
+  }
+
+  // Run active patrol & anti-spam cooldown flush every 15 minutes
+  const shouldPatrol = !cronExpr || cronExpr === '0 3 * * *' || new Date(nowMs).getUTCMinutes() % 15 === 0;
+  if (!shouldPatrol) {
+    return { ok: true, skipped: true };
+  }
+
+  const patrol = await runWatchdogPatrol(env, effectiveDeps, { fromCron: true }).catch(() => null);
+  const config = await loadWatchdogConfig(env, effectiveDeps).catch(() => null);
+  const groups = await loadAllWatchdogGroups(env, effectiveDeps).catch(() => []);
+
+  let flushedCount = 0;
+  if (config?.botToken && config?.ownerChatId) {
+    for (const g of groups) {
+      if (g.status !== 'open' || (g.severity !== 'critical' && g.severity !== 'error')) continue;
+      if (Number(g.sinceLastAlertCount || 0) <= 0) continue;
+      const lastAlertMs = g.lastAlertedAt ? Date.parse(g.lastAlertedAt) : 0;
+      const cooldownMs = Number(config.cooldownMs || WATCHDOG_COOLDOWN_MS);
+      if (!lastAlertMs || nowMs - lastAlertMs >= cooldownMs) {
+        const res = await sendTelegramAlertForGroup(env, effectiveDeps, config, g, { isFlushSummary: true }).catch(() => null);
+        if (res?.ok) {
+          g.lastAlertedAt = new Date(nowMs).toISOString();
+          g.sinceLastAlertCount = 0;
+          await saveWatchdogGroup(env, effectiveDeps, g).catch(() => null);
+          flushedCount++;
+        }
+      }
+    }
+
+    // Daily morning health check at 08:00-08:19 VN time
+    const inMorningWindow = vnNow.hour === 8 && vnNow.minute < 20;
+    if ((opts.forceMorningDigest === true || inMorningWindow) && config.lastMorningDigestDate !== vnNow.dateStr) {
+      const ov = await buildOverviewPayload(env, effectiveDeps);
+      const sendDigest = await telegramCall(effectiveDeps, config.botToken, 'sendMessage', {
+        chat_id: config.ownerChatId,
+        text: buildTelegramSummaryHtml(ov, `☀️ ĐIỂM DANH SỨC KHỎE WEB SÁNG ${vnNow.dateStr}`),
+        parse_mode: 'HTML',
+        reply_markup: await buildBotMenuKeyboard(env, nowMs),
+      }).catch(() => null);
+      if (sendDigest?.ok) {
+        await saveWatchdogConfig(env, effectiveDeps, { lastMorningDigestDate: vnNow.dateStr }).catch(() => null);
+      }
+    }
+  }
+
+  return { ok: true, patrol: Boolean(patrol?.ok), flushedCount };
+}
+
+export async function handleWatchdogRequest(request, env, ctx, deps) {
+  const url = new URL(request.url);
+  const path = url.pathname;
+  const method = request.method.toUpperCase();
+  const nowMs = getNowMs(deps);
+
+  // 1. Standalone private HTML dashboard: GET /suc-khoe-web
+  if ((path === '/suc-khoe-web' || path === '/suc-khoe-web/') && (method === 'GET' || method === 'HEAD')) {
+    const auth = await isWatchdogAuthorized(request, url, env, deps);
+    const config = auth.authorized ? await loadWatchdogConfig(env, deps).catch(() => null) : null;
+    const nonce = randomSafeNonce(nowMs);
+    const html = renderWatchdogDashboardHtml({
+      unlocked: auth.authorized,
+      needsPersonalPasscode: Boolean(auth.authorized && !config?.ownerPasscodeHash),
+      nonce,
+    });
+    const headers = {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Robots-Tag': 'noindex, nofollow, noarchive',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer',
+      'X-Frame-Options': 'DENY',
+      'Content-Security-Policy': `default-src 'self'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`,
+    };
+    if (auth.via === 'magic_link') {
+      const sessionCookieToken = await signWatchdogOwnerToken(env, 86400 * 7, nowMs);
+      if (sessionCookieToken) {
+        headers['Set-Cookie'] = `ktn_wd_auth=${encodeURIComponent(
+          sessionCookieToken
+        )}; Path=/; Max-Age=${86400 * 7}; HttpOnly; Secure; SameSite=Lax`;
+      }
+    }
+    return new Response(method === 'HEAD' ? null : html, { status: 200, headers });
+  }
+
+  // 2. Public passive client error beacon: POST /api/ktn/watchdog/ingest
+  if (path === '/api/ktn/watchdog/ingest' && method === 'POST') {
+    const ua = String(request.headers.get('User-Agent') || '');
+    if (BOT_UA_RE.test(ua)) {
+      return deps.jsonResponse({ ok: true, ignored: true, reason: 'BOT_UA' });
+    }
+    const clientIp = String(request.headers.get('CF-Connecting-IP') || 'local').trim();
+    const bucket = (ingestRateBuckets.get(clientIp) || []).filter((ts) => ts > nowMs - 60_000);
+    if (bucket.length >= 30) {
+      return deps.jsonResponse({ ok: true, ignored: true, reason: 'RATE_LIMITED' }, 202);
+    }
+    bucket.push(nowMs);
+    if (ingestRateBuckets.size > 2000) ingestRateBuckets.clear();
+    ingestRateBuckets.set(clientIp, bucket);
+
+    const rawText = await request.text().catch(() => '');
+    if (!rawText || rawText.length > 12_288) {
+      return deps.jsonResponse({ ok: false, error: 'INVALID_BODY' }, 400);
+    }
+    let body;
+    try {
+      body = JSON.parse(rawText);
+    } catch {
+      return deps.jsonResponse({ ok: false, error: 'INVALID_JSON' }, 400);
+    }
+    const rawMsg = String(body?.rawMessage || body?.message || '');
+    if (NOISE_MSG_RE.test(rawMsg)) {
+      return deps.jsonResponse({ ok: true, ignored: true, reason: 'NOISE_FILTERED' });
+    }
+
+    // Prefer authenticated Worker session identity if user is logged in
+    let session = null;
+    if (deps && typeof deps.extractSessionFromRequest === 'function') {
+      session = await deps.extractSessionFromRequest(request, env).catch(() => null);
+    }
+
+    const res = await recordWatchdogEvent(env, deps, {
+      kind: String(body?.kind || 'client_error'),
+      role: session?.role || body?.role || 'guest',
+      adminTier: session?.adminTier || body?.adminTier,
+      actorEmail: session?.email || body?.actorEmail || '',
+      actorName: session?.name || '',
+      screenPath: String(body?.screenPath || ''),
+      screenLabel: String(body?.screenLabel || ''),
+      endpoint: String(body?.endpoint || ''),
+      method: String(body?.method || ''),
+      statusCode: Number(body?.statusCode || 0),
+      errorCode: String(body?.errorCode || ''),
+      lastActionLabel: String(body?.lastActionLabel || ''),
+      rawMessage: rawMsg,
+      stack: String(body?.stack || ''),
+      userAgent: ua,
+      clientIpHash: (await sha256Hex(clientIp)).slice(0, 12),
+    });
+
+    return deps.jsonResponse({ ok: true, fingerprint: res.group?.fingerprint || null, ignored: Boolean(res.ignored) });
+  }
+
+  // 3. Telegram webhook endpoint
+  if (path === '/api/ktn/watchdog/telegram-webhook' && method === 'POST') {
+    return handleTelegramWebhook(request, env, deps);
+  }
+
+  // 4. Owner Unlock / Logout
+  if (path === '/api/ktn/watchdog/login' && method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const passcode = String(body?.passcode || '').trim();
+    if (!passcode) {
+      return deps.jsonResponse({ ok: false, message: 'Vui lòng nhập mã mở khóa.' }, 400);
+    }
+    const config = await loadWatchdogConfig(env, deps);
+    let verified = false;
+    if (config.ownerPasscodeHash) {
+      const secret = getWatchdogSecret(env);
+      const candHash = await hmacHex(secret, `wd_passcode:${passcode}`);
+      verified = constantTimeEqual(candHash, config.ownerPasscodeHash);
+    } else if (deps && typeof deps.verifyOwnerInitialPasscode === 'function') {
+      verified = await deps.verifyOwnerInitialPasscode(env, passcode);
+    } else {
+      const fallback = String(env?.KTN_WATCHDOG_PASSCODE || env?.IZTEACH_ADMIN_PASSWORD || '').trim();
+      verified = Boolean(fallback && constantTimeEqual(passcode, fallback));
+    }
+
+    if (!verified) {
+      return deps.jsonResponse(
+        { ok: false, error: 'INVALID_PASSCODE', message: 'Mã mở khóa chưa đúng, vui lòng thử lại.' },
+        401
+      );
+    }
+
+    const token = await signWatchdogOwnerToken(env, 86400 * 7, nowMs);
+    return deps.jsonResponse(
+      { ok: true, token },
+      200,
+      {
+        'Set-Cookie': `ktn_wd_auth=${encodeURIComponent(
+          token
+        )}; Path=/; Max-Age=${86400 * 7}; HttpOnly; Secure; SameSite=Lax`,
+      }
+    );
+  }
+
+  if (path === '/api/ktn/watchdog/logout' && method === 'POST') {
+    return deps.jsonResponse(
+      { ok: true },
+      200,
+      { 'Set-Cookie': 'ktn_wd_auth=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax' }
+    );
+  }
+
+  // --- AUTHENTICATED OWNER ENDPOINTS BELOW ---
+  const auth = await isWatchdogAuthorized(request, url, env, deps);
+  if (!auth.authorized) {
+    return deps.jsonResponse({ ok: false, error: 'WATCHDOG_UNAUTHORIZED', message: 'Bạn cần mở khóa để xem bảng này.' }, 401);
+  }
+
+  if (path === '/api/ktn/watchdog/overview' && method === 'GET') {
+    const overview = await buildOverviewPayload(env, deps);
+    return deps.jsonResponse(overview);
+  }
+
+  if (path === '/api/ktn/watchdog/patrol' && method === 'POST') {
+    const patrol = await runWatchdogPatrol(env, deps, { fromDashboard: true });
+    return deps.jsonResponse({
+      ok: true,
+      message: 'Đã quét kiểm tra xong toàn bộ trang công khai và dữ liệu các vai trò.',
+      patrol,
+    });
+  }
+
+  if (path === '/api/ktn/watchdog/passcode' && method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const newPasscode = String(body?.newPasscode || '').trim();
+    if (newPasscode.length < 6 || newPasscode.length > 128) {
+      return deps.jsonResponse({ ok: false, message: 'Mã khóa riêng phải có từ 6 ký tự trở lên.' }, 400);
+    }
+    const secret = getWatchdogSecret(env);
+    const hash = await hmacHex(secret, `wd_passcode:${newPasscode}`);
+    await saveWatchdogConfig(env, deps, { ownerPasscodeHash: hash });
+    return deps.jsonResponse({ ok: true, message: 'Đã lưu mã khóa riêng cho Bảng Sức Khỏe Web của bạn.' });
+  }
+
+  if (path === '/api/ktn/watchdog/action' && method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const action = String(body?.action || '').trim();
+    const fingerprint = String(body?.fingerprint || '').trim();
+    if (!fingerprint) {
+      return deps.jsonResponse({ ok: false, message: 'Thiếu mã thẻ lỗi.' }, 400);
+    }
+    if (action === 'repair') {
+      const rep = await executeWatchdogRepair(env, deps, fingerprint);
+      return deps.jsonResponse(rep, rep.ok ? 200 : 400);
+    }
+    const group = await loadWatchdogGroupByFingerprint(env, deps, fingerprint);
+    if (!group) {
+      return deps.jsonResponse({ ok: false, message: 'Không tìm thấy thẻ lỗi này.' }, 404);
+    }
+    if (action === 'resolve') {
+      group.status = 'resolved';
+      group.mutedUntil = null;
+      group.resolvedAt = new Date(nowMs).toISOString();
+      group.sinceLastAlertCount = 0;
+      await saveWatchdogGroup(env, deps, group);
+      return deps.jsonResponse({ ok: true, message: 'Đã đánh dấu hoàn tất vấn đề này.', group });
+    }
+    if (action === 'mute') {
+      group.status = 'muted';
+      group.mutedUntil = new Date(nowMs + 86400 * 1000).toISOString();
+      group.sinceLastAlertCount = 0;
+      await saveWatchdogGroup(env, deps, group);
+      return deps.jsonResponse({ ok: true, message: 'Đã tạm ẩn thông báo cho lỗi này trong 24 giờ.', group });
+    }
+    if (action === 'reopen') {
+      group.status = 'open';
+      group.mutedUntil = null;
+      group.resolvedAt = null;
+      await saveWatchdogGroup(env, deps, group);
+      return deps.jsonResponse({ ok: true, message: 'Đã mở lại theo dõi cho lỗi này.', group });
+    }
+    return deps.jsonResponse({ ok: false, message: 'Thao tác không hợp lệ.' }, 400);
+  }
+
+  if (path === '/api/ktn/watchdog/telegram/configure' && method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const botToken = String(body?.botToken || '').trim();
+    if (!/^\d{6,15}:[A-Za-z0-9_-]{20,}$/.test(botToken)) {
+      return deps.jsonResponse(
+        { ok: false, message: 'Mã Bot không đúng định dạng. Hãy copy trọn vẹn mã Token mà @BotFather cấp.' },
+        400
+      );
+    }
+    const me = await telegramCall(deps, botToken, 'getMe');
+    if (!me?.ok || !me?.result?.username) {
+      return deps.jsonResponse(
+        { ok: false, message: 'Không xác thực được Bot với Telegram. Vui lòng kiểm tra lại mã Bot.' },
+        400
+      );
+    }
+    const secret = getWatchdogSecret(env);
+    const webhookSecret = (await hmacHex(secret, `wd_tg_webhook:${botToken}`)).slice(0, 48);
+    const publicBase = String(env?.KTN_CONSULTATION_PUBLIC_URL || 'https://khongtunhi.com').replace(/\/+$/, '');
+    const webhookUrl = `${publicBase}/api/ktn/watchdog/telegram-webhook`;
+    const wh = await telegramCall(deps, botToken, 'setWebhook', {
+      url: webhookUrl,
+      secret_token: webhookSecret,
+      allowed_updates: ['message', 'callback_query'],
+    });
+    if (!wh?.ok) {
+      return deps.jsonResponse(
+        { ok: false, message: 'Đã nhận diện Bot nhưng chưa gắn được đường nhận tin tự động từ Telegram.' },
+        502
+      );
+    }
+    const pairingCode = `ktn_${Math.random().toString(36).slice(2, 10)}${nowMs.toString(36).slice(-4)}`;
+    const pairingExpiresAt = new Date(nowMs + 30 * 60 * 1000).toISOString();
+    await saveWatchdogConfig(env, deps, {
+      botToken,
+      botUsername: me.result.username,
+      webhookSecret,
+      pairingCode,
+      pairingExpiresAt,
+      ownerChatId: '',
+      ownerLabel: '',
+    });
+    const startLink = `https://t.me/${encodeURIComponent(me.result.username)}?start=${encodeURIComponent(pairingCode)}`;
+    return deps.jsonResponse({
+      ok: true,
+      botUsername: me.result.username,
+      pairingCode,
+      startLink,
+      message: `Đã nhận diện Bot @${me.result.username}! Giờ bạn chỉ cần bấm nút Mở Telegram bên trên rồi nhấn Start.`,
+    });
+  }
+
+  if (path === '/api/ktn/watchdog/telegram/test' && method === 'POST') {
+    const config = await loadWatchdogConfig(env, deps);
+    if (!config.botToken || !config.ownerChatId) {
+      return deps.jsonResponse({ ok: false, message: 'Bạn chưa kết nối xong Telegram.' }, 400);
+    }
+    const ov = await buildOverviewPayload(env, deps);
+    const sent = await telegramCall(deps, config.botToken, 'sendMessage', {
+      chat_id: config.ownerChatId,
+      text: `🔔 <b>Tin kiểm tra kết nối thành công!</b>\n\n${buildTelegramSummaryHtml(ov)}`,
+      parse_mode: 'HTML',
+      reply_markup: await buildBotMenuKeyboard(env, nowMs),
+    });
+    if (!sent?.ok) {
+      return deps.jsonResponse({ ok: false, message: 'Telegram không nhận được tin thử, hãy kiểm tra lại Bot.' }, 502);
+    }
+    return deps.jsonResponse({ ok: true, message: 'Đã gửi tin thử về Telegram của bạn!' });
+  }
+
+  if (path === '/api/ktn/watchdog/telegram/unpair' && method === 'POST') {
+    const config = await loadWatchdogConfig(env, deps);
+    if (config.botToken) {
+      await telegramCall(deps, config.botToken, 'deleteWebhook', { drop_pending_updates: false }).catch(() => null);
+    }
+    await saveWatchdogConfig(env, deps, {
+      botToken: '',
+      botUsername: '',
+      webhookSecret: '',
+      pairingCode: '',
+      pairingExpiresAt: null,
+      ownerChatId: '',
+      ownerLabel: '',
+    });
+    return deps.jsonResponse({ ok: true, message: 'Đã ngắt kết nối Telegram.' });
+  }
+
+  return deps.jsonResponse({ ok: false, error: 'NOT_FOUND', message: 'Không tìm thấy đường dẫn.' }, 404);
+}

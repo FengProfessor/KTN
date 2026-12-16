@@ -17280,6 +17280,81 @@ const forumCompetitionDependencies = {
   markSupabaseTableUnavailable
 };
 
+const watchdogDependencies = {
+  supabaseRequest,
+  jsonResponse,
+  extractSessionFromRequest,
+  verifyOwnerInitialPasscode: async (env, passcode) => {
+    const raw = String(passcode || '').trim();
+    if (!raw) return false;
+    const wdPass = String(env?.KTN_WATCHDOG_PASSCODE || '').trim();
+    if (wdPass && constantTimeEqualStr(raw, wdPass)) return true;
+    const admPass = String(env?.IZTEACH_ADMIN_PASSWORD || '').trim();
+    if (admPass && admPass !== '123456' && constantTimeEqualStr(raw, admPass)) return true;
+    const staffPass = String(env?.KTN_STAFF_AND_TEST_PASSWORD || '').trim();
+    if (staffPass && staffPass.length >= 8 && constantTimeEqualStr(raw, staffPass)) return true;
+    if (raw.length >= 6 && env?.KTN_SESSION_SECRET) {
+      for (const email of SENIOR_ADMIN_EMAIL_SET) {
+        const meta = await getAdminCredentialMeta(env, email).catch(() => null);
+        if (meta?.customPassword && meta?.passwordHmac) {
+          const candHmac = await computeTeacherCredentialHmac(email, raw, env.KTN_SESSION_SECRET);
+          if (constantTimeEqualStr(candHmac, meta.passwordHmac)) return true;
+        }
+      }
+    }
+    return false;
+  },
+  reconcileFailedProvisioning: async (env) => {
+    const syncRes = await syncAllIzTeachStudentsToSupabase(env, {
+      source: 'watchdog_repair',
+      reconcilePermissions: true,
+      batchSize: 10
+    }).catch((err) => ({ ok: false, error: err?.message || 'SYNC_ERROR' }));
+    const failedRes = await supabaseRequest(
+      env,
+      'ktn_provisioning_jobs?status=eq.failed&order=created_at.desc&limit=20'
+    ).catch(() => ({ ok: false, data: [] }));
+    const rows = failedRes?.ok && Array.isArray(failedRes.data) ? failedRes.data : [];
+    let fixedCount = 0;
+    for (const job of rows) {
+      const em = normalizeEmail(job.target_email || '');
+      if (!em) continue;
+      const stuRes = await supabaseRequest(
+        env,
+        `ktn_students?email=eq.${encodeURIComponent(em)}&select=email,cognito_user_id&limit=1`
+      ).catch(() => ({ ok: false, data: [] }));
+      const stu = stuRes?.ok && Array.isArray(stuRes.data) && stuRes.data[0] ? stuRes.data[0] : null;
+      if (!stu || !isValidCognitoUuid(stu.cognito_user_id)) {
+        const prov = await provisionStudentOnIzTeach(env, {
+          studentEmail: em,
+          studentName: job.request_payload?.studentName || em.split('@')[0],
+          courseId: job.request_payload?.courseId || DEFAULT_COURSE_ID,
+          preserveAccountCourses: true
+        }).catch(() => ({ ok: false }));
+        if (!prov?.ok) continue;
+      }
+      await supabaseRequest(
+        env,
+        `ktn_provisioning_jobs?operation_id=eq.${encodeURIComponent(job.operation_id)}`,
+        {
+          method: 'PATCH',
+          prefer: 'return=minimal',
+          body: { status: 'completed', sync_status: 'synced', updated_at: new Date().toISOString() }
+        }
+      ).catch(() => null);
+      fixedCount++;
+    }
+    return {
+      ok: Boolean(syncRes?.ok || fixedCount > 0 || rows.length === 0),
+      fixedCount,
+      message:
+        fixedCount > 0
+          ? `Đã đồng bộ lại thành công ${fixedCount} hồ sơ bị kẹt.`
+          : 'Đã chạy đồng bộ toàn hệ thống và kiểm tra lại các hồ sơ học viên.'
+    };
+  }
+};
+
 async function evaluateStudentCourseForumAccess(env, session, rawCourseId, nowMs = Date.now()) {
   if (!session || session.role !== 'student') {
     return { allowed: true, mode: 'active', expiresAt: null };
@@ -18957,6 +19032,17 @@ export default {
       }));
       globalThis.__ktnLastAdminDigestCronState = adminDigestResult;
 
+      // 1f. Watchdog tuần tra ngầm 7 vai trò & trang công khai + xả lỗi lặp Telegram + điểm danh sáng 8h
+      const watchdogCronResult = await import('./watchdog-worker.mjs')
+        .then(({ runWatchdogScheduledJobs }) =>
+          runWatchdogScheduledJobs(env, ctx, watchdogDependencies, { nowMs: scheduledMs, cronExpr })
+        )
+        .catch((err) => ({
+          ok: false,
+          error: err?.message || 'WATCHDOG_CRON_ERROR'
+        }));
+      globalThis.__ktnLastWatchdogCronState = watchdogCronResult;
+
       // 2. Đồng bộ học viên định kỳ mỗi ngày (0 3 * * *) + dọn dẹp log quá 30/90/180 ngày + tự xóa video chat quá 60 ngày
       if (!cronExpr || cronExpr === '0 3 * * *') {
         await supabaseRequest(env, 'ktn_payment_config?select=id&limit=1');
@@ -19128,6 +19214,34 @@ export default {
   // 2. XỬ LÝ HTTP REQUEST & CỔNG API /api/ktn/*
   // ==========================================================================
   async fetch(request, env, ctx) {
+    const response = await this._handleFetch(request, env, ctx);
+    try {
+      const status = Number(response?.status || 0);
+      if (status >= 500) {
+        const reqUrl = new URL(request.url);
+        const p = reqUrl.pathname;
+        if (
+          !p.startsWith('/api/ktn/watchdog') &&
+          !p.startsWith('/suc-khoe-web') &&
+          (p.startsWith('/api/ktn/') || p.startsWith('/api/consultations'))
+        ) {
+          const trackTask = (async () => {
+            const session = await extractSessionFromRequest(request, env).catch(() => null);
+            const { recordWatchdogServerError } = await import('./watchdog-worker.mjs');
+            return recordWatchdogServerError(env, ctx, watchdogDependencies, request, response, session);
+          })().catch((wdErr) => {
+            console.warn('[Watchdog] 5xx auto-capture skipped:', wdErr?.message || wdErr);
+            return null;
+          });
+          if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(trackTask);
+          else await trackTask;
+        }
+      }
+    } catch {}
+    return response;
+  },
+
+  async _handleFetch(request, env, ctx) {
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
@@ -19164,6 +19278,15 @@ export default {
           'X-KTN-Edge-Mode': 'scanner-block'
         }
       });
+    }
+
+    if (
+      path === '/suc-khoe-web' ||
+      path === '/suc-khoe-web/' ||
+      path.startsWith('/api/ktn/watchdog/')
+    ) {
+      const { handleWatchdogRequest } = await import('./watchdog-worker.mjs');
+      return handleWatchdogRequest(request, env, ctx, watchdogDependencies);
     }
 
     if (
@@ -48096,6 +48219,7 @@ export default {
         'Disallow: /blog/preview/',
         'Disallow: /custom-page/so-lien-lac',
         'Disallow: /so-lien-lac',
+        'Disallow: /suc-khoe-web',
         'Sitemap: https://khongtunhi.com/sitemap.xml',
         ''
       ].join('\n');

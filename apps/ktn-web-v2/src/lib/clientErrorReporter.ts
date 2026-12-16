@@ -1,0 +1,264 @@
+import { isChunkLoadError } from './lazyWithRetry';
+
+export type WatchdogClientErrorKind =
+  | 'ui_crash'
+  | 'chunk_load'
+  | 'upload_failed'
+  | 'network_timeout'
+  | 'server_500'
+  | 'client_error';
+
+export interface WatchdogClientReportInput {
+  kind: WatchdogClientErrorKind;
+  endpoint?: string;
+  method?: string;
+  statusCode?: number;
+  errorCode?: string;
+  rawMessage?: string;
+  stack?: string;
+}
+
+const SESSION_STORAGE_KEY = 'ktn_sll_persistent_auth_v2';
+const DEDUPE_TTL_MS = 60_000;
+const recentReportMap = new Map<string, number>();
+
+let lastActionLabel = '';
+let initialized = false;
+
+function isTestModeBlocked(): boolean {
+  if (typeof window === 'undefined') return true;
+  if (
+    typeof import.meta !== 'undefined' &&
+    import.meta.env?.MODE === 'test' &&
+    (window as unknown as { __KTN_ENABLE_WATCHDOG_IN_TEST__?: boolean })
+      .__KTN_ENABLE_WATCHDOG_IN_TEST__ !== true
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function getApiBase(): string {
+  const envBase = typeof import.meta !== 'undefined' ? import.meta.env?.VITE_KTN_API_BASE : '';
+  if (typeof envBase === 'string' && envBase.trim()) {
+    return envBase.trim().replace(/\/$/, '');
+  }
+  return '';
+}
+
+function getActiveScreenPath(): string {
+  if (typeof window === 'undefined') return '/';
+  const hash = String(window.location?.hash || '');
+  if (hash.startsWith('#/')) {
+    return hash.slice(1).split('?')[0] || '/';
+  }
+  return String(window.location?.pathname || '/').split('?')[0] || '/';
+}
+
+function sanitizeActionText(raw: string): string {
+  return String(raw || '')
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/\b0\d{8,10}\b/g, '[SĐT]')
+    .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, '[email]')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 60);
+}
+
+function readLightweightSession(): {
+  role?: string;
+  adminTier?: string;
+  email?: string;
+  token?: string;
+} | null {
+  if (typeof window === 'undefined') return null;
+  for (const storage of [
+    () => window.localStorage.getItem(SESSION_STORAGE_KEY),
+    () => window.sessionStorage.getItem(SESSION_STORAGE_KEY),
+  ]) {
+    try {
+      const raw = storage();
+      if (!raw) continue;
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      if (parsed && typeof parsed === 'object') {
+        return {
+          role: typeof parsed.role === 'string' ? parsed.role : undefined,
+          adminTier: typeof parsed.adminTier === 'string' ? parsed.adminTier : undefined,
+          email: typeof parsed.email === 'string' ? parsed.email : undefined,
+          token: typeof parsed.token === 'string' ? parsed.token : undefined,
+        };
+      }
+    } catch {
+      // ignore storage read/parse error
+    }
+  }
+  return null;
+}
+
+export function reportClientError(input: WatchdogClientReportInput): void {
+  try {
+    if (isTestModeBlocked()) return;
+    const screenPath = getActiveScreenPath();
+    const endpoint = String(input.endpoint || '').slice(0, 200);
+    if (
+      endpoint.includes('/api/ktn/watchdog') ||
+      screenPath.includes('/suc-khoe-web')
+    ) {
+      return;
+    }
+
+    const rawMessage = String(input.rawMessage || '').slice(0, 400);
+    if (/ResizeObserver loop|AbortError|extension:/i.test(rawMessage)) {
+      return;
+    }
+
+    const dedupeKey = `${input.kind}|${screenPath}|${endpoint}|${input.statusCode || 0}|${rawMessage.slice(0, 80)}`;
+    const now = Date.now();
+    const prevTs = recentReportMap.get(dedupeKey) || 0;
+    if (now - prevTs < DEDUPE_TTL_MS) return;
+    if (recentReportMap.size > 80) recentReportMap.clear();
+    recentReportMap.set(dedupeKey, now);
+
+    const session = readLightweightSession();
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (
+      session?.token &&
+      session.token !== 'DEMO-MODE-ONLY' &&
+      !session.token.startsWith('KTN-')
+    ) {
+      headers.Authorization = `Bearer ${session.token}`;
+    }
+
+    void fetch(`${getApiBase()}/api/ktn/watchdog/ingest`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      keepalive: true,
+      headers,
+      body: JSON.stringify({
+        kind: input.kind,
+        role: session?.role || 'guest',
+        adminTier: session?.adminTier,
+        actorEmail: session?.email || '',
+        screenPath,
+        endpoint,
+        method: input.method || '',
+        statusCode: input.statusCode || 0,
+        errorCode: input.errorCode || '',
+        lastActionLabel,
+        rawMessage,
+        stack: String(input.stack || '').slice(0, 800),
+      }),
+    }).catch(() => {
+      // silent telemetry never disturbs UX
+    });
+  } catch {
+    // ignore telemetry failure
+  }
+}
+
+export function reportClientUiCrash(error: unknown, componentStack?: string | null, scope?: string): void {
+  const msg = error instanceof Error ? error.message : String(error || 'React ErrorBoundary');
+  const stk = error instanceof Error && error.stack ? `${error.stack}\n${componentStack || ''}` : componentStack || '';
+  reportClientError({
+    kind: isChunkLoadError(error) ? 'chunk_load' : 'ui_crash',
+    errorCode: scope ? `UI_CRASH_${scope.toUpperCase()}` : 'UI_CRASH',
+    rawMessage: msg,
+    stack: stk,
+  });
+}
+
+export function reportClientApiError(opts: {
+  path: string;
+  method?: string;
+  status?: number;
+  code?: string;
+  message?: string;
+  isNetworkError?: boolean;
+}): void {
+  const method = String(opts.method || 'GET').toUpperCase();
+  const status = Number(opts.status || 0);
+  const path = String(opts.path || '');
+  if (path.includes('/api/ktn/watchdog')) return;
+
+  if (status >= 500) {
+    reportClientError({
+      kind: 'server_500',
+      endpoint: path,
+      method,
+      statusCode: status,
+      errorCode: opts.code || `HTTP_${status}`,
+      rawMessage: opts.message,
+    });
+    return;
+  }
+
+  const isWriteMethod = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method);
+  if (opts.isNetworkError && isWriteMethod) {
+    reportClientError({
+      kind: 'network_timeout',
+      endpoint: path,
+      method,
+      statusCode: 0,
+      errorCode: opts.code || 'NETWORK_ERROR',
+      rawMessage: opts.message,
+    });
+  }
+}
+
+export function initClientErrorReporter(): void {
+  if (typeof window === 'undefined' || initialized) return;
+  initialized = true;
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener(
+      'click',
+      (ev) => {
+        try {
+          const target = ev.target as HTMLElement | null;
+          if (!target || typeof target.closest !== 'function') return;
+          const actionable = target.closest('button, a, [role="button"]');
+          if (!actionable) return;
+          if ((actionable as HTMLInputElement).type === 'password') return;
+          const label = actionable.getAttribute('aria-label') || actionable.textContent || '';
+          const clean = sanitizeActionText(label);
+          if (clean) lastActionLabel = clean;
+        } catch {
+          // ignore
+        }
+      },
+      { capture: true, passive: true }
+    );
+  }
+
+  window.addEventListener('error', (ev) => {
+    const err = ev?.error;
+    const msg = ev?.message || (err instanceof Error ? err.message : '');
+    if (!msg) return;
+    reportClientError({
+      kind: isChunkLoadError(err || msg) ? 'chunk_load' : 'client_error',
+      errorCode: isChunkLoadError(err || msg) ? 'CHUNK_LOAD_ERROR' : 'WINDOW_ERROR',
+      rawMessage: msg,
+      stack: err instanceof Error ? err.stack : `${ev?.filename || ''}:${ev?.lineno || 0}`,
+    });
+  });
+
+  window.addEventListener('unhandledrejection', (ev) => {
+    const reason = ev?.reason;
+    const msg = reason instanceof Error ? reason.message : String(reason || '');
+    if (!msg) return;
+    reportClientError({
+      kind: isChunkLoadError(reason || msg) ? 'chunk_load' : 'client_error',
+      errorCode: isChunkLoadError(reason || msg) ? 'CHUNK_LOAD_ERROR' : 'UNHANDLED_REJECTION',
+      rawMessage: msg,
+      stack: reason instanceof Error ? reason.stack : '',
+    });
+  });
+
+  window.addEventListener('vite:preloadError', () => {
+    reportClientError({
+      kind: 'chunk_load',
+      errorCode: 'VITE_PRELOAD_ERROR',
+      rawMessage: 'Failed to preload dynamic script chunk',
+    });
+  });
+}

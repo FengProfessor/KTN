@@ -1,0 +1,1030 @@
+// ============================================================================
+// KTN PRIVATE SYSTEM HEALTH & 7-ROLE WATCHDOG DASHBOARD (EDGE HTML)
+// Zero-jargon UI, mobile-first (320px/390px/1366px), owner-only, 1-tap Telegram.
+// ============================================================================
+
+export function renderWatchdogDashboardHtml({
+  unlocked = false,
+  needsPersonalPasscode = false,
+  nonce = '',
+} = {}) {
+  const cleanNonce = String(nonce || '').replace(/[^a-zA-Z0-9_-]/g, '');
+  const nonceAttr = cleanNonce ? ` nonce="${cleanNonce}"` : '';
+
+  const styles = `
+    :root {
+      --bg: #FDFBF7;
+      --surface: #FFFFFF;
+      --surface-soft: #F7F3EC;
+      --ink: #1F2937;
+      --muted: #57534E;
+      --line: #E7E5E4;
+      --crimson: #8B0000;
+      --crimson-soft: #FEF2F2;
+      --green: #059669;
+      --green-soft: #ECFDF5;
+      --amber: #D97706;
+      --amber-soft: #FFFBEB;
+      --red: #DC2626;
+      --red-soft: #FEF2F2;
+      --shadow: 0 2px 10px rgba(31, 41, 55, 0.05);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      max-width: 100%;
+      overflow-x: clip;
+      min-height: 100dvh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, a, input { font-family: inherit; }
+    .wd-wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px 14px 48px;
+    }
+    @media (min-width: 640px) {
+      .wd-wrap { padding: 24px 24px 56px; }
+    }
+    .wd-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+    .wd-login-shell {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .wd-login-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 24px 20px;
+    }
+    .wd-brand-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--crimson);
+      margin-bottom: 8px;
+    }
+    .wd-h1 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+    .wd-muted {
+      color: var(--muted);
+      font-size: 13.5px;
+      margin: 0;
+    }
+    .wd-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #D6D3D1;
+      background: #FFFFFF;
+      color: var(--ink);
+      font-size: 15px;
+      outline: none;
+    }
+    .wd-input:focus {
+      border-color: var(--crimson);
+      box-shadow: 0 0 0 3px rgba(139, 0, 0, 0.1);
+    }
+    .wd-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease;
+      touch-action: manipulation;
+      background: var(--surface);
+      color: var(--ink);
+      border-color: #D6D3D1;
+    }
+    .wd-btn:active:not(:disabled) { transform: scale(0.98); }
+    .wd-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .wd-btn-primary {
+      background: var(--crimson);
+      color: #FFFFFF;
+      border-color: var(--crimson);
+    }
+    .wd-btn-primary:hover:not(:disabled) { background: #730000; }
+    .wd-btn-green {
+      background: var(--green);
+      color: #FFFFFF;
+      border-color: var(--green);
+    }
+    .wd-btn-green:hover:not(:disabled) { background: #047857; }
+    .wd-btn-soft {
+      background: var(--surface-soft);
+      border-color: var(--line);
+      color: var(--ink);
+    }
+    .wd-btn-danger-soft {
+      background: var(--red-soft);
+      border-color: #FECACA;
+      color: #991B1B;
+    }
+    .wd-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .wd-actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .wd-health-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      margin-bottom: 16px;
+    }
+    .wd-health-banner.is-ok { background: var(--green-soft); border-color: #A7F3D0; }
+    .wd-health-banner.is-warn { background: var(--amber-soft); border-color: #FDE68A; }
+    .wd-health-banner.is-err { background: var(--red-soft); border-color: #FECACA; }
+    .wd-section-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .wd-role-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (min-width: 640px) {
+      .wd-role-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1024px) {
+      .wd-role-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    }
+    .wd-role-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 78px;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .wd-role-tile:hover { border-color: #A8A29E; }
+    .wd-role-tile.is-selected {
+      border-color: var(--crimson);
+      box-shadow: 0 0 0 2px rgba(139, 0, 0, 0.16);
+    }
+    .wd-role-tile.has-error { border-color: #FCA5A5; background: #FFFDFD; }
+    .wd-role-name { font-size: 13px; font-weight: 700; color: var(--ink); }
+    .wd-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .wd-pill-green { background: var(--green-soft); color: #065F46; }
+    .wd-pill-amber { background: var(--amber-soft); color: #92400E; }
+    .wd-pill-red { background: var(--red-soft); color: #991B1B; }
+    .wd-pill-neutral { background: var(--surface-soft); color: var(--muted); }
+    .wd-dot { width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0; }
+    .wd-dot-green { background: var(--green); }
+    .wd-dot-amber { background: var(--amber); }
+    .wd-dot-red { background: var(--red); }
+    .wd-infra-grid {
+      display: grid;
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    @media (min-width: 640px) {
+      .wd-infra-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1024px) {
+      .wd-infra-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .wd-infra-card {
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .wd-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .wd-tab {
+      min-height: 40px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .wd-tab.is-active {
+      background: var(--ink);
+      color: #FFFFFF;
+      border-color: var(--ink);
+    }
+    .wd-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .wd-err-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .wd-err-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .wd-err-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .wd-err-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+      word-break: break-word;
+    }
+    .wd-err-reason {
+      margin: 0;
+      font-size: 14px;
+      color: #374151;
+      word-break: break-word;
+    }
+    .wd-err-meta {
+      font-size: 12.5px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      background: var(--surface-soft);
+      padding: 8px 10px;
+      border-radius: 8px;
+    }
+    .wd-settings-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    @media (min-width: 768px) {
+      .wd-settings-grid { grid-template-columns: 1.25fr 1fr; }
+    }
+    .wd-inline-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    @media (min-width: 520px) {
+      .wd-inline-form.is-row {
+        flex-direction: row;
+        align-items: stretch;
+      }
+      .wd-inline-form.is-row .wd-input { flex: 1; min-width: 0; }
+    }
+    .wd-alert-msg {
+      margin-top: 8px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .wd-alert-msg.ok { background: var(--green-soft); color: #065F46; }
+    .wd-alert-msg.err { background: var(--red-soft); color: #991B1B; }
+    .hidden { display: none !important; }
+  `;
+
+  if (!unlocked) {
+    return `<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>Bảng Sức Khỏe Web · Khổng Tử Nhí</title>
+  <style${nonceAttr}>${styles}</style>
+</head>
+<body>
+  <main class="wd-login-shell">
+    <section class="wd-login-card" data-testid="watchdog-login-card">
+      <div class="wd-brand-dot">🛡️ Khổng Tử Nhí · Giám sát hệ thống riêng tư</div>
+      <h1 class="wd-h1">Mở Bảng Sức Khỏe Web</h1>
+      <p class="wd-muted">Trang này chỉ dành riêng cho bạn theo dõi lỗi toàn bộ các vai trò. Hãy nhập mã mở khóa (lần đầu có thể dùng mật khẩu Quản lý cấp cao).</p>
+      <form id="wd-login-form" class="wd-inline-form">
+        <input id="wd-passcode" type="password" autocomplete="current-password" required placeholder="Nhập mã mở khóa..." class="wd-input" data-testid="watchdog-passcode-input">
+        <button type="submit" id="wd-login-btn" class="wd-btn wd-btn-primary" data-testid="watchdog-login-submit">Mở bảng theo dõi</button>
+      </form>
+      <div id="wd-login-msg" class="wd-alert-msg hidden" role="alert"></div>
+    </section>
+  </main>
+  <script${nonceAttr}>
+    (function () {
+      var form = document.getElementById('wd-login-form');
+      var inp = document.getElementById('wd-passcode');
+      var btn = document.getElementById('wd-login-btn');
+      var msg = document.getElementById('wd-login-msg');
+      if (!form) return;
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var val = (inp && inp.value || '').trim();
+        if (!val) return;
+        btn.disabled = true;
+        btn.textContent = 'Đang kiểm tra...';
+        msg.classList.add('hidden');
+        try {
+          var res = await fetch('/api/ktn/watchdog/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ passcode: val })
+          });
+          var data = await res.json().catch(function () { return {}; });
+          if (!res.ok || !data.ok) {
+            msg.textContent = data.message || 'Mã mở khóa chưa đúng, vui lòng kiểm tra lại.';
+            msg.className = 'wd-alert-msg err';
+            return;
+          }
+          window.location.href = '/suc-khoe-web';
+        } catch (err) {
+          msg.textContent = 'Không kết nối được máy chủ, thử lại sau vài giây.';
+          msg.className = 'wd-alert-msg err';
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Mở bảng theo dõi';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>`;
+  }
+
+  return `<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>Bảng Sức Khỏe Web · Khổng Tử Nhí</title>
+  <style${nonceAttr}>${styles}</style>
+</head>
+<body data-needs-passcode="${needsPersonalPasscode ? '1' : '0'}">
+  <div class="wd-wrap" data-testid="watchdog-dashboard-root">
+    <header class="wd-header">
+      <div>
+        <div class="wd-brand-dot">🛡️ Bảng Sức Khỏe Web · Riêng tư</div>
+        <h1 class="wd-h1">Theo dõi lỗi toàn bộ vai trò</h1>
+        <p class="wd-muted" id="wd-last-patrol">Đang tải dữ liệu kiểm tra...</p>
+      </div>
+      <div class="wd-actions-row">
+        <button type="button" id="wd-patrol-btn" class="wd-btn wd-btn-primary" data-testid="watchdog-patrol-btn">🔍 Quét kiểm tra ngay</button>
+        <button type="button" id="wd-toggle-settings-btn" class="wd-btn wd-btn-soft" data-testid="watchdog-settings-toggle">⚙️ Telegram &amp; Mã khóa</button>
+        <button type="button" id="wd-logout-btn" class="wd-btn" data-testid="watchdog-logout-btn">Đăng xuất</button>
+      </div>
+    </header>
+
+    <div id="wd-global-toast" class="wd-alert-msg hidden" role="status"></div>
+
+    <section id="wd-health-banner" class="wd-health-banner" data-testid="watchdog-health-banner">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span id="wd-health-dot" class="wd-dot wd-dot-green"></span>
+        <div>
+          <strong id="wd-health-headline" style="font-size:15px;">Đang kiểm tra trạng thái...</strong>
+          <div id="wd-health-subline" class="wd-muted" style="font-size:12.5px;"></div>
+        </div>
+      </div>
+      <div id="wd-telegram-status-pill" class="wd-pill wd-pill-neutral">Chưa kết nối Telegram</div>
+    </section>
+
+    <section id="wd-settings-box" class="wd-settings-grid hidden" data-testid="watchdog-settings-box">
+      <div class="wd-card">
+        <h2 class="wd-h1" style="font-size:16px;">📲 Kết nối Telegram 1 chạm</h2>
+        <p class="wd-muted" id="wd-tg-desc">Dán mã Bot nhận từ @BotFather ở Telegram, bấm Lưu rồi bấm nút Mở Telegram để tự khóa thông báo về đúng tài khoản của bạn.</p>
+        <div id="wd-tg-paired-box" class="hidden" style="margin-top:10px;">
+          <div class="wd-pill wd-pill-green" id="wd-tg-paired-label">Đã khóa nhận thông báo</div>
+          <div class="wd-actions-row" style="margin-top:10px;">
+            <button type="button" id="wd-tg-test-btn" class="wd-btn wd-btn-green" data-testid="watchdog-tg-test-btn">🔔 Bắn tin thử về Telegram</button>
+            <button type="button" id="wd-tg-unpair-btn" class="wd-btn wd-btn-danger-soft" data-testid="watchdog-tg-unpair-btn">Ngắt kết nối</button>
+          </div>
+        </div>
+        <form id="wd-tg-token-form" class="wd-inline-form is-row" style="margin-top:12px;">
+          <input id="wd-tg-token-input" type="password" placeholder="Dán mã Bot nhận từ @BotFather..." class="wd-input" data-testid="watchdog-tg-token-input">
+          <button type="submit" id="wd-tg-save-btn" class="wd-btn wd-btn-primary" data-testid="watchdog-tg-save-btn">Lưu &amp; Tạo nút kết nối</button>
+        </form>
+        <div id="wd-tg-start-wrap" class="hidden" style="margin-top:12px;">
+          <a id="wd-tg-start-link" href="#" target="_blank" rel="noopener noreferrer" class="wd-btn wd-btn-green" style="width:100%;" data-testid="watchdog-tg-start-link">📲 Mở Telegram bấm Start để khóa vào máy tôi</a>
+          <p class="wd-muted" style="font-size:12px;margin-top:6px;">Sau khi bạn bấm <strong>Start</strong> trong Telegram, màn hình này sẽ tự đổi sang trạng thái Đã khóa.</p>
+        </div>
+        <div id="wd-tg-msg" class="wd-alert-msg hidden"></div>
+      </div>
+
+      <div class="wd-card">
+        <h2 class="wd-h1" style="font-size:16px;">🔐 Mã khóa riêng của tôi</h2>
+        <p class="wd-muted">Đặt một mã riêng khác với mật khẩu chung của học viện để chỉ mình bạn mở được bảng này (kể cả khi mở trên máy khác).</p>
+        <form id="wd-passcode-set-form" class="wd-inline-form">
+          <input id="wd-new-passcode-input" type="password" minlength="6" required placeholder="Nhập mã khóa riêng mới (từ 6 ký tự)..." class="wd-input" data-testid="watchdog-new-passcode-input">
+          <button type="submit" id="wd-new-passcode-btn" class="wd-btn wd-btn-soft" data-testid="watchdog-new-passcode-btn">Lưu mã khóa riêng</button>
+        </form>
+        <div id="wd-passcode-msg" class="wd-alert-msg hidden"></div>
+      </div>
+    </section>
+
+    <section aria-label="Bảng đèn 7 vai trò">
+      <div class="wd-section-title">
+        <span>Bảng đèn 7 vai trò</span>
+        <button type="button" id="wd-clear-role-btn" class="wd-btn wd-btn-soft hidden" style="min-height:34px;padding:4px 10px;font-size:12px;">Xem tất cả vai trò</button>
+      </div>
+      <div id="wd-role-grid" class="wd-role-grid" data-testid="watchdog-role-grid"></div>
+    </section>
+
+    <section aria-label="4 đèn hạ tầng cốt lõi">
+      <div class="wd-section-title"><span>4 đèn hạ tầng cốt lõi</span></div>
+      <div id="wd-infra-grid" class="wd-infra-grid" data-testid="watchdog-infra-grid"></div>
+    </section>
+
+    <section aria-label="Danh sách lỗi đã gộp">
+      <div class="wd-tabs" role="tablist">
+        <button type="button" class="wd-tab is-active" data-tab="open" data-testid="watchdog-tab-open">Đang cần xử lý (<span id="wd-count-open">0</span>)</button>
+        <button type="button" class="wd-tab" data-tab="warning" data-testid="watchdog-tab-warning">Lỗi nhẹ / Mạng (<span id="wd-count-warning">0</span>)</button>
+        <button type="button" class="wd-tab" data-tab="resolved" data-testid="watchdog-tab-resolved">Đã xong / Tạm ẩn (<span id="wd-count-resolved">0</span>)</button>
+      </div>
+      <div id="wd-error-list" class="wd-list" data-testid="watchdog-error-list"></div>
+    </section>
+  </div>
+
+  <script${nonceAttr}>
+    (function () {
+      var state = {
+        overview: null,
+        selectedRole: 'all',
+        selectedTab: 'open',
+        settingsOpen: false,
+        pairPollTimer: null
+      };
+
+      function el(tag, className, text) {
+        var node = document.createElement(tag);
+        if (className) node.className = className;
+        if (typeof text === 'string') node.textContent = text;
+        return node;
+      }
+
+      function formatTime(iso) {
+        if (!iso) return 'Chưa có';
+        try {
+          var d = new Date(iso);
+          if (isNaN(d.getTime())) return 'Vừa xong';
+          return d.toLocaleString('vi-VN', {
+            timeZone: 'Asia/Ho_Chi_Minh',
+            hour: '2-digit',
+            minute: '2-digit',
+            day: '2-digit',
+            month: '2-digit'
+          });
+        } catch (e) {
+          return 'Vừa xong';
+        }
+      }
+
+      function showToast(text, isErr) {
+        var box = document.getElementById('wd-global-toast');
+        if (!box) return;
+        box.textContent = text;
+        box.className = 'wd-alert-msg ' + (isErr ? 'err' : 'ok');
+        clearTimeout(box._t);
+        box._t = setTimeout(function () {
+          box.classList.add('hidden');
+        }, 4500);
+      }
+
+      async function apiJson(url, opts) {
+        var res = await fetch(url, Object.assign({ credentials: 'same-origin' }, opts || {}));
+        if (res.status === 401) {
+          window.location.reload();
+          throw new Error('Phiên mở khóa đã hết hạn.');
+        }
+        var data = await res.json().catch(function () { return {}; });
+        if (!res.ok || data.ok === false) {
+          throw new Error(data.message || 'Thao tác chưa hoàn tất.');
+        }
+        return data;
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          return navigator.clipboard.writeText(text).catch(function () {
+            fallbackCopy(text);
+          });
+        }
+        fallbackCopy(text);
+        return Promise.resolve();
+      }
+
+      function fallbackCopy(text) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+
+      function stopPairingPoll() {
+        if (state.pairPollTimer) {
+          clearInterval(state.pairPollTimer);
+          state.pairPollTimer = null;
+        }
+      }
+
+      function startPairingPoll() {
+        stopPairingPoll();
+        state.pairPollTimer = setInterval(function () {
+          loadOverview(true);
+        }, 4000);
+      }
+
+      function renderOverview() {
+        var ov = state.overview;
+        if (!ov) return;
+
+        var tg = ov.telegram || {};
+        var shouldForceSettings = !tg.paired || document.body.getAttribute('data-needs-passcode') === '1';
+        var settingsBox = document.getElementById('wd-settings-box');
+        if (settingsBox) {
+          settingsBox.classList.toggle('hidden', !(state.settingsOpen || (!tg.paired && state._autoShownOnce !== true)));
+          if (!tg.paired && state._autoShownOnce !== true) {
+            state.settingsOpen = true;
+            state._autoShownOnce = true;
+          }
+          settingsBox.classList.toggle('hidden', !state.settingsOpen);
+        }
+
+        document.getElementById('wd-last-patrol').textContent =
+          'Kiểm tra tự động gần nhất: ' + (ov.lastPatrolAt ? formatTime(ov.lastPatrolAt) : 'Chưa chạy');
+
+        var openActionCount = Number(ov.counts?.openCriticalAndError || 0);
+        var warningCount = Number(ov.counts?.openWarning || 0);
+        var banner = document.getElementById('wd-health-banner');
+        var dot = document.getElementById('wd-health-dot');
+        var headline = document.getElementById('wd-health-headline');
+        var subline = document.getElementById('wd-health-subline');
+        if (openActionCount > 0) {
+          banner.className = 'wd-health-banner is-err';
+          dot.className = 'wd-dot wd-dot-red';
+          headline.textContent = 'Đang có ' + openActionCount + ' vấn đề cần bạn xem';
+          subline.textContent = warningCount > 0 ? ('Kèm ' + warningCount + ' lỗi nhẹ do mạng/thiết bị.') : 'Đã tự nhóm các lỗi giống nhau để bạn xử lý nhanh.';
+        } else if (warningCount > 0) {
+          banner.className = 'wd-health-banner is-warn';
+          dot.className = 'wd-dot wd-dot-amber';
+          headline.textContent = 'Các chức năng chính đang ổn';
+          subline.textContent = 'Có ' + warningCount + ' cảnh báo nhẹ (rớt mạng tạm thời), đã gom vào mục Lỗi nhẹ.';
+        } else {
+          banner.className = 'wd-health-banner is-ok';
+          dot.className = 'wd-dot wd-dot-green';
+          headline.textContent = 'Toàn bộ hệ thống đang chạy êm';
+          subline.textContent = shouldForceSettings ? 'Hãy kết nối Telegram và đặt mã khóa riêng của bạn ngay bên dưới.' : 'Cả 7 nhóm người dùng đều không có sự cố tồn đọng.';
+        }
+
+        var tgPill = document.getElementById('wd-telegram-status-pill');
+        var tgPairedBox = document.getElementById('wd-tg-paired-box');
+        var tgPairedLabel = document.getElementById('wd-tg-paired-label');
+        var tgStartWrap = document.getElementById('wd-tg-start-wrap');
+        var tgStartLink = document.getElementById('wd-tg-start-link');
+        if (tg.paired) {
+          stopPairingPoll();
+          tgPill.className = 'wd-pill wd-pill-green';
+          tgPill.textContent = '📲 Đã nối Telegram: ' + (tg.ownerLabel || 'Máy của bạn');
+          tgPairedBox.classList.remove('hidden');
+          tgPairedLabel.textContent = 'Đang bắn lỗi về Telegram: ' + (tg.ownerLabel || 'Máy của bạn');
+          tgStartWrap.classList.add('hidden');
+        } else {
+          tgPill.className = 'wd-pill wd-pill-amber';
+          tgPill.textContent = tg.botUsername ? ('Chờ bấm Start trên @' + tg.botUsername) : 'Chưa kết nối Telegram';
+          tgPairedBox.classList.add('hidden');
+          if (tg.startLink) {
+            tgStartWrap.classList.remove('hidden');
+            tgStartLink.href = tg.startLink;
+            tgStartLink.textContent = '📲 Mở Telegram (@' + (tg.botUsername || 'Bot') + ') bấm Start để khóa vào máy tôi';
+          }
+        }
+
+        // Render 7 Role tiles
+        var roleGrid = document.getElementById('wd-role-grid');
+        roleGrid.innerHTML = '';
+        var roles = Array.isArray(ov.roleLights) ? ov.roleLights : [];
+        for (var i = 0; i < roles.length; i++) {
+          (function (r) {
+            var btn = el('button', 'wd-role-tile');
+            btn.type = 'button';
+            btn.setAttribute('data-role', r.key);
+            btn.setAttribute('data-testid', 'watchdog-role-' + r.key);
+            if (state.selectedRole === r.key) btn.classList.add('is-selected');
+            if (r.actionableCount > 0) btn.classList.add('has-error');
+
+            var top = el('div', 'wd-role-name', r.label);
+            var pill = el('span', 'wd-pill ' + (r.actionableCount > 0 ? 'wd-pill-red' : r.warningCount > 0 ? 'wd-pill-amber' : 'wd-pill-green'));
+            var d = el('span', 'wd-dot ' + (r.actionableCount > 0 ? 'wd-dot-red' : r.warningCount > 0 ? 'wd-dot-amber' : 'wd-dot-green'));
+            var statusLabel = r.actionableCount > 0 ? (r.actionableCount + ' lỗi') : (r.warningCount > 0 ? (r.warningCount + ' nhẹ') : 'Êm');
+            pill.appendChild(d);
+            pill.appendChild(document.createTextNode(statusLabel));
+            btn.appendChild(top);
+            btn.appendChild(pill);
+            btn.addEventListener('click', function () {
+              state.selectedRole = state.selectedRole === r.key ? 'all' : r.key;
+              renderOverview();
+            });
+            roleGrid.appendChild(btn);
+          })(roles[i]);
+        }
+        document.getElementById('wd-clear-role-btn').classList.toggle('hidden', state.selectedRole === 'all');
+
+        // Render 4 Infrastructure tiles
+        var infraGrid = document.getElementById('wd-infra-grid');
+        infraGrid.innerHTML = '';
+        var infra = Array.isArray(ov.infraLights) ? ov.infraLights : [];
+        for (var j = 0; j < infra.length; j++) {
+          var item = infra[j];
+          var card = el('div', 'wd-infra-card');
+          var row = el('div', 'wd-err-top');
+          row.appendChild(el('strong', '', item.label));
+          var pillCls = item.status === 'down' ? 'wd-pill-red' : item.status === 'degraded' ? 'wd-pill-amber' : 'wd-pill-green';
+          var stText = item.status === 'down' ? 'Đang trục trặc' : item.status === 'degraded' ? 'Chậm / Chờ kiểm' : 'Ổn định';
+          row.appendChild(el('span', 'wd-pill ' + pillCls, stText));
+          card.appendChild(row);
+          card.appendChild(el('div', 'wd-muted', item.summary || 'Hoạt động bình thường.'));
+          infraGrid.appendChild(card);
+        }
+
+        // Group filtering & counts
+        var allGroups = Array.isArray(ov.groups) ? ov.groups : [];
+        var roleFiltered = state.selectedRole === 'all'
+          ? allGroups
+          : allGroups.filter(function (g) { return g.roleBucket === state.selectedRole; });
+
+        var openList = [];
+        var warnList = [];
+        var doneList = [];
+        for (var k = 0; k < roleFiltered.length; k++) {
+          var grp = roleFiltered[k];
+          if (grp.status === 'resolved' || grp.status === 'muted') {
+            doneList.push(grp);
+          } else if (grp.severity === 'warning') {
+            warnList.push(grp);
+          } else {
+            openList.push(grp);
+          }
+        }
+        document.getElementById('wd-count-open').textContent = String(openList.length);
+        document.getElementById('wd-count-warning').textContent = String(warnList.length);
+        document.getElementById('wd-count-resolved').textContent = String(doneList.length);
+
+        var tabButtons = document.querySelectorAll('.wd-tab');
+        for (var t = 0; t < tabButtons.length; t++) {
+          tabButtons[t].classList.toggle('is-active', tabButtons[t].getAttribute('data-tab') === state.selectedTab);
+        }
+
+        var visible = state.selectedTab === 'open' ? openList : state.selectedTab === 'warning' ? warnList : doneList;
+        var listRoot = document.getElementById('wd-error-list');
+        listRoot.innerHTML = '';
+        if (visible.length === 0) {
+          var empty = el('div', 'wd-card');
+          empty.appendChild(el('p', 'wd-muted', 'Mục này đang trống — chưa ghi nhận sự cố nào phù hợp bộ lọc.'));
+          listRoot.appendChild(empty);
+          return;
+        }
+
+        for (var idx = 0; idx < visible.length; idx++) {
+          listRoot.appendChild(renderErrorGroupCard(visible[idx]));
+        }
+      }
+
+      function renderErrorGroupCard(g) {
+        var card = el('article', 'wd-err-card');
+        card.setAttribute('data-fingerprint', g.fingerprint);
+        card.setAttribute('data-testid', 'watchdog-error-card');
+
+        var top = el('div', 'wd-err-top');
+        var badges = el('div', 'wd-err-badges');
+        var sevCls = g.severity === 'critical' ? 'wd-pill-red' : g.severity === 'error' ? 'wd-pill-amber' : 'wd-pill-neutral';
+        var sevTxt = g.severity === 'critical' ? 'Nghiêm trọng' : g.severity === 'error' ? 'Cần sửa' : 'Lỗi nhẹ';
+        badges.appendChild(el('span', 'wd-pill ' + sevCls, sevTxt));
+        badges.appendChild(el('span', 'wd-pill wd-pill-neutral', g.roleLabel || 'Hệ thống'));
+        if (g.status === 'muted') badges.appendChild(el('span', 'wd-pill wd-pill-amber', 'Đang tạm ẩn'));
+        if (g.status === 'resolved') badges.appendChild(el('span', 'wd-pill wd-pill-green', 'Đã xong'));
+        top.appendChild(badges);
+
+        var countText = 'Xảy ra ' + Number(g.count || 1) + ' lần';
+        if (Number(g.affectedUsersCount || 0) > 0) {
+          countText += ' · ' + g.affectedUsersCount + ' người gặp';
+        }
+        top.appendChild(el('span', 'wd-muted', countText));
+        card.appendChild(top);
+
+        card.appendChild(el('h3', 'wd-err-title', g.plainTitle || 'Phát sinh sự cố cần kiểm tra'));
+        card.appendChild(el('p', 'wd-err-reason', g.plainReason || 'Người dùng thao tác gặp trục trặc tạm thời.'));
+
+        var metaParts = [];
+        metaParts.push('Ai gặp: ' + (g.lastActorLabel || 'Khách chưa đăng nhập'));
+        metaParts.push('Màn hình: ' + (g.plainScreen || 'Trang web'));
+        if (g.deviceLabel) metaParts.push('Thiết bị: ' + g.deviceLabel);
+        metaParts.push('Gần nhất: ' + formatTime(g.lastSeenAt));
+        card.appendChild(el('div', 'wd-err-meta', metaParts.join('  •  ')));
+
+        var actions = el('div', 'wd-actions-row');
+        if (g.repairKind && g.status !== 'resolved') {
+          var repairBtn = el('button', 'wd-btn wd-btn-primary', '🔧 ' + (g.repairLabel || 'Tự chạy sửa lại'));
+          repairBtn.type = 'button';
+          repairBtn.setAttribute('data-testid', 'watchdog-repair-btn');
+          repairBtn.addEventListener('click', function () {
+            runGroupAction('repair', g.fingerprint, repairBtn);
+          });
+          actions.appendChild(repairBtn);
+        }
+
+        var copyBtn = el('button', 'wd-btn wd-btn-soft', '📋 Chép gửi AI sửa');
+        copyBtn.type = 'button';
+        copyBtn.setAttribute('data-testid', 'watchdog-copy-ai-btn');
+        copyBtn.addEventListener('click', function () {
+          copyText(g.aiPrompt || g.plainTitle).then(function () {
+            var oldTxt = copyBtn.textContent;
+            copyBtn.textContent = '✓ Đã chép';
+            showToast('Đã chép sẵn mô tả lỗi chi tiết để bạn dán thẳng cho AI sửa.', false);
+            setTimeout(function () { copyBtn.textContent = oldTxt; }, 2000);
+          });
+        });
+        actions.appendChild(copyBtn);
+
+        if (g.status !== 'resolved') {
+          var doneBtn = el('button', 'wd-btn wd-btn-green', '✅ Đã xong');
+          doneBtn.type = 'button';
+          doneBtn.setAttribute('data-testid', 'watchdog-resolve-btn');
+          doneBtn.addEventListener('click', function () {
+            runGroupAction('resolve', g.fingerprint, doneBtn);
+          });
+          actions.appendChild(doneBtn);
+
+          if (g.status !== 'muted') {
+            var muteBtn = el('button', 'wd-btn', '🔕 Tạm ẩn 24h');
+            muteBtn.type = 'button';
+            muteBtn.setAttribute('data-testid', 'watchdog-mute-btn');
+            muteBtn.addEventListener('click', function () {
+              runGroupAction('mute', g.fingerprint, muteBtn);
+            });
+            actions.appendChild(muteBtn);
+          }
+        } else {
+          var reopenBtn = el('button', 'wd-btn', 'Mở lại theo dõi');
+          reopenBtn.type = 'button';
+          reopenBtn.addEventListener('click', function () {
+            runGroupAction('reopen', g.fingerprint, reopenBtn);
+          });
+          actions.appendChild(reopenBtn);
+        }
+
+        card.appendChild(actions);
+        return card;
+      }
+
+      async function runGroupAction(action, fingerprint, btn) {
+        if (btn) btn.disabled = true;
+        try {
+          var res = await apiJson('/api/ktn/watchdog/action', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: action, fingerprint: fingerprint })
+          });
+          showToast(res.message || 'Đã cập nhật trạng thái xử lý.', false);
+          await loadOverview(false);
+        } catch (err) {
+          showToast(err.message || 'Không thể xử lý thao tác này.', true);
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      }
+
+      async function loadOverview(silent) {
+        try {
+          var data = await apiJson('/api/ktn/watchdog/overview', { cache: 'no-store' });
+          state.overview = data;
+          renderOverview();
+        } catch (err) {
+          if (!silent) showToast(err.message || 'Không tải được dữ liệu kiểm tra.', true);
+        }
+      }
+
+      document.getElementById('wd-toggle-settings-btn').addEventListener('click', function () {
+        state.settingsOpen = !state.settingsOpen;
+        renderOverview();
+      });
+
+      document.getElementById('wd-clear-role-btn').addEventListener('click', function () {
+        state.selectedRole = 'all';
+        renderOverview();
+      });
+
+      var tabEls = document.querySelectorAll('.wd-tab');
+      for (var t = 0; t < tabEls.length; t++) {
+        (function (tabEl) {
+          tabEl.addEventListener('click', function () {
+            state.selectedTab = tabEl.getAttribute('data-tab') || 'open';
+            renderOverview();
+          });
+        })(tabEls[t]);
+      }
+
+      document.getElementById('wd-patrol-btn').addEventListener('click', async function () {
+        var btn = this;
+        btn.disabled = true;
+        btn.textContent = 'Đang quét kiểm tra...';
+        try {
+          var res = await apiJson('/api/ktn/watchdog/patrol', { method: 'POST' });
+          showToast(res.message || 'Đã quét xong toàn bộ trang công khai và dữ liệu vận hành.', false);
+          await loadOverview(false);
+        } catch (err) {
+          showToast(err.message || 'Chưa hoàn tất lượt kiểm tra.', true);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '🔍 Quét kiểm tra ngay';
+        }
+      });
+
+      document.getElementById('wd-logout-btn').addEventListener('click', async function () {
+        try {
+          await fetch('/api/ktn/watchdog/logout', { method: 'POST', credentials: 'same-origin' });
+        } catch (e) {}
+        window.location.href = '/suc-khoe-web';
+      });
+
+      document.getElementById('wd-tg-token-form').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var inp = document.getElementById('wd-tg-token-input');
+        var btn = document.getElementById('wd-tg-save-btn');
+        var msg = document.getElementById('wd-tg-msg');
+        var tokenVal = (inp.value || '').trim();
+        if (!tokenVal) return;
+        btn.disabled = true;
+        btn.textContent = 'Đang kết nối Bot...';
+        msg.classList.add('hidden');
+        try {
+          var res = await apiJson('/api/ktn/watchdog/telegram/configure', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ botToken: tokenVal })
+          });
+          inp.value = '';
+          msg.textContent = res.message || 'Đã tạo xong nút kết nối! Hãy bấm nút xanh bên trên và nhấn Start trong Telegram.';
+          msg.className = 'wd-alert-msg ok';
+          await loadOverview(false);
+          startPairingPoll();
+        } catch (err) {
+          msg.textContent = err.message || 'Mã Bot chưa đúng hoặc không nối được Telegram.';
+          msg.className = 'wd-alert-msg err';
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Lưu & Tạo nút kết nối';
+        }
+      });
+
+      document.getElementById('wd-tg-test-btn').addEventListener('click', async function () {
+        var btn = this;
+        btn.disabled = true;
+        try {
+          var res = await apiJson('/api/ktn/watchdog/telegram/test', { method: 'POST' });
+          showToast(res.message || 'Đã gửi tin thử về Telegram của bạn!', false);
+        } catch (err) {
+          showToast(err.message || 'Chưa gửi được tin thử.', true);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById('wd-tg-unpair-btn').addEventListener('click', async function () {
+        var btn = this;
+        btn.disabled = true;
+        try {
+          await apiJson('/api/ktn/watchdog/telegram/unpair', { method: 'POST' });
+          showToast('Đã ngắt kết nối Telegram khỏi máy hiện tại.', false);
+          await loadOverview(false);
+        } catch (err) {
+          showToast(err.message || 'Chưa ngắt kết nối được.', true);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById('wd-passcode-set-form').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var inp = document.getElementById('wd-new-passcode-input');
+        var btn = document.getElementById('wd-new-passcode-btn');
+        var msg = document.getElementById('wd-passcode-msg');
+        var val = (inp.value || '').trim();
+        if (val.length < 6) return;
+        btn.disabled = true;
+        msg.classList.add('hidden');
+        try {
+          var res = await apiJson('/api/ktn/watchdog/passcode', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ newPasscode: val })
+          });
+          inp.value = '';
+          document.body.setAttribute('data-needs-passcode', '0');
+          msg.textContent = res.message || 'Đã lưu mã khóa riêng thành công.';
+          msg.className = 'wd-alert-msg ok';
+          await loadOverview(true);
+        } catch (err) {
+          msg.textContent = err.message || 'Chưa lưu được mã khóa riêng.';
+          msg.className = 'wd-alert-msg err';
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      loadOverview(false);
+    })();
+  </script>
+</body>
+</html>`;
+}

@@ -73,6 +73,7 @@ import type {
 
 import { normalizeViSearchText, normalizeVietnameseText } from '@/lib/utils';
 import { compressImageIfNeeded } from '@/lib/mediaCompression';
+import { reportClientApiError, reportClientError } from '@/lib/clientErrorReporter';
 import { trStatic } from '@/i18n';
 
 export type { KtnExerciseAttachment, KtnSessionExercise, KtnTeacherSearchResult };
@@ -613,11 +614,20 @@ export async function ktnRequest<T>(
         ? err
         : new DOMException(trStatic('Yêu cầu đã bị hủy.', 'Request was cancelled.'), 'AbortError');
     }
+    const networkMsg = trStatic(
+      'Mất kết nối mạng hoặc máy chủ không phản hồi.',
+      'Network connection lost or server is unreachable.'
+    );
+    reportClientApiError({
+      path,
+      method: options.method || 'GET',
+      status: 0,
+      code: 'NETWORK_ERROR',
+      message: networkMsg,
+      isNetworkError: true
+    });
     throw new KtnApiError({
-      message: trStatic(
-        'Mất kết nối mạng hoặc máy chủ không phản hồi.',
-        'Network connection lost or server is unreachable.'
-      ),
+      message: networkMsg,
       status: 0,
       code: 'NETWORK_ERROR',
       isNetworkError: true
@@ -707,10 +717,18 @@ export async function ktnRequest<T>(
         }
       }
     }
+    const errMessage =
+      (typeof data?.message === 'string' && data.message) ||
+      trStatic('Thao tác chưa thành công. Vui lòng thử lại.', 'Request failed. Please try again.');
+    reportClientApiError({
+      path,
+      method: options.method || 'GET',
+      status: res.status || 500,
+      code: errCode,
+      message: errMessage
+    });
     throw new KtnApiError({
-      message:
-        (typeof data?.message === 'string' && data.message) ||
-        trStatic('Thao tác chưa thành công. Vui lòng thử lại.', 'Request failed. Please try again.'),
+      message: errMessage,
       status: res.status || 500,
       code: errCode,
       syncStatus: typeof data?.syncStatus === 'string' ? data.syncStatus : undefined,
@@ -804,11 +822,20 @@ export async function consultationStaffRequest<T>(
         ? err
         : new DOMException(trStatic('Yêu cầu đã bị hủy.', 'Request was cancelled.'), 'AbortError');
     }
+    const staffNetMsg = trStatic(
+      'Mất kết nối mạng hoặc máy chủ không phản hồi.',
+      'Network connection lost or server is unreachable.'
+    );
+    reportClientApiError({
+      path,
+      method: options.method || 'GET',
+      status: 0,
+      code: 'NETWORK_ERROR',
+      message: staffNetMsg,
+      isNetworkError: true
+    });
     throw new KtnApiError({
-      message: trStatic(
-        'Mất kết nối mạng hoặc máy chủ không phản hồi.',
-        'Network connection lost or server is unreachable.'
-      ),
+      message: staffNetMsg,
       status: 0,
       code: 'NETWORK_ERROR',
       isNetworkError: true
@@ -850,10 +877,18 @@ export async function consultationStaffRequest<T>(
         // ignore event dispatch errors
       }
     }
+    const staffErrMessage =
+      (typeof data?.message === 'string' && data.message) ||
+      trStatic('Thao tác chưa thành công. Vui lòng thử lại.', 'Request failed. Please try again.');
+    reportClientApiError({
+      path,
+      method: options.method || 'GET',
+      status: res.status || 500,
+      code: errCode,
+      message: staffErrMessage
+    });
     throw new KtnApiError({
-      message:
-        (typeof data?.message === 'string' && data.message) ||
-        trStatic('Thao tác chưa thành công. Vui lòng thử lại.', 'Request failed. Please try again.'),
+      message: staffErrMessage,
       status: res.status || 500,
       code: errCode
     });
@@ -928,11 +963,20 @@ export async function consultationWebRequest<T>(
         ? err
         : new DOMException(trStatic('Yêu cầu đã bị hủy.', 'Request was cancelled.'), 'AbortError');
     }
+    const staffNetMsg = trStatic(
+      'Mất kết nối mạng hoặc máy chủ không phản hồi.',
+      'Network connection lost or server is unreachable.'
+    );
+    reportClientApiError({
+      path,
+      method: options.method || 'GET',
+      status: 0,
+      code: 'NETWORK_ERROR',
+      message: staffNetMsg,
+      isNetworkError: true
+    });
     throw new KtnApiError({
-      message: trStatic(
-        'Mất kết nối mạng hoặc máy chủ không phản hồi.',
-        'Network connection lost or server is unreachable.'
-      ),
+      message: staffNetMsg,
       status: 0,
       code: 'NETWORK_ERROR',
       isNetworkError: true
@@ -953,10 +997,18 @@ export async function consultationWebRequest<T>(
       (typeof data?.code === 'string' && data.code) ||
       (typeof data?.error === 'string' && data.error) ||
       undefined;
+    const staffErrMessage =
+      (typeof data?.message === 'string' && data.message) ||
+      trStatic('Thao tác chưa thành công. Vui lòng thử lại.', 'Request failed. Please try again.');
+    reportClientApiError({
+      path,
+      method: options.method || 'GET',
+      status: res.status || 500,
+      code: errCode,
+      message: staffErrMessage
+    });
     throw new KtnApiError({
-      message:
-        (typeof data?.message === 'string' && data.message) ||
-        trStatic('Thao tác chưa thành công. Vui lòng thử lại.', 'Request failed. Please try again.'),
+      message: staffErrMessage,
       status: res.status || 500,
       code: errCode
     });
@@ -1993,6 +2045,14 @@ export const ktnApi = {
     });
 
     if (!uploadRes.ok) {
+      reportClientError({
+        kind: 'upload_failed',
+        endpoint: '/api/ktn/upload-media',
+        method: 'PUT',
+        statusCode: uploadRes.status || 502,
+        errorCode: 'STORAGE_UPLOAD_FAILED',
+        rawMessage: `Storage upload HTTP ${uploadRes.status}`
+      });
       throw new KtnApiError({
         message: trStatic(
           `Không thể tải tệp "${fileName}" lên. Vui lòng thử lại.`,
@@ -2164,6 +2224,14 @@ export const ktnApi = {
           body: file
         });
         if (!uploadRes.ok) {
+          reportClientError({
+            kind: 'upload_failed',
+            endpoint: '/api/ktn/homework/presign',
+            method: 'PUT',
+            statusCode: uploadRes.status || 502,
+            errorCode: 'HOMEWORK_UPLOAD_FAILED',
+            rawMessage: `Homework storage upload HTTP ${uploadRes.status}`
+          });
           throw new KtnApiError({
             message: trStatic(
               'Không thể tải tệp bài làm lên kho lưu trữ. Em vui lòng thử lại.',

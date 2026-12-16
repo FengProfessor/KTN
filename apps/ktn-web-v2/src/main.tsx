@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import { tryAutoReloadOnChunkError } from './lib/lazyWithRetry';
+import { initClientErrorReporter } from './lib/clientErrorReporter';
 import './styles/globals.css';
 
 const mountedRootsMap = new WeakMap<Element, ReactDOM.Root>();
@@ -29,6 +30,7 @@ function ensureKtnMounted(): boolean {
 ensureKtnMounted();
 
 if (typeof window !== 'undefined') {
+  initClientErrorReporter();
   window.addEventListener('vite:preloadError', (event) => {
     event.preventDefault();
     tryAutoReloadOnChunkError();

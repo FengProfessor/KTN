@@ -14,6 +14,7 @@ export const WATCHDOG_AUTOFIX_ROOM = 'WATCHDOG_AUTOFIX';
 export const WATCHDOG_PATROL_SNAPSHOT_ID = 'WD_PATROL_SNAPSHOT';
 export const WATCHDOG_COOLDOWN_MS = 20 * 60 * 1000;
 export const WATCHDOG_MAX_GROUPS = 200;
+const ANTIGRAVITY_CLOUD_URL = 'https://antigravity.google.com';
 
 export const WATCHDOG_ROLES = [
   { key: 'guest', label: 'Khách ngoài web' },
@@ -186,6 +187,21 @@ function sanitizeUiText(text, maxLen = 180) {
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, maxLen);
+}
+
+function scrubVisibleJargon(text) {
+  return String(text || '')
+    .replace(/-test\b/gi, '')
+    .replace(/\bweb\s*push\b/gi, 'thông báo')
+    .replace(/\bwebhook\b/gi, 'cổng nhận tin')
+    .replace(/\bcrm\b/gi, 'chăm sóc khách')
+    .replace(/\blms\b/gi, 'bài giảng')
+    .replace(/\bsku\b/gi, 'mã khóa')
+    .replace(/\bjson\b/gi, 'dữ liệu')
+    .replace(/\bhttps?\b/gi, 'mạng')
+    .replace(/\bapi\b/gi, 'máy chủ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 export function resolveRoleBucket(input = {}) {
@@ -369,7 +385,7 @@ export function translateToPlainVietnamese(event = {}) {
 export function buildAiFixPrompt(group) {
   const ctx = group?.technicalContext || {};
   const lines = [
-    'Hãy kiểm tra và sửa lỗi sau trong dự án KTN (`d:\\Vibe\\khongtunhi_sofl_style`):',
+    'Hãy kiểm tra và sửa lỗi sau trong dự án Học Viện Khổng Tử Nhí (FengProfessor/KTN):',
     `- Tóm tắt: ${group.plainTitle || ''}`,
     `- Vai trò bị ảnh hưởng: ${group.roleLabel || group.roleBucket} (${group.roleBucket})`,
     `- Màn hình: ${group.plainScreen || ''} (${ctx.screenPath || 'không rõ route'})`,
@@ -380,9 +396,22 @@ export function buildAiFixPrompt(group) {
     ctx.lastActionLabel ? `- Thao tác cuối trước lỗi: "${ctx.lastActionLabel}"` : '',
     ctx.rawMessage ? `- Raw Error Message: ${String(ctx.rawMessage).slice(0, 400)}` : '',
     ctx.stack ? `- Stack / Component Trace:\n${String(ctx.stack).slice(0, 800)}` : '',
-    'Yêu cầu: giữ nguyên logic nghiệp vụ hiện tại, bổ sung regression test và kiểm tra `[LOCAL]` trước khi báo cáo.',
+    '- Yêu cầu: giữ nguyên logic nghiệp vụ hiện tại, bổ sung kiểm thử hồi quy, chạy đủ 5 vòng kiểm tra (npm run check:worker && npm run check:security && npm run typecheck && npm run test:unit:ci && npm run build), commit với mô tả ngắn tiếng Việt và push lên nhánh autofix/<slug> hoặc main trên FengProfessor/KTN rồi báo để tôi bấm Phát hành bản mới.',
   ].filter(Boolean);
   return lines.join('\n');
+}
+
+export function buildRemoteOwnerTaskPrompt(userInstruction = '') {
+  const cleanInst = String(userInstruction || '').trim();
+  return [
+    'Hãy thực hiện yêu cầu sau trong dự án Học Viện Khổng Tử Nhí (FengProfessor/KTN):',
+    `- Yêu cầu: ${cleanInst}`,
+    '- Giữ nguyên phân quyền hiện hành và không lưu mật khẩu hay mã bí mật vào mã nguồn.',
+    '- Giao diện hiển thị cho người dùng Việt Nam phải dùng 100% tiếng Việt đời thường, KHÔNG chứa thuật ngữ kỹ thuật.',
+    '- Trước khi commit, chạy đủ 5 vòng kiểm tra tại gốc repo:',
+    '  npm run check:worker && npm run check:security && npm run typecheck && npm run test:unit:ci && npm run build',
+    '- Commit với mô tả ngắn tiếng Việt, push lên nhánh autofix/<slug> hoặc main trên FengProfessor/KTN rồi báo để tôi bấm Phát hành bản mới.',
+  ].join('\n');
 }
 
 async function upsertWatchdogRow(env, deps, { id, roomId, senderEmail, senderName, senderRole, payload, reason, resolved = false }) {
@@ -456,11 +485,8 @@ export async function loadWatchdogConfig(env, deps) {
     githubRepo: String(parsed.githubRepo || 'FengProfessor/KTN').trim(),
     githubWorkflow: String(parsed.githubWorkflow || 'watchdog-autofix.yml').trim(),
     autofixSecret: String(parsed.autofixSecret || '').trim(),
-    geminiOauthCreds: String(parsed.geminiOauthCreds || '').trim(),
+    lastDeployedSha: String(parsed.lastDeployedSha || '').trim(),
     geminiAccountEmail: String(parsed.geminiAccountEmail || '').trim(),
-    geminiOauthClientId: String(parsed.geminiOauthClientId || env?.GEMINI_CLI_OAUTH_CLIENT_ID || '').trim(),
-    geminiOauthClientSecret: String(parsed.geminiOauthClientSecret || env?.GEMINI_CLI_OAUTH_CLIENT_SECRET || '').trim(),
-    pendingGooglePkce: parsed.pendingGooglePkce || null,
     updatedAt: parsed.updatedAt || null,
   };
 }
@@ -663,7 +689,16 @@ async function dispatchGithubAutofixWorkflow(deps, config, mode, jobId) {
 
 async function deleteGithubBranch(deps, config, branchName) {
   const fetchFn = getFetchImpl(deps);
-  if (!config?.githubPat || !config?.githubRepo || !branchName || typeof fetchFn !== 'function') return false;
+  if (
+    !config?.githubPat ||
+    !config?.githubRepo ||
+    !branchName ||
+    branchName === 'main' ||
+    branchName === 'master' ||
+    typeof fetchFn !== 'function'
+  ) {
+    return false;
+  }
   const url = `https://api.github.com/repos/${config.githubRepo}/git/refs/heads/${branchName
     .split('/')
     .map(encodeURIComponent)
@@ -680,98 +715,178 @@ async function deleteGithubBranch(deps, config, branchName) {
   return Boolean(res && (res.ok || res.status === 204 || res.status === 422 || res.status === 404));
 }
 
-export async function createAndDispatchAutofixJob(
+function githubHeaders(config) {
+  return {
+    Authorization: `Bearer ${config.githubPat}`,
+    Accept: 'application/vnd.github+json',
+    'User-Agent': 'KTN-Watchdog-Worker/1.0',
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
+}
+
+export async function prepareLatestRepoDeployJob(
   env,
   deps,
-  { source = 'dashboard', fingerprint = '', userInstruction = '', plainSummary = '' } = {}
+  { source = 'dashboard', requestedBranch = '', fingerprint = '' } = {}
 ) {
   const config = await loadWatchdogConfig(env, deps);
-  if (!config.githubPat || !config.autofixSecret) {
+  const fetchFn = getFetchImpl(deps);
+  if (!config.githubPat || !config.autofixSecret || typeof fetchFn !== 'function') {
     return {
       ok: false,
       status: 400,
-      message: 'Chưa gắn bộ kết nối máy ảo tự sửa từ xa. Hãy hoàn tất bước cài đặt khóa trước.',
+      message: 'Chưa gắn khóa kết nối kho mã từ xa.',
     };
   }
-  const nowMs = getNowMs(deps);
-  const recent = await loadRecentAutofixJobs(env, deps, 10);
-  if (fingerprint) {
-    const dup = recent.find(
-      (j) =>
-        j.fingerprint === fingerprint &&
-        (j.status === 'running' || j.status === 'awaiting_approval') &&
-        nowMs - Date.parse(j.createdAt || 0) < 10 * 60 * 1000
-    );
-    if (dup) {
+
+  const repo = config.githubRepo || 'FengProfessor/KTN';
+  const hdrs = githubHeaders(config);
+  const mainRes = await fetchFn(`https://api.github.com/repos/${repo}/commits/main`, { headers: hdrs }).catch(() => null);
+  if (!mainRes || !mainRes.ok) {
+    return { ok: false, status: 502, message: 'Không đọc được thông tin mới nhất từ kho mã GitHub.' };
+  }
+  const mainData = await mainRes.json().catch(() => ({}));
+  const mainSha = String(mainData?.sha || '').trim();
+  const mainMsg = String(mainData?.commit?.message || '').split(/\r?\n/)[0].trim();
+  if (!mainSha) {
+    return { ok: false, status: 502, message: 'Kho mã chưa trả về mã phiên bản hợp lệ.' };
+  }
+
+  const cleanRequested = String(requestedBranch || '').trim().replace(/^refs\/heads\//, '');
+  let targetBranch = 'main';
+  let targetSha = mainSha;
+  let commitTitle = mainMsg;
+
+  if (cleanRequested && cleanRequested !== 'main') {
+    const brRes = await fetchFn(
+      `https://api.github.com/repos/${repo}/commits/${encodeURIComponent(cleanRequested)}`,
+      { headers: hdrs }
+    ).catch(() => null);
+    if (!brRes || !brRes.ok) {
       return {
         ok: false,
-        status: 409,
-        message:
-          dup.status === 'awaiting_approval'
-            ? 'Thẻ lỗi này đã sửa xong bản nháp và đang chờ bạn bấm Duyệt đưa lên web thật.'
-            : 'Bot đang xử lý lỗi này trên máy ảo rồi, bạn chờ vài phút nhé.',
-        job: dup,
+        status: 404,
+        message: 'Không tìm thấy nhánh này trên kho mã. Hãy kiểm tra lại tên nhánh.',
       };
+    }
+    const brData = await brRes.json().catch(() => ({}));
+    targetBranch = cleanRequested;
+    targetSha = String(brData?.sha || '').trim();
+    commitTitle = String(brData?.commit?.message || '').split(/\r?\n/)[0].trim();
+    if (!targetSha) {
+      return { ok: false, status: 502, message: 'Không lấy được mã bản sửa trên nhánh này.' };
+    }
+  } else if (!cleanRequested) {
+    let picked = false;
+    const prRes = await fetchFn(
+      `https://api.github.com/repos/${repo}/pulls?state=open&sort=updated&direction=desc&per_page=3`,
+      { headers: hdrs }
+    ).catch(() => null);
+    if (prRes && prRes.ok) {
+      const prs = await prRes.json().catch(() => []);
+      if (Array.isArray(prs) && prs.length > 0) {
+        const topPr = prs[0];
+        const headRef = String(topPr?.head?.ref || '').trim();
+        const headSha = String(topPr?.head?.sha || '').trim();
+        if (headRef && headSha && headSha !== mainSha) {
+          targetBranch = headRef;
+          targetSha = headSha;
+          commitTitle = String(topPr?.title || '').trim() || mainMsg;
+          picked = true;
+        }
+      }
+    }
+
+    if (!picked) {
+      const evRes = await fetchFn(`https://api.github.com/repos/${repo}/events?per_page=12`, { headers: hdrs }).catch(
+        () => null
+      );
+      if (evRes && evRes.ok) {
+        const events = await evRes.json().catch(() => []);
+        if (Array.isArray(events)) {
+          const pushEv = events.find(
+            (e) =>
+              e?.type === 'PushEvent' &&
+              String(e?.payload?.ref || '').startsWith('refs/heads/') &&
+              String(e.payload.ref).slice('refs/heads/'.length) !== 'main'
+          );
+          if (pushEv) {
+            const evBranch = String(pushEv.payload.ref).slice('refs/heads/'.length);
+            const cmpRes = await fetchFn(
+              `https://api.github.com/repos/${repo}/compare/main...${encodeURIComponent(evBranch)}`,
+              { headers: hdrs }
+            ).catch(() => null);
+            if (cmpRes && cmpRes.ok) {
+              const cmpData = await cmpRes.json().catch(() => ({}));
+              const ahead = Number(cmpData?.ahead_by || 0);
+              const commits = Array.isArray(cmpData?.commits) ? cmpData.commits : [];
+              if (ahead > 0 && commits.length > 0) {
+                const lastC = commits[commits.length - 1];
+                const lastSha = String(lastC?.sha || '').trim();
+                if (lastSha) {
+                  targetBranch = evBranch;
+                  targetSha = lastSha;
+                  commitTitle = String(lastC?.commit?.message || '').split(/\r?\n/)[0].trim() || mainMsg;
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 
-  let prompt = '';
-  let summary = sanitizeUiText(plainSummary || userInstruction, 140);
-  if (fingerprint) {
-    const grp = await loadWatchdogGroupByFingerprint(env, deps, fingerprint);
-    if (!grp) {
-      return { ok: false, status: 404, message: 'Không tìm thấy thẻ lỗi để giao Bot sửa.' };
+  const nowMs = getNowMs(deps);
+  const nowIso = new Date(nowMs).toISOString();
+  const cleanTitle = sanitizeUiText(scrubVisibleJargon(commitTitle || 'Bản cập nhật từ kho mã'), 160);
+  const cleanBranchLabel = sanitizeUiText(scrubVisibleJargon(targetBranch), 60) || 'bản nháp';
+  const sameAsLast = targetBranch === 'main' && Boolean(config.lastDeployedSha && config.lastDeployedSha === targetSha);
+  const summaryVi = `${cleanTitle || 'Bản cập nhật mới'} (mã ${targetSha.slice(0, 7)}${
+    sameAsLast ? ' · trùng bản vừa phát hành' : ''
+  })`;
+  const plainSummary =
+    targetBranch === 'main' ? 'Phát hành bản mới nhất từ nhánh chính' : `Phát hành nhánh bản nháp ${cleanBranchLabel}`;
+
+  const recent = await loadRecentAutofixJobs(env, deps, 10);
+  const dup = recent.find(
+    (j) => j.status === 'awaiting_approval' && j.branch === targetBranch && j.proposedSha === targetSha
+  );
+  if (dup) {
+    if (fingerprint && !dup.fingerprint) {
+      dup.fingerprint = fingerprint;
+      dup.updatedAt = nowIso;
+      await saveAutofixJob(env, deps, dup);
     }
-    prompt = grp.aiPrompt || buildAiFixPrompt(grp);
-    if (userInstruction) {
-      prompt += `\n\nYêu cầu bổ sung từ chủ hệ thống:\n${userInstruction}`;
-    }
-    summary = summary || sanitizeUiText(grp.plainTitle, 140);
-  } else {
-    const cleanInst = String(userInstruction || '').trim();
-    if (cleanInst.length < 4) {
-      return { ok: false, status: 400, message: 'Bạn hãy mô tả ngắn việc cần Bot sửa (từ 4 ký tự trở lên).' };
-    }
-    prompt =
-      `Hãy thực hiện yêu cầu sau từ chủ hệ thống KTN trong dự án d:\\Vibe\\khongtunhi_sofl_style:\n` +
-      `- Yêu cầu: ${cleanInst}\n` +
-      `- Luôn kiểm tra kỹ các luồng liên quan, viết code sạch, không để lộ thuật ngữ kỹ thuật ra giao diện người dùng cuối, và giữ nguyên phân quyền hiện hành.`;
-    summary = summary || sanitizeUiText(cleanInst, 140);
+    return {
+      ok: true,
+      reused: true,
+      job: dup,
+      message: `Đã tìm thấy bản cập nhật (${targetSha.slice(0, 7)}) — hãy bấm Duyệt đưa lên web thật.`,
+    };
   }
 
   const jobId = `fx_${nowMs.toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
-  const nowIso = new Date(nowMs).toISOString();
   const job = {
     jobId,
     source,
     fingerprint: fingerprint || '',
-    branch: `autofix/${jobId}`,
-    status: 'running',
-    plainSummary: summary || 'Yêu cầu sửa web từ xa',
-    prompt,
-    proposedSha: '',
+    branch: targetBranch,
+    status: 'awaiting_approval',
+    plainSummary,
+    summaryVi,
+    proposedSha: targetSha,
+    baseSha: targetBranch === 'main' ? config.lastDeployedSha || '' : mainSha,
     changedFiles: [],
-    summaryVi: '',
     errorReason: '',
-    authUsed: '',
     createdAt: nowIso,
     updatedAt: nowIso,
   };
   await saveAutofixJob(env, deps, job);
 
-  const disp = await dispatchGithubAutofixWorkflow(deps, config, 'propose', jobId);
-  if (!disp.ok) {
-    job.status = 'failed';
-    job.errorReason = disp.message || 'Không khởi động được máy ảo từ xa.';
-    job.updatedAt = new Date(getNowMs(deps)).toISOString();
-    await saveAutofixJob(env, deps, job);
-    return { ok: false, status: disp.status || 502, message: job.errorReason, job };
-  }
-
   return {
     ok: true,
     job,
-    message: 'Đã bật máy ảo từ xa để Trợ lý Gemini tự đọc mã, sửa lỗi và chạy kiểm thử (~2–4 phút). Xong sẽ báo ngay về Telegram để bạn duyệt.',
+    message: `Đã kiểm tra bản mới nhất (${targetSha.slice(0, 7)}). Hãy bấm Duyệt đưa lên web thật để phát hành.`,
   };
 }
 
@@ -802,7 +917,7 @@ async function approveAndDeployAutofixJob(env, deps, jobId) {
   return {
     ok: true,
     job,
-    message: 'Đã nhận lệnh duyệt! Máy ảo đang gộp bản sửa và cập nhật lên khongtunhi.com (~1–2 phút), xong sẽ báo tin mừng ngay.',
+    message: 'Đã nhận lệnh duyệt! Máy chủ đang kiểm tra an toàn và cập nhật lên khongtunhi.com (~1–2 phút), xong sẽ báo tin mừng ngay.',
   };
 }
 
@@ -812,175 +927,13 @@ async function discardAutofixJob(env, deps, jobId) {
   if (!job) {
     return { ok: false, status: 404, message: 'Không tìm thấy bản nháp sửa web này.' };
   }
-  if (job.branch) {
+  if (job.branch && job.branch !== 'main' && job.branch !== 'master') {
     await deleteGithubBranch(deps, config, job.branch);
   }
   job.status = 'cancelled';
   job.updatedAt = new Date(getNowMs(deps)).toISOString();
   await saveAutofixJob(env, deps, job);
-  return { ok: true, job, message: 'Đã hủy bỏ bản nháp — web thật khongtunhi.com giữ nguyên không thay đổi.' };
-}
-
-const GEMINI_OAUTH_REDIRECT_URI = 'https://codeassist.google.com/authcode';
-const GEMINI_OAUTH_SCOPES = [
-  'https://www.googleapis.com/auth/cloud-platform',
-  'https://www.googleapis.com/auth/userinfo.email',
-  'https://www.googleapis.com/auth/userinfo.profile',
-].join(' ');
-
-function bytesToBase64Url(bytes) {
-  let bin = '';
-  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
-}
-
-async function sha256Base64Url(text) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(text || '')));
-  return bytesToBase64Url(new Uint8Array(buf));
-}
-
-function extractGoogleOauthCode(rawInput) {
-  const trimmed = String(rawInput || '').trim();
-  if (!trimmed) return { code: '', state: '' };
-  if (/^https?:\/\//i.test(trimmed)) {
-    try {
-      const u = new URL(trimmed);
-      return {
-        code: String(u.searchParams.get('code') || '').trim(),
-        state: String(u.searchParams.get('state') || '').trim(),
-      };
-    } catch {
-      return { code: '', state: '' };
-    }
-  }
-  return { code: trimmed, state: '' };
-}
-
-export async function startGeminiGoogleOauthFlow(env, deps) {
-  const config = await loadWatchdogConfig(env, deps);
-  if (!config.geminiOauthClientId || !config.geminiOauthClientSecret) {
-    return {
-      ok: false,
-      status: 400,
-      message: 'Chưa nạp cấu hình cổng đăng nhập Google trên máy chủ.',
-    };
-  }
-  const nowMs = getNowMs(deps);
-  const vBytes = new Uint8Array(32);
-  crypto.getRandomValues(vBytes);
-  const codeVerifier = bytesToBase64Url(vBytes);
-  const codeChallenge = await sha256Base64Url(codeVerifier);
-  const sBytes = new Uint8Array(16);
-  crypto.getRandomValues(sBytes);
-  const state = bytesToBase64Url(sBytes);
-
-  await saveWatchdogConfig(env, deps, {
-    pendingGooglePkce: {
-      codeVerifier,
-      state,
-      expiresAt: new Date(nowMs + 15 * 60 * 1000).toISOString(),
-    },
-  });
-
-  const params = new URLSearchParams({
-    client_id: config.geminiOauthClientId,
-    redirect_uri: GEMINI_OAUTH_REDIRECT_URI,
-    response_type: 'code',
-    access_type: 'offline',
-    prompt: 'consent',
-    scope: GEMINI_OAUTH_SCOPES,
-    code_challenge_method: 'S256',
-    code_challenge: codeChallenge,
-    state,
-  });
-  return {
-    ok: true,
-    authUrl: `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`,
-    message: 'Hãy mở trang Google, chọn tài khoản Gmail muốn dùng hạn mức rồi dán mã xác nhận vào đây.',
-  };
-}
-
-export async function completeGeminiGoogleOauthFlow(env, deps, rawCodeInput) {
-  const config = await loadWatchdogConfig(env, deps);
-  const pending = config.pendingGooglePkce;
-  const nowMs = getNowMs(deps);
-  if (!pending?.codeVerifier || !pending?.expiresAt || Date.parse(pending.expiresAt) <= nowMs) {
-    return {
-      ok: false,
-      status: 400,
-      message: 'Phiên chờ đăng nhập Google đã hết hạn. Hãy bấm mở lại trang đăng nhập bước 1.',
-    };
-  }
-  const { code, state } = extractGoogleOauthCode(rawCodeInput);
-  if (!code || code.length < 10) {
-    return {
-      ok: false,
-      status: 400,
-      message: 'Mã xác nhận Google chưa đúng. Hãy chép trọn mã Google vừa cấp.',
-    };
-  }
-  if (state && pending.state && !constantTimeEqual(state, pending.state)) {
-    return {
-      ok: false,
-      status: 400,
-      message: 'Mã phiên đăng nhập không khớp. Hãy mở lại trang đăng nhập mới.',
-    };
-  }
-
-  const fetchFn = getFetchImpl(deps);
-  const tokenRes = await fetchFn('https://oauth2.googleapis.com/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      client_id: config.geminiOauthClientId,
-      client_secret: config.geminiOauthClientSecret,
-      code,
-      code_verifier: pending.codeVerifier,
-      redirect_uri: GEMINI_OAUTH_REDIRECT_URI,
-      grant_type: 'authorization_code',
-    }).toString(),
-  });
-  const tokens = await tokenRes.json().catch(() => ({}));
-  if (!tokenRes.ok || !tokens?.access_token) {
-    return {
-      ok: false,
-      status: 400,
-      message: 'Không đổi được mã Google (có thể mã đã hết hạn hoặc bị dùng rồi). Hãy lấy mã mới nhé.',
-    };
-  }
-
-  const userRes = await fetchFn('https://www.googleapis.com/oauth2/v2/userinfo', {
-    headers: { Authorization: `Bearer ${tokens.access_token}` },
-  });
-  const userInfo = await userRes.json().catch(() => ({}));
-  const email = String(userInfo?.email || '').trim();
-  const prevCreds = (() => {
-    try {
-      return config.geminiOauthCreds ? JSON.parse(config.geminiOauthCreds) : {};
-    } catch {
-      return {};
-    }
-  })();
-  const storedCreds = {
-    access_token: tokens.access_token,
-    refresh_token: tokens.refresh_token || prevCreds.refresh_token || '',
-    scope: tokens.scope || GEMINI_OAUTH_SCOPES,
-    token_type: tokens.token_type || 'Bearer',
-    id_token: tokens.id_token || undefined,
-    expiry_date: tokens.expires_in ? nowMs + Number(tokens.expires_in) * 1000 : nowMs + 3600 * 1000,
-  };
-
-  await saveWatchdogConfig(env, deps, {
-    geminiOauthCreds: JSON.stringify(storedCreds),
-    geminiAccountEmail: email || config.geminiAccountEmail || 'Tài khoản Google đã kết nối',
-    pendingGooglePkce: null,
-  });
-
-  return {
-    ok: true,
-    email: email || config.geminiAccountEmail || 'Tài khoản Google đã kết nối',
-    message: `Đã chuyển sang dùng hạn mức tài khoản Google: ${email || 'mới'} (100% hạn mức đăng nhập).`,
-  };
+  return { ok: true, job, message: 'Đã bỏ qua bản phát hành này — web thật khongtunhi.com giữ nguyên không thay đổi.' };
 }
 
 async function telegramCall(deps, botToken, method, payload = null) {
@@ -1014,16 +967,17 @@ async function buildGroupKeyboard(env, group, nowMs) {
   const magicToken = await signWatchdogOwnerToken(env, 86400 * 3, nowMs);
   const dashUrl = buildPublicDashboardUrl(env, magicToken);
   const rows = [[{ text: '📊 Mở Bảng Sức Khỏe Web', url: dashUrl }]];
-  const actionRow = [];
+  const aiRow = [];
   if (group.repairKind) {
-    actionRow.push({ text: '🔧 Tự chạy sửa lại', callback_data: `wd:fix:${group.fingerprint}` });
+    aiRow.push({ text: '🔧 Tự chạy sửa lại', callback_data: `wd:fix:${group.fingerprint}` });
   }
-  actionRow.push({ text: '🤖 Nhờ Bot tự sửa', callback_data: `wd:af_err:${group.fingerprint}` });
-  actionRow.push({ text: '📋 Copy cho AI', callback_data: `wd:ai:${group.fingerprint}` });
-  rows.push(actionRow);
+  aiRow.push({ text: '📋 Lấy đề bài AI', callback_data: `wd:ai:${group.fingerprint}` });
+  aiRow.push({ text: '☁️ Antigravity Cloud', url: ANTIGRAVITY_CLOUD_URL });
+  rows.push(aiRow);
   rows.push([
+    { text: '🚀 Phát hành bản sửa', callback_data: `wd:prep_dep:${group.fingerprint}` },
     { text: '✅ Đã xong', callback_data: `wd:done:${group.fingerprint}` },
-    { text: '🔕 Tạm ẩn 24h', callback_data: `wd:mute:${group.fingerprint}` },
+    { text: '🔕 Ẩn 24h', callback_data: `wd:mute:${group.fingerprint}` },
   ]);
   return { inline_keyboard: rows };
 }
@@ -1915,14 +1869,17 @@ async function buildOverviewPayload(env, deps) {
     systemLimits: WATCHDOG_SYSTEM_LIMITS,
     autofix: {
       configured: Boolean(config.githubPat && config.autofixSecret),
+      cloudUrl: ANTIGRAVITY_CLOUD_URL,
       googleEmail: config.geminiAccountEmail || '',
-      hasGoogleQuota: Boolean(config.geminiOauthCreds),
+      lastDeployedSha: config.lastDeployedSha ? config.lastDeployedSha.slice(0, 7) : '',
       jobs: (rawAutofixJobs || []).map((j) => ({
         jobId: j.jobId,
+        branch: j.branch || 'main',
+        shortSha: (j.proposedSha || j.deployedCommit || '').slice(0, 7),
         status: j.status,
-        plainSummary: sanitizeUiText(j.plainSummary || '', 140),
-        summaryVi: sanitizeUiText(j.summaryVi || '', 300),
-        errorReason: sanitizeUiText(j.errorReason || '', 220),
+        plainSummary: sanitizeUiText(scrubVisibleJargon(j.plainSummary || ''), 140),
+        summaryVi: sanitizeUiText(scrubVisibleJargon(j.summaryVi || ''), 300),
+        errorReason: sanitizeUiText(scrubVisibleJargon(j.errorReason || ''), 220),
         changedFilesCount: Array.isArray(j.changedFiles) ? j.changedFiles.length : 0,
         fingerprint: j.fingerprint || '',
         createdAt: j.createdAt,
@@ -1984,11 +1941,46 @@ async function buildBotMenuKeyboard(env, nowMs) {
     inline_keyboard: [
       [{ text: '📊 Mở Bảng Sức Khỏe Web', url: buildPublicDashboardUrl(env, magicToken) }],
       [
+        { text: '☁️ Mở Antigravity Cloud', url: ANTIGRAVITY_CLOUD_URL },
+        { text: '🚀 Phát hành bản mới', callback_data: 'wd:prep_dep:' },
+      ],
+      [
         { text: '🔄 Xem tổng quan', callback_data: 'wd:menu:overview' },
         { text: '🔍 Quét kiểm tra ngay', callback_data: 'wd:menu:patrol' },
       ],
     ],
   };
+}
+
+async function sendDeployApprovalCard(env, deps, config, chatId, prepRes) {
+  if (!prepRes?.ok || !prepRes?.job) {
+    await telegramCall(deps, config.botToken, 'sendMessage', {
+      chat_id: chatId,
+      text: `⚠️ ${escapeTelegramHtml(prepRes?.message || 'Chưa tìm thấy bản sửa mới trên kho mã.')}`,
+      parse_mode: 'HTML',
+    });
+    return;
+  }
+  const job = prepRes.job;
+  const magicToken = await signWatchdogOwnerToken(env, 86400 * 3, getNowMs(deps));
+  await telegramCall(deps, config.botToken, 'sendMessage', {
+    chat_id: chatId,
+    text:
+      `🚀 <b>SẴN SÀNG PHÁT HÀNH LÊN WEB THẬT — CHỜ BẠN DUYỆT</b>\n\n` +
+      `<b>Nguồn:</b> ${escapeTelegramHtml(job.plainSummary || 'Bản cập nhật mới')}\n` +
+      `<b>Nội dung:</b> ${escapeTelegramHtml(job.summaryVi || 'Sẵn sàng đưa lên web')}\n\n` +
+      `<i>Bấm nút xanh bên dưới để máy chủ tự chạy kiểm tra an toàn và cập nhật ra khongtunhi.com (~1–2 phút).</i>`,
+    parse_mode: 'HTML',
+    reply_markup: {
+      inline_keyboard: [
+        [
+          { text: '🚀 Duyệt đưa lên web thật', callback_data: `wd:af_ok:${job.jobId}` },
+          { text: '❌ Bỏ qua', callback_data: `wd:af_no:${job.jobId}` },
+        ],
+        [{ text: '📊 Mở Bảng Sức Khỏe Web', url: buildPublicDashboardUrl(env, magicToken) }],
+      ],
+    },
+  });
 }
 
 async function handleTelegramWebhook(request, env, deps) {
@@ -2038,8 +2030,8 @@ async function handleTelegramWebhook(request, env, deps) {
         commands: [
           { command: 'trangthai', description: 'Xem tình hình sức khỏe web & 7 vai trò' },
           { command: 'kiemtra', description: 'Quét kiểm tra toàn bộ web ngay' },
-          { command: 'sua', description: 'Nhờ Bot tự sửa web theo mô tả rồi gửi duyệt' },
-          { command: 'dangnhap', description: 'Đăng nhập hoặc đổi tài khoản Google cho Bot' },
+          { command: 'phathanh', description: 'Kiểm tra bản sửa mới trên kho mã & duyệt lên web thật' },
+          { command: 'debai', description: 'Tạo đề bài chuẩn để dán vào Antigravity Cloud' },
         ],
       }).catch(() => null);
       const ov = await buildOverviewPayload(env, deps);
@@ -2085,61 +2077,43 @@ async function handleTelegramWebhook(request, env, deps) {
       return deps.jsonResponse({ ok: true });
     }
 
-    if (/^\/dangnhap(?:@\S+)?\b/i.test(text) || (config.pendingGooglePkce && /^(?:4\/|https:\/\/codeassist\.google\.com\/authcode)/.test(text))) {
-      const rawCode = /^\/dangnhap/i.test(text) ? text.replace(/^\/dangnhap(?:@\S+)?\s*/i, '').trim() : text.trim();
-      if (!rawCode) {
-        const startRes = await startGeminiGoogleOauthFlow(env, deps);
-        if (!startRes.ok) {
-          await telegramCall(deps, config.botToken, 'sendMessage', {
-            chat_id: chatId,
-            text: `⚠️ ${escapeTelegramHtml(startRes.message)}`,
-            parse_mode: 'HTML',
-          });
-          return deps.jsonResponse({ ok: true });
-        }
-        await telegramCall(deps, config.botToken, 'sendMessage', {
-          chat_id: chatId,
-          text:
-            `🔑 <b>Đổi / Đăng nhập tài khoản Google cho Bot tự sửa</b>\n\n` +
-            `1️⃣ Bấm nút bên dưới để chọn Gmail muốn dùng hạn mức.\n` +
-            `2️⃣ Đăng nhập xong, chép đoạn mã Google cấp rồi gửi lại vào đây (hoặc gõ <code>/dangnhap MÃ_VỪA_CHÉP</code>).`,
-          parse_mode: 'HTML',
-          reply_markup: {
-            inline_keyboard: [[{ text: '🔑 Mở trang đăng nhập Google', url: startRes.authUrl }]],
-          },
-        });
-        return deps.jsonResponse({ ok: true, oauthStarted: true });
-      }
-      const exRes = await completeGeminiGoogleOauthFlow(env, deps, rawCode);
-      await telegramCall(deps, config.botToken, 'sendMessage', {
-        chat_id: chatId,
-        text: `${exRes.ok ? '✅' : '⚠️'} ${escapeTelegramHtml(exRes.message)}`,
-        parse_mode: 'HTML',
+    if (/^\/phathanh(?:@\S+)?\b/i.test(text)) {
+      const requestedBranch = text.replace(/^\/phathanh(?:@\S+)?\s*/i, '').trim();
+      const prepRes = await prepareLatestRepoDeployJob(env, deps, {
+        source: 'telegram_command',
+        requestedBranch,
       });
-      return deps.jsonResponse({ ok: true, googleEmail: exRes.email || '' });
+      await sendDeployApprovalCard(env, deps, config, chatId, prepRes);
+      return deps.jsonResponse({ ok: true, prepared: Boolean(prepRes.ok), jobId: prepRes.job?.jobId || '' });
     }
 
-    if (/^\/sua(?:@\S+)?\b/i.test(text)) {
-      const instruction = text.replace(/^\/sua(?:@\S+)?\s*/i, '').trim();
+    if (/^\/(?:debai|sua)(?:@\S+)?\b/i.test(text)) {
+      const instruction = text.replace(/^\/(?:debai|sua)(?:@\S+)?\s*/i, '').trim();
       if (instruction.length < 4) {
         await telegramCall(deps, config.botToken, 'sendMessage', {
           chat_id: chatId,
           text:
-            '🤖 Hãy gõ lệnh kèm yêu cầu ngắn, ví dụ:\n<code>/sua Đổi dòng thông báo ở trang Tư vấn cho rõ hơn</code>\n\nBot sẽ mở máy ảo sửa bản nháp, tự chạy kiểm thử xong mới hỏi ý kiến bạn duyệt đưa lên web thật.',
+            '📋 Hãy gõ lệnh kèm mô tả ngắn việc cần làm, ví dụ:\n<code>/debai Đổi lời chào ở trang Tư vấn cho thân thiện hơn</code>\n\nBot sẽ tạo sẵn đề bài chuẩn để bạn mở <b>Antigravity Cloud</b> trên điện thoại dán vào và sửa ngay cả khi tắt máy ở nhà.',
           parse_mode: 'HTML',
+          reply_markup: {
+            inline_keyboard: [[{ text: '☁️ Mở Antigravity Cloud', url: ANTIGRAVITY_CLOUD_URL }]],
+          },
         });
         return deps.jsonResponse({ ok: true });
       }
-      const resJob = await createAndDispatchAutofixJob(env, deps, {
-        source: 'telegram_command',
-        userInstruction: instruction,
-      });
+      const promptText = buildRemoteOwnerTaskPrompt(instruction);
       await telegramCall(deps, config.botToken, 'sendMessage', {
         chat_id: chatId,
-        text: `${resJob.ok ? '⏳' : '⚠️'} ${escapeTelegramHtml(resJob.message)}`,
+        text: `<b>📋 Chạm giữ đoạn dưới để chép &amp; dán vào Antigravity Cloud:</b>\n\n<pre>${escapeTelegramHtml(promptText)}</pre>`,
         parse_mode: 'HTML',
+        reply_markup: {
+          inline_keyboard: [
+            [{ text: '☁️ Mở Antigravity Cloud (dán đề bài)', url: ANTIGRAVITY_CLOUD_URL }],
+            [{ text: '🚀 Kiểm tra & Phát hành lên web thật', callback_data: 'wd:prep_dep:' }],
+          ],
+        },
       });
-      return deps.jsonResponse({ ok: true, started: Boolean(resJob.ok) });
+      return deps.jsonResponse({ ok: true, promptBuilt: true });
     }
 
     const ov = await buildOverviewPayload(env, deps);
@@ -2189,13 +2163,19 @@ async function handleTelegramWebhook(request, env, deps) {
       const grp = await loadWatchdogGroupByFingerprint(env, deps, arg);
       await telegramCall(deps, config.botToken, 'answerCallbackQuery', {
         callback_query_id: cb.id,
-        text: grp ? 'Đã gửi bản copy cho AI!' : 'Không còn thẻ lỗi này.',
+        text: grp ? 'Đã gửi đề bài chuẩn cho AI!' : 'Không còn thẻ lỗi này.',
       }).catch(() => null);
       if (grp) {
         await telegramCall(deps, config.botToken, 'sendMessage', {
           chat_id: chatId,
-          text: `<b>📋 Chạm giữ đoạn dưới để chép &amp; dán cho AI sửa:</b>\n\n<pre>${escapeTelegramHtml(grp.aiPrompt || buildAiFixPrompt(grp))}</pre>`,
+          text: `<b>📋 Chạm giữ đoạn dưới để chép &amp; dán vào Antigravity Cloud:</b>\n\n<pre>${escapeTelegramHtml(grp.aiPrompt || buildAiFixPrompt(grp))}</pre>`,
           parse_mode: 'HTML',
+          reply_markup: {
+            inline_keyboard: [
+              [{ text: '☁️ Mở Antigravity Cloud (dán đề bài)', url: ANTIGRAVITY_CLOUD_URL }],
+              [{ text: '🚀 Kiểm tra & Phát hành lên web thật', callback_data: `wd:prep_dep:${arg}` }],
+            ],
+          },
         });
       }
       return deps.jsonResponse({ ok: true });
@@ -2232,22 +2212,18 @@ async function handleTelegramWebhook(request, env, deps) {
       return deps.jsonResponse({ ok: true });
     }
 
-    if (kind === 'af_err') {
-      const resJob = await createAndDispatchAutofixJob(env, deps, {
-        source: 'telegram_error_button',
+    if (kind === 'prep_dep') {
+      const prepRes = await prepareLatestRepoDeployJob(env, deps, {
+        source: 'telegram_button',
         fingerprint: arg,
       });
       await telegramCall(deps, config.botToken, 'answerCallbackQuery', {
         callback_query_id: cb.id,
-        text: (resJob.message || '').slice(0, 180),
-        show_alert: !resJob.ok,
+        text: (prepRes.message || '').slice(0, 180),
+        show_alert: !prepRes.ok,
       }).catch(() => null);
-      await telegramCall(deps, config.botToken, 'sendMessage', {
-        chat_id: chatId,
-        text: `${resJob.ok ? '🤖' : '⚠️'} ${escapeTelegramHtml(resJob.message)}`,
-        parse_mode: 'HTML',
-      });
-      return deps.jsonResponse({ ok: true, started: Boolean(resJob.ok) });
+      await sendDeployApprovalCard(env, deps, config, chatId, prepRes);
+      return deps.jsonResponse({ ok: true, prepared: Boolean(prepRes.ok), jobId: prepRes.job?.jobId || '' });
     }
 
     if (kind === 'af_ok') {
@@ -2473,7 +2449,7 @@ export async function handleWatchdogRequest(request, env, ctx, deps) {
     }
 
     if (path === '/api/ktn/watchdog/autofix-job') {
-      const reqMode = String(body?.mode || 'propose').trim();
+      const reqMode = String(body?.mode || 'deploy').trim();
       if (reqMode === 'deploy') {
         if (job.status !== 'approved_for_deploy' || !job.proposedSha) {
           return deps.jsonResponse({ ok: false, error: 'AUTOFIX_NOT_APPROVED' }, 403);
@@ -2482,8 +2458,9 @@ export async function handleWatchdogRequest(request, env, ctx, deps) {
           ok: true,
           job: {
             jobId: job.jobId,
-            branch: job.branch,
+            branch: job.branch || 'main',
             proposedSha: job.proposedSha,
+            baseSha: job.baseSha || '',
             fingerprint: job.fingerprint || '',
             plainSummary: job.plainSummary || '',
           },
@@ -2493,11 +2470,11 @@ export async function handleWatchdogRequest(request, env, ctx, deps) {
         ok: true,
         job: {
           jobId: job.jobId,
-          branch: job.branch,
-          prompt: job.prompt,
+          branch: job.branch || 'main',
+          proposedSha: job.proposedSha || '',
+          baseSha: job.baseSha || '',
           plainSummary: job.plainSummary || '',
           fingerprint: job.fingerprint || '',
-          geminiOauthCreds: config.geminiOauthCreds || '',
         },
       });
     }
@@ -2565,6 +2542,9 @@ export async function handleWatchdogRequest(request, env, ctx, deps) {
       job.status = 'deployed';
       job.deployedCommit = String(body?.deployedCommit || job.proposedSha || '').slice(0, 40);
       await saveAutofixJob(env, deps, job);
+      if (job.deployedCommit) {
+        await saveWatchdogConfig(env, deps, { lastDeployedSha: job.deployedCommit }).catch(() => null);
+      }
       if (job.fingerprint) {
         const grp = await loadWatchdogGroupByFingerprint(env, deps, job.fingerprint);
         if (grp) {
@@ -2580,7 +2560,7 @@ export async function handleWatchdogRequest(request, env, ctx, deps) {
           chat_id: config.ownerChatId,
           text:
             `🎉 <b>ĐÃ CẬP NHẬT THÀNH CÔNG LÊN WEB THẬT!</b>\n\n` +
-            `<b>Nội dung:</b> ${escapeTelegramHtml(job.summaryVi || job.plainSummary)}\n` +
+            `<b>Nội dung:</b> ${escapeTelegramHtml(scrubVisibleJargon(job.summaryVi || job.plainSummary || 'Bản cập nhật mới'))}\n` +
             `<b>Trang kiểm tra:</b> khongtunhi.com đã chạy bản mới nhất.`,
           parse_mode: 'HTML',
           reply_markup: {
@@ -2593,7 +2573,7 @@ export async function handleWatchdogRequest(request, env, ctx, deps) {
 
     if (event === 'deploy_failed') {
       job.status = 'deploy_failed';
-      job.errorReason = sanitizeUiText(body?.errorReason || 'Bước cập nhật ra web thật gặp trục trặc.', 240);
+      job.errorReason = sanitizeUiText(scrubVisibleJargon(body?.errorReason || 'Bước cập nhật ra web thật gặp trục trặc.'), 240);
       await saveAutofixJob(env, deps, job);
       if (config.botToken && config.ownerChatId) {
         await telegramCall(deps, config.botToken, 'sendMessage', {
@@ -2818,7 +2798,6 @@ export async function handleWatchdogRequest(request, env, ctx, deps) {
     const body = await request.json().catch(() => ({}));
     const action = String(body?.action || '').trim();
     if (action === 'configure_github') {
-      const cfg = await loadWatchdogConfig(env, deps);
       const patch = {};
       if (typeof body?.githubPat === 'string' && body.githubPat.trim()) patch.githubPat = body.githubPat.trim();
       if (typeof body?.githubRepo === 'string' && body.githubRepo.trim()) patch.githubRepo = body.githubRepo.trim();
@@ -2828,17 +2807,11 @@ export async function handleWatchdogRequest(request, env, ctx, deps) {
       if (typeof body?.autofixSecret === 'string' && body.autofixSecret.trim()) {
         patch.autofixSecret = body.autofixSecret.trim();
       }
-      if (typeof body?.geminiOauthCreds === 'string' && body.geminiOauthCreds.trim()) {
-        patch.geminiOauthCreds = body.geminiOauthCreds.trim();
-      }
       if (typeof body?.geminiAccountEmail === 'string' && body.geminiAccountEmail.trim()) {
         patch.geminiAccountEmail = body.geminiAccountEmail.trim();
       }
-      if (typeof body?.geminiOauthClientId === 'string' && body.geminiOauthClientId.trim()) {
-        patch.geminiOauthClientId = body.geminiOauthClientId.trim();
-      }
-      if (typeof body?.geminiOauthClientSecret === 'string' && body.geminiOauthClientSecret.trim()) {
-        patch.geminiOauthClientSecret = body.geminiOauthClientSecret.trim();
+      if (typeof body?.lastDeployedSha === 'string' && body.lastDeployedSha.trim()) {
+        patch.lastDeployedSha = body.lastDeployedSha.trim();
       }
       const nextCfg = await saveWatchdogConfig(env, deps, patch);
       if (nextCfg.botToken) {
@@ -2846,8 +2819,8 @@ export async function handleWatchdogRequest(request, env, ctx, deps) {
           commands: [
             { command: 'trangthai', description: 'Xem tình hình sức khỏe web & 7 vai trò' },
             { command: 'kiemtra', description: 'Quét kiểm tra toàn bộ web ngay' },
-            { command: 'sua', description: 'Nhờ Bot tự sửa web theo mô tả rồi gửi duyệt' },
-            { command: 'dangnhap', description: 'Đăng nhập hoặc đổi tài khoản Google cho Bot' },
+            { command: 'phathanh', description: 'Kiểm tra bản sửa mới trên kho mã & duyệt lên web thật' },
+            { command: 'debai', description: 'Tạo đề bài chuẩn để dán vào Antigravity Cloud' },
           ],
         }).catch(() => null);
       }
@@ -2855,24 +2828,31 @@ export async function handleWatchdogRequest(request, env, ctx, deps) {
         ok: true,
         configured: Boolean(nextCfg.githubPat && nextCfg.autofixSecret),
         googleEmail: nextCfg.geminiAccountEmail || '',
-        message: 'Đã lưu kết nối máy ảo tự sửa web từ xa.',
+        message: 'Đã lưu kết nối phát hành 1 chạm từ xa.',
       });
     }
-    if (action === 'google_oauth_start') {
-      const startRes = await startGeminiGoogleOauthFlow(env, deps);
-      return deps.jsonResponse(startRes, startRes.ok ? 200 : startRes.status || 400);
-    }
-    if (action === 'google_oauth_exchange') {
-      const exRes = await completeGeminiGoogleOauthFlow(env, deps, String(body?.code || ''));
-      return deps.jsonResponse(exRes, exRes.ok ? 200 : exRes.status || 400);
-    }
-    if (action === 'start') {
-      const resJob = await createAndDispatchAutofixJob(env, deps, {
+    if (action === 'prepare_deploy') {
+      const prepRes = await prepareLatestRepoDeployJob(env, deps, {
         source: 'dashboard',
+        requestedBranch: String(body?.branch || '').trim(),
         fingerprint: String(body?.fingerprint || '').trim(),
-        userInstruction: String(body?.instruction || '').trim(),
       });
-      return deps.jsonResponse(resJob, resJob.ok ? 200 : resJob.status || 400);
+      return deps.jsonResponse(prepRes, prepRes.ok ? 200 : prepRes.status || 400);
+    }
+    if (action === 'build_prompt') {
+      const cleanInst = String(body?.instruction || '').trim();
+      if (cleanInst.length < 4) {
+        return deps.jsonResponse(
+          { ok: false, message: 'Hãy mô tả ngắn gọn việc cần làm (từ 4 ký tự).' },
+          400
+        );
+      }
+      return deps.jsonResponse({
+        ok: true,
+        prompt: buildRemoteOwnerTaskPrompt(cleanInst),
+        cloudUrl: ANTIGRAVITY_CLOUD_URL,
+        message: 'Đã tạo & sẵn sàng chép đề bài chuẩn để dán vào Antigravity Cloud!',
+      });
     }
     if (action === 'approve') {
       const appRes = await approveAndDeployAutofixJob(env, deps, String(body?.jobId || '').trim());

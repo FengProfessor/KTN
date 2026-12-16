@@ -2,7 +2,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   buildAiFixPrompt,
+  buildRemoteOwnerTaskPrompt,
   handleWatchdogRequest,
+  prepareLatestRepoDeployJob,
   recordWatchdogEvent,
   runWatchdogPatrol,
   runWatchdogScheduledJobs,
@@ -40,6 +42,14 @@ function createInMemoryDlpDeps(overrides: {
     orders?: any[];
     payments?: any[];
     consultMsgs?: any[];
+  };
+  githubMock?: {
+    mainSha?: string;
+    mainMessage?: string;
+    pulls?: any[];
+    events?: any[];
+    compare?: { ahead_by: number; commits: any[] };
+    branchCommits?: Record<string, { sha: string; message: string }>;
   };
   verifyOwner?: (env: any, pass: string) => Promise<boolean>;
   reconcile?: (env: any) => Promise<{ ok: boolean; fixedCount: number; message: string }>;
@@ -122,6 +132,7 @@ function createInMemoryDlpDeps(overrides: {
 
   const mockFetch = async (url: string, init: any = {}) => {
     const rawBody = init?.body ? String(init.body) : '';
+    const method = String(init?.method || 'GET').toUpperCase();
     let body: any = {};
     if (rawBody) {
       try {
@@ -130,20 +141,37 @@ function createInMemoryDlpDeps(overrides: {
         body = Object.fromEntries(new URLSearchParams(rawBody).entries());
       }
     }
-    tgCalls.push({ url: String(url), body });
+    tgCalls.push({ url: String(url), body: { ...body, _method: method } });
     if (String(url).endsWith('/getMe')) {
       return jsonResponse({ ok: true, result: { id: 999, username: 'ktn_watchdog_test_bot' } });
     }
-    if (String(url) === 'https://oauth2.googleapis.com/token') {
+    const gh = overrides.githubMock || {};
+    if (String(url).includes('/commits/main')) {
       return jsonResponse({
-        access_token: 'mock-google-access-token',
-        refresh_token: 'mock-google-refresh-token',
-        expires_in: 3600,
-        token_type: 'Bearer',
+        sha: gh.mainSha || 'aaaa111122223333444455556666777788889999',
+        commit: { message: gh.mainMessage || 'fix: cập nhật lời chào tư vấn' },
       });
     }
-    if (String(url) === 'https://www.googleapis.com/oauth2/v2/userinfo') {
-      return jsonResponse({ email: 'quota.owner@gmail.com' });
+    if (String(url).includes('/commits/')) {
+      const br = decodeURIComponent(String(url).split('/commits/')[1].split('?')[0]);
+      const match = gh.branchCommits?.[br];
+      if (!match) return jsonResponse({ message: 'Not Found' }, 404);
+      return jsonResponse({ sha: match.sha, commit: { message: match.message } });
+    }
+    if (String(url).includes('/pulls?')) {
+      return jsonResponse(gh.pulls || []);
+    }
+    if (String(url).includes('/events?')) {
+      return jsonResponse(gh.events || []);
+    }
+    if (String(url).includes('/compare/')) {
+      return jsonResponse(gh.compare || { ahead_by: 0, commits: [] });
+    }
+    if (String(url).includes('/actions/workflows/')) {
+      return new Response(null, { status: 204 });
+    }
+    if (String(url).includes('/git/refs/heads/') && method === 'DELETE') {
+      return new Response(null, { status: 204 });
     }
     return jsonResponse({ ok: true, result: { message_id: tgCalls.length } });
   };
@@ -629,13 +657,28 @@ describe('Watchdog 7-Role Error Dashboard & 1-Tap Telegram Bot', () => {
     expect(Array.from(rows.keys()).some((k) => k.startsWith('WD_ERR_'))).toBe(true);
   });
 
-  it('supports 2-step remote Gemini autofix via Telegram /sua, 1-tap approve/deploy, and blocks unapproved deploy', async () => {
+  it('supports Antigravity Cloud /debai handoff, 1-tap /phathanh branch/main discovery, jargon scrubbing, and main branch safety', async () => {
     const tgCalls: Array<{ url: string; body: any }> = [];
-    const { env, deps } = createInMemoryDlpDeps({ tgCalls });
+    const { env, deps } = createInMemoryDlpDeps({
+      tgCalls,
+      githubMock: {
+        mainSha: '1111222233334444555566667777888899990000',
+        mainMessage: 'fix: sửa trang tư vấn',
+        pulls: [
+          {
+            title: 'fix: sửa web push json api lms sku-test ở màn hình tư vấn',
+            head: {
+              ref: 'autofix/fix-tu-van-api',
+              sha: 'deadbeef1234567890abcdef1234567890abcdef',
+            },
+          },
+        ],
+      },
+    });
     const ownerToken = await signWatchdogOwnerToken(env, 3600, deps.nowMs());
     const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${ownerToken}` };
 
-    // 1. Pair Telegram owner & configure GitHub autofix runner secret
+    // 1. Pair Telegram owner & configure GitHub 1-tap release secret
     await handleWatchdogRequest(
       new Request('https://khongtunhi.com/api/ktn/watchdog/telegram/configure', {
         method: 'POST',
@@ -666,6 +709,7 @@ describe('Watchdog 7-Role Error Dashboard & 1-Tap Telegram Bot', () => {
           githubPat: 'ghp_test_token_1234567890',
           githubRepo: 'FengProfessor/KTN',
           autofixSecret: 'af_secret_9876543210',
+          geminiAccountEmail: 'taphong2002vip@gmail.com',
         }),
       }),
       env,
@@ -674,26 +718,73 @@ describe('Watchdog 7-Role Error Dashboard & 1-Tap Telegram Bot', () => {
     );
     expect(cfgGhRes.status).toBe(200);
 
-    // 2. Owner sends /sua command on Telegram -> dispatches GitHub workflow propose mode
-    const suaRes = await handleWatchdogRequest(
+    // 2. Owner sends /debai (and alias /sua) on Telegram -> returns clean prompt + Antigravity Cloud link
+    const debaiRes = await handleWatchdogRequest(
       new Request('https://khongtunhi.com/api/ktn/watchdog/telegram-webhook', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Telegram-Bot-Api-Secret-Token': whSecret },
         body: JSON.stringify({
-          message: { chat: { id: 888001 }, text: '/sua Đổi dòng chào trang Tư vấn cho thân thiện hơn' },
+          message: { chat: { id: 888001 }, text: '/debai Đổi dòng chào trang Tư vấn cho thân thiện hơn' },
         }),
       }),
       env,
       null,
       deps
     );
-    expect(suaRes.status).toBe(200);
-    expect((await suaRes.json()).started).toBe(true);
+    expect(debaiRes.status).toBe(200);
+    expect((await debaiRes.json()).promptBuilt).toBe(true);
+    const debaiMsg = tgCalls.filter((c) => c.url.endsWith('/sendMessage')).slice(-1)[0];
+    expect(debaiMsg.body.text).toContain('<pre>');
+    expect(debaiMsg.body.text).toContain('Đổi dòng chào trang Tư vấn');
+    expect(JSON.stringify(debaiMsg.body.reply_markup)).toContain('https://antigravity.google.com');
+    const promptBuildApi = await (
+      await handleWatchdogRequest(
+        new Request('https://khongtunhi.com/api/ktn/watchdog/autofix', {
+          method: 'POST',
+          headers: authHeaders,
+          body: JSON.stringify({ action: 'build_prompt', instruction: 'Kiểm tra nút nộp bài' }),
+        }),
+        env,
+        null,
+        deps
+      )
+    ).json();
+    expect(promptBuildApi.prompt).toContain('Kiểm tra nút nộp bài');
+    expect(promptBuildApi.prompt).toEqual(buildRemoteOwnerTaskPrompt('Kiểm tra nút nộp bài'));
 
-    const proposeDispatch = tgCalls.find((c) => c.url.includes('/actions/workflows/') && c.body?.inputs?.mode === 'propose');
-    expect(proposeDispatch).toBeTruthy();
-    const jobId = proposeDispatch!.body.inputs.job_id;
+    // 3. Seed an open error group & trigger /phathanh -> auto-detects open PR branch, scrubs jargon, waits for approval
+    const errRec = await recordWatchdogEvent(env, deps, {
+      kind: 'server_500',
+      role: 'advisor',
+      endpoint: '/api/ktn/consultations',
+      statusCode: 500,
+    });
+    const prepBtnRes = await handleWatchdogRequest(
+      new Request('https://khongtunhi.com/api/ktn/watchdog/telegram-webhook', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Telegram-Bot-Api-Secret-Token': whSecret },
+        body: JSON.stringify({
+          callback_query: {
+            id: 'cb-prep-1',
+            data: `wd:prep_dep:${errRec.group.fingerprint}`,
+            message: { chat: { id: 888001 } },
+          },
+        }),
+      }),
+      env,
+      null,
+      deps
+    );
+    expect(prepBtnRes.status).toBe(200);
+    const prepJson = await prepBtnRes.json();
+    expect(prepJson.prepared).toBe(true);
+    const jobId = prepJson.jobId;
     expect(jobId).toMatch(/^fx_/);
+
+    const prepMsg = tgCalls.filter((c) => c.url.endsWith('/sendMessage')).slice(-1)[0];
+    expect(prepMsg.body.text).toContain('CHỜ BẠN DUYỆT');
+    expect(JARGON_FORBIDDEN_RE.test(prepMsg.body.text)).toBe(false);
+    expect(JSON.stringify(prepMsg.body.reply_markup)).toContain(`wd:af_ok:${jobId}`);
 
     // Unapproved deploy job fetch MUST be rejected with 403
     const prematureDeploy = await handleWatchdogRequest(
@@ -707,43 +798,6 @@ describe('Watchdog 7-Role Error Dashboard & 1-Tap Telegram Bot', () => {
       deps
     );
     expect(prematureDeploy.status).toBe(403);
-
-    // 3. Runner fetches prompt cleanly via secret header -> posts proposed callback
-    const jobFetchRes = await handleWatchdogRequest(
-      new Request('https://khongtunhi.com/api/ktn/watchdog/autofix-job', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Watchdog-Autofix-Secret': 'af_secret_9876543210' },
-        body: JSON.stringify({ jobId, mode: 'propose' }),
-      }),
-      env,
-      null,
-      deps
-    );
-    expect(jobFetchRes.status).toBe(200);
-    expect((await jobFetchRes.json()).job.prompt).toContain('Đổi dòng chào');
-
-    const proposedCb = await handleWatchdogRequest(
-      new Request('https://khongtunhi.com/api/ktn/watchdog/autofix-callback', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Watchdog-Autofix-Secret': 'af_secret_9876543210' },
-        body: JSON.stringify({
-          jobId,
-          event: 'proposed',
-          proposedSha: 'deadbeef1234567890',
-          changedFiles: ['consultation-page.mjs'],
-          summaryVi: 'Đã cập nhật câu chào ở màn hình Tư vấn gọn gàng và dễ hiểu hơn.',
-        }),
-      }),
-      env,
-      null,
-      deps
-    );
-    expect(proposedCb.status).toBe(200);
-
-    const approvalMsg = tgCalls.filter((c) => c.url.endsWith('/sendMessage')).slice(-1)[0];
-    expect(approvalMsg.body.text).toContain('CHỜ BẠN DUYỆT');
-    expect(JARGON_FORBIDDEN_RE.test(approvalMsg.body.text)).toBe(false);
-    expect(JSON.stringify(approvalMsg.body.reply_markup)).toContain(`wd:af_ok:${jobId}`);
 
     // 4. Owner taps Approve button in Telegram -> dispatches deploy workflow & unlocks autofix-job deploy fetch
     const approveRes = await handleWatchdogRequest(
@@ -760,6 +814,8 @@ describe('Watchdog 7-Role Error Dashboard & 1-Tap Telegram Bot', () => {
     );
     expect(approveRes.status).toBe(200);
     expect((await approveRes.json()).approved).toBe(true);
+    const deployDispatch = tgCalls.find((c) => c.url.includes('/actions/workflows/') && c.body?.inputs?.mode === 'deploy');
+    expect(deployDispatch?.body?.inputs?.job_id).toBe(jobId);
 
     const approvedFetch = await handleWatchdogRequest(
       new Request('https://khongtunhi.com/api/ktn/watchdog/autofix-job', {
@@ -772,14 +828,16 @@ describe('Watchdog 7-Role Error Dashboard & 1-Tap Telegram Bot', () => {
       deps
     );
     expect(approvedFetch.status).toBe(200);
-    expect((await approvedFetch.json()).job.proposedSha).toBe('deadbeef1234567890');
+    const approvedJob = (await approvedFetch.json()).job;
+    expect(approvedJob.branch).toBe('autofix/fix-tu-van-api');
+    expect(approvedJob.proposedSha).toBe('deadbeef1234567890abcdef1234567890abcdef');
 
-    // 5. Deployed callback notifies Telegram cleanly
+    // 5. Deployed callback notifies Telegram cleanly, resolves error group & saves lastDeployedSha
     const depCb = await handleWatchdogRequest(
       new Request('https://khongtunhi.com/api/ktn/watchdog/autofix-callback', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Watchdog-Autofix-Secret': 'af_secret_9876543210' },
-        body: JSON.stringify({ jobId, event: 'deployed', deployedCommit: 'deadbeef1234567890' }),
+        body: JSON.stringify({ jobId, event: 'deployed', deployedCommit: 'feedface1234567890' }),
       }),
       env,
       null,
@@ -789,88 +847,8 @@ describe('Watchdog 7-Role Error Dashboard & 1-Tap Telegram Bot', () => {
     const doneMsg = tgCalls.filter((c) => c.url.endsWith('/sendMessage')).slice(-1)[0];
     expect(doneMsg.body.text).toContain('ĐÃ CẬP NHẬT THÀNH CÔNG LÊN WEB THẬT');
     expect(JARGON_FORBIDDEN_RE.test(doneMsg.body.text)).toBe(false);
-  });
 
-  it('supports pure Google OAuth quota login/switching via Web dashboard and Telegram /dangnhap', async () => {
-    const tgCalls: Array<{ url: string; body: any }> = [];
-    const { env, deps } = createInMemoryDlpDeps({ tgCalls });
-    const ownerToken = await signWatchdogOwnerToken(env, 3600, deps.nowMs());
-    const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${ownerToken}` };
-
-    // Pair Telegram & configure autofix OAuth client settings
-    await handleWatchdogRequest(
-      new Request('https://khongtunhi.com/api/ktn/watchdog/telegram/configure', {
-        method: 'POST',
-        headers: authHeaders,
-        body: JSON.stringify({ botToken: '123456789:AABBCCDDEEFFGGHHIIJJKKLLMMNNOO' }),
-      }),
-      env,
-      null,
-      deps
-    );
-    const whSecret = tgCalls.find((c) => c.url.endsWith('/setWebhook'))!.body.secret_token;
-    await handleWatchdogRequest(
-      new Request('https://khongtunhi.com/api/ktn/watchdog/telegram-webhook', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Telegram-Bot-Api-Secret-Token': whSecret },
-        body: JSON.stringify({ message: { chat: { id: 888001 }, from: { first_name: 'ChuWeb' }, text: '/start' } }),
-      }),
-      env,
-      null,
-      deps
-    );
-    await handleWatchdogRequest(
-      new Request('https://khongtunhi.com/api/ktn/watchdog/autofix', {
-        method: 'POST',
-        headers: authHeaders,
-        body: JSON.stringify({
-          action: 'configure_github',
-          githubPat: 'ghp_test_token_1234567890',
-          autofixSecret: 'af_sec_oauth_test',
-          geminiOauthClientId: 'mock-client-id.apps.googleusercontent.com',
-          geminiOauthClientSecret: 'mock-client-secret',
-        }),
-      }),
-      env,
-      null,
-      deps
-    );
-
-    // 1. Start OAuth from Telegram /dangnhap -> sends link button cleanly without jargon
-    const dnStartRes = await handleWatchdogRequest(
-      new Request('https://khongtunhi.com/api/ktn/watchdog/telegram-webhook', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Telegram-Bot-Api-Secret-Token': whSecret },
-        body: JSON.stringify({ message: { chat: { id: 888001 }, text: '/dangnhap' } }),
-      }),
-      env,
-      null,
-      deps
-    );
-    expect(dnStartRes.status).toBe(200);
-    expect((await dnStartRes.json()).oauthStarted).toBe(true);
-    const oauthMsg = tgCalls.filter((c) => c.url.endsWith('/sendMessage')).slice(-1)[0];
-    expect(JARGON_FORBIDDEN_RE.test(oauthMsg.body.text)).toBe(false);
-    const linkBtnUrl = oauthMsg.body.reply_markup.inline_keyboard[0][0].url;
-    expect(linkBtnUrl).toContain('accounts.google.com/o/oauth2/v2/auth');
-    expect(linkBtnUrl).toContain('code_challenge_method=S256');
-
-    // 2. Paste Google authorization code directly in Telegram -> switches quota account & passes creds to runner
-    const dnDoneRes = await handleWatchdogRequest(
-      new Request('https://khongtunhi.com/api/ktn/watchdog/telegram-webhook', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Telegram-Bot-Api-Secret-Token': whSecret },
-        body: JSON.stringify({ message: { chat: { id: 888001 }, text: '4/0AfTestGoogleAuthCodeXYZ' } }),
-      }),
-      env,
-      null,
-      deps
-    );
-    expect(dnDoneRes.status).toBe(200);
-    expect((await dnDoneRes.json()).googleEmail).toBe('quota.owner@gmail.com');
-
-    // 3. Overview displays googleEmail and dispatches fresh geminiOauthCreds to runner propose job
-    const ov = await (
+    const ovCheck = await (
       await handleWatchdogRequest(
         new Request('https://khongtunhi.com/api/ktn/watchdog/overview', { headers: authHeaders }),
         env,
@@ -878,34 +856,28 @@ describe('Watchdog 7-Role Error Dashboard & 1-Tap Telegram Bot', () => {
         deps
       )
     ).json();
-    expect(ov.autofix.googleEmail).toBe('quota.owner@gmail.com');
-    expect(ov.autofix.hasGoogleQuota).toBe(true);
+    expect(ovCheck.autofix.lastDeployedSha).toBe('feedfac');
+    const resolvedGrp = ovCheck.groups.find((g: any) => g.fingerprint === errRec.group.fingerprint);
+    expect(resolvedGrp?.status).toBe('resolved');
 
-    const startJob = await (
-      await handleWatchdogRequest(
-        new Request('https://khongtunhi.com/api/ktn/watchdog/autofix', {
-          method: 'POST',
-          headers: authHeaders,
-          body: JSON.stringify({ action: 'start', instruction: 'Kiểm tra câu chào Tư vấn' }),
-        }),
-        env,
-        null,
-        deps
-      )
-    ).json();
-    const runnerPayload = await (
-      await handleWatchdogRequest(
-        new Request('https://khongtunhi.com/api/ktn/watchdog/autofix-job', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Watchdog-Autofix-Secret': 'af_sec_oauth_test' },
-          body: JSON.stringify({ jobId: startJob.job.jobId, mode: 'propose' }),
-        }),
-        env,
-        null,
-        deps
-      )
-    ).json();
-    expect(JSON.parse(runnerPayload.job.geminiOauthCreds).refresh_token).toBe('mock-google-refresh-token');
+    // 6. Direct main prepare & discard NEVER calls GitHub branch DELETE on main
+    const mainPrep = await prepareLatestRepoDeployJob(env, deps, { source: 'dashboard', requestedBranch: 'main' });
+    expect(mainPrep.ok).toBe(true);
+    expect(mainPrep.job.branch).toBe('main');
+    const delCallsBefore = tgCalls.filter((c) => c.url.includes('/git/refs/heads/main') && c.body?._method === 'DELETE').length;
+    const discardMainRes = await handleWatchdogRequest(
+      new Request('https://khongtunhi.com/api/ktn/watchdog/autofix', {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({ action: 'discard', jobId: mainPrep.job.jobId }),
+      }),
+      env,
+      null,
+      deps
+    );
+    expect(discardMainRes.status).toBe(200);
+    const delCallsAfter = tgCalls.filter((c) => c.url.includes('/git/refs/heads/main') && c.body?._method === 'DELETE').length;
+    expect(delCallsAfter).toBe(delCallsBefore);
   });
 
   it('allows robots.txt Disallow: /suc-khoe-web and auto-captures /api/ktn/* HTTP 500 in worker runtime', async () => {

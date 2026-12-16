@@ -63,3 +63,16 @@ Hệ thống Học Viện Khổng Tử Nhí gồm **2 Cổng công khai (`khongt
 - **NEVER** commit `.env`, API key (Groq/Gemini/SePay/Supabase service role), hoặc mật khẩu test lên Git.
 - **NEVER** nhầm tính năng mới của Web V2 vào bộ script V1 (`deploy_clean_student_portal.cjs` đã khóa).
 - **NEVER** báo "đã live" khi chưa chạy deploy thực tế và chưa xác minh SQL migrations trên Supabase production.
+
+---
+
+## 6. QUY TRÌNH SỬA TỪ XA TRÊN ANTIGRAVITY CLOUD (KHI ĐI VẮNG)
+
+1. Trước khi commit bất kỳ bản sửa nào từ `https://antigravity.google.com`, chạy đủ 5 vòng kiểm tra tại gốc repo:
+   - `npm run check:worker`
+   - `npm run check:security`
+   - `npm run typecheck`
+   - `npm run test:unit:ci`
+   - `npm run build`
+2. Tạo commit với thông điệp tiếng Việt ngắn gọn dễ hiểu (`fix: <mô tả ngắn dễ hiểu>`) và push lên nhánh `autofix/<slug>` hoặc `main` trên `FengProfessor/KTN`.
+3. Thông báo cho chủ sở hữu biết có thể đưa bản sửa lên `khongtunhi.com` (`[LIVE]`) chỉ với 1 chạm qua lệnh `/phathanh` (hoặc bấm **🚀 Phát hành bản mới**) trên Telegram `@KTNhi_bot` hoặc `/suc-khoe-web`.

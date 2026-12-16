@@ -1,17 +1,17 @@
-name: KTN Watchdog Remote Gemini Autofix
+name: KTN Watchdog 1-Tap Live Deploy
 
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Execution mode (propose or deploy)
+        description: Execution mode
         required: true
+        default: deploy
         type: choice
         options:
-          - propose
           - deploy
       job_id:
-        description: Watchdog Autofix Job ID
+        description: Watchdog Deploy Job ID
         required: true
         type: string
 
@@ -23,53 +23,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  propose-fix:
-    if: inputs.mode == 'propose'
-    name: Gemini CLI Propose & Verify Fix
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
-
-      - name: Setup Node.js 20
-        uses: actions/setup-node@v7
-        with:
-          node-version: "20"
-          cache: "npm"
-          cache-dependency-path: apps/ktn-web-v2/package-lock.json
-
-      - name: Install Web V2 dependencies & Gemini CLI
-        run: |
-          npm --prefix apps/ktn-web-v2 ci
-          npm install -g @google/gemini-cli@0.51.0
-
-      - name: Run Gemini CLI Autofix & 5 Verification Gates
-        env:
-          KTN_WATCHDOG_BASE_URL: https://khongtunhi.com
-          KTN_AUTOFIX_SECRET: ${{ secrets.KTN_AUTOFIX_SECRET }}
-          GEMINI_CLI_OAUTH_CREDS: ${{ secrets.GEMINI_CLI_OAUTH_CREDS }}
-        run: node scripts/run-watchdog-autofix.mjs --mode=propose --job-id="${{ inputs.job_id }}"
-
   deploy-approved:
     if: inputs.mode == 'deploy'
-    name: Deploy Owner-Approved Fix to Live Production
+    name: Verify & Deploy Owner-Approved Release to Live Production
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          fetch-depth: 20
+          fetch-depth: 50
 
       - name: Setup Node.js 20
         uses: actions/setup-node@v7
         with:
           node-version: "20"
 
-      - name: Merge Approved Commit & Deploy Live
+      - name: Verify Safety Gates & Deploy Live
         env:
           KTN_WATCHDOG_BASE_URL: https://khongtunhi.com
           KTN_AUTOFIX_SECRET: ${{ secrets.KTN_AUTOFIX_SECRET }}

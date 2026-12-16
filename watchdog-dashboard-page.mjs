@@ -611,31 +611,32 @@ export function renderWatchdogDashboardHtml({
       <div id="wd-meter-grid" class="wd-meter-grid" data-testid="watchdog-meter-grid"></div>
     </section>
 
-    <section aria-label="Giao việc sửa web từ xa">
+    <section aria-label="Sửa web từ xa bằng Google Antigravity và phát hành 1 chạm">
       <div class="wd-section-title">
-        <span>🤖 Bot tự sửa web từ xa (khi đi vắng)</span>
+        <span>☁️ Sửa web từ xa bằng Google Antigravity &amp; Phát hành 1 chạm</span>
         <span id="wd-autofix-status-pill" class="wd-pill wd-pill-neutral">Đang kiểm tra kết nối</span>
       </div>
       <div class="wd-card" style="margin-bottom:18px;">
         <form id="wd-autofix-form" class="wd-inline-form is-row" style="margin-top:0;">
-          <input id="wd-autofix-input" type="text" minlength="4" maxlength="500" placeholder="Nhắn việc muốn Bot tự sửa (ví dụ: Đổi lời chào trang Tư vấn)..." class="wd-input" data-testid="watchdog-autofix-input">
-          <button type="submit" id="wd-autofix-submit-btn" class="wd-btn wd-btn-primary" data-testid="watchdog-autofix-submit">🤖 Giao Bot sửa &amp; kiểm thử</button>
+          <input id="wd-autofix-input" type="text" minlength="4" maxlength="500" placeholder="Mô tả việc muốn sửa để tạo đề bài chuẩn cho AI..." class="wd-input" data-testid="watchdog-autofix-input">
+          <button type="submit" id="wd-autofix-submit-btn" class="wd-btn wd-btn-soft" data-testid="watchdog-autofix-submit">📋 Chép đề bài cho AI</button>
+          <a id="wd-antigravity-open-link" href="https://antigravity.google.com" target="_blank" rel="noopener noreferrer" class="wd-btn wd-btn-primary" data-testid="watchdog-antigravity-link">☁️ Mở Antigravity Cloud</a>
+        </form>
+        <div id="wd-prompt-preview-wrap" class="hidden" style="margin-top:10px;padding:10px;border-radius:10px;background:#FAFAF9;border:1px solid #E7E5E4;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+            <strong style="font-size:12.5px;">Đề bài chuẩn đã tạo (chạm để chép nếu máy chưa tự lưu):</strong>
+            <button type="button" id="wd-prompt-preview-copy" class="wd-btn wd-btn-soft" style="min-height:34px;padding:4px 10px;font-size:12px;">📋 Chép lại</button>
+          </div>
+          <pre id="wd-prompt-preview-text" style="margin:0;white-space:pre-wrap;word-break:break-word;font-size:12px;color:#374151;"></pre>
+        </div>
+        <form id="wd-deploy-check-form" class="wd-inline-form is-row" style="margin-top:10px;">
+          <input id="wd-deploy-branch-input" type="text" maxlength="120" placeholder="Nhánh cần phát hành (để trống = tự tìm bản mới nhất)..." class="wd-input" data-testid="watchdog-deploy-branch-input">
+          <button type="submit" id="wd-prepare-deploy-btn" class="wd-btn wd-btn-green" data-testid="watchdog-prepare-deploy-btn">🚀 Kiểm tra bản mới &amp; Duyệt lên web thật</button>
         </form>
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;">
-          <span id="wd-google-account-label" class="wd-muted" style="font-size:12.5px;">Đang kiểm tra tài khoản Google...</span>
-          <button type="button" id="wd-google-login-toggle" class="wd-btn wd-btn-soft" style="min-height:36px;padding:6px 12px;font-size:12.5px;" data-testid="watchdog-google-login-toggle">🔑 Đổi / Đăng nhập tài khoản Google</button>
+          <span id="wd-google-account-label" class="wd-muted" style="font-size:12.5px;">Đang kiểm tra trạng thái phát hành...</span>
         </div>
-        <div id="wd-google-oauth-box" class="hidden" style="margin-top:10px;padding:12px;border-radius:10px;background:#FAFAF9;border:1px solid #E7E5E4;">
-          <div id="wd-google-step1-wrap">
-            <a id="wd-google-auth-link" href="#" target="_blank" rel="noopener noreferrer" class="wd-btn wd-btn-green" style="width:100%;" data-testid="watchdog-google-auth-link">1️⃣ Mở trang Google chọn tài khoản &amp; lấy mã</a>
-            <p class="wd-muted" style="font-size:12px;margin-top:6px;">Đăng nhập Gmail bạn muốn dùng hạn mức rồi chép mã Google cấp dán vào ô bên dưới:</p>
-          </div>
-          <form id="wd-google-code-form" class="wd-inline-form is-row" style="margin-top:8px;">
-            <input id="wd-google-code-input" type="text" required placeholder="Dán mã Google vừa chép hoặc đường dẫn..." class="wd-input" data-testid="watchdog-google-code-input">
-            <button type="submit" id="wd-google-code-save" class="wd-btn wd-btn-primary" data-testid="watchdog-google-code-save">2️⃣ Lưu đăng nhập Google</button>
-          </form>
-        </div>
-        <p class="wd-muted" style="font-size:12px;margin-top:8px;">Bot chạy thuần bằng hạn mức tài khoản Google đã đăng nhập trên máy ảo miễn phí (tắt máy ở nhà vẫn dùng được), làm trên bản nháp và kiểm thử xong mới hỏi bạn duyệt đưa lên web thật.</p>
+        <p class="wd-muted" style="font-size:12px;margin-top:8px;">Mở Antigravity Cloud trên điện thoại bằng Gmail gói Google AI Pro của bạn để sửa lỗi (tắt máy ở nhà vẫn chạy), lưu lên kho mã rồi bấm nút xanh bên trên để đẩy ra web thật.</p>
         <div id="wd-autofix-jobs" class="wd-list" style="margin-top:12px;" data-testid="watchdog-autofix-jobs"></div>
       </div>
     </section>
@@ -921,19 +922,26 @@ export function renderWatchdogDashboardHtml({
           }
         }
 
-        // Render Remote Autofix Jobs
+        // Render Remote Antigravity & 1-Tap Release Jobs
         var afState = ov.autofix || {};
         var afPill = document.getElementById('wd-autofix-status-pill');
         var afGoogleLbl = document.getElementById('wd-google-account-label');
         var afJobsRoot = document.getElementById('wd-autofix-jobs');
+        var agLinkEl = document.getElementById('wd-antigravity-open-link');
+        if (agLinkEl && afState.cloudUrl) {
+          agLinkEl.href = afState.cloudUrl;
+        }
         if (afPill) {
           afPill.className = 'wd-pill ' + (afState.configured ? 'wd-pill-green' : 'wd-pill-neutral');
-          afPill.textContent = afState.configured ? '🟢 Máy ảo miễn phí 24/7 sẵn sàng' : 'Chưa gắn máy ảo tự sửa';
+          afPill.textContent = afState.configured ? '🟢 Phát hành 1 chạm sẵn sàng' : 'Chưa gắn khóa phát hành';
         }
         if (afGoogleLbl) {
-          afGoogleLbl.textContent = afState.googleEmail
-            ? ('👤 Đang dùng hạn mức Google: ' + afState.googleEmail + ' (thuần tài khoản đăng nhập)')
-            : (afState.hasGoogleQuota ? '👤 Đã gắn phiên đăng nhập Google (100% hạn mức tài khoản)' : '⚠️ Chưa đăng nhập tài khoản Google cho Bot');
+          var metaInfo = [];
+          if (afState.googleEmail) metaInfo.push('☁️ Gmail Antigravity Pro: ' + afState.googleEmail);
+          if (afState.lastDeployedSha) metaInfo.push('Bản đang chạy gần nhất: ' + afState.lastDeployedSha);
+          afGoogleLbl.textContent = metaInfo.length > 0
+            ? metaInfo.join('  •  ')
+            : '☁️ Dùng trực tiếp gói Google AI Pro trên Antigravity Cloud';
         }
         var hasInFlightAutofix = false;
         if (afJobsRoot) {
@@ -944,21 +952,21 @@ export function renderWatchdogDashboardHtml({
               if (job.status === 'running' || job.status === 'approved_for_deploy') hasInFlightAutofix = true;
               var jc = el('div', 'wd-infra-card');
               var jTop = el('div', 'wd-err-top');
-              jTop.appendChild(el('strong', '', job.plainSummary || 'Yêu cầu sửa web'));
+              jTop.appendChild(el('strong', '', job.plainSummary || 'Bản cập nhật từ xa'));
               var stMap = {
-                running: { cls: 'wd-pill-amber', text: '⏳ Bot đang đọc & sửa' },
+                running: { cls: 'wd-pill-amber', text: '⏳ Đang kiểm tra bản mới' },
                 awaiting_approval: { cls: 'wd-pill-amber', text: '🟡 Chờ bạn duyệt lên web thật' },
-                approved_for_deploy: { cls: 'wd-pill-amber', text: '🚀 Đang đưa lên web thật' },
+                approved_for_deploy: { cls: 'wd-pill-amber', text: '🚀 Đang kiểm tra an toàn & phát hành' },
                 deployed: { cls: 'wd-pill-green', text: '✅ Đã lên web thật' },
                 failed: { cls: 'wd-pill-red', text: '⚠️ Chưa đạt kiểm thử' },
-                no_change: { cls: 'wd-pill-neutral', text: 'Không cần sửa thêm' },
-                cancelled: { cls: 'wd-pill-neutral', text: 'Đã hủy bản nháp' },
+                no_change: { cls: 'wd-pill-neutral', text: 'Không có thay đổi mới' },
+                cancelled: { cls: 'wd-pill-neutral', text: 'Đã bỏ qua' },
                 deploy_failed: { cls: 'wd-pill-red', text: '⚠️ Lỗi khi đưa lên web thật' }
               };
               var st = stMap[job.status] || { cls: 'wd-pill-neutral', text: job.status || 'Đang xử lý' };
               jTop.appendChild(el('span', 'wd-pill ' + st.cls, st.text));
               jc.appendChild(jTop);
-              if (job.summaryVi) jc.appendChild(el('div', 'wd-muted', 'Đã làm: ' + job.summaryVi));
+              if (job.summaryVi) jc.appendChild(el('div', 'wd-muted', 'Nội dung: ' + job.summaryVi));
               if (job.errorReason) jc.appendChild(el('div', 'wd-muted', job.errorReason));
               jc.appendChild(el('div', 'wd-muted', 'Cập nhật: ' + formatTime(job.updatedAt || job.createdAt)));
               if (job.status === 'awaiting_approval') {
@@ -969,7 +977,7 @@ export function renderWatchdogDashboardHtml({
                 appBtn.addEventListener('click', function () {
                   runAutofixCall({ action: 'approve', jobId: job.jobId }, appBtn);
                 });
-                var disBtn = el('button', 'wd-btn wd-btn-danger-soft', '❌ Hủy bản nháp');
+                var disBtn = el('button', 'wd-btn wd-btn-danger-soft', '❌ Bỏ qua');
                 disBtn.type = 'button';
                 disBtn.addEventListener('click', function () {
                   runAutofixCall({ action: 'discard', jobId: job.jobId }, disBtn);
@@ -1097,13 +1105,23 @@ export function renderWatchdogDashboardHtml({
         actions.appendChild(copyBtn);
 
         if (g.status !== 'resolved') {
-          var botFixBtn = el('button', 'wd-btn wd-btn-primary', '🤖 Nhờ Bot tự sửa');
-          botFixBtn.type = 'button';
-          botFixBtn.setAttribute('data-testid', 'watchdog-bot-autofix-btn');
-          botFixBtn.addEventListener('click', function () {
-            runAutofixCall({ action: 'start', fingerprint: g.fingerprint }, botFixBtn);
+          var agCardBtn = el('a', 'wd-btn wd-btn-soft', '☁️ Mở Antigravity');
+          agCardBtn.href = (state.overview && state.overview.autofix && state.overview.autofix.cloudUrl) || 'https://antigravity.google.com';
+          agCardBtn.target = '_blank';
+          agCardBtn.rel = 'noopener noreferrer';
+          agCardBtn.setAttribute('data-testid', 'watchdog-antigravity-btn');
+          actions.appendChild(agCardBtn);
+
+          var prepBtn = el('button', 'wd-btn wd-btn-primary', '🚀 Phát hành bản sửa');
+          prepBtn.type = 'button';
+          prepBtn.setAttribute('data-testid', 'watchdog-prepare-deploy-card-btn');
+          prepBtn.addEventListener('click', function () {
+            runAutofixCall({ action: 'prepare_deploy', fingerprint: g.fingerprint }, prepBtn).then(function () {
+              var jr = document.getElementById('wd-autofix-jobs');
+              if (jr && typeof jr.scrollIntoView === 'function') jr.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            });
           });
-          actions.appendChild(botFixBtn);
+          actions.appendChild(prepBtn);
 
           var doneBtn = el('button', 'wd-btn wd-btn-green', '✅ Đã xong');
           doneBtn.type = 'button';
@@ -1308,10 +1326,12 @@ export function renderWatchdogDashboardHtml({
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
           });
-          showToast(res.message || 'Đã gửi yêu cầu tới Bot sửa web từ xa.', false);
+          showToast(res.message || 'Đã cập nhật thao tác phát hành.', false);
           await loadOverview(false);
+          return res;
         } catch (err) {
-          showToast(err.message || 'Chưa gửi được yêu cầu cho Bot.', true);
+          showToast(err.message || 'Chưa thực hiện được thao tác này.', true);
+          return null;
         } finally {
           if (btn) btn.disabled = false;
         }
@@ -1323,59 +1343,51 @@ export function renderWatchdogDashboardHtml({
         var btn = document.getElementById('wd-autofix-submit-btn');
         var textVal = (inp.value || '').trim();
         if (textVal.length < 4) {
-          showToast('Hãy mô tả ngắn gọn việc cần Bot sửa (từ 4 ký tự).', true);
+          showToast('Hãy mô tả ngắn gọn việc cần làm (từ 4 ký tự).', true);
           return;
         }
-        await runAutofixCall({ action: 'start', instruction: textVal }, btn);
-        inp.value = '';
-      });
-
-      document.getElementById('wd-google-login-toggle').addEventListener('click', async function () {
-        var box = document.getElementById('wd-google-oauth-box');
-        if (!box.classList.contains('hidden')) {
-          box.classList.add('hidden');
-          return;
-        }
-        var btn = this;
         btn.disabled = true;
         try {
           var res = await apiJson('/api/ktn/watchdog/autofix', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'google_oauth_start' })
+            body: JSON.stringify({ action: 'build_prompt', instruction: textVal })
           });
-          var linkEl = document.getElementById('wd-google-auth-link');
-          if (linkEl && res.authUrl) linkEl.href = res.authUrl;
-          box.classList.remove('hidden');
+          if (res && res.prompt) {
+            await copyText(res.prompt);
+            var wrap = document.getElementById('wd-prompt-preview-wrap');
+            var pre = document.getElementById('wd-prompt-preview-text');
+            if (wrap && pre) {
+              pre.textContent = res.prompt;
+              wrap.classList.remove('hidden');
+            }
+            showToast('Đã chép đề bài chuẩn! Bấm Mở Antigravity Cloud rồi dán vào là AI làm ngay.', false);
+          }
         } catch (err) {
-          showToast(err.message || 'Chưa tạo được đường dẫn đăng nhập Google.', true);
+          showToast(err.message || 'Chưa tạo được đề bài cho AI.', true);
         } finally {
           btn.disabled = false;
         }
       });
 
-      document.getElementById('wd-google-code-form').addEventListener('submit', async function (e) {
+      var previewCopyBtn = document.getElementById('wd-prompt-preview-copy');
+      if (previewCopyBtn) {
+        previewCopyBtn.addEventListener('click', function () {
+          var pre = document.getElementById('wd-prompt-preview-text');
+          if (pre && pre.textContent) {
+            copyText(pre.textContent).then(function () {
+              showToast('Đã chép lại đề bài chuẩn.', false);
+            });
+          }
+        });
+      }
+
+      document.getElementById('wd-deploy-check-form').addEventListener('submit', async function (e) {
         e.preventDefault();
-        var inp = document.getElementById('wd-google-code-input');
-        var btn = document.getElementById('wd-google-code-save');
-        var codeVal = (inp.value || '').trim();
-        if (!codeVal) return;
-        btn.disabled = true;
-        try {
-          var res = await apiJson('/api/ktn/watchdog/autofix', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'google_oauth_exchange', code: codeVal })
-          });
-          inp.value = '';
-          document.getElementById('wd-google-oauth-box').classList.add('hidden');
-          showToast(res.message || 'Đã lưu tài khoản Google mới cho Bot!', false);
-          await loadOverview(false);
-        } catch (err) {
-          showToast(err.message || 'Mã đăng nhập chưa hợp lệ, hãy thử lại.', true);
-        } finally {
-          btn.disabled = false;
-        }
+        var inp = document.getElementById('wd-deploy-branch-input');
+        var btn = document.getElementById('wd-prepare-deploy-btn');
+        var branchVal = (inp && inp.value || '').trim();
+        await runAutofixCall({ action: 'prepare_deploy', branch: branchVal }, btn);
       });
 
       loadOverview(false);

@@ -1,0 +1,3 @@
+{
+  "install": "npm --prefix apps/ktn-web-v2 ci"
+}

@@ -3,7 +3,7 @@
   "app": "ktn-web-v2",
   "releaseTag": "v3.14.6",
   "gitCommit": "c6a1761",
-  "generatedAt": "2026-12-17T12:10:54.200Z",
+  "generatedAt": "2026-12-17T12:11:01.358Z",
   "mode": "live",
   "vendorId": "3529cd2b-7af6-4fda-887c-392a79393d6a",
   "customPageId": "6adff7ba36309b0002b6e659",
@@ -2230,5 +2230,5 @@
   "rollbackCommand": "node deploy_ktn_react_v2_izteach.cjs --rollback reports/ktn-three-way-reliability/v3-release-manifest.json",
   "cdnVerifiedCount": 201,
   "customPageUpdated": true,
-  "customPageVerifiedAt": "2026-12-17T12:11:56.693Z"
+  "customPageVerifiedAt": "2026-12-17T12:12:07.490Z"
 }

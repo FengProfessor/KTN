@@ -21,6 +21,10 @@ export interface WatchdogClientReportInput {
 const SESSION_STORAGE_KEY = 'ktn_sll_persistent_auth_v2';
 const DEDUPE_TTL_MS = 60_000;
 const recentReportMap = new Map<string, number>();
+const CLIENT_NOISE_RE =
+  /ResizeObserver loop|AbortError|extension:|zaloJSV2|WeixinJSBridge|__gCrWeb|__crWeb|webkit\.messageHandlers|instantSearchSDKJSBridge|Java object is gone|safari-web-extension:\/\//i;
+const CLIENT_STACK_NOISE_RE =
+  /chrome-extension:\/\/|moz-extension:\/\/|safari-extension:\/\/|safari-web-extension:\/\/|zaloJSV2/i;
 
 let lastActionLabel = '';
 let initialized = false;
@@ -108,7 +112,8 @@ export function reportClientError(input: WatchdogClientReportInput): void {
     }
 
     const rawMessage = String(input.rawMessage || '').slice(0, 400);
-    if (/ResizeObserver loop|AbortError|extension:/i.test(rawMessage)) {
+    const rawStack = String(input.stack || '').slice(0, 800);
+    if (CLIENT_NOISE_RE.test(rawMessage) || CLIENT_STACK_NOISE_RE.test(rawStack)) {
       return;
     }
 
@@ -146,7 +151,7 @@ export function reportClientError(input: WatchdogClientReportInput): void {
         errorCode: input.errorCode || '',
         lastActionLabel,
         rawMessage,
-        stack: String(input.stack || '').slice(0, 800),
+        stack: rawStack,
       }),
     }).catch(() => {
       // silent telemetry never disturbs UX
@@ -159,9 +164,14 @@ export function reportClientError(input: WatchdogClientReportInput): void {
 export function reportClientUiCrash(error: unknown, componentStack?: string | null, scope?: string): void {
   const msg = error instanceof Error ? error.message : String(error || 'React ErrorBoundary');
   const stk = error instanceof Error && error.stack ? `${error.stack}\n${componentStack || ''}` : componentStack || '';
+  const isChunk = isChunkLoadError(error);
   reportClientError({
-    kind: isChunkLoadError(error) ? 'chunk_load' : 'ui_crash',
-    errorCode: scope ? `UI_CRASH_${scope.toUpperCase()}` : 'UI_CRASH',
+    kind: isChunk ? 'chunk_load' : 'ui_crash',
+    errorCode: isChunk
+      ? 'CHUNK_LOAD_ERROR'
+      : scope
+        ? `UI_CRASH_${scope.toUpperCase()}`
+        : 'UI_CRASH',
     rawMessage: msg,
     stack: stk,
   });
@@ -194,6 +204,9 @@ export function reportClientApiError(opts: {
 
   const isWriteMethod = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method);
   if (opts.isNetworkError && isWriteMethod) {
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+      return;
+    }
     reportClientError({
       kind: 'network_timeout',
       endpoint: path,
@@ -254,11 +267,20 @@ export function initClientErrorReporter(): void {
     });
   });
 
-  window.addEventListener('vite:preloadError', () => {
+  window.addEventListener('vite:preloadError', (ev) => {
+    const payload = (ev as Event & { payload?: unknown })?.payload;
+    const detail =
+      payload instanceof Error
+        ? payload.message
+        : typeof payload === 'string'
+          ? payload
+          : '';
     reportClientError({
       kind: 'chunk_load',
       errorCode: 'VITE_PRELOAD_ERROR',
-      rawMessage: 'Failed to preload dynamic script chunk',
+      rawMessage: detail
+        ? `Failed to preload dynamic script chunk: ${detail}`.slice(0, 350)
+        : 'Failed to preload dynamic script chunk',
     });
   });
 }

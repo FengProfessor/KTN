@@ -4,8 +4,14 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 // @ts-ignore
 import { createLocalWorkerHarness } from '../../server/local-worker-middleware.mjs';
-import { RootErrorBoundary, RouteErrorBoundary } from '@/components/shared/ErrorBoundary';
-import { isChunkLoadError, tryAutoReloadOnChunkError } from '@/lib/lazyWithRetry';
+import { RootErrorBoundary, RouteErrorBoundary, SilentErrorBoundary } from '@/components/shared/ErrorBoundary';
+import {
+  isChunkLoadError,
+  lazyWithRetry,
+  markVitePreloadError,
+  resetChunkReloadStateForTest,
+  tryAutoReloadOnChunkError,
+} from '@/lib/lazyWithRetry';
 import { ClassScheduleModal } from '@/features/classrooms/components/ClassScheduleModal';
 import { chatApi } from '@/features/chat/services/chatApi';
 
@@ -398,5 +404,52 @@ describe('KTN Production Scale v3.3.0 Hardening Suite', () => {
     expect(teacherCrossRes.status).toBe(403);
     const teacherCrossData = await teacherCrossRes.json();
     expect(teacherCrossData.error).toBe('TEACHER_NOT_ASSIGNED_TO_STUDENT');
+  });
+
+  it('8. markVitePreloadError classifies undefined property reads as chunk errors, SilentErrorBoundary isolates optional overlays, and lazyWithRetry retries once', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    resetChunkReloadStateForTest();
+
+    expect(isChunkLoadError(new TypeError("undefined is not an object (evaluating 's.WebChatbotWidget')"))).toBe(false);
+    markVitePreloadError();
+    expect(isChunkLoadError(new TypeError("undefined is not an object (evaluating 's.WebChatbotWidget')"))).toBe(true);
+    resetChunkReloadStateForTest();
+
+    const OptionalCrash: React.FC = () => {
+      throw new Error('Optional widget failure');
+    };
+    render(
+      <RootErrorBoundary>
+        <div data-testid="login-shell-ok">Login Ok</div>
+        <SilentErrorBoundary scope="chatbot">
+          <OptionalCrash />
+        </SilentErrorBoundary>
+      </RootErrorBoundary>
+    );
+    expect(screen.getByTestId('login-shell-ok')).toBeInTheDocument();
+    expect(screen.queryByTestId('ktn-root-error-fallback')).not.toBeInTheDocument();
+
+    let attempts = 0;
+    const LazyRecoverable = lazyWithRetry(
+      async () => {
+        attempts += 1;
+        if (attempts === 1) {
+          return {} as { default: React.FC };
+        }
+        return { default: () => <div data-testid="lazy-recovered-ok">Recovered</div> };
+      },
+      { retryDelayMs: 0, reloadHoldMs: 0 }
+    );
+    render(
+      <React.Suspense fallback={<div>Loading...</div>}>
+        <LazyRecoverable />
+      </React.Suspense>
+    );
+    await waitFor(() => expect(screen.getByTestId('lazy-recovered-ok')).toBeInTheDocument());
+    expect(attempts).toBe(2);
+
+    warnSpy.mockRestore();
+    errSpy.mockRestore();
   });
 });

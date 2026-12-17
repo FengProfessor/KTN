@@ -21,6 +21,7 @@ import { useUiStore, isDemoAllowedInEnv } from '@/stores/useUiStore';
 import { useI18n } from '@/i18n';
 import { formatShortPersonName, sanitizePostLoginRedirect } from '@/lib/utils';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
+import { SilentErrorBoundary } from '@/components/shared/ErrorBoundary';
 import type { UserRole } from '@/types/ktn.types';
 
 const WebChatbotWidget = lazyWithRetry(() =>
@@ -430,9 +431,11 @@ export const LoginPage: React.FC = () => {
         </div>
       </div>
 
-      <Suspense fallback={null}>
-        <WebChatbotWidget mode="floating" />
-      </Suspense>
+      <SilentErrorBoundary scope="chatbot">
+        <Suspense fallback={null}>
+          <WebChatbotWidget mode="floating" />
+        </Suspense>
+      </SilentErrorBoundary>
     </div>
   );
 };

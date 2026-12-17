@@ -1113,4 +1113,113 @@ describe('Watchdog 7-Role Error Dashboard & 1-Tap Telegram Bot', () => {
       await world.close();
     }
   });
+
+  it('filters zaloJSV2 / WebView bridge noise, merges dynamic endpoint IDs/queries, and retains deploy_failed reason up to 480 chars', async () => {
+    const { env, deps } = createInMemoryDlpDeps();
+    const ownerToken = await signWatchdogOwnerToken(env, 3600, deps.nowMs());
+    const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${ownerToken}` };
+
+    for (const rawMessage of [
+      "ReferenceError: Can't find variable: zaloJSV2",
+      'Uncaught ReferenceError: zaloJSV2 is not defined',
+    ]) {
+      const ingestRes = await handleWatchdogRequest(
+        new Request('https://khongtunhi.com/api/ktn/watchdog/ingest', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            kind: 'client_error',
+            role: 'student',
+            screenPath: '/radicals',
+            errorCode: 'WINDOW_ERROR',
+            rawMessage,
+            stack: 'ReferenceError: zaloJSV2 is not defined\n at <anonymous>:1:2',
+          }),
+        }),
+        env,
+        null,
+        deps
+      );
+      expect(ingestRes.status).toBe(200);
+      const ingestJson = await ingestRes.json();
+      expect(ingestJson.ignored).toBe(true);
+    }
+
+    const searchA = await recordWatchdogEvent(env, deps, {
+      kind: 'server_500',
+      role: 'admin',
+      adminTier: 'senior',
+      endpoint: '/api/ktn/admin/teachers/search?limit=20&offset=0',
+      statusCode: 503,
+    });
+    const searchB = await recordWatchdogEvent(env, deps, {
+      kind: 'server_500',
+      role: 'admin',
+      adminTier: 'senior',
+      endpoint: '/api/ktn/admin/teachers/search?limit=100&offset=0',
+      statusCode: 503,
+    });
+    expect(searchA.group?.fingerprint).toBe(searchB.group?.fingerprint);
+    expect(searchB.group?.count).toBe(2);
+
+    const matchA = await recordWatchdogEvent(env, deps, {
+      kind: 'network_timeout',
+      role: 'student',
+      endpoint: '/api/ktn/arena/pvp/match/KTNMATCH-111',
+      method: 'POST',
+      errorCode: 'NETWORK_ERROR',
+    });
+    const matchB = await recordWatchdogEvent(env, deps, {
+      kind: 'network_timeout',
+      role: 'student',
+      endpoint: '/api/ktn/arena/pvp/match/KTNMATCH-222',
+      method: 'POST',
+      errorCode: 'NETWORK_ERROR',
+    });
+    expect(matchA.group?.fingerprint).toBe(matchB.group?.fingerprint);
+    expect(matchB.group?.count).toBe(2);
+
+    await handleWatchdogRequest(
+      new Request('https://khongtunhi.com/api/ktn/watchdog/autofix', {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({
+          action: 'configure_github',
+          githubPat: 'ghp_1234567890abcdef1234567890abcdef',
+          autofixSecret: 'af_secret_9876543210',
+        }),
+      }),
+      env,
+      null,
+      deps
+    );
+    const prepRes = await prepareLatestRepoDeployJob(env, deps, { source: 'dashboard', requestedBranch: 'main' });
+    const longReason = 'A'.repeat(320) + ' END_MARKER';
+    const failCb = await handleWatchdogRequest(
+      new Request('https://khongtunhi.com/api/ktn/watchdog/autofix-callback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Watchdog-Autofix-Secret': 'af_secret_9876543210' },
+        body: JSON.stringify({
+          jobId: prepRes.job.jobId,
+          event: 'deploy_failed',
+          errorReason: longReason,
+        }),
+      }),
+      env,
+      null,
+      deps
+    );
+    expect(failCb.status).toBe(200);
+    const ovJson = await (
+      await handleWatchdogRequest(
+        new Request('https://khongtunhi.com/api/ktn/watchdog/overview', { headers: authHeaders }),
+        env,
+        null,
+        deps
+      )
+    ).json();
+    const failedJob = ovJson.autofix.jobs.find((j: any) => j.jobId === prepRes.job.jobId);
+    expect(failedJob.errorReason.length).toBeGreaterThan(240);
+    expect(failedJob.errorReason).toContain('END_MARKER');
+  });
 });

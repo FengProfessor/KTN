@@ -1,7 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
-import { tryAutoReloadOnChunkError } from './lib/lazyWithRetry';
+import { markVitePreloadError, tryAutoReloadOnChunkError } from './lib/lazyWithRetry';
 import { initClientErrorReporter } from './lib/clientErrorReporter';
 import './styles/globals.css';
 
@@ -31,8 +31,8 @@ ensureKtnMounted();
 
 if (typeof window !== 'undefined') {
   initClientErrorReporter();
-  window.addEventListener('vite:preloadError', (event) => {
-    event.preventDefault();
+  window.addEventListener('vite:preloadError', () => {
+    markVitePreloadError();
     tryAutoReloadOnChunkError();
   });
   (window as unknown as Record<string, unknown>).__mountKtnReactV2 = ensureKtnMounted;

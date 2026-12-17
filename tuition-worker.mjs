@@ -3,6 +3,10 @@ const DEFAULT_BANK_ID = 'MB';
 const DEFAULT_BANK_NAME = 'MBBank';
 const DEFAULT_ACCOUNT_NAME = 'HOC VIEN KHONG TU NHI';
 const CENTER_HOTLINE = '0988 974 685';
+const VI_NAME_COLLATOR =
+  typeof Intl !== 'undefined' && typeof Intl.Collator === 'function'
+    ? new Intl.Collator('vi')
+    : null;
 
 export function getHoChiMinhYmd(nowMs = Date.now()) {
   const safeMs = Number.isFinite(Number(nowMs)) ? Number(nowMs) : Date.now();
@@ -291,7 +295,8 @@ export function computeClassTuitionRollup({
   classItem,
   plan,
   students = [],
-  todayYmd = getHoChiMinhYmd()
+  todayYmd = getHoChiMinhYmd(),
+  includeStudents = true
 }) {
   const classCode = normalizeClassCode(classItem?.id || classItem?.classCode || plan?.classCode || '');
   const effectivePlan = sanitizeTuitionPlan(plan || {}, classCode);
@@ -299,46 +304,7 @@ export function computeClassTuitionRollup({
 
   const seenEmails = new Set();
   const studentRows = [];
-  for (const stu of Array.isArray(students) ? students : []) {
-    const email = String(stu?.email || '').trim().toLowerCase();
-    if (!email || seenEmails.has(email)) continue;
-    seenEmails.add(email);
-
-    const stored = effectivePlan.students[email] || {};
-    const computed = computeStudentTuitionStatus({
-      plan: effectivePlan,
-      studentRecord: stored,
-      todayYmd: today
-    });
-    studentRows.push({
-      email,
-      code: String(stu?.code || '').trim(),
-      name: String(stu?.name || stu?.email || '').trim(),
-      parentName: String(stu?.parentName || stu?.parent_name || '').trim(),
-      phone: String(stu?.phone || stu?.parent_phone || '').trim(),
-      rawStatus: computed.rawStatus,
-      effectiveStatus: computed.effectiveStatus,
-      daysUntilDue: computed.daysUntilDue,
-      dueDate: computed.dueDate,
-      amountDue: computed.amountDue,
-      amountPaid: computed.amountPaid,
-      remainingAmount: computed.remainingAmount,
-      needsReminder: computed.needsReminder,
-      showOverlay: computed.showOverlay,
-      urgency: computed.urgency,
-      paidAt: stored.paidAt || null,
-      paidMethod: stored.paidMethod || '',
-      note: stored.note || '',
-      transferClaimedAt: stored.transferClaimedAt || null,
-      transferNote: stored.transferNote || '',
-      teacherReportedAt: stored.teacherReportedAt || null,
-      teacherReportNote: stored.teacherReportNote || '',
-      lastRemindedAt: stored.lastRemindedAt || null,
-      reminderCount: Number(stored.reminderCount || 0) || 0,
-      transferContent: buildTuitionTransferContent(classCode, stu?.code || '')
-    });
-  }
-
+  let totalStudents = 0;
   let paidCount = 0;
   let exemptCount = 0;
   let partialCount = 0;
@@ -350,35 +316,80 @@ export function computeClassTuitionRollup({
   let remainingVnd = 0;
   let nearestDueDate = null;
   let daysUntilNearestDue = null;
+  let hasAnyStudentDueDate = false;
 
-  for (const s of studentRows) {
-    totalExpectedVnd += s.amountDue;
-    totalCollectedVnd += s.amountPaid;
-    remainingVnd += s.remainingAmount;
+  for (const stu of Array.isArray(students) ? students : []) {
+    const email = String(stu?.email || '').trim().toLowerCase();
+    if (!email || seenEmails.has(email)) continue;
+    seenEmails.add(email);
+    totalStudents += 1;
 
-    if (s.effectiveStatus === 'paid') {
+    const stored = effectivePlan.students[email] || {};
+    const computed = computeStudentTuitionStatus({
+      plan: effectivePlan,
+      studentRecord: stored,
+      todayYmd: today
+    });
+
+    if (computed.dueDate) {
+      hasAnyStudentDueDate = true;
+    }
+
+    totalExpectedVnd += computed.amountDue;
+    totalCollectedVnd += computed.amountPaid;
+    remainingVnd += computed.remainingAmount;
+
+    if (computed.effectiveStatus === 'paid') {
       paidCount += 1;
-      continue;
-    }
-    if (s.effectiveStatus === 'exempt') {
+    } else if (computed.effectiveStatus === 'exempt') {
       exemptCount += 1;
-      continue;
-    }
-    if (s.rawStatus === 'partial') {
-      partialCount += 1;
-    }
-    if (s.effectiveStatus === 'overdue') {
-      overdueCount += 1;
-    } else if (s.effectiveStatus === 'due_today' || s.effectiveStatus === 'due_soon') {
-      dueSoonCount += 1;
-    } else if (s.effectiveStatus === 'upcoming' || s.effectiveStatus === 'partial') {
-      upcomingCount += 1;
-    }
-    if (s.dueDate && s.daysUntilDue !== null) {
-      if (daysUntilNearestDue === null || s.daysUntilDue < daysUntilNearestDue) {
-        daysUntilNearestDue = s.daysUntilDue;
-        nearestDueDate = s.dueDate;
+    } else {
+      if (computed.rawStatus === 'partial') {
+        partialCount += 1;
       }
+      if (computed.effectiveStatus === 'overdue') {
+        overdueCount += 1;
+      } else if (computed.effectiveStatus === 'due_today' || computed.effectiveStatus === 'due_soon') {
+        dueSoonCount += 1;
+      } else if (computed.effectiveStatus === 'upcoming' || computed.effectiveStatus === 'partial') {
+        upcomingCount += 1;
+      }
+      if (computed.dueDate && computed.daysUntilDue !== null) {
+        if (daysUntilNearestDue === null || computed.daysUntilDue < daysUntilNearestDue) {
+          daysUntilNearestDue = computed.daysUntilDue;
+          nearestDueDate = computed.dueDate;
+        }
+      }
+    }
+
+    if (includeStudents) {
+      studentRows.push({
+        email,
+        code: String(stu?.code || '').trim(),
+        name: String(stu?.name || stu?.email || '').trim(),
+        parentName: String(stu?.parentName || stu?.parent_name || '').trim(),
+        phone: String(stu?.phone || stu?.parent_phone || '').trim(),
+        rawStatus: computed.rawStatus,
+        effectiveStatus: computed.effectiveStatus,
+        daysUntilDue: computed.daysUntilDue,
+        dueDate: computed.dueDate,
+        amountDue: computed.amountDue,
+        amountPaid: computed.amountPaid,
+        remainingAmount: computed.remainingAmount,
+        needsReminder: computed.needsReminder,
+        showOverlay: computed.showOverlay,
+        urgency: computed.urgency,
+        paidAt: stored.paidAt || null,
+        paidMethod: stored.paidMethod || '',
+        note: stored.note || '',
+        transferClaimedAt: stored.transferClaimedAt || null,
+        transferNote: stored.transferNote || '',
+        teacherReportedAt: stored.teacherReportedAt || null,
+        teacherReportNote: stored.teacherReportNote || '',
+        lastRemindedAt: stored.lastRemindedAt || null,
+        reminderCount: Number(stored.reminderCount || 0) || 0,
+        transferContent: buildTuitionTransferContent(classCode, stu?.code || '')
+      });
     }
   }
 
@@ -386,9 +397,8 @@ export function computeClassTuitionRollup({
     remainingVnd = 0;
   }
 
-  const totalStudents = studentRows.length;
   const unpaidCount = Math.max(0, totalStudents - paidCount - exemptCount);
-  const hasAnyDueDate = Boolean(effectivePlan.dueDate) || studentRows.some((s) => Boolean(s.dueDate));
+  const hasAnyDueDate = Boolean(effectivePlan.dueDate) || hasAnyStudentDueDate;
 
   let classStatus = 'unconfigured';
   if (effectivePlan.markedFullyPaid) {
@@ -407,22 +417,26 @@ export function computeClassTuitionRollup({
     }
   }
 
-  const studentSortWeight = {
-    overdue: 0,
-    due_today: 1,
-    due_soon: 2,
-    partial: 3,
-    upcoming: 4,
-    unconfigured: 5,
-    paid: 6,
-    exempt: 7
-  };
-  studentRows.sort((a, b) => {
-    const wa = studentSortWeight[a.effectiveStatus] ?? 9;
-    const wb = studentSortWeight[b.effectiveStatus] ?? 9;
-    if (wa !== wb) return wa - wb;
-    return a.name.localeCompare(b.name, 'vi');
-  });
+  if (includeStudents && studentRows.length > 1) {
+    const studentSortWeight = {
+      overdue: 0,
+      due_today: 1,
+      due_soon: 2,
+      partial: 3,
+      upcoming: 4,
+      unconfigured: 5,
+      paid: 6,
+      exempt: 7
+    };
+    studentRows.sort((a, b) => {
+      const wa = studentSortWeight[a.effectiveStatus] ?? 9;
+      const wb = studentSortWeight[b.effectiveStatus] ?? 9;
+      if (wa !== wb) return wa - wb;
+      return VI_NAME_COLLATOR
+        ? VI_NAME_COLLATOR.compare(a.name, b.name)
+        : a.name.localeCompare(b.name, 'vi');
+    });
+  }
 
   return {
     classCode,
@@ -453,7 +467,8 @@ export function computeClassTuitionRollup({
     daysUntilNearestDue,
     updatedAt: effectivePlan.updatedAt,
     updatedBy: effectivePlan.updatedBy,
-    students: studentRows
+    ...(includeStudents ? {} : { studentsOmitted: true }),
+    students: includeStudents ? studentRows : []
   };
 }
 
@@ -1056,14 +1071,95 @@ async function loadActiveClassesAndStudents(env, deps, scopedClassCodes = null) 
         'ktn_students?select=code,email,name,parent_name,phone,class_code,enrolled_classes,aliases,account_status&order=created_at.asc'
       );
 
-  const [clsRes, teaRes, stuRes, stuLifeMap] = await Promise.all([
-    clsPromise,
-    fetchAllPaginated(env, deps, 'ktn_teachers?active=eq.true&select=code,email,name&order=created_at.asc'),
-    stuPromise,
-    typeof deps?.loadAllStudentLifecycleStates === 'function'
-      ? deps.loadAllStudentLifecycleStates(env).catch(() => new Map())
-      : Promise.resolve(new Map())
-  ]);
+  let clsRes;
+  let teaRes;
+  let stuRes;
+  let stuLifeMap;
+  let scopedMatchedStudents = null;
+
+  if (Array.isArray(scopedClassCodes)) {
+    [clsRes, stuRes] = await Promise.all([clsPromise, stuPromise]);
+    const rawClasses = clsRes?.ok && Array.isArray(clsRes.data) ? clsRes.data : [];
+    const allowedDraftSet = new Set(rawClasses.map((c) => normalizeClassCode(c.id)).filter(Boolean));
+    const teacherEmails = Array.from(
+      new Set(rawClasses.map((c) => normEmail(c.teacher_email || '')).filter(Boolean))
+    );
+    const teacherCodes = Array.from(
+      new Set(
+        rawClasses
+          .filter((c) => !normEmail(c.teacher_email || ''))
+          .map((c) => String(c.teacher_code || '').trim().toUpperCase())
+          .filter(Boolean)
+      )
+    );
+
+    const matchedEmailSet = new Set();
+    scopedMatchedStudents = [];
+    if (stuRes?.ok && Array.isArray(stuRes.data) && allowedDraftSet.size > 0) {
+      for (const stu of stuRes.data) {
+        const enrolled =
+          typeof deps?.extractStudentEnrolledClasses === 'function'
+            ? deps.extractStudentEnrolledClasses(stu)
+            : [normalizeClassCode(stu.class_code)].filter(Boolean);
+        const matchingCls = [];
+        for (const cls of enrolled) {
+          const cleanCls = normalizeClassCode(cls);
+          if (cleanCls && allowedDraftSet.has(cleanCls)) {
+            matchingCls.push(cleanCls);
+          }
+        }
+        if (matchingCls.length > 0) {
+          const em = normEmail(stu.email);
+          if (em) matchedEmailSet.add(em);
+          scopedMatchedStudents.push({ stu, matchingCls });
+        }
+      }
+    }
+
+    const emailBatches = teacherEmails.length > 0 ? chunkList(teacherEmails, 50) : [];
+    const codeBatches = teacherCodes.length > 0 ? chunkList(teacherCodes, 50) : [];
+    const matchedEmailList = Array.from(matchedEmailSet);
+
+    const [teaEmailResults, teaCodeResults, loadedLifeMap] = await Promise.all([
+      Promise.all(
+        emailBatches.map((b) =>
+          deps.supabaseRequest(
+            env,
+            `ktn_teachers?active=eq.true&email=in.(${b.map((e) => encodeURIComponent(e)).join(',')})&select=code,email,name`
+          ).catch(() => ({ ok: false, data: [] }))
+        )
+      ),
+      Promise.all(
+        codeBatches.map((b) =>
+          deps.supabaseRequest(
+            env,
+            `ktn_teachers?active=eq.true&code=in.(${b.map((c) => encodeURIComponent(c)).join(',')})&select=code,email,name`
+          ).catch(() => ({ ok: false, data: [] }))
+        )
+      ),
+      matchedEmailList.length === 0
+        ? Promise.resolve(new Map())
+        : typeof deps?.loadStudentLifecycleStatesForEmails === 'function'
+          ? deps.loadStudentLifecycleStatesForEmails(env, matchedEmailList).catch(() => new Map())
+          : typeof deps?.loadAllStudentLifecycleStates === 'function'
+            ? deps.loadAllStudentLifecycleStates(env).catch(() => new Map())
+            : Promise.resolve(new Map())
+    ]);
+    teaRes = {
+      ok: true,
+      data: [...teaEmailResults, ...teaCodeResults].flatMap((r) => (r?.ok && Array.isArray(r.data) ? r.data : []))
+    };
+    stuLifeMap = loadedLifeMap instanceof Map ? loadedLifeMap : new Map();
+  } else {
+    [clsRes, teaRes, stuRes, stuLifeMap] = await Promise.all([
+      clsPromise,
+      fetchAllPaginated(env, deps, 'ktn_teachers?active=eq.true&select=code,email,name&order=created_at.asc'),
+      stuPromise,
+      typeof deps?.loadAllStudentLifecycleStates === 'function'
+        ? deps.loadAllStudentLifecycleStates(env).catch(() => new Map())
+        : Promise.resolve(new Map())
+    ]);
+  }
 
   const teacherByEmail = new Map();
   const teacherByCode = new Map();
@@ -1090,7 +1186,21 @@ async function loadActiveClassesAndStudents(env, deps, scopedClassCodes = null) 
 
   const allowedSet = scopedClassCodes ? new Set(classes.map((c) => c.id)) : null;
   const studentsByClass = new Map();
-  if (stuRes?.ok && Array.isArray(stuRes.data)) {
+  if (Array.isArray(scopedMatchedStudents)) {
+    for (const { stu, matchingCls } of scopedMatchedStudents) {
+      if (isStudentAccountInactive(stu, stuLifeMap, normEmail)) continue;
+      for (const cleanCls of matchingCls) {
+        if (!studentsByClass.has(cleanCls)) studentsByClass.set(cleanCls, []);
+        studentsByClass.get(cleanCls).push({
+          code: String(stu.code || '').trim(),
+          email: normEmail(stu.email),
+          name: String(stu.name || stu.email || '').trim(),
+          parentName: String(stu.parent_name || '').trim(),
+          phone: String(stu.phone || '').trim()
+        });
+      }
+    }
+  } else if (stuRes?.ok && Array.isArray(stuRes.data)) {
     for (const stu of stuRes.data) {
       if (isStudentAccountInactive(stu, stuLifeMap, normEmail)) continue;
       const enrolled = typeof deps?.extractStudentEnrolledClasses === 'function'
@@ -1555,6 +1665,9 @@ export async function handleTuitionRequest(request, env, ctx, deps) {
 
   // 4. GET /api/ktn/tuition/overview
   if (path === '/api/ktn/tuition/overview' && method === 'GET') {
+    const summaryOnly =
+      url.searchParams.get('summary') === '1' ||
+      url.searchParams.get('includeStudents') === '0';
     const [{ classes, studentsByClass }, payCfg] = await Promise.all([
       loadActiveClassesAndStudents(env, deps, teacherAllowedClasses),
       loadTuitionPaymentConfig(env, deps)
@@ -1562,7 +1675,7 @@ export async function handleTuitionRequest(request, env, ctx, deps) {
     const plansMap = await loadAllClassTuitionPlans(
       env,
       deps,
-      classes.map((c) => c.id)
+      Array.isArray(teacherAllowedClasses) ? classes.map((c) => c.id) : null
     );
 
     const rollups = sortClassesByTuitionPriority(
@@ -1571,7 +1684,8 @@ export async function handleTuitionRequest(request, env, ctx, deps) {
           classItem: cls,
           plan: plansMap.get(cls.id) || buildDefaultTuitionPlan(cls.id),
           students: studentsByClass.get(cls.id) || [],
-          todayYmd
+          todayYmd,
+          includeStudents: !summaryOnly
         })
       )
     );

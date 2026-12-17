@@ -542,6 +542,53 @@ export function toHttpHeaderSafeValue(raw: string): string {
     .replace(/[^\x20-\x7E]/g, (ch) => encodeURIComponent(ch));
 }
 
+async function readJsonResponseSafely(
+  res: Response
+): Promise<{ data: Record<string, unknown> | null; rawText: string }> {
+  if (typeof res.text === 'function') {
+    let rawText = '';
+    try {
+      rawText = await res.text();
+    } catch {
+      rawText = '';
+    }
+    if (!rawText) return { data: null, rawText: '' };
+    try {
+      const parsed = JSON.parse(rawText) as unknown;
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return { data: parsed as Record<string, unknown>, rawText };
+      }
+    } catch {
+      // non-JSON response
+    }
+    return { data: null, rawText };
+  }
+  try {
+    const parsed = (await res.json()) as unknown;
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return { data: parsed as Record<string, unknown>, rawText: '' };
+    }
+  } catch {
+    // non-JSON response
+  }
+  return { data: null, rawText: '' };
+}
+
+function buildNonJsonTelemetryMessage(res: Response, rawText: string): string {
+  const contentType = (res.headers?.get?.('content-type') || '').split(';')[0].trim();
+  const cfRay = (res.headers?.get?.('cf-ray') || '').trim();
+  const cleaned = String(rawText || '')
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\b0\d{8,10}\b/g, '[SĐT]')
+    .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, '[email]')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 160);
+  return `HTTP ${res.status} [${contentType || 'unknown'}]${cfRay ? ` ray=${cfRay}` : ''}: ${cleaned || 'empty body'}`;
+}
+
 export async function ktnRequest<T>(
   path: string,
   options: RequestInit & { timeoutMs?: number } = {}
@@ -589,15 +636,20 @@ export async function ktnRequest<T>(
   }
 
   const requestMethod = String(options.method || 'GET').toUpperCase();
-  const maxTransientGet503Retries = requestMethod === 'GET' ? 1 : 0;
+  const maxTransientGet503Retries = requestMethod === 'GET' ? 2 : 0;
   const timeoutMs = options.timeoutMs ?? 12000;
 
   let res!: Response;
   let data: Record<string, unknown> | null = null;
+  let rawText = '';
 
   for (let attempt = 0; attempt <= maxTransientGet503Retries; attempt++) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, timeoutMs);
     const onCallerAbort = () => controller.abort();
     if (options.signal) {
       if (options.signal.aborted) {
@@ -630,8 +682,8 @@ export async function ktnRequest<T>(
         path,
         method: requestMethod,
         status: 0,
-        code: 'NETWORK_ERROR',
-        message: networkMsg,
+        code: timedOut ? 'REQUEST_TIMEOUT' : 'NETWORK_ERROR',
+        message: timedOut ? `Timeout after ${timeoutMs}ms` : networkMsg,
         isNetworkError: true
       });
       throw new KtnApiError({
@@ -645,20 +697,18 @@ export async function ktnRequest<T>(
       options.signal?.removeEventListener('abort', onCallerAbort);
     }
 
-    data = null;
-    try {
-      data = (await res.json()) as Record<string, unknown>;
-    } catch {
-      data = null;
-    }
+    const parsedBody = await readJsonResponseSafely(res);
+    data = parsedBody.data;
+    rawText = parsedBody.rawText;
 
     const isTransientEdge503 = res.status === 503 && data === null;
     if (isTransientEdge503 && attempt < maxTransientGet503Retries && !options.signal?.aborted) {
+      const retryDelayMs = [250, 600][attempt] ?? 600;
       await new Promise<void>((resolve) => {
         const retryTimer = setTimeout(() => {
           options.signal?.removeEventListener('abort', onWaitAbort);
           resolve();
-        }, 200);
+        }, retryDelayMs);
         const onWaitAbort = () => {
           clearTimeout(retryTimer);
           resolve();
@@ -757,12 +807,16 @@ export async function ktnRequest<T>(
     const errMessage =
       (typeof data?.message === 'string' && data.message) ||
       trStatic('Thao tác chưa thành công. Vui lòng thử lại.', 'Request failed. Please try again.');
+    const telemetryMessage =
+      typeof data?.message === 'string' && data.message
+        ? data.message
+        : buildNonJsonTelemetryMessage(res, rawText);
     reportClientApiError({
       path,
       method: options.method || 'GET',
       status: res.status || 500,
       code: errCode,
-      message: errMessage
+      message: telemetryMessage
     });
     throw new KtnApiError({
       message: errMessage,
@@ -835,7 +889,11 @@ export async function consultationStaffRequest<T>(
 
   const controller = new AbortController();
   const timeoutMs = options.timeoutMs ?? 12000;
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
   if (options.signal) {
     if (options.signal.aborted) {
       controller.abort();
@@ -867,8 +925,8 @@ export async function consultationStaffRequest<T>(
       path,
       method: options.method || 'GET',
       status: 0,
-      code: 'NETWORK_ERROR',
-      message: staffNetMsg,
+      code: timedOut ? 'REQUEST_TIMEOUT' : 'NETWORK_ERROR',
+      message: timedOut ? `Timeout after ${timeoutMs}ms` : staffNetMsg,
       isNetworkError: true
     });
     throw new KtnApiError({
@@ -881,12 +939,9 @@ export async function consultationStaffRequest<T>(
     clearTimeout(timer);
   }
 
-  let data: Record<string, unknown> | null = null;
-  try {
-    data = (await res.json()) as Record<string, unknown>;
-  } catch {
-    data = null;
-  }
+  const parsedStaffBody = await readJsonResponseSafely(res);
+  const data = parsedStaffBody.data;
+  const staffRawText = parsedStaffBody.rawText;
 
   if (!res.ok || (data && data.ok === false)) {
     const errCode =
@@ -917,12 +972,16 @@ export async function consultationStaffRequest<T>(
     const staffErrMessage =
       (typeof data?.message === 'string' && data.message) ||
       trStatic('Thao tác chưa thành công. Vui lòng thử lại.', 'Request failed. Please try again.');
+    const staffTelemetryMsg =
+      typeof data?.message === 'string' && data.message
+        ? data.message
+        : buildNonJsonTelemetryMessage(res, staffRawText);
     reportClientApiError({
       path,
       method: options.method || 'GET',
       status: res.status || 500,
       code: errCode,
-      message: staffErrMessage
+      message: staffTelemetryMsg
     });
     throw new KtnApiError({
       message: staffErrMessage,
@@ -976,7 +1035,11 @@ export async function consultationWebRequest<T>(
 
   const controller = new AbortController();
   const timeoutMs = options.timeoutMs ?? 12000;
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
   if (options.signal) {
     if (options.signal.aborted) {
       controller.abort();
@@ -1008,8 +1071,8 @@ export async function consultationWebRequest<T>(
       path,
       method: options.method || 'GET',
       status: 0,
-      code: 'NETWORK_ERROR',
-      message: staffNetMsg,
+      code: timedOut ? 'REQUEST_TIMEOUT' : 'NETWORK_ERROR',
+      message: timedOut ? `Timeout after ${timeoutMs}ms` : staffNetMsg,
       isNetworkError: true
     });
     throw new KtnApiError({
@@ -1022,12 +1085,9 @@ export async function consultationWebRequest<T>(
     clearTimeout(timer);
   }
 
-  let data: Record<string, unknown> | null = null;
-  try {
-    data = (await res.json()) as Record<string, unknown>;
-  } catch {
-    data = null;
-  }
+  const parsedWebBody = await readJsonResponseSafely(res);
+  const data = parsedWebBody.data;
+  const webRawText = parsedWebBody.rawText;
 
   if (!res.ok || (data && data.ok === false)) {
     const errCode =
@@ -1037,12 +1097,16 @@ export async function consultationWebRequest<T>(
     const staffErrMessage =
       (typeof data?.message === 'string' && data.message) ||
       trStatic('Thao tác chưa thành công. Vui lòng thử lại.', 'Request failed. Please try again.');
+    const webTelemetryMsg =
+      typeof data?.message === 'string' && data.message
+        ? data.message
+        : buildNonJsonTelemetryMessage(res, webRawText);
     reportClientApiError({
       path,
       method: options.method || 'GET',
       status: res.status || 500,
       code: errCode,
-      message: staffErrMessage
+      message: webTelemetryMsg
     });
     throw new KtnApiError({
       message: staffErrMessage,
@@ -5532,8 +5596,8 @@ export const ktnApi = {
     });
   },
 
-  async getTuitionOverview(): Promise<import('@/types/ktn.types').KtnTuitionOverviewResponse> {
-    return ktnRequest('/api/ktn/tuition/overview');
+  async getTuitionOverview(opts?: { summary?: boolean }): Promise<import('@/types/ktn.types').KtnTuitionOverviewResponse> {
+    return ktnRequest(opts?.summary ? '/api/ktn/tuition/overview?summary=1' : '/api/ktn/tuition/overview');
   },
 
   async getClassTuition(classCode: string): Promise<{

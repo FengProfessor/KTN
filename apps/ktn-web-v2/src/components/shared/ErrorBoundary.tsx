@@ -1,6 +1,6 @@
 import React from 'react';
 import { RefreshCw, Home, AlertTriangle } from 'lucide-react';
-import { isChunkLoadError, tryAutoReloadOnChunkError } from '@/lib/lazyWithRetry';
+import { isChunkLoadError, isChunkReloadPending, tryAutoReloadOnChunkError } from '@/lib/lazyWithRetry';
 import { reportClientUiCrash } from '@/lib/clientErrorReporter';
 import { trStatic } from '@/i18n';
 
@@ -38,10 +38,14 @@ class BaseErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundar
 
   componentDidCatch(error: unknown, info: React.ErrorInfo): void {
     console.error(`[KTN ErrorBoundary:${this.props.scope || 'route'}]`, error, info?.componentStack);
-    reportClientUiCrash(error, info?.componentStack, this.props.scope || 'route');
     if (isChunkLoadError(error)) {
-      tryAutoReloadOnChunkError();
+      const reloadTriggered = tryAutoReloadOnChunkError() || isChunkReloadPending();
+      if (!reloadTriggered) {
+        reportClientUiCrash(error, info?.componentStack, this.props.scope || 'route');
+      }
+      return;
     }
+    reportClientUiCrash(error, info?.componentStack, this.props.scope || 'route');
   }
 
   private handleReload = (): void => {
@@ -138,3 +142,42 @@ export const RouteErrorBoundary: React.FC<{ children: React.ReactNode; onReset?:
     {children}
   </BaseErrorBoundary>
 );
+
+interface SilentErrorBoundaryProps {
+  children: React.ReactNode;
+  scope?: string;
+  fallback?: React.ReactNode;
+}
+
+interface SilentErrorBoundaryState {
+  hasError: boolean;
+}
+
+export class SilentErrorBoundary extends React.Component<
+  SilentErrorBoundaryProps,
+  SilentErrorBoundaryState
+> {
+  constructor(props: SilentErrorBoundaryProps) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError(): SilentErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: unknown, info: React.ErrorInfo): void {
+    console.warn(`[KTN SilentErrorBoundary:${this.props.scope || 'optional'}]`, error);
+    if (isChunkLoadError(error) && isChunkReloadPending()) {
+      return;
+    }
+    reportClientUiCrash(error, info?.componentStack, this.props.scope || 'optional');
+  }
+
+  render(): React.ReactNode {
+    if (this.state.hasError) {
+      return this.props.fallback ?? null;
+    }
+    return this.props.children;
+  }
+}

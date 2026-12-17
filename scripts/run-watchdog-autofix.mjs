@@ -187,10 +187,14 @@ async function handleDeploy(jobId) {
     });
     console.log(`[Release] Deployed commit ${deploySha} live!`);
   } catch (err) {
+    const detail =
+      (err?.stderr ? String(err.stderr).trim() : '') ||
+      err?.message ||
+      'Không thể đưa bản cập nhật lên web thật.';
     await callWatchdogApi('/api/ktn/watchdog/autofix-callback', {
       jobId,
       event: 'deploy_failed',
-      errorReason: redactSecrets(err?.message || 'Không thể đưa bản cập nhật lên web thật.'),
+      errorReason: redactSecrets(detail),
     });
     throw err;
   }

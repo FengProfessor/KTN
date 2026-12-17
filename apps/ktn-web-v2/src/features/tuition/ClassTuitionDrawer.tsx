@@ -677,7 +677,14 @@ export const ClassTuitionDrawer: React.FC<ClassTuitionDrawerProps> = ({
                   </div>
                 </div>
 
-                {filteredStudents.length === 0 ? (
+                {!detailQuery.data?.tuition &&
+                Boolean(initialRollup?.studentsOmitted) &&
+                (detailQuery.isLoading || detailQuery.isFetching) ? (
+                  <div className="flex items-center justify-center rounded-xl border border-dashed border-stone-200 bg-stone-50 p-6 text-stone-500">
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin text-red-800" />
+                    {tr('Đang tải danh sách học viên...', 'Loading students...')}
+                  </div>
+                ) : filteredStudents.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-stone-200 bg-stone-50 p-6 text-center text-stone-500">
                     {tr('Chưa có học viên nào khớp bộ lọc hiện tại.', 'No students match the current filter.')}
                   </div>

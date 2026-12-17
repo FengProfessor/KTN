@@ -24,7 +24,7 @@ import { ktnApi } from '@/services/api/ktnApiClient';
 import { DEMO_HOMEWORKS, DEMO_NOTIFICATIONS } from '@/lib/demoData';
 import { formatRelativeTime, resolveNotificationLink } from '@/lib/utils';
 import { KtnHomework, KtnNotification, KtnOrder } from '@/types/ktn.types';
-import { RouteErrorBoundary } from '@/components/shared/ErrorBoundary';
+import { RouteErrorBoundary, SilentErrorBoundary } from '@/components/shared/ErrorBoundary';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { trStatic, translateNotificationItem, useI18n } from '@/i18n';
 import {
@@ -1546,9 +1546,11 @@ export const AppShell: React.FC = () => {
           >
             <RouteErrorBoundary key={location.pathname}>
               {!isRestoringLiveSession && effectiveRole === 'student' && (
-                <Suspense fallback={null}>
-                  <StudentTuitionReminderOverlay suppressed={studentIntroModalOpen} />
-                </Suspense>
+                <SilentErrorBoundary scope="overlay">
+                  <Suspense fallback={null}>
+                    <StudentTuitionReminderOverlay suppressed={studentIntroModalOpen} />
+                  </Suspense>
+                </SilentErrorBoundary>
               )}
               <Outlet />
             </RouteErrorBoundary>
@@ -1646,9 +1648,11 @@ export const AppShell: React.FC = () => {
 
           {/* Global Full-Screen Image Lightbox Portal */}
           {activeLightboxAttachment && (
-            <Suspense fallback={null}>
-              <ChatImageLightbox />
-            </Suspense>
+            <SilentErrorBoundary scope="overlay">
+              <Suspense fallback={null}>
+                <ChatImageLightbox />
+              </Suspense>
+            </SilentErrorBoundary>
           )}
 
           {/* Floating Web Consultation Chatbot (hidden on chat/flashcards/radicals/games/learning/admin so interactive controls stay unobstructed) */}
@@ -1660,12 +1664,14 @@ export const AppShell: React.FC = () => {
             !isGamesRoute &&
             !location.pathname.startsWith('/learning') &&
             !location.pathname.startsWith('/admin') && (
-              <Suspense fallback={null}>
-                <WebChatbotWidget
-                  mode="floating"
-                  mobileRaised={showMobileAutoInstallBanner}
-                />
-              </Suspense>
+              <SilentErrorBoundary scope="chatbot">
+                <Suspense fallback={null}>
+                  <WebChatbotWidget
+                    mode="floating"
+                    mobileRaised={showMobileAutoInstallBanner}
+                  />
+                </Suspense>
+              </SilentErrorBoundary>
             )}
 
           {/* Change Password Modal */}
@@ -1992,16 +1998,18 @@ export const AppShell: React.FC = () => {
           )}
 
           {studentIntroModalOpen && (
-            <Suspense fallback={null}>
-              <StudentIntroVideoModal
-                open={studentIntroModalOpen}
-                mandatory={introMandatoryOpen}
-                initialVariant={storedIntroStatus.preferredVariant}
-                onAcknowledge={handleAcknowledgeIntro}
-                onCloseRewatch={() => setStudentIntroRewatchOpen(false)}
-                onGoToNotifications={handleGoToNotificationsFromIntro}
-              />
-            </Suspense>
+            <SilentErrorBoundary scope="overlay">
+              <Suspense fallback={null}>
+                <StudentIntroVideoModal
+                  open={studentIntroModalOpen}
+                  mandatory={introMandatoryOpen}
+                  initialVariant={storedIntroStatus.preferredVariant}
+                  onAcknowledge={handleAcknowledgeIntro}
+                  onCloseRewatch={() => setStudentIntroRewatchOpen(false)}
+                  onGoToNotifications={handleGoToNotificationsFromIntro}
+                />
+              </Suspense>
+            </SilentErrorBoundary>
           )}
         </div>
       </div>

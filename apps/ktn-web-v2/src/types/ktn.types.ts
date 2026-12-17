@@ -1896,6 +1896,7 @@ export interface KtnClassTuitionRollup {
   daysUntilNearestDue: number | null;
   updatedAt?: string | null;
   updatedBy?: string;
+  studentsOmitted?: boolean;
   students: KtnTuitionStudentRow[];
 }
 

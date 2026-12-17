@@ -249,7 +249,7 @@ export const TeacherHome: React.FC = () => {
     queryKey: ['ktn-tuition-overview', 'teacher', user?.email, isDemoMode],
     queryFn: async () => {
       if (isDemoMode || typeof ktnApi?.getTuitionOverview !== 'function') return null;
-      return ktnApi.getTuitionOverview();
+      return ktnApi.getTuitionOverview({ summary: true });
     },
     enabled: Boolean(user) && !isDemoMode,
     staleTime: 60_000,

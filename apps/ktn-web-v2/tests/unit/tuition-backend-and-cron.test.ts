@@ -518,6 +518,23 @@ describe('Tuition Collection & Multi-Role Reminder System (Backend + Cron + SQL)
         });
         expect(badReport.status).toBe(404);
         expect(badReport.json.error).toBe('STUDENT_NOT_IN_CLASS');
+
+        // Summary mode (?summary=1) omits student rows while keeping accurate rollup totals
+        const summaryRes = await world.request('/api/ktn/tuition/overview?summary=1', { token: adminToken });
+        expect(summaryRes.status).toBe(200);
+        const fullRes = await world.request('/api/ktn/tuition/overview', { token: adminToken });
+        expect(fullRes.status).toBe(200);
+        expect(summaryRes.json.summary).toEqual(fullRes.json.summary);
+        const sumCls = summaryRes.json.classes.find((c: any) => c.classCode === 'CLS-P0');
+        const fullCls = fullRes.json.classes.find((c: any) => c.classCode === 'CLS-P0');
+        expect(sumCls.totalStudents).toBe(fullCls.totalStudents);
+        expect(sumCls.paidCount).toBe(fullCls.paidCount);
+        expect(sumCls.overdueCount).toBe(fullCls.overdueCount);
+        expect(sumCls.dueSoonCount).toBe(fullCls.dueSoonCount);
+        expect(sumCls.remainingVnd).toBe(fullCls.remainingVnd);
+        expect(sumCls.studentsOmitted).toBe(true);
+        expect(sumCls.students).toEqual([]);
+        expect(fullCls.students.length).toBe(fullCls.totalStudents);
       } finally {
         await world.close();
       }

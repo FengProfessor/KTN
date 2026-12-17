@@ -934,7 +934,7 @@ async function invalidateUserNotifSummaryCache(email, ctx = null, skipEdgeDelete
   } catch {}
 }
 
-async function invalidateUsersNotifSummaryCache(emails = [], ctx = null, maxEdgeDeletes = 40) {
+async function invalidateUsersNotifSummaryCache(emails = [], ctx = null, maxEdgeDeletes = 8) {
   const uniqueEmails = Array.from(
     new Set(
       (Array.isArray(emails) ? emails : [])
@@ -943,8 +943,9 @@ async function invalidateUsersNotifSummaryCache(emails = [], ctx = null, maxEdge
     )
   );
   if (uniqueEmails.length === 0) return;
+  const safeMaxEdgeDeletes = Math.max(0, Math.min(10, Number(maxEdgeDeletes) || 0));
   const tasks = uniqueEmails.map((em, idx) =>
-    invalidateUserNotifSummaryCache(em, ctx, idx >= maxEdgeDeletes)
+    invalidateUserNotifSummaryCache(em, ctx, idx >= safeMaxEdgeDeletes)
   );
   await Promise.allSettled(tasks);
 }
@@ -1205,7 +1206,15 @@ async function withHotReadCache(request, ctx, ns, key, ttlMs, producer) {
 
   const inflight = __ktnHotReadInFlight.get(fullKey);
   if (inflight) {
-    const out = await inflight.catch(() => null);
+    let waitTimer = null;
+    const out = await Promise.race([
+      inflight.catch(() => null),
+      new Promise((resolve) => {
+        waitTimer = setTimeout(() => resolve(null), 4_000);
+      })
+    ]).finally(() => {
+      if (waitTimer) clearTimeout(waitTimer);
+    });
     if (out && typeof out.bodyText === 'string') {
       return buildHotReadResponse(out.bodyText, 'COALESCED');
     }
@@ -1219,30 +1228,45 @@ async function withHotReadCache(request, ctx, ns, key, ttlMs, producer) {
       nonOkResponse = res;
       return null;
     }
-    const bodyText = await res.clone().text();
+    const bodyText = await res.text();
     const doneAt = Date.now();
-    setHotReadMemCacheEntry(fullKey, { ns, bodyText, expiresAt: doneAt + ttlMs });
-    if (edgeUrl && typeof caches !== 'undefined' && caches.default) {
-      const ttlSec = Math.max(1, Math.floor(ttlMs / 1000));
-      const edgeResp = new Response(bodyText, {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/json; charset=utf-8',
-          'Cache-Control': `public, max-age=${ttlSec}`
-        }
-      });
-      await putCachedEdgeResponse(edgeUrl, edgeResp, ctx);
-    }
+    try {
+      setHotReadMemCacheEntry(fullKey, { ns, bodyText, expiresAt: doneAt + ttlMs });
+      if (edgeUrl && typeof caches !== 'undefined' && caches.default) {
+        const ttlSec = Math.max(1, Math.floor(ttlMs / 1000));
+        const edgeResp = new Response(bodyText, {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Cache-Control': `public, max-age=${ttlSec}`
+          }
+        });
+        await putCachedEdgeResponse(edgeUrl, edgeResp, ctx);
+      }
+    } catch {}
     return { bodyText };
   })();
 
   __ktnHotReadInFlight.set(fullKey, runPromise);
+  if (ctx && typeof ctx.waitUntil === 'function') {
+    ctx.waitUntil(runPromise.catch(() => null));
+  }
   try {
     const out = await runPromise;
     if (out && typeof out.bodyText === 'string') {
       return buildHotReadResponse(out.bodyText, 'MISS');
     }
-    return nonOkResponse;
+    return (
+      nonOkResponse ||
+      jsonResponse(
+        {
+          ok: false,
+          error: 'CACHE_PRODUCER_EMPTY',
+          message: 'Lỗi máy chủ tạm thời. Vui lòng thử lại sau giây lát.'
+        },
+        503
+      )
+    );
   } finally {
     if (__ktnHotReadInFlight.get(fullKey) === runPromise) {
       __ktnHotReadInFlight.delete(fullKey);
@@ -18008,6 +18032,7 @@ const tuitionDependencies = {
   getTeacherAssignedClassCodes,
   extractStudentEnrolledClasses,
   loadAllStudentLifecycleStates,
+  loadStudentLifecycleStatesForEmails,
   getAcademicSupportAdminEmails,
   emitTargetedLifecycleNotification,
   buildVietQrPaymentInfo,
@@ -20118,25 +20143,50 @@ export default {
   // ==========================================================================
   async fetch(request, env, ctx) {
     _ktnWatchdogInWorkerFetch = (req, pEnv, pCtx) => this._handleFetch(req, pEnv, pCtx);
-    if (request.method !== 'OPTIONS' && request.headers.get('X-KTN-Watchdog-Probe') !== '1') {
-      const nowMs = Date.now();
-      const todayStr = getVnDateStrForTraffic(nowMs);
-      const acc = getWatchdogTrafficAcc(nowMs);
-      if (acc.dateStr !== todayStr) {
-        acc.dateStr = todayStr;
-        acc.pending = 0;
+    try {
+      if (request.method !== 'OPTIONS' && request.headers.get('X-KTN-Watchdog-Probe') !== '1') {
+        const nowMs = Date.now();
+        const todayStr = getVnDateStrForTraffic(nowMs);
+        const acc = getWatchdogTrafficAcc(nowMs);
+        if (acc.dateStr !== todayStr) {
+          acc.dateStr = todayStr;
+          acc.pending = 0;
+        }
+        acc.pending += 1;
+        if (
+          isRealProductionHost(request) &&
+          (acc.pending >= 40 || nowMs - acc.lastFlushMs >= 60_000) &&
+          ctx &&
+          typeof ctx.waitUntil === 'function'
+        ) {
+          ctx.waitUntil(flushWatchdogTrafficToSupabase(env, false));
+        }
       }
-      acc.pending += 1;
-      if (
-        isRealProductionHost(request) &&
-        (acc.pending >= 40 || nowMs - acc.lastFlushMs >= 60_000) &&
-        ctx &&
-        typeof ctx.waitUntil === 'function'
-      ) {
-        ctx.waitUntil(flushWatchdogTrafficToSupabase(env, false));
-      }
+    } catch {}
+    let response;
+    try {
+      response = await this._handleFetch(request, env, ctx);
+    } catch (topErr) {
+      console.error('[KTN Worker Top Fetch]', topErr?.stack || topErr?.message || topErr);
+      response = jsonResponse(
+        {
+          ok: false,
+          error: 'INTERNAL_WORKER_ERROR',
+          message: 'Lỗi máy chủ tạm thời. Vui lòng thử lại sau giây lát.'
+        },
+        500
+      );
     }
-    const response = await this._handleFetch(request, env, ctx);
+    if (!response) {
+      response = jsonResponse(
+        {
+          ok: false,
+          error: 'EMPTY_WORKER_RESPONSE',
+          message: 'Lỗi máy chủ tạm thời. Vui lòng thử lại sau giây lát.'
+        },
+        500
+      );
+    }
     try {
       const reqMethod = String(request?.method || '').toUpperCase();
       if (
@@ -22129,7 +22179,11 @@ export default {
       if (path === '/api/ktn/tuition/overview' && request.method === 'GET' && shouldUseNotifSummaryCache(request)) {
         const tSession = await extractSessionFromRequest(request, env);
         if (tSession && (tSession.role === 'admin' || tSession.role === 'teacher')) {
-          const tKey = `${tSession.role}|${tSession.adminTier || ''}|${normalizeEmail(tSession.email)}`;
+          const isTuitionSummary =
+            url.searchParams.get('summary') === '1' || url.searchParams.get('includeStudents') === '0';
+          const tKey = `${tSession.role}|${tSession.adminTier || ''}|${normalizeEmail(tSession.email)}|${
+            isTuitionSummary ? 'summary' : 'full'
+          }`;
           return await withHotReadCache(request, ctx, 'tuition_overview', tKey, 20_000, () =>
             handleTuitionRequest(request, env, ctx, tuitionDependencies)
           );
@@ -46020,8 +46074,11 @@ export default {
             }
           });
           __ktnNotifComputeInFlight.set(inflightKey, p);
+          if (ctx && typeof ctx.waitUntil === 'function') {
+            ctx.waitUntil(p.catch(() => null));
+          }
         }
-        notifRes = await p;
+        notifRes = await p.catch(() => computeNotifResult());
       } else {
         notifRes = await computeNotifResult();
       }
@@ -48555,8 +48612,11 @@ export default {
             }
           });
           __ktnForumLeaderboardInFlight.set(lbKey, p);
+          if (ctx && typeof ctx.waitUntil === 'function') {
+            ctx.waitUntil(p.catch(() => null));
+          }
         }
-        reportText = await p;
+        reportText = await p.catch(() => computeForumReportText());
       } else {
         reportText = await computeForumReportText();
       }

@@ -38,7 +38,25 @@ const INFRA_LABELS = {
 const BOT_UA_RE =
   /Googlebot|bingbot|AhrefsBot|SemrushBot|Bytespider|PetalBot|MJ12bot|DotBot|YandexBot|Applebot|Baiduspider|DuckDuckBot/i;
 const NOISE_MSG_RE =
-  /ResizeObserver loop|Script error\.?$|chrome-extension:\/\/|moz-extension:\/\/|safari-extension:\/\/|AbortError|The user aborted a request|Load failed|cancelled/i;
+  /ResizeObserver loop|Script error\.?$|chrome-extension:\/\/|moz-extension:\/\/|safari-extension:\/\/|safari-web-extension:\/\/|AbortError|The user aborted a request|Load failed|cancelled|zaloJSV2|WeixinJSBridge|__gCrWeb|__crWeb|webkit\.messageHandlers|instantSearchSDKJSBridge|Java object is gone/i;
+
+function isWatchdogNoiseEvent(rawMessage = '', stack = '') {
+  return (
+    NOISE_MSG_RE.test(String(rawMessage || '')) ||
+    NOISE_MSG_RE.test(String(stack || ''))
+  );
+}
+
+export function normalizeWatchdogEndpointForFingerprint(raw = '') {
+  const pathOnly = String(raw || '').trim().split('?')[0];
+  if (!pathOnly) return '';
+  const trimmed = pathOnly.length > 1 ? pathOnly.replace(/\/+$/, '') : pathOnly;
+  return trimmed
+    .replace(/\/KTNMATCH-[A-Za-z0-9_-]+/gi, '/:id')
+    .replace(/\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?=\/|$)/gi, '/:id')
+    .replace(/\/[0-9a-f]{24}(?=\/|$)/gi, '/:id')
+    .replace(/\/\d{6,}(?=\/|$)/g, '/:id');
+}
 
 const ingestRateBuckets = new Map();
 
@@ -1054,6 +1072,10 @@ export async function recordWatchdogEvent(env, deps, rawEvent = {}, options = {}
     return { ok: true, ignored: true, reason: 'SELF_LOOP_GUARD' };
   }
 
+  if (isWatchdogNoiseEvent(rawEvent.rawMessage, rawEvent.stack)) {
+    return { ok: true, ignored: true, reason: 'NOISE_FILTERED' };
+  }
+
   const eventKind = String(rawEvent.kind || '').toLowerCase();
   const methodUpper = String(rawEvent.method || '').toUpperCase();
   if (
@@ -1069,9 +1091,12 @@ export async function recordWatchdogEvent(env, deps, rawEvent = {}, options = {}
   const nowMs = getNowMs(deps);
   const nowIso = new Date(nowMs).toISOString();
   const translated = translateToPlainVietnamese(rawEvent);
+  const normalizedEndpoint = normalizeWatchdogEndpointForFingerprint(
+    rawEvent.endpoint || rawEvent.screenPath || ''
+  );
   const fpSeed =
     rawEvent.explicitFingerprint ||
-    `${translated.roleBucket}|${rawEvent.kind || 'client_error'}|${rawEvent.endpoint || rawEvent.screenPath || ''}|${translated.normalizedKey}`;
+    `${translated.roleBucket}|${rawEvent.kind || 'client_error'}|${normalizedEndpoint}|${translated.normalizedKey}`;
   const fingerprint = (await sha256Hex(fpSeed)).slice(0, 16);
 
   const existing = await loadWatchdogGroupByFingerprint(env, deps, fingerprint);
@@ -1960,7 +1985,7 @@ async function buildOverviewPayload(env, deps) {
         status: j.status,
         plainSummary: sanitizeUiText(scrubVisibleJargon(j.plainSummary || ''), 140),
         summaryVi: sanitizeUiText(scrubVisibleJargon(j.summaryVi || ''), 300),
-        errorReason: sanitizeUiText(scrubVisibleJargon(j.errorReason || ''), 220),
+        errorReason: sanitizeUiText(scrubVisibleJargon(j.errorReason || ''), 480),
         changedFilesCount: Array.isArray(j.changedFiles) ? j.changedFiles.length : 0,
         fingerprint: j.fingerprint || '',
         createdAt: j.createdAt,
@@ -2504,7 +2529,7 @@ export async function handleWatchdogRequest(request, env, ctx, deps) {
       return deps.jsonResponse({ ok: false, error: 'INVALID_JSON' }, 400);
     }
     const rawMsg = String(body?.rawMessage || body?.message || '');
-    if (NOISE_MSG_RE.test(rawMsg)) {
+    if (isWatchdogNoiseEvent(rawMsg, body?.stack)) {
       return deps.jsonResponse({ ok: true, ignored: true, reason: 'NOISE_FILTERED' });
     }
 
@@ -2680,7 +2705,7 @@ export async function handleWatchdogRequest(request, env, ctx, deps) {
 
     if (event === 'deploy_failed') {
       job.status = 'deploy_failed';
-      job.errorReason = sanitizeUiText(scrubVisibleJargon(body?.errorReason || 'Bước cập nhật ra web thật gặp trục trặc.'), 240);
+      job.errorReason = sanitizeUiText(scrubVisibleJargon(body?.errorReason || 'Bước cập nhật ra web thật gặp trục trặc.'), 480);
       await saveAutofixJob(env, deps, job);
       if (config.botToken && config.ownerChatId) {
         await telegramCall(deps, config.botToken, 'sendMessage', {

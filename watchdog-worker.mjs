@@ -491,8 +491,8 @@ export async function loadWatchdogConfig(env, deps) {
   };
 }
 
-export async function saveWatchdogConfig(env, deps, patch) {
-  const current = await loadWatchdogConfig(env, deps);
+export async function saveWatchdogConfig(env, deps, patch, existingConfig = null) {
+  const current = existingConfig || (await loadWatchdogConfig(env, deps));
   const next = {
     ...current,
     ...patch,
@@ -748,6 +748,9 @@ export async function prepareLatestRepoDeployJob(
   const mainData = await mainRes.json().catch(() => ({}));
   const mainSha = String(mainData?.sha || '').trim();
   const mainMsg = String(mainData?.commit?.message || '').split(/\r?\n/)[0].trim();
+  const mainCommitMs = Date.parse(mainData?.commit?.committer?.date || mainData?.commit?.author?.date || '') || 0;
+  const nowCheckMs = getNowMs(deps);
+  const staleCutoffMs = nowCheckMs - 7 * 86400 * 1000;
   if (!mainSha) {
     return { ok: false, status: 502, message: 'Kho mã chưa trả về mã phiên bản hợp lệ.' };
   }
@@ -785,14 +788,26 @@ export async function prepareLatestRepoDeployJob(
     if (prRes && prRes.ok) {
       const prs = await prRes.json().catch(() => []);
       if (Array.isArray(prs) && prs.length > 0) {
-        const topPr = prs[0];
-        const headRef = String(topPr?.head?.ref || '').trim();
-        const headSha = String(topPr?.head?.sha || '').trim();
-        if (headRef && headSha && headSha !== mainSha) {
+        for (const topPr of prs) {
+          const headRef = String(topPr?.head?.ref || '').trim();
+          const headSha = String(topPr?.head?.sha || '').trim();
+          if (!headRef || !headSha || headSha === mainSha) continue;
+          const prUpdatedMs = Date.parse(topPr?.updated_at || '') || 0;
+          if (prUpdatedMs > 0 && prUpdatedMs < staleCutoffMs) continue;
+          if (mainCommitMs > 0 && prUpdatedMs > 0 && prUpdatedMs < mainCommitMs) continue;
+          const cmpPrRes = await fetchFn(
+            `https://api.github.com/repos/${repo}/compare/main...${encodeURIComponent(headRef)}`,
+            { headers: hdrs }
+          ).catch(() => null);
+          if (cmpPrRes && cmpPrRes.ok) {
+            const cmpPrData = await cmpPrRes.json().catch(() => ({}));
+            if (Number(cmpPrData?.ahead_by || 0) <= 0) continue;
+          }
           targetBranch = headRef;
           targetSha = headSha;
           commitTitle = String(topPr?.title || '').trim() || mainMsg;
           picked = true;
+          break;
         }
       }
     }
@@ -804,12 +819,19 @@ export async function prepareLatestRepoDeployJob(
       if (evRes && evRes.ok) {
         const events = await evRes.json().catch(() => []);
         if (Array.isArray(events)) {
-          const pushEv = events.find(
-            (e) =>
-              e?.type === 'PushEvent' &&
-              String(e?.payload?.ref || '').startsWith('refs/heads/') &&
-              String(e.payload.ref).slice('refs/heads/'.length) !== 'main'
-          );
+          const pushEv = events.find((e) => {
+            if (
+              e?.type !== 'PushEvent' ||
+              !String(e?.payload?.ref || '').startsWith('refs/heads/') ||
+              String(e.payload.ref).slice('refs/heads/'.length) === 'main'
+            ) {
+              return false;
+            }
+            const evMs = Date.parse(e?.created_at || '') || 0;
+            if (evMs > 0 && evMs < staleCutoffMs) return false;
+            if (mainCommitMs > 0 && evMs > 0 && evMs < mainCommitMs) return false;
+            return true;
+          });
           if (pushEv) {
             const evBranch = String(pushEv.payload.ref).slice('refs/heads/'.length);
             const cmpRes = await fetchFn(
@@ -1099,7 +1121,7 @@ export async function recordWatchdogEvent(env, deps, rawEvent = {}, options = {}
   group.aiPrompt = buildAiFixPrompt(group);
 
   let telegramSent = false;
-  const config = await loadWatchdogConfig(env, deps).catch(() => null);
+  const config = options.existingConfig || (await loadWatchdogConfig(env, deps).catch(() => null));
   const canAlertNow =
     options.skipTelegram !== true &&
     group.status === 'open' &&
@@ -1417,16 +1439,26 @@ export async function runWatchdogPatrol(env, deps, options = {}) {
   const nowMs = getNowMs(deps);
   const nowIso = new Date(nowMs).toISOString();
   const baseUrl = String(env?.KTN_CONSULTATION_PUBLIC_URL || 'https://khongtunhi.com').replace(/\/+$/, '');
-  const existingGroups = await loadAllWatchdogGroups(env, deps).catch(() => []);
+  const existingGroups = Array.isArray(options.existingGroups)
+    ? options.existingGroups
+    : await loadAllWatchdogGroups(env, deps).catch(() => []);
+  const existingSnapshot =
+    options.existingSnapshot !== undefined
+      ? options.existingSnapshot
+      : options.probePublicPages === false || options.refreshQuotaMeters === false || options.checkDrift === false
+        ? await loadPatrolSnapshot(env, deps).catch(() => null)
+        : null;
   const activeFpMap = new Map(
     existingGroups.filter((g) => g && g.fingerprint && g.status !== 'resolved').map((g) => [g.fingerprint, g])
   );
   const infraLights = [];
 
-  // 1. Public pages check (run when deps.probeFetch provided or real public URL)
+  // 1. Public pages check (run when probePublicPages !== false and deps.probeFetch or real URL)
+  const shouldProbePublicPages = options.probePublicPages !== false;
   const canProbeHttp =
-    typeof deps?.probeFetch === 'function' ||
-    (!String(env?.SUPABASE_URL || '').includes('mock-supabase.local') && /^https:\/\//.test(baseUrl));
+    shouldProbePublicPages &&
+    (typeof deps?.probeFetch === 'function' ||
+      (!String(env?.SUPABASE_URL || '').includes('mock-supabase.local') && /^https:\/\//.test(baseUrl)));
   const probeRoutes = [
     { path: '/', label: 'Trang chủ' },
     { path: '/tu-van', label: 'Trang Tư vấn' },
@@ -1437,7 +1469,19 @@ export async function runWatchdogPatrol(env, deps, options = {}) {
     { path: '/book-list', label: 'Kho Sách' },
   ];
 
-  if (canProbeHttp) {
+  if (!shouldProbePublicPages) {
+    const prevPublicLight = Array.isArray(existingSnapshot?.infraLights)
+      ? existingSnapshot.infraLights.find((x) => x && x.key === 'public_pages')
+      : null;
+    infraLights.push(
+      prevPublicLight || {
+        key: 'public_pages',
+        label: INFRA_LABELS.public_pages,
+        status: 'ok',
+        summary: 'Các trang công khai sẵn sàng',
+      }
+    );
+  } else if (canProbeHttp) {
     const pFetch = typeof deps?.probeFetch === 'function' ? deps.probeFetch : getFetchImpl(deps);
     let okCount = 0;
     let totalMs = 0;
@@ -1465,17 +1509,22 @@ export async function runWatchdogPatrol(env, deps, options = {}) {
         await resolveSyntheticGroupIfCleared(env, deps, fpKey, activeFpMap).catch(() => null);
       } else {
         downRoutes.push(r.label);
-        await recordWatchdogEvent(env, deps, {
-          explicitFingerprint: fpKey,
-          kind: 'probe_down',
-          role: 'guest',
-          screenPath: r.path,
-          screenLabel: r.label,
-          endpoint: r.path,
-          statusCode: st || 503,
-          errorCode: errStr || `HTTP_${st || 0}`,
-          rawMessage: errStr || `Public route ${r.path} returned HTTP ${st}`,
-        }).catch(() => null);
+        await recordWatchdogEvent(
+          env,
+          deps,
+          {
+            explicitFingerprint: fpKey,
+            kind: 'probe_down',
+            role: 'guest',
+            screenPath: r.path,
+            screenLabel: r.label,
+            endpoint: r.path,
+            statusCode: st || 503,
+            errorCode: errStr || `HTTP_${st || 0}`,
+            rawMessage: errStr || `Public route ${r.path} returned HTTP ${st}`,
+          },
+          { existingConfig: options.existingConfig }
+        ).catch(() => null);
       }
     }
     const avgMs = Math.round(totalMs / probeRoutes.length);
@@ -1674,37 +1723,52 @@ export async function runWatchdogPatrol(env, deps, options = {}) {
             : 'Chưa gắn khóa AI trực tuyến',
   });
 
+  const shouldRefreshQuotaMeters = options.refreshQuotaMeters !== false;
+  const quotaMeters = shouldRefreshQuotaMeters
+    ? await collectWatchdogQuotaMeters(env, deps, { existingGroupsCount: existingGroups.length }).catch(() => [])
+    : Array.isArray(existingSnapshot?.quotaMeters)
+      ? existingSnapshot.quotaMeters
+      : [];
+
   const snapshot = {
     lastPatrolAt: nowIso,
     infraLights,
     driftSummary,
-    quotaMeters: await collectWatchdogQuotaMeters(env, deps, { existingGroupsCount: existingGroups.length }).catch(
-      () => []
-    ),
+    quotaMeters,
   };
 
-  for (const m of snapshot.quotaMeters) {
-    const quotaFp = `patrol|quota_high|${m.key}`;
-    if (Number(m.percent || 0) >= 80) {
-      await recordWatchdogEvent(env, deps, {
-        explicitFingerprint: quotaFp,
-        kind: 'quota_high',
-        role: 'senior',
-        severity: Number(m.percent) >= 95 ? 'critical' : 'error',
-        screenPath: '/suc-khoe-web',
-        endpoint: `quota/${m.key}`,
-        errorCode: `QUOTA_${m.key.toUpperCase()}_HIGH`,
-        rawMessage: `${m.label}: ${m.usedLabel} / ${m.limitLabel} (${m.percent}%)`,
-        overridePlainTitle: `Hạn mức "${m.label}" đã dùng tới ${m.percent}%`,
-        overridePlainReason: `Đang ở mức ${m.usedLabel} trên trần miễn phí ${m.limitLabel} — cần dọn bớt hoặc nâng gói trước khi đầy.`,
-      }).catch(() => null);
-    } else {
-      await resolveSyntheticGroupIfCleared(env, deps, quotaFp, activeFpMap).catch(() => null);
+  if (shouldRefreshQuotaMeters) {
+    for (const m of snapshot.quotaMeters) {
+      const quotaFp = `patrol|quota_high|${m.key}`;
+      if (Number(m.percent || 0) >= 80) {
+        await recordWatchdogEvent(
+          env,
+          deps,
+          {
+            explicitFingerprint: quotaFp,
+            kind: 'quota_high',
+            role: 'senior',
+            severity: Number(m.percent) >= 95 ? 'critical' : 'error',
+            screenPath: '/suc-khoe-web',
+            endpoint: `quota/${m.key}`,
+            errorCode: `QUOTA_${m.key.toUpperCase()}_HIGH`,
+            rawMessage: `${m.label}: ${m.usedLabel} / ${m.limitLabel} (${m.percent}%)`,
+            overridePlainTitle: `Hạn mức "${m.label}" đã dùng tới ${m.percent}%`,
+            overridePlainReason: `Đang ở mức ${m.usedLabel} trên trần miễn phí ${m.limitLabel} — cần dọn bớt hoặc nâng gói trước khi đầy.`,
+          },
+          { existingConfig: options.existingConfig }
+        ).catch(() => null);
+      } else {
+        await resolveSyntheticGroupIfCleared(env, deps, quotaFp, activeFpMap).catch(() => null);
+      }
     }
   }
 
-  await savePatrolSnapshot(env, deps, snapshot).catch(() => null);
-  return { ok: true, ...snapshot };
+  await savePatrolSnapshot(env, deps, snapshot).catch((err) => {
+    console.warn('[Watchdog] savePatrolSnapshot failed:', err?.message || err);
+    return null;
+  });
+  return { ok: true, ...snapshot, groups: existingGroups };
 }
 
 export async function executeWatchdogRepair(env, deps, fingerprint) {
@@ -1763,18 +1827,9 @@ export async function executeWatchdogRepair(env, deps, fingerprint) {
   return { ok: false, message: 'Không hỗ trợ tự sửa cho loại lỗi này.' };
 }
 
-async function buildOverviewPayload(env, deps) {
-  const [config, snapshot, rawGroups, rawAutofixJobs] = await Promise.all([
-    loadWatchdogConfig(env, deps),
-    loadPatrolSnapshot(env, deps),
-    loadAllWatchdogGroups(env, deps),
-    loadRecentAutofixJobs(env, deps, 8),
-  ]);
-
-  const nowMs = getNowMs(deps);
+function buildSummaryOverviewFromState(snapshot, rawGroups = [], nowMs = Date.now()) {
   const groups = [];
   for (const g of rawGroups) {
-    // Auto-unmute if mute window expired
     if (g.status === 'muted' && g.mutedUntil && Date.parse(g.mutedUntil) <= nowMs) {
       g.status = 'open';
       g.mutedUntil = null;
@@ -1802,6 +1857,27 @@ async function buildOverviewPayload(env, deps) {
   ).length;
   const openWarning = groups.filter((g) => g.status === 'open' && g.severity === 'warning').length;
   const resolvedCount = groups.filter((g) => g.status === 'resolved' || g.status === 'muted').length;
+  const quotaMeters = Array.isArray(snapshot?.quotaMeters) ? snapshot.quotaMeters : [];
+
+  return {
+    counts: { openCriticalAndError, openWarning, resolvedCount },
+    roleLights,
+    groups,
+    quotaMeters,
+  };
+}
+
+async function buildOverviewPayload(env, deps) {
+  const [config, snapshot, rawGroups, rawAutofixJobs] = await Promise.all([
+    loadWatchdogConfig(env, deps),
+    loadPatrolSnapshot(env, deps),
+    loadAllWatchdogGroups(env, deps),
+    loadRecentAutofixJobs(env, deps, 8),
+  ]);
+
+  const nowMs = getNowMs(deps);
+  const { counts, roleLights, groups } = buildSummaryOverviewFromState(snapshot, rawGroups, nowMs);
+  const { openCriticalAndError, openWarning, resolvedCount } = counts;
 
   const infraLights =
     Array.isArray(snapshot?.infraLights) && snapshot.infraLights.length > 0
@@ -2287,18 +2363,43 @@ export async function runWatchdogScheduledJobs(env, ctx, deps, opts = {}) {
     ]);
   }
 
-  // Run active patrol & anti-spam cooldown flush every 15 minutes
+  if (opts.skipPatrol === true) {
+    return { ok: true, cleanupOnly: true, patrol: false, flushedCount: 0, morningDigestSent: false };
+  }
+
+  // Run active patrol & anti-spam cooldown flush
   const shouldPatrol =
-    opts.forcePatrol === true || !cronExpr || cronExpr === '0 3 * * *' || new Date(nowMs).getUTCMinutes() % 15 === 0;
+    opts.forcePatrol === true ||
+    !cronExpr ||
+    cronExpr === '0 3 * * *' ||
+    new Date(nowMs).getUTCMinutes() % 15 === 0 ||
+    new Date(nowMs).getUTCMinutes() % 15 === 10;
   if (!shouldPatrol) {
     return { ok: true, skipped: true };
   }
 
-  const patrol = await runWatchdogPatrol(env, effectiveDeps, { fromCron: true }).catch(() => null);
-  const config = await loadWatchdogConfig(env, effectiveDeps).catch(() => null);
-  const groups = await loadAllWatchdogGroups(env, effectiveDeps).catch(() => []);
+  const [config, existingSnapshot, existingGroups] = await Promise.all([
+    loadWatchdogConfig(env, effectiveDeps).catch(() => null),
+    loadPatrolSnapshot(env, effectiveDeps).catch(() => null),
+    loadAllWatchdogGroups(env, effectiveDeps).catch(() => []),
+  ]);
 
+  const patrol = await runWatchdogPatrol(env, effectiveDeps, {
+    fromCron: true,
+    existingGroups,
+    existingSnapshot,
+    existingConfig: config,
+    probePublicPages: opts.probePublicPages !== false,
+    checkDrift: opts.checkDrift !== false,
+    refreshQuotaMeters: opts.refreshQuotaMeters ?? opts.fromCron !== true,
+  }).catch((err) => {
+    console.warn('[Watchdog] scheduled patrol failed:', err?.message || err);
+    return null;
+  });
+
+  const groups = Array.isArray(patrol?.groups) ? patrol.groups : existingGroups;
   let flushedCount = 0;
+  let morningDigestSent = false;
   if (config?.botToken && config?.ownerChatId) {
     for (const g of groups) {
       if (g.status !== 'open' || (g.severity !== 'critical' && g.severity !== 'error')) continue;
@@ -2316,23 +2417,24 @@ export async function runWatchdogScheduledJobs(env, ctx, deps, opts = {}) {
       }
     }
 
-    // Daily morning health check at 08:00-08:19 VN time
-    const inMorningWindow = vnNow.hour === 8 && vnNow.minute < 20;
+    // Daily morning health check at 08:00-08:44 VN time (deduplicated once per date)
+    const inMorningWindow = vnNow.hour === 8 && vnNow.minute < 45;
     if ((opts.forceMorningDigest === true || inMorningWindow) && config.lastMorningDigestDate !== vnNow.dateStr) {
-      const ov = await buildOverviewPayload(env, effectiveDeps);
+      const ovSummary = buildSummaryOverviewFromState(patrol || existingSnapshot, groups, nowMs);
       const sendDigest = await telegramCall(effectiveDeps, config.botToken, 'sendMessage', {
         chat_id: config.ownerChatId,
-        text: buildTelegramSummaryHtml(ov, `☀️ ĐIỂM DANH SỨC KHỎE WEB SÁNG ${vnNow.dateStr}`),
+        text: buildTelegramSummaryHtml(ovSummary, `☀️ ĐIỂM DANH SỨC KHỎE WEB SÁNG ${vnNow.dateStr}`),
         parse_mode: 'HTML',
         reply_markup: await buildBotMenuKeyboard(env, nowMs),
       }).catch(() => null);
       if (sendDigest?.ok) {
-        await saveWatchdogConfig(env, effectiveDeps, { lastMorningDigestDate: vnNow.dateStr }).catch(() => null);
+        morningDigestSent = true;
+        await saveWatchdogConfig(env, effectiveDeps, { lastMorningDigestDate: vnNow.dateStr }, config).catch(() => null);
       }
     }
   }
 
-  return { ok: true, patrol: Boolean(patrol?.ok), flushedCount };
+  return { ok: true, patrol: Boolean(patrol?.ok), flushedCount, morningDigestSent };
 }
 
 export async function handleWatchdogRequest(request, env, ctx, deps) {

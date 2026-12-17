@@ -46,6 +46,7 @@ function createInMemoryDlpDeps(overrides: {
   githubMock?: {
     mainSha?: string;
     mainMessage?: string;
+    mainDate?: string;
     pulls?: any[];
     events?: any[];
     compare?: { ahead_by: number; commits: any[] };
@@ -149,7 +150,10 @@ function createInMemoryDlpDeps(overrides: {
     if (String(url).includes('/commits/main')) {
       return jsonResponse({
         sha: gh.mainSha || 'aaaa111122223333444455556666777788889999',
-        commit: { message: gh.mainMessage || 'fix: cập nhật lời chào tư vấn' },
+        commit: {
+          message: gh.mainMessage || 'fix: cập nhật lời chào tư vấn',
+          committer: { date: gh.mainDate || '2026-12-16T00:00:00.000Z' },
+        },
       });
     }
     if (String(url).includes('/commits/')) {
@@ -664,9 +668,12 @@ describe('Watchdog 7-Role Error Dashboard & 1-Tap Telegram Bot', () => {
       githubMock: {
         mainSha: '1111222233334444555566667777888899990000',
         mainMessage: 'fix: sửa trang tư vấn',
+        mainDate: '2026-12-16T00:00:00.000Z',
+        compare: { ahead_by: 1, commits: [] },
         pulls: [
           {
             title: 'fix: sửa web push json api lms sku-test ở màn hình tư vấn',
+            updated_at: '2026-12-16T00:25:00.000Z',
             head: {
               ref: 'autofix/fix-tu-van-api',
               sha: 'deadbeef1234567890abcdef1234567890abcdef',
@@ -878,6 +885,127 @@ describe('Watchdog 7-Role Error Dashboard & 1-Tap Telegram Bot', () => {
     expect(discardMainRes.status).toBe(200);
     const delCallsAfter = tgCalls.filter((c) => c.url.includes('/git/refs/heads/main') && c.body?._method === 'DELETE').length;
     expect(delCallsAfter).toBe(delCallsBefore);
+  });
+
+  it('ignores stale open PRs in prepareLatestRepoDeployJob and keeps 08:10 morning cron well within Cloudflare subrequest limits', async () => {
+    const tgCalls: Array<{ url: string; body: any }> = [];
+    const nowRef = { ms: Date.UTC(2026, 11, 17, 1, 10, 0) }; // 08:10 VN
+    const { env, deps } = createInMemoryDlpDeps({
+      nowRef,
+      tgCalls,
+      githubMock: {
+        mainSha: '6e4c3c08def4ac5039e17668b6f9f066cf915580',
+        mainMessage: 'docs(agents): đóng gói đủ 4 skill KTN',
+        mainDate: '2026-12-17T00:00:00.000Z',
+        pulls: [
+          {
+            number: 2,
+            title: 'feat(flashcards): Web Flashcard & Luyen viet chu Han',
+            updated_at: '2026-11-08T19:09:25.000Z',
+            head: { ref: 'feat/flashcards-review', sha: '996e456000000000000000000000000000000000' },
+          },
+        ],
+      },
+    });
+    const ownerToken = await signWatchdogOwnerToken(env, 3600, nowRef.ms);
+    const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${ownerToken}` };
+
+    await handleWatchdogRequest(
+      new Request('https://khongtunhi.com/api/ktn/watchdog/telegram/configure', {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({ botToken: '123456789:AABBCCDDEEFFGGHHIIJJKKLLMMNNOO' }),
+      }),
+      env,
+      null,
+      deps
+    );
+    const whSecret = tgCalls.find((c) => c.url.endsWith('/setWebhook'))!.body.secret_token;
+    await handleWatchdogRequest(
+      new Request('https://khongtunhi.com/api/ktn/watchdog/telegram-webhook', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Telegram-Bot-Api-Secret-Token': whSecret },
+        body: JSON.stringify({ message: { chat: { id: 888001 }, from: { first_name: 'ChuWeb' }, text: '/start' } }),
+      }),
+      env,
+      null,
+      deps
+    );
+    await handleWatchdogRequest(
+      new Request('https://khongtunhi.com/api/ktn/watchdog/autofix', {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({
+          action: 'configure_github',
+          githubPat: 'ghp_test_token_1234567890',
+          githubRepo: 'FengProfessor/KTN',
+          autofixSecret: 'af_secret_9876543210',
+        }),
+      }),
+      env,
+      null,
+      deps
+    );
+
+    // 1. Auto-detect /phathanh ignores stale Nov-08 PR #2 and selects current main
+    const prepMain = await prepareLatestRepoDeployJob(env, deps, { source: 'telegram_command' });
+    expect(prepMain.ok).toBe(true);
+    expect(prepMain.job.branch).toBe('main');
+    expect(prepMain.job.proposedSha).toBe('6e4c3c08def4ac5039e17668b6f9f066cf915580');
+
+    // 2. Count exact external/DB subrequests in split 08:10 VN morning cron phase
+    let subreqCount = 0;
+    const origSupa = deps.supabaseRequest;
+    const origFetch = deps.fetch;
+    const origProbe = deps.probeFetch;
+    const countingDeps = {
+      ...deps,
+      supabaseRequest: (...a: any[]) => {
+        subreqCount++;
+        return origSupa(...a);
+      },
+      fetch: (...a: any[]) => {
+        subreqCount++;
+        return origFetch(...a);
+      },
+      probeFetch: (...a: any[]) => {
+        subreqCount++;
+        return origProbe(...a);
+      },
+    };
+    const beforeDigests = tgCalls.filter((c) => c.url.endsWith('/sendMessage')).length;
+    const res810 = await runWatchdogScheduledJobs(env, null, countingDeps, {
+      nowMs: nowRef.ms,
+      cronExpr: '*/5 * * * *',
+      fromCron: true,
+      forcePatrol: true,
+      probePublicPages: true,
+      checkDrift: true,
+      refreshQuotaMeters: false,
+    });
+    expect(res810.ok).toBe(true);
+    expect(res810.patrol).toBe(true);
+    expect(res810.morningDigestSent).toBe(true);
+    expect(subreqCount).toBeLessThanOrEqual(22);
+
+    const msgsAfter810 = tgCalls.filter((c) => c.url.endsWith('/sendMessage'));
+    expect(msgsAfter810.length).toBe(beforeDigests + 1);
+    expect(msgsAfter810[msgsAfter810.length - 1].body.text).toContain('ĐIỂM DANH SỨC KHỎE WEB SÁNG 2026-12-17');
+
+    // 3. Running next phase at 08:25 VN with quota refresh does NOT resend duplicate morning digest
+    nowRef.ms = Date.UTC(2026, 11, 17, 1, 25, 0);
+    const res825 = await runWatchdogScheduledJobs(env, null, countingDeps, {
+      nowMs: nowRef.ms,
+      cronExpr: '*/5 * * * *',
+      fromCron: true,
+      forcePatrol: true,
+      probePublicPages: false,
+      checkDrift: true,
+      refreshQuotaMeters: true,
+    });
+    expect(res825.ok).toBe(true);
+    expect(res825.morningDigestSent).toBe(false);
+    expect(tgCalls.filter((c) => c.url.endsWith('/sendMessage')).length).toBe(beforeDigests + 1);
   });
 
   it('allows robots.txt Disallow: /suc-khoe-web and auto-captures /api/ktn/* HTTP 500 in worker runtime', async () => {

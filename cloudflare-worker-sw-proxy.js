@@ -17372,7 +17372,13 @@ const watchdogDependencies = {
     if (!headers.has('X-KTN-Watchdog-Probe')) headers.set('X-KTN-Watchdog-Probe', '1');
     const req = new Request(probeUrl, { method: init?.method || 'GET', headers });
     if (typeof _ktnWatchdogInWorkerFetch === 'function' && probeEnv) {
-      return _ktnWatchdogInWorkerFetch(req, probeEnv, null);
+      const probeCtx = {
+        waitUntil(p) {
+          Promise.resolve(p).catch(() => null);
+        },
+        passThroughOnException() {}
+      };
+      return _ktnWatchdogInWorkerFetch(req, probeEnv, probeCtx);
     }
     return fetch(req, init);
   },
@@ -19126,15 +19132,25 @@ export default {
       globalThis.__ktnLastAdminDigestCronState = adminDigestResult;
 
       // 1f. Watchdog tuần tra ngầm 7 vai trò & trang công khai + xả lỗi lặp Telegram + điểm danh sáng 8h
-      // Lệch pha sang phút :05, :20, :35, :50 để tránh chạm trần 50 subrequests cùng các cron nặng ở :00/:15/:30/:45
-      const shouldRunWatchdogCron = !cronExpr || cronExpr === '0 3 * * *' || (scheduledMinute % 15 === 5);
-      const watchdogCronResult = shouldRunWatchdogCron
+      // Chia pha sang phút :10, :25, :40, :55 (tránh :05 có Admin Digest & 03:00 UTC có sync nặng) để luôn dưới trần 50 subrequests
+      const isDailyWatchdogCleanup = !cronExpr || cronExpr === '0 3 * * *';
+      const watchdogPhase =
+        isDailyWatchdogCleanup
+          ? { skipPatrol: cronExpr === '0 3 * * *' }
+          : scheduledMinute % 30 === 10
+            ? { fromCron: true, forcePatrol: true, probePublicPages: true, checkDrift: true, refreshQuotaMeters: false }
+            : scheduledMinute === 25
+              ? { fromCron: true, forcePatrol: true, probePublicPages: false, checkDrift: true, refreshQuotaMeters: true }
+              : scheduledMinute === 55
+                ? { fromCron: true, forcePatrol: true, probePublicPages: false, checkDrift: true, refreshQuotaMeters: false }
+                : null;
+      const watchdogCronResult = watchdogPhase
         ? await import('./watchdog-worker.mjs')
             .then(({ runWatchdogScheduledJobs }) =>
               runWatchdogScheduledJobs(env, ctx, watchdogDependencies, {
                 nowMs: scheduledMs,
                 cronExpr,
-                forcePatrol: true
+                ...watchdogPhase
               })
             )
             .catch((err) => ({

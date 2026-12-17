@@ -989,6 +989,35 @@ function buildHotReadResponse(bodyText, cacheStatus) {
   });
 }
 
+const HOT_READ_MEM_MAX_ENTRY_BYTES = 1536 * 1024;
+const HOT_READ_MEM_MAX_TOTAL_BYTES = 8 * 1024 * 1024;
+const HOT_READ_MEM_MAX_ENTRIES = 100;
+let __ktnHotReadMemBytes = 0;
+
+function deleteHotReadMemKey(k) {
+  const prev = __ktnHotReadMemCache.get(k);
+  if (!prev) return;
+  __ktnHotReadMemCache.delete(k);
+  __ktnHotReadMemBytes = Math.max(0, __ktnHotReadMemBytes - (Number(prev.bytes) || 0));
+}
+
+function setHotReadMemCacheEntry(key, val) {
+  if (!key || !val || typeof val.bodyText !== 'string') return;
+  const bytes = val.bodyText.length;
+  if (bytes > HOT_READ_MEM_MAX_ENTRY_BYTES) return;
+  if (__ktnHotReadMemCache.has(key)) deleteHotReadMemKey(key);
+  __ktnHotReadMemCache.set(key, { ...val, bytes });
+  __ktnHotReadMemBytes += bytes;
+  while (
+    __ktnHotReadMemCache.size > HOT_READ_MEM_MAX_ENTRIES ||
+    __ktnHotReadMemBytes > HOT_READ_MEM_MAX_TOTAL_BYTES
+  ) {
+    const oldest = __ktnHotReadMemCache.keys().next().value;
+    if (oldest === undefined) break;
+    deleteHotReadMemKey(oldest);
+  }
+}
+
 async function hashHotReadKey(raw) {
   const s = String(raw || '');
   try {
@@ -1031,7 +1060,7 @@ function bumpHotReadNamespaces(namespaces = [], ctx = null) {
     else if (ns === 'teaching_assignments') __ktnTeachingAssignmentsCache.clear();
 
     for (const [k, v] of __ktnHotReadMemCache.entries()) {
-      if (v?.ns === ns) __ktnHotReadMemCache.delete(k);
+      if (v?.ns === ns) deleteHotReadMemKey(k);
     }
     for (const k of __ktnHotReadInFlight.keys()) {
       if (k.startsWith(`${ns}|`)) __ktnHotReadInFlight.delete(k);
@@ -1168,9 +1197,7 @@ async function withHotReadCache(request, ctx, ns, key, ttlMs, producer) {
     if (cachedRes && cachedRes.ok) {
       const bodyText = await cachedRes.text().catch(() => '');
       if (bodyText) {
-        if (bodyText.length <= 512 * 1024) {
-          setBoundedCache(__ktnHotReadMemCache, fullKey, { ns, bodyText, expiresAt: now + ttlMs }, 150);
-        }
+        setHotReadMemCacheEntry(fullKey, { ns, bodyText, expiresAt: now + ttlMs });
         return buildHotReadResponse(bodyText, 'EDGE');
       }
     }
@@ -1194,9 +1221,7 @@ async function withHotReadCache(request, ctx, ns, key, ttlMs, producer) {
     }
     const bodyText = await res.clone().text();
     const doneAt = Date.now();
-    if (bodyText.length <= 512 * 1024) {
-      setBoundedCache(__ktnHotReadMemCache, fullKey, { ns, bodyText, expiresAt: doneAt + ttlMs }, 150);
-    }
+    setHotReadMemCacheEntry(fullKey, { ns, bodyText, expiresAt: doneAt + ttlMs });
     if (edgeUrl && typeof caches !== 'undefined' && caches.default) {
       const ttlSec = Math.max(1, Math.floor(ttlMs / 1000));
       const edgeResp = new Response(bodyText, {

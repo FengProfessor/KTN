@@ -212,11 +212,15 @@ div.flex-1.justify-center > div:nth-child(n+2):not(:has(#ktn-react-v2-root)) {
 }
 div.flex-1.justify-center > div:has(#ktn-react-v2-root) {
   display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  flex: 1 1 100% !important;
   opacity: 1 !important;
   transform: none !important;
 }
 #ktn-react-v2-root {
   width: 100%;
+  max-width: 100% !important;
   min-height: 100vh;
   background: #FFFDF9;
   isolation: isolate;

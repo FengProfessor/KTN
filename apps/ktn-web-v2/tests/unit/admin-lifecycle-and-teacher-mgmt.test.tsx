@@ -746,6 +746,12 @@ describe('D2 — Teacher Management & Session Partition Invariant (Buổi có l�
 });
 
 describe('C1 & C2 — Class Lifecycle, Auto Chat Group & Safe Soft-Delete UX', () => {
+  async function openClassMoreMenu(classId: string) {
+    const moreBtn = await screen.findByTestId(`admin-class-more-btn-${classId}`);
+    fireEvent.click(moreBtn);
+    await screen.findByTestId(`admin-class-more-menu-${classId}`);
+  }
+
   it('C1: creating a new class updates ktn-classes, chat-rooms (class:<CODE>), teacher assigned_classes without F5, and opens chat room on click', async () => {
     useAuthStore.setState({
       user: {
@@ -814,6 +820,7 @@ describe('C1 & C2 — Class Lifecycle, Auto Chat Group & Safe Soft-Delete UX', (
     expect(await screen.findByTestId('admin-class-row-YCT2-05')).toBeInTheDocument();
     expect(screen.getByTestId('admin-created-class-banner')).toBeInTheDocument();
     expect(screen.getByTestId('class-open-chat-btn-YCT2-05')).toBeInTheDocument();
+    await openClassMoreMenu('YCT2-05');
     expect(screen.getByTestId('admin-edit-schedule-btn-YCT2-05')).toBeInTheDocument();
     expect(screen.getByTestId('admin-delete-class-btn-YCT2-05')).toBeInTheDocument();
 
@@ -967,6 +974,7 @@ describe('C1 & C2 — Class Lifecycle, Auto Chat Group & Safe Soft-Delete UX', (
     );
 
     // 1. Click Delete on YCT2-04 (has 1 student) -> shows warning & transfer option, AND allows confirming delete to auto-unassign student
+    await openClassMoreMenu('YCT2-04');
     fireEvent.click(screen.getByTestId('admin-delete-class-btn-YCT2-04'));
     expect(await screen.findByTestId('admin-delete-class-modal')).toBeInTheDocument();
     const studentsWarning = screen.getByTestId('delete-class-students-warning');
@@ -987,6 +995,7 @@ describe('C1 & C2 — Class Lifecycle, Auto Chat Group & Safe Soft-Delete UX', (
     });
 
     // 2. Click Delete on YCT3-02 (empty class, 0 students) -> requires typing exact class code
+    await openClassMoreMenu('YCT3-02');
     fireEvent.click(screen.getByTestId('admin-delete-class-btn-YCT3-02'));
     expect(await screen.findByTestId('admin-delete-class-modal')).toBeInTheDocument();
     expect(screen.queryByTestId('delete-class-students-warning')).not.toBeInTheDocument();
@@ -1194,6 +1203,7 @@ describe('C1 & C2 — Class Lifecycle, Auto Chat Group & Safe Soft-Delete UX', (
     expect(await screen.findByTestId('admin-class-row-HSK2-09')).toBeInTheDocument();
 
     // Now test backend error handling when clicking delete on HSK2-09
+    await openClassMoreMenu('HSK2-09');
     fireEvent.click(screen.getByTestId('admin-delete-class-btn-HSK2-09'));
     fireEvent.change(screen.getByTestId('delete-class-confirm-input'), {
       target: { value: 'HSK2-09' },
@@ -1300,6 +1310,7 @@ describe('C1 & C2 — Class Lifecycle, Auto Chat Group & Safe Soft-Delete UX', (
       </QueryClientProvider>
     );
 
+    await openClassMoreMenu('OPS-DEL-01');
     const delBtn = await screen.findByTestId('admin-delete-class-btn-OPS-DEL-01');
     fireEvent.click(delBtn);
 
@@ -1496,6 +1507,7 @@ describe('C1 & C2 — Class Lifecycle, Auto Chat Group & Safe Soft-Delete UX', (
 
     // 2. B3: Edit class to assign teacher Cô Lâm Mỹ Linh without modifying schedule -> should NOT call saveClassSchedule
     saveScheduleSpy.mockClear();
+    await openClassMoreMenu('YCT1-EMPTY');
     fireEvent.click(screen.getByTestId('admin-edit-schedule-btn-YCT1-EMPTY'));
     fireEvent.change(await screen.findByTestId('schedule-teacher-select'), {
       target: { value: 'linh.lam@khongtunhi.com' },

@@ -260,7 +260,7 @@ describe('QA 6-Role Remediation Wave 1–4 UI & Export Regression', () => {
       </QueryClientProvider>
     );
 
-    expect(screen.getByText('QL báo đã CK')).toBeInTheDocument();
+    expect(screen.getByText('Quản lý báo đã chuyển')).toBeInTheDocument();
     const amtInput = screen.getByTestId('tuition-propose-amount-be.linh@khongtunhi.com') as HTMLInputElement;
     fireEvent.change(amtInput, { target: { value: '600000' } });
     fireEvent.click(screen.getByTestId('tuition-propose-paid-be.linh@khongtunhi.com'));

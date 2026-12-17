@@ -18,6 +18,7 @@ import { ktnApi } from '@/services/api/ktnApiClient';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useUiStore } from '@/stores/useUiStore';
 import { useI18n } from '@/i18n';
+import { CalendarDatePicker, formatYmdToVnDisplay } from '@/components/ui/CalendarDatePicker';
 import type {
   KtnClassTuitionRollup,
   KtnTuitionOverlayMode,
@@ -87,8 +88,10 @@ export const ClassTuitionDrawer: React.FC<ClassTuitionDrawerProps> = ({
   const [confirmNewCycle, setConfirmNewCycle] = useState(false);
   const [confirmMarkFull, setConfirmMarkFull] = useState(false);
   const [proposeAmountByEmail, setProposeAmountByEmail] = useState<Record<string, string>>({});
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
 
   useEffect(() => {
+    if (!cleanCode) setDatePickerOpen(false);
     setConfirmNewCycle(false);
     setConfirmMarkFull(false);
   }, [cleanCode]);
@@ -293,6 +296,24 @@ export const ClassTuitionDrawer: React.FC<ClassTuitionDrawerProps> = ({
     });
   }, [rollup?.students, studentSearch, studentFilter]);
 
+  const isBusy =
+    savePlanMutation.isPending ||
+    markFullMutation.isPending ||
+    updateStudentMutation.isPending ||
+    remindMutation.isPending ||
+    proposePaidMutation.isPending;
+
+  useEffect(() => {
+    if (!cleanCode) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !datePickerOpen && !isBusy) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [cleanCode, datePickerOpen, isBusy, onClose]);
+
   if (!cleanCode) return null;
 
   const classBadge = rollup ? getClassTuitionBadgeMeta(rollup.classStatus) : null;
@@ -303,9 +324,15 @@ export const ClassTuitionDrawer: React.FC<ClassTuitionDrawerProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={tr(`Quản lý thu phí lớp ${cleanCode}`, `Tuition management for ${cleanCode}`)}
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !isBusy) onClose();
+      }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2 sm:p-4 backdrop-blur-xs"
     >
-      <div className="flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl"
+      >
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 bg-stone-50 px-4 py-3">
           <div className="min-w-0">
@@ -325,7 +352,7 @@ export const ClassTuitionDrawer: React.FC<ClassTuitionDrawerProps> = ({
             </div>
             <p className="mt-0.5 truncate text-[11px] text-stone-500">
               {className || rollup?.className || cleanCode}
-              {rollup?.teacherName ? ` · GV: ${rollup.teacherName}` : ''}
+              {rollup?.teacherName ? ` · ${tr('Giáo viên:', 'Teacher:')} ${rollup.teacherName}` : ''}
             </p>
           </div>
           <button
@@ -375,11 +402,11 @@ export const ClassTuitionDrawer: React.FC<ClassTuitionDrawerProps> = ({
                           )
                         : isOpsManager
                         ? tr(
-                            `Đã đóng ${rollup?.paidCount || 0}/${rollup?.totalStudents || 0} HS · Cần nhắc ${rollup?.unpaidCount || 0} HS`,
+                            `Đã đóng ${rollup?.paidCount || 0}/${rollup?.totalStudents || 0} học viên · Cần nhắc ${rollup?.unpaidCount || 0} học viên`,
                             `Paid ${rollup?.paidCount || 0}/${rollup?.totalStudents || 0} · Pending ${rollup?.unpaidCount || 0}`
                           )
                         : tr(
-                            `Đã thu ${rollup?.paidCount || 0}/${rollup?.totalStudents || 0} HS (${formatTuitionVnd(rollup?.totalCollectedVnd)}) · Còn thiếu ${formatTuitionVnd(rollup?.remainingVnd)}`,
+                            `Đã thu ${rollup?.paidCount || 0}/${rollup?.totalStudents || 0} học viên (${formatTuitionVnd(rollup?.totalCollectedVnd)}) · Còn thiếu ${formatTuitionVnd(rollup?.remainingVnd)}`,
                             `Paid ${rollup?.paidCount || 0}/${rollup?.totalStudents || 0} (${formatTuitionVnd(rollup?.totalCollectedVnd)})`
                           )}
                     </span>
@@ -550,12 +577,14 @@ export const ClassTuitionDrawer: React.FC<ClassTuitionDrawerProps> = ({
                     <label className="mb-0.5 block text-[11px] font-semibold text-stone-600">
                       {tr('Hạn đóng phí', 'Due date')}
                     </label>
-                    <input
-                      type="date"
-                      data-testid="tuition-due-date-input"
+                    <CalendarDatePicker
                       value={dueDate}
-                      onChange={(e) => setDueDate(e.target.value)}
-                      className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs"
+                      onChange={setDueDate}
+                      testId="tuition-due-date-input"
+                      placeholder={tr('Chọn ngày (dd/mm/yyyy)', 'Select date')}
+                      allowClear
+                      ariaLabel={tr('Hạn đóng phí', 'Due date')}
+                      onOpenChange={setDatePickerOpen}
                     />
                   </div>
                   <div>
@@ -574,7 +603,7 @@ export const ClassTuitionDrawer: React.FC<ClassTuitionDrawerProps> = ({
                   </div>
                   <div>
                     <label className="mb-0.5 block text-[11px] font-semibold text-stone-600">
-                      {tr('Cách hiện trên app HS', 'Student popup mode')}
+                      {tr('Cách hiện với học viên', 'Student popup mode')}
                     </label>
                     <select
                       data-testid="tuition-overlay-mode-select"
@@ -582,7 +611,7 @@ export const ClassTuitionDrawer: React.FC<ClassTuitionDrawerProps> = ({
                       onChange={(e) => setOverlayMode(e.target.value as KtnTuitionOverlayMode)}
                       className="w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs font-semibold"
                     >
-                      <option value="gentle_banner">{tr('Nhắc nhẹ + Pop-up ngày hạn', 'Gentle + Due modal')}</option>
+                      <option value="gentle_banner">{tr('Nhắc nhẹ + hộp thoại ngày hạn', 'Gentle + Due modal')}</option>
                       <option value="blocking_modal">{tr('Chèn hộp thoại sớm (<=2 ngày)', 'Modal <=2d before due')}</option>
                     </select>
                   </div>
@@ -642,7 +671,7 @@ export const ClassTuitionDrawer: React.FC<ClassTuitionDrawerProps> = ({
                       type="search"
                       value={studentSearch}
                       onChange={(e) => setStudentSearch(e.target.value)}
-                      placeholder={tr('Tìm tên, mã HS, email, SĐT...', 'Search student...')}
+                      placeholder={tr('Tìm tên, mã học viên, email, SĐT...', 'Search student...')}
                       className="w-full rounded-xl border border-stone-200 bg-white py-1.5 pl-8 pr-2.5 text-xs"
                     />
                   </div>
@@ -677,23 +706,29 @@ export const ClassTuitionDrawer: React.FC<ClassTuitionDrawerProps> = ({
                                 </span>
                                 {stu.transferClaimedAt && !isPaid && (
                                   <span className="rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-900">
-                                    {tr('HS báo đã CK', 'Student claimed paid')}
+                                    {tr('Học viên báo đã chuyển', 'Student claimed paid')}
                                   </span>
                                 )}
                                 {stu.teacherReportedAt && !isPaid && (
                                   <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-900">
                                     {/(?:quản\s*lý|\bops\b|\badmin\b)/i.test(String(stu.teacherReportNote || ''))
-                                      ? tr('QL báo đã CK', 'Ops reported paid')
-                                      : tr('GV báo đã CK', 'Teacher reported paid')}
+                                      ? tr('Quản lý báo đã chuyển', 'Ops reported paid')
+                                      : tr('Giáo viên báo đã chuyển', 'Teacher reported paid')}
                                   </span>
                                 )}
                               </div>
                               <p className="text-[11px] text-stone-500">
                                 {stu.email}
-                                {stu.dueDate ? ` · Hạn: ${stu.dueDate}` : ''}
-                                {` · Cần đóng: ${formatTuitionVnd(stu.amountDue)}`}
-                                {stu.amountPaid > 0 ? ` · Đã nộp: ${formatTuitionVnd(stu.amountPaid)}` : ''}
-                                {stu.reminderCount > 0 ? ` · Đã nhắc ${stu.reminderCount} lần` : ''}
+                                {stu.dueDate
+                                  ? ` · ${tr('Hạn:', 'Due:')} ${formatYmdToVnDisplay(stu.dueDate) || stu.dueDate}`
+                                  : ''}
+                                {` · ${tr('Cần đóng:', 'Due amount:')} ${formatTuitionVnd(stu.amountDue)}`}
+                                {stu.amountPaid > 0
+                                  ? ` · ${tr('Đã nộp:', 'Paid:')} ${formatTuitionVnd(stu.amountPaid)}`
+                                  : ''}
+                                {stu.reminderCount > 0
+                                  ? ` · ${tr(`Đã nhắc ${stu.reminderCount} lần`, `Reminded ${stu.reminderCount}x`)}`
+                                  : ''}
                               </p>
                               {(stu.note || stu.transferNote || stu.teacherReportNote) && (
                                 <p className="text-[11px] italic text-stone-600">
@@ -795,7 +830,7 @@ export const ClassTuitionDrawer: React.FC<ClassTuitionDrawerProps> = ({
                                   className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100 disabled:opacity-40"
                                 >
                                   <Bell className="h-3 w-3" />
-                                  <span>{tr('Nhắc HS', 'Remind')}</span>
+                                  <span>{tr('Nhắc học viên', 'Remind')}</span>
                                 </button>
                               )}
 
@@ -831,11 +866,13 @@ export const ClassTuitionDrawer: React.FC<ClassTuitionDrawerProps> = ({
                                 placeholder={tr('Đã đóng (đ)', 'Paid amount')}
                                 className="rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs"
                               />
-                              <input
-                                type="date"
+                              <CalendarDatePicker
                                 value={editDueDate}
-                                onChange={(e) => setEditDueDate(e.target.value)}
-                                className="rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs"
+                                onChange={setEditDueDate}
+                                placeholder={tr('Hạn đóng', 'Due date')}
+                                allowClear
+                                ariaLabel={tr('Hạn đóng phí học viên', 'Student due date')}
+                                onOpenChange={setDatePickerOpen}
                               />
                               <input
                                 type="text"
@@ -914,7 +951,7 @@ export const ClassTuitionDrawer: React.FC<ClassTuitionDrawerProps> = ({
               className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-1.5 font-bold text-white hover:bg-amber-700 disabled:opacity-40"
             >
               <Send className="h-3.5 w-3.5" />
-              <span>{tr('Nhắc tất cả HS đến hạn', 'Remind All Due')}</span>
+              <span>{tr('Nhắc tất cả học viên đến hạn', 'Remind All Due')}</span>
             </button>
             <button
               type="button"

@@ -120,9 +120,12 @@ export async function runTier3(browser, baseUrl, results = []) {
 
       // 4. Navigate to classes: class reflects unassigned state
       await page.goto(`${baseUrl}/admin/classes`, { waitUntil: 'domcontentloaded' });
-      await page.waitForSelector('[data-testid^="admin-edit-schedule-btn-"]', { timeout: 8000 });
+      await page.waitForSelector('[data-testid^="admin-class-more-btn-"]', { timeout: 8000 });
 
       // Open schedule modal for class YCT2-04
+      const moreBtn = page.locator('[data-testid="admin-class-more-btn-YCT2-04"]');
+      await moreBtn.waitFor({ state: 'visible', timeout: 8000 });
+      await moreBtn.click();
       const editBtn = page.locator('[data-testid="admin-edit-schedule-btn-YCT2-04"]');
       await editBtn.waitFor({ state: 'visible', timeout: 8000 });
       await editBtn.click();
@@ -211,6 +214,9 @@ export async function runTier3(browser, baseUrl, results = []) {
     try {
       console.log('--- TC-T3-X04 (R3 -> R1) ---');
       await page.goto(`${baseUrl}/admin/classes`, { waitUntil: 'domcontentloaded' });
+      const moreBtn = page.locator('[data-testid="admin-class-more-btn-YCT2-04"]');
+      await moreBtn.waitFor({ state: 'visible', timeout: 8000 });
+      await moreBtn.click();
       const editBtn = page.locator('[data-testid="admin-edit-schedule-btn-YCT2-04"]');
       await editBtn.waitFor({ state: 'visible', timeout: 8000 });
       await editBtn.click();
@@ -275,6 +281,9 @@ export async function runTier3(browser, baseUrl, results = []) {
 
       // 4. Open Class YCT2-04 modal in UI
       await page.goto(`${baseUrl}/admin/classes`, { waitUntil: 'domcontentloaded' });
+      const moreBtn = page.locator('[data-testid="admin-class-more-btn-YCT2-04"]');
+      await moreBtn.waitFor({ state: 'visible', timeout: 8000 });
+      await moreBtn.click();
       const editBtn = page.locator('[data-testid="admin-edit-schedule-btn-YCT2-04"]');
       await editBtn.waitFor({ state: 'visible', timeout: 8000 });
       await editBtn.click();

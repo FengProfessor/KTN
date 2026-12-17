@@ -292,6 +292,7 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
   const [newExcNote, setNewExcNote] = useState<string>('');
 
   const [formError, setFormError] = useState<string>('');
+  const [datePickerOpen, setDatePickerOpen] = useState<boolean>(false);
   const defaultDurationMins = useMemo(
     () => computeDurationMinutes(startTime, endTime, 60),
     [startTime, endTime]
@@ -313,7 +314,10 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
   }, [teachers, selectedTeacherEmail, classItem?.teacher_email]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setDatePickerOpen(false);
+      return;
+    }
     setFormError('');
     setStatusManuallyChanged(false);
     setActiveTab(!isAdmin && Boolean(classItem?.scheduleConfig?.teacherWeeklyLocked) ? 'single' : 'weekly');
@@ -910,6 +914,17 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
     return uniq.size;
   }, [weeklyRows]);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isSubmitting && !datePickerOpen) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, isSubmitting, datePickerOpen, onClose]);
+
   if (!open) return null;
 
   const validateAndSerializeWeeklyRows = (
@@ -1420,7 +1435,8 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
               ) : (
                 <Calendar className="h-3.5 w-3.5 shrink-0" />
               )}
-              <span className="truncate">{tr('Lịch cố định hằng tuần', 'Weekly Schedule')}</span>
+              <span className="truncate sm:hidden">{tr('Lịch tuần', 'Weekly')}</span>
+              <span className="hidden truncate sm:inline">{tr('Lịch cố định hằng tuần', 'Weekly Schedule')}</span>
               {validWeeklyCount > 0 && (
                 <span
                   className={`shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${
@@ -1429,7 +1445,8 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
                       : 'bg-red-100 text-red-900'
                   }`}
                 >
-                  {tr(`${validWeeklyCount} buổi`, `${validWeeklyCount}`)}
+                  <span className="sm:hidden">{validWeeklyCount}</span>
+                  <span className="hidden sm:inline">{tr(`${validWeeklyCount} buổi`, `${validWeeklyCount}`)}</span>
                 </span>
               )}
             </button>
@@ -1445,7 +1462,8 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
               }`}
             >
               <CalendarClock className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">{tr('Đổi / Thêm 1 buổi lẻ', 'Single Session / Makeup')}</span>
+              <span className="truncate sm:hidden">{tr('Buổi lẻ', 'Single')}</span>
+              <span className="hidden truncate sm:inline">{tr('Đổi / Thêm 1 buổi lẻ', 'Single Session / Makeup')}</span>
               {exceptions.length + customSessions.length > 0 && (
                 <span
                   className={`shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${
@@ -1779,6 +1797,7 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
                       >
                         <CalendarDatePicker
                           value={cs.date}
+                          onOpenChange={setDatePickerOpen}
                           onChange={(nextDate) => {
                             const next = [...customSessions];
                             next[idx] = { ...cs, date: nextDate };
@@ -1839,6 +1858,7 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
                             testId="schedule-effective-from-input"
                             ariaLabel={tr('Ngày bắt đầu áp dụng', 'Effective From')}
                             value={effectiveFrom}
+                            onOpenChange={setDatePickerOpen}
                             onChange={setEffectiveFrom}
                           />
                         </div>
@@ -1853,6 +1873,7 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
                             value={effectiveUntil}
                             allowClear
                             placeholder={tr('Không đặt ngày kết thúc', 'No end date')}
+                            onOpenChange={setDatePickerOpen}
                             onChange={setEffectiveUntil}
                           />
                         </div>
@@ -1964,6 +1985,7 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
                     ariaLabel={tr('Ngày buổi học gốc', 'Original Session Date')}
                     accent="amber"
                     value={newExcDate}
+                    onOpenChange={setDatePickerOpen}
                     onChange={setNewExcDate}
                   />
                 </div>
@@ -2025,6 +2047,7 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
                       allowClear
                       placeholder={tr('Giữ nguyên ngày gốc', 'Keep original date')}
                       value={newExcNewDate}
+                      onOpenChange={setDatePickerOpen}
                       onChange={setNewExcNewDate}
                     />
                   </div>
@@ -2132,6 +2155,7 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
                       ariaLabel={tr('Ngày học thêm', 'Extra Session Date')}
                       accent="blue"
                       value={newExtraDate}
+                      onOpenChange={setDatePickerOpen}
                       onChange={setNewExtraDate}
                     />
                   </div>

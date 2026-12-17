@@ -707,12 +707,21 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
           <Users className="h-3.5 w-3.5 shrink-0 text-red-800" />
           <span className="text-xs font-extrabold text-stone-900">
             {tr('Danh sách học viên', 'Class students')}{' '}
-            {suspendedCount > 0
-              ? tr(
-                  `(${activeRosterCount} đang học · ${suspendedCount} tạm khóa)`,
-                  `(${activeRosterCount} active · ${suspendedCount} suspended)`
-                )
-              : `(${rosterStudents.length})`}
+            {rosterQuery.isLoading && !rosterQuery.data ? (
+              <>
+                {typeof classItem.studentCount === 'number'
+                  ? `(${classItem.studentCount})`
+                  : tr('(đang tải...)', '(loading...)')}
+                <Loader2 className="ml-1 inline h-3 w-3 animate-spin text-stone-400" />
+              </>
+            ) : suspendedCount > 0 ? (
+              tr(
+                `(${activeRosterCount} đang học · ${suspendedCount} tạm khóa)`,
+                `(${activeRosterCount} active · ${suspendedCount} suspended)`
+              )
+            ) : (
+              `(${rosterStudents.length})`
+            )}
           </span>
         </div>
 
@@ -1184,7 +1193,7 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
                         )}
                         {stu.parent_name && (
                           <span className="text-stone-500">
-                            {tr('PH:', 'Parent:')} {stu.parent_name}
+                            {tr('Phụ huynh:', 'Parent:')} {stu.parent_name}
                           </span>
                         )}
                       </div>

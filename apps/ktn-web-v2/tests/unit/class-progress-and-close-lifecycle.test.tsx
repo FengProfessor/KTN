@@ -85,6 +85,136 @@ describe('Class 80%+ Progress Filter, Weekly Export, Close/Reopen UI & Notificat
     vi.restoreAllMocks();
   });
 
+  function mockAdminClassesEnvironment(opts: {
+    activeClasses: KtnClassItem[];
+    closedClasses?: KtnClassItem[];
+    pendingRequests?: KtnClassCloseRequest[];
+  }) {
+    useAuthStore.setState({
+      user: {
+        id: 'ADM-01',
+        email: 'quanly@khongtunhi.com',
+        name: 'Quản Lý KTN',
+        role: 'admin',
+        roles: ['admin'],
+        adminTier: 'senior',
+        classCode: null,
+        hasLiveClass: true,
+        hasOnlineCourses: true,
+        onlineCourses: [],
+      } as any,
+    });
+    const closed = opts.closedClasses ?? [];
+    const pending = opts.pendingRequests ?? [];
+    vi.spyOn(ktnApi, 'getOrders').mockResolvedValue([]);
+    vi.spyOn(ktnApi, 'searchStudents').mockResolvedValue({
+      ok: true,
+      students: [],
+      items: [],
+      totalCount: 0,
+      hasMore: false,
+      nextCursor: null,
+      limit: 50,
+      offset: 0,
+      query: '',
+      queryMs: 0,
+    });
+    vi.spyOn(ktnApi, 'getClasses').mockImplementation(async (q) => {
+      if (q?.scope === 'closed') return [...closed];
+      return [...opts.activeClasses];
+    });
+    vi.spyOn(ktnApi, 'getClassCloseRequests').mockResolvedValue({
+      ok: true,
+      requests: pending.filter((r) => r.status === 'pending'),
+      pendingCount: pending.filter((r) => r.status === 'pending').length,
+    });
+    vi.spyOn(ktnApi, 'searchTeachers').mockResolvedValue({
+      ok: true,
+      items: [],
+      totalCount: 0,
+      hasMore: false,
+      limit: 20,
+      offset: 0,
+    });
+    vi.spyOn(ktnApi, 'getTuitionOverview').mockResolvedValue({
+      ok: true,
+      todayYmd: '2026-12-15',
+      paymentConfig: {
+        bankId: 'MB',
+        bankName: 'MBBank',
+        accountNo: '8888666699',
+        accountName: 'HOC VIEN KHONG TU NHI',
+        transferContent: 'KTN HP',
+        qrUrl: '',
+        hotline: '0988974685',
+        hasBankAccount: true,
+      },
+      summary: {
+        totalClasses: opts.activeClasses.length,
+        paidFullClasses: 0,
+        overdueClasses: 0,
+        dueSoonClasses: 0,
+        collectingClasses: 0,
+        unconfiguredClasses: opts.activeClasses.length,
+        totalUnpaidStudents: 0,
+        totalCollectedVnd: 0,
+        totalRemainingVnd: 0,
+      },
+      classes: [],
+    });
+    vi.spyOn(ktnApi, 'getSyncStatus').mockResolvedValue({
+      ok: true,
+      summary: { totalOrders: 0, syncedOrders: 0, needsResyncCount: 0, manualReviewCount: 0 },
+      driftItems: [],
+    } as any);
+    vi.spyOn(ktnApi, 'getCourseGrantRequests').mockResolvedValue({
+      ok: true,
+      requests: [],
+      pendingCount: 0,
+    });
+    vi.spyOn(ktnApi, 'getCourses').mockResolvedValue([]);
+    vi.spyOn(ktnApi, 'getExecutiveOverview').mockResolvedValue({
+      ok: true,
+      generatedAt: '2026-12-15T10:00:00.000Z',
+      metrics: {
+        activeStudentsCount: 13,
+        newStudentsThisMonth: 0,
+        newStudentsPrevMonth: 0,
+        inactiveOrArchivedCount: 0,
+        tuitionDebt: {
+          attentionClassesCount: 0,
+          overdueClassesCount: 0,
+          dueSoonClassesCount: 0,
+          unpaidStudentsCount: 0,
+          remainingVnd: 0,
+        },
+        revenue: {
+          thisMonthVnd: 0,
+          total6MonthsVnd: 0,
+          monthlySeries: [],
+          breakdown: { liveClassesVnd: 0, videoCoursesVnd: 0, oneOnOneVnd: 0 },
+        },
+      },
+      pendingApprovals: [],
+      recentAuditLogs: [],
+      opsManagersCount: 0,
+    });
+  }
+
+  function renderAdminClassesRoute() {
+    const qc = makeQc();
+    return render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/admin/classes']}>
+          <Routes>
+            <Route path="/admin" element={<AdminWorkspace />} />
+            <Route path="/admin/:section" element={<AdminWorkspace />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+  }
+
   it('routes class close lifecycle notifications cleanly by role', () => {
     expect(
       resolveNotificationLink({ type: 'class_close_requested', classCode: 'YCT2-23' }, 'admin')
@@ -390,6 +520,8 @@ describe('Class 80%+ Progress Filter, Weekly Export, Close/Reopen UI & Notificat
     });
 
     // Direct close YCT2-23 via modal
+    fireEvent.click(screen.getByTestId('admin-class-more-btn-YCT2-23'));
+    await screen.findByTestId('admin-class-more-menu-YCT2-23');
     fireEvent.click(screen.getByTestId('admin-close-class-btn-YCT2-23'));
     expect(await screen.findByTestId('admin-close-class-modal')).toBeInTheDocument();
     expect(screen.getByTestId('admin-close-class-modal').textContent).toContain('100%');
@@ -509,5 +641,126 @@ describe('Class 80%+ Progress Filter, Weekly Export, Close/Reopen UI & Notificat
       });
       expect(screen.getByTestId('sheet-request-close-class-btn')).toBeInTheDocument();
     });
+  });
+
+  it('AdminWorkspace: opens ⋯ Thêm dropdown menu with 4 secondary actions and closes on Escape', async () => {
+    mockAdminClassesEnvironment({ activeClasses: SAMPLE_CLASSES });
+    renderAdminClassesRoute();
+
+    expect(await screen.findByTestId('admin-class-row-HSK-10')).toBeInTheDocument();
+    expect(screen.queryByTestId('admin-class-more-menu-HSK-10')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('admin-class-more-btn-HSK-10'));
+    const menu = await screen.findByTestId('admin-class-more-menu-HSK-10');
+
+    expect(screen.getByTestId('admin-edit-schedule-btn-HSK-10')).toBeInTheDocument();
+    expect(screen.getByTestId('admin-advance-class-btn-HSK-10')).toBeInTheDocument();
+    expect(screen.getByTestId('admin-close-class-btn-HSK-10')).toBeInTheDocument();
+    expect(screen.getByTestId('admin-delete-class-btn-HSK-10')).toBeInTheDocument();
+
+    fireEvent.keyDown(menu, { key: 'Escape', code: 'Escape' });
+    await waitFor(() => {
+      expect(screen.queryByTestId('admin-class-more-menu-HSK-10')).not.toBeInTheDocument();
+    });
+  });
+
+  it('AdminWorkspace: orders pending-close buttons by requestType, shows <50% early warning, auto-collapses on filter, and toggles open', async () => {
+    const pendingRequests: KtnClassCloseRequest[] = [
+      {
+        id: 'CCLOSE_EARLY_NORMAL',
+        classCode: 'HSK-10',
+        className: 'HSK 1 · Nhóm 10',
+        teacherEmail: 'gv01@khongtunhi.com',
+        teacherName: 'Cô Mai',
+        currentLesson: 1,
+        totalLessons: 24,
+        studentCount: 4,
+        requestType: 'close',
+        reason: 'Xin đóng lớp sớm',
+        status: 'pending',
+        createdAt: '2026-12-15T10:00:00.000Z',
+      },
+      {
+        id: 'CCLOSE_ADV_1',
+        classCode: 'YCT2-23',
+        className: 'YCT 2 · Sắp xong 23/25',
+        teacherEmail: 'gv02@khongtunhi.com',
+        teacherName: 'Cô Linh',
+        currentLesson: 23,
+        totalLessons: 25,
+        studentCount: 5,
+        requestType: 'advance_level',
+        suggestedNextCode: 'YCT3-01',
+        reason: 'Lớp sắp xong, xin lên lộ',
+        status: 'pending',
+        createdAt: '2026-12-15T11:00:00.000Z',
+      },
+    ];
+    mockAdminClassesEnvironment({ activeClasses: SAMPLE_CLASSES, pendingRequests });
+    renderAdminClassesRoute();
+
+    expect(await screen.findByTestId('admin-pending-close-requests-panel')).toBeInTheDocument();
+    expect(await screen.findByTestId('pending-close-request-card-CCLOSE_EARLY_NORMAL')).toBeInTheDocument();
+
+    // Normal close request renders "Duyệt đóng" before "Duyệt & Lên lộ" and shows <50% warning
+    const normalCloseBtn = screen.getByTestId('approve-close-request-btn-CCLOSE_EARLY_NORMAL');
+    const normalAdvBtn = screen.getByTestId('approve-advance-close-request-btn-CCLOSE_EARLY_NORMAL');
+    expect(
+      normalCloseBtn.compareDocumentPosition(normalAdvBtn) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(screen.getByTestId('pending-close-early-warning-CCLOSE_EARLY_NORMAL')).toBeInTheDocument();
+
+    // Advance-level request renders "Duyệt & Lên lộ" first and has no <50% warning
+    const advCloseBtn = screen.getByTestId('approve-close-request-btn-CCLOSE_ADV_1');
+    const advPrimaryBtn = screen.getByTestId('approve-advance-close-request-btn-CCLOSE_ADV_1');
+    expect(
+      advPrimaryBtn.compareDocumentPosition(advCloseBtn) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(screen.queryByTestId('pending-close-early-warning-CCLOSE_ADV_1')).not.toBeInTheDocument();
+
+    // Activating near-completion filter auto-collapses the pending-close panel
+    fireEvent.click(screen.getByTestId('admin-class-near-completion-btn'));
+    await waitFor(() => {
+      expect(screen.queryByTestId('pending-close-request-card-CCLOSE_EARLY_NORMAL')).not.toBeInTheDocument();
+    });
+
+    // Clicking toggle button expands the pending-close panel again
+    fireEvent.click(screen.getByTestId('admin-pending-close-requests-toggle-btn'));
+    expect(
+      await screen.findByTestId('pending-close-request-card-CCLOSE_EARLY_NORMAL')
+    ).toBeInTheDocument();
+  });
+
+  it('AdminWorkspace: paginates active classes to 30 rows initially and reveals all 35 on load-more click', async () => {
+    const manyClasses: KtnClassItem[] = Array.from({ length: 35 }, (_, idx) => {
+      const code = `CLS-${String(idx + 1).padStart(2, '0')}`;
+      return {
+        id: code,
+        name: `Lớp ${code}`,
+        teacher_code: 'GV01',
+        teacher_email: 'gv01@khongtunhi.com',
+        teacher_name: 'Cô Mai',
+        schedule: 'Thứ 2, Thứ 4 — 19:30',
+        officialScheduleText: 'Thứ 2, Thứ 4 — 19:30',
+        scheduleStatus: 'confirmed',
+        total_lessons: 25,
+        current_lesson: 10,
+        active: true,
+        studentCount: 4,
+      };
+    });
+
+    mockAdminClassesEnvironment({ activeClasses: manyClasses });
+    renderAdminClassesRoute();
+
+    const loadMoreBtn = await screen.findByTestId('admin-classes-load-more-btn');
+    expect(loadMoreBtn).toBeInTheDocument();
+    expect(document.querySelectorAll('[data-testid^="admin-class-row-"]').length).toBe(30);
+
+    fireEvent.click(loadMoreBtn);
+    await waitFor(() => {
+      expect(document.querySelectorAll('[data-testid^="admin-class-row-"]').length).toBe(35);
+    });
+    expect(screen.queryByTestId('admin-classes-load-more-btn')).not.toBeInTheDocument();
   });
 });

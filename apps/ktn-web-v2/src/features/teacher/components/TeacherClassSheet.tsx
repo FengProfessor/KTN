@@ -148,6 +148,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
   const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
   const [scheduleModalSubmitting, setScheduleModalSubmitting] = useState(false);
   const [sessionActionModalOpen, setSessionActionModalOpen] = useState(false);
+  const [sessionActionDatePickerOpen, setSessionActionDatePickerOpen] = useState(false);
   const [proofModalOpen, setProofModalOpen] = useState(false);
   const [coTeacherModalOpen, setCoTeacherModalOpen] = useState(false);
   const [recordingInputValue, setRecordingInputValue] = useState<string>('');
@@ -280,6 +281,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
     setConfirmUnconfirmOpen(false);
     setConfirmDeleteColumnOpen(false);
     setSessionActionModalOpen(false);
+    setSessionActionDatePickerOpen(false);
     setRecordingInputValue('');
     setRecordingEditorOpen(false);
     setRecordingPostToChat(true);
@@ -1486,6 +1488,36 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
     },
   });
 
+  const sessionActionModalBusy =
+    sessionCompletionMutation.isPending ||
+    sessionManageMutation.isPending ||
+    saveRecordingMutation.isPending;
+
+  useEffect(() => {
+    if (!sessionActionModalOpen) {
+      setSessionActionDatePickerOpen(false);
+      return;
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !sessionActionDatePickerOpen && !sessionActionModalBusy) {
+        setSessionActionModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [sessionActionModalOpen, sessionActionDatePickerOpen, sessionActionModalBusy]);
+
+  useEffect(() => {
+    if (!closeClassModalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !requestCloseClassMutation.isPending) {
+        setCloseClassModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [closeClassModalOpen, requestCloseClassMutation.isPending]);
+
   const handleSaveRecording = () => {
     if (activeSessionNum < 1) return;
     const raw = recordingInputValue.trim();
@@ -2606,7 +2638,9 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
           <div
             data-testid="sheet-session-action-backdrop"
             onClick={(e) => {
-              if (e.target === e.currentTarget) setSessionActionModalOpen(false);
+              if (e.target === e.currentTarget && !sessionActionModalBusy) {
+                setSessionActionModalOpen(false);
+              }
             }}
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-3"
           >
@@ -2841,6 +2875,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                         testId="sheet-edit-session-date-input"
                         ariaLabel={tr('Ngày dạy thực tế', 'Session date')}
                         value={editSessionDateInput}
+                        onOpenChange={setSessionActionDatePickerOpen}
                         onChange={(val) => {
                           setEditSessionDateInput(val);
                           setEditSessionError('');
@@ -3052,6 +3087,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                       allowClear
                       placeholder={tr('Ngày học bù (tùy chọn)', 'Makeup date (optional)')}
                       value={sheetMakeupDate}
+                      onOpenChange={setSessionActionDatePickerOpen}
                       onChange={setSheetMakeupDate}
                     />
                     <ScrollTimePicker
@@ -3059,6 +3095,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                       allowClear
                       placeholder={tr('Giờ học bù', 'Makeup time')}
                       value={sheetMakeupTime}
+                      onOpenChange={setSessionActionDatePickerOpen}
                       onChange={setSheetMakeupTime}
                     />
                   </div>
@@ -3373,9 +3410,19 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
       {closeClassModalOpen && (
         <div
           data-testid="teacher-close-class-modal"
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !requestCloseClassMutation.isPending) {
+              setCloseClassModalOpen(false);
+            }
+          }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
         >
-          <div className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl"
+          >
             <div className="flex items-start justify-between gap-2 border-b border-stone-200 pb-3">
               <div>
                 <h3 className="flex items-center gap-1.5 font-display text-sm font-bold text-stone-900">

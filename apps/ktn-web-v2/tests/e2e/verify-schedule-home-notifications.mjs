@@ -226,6 +226,15 @@ async function runSuite() {
     await adminPage.waitForSelector('[data-testid="admin-classes-section"]', { timeout: 10000 });
 
     // Open schedule modal for YCT2-04 in Admin UI
+    await adminPage.waitForSelector('[data-testid="admin-class-more-btn-YCT2-04"]', {
+      state: 'visible',
+      timeout: 8000,
+    });
+    await adminPage.click('[data-testid="admin-class-more-btn-YCT2-04"]');
+    await adminPage.waitForSelector('[data-testid="admin-edit-schedule-btn-YCT2-04"]', {
+      state: 'visible',
+      timeout: 5000,
+    });
     await adminPage.click('[data-testid="admin-edit-schedule-btn-YCT2-04"]');
     await adminPage.waitForSelector('[data-testid="class-schedule-modal"]', { timeout: 5000 });
 

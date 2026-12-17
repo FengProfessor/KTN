@@ -38,13 +38,26 @@ const INFRA_LABELS = {
 const BOT_UA_RE =
   /Googlebot|bingbot|AhrefsBot|SemrushBot|Bytespider|PetalBot|MJ12bot|DotBot|YandexBot|Applebot|Baiduspider|DuckDuckBot/i;
 const NOISE_MSG_RE =
-  /ResizeObserver loop|Script error\.?$|chrome-extension:\/\/|moz-extension:\/\/|safari-extension:\/\/|safari-web-extension:\/\/|AbortError|The user aborted a request|Load failed|cancelled|zaloJSV2|WeixinJSBridge|__gCrWeb|__crWeb|webkit\.messageHandlers|instantSearchSDKJSBridge|Java object is gone/i;
+  /ResizeObserver loop|Script error\.?$|chrome-extension:\/\/|moz-extension:\/\/|safari-extension:\/\/|safari-web-extension:\/\/|AbortError|The user aborted a request|Load failed|cancelled|zaloJSV2|WeixinJSBridge|__gCrWeb|__crWeb|webkit\.messageHandlers|instantSearchSDKJSBridge|Java object is gone|messaging\/unsupported-browser|doesn't support the API'?s required to use the Firebase SDK|messaging\/permission-blocked/i;
+const HOST_NEXT_SHELL_STACK_RE =
+  /\/_next\/static\/chunks\/(?:pages\/_app|framework|main|webpack)-/i;
+const KTN_BUNDLE_STACK_RE =
+  /cloudfront\.net|ktn-web-v2|ktn-sll|\/api\/ktn\//i;
+const HOST_FIREBASE_SW_RE =
+  /navigator\.serviceWorker|serviceWorker\.(?:addEventListener|register|ready)|getOrInitializeService|FirebaseError|messaging\//i;
 
 function isWatchdogNoiseEvent(rawMessage = '', stack = '') {
-  return (
-    NOISE_MSG_RE.test(String(rawMessage || '')) ||
-    NOISE_MSG_RE.test(String(stack || ''))
-  );
+  const msg = String(rawMessage || '');
+  const stk = String(stack || '');
+  if (NOISE_MSG_RE.test(msg) || NOISE_MSG_RE.test(stk)) return true;
+  if (
+    HOST_NEXT_SHELL_STACK_RE.test(stk) &&
+    !KTN_BUNDLE_STACK_RE.test(stk) &&
+    HOST_FIREBASE_SW_RE.test(`${msg}\n${stk}`)
+  ) {
+    return true;
+  }
+  return false;
 }
 
 function redactWatchdogDiagnostics(text, maxLen = 500) {
@@ -1472,7 +1485,7 @@ export async function collectWatchdogQuotaMeters(env, deps, options = {}) {
   const aiTodayRes = await deps
     .supabaseRequest(
       env,
-      `ktn_consultation_messages?sender=eq.ai&created_at=gte.${encodeURIComponent(vnStartUtcIso)}&select=*&limit=1`,
+      `ktn_consultation_messages?sender=eq.bot&created_at=gte.${encodeURIComponent(vnStartUtcIso)}&select=*&limit=1`,
       { method: 'HEAD', prefer: 'count=exact' }
     )
     .catch(() => ({ ok: false, data: [] }));
@@ -1713,7 +1726,7 @@ export async function runWatchdogPatrol(env, deps, options = {}) {
   }
 
   // 3. Cross-role silent operational drift checks
-  const driftSummary = { stuckProvisioning: 0, paidOrdersStuck: 0, paymentMismatch: 0, consultFailed: 0 };
+  const driftSummary = { stuckProvisioning: 0, paidOrdersStuck: 0, paymentMismatch: 0, consultFailed: 0, stuckPush: 0 };
 
   // 3a. Failed provisioning jobs (last 7d) -> ops role
   const cutoff7d = new Date(nowMs - 7 * 86400 * 1000).toISOString();
@@ -1820,6 +1833,39 @@ export async function runWatchdogPatrol(env, deps, options = {}) {
     }).catch(() => null);
   } else if (msgFailRes?.ok) {
     await resolveSyntheticGroupIfCleared(env, deps, msgFp, activeFpMap).catch(() => null);
+  }
+
+  // 3e. Push delivery rows stuck QUEUED > 35 min (past the 15-min cleanup window) -> ops role
+  const cutoff35m = new Date(nowMs - 35 * 60 * 1000).toISOString();
+  const stuckPushRes = await deps
+    .supabaseRequest(
+      env,
+      `ktn_push_delivery_logs?status=eq.QUEUED&queued_at=lt.${encodeURIComponent(cutoff35m)}&select=id,event_type,queued_at&limit=10`,
+      { prefer: 'count=exact' }
+    )
+    .catch(() => ({ ok: false, data: [] }));
+  const stuckPushRows = stuckPushRes?.ok && Array.isArray(stuckPushRes.data) ? stuckPushRes.data : [];
+  const stuckPushCount =
+    typeof stuckPushRes?.totalCount === 'number' ? stuckPushRes.totalCount : stuckPushRows.length;
+  const pushFp = 'patrol|drift|push_queue_stuck';
+  if (stuckPushCount > 0) {
+    driftSummary.stuckPush = stuckPushCount;
+    await recordWatchdogEvent(
+      env,
+      deps,
+      {
+        explicitFingerprint: pushFp,
+        kind: 'push_queue_stuck',
+        role: 'ops',
+        screenPath: '/admin/overview',
+        endpoint: 'cron/push-cleanup',
+        errorCode: 'PUSH_QUEUE_STUCK',
+        rawMessage: `${stuckPushCount} push delivery row(s) stuck QUEUED > 35m (sample: ${stuckPushRows[0]?.event_type || 'unknown'})`,
+      },
+      { existingConfig: options.existingConfig }
+    ).catch(() => null);
+  } else if (stuckPushRes?.ok) {
+    await resolveSyntheticGroupIfCleared(env, deps, pushFp, activeFpMap).catch(() => null);
   }
 
   // 4. Media storage & AI/Payments infra lights

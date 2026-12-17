@@ -14,6 +14,7 @@ import {
 } from '@/lib/lazyWithRetry';
 import { ClassScheduleModal } from '@/features/classrooms/components/ClassScheduleModal';
 import { chatApi } from '@/features/chat/services/chatApi';
+import { isClientErrorNoise } from '@/lib/clientErrorReporter';
 
 function signTestSessionToken(
   payload: Record<string, any>,
@@ -451,5 +452,26 @@ describe('KTN Production Scale v3.3.0 Hardening Suite', () => {
 
     warnSpy.mockRestore();
     errSpy.mockRestore();
+  });
+
+  it('9. isClientErrorNoise suppresses izTeach _app Firebase Messaging noise but keeps real KTN CloudFront errors', () => {
+    expect(
+      isClientErrorNoise(
+        "Messaging: This browser doesn't support the API's required to use the Firebase SDK. (messaging/unsupported-browser).",
+        'create@https://khongtunhi.com/_next/static/chunks/pages/_app-d0f132822afe9653.js:313:1330'
+      )
+    ).toBe(true);
+    expect(
+      isClientErrorNoise(
+        "undefined is not an object (evaluating 'navigator.serviceWorker.addEventListener')",
+        '@https://khongtunhi.com/_next/static/chunks/pages/_app-d0f132822afe9653.js:853:767'
+      )
+    ).toBe(true);
+    expect(
+      isClientErrorNoise(
+        "undefined is not an object (evaluating 'navigator.serviceWorker.addEventListener')",
+        'init@https://d123.cloudfront.net/ktn-web-v2/assets/index-abc.js:10:20'
+      )
+    ).toBe(false);
   });
 });

@@ -22,9 +22,31 @@ const SESSION_STORAGE_KEY = 'ktn_sll_persistent_auth_v2';
 const DEDUPE_TTL_MS = 60_000;
 const recentReportMap = new Map<string, number>();
 const CLIENT_NOISE_RE =
-  /ResizeObserver loop|AbortError|extension:|zaloJSV2|WeixinJSBridge|__gCrWeb|__crWeb|webkit\.messageHandlers|instantSearchSDKJSBridge|Java object is gone|safari-web-extension:\/\//i;
+  /ResizeObserver loop|AbortError|extension:|zaloJSV2|WeixinJSBridge|__gCrWeb|__crWeb|webkit\.messageHandlers|instantSearchSDKJSBridge|Java object is gone|safari-web-extension:\/\/|messaging\/unsupported-browser|doesn't support the API'?s required to use the Firebase SDK|messaging\/permission-blocked/i;
 const CLIENT_STACK_NOISE_RE =
   /chrome-extension:\/\/|moz-extension:\/\/|safari-extension:\/\/|safari-web-extension:\/\/|zaloJSV2/i;
+const HOST_NEXT_SHELL_STACK_RE =
+  /\/_next\/static\/chunks\/(?:pages\/_app|framework|main|webpack)-/i;
+const KTN_BUNDLE_STACK_RE =
+  /cloudfront\.net|ktn-web-v2|ktn-sll|\/api\/ktn\//i;
+const HOST_FIREBASE_SW_RE =
+  /navigator\.serviceWorker|serviceWorker\.(?:addEventListener|register|ready)|getOrInitializeService|FirebaseError|messaging\//i;
+
+export function isClientErrorNoise(rawMessage: string, rawStack = ''): boolean {
+  const msg = String(rawMessage || '');
+  const stk = String(rawStack || '');
+  if (CLIENT_NOISE_RE.test(msg) || CLIENT_STACK_NOISE_RE.test(stk)) {
+    return true;
+  }
+  if (
+    HOST_NEXT_SHELL_STACK_RE.test(stk) &&
+    !KTN_BUNDLE_STACK_RE.test(stk) &&
+    HOST_FIREBASE_SW_RE.test(`${msg}\n${stk}`)
+  ) {
+    return true;
+  }
+  return false;
+}
 
 let lastActionLabel = '';
 let initialized = false;
@@ -113,7 +135,7 @@ export function reportClientError(input: WatchdogClientReportInput): void {
 
     const rawMessage = String(input.rawMessage || '').slice(0, 400);
     const rawStack = String(input.stack || '').slice(0, 800);
-    if (CLIENT_NOISE_RE.test(rawMessage) || CLIENT_STACK_NOISE_RE.test(rawStack)) {
+    if (isClientErrorNoise(rawMessage, rawStack)) {
       return;
     }
 
@@ -257,13 +279,25 @@ export function initClientErrorReporter(): void {
 
   window.addEventListener('unhandledrejection', (ev) => {
     const reason = ev?.reason;
-    const msg = reason instanceof Error ? reason.message : String(reason || '');
+    const reasonObj = reason && typeof reason === 'object' ? (reason as Record<string, unknown>) : null;
+    const msg =
+      reason instanceof Error
+        ? reason.message
+        : typeof reasonObj?.message === 'string'
+          ? `${reasonObj.message}${typeof reasonObj.code === 'string' ? ` (${reasonObj.code})` : ''}`
+          : String(reason || '');
     if (!msg) return;
+    const stack =
+      reason instanceof Error
+        ? reason.stack || ''
+        : typeof reasonObj?.stack === 'string'
+          ? reasonObj.stack
+          : '';
     reportClientError({
       kind: isChunkLoadError(reason || msg) ? 'chunk_load' : 'client_error',
       errorCode: isChunkLoadError(reason || msg) ? 'CHUNK_LOAD_ERROR' : 'UNHANDLED_REJECTION',
       rawMessage: msg,
-      stack: reason instanceof Error ? reason.stack : '',
+      stack,
     });
   });
 

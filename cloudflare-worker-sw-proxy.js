@@ -2283,6 +2283,7 @@ async function markPushDeliveryAcked(env, { eventId, endpointHash = '', displaye
       prefer: 'return=representation',
       body: {
         status: 'DELIVERED_ACK',
+        gateway_error: '',
         acked_at: displayedAt,
         updated_at: displayedAt
       }
@@ -19892,6 +19893,32 @@ export default {
         : Date.now();
       const scheduledMinute = new Date(scheduledMs).getUTCMinutes();
       const shouldRunQuarterHourlyJobs = !cronExpr || cronExpr === '0 3 * * *' || (scheduledMinute % 15 === 0);
+      const shouldCleanStalePushEarly = !cronExpr || (scheduledMinute % 15 === 5);
+
+      // 0b. Dọn các thông báo đẩy kẹt trạng thái QUEUED quá 15 phút trên pha nhẹ (:05/:20/:35/:50) trước các cron nặng
+      if (shouldCleanStalePushEarly && !isSupabaseTableUnavailable(env, 'ktn_push_delivery_logs')) {
+        const cutoff15mIso = new Date(scheduledMs - 15 * 60 * 1000).toISOString();
+        const stalePushRes = await supabaseRequest(
+          env,
+          `ktn_push_delivery_logs?status=eq.QUEUED&queued_at=lt.${encodeURIComponent(cutoff15mIso)}`,
+          {
+            method: 'PATCH',
+            prefer: 'return=minimal',
+            body: {
+              status: 'FAILED',
+              gateway_error: 'STALE_QUEUED_TIMEOUT',
+              updated_at: new Date(scheduledMs).toISOString()
+            }
+          }
+        ).catch((err) => ({ ok: false, status: 500, errorText: err?.message || 'STALE_PUSH_PATCH_ERROR' }));
+        if (!stalePushRes?.ok) {
+          console.warn(
+            '[PushCleanup] Stale QUEUED cleanup failed:',
+            stalePushRes?.status,
+            stalePushRes?.errorText || ''
+          );
+        }
+      }
 
       // 1. Luôn kiểm tra và gửi nhắc giờ học tự động (trước 30 phút / 10 phút) cho các lớp đã xác nhận lịch chính thức
       const reminderResult = await runClassScheduleReminders(env, { nowMs: scheduledMs, fromCron: true }).catch((err) => ({
@@ -19929,24 +19956,6 @@ export default {
             return { ok: false, error: err?.message || 'FORUM_SLA_CRON_ERROR' };
           });
         globalThis.__ktnLastForumSlaCronState = forumSlaResult;
-
-        // 1c-bis. Dọn các thông báo đẩy kẹt trạng thái QUEUED quá 15 phút
-        if (!isSupabaseTableUnavailable(env, 'ktn_push_delivery_logs')) {
-          const cutoff15mIso = new Date(scheduledMs - 15 * 60 * 1000).toISOString();
-          await supabaseRequest(
-            env,
-            `ktn_push_delivery_logs?status=eq.QUEUED&queued_at=lt.${encodeURIComponent(cutoff15mIso)}`,
-            {
-              method: 'PATCH',
-              prefer: 'return=minimal',
-              body: {
-                status: 'FAILED',
-                gateway_error: 'STALE_QUEUED_TIMEOUT',
-                updated_at: new Date(scheduledMs).toISOString()
-              }
-            }
-          ).catch(() => null);
-        }
       }
 
       // 1d. Tự xuất bản bài viết Cẩm nang đã đến lịch hẹn giờ (*/5 * * * *)
@@ -20103,19 +20112,21 @@ export default {
             : Promise.resolve(null)
         ]);
         if (!isSupabaseTableUnavailable(env, 'ktn_push_delivery_logs')) {
-          await supabaseRequest(
-            env,
-            `ktn_push_delivery_logs?status=eq.QUEUED&queued_at=lt.${encodeURIComponent(cutoff15mIso)}`,
-            {
-              method: 'PATCH',
-              prefer: 'return=minimal',
-              body: {
-                status: 'FAILED',
-                gateway_error: 'STALE_QUEUED_TIMEOUT',
-                updated_at: new Date(scheduledMs).toISOString()
+          if (cronExpr === '0 3 * * *') {
+            await supabaseRequest(
+              env,
+              `ktn_push_delivery_logs?status=eq.QUEUED&queued_at=lt.${encodeURIComponent(cutoff15mIso)}`,
+              {
+                method: 'PATCH',
+                prefer: 'return=minimal',
+                body: {
+                  status: 'FAILED',
+                  gateway_error: 'STALE_QUEUED_TIMEOUT',
+                  updated_at: new Date(scheduledMs).toISOString()
+                }
               }
-            }
-          ).catch(() => null);
+            ).catch(() => null);
+          }
           await supabaseRequest(
             env,
             `ktn_push_delivery_logs?queued_at=lt.${encodeURIComponent(cutoff30dIso)}`,

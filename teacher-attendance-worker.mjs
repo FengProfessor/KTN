@@ -1251,7 +1251,12 @@ export function computeTeacherPendingCompletions({
   month = '',
   lookbackDays = 31,
   graceMinutes = 0,
-  defaultWebStartDate = ''
+  defaultWebStartDate = '',
+  prebuiltTeacherIdx = null,
+  prebuiltOwnedByEmail = null,
+  prebuiltSessionsByClass = null,
+  prebuiltNormalizedAssignments = null,
+  skipSessionNumbering = false
 } = {}) {
   const targetEmail = normalizeEmailLocal(teacherEmail);
   const safeNowMs = Number.isFinite(Number(nowMs)) ? Number(nowMs) : Date.now();
@@ -1262,24 +1267,31 @@ export function computeTeacherPendingCompletions({
   const targetMonth = normalizeMonthYyyyMm(month, safeNowMs);
   const nearEnd = isNearMonthEndInVn(safeNowMs, 3);
 
-  const teacherIdx = buildTeacherIndexes(teachers, classes);
+  const teacherIdx = prebuiltTeacherIdx || buildTeacherIndexes(teachers, classes);
   const { teachersByEmail, classById } = teacherIdx;
-  const ownedByEmail = computeTeacherOwnedClassesMap(teachers, classes, teacherIdx);
+  const ownedByEmail = prebuiltOwnedByEmail || computeTeacherOwnedClassesMap(teachers, classes, teacherIdx);
   const ownedClasses = targetEmail ? (ownedByEmail.get(targetEmail) || []) : [];
   const ownedClassSet = new Set(ownedClasses);
 
-  const mergedSessions = mergeClassSessionRecords(classSessions, metaFallbackRows, ownedClassSet);
-  const sessionsByClass = new Map();
-  for (const s of mergedSessions) {
-    if (!sessionsByClass.has(s.classCode)) sessionsByClass.set(s.classCode, []);
-    sessionsByClass.get(s.classCode).push(s);
+  let sessionsByClass;
+  if (prebuiltSessionsByClass instanceof Map) {
+    sessionsByClass = prebuiltSessionsByClass;
+  } else {
+    const mergedSessions = mergeClassSessionRecords(classSessions, metaFallbackRows, ownedClassSet);
+    sessionsByClass = new Map();
+    for (const s of mergedSessions) {
+      if (!sessionsByClass.has(s.classCode)) sessionsByClass.set(s.classCode, []);
+      sessionsByClass.get(s.classCode).push(s);
+    }
   }
 
   // Index active substitute handoffs & native-teacher takeovers so original teacher isn't nagged
   const handedOffSlotMap = new Map();
-  const normalizedAssignments = parseTeachingAssignmentRows(
-    Array.isArray(teachingAssignments) ? teachingAssignments : []
-  );
+  const normalizedAssignments = Array.isArray(prebuiltNormalizedAssignments)
+    ? prebuiltNormalizedAssignments
+    : parseTeachingAssignmentRows(
+        Array.isArray(teachingAssignments) ? teachingAssignments : []
+      );
   for (const a of normalizedAssignments) {
     if (!a) continue;
     const isSubstituteActive =
@@ -1366,9 +1378,9 @@ export function computeTeacherPendingCompletions({
       const usedKeys = new Set();
       const pendingOccs = [];
       const allClassOccsForNumbering = [];
+      const useFastRange = Boolean(skipSessionNumbering && !month);
 
-      for (const mStr of monthsToScan) {
-        const occs = enumerateClassOccurrencesInMonth(cfg, mStr);
+      const processOccurrenceBatch = (occs) => {
         const pendingDateCountMap = new Map();
         for (const o of occs) {
           if (o.isCancelled) continue;
@@ -1377,7 +1389,7 @@ export function computeTeacherPendingCompletions({
         for (const occ of occs) {
           if (occ.isCancelled) continue;
           if (effectiveWebStartDate && occ.date < effectiveWebStartDate) continue;
-          allClassOccsForNumbering.push(occ);
+          if (!useFastRange) allClassOccsForNumbering.push(occ);
           if (occ.date < minLookbackDate || occ.date > asOfDate) continue;
           if (occ.endEpochMs > cutoffMs) continue;
           if (isSlotReplacedByMap(handedOffSlotMap, `${classCode}::${occ.date}`, occ.startTime, pendingDateCountMap.get(occ.date) || 0)) continue;
@@ -1388,15 +1400,31 @@ export function computeTeacherPendingCompletions({
           }
           pendingOccs.push({ occ, matched });
         }
+      };
+
+      if (useFastRange) {
+        const fastFrom =
+          effectiveWebStartDate && effectiveWebStartDate > minLookbackDate
+            ? effectiveWebStartDate
+            : minLookbackDate;
+        if (fastFrom <= asOfDate) {
+          processOccurrenceBatch(enumerateClassOccurrencesInRange(cfg, fastFrom, asOfDate));
+        }
+      } else {
+        for (const mStr of monthsToScan) {
+          processOccurrenceBatch(enumerateClassOccurrencesInMonth(cfg, mStr));
+        }
       }
 
-      const numMap = resolveScheduledSessionNumbersForClass({
-        cfg,
-        clsRow,
-        classSessList,
-        occurrences: allClassOccsForNumbering,
-        asOfDate
-      });
+      const numMap = (!skipSessionNumbering && pendingOccs.length > 0)
+        ? resolveScheduledSessionNumbersForClass({
+            cfg,
+            clsRow,
+            classSessList,
+            occurrences: allClassOccsForNumbering,
+            asOfDate
+          })
+        : new Map();
 
       // Deduplicate identical date/startTime/makeup slots and attach deterministic non-colliding sessionNum (or null)
       const seenOccKeys = new Set();
@@ -2631,6 +2659,40 @@ export function computeTeacherTeachingStats({
  * that still lack `status === 'taught'` or `postponed`/`cancelled`/`holiday`.
  * Emits idempotent `teaching_completion_reminder` notifications + logs dedup marker in `CLASS_REMINDER_LOG`.
  */
+function filterCronReminderItems(items = [], filterClassCode = '', completedClassSet = new Set()) {
+  const filtered = [];
+  const dateSlotCounts = new Map();
+  for (const item of items) {
+    if (filterClassCode && item.classCode !== filterClassCode) continue;
+    if (completedClassSet.has(String(item.classCode || '').trim().toUpperCase())) continue;
+    filtered.push(item);
+    const gk = `${item.classCode}|${item.sessionDate}|${item.isMakeup ? 1 : 0}`;
+    dateSlotCounts.set(gk, (dateSlotCounts.get(gk) || 0) + 1);
+  }
+  return { filtered, dateSlotCounts };
+}
+
+function buildTeacherCompletionDedupMeta(item, teacherEmail, dateSlotCounts) {
+  const timeDigits = String(item.startTime || '').replace(/[^0-9]/g, '');
+  const timeToken = timeDigits || `S${item.sessionNum || 1}`;
+  const makeupToken = item.isMakeup ? '_MK' : '';
+  const gk = `${item.classCode}|${item.sessionDate}|${item.isMakeup ? 1 : 0}`;
+  const hasMultipleSameDate = (dateSlotCounts.get(gk) || 0) > 1;
+  const timeSuffix = hasMultipleSameDate ? `_${timeToken}` : '';
+  const legacyDedupKey = `TEACHER_COMPLETION_REMIND_${item.classCode}_${item.sessionDate}_${timeToken}${makeupToken}_${teacherEmail}`;
+  const stableDedupKey = `TEACHER_COMPLETION_REMIND_${item.classCode}_${item.sessionDate}${makeupToken}_${teacherEmail}`;
+  const dedupKey = `TEACHER_COMPLETION_REMIND_${item.classCode}_${item.sessionDate}${timeSuffix}${makeupToken}_${teacherEmail}`;
+  return { timeDigits, dedupKey, legacyDedupKey, stableDedupKey, hasMultipleSameDate };
+}
+
+function isReminderAlreadySent(alreadySentIds, dedupMeta) {
+  return (
+    alreadySentIds.has(dedupMeta.dedupKey) ||
+    alreadySentIds.has(dedupMeta.legacyDedupKey) ||
+    (!dedupMeta.hasMultipleSameDate && alreadySentIds.has(dedupMeta.stableDedupKey))
+  );
+}
+
 export async function runTeacherCompletionReminderCron(env, deps, options = {}) {
   const safeNowMs = Number.isFinite(Number(options?.nowMs)) ? Number(options.nowMs) : Date.now();
   const lookbackDays = Math.max(1, Math.min(31, Number(options?.lookbackDays || 7)));
@@ -2664,6 +2726,7 @@ export async function runTeacherCompletionReminderCron(env, deps, options = {}) 
   }
 
   const minLookbackDate = getVnDateTimeParts(safeNowMs - (lookbackDays + 2) * 86400 * 1000).dateStr;
+  const minReminderCreatedIso = new Date(safeNowMs - (lookbackDays + 14) * 86400 * 1000).toISOString();
   const fetchPagedOrSingle = (queryWithoutLimit, fallbackLimitQuery, maxPages = 10) => {
     if (typeof deps?.fetchAllSupabaseRows === 'function') {
       return deps.fetchAllSupabaseRows(env, queryWithoutLimit, { pageSize: 1000, maxPages }).catch(() => ({ ok: false, data: [] }));
@@ -2701,9 +2764,9 @@ export async function runTeacherCompletionReminderCron(env, deps, options = {}) 
       10
     ),
     fetchPagedOrSingle(
-      'ktn_dlp_alerts?room_id=eq.CLASS_REMINDER_LOG&select=id&order=created_at.desc,id.asc',
-      'ktn_dlp_alerts?room_id=eq.CLASS_REMINDER_LOG&select=id&order=created_at.desc&limit=1000',
-      10
+      `ktn_dlp_alerts?room_id=eq.CLASS_REMINDER_LOG&reason=eq.TEACHER_COMPLETION_REMINDER&created_at=gte.${encodeURIComponent(minReminderCreatedIso)}&select=id&order=created_at.desc,id.asc`,
+      `ktn_dlp_alerts?room_id=eq.CLASS_REMINDER_LOG&reason=eq.TEACHER_COMPLETION_REMINDER&created_at=gte.${encodeURIComponent(minReminderCreatedIso)}&select=id&order=created_at.desc&limit=1000`,
+      5
     ),
     fetchPagedOrSingle(
       'ktn_dlp_alerts?room_id=eq.CLASS_TEACHING_ASSIGNMENT&order=created_at.desc,id.asc',
@@ -2738,13 +2801,22 @@ export async function runTeacherCompletionReminderCron(env, deps, options = {}) 
   const teacherIdx = buildTeacherIndexes(teachers, classes);
   const ownedByEmail = computeTeacherOwnedClassesMap(teachers, classes, teacherIdx);
   const { activeTeachers } = teacherIdx;
-  const preMergedSessions = mergeClassSessionRecords(classSessions, metaRows);
   const nearEnd = isNearMonthEndInVn(safeNowMs, 3);
   const nowIso = new Date(safeNowMs).toISOString();
+
+  const isCronRun = options?.fromCron === true;
+  const maxNotificationsPerRun = Number.isFinite(Number(options?.maxNotificationsPerRun))
+    ? Math.max(0, Math.floor(Number(options.maxNotificationsPerRun)))
+    : (isCronRun ? 4 : Infinity);
+  const maxEmitSubrequests = Number.isFinite(Number(options?.maxEmitSubrequests))
+    ? Math.max(0, Math.floor(Number(options.maxEmitSubrequests)))
+    : (isCronRun ? 26 : Infinity);
 
   const notifications = [];
   let remindedCount = 0;
   let skippedAlreadyReminded = 0;
+  let estimatedEmitSubrequests = 0;
+  let stoppedByBudget = false;
 
   const defaultWebStartDate = String(options?.defaultWebStartDate || '').trim();
   const activeSubOrTrialTeacherEmails = new Set();
@@ -2759,12 +2831,44 @@ export async function runTeacherCompletionReminderCron(env, deps, options = {}) 
     }
   }
 
-  for (const t of activeTeachers) {
-    if (!t.email) continue;
-    const owned = ownedByEmail.get(t.email) || [];
-    if (owned.length === 0 && !activeSubOrTrialTeacherEmails.has(normalizeEmailLocal(t.email))) continue;
+  const eligibleTeachers = activeTeachers
+    .filter((t) => {
+      if (!t.email) return false;
+      const owned = ownedByEmail.get(t.email) || [];
+      return owned.length > 0 || activeSubOrTrialTeacherEmails.has(normalizeEmailLocal(t.email));
+    })
+    .sort((a, b) => String(a.email).localeCompare(String(b.email)));
 
-    const pendingRes = computeTeacherPendingCompletions({
+  const shardCount = Number.isFinite(Number(options?.teacherShardCount))
+    ? Math.max(1, Math.floor(Number(options.teacherShardCount)))
+    : (isCronRun && !filterClassCode && eligibleTeachers.length > 24
+        ? Math.min(4, Math.ceil(eligibleTeachers.length / 25))
+        : 1);
+  const shardIndex = shardCount > 1
+    ? Math.abs(Math.floor(safeNowMs / (15 * 60 * 1000))) % shardCount
+    : 0;
+  const teachersToScan = shardCount > 1
+    ? eligibleTeachers.filter((_, idx) => idx % shardCount === shardIndex)
+    : eligibleTeachers;
+
+  let shardClassSet = null;
+  if (shardCount > 1) {
+    shardClassSet = new Set();
+    for (const t of teachersToScan) {
+      for (const cc of ownedByEmail.get(t.email) || []) shardClassSet.add(cc);
+    }
+  }
+  const preMergedSessions = mergeClassSessionRecords(classSessions, metaRows, shardClassSet);
+  const prebuiltSessionsByClass = new Map();
+  for (const s of preMergedSessions) {
+    if (!prebuiltSessionsByClass.has(s.classCode)) prebuiltSessionsByClass.set(s.classCode, []);
+    prebuiltSessionsByClass.get(s.classCode).push(s);
+  }
+
+  for (const t of teachersToScan) {
+    if (stoppedByBudget) break;
+
+    const basePendingArgs = {
       teacherEmail: t.email,
       nowMs: safeNowMs,
       classes,
@@ -2775,36 +2879,54 @@ export async function runTeacherCompletionReminderCron(env, deps, options = {}) 
       teachingAssignments,
       lookbackDays,
       graceMinutes,
-      defaultWebStartDate
-    });
+      defaultWebStartDate,
+      prebuiltTeacherIdx: teacherIdx,
+      prebuiltOwnedByEmail: ownedByEmail,
+      prebuiltSessionsByClass,
+      prebuiltNormalizedAssignments: teachingAssignments
+    };
 
-    const dateSlotCounts = new Map();
-    for (const pItem of pendingRes.items) {
-      if (filterClassCode && pItem.classCode !== filterClassCode) continue;
-      if (completedClassSet.has(String(pItem.classCode || '').trim().toUpperCase())) continue;
-      const gk = `${pItem.classCode}|${pItem.sessionDate}|${pItem.isMakeup ? 1 : 0}`;
-      dateSlotCounts.set(gk, (dateSlotCounts.get(gk) || 0) + 1);
+    const fastPending = computeTeacherPendingCompletions({
+      ...basePendingArgs,
+      skipSessionNumbering: true
+    });
+    const fastEval = filterCronReminderItems(fastPending.items, filterClassCode, completedClassSet);
+    if (fastEval.filtered.length === 0) continue;
+
+    let needsFullPass = false;
+    for (const fastItem of fastEval.filtered) {
+      const fastMeta = buildTeacherCompletionDedupMeta(fastItem, t.email, fastEval.dateSlotCounts);
+      if (!fastMeta.timeDigits || !isReminderAlreadySent(alreadySentIds, fastMeta)) {
+        needsFullPass = true;
+        break;
+      }
+    }
+    if (!needsFullPass) {
+      skippedAlreadyReminded += fastEval.filtered.length;
+      continue;
     }
 
-    for (const item of pendingRes.items) {
-      if (filterClassCode && item.classCode !== filterClassCode) continue;
-      if (completedClassSet.has(String(item.classCode || '').trim().toUpperCase())) continue;
-      const timeToken = String(item.startTime || '').replace(/[^0-9]/g, '') || `S${item.sessionNum || 1}`;
-      const makeupToken = item.isMakeup ? '_MK' : '';
-      const gk = `${item.classCode}|${item.sessionDate}|${item.isMakeup ? 1 : 0}`;
-      const hasMultipleSameDate = (dateSlotCounts.get(gk) || 0) > 1;
-      const timeSuffix = hasMultipleSameDate ? `_${timeToken}` : '';
-      const legacyDedupKey = `TEACHER_COMPLETION_REMIND_${item.classCode}_${item.sessionDate}_${timeToken}${makeupToken}_${t.email}`;
-      const stableDedupKey = `TEACHER_COMPLETION_REMIND_${item.classCode}_${item.sessionDate}${makeupToken}_${t.email}`;
-      const dedupKey = `TEACHER_COMPLETION_REMIND_${item.classCode}_${item.sessionDate}${timeSuffix}${makeupToken}_${t.email}`;
+    const pendingRes = computeTeacherPendingCompletions({
+      ...basePendingArgs,
+      skipSessionNumbering: false
+    });
+    const { filtered: itemsToProcess, dateSlotCounts } = filterCronReminderItems(
+      pendingRes.items,
+      filterClassCode,
+      completedClassSet
+    );
+
+    for (const item of itemsToProcess) {
+      const dedupMeta = buildTeacherCompletionDedupMeta(item, t.email, dateSlotCounts);
+      const { dedupKey } = dedupMeta;
       const notifEventId = `NOTIF_${dedupKey}`;
-      if (
-        alreadySentIds.has(dedupKey) ||
-        alreadySentIds.has(legacyDedupKey) ||
-        (!hasMultipleSameDate && alreadySentIds.has(stableDedupKey))
-      ) {
+      if (isReminderAlreadySent(alreadySentIds, dedupMeta)) {
         skippedAlreadyReminded += 1;
         continue;
+      }
+      if (remindedCount >= maxNotificationsPerRun || estimatedEmitSubrequests >= maxEmitSubrequests) {
+        stoppedByBudget = true;
+        break;
       }
       alreadySentIds.add(dedupKey);
 
@@ -2840,6 +2962,16 @@ export async function runTeacherCompletionReminderCron(env, deps, options = {}) 
             isNearMonthEnd: nearEnd.isNearMonthEnd
           }
         }).catch(() => null);
+
+        if (emitRes?.ok && emitRes.idempotentReplay) {
+          estimatedEmitSubrequests += 2;
+        } else if (emitRes?.ok) {
+          const subCnt = Number(emitRes?.pushResult?.subscriptionCount || emitRes?.pushResult?.total || 0);
+          const expCnt = Number(emitRes?.pushResult?.expiredRemoved || 0);
+          estimatedEmitSubrequests += 11 + subCnt + expCnt;
+        } else {
+          estimatedEmitSubrequests += 4;
+        }
 
         if (emitRes?.ok) {
           alreadySentIds.add(dedupKey);
@@ -2885,6 +3017,7 @@ export async function runTeacherCompletionReminderCron(env, deps, options = {}) 
         }
       }
     }
+    if (stoppedByBudget) break;
   }
 
   return {
@@ -2892,6 +3025,9 @@ export async function runTeacherCompletionReminderCron(env, deps, options = {}) 
     checkedSchedules: scheduleMap.size,
     remindedCount,
     skippedAlreadyReminded,
+    stoppedByBudget,
+    shardIndex,
+    shardCount,
     notifications
   };
 }

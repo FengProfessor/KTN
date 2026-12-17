@@ -477,6 +477,41 @@ describe('KTN Ops Hardening, Schedule Table Migration & Input Guards', () => {
           c.body?.gateway_error === 'STALE_QUEUED_TIMEOUT'
       )
     ).toBe(true);
+
+    // Light cron phase (:05) runs stale QUEUED cleanup once while :00 quarter-hourly phase skips it
+    dbCalls.length = 0;
+    const pending05: Promise<any>[] = [];
+    await worker.scheduled(
+      { cron: '*/5 * * * *', scheduledTime: Date.parse('2026-12-06T03:05:00Z') },
+      env,
+      { waitUntil: (p: Promise<any>) => pending05.push(p) }
+    );
+    await Promise.all(pending05);
+    expect(
+      dbCalls.filter(
+        (c) =>
+          c.method === 'PATCH' &&
+          c.url.includes('ktn_push_delivery_logs?status=eq.QUEUED') &&
+          c.body?.gateway_error === 'STALE_QUEUED_TIMEOUT'
+      )
+    ).toHaveLength(1);
+
+    dbCalls.length = 0;
+    const pending00: Promise<any>[] = [];
+    await worker.scheduled(
+      { cron: '*/5 * * * *', scheduledTime: Date.parse('2026-12-06T03:00:00Z') },
+      env,
+      { waitUntil: (p: Promise<any>) => pending00.push(p) }
+    );
+    await Promise.all(pending00);
+    expect(
+      dbCalls.filter(
+        (c) =>
+          c.method === 'PATCH' &&
+          c.url.includes('ktn_push_delivery_logs?status=eq.QUEUED') &&
+          c.body?.gateway_error === 'STALE_QUEUED_TIMEOUT'
+      )
+    ).toHaveLength(0);
   });
 
   it('5. Runs Admin Daily Digest only at 08:00–08:14 VN, filters test orders, and deduplicates per day', async () => {

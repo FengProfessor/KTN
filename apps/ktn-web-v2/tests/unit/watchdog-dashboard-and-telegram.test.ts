@@ -43,6 +43,8 @@ function createInMemoryDlpDeps(overrides: {
     orders?: any[];
     payments?: any[];
     consultMsgs?: any[];
+    botMsgCount?: number;
+    stuckPush?: any[];
   };
   githubMock?: {
     mainSha?: string;
@@ -124,10 +126,24 @@ function createInMemoryDlpDeps(overrides: {
       return { ok: true, status: 200, data: overrides.dbState?.payments || [] };
     }
     if (cleanPath.startsWith('ktn_consultation_messages')) {
+      if (cleanPath.includes('sender=eq.bot')) {
+        const cnt = Number(overrides.dbState?.botMsgCount ?? 0);
+        return {
+          ok: true,
+          status: 200,
+          data: overrides.dbState?.consultMsgs || [],
+          totalCount: cnt,
+        };
+      }
       return { ok: true, status: 200, data: overrides.dbState?.consultMsgs || [] };
     }
     if (cleanPath.startsWith('ktn_push_delivery_logs')) {
-      return { ok: true, status: 200, data: [] };
+      if (method === 'PATCH') {
+        if (overrides.dbState?.stuckPush) overrides.dbState.stuckPush = [];
+        return { ok: true, status: 200, data: [], totalCount: 0 };
+      }
+      const rowsOut = overrides.dbState?.stuckPush || [];
+      return { ok: true, status: 200, data: rowsOut, totalCount: rowsOut.length };
     }
     return { ok: true, status: 200, data: [] };
   };
@@ -1337,5 +1353,128 @@ describe('Watchdog 7-Role Error Dashboard & 1-Tap Telegram Bot', () => {
     });
     expect(cli503.group?.fingerprint).toBe(srv503.group?.fingerprint);
     expect(cli503.group?.count).toBe(1);
+  });
+
+  it('filters izTeach Next.js _app Firebase Messaging noise, counts sender=eq.bot for ai_replies, and detects+resolves push_queue_stuck', async () => {
+    const queryUrls: string[] = [];
+    const { env, deps } = createInMemoryDlpDeps({
+      dbState: {
+        botMsgCount: 17,
+        stuckPush: [
+          {
+            id: 'NOTIF_1::abc',
+            event_type: 'teaching_completion_reminder',
+            queued_at: '2026-12-16T00:00:00.000Z',
+          },
+        ],
+      },
+    });
+    const origSupa = deps.supabaseRequest;
+    deps.supabaseRequest = (e: any, p: string, o?: any) => {
+      queryUrls.push(String(p || ''));
+      return origSupa(e, p, o);
+    };
+
+    // 1. izTeach host shell Firebase Messaging errors must be ignored on ingest
+    for (const payload of [
+      {
+        rawMessage: "Messaging: This browser doesn't support the API's required to use the Firebase SDK. (messaging/unsupported-browser).",
+        stack: 'FirebaseError@https://khongtunhi.com/_next/static/chunks/pages/_app-d0f132822afe9653.js:313:819',
+      },
+      {
+        rawMessage: "Messaging: This browser doesn't support the API's required to use the Firebase SDK. (messaging/unsupported-browser).",
+        stack: '',
+      },
+      {
+        rawMessage: "undefined is not an object (evaluating 'navigator.serviceWorker.addEventListener')",
+        stack: '@https://khongtunhi.com/_next/static/chunks/pages/_app-d0f132822afe9653.js:853:767\ngetOrInitializeService@https://khongtunhi.com/_next/static/chunks/pages/_app-d0f132822afe9653.js:358:2846',
+      },
+    ]) {
+      const res = await handleWatchdogRequest(
+        new Request('https://khongtunhi.com/api/ktn/watchdog/ingest', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            kind: 'client_error',
+            role: 'guest',
+            screenPath: '/login',
+            errorCode: 'UNHANDLED_REJECTION',
+            ...payload,
+          }),
+        }),
+        env,
+        null,
+        deps
+      );
+      expect(res.status).toBe(200);
+      expect((await res.json()).ignored).toBe(true);
+    }
+
+    // 2. Real KTN CloudFront bundle navigator.serviceWorker errors must NOT be filtered
+    const realKtnRes = await handleWatchdogRequest(
+      new Request('https://khongtunhi.com/api/ktn/watchdog/ingest', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kind: 'client_error',
+          role: 'student',
+          screenPath: '/chat',
+          errorCode: 'UNHANDLED_REJECTION',
+          rawMessage: "undefined is not an object (evaluating 'navigator.serviceWorker.addEventListener')",
+          stack: 'registerSw@https://d123.cloudfront.net/ktn-web-v2/assets/index-abc.js:12:34',
+        }),
+      }),
+      env,
+      null,
+      deps
+    );
+    expect(realKtnRes.status).toBe(200);
+    expect((await realKtnRes.json()).ignored).toBe(false);
+
+    // 3. Patrol queries sender=eq.bot (never sender=eq.ai) and detects stale QUEUED push rows
+    const patrol1 = await runWatchdogPatrol(env, deps, {
+      probePublicPages: false,
+      checkDrift: true,
+      refreshQuotaMeters: true,
+    });
+    expect(queryUrls.some((u) => u.includes('ktn_consultation_messages?sender=eq.bot'))).toBe(true);
+    expect(queryUrls.some((u) => u.includes('sender=eq.ai'))).toBe(false);
+    const aiMeter = patrol1.quotaMeters.find((m: any) => m.key === 'ai_replies');
+    expect(aiMeter?.used).toBe(17);
+
+    const ownerToken = await signWatchdogOwnerToken(env, 3600, deps.nowMs());
+    const ovRes = await handleWatchdogRequest(
+      new Request('https://khongtunhi.com/api/ktn/watchdog/overview', {
+        headers: { Authorization: `Bearer ${ownerToken}` },
+      }),
+      env,
+      null,
+      deps
+    );
+    const ov = await ovRes.json();
+    const pushStuckGroup = ov.groups.find((g: any) => g.repairKind === 'clear_stale_push');
+    expect(pushStuckGroup).toBeTruthy();
+    expect(pushStuckGroup.status).toBe('open');
+    expect(JARGON_FORBIDDEN_RE.test(`${pushStuckGroup.plainTitle} ${pushStuckGroup.plainReason}`)).toBe(false);
+
+    // 4. Triggering clear_stale_push resolves the group cleanly
+    const clearRes = await handleWatchdogRequest(
+      new Request('https://khongtunhi.com/api/ktn/watchdog/action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ownerToken}` },
+        body: JSON.stringify({
+          action: 'repair',
+          fingerprint: pushStuckGroup.fingerprint,
+          repairKind: 'clear_stale_push',
+        }),
+      }),
+      env,
+      null,
+      deps
+    );
+    expect(clearRes.status).toBe(200);
+    const clearJson = await clearRes.json();
+    expect(clearJson.ok).toBe(true);
+    expect(clearJson.group?.status).toBe('resolved');
   });
 });

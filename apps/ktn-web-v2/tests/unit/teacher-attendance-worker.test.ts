@@ -15,6 +15,7 @@ import {
   isNearMonthEndInVn,
   enumerateClassOccurrencesInMonth,
   mergeClassSessionRecords,
+  buildTeacherIndexes,
   computeTeacherOwnedClassesMap,
   computeTeacherPendingCompletions,
   computeMonthlyTeacherAttendanceSummary,
@@ -2036,6 +2037,151 @@ describe('KTN Teacher Attendance, Pending Reminders & Monthly Payroll Engine (M1
         .filter((d: any) => d.sessionStatus === 'uncompleted_excluded')
         .map((d: any) => `${d.sessionDate}:${d.sessionNum}`);
       expect(uncompletedDates).toEqual(['2026-12-10:32', '2026-12-12:33']);
+    });
+
+    it('narrows CLASS_REMINDER_LOG query, stops cleanly within fromCron budget, and prebuilt indexes match uncached output', async () => {
+      const teachers = [
+        { code: 'GV-1', email: 'gv1@khongtunhi.com', name: 'Cô 1', active: true, assigned_classes: ['B-01'] },
+        { code: 'GV-2', email: 'gv2@khongtunhi.com', name: 'Cô 2', active: true, assigned_classes: ['B-02'] },
+        { code: 'GV-3', email: 'gv3@khongtunhi.com', name: 'Cô 3', active: true, assigned_classes: ['B-03'] },
+      ];
+      const classes = [
+        { id: 'B-01', name: 'Lớp 1', teacher_email: 'gv1@khongtunhi.com', teacher_code: 'GV-1', active: true },
+        { id: 'B-02', name: 'Lớp 2', teacher_email: 'gv2@khongtunhi.com', teacher_code: 'GV-2', active: true },
+        { id: 'B-03', name: 'Lớp 3', teacher_email: 'gv3@khongtunhi.com', teacher_code: 'GV-3', active: true },
+      ];
+      const scheduleMap = new Map(
+        ['B-01', 'B-02', 'B-03'].map((cc) => [
+          cc,
+          {
+            classCode: cc,
+            status: 'confirmed',
+            scheduleMode: 'custom_sessions',
+            customSessions: [{ date: '2026-12-16', startTime: '19:00', endTime: '20:00' }],
+          },
+        ])
+      );
+
+      // Verify prebuilt indexes match default computation identically
+      const directPending = computeTeacherPendingCompletions({
+        teacherEmail: 'gv1@khongtunhi.com',
+        nowMs: vnDateTimeToEpochMs('2026-12-17', '10:00'),
+        classes,
+        teachers,
+        scheduleConfigsMap: scheduleMap,
+        classSessions: [],
+      });
+      const preIdx = buildTeacherIndexes(teachers, classes);
+      const preOwned = computeTeacherOwnedClassesMap(teachers, classes, preIdx);
+      const prebuiltPending = computeTeacherPendingCompletions({
+        teacherEmail: 'gv1@khongtunhi.com',
+        nowMs: vnDateTimeToEpochMs('2026-12-17', '10:00'),
+        classes,
+        teachers,
+        scheduleConfigsMap: scheduleMap,
+        classSessions: [],
+        prebuiltTeacherIdx: preIdx,
+        prebuiltOwnedByEmail: preOwned,
+        prebuiltSessionsByClass: new Map(),
+        prebuiltNormalizedAssignments: [],
+      });
+      expect(prebuiltPending.items).toEqual(directPending.items);
+
+      const queriedPaths: string[] = [];
+      const emittedClasses: string[] = [];
+      const cronDeps = {
+        supabaseRequest: async (_env: any, p: string) => {
+          queriedPaths.push(String(p || ''));
+          if (p.startsWith('ktn_classes')) return { ok: true, data: classes };
+          if (p.startsWith('ktn_teachers')) return { ok: true, data: teachers };
+          return { ok: true, data: [] };
+        },
+        loadAllClassScheduleConfigs: async () => scheduleMap,
+        emitTargetedLifecycleNotification: async (_env: any, payload: any) => {
+          emittedClasses.push(payload.classCode);
+          return { ok: true, idempotentReplay: false, pushResult: { subscriptionCount: 1, total: 1 } };
+        },
+      };
+
+      const budgetedRes = await runTeacherCompletionReminderCron(
+        {},
+        cronDeps,
+        {
+          nowMs: vnDateTimeToEpochMs('2026-12-17', '10:00'),
+          fromCron: true,
+          maxNotificationsPerRun: 2,
+        }
+      );
+      expect(
+        queriedPaths.some(
+          (p) =>
+            p.startsWith('ktn_dlp_alerts?room_id=eq.CLASS_REMINDER_LOG') &&
+            p.includes('reason=eq.TEACHER_COMPLETION_REMINDER') &&
+            p.includes('created_at=gte.')
+        )
+      ).toBe(true);
+      expect(budgetedRes.ok).toBe(true);
+      expect(budgetedRes.remindedCount).toBe(2);
+      expect(budgetedRes.stoppedByBudget).toBe(true);
+      expect(emittedClasses).toEqual(['B-01', 'B-02']);
+    });
+
+    it('shards 30+ eligible teachers across 15-min runs covering 100% cleanly and keeps canonical sessionNum', async () => {
+      const teachers = Array.from({ length: 30 }, (_, i) => {
+        const n = String(i + 1).padStart(2, '0');
+        return { code: `GV-${n}`, email: `gv${n}@khongtunhi.com`, name: `Cô ${n}`, active: true, assigned_classes: [`S-${n}`] };
+      });
+      const classes = Array.from({ length: 30 }, (_, i) => {
+        const n = String(i + 1).padStart(2, '0');
+        return { id: `S-${n}`, name: `Lớp ${n}`, teacher_email: `gv${n}@khongtunhi.com`, teacher_code: `GV-${n}`, active: true };
+      });
+      const scheduleMap = new Map(
+        classes.map((c) => [
+          c.id,
+          {
+            classCode: c.id,
+            status: 'confirmed',
+            daysOfWeek: [3],
+            startTime: '19:00',
+            endTime: '20:00',
+            effectiveFrom: '2026-12-01',
+            webStartDate: '2026-12-09',
+            webStartSessionNum: 10,
+          },
+        ])
+      );
+      const sentNums: Array<{ email: string; sessionNum: number | null }> = [];
+      const shardDeps = {
+        supabaseRequest: async (_env: any, p: string) => {
+          if (p.startsWith('ktn_classes')) return { ok: true, data: classes };
+          if (p.startsWith('ktn_teachers')) return { ok: true, data: teachers };
+          return { ok: true, data: [] };
+        },
+        loadAllClassScheduleConfigs: async () => scheduleMap,
+        emitTargetedLifecycleNotification: async (_env: any, payload: any) => {
+          sentNums.push({ email: payload.recipientEmail, sessionNum: payload.sessionNum });
+          return { ok: true, idempotentReplay: false, pushResult: { subscriptionCount: 1 } };
+        },
+      };
+
+      const unionEmails: string[] = [];
+      const shardCountsSeen = new Set<number>();
+      for (const hhmm of ['2026-12-17T00:00:00Z', '2026-12-17T00:15:00Z', '2026-12-17T00:30:00Z', '2026-12-17T00:45:00Z']) {
+        const res = await runTeacherCompletionReminderCron({}, shardDeps, {
+          nowMs: Date.parse(hhmm),
+          fromCron: true,
+          teacherShardCount: 4,
+          maxNotificationsPerRun: 50,
+          maxEmitSubrequests: 500,
+        });
+        shardCountsSeen.add(res.shardCount);
+        for (const n of res.notifications) unionEmails.push(n.teacherEmail);
+      }
+      expect(Array.from(shardCountsSeen)).toEqual([4]);
+      expect(unionEmails).toHaveLength(30);
+      expect(new Set(unionEmails).size).toBe(30);
+      // Verify canonical sessionNum (2026-12-09 = Wed B10, 2026-12-16 = Wed B11) was computed via full pass
+      expect(sentNums.every((x) => x.sessionNum === 11)).toBe(true);
     });
   });
 });

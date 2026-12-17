@@ -6,6 +6,7 @@ import {
   handleWatchdogRequest,
   prepareLatestRepoDeployJob,
   recordWatchdogEvent,
+  recordWatchdogServerError,
   runWatchdogPatrol,
   runWatchdogScheduledJobs,
   signWatchdogOwnerToken,
@@ -1221,5 +1222,120 @@ describe('Watchdog 7-Role Error Dashboard & 1-Tap Telegram Bot', () => {
     const failedJob = ovJson.autofix.jobs.find((j: any) => j.jobId === prepRes.job.jobId);
     expect(failedJob.errorReason.length).toBeGreaterThan(240);
     expect(failedJob.errorReason).toContain('END_MARKER');
+  });
+
+  it('captures pre-read 500 body & redacted internalErr after bodyUsed, deduplicates server+client 500 within 15s, and unifies HTTP_503 vs 503', async () => {
+    const nowRef = { ms: Date.parse('2026-12-17T12:31:35.000Z') };
+    const tgCalls: Array<{ url: string; body: any }> = [];
+    const { env, deps } = createInMemoryDlpDeps({ nowRef, tgCalls });
+    const ownerToken = await signWatchdogOwnerToken(env, 3600, deps.nowMs());
+    const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${ownerToken}` };
+
+    await handleWatchdogRequest(
+      new Request('https://khongtunhi.com/api/ktn/watchdog/telegram/configure', {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({ botToken: '123456789:AABBCCDDEEFFGGHHIIJJKKLLMMNNOO' }),
+      }),
+      env,
+      null,
+      deps
+    );
+    const whSecret = tgCalls.find((c) => c.url.endsWith('/setWebhook'))!.body.secret_token;
+    await handleWatchdogRequest(
+      new Request('https://khongtunhi.com/api/ktn/watchdog/telegram-webhook', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Telegram-Bot-Api-Secret-Token': whSecret },
+        body: JSON.stringify({ message: { chat: { id: 888001 }, from: { first_name: 'ChuWeb' }, text: '/start' } }),
+      }),
+      env,
+      null,
+      deps
+    );
+    const sentBefore = tgCalls.filter((c) => c.url.endsWith('/sendMessage')).length;
+
+    // 1. Simulate streamed response (bodyUsed === true) with preReadBodyText and internalErr containing secrets
+    const streamedRes = new Response(
+      JSON.stringify({ ok: false, error: 'INTERNAL_WORKER_ERROR', message: 'Lỗi máy chủ tạm thời. Vui lòng thử lại sau giây lát.' }),
+      { status: 500, headers: { 'Content-Type': 'application/json' } }
+    );
+    const preReadBodyText = await streamedRes.text();
+    expect(streamedRes.bodyUsed).toBe(true);
+
+    const serverRec = await recordWatchdogServerError(
+      env,
+      null,
+      deps,
+      new Request('https://khongtunhi.com/api/ktn/notifications/summary', { method: 'GET' }),
+      streamedRes,
+      { role: 'student', email: '20260246@khongtunhi.com', name: 'Trọng Nghĩa' },
+      {
+        preReadBodyText,
+        internalErr: {
+          errorCode: 'INTERNAL_WORKER_ERROR',
+          message: 'TypeError: bad row Bearer secretToken123 for 0901234567 test@example.com',
+          stack: 'TypeError: bad row\n at computeNotifResult (cloudflare-worker-sw-proxy.js:45000:10)',
+        },
+      }
+    );
+    expect(serverRec?.ok).toBe(true);
+    expect(serverRec?.group?.technicalContext?.errorCode).toBe('INTERNAL_WORKER_ERROR');
+    expect(serverRec?.group?.technicalContext?.rawMessage).not.toContain('secretToken123');
+    expect(serverRec?.group?.technicalContext?.rawMessage).not.toContain('0901234567');
+    expect(serverRec?.group?.technicalContext?.rawMessage).not.toContain('test@example.com');
+    expect(serverRec?.group?.technicalContext?.rawMessage).toContain('Bearer [redacted]');
+    expect(serverRec?.group?.technicalContext?.stack).toContain('computeNotifResult');
+
+    // 2. Client reports the same 500 500ms later with generic message & UI screen/action
+    nowRef.ms += 500;
+    const clientRec = await recordWatchdogEvent(env, deps, {
+      kind: 'server_500',
+      source: 'client',
+      role: 'student',
+      actorEmail: '20260246@khongtunhi.com',
+      actorName: 'Trọng Nghĩa',
+      screenPath: '/classrooms',
+      endpoint: '/api/ktn/notifications/summary',
+      method: 'GET',
+      statusCode: 500,
+      errorCode: 'INTERNAL_WORKER_ERROR',
+      lastActionLabel: 'Xem ảnh',
+      rawMessage: 'Lỗi máy chủ tạm thời. Vui lòng thử lại sau giây lát.',
+      stack: '',
+    });
+
+    expect(clientRec.group?.fingerprint).toBe(serverRec?.group?.fingerprint);
+    expect(clientRec.group?.count).toBe(1);
+    expect(clientRec.group?.technicalContext?.source).toBe('merged');
+    expect(clientRec.group?.technicalContext?.rawMessage).toContain('TypeError: bad row');
+    expect(clientRec.group?.technicalContext?.stack).toContain('computeNotifResult');
+    expect(clientRec.group?.technicalContext?.screenPath).toBe('/classrooms');
+    expect(clientRec.group?.technicalContext?.lastActionLabel).toBe('Xem ảnh');
+    expect(tgCalls.filter((c) => c.url.endsWith('/sendMessage')).length).toBe(sentBefore + 1);
+
+    // 3. Server 503 without errorCode and Client 503 with HTTP_503 share the same fingerprint
+    const srv503 = await recordWatchdogEvent(env, deps, {
+      kind: 'server_500',
+      source: 'server',
+      role: 'admin',
+      adminTier: 'senior',
+      endpoint: '/api/ktn/messages/rooms',
+      statusCode: 503,
+      errorCode: '',
+      rawMessage: 'HTTP 503',
+    });
+    const cli503 = await recordWatchdogEvent(env, deps, {
+      kind: 'server_500',
+      source: 'client',
+      role: 'admin',
+      adminTier: 'senior',
+      screenPath: '/admin/classes',
+      endpoint: '/api/ktn/messages/rooms',
+      statusCode: 503,
+      errorCode: 'HTTP_503',
+      rawMessage: 'Thao tác chưa thành công. Vui lòng thử lại.',
+    });
+    expect(cli503.group?.fingerprint).toBe(srv503.group?.fingerprint);
+    expect(cli503.group?.count).toBe(1);
   });
 });

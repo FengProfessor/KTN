@@ -1170,6 +1170,23 @@ function invalidateHotReadCachesForMutation(path, ctx = null) {
   }
 }
 
+async function awaitCoalescedWithTimeout(promise, timeoutMs = 4_000) {
+  let timer = null;
+  try {
+    return await Promise.race([
+      Promise.resolve(promise).then(
+        (value) => ({ ok: true, value }),
+        () => ({ ok: false, value: null })
+      ),
+      new Promise((resolve) => {
+        timer = setTimeout(() => resolve({ ok: false, value: null }), timeoutMs);
+      })
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 async function withHotReadCache(request, ctx, ns, key, ttlMs, producer) {
   if (!shouldUseNotifSummaryCache(request)) {
     return producer();
@@ -1206,17 +1223,9 @@ async function withHotReadCache(request, ctx, ns, key, ttlMs, producer) {
 
   const inflight = __ktnHotReadInFlight.get(fullKey);
   if (inflight) {
-    let waitTimer = null;
-    const out = await Promise.race([
-      inflight.catch(() => null),
-      new Promise((resolve) => {
-        waitTimer = setTimeout(() => resolve(null), 4_000);
-      })
-    ]).finally(() => {
-      if (waitTimer) clearTimeout(waitTimer);
-    });
-    if (out && typeof out.bodyText === 'string') {
-      return buildHotReadResponse(out.bodyText, 'COALESCED');
+    const joined = await awaitCoalescedWithTimeout(inflight, 4_000);
+    if (joined.ok && joined.value && typeof joined.value.bodyText === 'string') {
+      return buildHotReadResponse(joined.value.bodyText, 'COALESCED');
     }
     return producer();
   }
@@ -18092,6 +18101,18 @@ const forumCompetitionDependencies = {
 };
 
 let _ktnWatchdogInWorkerFetch = null;
+const __ktnResponseInternalError = new WeakMap();
+
+function attachInternalErrorToResponse(response, err, errorCode = 'INTERNAL_WORKER_ERROR') {
+  if (response && typeof response === 'object') {
+    __ktnResponseInternalError.set(response, {
+      errorCode,
+      message: String(err?.message || err || ''),
+      stack: String(err?.stack || '')
+    });
+  }
+  return response;
+}
 
 function getVnDateStrForTraffic(nowMs = Date.now()) {
   return new Date(nowMs + 7 * 3600 * 1000).toISOString().slice(0, 10);
@@ -20168,13 +20189,17 @@ export default {
       response = await this._handleFetch(request, env, ctx);
     } catch (topErr) {
       console.error('[KTN Worker Top Fetch]', topErr?.stack || topErr?.message || topErr);
-      response = jsonResponse(
-        {
-          ok: false,
-          error: 'INTERNAL_WORKER_ERROR',
-          message: 'Lỗi máy chủ tạm thời. Vui lòng thử lại sau giây lát.'
-        },
-        500
+      response = attachInternalErrorToResponse(
+        jsonResponse(
+          {
+            ok: false,
+            error: 'INTERNAL_WORKER_ERROR',
+            message: 'Lỗi máy chủ tạm thời. Vui lòng thử lại sau giây lát.'
+          },
+          500
+        ),
+        topErr,
+        'INTERNAL_WORKER_ERROR'
       );
     }
     if (!response) {
@@ -20210,10 +20235,26 @@ export default {
           !p.startsWith('/suc-khoe-web') &&
           (p.startsWith('/api/ktn/') || p.startsWith('/api/consultations'))
         ) {
+          const internalErr = __ktnResponseInternalError.get(response) || null;
+          let clonedBodyPromise = null;
+          try {
+            clonedBodyPromise = response.clone().text().catch(() => '');
+          } catch {}
           const trackTask = (async () => {
-            const session = await extractSessionFromRequest(request, env).catch(() => null);
-            const { recordWatchdogServerError } = await import('./watchdog-worker.mjs');
-            return recordWatchdogServerError(env, ctx, watchdogDependencies, request, response, session);
+            const [session, wdMod, preReadBodyText] = await Promise.all([
+              extractSessionFromRequest(request, env).catch(() => null),
+              import('./watchdog-worker.mjs'),
+              clonedBodyPromise ? clonedBodyPromise : Promise.resolve('')
+            ]);
+            return wdMod.recordWatchdogServerError(
+              env,
+              ctx,
+              watchdogDependencies,
+              request,
+              response,
+              session,
+              { internalErr, preReadBodyText }
+            );
           })().catch((wdErr) => {
             console.warn('[Watchdog] 5xx auto-capture skipped:', wdErr?.message || wdErr);
             return null;
@@ -44923,6 +44964,7 @@ export default {
 
         // Chỉ phát thông báo dựa trên sự kiện thật của lớp/khóa học đang có quyền truy cập
         for (const hw of hws) {
+          if (!hw) continue;
           if (hw.status === 'graded' || hw.status === 'revision_requested') {
             const isRev = hw.status === 'revision_requested';
             const rawCourseId = String(hw.course_id || '').trim();
@@ -44968,6 +45010,7 @@ export default {
         if (activeEnrolledClasses.length > 0) {
           const classSessions = Array.isArray(sessRes.data) ? sessRes.data : [];
           for (const cs of classSessions) {
+            if (!cs) continue;
             const csClassCode = String(cs.class_code || classCode || '').trim().toUpperCase();
             if (!csClassCode || !scopedClassesForScheduleEvents.has(csClassCode)) continue;
             const sNum = Number(cs.session_num) || 1;
@@ -45646,7 +45689,7 @@ export default {
               : await loadAllForumFollows(env, null, { includeAll: true, userEmail: myEmail }).catch(() => []);
             const followedIds = Array.from(new Set(
               forumFollows
-                .filter(f => normalizeEmail(f.user_email) === myEmail && f.following !== false && f.notify_mode !== 'off')
+                .filter(f => f && normalizeEmail(f.user_email) === myEmail && f.following !== false && f.notify_mode !== 'off')
                 .map(f => String(f.question_id || '').trim())
                 .filter(Boolean)
             )).slice(0, 100);
@@ -45732,9 +45775,9 @@ export default {
             .filter(f => normalizeEmail(f.user_email) === myEmail && (f.following === false || f.notify_mode === 'off'))
             .map(f => f.question_id)
         );
-        const qById = new Map(forumQs.map(q => [q.id, q]));
+        const qById = new Map(forumQs.filter(q => q && q.id).map(q => [q.id, q]));
         for (const ans of forumAns) {
-          if (ans.status === 'hidden') continue;
+          if (!ans || ans.status === 'hidden') continue;
           if (normalizeEmail(ans.author_email) === myEmail) continue;
           const q = qById.get(ans.question_id);
           if (!q || q.status === 'hidden') continue;
@@ -46048,10 +46091,12 @@ export default {
         readIds: Array.from(readSet).slice(0, 300),
         settings: userPrefs
       };
-      await Promise.all([
-        putNotifSummaryCachedPayload(request, myEmail, summaryPayload, ctx),
-        putNotifSnapshotCachedPayload(request, myEmail, snapshotPayload, ctx)
-      ]);
+      try {
+        await Promise.all([
+          putNotifSummaryCachedPayload(request, myEmail, summaryPayload, ctx),
+          putNotifSnapshotCachedPayload(request, myEmail, snapshotPayload, ctx)
+        ]);
+      } catch {}
       return {
         summaryPayload,
         allItems: filteredItems,
@@ -46067,7 +46112,10 @@ export default {
       let notifRes;
       if (useCoalesce) {
         let p = __ktnNotifComputeInFlight.get(inflightKey);
-        if (!p) {
+        if (p) {
+          const joined = await awaitCoalescedWithTimeout(p, 4_000);
+          notifRes = joined.ok && joined.value ? joined.value : await computeNotifResult();
+        } else {
           p = computeNotifResult().finally(() => {
             if (__ktnNotifComputeInFlight.get(inflightKey) === p) {
               __ktnNotifComputeInFlight.delete(inflightKey);
@@ -46077,8 +46125,8 @@ export default {
           if (ctx && typeof ctx.waitUntil === 'function') {
             ctx.waitUntil(p.catch(() => null));
           }
+          notifRes = await p;
         }
-        notifRes = await p.catch(() => computeNotifResult());
       } else {
         notifRes = await computeNotifResult();
       }
@@ -48604,7 +48652,13 @@ export default {
         const lbKey = `${periodType}:${monthKey}`;
         let p = __ktnForumLeaderboardInFlight.get(lbKey);
         if (p) {
-          outCacheHdr = 'COALESCED';
+          const joined = await awaitCoalescedWithTimeout(p, 4_000);
+          if (joined.ok && typeof joined.value === 'string') {
+            outCacheHdr = 'COALESCED';
+            reportText = joined.value;
+          } else {
+            reportText = await computeForumReportText();
+          }
         } else {
           p = computeForumReportText().finally(() => {
             if (__ktnForumLeaderboardInFlight.get(lbKey) === p) {
@@ -48615,8 +48669,8 @@ export default {
           if (ctx && typeof ctx.waitUntil === 'function') {
             ctx.waitUntil(p.catch(() => null));
           }
+          reportText = await p;
         }
-        reportText = await p.catch(() => computeForumReportText());
       } else {
         reportText = await computeForumReportText();
       }
@@ -50864,13 +50918,17 @@ export default {
     return handleKtnOriginWithFailover(request, env, url);
     } catch (unhandledErr) {
       console.error('[KTN Worker Unhandled]', unhandledErr?.stack || unhandledErr?.message || unhandledErr);
-      return jsonResponse(
-        {
-          ok: false,
-          error: 'INTERNAL_WORKER_ERROR',
-          message: 'Lỗi máy chủ tạm thời. Vui lòng thử lại sau giây lát.'
-        },
-        500
+      return attachInternalErrorToResponse(
+        jsonResponse(
+          {
+            ok: false,
+            error: 'INTERNAL_WORKER_ERROR',
+            message: 'Lỗi máy chủ tạm thời. Vui lòng thử lại sau giây lát.'
+          },
+          500
+        ),
+        unhandledErr,
+        'INTERNAL_WORKER_ERROR'
       );
     }
   }

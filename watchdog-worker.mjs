@@ -47,6 +47,19 @@ function isWatchdogNoiseEvent(rawMessage = '', stack = '') {
   );
 }
 
+function redactWatchdogDiagnostics(text, maxLen = 500) {
+  return String(text || '')
+    .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, 'Bearer [redacted]')
+    .replace(/AIza[0-9A-Za-z_-]{8,}/g, '[redacted]')
+    .replace(/gh[pousr]_[0-9A-Za-z_]{8,}/g, '[redacted]')
+    .replace(/sb_secret_[0-9A-Za-z_-]{8,}/g, '[redacted]')
+    .replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}/g, '[redacted]')
+    .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, '[email]')
+    .replace(/\b0\d{8,10}\b/g, '[SĐT]')
+    .trim()
+    .slice(0, maxLen);
+}
+
 export function normalizeWatchdogEndpointForFingerprint(raw = '') {
   const pathOnly = String(raw || '').trim().split('?')[0];
   if (!pathOnly) return '';
@@ -392,6 +405,8 @@ export function translateToPlainVietnamese(event = {}) {
       : `Một đoạn xử lý trên trình duyệt của ${roleLabel.toLowerCase()} tại ${plainScreen} bị lỗi.`;
   }
 
+  const normErrCode = /^HTTP_\d{3}$/.test(errCode) ? errCode.slice(5) : errCode;
+
   return {
     roleBucket,
     roleLabel,
@@ -401,7 +416,7 @@ export function translateToPlainVietnamese(event = {}) {
     plainScreen,
     repairKind,
     repairLabel,
-    normalizedKey: `${errCode || statusCode || kind}`,
+    normalizedKey: `${normErrCode || statusCode || kind}`,
   };
 }
 
@@ -1113,15 +1128,66 @@ export async function recordWatchdogEvent(env, deps, rawEvent = {}, options = {}
   const stillMuted = existing?.status === 'muted' && Number.isFinite(mutedUntilMs) && mutedUntilMs > nowMs;
   const nextStatus = stillMuted ? 'muted' : 'open';
 
+  const prevCtx = existing && existing.status !== 'resolved' ? (existing.technicalContext || {}) : {};
+  const prevSource = String(prevCtx.source || '');
+  const curSource = String(rawEvent.source || '');
+  const prevLastMs = existing?.lastSeenAt ? Date.parse(existing.lastSeenAt) : 0;
+  const isOppositeSource =
+    (prevSource === 'server' && curSource === 'client') ||
+    (prevSource === 'client' && curSource === 'server');
+  const isCrossSourceDup = Boolean(
+    existing &&
+    existing.status !== 'resolved' &&
+    eventKind === 'server_500' &&
+    isOppositeSource &&
+    prevLastMs > 0 &&
+    Math.abs(nowMs - prevLastMs) <= 15_000 &&
+    String(existing.lastActorEmail || '') === actorEmail
+  );
+
+  const isGenericServerMsg = (m) =>
+    !m ||
+    /^HTTP \d{3}$|^Lỗi máy chủ tạm thời|^Thao tác chưa thành công|^Request failed/i.test(
+      String(m).trim()
+    );
+  const incomingMsg = String(rawEvent.rawMessage || '').slice(0, 500);
+  const prevMsg = String(prevCtx.rawMessage || '').slice(0, 500);
+  const mergedRawMessage = !isGenericServerMsg(incomingMsg)
+    ? incomingMsg
+    : !isGenericServerMsg(prevMsg)
+      ? prevMsg
+      : incomingMsg || prevMsg || undefined;
+
+  const incomingStack = String(rawEvent.stack || '').slice(0, 1000);
+  const mergedStack = incomingStack || String(prevCtx.stack || '').slice(0, 1000) || undefined;
+
+  const isUiScreen = (s) => Boolean(s && !s.startsWith('/api/'));
+  const incomingScreen = String(rawEvent.screenPath || '').slice(0, 200);
+  const prevScreen = String(prevCtx.screenPath || '').slice(0, 200);
+  const mergedScreenPath = isUiScreen(incomingScreen)
+    ? incomingScreen
+    : isUiScreen(prevScreen)
+      ? prevScreen
+      : incomingScreen || prevScreen;
+
+  const incomingAction = sanitizeUiText(rawEvent.lastActionLabel || '', 80);
+  const mergedActionLabel = incomingAction || prevCtx.lastActionLabel || undefined;
+  const mergedSource = isCrossSourceDup ? 'merged' : curSource || undefined;
+
+  const keepPrevPlainText = Boolean(
+    isCrossSourceDup && curSource === 'server' && isUiScreen(prevScreen)
+  );
+
   const techCtx = {
-    screenPath: String(rawEvent.screenPath || '').slice(0, 200),
+    screenPath: mergedScreenPath,
     endpoint: String(rawEvent.endpoint || '').slice(0, 200),
     method: String(rawEvent.method || '').slice(0, 12),
     statusCode: Number(rawEvent.statusCode || 0) || undefined,
     errorCode: String(rawEvent.errorCode || '').slice(0, 80) || undefined,
-    lastActionLabel: sanitizeUiText(rawEvent.lastActionLabel || '', 80) || undefined,
-    rawMessage: String(rawEvent.rawMessage || '').slice(0, 500) || undefined,
-    stack: String(rawEvent.stack || '').slice(0, 1000) || undefined,
+    lastActionLabel: mergedActionLabel,
+    rawMessage: mergedRawMessage,
+    stack: mergedStack,
+    ...(mergedSource ? { source: mergedSource } : {}),
   };
 
   const group = {
@@ -1129,20 +1195,27 @@ export async function recordWatchdogEvent(env, deps, rawEvent = {}, options = {}
     roleBucket: translated.roleBucket,
     roleLabel: translated.roleLabel,
     severity: translated.severity,
-    plainTitle: rawEvent.overridePlainTitle || translated.plainTitle,
-    plainReason: rawEvent.overridePlainReason || translated.plainReason,
-    plainScreen: translated.plainScreen,
+    plainTitle:
+      rawEvent.overridePlainTitle ||
+      (keepPrevPlainText && existing.plainTitle ? existing.plainTitle : translated.plainTitle),
+    plainReason:
+      rawEvent.overridePlainReason ||
+      (keepPrevPlainText && existing.plainReason ? existing.plainReason : translated.plainReason),
+    plainScreen:
+      keepPrevPlainText && existing.plainScreen ? existing.plainScreen : translated.plainScreen,
     repairKind: translated.repairKind || '',
     repairLabel: translated.repairLabel || '',
     status: nextStatus,
     mutedUntil: stillMuted ? existing.mutedUntil : null,
-    count: Number(existing?.count || 0) + 1,
-    sinceLastAlertCount: Number(existing?.sinceLastAlertCount || 0) + 1,
+    count: isCrossSourceDup ? Math.max(1, Number(existing?.count || 1)) : Number(existing?.count || 0) + 1,
+    sinceLastAlertCount: isCrossSourceDup
+      ? Number(existing?.sinceLastAlertCount || 0)
+      : Number(existing?.sinceLastAlertCount || 0) + 1,
     affectedUsersCount: Math.max(1, actorKeys.length),
     actorKeys,
     lastActorEmail: actorEmail,
     lastActorLabel: actorLabel,
-    deviceLabel: summarizeDeviceLabel(rawEvent.userAgent || ''),
+    deviceLabel: summarizeDeviceLabel(rawEvent.userAgent || '') || existing?.deviceLabel || '',
     firstSeenAt: existing?.firstSeenAt || nowIso,
     lastSeenAt: nowIso,
     lastAlertedAt: existing?.lastAlertedAt || null,
@@ -1153,6 +1226,7 @@ export async function recordWatchdogEvent(env, deps, rawEvent = {}, options = {}
   let telegramSent = false;
   const config = options.existingConfig || (await loadWatchdogConfig(env, deps).catch(() => null));
   const canAlertNow =
+    !isCrossSourceDup &&
     options.skipTelegram !== true &&
     group.status === 'open' &&
     (group.severity === 'critical' || group.severity === 'error') &&
@@ -1178,7 +1252,15 @@ export async function recordWatchdogEvent(env, deps, rawEvent = {}, options = {}
   return { ok: true, group, telegramSent };
 }
 
-export async function recordWatchdogServerError(env, ctx, deps, request, response, session = null) {
+export async function recordWatchdogServerError(
+  env,
+  ctx,
+  deps,
+  request,
+  response,
+  session = null,
+  options = {}
+) {
   try {
     if (!request || !response || Number(response.status) < 500) return null;
     const url = new URL(request.url);
@@ -1186,33 +1268,51 @@ export async function recordWatchdogServerError(env, ctx, deps, request, respons
     if (p.startsWith('/api/ktn/watchdog') || p.startsWith('/suc-khoe-web')) return null;
     if (!p.startsWith('/api/ktn/') && !p.startsWith('/api/consultations')) return null;
 
-    let rawErrMsg = `HTTP ${response.status}`;
-    let errorCode = '';
-    try {
-      const cloned = response.clone();
-      const bodyJson = await cloned.json().catch(() => null);
-      if (bodyJson) {
-        errorCode = String(bodyJson.error || bodyJson.code || '');
-        if (bodyJson.message) rawErrMsg = String(bodyJson.message);
+    let bodyJson = null;
+    if (typeof options?.preReadBodyText === 'string') {
+      if (options.preReadBodyText.trim()) {
+        try {
+          bodyJson = JSON.parse(options.preReadBodyText);
+        } catch {}
       }
-    } catch {
-      // ignore clone read failure
+    } else {
+      try {
+        const cloned = response.clone();
+        bodyJson = await cloned.json().catch(() => null);
+      } catch {
+        // ignore clone read failure
+      }
     }
 
-    return await recordWatchdogEvent(env, deps, {
-      kind: 'server_500',
-      role: session?.role || (p.includes('/consultations/staff') ? 'advisor' : 'guest'),
-      adminTier: session?.adminTier,
-      actorEmail: session?.email || '',
-      actorName: session?.name || '',
-      screenPath: p,
-      endpoint: p,
-      method: request.method,
-      statusCode: response.status,
-      errorCode,
-      rawMessage: rawErrMsg,
-      userAgent: request.headers.get('User-Agent') || '',
-    });
+    const internalErr = options?.internalErr || null;
+    const errorCode = String(internalErr?.errorCode || bodyJson?.error || bodyJson?.code || '').trim();
+    const rawErrMsg = redactWatchdogDiagnostics(
+      internalErr?.message || bodyJson?.message || `HTTP ${response.status}`,
+      500
+    );
+    const stack = redactWatchdogDiagnostics(internalErr?.stack || '', 1000);
+
+    return await recordWatchdogEvent(
+      env,
+      deps,
+      {
+        kind: 'server_500',
+        source: 'server',
+        role: session?.role || (p.includes('/consultations/staff') ? 'advisor' : 'guest'),
+        adminTier: session?.adminTier,
+        actorEmail: session?.email || '',
+        actorName: session?.name || '',
+        screenPath: p,
+        endpoint: p,
+        method: request.method,
+        statusCode: response.status,
+        errorCode,
+        rawMessage: rawErrMsg,
+        stack,
+        userAgent: request.headers.get('User-Agent') || '',
+      },
+      options
+    );
   } catch {
     return null;
   }
@@ -2541,6 +2641,7 @@ export async function handleWatchdogRequest(request, env, ctx, deps) {
 
     const res = await recordWatchdogEvent(env, deps, {
       kind: String(body?.kind || 'client_error'),
+      source: 'client',
       role: session?.role || body?.role || 'guest',
       adminTier: session?.adminTier || body?.adminTier,
       actorEmail: session?.email || body?.actorEmail || '',

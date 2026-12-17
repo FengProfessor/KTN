@@ -326,4 +326,78 @@ describe('Dot 1: Web Bot + Manual VietQR + Student Renewal + /hoc Redirects', ()
     expect(legacyLoginRes.status).toBe(302);
     expect(legacyLoginRes.headers.get('Location')).toBe('http://localhost/custom-page/so-lien-lac-test?lang=en#/login');
   });
+
+  it('transitions waiting consultation to open on direct manager reply and preserves updated_at on empty 24h cron auto-close', async () => {
+    const harness = createLocalWorkerHarness();
+    const adminToken = await signTestSessionToken({
+      id: 'ADMIN-1',
+      email: 'quanly@khongtunhi.com',
+      name: 'Quản lý KTN',
+      role: 'admin',
+      roles: ['admin'],
+    });
+    const waitingId = crypto.randomUUID();
+    const staleEmptyId = crypto.randomUUID();
+    const oldUpdatedAt = '2026-12-15T10:15:00.000Z';
+
+    harness.state.tables.ktn_consultations.push(
+      {
+        id: waitingId,
+        channel: 'web',
+        external_id: 'lead-' + waitingId,
+        status: 'waiting',
+        owner_email: null,
+        customer_name: 'Phụ huynh Chờ Nhận',
+        created_at: '2026-11-27T11:20:32.000Z',
+        updated_at: '2026-11-27T11:20:32.000Z',
+        queued_at: '2026-11-27T11:20:32.000Z',
+        last_customer_at: '2026-11-27T11:20:32.000Z',
+        last_reply_at: null,
+        first_reply_at: null,
+        ticket_code: null,
+      },
+      {
+        id: staleEmptyId,
+        channel: 'web',
+        external_id: 'blog-' + staleEmptyId,
+        status: 'bot',
+        owner_email: null,
+        created_at: oldUpdatedAt,
+        updated_at: oldUpdatedAt,
+        last_customer_at: null,
+        last_reply_at: null,
+        ticket_code: null,
+      }
+    );
+
+    const replyRes = await callWorker(
+      harness,
+      'POST',
+      `/api/ktn/consultations/staff/thread/${waitingId}/reply`,
+      {
+        token: adminToken,
+        body: {
+          request_id: crypto.randomUUID(),
+          body: 'Chào phụ huynh, trung tâm đã nhận thông tin ạ.',
+        },
+      }
+    );
+    expect(replyRes.status).toBe(200);
+    expect(replyRes.data.conversation?.status).toBe('open');
+    expect(replyRes.data.conversation?.owner_email).toBe('quanly@khongtunhi.com');
+
+    const waitPromises: Promise<unknown>[] = [];
+    await harness.workerModule.scheduled(
+      { cron: '*/5 * * * *', scheduledTime: Date.now() },
+      harness.env,
+      { waitUntil: (p: Promise<unknown>) => waitPromises.push(p) }
+    );
+    await Promise.allSettled(waitPromises);
+
+    const closedEmpty = harness.state.tables.ktn_consultations.find((c: any) => c.id === staleEmptyId);
+    expect(closedEmpty?.status).toBe('closed');
+    expect(closedEmpty?.outcome).toBe('no_response');
+    expect(closedEmpty?.updated_at).toBe(oldUpdatedAt);
+    expect(closedEmpty?.resolved_at).toBeTruthy();
+  });
 });

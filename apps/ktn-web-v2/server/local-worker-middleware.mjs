@@ -2245,6 +2245,10 @@ export function createLocalWorkerHarness() {
           conv.status = 'waiting';
           conv.queued_at = conv.queued_at || nowIso;
         }
+        if (['advisor', 'manager'].includes(senderType) && conv.status === 'waiting') {
+          conv.owner_email = conv.owner_email || (p_actor ? String(p_actor).trim().toLowerCase() : null);
+          conv.status = 'open';
+        }
         if (conv.status === 'waiting') {
           conv.queued_at = conv.queued_at || nowIso;
         }

@@ -67,6 +67,33 @@ function formatBubbleTime(iso?: string | null): string {
   }).format(new Date(ts));
 }
 
+function getVnCalendarDayKey(iso?: string | null): string {
+  if (!iso) return '';
+  const ts = Date.parse(iso);
+  if (!Number.isFinite(ts)) return '';
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(ts));
+  } catch {
+    return '';
+  }
+}
+
+function formatBubbleDateLabel(iso: string | null | undefined, lang: 'vi' | 'en'): string {
+  const dayKey = getVnCalendarDayKey(iso);
+  if (!dayKey) return '';
+  const nowKey = getVnCalendarDayKey(new Date().toISOString());
+  const yesterdayKey = getVnCalendarDayKey(new Date(Date.now() - 86400_000).toISOString());
+  const [y, m, d] = dayKey.split('-');
+  const ddmmyyyy = y && m && d ? `${d}/${m}/${y}` : dayKey;
+  if (dayKey === nowKey) {
+    return lang === 'en' ? `Today · ${ddmmyyyy}` : `Hôm nay · ${ddmmyyyy}`;
+  }
+  if (dayKey === yesterdayKey) {
+    return lang === 'en' ? `Yesterday · ${ddmmyyyy}` : `Hôm qua · ${ddmmyyyy}`;
+  }
+  return ddmmyyyy;
+}
+
 interface ConsultationThreadPaneProps {
   thread: ConsultationThread | null;
   verifiedCustomer?: ConsultationVerifiedCustomer | null;
@@ -407,40 +434,57 @@ export const ConsultationThreadPane: React.FC<ConsultationThreadPaneProps> = ({
             messages.map((msg, msgIndex) => {
               const qrUrl = extractVietQrUrlFromBody(msg.body);
               const timeLabel = formatBubbleTime(msg.created_at);
+              const msgDateKey = getVnCalendarDayKey(msg.created_at);
+              const prevDateKey = msgIndex > 0 ? getVnCalendarDayKey(messages[msgIndex - 1]?.created_at) : '';
+              const showDateDivider = Boolean(msgDateKey && msgDateKey !== prevDateKey);
+              const dateDividerNode = showDateDivider ? (
+                <div
+                  data-testid={`crm-msg-date-divider-${msgDateKey}`}
+                  className="flex items-center justify-center py-1"
+                >
+                  <span className="rounded-full border border-stone-200/80 bg-white/95 px-2.5 py-0.5 text-[10px] font-semibold text-stone-500 shadow-2xs">
+                    {formatBubbleDateLabel(msg.created_at, lang)}
+                  </span>
+                </div>
+              ) : null;
 
               if (msg.sender === 'system') {
                 return (
-                  <div
-                    key={msg.id}
-                    data-testid={`crm-msg-${msg.id}`}
-                    data-sender={msg.sender}
-                    className="py-0.5 text-center text-[11px] text-stone-500"
-                  >
-                    <span>{msg.body}</span>
-                    {timeLabel && <span className="ml-1.5 text-[10px] text-stone-400">· {timeLabel}</span>}
-                  </div>
+                  <React.Fragment key={msg.id}>
+                    {dateDividerNode}
+                    <div
+                      data-testid={`crm-msg-${msg.id}`}
+                      data-sender={msg.sender}
+                      className="py-0.5 text-center text-[11px] text-stone-500"
+                    >
+                      <span>{msg.body}</span>
+                      {timeLabel && <span className="ml-1.5 text-[10px] text-stone-400">· {timeLabel}</span>}
+                    </div>
+                  </React.Fragment>
                 );
               }
 
               if (msg.sender === 'note') {
                 return (
-                  <div
-                    key={msg.id}
-                    data-testid={`crm-msg-${msg.id}`}
-                    data-sender={msg.sender}
-                    className="mx-auto max-w-[88%] rounded-xl border border-amber-200 bg-amber-50/90 px-3 py-2 text-xs text-amber-950"
-                  >
-                    <div className="flex items-center justify-between gap-2 text-[10px] font-bold text-amber-800">
-                      <span className="inline-flex items-center gap-1">
-                        <Lock className="h-3 w-3" />
-                        <span>{tr('Ghi chú nội bộ · chỉ nhân viên thấy', 'Internal note · staff only')}</span>
-                      </span>
-                      <span className="font-normal text-amber-700">{timeLabel}</span>
+                  <React.Fragment key={msg.id}>
+                    {dateDividerNode}
+                    <div
+                      data-testid={`crm-msg-${msg.id}`}
+                      data-sender={msg.sender}
+                      className="mx-auto max-w-[88%] rounded-xl border border-amber-200 bg-amber-50/90 px-3 py-2 text-xs text-amber-950"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-[10px] font-bold text-amber-800">
+                        <span className="inline-flex items-center gap-1">
+                          <Lock className="h-3 w-3" />
+                          <span>{tr('Ghi chú nội bộ · chỉ nhân viên thấy', 'Internal note · staff only')}</span>
+                        </span>
+                        <span className="font-normal text-amber-700">{timeLabel}</span>
+                      </div>
+                      <p className="mt-1 whitespace-pre-wrap break-words leading-relaxed [overflow-wrap:anywhere]">
+                        {msg.body}
+                      </p>
                     </div>
-                    <p className="mt-1 whitespace-pre-wrap break-words leading-relaxed [overflow-wrap:anywhere]">
-                      {msg.body}
-                    </p>
-                  </div>
+                  </React.Fragment>
                 );
               }
 
@@ -453,12 +497,13 @@ export const ConsultationThreadPane: React.FC<ConsultationThreadPaneProps> = ({
                 : undefined;
 
               return (
-                <div
-                  key={msg.id}
-                  data-testid={`crm-msg-${msg.id}`}
-                  data-sender={msg.sender}
-                  className={`flex flex-col ${isCustomer ? 'items-start' : 'items-end'}`}
-                >
+                <React.Fragment key={msg.id}>
+                  {dateDividerNode}
+                  <div
+                    data-testid={`crm-msg-${msg.id}`}
+                    data-sender={msg.sender}
+                    className={`flex flex-col ${isCustomer ? 'items-start' : 'items-end'}`}
+                  >
                   <div
                     className={`min-w-0 max-w-[78%] break-words px-3.5 py-2 text-[13px] leading-relaxed [overflow-wrap:anywhere] ${
                       isCustomer
@@ -534,7 +579,8 @@ export const ConsultationThreadPane: React.FC<ConsultationThreadPaneProps> = ({
                       </button>
                     )}
                   </div>
-                </div>
+                  </div>
+                </React.Fragment>
               );
             })
           )}
@@ -767,6 +813,12 @@ export const ConsultationThreadPane: React.FC<ConsultationThreadPaneProps> = ({
                   <span className={`rounded border px-1.5 py-0.5 text-[9px] font-bold ${getPriorityMeta(thread.priority, lang).badgeClass}`}>
                     {getPriorityMeta(thread.priority, lang).label}
                   </span>
+                </p>
+              )}
+              {thread.created_at && (
+                <p className="flex items-center justify-between gap-2" data-testid="crm-thread-created-at">
+                  <span>{tr('Tạo phiếu', 'Created')}</span>
+                  <strong className="text-stone-700">{formatVnDateTime(thread.created_at, lang)}</strong>
                 </p>
               )}
               {thread.sla_due_at && (

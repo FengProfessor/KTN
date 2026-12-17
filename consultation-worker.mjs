@@ -1594,10 +1594,11 @@ export async function runConsultationJobs(env, deps) {
           ]);
           const closeIds = ids.filter(id => !nonEmpty.has(id));
           if (closeIds.length === 0) return;
+          // Preserve original updated_at so 24h-old empty blog visits do not jump to today's top of inbox.
           await store.patch(`ktn_consultations?id=in.(${closeIds.map(eq).join(',')})`, {
             status: 'closed',
             outcome: 'no_response',
-            updated_at: now()
+            resolved_at: now()
           });
         })
   ]);
@@ -2416,9 +2417,9 @@ async function managerRoute(suffix, request, env, ctx, deps, store, actor) {
         payload.at = at?.toISOString() ?? null;
       }
       if (operation === 'close') payload.outcome = tidy(input.outcome, 30);
-      if (operation === 'claim' && actor?.admin && actor?.email) {
+      const ensureManagerAdvisorRecord = async () => {
+        if (!actor?.admin || !actor?.email) return;
         const cleanEmail = String(actor.email).trim().toLowerCase();
-        payload.actor_name = actor.name || cleanEmail;
         await store.query('ktn_advisors', {
           method: 'POST',
           prefer: 'resolution=ignore-duplicates,return=minimal',
@@ -2434,6 +2435,23 @@ async function managerRoute(suffix, request, env, ctx, deps, store, actor) {
           active: true,
           updated_at: now()
         }).catch(() => null);
+      };
+      if (operation === 'claim' && actor?.admin && actor?.email) {
+        payload.actor_name = actor.name || String(actor.email).trim().toLowerCase();
+        await ensureManagerAdvisorRecord();
+      }
+      if (operation === 'reply' && actor?.admin && actor?.email) {
+        const preConv = await store
+          .one('ktn_consultations?id=eq.' + id + '&select=id,status,owner_email')
+          .catch(() => null);
+        if (preConv && preConv.status === 'waiting') {
+          if (!preConv.owner_email) {
+            await ensureManagerAdvisorRecord();
+            await action(store, id, 'claim', { actor_name: actor.name || String(actor.email).trim().toLowerCase() }, actor).catch(() => null);
+          } else {
+            await store.patch('ktn_consultations?id=eq.' + id + '&status=eq.waiting', { status: 'open' }).catch(() => null);
+          }
+        }
       }
       const result = await action(store, id, operation, payload, actor);
       if (result.message?.delivery === 'queued') task(ctx, sendOutbox(env, store, id), 'Messenger send failed');

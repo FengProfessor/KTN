@@ -276,4 +276,68 @@ describe('Dot 1: Consultations #1 priority for both Senior Admin and Ops Manager
     expect(advisorRowOptions).toEqual(['advisor']);
     expect(screen.getByTestId('crm-change-pwd-btn-advisor1@khongtunhi.com')).toBeInTheDocument();
   });
+
+  it('renders calendar date dividers across multi-day messages and shows created_at in ConsultationThreadPane', () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <ConsultationThreadPane
+            thread={{
+              id: 'con-date-1',
+              channel: 'web',
+              status: 'open',
+              reply_pending: false,
+              customer_name: 'Phụ huynh Thương',
+              created_at: '2026-11-27T11:20:32Z',
+              updated_at: '2026-12-16T08:39:32Z',
+              has_paid_pending: false,
+            }}
+            messages={[
+              {
+                id: 'm-old',
+                sender: 'customer',
+                body: 'Đăng ký học thử cho bé',
+                created_at: '2026-11-27T11:20:32Z',
+              },
+              {
+                id: 'm-new',
+                sender: 'manager',
+                actor_email: 'quanly@khongtunhi.com',
+                body: 'Chào anh/chị ạ',
+                created_at: '2026-12-16T08:39:32Z',
+              },
+            ]}
+            events={[]}
+            flags={[]}
+            orders={[]}
+            hasEarlier={false}
+            isLoading={false}
+            isManager={true}
+            advisors={[]}
+            draftText=""
+            composerMode="reply"
+            onDraftChange={() => {}}
+            onComposerModeChange={() => {}}
+            onComposerFocusChange={() => {}}
+            onLoadEarlier={() => {}}
+            onSendMessage={async () => {}}
+            onAssign={async () => {}}
+            onFollowUp={async () => {}}
+            onCloseThread={async () => {}}
+            onReopenThread={async () => {}}
+            onCreateCheckoutLink={async () => {}}
+            onOpenCreateOrder={() => {}}
+            onOpenLinkStudent={() => {}}
+            onRetryPayment={async () => {}}
+            onSaveTimeslotNote={async () => {}}
+          />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    expect(screen.getByTestId('crm-msg-date-divider-2026-11-27')).toHaveTextContent('27/11/2026');
+    expect(screen.getByTestId('crm-msg-date-divider-2026-12-16')).toBeInTheDocument();
+    expect(screen.getByTestId('crm-thread-created-at')).toHaveTextContent('27/11/2026');
+  });
 });

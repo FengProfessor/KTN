@@ -1686,6 +1686,8 @@ export const ktnApi = {
   async requestCloseClass(payload: {
     classCode: string;
     reason?: string;
+    requestType?: 'close' | 'advance_level';
+    suggestedNextCode?: string;
   }): Promise<{
     ok: boolean;
     request: KtnClassCloseRequest;
@@ -1697,6 +1699,65 @@ export const ktnApi = {
       method: 'POST',
       body: JSON.stringify({
         classCode: cleanCode,
+        ...(payload.reason ? { reason: payload.reason.trim() } : {}),
+        ...(payload.requestType ? { requestType: payload.requestType } : {}),
+        ...(payload.suggestedNextCode ? { suggestedNextCode: payload.suggestedNextCode.trim().toUpperCase() } : {}),
+      }),
+    });
+  },
+
+  async renameClassCode(payload: {
+    oldClassCode: string;
+    newClassCode: string;
+    newName?: string;
+  }): Promise<{
+    ok: boolean;
+    oldClassCode: string;
+    newClassCode: string;
+    classCode: string;
+    migratedStudentCount?: number;
+    payrollPreserved?: boolean;
+    classItem?: KtnClassItem;
+    message?: string;
+  }> {
+    return ktnRequest('/api/ktn/classes/rename-code', {
+      method: 'POST',
+      body: JSON.stringify({
+        oldClassCode: String(payload.oldClassCode || '').trim().toUpperCase(),
+        newClassCode: String(payload.newClassCode || '').trim().toUpperCase(),
+        ...(payload.newName?.trim() ? { newName: payload.newName.trim() } : {}),
+      }),
+    });
+  },
+
+  async advanceClassLevel(payload: {
+    sourceClassCode: string;
+    newClassCode: string;
+    newClassName: string;
+    startDate?: string;
+    totalLessons?: number;
+    requestId?: string;
+    reason?: string;
+  }): Promise<{
+    ok: boolean;
+    sourceClassCode: string;
+    newClassCode: string;
+    newClassName: string;
+    startDate: string;
+    transferredStudentCount?: number;
+    payrollPreserved?: boolean;
+    classItem?: KtnClassItem;
+    message?: string;
+  }> {
+    return ktnRequest('/api/ktn/classes/advance-level', {
+      method: 'POST',
+      body: JSON.stringify({
+        sourceClassCode: String(payload.sourceClassCode || '').trim().toUpperCase(),
+        newClassCode: String(payload.newClassCode || '').trim().toUpperCase(),
+        newClassName: String(payload.newClassName || '').trim(),
+        ...(payload.startDate ? { startDate: payload.startDate.trim().slice(0, 10) } : {}),
+        ...(payload.totalLessons ? { totalLessons: payload.totalLessons } : {}),
+        ...(payload.requestId ? { requestId: payload.requestId } : {}),
         ...(payload.reason ? { reason: payload.reason.trim() } : {}),
       }),
     });
@@ -2694,6 +2755,7 @@ export const ktnApi = {
     webStartDate?: string;
     newSessionNum?: number;
     allowOverwriteDate?: boolean;
+    confirmAdditionalShift?: boolean;
     source?: 'sheet' | 'calendar_or_banner';
     postponeReason?: string;
     makeupDate?: string;
@@ -2949,6 +3011,19 @@ export const ktnApi = {
       ok: Boolean(res?.ok),
       assignments: Array.isArray(res?.assignments) ? res.assignments.map(normalizeTeachingAssignment) : []
     };
+  },
+
+  async cancelSessionCoTeacher(payload: {
+    assignmentId: string;
+  }): Promise<{ ok: boolean; assignment: KtnTeachingAssignment }> {
+    const res = await ktnRequest<{ ok: boolean; assignment: any }>(
+      '/api/ktn/teacher/session-co-teachers/cancel',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      }
+    );
+    return { ok: Boolean(res?.ok), assignment: normalizeTeachingAssignment(res?.assignment) };
   },
 
   async reviewTeachingAssignment(payload: {

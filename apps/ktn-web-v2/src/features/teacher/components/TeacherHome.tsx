@@ -398,9 +398,6 @@ export const TeacherHome: React.FC = () => {
       if (!a || (a.assignmentType !== 'native_teacher' && a.assignmentType !== 'assistant')) continue;
       if (a.status === 'cancelled') continue;
       if (String(a.classCode || '').trim().toUpperCase() !== targetCode) continue;
-      const matchesNum = coTeacherTarget.sessionNum !== null && a.sessionNum === coTeacherTarget.sessionNum;
-      const matchesDate = Boolean(coTeacherTarget.sessionDate && a.sessionDate === coTeacherTarget.sessionDate);
-      if (!matchesNum && !matchesDate) continue;
       if (seen.has(a.id)) continue;
       seen.add(a.id);
       list.push(a);
@@ -593,6 +590,7 @@ export const TeacherHome: React.FC = () => {
       proofImageUrl?: string;
       recordingUrl?: string;
       assignmentId?: string;
+      confirmAdditionalShift?: boolean;
       source?: 'sheet' | 'calendar_or_banner';
     }) => {
       if (isDemoMode) {
@@ -1192,7 +1190,7 @@ export const TeacherHome: React.FC = () => {
                   />
                 ))}
 
-                {dayBlocks.map((b) => {
+                {dayBlocks.map((b, dayBlockIdx) => {
                   const topPx = Math.max(
                     0,
                     ((b.startMinutes - startHour * 60) / 60) * ROW_PX_PER_HOUR
@@ -1201,6 +1199,12 @@ export const TeacherHome: React.FC = () => {
                     54,
                     ((b.endMinutes - b.startMinutes) / 60) * ROW_PX_PER_HOUR - 2
                   );
+                  const hasPriorSameClassBlock = dayBlocks
+                    .slice(0, dayBlockIdx)
+                    .some((prev) => prev.classCode === b.classCode);
+                  const blockTestId = hasPriorSameClassBlock
+                    ? `calendar-block-${b.classCode}-${b.dateStr}-B${b.sessionNum || dayBlockIdx + 1}`
+                    : `calendar-block-${b.classCode}-${b.dateStr}`;
                   const blockState = classifyCalendarBlockState(b, serverNowMs);
                   const isPostponed = blockState === 'postponed';
                   const isTaught = blockState === 'taught';
@@ -1212,7 +1216,11 @@ export const TeacherHome: React.FC = () => {
                   const isPendingSubAssign = !isHandedOff && b.assignmentStatus === 'pending_assign';
                   const classTheme = getClassColorTheme(b.classCode, classColorMap);
                   const stateTitle = isHandedOff
-                    ? tr(`${b.assignedTeacherName || 'GV khác'} dạy thay · 0 công`, `Substituted`)
+                    ? b.assignmentType === 'native_teacher'
+                      ? b.assignmentStatus === 'pending_approval'
+                        ? tr(`GV Bản ngữ (${b.assignedTeacherName || 'GV'}) · Chờ duyệt`, 'Native · Pending')
+                        : tr(`GV Bản ngữ (${b.assignedTeacherName || 'GV'}) · 0 công`, 'Native · 0 credit')
+                      : tr(`${b.assignedTeacherName || 'GV khác'} dạy thay · 0 công`, `Substituted`)
                     : isPreWebStart
                     ? tr(
                         `Trước mốc ${b.classItem?.scheduleConfig?.webStartDate ? formatVnDateShort(b.classItem.scheduleConfig.webStartDate).slice(0, 5) : '10/12'}`,
@@ -1235,7 +1243,7 @@ export const TeacherHome: React.FC = () => {
                     <button
                       key={b.id}
                       type="button"
-                      data-testid={`calendar-block-${b.classCode}-${b.dateStr}`}
+                      data-testid={blockTestId}
                       data-class-color={classTheme.id}
                       data-completion-state={blockState}
                       title={`${b.classCode} · ${stateTitle}`}
@@ -1326,7 +1334,11 @@ export const TeacherHome: React.FC = () => {
                           }`}
                         >
                           {isHandedOff
-                            ? tr(`${b.assignedTeacherName || 'GV khác'} dạy thay · 0 công`, 'Subbed out')
+                            ? b.assignmentType === 'native_teacher'
+                              ? b.assignmentStatus === 'pending_approval'
+                                ? tr(`BẢN NGỮ (${b.assignedTeacherName || 'GV'}) · Chờ duyệt`, 'Native · Pending')
+                                : tr(`BẢN NGỮ (${b.assignedTeacherName || 'GV'}) · 0 công`, 'Native · 0 credit')
+                              : tr(`${b.assignedTeacherName || 'GV khác'} dạy thay · 0 công`, 'Subbed out')
                             : isTaught
                             ? isSub
                               ? tr('✓ Đã dạy thay', '✓ Taught sub')
@@ -1466,7 +1478,11 @@ export const TeacherHome: React.FC = () => {
                         }`}
                       >
                         {isHandedOff
-                          ? tr(`${b.assignedTeacherName || 'GV khác'} dạy thay · 0 công`, 'Subbed out')
+                          ? b.assignmentType === 'native_teacher'
+                            ? b.assignmentStatus === 'pending_approval'
+                              ? tr(`BẢN NGỮ (${b.assignedTeacherName || 'GV'}) · Chờ duyệt`, 'Native · Pending')
+                              : tr(`BẢN NGỮ (${b.assignedTeacherName || 'GV'}) · 0 công`, 'Native · 0 credit')
+                            : tr(`${b.assignedTeacherName || 'GV khác'} dạy thay · 0 công`, 'Subbed out')
                           : isTaught
                           ? tr('✓ Đã dạy', '✓ Taught')
                           : isUnconfirmedOverdue
@@ -2119,20 +2135,88 @@ export const TeacherHome: React.FC = () => {
           ) : livePopoverBlock.isHandedOff ? (
             <div
               data-testid="calendar-popover-handed-off-note"
-              className="mt-2.5 rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-[11px] text-stone-700 leading-relaxed"
+              className="mt-2.5 rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-[11px] text-stone-700 leading-relaxed space-y-2"
             >
-              <p className="font-bold text-stone-900">
-                {tr(
-                  `Đã chuyển cho ${livePopoverBlock.assignedTeacherName || 'giáo viên khác'} dạy thay`,
-                  `Assigned to ${livePopoverBlock.assignedTeacherName || 'another teacher'}`
-                )}
-              </p>
-              <p className="mt-1 text-stone-600">
-                {tr(
-                  'Buổi này không tính công cho bạn (0 công). BTVN lớp 2 cô trao đổi trực tiếp giúp trung tâm nhé.',
-                  'This session is credited to the substitute teacher. Please coordinate homework directly.'
-                )}
-              </p>
+              {livePopoverBlock.assignmentType === 'native_teacher' ? (
+                <>
+                  <div>
+                    <p className="font-bold text-stone-900">
+                      {livePopoverBlock.assignmentStatus === 'pending_approval'
+                        ? tr(
+                            `GV Bản ngữ (${livePopoverBlock.assignedTeacherName || 'GV'}) · Chờ Quản lý duyệt`,
+                            `Native Teacher (${livePopoverBlock.assignedTeacherName || 'Teacher'}) · Pending`
+                          )
+                        : tr(
+                            `GV Bản ngữ (${livePopoverBlock.assignedTeacherName || 'GV'}) đứng lớp · 0 công chính`,
+                            `Native Teacher (${livePopoverBlock.assignedTeacherName || 'Teacher'}) · 0 primary credit`
+                          )}
+                    </p>
+                    <p className="mt-1 text-stone-600">
+                      {tr(
+                        'Buổi này tính công GV Bản ngữ. Nếu có bạn làm Trợ giảng hoặc cần gửi ảnh lớp (đầy đủ thành viên), hãy bấm bên dưới.',
+                        'Native teacher receives primary credit. Upload the full class photo or edit co-teachers below.'
+                      )}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {livePopoverBlock.assignmentId && (
+                      <button
+                        type="button"
+                        data-testid="calendar-handedoff-upload-proof-btn"
+                        onClick={() => {
+                          pinPopover();
+                          setProofModalState({
+                            open: true,
+                            mode: 'complete',
+                            block: livePopoverBlock,
+                            sessionNum: livePopoverBlock.sessionNum || 1,
+                          });
+                        }}
+                        className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-800"
+                      >
+                        <Camera className="h-3.5 w-3.5" />
+                        <span>{tr('Tải ảnh lớp', 'Upload photo')}</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      data-testid="calendar-handedoff-edit-coteach-btn"
+                      onClick={() => {
+                        setActivePopover(null);
+                        setCoTeacherTarget({
+                          classCode: livePopoverBlock.classCode,
+                          className: livePopoverBlock.className,
+                          sessionNum: livePopoverBlock.sessionNum || null,
+                          sessionDate: livePopoverBlock.dateStr,
+                          startTime: livePopoverBlock.startTime,
+                          endTime: livePopoverBlock.endTime,
+                          proofImageUrl: livePopoverBlock.proofImageUrl,
+                          recordingUrl: livePopoverBlock.recordingUrl,
+                        });
+                      }}
+                      className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-900 hover:bg-blue-100"
+                    >
+                      <UserCheck className="h-3.5 w-3.5" />
+                      <span>{tr('Sửa / Thu hồi Bản ngữ & TG', 'Edit / Withdraw Co-teacher')}</span>
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="font-bold text-stone-900">
+                    {tr(
+                      `Đã chuyển cho ${livePopoverBlock.assignedTeacherName || 'giáo viên khác'} dạy thay`,
+                      `Assigned to ${livePopoverBlock.assignedTeacherName || 'another teacher'}`
+                    )}
+                  </p>
+                  <p className="text-stone-600">
+                    {tr(
+                      'Buổi này không tính công cho bạn (0 công). BTVN lớp 2 cô trao đổi trực tiếp giúp trung tâm nhé.',
+                      'This session is credited to the substitute teacher. Please coordinate homework directly.'
+                    )}
+                  </p>
+                </>
+              )}
             </div>
           ) : livePopoverBlock.isPreWebStart &&
             livePopoverBlock.status !== 'taught' &&
@@ -2814,13 +2898,16 @@ export const TeacherHome: React.FC = () => {
                 classCode: proofModalState.block.classCode,
                 sessionNum: proofModalState.sessionNum,
                 initialSessionDate: proofModalState.block.dateStr,
-                allowEditDate: !proofModalState.block.assignmentId,
+                allowEditDate:
+                  !proofModalState.block.assignmentId && proofModalState.block.status !== 'taught',
                 assignmentId: proofModalState.block.assignmentId,
                 badgeLabel:
                   proofModalState.block.assignmentType === 'substitute'
                     ? tr('Dạy thay', 'Substitute')
                     : proofModalState.block.assignmentType === 'trial'
                     ? tr('Dạy thử', 'Trial')
+                    : proofModalState.block.assignmentType === 'native_teacher'
+                    ? tr('GV Bản ngữ', 'Native Teacher')
                     : tr('Chính khóa', 'Regular'),
                 badgeTone:
                   proofModalState.block.assignmentType === 'substitute'
@@ -2830,11 +2917,15 @@ export const TeacherHome: React.FC = () => {
                     : 'slate',
                 initialProofImageUrl: proofModalState.block.proofImageUrl,
                 initialRecordingUrl: proofModalState.block.recordingUrl,
+                existingSessions:
+                  sessionsMapQuery.data?.[proofModalState.block.classCode] ||
+                  sessionsMapQuery.data?.[proofModalState.block.classCode.toUpperCase()] ||
+                  [],
               } satisfies CompletionProofSessionTarget)
             : null
         }
         onClose={() => setProofModalState(null)}
-        onSubmit={async ({ proofImageUrl, recordingUrl, sessionDate }) => {
+        onSubmit={async ({ proofImageUrl, recordingUrl, sessionDate, confirmAdditionalShift }) => {
           if (!proofModalState) return;
           await sessionActionMutation.mutateAsync({
             classCode: proofModalState.block.classCode,
@@ -2847,6 +2938,7 @@ export const TeacherHome: React.FC = () => {
             proofImageUrl,
             recordingUrl: recordingUrl.trim(),
             assignmentId: proofModalState.block.assignmentId,
+            confirmAdditionalShift,
             source: 'calendar_or_banner',
           });
         }}
@@ -2914,6 +3006,11 @@ export const TeacherHome: React.FC = () => {
         className={coTeacherTarget?.className}
         sessionNum={coTeacherTarget?.sessionNum ?? null}
         sessionDate={coTeacherTarget?.sessionDate || ''}
+        existingSessions={
+          sessionsMapQuery.data?.[coTeacherTarget?.classCode || ''] ||
+          sessionsMapQuery.data?.[String(coTeacherTarget?.classCode || '').toUpperCase()] ||
+          []
+        }
         startTime={coTeacherTarget?.startTime}
         endTime={coTeacherTarget?.endTime}
         existingProofUrl={coTeacherTarget?.proofImageUrl}

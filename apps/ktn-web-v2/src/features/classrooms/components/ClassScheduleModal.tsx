@@ -190,6 +190,7 @@ export interface ClassScheduleModalProps {
   onClose: () => void;
   onSaveClassAndSchedule: (payload: {
     isCreateClass: boolean;
+    originalClassCode?: string;
     clientRequestId?: string;
     classCode: string;
     className: string;
@@ -995,11 +996,26 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
     setFormError('');
 
     const cleanCode = normalizeClassCodeInput(classCode || classItem?.id || '', true);
+    const origCode = !isCreateMode ? String(classItem?.id || '').trim().toUpperCase() : '';
     if (!cleanCode) {
       setFormError(
         tr('Vui lòng nhập mã lớp (ví dụ: YCT2-04).', 'Please enter class code (e.g., YCT2-04).')
       );
       return null;
+    }
+    if (!isCreateMode && isAdmin && origCode && cleanCode !== origCode) {
+      const hasDup = allClasses.some(
+        (c) => String(c.id || '').trim().toUpperCase() === cleanCode && c.active !== false
+      );
+      if (hasDup) {
+        setFormError(
+          tr(
+            `Mã lớp ${cleanCode} đã có lớp khác sử dụng. Vui lòng đặt mã khác (hoặc dùng nút "Lên lộ mới").`,
+            `Class code ${cleanCode} is already in use. Please pick another code.`
+          )
+        );
+        return null;
+      }
     }
 
     if (isAdmin && status === 'confirmed' && scheduleMode === 'custom_sessions' && customSessions.length === 0) {
@@ -1138,6 +1154,7 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
 
     return {
       isCreateClass: isCreateMode,
+      ...(origCode ? { originalClassCode: origCode } : {}),
       clientRequestId: `${clientRequestIdSeed}:${encodeURIComponent(cleanCode)}`,
       classCode: cleanCode,
       className: (className || tr(`Lớp ${cleanCode}`, `Class ${cleanCode}`)).trim(),
@@ -1317,12 +1334,27 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
                 <input
                   type="text"
                   data-testid="schedule-class-code-input"
-                  disabled={!isCreateMode}
+                  disabled={!isAdmin || isSubmitting}
                   value={classCode}
                   onChange={(e) => setClassCode(normalizeClassCodeInput(e.target.value, false))}
                   placeholder={tr('VD: YCT2-04', 'e.g., YCT2-04')}
                   className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-900 disabled:bg-stone-100"
                 />
+                {!isCreateMode &&
+                  isAdmin &&
+                  classItem?.id &&
+                  classCode.trim().toUpperCase() &&
+                  classCode.trim().toUpperCase() !== String(classItem.id).trim().toUpperCase() && (
+                    <p
+                      data-testid="schedule-class-code-rename-hint"
+                      className="mt-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[10.5px] font-semibold text-amber-900"
+                    >
+                      {tr(
+                        'Đổi mã lớp sẽ tự chuyển toàn bộ học viên, lịch học và các buổi đã dạy sang mã mới.',
+                        'Renaming moves all students, schedule, and taught sessions to the new code.'
+                      )}
+                    </p>
+                  )}
               </div>
 
               <div className="sm:col-span-2">

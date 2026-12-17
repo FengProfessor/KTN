@@ -52,6 +52,12 @@ export function normalizeTimeHHMM(raw, fallback = '') {
   return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
 }
 
+function timeHHMMToMinutes(timeStr) {
+  const m = String(timeStr || '').match(/^(\d{2}):(\d{2})$/);
+  if (!m) return NaN;
+  return Number(m[1]) * 60 + Number(m[2]);
+}
+
 export function addOneHourHHMM(timeStr) {
   const m = String(timeStr || '').match(/^(\d{2}):(\d{2})$/);
   if (!m) return '20:30';
@@ -348,13 +354,28 @@ export function enumerateClassOccurrencesInRange(cfg, fromYmd, toYmd, options = 
     }
   }
 
+  const startDefaultMins = timeHHMMToMinutes(startDefault);
+  const endDefaultMins = timeHHMMToMinutes(endDefault);
+  const defaultFallbackDurationMins = computeDurationMinutesHHMM(startDefault, endDefault, 60);
+  const parsedSlotMap = new Map();
+  for (const [dow, sl] of slotMap.entries()) {
+    parsedSlotMap.set(dow, {
+      ...sl,
+      startMins: timeHHMMToMinutes(sl.startTime),
+      endMins: timeHHMMToMinutes(sl.endTime),
+      defaultDurationMins: computeDurationMinutesHHMM(sl.startTime, sl.endTime, 60)
+    });
+  }
+
   const results = [];
   const [sy, sm, sd] = startClean.split('-').map(Number);
   const [ey, em, ed] = endClean.split('-').map(Number);
   const cursorDt = new Date(Date.UTC(sy, sm - 1, sd));
   const endDtMs = Date.UTC(ey, em - 1, ed);
+  const maxDays = Math.max(1, Number(options.maxDays) || 370);
 
-  for (let guard = 0; guard < 370 && cursorDt.getTime() <= endDtMs; guard++) {
+  for (let guard = 0; guard < maxDays && cursorDt.getTime() <= endDtMs; guard++) {
+    const dayUtcMs = cursorDt.getTime();
     const year = cursorDt.getUTCFullYear();
     const month = cursorDt.getUTCMonth() + 1;
     const d = cursorDt.getUTCDate();
@@ -380,23 +401,40 @@ export function enumerateClassOccurrencesInRange(cfg, fromYmd, toYmd, options = 
 
     if (isScheduledDay || isSameDayRescheduled) {
       const sessionItems = isCustomMode ? dayCustomSessions : [null];
+      const weekdaySlot = parsedSlotMap.get(dayOfWeek) || null;
+      const dayDefaultStart = weekdaySlot ? weekdaySlot.startTime : startDefault;
+      const dayDefaultEnd = weekdaySlot ? weekdaySlot.endTime : endDefault;
+      const dayDefaultStartMins = weekdaySlot ? weekdaySlot.startMins : startDefaultMins;
+      const dayDefaultEndMins = weekdaySlot ? weekdaySlot.endMins : endDefaultMins;
 
       for (const customSession of sessionItems) {
-        const weekdaySlot = slotMap.get(dayOfWeek) || null;
-        const dayDefaultStart = weekdaySlot?.startTime || startDefault;
-        const dayDefaultEnd = weekdaySlot?.endTime || endDefault;
-        const sessionStart = normalizeTimeHHMM(
-          ex?.startTime || ex?.newStartTime || customSession?.startTime || dayDefaultStart,
-          dayDefaultStart
-        );
-        const sessionEnd = normalizeTimeHHMM(
-          ex?.endTime || ex?.newEndTime || customSession?.endTime || dayDefaultEnd,
-          addOneHourHHMM(sessionStart)
-        );
+        let sessionStart;
+        let sessionEnd;
+        let startMins;
+        let endMins;
+        if (!ex && !customSession) {
+          sessionStart = dayDefaultStart;
+          sessionEnd = dayDefaultEnd;
+          startMins = dayDefaultStartMins;
+          endMins = dayDefaultEndMins;
+        } else {
+          sessionStart = normalizeTimeHHMM(
+            ex?.startTime || ex?.newStartTime || customSession?.startTime || dayDefaultStart,
+            dayDefaultStart
+          );
+          sessionEnd = normalizeTimeHHMM(
+            ex?.endTime || ex?.newEndTime || customSession?.endTime || dayDefaultEnd,
+            addOneHourHHMM(sessionStart)
+          );
+          startMins = timeHHMMToMinutes(sessionStart);
+          endMins = timeHHMMToMinutes(sessionEnd);
+        }
         emittedStartTimes.add(sessionStart);
-        const startEpochMs = vnDateTimeToEpochMs(dateStr, sessionStart);
-        let endEpochMs = vnDateTimeToEpochMs(dateStr, sessionEnd);
-        if (!Number.isFinite(startEpochMs)) continue;
+        if (!Number.isFinite(startMins)) continue;
+        const startEpochMs = dayUtcMs + (startMins - 420) * 60_000;
+        let endEpochMs = Number.isFinite(endMins)
+          ? dayUtcMs + (endMins - 420) * 60_000
+          : NaN;
         if (Number.isFinite(endEpochMs) && endEpochMs <= startEpochMs) {
           endEpochMs += 86400 * 1000;
         }
@@ -442,9 +480,13 @@ export function enumerateClassOccurrencesInRange(cfg, fromYmd, toYmd, options = 
         );
         if (emittedStartTimes.has(sessionStart)) continue;
         emittedStartTimes.add(sessionStart);
-        const startEpochMs = vnDateTimeToEpochMs(dateStr, sessionStart);
-        let endEpochMs = vnDateTimeToEpochMs(dateStr, sessionEnd);
-        if (!Number.isFinite(startEpochMs)) continue;
+        const startMins = timeHHMMToMinutes(sessionStart);
+        const endMins = timeHHMMToMinutes(sessionEnd);
+        if (!Number.isFinite(startMins)) continue;
+        const startEpochMs = dayUtcMs + (startMins - 420) * 60_000;
+        let endEpochMs = Number.isFinite(endMins)
+          ? dayUtcMs + (endMins - 420) * 60_000
+          : NaN;
         if (Number.isFinite(endEpochMs) && endEpochMs <= startEpochMs) {
           endEpochMs += 86400 * 1000;
         }
@@ -472,19 +514,25 @@ export function enumerateClassOccurrencesInRange(cfg, fromYmd, toYmd, options = 
     }
 
     if (extraMakeups.length > 0) {
+      const weekdaySlot = parsedSlotMap.get(dayOfWeek) || null;
+      const dayDefaultStart = weekdaySlot ? weekdaySlot.startTime : startDefault;
+      const dayDefaultEnd = weekdaySlot ? weekdaySlot.endTime : endDefault;
+      const defaultDurationMins = weekdaySlot
+        ? weekdaySlot.defaultDurationMins
+        : defaultFallbackDurationMins;
       for (const mkEx of extraMakeups) {
-        const weekdaySlot = slotMap.get(dayOfWeek) || null;
-        const dayDefaultStart = weekdaySlot?.startTime || startDefault;
-        const dayDefaultEnd = weekdaySlot?.endTime || endDefault;
-        const defaultDurationMins = computeDurationMinutesHHMM(dayDefaultStart, dayDefaultEnd, 60);
         const sessionStart = normalizeTimeHHMM(mkEx.startTime || dayDefaultStart, dayDefaultStart);
         const sessionEnd = normalizeTimeHHMM(
           mkEx.endTime || addDurationMinutesHHMM(sessionStart, defaultDurationMins),
           dayDefaultEnd
         );
-        const startEpochMs = vnDateTimeToEpochMs(dateStr, sessionStart);
-        let endEpochMs = vnDateTimeToEpochMs(dateStr, sessionEnd);
-        if (!Number.isFinite(startEpochMs)) continue;
+        const startMins = timeHHMMToMinutes(sessionStart);
+        const endMins = timeHHMMToMinutes(sessionEnd);
+        if (!Number.isFinite(startMins)) continue;
+        const startEpochMs = dayUtcMs + (startMins - 420) * 60_000;
+        let endEpochMs = Number.isFinite(endMins)
+          ? dayUtcMs + (endMins - 420) * 60_000
+          : NaN;
         if (Number.isFinite(endEpochMs) && endEpochMs <= startEpochMs) {
           endEpochMs += 86400 * 1000;
         }
@@ -535,33 +583,10 @@ export function enumerateClassOccurrencesInMonth(cfg, monthYyyyMm, options = {})
 }
 
 export function enumerateClassOccurrencesLongRange(cfg, fromYmd, toYmd, options = {}) {
-  const startClean = normalizeYmd(fromYmd);
-  const endClean = normalizeYmd(toYmd);
-  if (!startClean || !endClean || startClean > endClean) return [];
-  const all = [];
-  const seen = new Set();
-  let [sy, sm, sd] = startClean.split('-').map(Number);
-  let cursorMs = Date.UTC(sy, sm - 1, sd);
-  const [ey, em, ed] = endClean.split('-').map(Number);
-  const endMs = Date.UTC(ey, em - 1, ed);
-
-  for (let chunk = 0; chunk < 24 && cursorMs <= endMs; chunk++) {
-    const cDt = new Date(cursorMs);
-    const cFrom = `${cDt.getUTCFullYear()}-${String(cDt.getUTCMonth() + 1).padStart(2, '0')}-${String(cDt.getUTCDate()).padStart(2, '0')}`;
-    const nextEndMs = Math.min(endMs, cursorMs + 89 * 86400 * 1000);
-    const eDt = new Date(nextEndMs);
-    const cTo = `${eDt.getUTCFullYear()}-${String(eDt.getUTCMonth() + 1).padStart(2, '0')}-${String(eDt.getUTCDate()).padStart(2, '0')}`;
-    const part = enumerateClassOccurrencesInRange(cfg, cFrom, cTo, options);
-    for (const occ of part) {
-      const k = `${occ.date}::${occ.startTime}::${occ.isMakeup ? 'MK' : 'REG'}`;
-      if (!seen.has(k)) {
-        seen.add(k);
-        all.push(occ);
-      }
-    }
-    cursorMs = nextEndMs + 86400 * 1000;
-  }
-  return all;
+  return enumerateClassOccurrencesInRange(cfg, fromYmd, toYmd, {
+    ...options,
+    maxDays: 2500
+  });
 }
 
 export function resolveClassWebStartAnchor(cfg) {
@@ -734,6 +759,7 @@ export function resolveScheduledSessionNumbersForClass({
  * Parse `CLASS_TEACHING_ASSIGNMENT` alert rows into normalized substitute & trial assignment records.
  */
 export function parseTeachingAssignmentRows(rawRows = []) {
+  if (Array.isArray(rawRows) && rawRows.__ktnNormalizedAssignments === true) return rawRows;
   const byId = new Map();
   for (const row of Array.isArray(rawRows) ? rawRows : []) {
     if (!row) continue;
@@ -809,24 +835,29 @@ export function parseTeachingAssignmentRows(rawRows = []) {
       assignedAt: parsed.assignedAt || null,
       updatedBy: normalizeEmailLocal(parsed.updatedBy || ''),
       updatedAt: parsed.updatedAt || null,
-      replacesPrimaryCredit: Boolean(parsed.replacesPrimaryCredit),
+      replacesPrimaryCredit: type === 'native_teacher' ? true : Boolean(parsed.replacesPrimaryCredit),
       reviewedBy: normalizeEmailLocal(parsed.reviewedBy || ''),
       reviewedByName: String(parsed.reviewedByName || '').trim(),
       reviewedAt: parsed.reviewedAt || null,
       rejectionReason: String(parsed.rejectionReason || '').trim()
     });
   }
-  return Array.from(byId.values()).sort((a, b) => {
+  const sorted = Array.from(byId.values()).sort((a, b) => {
     if (a.sessionDate !== b.sessionDate) return b.sessionDate.localeCompare(a.sessionDate);
     return (b.startTime || '').localeCompare(a.startTime || '');
   });
+  Object.defineProperty(sorted, '__ktnNormalizedAssignments', { value: true, enumerable: false });
+  return sorted;
 }
 
 /**
  * Merge `ktn_class_sessions` DB rows with `CLASS_SESSION_META` fallback rows by `(classCode, sessionNum)`.
  * Non-empty extended attribution fields (`taught_by_email`, `teacher_code`) in `meta` survive Tier-1 DB fallback.
  */
-export function mergeClassSessionRecords(dbRows = [], metaFallbackRows = []) {
+export function mergeClassSessionRecords(dbRows = [], metaFallbackRows = [], allowedClassSet = null) {
+  const hasAllowedFilter = allowedClassSet instanceof Set;
+  if (hasAllowedFilter && allowedClassSet.size === 0) return [];
+
   const metaMap = new Map();
   for (const rawMeta of Array.isArray(metaFallbackRows) ? metaFallbackRows : []) {
     if (!rawMeta) continue;
@@ -840,8 +871,10 @@ export function mergeClassSessionRecords(dbRows = [], metaFallbackRows = []) {
     }
     if (!parsed || typeof parsed !== 'object') continue;
     const code = normalizeClassCode(parsed.classCode || parsed.class_code || rawMeta.sender_name || '');
+    if (!code) continue;
+    if (hasAllowedFilter && !allowedClassSet.has(code)) continue;
     const sNum = Math.floor(Number(parsed.sessionNum || parsed.session_num || 0));
-    if (!code || !Number.isInteger(sNum) || sNum < 1) continue;
+    if (!Number.isInteger(sNum) || sNum < 1) continue;
     const metaKey = `${code}::${sNum}`;
     if (!metaMap.has(metaKey)) {
       metaMap.set(metaKey, parsed);
@@ -869,7 +902,7 @@ export function mergeClassSessionRecords(dbRows = [], metaFallbackRows = []) {
     const taughtAt = isPrimaryScheduled
       ? (row?.taught_at || row?.taughtAt || null)
       : (row?.taught_at || row?.taughtAt || meta?.taught_at || meta?.taughtAt || null);
-    const effectiveDate = sessionDate || toVnYmd(taughtAt);
+    const effectiveDate = sessionDate || toVnYmd(taughtAt) || normalizeYmd(row?.effectiveDate || '');
     const taughtByEmail = normalizeEmailLocal(
       pickStr(row?.taught_by_email || row?.taughtByEmail, meta?.taught_by_email || meta?.taughtByEmail)
     );
@@ -929,9 +962,23 @@ export function mergeClassSessionRecords(dbRows = [], metaFallbackRows = []) {
   for (const row of Array.isArray(dbRows) ? dbRows : []) {
     if (!row) continue;
     const code = normalizeClassCode(row.class_code || row.classCode || '');
+    if (!code) continue;
+    if (hasAllowedFilter && !allowedClassSet.has(code)) continue;
     const sNum = Math.floor(Number(row.session_num ?? row.sessionNum ?? 0));
-    if (!code || !Number.isInteger(sNum) || sNum < 1) continue;
+    if (!Number.isInteger(sNum) || sNum < 1) continue;
     const key = `${code}::${sNum}`;
+    if (
+      metaMap.size === 0 &&
+      typeof row.effectiveDate === 'string' &&
+      typeof row.classCode === 'string' &&
+      row.classCode === code &&
+      row.sessionNum === sNum &&
+      row.class_code === code &&
+      row.session_num === sNum
+    ) {
+      mergedMap.set(key, row);
+      continue;
+    }
     const item = buildNormalized(row, metaMap.get(key) || null);
     if (item) mergedMap.set(key, item);
   }
@@ -1019,11 +1066,12 @@ export function buildTeacherIndexes(teachers = [], classes = []) {
  * Authoritative class ownership map: `ktn_classes.teacher_email` / `teacher_code` wins over stale
  * `ktn_teachers.assigned_classes` so synthetic `e2e.gv.*` teachers never hijack real classes.
  */
-export function computeTeacherOwnedClassesMap(teachers = [], classes = []) {
-  const { allNonDeletedTeachers, teachersByEmail, teachersByCode, classById } = buildTeacherIndexes(teachers, classes);
-  const ownedByEmail = new Map();
+export function computeTeacherOwnedClassesMap(teachers = [], classes = [], prebuiltIndexes = null) {
+  const { allNonDeletedTeachers, teachersByEmail, teachersByCode, classById } =
+    prebuiltIndexes || buildTeacherIndexes(teachers, classes);
+  const ownedSetByEmail = new Map();
   for (const t of allNonDeletedTeachers) {
-    if (t.email) ownedByEmail.set(t.email, []);
+    if (t.email) ownedSetByEmail.set(t.email, new Set());
   }
 
   for (const clsRow of classById.values()) {
@@ -1038,9 +1086,12 @@ export function computeTeacherOwnedClassesMap(teachers = [], classes = []) {
     if (!resolvedEmail) continue;
     const tRec = teachersByEmail.get(resolvedEmail);
     if (tRec && !tRec.isActive) continue;
-    if (!ownedByEmail.has(resolvedEmail)) ownedByEmail.set(resolvedEmail, []);
-    const list = ownedByEmail.get(resolvedEmail);
-    if (!list.includes(cid)) list.push(cid);
+    let set = ownedSetByEmail.get(resolvedEmail);
+    if (!set) {
+      set = new Set();
+      ownedSetByEmail.set(resolvedEmail, set);
+    }
+    set.add(cid);
   }
 
   // Only honor teacher.assigned_classes for class IDs NOT present in ktn_classes (if class list incomplete)
@@ -1061,11 +1112,15 @@ export function computeTeacherOwnedClassesMap(teachers = [], classes = []) {
         // When ktn_classes table is populated, don't invent phantom classes unless absent
         continue;
       }
-      const list = ownedByEmail.get(t.email);
-      if (list && !list.includes(cid)) list.push(cid);
+      const set = ownedSetByEmail.get(t.email);
+      if (set) set.add(cid);
     }
   }
 
+  const ownedByEmail = new Map();
+  for (const [email, set] of ownedSetByEmail.entries()) {
+    ownedByEmail.set(email, Array.from(set));
+  }
   return ownedByEmail;
 }
 
@@ -1139,7 +1194,8 @@ function listRecentMonthsForLookback(nowMs, lookbackDays = 31) {
 }
 
 function matchOccurrenceToSession(occ, classSessionsByDate, usedSessionKeys) {
-  const candidates = classSessionsByDate.get(occ.date) || [];
+  const candidates = classSessionsByDate.get(occ.date);
+  if (!candidates || candidates.length === 0) return null;
   // Prefer taught/postponed first, then scheduled, avoiding double-matching
   const ordered = [
     ...candidates.filter((s) => s.status === 'taught'),
@@ -1190,6 +1246,7 @@ export function computeTeacherPendingCompletions({
   scheduleConfigsMap = new Map(),
   classSessions = [],
   metaFallbackRows = [],
+  attendanceRows = [],
   teachingAssignments = [],
   month = '',
   lookbackDays = 31,
@@ -1205,11 +1262,13 @@ export function computeTeacherPendingCompletions({
   const targetMonth = normalizeMonthYyyyMm(month, safeNowMs);
   const nearEnd = isNearMonthEndInVn(safeNowMs, 3);
 
-  const { teachersByEmail, classById } = buildTeacherIndexes(teachers, classes);
-  const ownedByEmail = computeTeacherOwnedClassesMap(teachers, classes);
+  const teacherIdx = buildTeacherIndexes(teachers, classes);
+  const { teachersByEmail, classById } = teacherIdx;
+  const ownedByEmail = computeTeacherOwnedClassesMap(teachers, classes, teacherIdx);
   const ownedClasses = targetEmail ? (ownedByEmail.get(targetEmail) || []) : [];
+  const ownedClassSet = new Set(ownedClasses);
 
-  const mergedSessions = mergeClassSessionRecords(classSessions, metaFallbackRows);
+  const mergedSessions = mergeClassSessionRecords(classSessions, metaFallbackRows, ownedClassSet);
   const sessionsByClass = new Map();
   for (const s of mergedSessions) {
     if (!sessionsByClass.has(s.classCode)) sessionsByClass.set(s.classCode, []);
@@ -1244,13 +1303,41 @@ export function computeTeacherPendingCompletions({
   const minLookbackDate = month ? `${targetMonth}-01` : getVnDateTimeParts(minLookbackMs).dateStr;
 
   const teacherRec = targetEmail ? teachersByEmail.get(targetEmail) : null;
+  const unconfirmedOwnedSet = new Set(
+    ownedClasses.filter((cc) => getScheduleConfigFromMap(scheduleConfigsMap, cc)?.status !== 'confirmed')
+  );
+  const attByClassSession = new Map();
+  if (unconfirmedOwnedSet.size > 0) {
+    for (const att of Array.isArray(attendanceRows) ? attendanceRows : []) {
+      const attClass = normalizeClassCode(att?.class_code || att?.classCode || '');
+      if (!attClass || !unconfirmedOwnedSet.has(attClass)) continue;
+      const sNum = Math.floor(Number(att?.session_num || att?.lesson_num || 0));
+      const dt = normalizeYmd(att?.date || '');
+      if (!Number.isInteger(sNum) || sNum < 1 || !dt) continue;
+      const stuKey = normalizeEmailLocal(att?.student_email || att?.studentEmail || '')
+        || String(att?.student_code || att?.studentCode || att?.id || '').trim().toUpperCase()
+        || `row_${attByClassSession.size}`;
+      let clsMap = attByClassSession.get(attClass);
+      if (!clsMap) {
+        clsMap = new Map();
+        attByClassSession.set(attClass, clsMap);
+      }
+      let entry = clsMap.get(sNum);
+      if (!entry) {
+        entry = { date: dt, students: new Set() };
+        clsMap.set(sNum, entry);
+      } else if (dt > entry.date) {
+        entry.date = dt;
+      }
+      entry.students.add(stuKey);
+    }
+  }
   const items = [];
 
   for (const classCode of ownedClasses) {
     const clsRow = classById.get(classCode);
     if (clsRow && clsRow.active === false) continue;
     const cfg = getScheduleConfigFromMap(scheduleConfigsMap, classCode);
-    if (!cfg || cfg.status !== 'confirmed') continue;
 
     const classSessList = sessionsByClass.get(classCode) || [];
     const anchor = resolveClassWebStartAnchor(cfg);
@@ -1259,92 +1346,145 @@ export function computeTeacherPendingCompletions({
         ? (anchor.webStartDate >= defaultCutoverDate ? anchor.webStartDate : defaultCutoverDate)
         : (anchor.webStartDate || defaultCutoverDate);
     const sessionsByDate = new Map();
+    const settledNums = new Set();
+    const settledDates = new Set();
     for (const s of classSessList) {
+      if (s.status === 'taught' || s.status === 'postponed') {
+        settledNums.add(s.sessionNum);
+        if (s.effectiveDate) settledDates.add(s.effectiveDate);
+      }
       if (s.effectiveDate) {
         if (!sessionsByDate.has(s.effectiveDate)) sessionsByDate.set(s.effectiveDate, []);
         sessionsByDate.get(s.effectiveDate).push(s);
       }
     }
 
-    const usedKeys = new Set();
-    const pendingOccs = [];
-    const allClassOccsForNumbering = [];
+    const assignedPendingNums = new Set();
+    const emittedPendingDates = new Set();
 
-    for (const mStr of monthsToScan) {
-      const occs = enumerateClassOccurrencesInMonth(cfg, mStr);
-      const pendingDateCountMap = new Map();
-      for (const o of occs) {
-        if (o.isCancelled) continue;
-        pendingDateCountMap.set(o.date, (pendingDateCountMap.get(o.date) || 0) + 1);
-      }
-      for (const occ of occs) {
-        if (occ.isCancelled) continue;
-        if (effectiveWebStartDate && occ.date < effectiveWebStartDate) continue;
-        allClassOccsForNumbering.push(occ);
-        if (occ.date < minLookbackDate || occ.date > asOfDate) continue;
-        if (occ.endEpochMs > cutoffMs) continue;
-        if (isSlotReplacedByMap(handedOffSlotMap, `${classCode}::${occ.date}`, occ.startTime, pendingDateCountMap.get(occ.date) || 0)) continue;
+    if (cfg && cfg.status === 'confirmed') {
+      const usedKeys = new Set();
+      const pendingOccs = [];
+      const allClassOccsForNumbering = [];
 
-        const matched = matchOccurrenceToSession(occ, sessionsByDate, usedKeys);
-        if (matched && (matched.status === 'taught' || matched.status === 'postponed')) {
-          continue;
+      for (const mStr of monthsToScan) {
+        const occs = enumerateClassOccurrencesInMonth(cfg, mStr);
+        const pendingDateCountMap = new Map();
+        for (const o of occs) {
+          if (o.isCancelled) continue;
+          pendingDateCountMap.set(o.date, (pendingDateCountMap.get(o.date) || 0) + 1);
         }
-        pendingOccs.push({ occ, matched });
+        for (const occ of occs) {
+          if (occ.isCancelled) continue;
+          if (effectiveWebStartDate && occ.date < effectiveWebStartDate) continue;
+          allClassOccsForNumbering.push(occ);
+          if (occ.date < minLookbackDate || occ.date > asOfDate) continue;
+          if (occ.endEpochMs > cutoffMs) continue;
+          if (isSlotReplacedByMap(handedOffSlotMap, `${classCode}::${occ.date}`, occ.startTime, pendingDateCountMap.get(occ.date) || 0)) continue;
+
+          const matched = matchOccurrenceToSession(occ, sessionsByDate, usedKeys);
+          if (matched && (matched.status === 'taught' || matched.status === 'postponed')) {
+            continue;
+          }
+          pendingOccs.push({ occ, matched });
+        }
+      }
+
+      const numMap = resolveScheduledSessionNumbersForClass({
+        cfg,
+        clsRow,
+        classSessList,
+        occurrences: allClassOccsForNumbering,
+        asOfDate
+      });
+
+      // Deduplicate identical date/startTime/makeup slots and attach deterministic non-colliding sessionNum (or null)
+      const seenOccKeys = new Set();
+
+      pendingOccs.sort((a, b) => a.occ.startEpochMs - b.occ.startEpochMs);
+      for (const { occ, matched } of pendingOccs) {
+        const dedupSlotKey = `${classCode}::${occ.date}::${occ.startTime}::${occ.isMakeup ? 'MK' : 'REG'}`;
+        if (seenOccKeys.has(dedupSlotKey)) continue;
+        seenOccKeys.add(dedupSlotKey);
+
+        let resolvedNum = null;
+        if (matched && Number.isInteger(matched.sessionNum) && !assignedPendingNums.has(matched.sessionNum)) {
+          resolvedNum = matched.sessionNum;
+        } else {
+          const mappedNum = numMap.get(makeOccSlotKey(occ));
+          if (Number.isInteger(mappedNum) && mappedNum >= 1 && !assignedPendingNums.has(mappedNum)) {
+            resolvedNum = mappedNum;
+          }
+        }
+        if (resolvedNum !== null) {
+          assignedPendingNums.add(resolvedNum);
+        }
+        emittedPendingDates.add(occ.date);
+
+        const hoursOverdue = Math.max(
+          0.1,
+          Math.round(((safeNowMs - occ.endEpochMs) / 3600000) * 10) / 10
+        );
+
+        items.push({
+          classCode,
+          className: String(clsRow?.name || clsRow?.title || `Lớp ${classCode}`),
+          sessionNum: resolvedNum,
+          sessionDate: occ.date,
+          startTime: occ.startTime,
+          endTime: occ.endTime,
+          endEpochMs: occ.endEpochMs,
+          teacherEmail: targetEmail,
+          teacherName: teacherRec?.name || targetEmail,
+          status: 'uncompleted_excluded',
+          hoursOverdue,
+          isMakeup: Boolean(occ.isMakeup),
+          hasWebStartAnchor: Boolean(anchor.webStartDate),
+          webStartDate: effectiveWebStartDate || null
+        });
       }
     }
 
-    const numMap = resolveScheduledSessionNumbersForClass({
-      cfg,
-      clsRow,
-      classSessList,
-      occurrences: allClassOccsForNumbering,
-      asOfDate
-    });
+    // Catch sessions where the teacher already marked student attendance (`ktn_attendance`)
+    // without confirming "Đã dạy" on classes without a confirmed weekly schedule.
+    const attSessions = (!cfg || cfg.status !== 'confirmed') ? attByClassSession.get(classCode) : null;
+    if (attSessions && attSessions.size > 0) {
+      for (const [sNum, attEntry] of Array.from(attSessions.entries()).sort((a, b) => a[0] - b[0])) {
+        const attDate = attEntry.date;
+        if (attDate < minLookbackDate || attDate > asOfDate) continue;
+        if (month && !attDate.startsWith(`${targetMonth}-`)) continue;
+        if (effectiveWebStartDate && attDate < effectiveWebStartDate) continue;
+        if (anchor.webStartSessionNum && sNum < anchor.webStartSessionNum) continue;
+        if (settledNums.has(sNum) || assignedPendingNums.has(sNum)) continue;
+        if (settledDates.has(attDate)) continue;
+        if (cfg?.status === 'confirmed' && emittedPendingDates.has(attDate)) continue;
+        if (isSlotReplacedByMap(handedOffSlotMap, `${classCode}::${attDate}`, '', 1)) continue;
 
-    // Deduplicate identical date/startTime/makeup slots and attach deterministic non-colliding sessionNum (or null)
-    const seenOccKeys = new Set();
-    const assignedPendingNums = new Set();
-
-    pendingOccs.sort((a, b) => a.occ.startEpochMs - b.occ.startEpochMs);
-    for (const { occ, matched } of pendingOccs) {
-      const dedupSlotKey = `${classCode}::${occ.date}::${occ.startTime}::${occ.isMakeup ? 'MK' : 'REG'}`;
-      if (seenOccKeys.has(dedupSlotKey)) continue;
-      seenOccKeys.add(dedupSlotKey);
-
-      let resolvedNum = null;
-      if (matched && Number.isInteger(matched.sessionNum) && !assignedPendingNums.has(matched.sessionNum)) {
-        resolvedNum = matched.sessionNum;
-      } else {
-        const mappedNum = numMap.get(makeOccSlotKey(occ));
-        if (Number.isInteger(mappedNum) && mappedNum >= 1 && !assignedPendingNums.has(mappedNum)) {
-          resolvedNum = mappedNum;
-        }
+        assignedPendingNums.add(sNum);
+        const startTime = normalizeTimeHHMM(cfg?.startTime || '19:30', '19:30');
+        const endTime = normalizeTimeHHMM(cfg?.endTime || addOneHourHHMM(startTime), '20:30');
+        const endEpochMs = Math.min(safeNowMs, vnDateTimeToEpochMs(attDate, endTime) || safeNowMs);
+        const hoursOverdue = Math.max(
+          0.1,
+          Math.round(((safeNowMs - endEpochMs) / 3600000) * 10) / 10
+        );
+        items.push({
+          classCode,
+          className: String(clsRow?.name || clsRow?.title || `Lớp ${classCode}`),
+          sessionNum: sNum,
+          sessionDate: attDate,
+          startTime,
+          endTime,
+          endEpochMs,
+          teacherEmail: targetEmail,
+          teacherName: teacherRec?.name || targetEmail,
+          status: 'uncompleted_excluded',
+          hoursOverdue,
+          isMakeup: false,
+          hasWebStartAnchor: Boolean(anchor.webStartDate),
+          webStartDate: effectiveWebStartDate || null
+        });
       }
-      if (resolvedNum !== null) {
-        assignedPendingNums.add(resolvedNum);
-      }
-
-      const hoursOverdue = Math.max(
-        0.1,
-        Math.round(((safeNowMs - occ.endEpochMs) / 3600000) * 10) / 10
-      );
-
-      items.push({
-        classCode,
-        className: String(clsRow?.name || clsRow?.title || `Lớp ${classCode}`),
-        sessionNum: resolvedNum,
-        sessionDate: occ.date,
-        startTime: occ.startTime,
-        endTime: occ.endTime,
-        endEpochMs: occ.endEpochMs,
-        teacherEmail: targetEmail,
-        teacherName: teacherRec?.name || targetEmail,
-        status: 'uncompleted_excluded',
-        hoursOverdue,
-        isMakeup: Boolean(occ.isMakeup),
-        hasWebStartAnchor: Boolean(anchor.webStartDate),
-        webStartDate: effectiveWebStartDate || null
-      });
     }
   }
 
@@ -1444,13 +1584,15 @@ export function computeMonthlyTeacherAttendanceSummary({
     ? String(reconciliationStatusFilter || '').toLowerCase()
     : 'all';
 
+  const teacherIdx = buildTeacherIndexes(teachers, classes);
   const {
+    teachersByEmail,
     allNonDeletedTeachers,
     allTeachersByEmail,
     allTeachersByCode,
     classById
-  } = buildTeacherIndexes(teachers, classes);
-  const ownedByEmail = computeTeacherOwnedClassesMap(teachers, classes);
+  } = teacherIdx;
+  const ownedByEmail = computeTeacherOwnedClassesMap(teachers, classes, teacherIdx);
 
   // Normalize teaching assignments (substitute + trial + co-teaching native/assistant)
   const parsedAssignments = parseTeachingAssignmentRows(
@@ -1527,12 +1669,72 @@ export function computeMonthlyTeacherAttendanceSummary({
     return cand;
   };
 
+  let relevantClassSet = null;
+  if (filterEmail) {
+    const filterTeacherCode = String(
+      (teachersByEmail.get(filterEmail) || allTeachersByEmail.get(filterEmail))?.code || ''
+    ).trim().toUpperCase();
+    relevantClassSet = new Set(ownedByEmail.get(filterEmail) || []);
+    for (const [cid, clsRow] of classById.entries()) {
+      const clsEmail = normalizeEmailLocal(clsRow.teacher_email || '');
+      const clsCode = String(clsRow.teacher_code || '').trim().toUpperCase();
+      if (clsEmail === filterEmail || (filterTeacherCode && clsCode === filterTeacherCode)) {
+        relevantClassSet.add(cid);
+      }
+    }
+    for (const a of parsedAssignments) {
+      if (!a || !a.classCode) continue;
+      if (a.assignedTeacherEmail === filterEmail || a.originalTeacherEmail === filterEmail) {
+        relevantClassSet.add(a.classCode);
+      }
+    }
+    for (const s of Array.isArray(classSessions) ? classSessions : []) {
+      if (!s) continue;
+      const cc = normalizeClassCode(s.class_code || s.classCode || '');
+      if (!cc || relevantClassSet.has(cc)) continue;
+      const sEmail = normalizeEmailLocal(s.taught_by_email || s.taughtByEmail || '');
+      const uEmail = normalizeEmailLocal(s.updated_by || s.updatedBy || '');
+      const sCode = String(s.teacher_code || s.teacherCode || '').trim().toUpperCase();
+      if (sEmail === filterEmail || uEmail === filterEmail || (filterTeacherCode && sCode === filterTeacherCode)) {
+        relevantClassSet.add(cc);
+      }
+    }
+    for (const rawMeta of Array.isArray(metaFallbackRows) ? metaFallbackRows : []) {
+      if (!rawMeta) continue;
+      const senderClass = normalizeClassCode(rawMeta.sender_name || '');
+      if (senderClass && relevantClassSet.has(senderClass)) continue;
+      let parsed = rawMeta;
+      if (typeof rawMeta.blocked_content === 'string') {
+        try {
+          parsed = JSON.parse(rawMeta.blocked_content || '{}');
+        } catch {
+          parsed = null;
+        }
+      }
+      if (!parsed || typeof parsed !== 'object') continue;
+      const cc = normalizeClassCode(parsed.classCode || parsed.class_code || senderClass || '');
+      if (!cc || relevantClassSet.has(cc)) continue;
+      const mEmail = normalizeEmailLocal(parsed.taught_by_email || parsed.taughtByEmail || '');
+      const muEmail = normalizeEmailLocal(parsed.updated_by || parsed.updatedBy || '');
+      const mCode = String(parsed.teacher_code || parsed.teacherCode || '').trim().toUpperCase();
+      if (
+        mEmail === filterEmail ||
+        muEmail === filterEmail ||
+        (filterTeacherCode && mCode === filterTeacherCode)
+      ) {
+        relevantClassSet.add(cc);
+      }
+    }
+  }
+
   // Index recorded student attendance rows per session (`class::B<num>` and `class::D<date>`)
   const attStudentsBySessionNum = new Map();
   const attStudentsByDate = new Map();
+  const attByClassSessionInRange = new Map();
   for (const att of Array.isArray(attendanceRows) ? attendanceRows : []) {
     const attClass = normalizeClassCode(att?.class_code || att?.classCode || '');
     if (!attClass) continue;
+    if (relevantClassSet && !relevantClassSet.has(attClass)) continue;
     const studentKey = normalizeEmailLocal(att?.student_email || att?.studentEmail || '')
       || String(att?.student_code || att?.studentCode || att?.id || '').trim().toUpperCase()
       || `row_${attStudentsByDate.size}_${attStudentsBySessionNum.size}`;
@@ -1547,6 +1749,21 @@ export function computeMonthlyTeacherAttendanceSummary({
       const kd = `${attClass}::D${dt}`;
       if (!attStudentsByDate.has(kd)) attStudentsByDate.set(kd, new Set());
       attStudentsByDate.get(kd).add(studentKey);
+      if (Number.isInteger(sNum) && sNum >= 1 && dt >= rangeStart && dt <= rangeEnd && dt <= asOfVnDate) {
+        let clsAttMap = attByClassSessionInRange.get(attClass);
+        if (!clsAttMap) {
+          clsAttMap = new Map();
+          attByClassSessionInRange.set(attClass, clsAttMap);
+        }
+        let sEntry = clsAttMap.get(sNum);
+        if (!sEntry) {
+          sEntry = { date: dt, students: new Set() };
+          clsAttMap.set(sNum, sEntry);
+        } else if (dt > sEntry.date) {
+          sEntry.date = dt;
+        }
+        sEntry.students.add(studentKey);
+      }
     }
   }
   const resolveStudentAttendanceCount = (clsCode, sNum, sDate) => {
@@ -1557,7 +1774,7 @@ export function computeMonthlyTeacherAttendanceSummary({
     return Math.max(numCount, dateCount);
   };
 
-  const mergedSessions = mergeClassSessionRecords(classSessions, metaFallbackRows);
+  const mergedSessions = mergeClassSessionRecords(classSessions, metaFallbackRows, relevantClassSet);
   const sessionsByClass = new Map();
   for (const s of mergedSessions) {
     if (!sessionsByClass.has(s.classCode)) sessionsByClass.set(s.classCode, []);
@@ -1565,12 +1782,16 @@ export function computeMonthlyTeacherAttendanceSummary({
   }
 
   const allSessionDetails = [];
+  const rawCrossMonthAnomalies = [];
   const allClassCodes = new Set([
     ...Array.from(classById.keys()),
     ...Array.from(sessionsByClass.keys())
   ]);
+  const classCodesToProcess = relevantClassSet
+    ? Array.from(relevantClassSet).filter((cc) => allClassCodes.has(cc)).sort()
+    : Array.from(allClassCodes).sort();
 
-  for (const classCode of Array.from(allClassCodes).sort()) {
+  for (const classCode of classCodesToProcess) {
     const clsRow = classById.get(classCode) || null;
     const className = String(clsRow?.name || clsRow?.title || `Lớp ${classCode}`);
     const cfg = getScheduleConfigFromMap(scheduleConfigsMap, classCode);
@@ -1579,12 +1800,52 @@ export function computeMonthlyTeacherAttendanceSummary({
     const hasRangeRecordedSessions = classSessList.some(
       (s) => s.effectiveDate && s.effectiveDate >= rangeStart && s.effectiveDate <= rangeEnd
     );
+    const anchor = resolveClassWebStartAnchor(cfg);
+    const effectiveWebStartDate =
+      anchor.webStartDate && defaultCutoverDate
+        ? (anchor.webStartDate >= defaultCutoverDate ? anchor.webStartDate : defaultCutoverDate)
+        : (anchor.webStartDate || defaultCutoverDate);
+
+    if (!isArchivedClass) {
+      for (const s of classSessList) {
+        if (s.status !== 'taught' || !s.proofImageUrl) continue;
+        const taughtVnDate = toVnYmd(s.taughtAt);
+        if (
+          s.sessionDate &&
+          s.sessionDate < rangeStart &&
+          taughtVnDate &&
+          taughtVnDate >= rangeStart &&
+          taughtVnDate <= rangeEnd
+        ) {
+          const anomAttr = resolveSessionTeacherAttribution(s, clsRow, allTeachersByEmail, allTeachersByCode);
+          rawCrossMonthAnomalies.push({
+            id: `${classCode}-ANOM-B${s.sessionNum}`,
+            classCode,
+            className,
+            sessionNum: s.sessionNum,
+            sessionDate: s.sessionDate,
+            taughtVnDate,
+            taughtAt: s.taughtAt,
+            teacherCode: anomAttr.teacherCode,
+            teacherEmail: anomAttr.teacherEmail,
+            teacherName: anomAttr.teacherName,
+            proofImageUrl: s.proofImageUrl,
+            recordingUrl: s.recordingUrl || '',
+            notes: s.summary || ''
+          });
+        }
+      }
+    }
 
     const sessionsByDate = new Map();
     const occupiedNums = new Set();
+    const settledClassDates = new Set();
+    const classExistingDates = new Set();
+    const classExistingNums = new Set();
     for (const s of classSessList) {
       if (s.status === 'taught' || s.status === 'postponed') {
         occupiedNums.add(s.sessionNum);
+        if (s.effectiveDate) settledClassDates.add(s.effectiveDate);
       }
       if (s.effectiveDate) {
         if (!sessionsByDate.has(s.effectiveDate)) sessionsByDate.set(s.effectiveDate, []);
@@ -1599,11 +1860,6 @@ export function computeMonthlyTeacherAttendanceSummary({
       const occs = enumerateClassOccurrencesInRange(cfg, rangeStart, rangeEnd, {
         includePaused: shouldExpandArchivedPaused
       });
-      const anchor = resolveClassWebStartAnchor(cfg);
-      const effectiveWebStartDate =
-        anchor.webStartDate && defaultCutoverDate
-          ? (anchor.webStartDate >= defaultCutoverDate ? anchor.webStartDate : defaultCutoverDate)
-          : (anchor.webStartDate || defaultCutoverDate);
       const asOfVnDate = getVnDateTimeParts(safeNowMs).dateStr;
       const numMap = resolveScheduledSessionNumbersForClass({
         cfg,
@@ -1717,6 +1973,8 @@ export function computeMonthlyTeacherAttendanceSummary({
           ? `Dạy thay ${subAssign.originalTeacherName || subAssign.originalTeacherEmail}${subAssign.completionNotes ? ` · ${subAssign.completionNotes}` : baseNotes ? ` · ${baseNotes}` : ''}`
           : baseNotes;
 
+        classExistingDates.add(occ.date);
+        if (resolvedSessionNum !== null) classExistingNums.add(resolvedSessionNum);
         allSessionDetails.push({
           id: `${classCode}-${occ.date}-${resolvedSessionNum || (occ.isMakeup ? 'MK' : 'SCH')}-${occ.startTime}`,
           classCode,
@@ -1782,6 +2040,8 @@ export function computeMonthlyTeacherAttendanceSummary({
           ? (s.postponeReason || '')
           : '';
 
+      classExistingDates.add(s.effectiveDate);
+      classExistingNums.add(s.sessionNum);
       allSessionDetails.push({
         id: `${classCode}-${s.effectiveDate}-${subAssign ? 'SUB' : 'EX'}-${s.sessionNum}`,
         classCode,
@@ -1810,6 +2070,57 @@ export function computeMonthlyTeacherAttendanceSummary({
         originalTeacherName: subAssign?.originalTeacherName || undefined,
         studentAttendanceCount: resolveStudentAttendanceCount(classCode, s.sessionNum, s.effectiveDate)
       });
+    }
+
+    // 2b. Flag sessions where teacher marked student attendance (`ktn_attendance`) in range
+    // but hasn't pressed "Đã dạy" yet on classes without a confirmed weekly schedule.
+    const attClsSessions = !isArchivedClass && (!cfg || cfg.status !== 'confirmed')
+      ? attByClassSessionInRange.get(classCode)
+      : null;
+    if (attClsSessions && attClsSessions.size > 0) {
+      for (const [sNum, attInfo] of Array.from(attClsSessions.entries()).sort((a, b) => a[0] - b[0])) {
+        const attDate = attInfo.date;
+        if (effectiveWebStartDate && attDate < effectiveWebStartDate) continue;
+        if (anchor.webStartSessionNum && sNum < anchor.webStartSessionNum) continue;
+        if (occupiedNums.has(sNum) || classExistingNums.has(sNum) || settledClassDates.has(attDate)) continue;
+        const slotKeyAtt = `${classCode}::${attDate}`;
+        if (
+          activeSubBySlot.has(slotKeyAtt) ||
+          isSlotReplacedByMap(approvedReplacedPrimaryMap, slotKeyAtt, '', 1) ||
+          isSlotReplacedByMap(pendingReplacedPrimaryMap, slotKeyAtt, '', 1)
+        ) {
+          continue;
+        }
+        const attrAtt = resolveSessionTeacherAttribution(null, clsRow, allTeachersByEmail, allTeachersByCode);
+        const startT = normalizeTimeHHMM(cfg?.startTime || '19:30', '19:30');
+        const endT = normalizeTimeHHMM(cfg?.endTime || addOneHourHHMM(startT), '20:30');
+        classExistingNums.add(sNum);
+        classExistingDates.add(attDate);
+        allSessionDetails.push({
+          id: `${classCode}-${attDate}-ATT-${sNum}`,
+          classCode,
+          className,
+          teacherCode: attrAtt.teacherCode,
+          teacherEmail: attrAtt.teacherEmail,
+          teacherName: attrAtt.teacherName,
+          sessionNum: sNum,
+          sessionDate: attDate,
+          startTime: startT,
+          endTime: endT,
+          sessionType: 'scheduled',
+          sessionStatus: 'uncompleted_excluded',
+          isCountedForPayroll: false,
+          countedValue: 0,
+          exclusionReason: 'Đã điểm danh HS nhưng chưa bấm Đã dạy',
+          taughtAt: null,
+          taughtByEmail: '',
+          updatedBy: '',
+          notes: `Đã điểm danh ${attInfo.students.size} học sinh · Chưa xác nhận Đã dạy`,
+          proofImageUrl: '',
+          recordingUrl: '',
+          studentAttendanceCount: attInfo.students.size
+        });
+      }
     }
   }
 
@@ -2096,6 +2407,28 @@ export function computeMonthlyTeacherAttendanceSummary({
     return String(a.teacherCode || a.teacherEmail).localeCompare(String(b.teacherCode || b.teacherEmail));
   });
 
+  const sameDayGroups = new Map();
+  for (const d of allSessionDetails) {
+    if (d.sessionStatus === 'taught' && ['scheduled', 'makeup', 'extra'].includes(d.sessionType)) {
+      const key = `${String(d.classCode || '').trim().toUpperCase()}::${d.sessionDate}`;
+      if (!sameDayGroups.has(key)) sameDayGroups.set(key, []);
+      sameDayGroups.get(key).push(d);
+    }
+  }
+  for (const group of sameDayGroups.values()) {
+    if (group.length <= 1) continue;
+    const proofCounts = new Map();
+    for (const item of group) {
+      const pUrl = String(item.proofImageUrl || '').trim();
+      if (pUrl) proofCounts.set(pUrl, (proofCounts.get(pUrl) || 0) + 1);
+    }
+    for (const item of group) {
+      const pUrl = String(item.proofImageUrl || '').trim();
+      item.sameDayShiftCount = group.length;
+      item.sameDayDuplicateProof = Boolean(!pUrl || (proofCounts.get(pUrl) || 0) > 1);
+    }
+  }
+
   const allowedRowKeys = new Set(items.map((r) => makeTeacherRowKey(r.teacherEmail, r.teacherCode)));
   const sessionDetails = allSessionDetails
     .filter((d) => {
@@ -2124,6 +2457,10 @@ export function computeMonthlyTeacherAttendanceSummary({
     teachersWithMissingConfirmations: items.filter((r) => r.uncompletedExcludedCount > 0).length
   };
 
+  const crossMonthAnomalies = rawCrossMonthAnomalies
+    .filter((a) => !filterEmail || a.teacherEmail === filterEmail)
+    .sort((a, b) => String(b.taughtAt || '').localeCompare(String(a.taughtAt || '')));
+
   return {
     ok: true,
     month: targetMonth,
@@ -2133,7 +2470,8 @@ export function computeMonthlyTeacherAttendanceSummary({
     kpi,
     items,
     sessionDetails,
-    pendingApprovals
+    pendingApprovals,
+    crossMonthAnomalies
   };
 }
 
@@ -2397,8 +2735,10 @@ export async function runTeacherCompletionReminderCron(env, deps, options = {}) 
       .filter(Boolean)
   );
 
-  const ownedByEmail = computeTeacherOwnedClassesMap(teachers, classes);
-  const { activeTeachers } = buildTeacherIndexes(teachers, classes);
+  const teacherIdx = buildTeacherIndexes(teachers, classes);
+  const ownedByEmail = computeTeacherOwnedClassesMap(teachers, classes, teacherIdx);
+  const { activeTeachers } = teacherIdx;
+  const preMergedSessions = mergeClassSessionRecords(classSessions, metaRows);
   const nearEnd = isNearMonthEndInVn(safeNowMs, 3);
   const nowIso = new Date(safeNowMs).toISOString();
 
@@ -2430,8 +2770,8 @@ export async function runTeacherCompletionReminderCron(env, deps, options = {}) 
       classes,
       teachers,
       scheduleConfigsMap: scheduleMap,
-      classSessions,
-      metaFallbackRows: metaRows,
+      classSessions: preMergedSessions,
+      metaFallbackRows: [],
       teachingAssignments,
       lookbackDays,
       graceMinutes,

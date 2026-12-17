@@ -271,6 +271,7 @@ export function translateToPlainVietnamese(event = {}) {
   const statusCode = Number(event.statusCode || 0);
   const errCode = String(event.errorCode || '').trim().toUpperCase();
   const endpoint = String(event.endpoint || event.screenPath || '').toLowerCase();
+  const method = String(event.method || '').trim().toUpperCase();
 
   let severity = event.severity && ['critical', 'error', 'warning'].includes(event.severity)
     ? event.severity
@@ -337,6 +338,10 @@ export function translateToPlainVietnamese(event = {}) {
       severity = 'critical';
       plainTitle = `${roleLabel} không đăng nhập được vào hệ thống`;
       plainReason = 'Máy chủ xử lý đăng nhập gặp lỗi đột ngột khiến người dùng bị chặn ở cổng vào.';
+    } else if (endpoint.includes('/tuition') && (method === 'GET' || method === 'HEAD')) {
+      severity = 'error';
+      plainTitle = `${roleLabel} không tải được thông tin học phí`;
+      plainReason = 'Máy chủ không phản hồi kịp khi tải bảng theo dõi học phí (dữ liệu học phí không bị ảnh hưởng).';
     } else if (endpoint.includes('/orders') || endpoint.includes('/sepay') || endpoint.includes('/tuition')) {
       severity = 'critical';
       plainTitle = `${roleLabel} gặp lỗi khi tạo đơn hoặc xử lý học phí`;

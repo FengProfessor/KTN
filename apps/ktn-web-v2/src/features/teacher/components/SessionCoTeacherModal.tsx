@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { useI18n } from '@/i18n';
+import { CalendarDatePicker } from '@/components/ui/CalendarDatePicker';
 import { ktnApi } from '@/services/api/ktnApiClient';
 import { normalizeVietnameseText } from '@/lib/utils';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -32,6 +33,14 @@ export interface SessionCoTeacherModalProps {
   className?: string;
   sessionNum: number | null;
   sessionDate: string;
+  sessionStatus?: string;
+  existingSessions?: Array<{
+    sessionNum?: number | null;
+    session_num?: number | null;
+    sessionDate?: string | null;
+    session_date?: string | null;
+    status?: string | null;
+  }>;
   startTime?: string;
   endTime?: string;
   existingProofUrl?: string;
@@ -401,6 +410,8 @@ export const SessionCoTeacherModal: React.FC<SessionCoTeacherModalProps> = ({
   className,
   sessionNum,
   sessionDate,
+  sessionStatus,
+  existingSessions = [],
   startTime,
   endTime,
   existingProofUrl = '',
@@ -418,9 +429,10 @@ export const SessionCoTeacherModal: React.FC<SessionCoTeacherModalProps> = ({
   const [participants, setParticipants] = useState<ParticipantDraft[]>([
     { id: 'p-1', role: 'assistant', teacherEmail: '' },
   ]);
-  const [replacesPrimaryCredit, setReplacesPrimaryCredit] = useState<boolean>(true);
+  const [sessionDateInput, setSessionDateInput] = useState<string>(sessionDate);
   const [notes, setNotes] = useState<string>('');
   const [errorMsg, setErrorMsg] = useState<string>('');
+  const [cancellingId, setCancellingId] = useState<string>('');
 
   const colleaguesQuery = useQuery<KtnTeacherColleague[]>({
     queryKey: ['teacher-colleagues'],
@@ -439,13 +451,36 @@ export const SessionCoTeacherModal: React.FC<SessionCoTeacherModalProps> = ({
   useEffect(() => {
     if (!open) return;
     setParticipants([{ id: 'p-1', role: 'assistant', teacherEmail: '' }]);
-    setReplacesPrimaryCredit(true);
+    setSessionDateInput(String(sessionDate || '').trim().slice(0, 10));
     setNotes('');
     setErrorMsg('');
+    setCancellingId('');
   }, [open, classCode, sessionDate, existingProofUrl, existingRecordingUrl]);
+
+  const effectiveSessionDate = (sessionDateInput || sessionDate || '').trim().slice(0, 10);
+  const matchedDateSession = useMemo(() => {
+    if (!effectiveSessionDate) return null;
+    return (
+      existingSessions.find(
+        (s) => String(s?.session_date || s?.sessionDate || '').trim().slice(0, 10) === effectiveSessionDate
+      ) || null
+    );
+  }, [existingSessions, effectiveSessionDate]);
+  const resolvedSessionNumForSubmit = matchedDateSession
+    ? Number(matchedDateSession.session_num || matchedDateSession.sessionNum || 0) || null
+    : effectiveSessionDate === String(sessionDate || '').trim().slice(0, 10)
+    ? sessionNum
+    : null;
+  const isSelectedDateAlreadyTaught = Boolean(
+    matchedDateSession?.status === 'taught' ||
+      (effectiveSessionDate === String(sessionDate || '').trim().slice(0, 10) && sessionStatus === 'taught')
+  );
 
   const submitMutation = useMutation({
     mutationFn: async () => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(effectiveSessionDate)) {
+        throw new Error(tr('Vui lòng chọn ngày học áp dụng hợp lệ.', 'Please choose a valid lesson date.'));
+      }
       const validParticipants = participants
         .filter((p) => Boolean(p.teacherEmail.trim()))
         .map((p) => ({ role: p.role, teacherEmail: p.teacherEmail.trim() }));
@@ -457,18 +492,17 @@ export const SessionCoTeacherModal: React.FC<SessionCoTeacherModalProps> = ({
         return { ok: true, assignments: [] };
       }
 
+      const isSameAsCallerSession = effectiveSessionDate === String(sessionDate || '').trim().slice(0, 10);
       return ktnApi.addSessionCoTeachers({
         classCode,
-        sessionNum,
-        sessionDate,
+        sessionNum: resolvedSessionNumForSubmit,
+        sessionDate: effectiveSessionDate,
         startTime,
         endTime,
         participants: validParticipants,
-        replacesPrimaryCredit: validParticipants.some((p) => p.role === 'native_teacher')
-          ? replacesPrimaryCredit
-          : false,
-        proofImageUrl: existingProofUrl.trim() || undefined,
-        recordingUrl: existingRecordingUrl.trim() || undefined,
+        replacesPrimaryCredit: validParticipants.some((p) => p.role === 'native_teacher'),
+        proofImageUrl: isSameAsCallerSession ? existingProofUrl.trim() || undefined : undefined,
+        recordingUrl: isSameAsCallerSession ? existingRecordingUrl.trim() || undefined : undefined,
         notes: notes.trim() || undefined,
       });
     },
@@ -496,11 +530,53 @@ export const SessionCoTeacherModal: React.FC<SessionCoTeacherModalProps> = ({
     },
   });
 
+  const handleCancelExisting = async (assignmentId: string) => {
+    setErrorMsg('');
+    setCancellingId(assignmentId);
+    try {
+      if (!isDemoMode) {
+        await ktnApi.cancelSessionCoTeacher({ assignmentId });
+      }
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['ktn-teacher-teaching-assignments'] }),
+        queryClient.invalidateQueries({ queryKey: ['ktn-teacher-monthly-attendance-summary'] }),
+        queryClient.invalidateQueries({ queryKey: ['ktn-admin-teacher-attendance-summary'] }),
+      ]);
+      addToast({
+        title: tr('Đã thu hồi phân công buổi đặc biệt', 'Co-teacher request cancelled'),
+        variant: 'success',
+      });
+      onSaved?.();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : tr('Không thu hồi được phân công.', 'Could not cancel request.')
+      );
+    } finally {
+      setCancellingId('');
+    }
+  };
+
   if (!open) return null;
 
   const colleagues = colleaguesQuery.data || [];
   const hasNativeSelected = participants.some((p) => p.role === 'native_teacher');
   const myEmail = String(user?.email || '').trim().toLowerCase();
+  const visibleExistingCoTeachers = existingCoTeachers.filter(
+    (ct) => !effectiveSessionDate || !ct.sessionDate || ct.sessionDate === effectiveSessionDate
+  );
+  const hasNativeLeadOnSelectedDate =
+    participants.some(
+      (p) => p.role === 'native_teacher' && p.teacherEmail.trim().toLowerCase() !== myEmail
+    ) ||
+    visibleExistingCoTeachers.some(
+      (ct) =>
+        ct.assignmentType === 'native_teacher' &&
+        ct.status !== 'cancelled' &&
+        ct.status !== 'rejected' &&
+        ct.assignedTeacherEmail?.toLowerCase() !== myEmail
+    );
 
   return (
     <div
@@ -527,8 +603,8 @@ export const SessionCoTeacherModal: React.FC<SessionCoTeacherModalProps> = ({
               </h2>
               <p className="truncate text-[11px] font-medium text-stone-500">
                 {classCode}
-                {sessionNum ? ` · Buổi ${sessionNum}` : ''}
-                {sessionDate ? ` · ${formatVnDateShort(sessionDate)}` : ''}
+                {resolvedSessionNumForSubmit ? ` · Buổi ${resolvedSessionNumForSubmit}` : ''}
+                {effectiveSessionDate ? ` · ${formatVnDateShort(effectiveSessionDate)}` : ''}
                 {className ? ` · ${className}` : ''}
               </p>
             </div>
@@ -552,12 +628,43 @@ export const SessionCoTeacherModal: React.FC<SessionCoTeacherModalProps> = ({
           }}
           className="mt-3 space-y-3"
         >
-          {existingCoTeachers.length > 0 && (
+          <div>
+            <label
+              htmlFor="co-teacher-date-input-trigger"
+              className="mb-1 block text-xs font-extrabold text-stone-800"
+            >
+              {tr('Ngày học áp dụng (DD/MM/YYYY)', 'Session date (DD/MM/YYYY)')}
+            </label>
+            <CalendarDatePicker
+              testId="co-teacher-date-input"
+              ariaLabel={tr('Ngày học áp dụng Bản ngữ / Trợ giảng', 'Co-teacher session date')}
+              value={effectiveSessionDate}
+              disabled={submitMutation.isPending}
+              onChange={(d) => {
+                setErrorMsg('');
+                setSessionDateInput(d);
+              }}
+            />
+          </div>
+
+          {isSelectedDateAlreadyTaught && (
+            <div
+              data-testid="co-teacher-taught-date-warning"
+              className="rounded-xl border border-amber-200 bg-amber-50/85 px-3 py-2 text-xs font-semibold leading-snug text-amber-950"
+            >
+              {tr(
+                `Buổi ngày ${formatVnDateShort(effectiveSessionDate)} đã chấm Đã dạy. Nếu đây là lịch cho buổi khác (VD buổi sắp tới), hãy chọn lại đúng ngày ở trên.`,
+                `Session on ${formatVnDateShort(effectiveSessionDate)} is already marked taught. Pick the right date above if adding for another lesson.`
+              )}
+            </div>
+          )}
+
+          {visibleExistingCoTeachers.length > 0 && (
             <div className="space-y-1.5 rounded-xl border border-stone-200 bg-stone-50 p-2.5">
               <p className="text-[11px] font-bold text-stone-700">
                 {tr('Đã ghi nhận trong buổi này:', 'Recorded on this session:')}
               </p>
-              {existingCoTeachers.map((ct) => (
+              {visibleExistingCoTeachers.map((ct) => (
                 <div
                   key={ct.id}
                   data-testid={`existing-co-teacher-${ct.id}`}
@@ -569,21 +676,34 @@ export const SessionCoTeacherModal: React.FC<SessionCoTeacherModalProps> = ({
                       : tr('Trợ giảng:', 'TA:')}{' '}
                     {ct.assignedTeacherName || ct.assignedTeacherEmail}
                   </span>
-                  <span
-                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                      ct.status === 'completed'
-                        ? 'bg-emerald-100 text-emerald-900'
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        ct.status === 'completed'
+                          ? 'bg-emerald-100 text-emerald-900'
+                          : ct.status === 'rejected'
+                            ? 'bg-rose-100 text-rose-800'
+                            : 'bg-amber-100 text-amber-900'
+                      }`}
+                    >
+                      {ct.status === 'completed'
+                        ? tr('✓ Đã duyệt', '✓ Approved')
                         : ct.status === 'rejected'
-                          ? 'bg-rose-100 text-rose-800'
-                          : 'bg-amber-100 text-amber-900'
-                    }`}
-                  >
-                    {ct.status === 'completed'
-                      ? tr('✓ Đã duyệt', '✓ Approved')
-                      : ct.status === 'rejected'
-                        ? tr('Từ chối', 'Rejected')
-                        : tr('Chờ duyệt', 'Pending')}
-                  </span>
+                          ? tr('Từ chối', 'Rejected')
+                          : tr('Chờ duyệt', 'Pending')}
+                    </span>
+                    {ct.status !== 'completed' && (
+                      <button
+                        type="button"
+                        data-testid={`co-teacher-cancel-btn-${ct.id}`}
+                        disabled={cancellingId === ct.id || submitMutation.isPending}
+                        onClick={() => void handleCancelExisting(ct.id)}
+                        className="rounded-lg border border-stone-300 bg-white px-2 py-0.5 text-[10px] font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                      >
+                        {cancellingId === ct.id ? tr('Đang hủy...', '...') : tr('Thu hồi', 'Withdraw')}
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
@@ -706,7 +826,7 @@ export const SessionCoTeacherModal: React.FC<SessionCoTeacherModalProps> = ({
                         )
                       }
                     />
-                    {myEmail && (
+                    {myEmail && row.role === 'assistant' && hasNativeLeadOnSelectedDate && (
                       <button
                         type="button"
                         data-testid={`co-teacher-pick-self-${idx}`}
@@ -715,10 +835,10 @@ export const SessionCoTeacherModal: React.FC<SessionCoTeacherModalProps> = ({
                             prev.map((p) => (p.id === row.id ? { ...p, teacherEmail: myEmail } : p))
                           )
                         }
-                        className="inline-flex min-h-[40px] shrink-0 items-center rounded-xl border border-stone-300 bg-white px-3 text-xs font-extrabold text-stone-700 hover:bg-stone-100"
-                        title={tr('Chọn chính mình', 'Pick myself')}
+                        className="inline-flex min-h-[40px] shrink-0 items-center rounded-xl border border-blue-200 bg-blue-50 px-3 text-xs font-extrabold text-blue-900 hover:bg-blue-100"
+                        title={tr('Tôi làm Trợ giảng đi cùng GV Bản ngữ', 'I assist the Native Teacher')}
                       >
-                        {tr('Tôi', 'Me')}
+                        {tr('Tôi làm TG', 'Me (TA)')}
                       </button>
                     )}
                   </div>
@@ -728,18 +848,18 @@ export const SessionCoTeacherModal: React.FC<SessionCoTeacherModalProps> = ({
           </div>
 
           {hasNativeSelected && (
-            <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-950">
+            <label className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-950">
               <input
                 type="checkbox"
                 data-testid="co-teacher-replaces-primary-checkbox"
-                checked={replacesPrimaryCredit}
-                onChange={(e) => setReplacesPrimaryCredit(e.target.checked)}
+                checked={true}
+                readOnly
                 className="mt-0.5 h-4 w-4 shrink-0 rounded accent-amber-700"
               />
               <span className="font-semibold leading-snug">
                 {tr(
-                  'GV bản ngữ đứng lớp chính buổi này (không tính trùng công GV chính)',
-                  'Native teacher leads this session (avoids double-counting primary teacher)'
+                  'Tự động áp dụng: Khi có GV bản ngữ, GV bản ngữ tính công chính (0 công chính cho GV lớp). Nếu GV lớp hỗ trợ buổi đó, chọn thêm Trợ giảng = Tôi làm TG.',
+                  'Auto rule: Native teacher holds primary credit (0 primary credit for homeroom teacher). If assisting, add yourself as TA.'
                 )}
               </span>
             </label>

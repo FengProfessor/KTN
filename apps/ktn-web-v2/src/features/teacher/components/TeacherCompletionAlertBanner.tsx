@@ -23,6 +23,8 @@ import {
 } from './TeacherCompletionProofModal';
 import { WebStartAnchorModal } from './WebStartAnchorModal';
 import type {
+  KtnClassItem,
+  KtnClassSession,
   KtnPendingCompletionSession,
   KtnPendingCompletionsResponse,
 } from '@/types/ktn.types';
@@ -76,6 +78,40 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
     initialSessionNum: number;
   } | null>(null);
 
+  const proofModalClassSessionsQuery = useQuery<KtnClassSession[]>({
+    queryKey: ['ktn-class-sessions', proofModalItem?.classCode || '', 'banner'],
+    queryFn: async () => {
+      if (isDemoMode || !proofModalItem?.classCode || typeof ktnApi?.getClassSessions !== 'function') {
+        return [];
+      }
+      return ktnApi.getClassSessions(proofModalItem.classCode).catch(() => []);
+    },
+    enabled: Boolean(proofModalItem && !proofModalItem.assignmentId && !isDemoMode),
+    staleTime: 15_000,
+    retry: false,
+  });
+
+  const cachedClassCurrentLesson = useMemo(() => {
+    if (!proofModalItem?.classCode) return 0;
+    const classesCache = queryClient.getQueryData<KtnClassItem[]>(['ktn-classes']) || [];
+    const matched = classesCache.find(
+      (c) => String(c.id || '').trim().toUpperCase() === proofModalItem.classCode.trim().toUpperCase()
+    );
+    return Number(matched?.current_lesson || 0);
+  }, [proofModalItem?.classCode, queryClient]);
+
+  const suggestedBannerSessionNum = useMemo(() => {
+    if (!proofModalItem) return 1;
+    if (proofModalItem.sessionNum && proofModalItem.sessionNum >= 1) {
+      return proofModalItem.sessionNum;
+    }
+    const existingList = proofModalClassSessionsQuery.data || [];
+    const maxTaughtNum = existingList
+      .filter((s) => s?.status === 'taught' || s?.status === 'postponed')
+      .reduce((mx, s) => Math.max(mx, Number(s?.session_num || s?.sessionNum || 0)), 0);
+    return Math.max(maxTaughtNum > 0 ? maxTaughtNum + 1 : 0, cachedClassCurrentLesson || 0, 1);
+  }, [proofModalItem, proofModalClassSessionsQuery.data, cachedClassCurrentLesson]);
+
   useEffect(() => {
     if (dismissingItems.length === 0) return;
     const timer = window.setInterval(() => {
@@ -119,6 +155,7 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
       proofImageUrl?: string;
       recordingUrl?: string;
       assignmentId?: string;
+      confirmAdditionalShift?: boolean;
       source?: 'sheet' | 'calendar_or_banner';
       itemKey?: string;
     }) => {
@@ -680,12 +717,13 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
                     : ''
                 }`,
                 classCode: proofModalItem.classCode,
-                sessionNum: proofModalItem.sessionNum || 1,
+                sessionNum: suggestedBannerSessionNum,
                 initialSessionDate: proofModalItem.sessionDate,
                 allowEditDate: !proofModalItem.assignmentId,
-                initialSessionNum: proofModalItem.sessionNum || 1,
+                initialSessionNum: suggestedBannerSessionNum,
                 allowEditSessionNum: !proofModalItem.assignmentId && !proofModalItem.sessionNum,
                 assignmentId: proofModalItem.assignmentId,
+                existingSessions: proofModalClassSessionsQuery.data || [],
                 badgeLabel:
                   proofModalItem.assignmentType === 'substitute'
                     ? tr('Dạy thay', 'Substitute')
@@ -702,16 +740,17 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
             : null
         }
         onClose={() => setProofModalItem(null)}
-        onSubmit={async ({ proofImageUrl, recordingUrl, sessionDate, sessionNum }) => {
+        onSubmit={async ({ proofImageUrl, recordingUrl, sessionDate, sessionNum, confirmAdditionalShift }) => {
           if (!proofModalItem) return;
           await actionMutation.mutateAsync({
             classCode: proofModalItem.classCode,
-            sessionNum: sessionNum || proofModalItem.sessionNum || 1,
+            sessionNum: sessionNum || suggestedBannerSessionNum,
             action: 'taught',
             sessionDate: sessionDate || proofModalItem.sessionDate,
             proofImageUrl,
             recordingUrl: recordingUrl.trim(),
             assignmentId: proofModalItem.assignmentId,
+            confirmAdditionalShift,
             source: 'calendar_or_banner',
             itemKey: makePendingCompletionKey(
               proofModalItem.classCode,

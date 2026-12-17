@@ -304,10 +304,47 @@ export const TeacherMonthlyAttendancePanel: React.FC<
   const [selectedTeacherKey, setSelectedTeacherKey] = useState<string | null>(null);
   const [showUpcomingInDrilldown, setShowUpcomingInDrilldown] = useState<boolean>(false);
   const [showAuditLogs, setShowAuditLogs] = useState<boolean>(false);
+  const [showCrossMonthAnomalies, setShowCrossMonthAnomalies] = useState<boolean>(false);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [rejectReasonInput, setRejectReasonInput] = useState<string>('');
   const appliedInitialEmailRef = useRef<string | null>(null);
   const queryClient = useQueryClient();
+
+  const fixCrossMonthDateMutation = useMutation({
+    mutationFn: async (vars: {
+      classCode: string;
+      sessionNum: number;
+      targetDate: string;
+    }) => {
+      if (isDemoMode) return { ok: true };
+      return ktnApi.recordTeacherSessionAction({
+        classCode: vars.classCode,
+        sessionNum: vars.sessionNum,
+        action: 'update_session',
+        sessionDate: vars.targetDate,
+      });
+    },
+    onSuccess: (_res, vars) => {
+      void queryClient.invalidateQueries({ queryKey: ['ktn-admin-teacher-attendance-summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-monthly-attendance-summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-pending-completions'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-class-sessions'] });
+      addToast({
+        title: tr(
+          `Đã đưa ${vars.classCode} Buổi ${vars.sessionNum} về ngày ${formatYmdToDdMmYyyy(vars.targetDate)}`,
+          `Moved ${vars.classCode} S${vars.sessionNum} to ${formatYmdToDdMmYyyy(vars.targetDate)}`
+        ),
+        variant: 'success',
+      });
+    },
+    onError: (err) => {
+      addToast({
+        title: tr('Không cập nhật được ngày buổi học', 'Could not update session date'),
+        description: err instanceof Error ? err.message : undefined,
+        variant: 'error',
+      });
+    },
+  });
 
   const reviewMutation = useMutation({
     mutationFn: async (vars: {
@@ -736,6 +773,20 @@ export const TeacherMonthlyAttendancePanel: React.FC<
                           </span>
                         )}
                         {renderSessionTypeBadge(det.sessionType)}
+                        {(det.sameDayShiftCount || 0) > 1 && (
+                          <span
+                            data-testid={`drilldown-sameday-badge-${det.id}`}
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                              det.sameDayDuplicateProof
+                                ? 'bg-rose-100 text-rose-800 border border-rose-200'
+                                : 'bg-amber-100 text-amber-900'
+                            }`}
+                          >
+                            {det.sameDayDuplicateProof
+                              ? tr(`${det.sameDayShiftCount} ca/ngày · Kiểm tra ảnh`, `${det.sameDayShiftCount} shifts · Check photo`)
+                              : tr(`${det.sameDayShiftCount} ca/ngày`, `${det.sameDayShiftCount} shifts`)}
+                          </span>
+                        )}
                         {stuAttCount > 0 && (
                           <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">
                             {tr(`${stuAttCount} HS`, `${stuAttCount} stu`)}
@@ -849,6 +900,20 @@ export const TeacherMonthlyAttendancePanel: React.FC<
                                 </span>
                               )}
                               {renderSessionTypeBadge(det.sessionType)}
+                              {(det.sameDayShiftCount || 0) > 1 && (
+                                <span
+                                  data-testid={`drilldown-sameday-badge-${det.id}`}
+                                  className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                                    det.sameDayDuplicateProof
+                                      ? 'bg-rose-100 text-rose-800 border border-rose-200'
+                                      : 'bg-amber-100 text-amber-900'
+                                  }`}
+                                >
+                                  {det.sameDayDuplicateProof
+                                    ? tr(`${det.sameDayShiftCount} ca/ngày · Kiểm tra ảnh`, `${det.sameDayShiftCount} shifts · Check photo`)
+                                    : tr(`${det.sameDayShiftCount} ca/ngày`, `${det.sameDayShiftCount} shifts`)}
+                                </span>
+                              )}
                             </div>
                           </td>
                           <td className="whitespace-nowrap py-2 pr-2">
@@ -1413,6 +1478,106 @@ export const TeacherMonthlyAttendancePanel: React.FC<
                 );
               })}
             </div>
+          </div>
+        );
+      })()}
+
+      {/* Collapsible Cross-Month Date Review Strip */}
+      {(() => {
+        const anomalies = summaryQuery.data?.crossMonthAnomalies || [];
+        if (anomalies.length === 0) return null;
+        return (
+          <div
+            data-testid="monthly-cross-month-anomalies-card"
+            className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 shadow-2xs"
+          >
+            <button
+              type="button"
+              data-testid="monthly-cross-month-anomalies-toggle"
+              onClick={() => setShowCrossMonthAnomalies((prev) => !prev)}
+              className="flex w-full items-center justify-between gap-2 text-left text-xs font-extrabold text-amber-950"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <AlertTriangle className="h-4 w-4 text-amber-700 shrink-0" />
+                <span>
+                  {tr(
+                    `Rà soát ${anomalies.length} buổi bấm chấm công trong tháng nhưng đang ghi ngày tháng trước`,
+                    `Review ${anomalies.length} sessions confirmed this month with past-month dates`
+                  )}
+                </span>
+              </span>
+              {showCrossMonthAnomalies ? (
+                <ChevronUp className="h-4 w-4 shrink-0 text-amber-700" />
+              ) : (
+                <ChevronDown className="h-4 w-4 shrink-0 text-amber-700" />
+              )}
+            </button>
+
+            {showCrossMonthAnomalies && (
+              <div className="mt-2.5 space-y-2 border-t border-amber-200/70 pt-2.5">
+                {anomalies.map((item) => (
+                  <div
+                    key={item.id}
+                    data-testid={`cross-month-anomaly-row-${item.id}`}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200/80 bg-white px-2.5 py-2 text-xs"
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded bg-red-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-red-900">
+                          {item.classCode}
+                        </span>
+                        <span className="font-bold text-stone-900">
+                          {tr(`Buổi ${item.sessionNum}`, `S${item.sessionNum}`)}
+                        </span>
+                        <span className="font-semibold text-stone-700">
+                          · {item.teacherName}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-stone-600">
+                        {tr(
+                          `Đang ghi ngày ${formatYmdToDdMmYyyy(item.sessionDate)} · Bấm lúc ${formatYmdToDdMmYyyy(item.taughtVnDate)}`,
+                          `Date: ${formatYmdToDdMmYyyy(item.sessionDate)} · Confirmed: ${formatYmdToDdMmYyyy(item.taughtVnDate)}`
+                        )}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {item.proofImageUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setProofLightboxUrl(resolveMediaUrl(item.proofImageUrl || ''))}
+                          className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-stone-200 bg-white px-2 py-1 text-[11px] font-bold text-stone-700 hover:bg-stone-50"
+                        >
+                          <ImageIcon className="h-3 w-3 text-[#991B1B]" />
+                          <span>{tr('Xem ảnh', 'Photo')}</span>
+                        </button>
+                      )}
+                      {!isOpsManager && (
+                        <button
+                          type="button"
+                          data-testid={`fix-cross-month-btn-${item.id}`}
+                          disabled={fixCrossMonthDateMutation.isPending}
+                          onClick={() =>
+                            fixCrossMonthDateMutation.mutate({
+                              classCode: item.classCode,
+                              sessionNum: item.sessionNum,
+                              targetDate: item.taughtVnDate,
+                            })
+                          }
+                          className="inline-flex min-h-[30px] items-center gap-1 rounded-lg bg-amber-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-amber-800 disabled:opacity-60"
+                        >
+                          <span>
+                            {tr(
+                              `Đưa về ngày ${formatYmdToDdMmYyyy(item.taughtVnDate)}`,
+                              `Move to ${formatYmdToDdMmYyyy(item.taughtVnDate)}`
+                            )}
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         );
       })()}

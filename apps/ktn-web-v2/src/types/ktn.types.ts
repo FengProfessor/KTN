@@ -422,6 +422,8 @@ export interface KtnClassCloseRequest {
   currentLesson: number;
   totalLessons: number | null;
   studentCount: number;
+  requestType?: 'close' | 'advance_level';
+  suggestedNextCode?: string;
   reason?: string;
   status: 'pending' | 'approved' | 'rejected' | 'cancelled';
   createdAt: string;
@@ -905,6 +907,8 @@ export interface KtnTeacherSessionAuditItem {
   originalTeacherName?: string;
   trialStudentName?: string;
   replacesPrimaryCredit?: boolean;
+  sameDayShiftCount?: number;
+  sameDayDuplicateProof?: boolean;
   reviewedByName?: string;
   reviewedAt?: string;
   rejectionReason?: string;
@@ -924,6 +928,22 @@ export interface KtnSessionAuditLogEntry {
   teacherEmail?: string;
   detail: string;
   createdAt: string;
+}
+
+export interface KtnCrossMonthSessionAnomaly {
+  id: string;
+  classCode: string;
+  className: string;
+  sessionNum: number;
+  sessionDate: string;
+  taughtVnDate: string;
+  taughtAt: string | null;
+  teacherCode: string;
+  teacherEmail: string;
+  teacherName: string;
+  proofImageUrl?: string;
+  recordingUrl?: string;
+  notes?: string;
 }
 
 export interface KtnMonthlyAttendanceSummaryResponse {
@@ -948,6 +968,7 @@ export interface KtnMonthlyAttendanceSummaryResponse {
   sessionDetails: KtnTeacherSessionAuditItem[];
   pendingApprovals?: KtnTeacherSessionAuditItem[];
   auditLogs?: KtnSessionAuditLogEntry[];
+  crossMonthAnomalies?: KtnCrossMonthSessionAnomaly[];
 }
 
 export type KtnStudentProfile = Partial<KtnStudentRecord> & {

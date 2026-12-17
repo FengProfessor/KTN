@@ -15,6 +15,7 @@ import { GameHub } from '@/features/games/components/GameHub';
 import { NotificationCenter } from '@/features/notifications/components/NotificationCenter';
 import {
   classifyCalendarBlockState,
+  computeClassSheetSessionDates,
   computeWeekCalendarBlocks,
   getVnWeekDays,
 } from '@/features/teacher/utils/scheduleCalendarUtils';
@@ -2227,5 +2228,172 @@ describe('M2 Teacher Completion Warnings & 1-Click Completion UX', () => {
     expect(screen.getByTestId('web-start-anchor-preview')).toHaveTextContent(
       '10/12/2026 (Buổi 32) → 12/12/2026 (Buổi 33) → 17/12/2026 (Buổi 34)'
     );
+  });
+
+  it('24. Enforces future-date guard & same-day multi-shift checkbox in ProofModal, date-picker & conditional Me(TA) in CoTeacherModal, and non-backfilling ClassSheet dates', async () => {
+    const todayIso = getHoChiMinhCalendarDateString(Date.now());
+    const dateMap = computeClassSheetSessionDates({
+      sessionNumbers: [7, 8, 9, 10],
+      dbSessions: [
+        { session_num: 7, session_date: '2026-12-10', status: 'taught' },
+        { session_num: 8, session_date: '2026-12-15', status: 'taught' },
+      ],
+      scheduleConfig: {
+        classCode: 'LO2-N04',
+        daysOfWeek: [2, 4],
+        startTime: '19:00',
+        endTime: '20:00',
+        timezone: 'Asia/Ho_Chi_Minh',
+        effectiveFrom: '2026-12-01',
+        effectiveUntil: null,
+        mode: 'weekly',
+        customSessions: [],
+        exceptions: [],
+        status: 'confirmed',
+        webStartDate: '2026-12-10',
+        webStartSessionNum: 7,
+      },
+      vnToday: '2026-12-16',
+    });
+    expect(dateMap.get(7)).toBe('2026-12-10');
+    expect(dateMap.get(8)).toBe('2026-12-15');
+    expect(dateMap.get(9)).toBe('2026-12-17');
+    expect(dateMap.get(10)).toBe('2026-12-22');
+
+    const submitSpy = vi.fn().mockResolvedValue(undefined);
+    const { rerender } = renderWithApp(
+      <TeacherCompletionProofModal
+        open={true}
+        target={{
+          title: 'LO2-N04 — Buổi 9',
+          classCode: 'LO2-N04',
+          sessionNum: 9,
+          initialSessionDate: '2099-12-25',
+          allowEditDate: true,
+        }}
+        onClose={vi.fn()}
+        onSubmit={submitSpy}
+      />
+    );
+    expect(screen.getByTestId('completion-proof-future-date-warning')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('completion-proof-submit-btn'));
+    expect(submitSpy).not.toHaveBeenCalled();
+
+    rerender(
+      <TeacherCompletionProofModal
+        open={true}
+        target={{
+          title: 'LO2-N04 — Buổi 10',
+          classCode: 'LO2-N04',
+          sessionNum: 10,
+          initialSessionDate: todayIso,
+          allowEditDate: true,
+          initialProofImageUrl: 'https://d21acfi38wn3iy.cloudfront.net/resource/homeworks/demo/ok.jpg',
+          existingSessions: [
+            { session_num: 9, session_date: todayIso, status: 'taught' },
+          ],
+        }}
+        onClose={vi.fn()}
+        onSubmit={submitSpy}
+      />
+    );
+    const multiBox = await screen.findByTestId('same-day-multi-shift-confirm-checkbox');
+    fireEvent.click(screen.getByTestId('completion-proof-submit-btn'));
+    expect(submitSpy).not.toHaveBeenCalled();
+    fireEvent.click(multiBox);
+    fireEvent.click(screen.getByTestId('completion-proof-submit-btn'));
+    await waitFor(() => {
+      expect(submitSpy).toHaveBeenCalledTimes(1);
+    });
+
+    vi.spyOn(ktnApi, 'getTeacherColleagues').mockResolvedValue([
+      { code: 'GV-01', name: 'Cô Lâm Mỹ Linh', email: 'linh.lam@khongtunhi.com' },
+      { code: 'GV-NAT', name: 'Teacher Alex', email: 'native@khongtunhi.com' },
+    ]);
+    useAuthStore.setState({
+      user: {
+        role: 'teacher',
+        email: 'linh.lam@khongtunhi.com',
+        name: 'Cô Linh',
+        teacherCode: 'GV-01',
+      } as any,
+    });
+    renderWithApp(
+      <SessionCoTeacherModal
+        open={true}
+        classCode="LO2-N04"
+        sessionNum={8}
+        sessionDate="2026-12-15"
+        sessionStatus="taught"
+        onClose={vi.fn()}
+      />
+    );
+    expect(screen.getByTestId('co-teacher-date-input-btn')).toHaveTextContent('15/12/2026');
+    expect(screen.getByTestId('co-teacher-taught-date-warning')).toBeInTheDocument();
+    // Solo assistant cannot pick Me; add native teacher first -> Me (TA) appears
+    expect(screen.queryByTestId('co-teacher-pick-self-0')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('co-teacher-add-row-btn'));
+    fireEvent.click(screen.getByTestId('co-teacher-role-btn-1-native_teacher'));
+    const search1 = await screen.findByTestId('co-teacher-search-input-1');
+    fireEvent.focus(search1);
+    fireEvent.mouseDown(await screen.findByTestId('co-teacher-option-1-GV-NAT'));
+    expect(await screen.findByTestId('co-teacher-pick-self-0')).toBeInTheDocument();
+  });
+
+  it('25. Shows past-month warning inside TeacherCompletionProofModal and renders extra/2nd-shift taught DB sessions on week calendar', () => {
+    const submitSpy = vi.fn().mockResolvedValue(undefined);
+    renderWithApp(
+      <TeacherCompletionProofModal
+        open={true}
+        target={{
+          title: 'LO2-N04 — Buổi 7',
+          classCode: 'LO2-N04',
+          sessionNum: 7,
+          initialSessionDate: '2025-11-26',
+          allowEditDate: true,
+          initialProofImageUrl: 'https://d21acfi38wn3iy.cloudfront.net/resource/homeworks/demo/ok.jpg',
+        }}
+        onClose={vi.fn()}
+        onSubmit={submitSpy}
+      />
+    );
+    expect(screen.getByTestId('completion-proof-past-month-warning')).toBeInTheDocument();
+
+    const nowMs = Date.parse('2026-12-10T10:00:00+07:00');
+    const weekDays = getVnWeekDays(0, nowMs);
+    const cls: any = {
+      id: 'HSK-N27',
+      name: 'CT HSK4',
+      current_lesson: 34,
+      scheduleConfig: {
+        classCode: 'HSK-N27',
+        daysOfWeek: [4, 6],
+        startTime: '20:00',
+        endTime: '21:30',
+        timezone: 'Asia/Ho_Chi_Minh',
+        effectiveFrom: '2026-10-01',
+        effectiveUntil: null,
+        mode: 'weekly',
+        customSessions: [],
+        exceptions: [],
+        status: 'confirmed',
+        webStartDate: '2026-12-10',
+        webStartSessionNum: 32,
+      },
+    };
+    const blocks = computeWeekCalendarBlocks(
+      [cls],
+      weekDays,
+      {
+        'HSK-N27': [
+          { class_code: 'HSK-N27', session_num: 32, session_date: '2026-12-10', status: 'taught' } as any,
+          { class_code: 'HSK-N27', session_num: 33, session_date: '2026-12-10', status: 'taught' } as any,
+          { class_code: 'HSK-N27', session_num: 34, session_date: '2026-12-08', status: 'taught' } as any,
+        ],
+      },
+      nowMs
+    );
+    const taughtBlocks = blocks.filter((b) => b.status === 'taught');
+    expect(taughtBlocks.map((b) => b.sessionNum).sort((a, b) => a - b)).toEqual([32, 33, 34]);
   });
 });

@@ -167,7 +167,10 @@ async function handleDeploy(jobId) {
       runCmd(
         'node',
         ['deploy_ktn_react_v2_izteach.cjs', '--live', '--allow-prod-page-overwrite', `--tag=release-${jobId}`],
-        { timeoutMs: 300_000 }
+        {
+          timeoutMs: 300_000,
+          env: { ...process.env, KTN_ALLOW_PROD_CUSTOM_PAGE_OVERWRITE: 'true' },
+        }
       );
     }
 

@@ -34,7 +34,9 @@ import {
   UserCircle,
   HelpCircle,
   Archive,
+  ArrowUpRight,
   Download,
+  Sparkles,
   XCircle,
 } from 'lucide-react';
 import {
@@ -86,6 +88,8 @@ import {
   type CourseDurationUnitOption,
 } from '@/lib/utils';
 import { ClassScheduleModal } from '@/features/classrooms/components/ClassScheduleModal';
+import { CalendarDatePicker } from '@/components/ui/CalendarDatePicker';
+import { suggestNextLevelClassDraft } from '@/features/teacher/utils/scheduleCalendarUtils';
 import { StudentDetailDrawer } from '@/features/admin/components/StudentDetailDrawer';
 import { TeacherDetailDrawer } from '@/features/admin/components/TeacherDetailDrawer';
 import { getLeadSourceBadgeMeta } from '@/features/admin/components/leadSourceMeta';
@@ -630,6 +634,13 @@ export const AdminWorkspace: React.FC = () => {
   const [closeClassReason, setCloseClassReason] = useState('Đã hoàn thành khóa học');
   const [closeClassNotifyTeacher, setCloseClassNotifyTeacher] = useState(true);
   const [closeClassError, setCloseClassError] = useState<string | null>(null);
+  const [classToAdvance, setClassToAdvance] = useState<KtnClassWithCounts | null>(null);
+  const [advanceRequestItem, setAdvanceRequestItem] = useState<KtnClassCloseRequest | null>(null);
+  const [advanceNewCode, setAdvanceNewCode] = useState('');
+  const [advanceNewName, setAdvanceNewName] = useState('');
+  const [advanceStartDate, setAdvanceStartDate] = useState(() => getHoChiMinhCalendarDateString(getServerNowMs()));
+  const [advanceTotalLessons, setAdvanceTotalLessons] = useState<number>(25);
+  const [advanceError, setAdvanceError] = useState<string | null>(null);
   const [closeRequestToReject, setCloseRequestToReject] = useState<KtnClassCloseRequest | null>(null);
   const [rejectCloseReason, setRejectCloseReason] = useState('');
   const [demoCloseRequests, setDemoCloseRequests] = useState<KtnClassCloseRequest[]>([]);
@@ -3142,6 +3153,127 @@ export const AdminWorkspace: React.FC = () => {
       addToast({
         title: tr('Chưa xử lý được đề xuất', 'Could not review request'),
         description: err.message,
+        variant: 'error',
+      });
+    },
+  });
+
+  const openAdvanceLevelModal = (
+    cls: KtnClassWithCounts,
+    req: KtnClassCloseRequest | null = null
+  ) => {
+    const draft = suggestNextLevelClassDraft(
+      cls,
+      classesList.map((c) => c.id)
+    );
+    setClassToAdvance(cls);
+    setAdvanceRequestItem(req);
+    setAdvanceNewCode(req?.suggestedNextCode || draft.newClassCode);
+    setAdvanceNewName(draft.newClassName);
+    setAdvanceStartDate(getHoChiMinhCalendarDateString(getServerNowMs()));
+    setAdvanceTotalLessons(draft.totalLessons);
+    setAdvanceError(null);
+  };
+
+  const advanceClassLevelMutation = useMutation({
+    mutationFn: async (params: {
+      sourceClassCode: string;
+      newClassCode: string;
+      newClassName: string;
+      startDate: string;
+      totalLessons: number;
+      requestId?: string;
+      reason?: string;
+    }) => {
+      setAdvanceError(null);
+      const srcCode = params.sourceClassCode.trim().toUpperCase();
+      const targetCode = params.newClassCode.trim().toUpperCase();
+      if (!targetCode || !params.newClassName.trim()) {
+        throw new Error(
+          tr('Vui lòng nhập đầy đủ mã lớp mới và tên lớp mới.', 'Please enter new class code and name.')
+        );
+      }
+      if (targetCode === srcCode) {
+        throw new Error(
+          tr('Mã lớp lộ mới phải khác mã lớp hiện tại.', 'New class code must differ from the source class.')
+        );
+      }
+      if (isDemoMode) {
+        await new Promise((r) => setTimeout(r, 200));
+        if (!demoClassesRef.current) {
+          demoClassesRef.current = DEMO_CLASSES.map((c) => ({ ...c }));
+        }
+        const srcCls = demoClassesRef.current.find((c) => c.id.toUpperCase() === srcCode);
+        const nowIso = new Date().toISOString();
+        demoClassesRef.current = demoClassesRef.current.map((c) =>
+          c.id.toUpperCase() === srcCode
+            ? { ...c, active: false, lifecycleStatus: 'closed', closedAt: nowIso }
+            : c
+        );
+        demoClassesRef.current.push({
+          id: targetCode,
+          name: params.newClassName.trim(),
+          teacher_code: srcCls?.teacher_code || '',
+          teacher_email: srcCls?.teacher_email || '',
+          teacher_name: srcCls?.teacher_name || '',
+          schedule: srcCls?.schedule || '',
+          total_lessons: params.totalLessons,
+          current_lesson: 1,
+          active: true,
+          studentCount: srcCls?.studentCount ?? 0,
+        });
+        if (params.requestId) {
+          setDemoCloseRequests((prev) =>
+            prev.map((r) => (r.id === params.requestId ? { ...r, status: 'approved' as const } : r))
+          );
+        }
+        return {
+          ok: true,
+          sourceClassCode: srcCode,
+          newClassCode: targetCode,
+          newClassName: params.newClassName.trim(),
+          startDate: params.startDate,
+          transferredStudentCount: srcCls?.studentCount ?? 0,
+          payrollPreserved: true,
+        };
+      }
+      return ktnApi.advanceClassLevel({
+        sourceClassCode: srcCode,
+        newClassCode: targetCode,
+        newClassName: params.newClassName.trim(),
+        startDate: params.startDate,
+        totalLessons: params.totalLessons,
+        requestId: params.requestId,
+        reason: params.reason,
+      });
+    },
+    onSuccess: (res, vars) => {
+      const srcCode = vars.sourceClassCode.trim().toUpperCase();
+      setClassToAdvance(null);
+      setAdvanceRequestItem(null);
+      setAdvanceError(null);
+      applyClassRemovedFromActiveCaches(srcCode);
+      invalidateAfterClassLifecycleChange();
+      addToast({
+        title: tr(
+          `Đã lên lộ mới: ${res.newClassCode}`,
+          `Advanced to ${res.newClassCode}`
+        ),
+        description:
+          res.message ||
+          tr(
+            `Đã đóng ${srcCode} (giữ nguyên 100% công cũ) và chuyển ${res.transferredStudentCount ?? 0} học viên sang lớp mới.`,
+            `Closed ${srcCode} (payroll preserved) and transferred ${res.transferredStudentCount ?? 0} student(s).`
+          ),
+        variant: 'success',
+      });
+    },
+    onError: (err: Error) => {
+      const msg = err.message || tr('Chưa thể lên lộ mới.', 'Could not advance class.');
+      setAdvanceError(msg);
+      addToast({
+        title: tr('Chưa thể lên lộ mới', 'Unable to advance level'),
+        description: msg,
         variant: 'error',
       });
     },
@@ -5763,8 +5895,14 @@ export const AdminWorkspace: React.FC = () => {
                       }`}
                     >
                       <div className="w-full min-w-0 space-y-0.5 sm:w-auto sm:flex-1">
-                        <p className="font-bold text-stone-900">
-                          {req.classCode} · {req.className || req.classCode}
+                        <p className="flex flex-wrap items-center gap-1.5 font-bold text-stone-900">
+                          <span>{req.classCode} · {req.className || req.classCode}</span>
+                          {req.requestType === 'advance_level' && (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">
+                              <Sparkles className="h-3 w-3" />
+                              {tr('Xin lên lộ mới', 'Next level')}
+                            </span>
+                          )}
                         </p>
                         <p className="text-[11px] text-stone-600">
                           <strong className="text-stone-800">{req.teacherName || req.teacherEmail}</strong>
@@ -5782,7 +5920,25 @@ export const AdminWorkspace: React.FC = () => {
                         )}
                       </div>
 
-                      <div className="flex shrink-0 items-center gap-1.5">
+                      <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                        {(() => {
+                          const matchCls = classesList.find(
+                            (c) => String(c.id || '').trim().toUpperCase() === req.classCode.trim().toUpperCase()
+                          );
+                          if (!matchCls) return null;
+                          return (
+                            <button
+                              type="button"
+                              data-testid={`approve-advance-close-request-btn-${req.id}`}
+                              disabled={reviewCloseRequestMutation.isPending || advanceClassLevelMutation.isPending}
+                              onClick={() => openAdvanceLevelModal(matchCls, req)}
+                              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-red-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-900 disabled:opacity-60"
+                            >
+                              <ArrowUpRight className="h-3.5 w-3.5" />
+                              <span>{tr('Duyệt & Lên lộ', 'Approve & Advance')}</span>
+                            </button>
+                          );
+                        })()}
                         <button
                           type="button"
                           data-testid={`approve-close-request-btn-${req.id}`}
@@ -6254,6 +6410,22 @@ export const AdminWorkspace: React.FC = () => {
 
                       <button
                         type="button"
+                        data-testid={`admin-advance-class-btn-${cls.id}`}
+                        onClick={() => openAdvanceLevelModal(cls)}
+                        className={`col-span-2 inline-flex min-h-[38px] items-center justify-center gap-1 whitespace-nowrap rounded-xl border px-2 py-1.5 text-[11px] font-bold sm:min-h-[34px] sm:gap-1.5 sm:px-3 sm:text-xs ${
+                          lessonProgress.isNearCompletion || hasPendingCloseReq
+                            ? 'border-emerald-300 bg-emerald-50 text-emerald-950 hover:bg-emerald-100'
+                            : 'border-stone-300 bg-white text-stone-800 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-950'
+                        }`}
+                        title={tr('Đóng lớp cũ (giữ đủ công) và mở lớp lộ tiếp theo', 'Close old class and create next-level class')}
+                      >
+                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+                        <span className="sm:hidden">{tr('Lên lộ', 'Level up')}</span>
+                        <span className="hidden sm:inline">{tr('Lên lộ mới', 'Next level')}</span>
+                      </button>
+
+                      <button
+                        type="button"
                         data-testid={`admin-close-class-btn-${cls.id}`}
                         onClick={() => {
                           setClassToClose(cls);
@@ -6576,6 +6748,173 @@ export const AdminWorkspace: React.FC = () => {
                     {closeClassMutation.isPending
                       ? tr('Đang đóng...', 'Closing...')
                       : tr('Đóng lớp', 'Close class')}
+                  </span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Advance Class Level Modal ("Lên lộ mới" 1-Click) */}
+      {classToAdvance && (
+        <div
+          data-testid="admin-advance-class-modal"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl">
+            <div className="flex items-start justify-between gap-2 border-b border-stone-200 pb-3">
+              <div>
+                <h3 className="flex items-center gap-1.5 font-display text-sm font-bold text-stone-900">
+                  <ArrowUpRight className="h-4 w-4 text-emerald-700" />
+                  <span>
+                    {tr(
+                      `Lên lộ mới từ lớp ${classToAdvance.id}`,
+                      `Advance class ${classToAdvance.id} to next level`
+                    )}
+                  </span>
+                </h3>
+                <p className="mt-0.5 text-xs text-stone-500">
+                  {classToAdvance.teacher_name || tr('Chưa phân công GV', 'Unassigned')} ·{' '}
+                  {classStudentCountLookup[classToAdvance.id] ?? classToAdvance.studentCount ?? 0}{' '}
+                  {tr('học viên', 'students')}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label={tr('Đóng hộp thoại', 'Close dialog')}
+                onClick={() => {
+                  setClassToAdvance(null);
+                  setAdvanceRequestItem(null);
+                  setAdvanceError(null);
+                }}
+                className="rounded-lg p-1 text-stone-500 hover:bg-stone-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                advanceClassLevelMutation.mutate({
+                  sourceClassCode: classToAdvance.id,
+                  newClassCode: advanceNewCode,
+                  newClassName: advanceNewName,
+                  startDate: advanceStartDate,
+                  totalLessons: advanceTotalLessons,
+                  requestId: advanceRequestItem?.id,
+                  reason: advanceRequestItem?.reason,
+                });
+              }}
+              className="mt-4 space-y-3 text-xs"
+            >
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-3 text-emerald-950">
+                <p className="flex items-center gap-1.5 font-bold text-emerald-900">
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-700" />
+                  <span>
+                    {tr('Tự động bàn giao sạch sẽ sang lộ mới', 'Clean automatic level transition')}
+                  </span>
+                </p>
+                <p className="mt-1 text-[11px] leading-relaxed text-emerald-900">
+                  {tr(
+                    `Tự chuyển toàn bộ học viên, cô giáo, lịch cố định và link phòng học sang lớp mới (bắt đầu từ Buổi 1), đồng thời đóng lớp ${classToAdvance.id} và giữ nguyên 100% công dạy cũ.`,
+                    `Transfers students, teacher, weekly schedule, and meeting link to the new class (Session 1), closes ${classToAdvance.id}, and preserves 100% payroll history.`
+                  )}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block font-bold text-stone-700">
+                    {tr('Mã lớp lộ mới *', 'New class code *')}
+                  </label>
+                  <input
+                    type="text"
+                    data-testid="advance-new-class-code-input"
+                    value={advanceNewCode}
+                    onChange={(e) => setAdvanceNewCode(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ''))}
+                    placeholder="VD: LO7-N05"
+                    className="w-full rounded-xl border border-stone-300 px-3 py-2 font-mono text-xs font-bold uppercase text-stone-900 focus:border-red-800 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-bold text-stone-700">
+                    {tr('Tổng số buổi', 'Total sessions')}
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={200}
+                    data-testid="advance-total-lessons-input"
+                    value={advanceTotalLessons}
+                    onChange={(e) => setAdvanceTotalLessons(Math.max(1, Number(e.target.value) || 25))}
+                    className="w-full rounded-xl border border-stone-300 px-3 py-2 text-xs font-bold text-stone-900 focus:border-red-800 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block font-bold text-stone-700">
+                  {tr('Tên hiển thị lớp mới *', 'New display name *')}
+                </label>
+                <input
+                  type="text"
+                  data-testid="advance-new-class-name-input"
+                  value={advanceNewName}
+                  onChange={(e) => setAdvanceNewName(e.target.value)}
+                  className="w-full rounded-xl border border-stone-300 px-3 py-2 text-xs font-semibold text-stone-900 focus:border-red-800 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block font-bold text-stone-700">
+                  {tr('Ngày học Buổi 1 lộ mới', 'Session 1 start date')}
+                </label>
+                <CalendarDatePicker
+                  testId="advance-start-date-input"
+                  ariaLabel={tr('Ngày học Buổi 1 lộ mới', 'Session 1 start date')}
+                  value={advanceStartDate}
+                  onChange={setAdvanceStartDate}
+                />
+              </div>
+
+              {advanceError && (
+                <div
+                  data-testid="advance-class-error"
+                  className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-800"
+                >
+                  {advanceError}
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setClassToAdvance(null);
+                    setAdvanceRequestItem(null);
+                    setAdvanceError(null);
+                  }}
+                  className="rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs font-bold text-stone-700 hover:bg-stone-50"
+                >
+                  {tr('Hủy', 'Cancel')}
+                </button>
+                <button
+                  type="submit"
+                  data-testid="confirm-advance-class-btn"
+                  disabled={advanceClassLevelMutation.isPending}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800 disabled:opacity-50"
+                >
+                  {advanceClassLevelMutation.isPending ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  )}
+                  <span>
+                    {advanceClassLevelMutation.isPending
+                      ? tr('Đang lên lộ mới...', 'Advancing...')
+                      : tr('Xác nhận lên lộ mới', 'Confirm advance')}
                   </span>
                 </button>
               </div>
@@ -6971,6 +7310,7 @@ export const AdminWorkspace: React.FC = () => {
         onClose={() => setScheduleModalOpen(false)}
         onSaveClassAndSchedule={async ({
           isCreateClass,
+          originalClassCode,
           classCode,
           className,
           teacherCode,
@@ -6982,6 +7322,29 @@ export const AdminWorkspace: React.FC = () => {
           setIsSavingSchedule(true);
           try {
             const cleanCode = classCode.trim().toUpperCase();
+            const cleanOriginalCode = String(originalClassCode || '').trim().toUpperCase();
+            const didRenameCode = Boolean(
+              !isCreateClass && cleanOriginalCode && cleanOriginalCode !== cleanCode
+            );
+            if (didRenameCode) {
+              if (isDemoMode) {
+                if (!demoClassesRef.current) {
+                  demoClassesRef.current = DEMO_CLASSES.map((c) => ({ ...c }));
+                }
+                demoClassesRef.current = demoClassesRef.current.map((c) =>
+                  c.id.toUpperCase() === cleanOriginalCode
+                    ? { ...c, id: cleanCode, name: className.trim() }
+                    : c
+                );
+              } else {
+                await ktnApi.renameClassCode({
+                  oldClassCode: cleanOriginalCode,
+                  newClassCode: cleanCode,
+                  newName: className.trim(),
+                });
+              }
+              applyClassRemovedFromActiveCaches(cleanOriginalCode);
+            }
             const cleanTeacherEmail = String(teacherEmail ?? '').trim();
             const cleanTeacherCode = String(teacherCode ?? '').trim();
             const hasAssignedTeacherInput = Boolean(
@@ -7256,6 +7619,10 @@ export const AdminWorkspace: React.FC = () => {
               }
 
               savedClassItem = mergedClassItem;
+            }
+
+            if (didRenameCode && !isDemoMode) {
+              invalidateAfterClassLifecycleChange();
             }
 
             // 1. Immediately update ['ktn-classes'] cache so the class list updates without F5

@@ -167,17 +167,26 @@ export function computeBusinessElapsedMinutesVn(startIsoOrMs, endIsoOrMs = Date.
   const endDayMidnightMs =
     Date.UTC(endParts.year, endParts.month - 1, endParts.day, 0, 0, 0, 0) - VN_OFFSET_MS;
 
-  let totalBusinessMs = 0;
-  for (let dayMs = startDayMidnightMs; dayMs <= endDayMidnightMs; dayMs += 86400 * 1000) {
-    const bizStart = dayMs + FORUM_COMPETITION_CONFIG.BUSINESS_HOURS_START_VN * 3600 * 1000;
-    const bizEnd = dayMs + FORUM_COMPETITION_CONFIG.BUSINESS_HOURS_END_VN * 3600 * 1000;
-    const overlapStart = Math.max(startMs, bizStart);
-    const overlapEnd = Math.min(endMs, bizEnd);
-    if (overlapEnd > overlapStart) {
-      totalBusinessMs += overlapEnd - overlapStart;
-    }
+  const bizStartOffsetMs = FORUM_COMPETITION_CONFIG.BUSINESS_HOURS_START_VN * 3600_000;
+  const bizEndOffsetMs = FORUM_COMPETITION_CONFIG.BUSINESS_HOURS_END_VN * 3600_000;
+  const fullDayBizMs = Math.max(0, bizEndOffsetMs - bizStartOffsetMs);
+  const overlapOnDay = (dayMidMs) => {
+    const segStart = Math.max(startMs, dayMidMs + bizStartOffsetMs);
+    const segEnd = Math.min(endMs, dayMidMs + bizEndOffsetMs);
+    return segEnd > segStart ? segEnd - segStart : 0;
+  };
+
+  let activeMs;
+  if (startDayMidnightMs === endDayMidnightMs) {
+    activeMs = overlapOnDay(startDayMidnightMs);
+  } else {
+    const middleDays = Math.max(0, Math.round((endDayMidnightMs - startDayMidnightMs) / 86400_000) - 1);
+    activeMs =
+      overlapOnDay(startDayMidnightMs) +
+      middleDays * fullDayBizMs +
+      overlapOnDay(endDayMidnightMs);
   }
-  return Math.max(0, Math.round(totalBusinessMs / 60000));
+  return Math.max(0, Math.round(activeMs / 60000));
 }
 
 export function isVerifiedForumMediaUrl(rawUrl, kind = 'video') {
@@ -523,7 +532,8 @@ export function buildForumCompetitionReport({
     }
   }
 
-  const periodEvents = (Array.isArray(allEvents) ? allEvents : []).filter((ev) =>
+  const safeAllEvents = Array.isArray(allEvents) ? allEvents : [];
+  const periodEvents = safeAllEvents.filter((ev) =>
     isInWindow(ev.created_at || ev.createdAt, ev.month_key)
   );
   const periodAnswers = (Array.isArray(allAnswers) ? allAnswers : []).filter(
@@ -553,10 +563,12 @@ export function buildForumCompetitionReport({
         pointsDelta: delta,
         reason: String(ev.reason || ''),
         monthKey: getEventVnMonthKey(ev),
-        createdAt: String(ev.created_at || ev.createdAt || '')
+        createdAt: String(ev.created_at || ev.createdAt || ''),
+        _ts: toEpochMs(ev.created_at || ev.createdAt, 0)
       };
     })
-    .sort((a, b) => toEpochMs(b.createdAt, 0) - toEpochMs(a.createdAt, 0));
+    .sort((a, b) => b._ts - a._ts)
+    .map(({ _ts, ...rest }) => rest);
 
   const todayVnKey = getVnDateKey(nowMs);
   const questionById = new Map(visibleQuestions.map((q) => [String(q.id), q]));
@@ -582,25 +594,54 @@ export function buildForumCompetitionReport({
     const rankedTeachers = (Array.isArray(teachers) ? teachers : []).filter(
       (t) => !isSyntheticE2eTeacher(t)
     );
-    const rawRows = rankedTeachers.map((t) => {
+    const teacherIdxByEmail = new Map();
+    const teacherIdxByCode = new Map();
+    const allEventsByTeacher = rankedTeachers.map(() => []);
+    const periodEventsByTeacher = rankedTeachers.map(() => []);
+    const periodAnswersByTeacher = rankedTeachers.map(() => []);
+
+    for (let idx = 0; idx < rankedTeachers.length; idx += 1) {
+      const t = rankedTeachers[idx];
       const tEmail = normalizeEmailLocal(t.email);
       const tCode = String(t.code || t.id || '').trim();
-      const matchTeacher = (emailVal, idVal) => {
-        const cleanEm = normalizeEmailLocal(emailVal);
-        if (cleanEm && tEmail && cleanEm === tEmail) return true;
-        if (idVal && tCode && String(idVal).trim().toUpperCase() === tCode.toUpperCase()) return true;
-        return false;
-      };
+      if (tEmail) teacherIdxByEmail.set(tEmail, idx);
+      if (tCode) teacherIdxByCode.set(tCode.toUpperCase(), idx);
+    }
 
-      const tAllEvents = (Array.isArray(allEvents) ? allEvents : []).filter((e) =>
-        matchTeacher(e.teacher_email || e.teacherEmail, e.teacher_id || e.teacherId)
-      );
-      const tPeriodEvents = periodEvents.filter((e) =>
-        matchTeacher(e.teacher_email || e.teacherEmail, e.teacher_id || e.teacherId)
-      );
-      const tPeriodAnswers = periodAnswers.filter((a) =>
-        matchTeacher(a.author_email || a.teacher_email, a.teacher_id)
-      );
+    for (const e of safeAllEvents) {
+      const cleanEm = normalizeEmailLocal(e.teacher_email || e.teacherEmail);
+      const rawId = e.teacher_id || e.teacherId;
+      const cleanCode = rawId ? String(rawId).trim().toUpperCase() : '';
+      const emIdx = cleanEm ? teacherIdxByEmail.get(cleanEm) : undefined;
+      const codeIdx = cleanCode ? teacherIdxByCode.get(cleanCode) : undefined;
+      if (emIdx === undefined && codeIdx === undefined) continue;
+      const inPeriod = isInWindow(e.created_at || e.createdAt, e.month_key);
+      if (emIdx !== undefined) {
+        allEventsByTeacher[emIdx].push(e);
+        if (inPeriod) periodEventsByTeacher[emIdx].push(e);
+      }
+      if (codeIdx !== undefined && codeIdx !== emIdx) {
+        allEventsByTeacher[codeIdx].push(e);
+        if (inPeriod) periodEventsByTeacher[codeIdx].push(e);
+      }
+    }
+
+    for (const a of periodAnswers) {
+      const cleanEm = normalizeEmailLocal(a.author_email || a.teacher_email);
+      const rawId = a.teacher_id;
+      const cleanCode = rawId ? String(rawId).trim().toUpperCase() : '';
+      const emIdx = cleanEm ? teacherIdxByEmail.get(cleanEm) : undefined;
+      const codeIdx = cleanCode ? teacherIdxByCode.get(cleanCode) : undefined;
+      if (emIdx !== undefined) periodAnswersByTeacher[emIdx].push(a);
+      if (codeIdx !== undefined && codeIdx !== emIdx) periodAnswersByTeacher[codeIdx].push(a);
+    }
+
+    const rawRows = rankedTeachers.map((t, idx) => {
+      const tEmail = normalizeEmailLocal(t.email);
+      const tCode = String(t.code || t.id || '').trim();
+      const tAllEvents = allEventsByTeacher[idx];
+      const tPeriodEvents = periodEventsByTeacher[idx];
+      const tPeriodAnswers = periodAnswersByTeacher[idx];
 
       const totalPoints = Math.max(
         0,

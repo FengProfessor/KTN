@@ -69,7 +69,7 @@ function addDaysYmd(ymd: string, days: number): string {
  * Enumerates active (non-cancelled / non-postponed) scheduled sessions for a class
  * in `[fromDateYmd, toDateExclusiveYmd)`.
  */
-function enumerateActiveConfigOccurrences(
+export function enumerateActiveConfigOccurrences(
   cfg: ClassScheduleConfig | null | undefined,
   fromDateYmd: string,
   toDateExclusiveYmd: string,
@@ -190,6 +190,166 @@ export function previewAnchorSessionDates(
     dateStr: occ.dateStr,
     sessionNum: safeNum + idx,
   }));
+}
+
+/**
+ * Resolves display/default YYYY-MM-DD dates for Class Sheet columns without backfilling
+ * future/past scheduled dates onto unrelated taught or unconfirmed columns.
+ */
+export function computeClassSheetSessionDates(params: {
+  sessionNumbers: number[];
+  dbSessions: Array<{
+    session_num?: number | null;
+    sessionNum?: number | null;
+    session_date?: string | null;
+    sessionDate?: string | null;
+    status?: string | null;
+    taught_at?: string | null;
+    taughtAt?: string | null;
+  }>;
+  pendingItems?: Array<{ sessionNum?: number | null; sessionDate?: string | null }>;
+  scheduleConfig?: ClassScheduleConfig | null;
+  vnToday: string;
+}): Map<number, string> {
+  const result = new Map<number, string>();
+  const sortedNums = Array.from(
+    new Set(
+      (params.sessionNumbers || [])
+        .map((n) => Math.floor(Number(n)))
+        .filter((n) => Number.isInteger(n) && n >= 1)
+    )
+  ).sort((a, b) => a - b);
+  if (sortedNums.length === 0) return result;
+
+  const dbByNum = new Map<number, (typeof params.dbSessions)[number]>();
+  const occupiedDates = new Set<string>();
+  const postponedDates = new Set<string>();
+  for (const s of params.dbSessions || []) {
+    const num = Math.floor(Number(s?.session_num || s?.sessionNum || 0));
+    if (num >= 1 && !dbByNum.has(num)) dbByNum.set(num, s);
+    let ymd = String(s?.session_date || s?.sessionDate || '').trim().slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd) && s?.status === 'taught' && (s?.taught_at || s?.taughtAt)) {
+      const ms = Date.parse(String(s.taught_at || s.taughtAt));
+      if (Number.isFinite(ms)) ymd = getVnNowParts(ms).dateStr;
+    }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(ymd)) {
+      if (s?.status === 'postponed') postponedDates.add(ymd);
+      if (s?.status === 'taught' || s?.status === 'postponed') occupiedDates.add(ymd);
+    }
+  }
+
+  const pendingByNum = new Map<number, string>();
+  for (const p of params.pendingItems || []) {
+    const n = Math.floor(Number(p?.sessionNum || 0));
+    const d = String(p?.sessionDate || '').trim().slice(0, 10);
+    if (n >= 1 && /^\d{4}-\d{2}-\d{2}$/.test(d) && !pendingByNum.has(n)) {
+      pendingByNum.set(n, d);
+    }
+  }
+
+  const unresolvedNums: number[] = [];
+  for (const sNum of sortedNums) {
+    const ds = dbByNum.get(sNum);
+    let ymd = String(ds?.session_date || ds?.sessionDate || '').trim().slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd) && (ds?.taught_at || ds?.taughtAt)) {
+      const ms = Date.parse(String(ds.taught_at || ds.taughtAt));
+      if (Number.isFinite(ms)) ymd = getVnNowParts(ms).dateStr;
+    }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(ymd)) {
+      result.set(sNum, ymd);
+      continue;
+    }
+    const pendingDate = pendingByNum.get(sNum);
+    if (pendingDate) {
+      result.set(sNum, pendingDate);
+      occupiedDates.add(pendingDate);
+      continue;
+    }
+    if (!ds || (ds.status !== 'taught' && ds.status !== 'postponed')) {
+      unresolvedNums.push(sNum);
+    }
+  }
+
+  const cfg = params.scheduleConfig;
+  if (unresolvedNums.length > 0 && cfg && cfg.status === 'confirmed') {
+    const webStartRaw = String(cfg.webStartDate || '').trim().slice(0, 10);
+    const webStartDate = /^\d{4}-\d{2}-\d{2}$/.test(webStartRaw) ? webStartRaw : '';
+    const webStartNum =
+      typeof cfg.webStartSessionNum === 'number' && Number.isFinite(cfg.webStartSessionNum) && cfg.webStartSessionNum >= 1
+        ? Math.floor(cfg.webStartSessionNum)
+        : 0;
+
+    if (webStartDate && webStartNum >= 1) {
+      const scanEnd = addDaysYmd(webStartDate > params.vnToday ? webStartDate : params.vnToday, 120);
+      const timelineOccs = enumerateActiveConfigOccurrences(cfg, webStartDate, scanEnd, postponedDates);
+      const taughtByDateFromAnchor = new Map<string, number[]>();
+      const anchorOccupiedNums = new Set<number>();
+      for (const s of params.dbSessions || []) {
+        if (s?.status !== 'taught' && s?.status !== 'postponed') continue;
+        const n = Math.floor(Number(s?.session_num || s?.sessionNum || 0));
+        if (!Number.isInteger(n) || n < 1) continue;
+        let ymd = String(s?.session_date || s?.sessionDate || '').trim().slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd) && s?.status === 'taught' && (s?.taught_at || s?.taughtAt)) {
+          const ms = Date.parse(String(s.taught_at || s.taughtAt));
+          if (Number.isFinite(ms)) ymd = getVnNowParts(ms).dateStr;
+        }
+        if (ymd && ymd >= webStartDate) {
+          anchorOccupiedNums.add(n);
+          if (s?.status === 'taught') {
+            const arr = taughtByDateFromAnchor.get(ymd) || [];
+            arr.push(n);
+            taughtByDateFromAnchor.set(ymd, arr);
+          }
+        }
+      }
+      const assignedTimelineNums = new Set<number>();
+      const dateByNum = new Map<number, string>();
+      let counter = webStartNum;
+      for (const occ of timelineOccs) {
+        const matchedTaught = (taughtByDateFromAnchor.get(occ.dateStr) || []).find(
+          (n) => !assignedTimelineNums.has(n)
+        );
+        if (matchedTaught !== undefined) {
+          assignedTimelineNums.add(matchedTaught);
+          counter = Math.max(counter + 1, matchedTaught + 1);
+        } else {
+          while (anchorOccupiedNums.has(counter) || assignedTimelineNums.has(counter)) {
+            counter += 1;
+          }
+          if (!dateByNum.has(counter)) dateByNum.set(counter, occ.dateStr);
+          assignedTimelineNums.add(counter);
+          counter += 1;
+        }
+      }
+      for (const sNum of unresolvedNums) {
+        if (sNum < webStartNum) continue;
+        const d = dateByNum.get(sNum);
+        if (d) {
+          result.set(sNum, d);
+          occupiedDates.add(d);
+        }
+      }
+    } else {
+      const scanStart = params.vnToday;
+      const scanEnd = addDaysYmd(scanStart, 120);
+      const occs = enumerateActiveConfigOccurrences(cfg, scanStart, scanEnd, postponedDates);
+      const availableDates = occs
+        .map((o) => o.dateStr)
+        .filter((d) => !occupiedDates.has(d));
+
+      let occIdx = 0;
+      for (const sNum of unresolvedNums) {
+        if (occIdx < availableDates.length) {
+          const pickedDate = availableDates[occIdx];
+          result.set(sNum, pickedDate);
+          occupiedDates.add(pickedDate);
+          occIdx += 1;
+        }
+      }
+    }
+  }
+
+  return result;
 }
 
 export interface CalendarClassColorTheme {
@@ -541,6 +701,13 @@ export function classifyCalendarBlockState(
     return 'upcoming';
   }
   const vnNow = getVnNowParts(nowMs);
+  if (
+    vnNow.dateStr >= DEFAULT_WEB_ATTENDANCE_START_DATE &&
+    /^\d{4}-\d{2}-\d{2}$/.test(String(block.dateStr || '').trim()) &&
+    String(block.dateStr).trim().slice(0, 10) < DEFAULT_WEB_ATTENDANCE_START_DATE
+  ) {
+    return 'upcoming';
+  }
   const nowMinutes = parseTimeToMinutes(vnNow.timeStr, 0);
   const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(block.dateStr || '').trim());
   let isEnded: boolean;
@@ -916,9 +1083,7 @@ export function computeWeekCalendarBlocks(
     const webStartDateRaw = String(cfg?.webStartDate || '').trim();
     const explicitWebStartDate = /^\d{4}-\d{2}-\d{2}$/.test(webStartDateRaw) ? webStartDateRaw : '';
     const webStartDate = explicitWebStartDate
-      ? vnToday >= DEFAULT_WEB_ATTENDANCE_START_DATE && explicitWebStartDate < DEFAULT_WEB_ATTENDANCE_START_DATE
-        ? DEFAULT_WEB_ATTENDANCE_START_DATE
-        : explicitWebStartDate
+      ? explicitWebStartDate
       : vnToday >= DEFAULT_WEB_ATTENDANCE_START_DATE
         ? DEFAULT_WEB_ATTENDANCE_START_DATE
         : '';
@@ -929,7 +1094,12 @@ export function computeWeekCalendarBlocks(
     const weekStartStr = weekDays[0]?.dateStr || '';
     const postponedDbDates = new Set<string>();
     const taughtBeforeWeekNums: number[] = [];
+    const occupiedSessionNums = new Set<number>();
     for (const ds of dbSessions) {
+      const nOcc = Number(ds.session_num || ds.sessionNum);
+      if ((ds.status === 'taught' || ds.status === 'postponed') && Number.isInteger(nOcc) && nOcc >= 1) {
+        occupiedSessionNums.add(nOcc);
+      }
       const dStr = String(ds.session_date || ds.sessionDate || '').trim().slice(0, 10);
       if (!dStr) continue;
       if (ds.status === 'postponed') postponedDbDates.add(dStr);
@@ -996,7 +1166,11 @@ export function computeWeekCalendarBlocks(
         if (finalStatus === 'postponed' || finalStatus === 'cancelled' || finalStatus === 'holiday') {
           sessionNum = effectiveBaseAnchor + forwardOffset;
         } else if (webStartDate ? occ.dateStr >= webStartDate : occ.dateStr >= vnToday) {
+          while (occupiedSessionNums.has(effectiveBaseAnchor + forwardOffset)) {
+            forwardOffset += 1;
+          }
           sessionNum = effectiveBaseAnchor + forwardOffset;
+          occupiedSessionNums.add(sessionNum);
           forwardOffset += 1;
         } else {
           sessionNum = effectiveBaseAnchor;
@@ -1031,6 +1205,54 @@ export function computeWeekCalendarBlocks(
           matchedDb?.recordingUrl || matchedDb?.recording_url || undefined,
       });
     }
+
+    // Surface extra/2nd-shift confirmed `taught` sessions on the week calendar
+    // even if they fell off the recurring weekly slot or shared the same date as another shift.
+    const weekDayMap = new Map(weekDays.map((w) => [w.dateStr, w]));
+    const extraSlotMap = cfg ? normalizeSlotsMap(cfg) : null;
+    const extraStartDefault = cfg?.startTime || '19:30';
+    const extraEndDefault = cfg?.endTime || addOneHourTime(extraStartDefault);
+    for (const ds of dbSessions) {
+      if (usedDbSessions.has(ds) || ds.status !== 'taught') continue;
+      let dStr = String(ds.session_date || ds.sessionDate || '').trim().slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dStr) && (ds.taught_at || ds.taughtAt)) {
+        const ms = Date.parse(String(ds.taught_at || ds.taughtAt));
+        if (Number.isFinite(ms)) dStr = getVnNowParts(ms).dateStr;
+      }
+      const wd = weekDayMap.get(dStr);
+      if (!wd) continue;
+      usedDbSessions.add(ds);
+      const sNum = Number(ds.session_num || ds.sessionNum) || 1;
+      const slot = extraSlotMap?.get(wd.dayOfWeek);
+      const baseStart = slot?.startTime || extraStartDefault;
+      const baseEnd = slot?.endTime || extraEndDefault;
+      const sameDayOverlap = blocks.some(
+        (b) => b.classCode === classCode && b.dateStr === dStr && b.startTime === baseStart
+      );
+      const baseStartMins = parseTimeToMinutes(baseStart, 19 * 60);
+      const baseEndMins = parseTimeToMinutes(baseEnd, 20 * 60);
+      const startMinutes = sameDayOverlap ? Math.min(22 * 60 + 30, baseStartMins + 30) : baseStartMins;
+      const endMinutes = sameDayOverlap
+        ? Math.min(23 * 60 + 30, Math.max(startMinutes + 45, baseEndMins + 30))
+        : baseEndMins;
+      blocks.push({
+        id: `${classCode}-${dStr}-extra-B${sNum}`,
+        classCode,
+        className: cls.name || classCode,
+        classItem: cls,
+        dateStr: dStr,
+        dayOfWeek: wd.dayOfWeek,
+        startTime: baseStart,
+        endTime: baseEnd,
+        startMinutes,
+        endMinutes,
+        sessionNum: sNum,
+        status: 'taught',
+        isPreWebStart: false,
+        proofImageUrl: ds.proofImageUrl || ds.proof_image_url || undefined,
+        recordingUrl: ds.recordingUrl || ds.recording_url || undefined,
+      });
+    }
   }
 
   return blocks.sort(
@@ -1049,8 +1271,7 @@ export function mergeTeachingAssignmentsIntoBlocks(
   for (const out of outgoing || []) {
     if (!out || out.status === 'cancelled' || out.status === 'rejected') continue;
     const isSubHandoff = out.assignmentType === 'substitute';
-    const isNativeTakeover =
-      out.assignmentType === 'native_teacher' && out.replacesPrimaryCredit === true;
+    const isNativeTakeover = out.assignmentType === 'native_teacher';
     if (!isSubHandoff && !isNativeTakeover) continue;
     const key = `${String(out.classCode || '').trim().toUpperCase()}|${out.sessionDate}`;
     outgoingByKey.set(key, out);
@@ -1068,7 +1289,8 @@ export function mergeTeachingAssignmentsIntoBlocks(
       isHandedOff:
         match.assignmentType === 'substitute'
           ? match.status === 'assigned' || match.status === 'completed'
-          : match.status === 'completed' || match.status === 'pending_approval',
+          : match.status === 'completed' ||
+            (match.status === 'pending_approval' && b.status !== 'taught'),
     };
   });
 
@@ -1181,4 +1403,88 @@ export function filterTeacherAssignedClasses(
     return active.filter((c) => String(c.teacher_email || '').trim().toLowerCase() === emailLower);
   }
   return active;
+}
+
+/**
+ * Generates collision-free next-level class code & display name suggestion
+ * when advancing an existing class (e.g. `LO6-N01` -> `LO7-N05` if `N01..N04` are used).
+ */
+export function suggestNextLevelClassDraft(
+  sourceClass: { id: string; name?: string | null; total_lessons?: number | null },
+  existingClassCodes: string[] = []
+): { newClassCode: string; newClassName: string; totalLessons: number } {
+  const sourceId = String(sourceClass?.id || '').trim().toUpperCase();
+  const usedSet = new Set(
+    (existingClassCodes || []).map((c) => String(c || '').trim().toUpperCase()).filter(Boolean)
+  );
+  if (sourceId) usedSet.add(sourceId);
+
+  let nextCode = '';
+  const levelGroupMatch = sourceId.match(/^([A-Z]+?)(\d+)(-[A-Z]*?)(\d+)$/);
+  if (levelGroupMatch) {
+    const [, prefix, lvlStr, mid, grpStr] = levelGroupMatch;
+    const nextLvl = Number(lvlStr) + 1;
+    const width = grpStr.length;
+    const directCandidate = `${prefix}${nextLvl}${mid}${grpStr}`;
+    if (!usedSet.has(directCandidate)) {
+      nextCode = directCandidate;
+    } else {
+      for (let g = 1; g <= 999; g += 1) {
+        const cand = `${prefix}${nextLvl}${mid}${String(g).padStart(width, '0')}`;
+        if (!usedSet.has(cand)) {
+          nextCode = cand;
+          break;
+        }
+      }
+    }
+  } else {
+    const levelPrefixMatch = sourceId.match(/^([A-Z]+?)(\d+)(-.+)$/);
+    if (levelPrefixMatch) {
+      const [, prefix, lvlStr, rest] = levelPrefixMatch;
+      const nextLvl = Number(lvlStr) + 1;
+      const directCandidate = `${prefix}${nextLvl}${rest}`;
+      if (!usedSet.has(directCandidate)) {
+        nextCode = directCandidate;
+      } else {
+        for (let g = 2; g <= 999; g += 1) {
+          const cand = `${prefix}${nextLvl}-N${String(g).padStart(2, '0')}`;
+          if (!usedSet.has(cand)) {
+            nextCode = cand;
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  if (!nextCode) {
+    const base = sourceId || 'LOP';
+    let idx = 2;
+    while (usedSet.has(`${base}-K${idx}`) && idx < 999) idx += 1;
+    nextCode = `${base}-K${idx}`;
+  }
+
+  const rawName = String(sourceClass?.name || sourceId).trim();
+  const cleanOldKg = rawName
+    .replace(/\s*(?:_|\(|\·|-)?\s*KG\s*\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?\)?/gi, '')
+    .trim();
+  const bumpedName = cleanOldKg.replace(
+    /(L[ỘO]\s*|HSK\s*|YCT\s*)(\d+)/gi,
+    (_m, label: string, nStr: string) => `${label}${Number(nStr) + 1}`
+  );
+  const newClassName =
+    bumpedName && bumpedName !== cleanOldKg
+      ? bumpedName
+      : cleanOldKg
+        ? `${cleanOldKg} (${nextCode})`
+        : nextCode;
+
+  const totalLessons =
+    typeof sourceClass?.total_lessons === 'number' &&
+    Number.isFinite(sourceClass.total_lessons) &&
+    sourceClass.total_lessons >= 1
+      ? Math.floor(sourceClass.total_lessons)
+      : 25;
+
+  return { newClassCode: nextCode, newClassName, totalLessons };
 }

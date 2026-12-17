@@ -13,7 +13,8 @@ import {
 import { useI18n } from '@/i18n';
 import { CalendarDatePicker } from '@/components/ui/CalendarDatePicker';
 import { extractRecordingUrlFromText } from '@/lib/utils';
-import { ktnApi, resolveMediaUrl } from '@/services/api/ktnApiClient';
+import { ktnApi, getServerNowMs, resolveMediaUrl } from '@/services/api/ktnApiClient';
+import { getVnNowParts } from '../utils/scheduleCalendarUtils';
 
 export interface CompletionProofSessionTarget {
   title: string;
@@ -29,6 +30,15 @@ export interface CompletionProofSessionTarget {
   badgeTone?: 'slate' | 'sky' | 'violet';
   initialProofImageUrl?: string;
   initialRecordingUrl?: string;
+  existingSessions?: Array<{
+    sessionNum?: number | null;
+    session_num?: number | null;
+    sessionDate?: string | null;
+    session_date?: string | null;
+    taughtAt?: string | null;
+    taught_at?: string | null;
+    status?: string | null;
+  }>;
 }
 
 export interface TeacherCompletionProofModalProps {
@@ -41,6 +51,7 @@ export interface TeacherCompletionProofModalProps {
     recordingUrl: string;
     sessionDate?: string;
     sessionNum?: number;
+    confirmAdditionalShift?: boolean;
   }) => Promise<void>;
 }
 
@@ -106,12 +117,18 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
   const [recordingUrl, setRecordingUrl] = useState<string>('');
   const [sessionDateInput, setSessionDateInput] = useState<string>('');
   const [sessionNumInput, setSessionNumInput] = useState<string>('');
+  const [sameDayConfirmed, setSameDayConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [pasteHint, setPasteHint] = useState('');
 
+  const targetIdentityKey =
+    open && target
+      ? `${target.classCode || ''}|${target.sessionNum ?? ''}|${target.initialSessionDate || ''}|${target.assignmentId || ''}|${mode}`
+      : '';
+
   useEffect(() => {
-    if (!open || !target) return;
+    if (!targetIdentityKey || !target) return;
     setSelectedFile(null);
     setImageSource(null);
     setIsDragging(false);
@@ -120,10 +137,12 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
     setSessionDateInput(String(target.initialSessionDate || '').trim().slice(0, 10));
     const initNum = target.initialSessionNum ?? target.sessionNum;
     setSessionNumInput(initNum && initNum >= 1 ? String(initNum) : '');
+    setSameDayConfirmed(false);
     setSubmitting(false);
     setErrorMsg('');
     setPasteHint('');
-  }, [open, target]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [targetIdentityKey]);
 
   useEffect(() => {
     if (!selectedFile || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
@@ -235,6 +254,43 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
     }
   };
 
+  const vnTodayStr = getVnNowParts(getServerNowMs()).dateStr;
+  const effectiveSessionDate = (
+    target?.allowEditDate
+      ? sessionDateInput
+      : target?.initialSessionDate || sessionDateInput || ''
+  )
+    .trim()
+    .slice(0, 10);
+  const effectiveSessionNum =
+    target?.allowEditSessionNum && sessionNumInput.trim()
+      ? Math.floor(Number(sessionNumInput))
+      : target?.sessionNum || 0;
+  const isFutureDateBlocked = Boolean(
+    mode !== 'edit_record' &&
+      !target?.assignmentId &&
+      /^\d{4}-\d{2}-\d{2}$/.test(effectiveSessionDate) &&
+      effectiveSessionDate > vnTodayStr
+  );
+  const currentMonthFloor = `${vnTodayStr.slice(0, 7)}-01`;
+  const isPastMonthBlocked = Boolean(
+    mode !== 'edit_record' &&
+      !target?.assignmentId &&
+      /^\d{4}-\d{2}-\d{2}$/.test(effectiveSessionDate) &&
+      effectiveSessionDate < currentMonthFloor
+  );
+  const sameDayTaughtSessions = (target?.existingSessions || []).filter((s) => {
+    if (s?.status !== 'taught') return false;
+    const sNum = Math.floor(Number(s?.session_num || s?.sessionNum || 0));
+    if (effectiveSessionNum > 0 && sNum === effectiveSessionNum) return false;
+    let sYmd = String(s?.session_date || s?.sessionDate || '').trim().slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(sYmd) && (s?.taught_at || s?.taughtAt)) {
+      const ms = Date.parse(String(s.taught_at || s.taughtAt));
+      if (Number.isFinite(ms)) sYmd = getVnNowParts(ms).dateStr;
+    }
+    return Boolean(effectiveSessionDate && sYmd === effectiveSessionDate);
+  });
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting) return;
@@ -253,6 +309,26 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
       return;
     }
     const cleanRecordUrl = parsedRec.url || '';
+
+    if (!isEditRecordOnly && isFutureDateBlocked) {
+      setErrorMsg(
+        tr(
+          'Chưa đến ngày học này nên chưa thể chấm công Đã dạy. Vui lòng chọn đúng ngày thực dạy.',
+          'You cannot mark a future date as taught. Please pick the actual lesson date.'
+        )
+      );
+      return;
+    }
+
+    if (!isEditRecordOnly && sameDayTaughtSessions.length > 0 && !sameDayConfirmed) {
+      setErrorMsg(
+        tr(
+          'Lớp đã có buổi khác dạy trong ngày này. Vui lòng tick xác nhận đây là ca dạy riêng trước khi bấm Đã dạy.',
+          'Another session is already marked on this date. Please confirm this is a separate shift.'
+        )
+      );
+      return;
+    }
 
     if (!isEditRecordOnly && !selectedFile && !existingProofUrl) {
       setErrorMsg(
@@ -309,6 +385,9 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
           ? { sessionDate: sessionDateInput }
           : {}),
         ...(parsedNum && parsedNum >= 1 ? { sessionNum: parsedNum } : {}),
+        ...(!isEditRecordOnly && sameDayTaughtSessions.length > 0 && sameDayConfirmed
+          ? { confirmAdditionalShift: true }
+          : {}),
       });
     } catch (err) {
       const msg =
@@ -388,6 +467,7 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
                     disabled={submitting}
                     onChange={(d) => {
                       setErrorMsg('');
+                      setSameDayConfirmed(false);
                       setSessionDateInput(d);
                     }}
                   />
@@ -409,6 +489,7 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
                     value={sessionNumInput}
                     onChange={(ev) => {
                       setErrorMsg('');
+                      setSameDayConfirmed(false);
                       setSessionNumInput(ev.target.value);
                     }}
                     disabled={submitting}
@@ -617,6 +698,54 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
               className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs sm:text-sm text-stone-900 placeholder:text-stone-400 focus:border-[#991B1B] focus:outline-none focus:ring-2 focus:ring-[#991B1B]/15"
             />
           </div>
+
+          {isFutureDateBlocked && (
+            <div
+              data-testid="completion-proof-future-date-warning"
+              className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800"
+            >
+              {tr(
+                'Chưa đến ngày học này nên chưa thể chấm công Đã dạy. Nếu muốn chấm buổi đã học, hãy chọn lại đúng ngày thực dạy ở trên.',
+                'Future dates cannot be marked as taught yet. Pick the actual lesson date above.'
+              )}
+            </div>
+          )}
+
+          {isPastMonthBlocked && (
+            <div
+              data-testid="completion-proof-past-month-warning"
+              className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800"
+            >
+              {tr(
+                'Ngày dạy đang thuộc tháng trước (đã khóa sổ). Nếu đây là buổi dạy trong tháng này, vui lòng chọn lại đúng ngày thực dạy ở trên.',
+                'Past-month dates are locked. Select the actual current-month lesson date above.'
+              )}
+            </div>
+          )}
+
+          {!isEditRecordOnly && sameDayTaughtSessions.length > 0 && (
+            <label
+              data-testid="same-day-multi-shift-confirm-box"
+              className="flex cursor-pointer items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs text-amber-950"
+            >
+              <input
+                type="checkbox"
+                data-testid="same-day-multi-shift-confirm-checkbox"
+                checked={sameDayConfirmed}
+                onChange={(ev) => {
+                  setErrorMsg('');
+                  setSameDayConfirmed(ev.target.checked);
+                }}
+                className="mt-0.5 h-4 w-4 shrink-0 rounded accent-amber-700"
+              />
+              <span className="font-semibold leading-snug">
+                {tr(
+                  'Lớp đã có buổi khác dạy trong ngày này (VD: dạy 2 ca/ngày). Tôi xác nhận đây là ca dạy riêng và tính thêm 1 công.',
+                  'Another shift was already marked taught on this date. I confirm this is a separate shift (+1 session).'
+                )}
+              </span>
+            </label>
+          )}
 
           {errorMsg && (
             <div

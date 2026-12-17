@@ -42,6 +42,8 @@ import { CalendarDatePicker } from '@/components/ui/CalendarDatePicker';
 import { ScrollTimePicker } from '@/components/ui/ScrollTimePicker';
 import {
   DEFAULT_WEB_ATTENDANCE_START_DATE,
+  computeClassSheetSessionDates,
+  enumerateActiveConfigOccurrences,
   formatVnDateShort,
   getVnNowParts,
   previewAnchorSessionDates,
@@ -289,6 +291,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
 
   const [closeClassModalOpen, setCloseClassModalOpen] = useState(false);
   const [closeClassReason, setCloseClassReason] = useState('Đã dạy xong hết khóa');
+  const [closeRequestType, setCloseRequestType] = useState<'close' | 'advance_level'>('close');
   const [closeClassError, setCloseClassError] = useState('');
   const [demoCloseRequestByClass, setDemoCloseRequestByClass] = useState<
     Record<string, KtnClassCloseRequest | null>
@@ -473,7 +476,8 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
   }, [isDemoMode, demoCloseRequestByClass, classCode, closeRequestsQuery.data]);
 
   const requestCloseClassMutation = useMutation({
-    mutationFn: async (reasonText: string) => {
+    mutationFn: async (vars: { reasonText: string; requestType: 'close' | 'advance_level' }) => {
+      const { reasonText, requestType } = vars;
       setCloseClassError('');
       if (isDemoMode) {
         await new Promise((r) => setTimeout(r, 150));
@@ -486,6 +490,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
           currentLesson: Number(effectiveClassInfo?.current_lesson || 0),
           totalLessons: effectiveClassInfo?.total_lessons ?? null,
           studentCount: students.length,
+          requestType,
           reason: reasonText.trim() || 'Đã dạy xong hết khóa',
           status: 'pending',
           createdAt: new Date().toISOString(),
@@ -496,15 +501,19 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
       return ktnApi.requestCloseClass({
         classCode,
         reason: reasonText.trim() || undefined,
+        ...(requestType === 'advance_level' ? { requestType } : {}),
       });
     },
-    onSuccess: (res) => {
+    onSuccess: (_res, vars) => {
       setCloseClassModalOpen(false);
       setCloseClassError('');
       queryClient.invalidateQueries({ queryKey: ['ktn-teacher-close-requests'] });
       queryClient.invalidateQueries({ queryKey: ['ktn-class-close-requests'] });
       addToast({
-        title: tr('Đã gửi đề xuất đóng lớp', 'Close request sent'),
+        title:
+          vars.requestType === 'advance_level'
+            ? tr('Đã gửi đề xuất lên lộ mới', 'Level-up request sent')
+            : tr('Đã gửi đề xuất đóng lớp', 'Close request sent'),
         description: tr(
           `Quản lý đã nhận thông báo duyệt lớp ${classCode}.`,
           `Admin was notified to review ${classCode}.`
@@ -679,6 +688,41 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
     }
     const anchor = Number(effectiveClassInfo?.current_lesson || 0);
     if (Number.isInteger(anchor) && anchor >= 1) nums.add(anchor);
+    if (syncedWebStartNum && Number.isInteger(syncedWebStartNum) && syncedWebStartNum >= 1) {
+      nums.add(syncedWebStartNum);
+      if (
+        syncedWebStartDate &&
+        effectiveClassInfo?.scheduleConfig?.status === 'confirmed'
+      ) {
+        const postponedDbSet = new Set<string>();
+        for (const ds of sessions) {
+          if (ds.status === 'postponed' && ds.session_date) {
+            postponedDbSet.add(String(ds.session_date).slice(0, 10));
+          }
+        }
+        const todayStrNow = getVnNowParts(getServerNowMs()).dateStr;
+        const tomorrowDt = new Date(`${todayStrNow}T00:00:00Z`);
+        tomorrowDt.setUTCDate(tomorrowDt.getUTCDate() + 1);
+        const tomorrowStr = tomorrowDt.toISOString().slice(0, 10);
+        if (syncedWebStartDate <= todayStrNow) {
+          const occs = enumerateActiveConfigOccurrences(
+            effectiveClassInfo.scheduleConfig,
+            syncedWebStartDate,
+            tomorrowStr,
+            postponedDbSet
+          );
+          const capCount = Math.min(30, occs.length);
+          for (let i = 0; i < capCount; i += 1) {
+            nums.add(syncedWebStartNum + i);
+          }
+        }
+      }
+    }
+    for (const p of classPendingItems) {
+      if (typeof p.sessionNum === 'number' && Number.isInteger(p.sessionNum) && p.sessionNum >= 1) {
+        nums.add(p.sessionNum);
+      }
+    }
     if (focusSessionNum && Number.isInteger(focusSessionNum) && focusSessionNum >= 1) {
       nums.add(focusSessionNum);
     }
@@ -689,6 +733,10 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
     attendanceList,
     homeworksList,
     effectiveClassInfo?.current_lesson,
+    effectiveClassInfo?.scheduleConfig,
+    syncedWebStartDate,
+    syncedWebStartNum,
+    classPendingItems,
     focusSessionNum,
   ]);
 
@@ -770,15 +818,30 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
   }, [homeworkListMap]);
 
   const remindedAttendanceSessionsRef = useRef<Set<number>>(new Set());
+  const vnTodayStr = getVnNowParts(getServerNowMs()).dateStr;
+
+  const sheetSessionDateMap = useMemo(
+    () =>
+      computeClassSheetSessionDates({
+        sessionNumbers,
+        dbSessions: sessions,
+        pendingItems: classPendingItems,
+        scheduleConfig: effectiveClassInfo?.scheduleConfig || null,
+        vnToday: vnTodayStr,
+      }),
+    [sessionNumbers, sessions, classPendingItems, effectiveClassInfo?.scheduleConfig, vnTodayStr]
+  );
 
   const getSessionDateForNum = (sessionNum: number): string => {
+    const computed = sheetSessionDateMap.get(sessionNum);
+    if (computed) return computed;
     const sObj = sessionMap.get(sessionNum);
     const raw = String(sObj?.session_date || sObj?.sessionDate || '').trim().slice(0, 10);
     if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
     const pendingMatch = classPendingItems.find((it) => it.sessionNum === sessionNum);
     const fromPending = String(pendingMatch?.sessionDate || '').trim().slice(0, 10);
     if (/^\d{4}-\d{2}-\d{2}$/.test(fromPending)) return fromPending;
-    return getHoChiMinhCalendarDateString(getServerNowMs());
+    return vnTodayStr;
   };
 
   const handleCopyBtvnReport = async (sNum: number, fallbackDate?: string) => {
@@ -1122,6 +1185,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
       proofImageUrl?: string;
       recordingUrl?: string;
       allowOverwriteDate?: boolean;
+      confirmAdditionalShift?: boolean;
       source?: 'sheet' | 'calendar_or_banner';
     }) => {
       if (isDemoMode) {
@@ -1139,6 +1203,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
         action: vars.action,
         sessionDate: vars.sessionDate,
         allowOverwriteDate: vars.allowOverwriteDate,
+        confirmAdditionalShift: vars.confirmAdditionalShift,
         source: vars.source,
         postponeReason: vars.postponeReason,
         makeupDate: vars.makeupDate,
@@ -1446,7 +1511,6 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
       ? classPendingItems.find((it) => it.sessionNum === activeSessionNum) || null
       : null;
 
-  const vnTodayStr = getVnNowParts(getServerNowMs()).dateStr;
   const resolvedSessionDate = useMemo(() => {
     const fromDb = String(
       activeSessionObj?.session_date || activeSessionObj?.sessionDate || ''
@@ -1459,27 +1523,14 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
       const ms = Date.parse(String(rawTaught));
       if (Number.isFinite(ms)) return getVnNowParts(ms).dateStr;
     }
+    const fromComputed = activeSessionNum >= 1 ? sheetSessionDateMap.get(activeSessionNum) || '' : '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(fromComputed)) return fromComputed;
     const fromPending = String(activePendingMatch?.sessionDate || '').trim().slice(0, 10);
     if (fromPending) return fromPending;
-    const upcomingList = Array.isArray(effectiveClassInfo?.upcomingSessions)
-      ? effectiveClassInfo.upcomingSessions
-      : [];
-    const fromUpcoming = String(
-      upcomingList[0]?.sessionDate || upcomingList[0]?.date || ''
-    )
-      .trim()
-      .slice(0, 10);
-    if (fromUpcoming) return fromUpcoming;
-    const fromNext = String(
-      effectiveClassInfo?.nextSession?.sessionDate || effectiveClassInfo?.nextSession?.date || ''
-    )
-      .trim()
-      .slice(0, 10);
-    if (fromNext) return fromNext;
-    return getHoChiMinhCalendarDateString(getServerNowMs());
-  }, [activeSessionObj, activePendingMatch, effectiveClassInfo]);
+    return vnTodayStr;
+  }, [activeSessionObj, activeSessionNum, sheetSessionDateMap, activePendingMatch, vnTodayStr]);
 
-  const activeSessionCoTeachers = useMemo(() => {
+  const classCoTeachers = useMemo(() => {
     const all = [
       ...(teachingAssignmentsQuery.data?.outgoing || []),
       ...(teachingAssignmentsQuery.data?.incoming || []),
@@ -1490,15 +1541,21 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
       if (!a || (a.assignmentType !== 'native_teacher' && a.assignmentType !== 'assistant')) continue;
       if (a.status === 'cancelled') continue;
       if (String(a.classCode || '').trim().toUpperCase() !== String(classCode || '').trim().toUpperCase()) continue;
-      const matchesNum = activeSessionNum >= 1 && a.sessionNum === activeSessionNum;
-      const matchesDate = Boolean(resolvedSessionDate && a.sessionDate === resolvedSessionDate);
-      if (!matchesNum && !matchesDate) continue;
       if (seen.has(a.id)) continue;
       seen.add(a.id);
       list.push(a);
     }
     return list;
-  }, [teachingAssignmentsQuery.data, classCode, activeSessionNum, resolvedSessionDate]);
+  }, [teachingAssignmentsQuery.data, classCode]);
+
+  const activeSessionCoTeachers = useMemo(() => {
+    return classCoTeachers.filter((a) => {
+      if (resolvedSessionDate && a.sessionDate) {
+        return a.sessionDate === resolvedSessionDate;
+      }
+      return activeSessionNum >= 1 && a.sessionNum === activeSessionNum;
+    });
+  }, [classCoTeachers, activeSessionNum, resolvedSessionDate]);
 
   const activeColumnHasStudentData = useMemo(() => {
     if (activeSessionNum < 1) return false;
@@ -1901,6 +1958,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                 onClick={() => {
                   setCloseClassError('');
                   setCloseClassReason('Đã dạy xong hết khóa');
+                  setCloseRequestType('close');
                   setCloseClassModalOpen(true);
                 }}
                 className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-colors ${
@@ -2020,7 +2078,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                     const isFocused = focusSessionNum === sNum;
                     const isSelected = activeSessionNum === sNum;
                     const pendingMatchForCol = classPendingItems.find((it) => it.sessionNum === sNum);
-                    let sDate = String(sObj?.session_date || sObj?.sessionDate || '').trim().slice(0, 10);
+                    let sDate = sheetSessionDateMap.get(sNum) || String(sObj?.session_date || sObj?.sessionDate || '').trim().slice(0, 10);
                     if (!/^\d{4}-\d{2}-\d{2}$/.test(sDate) && (sObj?.taught_at || sObj?.taughtAt)) {
                       const ms = Date.parse(String(sObj?.taught_at || sObj?.taughtAt));
                       if (Number.isFinite(ms)) sDate = getVnNowParts(ms).dateStr;
@@ -2536,10 +2594,14 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
       )}
       {/* On-Demand Session Action Modal (opens when clicking column "Buổi X" or "+ Video") */}
       {sessionActionModalOpen && activeSessionNum >= 1 && (() => {
+        const isAfterReminderCutover =
+          vnTodayStr < DEFAULT_WEB_ATTENDANCE_START_DATE ||
+          !resolvedSessionDate ||
+          resolvedSessionDate >= DEFAULT_WEB_ATTENDANCE_START_DATE;
         const isActivePastUnconfirmed =
           activeSessionObj?.status !== 'taught' &&
           activeSessionObj?.status !== 'postponed' &&
-          (Boolean(activePendingMatch) || resolvedSessionDate < vnTodayStr);
+          (Boolean(activePendingMatch) || (isAfterReminderCutover && resolvedSessionDate < vnTodayStr));
         return (
           <div
             data-testid="sheet-session-action-backdrop"
@@ -3225,23 +3287,25 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                 classCode,
                 sessionNum: activeSessionNum,
                 initialSessionDate: resolvedSessionDate || vnTodayStr,
-                allowEditDate: !isActiveSessionPastMonthLocked,
+                allowEditDate:
+                  !isActiveSessionPastMonthLocked && activeSessionObj?.status !== 'taught',
                 badgeLabel: tr('Chính khóa', 'Regular'),
                 badgeTone: 'slate',
                 initialProofImageUrl:
                   activeSessionObj?.proofImageUrl || activeSessionObj?.proof_image_url || undefined,
                 initialRecordingUrl:
                   activeSessionObj?.recordingUrl || activeSessionObj?.recording_url || undefined,
+                existingSessions: sessions,
               }
             : null
         }
         onClose={() => setProofModalOpen(false)}
-        onSubmit={async ({ proofImageUrl, recordingUrl, sessionDate }) => {
+        onSubmit={async ({ proofImageUrl, recordingUrl, sessionDate, confirmAdditionalShift }) => {
           await sessionCompletionMutation.mutateAsync({
             action: 'taught',
             sessionNum: activeSessionNum,
             sessionDate: sessionDate || resolvedSessionDate || vnTodayStr,
-            allowOverwriteDate: true,
+            confirmAdditionalShift,
             source: 'sheet',
             proofImageUrl,
             recordingUrl: recordingUrl.trim(),
@@ -3294,13 +3358,15 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
         className={effectiveClassInfo?.name}
         sessionNum={activeSessionNum >= 1 ? activeSessionNum : null}
         sessionDate={resolvedSessionDate || vnTodayStr}
+        sessionStatus={activeSessionObj?.status}
+        existingSessions={sessions}
         existingProofUrl={
           activeSessionObj?.proofImageUrl || activeSessionObj?.proof_image_url || undefined
         }
         existingRecordingUrl={
           activeSessionObj?.recordingUrl || activeSessionObj?.recording_url || undefined
         }
-        existingCoTeachers={activeSessionCoTeachers}
+        existingCoTeachers={classCoTeachers}
         onClose={() => setCoTeacherModalOpen(false)}
       />
 
@@ -3338,7 +3404,10 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                requestCloseClassMutation.mutate(closeClassReason);
+                requestCloseClassMutation.mutate({
+                  reasonText: closeClassReason,
+                  requestType: closeRequestType,
+                });
               }}
               className="mt-4 space-y-3 text-xs"
             >
@@ -3385,6 +3454,23 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                   {tr('Chọn nhanh lý do:', 'Quick reason:')}
                 </p>
                 <div className="mb-2 flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    data-testid="teacher-close-preset-advance"
+                    onClick={() => {
+                      setCloseClassReason(
+                        tr('Đã dạy xong khóa — đề xuất lên lộ mới', 'Finished course — request next level')
+                      );
+                      setCloseRequestType('advance_level');
+                    }}
+                    className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                      closeRequestType === 'advance_level'
+                        ? 'border-emerald-700 bg-emerald-50 text-emerald-900'
+                        : 'border-emerald-200 bg-emerald-50/50 text-emerald-800 hover:bg-emerald-50'
+                    }`}
+                  >
+                    {tr('Đã xong khóa — xin Lên lộ mới', 'Finished — Request Next Level')}
+                  </button>
                   {[
                     tr('Đã dạy xong hết khóa', 'Finished all lessons'),
                     tr('Lớp gộp sang lớp mới', 'Merged to new class'),
@@ -3393,9 +3479,12 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                     <button
                       key={preset}
                       type="button"
-                      onClick={() => setCloseClassReason(preset)}
+                      onClick={() => {
+                        setCloseClassReason(preset);
+                        setCloseRequestType('close');
+                      }}
                       className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                        closeClassReason === preset
+                        closeRequestType === 'close' && closeClassReason === preset
                           ? 'border-red-800 bg-red-50 text-red-900'
                           : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
                       }`}

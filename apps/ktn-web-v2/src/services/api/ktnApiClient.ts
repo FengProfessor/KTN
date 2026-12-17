@@ -588,59 +588,96 @@ export async function ktnRequest<T>(
     }
   }
 
-  const controller = new AbortController();
+  const requestMethod = String(options.method || 'GET').toUpperCase();
+  const maxTransientGet503Retries = requestMethod === 'GET' ? 1 : 0;
   const timeoutMs = options.timeoutMs ?? 12000;
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  if (options.signal) {
-    if (options.signal.aborted) {
-      controller.abort();
-    } else {
-      options.signal.addEventListener('abort', () => controller.abort(), { once: true });
-    }
-  }
 
-  let res: Response;
-  try {
-    res = await fetch(`${getApiBase()}${path}`, {
-      ...options,
-      headers,
-      credentials: 'same-origin',
-      signal: controller.signal
-    });
-  } catch (err) {
-    clearTimeout(timer);
-    if (options.signal?.aborted) {
-      throw err instanceof Error && err.name === 'AbortError'
-        ? err
-        : new DOMException(trStatic('Yêu cầu đã bị hủy.', 'Request was cancelled.'), 'AbortError');
-    }
-    const networkMsg = trStatic(
-      'Mất kết nối mạng hoặc máy chủ không phản hồi.',
-      'Network connection lost or server is unreachable.'
-    );
-    reportClientApiError({
-      path,
-      method: options.method || 'GET',
-      status: 0,
-      code: 'NETWORK_ERROR',
-      message: networkMsg,
-      isNetworkError: true
-    });
-    throw new KtnApiError({
-      message: networkMsg,
-      status: 0,
-      code: 'NETWORK_ERROR',
-      isNetworkError: true
-    });
-  } finally {
-    clearTimeout(timer);
-  }
-
+  let res!: Response;
   let data: Record<string, unknown> | null = null;
-  try {
-    data = (await res.json()) as Record<string, unknown>;
-  } catch {
+
+  for (let attempt = 0; attempt <= maxTransientGet503Retries; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const onCallerAbort = () => controller.abort();
+    if (options.signal) {
+      if (options.signal.aborted) {
+        controller.abort();
+      } else {
+        options.signal.addEventListener('abort', onCallerAbort, { once: true });
+      }
+    }
+
+    try {
+      res = await fetch(`${getApiBase()}${path}`, {
+        ...options,
+        headers,
+        credentials: 'same-origin',
+        signal: controller.signal
+      });
+    } catch (err) {
+      clearTimeout(timer);
+      options.signal?.removeEventListener('abort', onCallerAbort);
+      if (options.signal?.aborted) {
+        throw err instanceof Error && err.name === 'AbortError'
+          ? err
+          : new DOMException(trStatic('Yêu cầu đã bị hủy.', 'Request was cancelled.'), 'AbortError');
+      }
+      const networkMsg = trStatic(
+        'Mất kết nối mạng hoặc máy chủ không phản hồi.',
+        'Network connection lost or server is unreachable.'
+      );
+      reportClientApiError({
+        path,
+        method: requestMethod,
+        status: 0,
+        code: 'NETWORK_ERROR',
+        message: networkMsg,
+        isNetworkError: true
+      });
+      throw new KtnApiError({
+        message: networkMsg,
+        status: 0,
+        code: 'NETWORK_ERROR',
+        isNetworkError: true
+      });
+    } finally {
+      clearTimeout(timer);
+      options.signal?.removeEventListener('abort', onCallerAbort);
+    }
+
     data = null;
+    try {
+      data = (await res.json()) as Record<string, unknown>;
+    } catch {
+      data = null;
+    }
+
+    const isTransientEdge503 = res.status === 503 && data === null;
+    if (isTransientEdge503 && attempt < maxTransientGet503Retries && !options.signal?.aborted) {
+      await new Promise<void>((resolve) => {
+        const retryTimer = setTimeout(() => {
+          options.signal?.removeEventListener('abort', onWaitAbort);
+          resolve();
+        }, 200);
+        const onWaitAbort = () => {
+          clearTimeout(retryTimer);
+          resolve();
+        };
+        if (options.signal) {
+          if (options.signal.aborted) {
+            clearTimeout(retryTimer);
+            resolve();
+          } else {
+            options.signal.addEventListener('abort', onWaitAbort, { once: true });
+          }
+        }
+      });
+      if (options.signal?.aborted) {
+        throw new DOMException(trStatic('Yêu cầu đã bị hủy.', 'Request was cancelled.'), 'AbortError');
+      }
+      continue;
+    }
+    break;
   }
 
   if (data) {

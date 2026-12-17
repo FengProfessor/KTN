@@ -40537,19 +40537,41 @@ export default {
       const readStateByRoom = await loadChatReadStateMap(session.email);
       const myEmail = normalizeEmail(session.email);
 
+      const ROOMS_MSG_SELECT = 'id,room_id,class_code,sender_email,sender_name,sender_role,content,attachment_url,created_at';
+      const MAX_GROUP_UNREAD_BATCHES = 6;
+      const MAX_GROUP_FALLBACK_BATCHES = 6;
+      const MAX_GROUP_FALLBACK_EXTRA_BATCHES = 4;
+
+      const sortMessagesChronologically = (msgs) => {
+        if (!Array.isArray(msgs) || msgs.length <= 1) return Array.isArray(msgs) ? msgs.slice() : [];
+        return msgs
+          .map((m) => ({
+            m,
+            ts: Date.parse(m?.created_at || '') || 0,
+            id: String(m?.id || '')
+          }))
+          .sort((a, b) => (a.ts - b.ts) || a.id.localeCompare(b.id))
+          .map((entry) => entry.m);
+      };
+
       const sortRoomsByActivity = (list) => {
-        if (!Array.isArray(list)) return [];
-        return list.slice().sort((a, b) => {
-          const aHas = Boolean(a?.hasMessages && (a?.lastMessageAt || a?.updatedAt));
-          const bHas = Boolean(b?.hasMessages && (b?.lastMessageAt || b?.updatedAt));
-          if (aHas !== bHas) return aHas ? -1 : 1;
-          if (aHas && bHas) {
-            const ta = Date.parse(a.lastMessageAt || a.updatedAt || '') || 0;
-            const tb = Date.parse(b.lastMessageAt || b.updatedAt || '') || 0;
-            if (tb !== ta) return tb - ta;
-          }
-          return String(a?.roomId || '').localeCompare(String(b?.roomId || ''));
-        });
+        if (!Array.isArray(list) || list.length <= 1) return Array.isArray(list) ? list.slice() : [];
+        return list
+          .map((room) => {
+            const has = Boolean(room?.hasMessages && (room?.lastMessageAt || room?.updatedAt));
+            return {
+              room,
+              has,
+              ts: has ? (Date.parse(room.lastMessageAt || room.updatedAt || '') || 0) : 0,
+              roomId: String(room?.roomId || '')
+            };
+          })
+          .sort((a, b) => {
+            if (a.has !== b.has) return a.has ? -1 : 1;
+            if (a.has && b.has && b.ts !== a.ts) return b.ts - a.ts;
+            return a.roomId.localeCompare(b.roomId);
+          })
+          .map((entry) => entry.room);
       };
 
       const enrichRoomsWithStats = async (roomsList) => {
@@ -40577,7 +40599,7 @@ export default {
         if (hasRpcLatest) {
           recentMsgs = [...rpcLatestRes.data];
           // Only fetch recent message history for rooms whose latest message is unread so unreadCount is exact without scanning read rooms
-          const unreadLookupKeys = new Set();
+          const unreadRoomCandidates = [];
           const rpcLatestByRoom = new Map();
           for (const rm of rpcLatestRes.data) {
             const rk = String(rm?.room_id || rm?.class_code || '').trim();
@@ -40600,19 +40622,25 @@ export default {
             if (normalizeEmail(latestRow.sender_email || '') === myEmail) continue;
             const readEntry = readStateByRoom[r.roomId] || (r.classCode ? readStateByRoom[r.classCode] : null) || null;
             if (readEntry?.lastReadMessageId && String(latestRow.id || '') === String(readEntry.lastReadMessageId)) continue;
-            const latestTs = Date.parse(latestRow.created_at || '') || 0;
+            const latestTs = bestTs >= 0 ? bestTs : (Date.parse(latestRow.created_at || '') || 0);
             const lastReadAtMs = readEntry?.lastReadAt ? Date.parse(readEntry.lastReadAt) : 0;
             if (!lastReadAtMs || latestTs > lastReadAtMs) {
-              for (const k of rKeys) unreadLookupKeys.add(k);
+              unreadRoomCandidates.push({ keys: rKeys, ts: latestTs });
             }
           }
-          if (unreadLookupKeys.size > 0) {
+          if (unreadRoomCandidates.length > 0) {
+            unreadRoomCandidates.sort((a, b) => b.ts - a.ts);
+            const unreadLookupKeys = new Set();
+            for (const cand of unreadRoomCandidates) {
+              for (const k of cand.keys) unreadLookupKeys.add(k);
+            }
             const seenIds = new Set(recentMsgs.map((m) => String(m?.id || '').trim()).filter(Boolean));
+            const unreadBatchChunks = chunkArray(Array.from(unreadLookupKeys), 50).slice(0, MAX_GROUP_UNREAD_BATCHES);
             const unreadBatches = await Promise.all(
-              chunkArray(Array.from(unreadLookupKeys), 50).map((batch) =>
+              unreadBatchChunks.map((batch) =>
                 supabaseRequest(
                   env,
-                  `ktn_messages?room_id=in.(${batch.map((k) => encodeURIComponent(k)).join(',')})&order=created_at.desc&limit=250`
+                  `ktn_messages?room_id=in.(${batch.map((k) => encodeURIComponent(k)).join(',')})&select=${ROOMS_MSG_SELECT}&order=created_at.desc&limit=250`
                 ).catch(() => ({ ok: false, data: [] }))
               )
             );
@@ -40628,13 +40656,14 @@ export default {
             }
           }
         } else {
-          // Schema V2 / Mock DB fallback without SQL RPC: chunked by 50 room keys
+          // Schema V2 / Mock DB fallback without SQL RPC: bounded chunks of 50 room keys to stay well below Worker subrequest cap
           const seenIds = new Set();
+          const initialFallbackChunks = chunkArray(queryKeyArray, 50).slice(0, MAX_GROUP_FALLBACK_BATCHES);
           const chunkResults = await Promise.all(
-            chunkArray(queryKeyArray, 50).map((batch) =>
+            initialFallbackChunks.map((batch) =>
               supabaseRequest(
                 env,
-                `ktn_messages?room_id=in.(${batch.map((k) => encodeURIComponent(k)).join(',')})&order=created_at.desc&limit=1000`
+                `ktn_messages?room_id=in.(${batch.map((k) => encodeURIComponent(k)).join(',')})&select=${ROOMS_MSG_SELECT}&order=created_at.desc&limit=1000`
               ).catch(() => ({ ok: false, data: [] }))
             )
           );
@@ -40649,8 +40678,7 @@ export default {
             }
           }
 
-          let lastBatchLen = recentMsgs.length;
-          for (let pass = 0; pass < 3 && lastBatchLen >= 200 && roomsList.length > 1; pass++) {
+          if (recentMsgs.length >= 200 && roomsList.length > 1) {
             const coveredKeys = new Set(recentMsgs.map(m => String(m?.room_id || m?.class_code || '').trim()).filter(Boolean));
             const missingRoomKeys = new Set();
             for (const r of roomsList) {
@@ -40659,36 +40687,62 @@ export default {
                 rKeys.forEach(k => missingRoomKeys.add(k));
               }
             }
-            if (missingRoomKeys.size === 0) break;
-            const extraBatches = await Promise.all(
-              chunkArray(Array.from(missingRoomKeys), 50).map((batch) =>
-                supabaseRequest(
-                  env,
-                  `ktn_messages?room_id=in.(${batch.map((k) => encodeURIComponent(k)).join(',')})&order=created_at.desc&limit=1000`
-                ).catch(() => ({ ok: false, data: [] }))
-              )
-            );
-            let added = 0;
-            for (const extraRes of extraBatches) {
-              if (extraRes.ok && Array.isArray(extraRes.data)) {
-                for (const m of extraRes.data) {
-                  const mid = String(m?.id || '').trim();
-                  if (mid && seenIds.has(mid)) continue;
-                  if (mid) seenIds.add(mid);
-                  recentMsgs.push(m);
-                  added++;
+            if (missingRoomKeys.size > 0) {
+              const extraChunks = chunkArray(Array.from(missingRoomKeys), 50).slice(0, MAX_GROUP_FALLBACK_EXTRA_BATCHES);
+              const extraBatches = await Promise.all(
+                extraChunks.map((batch) =>
+                  supabaseRequest(
+                    env,
+                    `ktn_messages?room_id=in.(${batch.map((k) => encodeURIComponent(k)).join(',')})&select=${ROOMS_MSG_SELECT}&order=created_at.desc&limit=1000`
+                  ).catch(() => ({ ok: false, data: [] }))
+                )
+              );
+              for (const extraRes of extraBatches) {
+                if (extraRes.ok && Array.isArray(extraRes.data)) {
+                  for (const m of extraRes.data) {
+                    const mid = String(m?.id || '').trim();
+                    if (mid && seenIds.has(mid)) continue;
+                    if (mid) seenIds.add(mid);
+                    recentMsgs.push(m);
+                  }
                 }
               }
             }
-            if (added === 0) break;
-            lastBatchLen = added;
           }
         }
 
+        const msgsByRoomKey = new Map();
+        for (const m of recentMsgs) {
+          if (!m) continue;
+          const rk = String(m.room_id || m.class_code || '').trim();
+          if (!rk) continue;
+          let bucket = msgsByRoomKey.get(rk);
+          if (!bucket) {
+            bucket = [];
+            msgsByRoomKey.set(rk, bucket);
+          }
+          bucket.push(m);
+        }
+
         return roomsList.map(r => {
-          const matchKeys = new Set([r.roomId, r.classCode, r.classCode ? `class:${r.classCode}` : ''].filter(Boolean));
-          const roomMsgs = recentMsgs.filter(m => m && matchKeys.has(String(m.room_id || m.class_code || '').trim()));
-          roomMsgs.sort((a, b) => (Date.parse(a.created_at || '') - Date.parse(b.created_at || '')) || String(a.id || '').localeCompare(String(b.id || '')));
+          const matchKeys = Array.from(new Set([r.roomId, r.classCode, r.classCode ? `class:${r.classCode}` : ''].filter(Boolean)));
+          let rawRoomMsgs = [];
+          if (matchKeys.length === 1) {
+            rawRoomMsgs = msgsByRoomKey.get(matchKeys[0]) || [];
+          } else {
+            const seenRoomMsgIds = new Set();
+            for (const mk of matchKeys) {
+              const bucket = msgsByRoomKey.get(mk);
+              if (!bucket) continue;
+              for (const m of bucket) {
+                const mid = String(m?.id || '').trim();
+                if (mid && seenRoomMsgIds.has(mid)) continue;
+                if (mid) seenRoomMsgIds.add(mid);
+                rawRoomMsgs.push(m);
+              }
+            }
+          }
+          const roomMsgs = sortMessagesChronologically(rawRoomMsgs);
           const latest = roomMsgs[roomMsgs.length - 1] || null;
           const readEntry = readStateByRoom[r.roomId] || (r.classCode ? readStateByRoom[r.classCode] : null) || null;
           const lastReadAtMs = readEntry?.lastReadAt ? Date.parse(readEntry.lastReadAt) : 0;
@@ -40904,9 +40958,15 @@ export default {
       }
 
       // Teacher hoặc Admin: lấy danh sách lớp thực tế đang hoạt động từ ktn_classes (không hardcode 3 lớp)
+      const activeClassesQuery = session.role === 'admin'
+        ? 'ktn_classes?active=eq.true&select=id,name,teacher_email,teacher_code,active&order=created_at.asc,id.asc'
+        : 'ktn_classes?active=eq.true&order=created_at.asc,id.asc';
+      const activeTeachersQuery = session.role === 'admin'
+        ? 'ktn_teachers?active=eq.true&select=email,code,name,active'
+        : 'ktn_teachers?active=eq.true';
       const [activeClsRes, activeTeaRes, crsTeacherRes] = await Promise.all([
-        supabaseRequest(env, 'ktn_classes?active=eq.true&order=created_at.asc,id.asc').catch(() => ({ ok: false, data: [] })),
-        supabaseRequest(env, 'ktn_teachers?active=eq.true').catch(() => ({ ok: false, data: [] })),
+        supabaseRequest(env, activeClassesQuery).catch(() => ({ ok: false, data: [] })),
+        supabaseRequest(env, activeTeachersQuery).catch(() => ({ ok: false, data: [] })),
         session.role === 'teacher'
           ? supabaseRequest(env, 'ktn_courses?select=*').catch(() => ({ ok: false, data: [] }))
           : Promise.resolve({ ok: false, data: [] })
@@ -41041,12 +41101,15 @@ export default {
       ]);
       const groupRooms = sortRoomsByActivity(enrichedGroupRooms);
 
+      const MAX_PRIV_UNREAD_BATCHES = 6;
+      const MAX_STUDENT_LOOKUP_CHUNKS = 6;
+
       let allPrivMsgs = [];
       const hasRpcPrivLatest = Boolean(rpcPrivRes.ok && Array.isArray(rpcPrivRes.data));
       if (hasRpcPrivLatest) {
         allPrivMsgs = [...rpcPrivRes.data];
         // Fetch message history only for private rooms whose latest message is unread so unreadCount is exact
-        const unreadPrivRoomIds = [];
+        const unreadPrivCandidates = [];
         for (const pm of rpcPrivRes.data) {
           if (!pm) continue;
           const rid = String(pm.room_id || pm.class_code || '').trim();
@@ -41055,15 +41118,24 @@ export default {
           if (readEntry?.lastReadMessageId && String(pm.id || '') === String(readEntry.lastReadMessageId)) continue;
           const pmTs = Date.parse(pm.created_at || '') || 0;
           const lastReadAtMs = readEntry?.lastReadAt ? Date.parse(readEntry.lastReadAt) : 0;
-          if (!lastReadAtMs || pmTs > lastReadAtMs) unreadPrivRoomIds.push(rid);
+          if (!lastReadAtMs || pmTs > lastReadAtMs) {
+            unreadPrivCandidates.push({ rid, ts: pmTs });
+          }
         }
-        if (unreadPrivRoomIds.length > 0) {
+        if (unreadPrivCandidates.length > 0) {
+          unreadPrivCandidates.sort((a, b) => b.ts - a.ts);
+          const unreadPrivRoomIds = Array.from(new Set(unreadPrivCandidates.map((c) => c.rid)));
           const seenPrivIds = new Set(allPrivMsgs.map(m => String(m?.id || '').trim()).filter(Boolean));
-          for (const batch of chunkArray(unreadPrivRoomIds, 50)) {
-            const histRes = await supabaseRequest(
-              env,
-              `ktn_messages?room_id=in.(${batch.map((k) => encodeURIComponent(k)).join(',')})&order=created_at.desc&limit=250`
-            ).catch(() => ({ ok: false, data: [] }));
+          const privUnreadChunks = chunkArray(unreadPrivRoomIds, 50).slice(0, MAX_PRIV_UNREAD_BATCHES);
+          const histResults = await Promise.all(
+            privUnreadChunks.map((batch) =>
+              supabaseRequest(
+                env,
+                `ktn_messages?room_id=in.(${batch.map((k) => encodeURIComponent(k)).join(',')})&select=${ROOMS_MSG_SELECT}&order=created_at.desc&limit=250`
+              ).catch(() => ({ ok: false, data: [] }))
+            )
+          );
+          for (const histRes of histResults) {
             if (histRes.ok && Array.isArray(histRes.data)) {
               for (const hm of histRes.data) {
                 const hid = String(hm?.id || '').trim();
@@ -41075,7 +41147,10 @@ export default {
           }
         }
       } else {
-        const privMsgRes = await supabaseRequest(env, 'ktn_messages?room_id=like.student:*&order=created_at.desc&limit=1000');
+        const privMsgRes = await supabaseRequest(
+          env,
+          `ktn_messages?room_id=like.student:*&select=${ROOMS_MSG_SELECT}&order=created_at.desc&limit=1000`
+        ).catch(() => ({ ok: false, data: [] }));
         allPrivMsgs = (privMsgRes.ok && Array.isArray(privMsgRes.data)) ? [...privMsgRes.data] : [];
       }
 
@@ -41084,11 +41159,11 @@ export default {
         const discoveredRoomIds = new Set(
           allPrivMsgs.map(m => String(m?.room_id || '').trim()).filter(r => r.toLowerCase().startsWith('student:'))
         );
-        for (let pass = 0; pass < 3 && discoveredRoomIds.size > 0 && discoveredRoomIds.size <= 50; pass++) {
+        for (let pass = 0; pass < 2 && discoveredRoomIds.size > 0 && discoveredRoomIds.size <= 50; pass++) {
           const neqClauses = Array.from(discoveredRoomIds).map(rid => `room_id.neq.${encodeURIComponent(rid)}`).join(',');
           const extraPrivRes = await supabaseRequest(
             env,
-            `ktn_messages?room_id=like.student:*&and=(${neqClauses})&order=created_at.desc&limit=1000`
+            `ktn_messages?room_id=like.student:*&and=(${neqClauses})&select=${ROOMS_MSG_SELECT}&order=created_at.desc&limit=1000`
           ).catch(() => ({ ok: false }));
           if (extraPrivRes.ok && Array.isArray(extraPrivRes.data) && extraPrivRes.data.length > 0) {
             allPrivMsgs = [...allPrivMsgs, ...extraPrivRes.data];
@@ -41104,35 +41179,47 @@ export default {
       }
 
       const privMsgsByStudent = new Map();
+      const privLatestTsByStudent = new Map();
       for (const m of allPrivMsgs) {
         if (!m) continue;
         const rid = String(m.room_id || m.class_code || '').trim().toLowerCase();
         if (!rid.startsWith('student:')) continue;
         const stuEmail = normalizeEmail(rid.slice(8));
         if (!stuEmail) continue;
-        if (!privMsgsByStudent.has(stuEmail)) {
-          privMsgsByStudent.set(stuEmail, []);
+        let bucket = privMsgsByStudent.get(stuEmail);
+        if (!bucket) {
+          bucket = [];
+          privMsgsByStudent.set(stuEmail, bucket);
         }
-        privMsgsByStudent.get(stuEmail).push(m);
+        bucket.push(m);
+        const mTs = Date.parse(m.created_at || '') || 0;
+        if (mTs > (privLatestTsByStudent.get(stuEmail) || 0)) {
+          privLatestTsByStudent.set(stuEmail, mTs);
+        }
       }
 
       const stuMap = new Map();
       const lookupEmails = new Set(privMsgsByStudent.keys());
       if (includeStudentEmail) lookupEmails.add(includeStudentEmail);
-      const activePrivateStudentEmails = Array.from(lookupEmails);
+      const activePrivateStudentEmails = Array.from(lookupEmails).sort((a, b) => {
+        if (includeStudentEmail) {
+          if (a === includeStudentEmail && b !== includeStudentEmail) return -1;
+          if (b === includeStudentEmail && a !== includeStudentEmail) return 1;
+        }
+        return (privLatestTsByStudent.get(b) || 0) - (privLatestTsByStudent.get(a) || 0);
+      });
       if (activePrivateStudentEmails.length > 0) {
         const chunkSize = 80;
-        const chunkPromises = [];
-        for (let idx = 0; idx < activePrivateStudentEmails.length; idx += chunkSize) {
-          const chunk = activePrivateStudentEmails.slice(idx, idx + chunkSize);
-          chunkPromises.push(
+        const stuSelect = session.role === 'admin' ? 'email,name,class_code' : '*';
+        const stuChunks = chunkArray(activePrivateStudentEmails, chunkSize).slice(0, MAX_STUDENT_LOOKUP_CHUNKS);
+        const chunkResults = await Promise.all(
+          stuChunks.map((chunk) =>
             supabaseRequest(
               env,
-              `ktn_students?email=in.(${chunk.map(e => encodeURIComponent(e)).join(',')})&select=*`
+              `ktn_students?email=in.(${chunk.map(e => encodeURIComponent(e)).join(',')})&select=${stuSelect}`
             ).catch(() => ({ ok: false, data: [] }))
-          );
-        }
-        const chunkResults = await Promise.all(chunkPromises);
+          )
+        );
         for (const stuLookupRes of chunkResults) {
           if (stuLookupRes.ok && Array.isArray(stuLookupRes.data)) {
             for (const s of stuLookupRes.data) {
@@ -41175,9 +41262,7 @@ export default {
         const stuInfo = stuMap.get(stuEmail);
         if (!isStudentAllowedForTeacher(stuInfo)) continue;
 
-        const sortedMsgs = rawMsgs.slice().sort(
-          (a, b) => (Date.parse(a.created_at || '') - Date.parse(b.created_at || '')) || String(a.id || '').localeCompare(String(b.id || ''))
-        );
+        const sortedMsgs = sortMessagesChronologically(rawMsgs);
         const latest = sortedMsgs[sortedMsgs.length - 1];
         if (!latest) continue;
 

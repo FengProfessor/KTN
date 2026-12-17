@@ -1,17 +1,17 @@
 {
   "schemaVersion": "3.0",
   "app": "ktn-web-v2",
-  "releaseTag": "v3.14.0",
-  "gitCommit": "653652a",
-  "generatedAt": "2026-12-16T13:47:25.570Z",
+  "releaseTag": "v3.14.1",
+  "gitCommit": "6e4c3c0",
+  "generatedAt": "2026-12-17T02:32:14.587Z",
   "mode": "live",
   "vendorId": "3529cd2b-7af6-4fda-887c-392a79393d6a",
   "customPageId": "6adff7ba36309b0002b6e659",
   "customPageSlug": "so-lien-lac-test",
-  "s3Prefix": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a",
+  "s3Prefix": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0",
   "cloudfrontOrigin": "https://d21acfi38wn3iy.cloudfront.net",
   "totalAssets": 201,
-  "totalBytes": 10163602,
+  "totalBytes": 10160899,
   "allChunksUnder500KiB": true,
   "hlsPreloadedOnInitialShell": false,
   "assets": [
@@ -23,8 +23,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "05b2fcec92768f7e365d2433446562aa7b62c1e1192b5a6a4d4150a77f1cbdd8",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/_ktn-disabled-pilot-stub-EENFWqWN.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/_ktn-disabled-pilot-stub-EENFWqWN.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/_ktn-disabled-pilot-stub-EENFWqWN.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/_ktn-disabled-pilot-stub-EENFWqWN.js"
     },
     {
       "fileName": "assets/admin-drawers-D3eKlefU.js",
@@ -34,8 +34,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "b80fbbd5cbf4ab51ef5eadd12222095cacf42c9dfad5db4d53611b7ebcc45c8b",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/admin-drawers-D3eKlefU.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/admin-drawers-D3eKlefU.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/admin-drawers-D3eKlefU.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/admin-drawers-D3eKlefU.js"
     },
     {
       "fileName": "assets/AdminForumPage-DZ5e7X5d.js",
@@ -45,8 +45,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "a9c33f451ffe4c970173f1e07e6a16d3dbe93a530aa0423a092e684f15757fa2",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/AdminForumPage-DZ5e7X5d.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/AdminForumPage-DZ5e7X5d.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/AdminForumPage-DZ5e7X5d.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/AdminForumPage-DZ5e7X5d.js"
     },
     {
       "fileName": "assets/AdminHome-DBBNeuiO.js",
@@ -56,19 +56,19 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "780a3ada993204c04f206f7b86c1b9c704984b29b56e627d160661dbe0c88bb9",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/AdminHome-DBBNeuiO.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/AdminHome-DBBNeuiO.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/AdminHome-DBBNeuiO.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/AdminHome-DBBNeuiO.js"
     },
     {
-      "fileName": "assets/AdminWorkspace-C4fTDd6D.js",
+      "fileName": "assets/AdminWorkspace-B23DLYFv.js",
       "bytes": 255825,
       "sizeKiB": 249.83,
       "withinBudget": true,
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
-      "sha256": "cfc2f2b925b60fe8361aa2b30aec5babea79f1c24aa9bcaa2060632b46bed767",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/AdminWorkspace-C4fTDd6D.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/AdminWorkspace-C4fTDd6D.js"
+      "sha256": "27fd462cb95c72d83c64e108a5261c4c8417c01439ccc60ed37abb95ad43e301",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/AdminWorkspace-B23DLYFv.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/AdminWorkspace-B23DLYFv.js"
     },
     {
       "fileName": "assets/app-core-D2Ivm1RY.js",
@@ -78,8 +78,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "dd09914130fcfe3b7652ff63b61dcbca0f8fb1b6901957f4b13a09b529c5605f",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/app-core-D2Ivm1RY.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/app-core-D2Ivm1RY.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/app-core-D2Ivm1RY.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/app-core-D2Ivm1RY.js"
     },
     {
       "fileName": "assets/blog-dnd-BBWTOpRo.js",
@@ -89,8 +89,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "4118de9eecb52591831c078d4f2809a4af607bbe62618add90f30bdad3925525",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/blog-dnd-BBWTOpRo.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/blog-dnd-BBWTOpRo.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/blog-dnd-BBWTOpRo.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/blog-dnd-BBWTOpRo.js"
     },
     {
       "fileName": "assets/blog-editor-BnfT7sR_.js",
@@ -100,8 +100,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "ad096982c9c3f02fb653e4f2bff59f4864404bb36d23bec98fcea079fe8bfa48",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/blog-editor-BnfT7sR_.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/blog-editor-BnfT7sR_.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/blog-editor-BnfT7sR_.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/blog-editor-BnfT7sR_.js"
     },
     {
       "fileName": "assets/blog-import-docx-CdOL-kqr.js",
@@ -111,8 +111,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "03fc6358b2fc7bc1b8b0799a99ad19e8305362c4f7968d8f1b319bb6ae07d4c2",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/blog-import-docx-CdOL-kqr.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/blog-import-docx-CdOL-kqr.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/blog-import-docx-CdOL-kqr.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/blog-import-docx-CdOL-kqr.js"
     },
     {
       "fileName": "assets/blog-import-zip-9bUKstz6.js",
@@ -122,8 +122,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "f98d900fb3381d63fecd4ec32465aac57c9046a022255a0800462c9ef21f0355",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/blog-import-zip-9bUKstz6.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/blog-import-zip-9bUKstz6.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/blog-import-zip-9bUKstz6.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/blog-import-zip-9bUKstz6.js"
     },
     {
       "fileName": "assets/blog-pro-panels-Dgsi2JDh.js",
@@ -133,8 +133,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "96f3356c5a7cc2aeee96f58a1dff0fd5b9f48a736a247d5ce26bfb11ec721087",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/blog-pro-panels-Dgsi2JDh.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/blog-pro-panels-Dgsi2JDh.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/blog-pro-panels-Dgsi2JDh.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/blog-pro-panels-Dgsi2JDh.js"
     },
     {
       "fileName": "assets/blog-prosemirror-Cg7YCyOs.js",
@@ -144,8 +144,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "36b857c53c43ee0bf4317ba320d8c7b2ee5e16f73d72827af194f8a48d476e42",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/blog-prosemirror-Cg7YCyOs.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/blog-prosemirror-Cg7YCyOs.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/blog-prosemirror-Cg7YCyOs.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/blog-prosemirror-Cg7YCyOs.js"
     },
     {
       "fileName": "assets/blog-qr-BXdiCFWD.js",
@@ -155,8 +155,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "7e89b6da537b2218d27aa5c1a028b57eea8f852d2cdaaa1d29f5db76fdff9d3c",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/blog-qr-BXdiCFWD.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/blog-qr-BXdiCFWD.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/blog-qr-BXdiCFWD.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/blog-qr-BXdiCFWD.js"
     },
     {
       "fileName": "assets/blog-sanitize-C5sFdLyp.js",
@@ -166,8 +166,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "d371125c58c1bea6ce0c000bec440f5ec0e2a20595df9a596c6884a2daa69f65",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/blog-sanitize-C5sFdLyp.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/blog-sanitize-C5sFdLyp.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/blog-sanitize-C5sFdLyp.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/blog-sanitize-C5sFdLyp.js"
     },
     {
       "fileName": "assets/blog-studio-BCaxSG0G.js",
@@ -177,8 +177,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "1c9dcaf6d5b619f038e7b815171bda8b4aa7e4af95daab97f718ae8fe6a29b3f",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/blog-studio-BCaxSG0G.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/blog-studio-BCaxSG0G.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/blog-studio-BCaxSG0G.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/blog-studio-BCaxSG0G.js"
     },
     {
       "fileName": "assets/chat-ui-DbXr8OAs.js",
@@ -188,8 +188,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "61c850b73884286d81fc8a612f7bcfdfc50f25f2f272aea283a290f1a14dc3f0",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/chat-ui-DbXr8OAs.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/chat-ui-DbXr8OAs.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/chat-ui-DbXr8OAs.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/chat-ui-DbXr8OAs.js"
     },
     {
       "fileName": "assets/ClassroomsPage-Dvks1G0J.js",
@@ -199,19 +199,19 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "8d81b067e3461918997d22cb51cb450c3f555d933fe82631c77106f77ec62855",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/ClassroomsPage-Dvks1G0J.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/ClassroomsPage-Dvks1G0J.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/ClassroomsPage-Dvks1G0J.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/ClassroomsPage-Dvks1G0J.js"
     },
     {
-      "fileName": "assets/ClassScheduleModal-B2aIHU3_.js",
-      "bytes": 79903,
-      "sizeKiB": 78.03,
+      "fileName": "assets/ClassScheduleModal-fSwZ6zqs.js",
+      "bytes": 77200,
+      "sizeKiB": 75.39,
       "withinBudget": true,
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
-      "sha256": "8aa0d229726c4c3879e9642b50177de9fe2466c5dd7bb571b66a930028a462d7",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/ClassScheduleModal-B2aIHU3_.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/ClassScheduleModal-B2aIHU3_.js"
+      "sha256": "88876c90b1a8ff48c873cee71ced9815e69ed96234b23e51adcc443479d8f7f4",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/ClassScheduleModal-fSwZ6zqs.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/ClassScheduleModal-fSwZ6zqs.js"
     },
     {
       "fileName": "assets/ClassTuitionDrawer-DoIYDjf2.js",
@@ -221,19 +221,19 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "02258b09dc9a7a696df52390cc2846561514c1faab28d7633ac7aec8fbedc1c9",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/ClassTuitionDrawer-DoIYDjf2.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/ClassTuitionDrawer-DoIYDjf2.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/ClassTuitionDrawer-DoIYDjf2.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/ClassTuitionDrawer-DoIYDjf2.js"
     },
     {
-      "fileName": "assets/ConsultationCrmWorkspace-D96sBWRJ.js",
+      "fileName": "assets/ConsultationCrmWorkspace-CX5e4bYU.js",
       "bytes": 153256,
       "sizeKiB": 149.66,
       "withinBudget": true,
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
-      "sha256": "9ca8235e48db27bf14b371adaf76b7799ea3150fe7e95ab31f38283e21a0a957",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/ConsultationCrmWorkspace-D96sBWRJ.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/ConsultationCrmWorkspace-D96sBWRJ.js"
+      "sha256": "7fdb9d6d803dbb11e26c1557e4518f95a1df8459de5c1ea05c12a00b14449169",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/ConsultationCrmWorkspace-CX5e4bYU.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/ConsultationCrmWorkspace-CX5e4bYU.js"
     },
     {
       "fileName": "assets/CourseCatalogPanel-D906gRuA.js",
@@ -243,8 +243,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "b30051568aec2ecdac81c1da4f3760d40d20d8c8da890a821b6bf106bd962919",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/CourseCatalogPanel-D906gRuA.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/CourseCatalogPanel-D906gRuA.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/CourseCatalogPanel-D906gRuA.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/CourseCatalogPanel-D906gRuA.js"
     },
     {
       "fileName": "assets/ExecutiveOverviewPanel-BwYdgeBq.js",
@@ -254,8 +254,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "ef589e92bca21d020f888c184ffcf93bd8eecc92a98861be430dc849d468a080",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/ExecutiveOverviewPanel-BwYdgeBq.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/ExecutiveOverviewPanel-BwYdgeBq.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/ExecutiveOverviewPanel-BwYdgeBq.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/ExecutiveOverviewPanel-BwYdgeBq.js"
     },
     {
       "fileName": "assets/flashcards-data-lo1-CpoYr7wI.js",
@@ -265,8 +265,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "c71d0c1cf4e9466b3e7ee5b3d5b9499e1b6bade91a4db0a3deccde36958eb6fc",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/flashcards-data-lo1-CpoYr7wI.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/flashcards-data-lo1-CpoYr7wI.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/flashcards-data-lo1-CpoYr7wI.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/flashcards-data-lo1-CpoYr7wI.js"
     },
     {
       "fileName": "assets/flashcards-data-lo2-D4BrHCkE.js",
@@ -276,8 +276,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "5eec2414d677f248affcbc33ac2adadd7802a4af2b6d2245521c9833a7df7830",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/flashcards-data-lo2-D4BrHCkE.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/flashcards-data-lo2-D4BrHCkE.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/flashcards-data-lo2-D4BrHCkE.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/flashcards-data-lo2-D4BrHCkE.js"
     },
     {
       "fileName": "assets/flashcards-data-lo3-DIwbL5xM.js",
@@ -287,8 +287,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "5cc97f3e8cb5eef71a21747b0527dc415737f90409ae9ec3ec3cb20b0769a51d",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/flashcards-data-lo3-DIwbL5xM.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/flashcards-data-lo3-DIwbL5xM.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/flashcards-data-lo3-DIwbL5xM.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/flashcards-data-lo3-DIwbL5xM.js"
     },
     {
       "fileName": "assets/flashcards-data-lo4-D47ffx1f.js",
@@ -298,8 +298,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "5597ef85a3a473eff50b7d2bcaef2ccd0ce50481f15f5f07a96debe12c863f4a",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/flashcards-data-lo4-D47ffx1f.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/flashcards-data-lo4-D47ffx1f.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/flashcards-data-lo4-D47ffx1f.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/flashcards-data-lo4-D47ffx1f.js"
     },
     {
       "fileName": "assets/flashcards-data-lo5-BQe-ZGkM.js",
@@ -309,8 +309,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "2d85be47d605a9a214869581175252782e9882cc025ca7e26cbeba22ac555779",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/flashcards-data-lo5-BQe-ZGkM.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/flashcards-data-lo5-BQe-ZGkM.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/flashcards-data-lo5-BQe-ZGkM.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/flashcards-data-lo5-BQe-ZGkM.js"
     },
     {
       "fileName": "assets/flashcards-data-lo6-9g_4ZWrP.js",
@@ -320,8 +320,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "8461ba27913f3c76bf87e63b041ecdd4e3a772332674a22613b251299a3043f7",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/flashcards-data-lo6-9g_4ZWrP.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/flashcards-data-lo6-9g_4ZWrP.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/flashcards-data-lo6-9g_4ZWrP.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/flashcards-data-lo6-9g_4ZWrP.js"
     },
     {
       "fileName": "assets/flashcards-data-lo7-CWCpSO3O.js",
@@ -331,8 +331,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "b1efdfb057a4826326e2bac5d66191c73c27e20a76ea6e3f995f1c79e225f1c6",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/flashcards-data-lo7-CWCpSO3O.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/flashcards-data-lo7-CWCpSO3O.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/flashcards-data-lo7-CWCpSO3O.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/flashcards-data-lo7-CWCpSO3O.js"
     },
     {
       "fileName": "assets/flashcards-ui-DGHs2Zfy.js",
@@ -342,8 +342,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "3281135804069ae33b7980c31e3ba36379b34da0773bdaa1890e016758f1ebf1",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/flashcards-ui-DGHs2Zfy.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/flashcards-ui-DGHs2Zfy.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/flashcards-ui-DGHs2Zfy.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/flashcards-ui-DGHs2Zfy.js"
     },
     {
       "fileName": "assets/games-art-hub-6P8-PZYf.js",
@@ -353,8 +353,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "01225a6122369d85cc3439cf31aa0856933b55b5a82f97cc5323f4e937341d72",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/games-art-hub-6P8-PZYf.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/games-art-hub-6P8-PZYf.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/games-art-hub-6P8-PZYf.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/games-art-hub-6P8-PZYf.js"
     },
     {
       "fileName": "assets/games-art-stage-ZTBBoIA7.js",
@@ -364,8 +364,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "eddba54d64c635b3f99f4926298dd731f8b8bf217d899cf9aa084292ad6a3348",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/games-art-stage-ZTBBoIA7.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/games-art-stage-ZTBBoIA7.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/games-art-stage-ZTBBoIA7.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/games-art-stage-ZTBBoIA7.js"
     },
     {
       "fileName": "assets/games-art-zombie-BVMTX9hr.js",
@@ -375,8 +375,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "a8286613dcde689506eb689730b163e64995375ab3306ba35131588bbb6d733d",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/games-art-zombie-BVMTX9hr.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/games-art-zombie-BVMTX9hr.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/games-art-zombie-BVMTX9hr.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/games-art-zombie-BVMTX9hr.js"
     },
     {
       "fileName": "assets/games-ui-D3Ew_c9d.js",
@@ -386,8 +386,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "313037b940cdd28780e2a60fff3b56fcb4588687bd5bddbdb7f854b614c5f965",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/games-ui-D3Ew_c9d.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/games-ui-D3Ew_c9d.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/games-ui-D3Ew_c9d.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/games-ui-D3Ew_c9d.js"
     },
     {
       "fileName": "assets/games-vocab-CqPmlF6l.js",
@@ -397,8 +397,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "61de817b5514340abc672af6eb754aeac7d1c593437f2ce7c18a51e73e8f1c48",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/games-vocab-CqPmlF6l.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/games-vocab-CqPmlF6l.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/games-vocab-CqPmlF6l.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/games-vocab-CqPmlF6l.js"
     },
     {
       "fileName": "assets/games-vocab-en-C_SELSGV.js",
@@ -408,8 +408,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "bb86cd48372ae4b08827a94e6cecea6cd092433da73210d9d8f2b279f4519043",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/games-vocab-en-C_SELSGV.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/games-vocab-en-C_SELSGV.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/games-vocab-en-C_SELSGV.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/games-vocab-en-C_SELSGV.js"
     },
     {
       "fileName": "assets/HomeworkPanel-AHV20Lgb.js",
@@ -419,8 +419,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "b5f33a79ba8fb218ce455d36103d32164f09ac77940bbccec3bc1805e2aa28b5",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/HomeworkPanel-AHV20Lgb.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/HomeworkPanel-AHV20Lgb.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/HomeworkPanel-AHV20Lgb.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/HomeworkPanel-AHV20Lgb.js"
     },
     {
       "fileName": "assets/hsk1-l01-imuyjbG2.js",
@@ -430,8 +430,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "8d3e6e39edb53546e13cc88090b4a0ca5b33025d80bd07962b1a95d886872196",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk1-l01-imuyjbG2.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk1-l01-imuyjbG2.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk1-l01-imuyjbG2.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk1-l01-imuyjbG2.js"
     },
     {
       "fileName": "assets/hsk1-l02-Fveb_IOp.js",
@@ -441,8 +441,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "a8bc6a0002e1921b2ec4e2810920a54d0725f6e347a0f4dbae3ca0bf1a50f3e1",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk1-l02-Fveb_IOp.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk1-l02-Fveb_IOp.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk1-l02-Fveb_IOp.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk1-l02-Fveb_IOp.js"
     },
     {
       "fileName": "assets/hsk1-l03-Cfi7gAmx.js",
@@ -452,8 +452,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "7a0e53a5edd211800dbb7230077719a4894d04c8746689222999d77d26936e37",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk1-l03-Cfi7gAmx.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk1-l03-Cfi7gAmx.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk1-l03-Cfi7gAmx.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk1-l03-Cfi7gAmx.js"
     },
     {
       "fileName": "assets/hsk1-l04-Cxgt3Onz.js",
@@ -463,8 +463,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "65c04c36af8f524e1a0855676260415fdf9b0b88b82a53ebf25459a976de5095",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk1-l04-Cxgt3Onz.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk1-l04-Cxgt3Onz.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk1-l04-Cxgt3Onz.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk1-l04-Cxgt3Onz.js"
     },
     {
       "fileName": "assets/hsk1-l05-Bt7c17b4.js",
@@ -474,8 +474,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "e34ba6067c247e20a772c36b5ab845ba98c1526ef7ab6dc894201b4fa01c7fd7",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk1-l05-Bt7c17b4.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk1-l05-Bt7c17b4.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk1-l05-Bt7c17b4.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk1-l05-Bt7c17b4.js"
     },
     {
       "fileName": "assets/hsk1-l06-YRKWEvDU.js",
@@ -485,8 +485,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "a40010067471d1f74ac5e0fb5310e613e24939bcf9be313a1992e77ab434e4b1",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk1-l06-YRKWEvDU.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk1-l06-YRKWEvDU.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk1-l06-YRKWEvDU.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk1-l06-YRKWEvDU.js"
     },
     {
       "fileName": "assets/hsk1-l07-C2t8NW_e.js",
@@ -496,8 +496,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "e0d553ab99afea90eebbf166602afd8dec5056a05309ab8abe4d3e9f814d1fdd",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk1-l07-C2t8NW_e.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk1-l07-C2t8NW_e.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk1-l07-C2t8NW_e.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk1-l07-C2t8NW_e.js"
     },
     {
       "fileName": "assets/hsk1-l08-BY7e7kAN.js",
@@ -507,8 +507,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "60cb3ee11bb6708e1fa735f85723365ada669b254910390ba5471e59e114b0d0",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk1-l08-BY7e7kAN.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk1-l08-BY7e7kAN.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk1-l08-BY7e7kAN.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk1-l08-BY7e7kAN.js"
     },
     {
       "fileName": "assets/hsk1-l09-FuGq-QCR.js",
@@ -518,8 +518,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "e051b804a4503efd4d1593aa934c19a63a2b51a2666e2e940a32db9622014e00",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk1-l09-FuGq-QCR.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk1-l09-FuGq-QCR.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk1-l09-FuGq-QCR.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk1-l09-FuGq-QCR.js"
     },
     {
       "fileName": "assets/hsk1-l10-CiwPMO54.js",
@@ -529,8 +529,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "7a768fb46a8168a77be889fef463d6afd0ea508076436964feba958484c76554",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk1-l10-CiwPMO54.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk1-l10-CiwPMO54.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk1-l10-CiwPMO54.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk1-l10-CiwPMO54.js"
     },
     {
       "fileName": "assets/hsk1-l11-jFPPg5ti.js",
@@ -540,8 +540,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "5d49ff1ed1b5ec339174df6520b009d673bfe25715483b0884c80b5e2c029948",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk1-l11-jFPPg5ti.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk1-l11-jFPPg5ti.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk1-l11-jFPPg5ti.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk1-l11-jFPPg5ti.js"
     },
     {
       "fileName": "assets/hsk1-l12-DPIfFrSG.js",
@@ -551,8 +551,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "52338d10dd19fb7966f1a9ce6f98a6bfffaecb9dd7fb8b30c0a9ae33937a4c49",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk1-l12-DPIfFrSG.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk1-l12-DPIfFrSG.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk1-l12-DPIfFrSG.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk1-l12-DPIfFrSG.js"
     },
     {
       "fileName": "assets/hsk1-l13-DD4Cvgg_.js",
@@ -562,8 +562,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "7a3e510f8b4139837bc5c80d63766fce617224febe37c16f698d3b3f8962ce21",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk1-l13-DD4Cvgg_.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk1-l13-DD4Cvgg_.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk1-l13-DD4Cvgg_.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk1-l13-DD4Cvgg_.js"
     },
     {
       "fileName": "assets/hsk1-l14-CdEkjGIZ.js",
@@ -573,8 +573,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "610b03e463d845afa48a20374ccc7c65b494b370c2446f52bef6867b28a11ed4",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk1-l14-CdEkjGIZ.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk1-l14-CdEkjGIZ.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk1-l14-CdEkjGIZ.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk1-l14-CdEkjGIZ.js"
     },
     {
       "fileName": "assets/hsk1-l15-C1XtWQo5.js",
@@ -584,8 +584,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "b910b92dbb028244b4d044b3f1f2fd8b5addec662ae7e480cb4543df848da67f",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk1-l15-C1XtWQo5.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk1-l15-C1XtWQo5.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk1-l15-C1XtWQo5.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk1-l15-C1XtWQo5.js"
     },
     {
       "fileName": "assets/hsk1-mock-BGCGWtnR.js",
@@ -595,8 +595,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "6784c9ace1a680d6b6519425015c5d854bd01adb6d0104fa01c846d5fdbac88d",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk1-mock-BGCGWtnR.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk1-mock-BGCGWtnR.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk1-mock-BGCGWtnR.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk1-mock-BGCGWtnR.js"
     },
     {
       "fileName": "assets/hsk2-l01-BhvX8HFF.js",
@@ -606,8 +606,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "047c6e05788d59f08a058af55f2b31eb43d8e8199c562e647fc5307e114e8887",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk2-l01-BhvX8HFF.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk2-l01-BhvX8HFF.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk2-l01-BhvX8HFF.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk2-l01-BhvX8HFF.js"
     },
     {
       "fileName": "assets/hsk2-l02-ClR9YTeT.js",
@@ -617,8 +617,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "82283a3a597f51fe6b789c2106e04e964a52c873d6d47a61eb1b4f5fba6c7c2a",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk2-l02-ClR9YTeT.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk2-l02-ClR9YTeT.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk2-l02-ClR9YTeT.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk2-l02-ClR9YTeT.js"
     },
     {
       "fileName": "assets/hsk2-l03-BBUoEeOw.js",
@@ -628,8 +628,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "6cae225aad88721e689cfe79db9cf556589c92109d1a62e2f74acf36684a25b2",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk2-l03-BBUoEeOw.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk2-l03-BBUoEeOw.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk2-l03-BBUoEeOw.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk2-l03-BBUoEeOw.js"
     },
     {
       "fileName": "assets/hsk2-l04-IlMvTaJj.js",
@@ -639,8 +639,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "fc668518def581efa0071ad4a454f6a0c715de385ae9cf9df04cde98a43ab292",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk2-l04-IlMvTaJj.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk2-l04-IlMvTaJj.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk2-l04-IlMvTaJj.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk2-l04-IlMvTaJj.js"
     },
     {
       "fileName": "assets/hsk2-l05-CE6BWvwP.js",
@@ -650,8 +650,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "cb73a3cf00370c4f143c4cb59fa09b5f0f2961cbd8aa241689b7bd873ef40ea4",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk2-l05-CE6BWvwP.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk2-l05-CE6BWvwP.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk2-l05-CE6BWvwP.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk2-l05-CE6BWvwP.js"
     },
     {
       "fileName": "assets/hsk2-l06-ClONZC5I.js",
@@ -661,8 +661,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "01b6f4d6e5d7d917bf6bab2da8991b49a26c90ef58e8aad45d59ea5e48d139fe",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk2-l06-ClONZC5I.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk2-l06-ClONZC5I.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk2-l06-ClONZC5I.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk2-l06-ClONZC5I.js"
     },
     {
       "fileName": "assets/hsk2-l07-UfNr6-Fg.js",
@@ -672,8 +672,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "5ae5c9cb919cef66d369a7f611abc987d98694f64c43d7c146e7f3e2a9094f5a",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk2-l07-UfNr6-Fg.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk2-l07-UfNr6-Fg.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk2-l07-UfNr6-Fg.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk2-l07-UfNr6-Fg.js"
     },
     {
       "fileName": "assets/hsk2-l08-Cawv-Opt.js",
@@ -683,8 +683,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "700de0f23acf9dba27ac9df1b06aff22db7058a6af5e48cde6b841bac2a14aa9",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk2-l08-Cawv-Opt.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk2-l08-Cawv-Opt.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk2-l08-Cawv-Opt.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk2-l08-Cawv-Opt.js"
     },
     {
       "fileName": "assets/hsk2-l09-m380XiKt.js",
@@ -694,8 +694,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "f59448f1904e44a3f33d07b0c2de04e7e0c17767ba2deabc40d212c639dd0590",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk2-l09-m380XiKt.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk2-l09-m380XiKt.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk2-l09-m380XiKt.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk2-l09-m380XiKt.js"
     },
     {
       "fileName": "assets/hsk2-l10-DAQlwa_z.js",
@@ -705,8 +705,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "24f87e052b90101cb61b227903f669f82fedcec5bf21fad2c0eec13d9df54743",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk2-l10-DAQlwa_z.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk2-l10-DAQlwa_z.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk2-l10-DAQlwa_z.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk2-l10-DAQlwa_z.js"
     },
     {
       "fileName": "assets/hsk2-l11-Bk5-wQcQ.js",
@@ -716,8 +716,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "c5faef533876200583008b29c3711c418e00d56011696543b8ab84b18407cf3d",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk2-l11-Bk5-wQcQ.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk2-l11-Bk5-wQcQ.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk2-l11-Bk5-wQcQ.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk2-l11-Bk5-wQcQ.js"
     },
     {
       "fileName": "assets/hsk2-l12-Dc4XUTeO.js",
@@ -727,8 +727,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "2e9bd0cb6370e80d9c8eb64a6527545b4359816ecec05ab1d9b0294c3821a2ae",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk2-l12-Dc4XUTeO.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk2-l12-Dc4XUTeO.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk2-l12-Dc4XUTeO.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk2-l12-Dc4XUTeO.js"
     },
     {
       "fileName": "assets/hsk2-l13-CaHVvRUi.js",
@@ -738,8 +738,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "897536a921672cfc6b03a217a085b936848efe69d6dae4a7553e5dbf51ad1494",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk2-l13-CaHVvRUi.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk2-l13-CaHVvRUi.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk2-l13-CaHVvRUi.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk2-l13-CaHVvRUi.js"
     },
     {
       "fileName": "assets/hsk2-l14-njtWA8sL.js",
@@ -749,8 +749,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "abb906f127adbb7afa7cda8a154bb66e0a99300bd24a1b42c7c3e68099734b08",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk2-l14-njtWA8sL.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk2-l14-njtWA8sL.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk2-l14-njtWA8sL.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk2-l14-njtWA8sL.js"
     },
     {
       "fileName": "assets/hsk2-l15-CPVgedy0.js",
@@ -760,8 +760,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "f092791bc0e801b778f0b971dcbed2d55066bfbe1e20e5db7d7ce6818a40aa7b",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk2-l15-CPVgedy0.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk2-l15-CPVgedy0.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk2-l15-CPVgedy0.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk2-l15-CPVgedy0.js"
     },
     {
       "fileName": "assets/hsk2-mock-C2L8N128.js",
@@ -771,8 +771,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "c32840fd7cd8b8b0d5fa3526cce57a2751c5f3b45a6cb6edbd4f6a08acea78f2",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk2-mock-C2L8N128.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk2-mock-C2L8N128.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk2-mock-C2L8N128.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk2-mock-C2L8N128.js"
     },
     {
       "fileName": "assets/hsk3-l01-DNm-ue8N.js",
@@ -782,8 +782,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "5c4f7543337e64b70526a779b6841ce58fbc692bfd78bb893cb4a2736098b530",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l01-DNm-ue8N.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l01-DNm-ue8N.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l01-DNm-ue8N.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l01-DNm-ue8N.js"
     },
     {
       "fileName": "assets/hsk3-l02-Cp_EizlZ.js",
@@ -793,8 +793,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "6916acb268c060d3f76c754c5545d532abb3785cde93a062d2728c67a2e6ea75",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l02-Cp_EizlZ.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l02-Cp_EizlZ.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l02-Cp_EizlZ.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l02-Cp_EizlZ.js"
     },
     {
       "fileName": "assets/hsk3-l03-8vmBAouS.js",
@@ -804,8 +804,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "f0df3b465075de225ed73d7c426b3e266b2b8d65a72df614d723b5d3309a7ec7",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l03-8vmBAouS.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l03-8vmBAouS.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l03-8vmBAouS.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l03-8vmBAouS.js"
     },
     {
       "fileName": "assets/hsk3-l04-zWkflvI2.js",
@@ -815,8 +815,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "11676e7817300f20136ed823067482bf1332a408309eda59a893648aea0f72c5",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l04-zWkflvI2.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l04-zWkflvI2.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l04-zWkflvI2.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l04-zWkflvI2.js"
     },
     {
       "fileName": "assets/hsk3-l05-KUfUvfZH.js",
@@ -826,8 +826,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "d648a520e24f9f1248f638cecbe7b8e62b78e0a910d5d6660eda494cd9130a6e",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l05-KUfUvfZH.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l05-KUfUvfZH.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l05-KUfUvfZH.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l05-KUfUvfZH.js"
     },
     {
       "fileName": "assets/hsk3-l06-DIX_K8U6.js",
@@ -837,8 +837,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "26d736123ea326f3ae5540c15e115c582a503bfbe88d77290907028aed374810",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l06-DIX_K8U6.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l06-DIX_K8U6.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l06-DIX_K8U6.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l06-DIX_K8U6.js"
     },
     {
       "fileName": "assets/hsk3-l07-BfkfnPdu.js",
@@ -848,8 +848,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "30b92d4a02fd4878d3654ccd5b92b988bf37ba99d9cf23090582fd76789a5622",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l07-BfkfnPdu.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l07-BfkfnPdu.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l07-BfkfnPdu.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l07-BfkfnPdu.js"
     },
     {
       "fileName": "assets/hsk3-l08-Bp8JAtdr.js",
@@ -859,8 +859,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "f8cb523de0d8cf13117415c3df57b06a77ba46bac404662b235d0924466aa652",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l08-Bp8JAtdr.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l08-Bp8JAtdr.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l08-Bp8JAtdr.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l08-Bp8JAtdr.js"
     },
     {
       "fileName": "assets/hsk3-l09-B6zk2-Lw.js",
@@ -870,8 +870,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "ebffa68d79f0fd3fc551c7900c37c449405d6c4aa4be937abbfb8fe17a649d6e",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l09-B6zk2-Lw.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l09-B6zk2-Lw.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l09-B6zk2-Lw.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l09-B6zk2-Lw.js"
     },
     {
       "fileName": "assets/hsk3-l10-BcDQowRZ.js",
@@ -881,8 +881,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "e08f12e40e4e592bdcd7cd520aeb56a1133f0f6c92124c9cb380b61abab74d92",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l10-BcDQowRZ.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l10-BcDQowRZ.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l10-BcDQowRZ.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l10-BcDQowRZ.js"
     },
     {
       "fileName": "assets/hsk3-l11-BU1zha8y.js",
@@ -892,8 +892,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "de48a9df0c56c0afc8248248acfc01d9956bf37756db7b99afa0cae6a1ebb657",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l11-BU1zha8y.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l11-BU1zha8y.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l11-BU1zha8y.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l11-BU1zha8y.js"
     },
     {
       "fileName": "assets/hsk3-l12-Dz4bx_83.js",
@@ -903,8 +903,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "2a02afec85f87f9575eb6faaec2b6105427928251550a34a0e1da8dabff640b1",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l12-Dz4bx_83.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l12-Dz4bx_83.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l12-Dz4bx_83.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l12-Dz4bx_83.js"
     },
     {
       "fileName": "assets/hsk3-l13-DSiivbQU.js",
@@ -914,8 +914,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "525d6aa119461eb50bae364f59369a4ab43a5ebf0ca372c00d6d7b5cc2e3ae6d",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l13-DSiivbQU.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l13-DSiivbQU.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l13-DSiivbQU.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l13-DSiivbQU.js"
     },
     {
       "fileName": "assets/hsk3-l14-CSyJPLG5.js",
@@ -925,8 +925,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "11e89725e4213775059e51dd23cc2765e3bcb2ee098d5fa4f730145eab498d04",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l14-CSyJPLG5.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l14-CSyJPLG5.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l14-CSyJPLG5.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l14-CSyJPLG5.js"
     },
     {
       "fileName": "assets/hsk3-l15-BUd2aFff.js",
@@ -936,8 +936,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "7a93b779a87b0418733e520595f1ce2e07bdd3803101a463f5d5059e21400d5a",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l15-BUd2aFff.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l15-BUd2aFff.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l15-BUd2aFff.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l15-BUd2aFff.js"
     },
     {
       "fileName": "assets/hsk3-l16-BkxLpcjn.js",
@@ -947,8 +947,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "a059815f126ad8cf7fb137a42620441c0e1246f6ed6280d088a7548b7628fe91",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l16-BkxLpcjn.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l16-BkxLpcjn.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l16-BkxLpcjn.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l16-BkxLpcjn.js"
     },
     {
       "fileName": "assets/hsk3-l17-qPT719I0.js",
@@ -958,8 +958,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "37ad3e3bbaff4972907f7a1e65fe3263a3d3767be4ec79939253d2a207a66e05",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l17-qPT719I0.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l17-qPT719I0.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l17-qPT719I0.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l17-qPT719I0.js"
     },
     {
       "fileName": "assets/hsk3-l18-BZwpoTh-.js",
@@ -969,8 +969,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "9e0bced5c7769cc8602cde40a6a95f583fcf66e425bea892b70720f301f33671",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l18-BZwpoTh-.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-l18-BZwpoTh-.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l18-BZwpoTh-.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-l18-BZwpoTh-.js"
     },
     {
       "fileName": "assets/hsk3-mock-GcIxx_R3.js",
@@ -980,8 +980,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "014f1b4814af4b823572ed8b53e073e9b65ed6f6873f0a411a11452c666c1d92",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-mock-GcIxx_R3.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-mock-GcIxx_R3.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-mock-GcIxx_R3.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-mock-GcIxx_R3.js"
     },
     {
       "fileName": "assets/hsk3-sgk-l01-C_W8BNfy.js",
@@ -991,8 +991,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "cd6bfead13f3c94ef0714607d9b1a0f3b224eef21f51b0988f17f30fa7d13190",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l01-C_W8BNfy.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l01-C_W8BNfy.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l01-C_W8BNfy.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l01-C_W8BNfy.js"
     },
     {
       "fileName": "assets/hsk3-sgk-l02-Dxl5EqDG.js",
@@ -1002,8 +1002,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "a41e2c268115d43cb58dc527c9d9cce73e3a69bffe14f70471e0bfda8f1e9936",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l02-Dxl5EqDG.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l02-Dxl5EqDG.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l02-Dxl5EqDG.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l02-Dxl5EqDG.js"
     },
     {
       "fileName": "assets/hsk3-sgk-l03-CdrgS_rj.js",
@@ -1013,8 +1013,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "d85719539ebe61951b400986b434b17378daad76796a500993d542d3590c6b3b",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l03-CdrgS_rj.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l03-CdrgS_rj.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l03-CdrgS_rj.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l03-CdrgS_rj.js"
     },
     {
       "fileName": "assets/hsk3-sgk-l04-B4Jhuupu.js",
@@ -1024,8 +1024,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "cf4b9cf8198a13cbe9e9f872a174990d24efb8192f7efb1caf14caf0faed27e1",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l04-B4Jhuupu.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l04-B4Jhuupu.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l04-B4Jhuupu.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l04-B4Jhuupu.js"
     },
     {
       "fileName": "assets/hsk3-sgk-l05-BTJl5Ueu.js",
@@ -1035,8 +1035,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "915f57744db5e718b4690171e9981565940cbede1ed0d8933a935033ff6ceb27",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l05-BTJl5Ueu.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l05-BTJl5Ueu.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l05-BTJl5Ueu.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l05-BTJl5Ueu.js"
     },
     {
       "fileName": "assets/hsk3-sgk-l06-Dqy_jFtg.js",
@@ -1046,8 +1046,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "2b43c318288e7549adbc9a1409e87f0b5e4fd197d19b12ad6b2939fce779e346",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l06-Dqy_jFtg.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l06-Dqy_jFtg.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l06-Dqy_jFtg.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l06-Dqy_jFtg.js"
     },
     {
       "fileName": "assets/hsk3-sgk-l07-CkDgwgd2.js",
@@ -1057,8 +1057,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "a560d70ac36e0999ee83ea7188cbc8ad9052d0a88be0788a19ac234d446365a5",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l07-CkDgwgd2.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l07-CkDgwgd2.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l07-CkDgwgd2.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l07-CkDgwgd2.js"
     },
     {
       "fileName": "assets/hsk3-sgk-l08-DuJ_y9hp.js",
@@ -1068,8 +1068,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "dbf692bd9fd7b86b7819cda54baa82df1f526c99a87ed0949317e1f32b63461f",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l08-DuJ_y9hp.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l08-DuJ_y9hp.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l08-DuJ_y9hp.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l08-DuJ_y9hp.js"
     },
     {
       "fileName": "assets/hsk3-sgk-l09-Cr-gT3-l.js",
@@ -1079,8 +1079,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "cda2381009beaa35c3f7dcb76bf63616d1161457b31572451f329e96f953063b",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l09-Cr-gT3-l.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l09-Cr-gT3-l.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l09-Cr-gT3-l.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l09-Cr-gT3-l.js"
     },
     {
       "fileName": "assets/hsk3-sgk-l10-XpeW4r5D.js",
@@ -1090,8 +1090,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "d555a117c5383407954fa6eb62081e359f979476251379a7ed00ac6b2111d6c9",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l10-XpeW4r5D.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l10-XpeW4r5D.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l10-XpeW4r5D.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l10-XpeW4r5D.js"
     },
     {
       "fileName": "assets/hsk3-sgk-l11-DpFVQ2iD.js",
@@ -1101,8 +1101,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "47727a90ac162de9e354b78e624285e544f6f5b7f8c02f14c74e15713e5fe863",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l11-DpFVQ2iD.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l11-DpFVQ2iD.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l11-DpFVQ2iD.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l11-DpFVQ2iD.js"
     },
     {
       "fileName": "assets/hsk3-sgk-l12-DoS6gqbx.js",
@@ -1112,8 +1112,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "9b987854494a095791f0e3fe0372d2a031f708fe646436e521d13c4cf2400530",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l12-DoS6gqbx.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l12-DoS6gqbx.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l12-DoS6gqbx.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l12-DoS6gqbx.js"
     },
     {
       "fileName": "assets/hsk3-sgk-l13-BotwP0Ky.js",
@@ -1123,8 +1123,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "c16e6905da34fb88f7af76659fa1c49b6d236239f917035f6f33c63c578493cd",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l13-BotwP0Ky.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l13-BotwP0Ky.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l13-BotwP0Ky.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l13-BotwP0Ky.js"
     },
     {
       "fileName": "assets/hsk3-sgk-l14-XAZpfDr_.js",
@@ -1134,8 +1134,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "1650b697604d1187c775c5201ed4b3ecfc2cf30d3cf118f2bb1f380b47d8c7a7",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l14-XAZpfDr_.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l14-XAZpfDr_.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l14-XAZpfDr_.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l14-XAZpfDr_.js"
     },
     {
       "fileName": "assets/hsk3-sgk-l15-C4WISUki.js",
@@ -1145,8 +1145,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "630e1a33a02cf14e2bd945aeaf7f44a3a251ecffebb3cba2b1fd203e97c212cc",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l15-C4WISUki.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l15-C4WISUki.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l15-C4WISUki.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l15-C4WISUki.js"
     },
     {
       "fileName": "assets/hsk3-sgk-l16-DwFy6_ks.js",
@@ -1156,8 +1156,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "d6f896784d11ab22f176423ed7319dbde4bc6a0a32a2b74ff8f832e3e66beada",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l16-DwFy6_ks.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l16-DwFy6_ks.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l16-DwFy6_ks.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l16-DwFy6_ks.js"
     },
     {
       "fileName": "assets/hsk3-sgk-l17-DWxWQWSH.js",
@@ -1167,8 +1167,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "3d3db7acf76796fc13e02690d6eb54471303d6cf500ca5bf0f4a72d6a3f236d5",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l17-DWxWQWSH.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l17-DWxWQWSH.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l17-DWxWQWSH.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l17-DWxWQWSH.js"
     },
     {
       "fileName": "assets/hsk3-sgk-l18-D7jUKvzw.js",
@@ -1178,8 +1178,19 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "33e0c92f2756f8c17cf637c5497e9611f192382da5c27c5090aedae29a8f4a13",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l18-D7jUKvzw.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/hsk3-sgk-l18-D7jUKvzw.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l18-D7jUKvzw.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/hsk3-sgk-l18-D7jUKvzw.js"
+    },
+    {
+      "fileName": "assets/index-1ZkGW_vh.js",
+      "bytes": 166768,
+      "sizeKiB": 162.86,
+      "withinBudget": true,
+      "isStaticMediaOrDecoder": false,
+      "mimeType": "application/javascript; charset=utf-8",
+      "sha256": "80caa1e36857868d9ae25d75b35778e5dd58d2a3132903c11a1eef79bda4e354",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/index-1ZkGW_vh.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/index-1ZkGW_vh.js"
     },
     {
       "fileName": "assets/index-CFnEafJn.css",
@@ -1189,19 +1200,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "text/css; charset=utf-8",
       "sha256": "6d9f44924ace628e7dcec68fd5d118a5644d577c2f39164354acd1568fb543cf",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/index-CFnEafJn.css",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/index-CFnEafJn.css"
-    },
-    {
-      "fileName": "assets/index-tjDdkRuc.js",
-      "bytes": 166768,
-      "sizeKiB": 162.86,
-      "withinBudget": true,
-      "isStaticMediaOrDecoder": false,
-      "mimeType": "application/javascript; charset=utf-8",
-      "sha256": "f4204aad34acc7a36e57d5580f598d3f5ac199bb81533c862e5e0aa99ef14a2a",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/index-tjDdkRuc.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/index-tjDdkRuc.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/index-CFnEafJn.css",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/index-CFnEafJn.css"
     },
     {
       "fileName": "assets/LearningPage-CJhSC7SW.js",
@@ -1211,19 +1211,19 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "5a105b737e447c0e3bf46ec0b7246dbf64bf69c20d84c48a1ee385e828ecf145",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/LearningPage-CJhSC7SW.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/LearningPage-CJhSC7SW.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/LearningPage-CJhSC7SW.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/LearningPage-CJhSC7SW.js"
     },
     {
-      "fileName": "assets/NotificationCenter-D7jltxeU.js",
+      "fileName": "assets/NotificationCenter-B4ecR5dr.js",
       "bytes": 36736,
       "sizeKiB": 35.88,
       "withinBudget": true,
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
-      "sha256": "298b71d0c955fd0d6300ab9b3d10305294a294630a5babe7d8e4f33a335b2a1d",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/NotificationCenter-D7jltxeU.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/NotificationCenter-D7jltxeU.js"
+      "sha256": "2cc2786ca3655192ae0a3ffdb9748b46fe6e2c94715e0e5af121448b5b5add05",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/NotificationCenter-B4ecR5dr.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/NotificationCenter-B4ecR5dr.js"
     },
     {
       "fileName": "assets/OpsManagersPanel-HTclUxow.js",
@@ -1233,8 +1233,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "c359db9e124cca0519acde5211da33c82771065f6ccd0eb43f37b1e9ab1c5ca3",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/OpsManagersPanel-HTclUxow.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/OpsManagersPanel-HTclUxow.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/OpsManagersPanel-HTclUxow.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/OpsManagersPanel-HTclUxow.js"
     },
     {
       "fileName": "assets/part2_a-BUT8DpXH.js",
@@ -1244,8 +1244,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "f5e879f91593efc3de60e190af9cc1b67f296a9c7491cbe877401699475d8727",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/part2_a-BUT8DpXH.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/part2_a-BUT8DpXH.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/part2_a-BUT8DpXH.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/part2_a-BUT8DpXH.js"
     },
     {
       "fileName": "assets/part2_a-DJ46L_Fc.webp",
@@ -1255,8 +1255,8 @@
       "isStaticMediaOrDecoder": true,
       "mimeType": "image/webp",
       "sha256": "4b4fe34d11d51972225352447efb6b60de788c9f2160c70f4a47f49169f63cbb",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/part2_a-DJ46L_Fc.webp",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/part2_a-DJ46L_Fc.webp"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/part2_a-DJ46L_Fc.webp",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/part2_a-DJ46L_Fc.webp"
     },
     {
       "fileName": "assets/part2_b-BH1RCmi-.js",
@@ -1266,8 +1266,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "bdb3d53c19372c371dce9eb7260c8d3866fb5824a6fa3020bed2d5d134245713",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/part2_b-BH1RCmi-.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/part2_b-BH1RCmi-.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/part2_b-BH1RCmi-.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/part2_b-BH1RCmi-.js"
     },
     {
       "fileName": "assets/part2_b-DvWqpKHy.webp",
@@ -1277,8 +1277,8 @@
       "isStaticMediaOrDecoder": true,
       "mimeType": "image/webp",
       "sha256": "da5326d9ac85526b84732d7818e6aae4fcb4dd0d2052c64b2a7cd3ae1e090e5a",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/part2_b-DvWqpKHy.webp",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/part2_b-DvWqpKHy.webp"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/part2_b-DvWqpKHy.webp",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/part2_b-DvWqpKHy.webp"
     },
     {
       "fileName": "assets/part2_c-BjuTDwLp.js",
@@ -1288,8 +1288,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "d8a5a904f0f6313baeed05681bc1c15f21097897c7431712c663170d187d3bcc",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/part2_c-BjuTDwLp.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/part2_c-BjuTDwLp.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/part2_c-BjuTDwLp.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/part2_c-BjuTDwLp.js"
     },
     {
       "fileName": "assets/part2_c-Duw_2atL.webp",
@@ -1299,8 +1299,8 @@
       "isStaticMediaOrDecoder": true,
       "mimeType": "image/webp",
       "sha256": "329b976a1da5bb6e139c7e600d39d5aee119adaf0bef23b0f93139c0e03d6969",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/part2_c-Duw_2atL.webp",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/part2_c-Duw_2atL.webp"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/part2_c-Duw_2atL.webp",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/part2_c-Duw_2atL.webp"
     },
     {
       "fileName": "assets/part2_d-BumUG8OR.js",
@@ -1310,8 +1310,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "745c5539622faddb0351c10f8b62efca3f70e1978f68ffcff7d001d076786bf1",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/part2_d-BumUG8OR.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/part2_d-BumUG8OR.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/part2_d-BumUG8OR.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/part2_d-BumUG8OR.js"
     },
     {
       "fileName": "assets/part3_a-2yPY_Wjw.js",
@@ -1321,8 +1321,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "19a0abc96650b819704b9118e89dd29e094e74986635417f54df4852b31a9341",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/part3_a-2yPY_Wjw.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/part3_a-2yPY_Wjw.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/part3_a-2yPY_Wjw.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/part3_a-2yPY_Wjw.js"
     },
     {
       "fileName": "assets/part3_b-BFcb8f0k.js",
@@ -1332,8 +1332,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "b9401ef24c6c41120fcb5fb0ea2538c40b9c2655a752491c06cdba66627ef0f6",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/part3_b-BFcb8f0k.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/part3_b-BFcb8f0k.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/part3_b-BFcb8f0k.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/part3_b-BFcb8f0k.js"
     },
     {
       "fileName": "assets/part3_b-BG2kAwsg.webp",
@@ -1343,8 +1343,8 @@
       "isStaticMediaOrDecoder": true,
       "mimeType": "image/webp",
       "sha256": "ba9e9dc37868d0714f72b46dedb2f16ca903e7f74d6e6731d9419cd0e1a5c4e4",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/part3_b-BG2kAwsg.webp",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/part3_b-BG2kAwsg.webp"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/part3_b-BG2kAwsg.webp",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/part3_b-BG2kAwsg.webp"
     },
     {
       "fileName": "assets/part3_c-3Czq09gH.js",
@@ -1354,8 +1354,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "e19537bc69e294be46d3755e2f0a8e94c495cb3c77e541f7fdf3e6cd134fbcae",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/part3_c-3Czq09gH.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/part3_c-3Czq09gH.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/part3_c-3Czq09gH.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/part3_c-3Czq09gH.js"
     },
     {
       "fileName": "assets/part3_c-DvYIWumZ.webp",
@@ -1365,8 +1365,8 @@
       "isStaticMediaOrDecoder": true,
       "mimeType": "image/webp",
       "sha256": "6a62d42b5cafdc06ca4729ba9005801d1aa169193ba53e0ec9b5861656e7181a",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/part3_c-DvYIWumZ.webp",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/part3_c-DvYIWumZ.webp"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/part3_c-DvYIWumZ.webp",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/part3_c-DvYIWumZ.webp"
     },
     {
       "fileName": "assets/part3_d-2Ztc5sq3.js",
@@ -1376,8 +1376,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "dcccb4ac0634529e7a6bc6ebb21331975e8e6d1ac1c6a0e0a4cad788bd6f1614",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/part3_d-2Ztc5sq3.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/part3_d-2Ztc5sq3.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/part3_d-2Ztc5sq3.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/part3_d-2Ztc5sq3.js"
     },
     {
       "fileName": "assets/part3_d-BBARNYkg.webp",
@@ -1387,8 +1387,8 @@
       "isStaticMediaOrDecoder": true,
       "mimeType": "image/webp",
       "sha256": "86854cd63ca3cf0845e0af9748850e4f1c170df71cb1e32dae936c96e751a5d6",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/part3_d-BBARNYkg.webp",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/part3_d-BBARNYkg.webp"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/part3_d-BBARNYkg.webp",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/part3_d-BBARNYkg.webp"
     },
     {
       "fileName": "assets/PaymentSettingsPanel-C3idn1j3.js",
@@ -1398,8 +1398,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "d65a0964303c6260cc4c13eb1e09b803684ff476e172a61c5428714e98e5cc03",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/PaymentSettingsPanel-C3idn1j3.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/PaymentSettingsPanel-C3idn1j3.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/PaymentSettingsPanel-C3idn1j3.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/PaymentSettingsPanel-C3idn1j3.js"
     },
     {
       "fileName": "assets/ProfilePage-q-lye3qW.js",
@@ -1409,8 +1409,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "697cb6c8fe4b74ff9bdeff15f4c87103df409832365ea17ac8e19251c9574f6d",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/ProfilePage-q-lye3qW.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/ProfilePage-q-lye3qW.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/ProfilePage-q-lye3qW.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/ProfilePage-q-lye3qW.js"
     },
     {
       "fileName": "assets/q1_a-B_GHdX7c.webp",
@@ -1420,8 +1420,8 @@
       "isStaticMediaOrDecoder": true,
       "mimeType": "image/webp",
       "sha256": "99adb91846c8fc6fc6106c9b0420d05c2ad32fc3701fcaafafc4df84c0f48fae",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q1_a-B_GHdX7c.webp",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q1_a-B_GHdX7c.webp"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q1_a-B_GHdX7c.webp",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q1_a-B_GHdX7c.webp"
     },
     {
       "fileName": "assets/q1_a-CkcjquPG.js",
@@ -1431,8 +1431,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "88abddc45002658f23d315267782a26ac35b8faba45862c09c436ad40d77e53e",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q1_a-CkcjquPG.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q1_a-CkcjquPG.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q1_a-CkcjquPG.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q1_a-CkcjquPG.js"
     },
     {
       "fileName": "assets/q1_a-t1X4FF9J.js",
@@ -1442,8 +1442,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "7c7001a73bf39b5fb607bd5794bfd5d2e72d2c0612f6ccb3826a39e923deefc0",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q1_a-t1X4FF9J.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q1_a-t1X4FF9J.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q1_a-t1X4FF9J.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q1_a-t1X4FF9J.js"
     },
     {
       "fileName": "assets/q1_a-wgbspErq.webp",
@@ -1453,8 +1453,8 @@
       "isStaticMediaOrDecoder": true,
       "mimeType": "image/webp",
       "sha256": "039b44db3488499771a0720a57efe2212913ee9c5f7e9e6fe3ef8118423bcb8d",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q1_a-wgbspErq.webp",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q1_a-wgbspErq.webp"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q1_a-wgbspErq.webp",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q1_a-wgbspErq.webp"
     },
     {
       "fileName": "assets/q1_b-C5_2UBHY.js",
@@ -1464,8 +1464,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "296cb7fbc815b094ce4c0372faf89c89f0ff0f6853d9d339729b4e971b458799",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q1_b-C5_2UBHY.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q1_b-C5_2UBHY.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q1_b-C5_2UBHY.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q1_b-C5_2UBHY.js"
     },
     {
       "fileName": "assets/q1_b-CmFxVeCg.webp",
@@ -1475,8 +1475,8 @@
       "isStaticMediaOrDecoder": true,
       "mimeType": "image/webp",
       "sha256": "d45cd4207b3fff8b52a9cb909ffc2bbdec2f6ef9756d1a7aa6f4548bf2d79757",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q1_b-CmFxVeCg.webp",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q1_b-CmFxVeCg.webp"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q1_b-CmFxVeCg.webp",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q1_b-CmFxVeCg.webp"
     },
     {
       "fileName": "assets/q1_b-CSoif92I.js",
@@ -1486,8 +1486,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "5f8c3918beb0c2dd36a7ac9da331c72170ac46cd3af8ecc80b1609599863da1c",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q1_b-CSoif92I.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q1_b-CSoif92I.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q1_b-CSoif92I.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q1_b-CSoif92I.js"
     },
     {
       "fileName": "assets/q1_b-DSPxQfdS.webp",
@@ -1497,8 +1497,8 @@
       "isStaticMediaOrDecoder": true,
       "mimeType": "image/webp",
       "sha256": "097fd335307d6f5bc1d4bfde26fea72f59b0c91680dcd20a1581b0ad3ee1c9d4",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q1_b-DSPxQfdS.webp",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q1_b-DSPxQfdS.webp"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q1_b-DSPxQfdS.webp",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q1_b-DSPxQfdS.webp"
     },
     {
       "fileName": "assets/q1_c-BEEUelDK.webp",
@@ -1508,8 +1508,8 @@
       "isStaticMediaOrDecoder": true,
       "mimeType": "image/webp",
       "sha256": "62c0e5b85e3773fa647c8108d6f3b918494c0c9944ad6c94dcda5035cc0cd4f8",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q1_c-BEEUelDK.webp",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q1_c-BEEUelDK.webp"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q1_c-BEEUelDK.webp",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q1_c-BEEUelDK.webp"
     },
     {
       "fileName": "assets/q1_c-Bon84ZDX.js",
@@ -1519,8 +1519,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "af31a91611918b940703c01d7f49a5be310a4b73173c7232844b13dbbb9334f9",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q1_c-Bon84ZDX.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q1_c-Bon84ZDX.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q1_c-Bon84ZDX.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q1_c-Bon84ZDX.js"
     },
     {
       "fileName": "assets/q1_c-D8jGITK_.webp",
@@ -1530,8 +1530,8 @@
       "isStaticMediaOrDecoder": true,
       "mimeType": "image/webp",
       "sha256": "ec52e8a36bd0009c02e6cac7b7d1184a06c7daa5870d9213ebd07f4ed54758f5",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q1_c-D8jGITK_.webp",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q1_c-D8jGITK_.webp"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q1_c-D8jGITK_.webp",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q1_c-D8jGITK_.webp"
     },
     {
       "fileName": "assets/q1_c-DWVb_Uk5.js",
@@ -1541,8 +1541,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "8712741c57f63360a70d5dc04791d6ccfba3d325544caca7e0ed8a036ea79b0f",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q1_c-DWVb_Uk5.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q1_c-DWVb_Uk5.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q1_c-DWVb_Uk5.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q1_c-DWVb_Uk5.js"
     },
     {
       "fileName": "assets/q2_a-BP8AhZiH.webp",
@@ -1552,8 +1552,8 @@
       "isStaticMediaOrDecoder": true,
       "mimeType": "image/webp",
       "sha256": "41834a4c00222638b93b8a6a2a1546766a37e4817f840799008277ce689dd782",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q2_a-BP8AhZiH.webp",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q2_a-BP8AhZiH.webp"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q2_a-BP8AhZiH.webp",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q2_a-BP8AhZiH.webp"
     },
     {
       "fileName": "assets/q2_a-CASTKB1I.webp",
@@ -1563,8 +1563,8 @@
       "isStaticMediaOrDecoder": true,
       "mimeType": "image/webp",
       "sha256": "2a57771d711791f10e1b178638c42a93394902abe2109a7dbd465286501d0790",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q2_a-CASTKB1I.webp",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q2_a-CASTKB1I.webp"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q2_a-CASTKB1I.webp",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q2_a-CASTKB1I.webp"
     },
     {
       "fileName": "assets/q2_a-CjP57rTf.js",
@@ -1574,8 +1574,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "30c958c7726b83bec44efdbecf1995009cf463c7fb9ea42789d23a3b9863a4ff",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q2_a-CjP57rTf.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q2_a-CjP57rTf.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q2_a-CjP57rTf.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q2_a-CjP57rTf.js"
     },
     {
       "fileName": "assets/q2_a-DtaYuWNZ.js",
@@ -1585,8 +1585,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "0601bf6fc9fd458542a72a3600f8b2aa7e92d0c36dfd9ce1645cf0477a232a9d",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q2_a-DtaYuWNZ.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q2_a-DtaYuWNZ.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q2_a-DtaYuWNZ.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q2_a-DtaYuWNZ.js"
     },
     {
       "fileName": "assets/q2_b-Bpr_IhLh.webp",
@@ -1596,8 +1596,8 @@
       "isStaticMediaOrDecoder": true,
       "mimeType": "image/webp",
       "sha256": "18ee56e43de45f6543c4fbe35f926c35c9fe1240575684adfc5769d3659f536f",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q2_b-Bpr_IhLh.webp",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q2_b-Bpr_IhLh.webp"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q2_b-Bpr_IhLh.webp",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q2_b-Bpr_IhLh.webp"
     },
     {
       "fileName": "assets/q2_b-C79kh3uB.js",
@@ -1607,8 +1607,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "710d43619b039529672035a244a42c608127705cfd89469c8c4a325434e58825",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q2_b-C79kh3uB.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q2_b-C79kh3uB.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q2_b-C79kh3uB.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q2_b-C79kh3uB.js"
     },
     {
       "fileName": "assets/q2_b-CPtSSmUa.js",
@@ -1618,8 +1618,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "f1d021e136df319d4f355e3e1743e48d977871697c81efb0acb08556411d83a4",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q2_b-CPtSSmUa.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q2_b-CPtSSmUa.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q2_b-CPtSSmUa.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q2_b-CPtSSmUa.js"
     },
     {
       "fileName": "assets/q2_b-CXA1_Ehz.webp",
@@ -1629,8 +1629,8 @@
       "isStaticMediaOrDecoder": true,
       "mimeType": "image/webp",
       "sha256": "7a65a82db0162ecf65f47463cf102b0c2362dd0ddfff28c86e5fd30d9fc0786b",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q2_b-CXA1_Ehz.webp",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q2_b-CXA1_Ehz.webp"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q2_b-CXA1_Ehz.webp",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q2_b-CXA1_Ehz.webp"
     },
     {
       "fileName": "assets/q2_c-7-VgVUn2.js",
@@ -1640,8 +1640,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "57ddbd10eb39e0e3d0f0d2fc441e63dcc9ec4b23286a996e84c08b1e638198c8",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q2_c-7-VgVUn2.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q2_c-7-VgVUn2.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q2_c-7-VgVUn2.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q2_c-7-VgVUn2.js"
     },
     {
       "fileName": "assets/q2_c-B4FWu6bp.webp",
@@ -1651,8 +1651,8 @@
       "isStaticMediaOrDecoder": true,
       "mimeType": "image/webp",
       "sha256": "be437c2cbd95afae76d30e70557d4dfeaeda79740905ae926fab8c1f1f1199d2",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q2_c-B4FWu6bp.webp",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q2_c-B4FWu6bp.webp"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q2_c-B4FWu6bp.webp",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q2_c-B4FWu6bp.webp"
     },
     {
       "fileName": "assets/q2_c-BsOpPMYe.webp",
@@ -1662,8 +1662,8 @@
       "isStaticMediaOrDecoder": true,
       "mimeType": "image/webp",
       "sha256": "967dd3175f323867ced0e189727fdcee5a17f7d8792325be915406186f45b0ad",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q2_c-BsOpPMYe.webp",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q2_c-BsOpPMYe.webp"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q2_c-BsOpPMYe.webp",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q2_c-BsOpPMYe.webp"
     },
     {
       "fileName": "assets/q2_c-Cs-CDEoR.js",
@@ -1673,8 +1673,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "6a9456215fc40420b516ffedee508bc3a4df86fd2b110040ded0641a37b3fcbd",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q2_c-Cs-CDEoR.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q2_c-Cs-CDEoR.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q2_c-Cs-CDEoR.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q2_c-Cs-CDEoR.js"
     },
     {
       "fileName": "assets/q3_a-B_eQAJ8G.webp",
@@ -1684,8 +1684,8 @@
       "isStaticMediaOrDecoder": true,
       "mimeType": "image/webp",
       "sha256": "d88b20533915930d834f4aaa74fd4c65ee600e82192b82333e777af82d1d4776",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q3_a-B_eQAJ8G.webp",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q3_a-B_eQAJ8G.webp"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q3_a-B_eQAJ8G.webp",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q3_a-B_eQAJ8G.webp"
     },
     {
       "fileName": "assets/q3_a-B2YDm59Z.webp",
@@ -1695,8 +1695,8 @@
       "isStaticMediaOrDecoder": true,
       "mimeType": "image/webp",
       "sha256": "26ac36f7add8760ecbdf191174414cb915102898695c0a680c1d8f649682441b",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q3_a-B2YDm59Z.webp",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q3_a-B2YDm59Z.webp"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q3_a-B2YDm59Z.webp",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q3_a-B2YDm59Z.webp"
     },
     {
       "fileName": "assets/q3_a-C3_Jgijx.js",
@@ -1706,8 +1706,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "027b1582f3d36776fe0fc5ce87d98eff37eb78860d98873111eb3238561cd424",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q3_a-C3_Jgijx.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q3_a-C3_Jgijx.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q3_a-C3_Jgijx.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q3_a-C3_Jgijx.js"
     },
     {
       "fileName": "assets/q3_a-Dvcx0jGE.js",
@@ -1717,8 +1717,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "856d536f73b64a733ba5e95a933188d1fd5b64d378c188072569f5e9f07e99f2",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q3_a-Dvcx0jGE.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q3_a-Dvcx0jGE.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q3_a-Dvcx0jGE.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q3_a-Dvcx0jGE.js"
     },
     {
       "fileName": "assets/q3_b-BS89mMwS.js",
@@ -1728,8 +1728,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "f717559f876e0f34b14b6e26a1589d015bbddfd6646514bf38c5c1bbda18275b",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q3_b-BS89mMwS.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q3_b-BS89mMwS.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q3_b-BS89mMwS.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q3_b-BS89mMwS.js"
     },
     {
       "fileName": "assets/q3_b-DSTP8Uw9.js",
@@ -1739,8 +1739,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "d3d4d83698eb8c245df13658decd7808ca10a069eba350f94100f96e3aa27e15",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q3_b-DSTP8Uw9.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q3_b-DSTP8Uw9.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q3_b-DSTP8Uw9.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q3_b-DSTP8Uw9.js"
     },
     {
       "fileName": "assets/q3_b-DVot1c0Z.webp",
@@ -1750,8 +1750,8 @@
       "isStaticMediaOrDecoder": true,
       "mimeType": "image/webp",
       "sha256": "9b84bb7e3e3d6393138fd7518cec533caf75b65943ca17488d7ed9090364c5db",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q3_b-DVot1c0Z.webp",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q3_b-DVot1c0Z.webp"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q3_b-DVot1c0Z.webp",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q3_b-DVot1c0Z.webp"
     },
     {
       "fileName": "assets/q3_b-P-i-jzuC.webp",
@@ -1761,8 +1761,8 @@
       "isStaticMediaOrDecoder": true,
       "mimeType": "image/webp",
       "sha256": "fe051a1c6b418c724292f7a07eed91b8418713a3f088eb639bd2a3cff70dc774",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q3_b-P-i-jzuC.webp",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q3_b-P-i-jzuC.webp"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q3_b-P-i-jzuC.webp",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q3_b-P-i-jzuC.webp"
     },
     {
       "fileName": "assets/q3_c-BbkoyG2F.js",
@@ -1772,8 +1772,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "b515c0fe19b3bb0da46b17163befe1a68602e0bbe2abb40f227b5c4aa0204f36",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q3_c-BbkoyG2F.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q3_c-BbkoyG2F.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q3_c-BbkoyG2F.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q3_c-BbkoyG2F.js"
     },
     {
       "fileName": "assets/q3_c-BDUZGriB.js",
@@ -1783,8 +1783,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "4c1132329715a77a9a579e7c932a857aa91938c38bec4d4396bbe0361e3feff0",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q3_c-BDUZGriB.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q3_c-BDUZGriB.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q3_c-BDUZGriB.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q3_c-BDUZGriB.js"
     },
     {
       "fileName": "assets/q3_c-C-B9pOcv.webp",
@@ -1794,8 +1794,8 @@
       "isStaticMediaOrDecoder": true,
       "mimeType": "image/webp",
       "sha256": "2f4a5a64152fbf93a1552c488be91c0ebe9bb2566494a1bcd4c65a00dd6a1a36",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q3_c-C-B9pOcv.webp",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/q3_c-C-B9pOcv.webp"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q3_c-C-B9pOcv.webp",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/q3_c-C-B9pOcv.webp"
     },
     {
       "fileName": "assets/radicals-214-ZyOZPg6Y.js",
@@ -1805,8 +1805,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "c76ce7a7aecd3fe7ea54fb412574cd91e1591400b0ed32b93fc43b4d14ee93a3",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/radicals-214-ZyOZPg6Y.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/radicals-214-ZyOZPg6Y.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/radicals-214-ZyOZPg6Y.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/radicals-214-ZyOZPg6Y.js"
     },
     {
       "fileName": "assets/radicals-anatomy-DYo_ncCD.js",
@@ -1816,8 +1816,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "4799c5985c3cc4c1f615f9492cceb1b900632bfc8ae40bcb4368931640c60024",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/radicals-anatomy-DYo_ncCD.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/radicals-anatomy-DYo_ncCD.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/radicals-anatomy-DYo_ncCD.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/radicals-anatomy-DYo_ncCD.js"
     },
     {
       "fileName": "assets/radicals-art-BDJ1oL49.js",
@@ -1827,8 +1827,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "3dc1ff2852e13f3da7236e04d5e6be923db5ab11a887764953491fe2a0a45f3b",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/radicals-art-BDJ1oL49.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/radicals-art-BDJ1oL49.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/radicals-art-BDJ1oL49.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/radicals-art-BDJ1oL49.js"
     },
     {
       "fileName": "assets/radicals-data-sbWcz8LD.js",
@@ -1838,8 +1838,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "d0241a2a5785ed079de8a6ca775dff8cf625058fc95471dc32ab0013fcb88907",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/radicals-data-sbWcz8LD.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/radicals-data-sbWcz8LD.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/radicals-data-sbWcz8LD.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/radicals-data-sbWcz8LD.js"
     },
     {
       "fileName": "assets/radicals-map-D3I_eJKC.js",
@@ -1849,8 +1849,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "a34b1e6e01a206b2074ac91b1e82136453cbbb6cd76cd130ac2c0aa33e5e6f1a",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/radicals-map-D3I_eJKC.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/radicals-map-D3I_eJKC.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/radicals-map-D3I_eJKC.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/radicals-map-D3I_eJKC.js"
     },
     {
       "fileName": "assets/radicals-ui-D4VLufoL.js",
@@ -1860,8 +1860,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "f170eab782fd688ec4891dc0b59ddd50af5540d6992235e437fc792c38a76395",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/radicals-ui-D4VLufoL.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/radicals-ui-D4VLufoL.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/radicals-ui-D4VLufoL.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/radicals-ui-D4VLufoL.js"
     },
     {
       "fileName": "assets/read1_a-BZjmWtJU.js",
@@ -1871,8 +1871,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "bdf33fc0a0a17c00cb5d08b14a64771dc0c12c81e70e789c92bdc917b15d9d17",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/read1_a-BZjmWtJU.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/read1_a-BZjmWtJU.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/read1_a-BZjmWtJU.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/read1_a-BZjmWtJU.js"
     },
     {
       "fileName": "assets/read1_a-CBaiA_Ua.webp",
@@ -1882,8 +1882,8 @@
       "isStaticMediaOrDecoder": true,
       "mimeType": "image/webp",
       "sha256": "869c56ea3fc2156c2615f1a6d040b279da7a9babf57d127a7e2d961d9d857284",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/read1_a-CBaiA_Ua.webp",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/read1_a-CBaiA_Ua.webp"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/read1_a-CBaiA_Ua.webp",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/read1_a-CBaiA_Ua.webp"
     },
     {
       "fileName": "assets/read1_a-ClvhxwhB.js",
@@ -1893,8 +1893,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "c6d3a62845efdda448693e6eeccde649ae2b13e3e368215d0107e4a8e0603cf1",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/read1_a-ClvhxwhB.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/read1_a-ClvhxwhB.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/read1_a-ClvhxwhB.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/read1_a-ClvhxwhB.js"
     },
     {
       "fileName": "assets/read1_b-CRYn3XMb.js",
@@ -1904,8 +1904,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "f4bca7f186d8699f65df9a326f0e6785fadeaee6810a9f26f1d913998997608f",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/read1_b-CRYn3XMb.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/read1_b-CRYn3XMb.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/read1_b-CRYn3XMb.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/read1_b-CRYn3XMb.js"
     },
     {
       "fileName": "assets/read1_b-CuKRrQBY.js",
@@ -1915,8 +1915,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "f611a9f68966be2db4f6c98d3cc1199c9459d0d157eb15f7f94ff04dd92b1d9b",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/read1_b-CuKRrQBY.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/read1_b-CuKRrQBY.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/read1_b-CuKRrQBY.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/read1_b-CuKRrQBY.js"
     },
     {
       "fileName": "assets/read1_b-DqAlYjNq.webp",
@@ -1926,8 +1926,8 @@
       "isStaticMediaOrDecoder": true,
       "mimeType": "image/webp",
       "sha256": "d512d7b2e59de77a3731c98c959844b721a10cfb813234affca131831166a983",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/read1_b-DqAlYjNq.webp",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/read1_b-DqAlYjNq.webp"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/read1_b-DqAlYjNq.webp",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/read1_b-DqAlYjNq.webp"
     },
     {
       "fileName": "assets/read1_c-BnyyyrK-.webp",
@@ -1937,8 +1937,8 @@
       "isStaticMediaOrDecoder": true,
       "mimeType": "image/webp",
       "sha256": "aba60db9c4d4f52895915ce7084fd254f36a5c0074680b272c9b5edb4d2c0c28",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/read1_c-BnyyyrK-.webp",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/read1_c-BnyyyrK-.webp"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/read1_c-BnyyyrK-.webp",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/read1_c-BnyyyrK-.webp"
     },
     {
       "fileName": "assets/read1_c-DuGoxxNp.js",
@@ -1948,8 +1948,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "811a2ee5c6df3d6de1a63ee2c81b62603da32b93229c79ba8cf18d7147190acf",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/read1_c-DuGoxxNp.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/read1_c-DuGoxxNp.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/read1_c-DuGoxxNp.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/read1_c-DuGoxxNp.js"
     },
     {
       "fileName": "assets/read1_c-DyzDMuvT.js",
@@ -1959,8 +1959,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "05c5debd2463d2a83bb6887578c89f88fae49ef97ef8fc27fc115c01613e2dbe",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/read1_c-DyzDMuvT.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/read1_c-DyzDMuvT.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/read1_c-DyzDMuvT.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/read1_c-DyzDMuvT.js"
     },
     {
       "fileName": "assets/read1_d-BAnrO35S.js",
@@ -1970,8 +1970,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "9d0d0aba16277b0fd984bd78a7e64d2f0d0243f55482b0ad545d9fd225573317",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/read1_d-BAnrO35S.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/read1_d-BAnrO35S.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/read1_d-BAnrO35S.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/read1_d-BAnrO35S.js"
     },
     {
       "fileName": "assets/read1_d-BmT7bvsS.webp",
@@ -1981,8 +1981,8 @@
       "isStaticMediaOrDecoder": true,
       "mimeType": "image/webp",
       "sha256": "877c8cea229976d9367402a6a16b58c0e739460b7da2e9faa8b7808e62965602",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/read1_d-BmT7bvsS.webp",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/read1_d-BmT7bvsS.webp"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/read1_d-BmT7bvsS.webp",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/read1_d-BmT7bvsS.webp"
     },
     {
       "fileName": "assets/read1_d-BqKFUlI4.js",
@@ -1992,8 +1992,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "08c3cdfc41b6faafcd0e9e4eb9e680f9b840ffe3ca7155166bd4e441d69cbeb4",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/read1_d-BqKFUlI4.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/read1_d-BqKFUlI4.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/read1_d-BqKFUlI4.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/read1_d-BqKFUlI4.js"
     },
     {
       "fileName": "assets/scheduleCalendarUtils-HHo9Ni0W.js",
@@ -2003,8 +2003,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "6c073cf5d50835086322d635c3ba8ce6459f23487bcb21e3e88607ae0d27a624",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/scheduleCalendarUtils-HHo9Ni0W.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/scheduleCalendarUtils-HHo9Ni0W.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/scheduleCalendarUtils-HHo9Ni0W.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/scheduleCalendarUtils-HHo9Ni0W.js"
     },
     {
       "fileName": "assets/SepayReconciliationPanel-Cv7Qjgjb.js",
@@ -2014,19 +2014,19 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "6a57f27c9af662b6d5930dd32d8edc0212134a60ac03e64bf1d5255c59dcebe0",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/SepayReconciliationPanel-Cv7Qjgjb.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/SepayReconciliationPanel-Cv7Qjgjb.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/SepayReconciliationPanel-Cv7Qjgjb.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/SepayReconciliationPanel-Cv7Qjgjb.js"
     },
     {
-      "fileName": "assets/SessionCoTeacherModal-ChQoXzxg.js",
+      "fileName": "assets/SessionCoTeacherModal-CtMr1QnS.js",
       "bytes": 51222,
       "sizeKiB": 50.02,
       "withinBudget": true,
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
-      "sha256": "b9a43ed10ec595bbbe68841e9940dc08d16a6fa2a88823555f016fd25463e782",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/SessionCoTeacherModal-ChQoXzxg.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/SessionCoTeacherModal-ChQoXzxg.js"
+      "sha256": "7d31cc0916641e7c95e5248a9d1f87476f2cae2e90b77be46d301ed72563c64b",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/SessionCoTeacherModal-CtMr1QnS.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/SessionCoTeacherModal-CtMr1QnS.js"
     },
     {
       "fileName": "assets/simpleXlsxBuilder-BfZzUORw.js",
@@ -2036,8 +2036,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "2d4fbbe3769d6245e0837cc4ae9c4ec9589ce6fe7baab03cfa3d308f152e7741",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/simpleXlsxBuilder-BfZzUORw.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/simpleXlsxBuilder-BfZzUORw.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/simpleXlsxBuilder-BfZzUORw.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/simpleXlsxBuilder-BfZzUORw.js"
     },
     {
       "fileName": "assets/studentFlowUtils-CAfNe6fU.js",
@@ -2047,8 +2047,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "b1e9cf96cf6ab241d5bc26dba4c1845d6f1353b0b470ae7fe16f5045097083a1",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/studentFlowUtils-CAfNe6fU.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/studentFlowUtils-CAfNe6fU.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/studentFlowUtils-CAfNe6fU.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/studentFlowUtils-CAfNe6fU.js"
     },
     {
       "fileName": "assets/StudentHome-J4xIQU2b.js",
@@ -2058,19 +2058,19 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "d0b0321ac5401ab621ad8c88196f61383ceef35321ba5bbd5a52297a0211f96a",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/StudentHome-J4xIQU2b.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/StudentHome-J4xIQU2b.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/StudentHome-J4xIQU2b.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/StudentHome-J4xIQU2b.js"
     },
     {
-      "fileName": "assets/StudentIntroVideoModal-Bj3OMAtv.js",
+      "fileName": "assets/StudentIntroVideoModal-Cc8VShyp.js",
       "bytes": 15060,
       "sizeKiB": 14.71,
       "withinBudget": true,
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
-      "sha256": "977990d549731adbfbc0cb6b19c6520de78c87db19cf63e851a6c62b1717bf0f",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/StudentIntroVideoModal-Bj3OMAtv.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/StudentIntroVideoModal-Bj3OMAtv.js"
+      "sha256": "77f8444d6bd37cc3b461a244ac8526f66992c971bbe2e37c949c0fc64484ab8b",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/StudentIntroVideoModal-Cc8VShyp.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/StudentIntroVideoModal-Cc8VShyp.js"
     },
     {
       "fileName": "assets/StudentTuitionReminderOverlay-bCJvQNNK.js",
@@ -2080,8 +2080,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "0bc3336c3f820a87120373768736757c6a59b8b57a8983a95bb06ffe3ac59d14",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/StudentTuitionReminderOverlay-bCJvQNNK.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/StudentTuitionReminderOverlay-bCJvQNNK.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/StudentTuitionReminderOverlay-bCJvQNNK.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/StudentTuitionReminderOverlay-bCJvQNNK.js"
     },
     {
       "fileName": "assets/TeacherAssignmentsPanel-BHguZJl_.js",
@@ -2091,8 +2091,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "8c20ff70ec195a33470eb607a93a5ff456b8c1bab2394783d7c8a58afd13bff1",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/TeacherAssignmentsPanel-BHguZJl_.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/TeacherAssignmentsPanel-BHguZJl_.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/TeacherAssignmentsPanel-BHguZJl_.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/TeacherAssignmentsPanel-BHguZJl_.js"
     },
     {
       "fileName": "assets/TeacherForumCompetitionPanel-l0QKwAw0.js",
@@ -2102,8 +2102,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "4c63b1513aaf3ef45de9762c9628c151fa9abcce032c78c6fded663846513d98",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/TeacherForumCompetitionPanel-l0QKwAw0.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/TeacherForumCompetitionPanel-l0QKwAw0.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/TeacherForumCompetitionPanel-l0QKwAw0.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/TeacherForumCompetitionPanel-l0QKwAw0.js"
     },
     {
       "fileName": "assets/TeacherForumInbox-Cbl9xhYs.js",
@@ -2113,19 +2113,19 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "d7bb30b4cda726b187b891aeb7bdc827d84d85f1e1f581e69092ebd7262c28a3",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/TeacherForumInbox-Cbl9xhYs.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/TeacherForumInbox-Cbl9xhYs.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/TeacherForumInbox-Cbl9xhYs.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/TeacherForumInbox-Cbl9xhYs.js"
     },
     {
-      "fileName": "assets/TeacherHome-ClWAYMAm.js",
+      "fileName": "assets/TeacherHome-wcMud7RY.js",
       "bytes": 101520,
       "sizeKiB": 99.14,
       "withinBudget": true,
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
-      "sha256": "d64dd7bfb0eed6fdd9fb2d1fd7917d894af5f966e3ce6054ddbb7dc67cbaddea",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/TeacherHome-ClWAYMAm.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/TeacherHome-ClWAYMAm.js"
+      "sha256": "0f7379f26b78e48867b80eb6cf66fc852b01a7f6135462d9ffdc9045c7aef9a4",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/TeacherHome-wcMud7RY.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/TeacherHome-wcMud7RY.js"
     },
     {
       "fileName": "assets/TeacherMonthlyAttendancePanel-DJka8qoz.js",
@@ -2135,8 +2135,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "6b159057627e20caae49ad776ee437cc933e591efec282697625653e69ce8581",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/TeacherMonthlyAttendancePanel-DJka8qoz.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/TeacherMonthlyAttendancePanel-DJka8qoz.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/TeacherMonthlyAttendancePanel-DJka8qoz.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/TeacherMonthlyAttendancePanel-DJka8qoz.js"
     },
     {
       "fileName": "assets/TeacherTuitionModal-C_Wq-8Q4.js",
@@ -2146,19 +2146,19 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "15c3f33ea40d7624aecadcfc9a167405b446fd9e5cf0aec31ee6984ed910dd3b",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/TeacherTuitionModal-C_Wq-8Q4.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/TeacherTuitionModal-C_Wq-8Q4.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/TeacherTuitionModal-C_Wq-8Q4.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/TeacherTuitionModal-C_Wq-8Q4.js"
     },
     {
-      "fileName": "assets/TeacherWorkspace-fb8Zbj3t.js",
+      "fileName": "assets/TeacherWorkspace-CEXGsU3O.js",
       "bytes": 137611,
       "sizeKiB": 134.39,
       "withinBudget": true,
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
-      "sha256": "e614f6fbc0d81f4deeb379b6827e73f6fb934428b4aff5f9aaded065f1d6d0fb",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/TeacherWorkspace-fb8Zbj3t.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/TeacherWorkspace-fb8Zbj3t.js"
+      "sha256": "4e7285199944c6283aa530a6d66d42893e452df8610915e413ea54b100c014f5",
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/TeacherWorkspace-CEXGsU3O.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/TeacherWorkspace-CEXGsU3O.js"
     },
     {
       "fileName": "assets/tuitionUtils-DNyNFaX2.js",
@@ -2168,8 +2168,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "5b23bf5cbfd0d30462f736ec43528f2137114cbba1f37572152091b0bb14a4d2",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/tuitionUtils-DNyNFaX2.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/tuitionUtils-DNyNFaX2.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/tuitionUtils-DNyNFaX2.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/tuitionUtils-DNyNFaX2.js"
     },
     {
       "fileName": "assets/vendor-hls-Dy2NRv67.js",
@@ -2179,8 +2179,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "0fd24ea438c5fd2dc27e348328a90523b4417fa3a2f14e046c7a099e72b8f11b",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/vendor-hls-Dy2NRv67.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/vendor-hls-Dy2NRv67.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/vendor-hls-Dy2NRv67.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/vendor-hls-Dy2NRv67.js"
     },
     {
       "fileName": "assets/vendor-icons-C1nt5AgS.js",
@@ -2190,8 +2190,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "41b972705cf14e55c1183fece3edf1e260614e2d5498677f5882456a38681b7a",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/vendor-icons-C1nt5AgS.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/vendor-icons-C1nt5AgS.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/vendor-icons-C1nt5AgS.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/vendor-icons-C1nt5AgS.js"
     },
     {
       "fileName": "assets/vendor-react-BvL7BCsB.js",
@@ -2201,8 +2201,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "e368bc5166972b8e456c26e66c9e2bc1928e50a4e4d698349c7f5bb6e2837230",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/vendor-react-BvL7BCsB.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/vendor-react-BvL7BCsB.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/vendor-react-BvL7BCsB.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/vendor-react-BvL7BCsB.js"
     },
     {
       "fileName": "assets/WebChatbotWidget-ejgvZrG6.js",
@@ -2212,8 +2212,8 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "b302e35efb1b9256ec46a88e636f2870f060bfaf9832423cd8024f15174e118b",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/WebChatbotWidget-ejgvZrG6.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/WebChatbotWidget-ejgvZrG6.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/WebChatbotWidget-ejgvZrG6.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/WebChatbotWidget-ejgvZrG6.js"
     },
     {
       "fileName": "assets/wordCrush.worker-C83wpAAg.js",
@@ -2223,12 +2223,12 @@
       "isStaticMediaOrDecoder": false,
       "mimeType": "application/javascript; charset=utf-8",
       "sha256": "07a86aea73dddf96e6737fbbb4aedfa83316d7aa1e6a7bb3f72f85ff9135f37f",
-      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/wordCrush.worker-C83wpAAg.js",
-      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.0-653652a/assets/wordCrush.worker-C83wpAAg.js"
+      "s3Key": "resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/wordCrush.worker-C83wpAAg.js",
+      "cdnUrl": "https://d21acfi38wn3iy.cloudfront.net/resource/documents/3529cd2b-7af6-4fda-887c-392a79393d6a/ktn-react-v2/v3.14.1-6e4c3c0/assets/wordCrush.worker-C83wpAAg.js"
     }
   ],
   "rollbackCommand": "node deploy_ktn_react_v2_izteach.cjs --rollback reports/ktn-three-way-reliability/v3-release-manifest.json",
   "cdnVerifiedCount": 201,
   "customPageUpdated": true,
-  "customPageVerifiedAt": "2026-12-16T13:48:50.212Z"
+  "customPageVerifiedAt": "2026-12-17T02:34:33.243Z"
 }

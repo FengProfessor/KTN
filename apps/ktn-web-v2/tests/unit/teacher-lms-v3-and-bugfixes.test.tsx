@@ -212,7 +212,7 @@ describe('KTN Teacher LMS V3 & 4 Production Bugfixes Suite', () => {
     const urlInput = screen.getByTestId('schedule-meeting-url-input') as HTMLInputElement;
     // Legacy dirty zalo.me is cleared on open; Array slot [2] mapped properly!
     expect(urlInput.value).toBe('');
-    expect((screen.getByTestId('schedule-slot-start-2') as HTMLInputElement).value).toBe('18:30');
+    expect((screen.getByTestId('admin-weekly-start-0') as HTMLInputElement).value).toBe('18:30');
 
     // Entering a zalo.me URL shows validation error and refuses submit
     fireEvent.change(urlInput, { target: { value: 'https://zalo.me/g/cannotuse' } });
@@ -2353,6 +2353,47 @@ describe('KTN Teacher LMS V3 & 4 Production Bugfixes Suite', () => {
     const tab2Data = await tab2Res.json();
     expect(tab2Data.scheduleConfig.teacherWeeklyLocked).toBe(true);
     expect(tab2Data.scheduleConfig.customSessions).toHaveLength(2);
+
+    // Admin can edit weekly schedule repeatedly without limit and without unlocking/consuming Teacher lock
+    const adminEdit1 = await harness.workerModule.fetch(
+      new Request('http://localhost/api/ktn/classes/schedule', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          classCode: 'YCT2-04',
+          daysOfWeek: [1, 3],
+          scheduleSlots: [
+            { dayOfWeek: 1, startTime: '17:30', endTime: '19:00' },
+            { dayOfWeek: 3, startTime: '19:00', endTime: '20:30' },
+          ],
+        }),
+      }),
+      harness.env
+    );
+    expect(adminEdit1.status).toBe(200);
+    const adminEdit1Data = await adminEdit1.json();
+    expect(adminEdit1Data.scheduleConfig.teacherWeeklyLocked).toBe(true);
+    expect(adminEdit1Data.officialScheduleText).toBe('T2 (17:30–19:00) · T4 (19:00–20:30)');
+
+    const adminEdit2 = await harness.workerModule.fetch(
+      new Request('http://localhost/api/ktn/classes/schedule', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          classCode: 'YCT2-04',
+          daysOfWeek: [1, 4],
+          scheduleSlots: [
+            { dayOfWeek: 1, startTime: '18:00', endTime: '19:30' },
+            { dayOfWeek: 4, startTime: '20:00', endTime: '21:30' },
+          ],
+        }),
+      }),
+      harness.env
+    );
+    expect(adminEdit2.status).toBe(200);
+    const adminEdit2Data = await adminEdit2.json();
+    expect(adminEdit2Data.scheduleConfig.teacherWeeklyLocked).toBe(true);
+    expect(adminEdit2Data.officialScheduleText).toBe('T2 (18:00–19:30) · T5 (20:00–21:30)');
 
     // Admin unlocks teacher weekly edit -> Teacher can edit 1 more time -> re-locks
     const adminUnlockRes = await harness.workerModule.fetch(

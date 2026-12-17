@@ -274,8 +274,8 @@ describe('KTN Production Scale v3.3.0 Hardening Suite', () => {
       />
     );
 
-    const tuesdayStart = screen.getByTestId('schedule-slot-start-2') as HTMLInputElement;
-    const tuesdayEnd = screen.getByTestId('schedule-slot-end-2') as HTMLInputElement;
+    const tuesdayStart = screen.getByTestId('admin-weekly-start-0') as HTMLInputElement;
+    const tuesdayEnd = screen.getByTestId('admin-weekly-end-0') as HTMLInputElement;
     fireEvent.change(tuesdayStart, { target: { value: '18:00' } });
     fireEvent.change(tuesdayEnd, { target: { value: '19:15' } });
 
@@ -283,9 +283,14 @@ describe('KTN Production Scale v3.3.0 Hardening Suite', () => {
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
 
     const submitted = onSave.mock.calls[0][0];
+    expect(submitted.schedulePayload.daysOfWeek).toEqual([2, 5]);
     expect(submitted.schedulePayload.scheduleSlots).toEqual({
       '2': { startTime: '18:00', endTime: '19:15' },
+      '5': { startTime: '19:30', endTime: '20:30' },
     });
+    expect(submitted.schedulePayload.startTime).toBe('18:00');
+    expect(submitted.schedulePayload.endTime).toBe('19:15');
+    expect(submitted.schedulePayload.teacherWeeklyUpdate).toBeUndefined();
   });
 
   it('5. chatApi.getMessages forwards incremental ?after= cursor on delta polling', async () => {

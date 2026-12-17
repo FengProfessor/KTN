@@ -799,7 +799,7 @@ describe('C1 & C2 — Class Lifecycle, Auto Chat Group & Safe Soft-Delete UX', (
     });
 
     // Select a day of week so schedule auto-confirms
-    fireEvent.click(screen.getByTestId('schedule-day-btn-2'));
+    fireEvent.change(screen.getByTestId('admin-weekly-day-0'), { target: { value: '2' } });
     expect(
       (screen.getByTestId('schedule-status-select') as HTMLSelectElement).value
     ).toBe('confirmed');
@@ -1178,7 +1178,7 @@ describe('C1 & C2 — Class Lifecycle, Auto Chat Group & Safe Soft-Delete UX', (
     fireEvent.change(screen.getByTestId('schedule-teacher-select'), {
       target: { value: 'linh.lam@khongtunhi.com' },
     });
-    fireEvent.click(screen.getByTestId('schedule-day-btn-2'));
+    fireEvent.change(screen.getByTestId('admin-weekly-day-0'), { target: { value: '2' } });
     fireEvent.click(screen.getByTestId('save-class-schedule-btn'));
 
     await waitFor(() => {

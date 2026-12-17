@@ -2,8 +2,6 @@ import React, { useState, useMemo, useEffect } from 'react';
 import {
   Calendar,
   CalendarClock,
-  Clock,
-  Globe,
   Plus,
   Trash2,
   X,
@@ -273,8 +271,8 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
   const [newExtraEndTime, setNewExtraEndTime] = useState<string>('20:30');
   const [newExtraTitle, setNewExtraTitle] = useState<string>('');
 
-  // Teacher flexible weekly editor state
-  const [teacherTab, setTeacherTab] = useState<'weekly' | 'single'>('weekly');
+  // Flexible weekly editor state (shared by Teacher & Admin)
+  const [activeTab, setActiveTab] = useState<'weekly' | 'single'>('weekly');
   const [weeklyRows, setWeeklyRows] = useState<WeeklySessionRow[]>([]);
   const [weeklyDirty, setWeeklyDirty] = useState<boolean>(false);
   const [pendingWeeklyLockConfirm, setPendingWeeklyLockConfirm] = useState<boolean>(false);
@@ -317,7 +315,7 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
     if (!open) return;
     setFormError('');
     setStatusManuallyChanged(false);
-    setTeacherTab(!isAdmin && Boolean(classItem?.scheduleConfig?.teacherWeeklyLocked) ? 'single' : 'weekly');
+    setActiveTab(!isAdmin && Boolean(classItem?.scheduleConfig?.teacherWeeklyLocked) ? 'single' : 'weekly');
     setWeeklyDirty(false);
     setPendingWeeklyLockConfirm(false);
     setAdminUnlockRequested(false);
@@ -459,31 +457,6 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, isCreateMode, classItem?.id, classItem?.teacher_email, classItem?.scheduleConfig?.updatedAt, todayStr]);
 
-  const toggleDayOfWeek = (day: number) => {
-    const removing = daysOfWeek.includes(day);
-    const next = removing
-      ? daysOfWeek.filter((d) => d !== day)
-      : [...daysOfWeek, day].sort((a, b) => (DAY_SORT_ORDER[a] || 9) - (DAY_SORT_ORDER[b] || 9));
-    setDaysOfWeek(next);
-    if (removing) {
-      setScheduleSlots((slots) => {
-        if (!slots[String(day)]) return slots;
-        const copy = { ...slots };
-        delete copy[String(day)];
-        return copy;
-      });
-    }
-    if (!statusManuallyChanged) {
-      if (next.length > 0) {
-        if (!startTime) setStartTime('19:30');
-        if (!endTime) setEndTime('20:30');
-        setStatus('confirmed');
-      } else {
-        setStatus('unconfirmed');
-      }
-    }
-  };
-
   const handleApplyLegacySuggestion = () => {
     const sug = classItem?.suggestedFromLegacyText;
     if (!sug) return;
@@ -491,24 +464,23 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
     const sugEnd = sug.endTime || '20:30';
     if (Array.isArray(sug.daysOfWeek) && sug.daysOfWeek.length > 0) {
       setDaysOfWeek(sug.daysOfWeek);
-      if (!isAdmin) {
-        const sortedSugDays = [...sug.daysOfWeek].sort(
-          (a, b) => (DAY_SORT_ORDER[a] || 9) - (DAY_SORT_ORDER[b] || 9)
-        );
-        setWeeklyRows(
-          sortedSugDays.map((d, idx) => ({
-            id: `wrow-legacy-${d}-${idx}`,
-            dayOfWeek: d,
-            startTime: sugStart,
-            endTime: sugEnd,
-          }))
-        );
-        setWeeklyDirty(true);
-        setPendingWeeklyLockConfirm(false);
-      }
+      const sortedSugDays = [...sug.daysOfWeek].sort(
+        (a, b) => (DAY_SORT_ORDER[a] || 9) - (DAY_SORT_ORDER[b] || 9)
+      );
+      setWeeklyRows(
+        sortedSugDays.map((d, idx) => ({
+          id: `wrow-legacy-${d}-${idx}`,
+          dayOfWeek: d,
+          startTime: sugStart,
+          endTime: sugEnd,
+        }))
+      );
+      setWeeklyDirty(true);
+      setPendingWeeklyLockConfirm(false);
     }
     if (sug.startTime) setStartTime(sug.startTime);
     if (sug.endTime) setEndTime(sug.endTime);
+    setScheduleMode('weekly');
     setStatus('confirmed');
     setFormError('');
   };
@@ -531,24 +503,30 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
         endTime: nextEnd,
       },
     ]);
+    if (isAdmin && !statusManuallyChanged && nextDay >= 0) {
+      setStatus('confirmed');
+    }
     setWeeklyDirty(true);
     setPendingWeeklyLockConfirm(false);
     setFormError('');
   };
 
   const handleUpdateWeeklyRowDay = (rowId: string, nextDay: number) => {
-    setWeeklyRows((prev) =>
-      prev.map((row) =>
-        row.id === rowId
-          ? {
-              ...row,
-              dayOfWeek: nextDay,
-              startTime: row.startTime || startTime || '19:30',
-              endTime: row.endTime || endTime || '20:30',
-            }
-          : row
-      )
+    const nextRows = weeklyRows.map((row) =>
+      row.id === rowId
+        ? {
+            ...row,
+            dayOfWeek: nextDay,
+            startTime: row.startTime || startTime || '19:30',
+            endTime: row.endTime || endTime || '20:30',
+          }
+        : row
     );
+    setWeeklyRows(nextRows);
+    if (isAdmin && !statusManuallyChanged) {
+      const hasAnyDay = nextRows.some((r) => Number.isInteger(r.dayOfWeek) && r.dayOfWeek >= 0 && r.dayOfWeek <= 6);
+      setStatus(hasAnyDay ? 'confirmed' : 'unconfirmed');
+    }
     setWeeklyDirty(true);
     setPendingWeeklyLockConfirm(false);
     setFormError('');
@@ -584,7 +562,12 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
 
   const handleRemoveWeeklyRow = (rowId: string) => {
     if (weeklyRows.length <= 1) return;
-    setWeeklyRows((prev) => prev.filter((row) => row.id !== rowId));
+    const nextRows = weeklyRows.filter((row) => row.id !== rowId);
+    setWeeklyRows(nextRows);
+    if (isAdmin && !statusManuallyChanged) {
+      const hasAnyDay = nextRows.some((r) => Number.isInteger(r.dayOfWeek) && r.dayOfWeek >= 0 && r.dayOfWeek <= 6);
+      if (!hasAnyDay) setStatus('unconfirmed');
+    }
     setWeeklyDirty(true);
     setPendingWeeklyLockConfirm(false);
     setFormError('');
@@ -650,16 +633,6 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
   };
 
   const activeWeeklyState = useMemo(() => {
-    if (isAdmin) {
-      return {
-        daysOfWeek,
-        scheduleSlots,
-        startTime,
-        endTime,
-        scheduleMode,
-        status,
-      };
-    }
     const dedupMap = new Map<number, WeeklySessionRow>();
     for (const r of weeklyRows) {
       if (Number.isInteger(r.dayOfWeek) && r.dayOfWeek >= 0 && r.dayOfWeek <= 6 && !dedupMap.has(r.dayOfWeek)) {
@@ -669,6 +642,43 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
     const sortedValidRows = Array.from(dedupMap.values()).sort(
       (a, b) => (DAY_SORT_ORDER[a.dayOfWeek] || 9) - (DAY_SORT_ORDER[b.dayOfWeek] || 9)
     );
+    if (isAdmin) {
+      if (scheduleMode === 'custom_sessions') {
+        return {
+          daysOfWeek,
+          scheduleSlots,
+          startTime,
+          endTime,
+          scheduleMode,
+          status,
+        };
+      }
+      if (weeklyDirty || sortedValidRows.length > 0) {
+        const activeSlotsMap: Record<string, { startTime: string; endTime: string }> = {};
+        for (const r of sortedValidRows) {
+          activeSlotsMap[String(r.dayOfWeek)] = {
+            startTime: r.startTime || '19:30',
+            endTime: r.endTime || '20:30',
+          };
+        }
+        return {
+          daysOfWeek: sortedValidRows.map((r) => r.dayOfWeek),
+          scheduleSlots: activeSlotsMap,
+          startTime: sortedValidRows[0]?.startTime || '',
+          endTime: sortedValidRows[0]?.endTime || '',
+          scheduleMode: 'weekly' as const,
+          status,
+        };
+      }
+      return {
+        daysOfWeek,
+        scheduleSlots,
+        startTime,
+        endTime,
+        scheduleMode,
+        status,
+      };
+    }
     if (weeklyDirty || (scheduleMode === 'weekly' && sortedValidRows.length > 0)) {
       const activeSlotsMap: Record<string, { startTime: string; endTime: string }> = {};
       for (const r of sortedValidRows) {
@@ -901,6 +911,86 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
 
   if (!open) return null;
 
+  const validateAndSerializeWeeklyRows = (
+    rows: WeeklySessionRow[],
+    requireAllRowsSelected: boolean
+  ): {
+    daysOfWeek: number[];
+    scheduleSlots: Record<string, { startTime: string; endTime: string }>;
+    startTime: string;
+    endTime: string;
+  } | null => {
+    const seenDays = new Set<number>();
+    const validRows: WeeklySessionRow[] = [];
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      const hasValidDay = Number.isInteger(r.dayOfWeek) && r.dayOfWeek >= 0 && r.dayOfWeek <= 6;
+      if (!hasValidDay) {
+        if (requireAllRowsSelected) {
+          setFormError(
+            tr(
+              `Vui lòng chọn Thứ cho Buổi ${i + 1} hoặc xóa dòng thừa.`,
+              `Please select a weekday for Session ${i + 1} or remove the extra row.`
+            )
+          );
+          setActiveTab('weekly');
+          return null;
+        }
+        continue;
+      }
+      if (seenDays.has(r.dayOfWeek)) {
+        setFormError(
+          tr(
+            'Các buổi trong tuần bị trùng thứ. Vui lòng chọn thứ khác nhau.',
+            'Duplicate weekdays detected. Please choose distinct weekdays.'
+          )
+        );
+        setActiveTab('weekly');
+        return null;
+      }
+      seenDays.add(r.dayOfWeek);
+      const sMin = parseHHMMToMinutes(r.startTime);
+      const eMin = parseHHMMToMinutes(r.endTime);
+      if (sMin === null || eMin === null || eMin <= sMin) {
+        setFormError(
+          tr(
+            `Buổi ${i + 1}: Giờ kết thúc phải sau giờ bắt đầu.`,
+            `Session ${i + 1}: End time must be after start time.`
+          )
+        );
+        setActiveTab('weekly');
+        return null;
+      }
+      validRows.push(r);
+    }
+    if (requireAllRowsSelected && validRows.length === 0) {
+      setFormError(
+        tr(
+          'Vui lòng chọn ít nhất một Thứ trong tuần cho lịch học chính thức.',
+          'Please select at least one day of the week for the official schedule.'
+        )
+      );
+      setActiveTab('weekly');
+      return null;
+    }
+    const sortedRows = [...validRows].sort(
+      (a, b) => (DAY_SORT_ORDER[a.dayOfWeek] || 9) - (DAY_SORT_ORDER[b.dayOfWeek] || 9)
+    );
+    const slotRecord: Record<string, { startTime: string; endTime: string }> = {};
+    for (const r of sortedRows) {
+      slotRecord[String(r.dayOfWeek)] = {
+        startTime: r.startTime,
+        endTime: r.endTime,
+      };
+    }
+    return {
+      daysOfWeek: sortedRows.map((r) => r.dayOfWeek),
+      scheduleSlots: slotRecord,
+      startTime: sortedRows[0]?.startTime || startTime || '19:30',
+      endTime: sortedRows[0]?.endTime || endTime || '20:30',
+    };
+  };
+
   const buildValidatedSubmission = () => {
     setFormError('');
 
@@ -912,35 +1002,15 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
       return null;
     }
 
-    if (isAdmin && status === 'confirmed') {
-      if (scheduleMode === 'weekly') {
-        if (daysOfWeek.length === 0) {
-          setFormError(
-            tr(
-              'Vui lòng chọn ít nhất một Thứ trong tuần cho lịch học chính thức.',
-              'Please select at least one day of the week for the official schedule.'
-            )
-          );
-          return null;
-        }
-        if (!/^\d{2}:\d{2}$/.test(startTime) || !/^\d{2}:\d{2}$/.test(endTime)) {
-          setFormError(
-            tr(
-              'Vui lòng chọn Giờ bắt đầu và Giờ kết thúc hợp lệ (HH:mm).',
-              'Please select valid Start Time and End Time (HH:mm).'
-            )
-          );
-          return null;
-        }
-      } else if (customSessions.length === 0) {
-        setFormError(
-          tr(
-            'Vui lòng thêm ít nhất 1 buổi học cho chế độ lịch riêng từng buổi.',
-            'Please add at least 1 session for custom session mode.'
-          )
-        );
-        return null;
-      }
+    if (isAdmin && status === 'confirmed' && scheduleMode === 'custom_sessions' && customSessions.length === 0) {
+      setFormError(
+        tr(
+          'Vui lòng thêm ít nhất 1 buổi học cho chế độ lịch riêng từng buổi.',
+          'Please add at least 1 session for custom session mode.'
+        )
+      );
+      setActiveTab('weekly');
+      return null;
     }
 
     const sanitizedMeetingUrl = isAdmin
@@ -991,62 +1061,19 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
     let submitDaysOfWeek = daysOfWeek;
     let submitStartTime = startTime || '19:30';
     let submitEndTime = endTime || '20:30';
-    let submitMode: 'weekly' | 'custom_sessions' = scheduleMode;
+    const submitMode: 'weekly' | 'custom_sessions' =
+      !isAdmin && !isTeacherWeeklyLocked && weeklyDirty ? 'weekly' : scheduleMode;
     let submitStatus: 'confirmed' | 'unconfirmed' | 'paused' = status;
     const normalizedScheduleSlots: Record<string, { startTime: string; endTime: string }> = {};
 
     if (!isAdmin) {
       if (!isTeacherWeeklyLocked && weeklyDirty) {
-        const seenDays = new Set<number>();
-        for (let i = 0; i < weeklyRows.length; i++) {
-          const r = weeklyRows[i];
-          if (!Number.isInteger(r.dayOfWeek) || r.dayOfWeek < 0 || r.dayOfWeek > 6) {
-            setFormError(
-              tr(
-                `Vui lòng chọn Thứ cho Buổi ${i + 1} hoặc xóa dòng thừa.`,
-                `Please select a weekday for Session ${i + 1} or remove the extra row.`
-              )
-            );
-            setTeacherTab('weekly');
-            return null;
-          }
-          if (seenDays.has(r.dayOfWeek)) {
-            setFormError(
-              tr(
-                'Các buổi trong tuần bị trùng thứ. Vui lòng chọn thứ khác nhau.',
-                'Duplicate weekdays detected. Please choose distinct weekdays.'
-              )
-            );
-            setTeacherTab('weekly');
-            return null;
-          }
-          seenDays.add(r.dayOfWeek);
-          const sMin = parseHHMMToMinutes(r.startTime);
-          const eMin = parseHHMMToMinutes(r.endTime);
-          if (sMin === null || eMin === null || eMin <= sMin) {
-            setFormError(
-              tr(
-                `Buổi ${i + 1}: Giờ kết thúc phải sau giờ bắt đầu.`,
-                `Session ${i + 1}: End time must be after start time.`
-              )
-            );
-            setTeacherTab('weekly');
-            return null;
-          }
-        }
-        const sortedRows = [...weeklyRows].sort(
-          (a, b) => (DAY_SORT_ORDER[a.dayOfWeek] || 9) - (DAY_SORT_ORDER[b.dayOfWeek] || 9)
-        );
-        submitDaysOfWeek = sortedRows.map((r) => r.dayOfWeek);
-        for (const r of sortedRows) {
-          normalizedScheduleSlots[String(r.dayOfWeek)] = {
-            startTime: r.startTime,
-            endTime: r.endTime,
-          };
-        }
-        submitStartTime = sortedRows[0]?.startTime || '19:30';
-        submitEndTime = sortedRows[0]?.endTime || '20:30';
-        submitMode = 'weekly';
+        const serialized = validateAndSerializeWeeklyRows(weeklyRows, true);
+        if (!serialized) return null;
+        submitDaysOfWeek = serialized.daysOfWeek;
+        Object.assign(normalizedScheduleSlots, serialized.scheduleSlots);
+        submitStartTime = serialized.startTime;
+        submitEndTime = serialized.endTime;
         submitStatus = status === 'paused' ? 'paused' : 'confirmed';
       } else if (scheduleMode === 'weekly') {
         for (const d of daysOfWeek) {
@@ -1062,15 +1089,49 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
         }
       }
     } else if (scheduleMode === 'weekly') {
-      for (const d of daysOfWeek) {
-        const slot = scheduleSlots[String(d)];
-        if (slot && (/^\d{2}:\d{2}$/.test(slot.startTime) || /^\d{2}:\d{2}$/.test(slot.endTime))) {
-          normalizedScheduleSlots[String(d)] = {
-            startTime: /^\d{2}:\d{2}$/.test(slot.startTime)
-              ? slot.startTime
-              : startTime || '19:30',
-            endTime: /^\d{2}:\d{2}$/.test(slot.endTime) ? slot.endTime : endTime || '20:30',
-          };
+      if (weeklyDirty) {
+        const serialized = validateAndSerializeWeeklyRows(weeklyRows, status === 'confirmed');
+        if (!serialized) return null;
+        submitDaysOfWeek = serialized.daysOfWeek;
+        Object.assign(normalizedScheduleSlots, serialized.scheduleSlots);
+        submitStartTime = serialized.startTime;
+        submitEndTime = serialized.endTime;
+      } else {
+        if (status === 'confirmed') {
+          if (daysOfWeek.length === 0) {
+            setFormError(
+              tr(
+                'Vui lòng chọn ít nhất một Thứ trong tuần cho lịch học chính thức.',
+                'Please select at least one day of the week for the official schedule.'
+              )
+            );
+            setActiveTab('weekly');
+            return null;
+          }
+          if (
+            (!/^\d{2}:\d{2}$/.test(startTime) || !/^\d{2}:\d{2}$/.test(endTime)) &&
+            Object.keys(scheduleSlots).length === 0
+          ) {
+            setFormError(
+              tr(
+                'Vui lòng chọn Giờ bắt đầu và Giờ kết thúc hợp lệ (HH:mm).',
+                'Please select valid Start Time and End Time (HH:mm).'
+              )
+            );
+            setActiveTab('weekly');
+            return null;
+          }
+        }
+        for (const d of daysOfWeek) {
+          const slot = scheduleSlots[String(d)];
+          if (slot && (/^\d{2}:\d{2}$/.test(slot.startTime) || /^\d{2}:\d{2}$/.test(slot.endTime))) {
+            normalizedScheduleSlots[String(d)] = {
+              startTime: /^\d{2}:\d{2}$/.test(slot.startTime)
+                ? slot.startTime
+                : startTime || '19:30',
+              endTime: /^\d{2}:\d{2}$/.test(slot.endTime) ? slot.endTime : endTime || '20:30',
+            };
+          }
         }
       }
     }
@@ -1171,8 +1232,8 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
             <p className="text-[11px] font-medium text-stone-500">
               {isAdmin
                 ? tr(
-                    'Quyền Quản lý: Toàn quyền tạo lớp, phân công giáo viên, xác nhận lịch và hoãn/hủy buổi',
-                    'Admin Role: Create classes, assign teachers, confirm schedules & manage exceptions'
+                    'Cài lịch cố định theo từng buổi riêng, đổi/hoãn buổi lẻ hoặc quản lý thông tin lớp',
+                    'Set weekly sessions with independent times, adjust single dates, or manage class info'
                   )
                 : tr(
                     'Cài lịch cố định hằng tuần (mỗi buổi chọn ca riêng) hoặc chỉnh từng buổi lẻ',
@@ -1204,11 +1265,14 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
             </div>
           )}
 
-          {/* Legacy Unconfirmed Schedule Banner (Admin only) */}
-          {isAdmin &&
+          {/* Legacy Unconfirmed Schedule Banner (Admin & Teacher on Weekly Tab) */}
+          {activeTab === 'weekly' &&
             !isCreateMode &&
+            !(isAdmin && status === 'confirmed') &&
+            !(!isAdmin && (status === 'confirmed' || isTeacherWeeklyLocked)) &&
             classItem?.legacyScheduleText &&
-            classItem?.scheduleStatus !== 'confirmed' && (
+            classItem?.scheduleStatus !== 'confirmed' &&
+            !weeklyDirty && (
               <div
                 data-testid="legacy-schedule-suggestion-banner"
                 className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/90 p-3"
@@ -1218,12 +1282,14 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
                     {tr('Lịch văn bản cũ chưa xác nhận:', 'Unconfirmed legacy schedule text:')}{' '}
                     &ldquo;{classItem.legacyScheduleText}&rdquo;
                   </p>
-                  <p className="text-[11px] text-amber-800">
-                    {tr(
-                      'Chưa có lịch chuẩn để nhắc giờ tự động. Bấm chuyển đổi rồi Lưu.',
-                      'Convert to structured times to enable reminders, then Save.'
-                    )}
-                  </p>
+                  {isAdmin && (
+                    <p className="text-[11px] text-amber-800">
+                      {tr(
+                        'Chưa có lịch chuẩn để nhắc giờ tự động. Bấm chuyển đổi rồi Lưu.',
+                        'Convert to structured times to enable reminders, then Save.'
+                      )}
+                    </p>
+                  )}
                 </div>
                 {classItem.suggestedFromLegacyText && (
                   <button
@@ -1233,370 +1299,13 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
                     className="inline-flex items-center gap-1 rounded-lg bg-amber-800 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-amber-900"
                   >
                     <Sparkles className="h-3.5 w-3.5" />
-                    {tr('Chuyển thành lịch chính thức', 'Convert to Official Schedule')}
+                    {isAdmin
+                      ? tr('Chuyển thành lịch chính thức', 'Convert to Official Schedule')
+                      : tr('Áp dụng nhanh', 'Quick apply')}
                   </button>
                 )}
               </div>
             )}
-
-          {!isAdmin && (
-            <>
-              {/* Teacher 2-Tab Switcher */}
-              <div
-                data-testid="teacher-schedule-tabs"
-                className="grid grid-cols-2 gap-1.5 rounded-xl border border-stone-200 bg-stone-100 p-1"
-              >
-                <button
-                  type="button"
-                  data-testid="teacher-tab-weekly"
-                  onClick={() => setTeacherTab('weekly')}
-                  className={`flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-extrabold transition-colors ${
-                    teacherTab === 'weekly'
-                      ? 'bg-red-800 text-white shadow-xs'
-                      : 'text-stone-700 hover:bg-white/70'
-                  }`}
-                >
-                  {isTeacherWeeklyLocked ? (
-                    <Lock className="h-3.5 w-3.5 shrink-0" />
-                  ) : (
-                    <Calendar className="h-3.5 w-3.5 shrink-0" />
-                  )}
-                  <span className="truncate">{tr('Lịch cố định hằng tuần', 'Weekly Schedule')}</span>
-                  {validWeeklyCount > 0 && (
-                    <span
-                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${
-                        teacherTab === 'weekly'
-                          ? 'bg-white/20 text-white'
-                          : 'bg-red-100 text-red-900'
-                      }`}
-                    >
-                      {tr(`${validWeeklyCount} buổi`, `${validWeeklyCount}`)}
-                    </span>
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  data-testid="teacher-tab-single"
-                  onClick={() => setTeacherTab('single')}
-                  className={`flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-extrabold transition-colors ${
-                    teacherTab === 'single'
-                      ? 'bg-red-800 text-white shadow-xs'
-                      : 'text-stone-700 hover:bg-white/70'
-                  }`}
-                >
-                  <CalendarClock className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">{tr('Đổi / Thêm 1 buổi lẻ', 'Single Session / Makeup')}</span>
-                  {exceptions.length + customSessions.length > 0 && (
-                    <span
-                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${
-                        teacherTab === 'single'
-                          ? 'bg-white/20 text-white'
-                          : 'bg-amber-100 text-amber-900'
-                      }`}
-                    >
-                      {exceptions.length + customSessions.length}
-                    </span>
-                  )}
-                </button>
-              </div>
-
-              {teacherTab === 'weekly' ? (
-                isTeacherWeeklyLocked ? (
-                  <div
-                    data-testid="teacher-weekly-locked-view"
-                    className="space-y-3 overflow-hidden rounded-xl border-2 border-stone-300 bg-stone-50/70 p-3.5 shadow-xs"
-                  >
-                    <div className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3">
-                      <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-800" />
-                      <div className="space-y-1.5">
-                        <p className="font-display text-xs font-extrabold text-amber-950">
-                          {tr(
-                            'Lịch cố định hằng tuần đã khóa (đã chỉnh 1 lần khi nhận lớp)',
-                            'Weekly schedule is locked (already finalized once)'
-                          )}
-                          {classItem?.scheduleConfig?.teacherWeeklyLockedAt && (
-                            <span className="ml-1.5 font-semibold text-amber-800">
-                              •{' '}
-                              {formatYmdToVnDisplay(
-                                String(classItem.scheduleConfig.teacherWeeklyLockedAt).slice(0, 10)
-                              )}
-                            </span>
-                          )}
-                        </p>
-                        <p className="text-[11px] leading-relaxed text-amber-900">
-                          {tr(
-                            'Lịch cố định không thể tự sửa lại nữa. Nếu phát sinh hoãn, đổi lịch dạy hoặc học bù cho buổi cụ thể, vui lòng bấm vào tab "Đổi / Thêm 1 buổi lẻ". Trường hợp cần đổi hẳn lịch cố định cả lớp, vui lòng nhắn Quản lý hỗ trợ.',
-                            'The weekly schedule can no longer be edited here. For individual postponements, reschedules, or makeup classes, please use the "Single Session / Makeup" tab. Contact Admin if the entire class schedule must change.'
-                          )}
-                        </p>
-                        <button
-                          type="button"
-                          data-testid="teacher-switch-to-single-tab-btn"
-                          onClick={() => setTeacherTab('single')}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-amber-700 px-3 py-1.5 text-[11px] font-extrabold text-white shadow-2xs hover:bg-amber-800"
-                        >
-                          <CalendarClock className="h-3.5 w-3.5" />
-                          <span>
-                            {tr('Mở tab "Đổi / Thêm 1 buổi lẻ"', 'Open "Single Session / Makeup" tab')}
-                          </span>
-                        </button>
-                      </div>
-                    </div>
-
-                    {weeklyRows.some((r) => r.dayOfWeek >= 0) && (
-                      <div className="space-y-1.5">
-                        {weeklyRows
-                          .filter((r) => r.dayOfWeek >= 0)
-                          .map((row, idx) => (
-                            <div
-                              key={row.id}
-                              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2"
-                            >
-                              <div className="flex items-center gap-2">
-                                <span className="rounded-md bg-stone-700 px-2 py-0.5 text-[10.5px] font-extrabold text-white">
-                                  {tr(`Buổi ${idx + 1}`, `Session ${idx + 1}`)}
-                                </span>
-                                <span className="font-bold text-stone-900">
-                                  {formatDayLabelByLang(row.dayOfWeek, lang)}
-                                </span>
-                              </div>
-                              <span className="rounded-md bg-stone-100 px-2 py-0.5 text-xs font-extrabold tabular-nums text-stone-800">
-                                {row.startTime} – {row.endTime}
-                              </span>
-                            </div>
-                          ))}
-                      </div>
-                    )}
-
-                    <div
-                      data-testid="schedule-live-summary"
-                      className="rounded-lg border border-stone-200 bg-white px-3 py-2 font-display text-xs font-bold text-stone-800"
-                    >
-                      {formattedSummaryLine}
-                    </div>
-                  </div>
-                ) : (
-                <div className="space-y-3">
-                  <div
-                    data-testid="teacher-weekly-onetime-notice"
-                    className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950"
-                  >
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
-                    <div className="space-y-0.5">
-                      <p className="font-display text-xs font-extrabold text-amber-950">
-                        {tr('Chỉ được chỉnh 1 lần duy nhất khi nhận lớp', 'Editable once only upon class assignment')}
-                      </p>
-                      <p className="text-[11px] leading-relaxed text-amber-900">
-                        {tr(
-                          'Vui lòng kiểm tra đúng thứ & giờ từng buổi và sửa ngay lần này — sau khi lưu hệ thống sẽ khóa lại, không tự sửa được nữa. Sau này phát sinh hoãn, đổi lịch dạy hoặc học bù, thầy/cô vui lòng bấm vào tab "Đổi / Thêm 1 buổi lẻ".',
-                          'Please verify every weekday and time carefully before saving — once saved, the weekly schedule locks permanently. For future postponements, reschedules, or makeup sessions, please use the "Single Session / Makeup" tab.'
-                        )}
-                      </p>
-                    </div>
-                  </div>
-
-                  {classItem?.legacyScheduleText && status !== 'confirmed' && !weeklyDirty && (
-                    <div
-                      data-testid="legacy-schedule-suggestion-banner"
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/90 p-3"
-                    >
-                      <div>
-                        <p className="font-bold text-amber-950">
-                          {tr('Lịch văn bản cũ:', 'Legacy schedule text:')}{' '}
-                          &ldquo;{classItem.legacyScheduleText}&rdquo;
-                        </p>
-                      </div>
-                      {classItem.suggestedFromLegacyText && (
-                        <button
-                          type="button"
-                          data-testid="apply-legacy-schedule-btn"
-                          onClick={handleApplyLegacySuggestion}
-                          className="inline-flex items-center gap-1 rounded-lg bg-amber-800 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-amber-900"
-                        >
-                          <Sparkles className="h-3.5 w-3.5" />
-                          {tr('Áp dụng nhanh', 'Quick apply')}
-                        </button>
-                      )}
-                    </div>
-                  )}
-
-                  <div
-                    data-testid="teacher-weekly-schedule-editor"
-                    className="overflow-hidden rounded-xl border-2 border-red-800/80 bg-white shadow-xs"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2 bg-red-800 px-3.5 py-2 text-white">
-                      <div className="flex items-center gap-1.5">
-                        <Calendar className="h-4 w-4 shrink-0" />
-                        <p className="font-display text-xs font-extrabold sm:text-[13px]">
-                          {tr('Lịch học hằng tuần của lớp', 'Weekly Class Sessions')}
-                        </p>
-                      </div>
-                      <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold text-white">
-                        {tr(`${validWeeklyCount} buổi/tuần`, `${validWeeklyCount}/week`)}
-                      </span>
-                    </div>
-
-                    <div className="space-y-2.5 p-3">
-                      {scheduleMode === 'custom_sessions' && !weeklyDirty && (
-                        <p className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-medium text-amber-900">
-                          {tr(
-                            'Lớp đang dùng lịch riêng từng buổi. Nếu chọn lịch cố định bên dưới và Lưu, lớp sẽ chuyển sang lặp hằng tuần.',
-                            'Class currently uses custom session dates. Saving weekly sessions below switches it to weekly recurrence.'
-                          )}
-                        </p>
-                      )}
-
-                      {weeklyRows.map((row, idx) => {
-                        const usedByOthers = new Set(
-                          weeklyRows
-                            .filter((other) => other.id !== row.id && other.dayOfWeek >= 0)
-                            .map((other) => other.dayOfWeek)
-                        );
-                        const startMin = parseHHMMToMinutes(row.startTime);
-                        const endMin = parseHHMMToMinutes(row.endTime);
-                        const isTimeInvalid =
-                          startMin !== null && endMin !== null && endMin <= startMin;
-                        const durationMins =
-                          startMin !== null && endMin !== null && endMin > startMin
-                            ? endMin - startMin
-                            : null;
-
-                        return (
-                          <div
-                            key={row.id}
-                            data-testid={`teacher-weekly-row-${idx}`}
-                            className="space-y-2 rounded-xl border border-stone-200 bg-stone-50/70 p-2.5"
-                          >
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <div className="flex items-center gap-2">
-                                <span className="rounded-md bg-red-800 px-2 py-0.5 text-[11px] font-extrabold text-white">
-                                  {tr(`Buổi ${idx + 1}`, `Session ${idx + 1}`)}
-                                </span>
-                                {isTimeInvalid ? (
-                                  <span className="text-[11px] font-bold text-red-700">
-                                    {tr('Giờ kết thúc phải sau giờ bắt đầu', 'End time must be after start')}
-                                  </span>
-                                ) : durationMins !== null ? (
-                                  <span className="rounded-full bg-stone-200/80 px-2 py-0.5 text-[10px] font-bold text-stone-700">
-                                    {tr(`${durationMins} phút`, `${durationMins} mins`)}
-                                  </span>
-                                ) : null}
-                              </div>
-
-                              {weeklyRows.length > 1 && (
-                                <button
-                                  type="button"
-                                  data-testid={`teacher-weekly-remove-${idx}`}
-                                  onClick={() => handleRemoveWeeklyRow(row.id)}
-                                  className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2 py-1 text-[11px] font-bold text-red-700 hover:bg-red-50"
-                                  aria-label={tr(`Xóa buổi ${idx + 1}`, `Remove session ${idx + 1}`)}
-                                >
-                                  <Trash2 className="h-3 w-3" />
-                                  <span>{tr('Xóa', 'Delete')}</span>
-                                </button>
-                              )}
-                            </div>
-
-                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[140px_1fr_auto_1fr] sm:items-center">
-                              <select
-                                data-testid={`teacher-weekly-day-${idx}`}
-                                aria-label={tr(`Thứ của Buổi ${idx + 1}`, `Weekday for Session ${idx + 1}`)}
-                                value={row.dayOfWeek >= 0 ? String(row.dayOfWeek) : ''}
-                                onChange={(e) => {
-                                  const rawVal = e.target.value;
-                                  handleUpdateWeeklyRowDay(
-                                    row.id,
-                                    rawVal === '' ? -1 : Number(rawVal)
-                                  );
-                                }}
-                                className="h-[36px] w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-900"
-                              >
-                                <option value="" disabled>
-                                  {tr('Chọn thứ...', 'Select day...')}
-                                </option>
-                                {dayOptions.map((day) => {
-                                  const isUsed = usedByOthers.has(day.value);
-                                  return (
-                                    <option key={day.value} value={day.value} disabled={isUsed}>
-                                      {day.label}
-                                      {isUsed ? ` (${tr('đã chọn', 'selected')})` : ''}
-                                    </option>
-                                  );
-                                })}
-                              </select>
-
-                              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:contents">
-                                <ScrollTimePicker
-                                  testId={`teacher-weekly-start-${idx}`}
-                                  ariaLabel={tr(`Giờ bắt đầu Buổi ${idx + 1}`, `Session ${idx + 1} start time`)}
-                                  value={row.startTime}
-                                  onChange={(val) => handleUpdateWeeklyRowStart(row.id, val)}
-                                />
-                                <span className="text-center font-bold text-stone-400">→</span>
-                                <ScrollTimePicker
-                                  testId={`teacher-weekly-end-${idx}`}
-                                  ariaLabel={tr(`Giờ kết thúc Buổi ${idx + 1}`, `Session ${idx + 1} end time`)}
-                                  value={row.endTime}
-                                  onChange={(val) => handleUpdateWeeklyRowEnd(row.id, val)}
-                                />
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-
-                      {weeklyRows.length < 7 && (
-                        <button
-                          type="button"
-                          data-testid="teacher-weekly-add-row-btn"
-                          onClick={handleAddWeeklyRow}
-                          className="flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-red-300 bg-red-50/40 px-3 py-2 text-xs font-extrabold text-red-900 hover:bg-red-50"
-                        >
-                          <Plus className="h-4 w-4" />
-                          <span>
-                            {tr(
-                              `Thêm buổi ${weeklyRows.length + 1}`,
-                              `Add session ${weeklyRows.length + 1}`
-                            )}
-                          </span>
-                        </button>
-                      )}
-
-                      <div
-                        data-testid="schedule-live-summary"
-                        className="rounded-lg border border-red-200/80 bg-red-50/60 px-3 py-2 font-display text-xs font-bold text-red-950"
-                      >
-                        {formattedSummaryLine}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                )
-              ) : (
-                <div
-                  data-testid="teacher-current-weekly-summary"
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2"
-                >
-                  <div className="min-w-0 flex-1 font-display text-xs font-bold text-stone-800">
-                    {formattedSummaryLine}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setTeacherTab('weekly')}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1 text-[11px] font-extrabold text-red-800 hover:bg-red-50"
-                  >
-                    {isTeacherWeeklyLocked && <Lock className="h-3 w-3" />}
-                    <span>
-                      {isTeacherWeeklyLocked
-                        ? tr('Xem lịch cố định', 'View weekly schedule')
-                        : tr('Sửa lịch tuần', 'Edit weekly')}
-                    </span>
-                  </button>
-                </div>
-              )}
-            </>
-          )}
 
           {/* Section 1: Class Info (Admin only) */}
           {isAdmin && (
@@ -1659,367 +1368,536 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
             </div>
           )}
 
-          {/* Section 2: Schedule Status & Mode (Admin only) */}
-          {isAdmin && (
-            <div className="space-y-3 rounded-xl border border-stone-200 p-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Calendar className="h-4 w-4 text-red-800" />
-                <span className="font-display text-xs font-bold text-stone-900">
-                  {tr('Cấu hình giờ học chính thức', 'Official Schedule Settings')}
+          {/* Shared 2-Tab Switcher (Weekly Fixed Schedule vs Single Session / Makeup) */}
+          <div
+            data-testid={isAdmin ? 'admin-schedule-tabs' : 'teacher-schedule-tabs'}
+            className="grid grid-cols-2 gap-1.5 rounded-xl border border-stone-200 bg-stone-100 p-1"
+          >
+            <button
+              type="button"
+              data-testid={isAdmin ? 'admin-tab-weekly' : 'teacher-tab-weekly'}
+              onClick={() => setActiveTab('weekly')}
+              className={`flex min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-[11px] font-extrabold transition-colors sm:px-2.5 sm:text-xs ${
+                activeTab === 'weekly'
+                  ? 'bg-red-800 text-white shadow-xs'
+                  : 'text-stone-700 hover:bg-white/70'
+              }`}
+            >
+              {!isAdmin && isTeacherWeeklyLocked ? (
+                <Lock className="h-3.5 w-3.5 shrink-0" />
+              ) : (
+                <Calendar className="h-3.5 w-3.5 shrink-0" />
+              )}
+              <span className="truncate">{tr('Lịch cố định hằng tuần', 'Weekly Schedule')}</span>
+              {validWeeklyCount > 0 && (
+                <span
+                  className={`shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${
+                    activeTab === 'weekly'
+                      ? 'bg-white/20 text-white'
+                      : 'bg-red-100 text-red-900'
+                  }`}
+                >
+                  {tr(`${validWeeklyCount} buổi`, `${validWeeklyCount}`)}
                 </span>
-              </div>
+              )}
+            </button>
 
-              <div className="flex items-center gap-1.5">
-                <select
-                  data-testid="schedule-status-select"
-                  value={status}
-                  onChange={(e) => {
-                    setStatusManuallyChanged(true);
-                    setStatus(e.target.value as 'confirmed' | 'unconfirmed' | 'paused');
-                  }}
-                  className="rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-bold text-stone-800"
+            <button
+              type="button"
+              data-testid={isAdmin ? 'admin-tab-single' : 'teacher-tab-single'}
+              onClick={() => setActiveTab('single')}
+              className={`flex min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-[11px] font-extrabold transition-colors sm:px-2.5 sm:text-xs ${
+                activeTab === 'single'
+                  ? 'bg-red-800 text-white shadow-xs'
+                  : 'text-stone-700 hover:bg-white/70'
+              }`}
+            >
+              <CalendarClock className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">{tr('Đổi / Thêm 1 buổi lẻ', 'Single Session / Makeup')}</span>
+              {exceptions.length + customSessions.length > 0 && (
+                <span
+                  className={`shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${
+                    activeTab === 'single'
+                      ? 'bg-white/20 text-white'
+                      : 'bg-amber-100 text-amber-900'
+                  }`}
                 >
-                  <option value="confirmed">{tr('Đã xác nhận lịch chính thức', 'Confirmed official schedule')}</option>
-                  <option value="unconfirmed">{tr('Chưa có lịch học chính thức', 'No official schedule yet')}</option>
-                  <option value="paused">{tr('Tạm dừng nhắc lịch', 'Reminders paused')}</option>
-                </select>
+                  {exceptions.length + customSessions.length}
+                </span>
+              )}
+            </button>
+          </div>
 
-                <select
-                  data-testid="schedule-mode-select"
-                  value={scheduleMode}
-                  onChange={(e) =>
-                    setScheduleMode(e.target.value as 'weekly' | 'custom_sessions')
-                  }
-                  className="rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-semibold text-stone-700"
-                >
-                  <option value="weekly">{tr('Lặp hằng tuần', 'Weekly recurring')}</option>
-                  <option value="custom_sessions">{tr('Lịch riêng từng buổi', 'Custom session dates')}</option>
-                </select>
-              </div>
-            </div>
-
-            {scheduleMode === 'weekly' ? (
-              <>
-                {/* Days of week */}
-                <div>
-                  <label className="mb-1.5 block font-bold text-stone-700">
-                    {tr('Chọn thứ trong tuần *', 'Days of Week *')}
-                  </label>
-                  <div className="flex flex-wrap gap-1.5">
-                    {dayOptions.map((day) => {
-                      const active = daysOfWeek.includes(day.value);
-                      return (
-                        <button
-                          key={day.value}
-                          type="button"
-                          data-testid={`schedule-day-btn-${day.value}`}
-                          onClick={() => toggleDayOfWeek(day.value)}
-                          className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
-                            active
-                              ? 'border-red-800 bg-red-800 text-white shadow-2xs'
-                              : 'border-stone-300 bg-stone-50 text-stone-700 hover:bg-stone-100'
-                          }`}
-                        >
-                          {day.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Start/End Time & Timezone */}
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <div>
-                    <label className="mb-1 block font-bold text-stone-700">
-                      <Clock className="mr-1 inline h-3.5 w-3.5 text-stone-500" />
-                      {tr('Giờ bắt đầu *', 'Start Time *')}
-                    </label>
-                    <ScrollTimePicker
-                      testId="schedule-start-time-input"
-                      ariaLabel={tr('Giờ bắt đầu', 'Start Time')}
-                      value={startTime}
-                      onChange={(val) => {
-                        setStartTime(val);
-                        if (/^\d{2}:\d{2}$/.test(val)) {
-                          const dur = computeDurationMinutes(startTime, endTime, 60);
-                          setEndTime(shiftTimeByMinutes(val, dur));
-                        }
-                        if (
-                          isCreateMode &&
-                          !statusManuallyChanged &&
-                          daysOfWeek.length > 0 &&
-                          /^\d{2}:\d{2}$/.test(val)
-                        ) {
-                          setStatus('confirmed');
-                        }
-                      }}
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block font-bold text-stone-700">
-                      <Clock className="mr-1 inline h-3.5 w-3.5 text-stone-500" />
-                      {tr('Giờ kết thúc *', 'End Time *')}
-                    </label>
-                    <ScrollTimePicker
-                      testId="schedule-end-time-input"
-                      ariaLabel={tr('Giờ kết thúc', 'End Time')}
-                      value={endTime}
-                      onChange={setEndTime}
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block font-bold text-stone-700">
-                      <Globe className="mr-1 inline h-3.5 w-3.5 text-stone-500" />
-                      {tr('Múi giờ', 'Timezone')}
-                    </label>
-                    <input
-                      type="text"
-                      disabled
-                      value={timezone}
-                      className="w-full rounded-lg border border-stone-200 bg-stone-100 px-2.5 py-1.5 text-xs font-semibold text-stone-600"
-                    />
-                  </div>
-                </div>
-
-                {/* Optional Per-Weekday Time Slots (only when >1 weekday is active) */}
-                {daysOfWeek.length > 1 && (
-                  <div className="rounded-lg border border-stone-200 bg-stone-50/70 p-2.5">
-                    <div className="mb-1.5 flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-bold text-stone-700">
-                        {tr(
-                          'Giờ riêng từng thứ (tùy chọn — bỏ trống để dùng giờ chung)',
-                          'Custom time per weekday (optional — leave blank for default time)'
-                        )}
+          {activeTab === 'weekly' ? (
+            !isAdmin && isTeacherWeeklyLocked ? (
+              <div
+                data-testid="teacher-weekly-locked-view"
+                className="space-y-3 overflow-hidden rounded-xl border-2 border-stone-300 bg-stone-50/70 p-3.5 shadow-xs"
+              >
+                <div className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3">
+                  <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-800" />
+                  <div className="space-y-1.5">
+                    <p className="font-display text-xs font-extrabold text-amber-950">
+                      {tr(
+                        'Lịch cố định hằng tuần đã khóa (đã chỉnh 1 lần khi nhận lớp)',
+                        'Weekly schedule is locked (already finalized once)'
+                      )}
+                      {classItem?.scheduleConfig?.teacherWeeklyLockedAt && (
+                        <span className="ml-1.5 font-semibold text-amber-800">
+                          •{' '}
+                          {formatYmdToVnDisplay(
+                            String(classItem.scheduleConfig.teacherWeeklyLockedAt).slice(0, 10)
+                          )}
+                        </span>
+                      )}
+                    </p>
+                    <p className="text-[11px] leading-relaxed text-amber-900">
+                      {tr(
+                        'Lịch cố định không thể tự sửa lại nữa. Nếu phát sinh hoãn, đổi lịch dạy hoặc học bù cho buổi cụ thể, vui lòng bấm vào tab "Đổi / Thêm 1 buổi lẻ". Trường hợp cần đổi hẳn lịch cố định cả lớp, vui lòng nhắn Quản lý hỗ trợ.',
+                        'The weekly schedule can no longer be edited here. For individual postponements, reschedules, or makeup classes, please use the "Single Session / Makeup" tab. Contact Admin if the entire class schedule must change.'
+                      )}
+                    </p>
+                    <button
+                      type="button"
+                      data-testid="teacher-switch-to-single-tab-btn"
+                      onClick={() => setActiveTab('single')}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-amber-700 px-3 py-1.5 text-[11px] font-extrabold text-white shadow-2xs hover:bg-amber-800"
+                    >
+                      <CalendarClock className="h-3.5 w-3.5" />
+                      <span>
+                        {tr('Mở tab "Đổi / Thêm 1 buổi lẻ"', 'Open "Single Session / Makeup" tab')}
                       </span>
-                    </div>
-                    <div className="space-y-1.5">
-                      {daysOfWeek.map((d) => {
-                        const dayLabel =
-                          dayOptions.find((opt) => opt.value === d)?.label || String(d);
-                        const slot = scheduleSlots[String(d)] || { startTime: '', endTime: '' };
-                        return (
-                          <div
-                            key={d}
-                            className="flex flex-wrap items-center gap-2 text-[11px]"
-                          >
-                            <span className="w-16 shrink-0 font-bold text-stone-800">
-                              {dayLabel}
+                    </button>
+                  </div>
+                </div>
+
+                {weeklyRows.some((r) => r.dayOfWeek >= 0) && (
+                  <div className="space-y-1.5">
+                    {weeklyRows
+                      .filter((r) => r.dayOfWeek >= 0)
+                      .map((row, idx) => (
+                        <div
+                          key={row.id}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="rounded-md bg-stone-700 px-2 py-0.5 text-[10.5px] font-extrabold text-white">
+                              {tr(`Buổi ${idx + 1}`, `Session ${idx + 1}`)}
                             </span>
-                            <ScrollTimePicker
-                              testId={`schedule-slot-start-${d}`}
-                              ariaLabel={`${dayLabel} ${tr('bắt đầu', 'start')}`}
-                              value={slot.startTime}
-                              className="w-28"
-                              onChange={(val) => {
-                                const slotDur = computeDurationMinutes(
-                                  slot.startTime || startTime,
-                                  slot.endTime || endTime,
-                                  defaultDurationMins
-                                );
-                                setScheduleSlots((prev) => ({
-                                  ...prev,
-                                  [String(d)]: {
-                                    startTime: val,
-                                    endTime: val ? shiftTimeByMinutes(val, slotDur) : prev[String(d)]?.endTime || endTime || '20:30',
-                                  },
-                                }));
-                              }}
-                            />
-                            <span className="text-stone-400">→</span>
-                            <ScrollTimePicker
-                              testId={`schedule-slot-end-${d}`}
-                              ariaLabel={`${dayLabel} ${tr('kết thúc', 'end')}`}
-                              value={slot.endTime}
-                              className="w-28"
-                              onChange={(val) => {
-                                setScheduleSlots((prev) => ({
-                                  ...prev,
-                                  [String(d)]: {
-                                    startTime: prev[String(d)]?.startTime || startTime || '19:30',
-                                    endTime: val,
-                                  },
-                                }));
-                              }}
-                            />
-                            {(slot.startTime || slot.endTime) && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setScheduleSlots((prev) => {
-                                    const copy = { ...prev };
-                                    delete copy[String(d)];
-                                    return copy;
-                                  })
-                                }
-                                className="rounded px-1.5 py-0.5 text-[10px] font-bold text-stone-500 hover:bg-stone-200 hover:text-stone-800"
-                              >
-                                {tr('Mặc định', 'Reset')}
-                              </button>
-                            )}
+                            <span className="font-bold text-stone-900">
+                              {formatDayLabelByLang(row.dayOfWeek, lang)}
+                            </span>
                           </div>
-                        );
-                      })}
+                          <span className="rounded-md bg-stone-100 px-2 py-0.5 text-xs font-extrabold tabular-nums text-stone-800">
+                            {row.startTime} – {row.endTime}
+                          </span>
+                        </div>
+                      ))}
+                  </div>
+                )}
+
+                <div
+                  data-testid="schedule-live-summary"
+                  className="rounded-lg border border-stone-200 bg-white px-3 py-2 font-display text-xs font-bold text-stone-800"
+                >
+                  {formattedSummaryLine}
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {!isAdmin && (
+                  <div
+                    data-testid="teacher-weekly-onetime-notice"
+                    className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950"
+                  >
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                    <div className="space-y-0.5">
+                      <p className="font-display text-xs font-extrabold text-amber-950">
+                        {tr('Chỉ được chỉnh 1 lần duy nhất khi nhận lớp', 'Editable once only upon class assignment')}
+                      </p>
+                      <p className="text-[11px] leading-relaxed text-amber-900">
+                        {tr(
+                          'Vui lòng kiểm tra đúng thứ & giờ từng buổi và sửa ngay lần này — sau khi lưu hệ thống sẽ khóa lại, không tự sửa được nữa. Sau này phát sinh hoãn, đổi lịch dạy hoặc học bù, thầy/cô vui lòng bấm vào tab "Đổi / Thêm 1 buổi lẻ".',
+                          'Please verify every weekday and time carefully before saving — once saved, the weekly schedule locks permanently. For future postponements, reschedules, or makeup sessions, please use the "Single Session / Makeup" tab.'
+                        )}
+                      </p>
                     </div>
                   </div>
                 )}
 
-                {/* Effective From & Effective Until */}
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1 block font-bold text-stone-700">
-                      {tr('Ngày bắt đầu áp dụng', 'Effective From')}
-                    </label>
-                    <CalendarDatePicker
-                      testId="schedule-effective-from-input"
-                      ariaLabel={tr('Ngày bắt đầu áp dụng', 'Effective From')}
-                      value={effectiveFrom}
-                      onChange={setEffectiveFrom}
-                    />
-                  </div>
+                {isAdmin && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-200 bg-stone-50/70 px-3 py-2">
+                    <div className="flex items-center gap-2">
+                      <Calendar className="h-4 w-4 text-red-800" />
+                      <span className="font-display text-xs font-bold text-stone-900">
+                        {tr('Cấu hình giờ học chính thức', 'Official Schedule Settings')}
+                      </span>
+                    </div>
 
-                  <div>
-                    <label className="mb-1 block font-bold text-stone-700">
-                      {tr('Ngày kết thúc (Tùy chọn)', 'Effective Until (Optional)')}
-                    </label>
-                    <CalendarDatePicker
-                      testId="schedule-effective-until-input"
-                      ariaLabel={tr('Ngày kết thúc', 'Effective Until')}
-                      value={effectiveUntil}
-                      allowClear
-                      placeholder={tr('Không giới hạn', 'No end date')}
-                      onChange={setEffectiveUntil}
-                    />
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <select
+                        data-testid="schedule-status-select"
+                        value={status}
+                        onChange={(e) => {
+                          setStatusManuallyChanged(true);
+                          setStatus(e.target.value as 'confirmed' | 'unconfirmed' | 'paused');
+                        }}
+                        className="rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-bold text-stone-800"
+                      >
+                        <option value="confirmed">{tr('Đã xác nhận lịch chính thức', 'Confirmed official schedule')}</option>
+                        <option value="unconfirmed">{tr('Chưa có lịch học chính thức', 'No official schedule yet')}</option>
+                        <option value="paused">{tr('Tạm dừng nhắc lịch', 'Reminders paused')}</option>
+                      </select>
+
+                      <select
+                        data-testid="schedule-mode-select"
+                        value={scheduleMode}
+                        onChange={(e) =>
+                          setScheduleMode(e.target.value as 'weekly' | 'custom_sessions')
+                        }
+                        className="rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-semibold text-stone-700"
+                      >
+                        <option value="weekly">{tr('Lặp hằng tuần', 'Weekly recurring')}</option>
+                        <option value="custom_sessions">{tr('Lịch riêng từng buổi', 'Custom session dates')}</option>
+                      </select>
+                    </div>
                   </div>
-                </div>
-              </>
-            ) : (
-              /* Custom Sessions Mode */
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-stone-700">
-                    {tr(
-                      `Danh sách các buổi học riêng (${customSessions.length})`,
-                      `Custom Sessions (${customSessions.length})`
-                    )}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleAddCustomSession}
-                    className="inline-flex items-center gap-1 rounded-lg bg-stone-800 px-2.5 py-1 text-[11px] font-bold text-white"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    {tr('Thêm buổi', 'Add Session')}
-                  </button>
-                </div>
-                {customSessions.map((cs, idx) => (
-                  <div
-                    key={idx}
-                    className="grid grid-cols-1 gap-2 rounded-lg border border-stone-200 bg-stone-50 p-2 sm:grid-cols-4"
-                  >
-                    <CalendarDatePicker
-                      value={cs.date}
-                      onChange={(nextDate) => {
-                        const next = [...customSessions];
-                        next[idx] = { ...cs, date: nextDate };
-                        setCustomSessions(next);
-                      }}
-                    />
-                    <ScrollTimePicker
-                      value={cs.startTime}
-                      onChange={(nextStart) => {
-                        const next = [...customSessions];
-                        const dur = computeDurationMinutes(cs.startTime, cs.endTime, defaultDurationMins);
-                        next[idx] = {
-                          ...cs,
-                          startTime: nextStart,
-                          endTime: nextStart ? shiftTimeByMinutes(nextStart, dur) : cs.endTime,
-                        };
-                        setCustomSessions(next);
-                      }}
-                    />
-                    <ScrollTimePicker
-                      value={cs.endTime}
-                      onChange={(nextEnd) => {
-                        const next = [...customSessions];
-                        next[idx] = { ...cs, endTime: nextEnd };
-                        setCustomSessions(next);
-                      }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setCustomSessions((prev) => prev.filter((_, i) => i !== idx))
-                      }
-                      className="inline-flex items-center justify-center gap-1 rounded border border-red-200 bg-red-50 px-2 py-1 text-xs font-bold text-red-700"
+                )}
+
+                {(!isAdmin || scheduleMode === 'weekly') ? (
+                  (() => {
+                    const rowTid = (suffix: string) =>
+                      isAdmin ? `admin-weekly-${suffix}` : `teacher-weekly-${suffix}`;
+                    return (
+                      <div
+                        data-testid={rowTid('schedule-editor')}
+                        className="overflow-hidden rounded-xl border-2 border-red-800/80 bg-white shadow-xs"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2 bg-red-800 px-3.5 py-2 text-white">
+                          <div className="flex items-center gap-1.5">
+                            <Calendar className="h-4 w-4 shrink-0" />
+                            <p className="font-display text-xs font-extrabold sm:text-[13px]">
+                              {tr('Lịch học hằng tuần của lớp', 'Weekly Class Sessions')}
+                            </p>
+                          </div>
+                          <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold text-white">
+                            {tr(`${validWeeklyCount} buổi/tuần`, `${validWeeklyCount}/week`)}
+                          </span>
+                        </div>
+
+                        <div className="space-y-2.5 p-3">
+                          {!isAdmin && scheduleMode === 'custom_sessions' && !weeklyDirty && (
+                            <p className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-medium text-amber-900">
+                              {tr(
+                                'Lớp đang dùng lịch riêng từng buổi. Nếu chọn lịch cố định bên dưới và Lưu, lớp sẽ chuyển sang lặp hằng tuần.',
+                                'Class currently uses custom session dates. Saving weekly sessions below switches it to weekly recurrence.'
+                              )}
+                            </p>
+                          )}
+
+                          {weeklyRows.map((row, idx) => {
+                            const usedByOthers = new Set(
+                              weeklyRows
+                                .filter((other) => other.id !== row.id && other.dayOfWeek >= 0)
+                                .map((other) => other.dayOfWeek)
+                            );
+                            const startMin = parseHHMMToMinutes(row.startTime);
+                            const endMin = parseHHMMToMinutes(row.endTime);
+                            const isTimeInvalid =
+                              startMin !== null && endMin !== null && endMin <= startMin;
+                            const durationMins =
+                              startMin !== null && endMin !== null && endMin > startMin
+                                ? endMin - startMin
+                                : null;
+
+                            return (
+                              <div
+                                key={row.id}
+                                data-testid={rowTid(`row-${idx}`)}
+                                className="space-y-2 rounded-xl border border-stone-200 bg-stone-50/70 p-2.5"
+                              >
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <div className="flex items-center gap-2">
+                                    <span className="rounded-md bg-red-800 px-2 py-0.5 text-[11px] font-extrabold text-white">
+                                      {tr(`Buổi ${idx + 1}`, `Session ${idx + 1}`)}
+                                    </span>
+                                    {isTimeInvalid ? (
+                                      <span className="text-[11px] font-bold text-red-700">
+                                        {tr('Giờ kết thúc phải sau giờ bắt đầu', 'End time must be after start')}
+                                      </span>
+                                    ) : durationMins !== null ? (
+                                      <span className="rounded-full bg-stone-200/80 px-2 py-0.5 text-[10px] font-bold text-stone-700">
+                                        {tr(`${durationMins} phút`, `${durationMins} mins`)}
+                                      </span>
+                                    ) : null}
+                                  </div>
+
+                                  {weeklyRows.length > 1 && (
+                                    <button
+                                      type="button"
+                                      data-testid={rowTid(`remove-${idx}`)}
+                                      onClick={() => handleRemoveWeeklyRow(row.id)}
+                                      className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2 py-1 text-[11px] font-bold text-red-700 hover:bg-red-50"
+                                      aria-label={tr(`Xóa buổi ${idx + 1}`, `Remove session ${idx + 1}`)}
+                                    >
+                                      <Trash2 className="h-3 w-3" />
+                                      <span>{tr('Xóa', 'Delete')}</span>
+                                    </button>
+                                  )}
+                                </div>
+
+                                <div className="grid grid-cols-1 gap-2 sm:grid-cols-[140px_1fr_auto_1fr] sm:items-center">
+                                  <select
+                                    data-testid={rowTid(`day-${idx}`)}
+                                    aria-label={tr(`Thứ của Buổi ${idx + 1}`, `Weekday for Session ${idx + 1}`)}
+                                    value={row.dayOfWeek >= 0 ? String(row.dayOfWeek) : ''}
+                                    onChange={(e) => {
+                                      const rawVal = e.target.value;
+                                      handleUpdateWeeklyRowDay(
+                                        row.id,
+                                        rawVal === '' ? -1 : Number(rawVal)
+                                      );
+                                    }}
+                                    className="h-[36px] w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-900"
+                                  >
+                                    <option value="" disabled>
+                                      {tr('Chọn thứ...', 'Select day...')}
+                                    </option>
+                                    {dayOptions.map((day) => {
+                                      const isUsed = usedByOthers.has(day.value);
+                                      return (
+                                        <option key={day.value} value={day.value} disabled={isUsed}>
+                                          {day.label}
+                                          {isUsed ? ` (${tr('đã chọn', 'selected')})` : ''}
+                                        </option>
+                                      );
+                                    })}
+                                  </select>
+
+                                  <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:contents">
+                                    <ScrollTimePicker
+                                      testId={rowTid(`start-${idx}`)}
+                                      ariaLabel={tr(`Giờ bắt đầu Buổi ${idx + 1}`, `Session ${idx + 1} start time`)}
+                                      value={row.startTime}
+                                      onChange={(val) => handleUpdateWeeklyRowStart(row.id, val)}
+                                    />
+                                    <span className="text-center font-bold text-stone-400">→</span>
+                                    <ScrollTimePicker
+                                      testId={rowTid(`end-${idx}`)}
+                                      ariaLabel={tr(`Giờ kết thúc Buổi ${idx + 1}`, `Session ${idx + 1} end time`)}
+                                      value={row.endTime}
+                                      onChange={(val) => handleUpdateWeeklyRowEnd(row.id, val)}
+                                    />
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+
+                          {weeklyRows.length < 7 && (
+                            <button
+                              type="button"
+                              data-testid={rowTid('add-row-btn')}
+                              onClick={handleAddWeeklyRow}
+                              className="flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-red-300 bg-red-50/40 px-3 py-2 text-xs font-extrabold text-red-900 hover:bg-red-50"
+                            >
+                              <Plus className="h-4 w-4" />
+                              <span>
+                                {tr(
+                                  `Thêm buổi ${weeklyRows.length + 1}`,
+                                  `Add session ${weeklyRows.length + 1}`
+                                )}
+                              </span>
+                            </button>
+                          )}
+
+                          <div
+                            data-testid="schedule-live-summary"
+                            className="rounded-lg border border-red-200/80 bg-red-50/60 px-3 py-2 font-display text-xs font-bold text-red-950"
+                          >
+                            {formattedSummaryLine}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()
+                ) : (
+                  /* Custom Sessions Mode (Admin only) */
+                  <div className="space-y-3 rounded-xl border border-stone-200 p-3">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-stone-700">
+                        {tr(
+                          `Danh sách các buổi học riêng (${customSessions.length})`,
+                          `Custom Sessions (${customSessions.length})`
+                        )}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleAddCustomSession}
+                        className="inline-flex items-center gap-1 rounded-lg bg-stone-800 px-2.5 py-1 text-[11px] font-bold text-white"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        {tr('Thêm buổi', 'Add Session')}
+                      </button>
+                    </div>
+                    {customSessions.map((cs, idx) => (
+                      <div
+                        key={idx}
+                        className="grid grid-cols-1 gap-2 rounded-lg border border-stone-200 bg-stone-50 p-2 sm:grid-cols-4"
+                      >
+                        <CalendarDatePicker
+                          value={cs.date}
+                          onChange={(nextDate) => {
+                            const next = [...customSessions];
+                            next[idx] = { ...cs, date: nextDate };
+                            setCustomSessions(next);
+                          }}
+                        />
+                        <ScrollTimePicker
+                          value={cs.startTime}
+                          onChange={(nextStart) => {
+                            const next = [...customSessions];
+                            const dur = computeDurationMinutes(cs.startTime, cs.endTime, defaultDurationMins);
+                            next[idx] = {
+                              ...cs,
+                              startTime: nextStart,
+                              endTime: nextStart ? shiftTimeByMinutes(nextStart, dur) : cs.endTime,
+                            };
+                            setCustomSessions(next);
+                          }}
+                        />
+                        <ScrollTimePicker
+                          value={cs.endTime}
+                          onChange={(nextEnd) => {
+                            const next = [...customSessions];
+                            next[idx] = { ...cs, endTime: nextEnd };
+                            setCustomSessions(next);
+                          }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCustomSessions((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                          className="inline-flex items-center justify-center gap-1 rounded border border-red-200 bg-red-50 px-2 py-1 text-xs font-bold text-red-700"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          {tr('Xóa', 'Delete')}
+                        </button>
+                      </div>
+                    ))}
+                    <div
+                      data-testid="schedule-live-summary"
+                      className="rounded-lg border border-red-200/80 bg-red-50/60 px-3 py-2 font-display text-xs font-bold text-red-950"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      {tr('Xóa', 'Delete')}
-                    </button>
+                      {formattedSummaryLine}
+                    </div>
                   </div>
-                ))}
+                )}
+
+                {isAdmin && (
+                  <div className="space-y-3 rounded-xl border border-stone-200 bg-stone-50/50 p-3">
+                    {scheduleMode === 'weekly' && (
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div>
+                          <label className="mb-1 block font-bold text-stone-700">
+                            {tr('Ngày bắt đầu áp dụng', 'Effective From')}
+                          </label>
+                          <CalendarDatePicker
+                            testId="schedule-effective-from-input"
+                            ariaLabel={tr('Ngày bắt đầu áp dụng', 'Effective From')}
+                            value={effectiveFrom}
+                            onChange={setEffectiveFrom}
+                          />
+                        </div>
+
+                        <div>
+                          <label className="mb-1 block font-bold text-stone-700">
+                            {tr('Ngày kết thúc (Tùy chọn)', 'Effective Until (Optional)')}
+                          </label>
+                          <CalendarDatePicker
+                            testId="schedule-effective-until-input"
+                            ariaLabel={tr('Ngày kết thúc', 'Effective Until')}
+                            value={effectiveUntil}
+                            allowClear
+                            placeholder={tr('Không đặt ngày kết thúc', 'No end date')}
+                            onChange={setEffectiveUntil}
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    <div>
+                      <label className="mb-1 block font-bold text-stone-700">
+                        <Video className="mr-1 inline h-3.5 w-3.5 text-stone-500" />
+                        {tr('Link phòng học (tùy chọn)', 'Live classroom link (optional)')}
+                      </label>
+                      <input
+                        type="text"
+                        inputMode="url"
+                        data-testid="schedule-meeting-url-input"
+                        value={meetingUrl}
+                        onChange={(e) => setMeetingUrl(e.target.value)}
+                        placeholder={tr('https://zoom.us/j/... hoặc để trống', 'https://zoom.us/j/... or leave blank')}
+                        className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs text-stone-900"
+                      />
+                    </div>
+
+                    {!isCreateMode && classItem?.scheduleConfig?.teacherWeeklyLocked && (
+                      <div
+                        data-testid="admin-teacher-weekly-lock-strip"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50/80 px-3 py-2 text-xs"
+                      >
+                        <span className="inline-flex items-center gap-1.5 font-bold text-amber-950">
+                          <Lock className="h-3.5 w-3.5 shrink-0 text-amber-700" />
+                          {tr(
+                            'Giáo viên đã dùng lượt chỉnh lịch cố định 1 lần',
+                            'Teacher has used their 1-time weekly schedule edit'
+                          )}
+                        </span>
+                        <label className="flex cursor-pointer items-center gap-1.5 font-extrabold text-amber-900">
+                          <input
+                            type="checkbox"
+                            data-testid="admin-unlock-teacher-weekly-btn"
+                            checked={adminUnlockRequested}
+                            onChange={(e) => setAdminUnlockRequested(e.target.checked)}
+                            className="h-4 w-4 rounded accent-amber-700"
+                          />
+                          <span>
+                            {tr('Mở khóa cho GV chỉnh lại 1 lần', 'Unlock for 1 teacher re-edit')}
+                          </span>
+                        </label>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
-            )}
-
-            {/* Optional valid online room link */}
-            <div>
-              <label className="mb-1 block font-bold text-stone-700">
-                <Video className="mr-1 inline h-3.5 w-3.5 text-stone-500" />
-                {tr('Link phòng học (tùy chọn)', 'Live classroom link (optional)')}
-              </label>
-              <input
-                type="text"
-                inputMode="url"
-                data-testid="schedule-meeting-url-input"
-                value={meetingUrl}
-                onChange={(e) => setMeetingUrl(e.target.value)}
-                placeholder={tr('https://zoom.us/j/... hoặc để trống', 'https://zoom.us/j/... or leave blank')}
-                className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs text-stone-900"
-              />
-            </div>
-
-            {/* Admin unlock strip when teacher already used their 1-time edit */}
-            {isAdmin && !isCreateMode && classItem?.scheduleConfig?.teacherWeeklyLocked && (
-              <div
-                data-testid="admin-teacher-weekly-lock-strip"
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50/80 px-3 py-2 text-xs"
-              >
-                <span className="inline-flex items-center gap-1.5 font-bold text-amber-950">
-                  <Lock className="h-3.5 w-3.5 shrink-0 text-amber-700" />
-                  {tr(
-                    'Giáo viên đã dùng lượt chỉnh lịch cố định 1 lần',
-                    'Teacher has used their 1-time weekly schedule edit'
-                  )}
-                </span>
-                <label className="flex cursor-pointer items-center gap-1.5 font-extrabold text-amber-900">
-                  <input
-                    type="checkbox"
-                    data-testid="admin-unlock-teacher-weekly-btn"
-                    checked={adminUnlockRequested}
-                    onChange={(e) => setAdminUnlockRequested(e.target.checked)}
-                    className="h-4 w-4 rounded accent-amber-700"
-                  />
-                  <span>
-                    {tr('Mở khóa cho GV chỉnh lại 1 lần', 'Unlock for 1 teacher re-edit')}
-                  </span>
-                </label>
-              </div>
-            )}
-
-            {/* Live summary banner */}
+            )
+          ) : (
             <div
-              data-testid="schedule-live-summary"
-              className="rounded-xl border border-red-200 bg-red-50/70 px-3 py-2 font-display text-xs font-bold text-red-950"
+              data-testid={isAdmin ? 'admin-current-weekly-summary' : 'teacher-current-weekly-summary'}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2"
             >
-              {formattedSummaryLine}
-            </div>
+              <div className="min-w-0 flex-1 font-display text-xs font-bold text-stone-800">
+                {formattedSummaryLine}
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('weekly')}
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1 text-[11px] font-extrabold text-red-800 hover:bg-red-50"
+              >
+                {!isAdmin && isTeacherWeeklyLocked && <Lock className="h-3 w-3" />}
+                <span>
+                  {!isAdmin && isTeacherWeeklyLocked
+                    ? tr('Xem lịch cố định', 'View weekly schedule')
+                    : tr('Sửa lịch tuần', 'Edit weekly')}
+                </span>
+              </button>
             </div>
           )}
 
           {/* Section 3: Date-specific Exceptions (Postpone / Cancel / Reschedule / Holiday) */}
-          {(isAdmin || teacherTab === 'single') && (
+          {activeTab === 'single' && (
             <div className="overflow-hidden rounded-xl border-2 border-amber-500/80 bg-amber-50/35 shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-2 bg-amber-600 px-3.5 py-2 text-white">
               <div className="flex items-center gap-1.5">
@@ -2192,7 +2070,7 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
           )}
 
           {/* Section 3b: Add Extra One-Off Sessions (Makeup / Intensive) */}
-          {(isAdmin ? scheduleMode === 'weekly' : teacherTab === 'single') && (
+          {activeTab === 'single' && (!isAdmin || scheduleMode === 'weekly') && (
             <div className="overflow-hidden rounded-xl border-2 border-blue-600/80 bg-blue-50/35 shadow-xs">
               <div className="flex flex-wrap items-center justify-between gap-2 bg-blue-700 px-3.5 py-2 text-white">
                 <div className="flex items-center gap-1.5">

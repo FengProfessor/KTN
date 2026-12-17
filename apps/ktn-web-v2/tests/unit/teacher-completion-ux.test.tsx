@@ -1868,6 +1868,131 @@ describe('M2 Teacher Completion Warnings & 1-Click Completion UX', () => {
     expect(onSave.mock.calls[0][0].schedulePayload.customSessions).toHaveLength(1);
   });
 
+  it('18d. ClassScheduleModal (admin role) uses flexible per-session weekly rows, edits repeatedly in 1 click without lock/limit copy, and keeps editing when teacherWeeklyLocked=true', async () => {
+    const onSaveNew = vi.fn().mockResolvedValue(undefined);
+    const { unmount } = renderWithApp(
+      <ClassScheduleModal
+        open={true}
+        mode="edit_schedule"
+        role="admin"
+        classItem={{
+          id: 'HSK-ADM-1',
+          name: 'HSK · Lớp Quản Lý Cài',
+          teacher_code: 'GV-08',
+          teacher_name: 'Cô Linh',
+          teacher_email: 'linh.lam@khongtunhi.com',
+          schedule: 'Chưa có lịch học chính thức',
+          total_lessons: 25,
+          current_lesson: 0,
+          active: true,
+          scheduleStatus: 'unconfirmed',
+          scheduleConfig: null,
+        }}
+        teachers={[]}
+        onClose={vi.fn()}
+        onSaveClassAndSchedule={onSaveNew}
+      />
+    );
+
+    // Starts on Tab 1 with 1 default row, no teacher 1-time lock notice, and no "không giới hạn" copy in weekly editor
+    expect(screen.getByTestId('admin-schedule-tabs')).toBeInTheDocument();
+    expect(screen.getByTestId('admin-weekly-row-0')).toBeInTheDocument();
+    expect(screen.queryByTestId('admin-weekly-row-1')).not.toBeInTheDocument();
+    expect(screen.getByTestId('admin-weekly-add-row-btn')).toHaveTextContent('Thêm buổi 2');
+    expect(screen.queryByTestId('teacher-weekly-onetime-notice')).not.toBeInTheDocument();
+    expect(screen.getByTestId('admin-weekly-schedule-editor').textContent?.toLowerCase()).not.toContain(
+      'không giới hạn'
+    );
+
+    // Set Buổi 1 (Thứ 2: 18:00-19:30) -> auto-confirms status -> Add Buổi 2 (auto Thứ 5: 20:00-21:30)
+    fireEvent.change(screen.getByTestId('admin-weekly-day-0'), { target: { value: '1' } });
+    expect((screen.getByTestId('schedule-status-select') as HTMLSelectElement).value).toBe('confirmed');
+    fireEvent.change(screen.getByTestId('admin-weekly-start-0'), { target: { value: '18:00' } });
+    fireEvent.change(screen.getByTestId('admin-weekly-end-0'), { target: { value: '19:30' } });
+
+    fireEvent.click(screen.getByTestId('admin-weekly-add-row-btn'));
+    expect(screen.getByTestId('admin-weekly-row-1')).toBeInTheDocument();
+    expect((screen.getByTestId('admin-weekly-day-1') as HTMLSelectElement).value).toBe('4');
+    fireEvent.change(screen.getByTestId('admin-weekly-start-1'), { target: { value: '20:00' } });
+    fireEvent.change(screen.getByTestId('admin-weekly-end-1'), { target: { value: '21:30' } });
+
+    expect(screen.getByTestId('schedule-live-summary')).toHaveTextContent(
+      'Lớp HSK-ADM-1 — T2 (18:00–19:30) · T5 (20:00–21:30)'
+    );
+
+    // Save submits immediately in 1 click without lock confirm box
+    fireEvent.click(screen.getByTestId('save-class-schedule-btn'));
+    expect(screen.queryByTestId('teacher-weekly-confirm-box')).not.toBeInTheDocument();
+    await waitFor(() => expect(onSaveNew).toHaveBeenCalledTimes(1));
+    expect(onSaveNew.mock.calls[0][0].schedulePayload.teacherWeeklyUpdate).toBeUndefined();
+    expect(onSaveNew.mock.calls[0][0].schedulePayload.daysOfWeek).toEqual([1, 4]);
+    expect(onSaveNew.mock.calls[0][0].schedulePayload.scheduleSlots).toEqual({
+      '1': { startTime: '18:00', endTime: '19:30' },
+      '4': { startTime: '20:00', endTime: '21:30' },
+    });
+
+    // Tab 2 shows exception editor & summary bar
+    fireEvent.click(screen.getByTestId('admin-tab-single'));
+    expect(screen.getByTestId('exception-date-input')).toBeInTheDocument();
+    expect(screen.getByTestId('admin-current-weekly-summary')).toHaveTextContent(
+      'T2 (18:00–19:30) · T5 (20:00–21:30)'
+    );
+    unmount();
+
+    // Even when teacherWeeklyLocked === true, Admin still opens Tab 1 editable + sees unlock strip + saves in 1 click
+    const onSaveLocked = vi.fn().mockResolvedValue(undefined);
+    renderWithApp(
+      <ClassScheduleModal
+        open={true}
+        mode="edit_schedule"
+        role="admin"
+        classItem={{
+          id: 'HSK-ADM-LOCKED',
+          name: 'HSK · Lớp Đã Khóa GV',
+          teacher_code: 'GV-08',
+          teacher_name: 'Cô Linh',
+          teacher_email: 'linh.lam@khongtunhi.com',
+          schedule: 'T2 (18:00–19:30) · T5 (20:00–21:30)',
+          total_lessons: 25,
+          current_lesson: 5,
+          active: true,
+          scheduleConfig: {
+            classCode: 'HSK-ADM-LOCKED',
+            daysOfWeek: [1, 4],
+            startTime: '18:00',
+            endTime: '19:30',
+            scheduleSlots: [
+              { dayOfWeek: 1, startTime: '18:00', endTime: '19:30' },
+              { dayOfWeek: 4, startTime: '20:00', endTime: '21:30' },
+            ],
+            timezone: 'Asia/Ho_Chi_Minh',
+            effectiveFrom: '2026-11-14',
+            effectiveUntil: null,
+            mode: 'weekly',
+            scheduleMode: 'weekly',
+            customSessions: [],
+            exceptions: [],
+            teacherWeeklyLocked: true,
+            status: 'confirmed',
+          },
+        }}
+        teachers={[]}
+        onClose={vi.fn()}
+        onSaveClassAndSchedule={onSaveLocked}
+      />
+    );
+
+    expect(screen.queryByTestId('teacher-weekly-locked-view')).not.toBeInTheDocument();
+    expect(screen.getByTestId('admin-weekly-schedule-editor')).toBeInTheDocument();
+    expect(screen.getByTestId('admin-teacher-weekly-lock-strip')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId('admin-weekly-day-1'), { target: { value: '5' } });
+    fireEvent.click(screen.getByTestId('save-class-schedule-btn'));
+    expect(screen.queryByTestId('teacher-weekly-confirm-box')).not.toBeInTheDocument();
+    await waitFor(() => expect(onSaveLocked).toHaveBeenCalledTimes(1));
+    expect(onSaveLocked.mock.calls[0][0].schedulePayload.daysOfWeek).toEqual([1, 5]);
+  });
+
   it('19. computeWeekCalendarBlocks renders weekly recurring blocks AND extra customSessions in the same week', () => {
     const nowMs = Date.parse('2026-12-09T10:00:00+07:00');
     const weekDays = getVnWeekDays(0, nowMs);

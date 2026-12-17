@@ -1,11 +1,12 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { getRoleNavigation } from '@/app/navigation/navigationConfig';
 import { AppRouter } from '@/app/router/AppRouter';
 import { AdminHome } from '@/features/admin/components/AdminHome';
 import { ConsultationAnalyticsPanel } from '@/features/consultations/components/ConsultationAnalyticsPanel';
+import { ConsultationInboxList } from '@/features/consultations/components/ConsultationInboxList';
 import { ConsultationSettingsPanel } from '@/features/consultations/components/ConsultationSettingsPanel';
 import { ConsultationThreadPane } from '@/features/consultations/components/ConsultationThreadPane';
 import { sanitizePostLoginRedirect } from '@/lib/utils';
@@ -339,5 +340,128 @@ describe('Dot 1: Consultations #1 priority for both Senior Admin and Ops Manager
     expect(screen.getByTestId('crm-msg-date-divider-2026-11-27')).toHaveTextContent('27/11/2026');
     expect(screen.getByTestId('crm-msg-date-divider-2026-12-16')).toBeInTheDocument();
     expect(screen.getByTestId('crm-thread-created-at')).toHaveTextContent('27/11/2026');
+  });
+
+  it('renders 1-tap Call/Zalo/Copy buttons, Vietnamese source/event labels, Has-Phone filter, and 2-step stale cleanup in CRM UI', async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const hasPhoneSpy = vi.fn();
+    const cleanupSpy = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <div>
+            <ConsultationInboxList
+              items={[
+                {
+                  id: 'con-ui-1',
+                  channel: 'web',
+                  status: 'open',
+                  reply_pending: true,
+                  customer_name: 'Chị Lan',
+                  customer_phone: '+84 912 345 678',
+                  source_tag: 'website_lead',
+                  owner_email: 'lananh.vh@khongtunhi.com',
+                  created_at: '2026-12-15T01:00:00Z',
+                  updated_at: '2026-12-16T01:00:00Z',
+                  has_paid_pending: false,
+                },
+              ]}
+              hasMore={false}
+              isLoading={false}
+              selectedId="con-ui-1"
+              channelFilter="web"
+              statusFilter=""
+              categoryFilter=""
+              ownerFilter=""
+              searchQuery=""
+              hasPhoneOnly={false}
+              staleAnonymousCount={9}
+              offset={0}
+              isManager={true}
+              currentEmail="quanly@khongtunhi.com"
+              advisors={[
+                { email: 'lananh.vh@khongtunhi.com', name: 'Lan Anh', active: true, role: 'manager' },
+              ]}
+              onChannelChange={() => {}}
+              onStatusChange={() => {}}
+              onCategoryChange={() => {}}
+              onOwnerChange={() => {}}
+              onSearchChange={() => {}}
+              onHasPhoneOnlyChange={hasPhoneSpy}
+              onCleanupStaleAnonymous={cleanupSpy}
+              onPageChange={() => {}}
+              onSelect={() => {}}
+              onClaim={async () => {}}
+            />
+            <ConsultationThreadPane
+              thread={{
+                id: 'con-ui-1',
+                channel: 'web',
+                status: 'open',
+                reply_pending: true,
+                customer_name: 'Chị Lan',
+                customer_phone: '+84 912 345 678',
+                source_tag: 'website_lead',
+                created_at: '2026-12-15T01:00:00Z',
+                updated_at: '2026-12-16T01:00:00Z',
+                has_paid_pending: false,
+              }}
+              messages={[]}
+              events={[
+                {
+                  id: 'ev-1',
+                  consultation_id: 'con-ui-1',
+                  kind: 'assigned',
+                  actor_email: 'quanly@khongtunhi.com',
+                  detail: {},
+                  created_at: '2026-12-16T01:00:00Z',
+                },
+              ]}
+              flags={[]}
+              orders={[]}
+              hasEarlier={false}
+              isLoading={false}
+              isManager={true}
+              advisors={[]}
+              draftText=""
+              composerMode="reply"
+              onDraftChange={() => {}}
+              onComposerModeChange={() => {}}
+              onComposerFocusChange={() => {}}
+              onLoadEarlier={() => {}}
+              onSendMessage={async () => {}}
+              onAssign={async () => {}}
+              onFollowUp={async () => {}}
+              onCloseThread={async () => {}}
+              onReopenThread={async () => {}}
+              onCreateCheckoutLink={async () => {}}
+              onOpenCreateOrder={() => {}}
+              onOpenLinkStudent={() => {}}
+              onRetryPayment={async () => {}}
+              onSaveTimeslotNote={async () => {}}
+            />
+          </div>
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    expect(screen.getByTestId('crm-call-phone-link')).toHaveAttribute('href', 'tel:0912345678');
+    expect(screen.getByTestId('crm-zalo-phone-link')).toHaveAttribute('href', 'https://zalo.me/0912345678');
+    expect(screen.getByTestId('crm-copy-phone-btn')).toBeInTheDocument();
+    expect(screen.getByTestId('crm-thread-source-tag')).toHaveTextContent('Form đăng ký web');
+    expect(screen.getByTestId('crm-inbox-item-con-ui-1')).toHaveTextContent('Lan Anh');
+
+    fireEvent.click(screen.getByText('Lịch sử (1)'));
+    expect(screen.getByText('Phân công')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('crm-has-phone-filter-btn'));
+    expect(hasPhoneSpy).toHaveBeenCalledWith(true);
+
+    fireEvent.click(screen.getByTestId('crm-cleanup-stale-btn'));
+    fireEvent.click(screen.getByTestId('crm-cleanup-stale-confirm-btn'));
+    await waitFor(() => {
+      expect(cleanupSpy).toHaveBeenCalledTimes(1);
+    });
   });
 });

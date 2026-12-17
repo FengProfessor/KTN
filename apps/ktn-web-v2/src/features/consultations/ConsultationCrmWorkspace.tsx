@@ -164,6 +164,7 @@ export const ConsultationCrmWorkspace: React.FC = () => {
   const [ownerFilter, setOwnerFilter] = useState('');
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [hasPhoneOnly, setHasPhoneOnly] = useState(false);
   const [offset, setOffset] = useState(0);
   const [earlierMessages, setEarlierMessages] = useState<ConsultationMessage[]>([]);
   const [earlierOffset, setEarlierOffset] = useState(0);
@@ -338,6 +339,7 @@ export const ConsultationCrmWorkspace: React.FC = () => {
       categoryFilter,
       ownerFilter,
       searchQuery,
+      hasPhoneOnly,
       offset,
       isDemoMode,
     ],
@@ -346,6 +348,7 @@ export const ConsultationCrmWorkspace: React.FC = () => {
         const filtered = demoInbox.filter((item) => {
           if (channelFilter && item.channel !== channelFilter) return false;
           if (categoryFilter && (item.category || 'tuyen_sinh') !== categoryFilter) return false;
+          if (hasPhoneOnly && !String(item.customer_phone || '').trim()) return false;
           if (statusFilter === 'needs_attention') {
             if (item.status === 'closed') return false;
             if (item.status !== 'waiting' && !item.reply_pending && !item.has_paid_pending) return false;
@@ -370,11 +373,22 @@ export const ConsultationCrmWorkspace: React.FC = () => {
         category: categoryFilter || undefined,
         owner: ownerFilter || undefined,
         search: searchQuery.trim() || undefined,
+        ...(hasPhoneOnly ? { hasPhone: true } : {}),
         offset,
       });
     },
     refetchInterval: subTab === 'inbox' && !shouldPausePolling ? 7000 : false,
     refetchIntervalInBackground: false,
+    retry: false,
+  });
+
+  const globalFlagsQuery = useQuery<{ ok: boolean; flags: ConsultationFlag[] }>({
+    queryKey: ['ktn-consultation-global-flags', isDemoMode],
+    queryFn: async () => {
+      if (isDemoMode) return { ok: true, flags: [] };
+      return ktnApi.getConsultationFlags();
+    },
+    enabled: Boolean(isManager && subTab === 'flags' && !selectedId),
     retry: false,
   });
 
@@ -681,9 +695,35 @@ export const ConsultationCrmWorkspace: React.FC = () => {
     }
   };
 
+  const cleanupStaleMutation = useMutation({
+    mutationFn: async () => {
+      if (isDemoMode) return { ok: true, eligibleCount: 0, archivedCount: 0 };
+      return ktnApi.cleanupStaleAnonymousConsultations({ minAgeDays: 7 });
+    },
+    onSuccess: (res) => {
+      const n = Number(res?.archivedCount || 0);
+      addToast({
+        title:
+          n > 0
+            ? tr(`Đã dọn ${n} ca ẩn danh cũ (>7 ngày)`, `Archived ${n} stale anonymous threads (>7d)`)
+            : tr('Không có ca ẩn danh cũ cần dọn', 'No stale anonymous threads to clean'),
+        variant: 'success',
+      });
+      invalidateInboxAndThread();
+    },
+    onError: (err) => {
+      addToast({
+        title: tr('Không dọn được ca ẩn danh cũ', 'Failed to archive stale threads'),
+        description: err instanceof Error ? err.message : undefined,
+        variant: 'error',
+      });
+    },
+  });
+
   const invalidateInboxAndThread = () => {
     void queryClient.invalidateQueries({ queryKey: ['ktn-consultation-inbox'] });
     void queryClient.invalidateQueries({ queryKey: ['ktn-consultation-alerts'] });
+    void queryClient.invalidateQueries({ queryKey: ['ktn-consultation-global-flags'] });
     if (selectedId) {
       void queryClient.invalidateQueries({ queryKey: ['ktn-consultation-thread', selectedId] });
     }
@@ -835,7 +875,9 @@ export const ConsultationCrmWorkspace: React.FC = () => {
     return combined;
   }, [earlierMessages, threadQuery.data?.messages]);
   const inboxItems = inboxQuery.data?.conversations || [];
-  const allFlags = threadQuery.data?.flags || [];
+  const allFlags = selectedId
+    ? threadQuery.data?.flags || []
+    : globalFlagsQuery.data?.flags || [];
   const threadErrorMessage = threadQuery.isError
     ? threadQuery.error instanceof Error
       ? threadQuery.error.message
@@ -873,13 +915,14 @@ export const ConsultationCrmWorkspace: React.FC = () => {
 
   const overdueCount = Number(alertsQuery.data?.overdueCount || 0);
   const unreadAlertsCount = Number(alertsQuery.data?.unreadCount || 0);
+  const staleAnonymousCount = Number(alertsQuery.data?.staleAnonymousCount || 0);
   const totalAlertCount = overdueCount + unreadAlertsCount;
   const alertsList = alertsQuery.data?.alerts || [];
 
   return (
     <div data-testid="consultation-crm-workspace" className="min-w-0 max-w-full space-y-2.5 overflow-x-hidden">
       {/* Unified Slim Navigation + Tools Bar (Meta Business Suite style) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-white px-3 py-2 shadow-2xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-white px-2.5 py-2 shadow-2xs sm:px-3">
         <div className="flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-xl bg-stone-100 p-1">
           <button
             type="button"
@@ -1169,7 +1212,7 @@ export const ConsultationCrmWorkspace: React.FC = () => {
       {subTab === 'inbox' && (
         <div className="grid min-h-[560px] grid-cols-1 gap-2.5 lg:h-[calc(100dvh-148px)] lg:min-h-[560px] lg:max-h-[900px] lg:grid-cols-12">
           <div
-            className={`min-w-0 max-h-[42vh] lg:col-span-4 lg:block lg:h-full lg:max-h-none lg:min-h-0 xl:col-span-3 ${
+            className={`min-w-0 h-[calc(100dvh-215px)] min-h-[460px] lg:col-span-4 lg:block lg:h-full lg:max-h-none lg:min-h-0 xl:col-span-3 ${
               mobileShowThread && selectedId ? 'hidden' : ''
             }`}
           >
@@ -1183,6 +1226,9 @@ export const ConsultationCrmWorkspace: React.FC = () => {
               categoryFilter={categoryFilter}
               ownerFilter={ownerFilter}
               searchQuery={searchQuery}
+              hasPhoneOnly={hasPhoneOnly}
+              staleAnonymousCount={staleAnonymousCount}
+              cleaningStale={cleanupStaleMutation.isPending}
               offset={offset}
               isManager={isManager}
               currentEmail={currentEmail}
@@ -1206,6 +1252,13 @@ export const ConsultationCrmWorkspace: React.FC = () => {
               onSearchChange={(q) => {
                 setSearchQuery(q);
                 setOffset(0);
+              }}
+              onHasPhoneOnlyChange={(val) => {
+                setHasPhoneOnly(val);
+                setOffset(0);
+              }}
+              onCleanupStaleAnonymous={async () => {
+                await cleanupStaleMutation.mutateAsync();
               }}
               onPageChange={(next) => setOffset(next)}
               onSelect={(item) => {

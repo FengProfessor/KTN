@@ -6,6 +6,8 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
+  Phone,
+  Sparkles,
 } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import type {
@@ -15,6 +17,7 @@ import type {
   ConsultationSupportCategory,
 } from '@/types/ktn.types';
 import {
+  formatConsultationSourceLabel,
   getSupportCategoryMeta,
   SUPPORT_CATEGORY_OPTIONS,
 } from '../utils/consultationHelpers';
@@ -29,6 +32,9 @@ interface ConsultationInboxListProps {
   categoryFilter: ConsultationSupportCategory | '';
   ownerFilter: string;
   searchQuery: string;
+  hasPhoneOnly?: boolean;
+  staleAnonymousCount?: number;
+  cleaningStale?: boolean;
   offset: number;
   isManager: boolean;
   currentEmail: string;
@@ -38,6 +44,8 @@ interface ConsultationInboxListProps {
   onCategoryChange: (category: ConsultationSupportCategory | '') => void;
   onOwnerChange: (owner: string) => void;
   onSearchChange: (q: string) => void;
+  onHasPhoneOnlyChange?: (val: boolean) => void;
+  onCleanupStaleAnonymous?: () => Promise<void>;
   onPageChange: (nextOffset: number) => void;
   onSelect: (item: ConsultationInboxItem) => void;
   onClaim: (id: string) => Promise<void>;
@@ -107,6 +115,9 @@ export const ConsultationInboxList: React.FC<ConsultationInboxListProps> = ({
   categoryFilter,
   ownerFilter,
   searchQuery,
+  hasPhoneOnly = false,
+  staleAnonymousCount = 0,
+  cleaningStale = false,
   offset,
   isManager,
   currentEmail,
@@ -116,6 +127,8 @@ export const ConsultationInboxList: React.FC<ConsultationInboxListProps> = ({
   onCategoryChange,
   onOwnerChange,
   onSearchChange,
+  onHasPhoneOnlyChange,
+  onCleanupStaleAnonymous,
   onPageChange,
   onSelect,
   onClaim,
@@ -123,6 +136,17 @@ export const ConsultationInboxList: React.FC<ConsultationInboxListProps> = ({
 }) => {
   const { lang, tr } = useI18n();
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const [confirmCleanup, setConfirmCleanup] = useState(false);
+
+  const advisorNameByEmail = React.useMemo(() => {
+    const map = new Map<string, string>();
+    for (const adv of advisors) {
+      if (adv?.email && adv?.name) {
+        map.set(adv.email.trim().toLowerCase(), adv.name.trim());
+      }
+    }
+    return map;
+  }, [advisors]);
 
   const statuses: Array<{ value: string; label: string }> = [
     { value: '', label: tr('Mọi trạng thái', 'All statuses') },
@@ -137,8 +161,8 @@ export const ConsultationInboxList: React.FC<ConsultationInboxListProps> = ({
   ];
 
   const quickStatusPills: Array<{ value: string; label: string }> = [
-    { value: '', label: tr('Tất cả', 'All') },
     { value: 'needs_attention', label: tr('Cần xử lý', 'Action') },
+    { value: '', label: tr('Tất cả', 'All') },
     { value: 'bot', label: tr('Tự động', 'Auto') },
     { value: 'closed', label: tr('Đã đóng', 'Done') },
   ];
@@ -154,8 +178,9 @@ export const ConsultationInboxList: React.FC<ConsultationInboxListProps> = ({
           const score = (x: ConsultationInboxItem) =>
             x.status === 'closed'
               ? 0
-              : (x.status === 'waiting' ? 4 : 0) +
-                (x.reply_pending ? 3 : 0) +
+              : (x.status === 'waiting' ? 5 : 0) +
+                (x.is_overdue ? 4 : 0) +
+                (x.reply_pending && x.customer_phone ? 4 : x.reply_pending ? 2 : 0) +
                 (x.has_paid_pending ? 2 : 0);
           const diff = score(b) - score(a);
           if (diff !== 0) return diff;
@@ -165,7 +190,7 @@ export const ConsultationInboxList: React.FC<ConsultationInboxListProps> = ({
 
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xs">
-      {/* Meta-style 2-row compact header: Row 1 Search + Filter button, Row 2 4 Smart Folders */}
+      {/* Meta-style 2-row compact header: Row 1 Search + Có SĐT + Filter button, Row 2 4 Smart Folders */}
       <div className="shrink-0 space-y-2 border-b border-stone-200 p-2.5">
         <div className="flex items-center gap-1.5">
           <div className="relative min-w-0 flex-1">
@@ -179,6 +204,22 @@ export const ConsultationInboxList: React.FC<ConsultationInboxListProps> = ({
               className="h-8 w-full rounded-xl border border-stone-200 bg-stone-50 pl-8 pr-2.5 text-xs text-stone-900 placeholder:text-stone-400 focus:border-red-800 focus:bg-white focus:outline-none"
             />
           </div>
+          {onHasPhoneOnlyChange && (
+            <button
+              type="button"
+              data-testid="crm-has-phone-filter-btn"
+              onClick={() => onHasPhoneOnlyChange(!hasPhoneOnly)}
+              title={tr('Chỉ xem khách đã để lại số điện thoại', 'Filter leads with phone number')}
+              className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-xl border px-2 text-[11px] font-bold transition-colors ${
+                hasPhoneOnly
+                  ? 'border-emerald-700 bg-emerald-700 text-white shadow-2xs'
+                  : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
+              }`}
+            >
+              <Phone className="h-3 w-3" />
+              <span>{tr('Có SĐT', 'Phone')}</span>
+            </button>
+          )}
           <button
             type="button"
             data-testid="crm-toggle-filters-btn"
@@ -325,6 +366,57 @@ export const ConsultationInboxList: React.FC<ConsultationInboxListProps> = ({
         )}
       </div>
 
+      {/* Collapsible stale anonymous cleanup prompt for Managers */}
+      {isManager && staleAnonymousCount > 0 && onCleanupStaleAnonymous && (
+        <div
+          data-testid="crm-stale-cleanup-banner"
+          className="flex shrink-0 items-center justify-between gap-2 border-b border-amber-200 bg-amber-50/80 px-2.5 py-1.5 text-[11px] text-amber-950"
+        >
+          <span className="inline-flex min-w-0 items-center gap-1 truncate font-medium">
+            <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-700" />
+            <span className="truncate">
+              {tr(`${staleAnonymousCount} ca ẩn danh cũ (>7 ngày)`, `${staleAnonymousCount} stale anonymous (>7d)`)}
+            </span>
+          </span>
+          {confirmCleanup ? (
+            <div className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                data-testid="crm-cleanup-stale-confirm-btn"
+                disabled={cleaningStale}
+                onClick={async () => {
+                  try {
+                    await onCleanupStaleAnonymous();
+                  } finally {
+                    setConfirmCleanup(false);
+                  }
+                }}
+                className="rounded-lg bg-red-800 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-red-900 disabled:opacity-50"
+              >
+                {cleaningStale ? tr('Đang dọn...', 'Cleaning...') : tr('Xác nhận', 'Confirm')}
+              </button>
+              <button
+                type="button"
+                disabled={cleaningStale}
+                onClick={() => setConfirmCleanup(false)}
+                className="rounded-lg border border-amber-300 bg-white px-1.5 py-0.5 text-[10px] font-bold text-amber-900 hover:bg-amber-100"
+              >
+                {tr('Hủy', 'Cancel')}
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              data-testid="crm-cleanup-stale-btn"
+              onClick={() => setConfirmCleanup(true)}
+              className="shrink-0 rounded-lg border border-amber-300 bg-white px-2 py-0.5 text-[10px] font-bold text-amber-950 hover:bg-amber-100"
+            >
+              {tr('Dọn gọn', 'Clean up')}
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Compact Scannable Threads List */}
       <div className="min-h-0 flex-1 divide-y divide-stone-100 overflow-y-auto">
         {isLoading && sortedItems.length === 0 ? (
@@ -425,15 +517,31 @@ export const ConsultationInboxList: React.FC<ConsultationInboxListProps> = ({
                     )}
                   </p>
 
-                  {/* Row 3: Category pill + secondary code/flag + ghost claim */}
+                  {/* Row 3: Category pill + phone + source/owner + ghost claim */}
                   <div className="mt-1.5 flex items-center justify-between gap-1.5">
                     <div className="flex min-w-0 flex-wrap items-center gap-1">
                       <span className={`rounded border px-1.5 py-0 text-[10px] font-bold leading-4 ${catMeta.badgeClass}`}>
                         {catMeta.label}
                       </span>
+                      {item.customer_phone && (
+                        <span className="inline-flex items-center gap-0.5 rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0 font-mono text-[10px] font-semibold text-emerald-900 leading-4">
+                          <Phone className="h-2.5 w-2.5" />
+                          <span>{item.customer_phone}</span>
+                        </span>
+                      )}
                       {item.ticket_code && (
                         <span className="rounded bg-stone-100 px-1.5 py-0 font-mono text-[10px] font-semibold text-stone-700 leading-4">
                           {item.ticket_code}
+                        </span>
+                      )}
+                      {!item.ticket_code && item.source_tag && (
+                        <span className="rounded bg-stone-100 px-1.5 py-0 text-[9px] font-medium text-stone-600 leading-4">
+                          {formatConsultationSourceLabel(item.source_tag, lang)}
+                        </span>
+                      )}
+                      {item.owner_email && (
+                        <span className="max-w-[96px] truncate rounded bg-stone-100 px-1.5 py-0 text-[9px] font-medium text-stone-600 leading-4">
+                          {advisorNameByEmail.get(item.owner_email.trim().toLowerCase()) || item.owner_email.split('@')[0]}
                         </span>
                       )}
                       {item.is_overdue && (

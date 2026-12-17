@@ -1532,6 +1532,7 @@ export interface ConsultationStaffAlertsResponse {
   unreadCount: number;
   overdueCount: number;
   waitingCount: number;
+  staleAnonymousCount?: number;
   alerts: ConsultationStaffAlertItem[];
 }
 

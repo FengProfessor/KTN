@@ -462,3 +462,56 @@ export function getPriorityMeta(
       };
   }
 }
+
+export function buildZaloPhoneUrl(phone?: string | null): string | null {
+  const norm = normalizeVnPhone(phone || '');
+  if (!/^0\d{9,10}$/.test(norm)) return null;
+  return `https://zalo.me/${norm}`;
+}
+
+export function formatConsultationSourceLabel(
+  sourceTag?: string | null,
+  lang: AppLanguage = 'vi'
+): string {
+  const raw = String(sourceTag || '').trim();
+  if (!raw) return '';
+  const low = raw.toLowerCase();
+  if (low === 'website_lead') return lang === 'en' ? 'Web lead form' : 'Form đăng ký web';
+  if (low === 'web_chat') return lang === 'en' ? 'Web chat' : 'Chat web';
+  if (low === 'k12-giasu' || low === 'gia-su' || low === 'k12_giasu') {
+    return lang === 'en' ? 'K12 Tutor' : 'Gia sư K12';
+  }
+  if (low === 'zalo_oa') return 'Zalo OA';
+  if (low.startsWith('blog:')) return lang === 'en' ? 'Blog article' : 'Bài viết blog';
+  if (low.startsWith('ad_')) {
+    const suffix = raw.slice(3).trim();
+    return lang === 'en' ? `Ad (${suffix})` : `Quảng cáo (${suffix})`;
+  }
+  return raw.length > 26 ? `${raw.slice(0, 24)}…` : raw;
+}
+
+export function formatConsultationEventKind(
+  kind?: string | null,
+  lang: AppLanguage = 'vi'
+): string {
+  const low = String(kind || '').trim().toLowerCase();
+  const map: Record<string, [string, string]> = {
+    assigned: ['Phân công', 'Assigned'],
+    queued: ['Vào hàng chờ', 'Queued'],
+    claim: ['Nhận ca', 'Claimed'],
+    reply: ['Nhân viên trả lời', 'Staff reply'],
+    note: ['Ghi chú nội bộ', 'Internal note'],
+    follow_up: ['Hẹn chăm sóc', 'Follow-up scheduled'],
+    close: ['Đóng ca', 'Closed'],
+    reopen: ['Mở lại ca', 'Reopened'],
+    order: ['Tạo đơn hàng', 'Order created'],
+    payment_reported: ['Báo đã chuyển khoản', 'Transfer reported'],
+    sepay_reconciliation: ['Đối soát chuyển khoản', 'Bank reconciliation'],
+    student_linked: ['Liên kết học viên', 'Student linked'],
+    ticket_created: ['Tạo phiếu hỗ trợ', 'Support ticket created'],
+    review: ['Kiểm duyệt câu trả lời', 'Reviewed'],
+  };
+  const pair = map[low];
+  if (!pair) return String(kind || '');
+  return lang === 'en' ? pair[1] : pair[0];
+}

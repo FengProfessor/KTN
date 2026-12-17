@@ -19,6 +19,9 @@ import {
   Zap,
   PanelRight,
   ChevronDown,
+  Phone,
+  Copy,
+  MessageCircle,
 } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { formatVnd } from '@/lib/utils';
@@ -33,12 +36,16 @@ import type {
   ConsultationVerifiedCustomer,
 } from '@/types/ktn.types';
 import {
+  buildZaloPhoneUrl,
   detectAdultWorking11Context,
   extractVietQrUrlFromBody,
+  formatConsultationEventKind,
+  formatConsultationSourceLabel,
   formatVnDateTime,
   fromVnDatetimeLocalValue,
   getPriorityMeta,
   getSupportCategoryMeta,
+  normalizeVnPhone,
   toVnDatetimeLocalValue,
 } from '../utils/consultationHelpers';
 import { AdultScriptHelperCard } from './AdultScriptHelperCard';
@@ -180,7 +187,10 @@ export const ConsultationThreadPane: React.FC<ConsultationThreadPaneProps> = ({
   );
   const [closeOutcome, setCloseOutcome] = useState<ConsultationOutcome>('registered');
   const [showEvents, setShowEvents] = useState(false);
-  const [showRightSidebar, setShowRightSidebar] = useState(true);
+  const [showRightSidebar, setShowRightSidebar] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
+  const [copiedPhone, setCopiedPhone] = useState(false);
   const [showTemplates, setShowTemplates] = useState(false);
   const [showAdultScript, setShowAdultScript] = useState(false);
   const [flagNotes, setFlagNotes] = useState<Record<string, string>>({});
@@ -280,6 +290,19 @@ export const ConsultationThreadPane: React.FC<ConsultationThreadPaneProps> = ({
   const displayCustomerName =
     thread.customer_name || thread.customer_phone || tr('Khách Web', 'Web Customer');
   const categoryMeta = getSupportCategoryMeta(thread.category || 'tuyen_sinh', lang);
+  const cleanPhone = normalizeVnPhone(thread.customer_phone || '');
+  const zaloPhoneUrl = buildZaloPhoneUrl(thread.customer_phone);
+  const handleCopyPhone = async () => {
+    const val = cleanPhone || String(thread.customer_phone || '').trim();
+    if (!val) return;
+    try {
+      await navigator.clipboard?.writeText(val);
+    } catch {
+      // ignore clipboard errors
+    }
+    setCopiedPhone(true);
+    setTimeout(() => setCopiedPhone(false), 1600);
+  };
 
   const quickReplyChips = [
     {
@@ -350,6 +373,18 @@ export const ConsultationThreadPane: React.FC<ConsultationThreadPaneProps> = ({
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
+            {zaloPhoneUrl && (
+              <a
+                href={`tel:${cleanPhone}`}
+                data-testid="crm-header-call-link"
+                title={tr(`Gọi ${cleanPhone}`, `Call ${cleanPhone}`)}
+                aria-label={tr(`Gọi ${cleanPhone}`, `Call ${cleanPhone}`)}
+                className="inline-flex h-8 items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2 text-[11px] font-bold text-emerald-900 hover:bg-emerald-100"
+              >
+                <Phone className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">{tr('Gọi', 'Call')}</span>
+              </a>
+            )}
             {onClaimCurrent && (
               <button
                 type="button"
@@ -766,9 +801,10 @@ export const ConsultationThreadPane: React.FC<ConsultationThreadPaneProps> = ({
               {thread.source_tag && (
                 <span
                   data-testid="crm-thread-source-tag"
+                  title={thread.source_tag}
                   className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900"
                 >
-                  {thread.source_tag}
+                  {formatConsultationSourceLabel(thread.source_tag, lang)}
                 </span>
               )}
               {thread.student_code &&
@@ -801,6 +837,41 @@ export const ConsultationThreadPane: React.FC<ConsultationThreadPaneProps> = ({
                   {thread.customer_phone || tr('Chưa có', 'None')}
                 </strong>
               </p>
+              {thread.customer_phone && (
+                <div className="flex flex-wrap items-center gap-1.5 pb-1">
+                  {cleanPhone && (
+                    <a
+                      href={`tel:${cleanPhone}`}
+                      data-testid="crm-call-phone-link"
+                      className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-900 hover:bg-emerald-100"
+                    >
+                      <Phone className="h-3 w-3" />
+                      <span>{tr('Gọi', 'Call')}</span>
+                    </a>
+                  )}
+                  {zaloPhoneUrl && (
+                    <a
+                      href={zaloPhoneUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      data-testid="crm-zalo-phone-link"
+                      className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2 py-1 text-[10px] font-bold text-sky-900 hover:bg-sky-100"
+                    >
+                      <MessageCircle className="h-3 w-3" />
+                      <span>Zalo</span>
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    data-testid="crm-copy-phone-btn"
+                    onClick={() => void handleCopyPhone()}
+                    className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 text-[10px] font-bold text-stone-700 hover:bg-stone-100"
+                  >
+                    {copiedPhone ? <Check className="h-3 w-3 text-emerald-700" /> : <Copy className="h-3 w-3" />}
+                    <span>{copiedPhone ? tr('Đã chép', 'Copied') : tr('Chép', 'Copy')}</span>
+                  </button>
+                </div>
+              )}
               <p className="flex items-center justify-between gap-2">
                 <span>{tr('Phụ trách', 'Owner')}</span>
                 <strong className="truncate text-stone-900">
@@ -1353,7 +1424,8 @@ export const ConsultationThreadPane: React.FC<ConsultationThreadPaneProps> = ({
                   {events.map((ev) => (
                     <div key={String(ev.id)} className="flex justify-between gap-2">
                       <span>
-                        <strong>{ev.kind}</strong> · {ev.actor_email || 'system'}
+                        <strong>{formatConsultationEventKind(ev.kind, lang)}</strong> ·{' '}
+                        {ev.actor_email || tr('Hệ thống', 'System')}
                       </span>
                       <span>{formatVnDateTime(ev.created_at, lang)}</span>
                     </div>

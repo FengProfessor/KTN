@@ -2079,12 +2079,12 @@ async function managerRoute(suffix, request, env, ctx, deps, store, actor) {
     let openRows;
     try {
       openRows = rows(await store.query(
-        'ktn_consultation_support_inbox?select=id,channel,status,category,ticket_code,priority,customer_name,owner_email,sla_due_at,follow_up_at,queued_at,first_reply_at,last_customer_at,last_reply_at,reply_pending,resolved_at,is_overdue,created_at,updated_at' +
+        'ktn_consultation_support_inbox?select=id,channel,status,category,ticket_code,priority,customer_name,customer_phone,owner_email,sla_due_at,follow_up_at,queued_at,first_reply_at,last_customer_at,last_reply_at,reply_pending,resolved_at,is_overdue,created_at,updated_at' +
         '&status=neq.closed&resolved_at=is.null' + visFilter + channelFilter + '&order=updated_at.desc,id&limit=200'
       ));
     } catch {
       openRows = rows(await store.query(
-        'ktn_consultation_inbox?select=id,channel,status,customer_name,owner_email,follow_up_at,queued_at,first_reply_at,last_customer_at,last_reply_at,reply_pending,created_at,updated_at' +
+        'ktn_consultation_inbox?select=id,channel,status,customer_name,customer_phone,owner_email,follow_up_at,queued_at,first_reply_at,last_customer_at,last_reply_at,reply_pending,created_at,updated_at' +
         '&status=neq.closed' + visFilter + channelFilter + '&order=updated_at.desc,id&limit=200'
       ));
     }
@@ -2094,6 +2094,16 @@ async function managerRoute(suffix, request, env, ctx, deps, store, actor) {
     const overdueCount = enriched.filter(row => row.is_overdue === true).length;
     const waitingCount = enriched.filter(
       row => row.status === 'waiting' || (row.status === 'open' && row.reply_pending === true && !row.first_reply_at)
+    ).length;
+    const staleCutoffMs = Date.now() - 7 * 86400000;
+    const staleAnonymousCount = enriched.filter(
+      row =>
+        row.channel === 'web' &&
+        row.status !== 'closed' &&
+        !String(row.customer_phone || '').trim() &&
+        !String(row.customer_name || '').trim() &&
+        !row.ticket_code &&
+        (Date.parse(row.updated_at || row.created_at || '') || Date.now()) < staleCutoffMs
     ).length;
     const alerts = enriched
       .filter(row => row.is_overdue || row.reply_pending || row.status === 'waiting' || row.ticket_code)
@@ -2122,11 +2132,58 @@ async function managerRoute(suffix, request, env, ctx, deps, store, actor) {
         slaDueAt: row.sla_due_at || null,
         type: row.is_overdue ? 'overdue' : row.status === 'waiting' ? 'waiting' : 'unread'
       }));
-    return { ok: true, unreadCount, overdueCount, waitingCount, alerts };
+    return { ok: true, unreadCount, overdueCount, waitingCount, staleAnonymousCount, alerts };
+  }
+  if (suffix === 'flags' && method === 'GET') {
+    requireManager(actor);
+    const flagRows = rows(
+      await store
+        .query(
+          'ktn_consultation_flags?select=message_id,consultation_id,category,excerpt,reason,status,reviewed_by,review_note,reviewed_at,created_at&order=created_at.desc&limit=50'
+        )
+        .catch(() => [])
+    );
+    return { ok: true, flags: flagRows };
+  }
+  if (suffix === 'cleanup-stale' && method === 'POST') {
+    requireManager(actor);
+    const input = parse(await bodyOf(request, 8000).catch(() => '{}'));
+    const rawDays = Number(input?.minAgeDays ?? 7);
+    const minAgeDays = Number.isFinite(rawDays) ? Math.min(90, Math.max(3, Math.floor(rawDays))) : 7;
+    const dryRun = Boolean(input?.dryRun);
+    const cutoffIso = new Date(Date.now() - minAgeDays * 86400000).toISOString();
+    const candidates = rows(
+      await store.query(
+        'ktn_consultations?channel=eq.web&status=in.(open,waiting,bot)&customer_phone=is.null&customer_name=is.null&ticket_code=is.null&updated_at=lt.' +
+          eq(cutoffIso) +
+          '&select=id&limit=100'
+      )
+    );
+    const candidateIds = candidates.map(c => c?.id).filter(Boolean);
+    if (candidateIds.length === 0) {
+      return { ok: true, dryRun, eligibleCount: 0, archivedCount: 0 };
+    }
+    const orderHits = rows(
+      await store
+        .query('ktn_consultation_orders?consultation_id=in.(' + candidateIds.map(eq).join(',') + ')&select=consultation_id&limit=200')
+        .catch(() => [])
+    );
+    const orderLinked = new Set(orderHits.map(o => o?.consultation_id).filter(Boolean));
+    const cleanIds = candidateIds.filter(cid => !orderLinked.has(cid));
+    if (dryRun || cleanIds.length === 0) {
+      return { ok: true, dryRun, eligibleCount: cleanIds.length, archivedCount: 0 };
+    }
+    await store.patch('ktn_consultations?id=in.(' + cleanIds.map(eq).join(',') + ')', {
+      status: 'closed',
+      outcome: 'no_response',
+      resolved_at: now()
+    });
+    return { ok: true, dryRun: false, eligibleCount: cleanIds.length, archivedCount: cleanIds.length };
   }
   if (suffix === 'inbox' && method === 'GET') {
     const offset = Math.min(100000, Math.max(0, Math.floor(Number(url.searchParams.get('offset')) || 0)));
     const status = url.searchParams.get('status');
+    const hasPhoneOnly = url.searchParams.get('hasPhone') === '1' || url.searchParams.get('hasPhone') === 'true';
     const categoryParam = tidy(url.searchParams.get('category'), 40);
     const searchRaw = tidy(url.searchParams.get('search') || url.searchParams.get('q') || '', 120);
     const searchClean = searchRaw.replace(/[,()*%\\"]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -2136,9 +2193,15 @@ async function managerRoute(suffix, request, env, ctx, deps, store, actor) {
           .map(col => col + '.ilike.*' + eq(searchClean) + '*')
           .join(',')
       : '';
+    const emptyAutoClosedGuard =
+      !status && !searchClean && !hasPhoneOnly
+        ? 'or(status.neq.closed,last_customer_at.not.is.null,last_reply_at.not.is.null,customer_phone.not.is.null,customer_name.not.is.null)'
+        : '';
     const andGroups = [];
     if (visInner) andGroups.push('or(' + visInner + ')');
     if (searchInner) andGroups.push('or(' + searchInner + ')');
+    if (hasPhoneOnly) andGroups.push('customer_phone.not.is.null');
+    if (emptyAutoClosedGuard) andGroups.push(emptyAutoClosedGuard);
     if (status === 'needs_attention') {
       andGroups.push('and(status.neq.closed,or(status.eq.waiting,reply_pending.eq.true,has_paid_pending.eq.true))');
     }
@@ -2168,6 +2231,8 @@ async function managerRoute(suffix, request, env, ctx, deps, store, actor) {
       const legacyGroups = [];
       if (visInner) legacyGroups.push('or(' + visInner + ')');
       if (legacySearchInner) legacyGroups.push('or(' + legacySearchInner + ')');
+      if (hasPhoneOnly) legacyGroups.push('customer_phone.not.is.null');
+      if (emptyAutoClosedGuard) legacyGroups.push(emptyAutoClosedGuard);
       if (status === 'needs_attention') {
         legacyGroups.push('and(status.neq.closed,or(status.eq.waiting,reply_pending.eq.true,has_paid_pending.eq.true))');
       }
@@ -2181,7 +2246,10 @@ async function managerRoute(suffix, request, env, ctx, deps, store, actor) {
       rawConvs = rows(await store.query('ktn_consultation_inbox?select=id,channel,status,outcome,owner_email,follow_up_at,queued_at,first_reply_at,last_customer_at,last_reply_at,created_at,updated_at,reply_pending,has_paid_pending,customer_name,customer_phone,zalo_user_id,source_tag,lead_meta,student_code' +
         legacyLogicFilter + legacyCondition + inboxFilters(url.searchParams) + '&order=updated_at.desc,id&limit=51&offset=' + offset));
     }
-    const pageConvs = rawConvs.slice(0, 50);
+    const filteredConvs = hasPhoneOnly
+      ? rawConvs.filter(c => Boolean(String(c?.customer_phone || '').trim()))
+      : rawConvs;
+    const pageConvs = filteredConvs.slice(0, 50);
     const previewByConv = new Map();
     if (pageConvs.length > 0) {
       const ids = pageConvs.map(c => c.id).filter(Boolean);
@@ -2202,7 +2270,7 @@ async function managerRoute(suffix, request, env, ctx, deps, store, actor) {
         ...(previewByConv.get(c.id) || { last_message_preview: '', last_message_sender: null })
       })
     );
-    return { conversations, hasMore: rawConvs.length > 50 };
+    return { conversations, hasMore: filteredConvs.length > 50 };
   }
   const match = /^thread\/([a-f0-9-]+)(?:\/([a-z_]+))?$/i.exec(suffix);
   if (match && uuid.test(match[1])) {

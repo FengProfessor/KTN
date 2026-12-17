@@ -4986,8 +4986,34 @@ export const ktnApi = {
       unreadCount: Number(res.unreadCount || 0),
       overdueCount: Number(res.overdueCount || 0),
       waitingCount: Number(res.waitingCount || 0),
+      staleAnonymousCount: Number(res.staleAnonymousCount || 0),
       alerts: Array.isArray(res.alerts) ? res.alerts : []
     };
+  },
+
+  async getConsultationFlags(): Promise<{ ok: boolean; flags: ConsultationFlag[] }> {
+    const res = await consultationStaffRequest<{ ok?: boolean; flags?: ConsultationFlag[] }>(
+      '/api/ktn/consultations/staff/flags'
+    );
+    return {
+      ok: Boolean(res.ok ?? true),
+      flags: Array.isArray(res.flags) ? res.flags : []
+    };
+  },
+
+  async cleanupStaleAnonymousConsultations(params?: {
+    minAgeDays?: number;
+    dryRun?: boolean;
+  }): Promise<{
+    ok: boolean;
+    dryRun?: boolean;
+    eligibleCount: number;
+    archivedCount: number;
+  }> {
+    return consultationStaffRequest('/api/ktn/consultations/staff/cleanup-stale', {
+      method: 'POST',
+      body: JSON.stringify(params ?? { minAgeDays: 7 })
+    });
   },
 
   async getConsultationInbox(params?: {
@@ -4996,6 +5022,7 @@ export const ktnApi = {
     category?: ConsultationSupportCategory | '';
     owner?: string;
     search?: string;
+    hasPhone?: boolean;
     offset?: number;
   }): Promise<{ conversations: ConsultationInboxItem[]; hasMore: boolean }> {
     const sp = new URLSearchParams();
@@ -5004,6 +5031,7 @@ export const ktnApi = {
     if (params?.category) sp.set('category', params.category);
     if (params?.owner) sp.set('owner', params.owner);
     if (params?.search) sp.set('search', params.search);
+    if (params?.hasPhone) sp.set('hasPhone', '1');
     if (typeof params?.offset === 'number' && params.offset > 0) {
       sp.set('offset', String(params.offset));
     }

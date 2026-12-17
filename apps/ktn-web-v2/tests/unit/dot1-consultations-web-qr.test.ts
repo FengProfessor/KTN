@@ -399,5 +399,75 @@ describe('Dot 1: Web Bot + Manual VietQR + Student Renewal + /hoc Redirects', ()
     expect(closedEmpty?.outcome).toBe('no_response');
     expect(closedEmpty?.updated_at).toBe(oldUpdatedAt);
     expect(closedEmpty?.resolved_at).toBeTruthy();
+
+    // Hides silent 0-message auto-closed rows in default inbox, supports hasPhone=1, global /flags, and safe /cleanup-stale
+    const staleAnonOpenId = crypto.randomUUID();
+    const stalePhoneOpenId = crypto.randomUUID();
+    const fourteenDaysAgo = new Date(Date.now() - 14 * 86400_000).toISOString();
+    harness.state.tables.ktn_consultations.push(
+      {
+        id: staleAnonOpenId,
+        channel: 'web',
+        external_id: 'anon-' + staleAnonOpenId,
+        status: 'open',
+        owner_email: 'quanly@khongtunhi.com',
+        customer_name: null,
+        customer_phone: null,
+        ticket_code: null,
+        created_at: fourteenDaysAgo,
+        updated_at: fourteenDaysAgo,
+        last_customer_at: null,
+        last_reply_at: null,
+      },
+      {
+        id: stalePhoneOpenId,
+        channel: 'web',
+        external_id: 'phone-' + stalePhoneOpenId,
+        status: 'open',
+        owner_email: 'quanly@khongtunhi.com',
+        customer_name: 'Phụ huynh Có SĐT',
+        customer_phone: '0987654321',
+        ticket_code: null,
+        created_at: fourteenDaysAgo,
+        updated_at: fourteenDaysAgo,
+        last_customer_at: fourteenDaysAgo,
+        last_reply_at: null,
+      }
+    );
+    harness.state.tables.ktn_consultation_flags.push({
+      message_id: crypto.randomUUID(),
+      consultation_id: waitingId,
+      category: 'price',
+      excerpt: 'Học phí test',
+      reason: 'Kiểm tra giá',
+      status: 'pending',
+      created_at: new Date().toISOString(),
+    });
+
+    const defaultInbox = await callWorker(harness, 'GET', '/api/ktn/consultations/staff/inbox', { token: adminToken });
+    expect(defaultInbox.status).toBe(200);
+    expect(defaultInbox.data.conversations.some((c: any) => c.id === staleEmptyId)).toBe(false);
+    expect(defaultInbox.data.conversations.some((c: any) => c.id === waitingId)).toBe(true);
+
+    const phoneInbox = await callWorker(harness, 'GET', '/api/ktn/consultations/staff/inbox?hasPhone=1', { token: adminToken });
+    expect(phoneInbox.status).toBe(200);
+    expect(phoneInbox.data.conversations.some((c: any) => c.id === stalePhoneOpenId)).toBe(true);
+    expect(phoneInbox.data.conversations.some((c: any) => c.id === staleAnonOpenId)).toBe(false);
+
+    const globalFlagsRes = await callWorker(harness, 'GET', '/api/ktn/consultations/staff/flags', { token: adminToken });
+    expect(globalFlagsRes.status).toBe(200);
+    expect(globalFlagsRes.data.flags.length).toBeGreaterThanOrEqual(1);
+
+    const cleanupRes = await callWorker(harness, 'POST', '/api/ktn/consultations/staff/cleanup-stale', {
+      token: adminToken,
+      body: { minAgeDays: 7 },
+    });
+    expect(cleanupRes.status).toBe(200);
+    expect(cleanupRes.data.archivedCount).toBe(1);
+    const cleanedAnon = harness.state.tables.ktn_consultations.find((c: any) => c.id === staleAnonOpenId);
+    const keptPhone = harness.state.tables.ktn_consultations.find((c: any) => c.id === stalePhoneOpenId);
+    expect(cleanedAnon?.status).toBe('closed');
+    expect(cleanedAnon?.updated_at).toBe(fourteenDaysAgo);
+    expect(keptPhone?.status).toBe('open');
   });
 });

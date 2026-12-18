@@ -555,4 +555,29 @@ describe('LearningPage live session refresh stability (no unmount loop)', () => 
     expect(screen.queryByTestId('route-loading-fallback')).toBeNull();
     expect(screen.getByTestId('video-expired-guard')).toBe(expiredGuard);
   });
+
+  it('6. Unentitled student shows video-unentitled-guard without firing wasted 403 getCourseUnits request', async () => {
+    const session = makeLiveStudentSession({
+      hasOnlineCourses: false,
+      onlineCourses: [],
+    });
+    const spies = setupLiveSpies(session, {
+      studentMeCourses: [],
+      orders: [],
+    });
+
+    renderLiveLearning();
+
+    const guard = await screen.findByTestId('video-unentitled-guard');
+    expect(guard).toBeInTheDocument();
+
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 60));
+    });
+
+    expect(spies.studentMeSpy).toHaveBeenCalled();
+    expect(spies.ordersSpy).toHaveBeenCalled();
+    expect(spies.unitsSpy).toHaveBeenCalledTimes(0);
+    expect(spies.verifySpy).toHaveBeenCalledTimes(0);
+  });
 });

@@ -2272,10 +2272,13 @@ async function writePushDeliveryLogsBatch(env, rows = []) {
           markSupabaseTableUnavailable(env, 'ktn_push_delivery_logs');
           return { ok: false, skipped: true };
         }
+        console.warn('[PushLog] writePushDeliveryLogsBatch failed:', res?.status, errTxt.slice(0, 140));
+        return { ok: false, status: res?.status || 0 };
       }
     }
     return { ok: true, count: rows.length };
-  } catch {
+  } catch (err) {
+    console.warn('[PushLog] writePushDeliveryLogsBatch exception:', String(err?.message || err).slice(0, 140));
     return { ok: false };
   }
 }
@@ -4447,7 +4450,15 @@ async function dispatchWebPushForQuery(env, queryFilter, payloadObj, meta = {}) 
     const deliveryItems = [];
     for (const metaBatch of chunkArray(rowMetaList, 20)) {
       const batchOut = await Promise.all(
-        metaBatch.map((m) => sendWebPushToSubscription(env, m.row, enrichedPayload))
+        metaBatch.map((m) =>
+          Promise.resolve(sendWebPushToSubscription(env, m.row, enrichedPayload)).catch((err) => ({
+            ok: false,
+            status: 0,
+            pushServiceAccepted: false,
+            deviceDisplayConfirmed: false,
+            reason: `WEB_PUSH_EXCEPTION:${String(err?.name || 'Error').slice(0, 32)}`
+          }))
+        )
       );
       const sentAtIso = new Date().toISOString();
       for (let i = 0; i < metaBatch.length; i++) {
@@ -6103,6 +6114,14 @@ const KTN_PWA_ICON_ROUTES = {
   '/ktn-icon-512.png': 'icon-512.png',
   '/icons/icon-maskable-512.png': 'icon-maskable-512.png',
   '/icons/apple-touch-icon-180.png': 'apple-touch-icon-180.png',
+  '/apple-touch-icon.png': 'apple-touch-icon-180.png',
+  '/apple-touch-icon-precomposed.png': 'apple-touch-icon-180.png',
+  '/apple-touch-icon-120x120.png': 'apple-touch-icon-180.png',
+  '/apple-touch-icon-120x120-precomposed.png': 'apple-touch-icon-180.png',
+  '/apple-touch-icon-152x152.png': 'apple-touch-icon-180.png',
+  '/apple-touch-icon-152x152-precomposed.png': 'apple-touch-icon-180.png',
+  '/apple-touch-icon-180x180.png': 'apple-touch-icon-180.png',
+  '/apple-touch-icon-180x180-precomposed.png': 'apple-touch-icon-180.png',
   '/icons/badge-96-mono.png': 'badge-96-mono.png'
 };
 function decodeBase64ToBytes(b64) {
@@ -19930,19 +19949,24 @@ export default {
   // ==========================================================================
   async scheduled(event, env, ctx) {
     _ktnWatchdogInWorkerFetch = (req, pEnv, pCtx) => this._handleFetch(req, pEnv, pCtx);
+    const cronExpr = String(event?.cron || '').trim();
+    const scheduledMs = event?.scheduledTime && Number.isFinite(Number(event.scheduledTime))
+      ? Number(event.scheduledTime)
+      : Date.now();
+    const scheduledMinute = new Date(scheduledMs).getUTCMinutes();
+    const shouldRunQuarterHourlyJobs = !cronExpr || cronExpr === '0 3 * * *' || (scheduledMinute % 15 === 0);
+    const shouldCleanStalePushEarly = !cronExpr || (scheduledMinute % 15 === 5);
+
     if (env.KTN_CONSULTATIONS_ENABLED === 'true') {
       ctx.waitUntil(import('./consultation-worker.mjs').then(({ runConsultationJobs }) =>
-        runConsultationJobs(env, consultationDependencies)).catch(() =>
+        runConsultationJobs(env, consultationDependencies, {
+          nowMs: scheduledMs,
+          // Tránh tranh ngân sách 50 subrequest với cron nhắc chốt buổi giáo viên & SLA hỏi đáp ở :00/:15/:30/:45
+          skipFlagReview: shouldRunQuarterHourlyJobs
+        })).catch(() =>
         console.error('[Consultation] Scheduled jobs failed')));
     }
     ctx.waitUntil((async () => {
-      const cronExpr = String(event?.cron || '').trim();
-      const scheduledMs = event?.scheduledTime && Number.isFinite(Number(event.scheduledTime))
-        ? Number(event.scheduledTime)
-        : Date.now();
-      const scheduledMinute = new Date(scheduledMs).getUTCMinutes();
-      const shouldRunQuarterHourlyJobs = !cronExpr || cronExpr === '0 3 * * *' || (scheduledMinute % 15 === 0);
-      const shouldCleanStalePushEarly = !cronExpr || (scheduledMinute % 15 === 5);
 
       // 0b. Dọn các thông báo đẩy kẹt trạng thái QUEUED quá 15 phút trên pha nhẹ (:05/:20/:35/:50) trước các cron nặng
       if (shouldCleanStalePushEarly && !isSupabaseTableUnavailable(env, 'ktn_push_delivery_logs')) {
@@ -23277,12 +23301,28 @@ export default {
           });
         }
 
-        // Manifest .m3u8
-        const upRes = await fetch(upstreamUrl, {
-          cf: { cacheEverything: true, cacheTtl: 86400 }
-        });
-        if (!upRes.ok) {
-          return new Response(null, { status: upRes.status, headers: CORS_HEADERS });
+        // Manifest .m3u8 (retry 1 lần nếu upstream tạm thời trả 502/503/504 hoặc ngắt kết nối)
+        let upRes = null;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            upRes = await fetch(upstreamUrl, {
+              cf: { cacheEverything: true, cacheTtl: 86400 }
+            });
+            if (upRes.ok || (upRes.status !== 502 && upRes.status !== 503 && upRes.status !== 504)) {
+              break;
+            }
+          } catch (err) {
+            if (attempt >= 1) {
+              console.warn('[MediaProxy] Manifest fetch failed:', err?.message || err);
+              return jsonResponse({ ok: false, error: 'MEDIA_UPSTREAM_TIMEOUT', message: 'Máy chủ bài giảng đang tạm bận. Vui lòng thử lại sau ít giây.' }, 502);
+            }
+          }
+          if (attempt < 1) {
+            await new Promise((r) => setTimeout(r, 150));
+          }
+        }
+        if (!upRes || !upRes.ok) {
+          return new Response(null, { status: upRes?.status || 502, headers: CORS_HEADERS });
         }
         const rawText = await upRes.text();
         const isMaster = /#EXT-X-STREAM-INF/i.test(rawText);

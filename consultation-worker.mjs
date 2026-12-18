@@ -1515,13 +1515,18 @@ async function sendOutbox(env, store, id = null, quickReplies = null) {
   }
 }
 
+function isFlagAiQuotaError(err) {
+  const msg = String(err?.message || err || '');
+  return /AI_UNAVAILABLE|429|quota|rate limit|RPD|unavailable/i.test(msg);
+}
+
 async function flagThread(env, store, deps, conversation) {
   const reviewAt = conversation.next_review_at;
   const messages = rows(await store.query('ktn_consultation_messages?consultation_id=eq.' + conversation.id +
     '&delivery=eq.sent&select=id,sender,body&order=created_at.desc,id.desc&limit=24')).reverse();
   const config = await guidance(store);
   const courses = await catalog(config, env, deps);
-  if (!config.policy || !courses.length) return;
+  if (!config.policy || !courses.length) return { ok: true, skipped: true };
   const schema = { type: 'object', properties: { flags: { type: 'array', items: { type: 'object',
     properties: { message_id: { type: 'string' }, category: { type: 'string', enum: ['price', 'promotion', 'fit'] },
       excerpt: { type: 'string' }, reason: { type: 'string' } },
@@ -1532,11 +1537,13 @@ async function flagThread(env, store, deps, conversation) {
       { courses, policy: config.policy, history: messages.map(message => ({ ...message, body: redact(message.body).slice(0, 1600) })) }, schema);
   } catch (err) {
     console.warn('[Consultation] flagThread AI failed:', err?.message || err);
-    const reviewAtMs = Date.parse(reviewAt || '');
-    const isStaleOver12h = Number.isFinite(reviewAtMs) && (Date.now() - reviewAtMs) > 12 * 3600 * 1000;
-    const nextReviewValue = isStaleOver12h ? null : new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    const activityMs = Date.parse(conversation.updated_at || conversation.created_at || reviewAt || '');
+    const isStaleOver24h = Number.isFinite(activityMs) && (Date.now() - activityMs) > 24 * 3600 * 1000;
+    const isQuotaErr = isFlagAiQuotaError(err);
+    const backoffMs = isQuotaErr ? 6 * 3600 * 1000 : 60 * 60 * 1000;
+    const nextReviewValue = isStaleOver24h ? null : new Date(Date.now() + backoffMs).toISOString();
     await store.patch('ktn_consultations?id=eq.' + conversation.id + '&next_review_at=eq.' + eq(reviewAt), { next_review_at: nextReviewValue }).catch(() => null);
-    return;
+    return { ok: false, quotaExhausted: isQuotaErr };
   }
   const flags = rows(result?.flags).slice(0, 10).flatMap(flag => {
     const message = messages.find(item => item.id === flag.message_id && ['advisor', 'manager'].includes(item.sender));
@@ -1549,16 +1556,22 @@ async function flagThread(env, store, deps, conversation) {
     method: 'POST', prefer: 'resolution=ignore-duplicates,return=minimal', body: flags
   });
   await store.patch('ktn_consultations?id=eq.' + conversation.id + '&next_review_at=eq.' + eq(reviewAt), { next_review_at: null });
+  return { ok: true, flagsCount: flags.length };
 }
 
-export async function runConsultationJobs(env, deps) {
+export async function runConsultationJobs(env, deps, options = {}) {
   const full = fullMode(env);
   const webActive = webBotCheckoutMode(env);
   const sepaySandbox = isSepaySandbox(env);
   if (!webActive && !sepaySandbox) return;
   const store = db(env, deps);
-  const oldestSend = new Date(Date.now() - 10 * 60000).toISOString();
-  const cutoff24h = new Date(Date.now() - 24 * 3600000).toISOString();
+  const nowMs = Number.isFinite(Number(options?.nowMs)) ? Number(options.nowMs) : Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+  const skipFlagReview = Boolean(options?.skipFlagReview);
+  const flagCooldownUntil = Number(globalThis.__ktnFlagAiCooldownUntil || 0);
+  const shouldRunFlagReview = webActive && !skipFlagReview && hasConfiguredAiKeys(env) && nowMs >= flagCooldownUntil;
+  const oldestSend = new Date(nowMs - 10 * 60000).toISOString();
+  const cutoff24h = new Date(nowMs - 24 * 3600000).toISOString();
   await Promise.allSettled([
     processPayments(env, deps, store),
     full &&
@@ -1568,13 +1581,19 @@ export async function runConsultationJobs(env, deps) {
           delivery_note: 'Chưa có xác nhận gửi. Kiểm tra lại trên kênh.'
         })
         .then(() => sendOutbox(env, store)),
-    webActive &&
-      hasConfiguredAiKeys(env) &&
+    shouldRunFlagReview &&
       store
-        .query('ktn_consultations?next_review_at=not.is.null&order=next_review_at&limit=4')
-        .then(conversations =>
-          Promise.allSettled(rows(conversations).map(conversation => flagThread(env, store, deps, conversation)))
-        ),
+        .query('ktn_consultations?next_review_at=not.is.null&next_review_at=lte.' + eq(nowIso) + '&order=next_review_at&limit=4')
+        .then(async conversations => {
+          for (const conversation of rows(conversations)) {
+            const outcome = await flagThread(env, store, deps, conversation).catch(() => ({ ok: false, quotaExhausted: false }));
+            if (outcome?.quotaExhausted) {
+              globalThis.__ktnFlagAiCooldownUntil = Date.now() + 15 * 60 * 1000;
+              console.warn('[Consultation] flagThread quota cooldown active for 15m');
+              break;
+            }
+          }
+        }),
     webActive &&
       store
         .query(

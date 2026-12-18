@@ -820,7 +820,23 @@ export const LearningPage: React.FC = () => {
     },
   });
 
-  // 2. Fetch Lesson Units for Selected Course (enforces 403 COURSE_NOT_ENTITLED on BFF)
+  // 2. Fetch Lesson Units for Selected Course (skip needless 403 when student entitlement check confirms unentitled)
+  const studentNeedsEntitlementCheck = Boolean(
+    !isDemoMode &&
+      videoDemoScenario === 'live_real' &&
+      user?.role === 'student' &&
+      !isCourseEntitled(activeCourse.id)
+  );
+  const studentEntitlementSettled = Boolean(
+    studentMeQuery.isSuccess && myOrdersQuery.isSuccess
+  );
+  const studentDefinitelyUnentitled =
+    studentNeedsEntitlementCheck && studentEntitlementSettled;
+  const studentAwaitingEntitlementCheck =
+    studentNeedsEntitlementCheck &&
+    !studentMeQuery.isFetched &&
+    !studentMeQuery.isError;
+
   const unitsQuery = useQuery<KtnLessonUnit[]>({
     queryKey: [
       'ktn-course-units',
@@ -857,7 +873,10 @@ export const LearningPage: React.FC = () => {
 
       return ktnApi.getCourseUnits(activeCourse.id);
     },
-    enabled: Boolean(user) || isDemoMode,
+    enabled:
+      (Boolean(user) || isDemoMode) &&
+      !studentDefinitelyUnentitled &&
+      !studentAwaitingEntitlementCheck,
     retry: false,
   });
 
@@ -1176,6 +1195,12 @@ export const LearningPage: React.FC = () => {
       return 'expired';
     }
 
+    if (studentDefinitelyUnentitled) {
+      return 'unentitled';
+    }
+    if (studentAwaitingEntitlementCheck) {
+      return 'loading';
+    }
     if (unitsQuery.isLoading) return 'loading';
     if (unitsQuery.isError) {
       const err = unitsQuery.error as KtnApiError;
@@ -1216,6 +1241,8 @@ export const LearningPage: React.FC = () => {
     activeCourse.id,
     activeCourseExpInfo.isExpired,
     entitledCourseIdSet,
+    studentDefinitelyUnentitled,
+    studentAwaitingEntitlementCheck,
     unitsQuery.isLoading,
     unitsQuery.isError,
     unitsQuery.error,

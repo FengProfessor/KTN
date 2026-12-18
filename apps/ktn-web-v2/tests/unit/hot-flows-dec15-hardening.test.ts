@@ -466,4 +466,188 @@ describe('Dec 15 Hot-Flows P0/P1/P2 Hardening Suite', () => {
     expect(backfilledSession?.status).toBe('taught');
     expect(backfilledSession?.taught_by_email).toBe('thu.ha@khongtunhi.com');
   });
+
+  it('Wave 4: enforces next_review_at<=now + quota cooldown + skipFlagReview in consultation cron, serves apple-touch-icon routes, and retries HLS manifest 504 once', async () => {
+    const prevCooldown = (globalThis as any).__ktnFlagAiCooldownUntil;
+    (globalThis as any).__ktnFlagAiCooldownUntil = 0;
+    const origFetch = globalThis.fetch;
+    try {
+      const queriedPaths: string[] = [];
+      const patchedRows: Array<{ path: string; body: any }> = [];
+      let aiFetchCalls = 0;
+
+      // 1. skipFlagReview: true skips next_review_at query entirely
+      await runConsultationJobs(
+        { KTN_CONSULTATION_MODE: 'web', KTN_GEMINI_KEYS: 'fake-key-test' },
+        {
+          supabaseRequest: async (_env: any, p: string) => {
+            queriedPaths.push(p);
+            return { ok: true, data: [] };
+          },
+        },
+        { skipFlagReview: true, nowMs: Date.parse('2026-12-18T20:00:00.000Z') }
+      );
+      expect(queriedPaths.some((p) => p.includes('next_review_at='))).toBe(false);
+
+      // 2. When flag review runs, query filters next_review_at=lte.*, clears stale >24h thread on 429, and stops batch on quota error
+      queriedPaths.length = 0;
+      globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        const u = String(input);
+        if (u.includes('generativelanguage.googleapis.com') || u.includes('api.groq.com')) {
+          aiFetchCalls += 1;
+          return new Response(
+            JSON.stringify({ error: { code: 429, message: 'You exceeded your current quota' } }),
+            { status: 429, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+        return origFetch(input, init);
+      }) as typeof fetch;
+
+      await runConsultationJobs(
+        { KTN_CONSULTATION_MODE: 'web', KTN_GEMINI_KEYS: 'fake-key-test' },
+        {
+          supabaseRequest: async (_env: any, p: string, opts?: any) => {
+            queriedPaths.push(p);
+            if (p.startsWith('ktn_consultations?next_review_at=')) {
+              return {
+                ok: true,
+                data: [
+                  {
+                    id: 'c-stale-1',
+                    next_review_at: '2026-12-18T19:00:00.000Z',
+                    updated_at: '2026-12-16T08:00:00.000Z',
+                    created_at: '2026-12-10T08:00:00.000Z',
+                  },
+                  {
+                    id: 'c-second-2',
+                    next_review_at: '2026-12-18T19:05:00.000Z',
+                    updated_at: '2026-12-18T19:00:00.000Z',
+                    created_at: '2026-12-18T18:00:00.000Z',
+                  },
+                ],
+              };
+            }
+            if (p.startsWith('ktn_consultation_messages?consultation_id=')) {
+              return { ok: true, data: [{ id: 'm1', sender: 'advisor', body: 'Giá khóa 360k' }] };
+            }
+            if (p.startsWith('ktn_consultation_guidance')) {
+              return {
+                ok: true,
+                data: [
+                  {
+                    id: 'default',
+                    policy: 'Chính sách KTN chuẩn',
+                    course_ids: ['6adadba969897b0002482ca5'],
+                    duration_presets: {},
+                  },
+                ],
+              };
+            }
+            if (p.startsWith('ktn_payment_config')) {
+              return { ok: true, data: [{ id: 'default' }] };
+            }
+            if (p.startsWith('ktn_courses')) {
+              return {
+                ok: true,
+                data: [{ course_id: '6adadba969897b0002482ca5', code: 'HSK1-30', title: 'HSK1 3.0', price: 360000, active: true }],
+              };
+            }
+            if (opts?.method === 'PATCH') {
+              patchedRows.push({ path: p, body: opts.body });
+              return { ok: true, data: [] };
+            }
+            return { ok: true, data: [] };
+          },
+          resolveServerCoursePrice: async (_env: any, courseId: string) => ({
+            validCourse: true,
+            paymentConfig: { id: 'default' },
+            courseId,
+            title: 'HSK1 3.0',
+            price: 360000,
+            monthlyPrice: 360000,
+            combo3MonthsPrice: 1080000,
+            isBundle: false,
+          }),
+        },
+        { nowMs: Date.parse('2026-12-18T20:00:00.000Z') }
+      );
+
+      expect(
+        queriedPaths.some((p) => p.includes('next_review_at=not.is.null&next_review_at=lte.'))
+      ).toBe(true);
+      const stalePatch = patchedRows.find((r) => r.path.includes('c-stale-1'));
+      expect(stalePatch?.body).toMatchObject({ next_review_at: null });
+      expect(patchedRows.some((r) => r.path.includes('c-second-2'))).toBe(false);
+      expect(Number((globalThis as any).__ktnFlagAiCooldownUntil || 0)).toBeGreaterThan(Date.now());
+      expect(aiFetchCalls).toBeGreaterThan(0);
+
+      // 3. Subsequent run during cooldown skips flag review completely
+      const callsBeforeCooldownCheck = aiFetchCalls;
+      queriedPaths.length = 0;
+      await runConsultationJobs(
+        { KTN_CONSULTATION_MODE: 'web', KTN_GEMINI_KEYS: 'fake-key-test' },
+        {
+          supabaseRequest: async (_env: any, p: string) => {
+            queriedPaths.push(p);
+            return { ok: true, data: [] };
+          },
+        },
+        { nowMs: Date.now() }
+      );
+      expect(queriedPaths.some((p) => p.includes('next_review_at='))).toBe(false);
+      expect(aiFetchCalls).toBe(callsBeforeCooldownCheck);
+
+      // 4. Apple touch icon root routes serve 200 image/png without 404
+      // 5. HLS manifest upstream 504 is retried once and succeeds with 200
+      let manifestAttempts = 0;
+      const requestedIconUrls: string[] = [];
+      globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        const u = String(input);
+        if (u.includes('/ktn-pwa-icons/apple-touch-icon-180.png')) {
+          requestedIconUrls.push(u);
+          return new Response(new Uint8Array([137, 80, 78, 71]), {
+            status: 200,
+            headers: { 'Content-Type': 'image/png' },
+          });
+        }
+        if (u.includes('media.izteach.vn') && u.endsWith('/playlist.m3u8')) {
+          manifestAttempts += 1;
+          if (manifestAttempts === 1) {
+            return new Response('Gateway Timeout', { status: 504 });
+          }
+          return new Response('#EXTM3U\n#EXT-X-VERSION:3\n#EXTINF:5.0,\nseg0.ts\n#EXT-X-ENDLIST\n', {
+            status: 200,
+            headers: { 'Content-Type': 'application/vnd.apple.mpegurl' },
+          });
+        }
+        return origFetch(input, init);
+      }) as typeof fetch;
+
+      for (const iconPath of ['/apple-touch-icon.png', '/apple-touch-icon-152x152-precomposed.png']) {
+        const iconRes = await harness.workerModule.fetch(
+          new Request(`http://localhost${iconPath}`),
+          harness.env
+        );
+        expect(iconRes.status).toBe(200);
+        expect(iconRes.headers.get('Content-Type')).toBe('image/png');
+      }
+      expect(requestedIconUrls.length).toBe(2);
+
+      const coursesRes = await callApi(harness, 'GET', '/api/ktn/courses');
+      const demoUrl = String(
+        (coursesRes.data?.courses || []).find((c: any) => String(c?.demoVideoUrl || '').includes('/api/ktn/media/hls/'))?.demoVideoUrl || ''
+      );
+      expect(demoUrl).toContain('/api/ktn/media/hls/');
+      const hlsRes = await harness.workerModule.fetch(
+        new Request(`http://localhost${demoUrl}`),
+        harness.env
+      );
+      expect(hlsRes.status).toBe(200);
+      expect(manifestAttempts).toBe(2);
+      expect(await hlsRes.text()).toContain('#EXT-X-KEY:METHOD=AES-128');
+    } finally {
+      globalThis.fetch = origFetch;
+      (globalThis as any).__ktnFlagAiCooldownUntil = prevCooldown;
+    }
+  });
 });

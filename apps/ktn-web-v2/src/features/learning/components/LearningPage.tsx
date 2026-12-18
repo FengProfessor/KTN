@@ -191,7 +191,7 @@ export const LearningPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
-  const restoreSession = useAuthStore((s) => s.restoreSession);
+  const refreshPermissions = useAuthStore((s) => s.refreshPermissions);
   const isDemoMode = useUiStore((s) => s.isDemoMode);
   const videoDemoScenario = useUiStore((s) => s.videoDemoScenario);
   const setVideoDemoScenario = useUiStore((s) => s.setVideoDemoScenario);
@@ -454,21 +454,66 @@ export const LearningPage: React.FC = () => {
     return entitledCourseMap.get(courseId) || null;
   };
 
-  // If studentMeQuery or myOrdersQuery detects a newly unlocked course not yet in user.onlineCourses, refresh session
+  // If studentMeQuery or myOrdersQuery detects a newly unlocked course not yet in user.onlineCourses, silently refresh session once per missing-course signature
+  const lastUnlockSyncSigRef = useRef<string>('');
   useEffect(() => {
-    if (isDemoMode || !user || user.role !== 'student') return;
-    const sessionIds = new Set<string>((user.onlineCourses || []).map((c) => c.id));
-    let hasNewlyUnlocked = false;
-    for (const cid of entitledCourseIdSet) {
-      if (!sessionIds.has(cid)) {
-        hasNewlyUnlocked = true;
-        break;
+    if (isDemoMode || !user || user.role !== 'student') {
+      lastUnlockSyncSigRef.current = '';
+      return;
+    }
+    const sessionCanonicalIds = new Set<string>(
+      (user.onlineCourses || [])
+        .map((c) => canonicalizeCourseKey(String(c?.id || '')).toLowerCase())
+        .filter(Boolean)
+    );
+    // Use raw coursesQuery.data (NOT coursesList, which filters out bundles) to expand bundle order IDs
+    const bundleMap = new Map<string, string[]>();
+    for (const c of coursesQuery.data || []) {
+      if (c?.isBundle && c.id && Array.isArray(c.bundleCourseIds) && c.bundleCourseIds.length > 0) {
+        bundleMap.set(
+          String(c.id).trim().toLowerCase(),
+          c.bundleCourseIds
+            .map((bid) => canonicalizeCourseKey(String(bid || '')).toLowerCase())
+            .filter(Boolean)
+        );
       }
     }
-    if (hasNewlyUnlocked) {
-      restoreSession().catch(() => null);
+    const missingSet = new Set<string>();
+    for (const cid of entitledCourseIdSet) {
+      const rawLow = String(cid || '').trim().toLowerCase();
+      if (!rawLow) continue;
+      if (coursesQuery.isLoading && rawLow.startsWith('bundle')) continue;
+      const expanded = bundleMap.get(rawLow);
+      const targets =
+        expanded && expanded.length > 0
+          ? expanded
+          : [canonicalizeCourseKey(cid).toLowerCase()];
+      for (const target of targets) {
+        if (target && !sessionCanonicalIds.has(target)) {
+          missingSet.add(target);
+        }
+      }
     }
-  }, [entitledCourseIdSet, isDemoMode, user, restoreSession]);
+    if (missingSet.size === 0) {
+      lastUnlockSyncSigRef.current = '';
+      return;
+    }
+    const missingSig = `${String(user.email || '').trim().toLowerCase()}|${Array.from(missingSet).sort().join(',')}`;
+    if (lastUnlockSyncSigRef.current === missingSig) {
+      return;
+    }
+    lastUnlockSyncSigRef.current = missingSig;
+    void refreshPermissions().catch(() => null);
+  }, [
+    entitledCourseIdSet,
+    coursesQuery.data,
+    coursesQuery.isLoading,
+    isDemoMode,
+    user?.email,
+    user?.role,
+    user?.onlineCourses,
+    refreshPermissions,
+  ]);
 
   const isCourseEntitled = (courseId: string): boolean => {
     if (user?.role === 'admin') return true;
@@ -555,14 +600,18 @@ export const LearningPage: React.FC = () => {
 
   const refetchStudentMe = studentMeQuery.refetch;
 
-  // Re-sync when tab is reopened/focused
+  const lastFocusSyncAtRef = useRef<number>(0);
+  // Re-sync silently when tab is reopened/focused without unmounting active video player
   useEffect(() => {
     const onVisibilityOrFocus = () => {
       if (document.visibilityState === 'visible') {
         setNowMs(getServerNowMs());
         if (!isDemoMode && user?.role === 'student') {
+          const now = Date.now();
+          if (now - lastFocusSyncAtRef.current < 5000) return;
+          lastFocusSyncAtRef.current = now;
           void refetchStudentMe();
-          restoreSession().catch(() => null);
+          void refreshPermissions().catch(() => null);
         }
       }
     };
@@ -572,7 +621,7 @@ export const LearningPage: React.FC = () => {
       window.removeEventListener('focus', onVisibilityOrFocus);
       document.removeEventListener('visibilitychange', onVisibilityOrFocus);
     };
-  }, [isDemoMode, user?.role, refetchStudentMe, restoreSession]);
+  }, [isDemoMode, user?.role, refetchStudentMe, refreshPermissions]);
 
   // Non-intrusive copyright guard for PrintScreen & Ctrl/Cmd+S while viewing lessons
   useEffect(() => {
@@ -1234,19 +1283,28 @@ export const LearningPage: React.FC = () => {
     return null;
   }, [playerStatusOverride, drmPlaybackQuery.isError, drmPlaybackQuery.error]);
 
-  // When countdown transitions to expired or server returns 403 COURSE_EXPIRED, immediately re-verify permissions server-side
+  const lastExpiredSyncKeyRef = useRef<string>('');
+  // When countdown transitions to expired or server returns 403 COURSE_EXPIRED, silently re-verify permissions server-side once per course
   useEffect(() => {
-    if (
+    const shouldVerifyExpired = Boolean(
       !isDemoMode &&
-      user?.role === 'student' &&
-      isCourseEntitled(activeCourse.id) &&
-      (activeCourseExpInfo.isExpired || effectivePlayerStatusOverride === 'expired')
-    ) {
-      studentMeQuery.refetch();
-      restoreSession().catch(() => null);
-      if (activeCourseExpInfo.isExpired && !unitsQuery.isError) {
-        unitsQuery.refetch();
-      }
+        user?.role === 'student' &&
+        isCourseEntitled(activeCourse.id) &&
+        (activeCourseExpInfo.isExpired || effectivePlayerStatusOverride === 'expired')
+    );
+    if (!shouldVerifyExpired) {
+      lastExpiredSyncKeyRef.current = '';
+      return;
+    }
+    const expiredSyncKey = `${String(user?.email || '').trim().toLowerCase()}|${activeCourse.id}`;
+    if (lastExpiredSyncKeyRef.current === expiredSyncKey) {
+      return;
+    }
+    lastExpiredSyncKeyRef.current = expiredSyncKey;
+    void studentMeQuery.refetch();
+    void refreshPermissions().catch(() => null);
+    if (activeCourseExpInfo.isExpired && !unitsQuery.isError) {
+      void unitsQuery.refetch();
     }
   }, [
     activeCourseExpInfo.isExpired,
@@ -1254,6 +1312,8 @@ export const LearningPage: React.FC = () => {
     activeCourse.id,
     isDemoMode,
     user?.role,
+    user?.email,
+    refreshPermissions,
   ]);
 
   const activeLessonNumber = Number(activeLesson?.lessonNumber || activeLesson?.num || 1);

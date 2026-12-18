@@ -27,6 +27,12 @@ import type {
   KtnTeacherRecord,
 } from '@/types/ktn.types';
 import { SearchableTeacherCombobox } from './SearchableTeacherCombobox';
+import { ParentMeetingMilestonesInput } from '@/features/parent-meetings/ParentMeetingMilestonesInput';
+import {
+  buildDefaultDraftForClass,
+  type ParentMeetingDraftInput,
+  type ParentMeetingSettings,
+} from '@/features/parent-meetings/parentMeetingUtils';
 import { findScheduleOverlaps } from '@/features/admin/utils/opsInputGuards';
 import { getServerNowMs } from '@/services/api/ktnApiClient';
 import { sanitizeMeetingUrl } from '@/lib/utils';
@@ -187,6 +193,8 @@ export interface ClassScheduleModalProps {
   allClasses?: KtnClassItem[];
   allStudents?: KtnStudentRecord[];
   isSubmitting?: boolean;
+  parentMeetingSettings?: ParentMeetingSettings | null;
+  initialParentMeetingConfig?: ParentMeetingDraftInput | null;
   onClose: () => void;
   onSaveClassAndSchedule: (payload: {
     isCreateClass: boolean;
@@ -197,6 +205,7 @@ export interface ClassScheduleModalProps {
     teacherCode?: string;
     teacherEmail?: string;
     totalLessons?: number;
+    parentMeetingConfig?: ParentMeetingDraftInput & { touched: boolean };
     schedulePayload: {
       classCode: string;
       daysOfWeek: number[];
@@ -228,6 +237,8 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
   allClasses = EMPTY_CLASSES,
   allStudents = EMPTY_STUDENTS,
   isSubmitting = false,
+  parentMeetingSettings = null,
+  initialParentMeetingConfig = null,
   onClose,
   onSaveClassAndSchedule,
 }) => {
@@ -248,6 +259,10 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
   const [className, setClassName] = useState('');
   const [selectedTeacherEmail, setSelectedTeacherEmail] = useState('');
   const [totalLessons, setTotalLessons] = useState<number>(25);
+  const [pmDraft, setPmDraft] = useState<ParentMeetingDraftInput>(() =>
+    buildDefaultDraftForClass({ id: '', name: '' }, parentMeetingSettings)
+  );
+  const [pmTouched, setPmTouched] = useState<boolean>(false);
 
   // Schedule fields — NEVER pre-fill fake "19:30 Thứ 3 & Thứ 6" for unconfirmed classes!
   const [scheduleMode, setScheduleMode] = useState<'weekly' | 'custom_sessions'>('weekly');
@@ -333,6 +348,8 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
       setClassName('');
       setSelectedTeacherEmail('');
       setTotalLessons(25);
+      setPmTouched(false);
+      setPmDraft(buildDefaultDraftForClass({ id: '', name: '' }, parentMeetingSettings));
       setScheduleMode('weekly');
       setDaysOfWeek([]);
       setStartTime('');
@@ -352,6 +369,21 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
     setClassName(classItem.name || tr(`Lớp ${classItem.id}`, `Class ${classItem.id}`));
     setSelectedTeacherEmail(classItem.teacher_email || '');
     setTotalLessons(Number(classItem.total_lessons) || 25);
+    setPmTouched(false);
+    setPmDraft(
+      initialParentMeetingConfig
+        ? {
+            enabled: Boolean(initialParentMeetingConfig.enabled),
+            milestones: [...initialParentMeetingConfig.milestones],
+            repeatEvery: initialParentMeetingConfig.repeatEvery ?? null,
+            repeatOffset: initialParentMeetingConfig.repeatOffset ?? null,
+            ruleKey: initialParentMeetingConfig.ruleKey,
+          }
+        : buildDefaultDraftForClass(
+            { id: classItem.id || '', name: classItem.name || '' },
+            parentMeetingSettings
+          )
+    );
 
     const cfg: ClassScheduleConfig | null | undefined = classItem.scheduleConfig;
     const defaultStart = cfg?.startTime || '19:30';
@@ -461,6 +493,16 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, isCreateMode, classItem?.id, classItem?.teacher_email, classItem?.scheduleConfig?.updatedAt, todayStr]);
+
+  useEffect(() => {
+    if (!open || !isCreateMode || pmTouched) return;
+    setPmDraft(
+      buildDefaultDraftForClass(
+        { id: classCode, name: className },
+        parentMeetingSettings
+      )
+    );
+  }, [open, isCreateMode, pmTouched, classCode, className, parentMeetingSettings]);
 
   const handleApplyLegacySuggestion = () => {
     const sug = classItem?.suggestedFromLegacyText;
@@ -1176,6 +1218,7 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
       teacherCode: resolvedSubmitTeacherCode,
       teacherEmail: resolvedSubmitTeacherEmail,
       totalLessons,
+      ...(isAdmin ? { parentMeetingConfig: { ...pmDraft, touched: pmTouched } } : {}),
       schedulePayload: {
         classCode: cleanCode,
         daysOfWeek: submitDaysOfWeek,
@@ -1410,6 +1453,21 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
                   value={totalLessons}
                   onChange={(e) => setTotalLessons(Number(e.target.value) || 25)}
                   className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-900"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <ParentMeetingMilestonesInput
+                  classInfo={{ id: classCode, name: className }}
+                  totalLessons={totalLessons}
+                  settings={parentMeetingSettings}
+                  value={pmDraft}
+                  disabled={isSubmitting}
+                  compact
+                  onChange={(next) => {
+                    setPmTouched(true);
+                    setPmDraft(next);
+                  }}
                 />
               </div>
             </div>

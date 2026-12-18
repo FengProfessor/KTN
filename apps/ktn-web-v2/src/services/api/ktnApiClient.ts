@@ -6202,6 +6202,136 @@ export const ktnApi = {
       method: 'PUT',
       body: JSON.stringify(payload)
     });
+  },
+
+  async getParentMeetingsOverview(): Promise<
+    import('@/features/parent-meetings/parentMeetingUtils').ParentMeetingOverviewResponse
+  > {
+    return ktnRequest('/api/ktn/parent-meetings/overview');
+  },
+
+  async saveParentMeetingSettings(
+    payload: Partial<import('@/features/parent-meetings/parentMeetingUtils').ParentMeetingSettings>
+  ): Promise<{
+    ok: boolean;
+    settings: import('@/features/parent-meetings/parentMeetingUtils').ParentMeetingSettings;
+  }> {
+    return ktnRequest('/api/ktn/parent-meetings/settings', {
+      method: 'PUT',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async saveParentMeetingClassConfig(
+    classCode: string,
+    payload: {
+      enabled?: boolean;
+      milestones?: number[];
+      repeatEvery?: number | null;
+      repeatOffset?: number | null;
+      reviewStatus?: 'pending' | 'approved';
+      sendNowForCurrentMilestone?: boolean;
+      className?: string;
+      totalLessons?: number | null;
+      currentLesson?: number;
+    }
+  ): Promise<{
+    ok: boolean;
+    summary: import('@/features/parent-meetings/parentMeetingUtils').ParentMeetingClassSummary;
+    backfill?: { skippedPastCount: number; skippedCurrent: boolean; triggeredCurrent: boolean };
+  }> {
+    return ktnRequest(`/api/ktn/parent-meetings/classes/${encodeURIComponent(classCode.trim().toUpperCase())}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async approveParentMeetingsBulk(payload: {
+    items?: Array<{
+      classCode: string;
+      enabled?: boolean;
+      milestones?: number[];
+      repeatEvery?: number | null;
+      repeatOffset?: number | null;
+      sendNowForCurrentMilestone?: boolean;
+    }>;
+    classCodes?: string[];
+  }): Promise<{
+    ok: boolean;
+    approvedCount: number;
+    results: Array<{ classCode: string; skippedPastCount: number; skippedCurrent: boolean; triggeredCurrent: boolean }>;
+  }> {
+    return ktnRequest('/api/ktn/parent-meetings/approve-bulk', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async getMyParentMeetings(): Promise<{
+    ok: boolean;
+    todayYmd: string;
+    classes: import('@/features/parent-meetings/parentMeetingUtils').ParentMeetingClassSummary[];
+  }> {
+    return ktnRequest('/api/ktn/parent-meetings/my-classes');
+  },
+
+  async getClassParentMeetings(classCode: string): Promise<{
+    ok: boolean;
+    todayYmd: string;
+    classItem?: Record<string, unknown>;
+    summary: import('@/features/parent-meetings/parentMeetingUtils').ParentMeetingClassSummary;
+    settings: import('@/features/parent-meetings/parentMeetingUtils').ParentMeetingSettings;
+  }> {
+    return ktnRequest(`/api/ktn/parent-meetings/classes/${encodeURIComponent(classCode.trim().toUpperCase())}`);
+  },
+
+  async completeParentMeeting(
+    classCode: string,
+    payload: {
+      milestoneSession: number;
+      heldDate: string;
+      proofImageUrl?: string;
+      recordingUrl?: string;
+      note?: string;
+      mode?: 'complete' | 'edit';
+    }
+  ): Promise<{
+    ok: boolean;
+    event: import('@/features/parent-meetings/parentMeetingUtils').ParentMeetingEvent;
+    summary: import('@/features/parent-meetings/parentMeetingUtils').ParentMeetingClassSummary;
+  }> {
+    return ktnRequest(`/api/ktn/parent-meetings/classes/${encodeURIComponent(classCode.trim().toUpperCase())}/complete`, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async nudgeParentMeetingTeacher(
+    classCode: string,
+    payload: { milestoneSession: number; message?: string }
+  ): Promise<{
+    ok: boolean;
+    sentCount: number;
+    teacherEmails: string[];
+    event: import('@/features/parent-meetings/parentMeetingUtils').ParentMeetingEvent | null;
+  }> {
+    return ktnRequest(`/api/ktn/parent-meetings/classes/${encodeURIComponent(classCode.trim().toUpperCase())}/nudge-teacher`, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async sendParentMeetingReminderNow(
+    classCode: string,
+    payload: { milestoneSession: number }
+  ): Promise<{
+    ok: boolean;
+    event: import('@/features/parent-meetings/parentMeetingUtils').ParentMeetingEvent | null;
+  }> {
+    return ktnRequest(`/api/ktn/parent-meetings/classes/${encodeURIComponent(classCode.trim().toUpperCase())}/send-now`, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
   }
 };
 

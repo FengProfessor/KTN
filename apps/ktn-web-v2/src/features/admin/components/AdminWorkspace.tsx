@@ -39,6 +39,7 @@ import {
   Download,
   Sparkles,
   XCircle,
+  CalendarHeart,
 } from 'lucide-react';
 import {
   parseKtnCenterBulkCsv,
@@ -151,6 +152,16 @@ const ClassTuitionDrawer = lazyWithRetry(() =>
     default: m.ClassTuitionDrawer,
   }))
 );
+const AdminParentMeetingsPanel = lazyWithRetry(() =>
+  import('@/features/parent-meetings/AdminParentMeetingsPanel').then((m) => ({
+    default: m.AdminParentMeetingsPanel,
+  }))
+);
+import { ParentMeetingMilestonesInput } from '@/features/parent-meetings/ParentMeetingMilestonesInput';
+import {
+  buildDefaultDraftForClass,
+  type ParentMeetingDraftInput,
+} from '@/features/parent-meetings/parentMeetingUtils';
 const TeacherMonthlyAttendancePanel = lazyWithRetry(() =>
   import('@/features/admin/components/TeacherMonthlyAttendancePanel').then((m) => ({
     default: m.TeacherMonthlyAttendancePanel,
@@ -276,7 +287,17 @@ export const AdminWorkspace: React.FC = () => {
   const teacherPageLimit = 20;
 
   // Classes tab search, track pills, tuition prioritization & status filter state
-  const [classViewMode, setClassViewMode] = useState<'active' | 'closed'>('active');
+  const [classViewMode, setClassViewMode] = useState<'active' | 'closed' | 'parent-meetings'>(() =>
+    searchParams.get('view') === 'parent-meetings' ? 'parent-meetings' : 'active'
+  );
+  const [pmInitialTab, setPmInitialTab] = useState<'report' | 'review' | 'settings'>(() => {
+    const t = searchParams.get('tab');
+    return t === 'review' || t === 'settings' ? t : 'report';
+  });
+  const [pmInitialClassCode, setPmInitialClassCode] = useState<string | null>(() => {
+    const raw = (searchParams.get('class') || '').trim().toUpperCase();
+    return raw || null;
+  });
   const [showClassesGuideModal, setShowClassesGuideModal] = useState(false);
   const [highlightedCloseRequestClass, setHighlightedCloseRequestClass] = useState<string | null>(() => {
     const raw = (searchParams.get('closeRequest') || '').trim().toUpperCase();
@@ -311,6 +332,17 @@ export const AdminWorkspace: React.FC = () => {
     if (cr) {
       setClassViewMode('active');
       setHighlightedCloseRequestClass(cr);
+    }
+    if (searchParams.get('view') === 'parent-meetings') {
+      setClassViewMode('parent-meetings');
+      const t = searchParams.get('tab');
+      if (t === 'review' || t === 'settings' || t === 'report') {
+        setPmInitialTab(t);
+      }
+      const clsParam = (searchParams.get('class') || '').trim().toUpperCase();
+      if (clsParam) {
+        setPmInitialClassCode(clsParam);
+      }
     }
   }, [searchParams]);
 
@@ -641,6 +673,10 @@ export const AdminWorkspace: React.FC = () => {
   const [advanceNewName, setAdvanceNewName] = useState('');
   const [advanceStartDate, setAdvanceStartDate] = useState(() => getHoChiMinhCalendarDateString(getServerNowMs()));
   const [advanceTotalLessons, setAdvanceTotalLessons] = useState<number>(25);
+  const [advancePmDraft, setAdvancePmDraft] = useState<ParentMeetingDraftInput>(() =>
+    buildDefaultDraftForClass({ id: '', name: '' }, null)
+  );
+  const [advancePmTouched, setAdvancePmTouched] = useState<boolean>(false);
   const [advanceError, setAdvanceError] = useState<string | null>(null);
   const [closeRequestToReject, setCloseRequestToReject] = useState<KtnClassCloseRequest | null>(null);
   const [rejectCloseReason, setRejectCloseReason] = useState('');
@@ -3206,12 +3242,20 @@ export const AdminWorkspace: React.FC = () => {
       cls,
       classesList.map((c) => c.id)
     );
+    const nextCode = req?.suggestedNextCode || draft.newClassCode;
     setClassToAdvance(cls);
     setAdvanceRequestItem(req);
-    setAdvanceNewCode(req?.suggestedNextCode || draft.newClassCode);
+    setAdvanceNewCode(nextCode);
     setAdvanceNewName(draft.newClassName);
     setAdvanceStartDate(getHoChiMinhCalendarDateString(getServerNowMs()));
     setAdvanceTotalLessons(draft.totalLessons);
+    setAdvancePmTouched(false);
+    setAdvancePmDraft(
+      buildDefaultDraftForClass(
+        { id: nextCode, name: draft.newClassName },
+        parentMeetingsOverviewQuery.data?.settings
+      )
+    );
     setAdvanceError(null);
   };
 
@@ -3224,6 +3268,7 @@ export const AdminWorkspace: React.FC = () => {
       totalLessons: number;
       requestId?: string;
       reason?: string;
+      parentMeetingDraft?: ParentMeetingDraftInput;
     }) => {
       setAdvanceError(null);
       const srcCode = params.sourceClassCode.trim().toUpperCase();
@@ -3287,8 +3332,25 @@ export const AdminWorkspace: React.FC = () => {
         reason: params.reason,
       });
     },
-    onSuccess: (res, vars) => {
+    onSuccess: async (res, vars) => {
       const srcCode = vars.sourceClassCode.trim().toUpperCase();
+      if (!isDemoMode && vars.parentMeetingDraft && typeof ktnApi?.saveParentMeetingClassConfig === 'function') {
+        try {
+          await ktnApi.saveParentMeetingClassConfig(res.newClassCode || vars.newClassCode.trim().toUpperCase(), {
+            enabled: vars.parentMeetingDraft.enabled,
+            milestones: vars.parentMeetingDraft.milestones,
+            repeatEvery: vars.parentMeetingDraft.repeatEvery,
+            repeatOffset: vars.parentMeetingDraft.repeatOffset,
+            reviewStatus: 'approved',
+            className: vars.newClassName.trim(),
+            totalLessons: vars.totalLessons,
+            currentLesson: 1,
+          });
+          queryClient.invalidateQueries({ queryKey: ['parent-meetings-overview'] });
+        } catch {
+          // Non-blocking warning: class advance itself succeeded
+        }
+      }
       setClassToAdvance(null);
       setAdvanceRequestItem(null);
       setAdvanceError(null);
@@ -3611,6 +3673,37 @@ export const AdminWorkspace: React.FC = () => {
     }
     return map;
   }, [tuitionOverviewQuery.data]);
+
+  const parentMeetingsOverviewQuery = useQuery({
+    queryKey: ['parent-meetings-overview', user?.email, isDemoMode],
+    queryFn: async () => {
+      if (isDemoMode || typeof ktnApi?.getParentMeetingsOverview !== 'function') return null;
+      return ktnApi.getParentMeetingsOverview();
+    },
+    enabled:
+      Boolean(user) && !isDemoMode && (activeTab === 'all' || activeTab === 'classes'),
+    staleTime: 60_000,
+    retry: false,
+  });
+
+  const parentMeetingByClass = useMemo(() => {
+    const map = new Map<
+      string,
+      NonNullable<typeof parentMeetingsOverviewQuery.data>['classes'][number]
+    >();
+    if (parentMeetingsOverviewQuery.data?.classes) {
+      for (const item of parentMeetingsOverviewQuery.data.classes) {
+        map.set(item.classCode.toUpperCase(), item);
+      }
+    }
+    return map;
+  }, [parentMeetingsOverviewQuery.data]);
+
+  const parentMeetingAttentionCount = useMemo(() => {
+    const c = parentMeetingsOverviewQuery.data?.counts;
+    if (!c) return 0;
+    return c.pendingReview + c.due + c.overdue;
+  }, [parentMeetingsOverviewQuery.data]);
 
   const tuitionScopedClassesForTracks = useMemo(() => {
     if (classStatusFilter === 'TUITION_ATTENTION') {
@@ -5731,7 +5824,9 @@ export const AdminWorkspace: React.FC = () => {
               <h2 className="flex min-w-0 items-center gap-2 font-display text-sm font-bold text-stone-900">
                 <GraduationCap className="h-4 w-4 shrink-0 text-red-800" />
                 <span className="truncate">
-                  {classViewMode === 'closed' ? (
+                  {classViewMode === 'parent-meetings' ? (
+                    <>{tr('Họp phụ huynh', 'Parent Meetings')}</>
+                  ) : classViewMode === 'closed' ? (
                     <>
                       {tr('Lớp đã đóng', 'Closed classes')} ({closedClassesList.length})
                     </>
@@ -5827,6 +5922,31 @@ export const AdminWorkspace: React.FC = () => {
                   </span>
                 )}
               </button>
+              <button
+                type="button"
+                data-testid="admin-classes-view-parent-meetings"
+                onClick={() => {
+                  setClassViewMode('parent-meetings');
+                  setPmInitialTab(
+                    (parentMeetingsOverviewQuery.data?.counts?.pendingReview || 0) > 0
+                      ? 'review'
+                      : 'report'
+                  );
+                }}
+                className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-lg px-3 py-1 transition-colors ${
+                  classViewMode === 'parent-meetings'
+                    ? 'bg-white text-red-900 shadow-2xs'
+                    : 'text-stone-600 hover:text-stone-900'
+                }`}
+              >
+                <CalendarHeart className="h-3.5 w-3.5 text-red-800" />
+                <span>{tr('Họp PH', 'Meetings')}</span>
+                {parentMeetingAttentionCount > 0 && (
+                  <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-950">
+                    {parentMeetingAttentionCount}
+                  </span>
+                )}
+              </button>
             </div>
 
             {classViewMode === 'active' && (
@@ -5895,6 +6015,7 @@ export const AdminWorkspace: React.FC = () => {
           </div>
 
           {/* Search & Quick Learning-Path / Course Filters */}
+          {classViewMode !== 'parent-meetings' && (
           <div
             data-testid="admin-classes-filter-bar"
             className="mt-2.5 min-w-0 max-w-full space-y-2 border-t border-stone-100 pt-2.5 sm:mt-3 sm:space-y-2.5 sm:pt-3"
@@ -6139,6 +6260,41 @@ export const AdminWorkspace: React.FC = () => {
               </>
             )}
           </div>
+          )}
+
+          {classViewMode === 'active' &&
+            (parentMeetingsOverviewQuery.data?.counts?.pendingReview || 0) > 0 && (
+              <div
+                data-testid="admin-pm-pending-review-banner"
+                className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50/80 px-3 py-2 text-xs text-amber-950"
+              >
+                <div className="flex items-center gap-2">
+                  <CalendarHeart className="h-4 w-4 shrink-0 text-red-800" />
+                  <span>
+                    {tr(
+                      `Có ${parentMeetingsOverviewQuery.data?.counts?.pendingReview} lớp đang chạy chưa duyệt mốc họp phụ huynh (hệ thống đang giữ tạm dừng để tránh gửi nhầm).`,
+                      `${parentMeetingsOverviewQuery.data?.counts?.pendingReview} active classes need manual parent-meeting review before auto-reminders run.`
+                    )}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  data-testid="admin-pm-open-review-btn"
+                  onClick={() => {
+                    setPmInitialTab('review');
+                    setClassViewMode('parent-meetings');
+                  }}
+                  className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-red-800 px-3 py-1 text-xs font-bold text-white hover:bg-red-900"
+                >
+                  <span>
+                    {tr(
+                      `Vào duyệt tay (${parentMeetingsOverviewQuery.data?.counts?.pendingReview} lớp)`,
+                      `Review (${parentMeetingsOverviewQuery.data?.counts?.pendingReview})`
+                    )}
+                  </span>
+                </button>
+              </div>
+            )}
 
           {classViewMode === 'active' && pendingCloseRequests.length > 0 && (() => {
             const shouldDefaultExpandClosePanel =
@@ -6407,7 +6563,24 @@ export const AdminWorkspace: React.FC = () => {
             </div>
           )}
 
-          {classViewMode === 'closed' ? (
+          {classViewMode === 'parent-meetings' ? (
+            <div className="mt-3">
+              <Suspense
+                fallback={
+                  <div className="flex items-center justify-center py-10">
+                    <Loader2 className="h-6 w-6 animate-spin text-red-800" />
+                  </div>
+                }
+              >
+                <AdminParentMeetingsPanel
+                  overview={parentMeetingsOverviewQuery.data ?? undefined}
+                  isLoading={parentMeetingsOverviewQuery.isLoading}
+                  initialTab={pmInitialTab}
+                  initialClassCode={pmInitialClassCode}
+                />
+              </Suspense>
+            </div>
+          ) : classViewMode === 'closed' ? (
             <div data-testid="admin-closed-classes-list" className="mt-3 space-y-2.5">
               <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-950">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
@@ -6559,6 +6732,7 @@ export const AdminWorkspace: React.FC = () => {
                       lessonProgress={meta?.progress ?? getClassLessonProgress(cls)}
                       hasPendingCloseReq={pendingCloseClassCodes.has(codeUpper)}
                       tuitionRollup={tuitionRollupByClass.get(codeUpper) || null}
+                      parentMeetingSummary={parentMeetingByClass.get(codeUpper) || null}
                       isRosterExpanded={Boolean(expandedClassRosterIds[codeUpper])}
                       isMoreMenuOpen={openClassMenuId === codeUpper}
                       isDemoMode={isDemoMode}
@@ -6568,6 +6742,11 @@ export const AdminWorkspace: React.FC = () => {
                       onCloseMoreMenu={handleCloseClassMoreMenu}
                       onOpenChat={openClassChatRoom}
                       onOpenTuition={handleOpenClassTuition}
+                      onOpenParentMeeting={(clsCode, tab) => {
+                        setPmInitialTab(tab || 'report');
+                        setPmInitialClassCode(tab === 'review' ? null : clsCode.toUpperCase());
+                        setClassViewMode('parent-meetings');
+                      }}
                       onEditSchedule={handleEditClassSchedule}
                       onAdvanceClass={handleAdvanceClass}
                       onRequestCloseClass={handleRequestCloseClass}
@@ -6944,6 +7123,7 @@ export const AdminWorkspace: React.FC = () => {
                   totalLessons: advanceTotalLessons,
                   requestId: advanceRequestItem?.id,
                   reason: advanceRequestItem?.reason,
+                  parentMeetingDraft: advancePmDraft,
                 });
               }}
               className="mt-4 space-y-3 text-xs"
@@ -6972,7 +7152,18 @@ export const AdminWorkspace: React.FC = () => {
                     type="text"
                     data-testid="advance-new-class-code-input"
                     value={advanceNewCode}
-                    onChange={(e) => setAdvanceNewCode(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ''))}
+                    onChange={(e) => {
+                      const nextCode = e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+                      setAdvanceNewCode(nextCode);
+                      if (!advancePmTouched) {
+                        setAdvancePmDraft(
+                          buildDefaultDraftForClass(
+                            { id: nextCode, name: advanceNewName },
+                            parentMeetingsOverviewQuery.data?.settings
+                          )
+                        );
+                      }
+                    }}
                     placeholder="VD: LO7-N05"
                     className="w-full rounded-xl border border-stone-300 px-3 py-2 font-mono text-xs font-bold uppercase text-stone-900 focus:border-red-800 focus:outline-none"
                   />
@@ -7001,7 +7192,18 @@ export const AdminWorkspace: React.FC = () => {
                   type="text"
                   data-testid="advance-new-class-name-input"
                   value={advanceNewName}
-                  onChange={(e) => setAdvanceNewName(e.target.value)}
+                  onChange={(e) => {
+                    const nextName = e.target.value;
+                    setAdvanceNewName(nextName);
+                    if (!advancePmTouched) {
+                      setAdvancePmDraft(
+                        buildDefaultDraftForClass(
+                          { id: advanceNewCode, name: nextName },
+                          parentMeetingsOverviewQuery.data?.settings
+                        )
+                      );
+                    }
+                  }}
                   className="w-full rounded-xl border border-stone-300 px-3 py-2 text-xs font-semibold text-stone-900 focus:border-red-800 focus:outline-none"
                 />
               </div>
@@ -7018,6 +7220,19 @@ export const AdminWorkspace: React.FC = () => {
                   onOpenChange={setAdvanceDatePickerOpen}
                 />
               </div>
+
+              <ParentMeetingMilestonesInput
+                classInfo={{ id: advanceNewCode, name: advanceNewName }}
+                totalLessons={advanceTotalLessons}
+                settings={parentMeetingsOverviewQuery.data?.settings}
+                value={advancePmDraft}
+                compact
+                testIdPrefix="advance-pm-milestones"
+                onChange={(next) => {
+                  setAdvancePmTouched(true);
+                  setAdvancePmDraft(next);
+                }}
+              />
 
               {advanceError && (
                 <div
@@ -7489,6 +7704,12 @@ export const AdminWorkspace: React.FC = () => {
         allClasses={classesList}
         allStudents={studentsList}
         isSubmitting={isSavingSchedule}
+        parentMeetingSettings={parentMeetingsOverviewQuery.data?.settings || null}
+        initialParentMeetingConfig={
+          selectedClassForSchedule
+            ? parentMeetingByClass.get(selectedClassForSchedule.id.toUpperCase())?.config || null
+            : null
+        }
         onClose={() => setScheduleModalOpen(false)}
         onSaveClassAndSchedule={async ({
           isCreateClass,
@@ -7498,6 +7719,7 @@ export const AdminWorkspace: React.FC = () => {
           teacherCode,
           teacherEmail,
           totalLessons,
+          parentMeetingConfig,
           clientRequestId,
           schedulePayload,
         }) => {
@@ -7801,6 +8023,30 @@ export const AdminWorkspace: React.FC = () => {
               }
 
               savedClassItem = mergedClassItem;
+
+              if (
+                parentMeetingConfig &&
+                (isCreateClass || parentMeetingConfig.touched) &&
+                typeof ktnApi?.saveParentMeetingClassConfig === 'function'
+              ) {
+                try {
+                  await ktnApi.saveParentMeetingClassConfig(cleanCode, {
+                    enabled: parentMeetingConfig.enabled,
+                    milestones: parentMeetingConfig.milestones,
+                    repeatEvery: parentMeetingConfig.repeatEvery,
+                    repeatOffset: parentMeetingConfig.repeatOffset,
+                    reviewStatus: 'approved',
+                    className: className.trim(),
+                    totalLessons: totalLessons ?? 25,
+                    currentLesson: savedClassItem.current_lesson ?? 0,
+                  });
+                } catch {
+                  addToast({
+                    title: tr('Đã lưu lớp học nhưng chưa lưu được mốc họp phụ huynh', 'Saved class, parent meeting config pending'),
+                    variant: 'warning',
+                  });
+                }
+              }
             }
 
             if (didRenameCode && !isDemoMode) {
@@ -7941,6 +8187,7 @@ export const AdminWorkspace: React.FC = () => {
               queryClient.invalidateQueries({
                 queryKey: ['ktn-admin-teacher-attendance-summary'],
               }),
+              queryClient.invalidateQueries({ queryKey: ['parent-meetings-overview'] }),
             ]);
 
             if (isCreateClass) {

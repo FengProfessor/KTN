@@ -484,6 +484,18 @@ function resolveSwColdOpenUrl(data) {
       route = classCode
         ? ('/admin/classes?tuitionClass=' + encodeURIComponent(classCode))
         : '/admin/classes';
+    } else if (type === 'parent_meeting_reminder') {
+      route = classCode
+        ? ('/chat?room=' + encodeURIComponent('class:' + classCode))
+        : '/chat';
+    } else if (type === 'parent_meeting_teacher_reminder') {
+      route = classCode
+        ? ('/teacher/classes?class=' + encodeURIComponent(classCode) + '&meetings=1')
+        : '/teacher/classes';
+    } else if (type === 'parent_meeting_completed' || type === 'parent_meeting_admin_summary') {
+      route = classCode
+        ? ('/admin/classes?view=parent-meetings&class=' + encodeURIComponent(classCode))
+        : '/admin/classes?view=parent-meetings';
     } else if (type === 'admin_daily_digest') {
       route = '/admin';
     } else if (type === 'blog_post_rejected') {

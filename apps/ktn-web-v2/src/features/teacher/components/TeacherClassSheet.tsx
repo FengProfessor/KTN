@@ -68,6 +68,11 @@ const TeacherTuitionModal = lazyWithRetry(() =>
     default: m.TeacherTuitionModal,
   }))
 );
+const TeacherParentMeetingsModal = lazyWithRetry(() =>
+  import('@/features/parent-meetings/TeacherParentMeetingsModal').then((m) => ({
+    default: m.TeacherParentMeetingsModal,
+  }))
+);
 
 export interface TeacherClassSheetProps {
   classCode: string;
@@ -125,6 +130,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
 
   const [tuitionModalOpen, setTuitionModalOpen] = useState(false);
   const [focusedTuitionEmail, setFocusedTuitionEmail] = useState<string | null>(null);
+  const [parentMeetingModalOpen, setParentMeetingModalOpen] = useState(false);
 
   const [extraSessions, setExtraSessions] = useState<number[]>([]);
   const [anchorInput, setAnchorInput] = useState<string>('');
@@ -588,7 +594,28 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
     if (searchParams.get('tuition') === '1' && tuitionRollup) {
       setTuitionModalOpen(true);
     }
+    if (searchParams.get('meetings') === '1') {
+      setParentMeetingModalOpen(true);
+    }
   }, [searchParams, tuitionRollup]);
+
+  const classParentMeetingsQuery = useQuery({
+    queryKey: ['parent-meetings-class', classCode, isDemoMode],
+    queryFn: async () => {
+      if (isDemoMode || !classCode || typeof ktnApi?.getClassParentMeetings !== 'function') {
+        return null;
+      }
+      try {
+        return await ktnApi.getClassParentMeetings(classCode);
+      } catch {
+        return null;
+      }
+    },
+    enabled: Boolean(classCode && !isDemoMode && (Boolean(user) || false)),
+    staleTime: 30_000,
+    retry: false,
+  });
+  const classParentMeetingSummary = classParentMeetingsQuery.data?.summary || null;
 
   useLayoutEffect(() => {
     if (!attMenuState) return;
@@ -1249,6 +1276,8 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
       void queryClient.invalidateQueries({ queryKey: ['ktn-admin-teaching-assignments'] });
       void queryClient.invalidateQueries({ queryKey: ['chat-messages'] });
       void queryClient.invalidateQueries({ queryKey: ['chat-rooms'] });
+      void queryClient.invalidateQueries({ queryKey: ['parent-meetings-class', classCode] });
+      void queryClient.invalidateQueries({ queryKey: ['parent-meetings-my-classes'] });
     },
     onError: (err) => {
       addToast({
@@ -1951,6 +1980,38 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
             );
           })()}
 
+          {classParentMeetingSummary &&
+            (classParentMeetingSummary.config.enabled ||
+              classParentMeetingSummary.events.length > 0 ||
+              classParentMeetingSummary.isPendingReview) && (() => {
+              const hasDue =
+                classParentMeetingSummary.statusKey === 'due' ||
+                classParentMeetingSummary.statusKey === 'overdue';
+              const isOverdue = classParentMeetingSummary.statusKey === 'overdue';
+              return (
+                <button
+                  type="button"
+                  data-testid="sheet-parent-meeting-btn"
+                  onClick={() => setParentMeetingModalOpen(true)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-colors ${
+                    isOverdue
+                      ? 'border-rose-300 bg-rose-50 text-rose-900 hover:bg-rose-100'
+                      : hasDue
+                        ? 'border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100'
+                        : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
+                  }`}
+                  title={tr('Xem mốc họp phụ huynh và xác nhận đã họp', 'View parent meetings')}
+                >
+                  <span>{tr('Họp PH', 'Parent Meeting')}</span>
+                  {hasDue && classParentMeetingSummary.activeDueEvent && (
+                    <span className="rounded-full bg-red-800 px-1.5 py-0 text-[10px] font-extrabold text-white">
+                      B{classParentMeetingSummary.activeDueEvent.milestoneSession}
+                    </span>
+                  )}
+                </button>
+              );
+            })()}
+
           {onOpenCreateStudent && (
             <button
               type="button"
@@ -2618,6 +2679,22 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
               if (searchParams.get('tuition') === '1') {
                 const next = new URLSearchParams(searchParams);
                 next.delete('tuition');
+                setSearchParams(next, { replace: true });
+              }
+            }}
+          />
+        </Suspense>
+      )}
+      {parentMeetingModalOpen && classParentMeetingSummary && (
+        <Suspense fallback={null}>
+          <TeacherParentMeetingsModal
+            open={parentMeetingModalOpen}
+            summary={classParentMeetingSummary}
+            onClose={() => {
+              setParentMeetingModalOpen(false);
+              if (searchParams.get('meetings') === '1') {
+                const next = new URLSearchParams(searchParams);
+                next.delete('meetings');
                 setSearchParams(next, { replace: true });
               }
             }}

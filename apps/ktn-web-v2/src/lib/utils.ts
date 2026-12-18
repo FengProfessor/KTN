@@ -541,6 +541,36 @@ export function resolveNotificationLink(
     return applyRoleSafety('/?tuition=open');
   }
 
+  // 0.46. Parent Meeting Reminder & Proof deep-links across Student / Teacher / Admin
+  if (
+    type === 'parent_meeting_reminder' ||
+    type === 'parent_meeting_teacher_reminder' ||
+    type === 'parent_meeting_completed' ||
+    type === 'parent_meeting_admin_summary'
+  ) {
+    const cls = normalizeClassCodeValue(
+      notifClassCodeRaw ||
+        queryClass ||
+        (/^class:/i.test(String(notif.roomId || '')) ? notif.roomId : '')
+    );
+    if (
+      (type === 'parent_meeting_completed' || type === 'parent_meeting_admin_summary') &&
+      effectiveRole === 'admin'
+    ) {
+      return cls
+        ? `/admin/classes?view=parent-meetings&class=${encodeURIComponent(cls)}`
+        : '/admin/classes?view=parent-meetings';
+    }
+    if (type === 'parent_meeting_teacher_reminder' || effectiveRole === 'teacher') {
+      return applyRoleSafety(
+        cls ? `/teacher/classes?class=${encodeURIComponent(cls)}&meetings=1` : '/teacher/classes'
+      );
+    }
+    return applyRoleSafety(
+      cls ? `/chat?room=${encodeURIComponent(`class:${cls}`)}` : '/chat'
+    );
+  }
+
   // 0.5. Teacher Forum Inbox notification
   if (
     cleanRoute.startsWith('/teacher/forum') ||

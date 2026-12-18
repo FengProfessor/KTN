@@ -1095,6 +1095,7 @@ function invalidateHotReadCachesForMutation(path, ctx = null) {
     p.startsWith('/api/ktn/telemetry') ||
     p.startsWith('/api/ktn/ai') ||
     p.startsWith('/api/ktn/flashcards') ||
+    p.startsWith('/api/ktn/parent-meetings') ||
     p.startsWith('/api/ktn/auth/')
   ) {
     return;
@@ -2038,6 +2039,18 @@ function resolveSwColdOpenUrl(data) {
       route = classCode
         ? ('/admin/classes?tuitionClass=' + encodeURIComponent(classCode))
         : '/admin/classes';
+    } else if (type === 'parent_meeting_reminder') {
+      route = classCode
+        ? ('/chat?room=' + encodeURIComponent('class:' + classCode))
+        : '/chat';
+    } else if (type === 'parent_meeting_teacher_reminder') {
+      route = classCode
+        ? ('/teacher/classes?class=' + encodeURIComponent(classCode) + '&meetings=1')
+        : '/teacher/classes';
+    } else if (type === 'parent_meeting_completed' || type === 'parent_meeting_admin_summary') {
+      route = classCode
+        ? ('/admin/classes?view=parent-meetings&class=' + encodeURIComponent(classCode))
+        : '/admin/classes?view=parent-meetings';
     } else if (type === 'admin_daily_digest') {
       route = '/admin';
     } else if (type === 'blog_post_rejected') {
@@ -18049,6 +18062,31 @@ const tuitionDependencies = {
   recordAdminAuditLog
 };
 
+const parentMeetingDependencies = {
+  supabaseRequest,
+  fetchAllSupabaseRows,
+  extractSessionFromRequest,
+  jsonResponse,
+  normalizeEmail,
+  fetchAllKtnStudents,
+  getTeacherAssignedClassCodes,
+  extractStudentEnrolledClasses,
+  extractTeacherMetaFromRow,
+  loadAllStudentLifecycleStates,
+  loadAllClassScheduleConfigs,
+  computeUpcomingClassSessions,
+  getAcademicSupportAdminEmails,
+  emitTargetedLifecycleNotification,
+  emitBatchTargetedLifecycleNotifications,
+  postSystemMessageToClassChat,
+  recordAdminAuditLog,
+  getVnDateTimeParts,
+  vnDateTimeToEpochMs,
+  isSupabaseTableUnavailable,
+  markSupabaseTableUnavailable,
+  chunkArray
+};
+
 const blogDependencies = {
   supabaseRequest,
   jsonResponse,
@@ -19727,7 +19765,7 @@ async function runAdminDailyDigestCron(env, options = {}) {
   const cutoff15mIso = new Date(nowMs - 15 * 60 * 1000).toISOString();
   const cutoff48hIso = new Date(nowMs - 48 * 3600 * 1000).toISOString();
 
-  const [ordersRes, waitingRes, classesRes, scheduleMap, hwRes] = await Promise.all([
+  const [ordersRes, waitingRes, classesRes, scheduleMap, hwRes, parentMeetingCounts] = await Promise.all([
     supabaseRequest(
       env,
       'ktn_orders?approved_at=is.null&payment_status=eq.pending_verification&select=order_id,student_email,note,created_at&limit=200'
@@ -19751,7 +19789,10 @@ async function runAdminDailyDigestCron(env, options = {}) {
     supabaseRequest(
       env,
       `ktn_homeworks?status=eq.pending&submitted_at=lt.${encodeURIComponent(cutoff48hIso)}&select=id&limit=200`
-    ).catch(() => ({ ok: false, data: [] }))
+    ).catch(() => ({ ok: false, data: [] })),
+    import('./parent-meeting-worker.mjs')
+      .then(({ loadParentMeetingDigestCounts }) => loadParentMeetingDigestCounts(env, parentMeetingDependencies, nowMs))
+      .catch(() => ({ dueOrOverdueCount: 0, overdueCount: 0, pendingReviewCount: 0 }))
   ]);
 
   const rawOrders = ordersRes.ok && Array.isArray(ordersRes.data) ? ordersRes.data : [];
@@ -19798,6 +19839,14 @@ async function runAdminDailyDigestCron(env, options = {}) {
   if (overdueHomeworkCount > 0) {
     parts.push(`${overdueHomeworkCount} bài tập quá 48 giờ chưa chấm`);
   }
+  const pmDueCount = Number(parentMeetingCounts?.dueOrOverdueCount || 0);
+  const pmPendingCount = Number(parentMeetingCounts?.pendingReviewCount || 0);
+  if (pmDueCount > 0) {
+    parts.push(`${pmDueCount} lớp đến hạn họp phụ huynh`);
+  }
+  if (pmPendingCount > 0) {
+    parts.push(`${pmPendingCount} lớp chờ duyệt lịch họp phụ huynh`);
+  }
 
   const nowIso = new Date(nowMs).toISOString();
   await supabaseRequest(env, 'ktn_dlp_alerts?on_conflict=id', {
@@ -19836,7 +19885,7 @@ async function runAdminDailyDigestCron(env, options = {}) {
     };
   }
 
-  const totalItems = pendingOrders.length + waitingConsultsCount + attentionClassesCount + overdueHomeworkCount;
+  const totalItems = pendingOrders.length + waitingConsultsCount + attentionClassesCount + overdueHomeworkCount + pmDueCount + pmPendingCount;
   const dd = String(vn.day).padStart(2, '0');
   const mm = String(vn.month).padStart(2, '0');
   const title = `Tổng hợp vận hành sáng ${dd}/${mm}: ${totalItems} việc cần xử lý`;
@@ -19956,6 +20005,22 @@ export default {
             return { ok: false, error: err?.message || 'FORUM_SLA_CRON_ERROR' };
           });
         globalThis.__ktnLastForumSlaCronState = forumSlaResult;
+      }
+
+      if (!cronExpr || (scheduledMinute % 15 === 5)) {
+        const pmCronResult = await import('./parent-meeting-worker.mjs')
+          .then(({ runParentMeetingReminderCron }) =>
+            runParentMeetingReminderCron(env, parentMeetingDependencies, {
+              nowMs: scheduledMs,
+              fromCron: true,
+              ctx
+            })
+          )
+          .catch((err) => {
+            console.warn('[ParentMeeting] Cron reminder skipped/failed:', err?.message || err);
+            return { ok: false, error: err?.message || 'PARENT_MEETING_CRON_ERROR' };
+          });
+        globalThis.__ktnLastParentMeetingCronState = pmCronResult;
       }
 
       // 1d. Tự xuất bản bài viết Cẩm nang đã đến lịch hẹn giờ (*/5 * * * *)
@@ -22242,6 +22307,11 @@ export default {
         }
       }
       return handleTuitionRequest(request, env, ctx, tuitionDependencies);
+    }
+
+    if (path === '/api/ktn/parent-meetings' || path.startsWith('/api/ktn/parent-meetings/')) {
+      const { handleParentMeetingRequest } = await import('./parent-meeting-worker.mjs');
+      return handleParentMeetingRequest(request, env, ctx, parentMeetingDependencies);
     }
 
     if (path === '/api/ktn/arena' || path.startsWith('/api/ktn/arena/')) {
@@ -39752,6 +39822,21 @@ export default {
           prefer: 'return=minimal',
           body: { current_lesson: updatedCurrentLesson, updated_at: nowIso }
         });
+        if (String(existingSess?.status || '').toLowerCase() !== 'taught') {
+          try {
+            const { onClassSessionMarkedTaught } = await import('./parent-meeting-worker.mjs');
+            await onClassSessionMarkedTaught(env, parentMeetingDependencies, {
+              classCode,
+              taughtSessionNum: effectiveSessionNum,
+              nextSessionNum: effectiveSessionNum + 1,
+              clsRow: { ...clsRow, current_lesson: updatedCurrentLesson },
+              nowMs: reqNowMs,
+              ctx
+            });
+          } catch (pmErr) {
+            console.warn('[ParentMeeting] Trigger on taught skipped:', pmErr?.message || pmErr);
+          }
+        }
       }
 
       if (session.role === 'admin') {

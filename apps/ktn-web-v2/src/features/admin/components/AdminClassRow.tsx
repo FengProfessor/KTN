@@ -27,6 +27,10 @@ import {
   formatTuitionVnd,
   getClassTuitionBadgeMeta,
 } from '@/features/tuition/tuitionUtils';
+import {
+  getParentMeetingStatusMeta,
+  type ParentMeetingClassSummary,
+} from '@/features/parent-meetings/parentMeetingUtils';
 import { translateDayLabel, translateScheduleText, useI18n } from '@/i18n';
 import type { KtnClassTuitionStatus, KtnStudentRecord } from '@/types/ktn.types';
 
@@ -48,6 +52,7 @@ export interface AdminClassRowProps {
   lessonProgress: ClassLessonProgress;
   hasPendingCloseReq: boolean;
   tuitionRollup: AdminClassRowTuitionRollup | null;
+  parentMeetingSummary?: ParentMeetingClassSummary | null;
   isRosterExpanded: boolean;
   isMoreMenuOpen: boolean;
   isDemoMode: boolean;
@@ -57,6 +62,7 @@ export interface AdminClassRowProps {
   onCloseMoreMenu: () => void;
   onOpenChat: (classCode: string) => void;
   onOpenTuition: (classCode: string) => void;
+  onOpenParentMeeting?: (classCode: string, tab?: 'report' | 'review') => void;
   onEditSchedule: (cls: KtnClassWithCounts) => void;
   onAdvanceClass: (cls: KtnClassWithCounts) => void;
   onRequestCloseClass: (cls: KtnClassWithCounts) => void;
@@ -78,6 +84,7 @@ function AdminClassRowInner({
   lessonProgress,
   hasPendingCloseReq,
   tuitionRollup,
+  parentMeetingSummary = null,
   isRosterExpanded,
   isMoreMenuOpen,
   isDemoMode,
@@ -87,6 +94,7 @@ function AdminClassRowInner({
   onCloseMoreMenu,
   onOpenChat,
   onOpenTuition,
+  onOpenParentMeeting,
   onEditSchedule,
   onAdvanceClass,
   onRequestCloseClass,
@@ -210,6 +218,27 @@ function AdminClassRowInner({
                 </span>
               </span>
             )}
+            {parentMeetingSummary &&
+              (parentMeetingSummary.statusKey === 'overdue' ||
+                parentMeetingSummary.statusKey === 'due' ||
+                parentMeetingSummary.statusKey === 'pending_review') && (() => {
+                const pmMeta = getParentMeetingStatusMeta(parentMeetingSummary.statusKey, lang);
+                const targetTab =
+                  parentMeetingSummary.statusKey === 'pending_review' ? 'review' : 'report';
+                return (
+                  <button
+                    type="button"
+                    data-testid={`class-pm-badge-${cls.id}`}
+                    onClick={() => onOpenParentMeeting?.(cls.id, targetTab)}
+                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold hover:opacity-85 ${pmMeta.badgeClass}`}
+                    title={tr('Mở theo dõi họp phụ huynh của lớp này', 'Open parent meetings')}
+                  >
+                    <span>
+                      {tr('Họp PH:', 'Meeting:')} {pmMeta.label}
+                    </span>
+                  </button>
+                );
+              })()}
             <span
               data-testid={`class-schedule-status-${cls.id}`}
               className="sr-only"

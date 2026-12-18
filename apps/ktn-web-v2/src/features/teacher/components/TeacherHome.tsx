@@ -51,6 +51,7 @@ import {
 } from '../utils/scheduleCalendarUtils';
 import { GlobalPendingGradingPillAndDrawer } from './GlobalPendingGradingDrawer';
 import { TeacherCompletionAlertBanner } from './TeacherCompletionAlertBanner';
+import { TeacherParentMeetingAlertBanner } from '@/features/parent-meetings/TeacherParentMeetingAlertBanner';
 import {
   TeacherCompletionProofModal,
   type CompletionProofSessionTarget,
@@ -930,6 +931,7 @@ export const TeacherHome: React.FC = () => {
     <div data-testid="teacher-home" className="space-y-3">
       {/* Proactive Unconfirmed Session Alert Banner (in-flow, 0% jargon) */}
       <TeacherCompletionAlertBanner />
+      <TeacherParentMeetingAlertBanner />
 
       {/* Compact Lesson Q&A & Competition Pill */}
       {forumSummaryQuery.data &&

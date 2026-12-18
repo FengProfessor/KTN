@@ -558,6 +558,14 @@ export const AppRouter: React.FC = () => {
             }
           />
           <Route
+            path="admin/parent-meetings"
+            element={
+              <RequireRole allowed={['admin']}>
+                <Navigate to="/admin/classes?view=parent-meetings" replace />
+              </RequireRole>
+            }
+          />
+          <Route
             path="admin/:section"
             element={
               <RequireRole allowed={['admin']}>

@@ -49,11 +49,12 @@ Hệ thống Học Viện Khổng Tử Nhí gồm **2 Cổng công khai (`khongt
 
 ## 4. RÀNG BUỘC UI & KIỂM ĐỊNH TRƯỚC KHI DEPLOY
 
-1. **Mobile `390x844`:** Kiểm tra 3 lớp nổi (`ToastViewport`, Banner cài App trong `AppShell`, `WebChatbotWidget`) không đè lên nhau; không tràn ngang (`scrollWidth <= clientWidth`), không che bằng `overflow-x: hidden`.
+1. **Mobile `390x844`:** Kiểm tra 3 lớp nổi (`ToastViewport`, Banner cài App trong `AppShell`, `WebChatbotWidget`) không đè lên nhau; không tràn ngang (`scrollWidth <= clientWidth`), không che bằng `overflow-x: hidden`; với popup/popover nổi (`position: absolute/fixed`, bảng chọn nhiều từ), bắt buộc chụp ảnh thật và kiểm tra `getBoundingClientRect()` nằm trọn trong `[0, innerWidth]` (tránh bị cắt mép trái/phải dù `scrollWidth` vẫn đạt).
 2. **Ngôn ngữ & Bản sắc:** 0% từ kỹ thuật trên UI người dùng cuối; `formatShortPersonName` phải loại phần `(...)` trong tên; giữ ảnh màu sắc sinh động cho Flashcard/Game trẻ em; không để lộ tài khoản `e2e.*` hay URL `-test` trên ảnh/video bàn giao.
 3. **Lệnh kiểm định chuẩn (chạy trong `d:\Vibe\khongtunhi_sofl_style`):**
    - Frontend V2: `npm --prefix apps/ktn-web-v2 run typecheck` (hoặc `npx tsc --noEmit`), `npm --prefix apps/ktn-web-v2 run build`, Vitest & E2E liên quan.
    - Worker/Scripts: `node --check cloudflare-worker-sw-proxy.js` và các `scripts/consultation-*.mjs` vừa sửa.
+   - Deploy Web V2 lên `[LIVE]`: `deploy_ktn_react_v2_izteach.cjs` mặc định chỉ chạy `--dry-run`; muốn phát hành thật bắt buộc truyền đủ `KTN_ALLOW_PROD_CUSTOM_PAGE_OVERWRITE=true` kèm `node deploy_ktn_react_v2_izteach.cjs --live --allow-prod-page-overwrite --tag=v3.x.y`, rồi xác minh `"mode": "live"`, `cdnVerifiedCount` và `customPageUpdated: true` trong `v3-release-manifest.json`.
    - Báo cáo kết quả phải phân tách rõ **`[LOCAL]`** (đã sửa & test tại máy) và **`[LIVE]`** (đã deploy Worker/Web V2/izTeach + chạy SQL migration).
 
 ---

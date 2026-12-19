@@ -76,3 +76,16 @@ Hệ thống Học Viện Khổng Tử Nhí gồm **2 Cổng công khai (`khongt
    - `npm run build`
 2. Tạo commit với thông điệp tiếng Việt ngắn gọn dễ hiểu (`fix: <mô tả ngắn dễ hiểu>`) và push lên nhánh `autofix/<slug>` hoặc `main` trên `FengProfessor/KTN`.
 3. Thông báo cho chủ sở hữu biết có thể đưa bản sửa lên `khongtunhi.com` (`[LIVE]`) chỉ với 1 chạm qua lệnh `/phathanh` (hoặc bấm **🚀 Phát hành bản mới**) trên Telegram `@KTNhi_bot` hoặc `/suc-khoe-web`.
+
+---
+
+## 7. LUẬT BỔ SUNG CHO AGENT TỪ XA (Gemini web / Cloud / máy ảo)
+
+> Rút ra từ review commit `a187c96` (chống 503 phòng chat). Áp dụng cho mọi agent không chạy trên máy chủ sở hữu.
+
+1. **Không cắt dữ liệu trong im lặng.** Khi thêm trần (`.slice(0, MAX_...)`, `limit`, giảm số pass) để né giới hạn Cloudflare/Supabase, PHẢI: (a) trả cờ `truncated: true` (hoặc tương đương) về client, (b) UI hiện câu đời thường kiểu "Còn tin cũ chưa tải hết", (c) ghi rõ ngưỡng trong mô tả commit.
+2. **Không thu hẹp `select=` mà không kiểm chứng.** Trước khi đổi `select=*` thành danh sách cột, `grep` mọi nơi dùng kết quả (Worker + `apps/ktn-web-v2/src/`) theo từng vai trò; liệt kê cột bị bỏ trong mô tả commit.
+3. **Versioning bắt buộc.** Mọi commit `feat/fix` lên `main` phải: tăng phiên bản `v3.x.y` trong tiêu đề, thêm 1 dòng vào `CHANGELOG.md`, cập nhật manifest phát hành như các commit khác.
+4. **Ưu tiên nhánh + PR.** Agent từ xa push lên `autofix/<slug>` và mở PR; chỉ push thẳng `main` khi chủ sở hữu yêu cầu rõ.
+5. **Mô tả commit/PR phải có 4 mục:** Nguyên nhân · Cách sửa · Đánh đổi/rủi ro (vd ngưỡng cắt) · Kết quả 5 vòng kiểm tra mục 6 (dán số test pass). Không ghi `[LIVE]` nếu chưa deploy.
+6. **Test phải có ca biên:** ngoài ca "dưới trần", thêm ca "vượt trần" chứng minh không mất dữ liệu ưu tiên (phòng mới nhất, phòng chưa đọc) và cờ `truncated` bật đúng.

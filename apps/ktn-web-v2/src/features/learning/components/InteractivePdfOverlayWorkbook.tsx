@@ -554,7 +554,7 @@ const OverlayPdfPageCard: React.FC<OverlayPdfPageCardProps> = React.memo(({
                     ? { right: '1.5%', top: `${mapY(pin.pos.y)}%` }
                     : { left: `${pin.pos.x}%`, top: `${mapY(pin.pos.y)}%` }
                 }
-                className={`pointer-events-auto absolute inline-flex max-w-[92%] ${
+                className={`pointer-events-auto absolute z-10 inline-flex max-w-[92%] ${
                   anchorFromRight || pin.align === 'left'
                     ? '-translate-y-1/2'
                     : '-translate-x-1/2 -translate-y-1/2'
@@ -588,7 +588,7 @@ const OverlayPdfPageCard: React.FC<OverlayPdfPageCardProps> = React.memo(({
                     })
                   }
                   style={{ left: `${pin.playPos.x}%`, top: `${mapY(pin.playPos.y)}%` }}
-                  className={`pointer-events-auto absolute inline-flex h-4 w-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full shadow-xs ring-1 ring-white/90 transition-transform after:absolute after:-inset-2 after:content-[''] hover:scale-110 sm:h-5 sm:w-5 ${
+                  className={`pointer-events-auto absolute z-10 inline-flex h-4 w-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full shadow-xs ring-1 ring-white/90 transition-transform after:absolute after:-inset-2 after:content-[''] hover:scale-110 sm:h-5 sm:w-5 ${
                     isActive
                       ? 'bg-emerald-700 text-white ring-emerald-200'
                       : 'bg-red-800/85 text-white hover:bg-red-900'
@@ -610,7 +610,7 @@ const OverlayPdfPageCard: React.FC<OverlayPdfPageCardProps> = React.memo(({
                       })
                     }
                     style={{ left: `${pin.infoPos.x}%`, top: `${mapY(pin.infoPos.y)}%` }}
-                    className="pointer-events-auto absolute inline-flex h-4 w-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-stone-300/90 bg-white/85 text-stone-500 shadow-2xs transition-transform after:absolute after:-inset-2 after:content-[''] hover:scale-110 hover:border-amber-500 hover:bg-amber-50 hover:text-amber-900 sm:h-5 sm:w-5"
+                    className="pointer-events-auto absolute z-10 inline-flex h-4 w-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-stone-300/90 bg-white/85 text-stone-500 shadow-2xs transition-transform after:absolute after:-inset-2 after:content-[''] hover:scale-110 hover:border-amber-500 hover:bg-amber-50 hover:text-amber-900 sm:h-5 sm:w-5"
                   >
                     <MessageCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                   </button>
@@ -919,11 +919,14 @@ const OverlayPdfPageCard: React.FC<OverlayPdfPageCardProps> = React.memo(({
                     {activePickerQid === q.id && (
                       <div
                         data-testid={`overlay-picker-${q.id}`}
-                        className={`absolute z-30 flex items-center gap-1 rounded-xl border border-stone-300 bg-white p-1 shadow-xl ${
-                          (ov.pickChoices || []).some((ch) => ch.length > 2)
-                            ? ov.boxRect.x > 55
-                              ? 'right-0 bottom-full mb-1.5'
-                              : 'left-0 bottom-full mb-1.5'
+                        className={`absolute z-30 flex w-max items-center gap-1 rounded-xl border border-stone-300 bg-white p-1 shadow-xl ${
+                          (ov.pickChoices || []).some((ch) => ch.length > 1) ||
+                          (ov.pickChoices || []).length > 5
+                            ? `max-w-[188px] flex-wrap sm:max-w-none sm:flex-nowrap ${
+                                ov.boxRect.x > 50
+                                  ? 'right-0 bottom-full mb-1.5'
+                                  : 'left-0 bottom-full mb-1.5'
+                              }`
                             : ov.boxRect.x > 60
                             ? 'top-1/2 -translate-y-1/2 right-full mr-1.5'
                             : 'top-1/2 -translate-y-1/2 left-full ml-1.5'

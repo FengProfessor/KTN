@@ -5,6 +5,7 @@ export type SbtQuestionType =
   | 'read_image_match'
   | 'read_sentence_match'
   | 'read_fill_blank'
+  | 'read_mcq'
   | 'read_passage_mcq'
   | 'write_radical_combine'
   | 'write_pinyin_hanzi';

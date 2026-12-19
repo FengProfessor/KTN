@@ -3,6 +3,14 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.14.13] - 2026-12-19
+
+### Fixed (HSK 1–3 Interactive Homework, Card Mode & Multi-Part Sub-Unit Submissions)
+- **HSK 3 Lesson 1 Page 3 `blank_pick` (`TV3`)**: Added `"年轻"` to `pickChoices` on `hsk3-l01-v1..v5` in `hsk3-l01.json` and `scripts/measure_hsk3_sbt.py`, verifying `0` `pickChoices` mismatches across all 69 HSK JSON bundles (1,780 questions).
+- **Card Mode (`Dạng thẻ lớn`) for HSK 1/2 Mock Exams & HSK 3 Crop Lessons**: Added `'read_mcq'` interactive option rendering in `InteractiveSbtWorksheet.tsx` (enabling Q21–40 `A–F` on HSK 1 Mock), added `Dạng thẻ lớn` toggle on Mock Exam tabs for HSK 1 & HSK 2, and tightened `canRenderCardMode()` in `HomeworkPanel.tsx` so crop-overlay HSK 3 lessons hide the unsupported empty Card Mode button.
+- **HSK 3 Multi-Part Sub-Unit Homework Submission & Local Dev Parity**: Updated `resolveCourseUnitId()` and `getEquivalentUnitIdsForCourse()` in `cloudflare-worker-sw-proxy.js` to accept all 58 sub-unit IDs across HSK 3 Lessons 1–18 without `400 UNIT_COURSE_MISMATCH` while preserving cross-lesson validation, and synced Lessons 5–18 (58 sub-units) in `local-worker-middleware.mjs`.
+- **HSK 3 SGK Audio Pin Layering**: Elevated `sectionAudioPins` (`Nghe Từ mới`) and `practicePins` to `z-10` above `lineCues` (`z-[2]` / `z-[4]`) in `InteractivePdfOverlayWorkbook.tsx`.
+
 ## [3.14.0] - 2026-12-16
 
 ### Added (Private 7-Role Error Watchdog Dashboard & 1-Tap Telegram Bot)

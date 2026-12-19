@@ -11012,6 +11012,11 @@ function getEquivalentUnitIdsForCourse(courseId, unitId) {
     const vidUid = COURSE_VIDEO_UNIT_MAP[normCid]?.[owner.lessonNum];
     if (hwUid) out.add(String(hwUid).toLowerCase());
     if (vidUid) out.add(String(vidUid).toLowerCase());
+    if (normCid === '6b1817bc5c4bbe2a8257d2ef') {
+      for (const sib of HSK3_LESSON_ALLOWED_UNITS[owner.lessonNum] || []) {
+        out.add(String(sib).toLowerCase());
+      }
+    }
   }
   if (!normCid || normCid === DEFAULT_COURSE_ID.toLowerCase()) {
     const mappedVid = HSK1_UNIT_VID_MAP[cleanUid];
@@ -11047,10 +11052,16 @@ function resolveCourseUnitId(rawCourseId, rawLessonNum, explicitUnitId = null) {
 
   const normCourseId = courseId.toLowerCase();
 
-  // Nếu gửi lên explicitUnitId thuộc đúng khóa học nhưng lessonNum đang là số thứ tự của sub-unit (1..33), chuẩn hóa về lessonNum thật
+  // Nếu gửi lên explicitUnitId thuộc đúng khóa học nhưng lessonNum đang là số thứ tự của sub-unit (1..33 / 1..58), chuẩn hóa về lessonNum thật
   if (cleanExplicitUnit && normCourseId === DEFAULT_COURSE_ID.toLowerCase()) {
     const owner = UNIT_TO_COURSE_MAP[cleanExplicitUnit.toLowerCase()];
     if (owner && owner.courseId === normCourseId && (lessonNum < 1 || lessonNum > 17)) {
+      lessonNum = owner.lessonNum;
+    }
+  }
+  if (cleanExplicitUnit && normCourseId === '6b1817bc5c4bbe2a8257d2ef') {
+    const owner = UNIT_TO_COURSE_MAP[cleanExplicitUnit.toLowerCase()];
+    if (owner && owner.courseId === normCourseId && (lessonNum < 1 || lessonNum > 18)) {
       lessonNum = owner.lessonNum;
     }
   }
@@ -11078,8 +11089,10 @@ function resolveCourseUnitId(rawCourseId, rawLessonNum, explicitUnitId = null) {
           HSK1_LEGACY_VIDEO_UNIT_MAP[lessonNum]?.toLowerCase() === normExplicit ||
           (HSK1_LESSON_ALLOWED_UNITS[lessonNum] || []).some(id => id.toLowerCase() === normExplicit)
         );
+        const isHsk3SubUnitMatch = normCourseId === '6b1817bc5c4bbe2a8257d2ef' &&
+          (HSK3_LESSON_ALLOWED_UNITS[lessonNum] || []).some(id => id.toLowerCase() === normExplicit);
         const isCourseVideoUnitMatch = COURSE_VIDEO_UNIT_MAP[normCourseId]?.[lessonNum]?.toLowerCase() === normExplicit;
-        if (normExplicit !== canonicalUnitId.toLowerCase() && !isHsk1SubUnitMatch && !isCourseVideoUnitMatch) {
+        if (normExplicit !== canonicalUnitId.toLowerCase() && !isHsk1SubUnitMatch && !isHsk3SubUnitMatch && !isCourseVideoUnitMatch) {
           return {
             isLiveClass: false,
             valid: false,

@@ -16,7 +16,10 @@ import {
   toHskSbtPdfPage,
 // @ts-ignore Root ESM module
 } from '../../../../hsk-homework-curriculum.mjs';
-import { HomeworkPanel } from '@/features/learning/components/HomeworkPanel';
+import crypto from 'node:crypto';
+// @ts-ignore Local worker harness
+import { createLocalWorkerHarness } from '../../server/local-worker-middleware.mjs';
+import { HomeworkPanel, canRenderCardMode } from '@/features/learning/components/HomeworkPanel';
 import { InteractivePdfOverlayWorkbook } from '@/features/learning/components/InteractivePdfOverlayWorkbook';
 import { getWorkbookRolloutFlags } from '@/features/learning/config/workbookRolloutConfig';
 import {
@@ -1241,5 +1244,337 @@ describe('HSK 1 & HSK 2 SBT Homework Curriculum + HomeworkPanel Bridge', () => {
         (window as unknown as { pdfjsLib?: unknown }).pdfjsLib = prevPdfJs;
       }
     }
+  });
+
+  it('fixes HSK 3 Bài 1 TV3 (hsk3-l01-v3) pickChoices ("年轻") and guarantees 0 pickChoices mismatches across all 69 HSK bundles', async () => {
+    const hsk3L1 = await loadHskLessonBundle(HSK3_COURSE_ID, 1);
+    expect(hsk3L1).not.toBeNull();
+    const p3 = hsk3L1!.overlay.pages.find((p) => p.printedPage === 3);
+    const v3Ov = p3?.questionOverlays.find((ov) => ov.questionId === 'hsk3-l01-v3');
+    expect(v3Ov?.pickChoices).toEqual(['男人', '女人', '年轻', '年轻人', '姐妹', '重要']);
+
+    const { unmount } = render(
+      <InteractivePdfOverlayWorkbook
+        overlayConfig={hsk3L1!.overlay}
+        worksheet={hsk3L1!.worksheet}
+        sbtMaterial={{
+          id: 'hsk3-l1-sbt',
+          title: 'SBT HSK 3 Bài 1',
+          url: '/api/ktn/media/pdf/mock/HSK3_SBT.pdf',
+        }}
+        audioTracks={[]}
+        isSubmitting={false}
+        onSubmitWorksheetResult={async () => {}}
+      />
+    );
+
+    fireEvent.click(screen.getByTestId('overlay-box-hsk3-l01-v3'));
+    fireEvent.click(screen.getByTestId('overlay-pick-hsk3-l01-v3-年轻'));
+    fireEvent.click(screen.getByTestId('overlay-check-only-btn'));
+    expect(screen.getByTestId('overlay-score-badge').textContent).toContain('Đúng 1/35');
+    unmount();
+
+    const allBundles = await Promise.all([
+      ...Array.from({ length: 15 }, (_, i) => loadHskLessonBundle(HSK1_COURSE_ID, i + 1)),
+      ...Array.from({ length: 15 }, (_, i) => loadHskLessonBundle(HSK2_COURSE_ID, i + 1)),
+      ...Array.from({ length: 18 }, (_, i) => loadHskLessonBundle(HSK3_COURSE_ID, i + 1)),
+      loadHskMockBundle(HSK1_COURSE_ID, 15),
+      loadHskMockBundle(HSK2_COURSE_ID, 15),
+      loadHskMockBundle(HSK3_COURSE_ID, 18),
+      ...Array.from({ length: 18 }, (_, i) => loadHskSgkBundle(HSK3_COURSE_ID, i + 1)),
+    ]);
+    expect(allBundles).toHaveLength(69);
+
+    for (const bundle of allBundles) {
+      expect(bundle).not.toBeNull();
+      const qById = new Map(
+        bundle!.worksheet.sections.flatMap((s) => s.questions).map((q) => [q.id, q])
+      );
+      for (const page of bundle!.overlay.pages) {
+        for (const ov of page.questionOverlays) {
+          if ((ov.kind === 'blank_pick' || ov.kind === 'square_box') && Array.isArray(ov.pickChoices)) {
+            const q = qById.get(ov.questionId);
+            expect(q).toBeTruthy();
+            const isOpen = q!.acceptedAnswers.some((a) => String(a).trim() === '*');
+            if (!isOpen) {
+              const hasValidChoice = q!.acceptedAnswers.some((ans) =>
+                ov.pickChoices!.some((c) => c.trim().toLowerCase() === ans.trim().toLowerCase())
+              );
+              expect(hasValidChoice).toBe(true);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('enables Dạng thẻ lớn (Card Mode) for HSK 1 Mock (read_mcq Q21–40) & all HSK 1/2 worksheets while hiding broken Card Mode on HSK 3 Bài 1–18', async () => {
+    for (let l = 1; l <= 15; l++) {
+      const [b1, b2] = await Promise.all([
+        loadHskLessonBundle(HSK1_COURSE_ID, l),
+        loadHskLessonBundle(HSK2_COURSE_ID, l),
+      ]);
+      expect(canRenderCardMode(b1?.worksheet)).toBe(true);
+      expect(canRenderCardMode(b2?.worksheet)).toBe(true);
+    }
+    const [m1, m2, m3] = await Promise.all([
+      loadHskMockBundle(HSK1_COURSE_ID, 15),
+      loadHskMockBundle(HSK2_COURSE_ID, 15),
+      loadHskMockBundle(HSK3_COURSE_ID, 18),
+    ]);
+    expect(canRenderCardMode(m1?.worksheet)).toBe(true);
+    expect(canRenderCardMode(m2?.worksheet)).toBe(true);
+    expect(canRenderCardMode(m3?.worksheet)).toBe(false);
+
+    for (let l = 1; l <= 18; l++) {
+      const b3 = await loadHskLessonBundle(HSK3_COURSE_ID, l);
+      expect(canRenderCardMode(b3?.worksheet)).toBe(false);
+    }
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    const hsk3L1Hw = buildStandardHskHomeworkAssignment(HSK3_COURSE_ID, 1);
+    const { unmount: unmountL1 } = render(
+      <MemoryRouter>
+        <QueryClientProvider client={qc}>
+          <HomeworkPanel
+            courseId={HSK3_COURSE_ID}
+            lessonNum={1}
+            lessonTitle="Bài 1: 我们去机场接你们"
+            classCode="HSK3-01"
+            homeworkAssignment={hsk3L1Hw}
+            sbtMaterial={{
+              id: 'hsk3-l1-sbt',
+              title: 'SBT HSK 3 Bài 1',
+              type: 'sbt_pdf',
+              url: '/api/ktn/media/doc/mock/HSK3_SBT.pdf#page=1',
+              canDownload: false,
+            }}
+            audioTracks={[]}
+            existingSubmission={null}
+            isSubmitting={false}
+            onSubmitHomework={async () => {}}
+          />
+        </QueryClientProvider>
+      </MemoryRouter>
+    );
+    await screen.findByTestId('pdf-overlay-workbook');
+    expect(screen.queryByTestId('switch-to-card-mode-btn')).toBeNull();
+    unmountL1();
+
+    const hsk1L15Hw = buildStandardHskHomeworkAssignment(HSK1_COURSE_ID, 15);
+    const q21 = m1!.worksheet.sections.flatMap((s) => s.questions).find((q) => q.id === 'hsk1-mock-q21')!;
+    const q40 = m1!.worksheet.sections.flatMap((s) => s.questions).find((q) => q.id === 'hsk1-mock-q40')!;
+    const { unmount: unmountM1 } = render(
+      <MemoryRouter>
+        <QueryClientProvider client={qc}>
+          <HomeworkPanel
+            courseId={HSK1_COURSE_ID}
+            lessonNum={15}
+            lessonTitle="Bài 15: 大兴机场见"
+            classCode="HSK1-15"
+            homeworkAssignment={hsk1L15Hw}
+            sbtMaterial={{
+              id: 'hsk1-l15-sbt',
+              title: 'SBT HSK 1 Bài 15',
+              type: 'sbt_pdf',
+              url: '/api/ktn/media/doc/mock/HSK1_SBT.pdf#page=125',
+              canDownload: false,
+            }}
+            audioTracks={[
+              {
+                id: 'hsk1-mock-aud',
+                name: 'Đề mô phỏng HSK 1',
+                filename: '模拟测试.mp3',
+                category: 'mp3_sbt',
+                url: '/api/ktn/media/audio/mock/hsk1-mock.mp3',
+              },
+            ]}
+            existingSubmission={null}
+            isSubmitting={false}
+            onSubmitHomework={async () => {}}
+          />
+        </QueryClientProvider>
+      </MemoryRouter>
+    );
+
+    fireEvent.click(await screen.findByTestId('switch-book-mock-btn'));
+    const cardModeBtn = await screen.findByTestId('switch-to-card-mode-btn');
+    fireEvent.click(cardModeBtn);
+
+    expect(await screen.findByTestId('interactive-sbt-workspace')).toBeTruthy();
+    const q21CorrectBtn = screen.getByTestId(`sbt-opt-hsk1-mock-q21-${q21.acceptedAnswers[0]}`);
+    const q40CorrectBtn = screen.getByTestId(`sbt-opt-hsk1-mock-q40-${q40.acceptedAnswers[0]}`);
+    fireEvent.click(q21CorrectBtn);
+    fireEvent.click(q40CorrectBtn);
+    fireEvent.click(screen.getByTestId('worksheet-check-btn'));
+
+    expect(screen.getByTestId('worksheet-summary-banner').textContent).toContain('2/40');
+    expect(screen.getByTestId('sbt-feedback-21').textContent).toContain('Chính xác!');
+    expect(screen.getByTestId('sbt-feedback-40').textContent).toContain('Chính xác!');
+
+    fireEvent.click(screen.getByTestId('switch-to-overlay-btn'));
+    expect(await screen.findByTestId('pdf-overlay-workbook')).toBeTruthy();
+    unmountM1();
+  });
+
+  it('elevates sectionAudioPins & practicePins to z-10 above SGK lineCues (z-[2]/z-[4]) so overlapping Nghe Từ mới buttons never lose clicks', async () => {
+    const sgk2 = await loadHskSgkBundle(HSK3_COURSE_ID, 2);
+    expect(sgk2).not.toBeNull();
+
+    const { unmount } = render(
+      <InteractivePdfOverlayWorkbook
+        overlayConfig={sgk2!.overlay}
+        worksheet={sgk2!.worksheet}
+        sbtMaterial={{
+          id: 'hsk3-l2-sgk',
+          title: 'SGK HSK 3 Bài 2',
+          url: '/api/ktn/media/pdf/mock/HSK3_SGK.pdf',
+        }}
+        audioTracks={[
+          {
+            id: 'hsk3-l2-sgk-4',
+            name: 'Từ mới 2 (2-4)',
+            filename: '02-4.mp3',
+            category: 'mp3_sgk',
+            url: '/api/ktn/media/audio/mock/02-4.mp3',
+          },
+        ]}
+        audioCategoryFilter="mp3_sgk"
+        hideSubmitBar={true}
+        isSubmitting={false}
+        onSubmitWorksheetResult={async () => {}}
+      />
+    );
+
+    const vocPin = screen.getByTestId('overlay-sec-audio-hsk3-l02-sgk-tm2');
+    const lineCues = screen.getAllByTestId(/^overlay-line-cue-/);
+    expect(vocPin.className).toContain('z-10');
+    expect(lineCues.length).toBeGreaterThan(0);
+    expect(
+      lineCues.every((el) => el.className.includes('z-[2]') || el.className.includes('z-[4]'))
+    ).toBe(true);
+    fireEvent.click(vocPin);
+    expect(vocPin.className).toContain('bg-emerald-700');
+    unmount();
+
+    const hsk1L4 = await loadHskLessonBundle(HSK1_COURSE_ID, 4);
+    const { unmount: unmountL4 } = render(
+      <InteractivePdfOverlayWorkbook
+        overlayConfig={hsk1L4!.overlay}
+        worksheet={hsk1L4!.worksheet}
+        sbtMaterial={{
+          id: 'hsk1-l4-sbt',
+          title: 'SBT HSK 1 Bài 4',
+          url: '/api/ktn/media/pdf/mock/HSK1_SBT.pdf',
+        }}
+        audioTracks={[]}
+        isSubmitting={false}
+        onSubmitWorksheetResult={async () => {}}
+      />
+    );
+    const practicePlayPins = screen.getAllByTestId(/^overlay-play-hsk1-l04-/);
+    expect(practicePlayPins.length).toBeGreaterThan(0);
+    expect(practicePlayPins.every((el) => el.className.includes('z-10'))).toBe(true);
+    unmountL4();
+  });
+
+  it('syncs all 18 HSK 3 multi-part lessons (58 real sub-units) in local middleware and accepts homework submissions from HSK 3 sub-units in Worker', async () => {
+    const harness = createLocalWorkerHarness();
+    const baseOrigin = window.location.origin;
+    const stuEmail = harness.state.tables.ktn_students[0]?.email || 'student@example.test';
+    const stuRow = harness.state.tables.ktn_students.find((s: any) => s.email === stuEmail);
+    if (stuRow) {
+      stuRow.has_online_courses = true;
+      stuRow.online_courses = [
+        { id: HSK3_COURSE_ID, code: 'HSK3-30', title: 'Khóa học Tiêu Chuẩn New HSK 3 (3.0)' },
+      ];
+    }
+    const tokenPayload = {
+      id: 'KTN-2026-089',
+      code: 'KTN-2026-089',
+      email: stuEmail,
+      name: 'Bé Hoàng Ngân',
+      role: 'student',
+      roles: ['student'],
+      onlineCourses: [{ id: HSK3_COURSE_ID }],
+      jti: `sess_${Date.now()}_hsk3`,
+      iat: Date.now(),
+      exp: Date.now() + 86400_000,
+    };
+    const bodyB64 = Buffer.from(JSON.stringify(tokenPayload)).toString('base64url');
+    const sigB64 = crypto
+      .createHmac('sha256', 'ktn-v2-local-hmac-secret-2026')
+      .update(bodyB64)
+      .digest('base64url');
+    const stuToken = `${bodyB64}.${sigB64}`;
+
+    const unitsRes = await harness.workerModule.fetch(
+      new Request(`${baseOrigin}/api/ktn/courses/units?courseId=${HSK3_COURSE_ID}`, {
+        headers: { Authorization: `Bearer ${stuToken}` },
+      }),
+      harness.env
+    );
+    expect(unitsRes.status).toBe(200);
+    const unitsJson = await unitsRes.json();
+    expect(unitsJson.lessons).toHaveLength(18);
+    expect(unitsJson.lessons[4].unitId).toBe('6b1bb01ec92f29947bd3bfee');
+    expect(unitsJson.lessons[4].parts).toHaveLength(4);
+    expect(unitsJson.lessons[13].unitId).toBe('6b2643760063e32a954c9fab');
+    expect(unitsJson.lessons[13].parts).toHaveLength(3);
+    expect(unitsJson.lessons[17].unitId).toBe('6b26467e0063e32a954c9fb1');
+    expect(unitsJson.lessons[17].parts).toHaveLength(3);
+
+    const subUnitCases = [
+      { lessonNum: 1, subUnitId: '6b1819829e307f3876280dab', canonical: '6b1818dc5c4bbe2a8257d2f3' },
+      { lessonNum: 5, subUnitId: '6b1bb077c92f29947bd3bff0', canonical: '6b1bb01ec92f29947bd3bfee' },
+      { lessonNum: 14, subUnitId: '6b2643ad2699d73bc299cede', canonical: '6b2643760063e32a954c9fab' },
+      { lessonNum: 18, subUnitId: '6b26471c2699d73bc299cee2', canonical: '6b26467e0063e32a954c9fb1' },
+    ];
+    for (const tc of subUnitCases) {
+      const hwRes = await harness.workerModule.fetch(
+        new Request(`${baseOrigin}/api/ktn/homeworks`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${stuToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            courseId: HSK3_COURSE_ID,
+            lessonNum: tc.lessonNum,
+            unitId: tc.subUnitId,
+            submissionMode: 'text',
+            textAnswer: `[Bài tập tương tác Bài ${tc.lessonNum}] Hoàn thành 35/35 câu.`,
+            studentNote: `[Bài tập tương tác Bài ${tc.lessonNum}] Hoàn thành 35/35 câu.`,
+          }),
+        }),
+        harness.env
+      );
+      expect(hwRes.status).toBe(200);
+      const hwJson = await hwRes.json();
+      expect(hwJson.ok).toBe(true);
+    }
+
+    const badRes = await harness.workerModule.fetch(
+      new Request(`${baseOrigin}/api/ktn/homeworks`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${stuToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          courseId: HSK3_COURSE_ID,
+          lessonNum: 1,
+          unitId: '6b188ca65c784fc1573ad990',
+          submissionMode: 'text',
+          textAnswer: 'Test mismatch',
+          studentNote: 'Test mismatch',
+        }),
+      }),
+      harness.env
+    );
+    expect(badRes.status).toBe(400);
+    const badJson = await badRes.json();
+    expect(badJson.error).toBe('UNIT_COURSE_MISMATCH');
   });
 });

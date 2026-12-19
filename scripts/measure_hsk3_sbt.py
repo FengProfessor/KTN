@@ -210,7 +210,7 @@ def main():
     rgb3, gray3 = render_rgb(doc, 3)
     p3_blanks = detect_wide_parens_blanks(gray3, (22.0, 76.0), (30.0, 50.0), (42, 160))
     assert len(p3_blanks) == 5, f"p.003 expected 5 blanks, got {len(p3_blanks)}: {p3_blanks}"
-    p3_choices = ["男人", "女人", "年轻人", "姐妹", "重要"]
+    p3_choices = ["男人", "女人", "年轻", "年轻人", "姐妹", "重要"]
     p3_qovs = []
     for i, b in enumerate(p3_blanks):
         ix, iy = nudge_pin_to_whitespace(rgb3, 91.5, b["yc"])

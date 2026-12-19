@@ -879,7 +879,15 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
                         </div>
                       )}
 
-                      {(q.type === 'listen_mcq' || q.type === 'read_passage_mcq') && q.options && (
+                      {(q.type === 'listen_mcq' ||
+                        q.type === 'read_passage_mcq' ||
+                        (q.type === 'read_mcq' &&
+                          q.options?.some(
+                            (o) =>
+                              Boolean(o.labelZh && o.labelZh.trim() !== o.key) ||
+                              Boolean(o.pinyin && o.pinyin.trim())
+                          ))) &&
+                        q.options && (
                         <div className="mt-2.5 grid grid-cols-1 gap-1.5 sm:grid-cols-3">
                           {q.options.map((opt) => {
                             const selected = userVal === opt.key;
@@ -927,7 +935,13 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
                         q.type === 'read_image_match' ||
                         q.type === 'read_sentence_match' ||
                         q.type === 'read_fill_blank' ||
-                        q.type === 'write_radical_combine') &&
+                        q.type === 'write_radical_combine' ||
+                        (q.type === 'read_mcq' &&
+                          !q.options?.some(
+                            (o) =>
+                              Boolean(o.labelZh && o.labelZh.trim() !== o.key) ||
+                              Boolean(o.pinyin && o.pinyin.trim())
+                          ))) &&
                         q.options && (
                           <div className="mt-2.5 flex flex-wrap items-center gap-2">
                             {q.options.map((opt) => {

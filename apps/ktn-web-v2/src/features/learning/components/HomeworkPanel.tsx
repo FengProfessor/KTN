@@ -75,22 +75,42 @@ import {
 import { useUiStore } from '@/stores/useUiStore';
 import { useI18n, trStatic, type AppLanguage } from '@/i18n';
 
-function canRenderCardMode(ws?: SbtInteractiveWorksheet | null): boolean {
+const CARD_MODE_OPTION_TYPES = new Set([
+  'listen_image_mcq',
+  'listen_mcq',
+  'listen_image_match',
+  'read_image_match',
+  'read_sentence_match',
+  'read_fill_blank',
+  'read_mcq',
+  'read_passage_mcq',
+  'write_radical_combine',
+]);
+
+export function canRenderCardMode(ws?: SbtInteractiveWorksheet | null): boolean {
   if (!ws || !Array.isArray(ws.sections) || ws.sections.length === 0) return false;
-  return ws.sections.every((sec) => {
-    if (Array.isArray(sec.sharedBank) && sec.sharedBank.length > 0) return true;
-    return (
+  const totalQuestions = ws.sections.reduce(
+    (sum, sec) => sum + (Array.isArray(sec.questions) ? sec.questions.length : 0),
+    0
+  );
+  if (totalQuestions === 0) return false;
+  return ws.sections.every(
+    (sec) =>
+      Array.isArray(sec.questions) &&
       sec.questions.length > 0 &&
-      sec.questions.every(
-        (q) =>
-          (Array.isArray(q.options) && q.options.length > 0) ||
-          Boolean(q.promptZh && q.promptZh.trim()) ||
-          Boolean(q.blankBeforeZh && q.blankBeforeZh.trim()) ||
-          Boolean(q.transcriptZh && q.transcriptZh.trim()) ||
-          Boolean(q.acceptedAnswers?.some((a) => String(a || '').trim() === '*'))
-      )
-    );
-  });
+      sec.questions.every((q) => {
+        if (q.type === 'write_pinyin_hanzi') {
+          return Boolean(
+            (q.promptZh && q.promptZh.trim()) || (q.blankBeforeZh && q.blankBeforeZh.trim())
+          );
+        }
+        return (
+          CARD_MODE_OPTION_TYPES.has(q.type) &&
+          Array.isArray(q.options) &&
+          q.options.length > 0
+        );
+      })
+  );
 }
 
 interface HomeworkPanelProps {
@@ -203,6 +223,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
   const [studyGuideOpen, setStudyGuideOpen] = useState(false);
   const [activeSbtCtx, setActiveSbtCtx] = useState<InlineSbtContext | null>(null);
   const [sbtViewMode, setSbtViewMode] = useState<'auto' | 'overlay' | 'worksheet' | 'pdf'>('auto');
+  const [mockViewMode, setMockViewMode] = useState<'overlay' | 'worksheet'>('overlay');
   const [activeBookTab, setActiveBookTab] = useState<'sbt' | 'sgk' | 'mock'>(preferredBookTab);
   const [loadedBundle, setLoadedBundle] = useState<HskLessonBundle | null>(() =>
     getCachedHskLessonBundle(courseId, lessonNum)
@@ -871,12 +892,17 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
   const rawOverlayConfig = matchedBundle?.overlay ?? null;
   const pdfOverlayConfig = isOverlayCourseAllowed ? rawOverlayConfig : null;
   const interactiveWorksheet = matchedBundle?.worksheet ?? null;
+  const isCardModeSupported = canRenderCardMode(interactiveWorksheet);
   const resolvedMode: 'overlay' | 'worksheet' | 'pdf' = (() => {
     if (sbtViewMode === 'overlay' && pdfOverlayConfig && sbtMaterial?.url) return 'overlay';
-    if (sbtViewMode === 'worksheet' && interactiveWorksheet) return 'worksheet';
+    if (sbtViewMode === 'worksheet' && interactiveWorksheet && isCardModeSupported) {
+      return 'worksheet';
+    }
     if (sbtViewMode === 'pdf') return 'pdf';
     if (pdfOverlayConfig && sbtMaterial?.url) return 'overlay';
-    if (interactiveWorksheet && isOverlayCourseAllowed) return 'worksheet';
+    if (interactiveWorksheet && isOverlayCourseAllowed && isCardModeSupported) {
+      return 'worksheet';
+    }
     return 'pdf';
   })();
   const isUsingInteractiveWorksheet = Boolean(
@@ -1311,6 +1337,49 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
                   )}
                 </span>
               </div>
+            ) : matchedMockBundle &&
+              mockViewMode === 'worksheet' &&
+              canRenderCardMode(matchedMockBundle.worksheet) ? (
+              <div className="space-y-2">
+                {sbtMaterial?.url && (
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      data-testid="switch-to-overlay-btn"
+                      onClick={() => setMockViewMode('overlay')}
+                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-red-800 px-3 py-1 text-xs font-bold text-white hover:bg-red-900"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>{tr('Quay lại làm trực tiếp trên trang sách', 'Back to interactive book page')}</span>
+                    </button>
+                  </div>
+                )}
+                <InteractiveSbtWorksheet
+                  key={`mock-ws:${activeBundleKey}`}
+                  worksheet={matchedMockBundle.worksheet}
+                  audioTracks={audioTracks}
+                  isSubmitting={isSubmitting}
+                  onSwitchToPdfMode={sbtMaterial?.url ? () => setMockViewMode('overlay') : undefined}
+                  onAskInForum={onAskInForum}
+                  onSubmitWorksheetResult={async (summaryText) => {
+                    setSubmitError(null);
+                    try {
+                      await onSubmitHomework({
+                        submissionMode: 'text',
+                        textAnswer: summaryText,
+                        note: summaryText,
+                      });
+                    } catch (err) {
+                      setSubmitError(
+                        err instanceof Error
+                          ? err.message
+                          : tr('Chưa nộp được bài tập. Vui lòng thử lại.', 'Could not submit homework. Please try again.')
+                      );
+                      throw err;
+                    }
+                  }}
+                />
+              </div>
             ) : matchedMockBundle && sbtMaterial?.url ? (
               <InteractivePdfOverlayWorkbook
                 key={`mock:${activeBundleKey}`}
@@ -1331,6 +1400,11 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
                 onAttachVoiceRecording={attachVoiceRecording}
                 onRemoveAttachedFile={removeSelectedFileAt}
                 onOpenFullPdf={onOpenFullPdf}
+                onSwitchToCardMode={
+                  canRenderCardMode(matchedMockBundle.worksheet)
+                    ? () => setMockViewMode('worksheet')
+                    : undefined
+                }
                 onAskInForum={onAskInForum}
                 onSubmitWorksheetResult={async (summaryText) => {
                   setSubmitError(null);
@@ -1419,7 +1493,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
               onRemoveAttachedFile={removeSelectedFileAt}
               onOpenFullPdf={onOpenFullPdf}
               onSwitchToCardMode={
-                canRenderCardMode(interactiveWorksheet)
+                isCardModeSupported
                   ? () => setSbtViewMode('worksheet')
                   : undefined
               }

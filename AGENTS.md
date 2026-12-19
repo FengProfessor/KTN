@@ -89,3 +89,4 @@ Hệ thống Học Viện Khổng Tử Nhí gồm **2 Cổng công khai (`khongt
 4. **Ưu tiên nhánh + PR.** Agent từ xa push lên `autofix/<slug>` và mở PR; chỉ push thẳng `main` khi chủ sở hữu yêu cầu rõ.
 5. **Mô tả commit/PR phải có 4 mục:** Nguyên nhân · Cách sửa · Đánh đổi/rủi ro (vd ngưỡng cắt) · Kết quả 5 vòng kiểm tra mục 6 (dán số test pass). Không ghi `[LIVE]` nếu chưa deploy.
 6. **Test phải có ca biên:** ngoài ca "dưới trần", thêm ca "vượt trần" chứng minh không mất dữ liệu ưu tiên (phòng mới nhất, phòng chưa đọc) và cờ `truncated` bật đúng.
+7. **Ưu tiên sửa tệp trực tiếp & bắt buộc dry-run lệnh hàng loạt.** Với sửa code/văn bản thông thường, dùng công cụ sửa tệp trực tiếp thay vì script ghi đè. Trước khi chạy lệnh terminal/script xóa, dọn dẹp, di chuyển hoặc ghi đè nhiều tệp, PHẢI chạy thử (dry-run) liệt kê danh sách tệp bị tác động trước khi thực thi thật; không chạm vào tệp ngoài Git (`.env`, dữ liệu cục bộ) nếu chưa sao lưu.

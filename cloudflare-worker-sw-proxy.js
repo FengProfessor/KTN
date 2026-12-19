@@ -18930,13 +18930,100 @@ function detectExistingGtagFromHtml(html) {
   return { hasExistingGtag, existingGtagIds: ids };
 }
 
-async function buildSiteWideAnalyticsHeadHtml(env, opts = {}) {
+const BLOG_ANALYTICS_CACHE_TTL_MS = 60_000;
+const CUSTOM_PAGE_HTML_CACHE_TTL_MS = 60_000;
+const CUSTOM_PAGE_HTML_CACHE_MAX = 32;
+
+const blogAnalyticsSettingsCache = new Map();
+const blogAnalyticsSettingsInflight = new Map();
+const ktnRenderedCustomPageCache = new Map();
+const ktnCustomPageIdCache = new Map();
+
+function isGiaSuDirectEdgePath(normPath) {
+  return normPath === '/gia-su' || normPath === '/custom-page/gia-su';
+}
+
+function isRequestNoCache(request, url) {
+  if (url?.searchParams?.get('__ktn_nocache') === '1') return true;
+  const cc = String(
+    request?.headers?.get?.('Cache-Control') || request?.headers?.get?.('cache-control') || ''
+  ).toLowerCase();
+  return cc.includes('no-cache') || cc.includes('no-store') || cc.includes('max-age=0');
+}
+
+function isCacheablePublicCustomPage(target, url) {
+  if (!target || target.isSoLienLac) return false;
+  if (!url?.searchParams) return true;
+  for (const key of url.searchParams.keys()) {
+    const k = key.toLowerCase();
+    const isIgnored =
+      k.startsWith('utm_') ||
+      k === 'fbclid' ||
+      k === 'gclid' ||
+      k === 'msclkid' ||
+      k === 'ref' ||
+      k === '__ktn_nocache';
+    if (!isIgnored) return false;
+  }
+  return true;
+}
+
+function buildRenderedCustomPageCacheKey(vendorId, url, normPath, env) {
+  const originKey = String(url?.origin || 'https://khongtunhi.com').toLowerCase();
+  const chatFlag = env?.KTN_CONSULTATIONS_ENABLED === 'true' ? '1' : '0';
+  return `${vendorId}:${originKey}:${normPath}:${chatFlag}`;
+}
+
+function setRenderedCustomPageCache(key, entry) {
+  if (ktnRenderedCustomPageCache.has(key)) ktnRenderedCustomPageCache.delete(key);
+  ktnRenderedCustomPageCache.set(key, entry);
+  if (ktnRenderedCustomPageCache.size > CUSTOM_PAGE_HTML_CACHE_MAX) {
+    const oldestKey = ktnRenderedCustomPageCache.keys().next().value;
+    ktnRenderedCustomPageCache.delete(oldestKey);
+  }
+}
+
+function invalidateBlogAnalyticsSettingsCache(env) {
+  const key = String(env?.SUPABASE_URL || 'default');
+  blogAnalyticsSettingsCache.delete(key);
+  blogAnalyticsSettingsInflight.delete(key);
+  ktnRenderedCustomPageCache.clear();
+}
+
+async function buildSiteWideAnalyticsHeadHtml(env, opts = {}, nocache = false) {
+  const cacheKey = String(env?.SUPABASE_URL || 'default');
+  const now = Date.now();
   try {
     const [{ loadBlogAnalyticsSettings }, { renderAnalyticsHeadTags }] = await Promise.all([
       import('./blog-worker.mjs'),
       import('./blog-public-page.mjs')
     ]);
-    const cfg = await loadBlogAnalyticsSettings(supabaseRequest, env);
+    if (!nocache) {
+      const cached = blogAnalyticsSettingsCache.get(cacheKey);
+      if (cached && now < cached.expiresAt) {
+        return renderAnalyticsHeadTags(cached.cfg, opts);
+      }
+    }
+    let cfgPromise = !nocache ? blogAnalyticsSettingsInflight.get(cacheKey) : null;
+    if (!cfgPromise) {
+      cfgPromise = loadBlogAnalyticsSettings(supabaseRequest, env)
+        .then((cfg) => {
+          if (cfg && typeof cfg === 'object') {
+            blogAnalyticsSettingsCache.set(cacheKey, {
+              cfg,
+              expiresAt: Date.now() + BLOG_ANALYTICS_CACHE_TTL_MS
+            });
+          }
+          return cfg;
+        })
+        .finally(() => {
+          if (blogAnalyticsSettingsInflight.get(cacheKey) === cfgPromise) {
+            blogAnalyticsSettingsInflight.delete(cacheKey);
+          }
+        });
+      if (!nocache) blogAnalyticsSettingsInflight.set(cacheKey, cfgPromise);
+    }
+    const cfg = await cfgPromise;
     return renderAnalyticsHeadTags(cfg, opts);
   } catch {
     return '';
@@ -19038,9 +19125,10 @@ async function renderCustomPageHtmlResponse(request, target, sections, vendorSet
     env?.KTN_CONSULTATIONS_ENABLED === 'true' &&
     isPublicWebChatInjectablePath(url?.pathname);
   const rawJoinedHtml = `${headInjectHtml}\n${sectionBodies.join('\n')}\n${sectionScripts.join('\n')}`;
+  const nocache = isRequestNoCache(request, url);
   const siteAnalyticsTags =
     !target.isSoLienLac && isPublicSiteAnalyticsPath(url?.pathname)
-      ? await buildSiteWideAnalyticsHeadHtml(env, detectExistingGtagFromHtml(rawJoinedHtml))
+      ? await buildSiteWideAnalyticsHeadHtml(env, detectExistingGtagFromHtml(rawJoinedHtml), nocache)
       : '';
   let fullHtml = `<!DOCTYPE html>
 <html lang="vi">
@@ -19079,13 +19167,29 @@ ${shouldInjectPublicChat ? KTN_PUBLIC_CHAT_SCRIPT_TAG : ''}
   }
   fullHtml = injectIzTeachBridgeIfNeeded(fullHtml, url?.pathname);
 
+  const canCacheHtml = !target.isSoLienLac && isCacheablePublicCustomPage(target, url);
+  if (canCacheHtml && fullHtml) {
+    const vendorId = String(env?.IZTEACH_VENDOR_ID || DEFAULT_VENDOR_ID).trim();
+    const normPath = normalizeKtnPagePath(url?.pathname || '/');
+    const htmlCacheKey = buildRenderedCustomPageCacheKey(vendorId, url, normPath, env);
+    setRenderedCustomPageCache(htmlCacheKey, {
+      html: fullHtml,
+      pageId: target.pageId,
+      expiresAt: Date.now() + CUSTOM_PAGE_HTML_CACHE_TTL_MS
+    });
+  }
+
   return new Response(request.method === 'HEAD' ? null : fullHtml, {
     status: 200,
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'no-cache, no-store, must-revalidate',
+      'Cache-Control':
+        canCacheHtml && !nocache
+          ? 'public, max-age=0, s-maxage=60, stale-while-revalidate=120'
+          : 'no-cache, no-store, must-revalidate',
       'X-KTN-Edge-Mode': 'custom-page-renderer',
-      'X-KTN-Page-Id': String(target.pageId)
+      'X-KTN-Page-Id': String(target.pageId),
+      'X-KTN-Edge-Cache': nocache ? 'BYPASS' : 'MISS'
     }
   });
 }
@@ -19195,7 +19299,34 @@ async function handleKtnEdgeFailover(request, env, url) {
   }
 
   const vendorId = String(env.IZTEACH_VENDOR_ID || DEFAULT_VENDOR_ID).trim();
-  const nocache = url.searchParams.get('__ktn_nocache') === '1';
+  const nocache = isRequestNoCache(request, url);
+  const htmlCacheKey = buildRenderedCustomPageCacheKey(vendorId, url, normPath, env);
+  const pageIdCacheKey = `${vendorId}:${normPath}`;
+
+  if (
+    (request.method === 'GET' || request.method === 'HEAD') &&
+    !nocache &&
+    isCacheablePublicCustomPage({ isSoLienLac: false }, url)
+  ) {
+    const cachedHtml = ktnRenderedCustomPageCache.get(htmlCacheKey);
+    if (cachedHtml && Date.now() < cachedHtml.expiresAt) {
+      return new Response(request.method === 'HEAD' ? null : cachedHtml.html, {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=120',
+          'X-KTN-Edge-Mode': 'custom-page-renderer',
+          'X-KTN-Page-Id': String(cachedHtml.pageId),
+          'X-KTN-Edge-Cache': 'HIT'
+        }
+      });
+    }
+  }
+
+  const knownPageId = ktnCustomPageIdCache.get(pageIdCacheKey) || (isGiaSuDirectEdgePath(normPath) ? '6ad579c91a3ec70002251efb' : '');
+  const speculativeSectionsPromise = knownPageId
+    ? getCachedCustomPageData(knownPageId, vendorId, nocache).catch(() => null)
+    : null;
 
   const [vendorSetting, customPages] = await Promise.all([
     getCachedVendorSetting(vendorId, nocache),
@@ -19204,7 +19335,14 @@ async function handleKtnEdgeFailover(request, env, url) {
 
   const target = resolveCustomPageTarget(normPath, vendorSetting, customPages);
   if (target) {
-    const sections = await getCachedCustomPageData(target.pageId, vendorId, nocache);
+    ktnCustomPageIdCache.set(pageIdCacheKey, target.pageId);
+    let sections =
+      speculativeSectionsPromise && target.pageId === knownPageId
+        ? await speculativeSectionsPromise
+        : null;
+    if (!sections) {
+      sections = await getCachedCustomPageData(target.pageId, vendorId, nocache);
+    }
     const rendered = await renderCustomPageHtmlResponse(request, target, sections, vendorSetting, url, env);
     if (rendered) return rendered;
     if (target.isSoLienLac) {
@@ -19395,9 +19533,14 @@ async function handleKtnOriginWithFailover(request, env, url) {
     return fetch(request);
   }
 
+  const fastNormPath = normalizeKtnPagePath(url.pathname);
+  if (isGiaSuDirectEdgePath(fastNormPath)) {
+    return handleKtnEdgeFailover(request, env, url);
+  }
+
   const isEnHome = isEnHomepagePath(url.pathname);
   const now = Date.now();
-  const bypassCircuit = url.searchParams.get('__ktn_nocache') === '1';
+  const bypassCircuit = isRequestNoCache(request, url);
   if (bypassCircuit || now >= vercelOriginPausedUntilMs) {
     let originRes = null;
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -22312,7 +22455,15 @@ export default {
       path === '/api/ktn/admin/writers'
     ) {
       const { handleBlogRequest } = await import('./blog-worker.mjs');
-      return handleBlogRequest(request, env, ctx, blogDependencies);
+      const blogRes = await handleBlogRequest(request, env, ctx, blogDependencies);
+      if (
+        request.method !== 'GET' &&
+        request.method !== 'HEAD' &&
+        path !== '/api/ktn/blog/public/track'
+      ) {
+        invalidateBlogAnalyticsSettingsCache(env);
+      }
+      return blogRes;
     }
 
     if (path === '/api/ktn/tuition' || path.startsWith('/api/ktn/tuition/')) {
@@ -50794,13 +50945,24 @@ export default {
       const vendorId = String(env.IZTEACH_VENDOR_ID || DEFAULT_VENDOR_ID).trim();
       const encodedRel = relPath.split('/').map(seg => encodeURIComponent(seg)).join('/');
       const s3SubPrefix = isVersionedV4Shell ? 'flashcards/v7' : 'flashcards';
-      const cdnTarget = `https://d21acfi38wn3iy.cloudfront.net/resource/documents/${vendorId}/${s3SubPrefix}/${encodedRel}`;
-      const cdnRes = await fetch(cdnTarget, {
+      const baseCdnPrefix = `https://d21acfi38wn3iy.cloudfront.net/resource/documents/${vendorId}`;
+      const cdnTarget = `${baseCdnPrefix}/${s3SubPrefix}/${encodedRel}`;
+      let cdnRes = await fetch(cdnTarget, {
         method: request.method,
         headers: { 'Cache-Control': 'no-cache' }
       });
+      if (!cdnRes.ok && isVersionedV4Shell) {
+        try { await cdnRes.body?.cancel?.(); } catch {}
+        const fallbackTarget = `${baseCdnPrefix}/flashcards/${encodedRel}`;
+        cdnRes = await fetch(fallbackTarget, {
+          method: request.method,
+          headers: { 'Cache-Control': 'no-cache' }
+        });
+      }
       if (!cdnRes.ok) {
-        return new Response('Not Found', { status: cdnRes.status });
+        try { await cdnRes.body?.cancel?.(); } catch {}
+        const outStatus = cdnRes.status === 403 ? 404 : cdnRes.status;
+        return new Response('Not Found', { status: outStatus });
       }
       let contentType = cdnRes.headers.get('content-type') || 'application/octet-stream';
       if (lower.endsWith('.html')) contentType = 'text/html; charset=utf-8';
@@ -50819,7 +50981,7 @@ export default {
         isMutableShell ? 'no-cache, no-store, must-revalidate' : 'public, max-age=86400'
       );
       if (lower === 'sw.js') {
-        outHeaders.set('Service-Worker-Allowed', '/flashcards/');
+        outHeaders.set('Service-Worker-Allowed', isEnFlashcards ? '/en/flashcards/' : '/flashcards/');
       }
       if (lower === 'index.html' && request.method === 'GET') {
         let htmlBody = await cdnRes.text();

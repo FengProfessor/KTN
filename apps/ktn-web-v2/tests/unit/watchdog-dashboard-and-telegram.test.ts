@@ -1477,4 +1477,143 @@ describe('Watchdog 7-Role Error Dashboard & 1-Tap Telegram Bot', () => {
     expect(clearJson.ok).toBe(true);
     expect(clearJson.group?.status).toBe('resolved');
   });
+
+  it('patrols /flashcards/ and /flashcards/sw.js with zero technical jargon and auto-resolves on recovery', async () => {
+    const origin = 'https://khongtunhi.com/';
+    const probeStatusMap: Record<string, number> = {
+      '/flashcards/': 200,
+      '/flashcards/sw.js': 403,
+    };
+    const { env, deps } = createInMemoryDlpDeps({ probeStatusMap });
+
+    const patrolDown = await runWatchdogPatrol(env, deps);
+    const publicLightDown = patrolDown.infraLights.find((x: any) => x.key === 'public_pages');
+    expect(publicLightDown?.status).toBe('down');
+    expect(publicLightDown?.summary).toContain('Tệp học thẻ không cần mạng');
+    expect(JARGON_FORBIDDEN_RE.test(publicLightDown?.summary || '')).toBe(false);
+
+    const ownerToken = await signWatchdogOwnerToken(env, 3600, deps.nowMs());
+    const ovDown = await (
+      await handleWatchdogRequest(
+        new Request(new URL('/api/ktn/watchdog/overview', origin), {
+          headers: { Authorization: `Bearer ${ownerToken}` },
+        }),
+        env,
+        null,
+        deps
+      )
+    ).json();
+    const fcSwGroup = ovDown.groups.find((g: any) => g.technicalContext?.screenPath === '/flashcards/sw.js');
+    expect(fcSwGroup).toBeTruthy();
+    expect(fcSwGroup.status).toBe('open');
+    expect(JARGON_FORBIDDEN_RE.test(`${fcSwGroup.plainTitle} ${fcSwGroup.plainReason} ${fcSwGroup.plainScreen}`)).toBe(false);
+
+    // Recover /flashcards/sw.js -> 200 and re-run patrol
+    probeStatusMap['/flashcards/sw.js'] = 200;
+    const patrolUp = await runWatchdogPatrol(env, deps);
+    const publicLightUp = patrolUp.infraLights.find((x: any) => x.key === 'public_pages');
+    expect(publicLightUp?.status).toBe('ok');
+    expect(publicLightUp?.summary).toContain('9/9 trang mở bình thường');
+
+    const ovUp = await (
+      await handleWatchdogRequest(
+        new Request(new URL('/api/ktn/watchdog/overview', origin), {
+          headers: { Authorization: `Bearer ${ownerToken}` },
+        }),
+        env,
+        null,
+        deps
+      )
+    ).json();
+    const fcSwResolved = ovUp.groups.find((g: any) => g.technicalContext?.screenPath === '/flashcards/sw.js');
+    expect(fcSwResolved?.status).toBe('resolved');
+  });
+
+  it('falls back from flashcards/v7/sw.js 403 to flashcards/sw.js 200 and fast-paths /gia-su with warm Edge cache', async () => {
+    const origin = 'https://khongtunhi.com/';
+    const world = await createTestWorld();
+    try {
+      const upstreamHits: string[] = [];
+      let giaSuBanner = 'Gia sư K12 phiên bản 1';
+      const worker = loadWorkerInstance({
+        fetchImpl: async (input: any, init?: any) => {
+          const u = typeof input === 'string' ? input : input.url;
+          upstreamHits.push(u);
+          if (u.includes('/flashcards/v7/sw.js')) {
+            return new Response('AccessDenied', { status: 403 });
+          }
+          if (u.includes('/flashcards/sw.js')) {
+            return new Response("const CACHE='ktn-flashcards-shell-v3';", {
+              status: 200,
+              headers: { 'Content-Type': 'application/javascript' },
+            });
+          }
+          if (u.includes('/vendor-setting/')) {
+            return new Response(
+              JSON.stringify({
+                learn: { themeConfig: { 'gia-su': '6ad579c91a3ec70002251efb', seo: { name: 'KTN' } } },
+              }),
+              { status: 200, headers: { 'Content-Type': 'application/json' } }
+            );
+          }
+          if (u.includes('/custom-page?vendorId=')) {
+            return new Response(JSON.stringify([{ id: '6ad579c91a3ec70002251efb', url: 'gia-su' }]), {
+              status: 200,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
+          if (u.includes('/custom-page-data?')) {
+            return new Response(
+              JSON.stringify([
+                {
+                  id: 'sec-giasu-1',
+                  index: 0,
+                  element: 'SectionHtml',
+                  props: { html: `<section class="k12-hero">${giaSuBanner}</section>`, css: '.k12-hero{color:#ff6b35}', js: '' },
+                },
+              ]),
+              { status: 200, headers: { 'Content-Type': 'application/json' } }
+            );
+          }
+          if (u.startsWith('https://khongtunhi.com/gia-su')) {
+            throw new Error('Should NOT probe vercel-origin for /gia-su!');
+          }
+          return world.pgliteSupabase.fetch(input, init);
+        },
+      });
+
+      // 1. Verify /flashcards/sw.js falls back cleanly from v7 403 -> base flashcards/sw.js 200
+      const swRes = await worker.fetch(new Request(new URL('/flashcards/sw.js', origin)), world.env);
+      expect(swRes.status).toBe(200);
+      expect(swRes.headers.get('Service-Worker-Allowed')).toBe('/flashcards/');
+      expect(swRes.headers.get('Content-Type')).toContain('application/javascript');
+      expect(await swRes.text()).toContain('ktn-flashcards-shell-v3');
+      expect(upstreamHits.some((u) => u.includes('/flashcards/v7/sw.js'))).toBe(true);
+      expect(upstreamHits.some((u) => u.endsWith('/flashcards/sw.js'))).toBe(true);
+
+      // 2. Verify /gia-su skips vercel-origin 404 probe (MISS on cold, HIT on warm, BYPASS+refresh on __ktn_nocache=1)
+      const coldRes = await worker.fetch(new Request(new URL('/gia-su', origin)), world.env);
+      expect(coldRes.status).toBe(200);
+      expect(coldRes.headers.get('X-KTN-Edge-Mode')).toBe('custom-page-renderer');
+      expect(coldRes.headers.get('X-KTN-Edge-Cache')).toBe('MISS');
+      expect(await coldRes.text()).toContain('Gia sư K12 phiên bản 1');
+
+      giaSuBanner = 'Gia sư K12 phiên bản 2';
+      const warmRes = await worker.fetch(new Request(new URL('/gia-su', origin)), world.env);
+      expect(warmRes.status).toBe(200);
+      expect(warmRes.headers.get('X-KTN-Edge-Cache')).toBe('HIT');
+      expect(await warmRes.text()).toContain('Gia sư K12 phiên bản 1');
+
+      const bypassRes = await worker.fetch(new Request(new URL('/gia-su?__ktn_nocache=1', origin)), world.env);
+      expect(bypassRes.status).toBe(200);
+      expect(bypassRes.headers.get('X-KTN-Edge-Cache')).toBe('BYPASS');
+      expect(await bypassRes.text()).toContain('Gia sư K12 phiên bản 2');
+
+      const refreshedWarmRes = await worker.fetch(new Request(new URL('/gia-su', origin)), world.env);
+      expect(refreshedWarmRes.headers.get('X-KTN-Edge-Cache')).toBe('HIT');
+      expect(await refreshedWarmRes.text()).toContain('Gia sư K12 phiên bản 2');
+    } finally {
+      await world.close();
+    }
+  });
 });

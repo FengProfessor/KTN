@@ -1610,6 +1610,8 @@ export async function runWatchdogPatrol(env, deps, options = {}) {
     { path: '/gia-su', label: 'Trang Gia sư' },
     { path: '/course-online', label: 'Trang Khóa học' },
     { path: '/book-list', label: 'Kho Sách' },
+    { path: '/flashcards/', label: 'Trang Thẻ từ vựng' },
+    { path: '/flashcards/sw.js', label: 'Tệp học thẻ không cần mạng' },
   ];
 
   if (!shouldProbePublicPages) {

@@ -46,6 +46,8 @@ import {
   enumerateActiveConfigOccurrences,
   formatVnDateShort,
   getVnNowParts,
+  isPastMonthSessionLockedForRole,
+  isPreWebPracticeMonth,
   previewAnchorSessionDates,
 } from '../utils/scheduleCalendarUtils';
 import { buildClassSessionParentReport } from '../utils/btvnReportBuilder';
@@ -1367,6 +1369,72 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
     },
   });
 
+  const replacePracticeAndMoveMutation = useMutation({
+    mutationFn: async (vars: {
+      conflictSessionNum: number;
+      sourceSessionNum: number;
+      targetDate: string;
+    }) => {
+      if (isDemoMode) {
+        return {
+          ok: true,
+          sessionNum: vars.conflictSessionNum,
+          targetDate: vars.targetDate,
+        };
+      }
+      await ktnApi.recordTeacherSessionAction({
+        classCode,
+        sessionNum: vars.conflictSessionNum,
+        action: 'delete_session',
+      });
+      await ktnApi.recordTeacherSessionAction({
+        classCode,
+        sessionNum: vars.sourceSessionNum,
+        action: 'update_session',
+        sessionDate: vars.targetDate,
+        newSessionNum: vars.conflictSessionNum,
+      });
+      return {
+        ok: true,
+        sessionNum: vars.conflictSessionNum,
+        targetDate: vars.targetDate,
+      };
+    },
+    onSuccess: (res, vars) => {
+      setShowEditSessionForm(false);
+      setEditSessionError('');
+      setConfirmUnconfirmOpen(false);
+      setConfirmDeleteColumnOpen(false);
+      setExtraSessions((prev) =>
+        prev.filter((n) => n !== vars.sourceSessionNum && n !== vars.conflictSessionNum)
+      );
+      setSelectedSessionNum(res.sessionNum);
+      addToast({
+        title: tr(
+          `Đã dọn buổi cũ và đổi sang Buổi ${res.sessionNum} (${formatVnDateShort(vars.targetDate)})`,
+          `Cleared old session and moved to Session ${res.sessionNum}`
+        ),
+        variant: 'success',
+      });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-pending-completions'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-classes'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-calendar-sessions'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-class-sheet', classCode] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-class-sessions'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-monthly-attendance-summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-admin-teacher-attendance-summary'] });
+    },
+    onError: (err) => {
+      const msg = err instanceof Error ? err.message : tr('Chưa xử lý được buổi trùng.', 'Could not resolve conflict.');
+      setEditSessionError(msg);
+      addToast({
+        title: tr('Không thực hiện được', 'Action failed'),
+        description: msg,
+        variant: 'error',
+      });
+    },
+  });
+
   const currentLessonNum = Number(syncedCurrentLesson || 0);
   const nextSessionNum =
     sessionNumbers.length > 0
@@ -1631,22 +1699,40 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
     });
   }, [activeSessionNum, attendanceList, homeworksList]);
 
-  const isActiveSessionPastMonthLocked = useMemo(() => {
-    if (user?.role === 'admin' && user?.adminTier !== 'ops') return false;
-    const targetDate = String(
+  const activeTargetDateYmd = useMemo(() => {
+    return String(
       activeSessionObj?.session_date || activeSessionObj?.sessionDate || resolvedSessionDate || ''
     )
       .trim()
       .slice(0, 10);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(targetDate)) return false;
-    return targetDate.slice(0, 7) < vnTodayStr.slice(0, 7);
-  }, [
-    user?.role,
-    activeSessionObj?.session_date,
-    activeSessionObj?.sessionDate,
-    resolvedSessionDate,
-    vnTodayStr,
-  ]);
+  }, [activeSessionObj?.session_date, activeSessionObj?.sessionDate, resolvedSessionDate]);
+
+  const isActiveSessionPastMonth = useMemo(() => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(activeTargetDateYmd)) return false;
+    return activeTargetDateYmd.slice(0, 7) < vnTodayStr.slice(0, 7);
+  }, [activeTargetDateYmd, vnTodayStr]);
+
+  const isActiveSessionPracticeMonth = useMemo(() => {
+    return isPreWebPracticeMonth(activeTargetDateYmd);
+  }, [activeTargetDateYmd]);
+
+  const isActiveSessionPastMonthLocked = useMemo(() => {
+    return isPastMonthSessionLockedForRole({
+      sessionDate: activeTargetDateYmd,
+      vnTodayStr,
+      role: user?.role,
+      action: 'cleanup_or_edit',
+    });
+  }, [activeTargetDateYmd, vnTodayStr, user?.role]);
+
+  const isActiveSessionConfirmLocked = useMemo(() => {
+    return isPastMonthSessionLockedForRole({
+      sessionDate: activeTargetDateYmd,
+      vnTodayStr,
+      role: user?.role,
+      action: 'confirm_new',
+    });
+  }, [activeTargetDateYmd, vnTodayStr, user?.role]);
 
   const openOrAddSessionColumn = (targetNum: number) => {
     if (!Number.isInteger(targetNum) || targetNum < 1) return;
@@ -2447,10 +2533,12 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                           const hwList = homeworkListMap.get(`${stuEmLower}|${sNum}`) || [];
                           const hw = homeworkMap.get(`${stuEmLower}|${sNum}`) || null;
                           const sDateStr = getSessionDateForNum(sNum);
-                          const isAttLockedPastMonth =
-                            user?.role === 'teacher' &&
-                            Boolean(sDateStr) &&
-                            sDateStr.slice(0, 7) < vnTodayStr.slice(0, 7);
+                          const isAttLockedPastMonth = isPastMonthSessionLockedForRole({
+                            sessionDate: sDateStr,
+                            vnTodayStr,
+                            role: user?.role,
+                            action: 'cleanup_or_edit',
+                          });
 
                           return (
                             <React.Fragment key={`${stuEmLower}-s${sNum}`}>
@@ -2798,7 +2886,28 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                   </span>
                 )}
 
-                {!isActiveSessionPastMonthLocked && (
+                {!isActiveSessionPastMonthLocked &&
+                  user?.role !== 'admin' &&
+                  isActiveSessionPracticeMonth && (
+                    <span
+                      data-testid="sheet-practice-month-badge"
+                      className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-900"
+                    >
+                      <span>{tr('Tháng 11 làm quen — Có thể đổi số hoặc xóa cột', 'Nov practice — Can renumber or delete')}</span>
+                    </span>
+                  )}
+
+                {user?.role === 'admin' && isActiveSessionPastMonth && (
+                  <span
+                    data-testid="sheet-admin-past-month-badge"
+                    className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1 text-[11px] font-semibold text-sky-900"
+                  >
+                    <ShieldCheck className="h-3 w-3 shrink-0 text-sky-700" />
+                    <span>{tr('Quyền Quản lý — Có thể sửa tháng trước (tự lưu lịch sử)', 'Admin — Can edit past month (audited)')}</span>
+                  </span>
+                )}
+
+                {!isActiveSessionConfirmLocked && (
                   <button
                     type="button"
                     data-testid="sheet-confirm-taught-btn"
@@ -2827,7 +2936,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                   </button>
                 )}
 
-                {!isActiveSessionPastMonthLocked && activeSessionObj?.status !== 'postponed' && (
+                {!isActiveSessionConfirmLocked && activeSessionObj?.status !== 'postponed' && (
                   <button
                     type="button"
                     data-testid="sheet-add-co-teacher-btn"
@@ -2854,7 +2963,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                   <span>{tr('Báo cáo BTVN', 'BTVN Report')}</span>
                 </button>
 
-                {!isActiveSessionPastMonthLocked && activeSessionObj?.status !== 'taught' && (
+                {!isActiveSessionConfirmLocked && activeSessionObj?.status !== 'taught' && (
                   <button
                     type="button"
                     data-testid="sheet-postpone-toggle-btn"
@@ -2876,45 +2985,45 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                   </button>
                 )}
 
-                {activeSessionObj?.status === 'taught' && !isActiveSessionPastMonthLocked && (
-                  <>
-                    <button
-                      type="button"
-                      data-testid="sheet-edit-session-toggle-btn"
-                      onClick={() => {
-                        setEditSessionDateInput(resolvedSessionDate);
-                        setEditSessionNumInput(String(activeSessionNum));
-                        setEditSessionError('');
-                        setConfirmUnconfirmOpen(false);
-                        setConfirmDeleteColumnOpen(false);
-                        setShowSheetPostponeForm(false);
-                        setShowEditSessionForm((prev) => !prev);
-                      }}
-                      className={`inline-flex min-h-[38px] items-center justify-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-colors ${
-                        showEditSessionForm
-                          ? 'border-red-300 bg-red-50 text-red-900'
-                          : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-100'
-                      }`}
-                    >
-                      <Pencil className="h-3 w-3 shrink-0" />
-                      <span>{tr('Sửa ngày', 'Edit date')}</span>
-                    </button>
+                {Boolean(activeSessionObj) && !isActiveSessionPastMonthLocked && (
+                  <button
+                    type="button"
+                    data-testid="sheet-edit-session-toggle-btn"
+                    onClick={() => {
+                      setEditSessionDateInput(resolvedSessionDate);
+                      setEditSessionNumInput(String(activeSessionNum));
+                      setEditSessionError('');
+                      setConfirmUnconfirmOpen(false);
+                      setConfirmDeleteColumnOpen(false);
+                      setShowSheetPostponeForm(false);
+                      setShowEditSessionForm((prev) => !prev);
+                    }}
+                    className={`inline-flex min-h-[38px] items-center justify-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-colors ${
+                      showEditSessionForm
+                        ? 'border-red-300 bg-red-50 text-red-900'
+                        : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-100'
+                    }`}
+                  >
+                    <Pencil className="h-3 w-3 shrink-0" />
+                    <span>{tr('Sửa ngày / số buổi', 'Edit date / #')}</span>
+                  </button>
+                )}
 
-                    <button
-                      type="button"
-                      data-testid="sheet-unconfirm-session-btn"
-                      onClick={() => {
-                        setShowEditSessionForm(false);
-                        setConfirmDeleteColumnOpen(false);
-                        setShowSheetPostponeForm(false);
-                        setConfirmUnconfirmOpen((prev) => !prev);
-                      }}
-                      className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-900 hover:bg-amber-100"
-                    >
-                      <RotateCcw className="h-3 w-3 shrink-0" />
-                      <span>{tr('Hủy công', 'Unconfirm')}</span>
-                    </button>
-                  </>
+                {activeSessionObj?.status === 'taught' && !isActiveSessionPastMonthLocked && (
+                  <button
+                    type="button"
+                    data-testid="sheet-unconfirm-session-btn"
+                    onClick={() => {
+                      setShowEditSessionForm(false);
+                      setConfirmDeleteColumnOpen(false);
+                      setShowSheetPostponeForm(false);
+                      setConfirmUnconfirmOpen((prev) => !prev);
+                    }}
+                    className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-900 hover:bg-amber-100"
+                  >
+                    <RotateCcw className="h-3 w-3 shrink-0" />
+                    <span>{tr('Hủy công', 'Unconfirm')}</span>
+                  </button>
                 )}
 
                 {!activeColumnHasStudentData &&
@@ -2976,6 +3085,99 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                       />
                     </div>
                   </div>
+                  {(() => {
+                    const parsedEditNum = Math.floor(Number(editSessionNumInput));
+                    const conflictSession =
+                      Number.isInteger(parsedEditNum) &&
+                      parsedEditNum >= 1 &&
+                      parsedEditNum !== activeSessionNum
+                        ? sessionMap.get(parsedEditNum) || null
+                        : null;
+                    if (!conflictSession) return null;
+                    const conflictDate = String(
+                      conflictSession.session_date || conflictSession.sessionDate || ''
+                    )
+                      .trim()
+                      .slice(0, 10);
+                    const conflictHasStudentData =
+                      attendanceList.some(
+                        (r) => Number(r.session_num || r.lesson_num || 0) === parsedEditNum
+                      ) ||
+                      homeworksList.some((hw) => {
+                        const ln = Number(hw.lesson_num || 0);
+                        const sNum = ln >= 100 ? Math.floor(ln / 100) : ln;
+                        return sNum === parsedEditNum;
+                      });
+                    const conflictIsPracticeMonth = isPreWebPracticeMonth(conflictDate);
+                    const conflictDateShort = conflictDate ? formatVnDateShort(conflictDate) : '';
+                    return (
+                      <div
+                        data-testid="sheet-edit-conflict-helper"
+                        className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] text-amber-950"
+                      >
+                        {conflictIsPracticeMonth && !conflictHasStudentData ? (
+                          <>
+                            <p className="font-semibold leading-snug">
+                              {tr(
+                                `Buổi ${parsedEditNum} hiện đang là buổi làm quen ngày ${conflictDateShort} (chưa có điểm danh & BTVN).`,
+                                `Session ${parsedEditNum} is a practice session on ${conflictDateShort} (no attendance or homework).`
+                              )}
+                            </p>
+                            <button
+                              type="button"
+                              data-testid="sheet-edit-replace-practice-btn"
+                              disabled={
+                                replacePracticeAndMoveMutation.isPending ||
+                                sessionManageMutation.isPending
+                              }
+                              onClick={() => {
+                                if (!/^\d{4}-\d{2}-\d{2}$/.test(editSessionDateInput)) {
+                                  setEditSessionError(
+                                    tr('Vui lòng chọn ngày dạy hợp lệ.', 'Choose a valid date.')
+                                  );
+                                  return;
+                                }
+                                replacePracticeAndMoveMutation.mutate({
+                                  conflictSessionNum: parsedEditNum,
+                                  sourceSessionNum: activeSessionNum,
+                                  targetDate: editSessionDateInput,
+                                });
+                              }}
+                              className="inline-flex min-h-[34px] w-full items-center justify-center rounded-lg bg-amber-700 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-amber-800 disabled:opacity-60 sm:w-auto"
+                            >
+                              {replacePracticeAndMoveMutation.isPending
+                                ? tr('Đang dọn buổi cũ...', 'Replacing...')
+                                : tr(
+                                    `Xóa buổi ${conflictDateShort} & đổi thành Buổi ${parsedEditNum}`,
+                                    `Delete ${conflictDateShort} & move to S${parsedEditNum}`
+                                  )}
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <p className="font-semibold leading-snug">
+                              {tr(
+                                `Buổi ${parsedEditNum} đã tồn tại${conflictDateShort ? ` (${conflictDateShort})` : ''}. Hãy mở Buổi ${parsedEditNum} đổi sang số khác trước rồi quay lại.`,
+                                `Session ${parsedEditNum} already exists${conflictDateShort ? ` (${conflictDateShort})` : ''}. Open Session ${parsedEditNum} first to renumber it.`
+                              )}
+                            </p>
+                            <button
+                              type="button"
+                              data-testid="sheet-edit-jump-conflict-btn"
+                              onClick={() => {
+                                setSelectedSessionNum(parsedEditNum);
+                                setShowEditSessionForm(false);
+                                setEditSessionError('');
+                              }}
+                              className="inline-flex min-h-[32px] items-center justify-center rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-bold text-amber-950 hover:bg-amber-100"
+                            >
+                              {tr(`Mở Buổi ${parsedEditNum}`, `Open Session ${parsedEditNum}`)}
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    );
+                  })()}
                   {editSessionError && (
                     <p role="alert" className="text-[11px] font-semibold text-rose-700">
                       {editSessionError}
@@ -3393,6 +3595,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
 
       <TeacherCompletionProofModal
         open={Boolean(proofModalOpen && activeSessionNum >= 1)}
+        allowPastMonth={user?.role === 'admin'}
         target={
           activeSessionNum >= 1
             ? {
@@ -3402,7 +3605,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                 sessionNum: activeSessionNum,
                 initialSessionDate: resolvedSessionDate || vnTodayStr,
                 allowEditDate:
-                  !isActiveSessionPastMonthLocked && activeSessionObj?.status !== 'taught',
+                  !isActiveSessionConfirmLocked && activeSessionObj?.status !== 'taught',
                 badgeLabel: tr('Chính khóa', 'Regular'),
                 badgeTone: 'slate',
                 initialProofImageUrl:
@@ -3430,7 +3633,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
       <ClassScheduleModal
         open={scheduleModalOpen}
         mode="edit_schedule"
-        role="teacher"
+        role={user?.role === 'admin' ? 'admin' : 'teacher'}
         classItem={effectiveClassInfo}
         allClasses={queryClient.getQueryData<KtnClassItem[]>(['ktn-classes']) || []}
         isSubmitting={scheduleModalSubmitting}

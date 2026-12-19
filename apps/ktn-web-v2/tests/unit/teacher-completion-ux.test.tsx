@@ -76,6 +76,7 @@ describe('M2 Teacher Completion Warnings & 1-Click Completion UX', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     delete (window as unknown as { __KTN_QA_SIMULATED_NOW__?: string }).__KTN_QA_SIMULATED_NOW__;
     vi.restoreAllMocks();
   });
@@ -190,6 +191,8 @@ describe('M2 Teacher Completion Warnings & 1-Click Completion UX', () => {
   });
 
   it('2. Banner Đã dạy opens 2-field proof modal (photo required + record optional), passes sessionDate, validates postpone reason, and invalidates caches', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-29T08:00:00Z'));
     vi.spyOn(ktnApi, 'uploadSessionProofImage').mockResolvedValue({
       proofImageUrl: '/api/ktn/local-media?key=proof-nov26.png',
       fileName: 'proof-nov26.png',

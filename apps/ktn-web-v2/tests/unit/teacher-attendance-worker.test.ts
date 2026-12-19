@@ -1744,7 +1744,8 @@ describe('KTN Teacher Attendance, Pending Reminders & Monthly Payroll Engine (M1
       expect(del24.data.currentLesson).toBe(23);
       expect(harness.state.tables.ktn_class_sessions.some((s: any) => s.class_code === 'YCT2-04' && Number(s.session_num) === 24)).toBe(false);
 
-      // 7. Past-month lock: November session cannot be unconfirmed/edited by teacher (403) in December, but Admin CAN
+      // 7a. Practice month (Nov 2026, pre-web Excel payroll): in Dec 2026, Teacher CAN edit/renumber/unconfirm/delete Nov practice session,
+      // while Teacher STILL cannot confirm a brand-new taught session in Nov (403 PAST_MONTH_LOCKED) or move taught date to future (400).
       await callWorker(
         harness,
         'POST',
@@ -1758,7 +1759,7 @@ describe('KTN Teacher Attendance, Pending Reminders & Monthly Payroll Engine (M1
         },
         simHeaders
       );
-      const teacherPastEdit = await callWorker(
+      const teacherNovEdit = await callWorker(
         harness,
         'POST',
         '/api/ktn/teacher/session-action',
@@ -1771,24 +1772,170 @@ describe('KTN Teacher Attendance, Pending Reminders & Monthly Payroll Engine (M1
         },
         simHeaders
       );
-      expect(teacherPastEdit.status).toBe(403);
-      expect(teacherPastEdit.data.error).toBe('PAST_MONTH_LOCKED');
+      expect(teacherNovEdit.status).toBe(200);
+      expect(teacherNovEdit.data.sessionDate).toBe('2026-11-21');
 
-      const adminPastEdit = await callWorker(
+      const teacherNovFutureBlocked = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        {
+          classCode: 'YCT2-04',
+          sessionNum: 15,
+          sessionDate: '2026-12-25',
+          action: 'update_session',
+        },
+        simHeaders
+      );
+      expect(teacherNovFutureBlocked.status).toBe(400);
+      expect(teacherNovFutureBlocked.data.error).toBe('FUTURE_SESSION_DATE_FORBIDDEN');
+
+      const teacherNovNewTaughtBlocked = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        {
+          classCode: 'YCT2-04',
+          sessionNum: 16,
+          sessionDate: '2026-11-28',
+          action: 'taught',
+        },
+        simHeaders
+      );
+      expect(teacherNovNewTaughtBlocked.status).toBe(403);
+      expect(teacherNovNewTaughtBlocked.data.error).toBe('PAST_MONTH_LOCKED');
+
+      const teacherNovDelete = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        {
+          classCode: 'YCT2-04',
+          sessionNum: 15,
+          action: 'delete_session',
+        },
+        simHeaders
+      );
+      expect(teacherNovDelete.status).toBe(200);
+      expect(teacherNovDelete.data.deleted).toBe(true);
+
+      // 7b. Official locked month (Dec 2026 viewed in Jan 2027): Teacher is STRICTLY locked (403 PAST_MONTH_LOCKED),
+      // while BOTH Ops Manager (adminTier: 'ops') AND Senior Admin CAN edit/unconfirm/delete/confirm with audit trail.
+      const createOpsRes = await callWorker(harness, 'PUT', '/api/ktn/admin/ops-managers', adminToken, {
+        email: 'vanhanh@khongtunhi.com',
+        name: 'Quản lý vận hành',
+        active: true,
+        password: 'OpsTestPassword#2026',
+      });
+      expect(createOpsRes.status).toBe(200);
+      const opsLoginRes = await callWorker(harness, 'POST', '/api/ktn/auth/login', undefined, {
+        identifier: 'vanhanh@khongtunhi.com',
+        password: 'OpsTestPassword#2026',
+      });
+      expect(opsLoginRes.status).toBe(200);
+      const opsToken = opsLoginRes.data.token;
+      const janSimHeaders = { 'X-KTN-QA-Simulated-Now': '2027-01-05T03:00:00Z' };
+      await callWorker(
         harness,
         'POST',
         '/api/ktn/teacher/session-action',
         adminToken,
         {
           classCode: 'YCT2-04',
-          sessionNum: 15,
-          sessionDate: '2026-11-21',
+          sessionNum: 30,
+          sessionDate: '2026-12-10',
+          action: 'taught',
+        },
+        janSimHeaders
+      );
+
+      for (const payload of [
+        { classCode: 'YCT2-04', sessionNum: 30, sessionDate: '2026-12-11', action: 'update_session' },
+        { classCode: 'YCT2-04', sessionNum: 30, action: 'unconfirm' },
+        { classCode: 'YCT2-04', sessionNum: 30, action: 'delete_session' },
+        { classCode: 'YCT2-04', sessionNum: 31, sessionDate: '2026-12-12', action: 'taught' },
+      ]) {
+        const blocked = await callWorker(
+          harness,
+          'POST',
+          '/api/ktn/teacher/session-action',
+          linhToken,
+          payload,
+          janSimHeaders
+        );
+        expect(blocked.status).toBe(403);
+        expect(blocked.data.error).toBe('PAST_MONTH_LOCKED');
+      }
+
+      const opsPastEdit = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        opsToken,
+        {
+          classCode: 'YCT2-04',
+          sessionNum: 30,
+          sessionDate: '2026-12-11',
           action: 'update_session',
         },
-        simHeaders
+        janSimHeaders
       );
-      expect(adminPastEdit.status).toBe(200);
-      expect(adminPastEdit.data.sessionDate).toBe('2026-11-21');
+      expect(opsPastEdit.status).toBe(200);
+      expect(opsPastEdit.data.sessionDate).toBe('2026-12-11');
+
+      const opsPastUnconfirm = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        opsToken,
+        {
+          classCode: 'YCT2-04',
+          sessionNum: 30,
+          action: 'unconfirm',
+        },
+        janSimHeaders
+      );
+      expect(opsPastUnconfirm.status).toBe(200);
+
+      const opsPastConfirm = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        opsToken,
+        {
+          classCode: 'YCT2-04',
+          sessionNum: 30,
+          sessionDate: '2026-12-11',
+          action: 'taught',
+        },
+        janSimHeaders
+      );
+      expect(opsPastConfirm.status).toBe(200);
+
+      const seniorPastDelete = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        adminToken,
+        {
+          classCode: 'YCT2-04',
+          sessionNum: 30,
+          action: 'delete_session',
+        },
+        janSimHeaders
+      );
+      expect(seniorPastDelete.status).toBe(200);
+      expect(seniorPastDelete.data.deleted).toBe(true);
+
+      const opsAuditEntries = harness.state.tables.ktn_dlp_alerts.filter(
+        (r: any) => r.room_id === 'CLASS_SESSION_AUDIT' && r.sender_email === 'vanhanh@khongtunhi.com'
+      );
+      expect(opsAuditEntries.length).toBeGreaterThanOrEqual(3);
+      const parsedOpsAudit = opsAuditEntries.map((r: any) => JSON.parse(r.blocked_content || '{}'));
+      expect(parsedOpsAudit.some((e: any) => e.action === 'SESSION_ADMIN_PAST_MONTH_CONFIRMED' && e.actorAdminTier === 'ops')).toBe(true);
     });
 
     it('supports co-teaching native_teacher + assistant approval flow, 3-role payroll separation & unranked teacher Arena games', async () => {

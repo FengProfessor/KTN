@@ -1488,3 +1488,30 @@ export function suggestNextLevelClassDraft(
 
   return { newClassCode: nextCode, newClassName, totalLessons };
 }
+
+/** First month of official web-based teacher payroll. Prior months (e.g. Nov 2026) were settled on Excel. */
+export const OFFICIAL_WEB_PAYROLL_START_MONTH = '2026-12';
+
+export function isPreWebPracticeMonth(ymd?: string | null): boolean {
+  const clean = String(ymd || '').trim().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(clean)) return false;
+  return clean.slice(0, 7) < OFFICIAL_WEB_PAYROLL_START_MONTH;
+}
+
+export function isPastMonthSessionLockedForRole(params: {
+  sessionDate?: string | null;
+  vnTodayStr: string;
+  role?: string | null;
+  action: 'cleanup_or_edit' | 'confirm_new';
+}): boolean {
+  if (params.role === 'admin') return false;
+  const clean = String(params.sessionDate || '').trim().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(clean)) return false;
+  const todayMonth = String(params.vnTodayStr || '').trim().slice(0, 7);
+  if (!/^\d{4}-\d{2}$/.test(todayMonth)) return false;
+  if (clean.slice(0, 7) >= todayMonth) return false;
+  if (params.action === 'cleanup_or_edit' && isPreWebPracticeMonth(clean)) {
+    return false;
+  }
+  return true;
+}

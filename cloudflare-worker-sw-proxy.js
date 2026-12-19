@@ -39043,6 +39043,16 @@ export default {
       return clean.slice(0, 7) < curMonth;
     };
 
+    const OFFICIAL_WEB_PAYROLL_START_MONTH = '2026-12';
+    const isDateInLockedPastVnMonth = (ymd, nowMs) => {
+      const clean = String(ymd || '').trim().slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(clean)) return false;
+      const ymdMonth = clean.slice(0, 7);
+      if (ymdMonth < OFFICIAL_WEB_PAYROLL_START_MONTH) return false;
+      const curMonth = getVnDateTimeParts(nowMs).dateStr.slice(0, 7);
+      return ymdMonth < curMonth;
+    };
+
     if (path === '/api/ktn/teacher/session-action' && request.method === 'POST') {
       const session = await extractSessionFromRequest(request, env);
       if (!session || (session.role !== 'teacher' && session.role !== 'admin')) {
@@ -39208,21 +39218,22 @@ export default {
         if (!targetDate) {
           return jsonResponse({ ok: false, message: 'Vui lòng chọn ngày dạy hợp lệ (YYYY-MM-DD).' }, 400);
         }
-        if (isDateInPastVnMonth(existingReqDate, reqNowMs) || isDateInPastVnMonth(targetDate, reqNowMs)) {
-          if (session.role === 'teacher') {
-            return jsonResponse({
-              ok: false,
-              error: 'PAST_MONTH_LOCKED',
-              message: 'Buổi dạy tháng trước đã khóa, vui lòng liên hệ Quản lý để điều chỉnh.'
-            }, 403);
-          }
-          if (isOpsManagerSession(session)) {
-            return jsonResponse({
-              ok: false,
-              error: 'SENIOR_ADMIN_ONLY',
-              message: 'Chỉ Quản lý cấp cao mới được chỉnh sửa buổi dạy thuộc tháng trước.'
-            }, 403);
-          }
+        const isLockedPastMonthEdit =
+          isDateInLockedPastVnMonth(existingReqDate, reqNowMs) ||
+          isDateInLockedPastVnMonth(targetDate, reqNowMs);
+        if (isLockedPastMonthEdit && session.role === 'teacher') {
+          return jsonResponse({
+            ok: false,
+            error: 'PAST_MONTH_LOCKED',
+            message: 'Buổi dạy tháng trước đã khóa, vui lòng liên hệ Quản lý để điều chỉnh.'
+          }, 403);
+        }
+        if (session.role === 'teacher' && existingReqStatus === 'taught' && targetDate > vnToday) {
+          return jsonResponse({
+            ok: false,
+            error: 'FUTURE_SESSION_DATE_FORBIDDEN',
+            message: 'Chưa đến ngày học này nên không thể đổi ngày dạy sang tương lai.'
+          }, 400);
         }
         const targetNum = body.newSessionNum !== undefined
           ? Math.floor(Number(body.newSessionNum))
@@ -39443,6 +39454,7 @@ export default {
           actorEmail: session.email,
           actorName: session.name || session.email,
           actorRole: session.role,
+          actorAdminTier: session.role === 'admin' ? (isOpsManagerSession(session) ? 'ops' : 'senior') : undefined,
           teacherEmail: rowToSave.taught_by_email,
           detail: targetNum !== sessionNum
             ? `Sửa Buổi ${sessionNum} (${fmtVnDate(existingReqDate)}) → Buổi ${targetNum} (${fmtVnDate(targetDate)})`
@@ -39464,21 +39476,12 @@ export default {
         if (!requestedExisting || existingReqStatus !== 'taught') {
           return jsonResponse({ ok: false, message: `Buổi ${sessionNum} chưa ở trạng thái Đã dạy.` }, 400);
         }
-        if (isDateInPastVnMonth(existingReqDate, reqNowMs)) {
-          if (session.role === 'teacher') {
-            return jsonResponse({
-              ok: false,
-              error: 'PAST_MONTH_LOCKED',
-              message: 'Buổi dạy tháng trước đã khóa, vui lòng liên hệ Quản lý để hủy chấm công.'
-            }, 403);
-          }
-          if (isOpsManagerSession(session)) {
-            return jsonResponse({
-              ok: false,
-              error: 'SENIOR_ADMIN_ONLY',
-              message: 'Chỉ Quản lý cấp cao mới được hủy chấm công buổi dạy thuộc tháng trước.'
-            }, 403);
-          }
+        if (isDateInLockedPastVnMonth(existingReqDate, reqNowMs) && session.role === 'teacher') {
+          return jsonResponse({
+            ok: false,
+            error: 'PAST_MONTH_LOCKED',
+            message: 'Buổi dạy tháng trước đã khóa, vui lòng liên hệ Quản lý để hủy chấm công.'
+          }, 403);
         }
         const rowToSave = {
           id: `${classCode}-B${sessionNum}`,
@@ -39519,6 +39522,7 @@ export default {
           actorEmail: session.email,
           actorName: session.name || session.email,
           actorRole: session.role,
+          actorAdminTier: session.role === 'admin' ? (isOpsManagerSession(session) ? 'ops' : 'senior') : undefined,
           teacherEmail: rowToSave.taught_by_email,
           detail: `Hủy chấm công Buổi ${sessionNum} (${fmtVnDate(rowToSave.session_date)})`,
           createdAt: nowIso
@@ -39533,21 +39537,12 @@ export default {
       }
 
       if (action === 'delete_session') {
-        if (isDateInPastVnMonth(existingReqDate, reqNowMs)) {
-          if (session.role === 'teacher') {
-            return jsonResponse({
-              ok: false,
-              error: 'PAST_MONTH_LOCKED',
-              message: 'Buổi dạy tháng trước đã khóa, vui lòng liên hệ Quản lý để xóa.'
-            }, 403);
-          }
-          if (isOpsManagerSession(session)) {
-            return jsonResponse({
-              ok: false,
-              error: 'SENIOR_ADMIN_ONLY',
-              message: 'Chỉ Quản lý cấp cao mới được xóa buổi dạy thuộc tháng trước.'
-            }, 403);
-          }
+        if (isDateInLockedPastVnMonth(existingReqDate, reqNowMs) && session.role === 'teacher') {
+          return jsonResponse({
+            ok: false,
+            error: 'PAST_MONTH_LOCKED',
+            message: 'Buổi dạy tháng trước đã khóa, vui lòng liên hệ Quản lý để xóa.'
+          }, 403);
         }
         let attCheck = await supabaseRequest(
           env,
@@ -39611,6 +39606,7 @@ export default {
           actorEmail: session.email,
           actorName: session.name || session.email,
           actorRole: session.role,
+          actorAdminTier: session.role === 'admin' ? (isOpsManagerSession(session) ? 'ops' : 'senior') : undefined,
           teacherEmail: normalizeEmail(requestedExisting?.taught_by_email || clsRow?.teacher_email || ''),
           detail: `Xóa cột buổi thừa Buổi ${sessionNum}${existingReqDate ? ` (${fmtVnDate(existingReqDate)})` : ''}`,
           createdAt: nowIso
@@ -39677,13 +39673,6 @@ export default {
             ok: false,
             error: 'PAST_MONTH_LOCKED',
             message: 'Buổi dạy tháng trước đã khóa, vui lòng liên hệ Quản lý để cập nhật.'
-          }, 403);
-        }
-        if (isOpsManagerSession(session)) {
-          return jsonResponse({
-            ok: false,
-            error: 'SENIOR_ADMIN_ONLY',
-            message: 'Chỉ Quản lý cấp cao mới được điều chỉnh buổi dạy thuộc tháng trước.'
           }, 403);
         }
       }
@@ -39850,15 +39839,16 @@ export default {
 
         if (session.role === 'admin') {
           await appendSessionAuditLog({
-            action: 'SESSION_POSTPONED',
+            action: isPastMonthTarget ? 'SESSION_ADMIN_PAST_MONTH_POSTPONED' : 'SESSION_POSTPONED',
             classCode,
             sessionNum: effectiveSessionNum,
             sessionDate,
             actorEmail: session.email,
             actorName: session.name || session.email,
             actorRole: session.role,
+            actorAdminTier: isOpsManagerSession(session) ? 'ops' : 'senior',
             teacherEmail: resolvedTeacherEmail,
-            detail: `Admin đánh dấu hoãn Buổi ${effectiveSessionNum} (${fmtVnDate(sessionDate)}): ${postponeReason}`,
+            detail: `${isPastMonthTarget ? 'Quản lý đánh dấu hoãn tháng trước' : 'Admin đánh dấu hoãn'} Buổi ${effectiveSessionNum} (${fmtVnDate(sessionDate)}): ${postponeReason}`,
             createdAt: nowIso
           });
         }
@@ -40032,16 +40022,19 @@ export default {
 
       if (session.role === 'admin') {
         await appendSessionAuditLog({
-          action: action === 'taught' ? 'SESSION_TAUGHT_ADMIN' : 'SESSION_SCHEDULED_ADMIN',
+          action: action === 'taught'
+            ? (isPastMonthTarget ? 'SESSION_ADMIN_PAST_MONTH_CONFIRMED' : 'SESSION_TAUGHT_ADMIN')
+            : 'SESSION_SCHEDULED_ADMIN',
           classCode,
           sessionNum: effectiveSessionNum,
           sessionDate,
           actorEmail: session.email,
           actorName: session.name || session.email,
           actorRole: session.role,
+          actorAdminTier: isOpsManagerSession(session) ? 'ops' : 'senior',
           teacherEmail: resolvedTeacherEmail,
           detail: action === 'taught'
-            ? `Admin xác nhận Đã dạy Buổi ${effectiveSessionNum} (${fmtVnDate(sessionDate)})`
+            ? `${isPastMonthTarget ? 'Quản lý xác nhận Đã dạy tháng trước' : 'Admin xác nhận Đã dạy'} Buổi ${effectiveSessionNum} (${fmtVnDate(sessionDate)})`
             : `Admin chuyển Buổi ${effectiveSessionNum} (${fmtVnDate(sessionDate)}) về Chờ dạy`,
           createdAt: nowIso
         });

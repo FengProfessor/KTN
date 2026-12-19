@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import {
   Archive,
   ArrowUpRight,
+  BookOpen,
   Calendar,
   ChevronDown,
   ChevronUp,
@@ -61,6 +62,7 @@ export interface AdminClassRowProps {
   onToggleMoreMenu: (classCode: string) => void;
   onCloseMoreMenu: () => void;
   onOpenChat: (classCode: string) => void;
+  onOpenClassSheet?: (classCode: string) => void;
   onOpenTuition: (classCode: string) => void;
   onOpenParentMeeting?: (classCode: string, tab?: 'report' | 'review') => void;
   onEditSchedule: (cls: KtnClassWithCounts) => void;
@@ -93,6 +95,7 @@ function AdminClassRowInner({
   onToggleMoreMenu,
   onCloseMoreMenu,
   onOpenChat,
+  onOpenClassSheet,
   onOpenTuition,
   onOpenParentMeeting,
   onEditSchedule,
@@ -351,6 +354,19 @@ function AdminClassRowInner({
               <ChevronDown className="h-3.5 w-3.5 shrink-0" />
             )}
           </button>
+
+          {onOpenClassSheet && (
+            <button
+              type="button"
+              data-testid={`admin-open-class-sheet-btn-${cls.id}`}
+              onClick={() => onOpenClassSheet(cls.id)}
+              title={tr('Mở Sổ lớp để xem điểm danh & sửa buổi học', 'Open class sheet to inspect attendance & edit sessions')}
+              className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-red-200 bg-red-50 px-2 py-1.5 text-[11px] font-bold text-red-900 hover:bg-red-100 sm:min-h-[34px] sm:flex-initial sm:gap-1.5 sm:px-3 sm:text-xs"
+            >
+              <BookOpen className="h-3.5 w-3.5 shrink-0 text-red-800" />
+              <span>{tr('Sổ lớp', 'Sheet')}</span>
+            </button>
+          )}
 
           <button
             type="button"

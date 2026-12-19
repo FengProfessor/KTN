@@ -46,6 +46,7 @@ import {
   getClassColorTheme,
   getVnNowParts,
   getVnWeekDays,
+  isPastMonthSessionLockedForRole,
   mergeTeachingAssignmentsIntoBlocks,
   type CalendarSessionBlock,
 } from '../utils/scheduleCalendarUtils';
@@ -2552,9 +2553,12 @@ export const TeacherHome: React.FC = () => {
                   </button>
 
                   {!livePopoverBlock.assignmentId &&
-                    ((user?.role === 'admin' && user?.adminTier !== 'ops') ||
-                      livePopoverBlock.dateStr.slice(0, 7) >=
-                        getVnNowParts(serverNowMs).dateStr.slice(0, 7)) && (
+                    !isPastMonthSessionLockedForRole({
+                      sessionDate: livePopoverBlock.dateStr,
+                      vnTodayStr: getVnNowParts(serverNowMs).dateStr,
+                      role: user?.role,
+                      action: 'cleanup_or_edit',
+                    }) && (
                       <div className="grid grid-cols-2 gap-1.5">
                         <button
                           type="button"
@@ -2888,6 +2892,7 @@ export const TeacherHome: React.FC = () => {
       <TeacherCompletionProofModal
         open={Boolean(proofModalState?.open)}
         mode={proofModalState?.mode || 'complete'}
+        allowPastMonth={user?.role === 'admin'}
         target={
           proofModalState
             ? ({

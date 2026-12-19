@@ -45,6 +45,7 @@ export interface TeacherCompletionProofModalProps {
   open: boolean;
   target: CompletionProofSessionTarget | null;
   mode?: 'complete' | 'edit_record';
+  allowPastMonth?: boolean;
   onClose: () => void;
   onSubmit: (result: {
     proofImageUrl: string;
@@ -105,6 +106,7 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
   open,
   target,
   mode = 'complete',
+  allowPastMonth = false,
   onClose,
   onSubmit
 }) => {
@@ -274,7 +276,8 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
   );
   const currentMonthFloor = `${vnTodayStr.slice(0, 7)}-01`;
   const isPastMonthBlocked = Boolean(
-    mode !== 'edit_record' &&
+    !allowPastMonth &&
+      mode !== 'edit_record' &&
       !target?.assignmentId &&
       /^\d{4}-\d{2}-\d{2}$/.test(effectiveSessionDate) &&
       effectiveSessionDate < currentMonthFloor
@@ -315,6 +318,16 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
         tr(
           'Chưa đến ngày học này nên chưa thể chấm công Đã dạy. Vui lòng chọn đúng ngày thực dạy.',
           'You cannot mark a future date as taught. Please pick the actual lesson date.'
+        )
+      );
+      return;
+    }
+
+    if (!isEditRecordOnly && isPastMonthBlocked) {
+      setErrorMsg(
+        tr(
+          'Ngày dạy đang thuộc tháng trước (đã khóa sổ). Nếu đây là buổi dạy trong tháng này, vui lòng chọn lại đúng ngày thực dạy ở trên.',
+          'Past-month dates are locked. Select the actual current-month lesson date above.'
         )
       );
       return;

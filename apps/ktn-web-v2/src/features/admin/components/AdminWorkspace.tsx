@@ -4269,6 +4269,15 @@ export const AdminWorkspace: React.FC = () => {
     setTuitionDrawerClassCode(classCode);
   }, []);
 
+  const handleOpenClassSheet = useCallback(
+    (classCode: string) => {
+      const clean = String(classCode || '').trim().toUpperCase();
+      if (!clean) return;
+      navigate(`/teacher/classes?class=${encodeURIComponent(clean)}&from=classes`);
+    },
+    [navigate]
+  );
+
   const handleEditClassSchedule = useCallback((cls: KtnClassWithCounts) => {
     setSelectedClassForSchedule(cls);
     setScheduleModalMode('edit_schedule');
@@ -6741,6 +6750,7 @@ export const AdminWorkspace: React.FC = () => {
                       onToggleMoreMenu={handleToggleClassMoreMenu}
                       onCloseMoreMenu={handleCloseClassMoreMenu}
                       onOpenChat={openClassChatRoom}
+                      onOpenClassSheet={handleOpenClassSheet}
                       onOpenTuition={handleOpenClassTuition}
                       onOpenParentMeeting={(clsCode, tab) => {
                         setPmInitialTab(tab || 'report');

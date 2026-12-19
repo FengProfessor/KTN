@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
+  BookOpen,
   Calendar,
   Check,
   CheckCircle2,
@@ -276,9 +278,20 @@ export const TeacherMonthlyAttendancePanel: React.FC<
   TeacherMonthlyAttendancePanelProps
 > = ({ isDemoMode, initialTeacherEmail, onOpenTeacherDrawer }) => {
   const { lang, tr } = useI18n();
+  const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const isOpsManager = user?.role === 'admin' && user?.adminTier === 'ops';
   const addToast = useUiStore((s) => s.addToast);
+
+  const handleOpenClassSheet = (classCode: string, sessionNum?: number | null) => {
+    const clean = String(classCode || '').trim().toUpperCase();
+    if (!clean) return;
+    const qs = new URLSearchParams({ class: clean, from: 'attendance' });
+    if (typeof sessionNum === 'number' && Number.isInteger(sessionNum) && sessionNum >= 1) {
+      qs.set('session', String(sessionNum));
+    }
+    navigate(`/teacher/classes?${qs.toString()}`);
+  };
 
   const defaultMonth = useMemo(
     () => getHoChiMinhCalendarDateString(getServerNowMs()).slice(0, 7),
@@ -792,6 +805,17 @@ export const TeacherMonthlyAttendancePanel: React.FC<
                             {tr(`${stuAttCount} HS`, `${stuAttCount} stu`)}
                           </span>
                         )}
+                        {det.classCode && det.sessionType !== 'trial' && (
+                          <button
+                            type="button"
+                            data-testid={`drilldown-open-sheet-btn-${det.id}`}
+                            onClick={() => handleOpenClassSheet(det.classCode, det.sessionNum)}
+                            className="inline-flex items-center gap-1 rounded border border-red-200 bg-white px-1.5 py-0.5 text-[10px] font-bold text-red-900 hover:bg-red-50"
+                          >
+                            <BookOpen className="h-2.5 w-2.5 shrink-0" />
+                            <span>{tr('Sổ lớp', 'Sheet')}</span>
+                          </button>
+                        )}
                         {det.taughtAt && (
                           <span className="ml-auto text-[10px] text-stone-500">
                             {formatVnDateTime(det.taughtAt, lang)}
@@ -913,6 +937,17 @@ export const TeacherMonthlyAttendancePanel: React.FC<
                                     ? tr(`${det.sameDayShiftCount} ca/ngày · Kiểm tra ảnh`, `${det.sameDayShiftCount} shifts · Check photo`)
                                     : tr(`${det.sameDayShiftCount} ca/ngày`, `${det.sameDayShiftCount} shifts`)}
                                 </span>
+                              )}
+                              {det.classCode && det.sessionType !== 'trial' && (
+                                <button
+                                  type="button"
+                                  data-testid={`drilldown-open-sheet-btn-${det.id}`}
+                                  onClick={() => handleOpenClassSheet(det.classCode, det.sessionNum)}
+                                  className="inline-flex items-center gap-1 rounded border border-red-200 bg-white px-1.5 py-0.5 text-[10px] font-bold text-red-900 hover:bg-red-50"
+                                >
+                                  <BookOpen className="h-2.5 w-2.5 shrink-0" />
+                                  <span>{tr('Sổ lớp', 'Sheet')}</span>
+                                </button>
                               )}
                             </div>
                           </td>
@@ -1551,28 +1586,37 @@ export const TeacherMonthlyAttendancePanel: React.FC<
                           <span>{tr('Xem ảnh', 'Photo')}</span>
                         </button>
                       )}
-                      {!isOpsManager && (
+                      {item.classCode && (
                         <button
                           type="button"
-                          data-testid={`fix-cross-month-btn-${item.id}`}
-                          disabled={fixCrossMonthDateMutation.isPending}
-                          onClick={() =>
-                            fixCrossMonthDateMutation.mutate({
-                              classCode: item.classCode,
-                              sessionNum: item.sessionNum,
-                              targetDate: item.taughtVnDate,
-                            })
-                          }
-                          className="inline-flex min-h-[30px] items-center gap-1 rounded-lg bg-amber-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-amber-800 disabled:opacity-60"
+                          data-testid={`cross-month-open-sheet-btn-${item.id}`}
+                          onClick={() => handleOpenClassSheet(item.classCode, item.sessionNum)}
+                          className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-red-200 bg-white px-2 py-1 text-[11px] font-bold text-red-900 hover:bg-red-50"
                         >
-                          <span>
-                            {tr(
-                              `Đưa về ngày ${formatYmdToDdMmYyyy(item.taughtVnDate)}`,
-                              `Move to ${formatYmdToDdMmYyyy(item.taughtVnDate)}`
-                            )}
-                          </span>
+                          <BookOpen className="h-3 w-3 shrink-0" />
+                          <span>{tr('Sổ lớp', 'Sheet')}</span>
                         </button>
                       )}
+                      <button
+                        type="button"
+                        data-testid={`fix-cross-month-btn-${item.id}`}
+                        disabled={fixCrossMonthDateMutation.isPending}
+                        onClick={() =>
+                          fixCrossMonthDateMutation.mutate({
+                            classCode: item.classCode,
+                            sessionNum: item.sessionNum,
+                            targetDate: item.taughtVnDate,
+                          })
+                        }
+                        className="inline-flex min-h-[30px] items-center gap-1 rounded-lg bg-amber-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-amber-800 disabled:opacity-60"
+                      >
+                        <span>
+                          {tr(
+                            `Đưa về ngày ${formatYmdToDdMmYyyy(item.taughtVnDate)}`,
+                            `Move to ${formatYmdToDdMmYyyy(item.taughtVnDate)}`
+                          )}
+                        </span>
+                      </button>
                     </div>
                   </div>
                 ))}
@@ -2003,13 +2047,25 @@ export const TeacherMonthlyAttendancePanel: React.FC<
                 >
                   <div className="min-w-0 space-y-0.5">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded bg-red-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-red-900">
-                        {log.classCode}
-                      </span>
+                      {log.classCode ? (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenClassSheet(log.classCode)}
+                          className="rounded bg-red-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-red-900 hover:bg-red-100"
+                          title={tr(`Mở Sổ lớp ${log.classCode}`, `Open ${log.classCode} sheet`)}
+                        >
+                          {log.classCode}
+                        </button>
+                      ) : null}
                       <span className="font-semibold text-stone-900">{log.detail}</span>
                     </div>
                     <p className="text-stone-500">
                       {tr('Người sửa:', 'By:')} {log.actorName || log.actorEmail}
+                      {log.actorRole === 'admin'
+                        ? ` (${tr('Quản lý', 'Manager')})`
+                        : log.actorRole === 'teacher'
+                          ? ` (${tr('Giáo viên', 'Teacher')})`
+                          : ''}
                     </p>
                   </div>
                   {log.createdAt && (

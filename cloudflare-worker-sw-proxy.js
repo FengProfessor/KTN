@@ -39330,7 +39330,8 @@ export default {
         'set_web_start_anchor',
         'update_session',
         'unconfirm',
-        'delete_session'
+        'delete_session',
+        'compact_postponed'
       ];
       if (!classCode || !allowedActions.includes(action) || !Number.isInteger(sessionNum) || sessionNum < 1) {
         return jsonResponse({ ok: false, message: 'Thông tin lớp học, buổi học hoặc thao tác không hợp lệ.' }, 400);
@@ -39881,6 +39882,335 @@ export default {
         });
       }
 
+      const upsertPostponedScheduleException = async (targetDate, opts = {}) => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(targetDate || '').trim())) return null;
+        const cleanDate = String(targetDate).trim().slice(0, 10);
+        const schedMapLocal = await loadAllClassScheduleConfigs(env, [classCode]).catch(() => new Map());
+        const curCfgLocal = schedMapLocal.get(classCode) || null;
+        const prevExceptions = Array.isArray(curCfgLocal?.exceptions) ? curCfgLocal.exceptions : [];
+        let effectiveOrigStart = '';
+        const rawOrigStart = String(opts.originalStartTime || '').trim();
+        if (rawOrigStart && curCfgLocal) {
+          const normOrig = normalizeTimeHHMM(rawOrigStart, '');
+          if (normOrig) {
+            const targetDow = new Date(`${cleanDate}T00:00:00Z`).getUTCDay();
+            let sameDaySlotsCount = 0;
+            if (Array.isArray(curCfgLocal.scheduleSlots)) {
+              sameDaySlotsCount = curCfgLocal.scheduleSlots.filter((sl) => Number(sl?.dayOfWeek) === targetDow).length;
+            }
+            if (curCfgLocal.mode === 'custom_sessions' || curCfgLocal.scheduleMode === 'custom_sessions') {
+              sameDaySlotsCount = Math.max(
+                sameDaySlotsCount,
+                (Array.isArray(curCfgLocal.customSessions) ? curCfgLocal.customSessions : []).filter(
+                  (cs) => String(cs?.date || '').trim() === cleanDate
+                ).length
+              );
+            }
+            if (sameDaySlotsCount >= 2) {
+              effectiveOrigStart = normOrig;
+            }
+          }
+        }
+        if (opts.preserveIfPresent) {
+          const alreadyExists = prevExceptions.some((ex) => {
+            const d = String(ex?.date || '').trim();
+            const orig = String(ex?.originalStartTime || '').trim();
+            const st = String(ex?.status || ex?.type || '').toLowerCase();
+            return d === cleanDate && orig === effectiveOrigStart && ['postponed', 'cancelled', 'holiday'].includes(st);
+          });
+          if (alreadyExists) return curCfgLocal;
+        }
+        const nextExceptions = [
+          ...prevExceptions.filter((ex) => {
+            const d = String(ex?.date || '').trim();
+            const orig = String(ex?.originalStartTime || '').trim();
+            if (d !== cleanDate) return true;
+            if (effectiveOrigStart) return orig !== effectiveOrigStart;
+            return false;
+          }),
+          {
+            date: cleanDate,
+            ...(effectiveOrigStart ? { originalStartTime: effectiveOrigStart } : {}),
+            status: 'postponed',
+            type: 'postponed',
+            ...(opts.makeupDate ? { makeupDate: opts.makeupDate } : {}),
+            ...(opts.makeupTime ? { makeupTime: opts.makeupTime } : {}),
+            note: String(opts.note || '').trim(),
+            updatedBy: session.email,
+            updatedAt: nowIso
+          }
+        ];
+        const saved = await saveClassScheduleConfig(env, session, classCode, {
+          ...(curCfgLocal || { classCode }),
+          classCode,
+          status: curCfgLocal?.status || 'unconfirmed',
+          exceptions: nextExceptions
+        }).catch(() => null);
+        return saved?.scheduleConfig || curCfgLocal;
+      };
+
+      const moveSingleSessionNumber = async (srcNum, dstNum, allAttRows, allHwRows) => {
+        if (srcNum === dstNum) return;
+        const srcSess = mergedClassSessions.find((s) => Number(s.session_num || s.sessionNum) === srcNum) || null;
+        if (srcSess) {
+          const srcDate = extractSessionVnYmd(srcSess);
+          const rawTitle = String(srcSess.session_title || srcSess.title || '').trim();
+          const dstTitle = !rawTitle || rawTitle === `Buổi ${srcNum}` ? `Buổi ${dstNum}` : rawTitle;
+          const movedRow = {
+            id: `${classCode}-B${dstNum}`,
+            class_code: classCode,
+            session_num: dstNum,
+            session_title: dstTitle,
+            exercises: Array.isArray(srcSess.exercises) ? srcSess.exercises : [],
+            session_date: srcDate,
+            status: ['taught', 'postponed', 'scheduled'].includes(String(srcSess.status || '').toLowerCase())
+              ? String(srcSess.status).toLowerCase()
+              : 'scheduled',
+            postpone_reason: String(srcSess.postpone_reason || ''),
+            makeup_date: String(srcSess.makeup_date || ''),
+            makeup_time: String(srcSess.makeup_time || ''),
+            taught_at: srcSess.taught_at || null,
+            taught_by_email: normalizeEmail(srcSess.taught_by_email || clsRow?.teacher_email || ''),
+            teacher_code: String(srcSess.teacher_code || clsRow?.teacher_code || '').trim().toUpperCase(),
+            proof_image_url: sanitizeProofImageUrl(srcSess.proof_image_url || ''),
+            recording_url: sanitizeSafeExternalUrl(srcSess.recording_url || ''),
+            summary: String(srcSess.summary || ''),
+            updated_by: session.email,
+            updated_at: nowIso
+          };
+          const saveMoved = await saveClassSessionWithFallback(movedRow);
+          if (saveMoved?.ok) {
+            await Promise.all([
+              supabaseRequest(env, `ktn_class_sessions?class_code=eq.${encodeURIComponent(classCode)}&session_num=eq.${srcNum}`, {
+                method: 'DELETE',
+                prefer: 'return=minimal'
+              }).catch(() => null),
+              supabaseRequest(env, `ktn_dlp_alerts?id=eq.${encodeURIComponent(`SESSION_META_${classCode}_S${srcNum}`)}`, {
+                method: 'DELETE',
+                prefer: 'return=minimal'
+              }).catch(() => null)
+            ]);
+          }
+        }
+        const matchingAtt = allAttRows.filter((r) => Number(r?.session_num || r?.lesson_num || 0) === srcNum);
+        if (matchingAtt.length > 0) {
+          const newAttRows = [];
+          const oldAttIds = [];
+          for (const r of matchingAtt) {
+            const stuEmail = normalizeEmail(r?.student_email || r?.studentEmail || '');
+            const stuToken = stuEmail || String(r?.student_code || r?.studentCode || r?.id || '').trim().toLowerCase();
+            if (!stuToken) continue;
+            const newAttId = `ATT-${classCode}-S${dstNum}-${stuToken}`;
+            if (r?.id) oldAttIds.push(String(r.id));
+            newAttRows.push({
+              ...r,
+              id: newAttId,
+              lesson_num: dstNum,
+              session_num: dstNum,
+              updated_by: session.email,
+              updated_at: nowIso
+            });
+          }
+          if (newAttRows.length > 0) {
+            let upAttRes = await supabaseRequest(env, 'ktn_attendance', {
+              method: 'POST',
+              prefer: 'resolution=merge-duplicates,return=minimal',
+              body: newAttRows
+            }).catch(() => null);
+            if ((!upAttRes || !upAttRes.ok) && upAttRes?.status === 400) {
+              const v2Bodies = newAttRows.map(({ session_num, updated_by, updated_at, student_name, ...rest }) => rest);
+              upAttRes = await supabaseRequest(env, 'ktn_attendance', {
+                method: 'POST',
+                prefer: 'resolution=merge-duplicates,return=minimal',
+                body: v2Bodies
+              }).catch(() => null);
+            }
+            if (upAttRes && upAttRes.ok) {
+              for (const oldId of oldAttIds) {
+                if (!newAttRows.some((nr) => nr.id === oldId)) {
+                  await supabaseRequest(env, `ktn_attendance?id=eq.${encodeURIComponent(oldId)}`, {
+                    method: 'DELETE',
+                    prefer: 'return=minimal'
+                  }).catch(() => null);
+                }
+              }
+            }
+          }
+        }
+        for (const hw of allHwRows) {
+          const ln = Number(hw?.lesson_num || 0);
+          let nextLn = null;
+          if (ln === srcNum) nextLn = dstNum;
+          else if (ln >= 100 && Math.floor(ln / 100) === srcNum) nextLn = dstNum * 100 + (ln % 100);
+          if (nextLn !== null && hw?.id) {
+            await supabaseRequest(env, `ktn_homeworks?id=eq.${encodeURIComponent(hw.id)}`, {
+              method: 'PATCH',
+              prefer: 'return=minimal',
+              body: { lesson_num: nextLn }
+            }).catch(() => null);
+          }
+        }
+      };
+
+      const compactLaterSessionsAfterPostpone = async (pivotNum, pivotDate) => {
+        const attAllRes = await supabaseRequest(
+          env,
+          `ktn_attendance?class_code=eq.${encodeURIComponent(classCode)}&select=*&limit=2000`
+        ).catch(() => ({ ok: false, data: [] }));
+        const hwAllRes = await supabaseRequest(
+          env,
+          `ktn_homeworks?or=(class_code.eq.${encodeURIComponent(classCode)},course_id.eq.${encodeURIComponent(`CLASS_${classCode}`)})&select=id,lesson_num&limit=2000`
+        ).catch(() => ({ ok: false, data: [] }));
+        const allAttRows = attAllRes?.ok && Array.isArray(attAllRes.data) ? attAllRes.data : [];
+        const allHwRows = hwAllRes?.ok && Array.isArray(hwAllRes.data) ? hwAllRes.data : [];
+        const pivotHasAtt = allAttRows.some((r) => Number(r?.session_num || r?.lesson_num || 0) === pivotNum);
+        const pivotHasHw = allHwRows.some((hw) => {
+          const ln = Number(hw?.lesson_num || 0);
+          return ln === pivotNum || (ln >= 100 && Math.floor(ln / 100) === pivotNum);
+        });
+        if (pivotHasAtt || pivotHasHw) {
+          return { compactedCount: 0, nextCurrentLesson: null, blockedByData: true };
+        }
+        const activeNumsSet = new Set();
+        const stalePostponedNums = [];
+        for (const s of mergedClassSessions) {
+          const sN = Number(s.session_num || s.sessionNum || 0);
+          if (!Number.isInteger(sN) || sN <= pivotNum) continue;
+          const sDate = extractSessionVnYmd(s);
+          const sStatus = String(s.status || '').toLowerCase();
+          if (sStatus === 'postponed') {
+            if (sDate) {
+              await upsertPostponedScheduleException(sDate, {
+                note: s.postpone_reason || 'Hoãn buổi học',
+                makeupDate: s.makeup_date || '',
+                makeupTime: s.makeup_time || '',
+                preserveIfPresent: true
+              });
+            }
+            stalePostponedNums.push(sN);
+            continue;
+          }
+          if (pivotDate && sDate && sDate < pivotDate) continue;
+          if (session.role === 'teacher' && isDateInLockedPastVnMonth(sDate, reqNowMs)) {
+            return { compactedCount: 0, nextCurrentLesson: null, locked: true };
+          }
+          activeNumsSet.add(sN);
+        }
+        for (const r of allAttRows) {
+          const aN = Number(r?.session_num || r?.lesson_num || 0);
+          if (Number.isInteger(aN) && aN > pivotNum) activeNumsSet.add(aN);
+        }
+        for (const hw of allHwRows) {
+          const ln = Number(hw?.lesson_num || 0);
+          const hN = ln >= 100 ? Math.floor(ln / 100) : ln;
+          if (Number.isInteger(hN) && hN > pivotNum) activeNumsSet.add(hN);
+        }
+        const sortedActiveNums = Array.from(activeNumsSet).sort((a, b) => a - b);
+        if (sortedActiveNums.length === 0) {
+          return { compactedCount: 0, nextCurrentLesson: null };
+        }
+        for (const delNum of [pivotNum, ...stalePostponedNums]) {
+          const hasDataOnDel =
+            allAttRows.some((r) => Number(r?.session_num || r?.lesson_num || 0) === delNum) ||
+            allHwRows.some((hw) => {
+              const ln = Number(hw?.lesson_num || 0);
+              return ln === delNum || (ln >= 100 && Math.floor(ln / 100) === delNum);
+            });
+          if (!hasDataOnDel) {
+            await Promise.all([
+              supabaseRequest(env, `ktn_class_sessions?class_code=eq.${encodeURIComponent(classCode)}&session_num=eq.${delNum}`, {
+                method: 'DELETE',
+                prefer: 'return=minimal'
+              }).catch(() => null),
+              supabaseRequest(env, `ktn_dlp_alerts?id=eq.${encodeURIComponent(`SESSION_META_${classCode}_S${delNum}`)}`, {
+                method: 'DELETE',
+                prefer: 'return=minimal'
+              }).catch(() => null)
+            ]);
+          }
+        }
+        let compactedCount = 0;
+        for (let idx = 0; idx < sortedActiveNums.length; idx += 1) {
+          const srcNum = sortedActiveNums[idx];
+          const dstNum = pivotNum + idx;
+          if (dstNum < srcNum) {
+            await moveSingleSessionNumber(srcNum, dstNum, allAttRows, allHwRows);
+            compactedCount += 1;
+          }
+        }
+        const refreshedSessions = await getMergedClassSessions(classCode);
+        const schedMapAfter = await loadAllClassScheduleConfigs(env, [classCode]).catch(() => new Map());
+        const floorNum = Math.max(1, Number(schedMapAfter.get(classCode)?.webStartSessionNum || 1));
+        const maxTaughtAfter = refreshedSessions
+          .filter((s) => String(s.status || '').toLowerCase() === 'taught')
+          .reduce((mx, s) => Math.max(mx, Number(s.session_num || s.sessionNum || 0)), 0);
+        const nextCurrentLesson = maxTaughtAfter > 0 ? Math.max(floorNum, maxTaughtAfter + 1) : Math.max(floorNum, pivotNum);
+        await supabaseRequest(env, `ktn_classes?id=eq.${encodeURIComponent(classCode)}`, {
+          method: 'PATCH',
+          prefer: 'return=minimal',
+          body: { current_lesson: nextCurrentLesson, updated_at: nowIso }
+        }).catch(() => null);
+        return { compactedCount, nextCurrentLesson };
+      };
+
+      if (action === 'compact_postponed') {
+        if (!requestedExisting || existingReqStatus !== 'postponed') {
+          return jsonResponse({ ok: false, message: `Buổi ${sessionNum} không phải buổi hoãn cần dồn số.` }, 400);
+        }
+        if (existingReqDate) {
+          await upsertPostponedScheduleException(existingReqDate, {
+            note: requestedExisting.postpone_reason || 'Hoãn buổi học',
+            makeupDate: requestedExisting.makeup_date || '',
+            makeupTime: requestedExisting.makeup_time || '',
+            preserveIfPresent: true
+          });
+        }
+        const compactRes = await compactLaterSessionsAfterPostpone(sessionNum, existingReqDate);
+        if (compactRes.locked) {
+          return jsonResponse({
+            ok: false,
+            error: 'PAST_MONTH_LOCKED',
+            message: 'Có buổi dạy thuộc tháng trước đã khóa, vui lòng liên hệ Quản lý để điều chỉnh.'
+          }, 403);
+        }
+        if (compactRes.blockedByData) {
+          return jsonResponse({
+            ok: false,
+            error: 'SESSION_HAS_DATA',
+            message: `Buổi ${sessionNum} đã có dữ liệu điểm danh hoặc bài tập nên không thể tự dồn số.`
+          }, 409);
+        }
+        let finalCurrentLesson = compactRes.nextCurrentLesson;
+        if (compactRes.compactedCount === 0) {
+          finalCurrentLesson = sessionNum;
+          await supabaseRequest(env, `ktn_classes?id=eq.${encodeURIComponent(classCode)}`, {
+            method: 'PATCH',
+            prefer: 'return=minimal',
+            body: { current_lesson: finalCurrentLesson, updated_at: nowIso }
+          }).catch(() => null);
+        }
+        await appendSessionAuditLog({
+          action: 'SESSION_POSTPONED_COMPACTED',
+          classCode,
+          sessionNum,
+          sessionDate: existingReqDate,
+          actorEmail: session.email,
+          actorName: session.name || session.email,
+          actorRole: session.role,
+          teacherEmail: normalizeEmail(requestedExisting?.taught_by_email || clsRow?.teacher_email || ''),
+          detail: `Dồn lại số buổi sau buổi hoãn ${fmtVnDate(existingReqDate)} (từ Buổi ${sessionNum}, dịch ${compactRes.compactedCount} buổi)`,
+          createdAt: nowIso
+        });
+        return jsonResponse({
+          ok: true,
+          classCode,
+          action,
+          sessionNum,
+          compactedCount: compactRes.compactedCount,
+          currentLesson: finalCurrentLesson
+        });
+      }
+
       let effectiveSessionNum = sessionNum;
       let existingSess = requestedExisting;
       const confirmAdditionalShift = body.confirmAdditionalShift === true;
@@ -39902,13 +40232,14 @@ export default {
         body.allowOverwriteDate !== true &&
         hasValidIncomingDate &&
         requestedExisting &&
-        ['taught', 'postponed'].includes(existingReqStatus) &&
+        existingReqStatus === 'taught' &&
         (!existingReqDate || existingReqDate !== incomingDate)
       ) {
+        // Only protect already-TAUGHT rows on a different date; a postponed row rolls its sessionNum forward to the next teaching date!
         const sameDateRow = mergedClassSessions.find(
           (s) =>
             extractSessionVnYmd(s) === incomingDate &&
-            !['taught', 'postponed'].includes(String(s.status || '').toLowerCase())
+            String(s.status || '').toLowerCase() !== 'taught'
         );
         if (sameDateRow) {
           effectiveSessionNum = Number(sameDateRow.session_num || sameDateRow.sessionNum);
@@ -39921,12 +40252,31 @@ export default {
           effectiveSessionNum = maxNum + 1;
           existingSess = null;
         }
+      } else if (
+        hasValidIncomingDate &&
+        requestedExisting &&
+        existingReqStatus === 'postponed' &&
+        existingReqDate &&
+        existingReqDate !== incomingDate
+      ) {
+        await upsertPostponedScheduleException(existingReqDate, {
+          note: requestedExisting.postpone_reason || 'Hoãn buổi học',
+          makeupDate: requestedExisting.makeup_date || '',
+          makeupTime: requestedExisting.makeup_time || '',
+          preserveIfPresent: true
+        });
       }
 
       const existingSessVnYmd = extractSessionVnYmd(existingSess);
+      const isReusingPostponedSlotOnNewDate =
+        Boolean(existingSess) &&
+        String(existingSess?.status || '').toLowerCase() === 'postponed' &&
+        Boolean(existingSessVnYmd) &&
+        Boolean(incomingDate) &&
+        existingSessVnYmd !== incomingDate;
       const isPastMonthTarget =
         isDateInPastVnMonth(incomingDate, reqNowMs) ||
-        isDateInPastVnMonth(existingSessVnYmd, reqNowMs);
+        (!isReusingPostponedSlotOnNewDate && isDateInPastVnMonth(existingSessVnYmd, reqNowMs));
       if (isPastMonthTarget && (action === 'taught' || action === 'scheduled' || action === 'postponed')) {
         if (session.role === 'teacher') {
           return jsonResponse({
@@ -39996,6 +40346,7 @@ export default {
         const makeupDate = /^\d{4}-\d{2}-\d{2}$/.test(makeupDateRaw) ? makeupDateRaw : '';
         const makeupTimeRaw = String(body.makeupTime || body.makeup_time || '').trim();
         const makeupTime = makeupTimeRaw ? normalizeTimeHHMM(makeupTimeRaw, '19:30') : '';
+        const requestedStartTime = String(body.originalStartTime || body.startTime || '').trim();
 
         const rowToSave = {
           id: `${classCode}-B${effectiveSessionNum}`,
@@ -40017,40 +40368,42 @@ export default {
           updated_by: session.email,
           updated_at: nowIso
         };
-        const sbRes = await saveClassSessionWithFallback(rowToSave);
-        if (!sbRes.ok) {
-          return jsonResponse({ ok: false, message: 'Không thể lưu trạng thái hoãn buổi học.' }, 502);
-        }
-        await syncSessionAttendanceDate({
-          classCode,
-          sessionNum: effectiveSessionNum,
-          nextDate: rowToSave.session_date,
-          actorEmail: session.email,
-          nowIso
+
+        await upsertPostponedScheduleException(sessionDate, {
+          originalStartTime: requestedStartTime,
+          makeupDate,
+          makeupTime,
+          note: postponeReason
         });
 
-        // Cập nhật schedule exceptions để runClassScheduleReminders bỏ qua buổi hoãn & nhắc buổi bù
-        const schedMap = await loadAllClassScheduleConfigs(env, [classCode]);
-        const curCfg = schedMap.get(classCode) || null;
-        if (curCfg && curCfg.status === 'confirmed') {
-          const prevExceptions = Array.isArray(curCfg.exceptions) ? curCfg.exceptions : [];
-          const nextExceptions = [
-            ...prevExceptions.filter((ex) => String(ex?.date || '').trim() !== sessionDate),
-            {
-              date: sessionDate,
-              status: 'postponed',
-              type: 'postponed',
-              ...(makeupDate ? { makeupDate } : {}),
-              ...(makeupTime ? { makeupTime } : {}),
-              note: postponeReason,
-              updatedBy: session.email,
-              updatedAt: nowIso
-            }
-          ];
-          await saveClassScheduleConfig(env, session, classCode, {
-            ...curCfg,
-            exceptions: nextExceptions
-          }).catch(() => null);
+        const hasLaterActiveSessions = mergedClassSessions.some((s) => {
+          const sN = Number(s.session_num || s.sessionNum || 0);
+          if (sN <= effectiveSessionNum) return false;
+          if (String(s.status || '').toLowerCase() === 'postponed') return false;
+          const sD = extractSessionVnYmd(s);
+          return !sessionDate || !sD || sD >= sessionDate;
+        });
+
+        let sbRes = null;
+        let compactedCount = 0;
+        let updatedLessonAfterPostpone = null;
+        if (hasLaterActiveSessions) {
+          const compactOut = await compactLaterSessionsAfterPostpone(effectiveSessionNum, sessionDate);
+          compactedCount = compactOut.compactedCount || 0;
+          updatedLessonAfterPostpone = compactOut.nextCurrentLesson;
+        }
+        if (compactedCount === 0) {
+          sbRes = await saveClassSessionWithFallback(rowToSave);
+          if (!sbRes.ok) {
+            return jsonResponse({ ok: false, message: 'Không thể lưu trạng thái hoãn buổi học.' }, 502);
+          }
+          await syncSessionAttendanceDate({
+            classCode,
+            sessionNum: effectiveSessionNum,
+            nextDate: rowToSave.session_date,
+            actorEmail: session.email,
+            nowIso
+          });
         }
 
         // Gửi thông báo session_cancelled + tự động nhắn vào Chat lớp
@@ -40093,9 +40446,24 @@ export default {
         });
         const notifResults = Array.isArray(postponeBatch?.results) ? postponeBatch.results : [];
 
-        const preservedCurrentLesson = clsRow && clsRow.current_lesson !== undefined && clsRow.current_lesson !== null
-          ? Number(clsRow.current_lesson)
-          : effectiveSessionNum;
+        let preservedCurrentLesson = updatedLessonAfterPostpone !== null
+          ? updatedLessonAfterPostpone
+          : (clsRow && clsRow.current_lesson !== undefined && clsRow.current_lesson !== null
+              ? Number(clsRow.current_lesson)
+              : effectiveSessionNum);
+        if (updatedLessonAfterPostpone === null && preservedCurrentLesson > effectiveSessionNum) {
+          const maxTaughtSoFar = mergedClassSessions
+            .filter((s) => String(s.status || '').toLowerCase() === 'taught' && Number(s.session_num || s.sessionNum) !== effectiveSessionNum)
+            .reduce((mx, s) => Math.max(mx, Number(s.session_num || s.sessionNum || 0)), 0);
+          if (maxTaughtSoFar < effectiveSessionNum) {
+            preservedCurrentLesson = effectiveSessionNum;
+            await supabaseRequest(env, `ktn_classes?id=eq.${encodeURIComponent(classCode)}`, {
+              method: 'PATCH',
+              prefer: 'return=minimal',
+              body: { current_lesson: preservedCurrentLesson, updated_at: nowIso }
+            }).catch(() => null);
+          }
+        }
 
         if (session.role === 'admin') {
           await appendSessionAuditLog({
@@ -40119,7 +40487,8 @@ export default {
           action,
           sessionNum: effectiveSessionNum,
           currentLesson: preservedCurrentLesson,
-          sessionItem: formatSessionResponseItem(sbRes.data?.[0] || rowToSave, rowToSave, classCode),
+          ...(compactedCount > 0 ? { compactedCount } : {}),
+          sessionItem: formatSessionResponseItem(sbRes?.data?.[0] || rowToSave, rowToSave, classCode),
           notifiedCount: notifResults.length
         });
       }

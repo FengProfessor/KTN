@@ -1262,8 +1262,8 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
       } else {
         addToast({
           title: tr(
-            `Đã hoãn Buổi ${vars.sessionNum} (${formatVnDateShort(vars.sessionDate)})`,
-            `Postponed Session ${vars.sessionNum} (${formatVnDateShort(vars.sessionDate)})`
+            `Đã hoãn ngày ${formatVnDateShort(vars.sessionDate)} · Giữ Buổi ${vars.sessionNum} cho buổi học kế tiếp`,
+            `Postponed ${formatVnDateShort(vars.sessionDate)} · Kept Session ${vars.sessionNum} for next class`
           ),
           variant: 'success',
         });
@@ -1292,7 +1292,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
 
   const sessionManageMutation = useMutation({
     mutationFn: async (vars: {
-      action: 'update_session' | 'unconfirm' | 'delete_session';
+      action: 'update_session' | 'unconfirm' | 'delete_session' | 'compact_postponed';
       sessionNum: number;
       sessionDate?: string;
       newSessionNum?: number;
@@ -1346,6 +1346,15 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
           title: tr(
             `Đã cập nhật Buổi ${nextNum}${vars.sessionDate ? ` (${formatVnDateShort(vars.sessionDate)})` : ''}`,
             `Updated Session ${nextNum}`
+          ),
+          variant: 'success',
+        });
+      } else if (vars.action === 'compact_postponed') {
+        setSessionActionModalOpen(false);
+        addToast({
+          title: tr(
+            `Đã dồn lại số buổi kế tiếp về Buổi ${vars.sessionNum}`,
+            `Compacted subsequent sessions starting at Session ${vars.sessionNum}`
           ),
           variant: 'success',
         });
@@ -1640,7 +1649,17 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
       ? classPendingItems.find((it) => it.sessionNum === activeSessionNum) || null
       : null;
 
+  const activePostponedOriginalDate = useMemo(() => {
+    if (activeSessionObj?.status !== 'postponed') return '';
+    const raw = String(activeSessionObj?.session_date || activeSessionObj?.sessionDate || '').trim().slice(0, 10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : '';
+  }, [activeSessionObj]);
+
   const resolvedSessionDate = useMemo(() => {
+    const fromComputed = activeSessionNum >= 1 ? sheetSessionDateMap.get(activeSessionNum) || '' : '';
+    if (activeSessionObj?.status === 'postponed' && /^\d{4}-\d{2}-\d{2}$/.test(fromComputed)) {
+      return fromComputed;
+    }
     const fromDb = String(
       activeSessionObj?.session_date || activeSessionObj?.sessionDate || ''
     )
@@ -1652,12 +1671,28 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
       const ms = Date.parse(String(rawTaught));
       if (Number.isFinite(ms)) return getVnNowParts(ms).dateStr;
     }
-    const fromComputed = activeSessionNum >= 1 ? sheetSessionDateMap.get(activeSessionNum) || '' : '';
     if (/^\d{4}-\d{2}-\d{2}$/.test(fromComputed)) return fromComputed;
     const fromPending = String(activePendingMatch?.sessionDate || '').trim().slice(0, 10);
     if (fromPending) return fromPending;
     return vnTodayStr;
   }, [activeSessionObj, activeSessionNum, sheetSessionDateMap, activePendingMatch, vnTodayStr]);
+
+  const isActiveRolledAfterPostpone = useMemo(() => {
+    return (
+      activeSessionObj?.status === 'postponed' &&
+      Boolean(activePostponedOriginalDate && resolvedSessionDate && resolvedSessionDate > activePostponedOriginalDate)
+    );
+  }, [activeSessionObj?.status, activePostponedOriginalDate, resolvedSessionDate]);
+
+  const activeLegacyPostponedHasLaterSessions = useMemo(() => {
+    if (activeSessionObj?.status !== 'postponed' || activeSessionNum < 1) {
+      return false;
+    }
+    return sessions.some((s) => {
+      const n = Number(s.session_num || s.sessionNum || 0);
+      return n > activeSessionNum && s.status !== 'postponed';
+    });
+  }, [activeSessionObj?.status, activeSessionNum, sessions]);
 
   const classCoTeachers = useMemo(() => {
     const all = [
@@ -1700,12 +1735,15 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
   }, [activeSessionNum, attendanceList, homeworksList]);
 
   const activeTargetDateYmd = useMemo(() => {
+    if (isActiveRolledAfterPostpone && resolvedSessionDate) {
+      return resolvedSessionDate;
+    }
     return String(
       activeSessionObj?.session_date || activeSessionObj?.sessionDate || resolvedSessionDate || ''
     )
       .trim()
       .slice(0, 10);
-  }, [activeSessionObj?.session_date, activeSessionObj?.sessionDate, resolvedSessionDate]);
+  }, [isActiveRolledAfterPostpone, activeSessionObj?.session_date, activeSessionObj?.sessionDate, resolvedSessionDate]);
 
   const isActiveSessionPastMonth = useMemo(() => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(activeTargetDateYmd)) return false;
@@ -2265,9 +2303,16 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                     if (!/^\d{4}-\d{2}-\d{2}$/.test(sDate) && pendingMatchForCol?.sessionDate) {
                       sDate = pendingMatchForCol.sessionDate;
                     }
+                    const rawPostponedDbDate =
+                      sObj?.status === 'postponed'
+                        ? String(sObj?.session_date || sObj?.sessionDate || '').trim().slice(0, 10)
+                        : '';
+                    const isColRolledAfterPostpone = Boolean(
+                      rawPostponedDbDate && sDate && sDate > rawPostponedDbDate
+                    );
                     const isPastUnconfirmed =
                       sObj?.status !== 'taught' &&
-                      sObj?.status !== 'postponed' &&
+                      (sObj?.status !== 'postponed' || isColRolledAfterPostpone) &&
                       (Boolean(pendingMatchForCol) || Boolean(sDate && sDate < vnTodayStr));
                     return (
                       <th
@@ -2313,9 +2358,21 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                               ✓ {tr('Đã dạy', 'Taught')}
                             </span>
                           )}
-                          {sObj?.status === 'postponed' && (
+                          {sObj?.status === 'postponed' && !isColRolledAfterPostpone && (
                             <span className="rounded bg-stone-200 px-1 py-0.5 text-[9px] font-bold text-stone-600">
                               {tr('Hoãn', 'Postponed')}
+                            </span>
+                          )}
+                          {isColRolledAfterPostpone && !isPastUnconfirmed && (
+                            <span
+                              data-testid={`sheet-session-rolled-badge-${sNum}`}
+                              title={tr(
+                                `Đã hoãn ngày ${formatVnDateShort(rawPostponedDbDate)} — giữ nguyên Buổi ${sNum} cho ngày ${formatVnDateShort(sDate)}`,
+                                `Postponed ${formatVnDateShort(rawPostponedDbDate)} — kept Session ${sNum} for ${formatVnDateShort(sDate)}`
+                              )}
+                              className="rounded bg-amber-100 px-1 py-0.5 text-[9px] font-bold text-amber-900"
+                            >
+                              {tr('Dời lịch', 'Moved')}
                             </span>
                           )}
                           {isPastUnconfirmed && (
@@ -2356,6 +2413,14 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                             className="mt-0.5 text-[10px] font-semibold text-stone-500"
                           >
                             {formatVnDateShort(sDate).slice(0, 5)}
+                            {isColRolledAfterPostpone && (
+                              <span
+                                data-testid={`sheet-session-postponed-from-${sNum}`}
+                                className="ml-1 text-[9px] font-normal text-stone-400"
+                              >
+                                ({tr('hoãn', 'off')} {formatVnDateShort(rawPostponedDbDate).slice(0, 5)})
+                              </span>
+                            )}
                           </p>
                         )}
                         <div className="mt-1 flex flex-wrap items-center justify-center gap-1">
@@ -2797,7 +2862,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
           resolvedSessionDate >= DEFAULT_WEB_ATTENDANCE_START_DATE;
         const isActivePastUnconfirmed =
           activeSessionObj?.status !== 'taught' &&
-          activeSessionObj?.status !== 'postponed' &&
+          (activeSessionObj?.status !== 'postponed' || isActiveRolledAfterPostpone) &&
           (Boolean(activePendingMatch) || (isAfterReminderCutover && resolvedSessionDate < vnTodayStr));
         return (
           <div
@@ -2832,7 +2897,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                       >
                         ✓ {tr('Đã dạy', 'Taught')}
                       </span>
-                    ) : activeSessionObj?.status === 'postponed' ? (
+                    ) : activeSessionObj?.status === 'postponed' && !isActiveRolledAfterPostpone ? (
                       <span
                         data-testid="sheet-active-session-status-badge"
                         className="inline-flex items-center rounded-full bg-stone-200 px-2 py-0.5 text-[11px] font-bold text-stone-700"
@@ -2846,8 +2911,26 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                       >
                         {tr('Chưa chấm công', 'Unconfirmed')}
                       </span>
+                    ) : isActiveRolledAfterPostpone ? (
+                      <span
+                        data-testid="sheet-active-session-status-badge"
+                        className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900"
+                      >
+                        {tr(`Dời từ ${formatVnDateShort(activePostponedOriginalDate).slice(0, 5)}`, `Moved from ${formatVnDateShort(activePostponedOriginalDate).slice(0, 5)}`)}
+                      </span>
                     ) : null}
                   </div>
+                  {isActiveRolledAfterPostpone && (
+                    <p
+                      data-testid="sheet-rolled-postpone-notice"
+                      className="mt-1 text-[11px] font-medium text-amber-900"
+                    >
+                      {tr(
+                        `Đã hoãn ngày ${formatVnDateShort(activePostponedOriginalDate)}${activeSessionObj?.postpone_reason ? ` (${activeSessionObj.postpone_reason})` : ''} — giữ nguyên Buổi ${activeSessionNum} cho ngày ${formatVnDateShort(resolvedSessionDate)}.`,
+                        `Postponed ${formatVnDateShort(activePostponedOriginalDate)} — kept Session ${activeSessionNum} for ${formatVnDateShort(resolvedSessionDate)}.`
+                      )}
+                    </p>
+                  )}
                 </div>
                 <button
                   type="button"
@@ -2936,7 +3019,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                   </button>
                 )}
 
-                {!isActiveSessionConfirmLocked && activeSessionObj?.status !== 'postponed' && (
+                {!isActiveSessionConfirmLocked && (activeSessionObj?.status !== 'postponed' || isActiveRolledAfterPostpone) && (
                   <button
                     type="button"
                     data-testid="sheet-add-co-teacher-btn"
@@ -3023,6 +3106,27 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                   >
                     <RotateCcw className="h-3 w-3 shrink-0" />
                     <span>{tr('Hủy công', 'Unconfirm')}</span>
+                  </button>
+                )}
+
+                {activeLegacyPostponedHasLaterSessions &&
+                  !activeColumnHasStudentData &&
+                  !isActiveSessionPastMonthLocked && (
+                  <button
+                    type="button"
+                    data-testid="sheet-compact-postponed-btn"
+                    disabled={sessionManageMutation.isPending}
+                    onClick={() =>
+                      sessionManageMutation.mutate({
+                        action: 'compact_postponed',
+                        sessionNum: activeSessionNum,
+                      })
+                    }
+                    className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-950 hover:bg-amber-100 disabled:opacity-50"
+                    title={tr('Cập nhật lại số buổi của các buổi dạy phía sau lùi về lấp chỗ buổi hoãn này', 'Compact subsequent session numbers after this postponed session')}
+                  >
+                    <RotateCcw className="h-3 w-3 shrink-0" />
+                    <span>{tr('Cập nhật lại số buổi sau', 'Renumber later sessions')}</span>
                   </button>
                 )}
 

@@ -2590,4 +2590,209 @@ describe('M2 Teacher Completion Warnings & 1-Click Completion UX', () => {
     expect(satBlocks[1].status).toBe('scheduled');
     expect(satBlocks[1].id).not.toBe(satBlocks[0].id);
   });
+
+  it('27. computeClassSheetSessionDates & computeWeekCalendarBlocks roll postponed Buổi 14 to next occurrence without jumping to 15', () => {
+    const scheduleCfg = {
+      classCode: 'HSK-N18',
+      daysOfWeek: [1, 5], // Mon, Fri
+      startTime: '20:00',
+      endTime: '21:30',
+      scheduleSlots: [
+        { dayOfWeek: 1, startTime: '20:00', endTime: '21:30' },
+        { dayOfWeek: 5, startTime: '20:00', endTime: '21:30' },
+      ],
+      timezone: 'Asia/Ho_Chi_Minh',
+      effectiveFrom: '2026-11-01',
+      effectiveUntil: null,
+      mode: 'weekly' as const,
+      scheduleMode: 'weekly' as const,
+      customSessions: [],
+      exceptions: [
+        { date: '2026-12-11', type: 'postponed' as const, note: 'Cô xin hoãn' },
+      ],
+      status: 'confirmed' as const,
+    };
+    const dbSessions = [
+      { id: 'HSK-N18-B13', classCode: 'HSK-N18', sessionNum: 13, session_num: 13, session_date: '2026-12-07', status: 'taught' as const },
+      { id: 'HSK-N18-B14', classCode: 'HSK-N18', sessionNum: 14, session_num: 14, session_date: '2026-12-11', status: 'postponed' as const, postpone_reason: 'Cô xin hoãn' },
+    ];
+
+    const dateMap = computeClassSheetSessionDates({
+      sessionNumbers: [13, 14, 15],
+      dbSessions: dbSessions as any,
+      scheduleConfig: scheduleCfg as any,
+      pendingItems: [],
+      vnToday: '2026-12-14',
+    });
+    expect(dateMap.get(13)).toBe('2026-12-07');
+    // Buổi 14 rolls forward from postponed 11/12 to active 14/12, and Buổi 15 gets 18/12!
+    expect(dateMap.get(14)).toBe('2026-12-14');
+    expect(dateMap.get(15)).toBe('2026-12-18');
+
+    const clsObj = {
+      id: 'HSK-N18',
+      name: 'CTKTN HSK2 T2-T6',
+      current_lesson: 14,
+      active: true,
+      scheduleConfig: scheduleCfg,
+    };
+    const week1 = getVnWeekDays(0, Date.parse('2026-12-09T03:00:00Z')); // Mon 07/12 .. Sun 13/12
+    const blocks1 = computeWeekCalendarBlocks([clsObj as any], week1, { 'HSK-N18': dbSessions as any }, Date.parse('2026-12-12T03:00:00Z'));
+    const b07 = blocks1.find((b) => b.dateStr === '2026-12-07');
+    const b11 = blocks1.find((b) => b.dateStr === '2026-12-11');
+    expect(b07?.sessionNum).toBe(13);
+    expect(b07?.status).toBe('taught');
+    expect(b11?.status).toBe('postponed');
+
+    const week2 = getVnWeekDays(0, Date.parse('2026-12-16T03:00:00Z')); // Mon 14/12 .. Sun 20/12
+    const blocks2 = computeWeekCalendarBlocks([clsObj as any], week2, { 'HSK-N18': dbSessions as any }, Date.parse('2026-12-15T03:00:00Z'));
+    const b14 = blocks2.find((b) => b.dateStr === '2026-12-14');
+    const b18 = blocks2.find((b) => b.dateStr === '2026-12-18');
+    expect(b14?.sessionNum).toBe(14);
+    expect(b18?.sessionNum).toBe(15);
+  });
+
+  it('28. TeacherClassSheet displays rolled-forward date on postponed Buổi 14 and offers 1-click Cập nhật lại số buổi sau for legacy HSK-N18 gaps', async () => {
+    const scheduleCfg = {
+      classCode: 'HSK-N18',
+      daysOfWeek: [1, 5],
+      startTime: '20:00',
+      endTime: '21:30',
+      scheduleSlots: [
+        { dayOfWeek: 1, startTime: '20:00', endTime: '21:30' },
+        { dayOfWeek: 5, startTime: '20:00', endTime: '21:30' },
+      ],
+      timezone: 'Asia/Ho_Chi_Minh',
+      effectiveFrom: '2026-11-01',
+      effectiveUntil: null,
+      mode: 'weekly' as const,
+      scheduleMode: 'weekly' as const,
+      customSessions: [],
+      exceptions: [{ date: '2026-12-11', type: 'postponed' as const, note: 'Cô xin hoãn' }],
+      status: 'confirmed' as const,
+    };
+    vi.spyOn(ktnApi, 'getClassSchedule').mockResolvedValue({
+      ok: true,
+      classCode: 'HSK-N18',
+      className: 'CTKTN HSK2 T2-T6 20H-21H30 (Cô Việt Linh)',
+      scheduleStatus: 'confirmed',
+      officialScheduleText: 'Thứ 2 & Thứ 6 — 20:00–21:30',
+      legacyScheduleText: 'Thứ 2 & Thứ 6 — 20:00–21:30',
+      scheduleConfig: scheduleCfg as any,
+      upcomingSessions: [],
+      nextSession: null,
+    });
+    vi.spyOn(ktnApi, 'getTeacherPendingCompletions').mockResolvedValue({
+      ok: true,
+      teacherEmail: 'linh.lam@khongtunhi.com',
+      asOfDate: '2026-12-15',
+      month: '2026-12',
+      isNearMonthEnd: false,
+      cutoffNotice: null,
+      pendingCount: 1,
+      items: [
+        {
+          classCode: 'HSK-N18',
+          className: 'CTKTN HSK2 T2-T6',
+          sessionDate: '2026-12-14',
+          startTime: '20:00',
+          endTime: '21:30',
+          sessionNum: 14,
+          isMakeup: false,
+        } as any,
+      ],
+    });
+    const sheetSpy = vi.spyOn(ktnApi, 'getTeacherClassSheet').mockResolvedValue({
+      ok: true,
+      classCode: 'HSK-N18',
+      classInfo: {
+        id: 'HSK-N18',
+        name: 'CTKTN HSK2 T2-T6 20H-21H30 (Cô Việt Linh)',
+        teacher_code: 'GV-KTN-08',
+        teacher_name: 'Cô Việt Linh',
+        schedule: 'Thứ 2 & Thứ 6 — 20:00–21:30',
+        total_lessons: 25,
+        current_lesson: 14,
+        active: true,
+      },
+      students: [],
+      sessions: [
+        { id: 'HSK-N18-B13', classCode: 'HSK-N18', session_num: 13, sessionNum: 13, title: 'Buổi 13', session_title: 'Buổi 13', session_date: '2026-12-07', status: 'taught', exercises: [] },
+        { id: 'HSK-N18-B14', classCode: 'HSK-N18', session_num: 14, sessionNum: 14, title: 'Buổi 14', session_title: 'Buổi 14', session_date: '2026-12-11', status: 'postponed', postpone_reason: 'Cô xin hoãn', exercises: [] },
+      ],
+      attendance: [],
+      homeworks: [],
+    });
+    const actionSpy = vi.spyOn(ktnApi, 'recordTeacherSessionAction').mockResolvedValue({
+      ok: true,
+      classCode: 'HSK-N18',
+      action: 'compact_postponed',
+      sessionNum: 19,
+      currentLesson: 20,
+      compactedCount: 1,
+    });
+
+    const { unmount } = renderWithApp(
+      <TeacherClassSheet
+        classCode="HSK-N18"
+        focusSessionNum={14}
+        onOpenAssignPopup={vi.fn()}
+        onOpenGradingPopup={vi.fn()}
+        onRequestCourse={vi.fn()}
+      />
+    );
+
+    const dateEl14 = await screen.findByTestId('sheet-session-date-14');
+    expect(dateEl14).toHaveTextContent('14/12');
+    expect(dateEl14).toHaveTextContent('hoãn 11/12');
+    unmount();
+
+    // Part B: Legacy HSK-N18 gap state (B18 taught 07/12, B19 postponed 11/12, B21 taught 14/12) -> 1-click Cập nhật lại số buổi sau
+    sheetSpy.mockResolvedValue({
+      ok: true,
+      classCode: 'HSK-N18',
+      classInfo: {
+        id: 'HSK-N18',
+        name: 'CTKTN HSK2 T2-T6 20H-21H30 (Cô Việt Linh)',
+        teacher_code: 'GV-KTN-08',
+        teacher_name: 'Cô Việt Linh',
+        schedule: 'Thứ 2 & Thứ 6 — 20:00–21:30',
+        total_lessons: 25,
+        current_lesson: 22,
+        active: true,
+      },
+      students: [],
+      sessions: [
+        { id: 'HSK-N18-B18', classCode: 'HSK-N18', session_num: 18, sessionNum: 18, title: 'Buổi 18', session_title: 'Buổi 18', session_date: '2026-12-07', status: 'taught', exercises: [] },
+        { id: 'HSK-N18-B19', classCode: 'HSK-N18', session_num: 19, sessionNum: 19, title: 'Buổi 19', session_title: 'Buổi 19', session_date: '2026-12-11', status: 'postponed', postpone_reason: 'Cô xin hoãn', exercises: [] },
+        { id: 'HSK-N18-B21', classCode: 'HSK-N18', session_num: 21, sessionNum: 21, title: 'Buổi 21', session_title: 'Buổi 21', session_date: '2026-12-14', status: 'taught', exercises: [] },
+      ],
+      attendance: [],
+      homeworks: [],
+    });
+
+    renderWithApp(
+      <TeacherClassSheet
+        classCode="HSK-N18"
+        focusSessionNum={19}
+        onOpenAssignPopup={vi.fn()}
+        onOpenGradingPopup={vi.fn()}
+        onRequestCourse={vi.fn()}
+      />
+    );
+
+    const btn19 = await screen.findByTestId('sheet-select-session-btn-19');
+    fireEvent.click(btn19);
+    const compactBtn = await screen.findByTestId('sheet-compact-postponed-btn');
+    fireEvent.click(compactBtn);
+    await waitFor(() => {
+      expect(actionSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          classCode: 'HSK-N18',
+          sessionNum: 19,
+          action: 'compact_postponed',
+        })
+      );
+    });
+  });
 });

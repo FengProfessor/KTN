@@ -243,6 +243,8 @@ export function computeClassSheetSessionDates(params: {
     status?: string | null;
     taught_at?: string | null;
     taughtAt?: string | null;
+    makeup_date?: string | null;
+    makeupDate?: string | null;
   }>;
   pendingItems?: Array<{ sessionNum?: number | null; sessionDate?: string | null }>;
   scheduleConfig?: ClassScheduleConfig | null;
@@ -258,9 +260,20 @@ export function computeClassSheetSessionDates(params: {
   ).sort((a, b) => a - b);
   if (sortedNums.length === 0) return result;
 
+  const cfg = params.scheduleConfig;
+  const cfgExceptionDates = new Set<string>();
+  for (const ex of cfg?.exceptions || []) {
+    const exDate = String(ex?.date || '').trim().slice(0, 10);
+    const exSt = String(ex?.status || ex?.type || '').trim().toLowerCase();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(exDate) && ['postponed', 'cancelled', 'holiday', 'rescheduled'].includes(exSt)) {
+      cfgExceptionDates.add(exDate);
+    }
+  }
+
   const dbByNum = new Map<number, (typeof params.dbSessions)[number]>();
   const occupiedCountByDate = new Map<string, number>();
   const postponedDates = new Set<string>();
+  const taughtRowsWithDate: Array<{ num: number; ymd: string }> = [];
   for (const s of params.dbSessions || []) {
     const num = Math.floor(Number(s?.session_num || s?.sessionNum || 0));
     if (num >= 1 && !dbByNum.has(num)) dbByNum.set(num, s);
@@ -270,9 +283,10 @@ export function computeClassSheetSessionDates(params: {
       if (Number.isFinite(ms)) ymd = getVnNowParts(ms).dateStr;
     }
     if (/^\d{4}-\d{2}-\d{2}$/.test(ymd)) {
-      if (s?.status === 'postponed') postponedDates.add(ymd);
-      if (s?.status === 'taught' || s?.status === 'postponed') {
+      if (s?.status === 'postponed' && !cfgExceptionDates.has(ymd)) postponedDates.add(ymd);
+      if (s?.status === 'taught') {
         occupiedCountByDate.set(ymd, (occupiedCountByDate.get(ymd) || 0) + 1);
+        if (num >= 1) taughtRowsWithDate.push({ num, ymd });
       }
     }
   }
@@ -287,12 +301,44 @@ export function computeClassSheetSessionDates(params: {
   }
 
   const unresolvedNums: number[] = [];
+  const postponedFallbackByNum = new Map<number, string>();
   for (const sNum of sortedNums) {
     const ds = dbByNum.get(sNum);
     let ymd = String(ds?.session_date || ds?.sessionDate || '').trim().slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd) && (ds?.taught_at || ds?.taughtAt)) {
       const ms = Date.parse(String(ds.taught_at || ds.taughtAt));
       if (Number.isFinite(ms)) ymd = getVnNowParts(ms).dateStr;
+    }
+    if (ds?.status === 'postponed') {
+      const laterTaught = taughtRowsWithDate.filter((tr) => tr.num > sNum);
+      const laterTaughtMinDate =
+        laterTaught.length > 0
+          ? laterTaught.reduce((mn, tr) => (tr.ymd < mn ? tr.ymd : mn), laterTaught[0].ymd)
+          : '';
+      const pendingDate = pendingByNum.get(sNum);
+      if (pendingDate && (!ymd || pendingDate >= ymd) && (!laterTaughtMinDate || pendingDate <= laterTaughtMinDate)) {
+        result.set(sNum, pendingDate);
+        occupiedCountByDate.set(pendingDate, (occupiedCountByDate.get(pendingDate) || 0) + 1);
+        continue;
+      }
+      if (laterTaughtMinDate && /^\d{4}-\d{2}-\d{2}$/.test(ymd)) {
+        result.set(sNum, ymd);
+        continue;
+      }
+      const rawMakeup = String(ds?.makeup_date || ds?.makeupDate || '').trim().slice(0, 10);
+      if ((!cfg || cfg.status !== 'confirmed') && /^\d{4}-\d{2}-\d{2}$/.test(rawMakeup)) {
+        result.set(sNum, rawMakeup);
+        continue;
+      }
+      if (/^\d{4}-\d{2}-\d{2}$/.test(ymd)) {
+        postponedFallbackByNum.set(sNum, ymd);
+      }
+      if (cfg && cfg.status === 'confirmed') {
+        unresolvedNums.push(sNum);
+      } else if (/^\d{4}-\d{2}-\d{2}$/.test(ymd)) {
+        result.set(sNum, ymd);
+      }
+      continue;
     }
     if (/^\d{4}-\d{2}-\d{2}$/.test(ymd)) {
       result.set(sNum, ymd);
@@ -304,12 +350,11 @@ export function computeClassSheetSessionDates(params: {
       occupiedCountByDate.set(pendingDate, (occupiedCountByDate.get(pendingDate) || 0) + 1);
       continue;
     }
-    if (!ds || (ds.status !== 'taught' && ds.status !== 'postponed')) {
+    if (!ds || ds.status !== 'taught') {
       unresolvedNums.push(sNum);
     }
   }
 
-  const cfg = params.scheduleConfig;
   if (unresolvedNums.length > 0 && cfg && cfg.status === 'confirmed') {
     const webStartRaw = String(cfg.webStartDate || '').trim().slice(0, 10);
     const webStartDate = /^\d{4}-\d{2}-\d{2}$/.test(webStartRaw) ? webStartRaw : '';
@@ -324,21 +369,19 @@ export function computeClassSheetSessionDates(params: {
       const taughtByDateFromAnchor = new Map<string, number[]>();
       const anchorOccupiedNums = new Set<number>();
       for (const s of params.dbSessions || []) {
-        if (s?.status !== 'taught' && s?.status !== 'postponed') continue;
+        if (s?.status !== 'taught') continue;
         const n = Math.floor(Number(s?.session_num || s?.sessionNum || 0));
         if (!Number.isInteger(n) || n < 1) continue;
         let ymd = String(s?.session_date || s?.sessionDate || '').trim().slice(0, 10);
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd) && s?.status === 'taught' && (s?.taught_at || s?.taughtAt)) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd) && (s?.taught_at || s?.taughtAt)) {
           const ms = Date.parse(String(s.taught_at || s.taughtAt));
           if (Number.isFinite(ms)) ymd = getVnNowParts(ms).dateStr;
         }
         if (ymd && ymd >= webStartDate) {
           anchorOccupiedNums.add(n);
-          if (s?.status === 'taught') {
-            const arr = taughtByDateFromAnchor.get(ymd) || [];
-            arr.push(n);
-            taughtByDateFromAnchor.set(ymd, arr);
-          }
+          const arr = taughtByDateFromAnchor.get(ymd) || [];
+          arr.push(n);
+          taughtByDateFromAnchor.set(ymd, arr);
         }
       }
       const assignedTimelineNums = new Set<number>();
@@ -369,9 +412,12 @@ export function computeClassSheetSessionDates(params: {
         }
       }
     } else {
-      const scanStart = params.vnToday;
-      const scanEnd = addDaysYmd(scanStart, 120);
-      const occs = enumerateActiveConfigOccurrences(cfg, scanStart, scanEnd, postponedDates);
+      let earliestFloor = params.vnToday;
+      for (const fbDate of postponedFallbackByNum.values()) {
+        if (fbDate < earliestFloor) earliestFloor = fbDate;
+      }
+      const scanEnd = addDaysYmd(params.vnToday > earliestFloor ? params.vnToday : earliestFloor, 120);
+      const occs = enumerateActiveConfigOccurrences(cfg, earliestFloor, scanEnd, postponedDates);
       const remainingSkip = new Map(occupiedCountByDate);
       const availableDates: string[] = [];
       for (const o of occs) {
@@ -385,6 +431,10 @@ export function computeClassSheetSessionDates(params: {
 
       let occIdx = 0;
       for (const sNum of unresolvedNums) {
+        const minDate = postponedFallbackByNum.get(sNum) || params.vnToday;
+        while (occIdx < availableDates.length && availableDates[occIdx] < minDate) {
+          occIdx += 1;
+        }
         if (occIdx < availableDates.length) {
           const pickedDate = availableDates[occIdx];
           result.set(sNum, pickedDate);
@@ -392,6 +442,12 @@ export function computeClassSheetSessionDates(params: {
           occIdx += 1;
         }
       }
+    }
+  }
+
+  for (const [sNum, fbDate] of postponedFallbackByNum.entries()) {
+    if (!result.has(sNum)) {
+      result.set(sNum, fbDate);
     }
   }
 
@@ -1186,12 +1242,21 @@ export function computeWeekCalendarBlocks(
     const isCancelledOcc = (st?: CalendarSessionBlock['status']): boolean =>
       st === 'postponed' || st === 'cancelled' || st === 'holiday';
 
-    // Match active/makeup occurrences first so cancelled/postponed slots cannot steal a 'taught' DB row
+    const datesWithExplicitCancelOcc = new Set<string>(
+      occByDate.filter((o) => isCancelledOcc(o.status)).map((o) => o.dateStr)
+    );
+
+    // Match active/makeup occurrences first so cancelled/postponed slots cannot steal a 'taught' DB row,
+    // and a per-shift 'postponed' DB row cannot taint a sibling active shift on the same day.
     const matchedDbByIndex = new Array<KtnClassSession | undefined>(occByDate.length);
     for (let idx = 0; idx < occByDate.length; idx++) {
       const occ = occByDate[idx];
       if (isCancelledOcc(occ.status)) continue;
-      const candidates = (dbByDate.get(occ.dateStr) || []).filter((ds) => !usedDbSessions.has(ds));
+      const candidates = (dbByDate.get(occ.dateStr) || []).filter(
+        (ds) =>
+          !usedDbSessions.has(ds) &&
+          !(ds.status === 'postponed' && datesWithExplicitCancelOcc.has(occ.dateStr))
+      );
       if (candidates.length > 0) {
         candidates.sort((a, b) => statusPriority(b.status) - statusPriority(a.status));
         const picked = candidates[0];
@@ -1226,17 +1291,25 @@ export function computeWeekCalendarBlocks(
         ? Math.floor(cfg.webStartSessionNum)
         : 0;
     const weekStartStr = weekDays[0]?.dateStr || '';
+    const cfgExceptionDates = new Set<string>();
+    for (const ex of cfg?.exceptions || []) {
+      const exDate = String(ex?.date || '').trim().slice(0, 10);
+      const exSt = String(ex?.status || ex?.type || '').trim().toLowerCase();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(exDate) && ['postponed', 'cancelled', 'holiday', 'rescheduled'].includes(exSt)) {
+        cfgExceptionDates.add(exDate);
+      }
+    }
     const postponedDbDates = new Set<string>();
     const taughtBeforeWeekNums: number[] = [];
     const occupiedSessionNums = new Set<number>();
     for (const ds of dbSessions) {
       const nOcc = Number(ds.session_num || ds.sessionNum);
-      if ((ds.status === 'taught' || ds.status === 'postponed') && Number.isInteger(nOcc) && nOcc >= 1) {
+      if (ds.status === 'taught' && Number.isInteger(nOcc) && nOcc >= 1) {
         occupiedSessionNums.add(nOcc);
       }
       const dStr = String(ds.session_date || ds.sessionDate || '').trim().slice(0, 10);
       if (!dStr) continue;
-      if (ds.status === 'postponed') postponedDbDates.add(dStr);
+      if (ds.status === 'postponed' && !cfgExceptionDates.has(dStr)) postponedDbDates.add(dStr);
       if (ds.status === 'taught' && weekStartStr && dStr < weekStartStr) {
         if (!webStartDate || dStr >= webStartDate) {
           const n = Number(ds.session_num || ds.sessionNum);

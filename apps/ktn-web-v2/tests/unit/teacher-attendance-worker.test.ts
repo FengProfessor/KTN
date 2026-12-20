@@ -2385,4 +2385,379 @@ describe('KTN Teacher Attendance, Pending Reminders & Monthly Payroll Engine (M1
       expect(numMap.get('2026-12-12::18:00::REG')).toBe(12);
     });
   });
+
+  describe('9. Postpone Session Auto-Renumbering & Compaction (v3.14.16)', () => {
+    it('does not consume lesson number when Buổi 14 is postponed (anchored, unanchored Case B, consecutive postpones & multi-shift)', () => {
+      const monFriCfgAnchored = {
+        classCode: 'HSK-N18',
+        status: 'confirmed',
+        daysOfWeek: [1, 5], // Mon, Fri
+        startTime: '20:00',
+        endTime: '21:30',
+        scheduleSlots: [
+          { dayOfWeek: 1, startTime: '20:00', endTime: '21:30' },
+          { dayOfWeek: 5, startTime: '20:00', endTime: '21:30' },
+        ],
+        effectiveFrom: '2026-12-01',
+        webStartDate: '2026-12-07',
+        webStartSessionNum: 13,
+        exceptions: [
+          { date: '2026-12-11', type: 'postponed', status: 'postponed', note: 'Cô xin hoãn' },
+        ],
+      };
+
+      const sessList = [
+        { classCode: 'HSK-N18', sessionNum: 13, status: 'taught', effectiveDate: '2026-12-07', sessionDate: '2026-12-07', taughtByEmail: 'vietlinh@khongtunhi.com' },
+        { classCode: 'HSK-N18', sessionNum: 14, status: 'postponed', effectiveDate: '2026-12-11', sessionDate: '2026-12-11', postponeReason: 'Cô xin hoãn' },
+      ];
+
+      const decOccs = enumerateClassOccurrencesInMonth(monFriCfgAnchored, '2026-12');
+      // Anchored class: 07/12 = B13 (taught), 11/12 = postponed, 14/12 MUST be B14 (not 15!), 18/12 MUST be B15
+      const anchoredMap = resolveScheduledSessionNumbersForClass({
+        cfg: monFriCfgAnchored,
+        clsRow: { id: 'HSK-N18', current_lesson: 14 },
+        classSessList: sessList,
+        occurrences: decOccs,
+        asOfDate: '2026-12-20',
+      });
+      expect(anchoredMap.get('2026-12-07::20:00::REG')).toBe(13);
+      expect(anchoredMap.get('2026-12-14::20:00::REG')).toBe(14);
+      expect(anchoredMap.get('2026-12-18::20:00::REG')).toBe(15);
+
+      // Unanchored Case B (like HSK-N18 before webStartAnchor was explicitly saved)
+      const monFriCfgUnanchored = {
+        ...monFriCfgAnchored,
+        webStartDate: null,
+        webStartSessionNum: null,
+      };
+      const unanchoredMap = resolveScheduledSessionNumbersForClass({
+        cfg: monFriCfgUnanchored,
+        clsRow: { id: 'HSK-N18', current_lesson: 14 },
+        classSessList: sessList,
+        occurrences: enumerateClassOccurrencesInMonth(monFriCfgUnanchored, '2026-12'),
+        asOfDate: '2026-12-20',
+      });
+      expect(unanchoredMap.get('2026-12-07::20:00::REG')).toBe(13);
+      expect(unanchoredMap.get('2026-12-14::20:00::REG')).toBe(14);
+      expect(unanchoredMap.get('2026-12-18::20:00::REG')).toBe(15);
+
+      // Pending completions & Monthly payroll summary both surface 14/12 as Buổi 14 (and keep 11/12 postponed without consuming #14)
+      const teachers = [
+        { code: 'GV-VL', email: 'vietlinh@khongtunhi.com', name: 'Cô Việt Linh', active: true, assigned_classes: ['HSK-N18'] },
+      ];
+      const classes = [
+        { id: 'HSK-N18', name: 'CTKTN HSK2 T2-T6', teacher_code: 'GV-VL', teacher_email: 'vietlinh@khongtunhi.com', current_lesson: 14, total_lessons: 25, active: true },
+      ];
+      const pending = computeTeacherPendingCompletions({
+        teacherEmail: 'vietlinh@khongtunhi.com',
+        nowMs: vnDateTimeToEpochMs('2026-12-15', '10:00'),
+        classes,
+        teachers,
+        scheduleConfigsMap: new Map([['HSK-N18', monFriCfgUnanchored]]),
+        classSessions: sessList,
+        defaultWebStartDate: '2026-12-10',
+      });
+      expect(pending.items.map((x: any) => `${x.sessionDate}:${x.sessionNum}`)).toEqual(['2026-12-14:14']);
+
+      const monthly = computeMonthlyTeacherAttendanceSummary({
+        month: '2026-12',
+        nowMs: vnDateTimeToEpochMs('2026-12-15', '10:00'),
+        classes,
+        teachers,
+        scheduleConfigsMap: new Map([['HSK-N18', monFriCfgUnanchored]]),
+        classSessions: sessList,
+        defaultWebStartDate: '2026-12-10',
+      });
+      const postponedDetail = monthly.sessionDetails.find((d: any) => d.sessionDate === '2026-12-11');
+      expect(postponedDetail?.sessionStatus).toBe('postponed_cancelled');
+      expect(postponedDetail?.sessionNum).toBeNull();
+      const pendingDetail = monthly.sessionDetails.find((d: any) => d.sessionDate === '2026-12-14');
+      expect(pendingDetail?.sessionStatus).toBe('uncompleted_excluded');
+      expect(pendingDetail?.sessionNum).toBe(14);
+
+      // Boundary: 2 consecutive postponements on Buổi 14 (11/12 & 14/12) -> 18/12 STILL gets Buổi 14!
+      const doublePostponeCfg = {
+        ...monFriCfgUnanchored,
+        exceptions: [
+          { date: '2026-12-11', type: 'postponed', status: 'postponed', note: 'Hoãn lần 1' },
+          { date: '2026-12-14', type: 'postponed', status: 'postponed', note: 'Hoãn lần 2' },
+        ],
+      };
+      const doubleSessList = [
+        sessList[0],
+        { classCode: 'HSK-N18', sessionNum: 14, status: 'postponed', effectiveDate: '2026-12-14', sessionDate: '2026-12-14', postponeReason: 'Hoãn lần 2' },
+      ];
+      const pendingAfterDouble = computeTeacherPendingCompletions({
+        teacherEmail: 'vietlinh@khongtunhi.com',
+        nowMs: vnDateTimeToEpochMs('2026-12-19', '10:00'),
+        classes,
+        teachers,
+        scheduleConfigsMap: new Map([['HSK-N18', doublePostponeCfg]]),
+        classSessions: doubleSessList,
+        defaultWebStartDate: '2026-12-10',
+      });
+      expect(pendingAfterDouble.items.map((x: any) => `${x.sessionDate}:${x.sessionNum}`)).toEqual(['2026-12-18:14']);
+      const monthlyDouble = computeMonthlyTeacherAttendanceSummary({
+        month: '2026-12',
+        nowMs: vnDateTimeToEpochMs('2026-12-19', '10:00'),
+        classes,
+        teachers,
+        scheduleConfigsMap: new Map([['HSK-N18', doublePostponeCfg]]),
+        classSessions: doubleSessList,
+        defaultWebStartDate: '2026-12-10',
+      });
+      const teacherSummary = monthlyDouble.items.find((t: any) => t.teacherEmail === 'vietlinh@khongtunhi.com');
+      expect(teacherSummary?.postponedExcludedCount).toBe(2);
+
+      // Multi-shift Saturday boundary: postponing 08:00 shift leaves 18:00 shift active as Buổi 14
+      const multiShiftSatCfg = {
+        classCode: 'SAT-2CA',
+        status: 'confirmed',
+        daysOfWeek: [6],
+        startTime: '08:00',
+        endTime: '09:30',
+        scheduleSlots: [
+          { dayOfWeek: 6, startTime: '08:00', endTime: '09:30' },
+          { dayOfWeek: 6, startTime: '18:00', endTime: '19:30' },
+        ],
+        effectiveFrom: '2026-12-01',
+        exceptions: [
+          { date: '2026-12-12', originalStartTime: '08:00', type: 'postponed', status: 'postponed', note: 'Hoãn ca sáng' },
+        ],
+      };
+      const satOccs = enumerateClassOccurrencesInMonth(multiShiftSatCfg, '2026-12');
+      const satNumMap = resolveScheduledSessionNumbersForClass({
+        cfg: multiShiftSatCfg,
+        clsRow: { id: 'SAT-2CA', current_lesson: 14 },
+        classSessList: [
+          { classCode: 'SAT-2CA', sessionNum: 12, status: 'taught', effectiveDate: '2026-12-05' },
+          { classCode: 'SAT-2CA', sessionNum: 13, status: 'taught', effectiveDate: '2026-12-05' },
+          { classCode: 'SAT-2CA', sessionNum: 14, status: 'postponed', effectiveDate: '2026-12-12' },
+        ],
+        occurrences: satOccs,
+        asOfDate: '2026-12-13',
+      });
+      expect(satNumMap.get('2026-12-12::18:00::REG')).toBe(14);
+    });
+
+    it('reuses postponed sessionNum on next taught date, auto-compacts later sessions on retroactive postpone, and heals legacy HSK-N18 gaps via compact_postponed', async () => {
+      const harness = createLocalWorkerHarness();
+      const adminToken = signTestSessionToken({
+        id: 'ADMIN-1',
+        role: 'admin',
+        roles: ['admin'],
+        adminTier: 'senior',
+        email: 'quanly@khongtunhi.com',
+        name: 'Quản lý KTN',
+      });
+      const linhToken = signTestSessionToken({
+        id: 'GV-KTN-08',
+        role: 'teacher',
+        roles: ['teacher'],
+        email: 'linh.lam@khongtunhi.com',
+        name: 'Cô Lâm Mỹ Linh',
+      });
+
+      // Configure YCT2-04 as Mon/Fri 20:00-21:30 starting 2026-12-01, current_lesson = 13
+      const yctRow = harness.state.tables.ktn_classes.find((c: any) => c.id === 'YCT2-04');
+      yctRow.current_lesson = 13;
+      const cfgSave = await callWorker(harness, 'PUT', '/api/ktn/classes/schedule', adminToken, {
+        classCode: 'YCT2-04',
+        daysOfWeek: [1, 5],
+        startTime: '20:00',
+        endTime: '21:30',
+        scheduleSlots: [
+          { dayOfWeek: 1, startTime: '20:00', endTime: '21:30' },
+          { dayOfWeek: 5, startTime: '20:00', endTime: '21:30' },
+        ],
+        effectiveFrom: '2026-12-01',
+        status: 'confirmed',
+      });
+      expect(cfgSave.status).toBe(200);
+
+      const decSimHeaders = { 'X-KTN-QA-Simulated-Now': '2026-12-15T03:00:00Z' };
+
+      // 1) Buổi 13 (07/12) -> taught
+      const r13 = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        { classCode: 'YCT2-04', sessionNum: 13, sessionDate: '2026-12-07', action: 'taught' },
+        decSimHeaders
+      );
+      expect(r13.status).toBe(200);
+      expect(r13.data.currentLesson).toBe(14);
+
+      // 2) Buổi 14 (11/12) -> postponed
+      const r14Post = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        {
+          classCode: 'YCT2-04',
+          sessionNum: 14,
+          sessionDate: '2026-12-11',
+          startTime: '20:00',
+          action: 'postponed',
+          postponeReason: 'Cô xin nghỉ ốm',
+        },
+        decSimHeaders
+      );
+      expect(r14Post.status).toBe(200);
+      expect(r14Post.data.sessionNum).toBe(14);
+      expect(r14Post.data.currentLesson).toBe(14);
+
+      // Pending completions on 15/12 MUST show 14/12 as Buổi 14 (NOT 15)
+      const pendRes = await callWorker(
+        harness,
+        'GET',
+        '/api/ktn/teacher/pending-completions',
+        linhToken,
+        undefined,
+        decSimHeaders
+      );
+      expect(pendRes.status).toBe(200);
+      const yctPending = pendRes.data.items.filter((i: any) => i.classCode === 'YCT2-04');
+      expect(yctPending.map((i: any) => `${i.sessionDate}:${i.sessionNum}`)).toEqual(['2026-12-14:14']);
+
+      // 3) Teaching on 14/12 reuses sessionNum 14 instead of jumping to 15, while keeping 11/12 in exceptions
+      const r14Teach = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        { classCode: 'YCT2-04', sessionNum: 14, sessionDate: '2026-12-14', action: 'taught', notes: 'Dạy bài 14' },
+        decSimHeaders
+      );
+      expect(r14Teach.status).toBe(200);
+      expect(r14Teach.data.sessionNum).toBe(14);
+      expect(r14Teach.data.currentLesson).toBe(15);
+
+      const schedAfterTeach = await callWorker(harness, 'GET', '/api/ktn/classes/schedule?classCode=YCT2-04', linhToken);
+      expect(schedAfterTeach.status).toBe(200);
+      expect(
+        (schedAfterTeach.data.scheduleConfig || schedAfterTeach.data.config).exceptions.some(
+          (e: any) => e.date === '2026-12-11' && (e.status === 'postponed' || e.type === 'postponed')
+        )
+      ).toBe(true);
+
+      // 4) Retroactive postpone: Buổi 16 (21/12) was already marked taught with attendance & homework, then earlier Buổi 15 (18/12) is marked postponed -> 21/12 auto-compacts from 16 -> 15!
+      const dec22Headers = { 'X-KTN-QA-Simulated-Now': '2026-12-22T03:00:00Z' };
+      const r16Early = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        { classCode: 'YCT2-04', sessionNum: 16, sessionDate: '2026-12-21', action: 'taught' },
+        dec22Headers
+      );
+      expect(r16Early.status).toBe(200);
+      harness.state.tables.ktn_attendance.push({
+        id: 'ATT-YCT2-04-S16-KTN-2026-089',
+        class_code: 'YCT2-04',
+        student_code: 'KTN-2026-089',
+        student_email: 'hoangngan@khongtunhi.com',
+        lesson_num: 16,
+        session_num: 16,
+        status: 'present',
+        note: 'Đi học đầy đủ',
+      });
+      harness.state.tables.ktn_homeworks.push({
+        id: 'HW-YCT2-04-1601',
+        student_email: 'hoangngan@khongtunhi.com',
+        course_id: 'CLASS_YCT2-04',
+        lesson_num: 1601,
+        score: 95,
+        status: 'graded',
+      });
+
+      const r15RetroPost = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        {
+          classCode: 'YCT2-04',
+          sessionNum: 15,
+          sessionDate: '2026-12-18',
+          action: 'postponed',
+          postponeReason: 'Hoãn bù lịch thi ở trường',
+        },
+        dec22Headers
+      );
+      expect(r15RetroPost.status).toBe(200);
+      expect(r15RetroPost.data.compactedCount).toBe(1);
+      expect(r15RetroPost.data.currentLesson).toBe(16);
+
+      const sheetAfterRetro = await callWorker(harness, 'GET', '/api/ktn/teacher/class-sheet?classCode=YCT2-04', linhToken, undefined, dec22Headers);
+      expect(sheetAfterRetro.status).toBe(200);
+      const b15Row = sheetAfterRetro.data.sessions.find((s: any) => Number(s.sessionNum ?? s.session_num) === 15);
+      expect(b15Row?.status).toBe('taught');
+      expect(b15Row?.session_date || b15Row?.sessionDate).toBe('2026-12-21');
+      expect(
+        sheetAfterRetro.data.sessions.some((s: any) => Number(s.sessionNum ?? s.session_num) === 16)
+      ).toBe(false);
+      expect(
+        harness.state.tables.ktn_attendance.some(
+          (a: any) => a.class_code === 'YCT2-04' && Number(a.lesson_num) === 15 && a.status === 'present'
+        )
+      ).toBe(true);
+      expect(
+        harness.state.tables.ktn_homeworks.some(
+          (h: any) => h.course_id === 'CLASS_YCT2-04' && Number(h.lesson_num) === 1501
+        )
+      ).toBe(true);
+
+      // 5) Legacy HSK-N18 gap healing via action: 'compact_postponed' (B18 taught 07/12, B19 postponed 11/12, gap B20, B21 taught 14/12 -> B21 compacts to B19!)
+      const yct3Row = harness.state.tables.ktn_classes.find((c: any) => c.id === 'YCT3-02');
+      yct3Row.current_lesson = 22;
+      await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        { classCode: 'YCT3-02', sessionNum: 18, sessionDate: '2026-12-07', action: 'taught' },
+        decSimHeaders
+      );
+      await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        { classCode: 'YCT3-02', sessionNum: 19, sessionDate: '2026-12-11', action: 'postponed', postponeReason: 'Hoãn lịch cũ' },
+        decSimHeaders
+      );
+      await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        { classCode: 'YCT3-02', sessionNum: 21, sessionDate: '2026-12-14', action: 'taught' },
+        decSimHeaders
+      );
+
+      const compactRes = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        { classCode: 'YCT3-02', sessionNum: 19, action: 'compact_postponed' },
+        decSimHeaders
+      );
+      expect(compactRes.status).toBe(200);
+      expect(compactRes.data.compactedCount).toBe(1);
+      expect(compactRes.data.currentLesson).toBe(20);
+
+      const yct3Sheet = await callWorker(harness, 'GET', '/api/ktn/teacher/class-sheet?classCode=YCT3-02', linhToken, undefined, decSimHeaders);
+      const yct3Nums = yct3Sheet.data.sessions
+        .map((s: any) => ({ n: Number(s.sessionNum ?? s.session_num), st: s.status, d: s.session_date || s.sessionDate }))
+        .sort((a: any, b: any) => a.n - b.n);
+      expect(yct3Nums).toEqual([
+        { n: 18, st: 'taught', d: '2026-12-07' },
+        { n: 19, st: 'taught', d: '2026-12-14' },
+      ]);
+    });
+  });
 });

@@ -149,6 +149,7 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
       sessionNum: number;
       action: 'taught' | 'postponed';
       sessionDate: string;
+      startTime?: string;
       postponeReason?: string;
       makeupDate?: string;
       makeupTime?: string;
@@ -656,6 +657,7 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
                           sessionNum: item.sessionNum || 1,
                           action: 'postponed',
                           sessionDate: item.sessionDate,
+                          ...(item.startTime ? { startTime: item.startTime } : {}),
                           postponeReason: reason,
                           makeupDate: makeupDate || undefined,
                           makeupTime: makeupTime || undefined,

@@ -2814,8 +2814,11 @@ export const ktnApi = {
       | 'set_web_start_anchor'
       | 'update_session'
       | 'unconfirm'
-      | 'delete_session';
+      | 'delete_session'
+      | 'compact_postponed';
     sessionDate?: string;
+    startTime?: string;
+    originalStartTime?: string;
     webStartDate?: string;
     newSessionNum?: number;
     allowOverwriteDate?: boolean;
@@ -2836,6 +2839,7 @@ export const ktnApi = {
     oldSessionNum?: number;
     sessionDate?: string;
     currentLesson?: number;
+    compactedCount?: number;
     webStartDate?: string;
     webStartSessionNum?: number;
     deleted?: boolean;

@@ -787,16 +787,25 @@ export function resolveScheduledSessionNumbersForClass({
   const occupiedNums = new Set();
   const taughtByDate = new Map();
   const postponedDates = new Set();
+  const cfgExceptionDates = new Set();
+  for (const ex of Array.isArray(cfg?.exceptions) ? cfg.exceptions : []) {
+    const exDate = normalizeYmd(ex?.date || '');
+    const exSt = String(ex?.status || ex?.type || '').trim().toLowerCase();
+    if (exDate && ['postponed', 'cancelled', 'holiday', 'rescheduled'].includes(exSt)) {
+      cfgExceptionDates.add(exDate);
+    }
+  }
 
   for (const s of Array.isArray(classSessList) ? classSessList : []) {
-    if (s.status === 'taught' || s.status === 'postponed') {
+    // Only actually taught sessions consume a lesson number; postponed sessions roll their number forward
+    if (s.status === 'taught') {
       occupiedNums.add(s.sessionNum);
     }
     if (s.status === 'taught' && s.effectiveDate) {
       if (!taughtByDate.has(s.effectiveDate)) taughtByDate.set(s.effectiveDate, []);
       taughtByDate.get(s.effectiveDate).push(s);
     }
-    if (s.status === 'postponed' && s.effectiveDate) {
+    if (s.status === 'postponed' && s.effectiveDate && !cfgExceptionDates.has(s.effectiveDate)) {
       postponedDates.add(s.effectiveDate);
     }
   }
@@ -813,7 +822,7 @@ export function resolveScheduledSessionNumbersForClass({
     const anchorOccupiedNums = new Set();
     for (const s of Array.isArray(classSessList) ? classSessList : []) {
       if (
-        (s.status === 'taught' || s.status === 'postponed') &&
+        s.status === 'taught' &&
         s.effectiveDate &&
         s.effectiveDate >= anchor.webStartDate
       ) {
@@ -847,21 +856,33 @@ export function resolveScheduledSessionNumbersForClass({
     return resultMap;
   }
 
-  // Case B: No web-start anchor yet — count backward before the latest dated session, never invent future numbers for past dates!
-  const datedSettled = (Array.isArray(classSessList) ? classSessList : [])
-    .filter((s) => s.effectiveDate && (s.status === 'taught' || s.status === 'postponed'))
+  // Case B: No web-start anchor yet — anchor on latest taught session (postponed does NOT advance sessionNum)
+  const datedTaught = (Array.isArray(classSessList) ? classSessList : [])
+    .filter((s) => s.effectiveDate && s.status === 'taught')
     .sort((a, b) => {
       if (a.effectiveDate !== b.effectiveDate) return b.effectiveDate.localeCompare(a.effectiveDate);
       return b.sessionNum - a.sessionNum;
+    });
+  const datedPostponed = (Array.isArray(classSessList) ? classSessList : [])
+    .filter((s) => s.effectiveDate && s.status === 'postponed')
+    .sort((a, b) => {
+      if (a.effectiveDate !== b.effectiveDate) return a.effectiveDate.localeCompare(b.effectiveDate);
+      return a.sessionNum - b.sessionNum;
     });
 
   let anchorDate = '';
   let anchorNum = null;
   let anchorDone = false;
-  if (datedSettled.length > 0) {
-    anchorDate = datedSettled[0].effectiveDate;
-    anchorNum = datedSettled[0].sessionNum;
+  if (datedTaught.length > 0) {
+    anchorDate = datedTaught[0].effectiveDate;
+    anchorNum = datedTaught[0].sessionNum;
     anchorDone = true;
+  } else if (datedPostponed.length > 0) {
+    anchorDate = datedPostponed[0].effectiveDate;
+    anchorNum = Number(clsRow?.current_lesson || 0) >= 1
+      ? Math.floor(Number(clsRow.current_lesson))
+      : datedPostponed[0].sessionNum;
+    anchorDone = false;
   } else if (Number(clsRow?.current_lesson || 0) >= 1) {
     anchorDate = asOfDate || '9999-12-31';
     anchorNum = Math.floor(Number(clsRow.current_lesson));
@@ -873,7 +894,7 @@ export function resolveScheduledSessionNumbersForClass({
   const dedupedOccs = [];
   const seenKeys = new Set();
   for (const occ of occurrences) {
-    if (!occ || occ.isCancelled) continue;
+    if (!occ || occ.isCancelled || postponedDates.has(occ.date)) continue;
     const k = makeOccSlotKey(occ);
     if (seenKeys.has(k)) continue;
     seenKeys.add(k);
@@ -905,10 +926,18 @@ export function resolveScheduledSessionNumbersForClass({
 
   let nextCand = anchorDone ? anchorNum + 1 : anchorNum;
   for (const occ of sameOrAfterOccs) {
+    const k = makeOccSlotKey(occ);
+    const taughtMatch = (taughtByDate.get(occ.date) || []).find((s) => !usedAssigned.has(s.sessionNum)) || null;
+    if (taughtMatch) {
+      resultMap.set(k, taughtMatch.sessionNum);
+      usedAssigned.add(taughtMatch.sessionNum);
+      nextCand = Math.max(nextCand, taughtMatch.sessionNum + 1);
+      continue;
+    }
     while (occupiedNums.has(nextCand) || usedAssigned.has(nextCand)) {
       nextCand += 1;
     }
-    resultMap.set(makeOccSlotKey(occ), nextCand);
+    resultMap.set(k, nextCand);
     usedAssigned.add(nextCand);
     nextCand += 1;
   }
@@ -1522,9 +1551,11 @@ export function computeTeacherPendingCompletions({
     const settledNums = new Set();
     const settledDates = new Set();
     for (const s of classSessList) {
-      if (s.status === 'taught' || s.status === 'postponed') {
+      if (s.status === 'taught') {
         settledNums.add(s.sessionNum);
-        if (s.effectiveDate) settledDates.add(s.effectiveDate);
+      }
+      if ((s.status === 'taught' || s.status === 'postponed') && s.effectiveDate) {
+        settledDates.add(s.effectiveDate);
       }
       if (s.effectiveDate) {
         if (!sessionsByDate.has(s.effectiveDate)) sessionsByDate.set(s.effectiveDate, []);
@@ -1597,13 +1628,11 @@ export function computeTeacherPendingCompletions({
         seenOccKeys.add(dedupSlotKey);
 
         let resolvedNum = null;
-        if (matched && Number.isInteger(matched.sessionNum) && !assignedPendingNums.has(matched.sessionNum)) {
+        const mappedNum = numMap.get(makeOccSlotKey(occ));
+        if (matched && matched.status !== 'postponed' && Number.isInteger(matched.sessionNum) && !assignedPendingNums.has(matched.sessionNum)) {
           resolvedNum = matched.sessionNum;
-        } else {
-          const mappedNum = numMap.get(makeOccSlotKey(occ));
-          if (Number.isInteger(mappedNum) && mappedNum >= 1 && !assignedPendingNums.has(mappedNum)) {
-            resolvedNum = mappedNum;
-          }
+        } else if (Number.isInteger(mappedNum) && mappedNum >= 1 && !assignedPendingNums.has(mappedNum)) {
+          resolvedNum = mappedNum;
         }
         if (resolvedNum !== null) {
           assignedPendingNums.add(resolvedNum);
@@ -2032,9 +2061,11 @@ export function computeMonthlyTeacherAttendanceSummary({
     const classExistingDates = new Set();
     const classExistingNums = new Set();
     for (const s of classSessList) {
-      if (s.status === 'taught' || s.status === 'postponed') {
+      if (s.status === 'taught') {
         occupiedNums.add(s.sessionNum);
-        if (s.effectiveDate) settledClassDates.add(s.effectiveDate);
+      }
+      if ((s.status === 'taught' || s.status === 'postponed') && s.effectiveDate) {
+        settledClassDates.add(s.effectiveDate);
       }
       if (s.effectiveDate) {
         if (!sessionsByDate.has(s.effectiveDate)) sessionsByDate.set(s.effectiveDate, []);
@@ -2135,7 +2166,10 @@ export function computeMonthlyTeacherAttendanceSummary({
           exclusionReason = '';
         }
 
-        let resolvedSessionNum = matched ? matched.sessionNum : (subAssign?.sessionNum ?? null);
+        let resolvedSessionNum =
+          sessionStatus === 'postponed_cancelled'
+            ? null
+            : (matched && matched.status !== 'postponed' ? matched.sessionNum : (subAssign?.sessionNum ?? null));
         if (resolvedSessionNum === null && sessionStatus === 'uncompleted_excluded') {
           const mappedNum = numMap.get(makeOccSlotKey(occ));
           if (Number.isInteger(mappedNum) && mappedNum >= 1 && !assignedFallbackNums.has(mappedNum)) {

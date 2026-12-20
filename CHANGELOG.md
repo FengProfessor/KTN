@@ -3,6 +3,12 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.14.16] - 2026-12-20
+
+### Fixed (Postponed Session Auto-Renumbering & Legacy Gap Compaction)
+- **Postponed Sessions Preserve Lesson Numbers (`Hoãn` Không Tốn Số Buổi)**: Updated `resolveScheduledSessionNumbersForClass()`, `computeMonthlyTeacherAttendanceSummary()`, `computeClassSheetSessionDates()`, and `computeWeekCalendarBlocks()` so only `taught` sessions consume a lesson number (`Buổi N`). When `Buổi 14` on `11/12` is marked `Hoãn` (`postponed`), the next active teaching occurrence (`14/12` or makeup date) automatically inherits `Buổi 14` instead of jumping to `Buổi 15` across Class Sheet, Weekly Calendar, Pending Completion Banner, and Monthly Payroll Summary (including multi-shift same-day schedules with `originalStartTime` and unanchored classes).
+- **Slot Reuse, Exception Archival & Retroactive Auto-Compaction in `POST /api/ktn/teacher/session-action`**: Persisted postponed dates into `CLASS_SCHEDULE_CONFIG.exceptions` (including `unconfirmed` schedules and per-shift `originalStartTime`), allowed teaching the rolled-forward date on an existing `postponed` `session_num` without allocating `maxNum + 1`, bypassed false past-month locks on the old postponed date when teaching in a new month, and automatically compacted later `ktn_class_sessions`, `CLASS_SESSION_META`, `ktn_attendance`, and `ktn_homeworks` down by `-1` when an earlier overdue session is retroactively postponed — plus added 1-click `Cập nhật lại số buổi sau` (`compact_postponed`) in `TeacherClassSheet.tsx` to heal legacy gaps.
+
 ## [3.14.15] - 2026-12-20
 
 ### Fixed (Web Consultation Start 502 Hardening & Watchdog 5xx Diagnostics)

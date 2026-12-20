@@ -586,6 +586,7 @@ export const TeacherHome: React.FC = () => {
       sessionNum: number;
       action: 'taught' | 'postponed' | 'set_current_lesson' | 'update_session' | 'unconfirm';
       sessionDate: string;
+      startTime?: string;
       postponeReason?: string;
       makeupDate?: string;
       makeupTime?: string;
@@ -1312,6 +1313,8 @@ export const TeacherHome: React.FC = () => {
                             ? tr('Dạy thử', 'Trial')
                             : isPreWebStart
                             ? tr('Trước web', 'Pre-web')
+                            : isPostponed
+                            ? tr('Tạm hoãn', 'Postponed')
                             : b.sessionNum > 0
                             ? `${tr('Buổi', 'S')} ${b.sessionNum}`
                             : tr('Chọn buổi', 'Set #')}
@@ -2857,6 +2860,7 @@ export const TeacherHome: React.FC = () => {
                       sessionNum: sNum,
                       action: 'postponed',
                       sessionDate: livePopoverBlock.dateStr || getVnNowParts(serverNowMs).dateStr,
+                      ...(livePopoverBlock.startTime ? { startTime: livePopoverBlock.startTime } : {}),
                       postponeReason: postponeReason.trim(),
                       makeupDate: makeupDate || undefined,
                       makeupTime: makeupTime || undefined,

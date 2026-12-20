@@ -1616,4 +1616,160 @@ describe('Watchdog 7-Role Error Dashboard & 1-Tap Telegram Bot', () => {
       await world.close();
     }
   });
+
+  it('hardens POST /api/ktn/consultations/web/start against control-char webSessionToken, aborted body streams, rate-limiter faults, empty insert rows, and records internalErr stack on unexpected 502', async () => {
+    const origin = 'https://khongtunhi.com/';
+    const webStartUrl = new URL('/api/ktn/consultations/web/start', origin);
+    const overviewUrl = new URL('/api/ktn/watchdog/overview', origin);
+    const world = await createTestWorld({ mode: 'web' });
+    try {
+      const worker = loadWorkerInstance({
+        fetchImpl: async (input: any, init?: any) => world.pgliteSupabase.fetch(input, init),
+      });
+
+      // 1. Control characters (\n, \r, \0) in webSessionToken must NOT crash Request header construction with 502
+      for (const dirtyToken of ['abc\ndef', 'tok\r\nheader-inject', 'bad\u0000null']) {
+        const res = await worker.fetch(
+          new Request(webStartUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ webSessionToken: dirtyToken, sourceTag: 'tu-van' }),
+          }),
+          world.env
+        );
+        expect(res.status).toBe(200);
+        const data = await res.json();
+        expect(data.token).toMatch(/^web\./);
+        expect(data.verifiedCustomer).toBeNull();
+      }
+
+      // 2. Aborted / disconnected client POST body stream returns 400 CLIENT_BODY_ABORTED instead of 502 Watchdog alert
+      const abortedStream = new ReadableStream({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode('{"sourceTag":'));
+        },
+        pull() {
+          const err = new Error('The user aborted a request / client disconnected');
+          err.name = 'AbortError';
+          return Promise.reject(err);
+        },
+      });
+      const abortReq = new Request(webStartUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: abortedStream,
+        // @ts-ignore Node Undici duplex stream option
+        duplex: 'half',
+      });
+      const abortRes = await worker.fetch(abortReq, world.env);
+      expect(abortRes.status).toBe(400);
+      const abortJson = await abortRes.json();
+      expect(abortJson.error).toBe('CLIENT_BODY_ABORTED');
+
+      // 3. Degraded rate-limiter binding throwing runtime exception fails open (200) while explicit success:false still returns 429
+      const envBrokenLimiter = {
+        ...world.env,
+        KTN_CONSULTATION_LIMIT: {
+          async limit() {
+            throw new Error('Rate limit binding transient RPC error');
+          },
+        },
+      };
+      const failOpenRes = await worker.fetch(
+        new Request(webStartUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sourceTag: 'limiter-degraded' }),
+        }),
+        envBrokenLimiter
+      );
+      expect(failOpenRes.status).toBe(200);
+
+      const envBlockedLimiter = {
+        ...world.env,
+        KTN_CONSULTATION_LIMIT: {
+          async limit() {
+            return { success: false };
+          },
+        },
+      };
+      const rateLimitedRes = await worker.fetch(
+        new Request(webStartUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sourceTag: 'limiter-blocked' }),
+        }),
+        envBlockedLimiter
+      );
+      expect(rateLimitedRes.status).toBe(429);
+
+      // 4. Empty PostgREST representation row on ktn_consultations POST returns clean 503 CONSULTATION_INIT_EMPTY (not TypeError 502)
+      const workerEmptyInsert = loadWorkerInstance({
+        fetchImpl: async (input: any, init?: any) => {
+          const u = typeof input === 'string' ? input : input.url;
+          const m = String(init?.method || (typeof input === 'object' ? input.method : 'GET') || 'GET').toUpperCase();
+          if (m === 'POST' && u.includes('/rest/v1/ktn_consultations')) {
+            return new Response('[]', { status: 201, headers: { 'Content-Type': 'application/json' } });
+          }
+          return world.pgliteSupabase.fetch(input, init);
+        },
+      });
+      const emptyInsRes = await workerEmptyInsert.fetch(
+        new Request(webStartUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({}),
+        }),
+        world.env
+      );
+      expect(emptyInsRes.status).toBe(503);
+      expect((await emptyInsRes.json()).error).toBe('CONSULTATION_INIT_EMPTY');
+
+      // 5. Unexpected runtime exception inside handleConsultation attaches internalErr so Watchdog captures errorCode + stack
+      const badSecretEnv = { ...world.env };
+      Object.defineProperty(badSecretEnv, 'KTN_CONSULTATION_SECRET', {
+        get() {
+          throw new TypeError('Synthetic consultation secret getter crash');
+        },
+      });
+      const pending: Promise<unknown>[] = [];
+      const ctx = {
+        waitUntil(p: Promise<unknown>) {
+          pending.push(p);
+        },
+        passThroughOnException() {},
+      };
+      const crashRes = await worker.fetch(
+        new Request(webStartUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({}),
+        }),
+        badSecretEnv,
+        ctx
+      );
+      expect(crashRes.status).toBe(502);
+      await Promise.all(pending);
+
+      const ownerToken = await signWatchdogOwnerToken(world.env, 3600, Date.now());
+      const ovRes = await worker.fetch(
+        new Request(overviewUrl, {
+          headers: { Authorization: `Bearer ${ownerToken}` },
+        }),
+        world.env
+      );
+      const ov = await ovRes.json();
+      const consult502Grp = (ov.groups || []).find(
+        (g: any) =>
+          g.technicalContext?.endpoint === '/api/ktn/consultations/web/start' &&
+          g.technicalContext?.statusCode === 502
+      );
+      expect(consult502Grp).toBeTruthy();
+      expect(consult502Grp.technicalContext.errorCode).toBe('CONSULTATION_UNHANDLED_ERROR');
+      expect(consult502Grp.technicalContext.rawMessage).toContain('Synthetic consultation secret getter crash');
+      expect(consult502Grp.technicalContext.stack).toBeTruthy();
+    } finally {
+      await world.close();
+    }
+  });
 });

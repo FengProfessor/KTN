@@ -345,22 +345,69 @@ function db(env, deps) {
   };
 }
 
+function isClientStreamAbortError(err) {
+  if (!err) return false;
+  const name = String(err.name || '');
+  const msg = String(err.message || err || '');
+  return (
+    name === 'AbortError' ||
+    /aborted|cancelled|canceled|client disconnected|stream.*closed|premature close|body.*disturbed|network connection lost/i.test(msg)
+  );
+}
+
+function sanitizeBearerHeaderToken(rawToken) {
+  const clean = String(rawToken || '')
+    .replace(/[\r\n\t\0]+/g, ' ')
+    .trim();
+  if (!clean || /[\x00-\x1F\x7F]/.test(clean) || clean.length > 1024) return '';
+  return clean;
+}
+
+async function safeCheckConsultationLimit(env, key) {
+  if (!env?.KTN_CONSULTATION_LIMIT || typeof env.KTN_CONSULTATION_LIMIT.limit !== 'function') {
+    return true;
+  }
+  try {
+    const res = await env.KTN_CONSULTATION_LIMIT.limit({ key: String(key || 'local') });
+    return res ? res.success !== false : true;
+  } catch (err) {
+    console.warn('[Consultation] Rate limiter binding degraded, failing open:', err?.message || err);
+    return true;
+  }
+}
+
 async function bodyOf(request, limit = 120000) {
   // Đọc theo từng khối để không nạp payload tùy ý vào bộ nhớ Worker.
-  const reader = request.body?.getReader();
+  let reader;
+  try {
+    reader = request.body?.getReader();
+  } catch (err) {
+    if (isClientStreamAbortError(err)) {
+      throw new RequestError('Kết nối tải dữ liệu đã đóng trước khi hoàn tất.', 400, 'CLIENT_BODY_ABORTED');
+    }
+    throw err;
+  }
   if (!reader) return '';
   const decoder = new TextDecoder();
   let size = 0;
   let result = '';
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) return result + decoder.decode();
-    size += value.byteLength;
-    if (size > limit) {
-      await reader.cancel();
-      throw new RequestError('Dữ liệu vượt giới hạn.', 413);
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) return result + decoder.decode();
+      size += value.byteLength;
+      if (size > limit) {
+        await reader.cancel().catch(() => null);
+        throw new RequestError('Dữ liệu vượt giới hạn.', 413);
+      }
+      result += decoder.decode(value, { stream: true });
     }
-    result += decoder.decode(value, { stream: true });
+  } catch (err) {
+    if (err instanceof RequestError) throw err;
+    if (isClientStreamAbortError(err)) {
+      throw new RequestError('Kết nối tải dữ liệu đã đóng trước khi hoàn tất.', 400, 'CLIENT_BODY_ABORTED');
+    }
+    throw new RequestError('Không đọc được dữ liệu gửi lên. Vui lòng thử lại.', 400, 'INVALID_REQUEST_STREAM');
   }
 }
 
@@ -870,7 +917,7 @@ async function customerRoute(suffix, request, env, ctx, deps, store) {
   if (suffix === 'web/start' && method === 'POST') {
     const config = await guidance(store);
     // Hạn mức per-IP là quyền cấu hình trên Cloudflare, áp dụng cả tạo phiên và trả lời AI.
-    if (env.KTN_CONSULTATION_LIMIT && !(await env.KTN_CONSULTATION_LIMIT.limit({ key: request.headers.get('CF-Connecting-IP') || 'local' })).success) {
+    if (!(await safeCheckConsultationLimit(env, request.headers.get('CF-Connecting-IP') || 'local'))) {
       throw new RequestError('Vui lòng thử lại sau.', 429);
     }
     if (!env.KTN_CONSULTATION_SECRET) throw new RequestError('Tư vấn trực tuyến chưa sẵn sàng.', 503);
@@ -879,10 +926,15 @@ async function customerRoute(suffix, request, env, ctx, deps, store) {
     let verifiedCustomer = null;
     let verifiedFields = {};
     if (typeof deps.extractSessionFromRequest === 'function') {
-      const rawWebToken = tidy(startInput.webSessionToken, 1024);
-      const sessionReq = rawWebToken
-        ? new Request(request.url, { method: 'GET', headers: { Authorization: 'Bearer ' + rawWebToken } })
-        : request;
+      const safeWebToken = sanitizeBearerHeaderToken(tidy(startInput.webSessionToken, 1024));
+      let sessionReq = request;
+      if (safeWebToken) {
+        try {
+          sessionReq = new Request(request.url, { method: 'GET', headers: { Authorization: 'Bearer ' + safeWebToken } });
+        } catch {
+          sessionReq = request;
+        }
+      }
       const webSession = await deps.extractSessionFromRequest(sessionReq, env, { allowStudent: true }).catch(() => null);
       if (webSession && (webSession.studentCode || webSession.student_code || webSession.code || webSession.email || webSession.phone || webSession.parent_phone)) {
         const lookup = await lookupVerifiedCustomerInternal(store, {
@@ -948,7 +1000,10 @@ async function customerRoute(suffix, request, env, ctx, deps, store) {
       ...verifiedFields,
       ...(Object.keys(mergedLeadMeta).length > 0 ? { lead_meta: mergedLeadMeta } : {})
     } }))[0];
-    if (initialFlowResult?.handled && initialFlowResult.reply && conversation?.id) {
+    if (!conversation?.id) {
+      throw new RequestError('Không thể khởi tạo phiên tư vấn lúc này. Vui lòng thử lại sau.', 503, 'CONSULTATION_INIT_EMPTY');
+    }
+    if (initialFlowResult?.handled && initialFlowResult.reply) {
       await store.query('ktn_consultation_messages', {
         method: 'POST',
         body: {
@@ -982,7 +1037,7 @@ async function customerRoute(suffix, request, env, ctx, deps, store) {
   if (!conversation) throw new RequestError('Cuộc tư vấn không còn tồn tại.', 404);
   if (suffix === 'web/verify-phone' && method === 'POST') {
     const clientIp = request.headers.get('CF-Connecting-IP') || id;
-    if (env.KTN_CONSULTATION_LIMIT && !(await env.KTN_CONSULTATION_LIMIT.limit({ key: `verify:${clientIp}` })).success) {
+    if (!(await safeCheckConsultationLimit(env, `verify:${clientIp}`))) {
       throw new RequestError('Vui lòng thử lại sau.', 429);
     }
     const data = parse(await bodyOf(request, 8000));
@@ -1060,7 +1115,7 @@ async function customerRoute(suffix, request, env, ctx, deps, store) {
     return { ok: true, verified: true, customer };
   }
   if (suffix === 'web/ticket' && method === 'POST') {
-    if (env.KTN_CONSULTATION_LIMIT && !(await env.KTN_CONSULTATION_LIMIT.limit({ key: request.headers.get('CF-Connecting-IP') || id })).success) {
+    if (!(await safeCheckConsultationLimit(env, request.headers.get('CF-Connecting-IP') || id))) {
       throw new RequestError('Vui lòng thử lại sau.', 429);
     }
     const data = parse(await bodyOf(request, 12000));
@@ -1218,7 +1273,7 @@ async function customerRoute(suffix, request, env, ctx, deps, store) {
     };
   }
   if (suffix === 'web/message' && method === 'POST') {
-    if (env.KTN_CONSULTATION_LIMIT && !(await env.KTN_CONSULTATION_LIMIT.limit({ key: request.headers.get('CF-Connecting-IP') || id })).success) {
+    if (!(await safeCheckConsultationLimit(env, request.headers.get('CF-Connecting-IP') || id))) {
       throw new RequestError('Vui lòng thử lại sau.', 429);
     }
     const data = parse(await bodyOf(request, 16000));
@@ -1306,7 +1361,7 @@ async function customerRoute(suffix, request, env, ctx, deps, store) {
     return { accepted: true };
   }
   if (suffix === 'web/order' && method === 'POST') {
-    if (env.KTN_CONSULTATION_LIMIT && !(await env.KTN_CONSULTATION_LIMIT.limit({ key: request.headers.get('CF-Connecting-IP') || id })).success) {
+    if (!(await safeCheckConsultationLimit(env, request.headers.get('CF-Connecting-IP') || id))) {
       throw new RequestError('Vui lòng thử lại sau.', 429);
     }
     const data = parse(await bodyOf(request, 10000));
@@ -1350,7 +1405,7 @@ async function customerRoute(suffix, request, env, ctx, deps, store) {
     return { id: orderId, amount: order.amount, paymentStatus: order.payment_status, accessStatus: order.approval_status, paymentSubStatus, payment: paymentInfoFromLink(link, orderId) };
   }
   if (suffix === 'web/confirm-transfer' && method === 'POST') {
-    if (env.KTN_CONSULTATION_LIMIT && !(await env.KTN_CONSULTATION_LIMIT.limit({ key: request.headers.get('CF-Connecting-IP') || id })).success) {
+    if (!(await safeCheckConsultationLimit(env, request.headers.get('CF-Connecting-IP') || id))) {
       throw new RequestError('Vui lòng thử lại sau.', 429);
     }
     const data = parse(await bodyOf(request, 4000));
@@ -2733,12 +2788,19 @@ export async function handleConsultation(request, env, ctx, deps) {
     }
     throw new RequestError('Không tìm thấy chức năng.', 404);
   } catch (error) {
-    if (!(error instanceof RequestError)) console.error('[Consultation] Request failed', (suffix || normPath).split('/')[0]);
+    const isReqErr = error instanceof RequestError;
+    if (!isReqErr) {
+      console.error('[Consultation] Request failed', suffix || normPath, error?.message || error);
+    }
     const payload = {
       ok: false,
-      ...(error instanceof RequestError && error.code ? { error: error.code } : {}),
-      message: error instanceof RequestError ? error.message : 'Tư vấn trực tuyến tạm gián đoạn. Vui lòng thử lại sau.'
+      ...(isReqErr && error.code ? { error: error.code } : {}),
+      message: isReqErr ? error.message : 'Tư vấn trực tuyến tạm gián đoạn. Vui lòng thử lại sau.'
     };
-    return reply(payload, error instanceof RequestError ? error.status : 502);
+    const errRes = reply(payload, isReqErr ? error.status : 502);
+    if (!isReqErr && typeof deps?.attachInternalErrorToResponse === 'function') {
+      deps.attachInternalErrorToResponse(errRes, error, 'CONSULTATION_UNHANDLED_ERROR');
+    }
+    return errRes;
   }
 }

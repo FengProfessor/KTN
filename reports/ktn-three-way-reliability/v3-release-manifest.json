@@ -1,7 +1,7 @@
 {
   "schemaVersion": "3.0",
   "app": "ktn-web-v2",
-  "releaseTag": "v3.14.14",
+  "releaseTag": "v3.14.15",
   "gitCommit": "76b56d8",
   "generatedAt": "2026-12-20T05:41:50.766Z",
   "mode": "live",

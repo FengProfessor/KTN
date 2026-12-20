@@ -3,6 +3,12 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.14.15] - 2026-12-20
+
+### Fixed (Web Consultation Start 502 Hardening & Watchdog 5xx Diagnostics)
+- **`POST /api/ktn/consultations/web/start` HTTP 502 Hardening**: Sanitized `webSessionToken` against control characters (`\r`, `\n`, `\t`, `\0`) and wrapped `new Request(..., { Authorization })` construction safely, guarded client POST body stream disconnects (`AbortError` / premature close) in `bodyOf()` as `400 CLIENT_BODY_ABORTED` instead of unhandled `502`, failed open safely if `KTN_CONSULTATION_LIMIT` throws a transient binding fault, and guarded empty `ktn_consultations` PostgREST representation responses with explicit `503 CONSULTATION_INIT_EMPTY`.
+- **Watchdog Consultation 5xx Stack Preservation**: Wired `attachInternalErrorToResponse` into `consultationDependencies` and `handleConsultation()` catch block so any unexpected `502` inside `consultation-worker.mjs` records redacted `errorCode`, underlying exception message, and stack trace in Watchdog instead of only the generic fallback string.
+
 ## [3.14.14] - 2026-12-20
 
 ### Added & Fixed (Flexible Multi-Shift Same-Day Class Schedules)

@@ -190,27 +190,42 @@ function formatVnDateDisplay(ymd) {
   return `${d}/${m}/${y}`;
 }
 
-export function buildWeekdayScheduleSlotMap(cfg) {
-  const slotMap = new Map();
+export function buildWeekdayScheduleSlotsByDay(cfg) {
+  const slotsByDay = new Map();
+  const seenKeys = new Set();
   const rawSlots = cfg?.scheduleSlots ?? cfg?.schedule_slots;
+  const pushSlot = (dowRaw, sl) => {
+    const dow = Number(dowRaw);
+    if (!Number.isInteger(dow) || dow < 0 || dow > 6) return;
+    const st = normalizeTimeHHMM(sl?.startTime, '');
+    if (!st) return;
+    const et = normalizeTimeHHMM(sl?.endTime, addOneHourHHMM(st));
+    const key = `${dow}|${st}|${et}`;
+    if (seenKeys.has(key)) return;
+    seenKeys.add(key);
+    if (!slotsByDay.has(dow)) slotsByDay.set(dow, []);
+    slotsByDay.get(dow).push({ dayOfWeek: dow, startTime: st, endTime: et });
+  };
   if (Array.isArray(rawSlots)) {
     for (const sl of rawSlots) {
-      const dow = Number(sl?.dayOfWeek ?? sl?.day);
-      if (!Number.isInteger(dow) || dow < 0 || dow > 6) continue;
-      const st = normalizeTimeHHMM(sl?.startTime, '');
-      if (!st) continue;
-      const et = normalizeTimeHHMM(sl?.endTime, addOneHourHHMM(st));
-      slotMap.set(dow, { dayOfWeek: dow, startTime: st, endTime: et });
+      pushSlot(sl?.dayOfWeek ?? sl?.day, sl);
     }
   } else if (rawSlots && typeof rawSlots === 'object') {
     for (const [k, sl] of Object.entries(rawSlots)) {
-      const dow = Number(sl?.dayOfWeek ?? sl?.day ?? k);
-      if (!Number.isInteger(dow) || dow < 0 || dow > 6) continue;
-      const st = normalizeTimeHHMM(sl?.startTime, '');
-      if (!st) continue;
-      const et = normalizeTimeHHMM(sl?.endTime, addOneHourHHMM(st));
-      slotMap.set(dow, { dayOfWeek: dow, startTime: st, endTime: et });
+      pushSlot(sl?.dayOfWeek ?? sl?.day ?? k, sl);
     }
+  }
+  for (const list of slotsByDay.values()) {
+    list.sort((a, b) => a.startTime.localeCompare(b.startTime) || a.endTime.localeCompare(b.endTime));
+  }
+  return slotsByDay;
+}
+
+export function buildWeekdayScheduleSlotMap(cfg) {
+  const slotsByDay = buildWeekdayScheduleSlotsByDay(cfg);
+  const slotMap = new Map();
+  for (const [dow, list] of slotsByDay.entries()) {
+    if (list.length > 0) slotMap.set(dow, list[0]);
   }
   return slotMap;
 }
@@ -289,7 +304,7 @@ export function enumerateClassOccurrencesInRange(cfg, fromYmd, toYmd, options = 
       ? 'custom_sessions'
       : 'weekly';
 
-  const slotMap = buildWeekdayScheduleSlotMap(cfg);
+  const slotsByDay = buildWeekdayScheduleSlotsByDay(cfg);
   const rawDays = Array.isArray(cfg.daysOfWeek)
     ? cfg.daysOfWeek
     : Array.isArray(cfg.day_of_week)
@@ -300,7 +315,7 @@ export function enumerateClassOccurrencesInRange(cfg, fromYmd, toYmd, options = 
       .filter((d) => d !== null && d !== undefined && String(d).trim() !== '' && Number.isInteger(Number(d)))
       .map(Number)
       .filter((d) => d >= 0 && d <= 6),
-    ...Array.from(slotMap.keys())
+    ...Array.from(slotsByDay.keys())
   ]);
 
   const customMap = new Map();
@@ -313,27 +328,38 @@ export function enumerateClassOccurrencesInRange(cfg, fromYmd, toYmd, options = 
     }
   }
 
-  const exceptionsMap = new Map();
+  const exceptionsByDate = new Map();
+  const ensureExGroup = (dt) => {
+    if (!exceptionsByDate.has(dt)) {
+      exceptionsByDate.set(dt, { wholeDay: null, byStartTime: new Map() });
+    }
+    return exceptionsByDate.get(dt);
+  };
   const makeupExtrasMap = new Map();
   if (Array.isArray(cfg.exceptions)) {
     for (const ex of cfg.exceptions) {
       const dt = normalizeYmd(ex?.date);
       const exStatus = String(ex?.status || ex?.type || '').trim().toLowerCase();
       if (!dt || !exStatus) continue;
+      const origStart = normalizeTimeHHMM(ex?.originalStartTime || ex?.original_start_time, '');
       const newDate = normalizeYmd(ex?.newDate || ex?.makeupDate || ex?.makeup_date);
+      const group = ensureExGroup(dt);
       if (
         (exStatus === 'rescheduled' || exStatus === 'postponed' || exStatus === 'cancelled') &&
         newDate &&
         newDate !== dt
       ) {
-        exceptionsMap.set(dt, {
+        const mappedOrig = {
           ...ex,
+          ...(origStart ? { originalStartTime: origStart } : {}),
           status: exStatus === 'rescheduled' ? 'postponed' : exStatus,
           type: exStatus === 'rescheduled' ? 'postponed' : exStatus,
           movedToDate: newDate,
           makeupDate: newDate,
           note: ex?.note || `Đổi lịch sang ${newDate}`
-        });
+        };
+        if (origStart) group.byStartTime.set(origStart, mappedOrig);
+        else group.wholeDay = mappedOrig;
         const makeupStart = ex?.makeupTime || ex?.makeup_time || ex?.newStartTime || ex?.startTime;
         const makeupEnd = ex?.makeupEndTime || ex?.newEndTime || ex?.endTime;
         if (!makeupExtrasMap.has(newDate)) makeupExtrasMap.set(newDate, []);
@@ -341,6 +367,7 @@ export function enumerateClassOccurrencesInRange(cfg, fromYmd, toYmd, options = 
           ...ex,
           date: newDate,
           originalDate: dt,
+          ...(origStart ? { originalStartTime: origStart } : {}),
           status: 'rescheduled',
           type: 'rescheduled',
           isMakeup: true,
@@ -349,7 +376,14 @@ export function enumerateClassOccurrencesInRange(cfg, fromYmd, toYmd, options = 
           note: ex?.note ? `Bù buổi ${dt}: ${ex.note}` : `Học bù cho buổi ${dt}`
         });
       } else {
-        exceptionsMap.set(dt, { ...ex, status: exStatus, type: exStatus });
+        const mapped = {
+          ...ex,
+          ...(origStart ? { originalStartTime: origStart } : {}),
+          status: exStatus,
+          type: exStatus
+        };
+        if (origStart) group.byStartTime.set(origStart, mapped);
+        else group.wholeDay = mapped;
       }
     }
   }
@@ -357,14 +391,17 @@ export function enumerateClassOccurrencesInRange(cfg, fromYmd, toYmd, options = 
   const startDefaultMins = timeHHMMToMinutes(startDefault);
   const endDefaultMins = timeHHMMToMinutes(endDefault);
   const defaultFallbackDurationMins = computeDurationMinutesHHMM(startDefault, endDefault, 60);
-  const parsedSlotMap = new Map();
-  for (const [dow, sl] of slotMap.entries()) {
-    parsedSlotMap.set(dow, {
-      ...sl,
-      startMins: timeHHMMToMinutes(sl.startTime),
-      endMins: timeHHMMToMinutes(sl.endTime),
-      defaultDurationMins: computeDurationMinutesHHMM(sl.startTime, sl.endTime, 60)
-    });
+  const parsedSlotsByDay = new Map();
+  for (const [dow, list] of slotsByDay.entries()) {
+    parsedSlotsByDay.set(
+      dow,
+      list.map((sl) => ({
+        ...sl,
+        startMins: timeHHMMToMinutes(sl.startTime),
+        endMins: timeHHMMToMinutes(sl.endTime),
+        defaultDurationMins: computeDurationMinutesHHMM(sl.startTime, sl.endTime, 60)
+      }))
+    );
   }
 
   const results = [];
@@ -391,83 +428,207 @@ export function enumerateClassOccurrencesInRange(cfg, fromYmd, toYmd, options = 
 
     if (!inEffectiveWindow && extraMakeups.length === 0 && dayCustomSessions.length === 0) continue;
 
-    const ex = exceptionsMap.get(dateStr) || null;
+    const dayExGroup = exceptionsByDate.get(dateStr) || null;
     const isCustomMode = scheduleMode === 'custom_sessions';
+    const dayParsedSlots = parsedSlotsByDay.get(dayOfWeek) || [];
     const isScheduledDay =
       inEffectiveWindow &&
-      (isCustomMode ? dayCustomSessions.length > 0 : daysSet.has(dayOfWeek));
-    const isSameDayRescheduled = Boolean(inEffectiveWindow && ex && ex.status === 'rescheduled');
+      (isCustomMode ? dayCustomSessions.length > 0 : (dayParsedSlots.length > 0 || daysSet.has(dayOfWeek)));
+    const hasSameDayRescheduled = Boolean(
+      inEffectiveWindow &&
+      dayExGroup &&
+      ((dayExGroup.wholeDay && dayExGroup.wholeDay.status === 'rescheduled') ||
+        Array.from(dayExGroup.byStartTime.values()).some((e) => e.status === 'rescheduled'))
+    );
     const emittedStartTimes = new Set();
 
-    if (isScheduledDay || isSameDayRescheduled) {
-      const sessionItems = isCustomMode ? dayCustomSessions : [null];
-      const weekdaySlot = parsedSlotMap.get(dayOfWeek) || null;
-      const dayDefaultStart = weekdaySlot ? weekdaySlot.startTime : startDefault;
-      const dayDefaultEnd = weekdaySlot ? weekdaySlot.endTime : endDefault;
-      const dayDefaultStartMins = weekdaySlot ? weekdaySlot.startMins : startDefaultMins;
-      const dayDefaultEndMins = weekdaySlot ? weekdaySlot.endMins : endDefaultMins;
+    if (isScheduledDay || hasSameDayRescheduled) {
+      if (isCustomMode) {
+        for (const customSession of dayCustomSessions) {
+          const ex =
+            (customSession?.startTime && dayExGroup?.byStartTime.get(normalizeTimeHHMM(customSession.startTime, ''))) ||
+            dayExGroup?.wholeDay ||
+            null;
+          let sessionStart;
+          let sessionEnd;
+          let startMins;
+          let endMins;
+          if (!ex && !customSession) {
+            sessionStart = startDefault;
+            sessionEnd = endDefault;
+            startMins = startDefaultMins;
+            endMins = endDefaultMins;
+          } else {
+            sessionStart = normalizeTimeHHMM(
+              ex?.startTime || ex?.newStartTime || customSession?.startTime || startDefault,
+              startDefault
+            );
+            sessionEnd = normalizeTimeHHMM(
+              ex?.endTime || ex?.newEndTime || customSession?.endTime || endDefault,
+              addOneHourHHMM(sessionStart)
+            );
+            startMins = timeHHMMToMinutes(sessionStart);
+            endMins = timeHHMMToMinutes(sessionEnd);
+          }
+          emittedStartTimes.add(sessionStart);
+          if (!Number.isFinite(startMins)) continue;
+          const startEpochMs = dayUtcMs + (startMins - 420) * 60_000;
+          let endEpochMs = Number.isFinite(endMins)
+            ? dayUtcMs + (endMins - 420) * 60_000
+            : NaN;
+          if (Number.isFinite(endEpochMs) && endEpochMs <= startEpochMs) {
+            endEpochMs += 86400 * 1000;
+          }
+          const rawExStatus = String(ex?.status || ex?.type || '').toLowerCase();
+          const isCancelled =
+            rawExStatus === 'cancelled' ||
+            rawExStatus === 'postponed' ||
+            rawExStatus === 'holiday';
+          const scheduleStatus = isCancelled
+            ? rawExStatus
+            : rawExStatus === 'rescheduled'
+              ? 'rescheduled'
+              : 'scheduled';
 
-      for (const customSession of sessionItems) {
-        let sessionStart;
-        let sessionEnd;
-        let startMins;
-        let endMins;
-        if (!ex && !customSession) {
-          sessionStart = dayDefaultStart;
-          sessionEnd = dayDefaultEnd;
-          startMins = dayDefaultStartMins;
-          endMins = dayDefaultEndMins;
-        } else {
-          sessionStart = normalizeTimeHHMM(
-            ex?.startTime || ex?.newStartTime || customSession?.startTime || dayDefaultStart,
-            dayDefaultStart
-          );
-          sessionEnd = normalizeTimeHHMM(
-            ex?.endTime || ex?.newEndTime || customSession?.endTime || dayDefaultEnd,
-            addOneHourHHMM(sessionStart)
-          );
-          startMins = timeHHMMToMinutes(sessionStart);
-          endMins = timeHHMMToMinutes(sessionEnd);
+          results.push({
+            classCode,
+            date: dateStr,
+            sessionDate: dateStr,
+            dayOfWeek,
+            dayLabel: VN_DAY_LABELS[dayOfWeek] || '',
+            dayShortLabel: VN_DAY_SHORT_LABELS[dayOfWeek] || '',
+            startTime: sessionStart,
+            endTime: sessionEnd,
+            timezone: 'Asia/Ho_Chi_Minh',
+            startEpochMs,
+            endEpochMs,
+            scheduleStatus,
+            status: scheduleStatus,
+            isCancelled,
+            isMakeup: false,
+            originalDate: null,
+            note: String(ex?.note || customSession?.title || '').trim()
+          });
         }
-        emittedStartTimes.add(sessionStart);
-        if (!Number.isFinite(startMins)) continue;
-        const startEpochMs = dayUtcMs + (startMins - 420) * 60_000;
-        let endEpochMs = Number.isFinite(endMins)
-          ? dayUtcMs + (endMins - 420) * 60_000
-          : NaN;
-        if (Number.isFinite(endEpochMs) && endEpochMs <= startEpochMs) {
-          endEpochMs += 86400 * 1000;
-        }
-        const rawExStatus = String(ex?.status || ex?.type || '').toLowerCase();
-        const isCancelled =
-          rawExStatus === 'cancelled' ||
-          rawExStatus === 'postponed' ||
-          rawExStatus === 'holiday';
-        const scheduleStatus = isCancelled
-          ? rawExStatus
-          : rawExStatus === 'rescheduled'
-            ? 'rescheduled'
-            : 'scheduled';
+      } else {
+        const weeklySlots = isScheduledDay
+          ? (dayParsedSlots.length > 0
+              ? dayParsedSlots
+              : [{
+                  dayOfWeek,
+                  startTime: startDefault,
+                  endTime: endDefault,
+                  startMins: startDefaultMins,
+                  endMins: endDefaultMins,
+                  defaultDurationMins: defaultFallbackDurationMins
+                }])
+          : [];
+        for (const weekdaySlot of weeklySlots) {
+          const dayDefaultStart = weekdaySlot.startTime;
+          const dayDefaultEnd = weekdaySlot.endTime;
+          const slotEx = dayExGroup?.byStartTime.get(dayDefaultStart) || dayExGroup?.wholeDay || null;
+          let sessionStart;
+          let sessionEnd;
+          let startMins;
+          let endMins;
+          if (!slotEx) {
+            sessionStart = dayDefaultStart;
+            sessionEnd = dayDefaultEnd;
+            startMins = weekdaySlot.startMins;
+            endMins = weekdaySlot.endMins;
+          } else {
+            sessionStart = normalizeTimeHHMM(
+              slotEx?.startTime || slotEx?.newStartTime || dayDefaultStart,
+              dayDefaultStart
+            );
+            sessionEnd = normalizeTimeHHMM(
+              slotEx?.endTime || slotEx?.newEndTime || dayDefaultEnd,
+              addOneHourHHMM(sessionStart)
+            );
+            startMins = timeHHMMToMinutes(sessionStart);
+            endMins = timeHHMMToMinutes(sessionEnd);
+          }
+          emittedStartTimes.add(sessionStart);
+          emittedStartTimes.add(dayDefaultStart);
+          if (!Number.isFinite(startMins)) continue;
+          const startEpochMs = dayUtcMs + (startMins - 420) * 60_000;
+          let endEpochMs = Number.isFinite(endMins)
+            ? dayUtcMs + (endMins - 420) * 60_000
+            : NaN;
+          if (Number.isFinite(endEpochMs) && endEpochMs <= startEpochMs) {
+            endEpochMs += 86400 * 1000;
+          }
+          const rawExStatus = String(slotEx?.status || slotEx?.type || '').toLowerCase();
+          const isCancelled =
+            rawExStatus === 'cancelled' ||
+            rawExStatus === 'postponed' ||
+            rawExStatus === 'holiday';
+          const scheduleStatus = isCancelled
+            ? rawExStatus
+            : rawExStatus === 'rescheduled'
+              ? 'rescheduled'
+              : 'scheduled';
 
-        results.push({
-          classCode,
-          date: dateStr,
-          sessionDate: dateStr,
-          dayOfWeek,
-          dayLabel: VN_DAY_LABELS[dayOfWeek] || '',
-          dayShortLabel: VN_DAY_SHORT_LABELS[dayOfWeek] || '',
-          startTime: sessionStart,
-          endTime: sessionEnd,
-          timezone: 'Asia/Ho_Chi_Minh',
-          startEpochMs,
-          endEpochMs,
-          scheduleStatus,
-          status: scheduleStatus,
-          isCancelled,
-          isMakeup: false,
-          originalDate: null,
-          note: String(ex?.note || customSession?.title || '').trim()
-        });
+          results.push({
+            classCode,
+            date: dateStr,
+            sessionDate: dateStr,
+            dayOfWeek,
+            dayLabel: VN_DAY_LABELS[dayOfWeek] || '',
+            dayShortLabel: VN_DAY_SHORT_LABELS[dayOfWeek] || '',
+            startTime: sessionStart,
+            endTime: sessionEnd,
+            timezone: 'Asia/Ho_Chi_Minh',
+            startEpochMs,
+            endEpochMs,
+            scheduleStatus,
+            status: scheduleStatus,
+            isCancelled,
+            isMakeup: false,
+            originalDate: null,
+            note: String(slotEx?.note || '').trim()
+          });
+        }
+        if (!isScheduledDay && hasSameDayRescheduled && dayExGroup) {
+          const orphanRescheduled = [];
+          if (dayExGroup.wholeDay && dayExGroup.wholeDay.status === 'rescheduled') {
+            orphanRescheduled.push(dayExGroup.wholeDay);
+          }
+          for (const ex of dayExGroup.byStartTime.values()) {
+            if (ex.status === 'rescheduled') orphanRescheduled.push(ex);
+          }
+          for (const ex of orphanRescheduled) {
+            const sessionStart = normalizeTimeHHMM(ex?.startTime || ex?.newStartTime || startDefault, startDefault);
+            const sessionEnd = normalizeTimeHHMM(ex?.endTime || ex?.newEndTime || endDefault, addOneHourHHMM(sessionStart));
+            if (emittedStartTimes.has(sessionStart)) continue;
+            emittedStartTimes.add(sessionStart);
+            const startMins = timeHHMMToMinutes(sessionStart);
+            const endMins = timeHHMMToMinutes(sessionEnd);
+            if (!Number.isFinite(startMins)) continue;
+            const startEpochMs = dayUtcMs + (startMins - 420) * 60_000;
+            let endEpochMs = Number.isFinite(endMins) ? dayUtcMs + (endMins - 420) * 60_000 : NaN;
+            if (Number.isFinite(endEpochMs) && endEpochMs <= startEpochMs) endEpochMs += 86400 * 1000;
+            results.push({
+              classCode,
+              date: dateStr,
+              sessionDate: dateStr,
+              dayOfWeek,
+              dayLabel: VN_DAY_LABELS[dayOfWeek] || '',
+              dayShortLabel: VN_DAY_SHORT_LABELS[dayOfWeek] || '',
+              startTime: sessionStart,
+              endTime: sessionEnd,
+              timezone: 'Asia/Ho_Chi_Minh',
+              startEpochMs,
+              endEpochMs,
+              scheduleStatus: 'rescheduled',
+              status: 'rescheduled',
+              isCancelled: false,
+              isMakeup: false,
+              originalDate: null,
+              note: String(ex?.note || '').trim()
+            });
+          }
+        }
       }
     }
 
@@ -514,7 +675,7 @@ export function enumerateClassOccurrencesInRange(cfg, fromYmd, toYmd, options = 
     }
 
     if (extraMakeups.length > 0) {
-      const weekdaySlot = parsedSlotMap.get(dayOfWeek) || null;
+      const weekdaySlot = dayParsedSlots[0] || null;
       const dayDefaultStart = weekdaySlot ? weekdaySlot.startTime : startDefault;
       const dayDefaultEnd = weekdaySlot ? weekdaySlot.endTime : endDefault;
       const defaultDurationMins = weekdaySlot

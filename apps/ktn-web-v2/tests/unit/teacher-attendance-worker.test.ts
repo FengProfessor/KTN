@@ -20,6 +20,7 @@ import {
   computeTeacherPendingCompletions,
   computeMonthlyTeacherAttendanceSummary,
   computeTeacherTeachingStats,
+  resolveScheduledSessionNumbersForClass,
   runTeacherCompletionReminderCron,
 // @ts-ignore Root ESM module
 } from '../../../../teacher-attendance-worker.mjs';
@@ -2329,6 +2330,59 @@ describe('KTN Teacher Attendance, Pending Reminders & Monthly Payroll Engine (M1
       expect(new Set(unionEmails).size).toBe(30);
       // Verify canonical sessionNum (2026-12-09 = Wed B10, 2026-12-16 = Wed B11) was computed via full pass
       expect(sentNums.every((x) => x.sessionNum === 11)).toBe(true);
+    });
+
+    it('expands 2 weekly shifts on the same weekday, respects originalStartTime exception for 1 shift only, and numbers both sequentially', () => {
+      const multiShiftCfg = {
+        classCode: 'LO7-MULTI',
+        status: 'confirmed',
+        daysOfWeek: [6], // Saturday
+        startTime: '08:00',
+        endTime: '09:30',
+        scheduleSlots: [
+          { dayOfWeek: 6, startTime: '08:00', endTime: '09:30' },
+          { dayOfWeek: 6, startTime: '18:00', endTime: '20:00' },
+        ],
+        effectiveFrom: '2026-12-01',
+        effectiveUntil: '2026-12-31',
+        webStartDate: '2026-12-05',
+        webStartSessionNum: 10,
+        exceptions: [
+          {
+            date: '2026-12-12',
+            originalStartTime: '08:00',
+            type: 'postponed',
+            status: 'postponed',
+            note: 'Hoãn riêng ca sáng',
+          },
+        ],
+      };
+
+      const occs = enumerateClassOccurrencesInMonth(multiShiftCfg, '2026-12');
+      // Dec 05 (2 shifts), Dec 12 (08:00 postponed + 18:00 scheduled), Dec 19 (2), Dec 26 (2)
+      expect(occs.map((o: any) => `${o.date}:${o.startTime}:${o.scheduleStatus}`)).toEqual([
+        '2026-12-05:08:00:scheduled',
+        '2026-12-05:18:00:scheduled',
+        '2026-12-12:08:00:postponed',
+        '2026-12-12:18:00:scheduled',
+        '2026-12-19:08:00:scheduled',
+        '2026-12-19:18:00:scheduled',
+        '2026-12-26:08:00:scheduled',
+        '2026-12-26:18:00:scheduled',
+      ]);
+
+      const numMap = resolveScheduledSessionNumbersForClass({
+        cfg: multiShiftCfg,
+        clsRow: { id: 'LO7-MULTI', current_lesson: 10 },
+        classSessList: [
+          { classCode: 'LO7-MULTI', sessionNum: 10, status: 'taught', effectiveDate: '2026-12-05' },
+        ],
+        occurrences: occs,
+        asOfDate: '2026-12-26',
+      });
+      expect(numMap.get('2026-12-05::08:00::REG')).toBe(10);
+      expect(numMap.get('2026-12-05::18:00::REG')).toBe(11);
+      expect(numMap.get('2026-12-12::18:00::REG')).toBe(12);
     });
   });
 });

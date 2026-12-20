@@ -693,17 +693,30 @@ export const TeacherHome: React.FC = () => {
       if (isDemoMode) return { ok: true };
       const cfg = vars.block.classItem.scheduleConfig;
       const prevExceptions = Array.isArray(cfg?.exceptions) ? cfg.exceptions : [];
+      const blockDow = vars.block.dayOfWeek;
+      const sameDayWeeklySlotsCount = Array.isArray(cfg?.scheduleSlots)
+        ? cfg.scheduleSlots.filter((sl) => Number(sl?.dayOfWeek) === blockDow).length
+        : 0;
+      const targetOrigStart =
+        !vars.block.isMakeup && sameDayWeeklySlotsCount >= 2 && vars.block.startTime
+          ? vars.block.startTime
+          : '';
       const nextExceptions = [
         ...prevExceptions.filter((ex) =>
           vars.block.isMakeup
             ? !(
                 ex.newDate === vars.block.dateStr ||
-                (vars.block.originalDate && ex.date === vars.block.originalDate)
+                (vars.block.originalDate &&
+                  ex.date === vars.block.originalDate &&
+                  (!targetOrigStart || (ex.originalStartTime || '') === targetOrigStart))
               )
-            : ex.date !== vars.block.dateStr
+            : targetOrigStart
+              ? !(ex.date === vars.block.dateStr && (ex.originalStartTime || '') === targetOrigStart)
+              : ex.date !== vars.block.dateStr
         ),
         {
           date: vars.block.isMakeup && vars.block.originalDate ? vars.block.originalDate : vars.block.dateStr,
+          ...(targetOrigStart ? { originalStartTime: targetOrigStart } : {}),
           type: 'rescheduled' as const,
           newDate: vars.newDate,
           startTime: vars.startTime,

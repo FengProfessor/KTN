@@ -1,4 +1,4 @@
-import type { KtnClassItem, KtnStudentRecord } from '@/types/ktn.types';
+import type { ClassScheduleConfig, KtnClassItem, KtnStudentRecord } from '@/types/ktn.types';
 
 export interface EmailTypoWarning {
   hasWarning: boolean;
@@ -297,7 +297,7 @@ export function findScheduleOverlaps(params: {
   daysOfWeek: number[];
   startTime: string;
   endTime: string;
-  scheduleSlots?: Record<string, { startTime: string; endTime: string }>;
+  scheduleSlots?: ClassScheduleConfig['scheduleSlots'];
   allClasses: KtnClassItem[];
   allStudents?: KtnStudentRecord[];
   status?: string;
@@ -311,12 +311,38 @@ export function findScheduleOverlaps(params: {
   const todayYmd = getTodayVnYmd();
 
   const currentSlots: NormalizedDaySlot[] = [];
+  const seenDays = new Set<number>();
+  const rawSlots = params.scheduleSlots;
+  if (Array.isArray(rawSlots)) {
+    for (const sl of rawSlots) {
+      const day = Number(sl?.dayOfWeek);
+      if (!Number.isInteger(day) || day < 0 || day > 6) continue;
+      const st = String(sl?.startTime || params.startTime || '').trim();
+      const et = String(sl?.endTime || params.endTime || '').trim();
+      const sMin = parseTimeToMinutes(st);
+      const eMin = parseTimeToMinutes(et);
+      if (sMin === null || eMin === null || eMin <= sMin) continue;
+      seenDays.add(day);
+      currentSlots.push({ day, startMin: sMin, endMin: eMin, label: `${st}–${et}` });
+    }
+  } else if (rawSlots && typeof rawSlots === 'object') {
+    for (const [k, sl] of Object.entries(rawSlots)) {
+      const day = Number(k);
+      if (!Number.isInteger(day) || day < 0 || day > 6) continue;
+      const st = String(sl?.startTime || params.startTime || '').trim();
+      const et = String(sl?.endTime || params.endTime || '').trim();
+      const sMin = parseTimeToMinutes(st);
+      const eMin = parseTimeToMinutes(et);
+      if (sMin === null || eMin === null || eMin <= sMin) continue;
+      seenDays.add(day);
+      currentSlots.push({ day, startMin: sMin, endMin: eMin, label: `${st}–${et}` });
+    }
+  }
   for (const rawD of params.daysOfWeek || []) {
     const day = Number(rawD);
-    if (!Number.isInteger(day) || day < 0 || day > 6) continue;
-    const perDay = params.scheduleSlots?.[String(day)];
-    const st = String(perDay?.startTime || params.startTime || '').trim();
-    const et = String(perDay?.endTime || params.endTime || '').trim();
+    if (!Number.isInteger(day) || day < 0 || day > 6 || seenDays.has(day)) continue;
+    const st = String(params.startTime || '').trim();
+    const et = String(params.endTime || '').trim();
     const sMin = parseTimeToMinutes(st);
     const eMin = parseTimeToMinutes(et);
     if (sMin === null || eMin === null || eMin <= sMin) continue;

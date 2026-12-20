@@ -106,6 +106,13 @@ interface WeeklySessionRow {
 }
 
 const VN_WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
+const MAX_WEEKLY_SESSIONS = 14;
+
+interface WeeklySlotEntry {
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+}
 
 function parseHHMMToMinutes(hhmm: string): number | null {
   const m = /^(\d{2}):(\d{2})$/.exec(String(hhmm || '').trim());
@@ -114,6 +121,89 @@ function parseHHMMToMinutes(hhmm: string): number | null {
   const mins = Number(m[2]);
   if (h < 0 || h > 23 || mins < 0 || mins > 59) return null;
   return h * 60 + mins;
+}
+
+function sortWeeklySlots<T extends { dayOfWeek: number; startTime: string; endTime: string }>(
+  list: T[]
+): T[] {
+  return [...list].sort(
+    (a, b) =>
+      (DAY_SORT_ORDER[a.dayOfWeek] || 9) - (DAY_SORT_ORDER[b.dayOfWeek] || 9) ||
+      String(a.startTime || '').localeCompare(String(b.startTime || '')) ||
+      String(a.endTime || '').localeCompare(String(b.endTime || ''))
+  );
+}
+
+function normalizeIncomingSlotArray(
+  raw: ClassScheduleConfig['scheduleSlots'],
+  fallbackStart: string,
+  fallbackEnd: string
+): WeeklySlotEntry[] {
+  const out: WeeklySlotEntry[] = [];
+  const seen = new Set<string>();
+  const push = (dowRaw: unknown, sl?: { startTime?: string; endTime?: string }) => {
+    const dow = Number(dowRaw);
+    if (!Number.isInteger(dow) || dow < 0 || dow > 6 || !sl?.startTime) return;
+    const st = String(sl.startTime);
+    const et = String(sl.endTime || fallbackEnd || '20:30');
+    const key = `${dow}|${st}|${et}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ dayOfWeek: dow, startTime: st, endTime: et });
+  };
+  if (Array.isArray(raw)) {
+    for (const sl of raw) {
+      push(sl?.dayOfWeek, sl);
+    }
+  } else if (raw && typeof raw === 'object') {
+    for (const [key, val] of Object.entries(
+      raw as Record<string, { startTime?: string; endTime?: string; dayOfWeek?: number }>
+    )) {
+      push(val?.dayOfWeek ?? key, val);
+    }
+  }
+  if (out.length === 0 && fallbackStart && fallbackEnd) {
+    return out;
+  }
+  return sortWeeklySlots(out);
+}
+
+function findSameDaySlotOverlap(rows: WeeklySessionRow[]): {
+  dayOfWeek: number;
+  first: WeeklySessionRow;
+  second: WeeklySessionRow;
+  firstIdx: number;
+  secondIdx: number;
+} | null {
+  const byDay = new Map<number, Array<{ row: WeeklySessionRow; idx: number; sMin: number; eMin: number }>>();
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    if (!Number.isInteger(r.dayOfWeek) || r.dayOfWeek < 0 || r.dayOfWeek > 6) continue;
+    const sMin = parseHHMMToMinutes(r.startTime);
+    const eMin = parseHHMMToMinutes(r.endTime);
+    if (sMin === null || eMin === null || eMin <= sMin) continue;
+    const list = byDay.get(r.dayOfWeek) || [];
+    list.push({ row: r, idx: i, sMin, eMin });
+    byDay.set(r.dayOfWeek, list);
+  }
+  for (const [dayOfWeek, list] of byDay.entries()) {
+    if (list.length < 2) continue;
+    list.sort((a, b) => a.sMin - b.sMin || a.eMin - b.eMin);
+    for (let i = 1; i < list.length; i++) {
+      const prev = list[i - 1];
+      const curr = list[i];
+      if (prev.eMin > curr.sMin) {
+        return {
+          dayOfWeek,
+          first: prev.row,
+          second: curr.row,
+          firstIdx: prev.idx,
+          secondIdx: curr.idx,
+        };
+      }
+    }
+  }
+  return null;
 }
 
 function pickSmartNextWeekday(usedDays: number[]): number {
@@ -147,24 +237,67 @@ function formatDayShortByLang(isoDay: number, lang: AppLanguage): string {
 function formatWeeklyScheduleSummary(
   code: string,
   days: number[],
-  slots: Record<string, { startTime: string; endTime: string }>,
+  slots: WeeklySlotEntry[],
   fallbackStart: string,
   fallbackEnd: string,
   lang: AppLanguage,
   tr: (vi: string, en: string) => string
 ): string {
-  if (days.length === 0) {
+  const slotsByDay = new Map<number, WeeklySlotEntry[]>();
+  for (const sl of slots) {
+    if (!Number.isInteger(sl.dayOfWeek) || sl.dayOfWeek < 0 || sl.dayOfWeek > 6 || !sl.startTime) continue;
+    const list = slotsByDay.get(sl.dayOfWeek) || [];
+    list.push(sl);
+    slotsByDay.set(sl.dayOfWeek, list);
+  }
+  for (const list of slotsByDay.values()) {
+    list.sort((a, b) => a.startTime.localeCompare(b.startTime) || a.endTime.localeCompare(b.endTime));
+  }
+  const mergedDays = Array.from(
+    new Set([...days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6), ...Array.from(slotsByDay.keys())])
+  ).sort((a, b) => (DAY_SORT_ORDER[a] || 9) - (DAY_SORT_ORDER[b] || 9));
+  if (mergedDays.length === 0) {
     return tr(
       `Lớp ${code} — Chưa chọn đủ Thứ và Giờ học`,
       `Class ${code} — Select days & class times`
     );
   }
-  const sortedDays = [...days].sort((a, b) => (DAY_SORT_ORDER[a] || 9) - (DAY_SORT_ORDER[b] || 9));
-  const resolved = sortedDays.map((d) => {
-    const sl = slots[String(d)];
+  const resolvedByDay = mergedDays.map((d) => {
+    const list = slotsByDay.get(d);
+    const daySlots =
+      list && list.length > 0
+        ? list
+        : fallbackStart && fallbackEnd
+          ? [{ dayOfWeek: d, startTime: fallbackStart, endTime: fallbackEnd }]
+          : [];
+    return { day: d, daySlots };
+  });
+  const hasMultiShiftDay = resolvedByDay.some((r) => r.daySlots.length > 1);
+  if (hasMultiShiftDay) {
+    if (resolvedByDay.length === 1) {
+      const r = resolvedByDay[0];
+      const ranges = r.daySlots.map((s) => `${s.startTime}–${s.endTime}`).join(', ');
+      return tr(
+        `Lớp ${code} — ${formatDayLabelByLang(r.day, lang)} (${ranges})`,
+        `Class ${code} — ${formatDayLabelByLang(r.day, lang)} (${ranges})`
+      );
+    }
+    const parts = resolvedByDay
+      .map((r) => {
+        const ranges =
+          r.daySlots.length > 0
+            ? r.daySlots.map((s) => `${s.startTime}–${s.endTime}`).join(', ')
+            : tr('chưa đặt giờ', 'unset');
+        return `${formatDayShortByLang(r.day, lang)} (${ranges})`;
+      })
+      .join(' · ');
+    return tr(`Lớp ${code} — ${parts}`, `Class ${code} — ${parts}`);
+  }
+  const resolved = resolvedByDay.map((r) => {
+    const sl = r.daySlots[0];
     const st = sl?.startTime || fallbackStart;
     const et = sl?.endTime || fallbackEnd;
-    return { day: d, st, et, range: st && et ? `${st}–${et}` : '' };
+    return { day: r.day, st, et, range: st && et ? `${st}–${et}` : '' };
   });
   const distinctRanges = new Set(resolved.map((r) => r.range).filter(Boolean));
   if (distinctRanges.size > 1) {
@@ -180,7 +313,7 @@ function formatWeeklyScheduleSummary(
       `Class ${code} — Select days & class times`
     );
   }
-  const dayStr = sortedDays.map((d) => formatDayLabelByLang(d, lang)).join(' & ');
+  const dayStr = mergedDays.map((d) => formatDayLabelByLang(d, lang)).join(' & ');
   return tr(`Lớp ${code} — ${dayStr} — ${singleRange}`, `Class ${code} — ${dayStr} — ${singleRange}`);
 }
 
@@ -211,7 +344,7 @@ export interface ClassScheduleModalProps {
       daysOfWeek: number[];
       startTime: string;
       endTime: string;
-      scheduleSlots?: Record<string, { startTime: string; endTime: string }>;
+      scheduleSlots?: ClassScheduleConfig['scheduleSlots'];
       timezone: string;
       effectiveFrom: string;
       effectiveUntil: string | null;
@@ -269,9 +402,7 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
   const [daysOfWeek, setDaysOfWeek] = useState<number[]>([]);
   const [startTime, setStartTime] = useState<string>('');
   const [endTime, setEndTime] = useState<string>('');
-  const [scheduleSlots, setScheduleSlots] = useState<
-    Record<string, { startTime: string; endTime: string }>
-  >({});
+  const [scheduleSlots, setScheduleSlots] = useState<WeeklySlotEntry[]>([]);
   const [timezone] = useState<string>('Asia/Ho_Chi_Minh');
   const [effectiveFrom, setEffectiveFrom] = useState<string>(todayStr);
   const [effectiveUntil, setEffectiveUntil] = useState<string>('');
@@ -298,6 +429,7 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
   // Exceptions (rescheduled / postponed / holiday / cancelled)
   const [exceptions, setExceptions] = useState<ClassScheduleException[]>([]);
   const [newExcDate, setNewExcDate] = useState<string>(todayStr);
+  const [newExcOriginalStartTime, setNewExcOriginalStartTime] = useState<string>('');
   const [newExcType, setNewExcType] = useState<ClassScheduleException['type']>(
     role === 'teacher' ? 'rescheduled' : 'postponed'
   );
@@ -354,13 +486,14 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
       setDaysOfWeek([]);
       setStartTime('');
       setEndTime('');
-      setScheduleSlots({});
+      setScheduleSlots([]);
       setEffectiveFrom(todayStr);
       setEffectiveUntil('');
       setMeetingUrl('');
       setStatus('unconfirmed');
       setCustomSessions([]);
       setExceptions([]);
+      setNewExcOriginalStartTime('');
       setWeeklyRows([{ id: 'wrow-init-0', dayOfWeek: -1, startTime: '19:30', endTime: '20:30' }]);
       return;
     }
@@ -389,6 +522,7 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
     const defaultStart = cfg?.startTime || '19:30';
     const defaultEnd = cfg?.endTime || '20:30';
     setNewExcDate(todayStr);
+    setNewExcOriginalStartTime('');
     setNewExcType(!isAdmin ? 'rescheduled' : 'postponed');
     setNewExcStartTime(defaultStart);
     setNewExcEndTime(defaultEnd);
@@ -407,38 +541,11 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
       setDaysOfWeek(Array.isArray(cfg.daysOfWeek) ? cfg.daysOfWeek : []);
       setStartTime(cfg.startTime || '');
       setEndTime(cfg.endTime || '');
-      const normalizeIncomingSlots = (
-        raw: ClassScheduleConfig['scheduleSlots']
-      ): Record<string, { startTime: string; endTime: string }> => {
-        if (Array.isArray(raw)) {
-          const out: Record<string, { startTime: string; endTime: string }> = {};
-          for (const sl of raw) {
-            const dow = Number(sl?.dayOfWeek);
-            if (Number.isInteger(dow) && dow >= 0 && dow <= 6 && sl?.startTime) {
-              out[String(dow)] = {
-                startTime: String(sl.startTime),
-                endTime: String(sl.endTime || cfg.endTime || '20:30'),
-              };
-            }
-          }
-          return out;
-        }
-        if (raw && typeof raw === 'object') {
-          const out: Record<string, { startTime: string; endTime: string }> = {};
-          for (const [key, val] of Object.entries(raw as Record<string, { startTime?: string; endTime?: string; dayOfWeek?: number }>)) {
-            const dow = Number(val?.dayOfWeek ?? key);
-            if (Number.isInteger(dow) && dow >= 0 && dow <= 6 && val?.startTime) {
-              out[String(dow)] = {
-                startTime: String(val.startTime),
-                endTime: String(val.endTime || cfg.endTime || '20:30'),
-              };
-            }
-          }
-          return out;
-        }
-        return {};
-      };
-      const normalizedIncoming = normalizeIncomingSlots(cfg.scheduleSlots);
+      const normalizedIncoming = normalizeIncomingSlotArray(
+        cfg.scheduleSlots,
+        cfg.startTime || '19:30',
+        cfg.endTime || '20:30'
+      );
       setScheduleSlots(normalizedIncoming);
       setEffectiveFrom(cfg.effectiveFrom || todayStr);
       setEffectiveUntil(cfg.effectiveUntil || '');
@@ -447,19 +554,25 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
       setCustomSessions(Array.isArray(cfg.customSessions) ? cfg.customSessions : []);
       setExceptions(Array.isArray(cfg.exceptions) ? cfg.exceptions : []);
 
-      const initialWeekDays = Array.from(
-        new Set([
-          ...(Array.isArray(cfg.daysOfWeek) ? cfg.daysOfWeek.map(Number) : []),
-          ...Object.keys(normalizedIncoming).map(Number),
-        ].filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))
-      ).sort((a, b) => (DAY_SORT_ORDER[a] || 9) - (DAY_SORT_ORDER[b] || 9));
-      if (savedMode === 'weekly' && initialWeekDays.length > 0) {
+      const slotDaysSet = new Set(normalizedIncoming.map((sl) => sl.dayOfWeek));
+      const fallbackDays = (Array.isArray(cfg.daysOfWeek) ? cfg.daysOfWeek.map(Number) : []).filter(
+        (d) => Number.isInteger(d) && d >= 0 && d <= 6 && !slotDaysSet.has(d)
+      );
+      const initialSlotRows: WeeklySlotEntry[] = sortWeeklySlots([
+        ...normalizedIncoming,
+        ...Array.from(new Set(fallbackDays)).map((d) => ({
+          dayOfWeek: d,
+          startTime: cfg.startTime || '19:30',
+          endTime: cfg.endTime || '20:30',
+        })),
+      ]);
+      if (savedMode === 'weekly' && initialSlotRows.length > 0) {
         setWeeklyRows(
-          initialWeekDays.map((d, idx) => ({
-            id: `wrow-init-${d}-${idx}`,
-            dayOfWeek: d,
-            startTime: normalizedIncoming[String(d)]?.startTime || cfg.startTime || '19:30',
-            endTime: normalizedIncoming[String(d)]?.endTime || cfg.endTime || '20:30',
+          initialSlotRows.map((sl, idx) => ({
+            id: `wrow-init-${sl.dayOfWeek}-${idx}`,
+            dayOfWeek: sl.dayOfWeek,
+            startTime: sl.startTime,
+            endTime: sl.endTime,
           }))
         );
       } else {
@@ -478,7 +591,7 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
       setDaysOfWeek([]);
       setStartTime('');
       setEndTime('');
-      setScheduleSlots({});
+      setScheduleSlots([]);
       setEffectiveFrom(todayStr);
       setEffectiveUntil('');
       setMeetingUrl('');
@@ -533,14 +646,28 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
   };
 
   const handleAddWeeklyRow = () => {
-    if (weeklyRows.length >= 7) return;
+    if (weeklyRows.length >= MAX_WEEKLY_SESSIONS) return;
     const usedDays = weeklyRows
       .map((r) => r.dayOfWeek)
       .filter((d) => Number.isInteger(d) && d >= 0 && d <= 6);
-    const nextDay = pickSmartNextWeekday(usedDays);
+    const smartDay = pickSmartNextWeekday(usedDays);
     const lastRow = weeklyRows[weeklyRows.length - 1];
-    const nextStart = lastRow?.startTime || startTime || '19:30';
-    const nextEnd = lastRow?.endTime || endTime || '20:30';
+    const nextDay =
+      smartDay >= 0
+        ? smartDay
+        : lastRow && lastRow.dayOfWeek >= 0
+          ? lastRow.dayOfWeek
+          : 1;
+    let nextStart = lastRow?.startTime || startTime || '19:30';
+    let nextEnd = lastRow?.endTime || endTime || '20:30';
+    if (smartDay < 0 && lastRow) {
+      const dur = computeDurationMinutes(lastRow.startTime, lastRow.endTime, defaultDurationMins);
+      const lastEndMin = parseHHMMToMinutes(lastRow.endTime);
+      if (lastEndMin !== null && lastEndMin + dur <= 23 * 60 + 59) {
+        nextStart = lastRow.endTime;
+        nextEnd = shiftTimeByMinutes(nextStart, dur);
+      }
+    }
     setWeeklyRows((prev) => [
       ...prev,
       {
@@ -559,16 +686,57 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
   };
 
   const handleUpdateWeeklyRowDay = (rowId: string, nextDay: number) => {
-    const nextRows = weeklyRows.map((row) =>
-      row.id === rowId
-        ? {
-            ...row,
-            dayOfWeek: nextDay,
-            startTime: row.startTime || startTime || '19:30',
-            endTime: row.endTime || endTime || '20:30',
+    const nextRows = weeklyRows.map((row) => {
+      if (row.id !== rowId) return row;
+      let nextStart = row.startTime || startTime || '19:30';
+      let nextEnd = row.endTime || endTime || '20:30';
+      if (Number.isInteger(nextDay) && nextDay >= 0 && nextDay <= 6) {
+        const othersOnDay = weeklyRows.filter(
+          (other) => other.id !== rowId && other.dayOfWeek === nextDay
+        );
+        const curS = parseHHMMToMinutes(nextStart);
+        const curE = parseHHMMToMinutes(nextEnd);
+        const overlapsExisting =
+          curS !== null &&
+          curE !== null &&
+          curE > curS &&
+          othersOnDay.some((other) => {
+            const os = parseHHMMToMinutes(other.startTime);
+            const oe = parseHHMMToMinutes(other.endTime);
+            return os !== null && oe !== null && oe > os && curS < oe && os < curE;
+          });
+        if (overlapsExisting && othersOnDay.length > 0) {
+          const dur = computeDurationMinutes(nextStart, nextEnd, defaultDurationMins);
+          const validEnds = othersOnDay
+            .map((o) => ({ endStr: o.endTime, endMin: parseHHMMToMinutes(o.endTime) }))
+            .filter((x): x is { endStr: string; endMin: number } => x.endMin !== null)
+            .sort((a, b) => b.endMin - a.endMin);
+          if (validEnds.length > 0) {
+            const candStartMin = validEnds[0].endMin;
+            const candEndMin = candStartMin + dur;
+            if (candEndMin <= 23 * 60 + 59 && candEndMin > candStartMin) {
+              const candStart = validEnds[0].endStr;
+              const candEnd = shiftTimeByMinutes(candStart, dur);
+              const stillOverlaps = othersOnDay.some((other) => {
+                const os = parseHHMMToMinutes(other.startTime);
+                const oe = parseHHMMToMinutes(other.endTime);
+                return os !== null && oe !== null && oe > os && candStartMin < oe && os < candEndMin;
+              });
+              if (!stillOverlaps) {
+                nextStart = candStart;
+                nextEnd = candEnd;
+              }
+            }
           }
-        : row
-    );
+        }
+      }
+      return {
+        ...row,
+        dayOfWeek: nextDay,
+        startTime: nextStart,
+        endTime: nextEnd,
+      };
+    });
     setWeeklyRows(nextRows);
     if (isAdmin && !statusManuallyChanged) {
       const hasAnyDay = nextRows.some((r) => Number.isInteger(r.dayOfWeek) && r.dayOfWeek >= 0 && r.dayOfWeek <= 6);
@@ -646,6 +814,14 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
       );
       return;
     }
+    const sMin = parseHHMMToMinutes(newExtraStartTime);
+    const eMin = parseHHMMToMinutes(newExtraEndTime);
+    if (sMin === null || eMin === null || eMin <= sMin) {
+      setFormError(
+        tr('Buổi học thêm: Giờ kết thúc phải sau giờ bắt đầu.', 'Extra session: End time must be after start time.')
+      );
+      return;
+    }
     const nextItem: CustomClassSession = {
       date: newExtraDate,
       startTime: newExtraStartTime,
@@ -663,8 +839,22 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
 
   const handleAddException = () => {
     if (!newExcDate) return;
+    if (newExcType === 'rescheduled') {
+      const sMin = parseHHMMToMinutes(newExcStartTime);
+      const eMin = parseHHMMToMinutes(newExcEndTime);
+      if (sMin === null || eMin === null || eMin <= sMin) {
+        setFormError(
+          tr('Giờ kết thúc mới phải sau giờ bắt đầu mới.', 'New end time must be after new start time.')
+        );
+        return;
+      }
+    }
+    const targetOrigStart = /^\d{2}:\d{2}$/.test(newExcOriginalStartTime)
+      ? newExcOriginalStartTime
+      : '';
     const item: ClassScheduleException = {
       date: newExcDate,
+      ...(targetOrigStart ? { originalStartTime: targetOrigStart } : {}),
       type: newExcType,
       ...(newExcType === 'rescheduled'
         ? {
@@ -675,19 +865,28 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
         : {}),
       note: newExcNote.trim() || exceptionTypeLabels[newExcType],
     };
-    setExceptions((prev) => [...prev.filter((e) => e.date !== newExcDate), item]);
+    setExceptions((prev) => [
+      ...prev.filter(
+        (e) => !(e.date === newExcDate && (e.originalStartTime || '') === targetOrigStart)
+      ),
+      item,
+    ]);
     setNewExcNote('');
+    setFormError('');
   };
 
   const activeWeeklyState = useMemo(() => {
-    const dedupMap = new Map<number, WeeklySessionRow>();
-    for (const r of weeklyRows) {
-      if (Number.isInteger(r.dayOfWeek) && r.dayOfWeek >= 0 && r.dayOfWeek <= 6 && !dedupMap.has(r.dayOfWeek)) {
-        dedupMap.set(r.dayOfWeek, r);
-      }
-    }
-    const sortedValidRows = Array.from(dedupMap.values()).sort(
-      (a, b) => (DAY_SORT_ORDER[a.dayOfWeek] || 9) - (DAY_SORT_ORDER[b.dayOfWeek] || 9)
+    const validRows = sortWeeklySlots(
+      weeklyRows
+        .filter((r) => Number.isInteger(r.dayOfWeek) && r.dayOfWeek >= 0 && r.dayOfWeek <= 6)
+        .map((r) => ({
+          dayOfWeek: r.dayOfWeek,
+          startTime: r.startTime || '19:30',
+          endTime: r.endTime || '20:30',
+        }))
+    );
+    const uniqueDays = Array.from(new Set(validRows.map((r) => r.dayOfWeek))).sort(
+      (a, b) => (DAY_SORT_ORDER[a] || 9) - (DAY_SORT_ORDER[b] || 9)
     );
     if (isAdmin) {
       if (scheduleMode === 'custom_sessions') {
@@ -700,19 +899,12 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
           status,
         };
       }
-      if (weeklyDirty || sortedValidRows.length > 0) {
-        const activeSlotsMap: Record<string, { startTime: string; endTime: string }> = {};
-        for (const r of sortedValidRows) {
-          activeSlotsMap[String(r.dayOfWeek)] = {
-            startTime: r.startTime || '19:30',
-            endTime: r.endTime || '20:30',
-          };
-        }
+      if (weeklyDirty || validRows.length > 0) {
         return {
-          daysOfWeek: sortedValidRows.map((r) => r.dayOfWeek),
-          scheduleSlots: activeSlotsMap,
-          startTime: sortedValidRows[0]?.startTime || '',
-          endTime: sortedValidRows[0]?.endTime || '',
+          daysOfWeek: uniqueDays,
+          scheduleSlots: validRows,
+          startTime: validRows[0]?.startTime || '',
+          endTime: validRows[0]?.endTime || '',
           scheduleMode: 'weekly' as const,
           status,
         };
@@ -726,23 +918,16 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
         status,
       };
     }
-    if (weeklyDirty || (scheduleMode === 'weekly' && sortedValidRows.length > 0)) {
-      const activeSlotsMap: Record<string, { startTime: string; endTime: string }> = {};
-      for (const r of sortedValidRows) {
-        activeSlotsMap[String(r.dayOfWeek)] = {
-          startTime: r.startTime || '19:30',
-          endTime: r.endTime || '20:30',
-        };
-      }
+    if (weeklyDirty || (scheduleMode === 'weekly' && validRows.length > 0)) {
       return {
-        daysOfWeek: sortedValidRows.map((r) => r.dayOfWeek),
-        scheduleSlots: activeSlotsMap,
-        startTime: sortedValidRows[0]?.startTime || '',
-        endTime: sortedValidRows[0]?.endTime || '',
+        daysOfWeek: uniqueDays,
+        scheduleSlots: validRows,
+        startTime: validRows[0]?.startTime || '',
+        endTime: validRows[0]?.endTime || '',
         scheduleMode:
-          weeklyDirty && sortedValidRows.length > 0 ? ('weekly' as const) : scheduleMode,
+          weeklyDirty && validRows.length > 0 ? ('weekly' as const) : scheduleMode,
         status:
-          sortedValidRows.length > 0
+          validRows.length > 0
             ? ((status === 'paused' ? 'paused' : 'confirmed') as 'confirmed' | 'unconfirmed' | 'paused')
             : status,
       };
@@ -757,6 +942,32 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
     };
   }, [isAdmin, weeklyRows, weeklyDirty, daysOfWeek, scheduleSlots, startTime, endTime, scheduleMode, status]);
 
+  const excDateSlots = useMemo(() => {
+    if (activeWeeklyState.scheduleMode !== 'weekly' || !/^\d{4}-\d{2}-\d{2}$/.test(newExcDate)) {
+      return [] as WeeklySlotEntry[];
+    }
+    const dow = getIsoDayFromDateStr(newExcDate);
+    return sortWeeklySlots(activeWeeklyState.scheduleSlots.filter((sl) => sl.dayOfWeek === dow));
+  }, [activeWeeklyState.scheduleMode, activeWeeklyState.scheduleSlots, newExcDate]);
+
+  useEffect(() => {
+    if (excDateSlots.length >= 2) {
+      const stillValid = excDateSlots.some((sl) => sl.startTime === newExcOriginalStartTime);
+      if (!stillValid) {
+        setNewExcOriginalStartTime(excDateSlots[0].startTime);
+        setNewExcStartTime(excDateSlots[0].startTime);
+        setNewExcEndTime(excDateSlots[0].endTime);
+      }
+    } else {
+      if (newExcOriginalStartTime) setNewExcOriginalStartTime('');
+      if (excDateSlots.length === 1) {
+        setNewExcStartTime(excDateSlots[0].startTime);
+        setNewExcEndTime(excDateSlots[0].endTime);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [newExcDate, excDateSlots]);
+
   // Live preview of upcoming sessions over the next 21 days
   const previewSessions = useMemo(() => {
     if (activeWeeklyState.status !== 'confirmed' && customSessions.length === 0) return [];
@@ -769,22 +980,33 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
       note?: string;
     }> = [];
 
-    const excByDate = new Map<string, ClassScheduleException>();
+    const excByDate = new Map<
+      string,
+      { wholeDay: ClassScheduleException | null; byStartTime: Map<string, ClassScheduleException> }
+    >();
+    const ensureGroup = (dt: string) => {
+      if (!excByDate.has(dt)) excByDate.set(dt, { wholeDay: null, byStartTime: new Map() });
+      return excByDate.get(dt)!;
+    };
+    const makeupByDate = new Map<string, ClassScheduleException[]>();
     for (const exc of exceptions) {
       if (!exc?.date) continue;
+      const origStart = exc.originalStartTime && /^\d{2}:\d{2}$/.test(exc.originalStartTime) ? exc.originalStartTime : '';
+      const group = ensureGroup(exc.date);
       if (exc.type === 'rescheduled' && exc.newDate && exc.newDate !== exc.date) {
-        excByDate.set(exc.date, {
+        const moved: ClassScheduleException = {
           ...exc,
           type: 'postponed',
           note: exc.note || tr(`Đổi lịch sang ${exc.newDate}`, `Rescheduled to ${exc.newDate}`),
-        });
-        excByDate.set(exc.newDate, {
-          ...exc,
-          date: exc.newDate,
-          type: 'rescheduled',
-        });
+        };
+        if (origStart) group.byStartTime.set(origStart, moved);
+        else group.wholeDay = moved;
+        const list = makeupByDate.get(exc.newDate) || [];
+        list.push({ ...exc, date: exc.newDate, type: 'rescheduled' });
+        makeupByDate.set(exc.newDate, list);
       } else {
-        excByDate.set(exc.date, exc);
+        if (origStart) group.byStartTime.set(origStart, exc);
+        else group.wholeDay = exc;
       }
     }
 
@@ -792,7 +1014,8 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
       if (activeWeeklyState.status !== 'confirmed') return [];
       for (const cs of customSessions) {
         if (!cs.date || !cs.startTime) continue;
-        const exc = excByDate.get(cs.date);
+        const group = excByDate.get(cs.date);
+        const exc = group?.byStartTime.get(cs.startTime) || group?.wholeDay || null;
         const targetDate = exc?.newDate || cs.date;
         const isoDay = getIsoDayFromDateStr(targetDate);
         results.push({
@@ -807,10 +1030,17 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
       return results.slice(0, 8);
     }
 
+    const slotsByDay = new Map<number, WeeklySlotEntry[]>();
+    for (const sl of activeWeeklyState.scheduleSlots) {
+      const list = slotsByDay.get(sl.dayOfWeek) || [];
+      list.push(sl);
+      slotsByDay.set(sl.dayOfWeek, list);
+    }
+
     const emittedSlots = new Set<string>();
     if (
       activeWeeklyState.status === 'confirmed' &&
-      activeWeeklyState.daysOfWeek.length > 0 &&
+      (activeWeeklyState.daysOfWeek.length > 0 || slotsByDay.size > 0) &&
       activeWeeklyState.startTime &&
       activeWeeklyState.endTime
     ) {
@@ -825,24 +1055,66 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
         if (effectiveFrom && dateStr < effectiveFrom) continue;
         if (effectiveUntil && dateStr > effectiveUntil) continue;
         const jsDay = d.getUTCDay();
-        const exc = excByDate.get(dateStr);
-        const isExtraRescheduled = Boolean(exc && exc.type === 'rescheduled');
-        if (!activeWeeklyState.daysOfWeek.includes(jsDay) && !isExtraRescheduled) continue;
+        const dayGroup = excByDate.get(dateStr) || null;
+        const daySlots = slotsByDay.get(jsDay) || [];
+        const isRegularDay = daySlots.length > 0 || activeWeeklyState.daysOfWeek.includes(jsDay);
+        const makeups = makeupByDate.get(dateStr) || [];
 
-        const targetDate = dateStr;
-        const targetIsoDay = getIsoDayFromDateStr(targetDate);
-        const daySlot = activeWeeklyState.scheduleSlots[String(jsDay)];
-        const st = exc?.startTime || daySlot?.startTime || activeWeeklyState.startTime;
-        const et = exc?.endTime || daySlot?.endTime || activeWeeklyState.endTime;
-        emittedSlots.add(`${targetDate}|${st}`);
-        results.push({
-          date: targetDate,
-          dayLabel: formatDayLabelByLang(targetIsoDay, lang),
-          startTime: st,
-          endTime: et,
-          status: exc ? exc.type : 'scheduled',
-          note: exc?.note,
-        });
+        if (isRegularDay) {
+          const items =
+            daySlots.length > 0
+              ? daySlots
+              : [{ dayOfWeek: jsDay, startTime: activeWeeklyState.startTime, endTime: activeWeeklyState.endTime }];
+          for (const sl of items) {
+            const exc = dayGroup?.byStartTime.get(sl.startTime) || dayGroup?.wholeDay || null;
+            const isMovedAway = exc?.type === 'postponed' && exc.newDate && exc.newDate !== dateStr;
+            const st = isMovedAway ? sl.startTime : exc?.startTime || sl.startTime;
+            const et = isMovedAway ? sl.endTime : exc?.endTime || sl.endTime;
+            emittedSlots.add(`${dateStr}|${st}`);
+            emittedSlots.add(`${dateStr}|${sl.startTime}`);
+            results.push({
+              date: dateStr,
+              dayLabel: formatDayLabelByLang(getIsoDayFromDateStr(dateStr), lang),
+              startTime: st,
+              endTime: et,
+              status: exc ? exc.type : 'scheduled',
+              note: exc?.note,
+            });
+          }
+        } else if (dayGroup) {
+          const sameDayReschedules: ClassScheduleException[] = [];
+          if (dayGroup.wholeDay?.type === 'rescheduled') sameDayReschedules.push(dayGroup.wholeDay);
+          for (const ex of dayGroup.byStartTime.values()) {
+            if (ex.type === 'rescheduled') sameDayReschedules.push(ex);
+          }
+          for (const exc of sameDayReschedules) {
+            const st = exc.startTime || activeWeeklyState.startTime;
+            const et = exc.endTime || activeWeeklyState.endTime;
+            emittedSlots.add(`${dateStr}|${st}`);
+            results.push({
+              date: dateStr,
+              dayLabel: formatDayLabelByLang(getIsoDayFromDateStr(dateStr), lang),
+              startTime: st,
+              endTime: et,
+              status: 'rescheduled',
+              note: exc.note,
+            });
+          }
+        }
+
+        for (const mk of makeups) {
+          const st = mk.startTime || daySlots[0]?.startTime || activeWeeklyState.startTime;
+          const et = mk.endTime || daySlots[0]?.endTime || activeWeeklyState.endTime;
+          emittedSlots.add(`${dateStr}|${st}`);
+          results.push({
+            date: dateStr,
+            dayLabel: formatDayLabelByLang(getIsoDayFromDateStr(dateStr), lang),
+            startTime: st,
+            endTime: et,
+            status: 'rescheduled',
+            note: mk.note,
+          });
+        }
         if (results.length >= 6) break;
       }
     }
@@ -950,10 +1222,9 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
   ]);
 
   const validWeeklyCount = useMemo(() => {
-    const uniq = new Set(
-      weeklyRows.map((r) => r.dayOfWeek).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6)
-    );
-    return uniq.size;
+    return weeklyRows.filter(
+      (r) => Number.isInteger(r.dayOfWeek) && r.dayOfWeek >= 0 && r.dayOfWeek <= 6
+    ).length;
   }, [weeklyRows]);
 
   useEffect(() => {
@@ -974,11 +1245,10 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
     requireAllRowsSelected: boolean
   ): {
     daysOfWeek: number[];
-    scheduleSlots: Record<string, { startTime: string; endTime: string }>;
+    scheduleSlots: WeeklySlotEntry[];
     startTime: string;
     endTime: string;
   } | null => {
-    const seenDays = new Set<number>();
     const validRows: WeeklySessionRow[] = [];
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i];
@@ -996,17 +1266,6 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
         }
         continue;
       }
-      if (seenDays.has(r.dayOfWeek)) {
-        setFormError(
-          tr(
-            'Các buổi trong tuần bị trùng thứ. Vui lòng chọn thứ khác nhau.',
-            'Duplicate weekdays detected. Please choose distinct weekdays.'
-          )
-        );
-        setActiveTab('weekly');
-        return null;
-      }
-      seenDays.add(r.dayOfWeek);
       const sMin = parseHHMMToMinutes(r.startTime);
       const eMin = parseHHMMToMinutes(r.endTime);
       if (sMin === null || eMin === null || eMin <= sMin) {
@@ -1031,21 +1290,33 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
       setActiveTab('weekly');
       return null;
     }
-    const sortedRows = [...validRows].sort(
-      (a, b) => (DAY_SORT_ORDER[a.dayOfWeek] || 9) - (DAY_SORT_ORDER[b.dayOfWeek] || 9)
-    );
-    const slotRecord: Record<string, { startTime: string; endTime: string }> = {};
-    for (const r of sortedRows) {
-      slotRecord[String(r.dayOfWeek)] = {
+    const overlap = findSameDaySlotOverlap(validRows);
+    if (overlap) {
+      const dayLabel = formatDayLabelByLang(overlap.dayOfWeek, lang);
+      setFormError(
+        tr(
+          `${dayLabel} có 2 ca bị trùng khung giờ (${overlap.first.startTime}–${overlap.first.endTime} và ${overlap.second.startTime}–${overlap.second.endTime}). Vui lòng chỉnh lại cho không chồng giờ.`,
+          `${dayLabel} has overlapping shifts (${overlap.first.startTime}–${overlap.first.endTime} and ${overlap.second.startTime}–${overlap.second.endTime}). Please adjust so they do not overlap.`
+        )
+      );
+      setActiveTab('weekly');
+      return null;
+    }
+    const sortedSlots: WeeklySlotEntry[] = sortWeeklySlots(
+      validRows.map((r) => ({
+        dayOfWeek: r.dayOfWeek,
         startTime: r.startTime,
         endTime: r.endTime,
-      };
-    }
+      }))
+    );
+    const uniqueDays = Array.from(new Set(sortedSlots.map((r) => r.dayOfWeek))).sort(
+      (a, b) => (DAY_SORT_ORDER[a] || 9) - (DAY_SORT_ORDER[b] || 9)
+    );
     return {
-      daysOfWeek: sortedRows.map((r) => r.dayOfWeek),
-      scheduleSlots: slotRecord,
-      startTime: sortedRows[0]?.startTime || startTime || '19:30',
-      endTime: sortedRows[0]?.endTime || endTime || '20:30',
+      daysOfWeek: uniqueDays,
+      scheduleSlots: sortedSlots,
+      startTime: sortedSlots[0]?.startTime || startTime || '19:30',
+      endTime: sortedSlots[0]?.endTime || endTime || '20:30',
     };
   };
 
@@ -1137,41 +1408,39 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
     const submitMode: 'weekly' | 'custom_sessions' =
       !isAdmin && !isTeacherWeeklyLocked && weeklyDirty ? 'weekly' : scheduleMode;
     let submitStatus: 'confirmed' | 'unconfirmed' | 'paused' = status;
-    const normalizedScheduleSlots: Record<string, { startTime: string; endTime: string }> = {};
+    let normalizedScheduleSlots: WeeklySlotEntry[] = [];
 
     if (!isAdmin) {
       if (!isTeacherWeeklyLocked && weeklyDirty) {
         const serialized = validateAndSerializeWeeklyRows(weeklyRows, true);
         if (!serialized) return null;
         submitDaysOfWeek = serialized.daysOfWeek;
-        Object.assign(normalizedScheduleSlots, serialized.scheduleSlots);
+        normalizedScheduleSlots = serialized.scheduleSlots;
         submitStartTime = serialized.startTime;
         submitEndTime = serialized.endTime;
         submitStatus = status === 'paused' ? 'paused' : 'confirmed';
       } else if (scheduleMode === 'weekly') {
-        for (const d of daysOfWeek) {
-          const slot = scheduleSlots[String(d)];
-          if (slot && (/^\d{2}:\d{2}$/.test(slot.startTime) || /^\d{2}:\d{2}$/.test(slot.endTime))) {
-            normalizedScheduleSlots[String(d)] = {
-              startTime: /^\d{2}:\d{2}$/.test(slot.startTime)
-                ? slot.startTime
-                : startTime || '19:30',
-              endTime: /^\d{2}:\d{2}$/.test(slot.endTime) ? slot.endTime : endTime || '20:30',
-            };
-          }
-        }
+        normalizedScheduleSlots = sortWeeklySlots(
+          scheduleSlots.map((slot) => ({
+            dayOfWeek: slot.dayOfWeek,
+            startTime: /^\d{2}:\d{2}$/.test(slot.startTime)
+              ? slot.startTime
+              : startTime || '19:30',
+            endTime: /^\d{2}:\d{2}$/.test(slot.endTime) ? slot.endTime : endTime || '20:30',
+          }))
+        );
       }
     } else if (scheduleMode === 'weekly') {
       if (weeklyDirty) {
         const serialized = validateAndSerializeWeeklyRows(weeklyRows, status === 'confirmed');
         if (!serialized) return null;
         submitDaysOfWeek = serialized.daysOfWeek;
-        Object.assign(normalizedScheduleSlots, serialized.scheduleSlots);
+        normalizedScheduleSlots = serialized.scheduleSlots;
         submitStartTime = serialized.startTime;
         submitEndTime = serialized.endTime;
       } else {
         if (status === 'confirmed') {
-          if (daysOfWeek.length === 0) {
+          if (daysOfWeek.length === 0 && scheduleSlots.length === 0) {
             setFormError(
               tr(
                 'Vui lòng chọn ít nhất một Thứ trong tuần cho lịch học chính thức.',
@@ -1183,7 +1452,7 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
           }
           if (
             (!/^\d{2}:\d{2}$/.test(startTime) || !/^\d{2}:\d{2}$/.test(endTime)) &&
-            Object.keys(scheduleSlots).length === 0
+            scheduleSlots.length === 0
           ) {
             setFormError(
               tr(
@@ -1195,17 +1464,15 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
             return null;
           }
         }
-        for (const d of daysOfWeek) {
-          const slot = scheduleSlots[String(d)];
-          if (slot && (/^\d{2}:\d{2}$/.test(slot.startTime) || /^\d{2}:\d{2}$/.test(slot.endTime))) {
-            normalizedScheduleSlots[String(d)] = {
-              startTime: /^\d{2}:\d{2}$/.test(slot.startTime)
-                ? slot.startTime
-                : startTime || '19:30',
-              endTime: /^\d{2}:\d{2}$/.test(slot.endTime) ? slot.endTime : endTime || '20:30',
-            };
-          }
-        }
+        normalizedScheduleSlots = sortWeeklySlots(
+          scheduleSlots.map((slot) => ({
+            dayOfWeek: slot.dayOfWeek,
+            startTime: /^\d{2}:\d{2}$/.test(slot.startTime)
+              ? slot.startTime
+              : startTime || '19:30',
+            endTime: /^\d{2}:\d{2}$/.test(slot.endTime) ? slot.endTime : endTime || '20:30',
+          }))
+        );
       }
     }
 
@@ -1703,106 +1970,173 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
                             </p>
                           )}
 
-                          {weeklyRows.map((row, idx) => {
-                            const usedByOthers = new Set(
-                              weeklyRows
-                                .filter((other) => other.id !== row.id && other.dayOfWeek >= 0)
-                                .map((other) => other.dayOfWeek)
+                          {(() => {
+                            const dayCounts = new Map<number, number>();
+                            const rowShiftIndex = new Map<string, number>();
+                            for (const r of weeklyRows) {
+                              if (r.dayOfWeek >= 0) {
+                                dayCounts.set(r.dayOfWeek, (dayCounts.get(r.dayOfWeek) || 0) + 1);
+                              }
+                            }
+                            const orderedByDay = sortWeeklySlots(
+                              weeklyRows.filter((r) => r.dayOfWeek >= 0)
                             );
-                            const startMin = parseHHMMToMinutes(row.startTime);
-                            const endMin = parseHHMMToMinutes(row.endTime);
-                            const isTimeInvalid =
-                              startMin !== null && endMin !== null && endMin <= startMin;
-                            const durationMins =
-                              startMin !== null && endMin !== null && endMin > startMin
-                                ? endMin - startMin
-                                : null;
+                            const runningIdxByDay = new Map<number, number>();
+                            for (const r of orderedByDay) {
+                              const nextIdx = (runningIdxByDay.get(r.dayOfWeek) || 0) + 1;
+                              runningIdxByDay.set(r.dayOfWeek, nextIdx);
+                              rowShiftIndex.set(r.id, nextIdx);
+                            }
 
-                            return (
-                              <div
-                                key={row.id}
-                                data-testid={rowTid(`row-${idx}`)}
-                                className="space-y-2 rounded-xl border border-stone-200 bg-stone-50/70 p-2.5"
-                              >
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                  <div className="flex items-center gap-2">
-                                    <span className="rounded-md bg-red-800 px-2 py-0.5 text-[11px] font-extrabold text-white">
-                                      {tr(`Buổi ${idx + 1}`, `Session ${idx + 1}`)}
-                                    </span>
-                                    {isTimeInvalid ? (
-                                      <span className="text-[11px] font-bold text-red-700">
-                                        {tr('Giờ kết thúc phải sau giờ bắt đầu', 'End time must be after start')}
-                                      </span>
-                                    ) : durationMins !== null ? (
-                                      <span className="rounded-full bg-stone-200/80 px-2 py-0.5 text-[10px] font-bold text-stone-700">
-                                        {tr(`${durationMins} phút`, `${durationMins} mins`)}
-                                      </span>
-                                    ) : null}
-                                  </div>
-
-                                  {weeklyRows.length > 1 && (
-                                    <button
-                                      type="button"
-                                      data-testid={rowTid(`remove-${idx}`)}
-                                      onClick={() => handleRemoveWeeklyRow(row.id)}
-                                      className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2 py-1 text-[11px] font-bold text-red-700 hover:bg-red-50"
-                                      aria-label={tr(`Xóa buổi ${idx + 1}`, `Remove session ${idx + 1}`)}
-                                    >
-                                      <Trash2 className="h-3 w-3" />
-                                      <span>{tr('Xóa', 'Delete')}</span>
-                                    </button>
-                                  )}
-                                </div>
-
-                                <div className="grid grid-cols-1 gap-2 sm:grid-cols-[140px_1fr_auto_1fr] sm:items-center">
-                                  <select
-                                    data-testid={rowTid(`day-${idx}`)}
-                                    aria-label={tr(`Thứ của Buổi ${idx + 1}`, `Weekday for Session ${idx + 1}`)}
-                                    value={row.dayOfWeek >= 0 ? String(row.dayOfWeek) : ''}
-                                    onChange={(e) => {
-                                      const rawVal = e.target.value;
-                                      handleUpdateWeeklyRowDay(
-                                        row.id,
-                                        rawVal === '' ? -1 : Number(rawVal)
-                                      );
-                                    }}
-                                    className="h-[36px] w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-900"
-                                  >
-                                    <option value="" disabled>
-                                      {tr('Chọn thứ...', 'Select day...')}
-                                    </option>
-                                    {dayOptions.map((day) => {
-                                      const isUsed = usedByOthers.has(day.value);
+                            return weeklyRows.map((row, idx) => {
+                              const usedCountByOthers = new Map<number, number>();
+                              for (const other of weeklyRows) {
+                                if (other.id !== row.id && other.dayOfWeek >= 0) {
+                                  usedCountByOthers.set(
+                                    other.dayOfWeek,
+                                    (usedCountByOthers.get(other.dayOfWeek) || 0) + 1
+                                  );
+                                }
+                              }
+                              const startMin = parseHHMMToMinutes(row.startTime);
+                              const endMin = parseHHMMToMinutes(row.endTime);
+                              const isTimeInvalid =
+                                startMin !== null && endMin !== null && endMin <= startMin;
+                              const overlappingIdx =
+                                !isTimeInvalid &&
+                                row.dayOfWeek >= 0 &&
+                                startMin !== null &&
+                                endMin !== null
+                                  ? weeklyRows.findIndex((other) => {
+                                      if (other.id === row.id || other.dayOfWeek !== row.dayOfWeek) {
+                                        return false;
+                                      }
+                                      const os = parseHHMMToMinutes(other.startTime);
+                                      const oe = parseHHMMToMinutes(other.endTime);
                                       return (
-                                        <option key={day.value} value={day.value} disabled={isUsed}>
-                                          {day.label}
-                                          {isUsed ? ` (${tr('đã chọn', 'selected')})` : ''}
-                                        </option>
+                                        os !== null &&
+                                        oe !== null &&
+                                        oe > os &&
+                                        startMin < oe &&
+                                        os < endMin
                                       );
-                                    })}
-                                  </select>
+                                    })
+                                  : -1;
+                              const durationMins =
+                                startMin !== null && endMin !== null && endMin > startMin
+                                  ? endMin - startMin
+                                  : null;
+                              const totalShiftsOnDay =
+                                row.dayOfWeek >= 0 ? dayCounts.get(row.dayOfWeek) || 0 : 0;
+                              const shiftNumOnDay = rowShiftIndex.get(row.id) || 0;
 
-                                  <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:contents">
-                                    <ScrollTimePicker
-                                      testId={rowTid(`start-${idx}`)}
-                                      ariaLabel={tr(`Giờ bắt đầu Buổi ${idx + 1}`, `Session ${idx + 1} start time`)}
-                                      value={row.startTime}
-                                      onChange={(val) => handleUpdateWeeklyRowStart(row.id, val)}
-                                    />
-                                    <span className="text-center font-bold text-stone-400">→</span>
-                                    <ScrollTimePicker
-                                      testId={rowTid(`end-${idx}`)}
-                                      ariaLabel={tr(`Giờ kết thúc Buổi ${idx + 1}`, `Session ${idx + 1} end time`)}
-                                      value={row.endTime}
-                                      onChange={(val) => handleUpdateWeeklyRowEnd(row.id, val)}
-                                    />
+                              return (
+                                <div
+                                  key={row.id}
+                                  data-testid={rowTid(`row-${idx}`)}
+                                  className={`space-y-2 rounded-xl border p-2.5 ${
+                                    overlappingIdx >= 0
+                                      ? 'border-red-300 bg-red-50/40'
+                                      : 'border-stone-200 bg-stone-50/70'
+                                  }`}
+                                >
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <span className="rounded-md bg-red-800 px-2 py-0.5 text-[11px] font-extrabold text-white">
+                                        {tr(`Buổi ${idx + 1}`, `Session ${idx + 1}`)}
+                                      </span>
+                                      {totalShiftsOnDay >= 2 && (
+                                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-900">
+                                          {tr(`Ca ${shiftNumOnDay}`, `Shift ${shiftNumOnDay}`)}
+                                        </span>
+                                      )}
+                                      {isTimeInvalid ? (
+                                        <span className="text-[11px] font-bold text-red-700">
+                                          {tr('Giờ kết thúc phải sau giờ bắt đầu', 'End time must be after start')}
+                                        </span>
+                                      ) : overlappingIdx >= 0 ? (
+                                        <span
+                                          data-testid={rowTid(`overlap-${idx}`)}
+                                          className="text-[11px] font-bold text-red-700"
+                                        >
+                                          {tr(
+                                            `Trùng giờ với Buổi ${overlappingIdx + 1}`,
+                                            `Overlaps with Session ${overlappingIdx + 1}`
+                                          )}
+                                        </span>
+                                      ) : durationMins !== null ? (
+                                        <span className="rounded-full bg-stone-200/80 px-2 py-0.5 text-[10px] font-bold text-stone-700">
+                                          {tr(`${durationMins} phút`, `${durationMins} mins`)}
+                                        </span>
+                                      ) : null}
+                                    </div>
+
+                                    {weeklyRows.length > 1 && (
+                                      <button
+                                        type="button"
+                                        data-testid={rowTid(`remove-${idx}`)}
+                                        onClick={() => handleRemoveWeeklyRow(row.id)}
+                                        className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2 py-1 text-[11px] font-bold text-red-700 hover:bg-red-50"
+                                        aria-label={tr(`Xóa buổi ${idx + 1}`, `Remove session ${idx + 1}`)}
+                                      >
+                                        <Trash2 className="h-3 w-3" />
+                                        <span>{tr('Xóa', 'Delete')}</span>
+                                      </button>
+                                    )}
+                                  </div>
+
+                                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-[155px_1fr_auto_1fr] sm:items-center">
+                                    <select
+                                      data-testid={rowTid(`day-${idx}`)}
+                                      aria-label={tr(`Thứ của Buổi ${idx + 1}`, `Weekday for Session ${idx + 1}`)}
+                                      value={row.dayOfWeek >= 0 ? String(row.dayOfWeek) : ''}
+                                      onChange={(e) => {
+                                        const rawVal = e.target.value;
+                                        handleUpdateWeeklyRowDay(
+                                          row.id,
+                                          rawVal === '' ? -1 : Number(rawVal)
+                                        );
+                                      }}
+                                      className="h-[36px] w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-900"
+                                    >
+                                      <option value="" disabled>
+                                        {tr('Chọn thứ...', 'Select day...')}
+                                      </option>
+                                      {dayOptions.map((day) => {
+                                        const otherCount = usedCountByOthers.get(day.value) || 0;
+                                        return (
+                                          <option key={day.value} value={day.value}>
+                                            {day.label}
+                                            {otherCount > 0
+                                              ? ` (${tr(`đã có ${otherCount} ca`, `${otherCount} set`)})`
+                                              : ''}
+                                          </option>
+                                        );
+                                      })}
+                                    </select>
+
+                                    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:contents">
+                                      <ScrollTimePicker
+                                        testId={rowTid(`start-${idx}`)}
+                                        ariaLabel={tr(`Giờ bắt đầu Buổi ${idx + 1}`, `Session ${idx + 1} start time`)}
+                                        value={row.startTime}
+                                        onChange={(val) => handleUpdateWeeklyRowStart(row.id, val)}
+                                      />
+                                      <span className="text-center font-bold text-stone-400">→</span>
+                                      <ScrollTimePicker
+                                        testId={rowTid(`end-${idx}`)}
+                                        ariaLabel={tr(`Giờ kết thúc Buổi ${idx + 1}`, `Session ${idx + 1} end time`)}
+                                        value={row.endTime}
+                                        onChange={(val) => handleUpdateWeeklyRowEnd(row.id, val)}
+                                      />
+                                    </div>
                                   </div>
                                 </div>
-                              </div>
-                            );
-                          })}
+                              );
+                            });
+                          })()}
 
-                          {weeklyRows.length < 7 && (
+                          {weeklyRows.length < MAX_WEEKLY_SESSIONS && (
                             <button
                               type="button"
                               data-testid={rowTid('add-row-btn')}
@@ -2033,6 +2367,40 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
             </div>
 
             <div className="space-y-2.5 p-3">
+              {excDateSlots.length >= 2 && (
+                <div className="rounded-lg border border-amber-300/80 bg-white/90 p-2.5">
+                  <label className="mb-1 block text-[11px] font-bold text-amber-950">
+                    {tr('Áp dụng cho ca học nào trong ngày?', 'Apply to which shift on this day?')}
+                  </label>
+                  <select
+                    data-testid="exception-target-shift-select"
+                    value={newExcOriginalStartTime}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setNewExcOriginalStartTime(val);
+                      const matched = excDateSlots.find((sl) => sl.startTime === val);
+                      if (matched) {
+                        setNewExcStartTime(matched.startTime);
+                        setNewExcEndTime(matched.endTime);
+                      }
+                    }}
+                    className="h-[36px] w-full rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-900"
+                  >
+                    {excDateSlots.map((sl, sIdx) => (
+                      <option key={`${sl.dayOfWeek}-${sl.startTime}-${sIdx}`} value={sl.startTime}>
+                        {tr(
+                          `Ca ${sIdx + 1} (${sl.startTime}–${sl.endTime})`,
+                          `Shift ${sIdx + 1} (${sl.startTime}–${sl.endTime})`
+                        )}
+                      </option>
+                    ))}
+                    <option value="">
+                      {tr('Tất cả ca trong ngày', 'All shifts on this day')}
+                    </option>
+                  </select>
+                </div>
+              )}
+
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
                 <div>
                   <label className="mb-1 block text-[11px] font-bold text-amber-950">
@@ -2143,15 +2511,20 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
 
               {exceptions.length > 0 && (
                 <div data-testid="schedule-exceptions-list" className="space-y-1.5 pt-1">
-                  {exceptions.map((exc) => (
+                  {exceptions.map((exc, excIdx) => (
                     <div
-                      key={exc.date}
+                      key={`${exc.date}-${exc.originalStartTime || 'all'}-${excIdx}`}
                       className="flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-white px-2.5 py-1.5"
                     >
                       <div className="min-w-0">
                         <span className="font-bold text-stone-900">
                           {formatYmdToVnDisplay(exc.date) || exc.date}
                         </span>
+                        {exc.originalStartTime && (
+                          <span className="ml-1.5 rounded bg-stone-100 px-1.5 py-0.5 text-[10px] font-bold text-stone-700">
+                            {tr(`Ca ${exc.originalStartTime}`, `Shift ${exc.originalStartTime}`)}
+                          </span>
+                        )}
                         <span className="mx-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
                           {exceptionTypeLabels[exc.type] || exc.type}
                         </span>
@@ -2167,7 +2540,7 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
                       <button
                         type="button"
                         onClick={() =>
-                          setExceptions((prev) => prev.filter((item) => item.date !== exc.date))
+                          setExceptions((prev) => prev.filter((_, i) => i !== excIdx))
                         }
                         className="text-stone-400 hover:text-red-700"
                         aria-label={tr(`Xóa ngoại lệ ngày ${exc.date}`, `Delete exception for ${exc.date}`)}

@@ -80,10 +80,10 @@ export function enumerateActiveConfigOccurrences(
   }
   if (fromDateYmd >= toDateExclusiveYmd) return [];
 
-  const slotMap = normalizeSlotsMap(cfg);
+  const slotsByDay = normalizeSlotsByDay(cfg);
   const daysSet = new Set<number>([
     ...(Array.isArray(cfg.daysOfWeek) ? cfg.daysOfWeek.map(Number) : []),
-    ...Array.from(slotMap.keys()),
+    ...Array.from(slotsByDay.keys()),
   ]);
   const isCustomMode = cfg.mode === 'custom_sessions' || cfg.scheduleMode === 'custom_sessions';
   const startDefault = cfg.startTime || '19:30';
@@ -96,13 +96,12 @@ export function enumerateActiveConfigOccurrences(
     }
   }
 
-  const exByDate = new Map<string, ClassScheduleException>();
+  const exceptionsByDate = groupExceptionsByDate(cfg.exceptions);
   const makeupByDate = new Map<string, Array<{ startTime: string }>>();
   for (const ex of cfg.exceptions || []) {
     const dt = String(ex?.date || '').trim();
     const st = String(ex?.status || ex?.type || '').toLowerCase();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dt) || !st) continue;
-    exByDate.set(dt, ex);
     const mkDate = String(ex?.makeupDate || ex?.newDate || '').trim();
     if (/^\d{4}-\d{2}-\d{2}$/.test(mkDate) && mkDate !== dt && ['postponed', 'rescheduled', 'cancelled'].includes(st)) {
       if (!makeupByDate.has(mkDate)) makeupByDate.set(mkDate, []);
@@ -125,29 +124,67 @@ export function enumerateActiveConfigOccurrences(
     const inWindow =
       (!cfg.effectiveFrom || dateStr >= cfg.effectiveFrom) &&
       (!cfg.effectiveUntil || dateStr <= cfg.effectiveUntil);
-    const ex = exByDate.get(dateStr);
-    const exStatus = String(ex?.status || ex?.type || '').toLowerCase();
+    const dayExGroup = exceptionsByDate.get(dateStr) || null;
     const customList = customMap.get(dateStr) || [];
+    const daySlots = slotsByDay.get(dow) || [];
     const emitted = new Set<string>();
 
-    const isCancelled =
-      exStatus === 'postponed' ||
-      exStatus === 'cancelled' ||
-      exStatus === 'holiday' ||
-      (exStatus === 'rescheduled' && Boolean(ex?.newDate && ex.newDate !== dateStr));
-
-    if (!isCancelled) {
-      const isRegularDay = inWindow && (isCustomMode ? customList.length > 0 : daysSet.has(dow));
-      const isSameDayReschedule = inWindow && exStatus === 'rescheduled' && !ex?.newDate && !ex?.makeupDate;
-      if (isRegularDay || isSameDayReschedule) {
-        const items = isCustomMode ? customList : [null];
-        for (const cItem of items) {
-          const st = cItem?.startTime || ex?.startTime || slotMap.get(dow)?.startTime || startDefault;
+    if (isCustomMode) {
+      if (inWindow && customList.length > 0) {
+        for (const cItem of customList) {
+          const ex = (cItem.startTime && dayExGroup?.byStartTime.get(cItem.startTime)) || dayExGroup?.wholeDay || null;
+          const exStatus = String(ex?.status || ex?.type || '').toLowerCase();
+          const isCancelled =
+            exStatus === 'postponed' ||
+            exStatus === 'cancelled' ||
+            exStatus === 'holiday' ||
+            (exStatus === 'rescheduled' && Boolean(ex?.newDate && ex.newDate !== dateStr));
+          if (isCancelled) continue;
+          const st = ex?.startTime || cItem.startTime || startDefault;
           emitted.add(st);
           out.push({ dateStr, startTime: st });
         }
       }
-      if (!isCustomMode && customList.length > 0) {
+    } else {
+      const isRegularDay = inWindow && (daySlots.length > 0 || daysSet.has(dow));
+      if (isRegularDay) {
+        const weeklySlots = daySlots.length > 0 ? daySlots : [{ startTime: startDefault, endTime: addOneHourTime(startDefault) }];
+        for (const slot of weeklySlots) {
+          const ex = dayExGroup?.byStartTime.get(slot.startTime) || dayExGroup?.wholeDay || null;
+          const exStatus = String(ex?.status || ex?.type || '').toLowerCase();
+          const isCancelled =
+            exStatus === 'postponed' ||
+            exStatus === 'cancelled' ||
+            exStatus === 'holiday' ||
+            (exStatus === 'rescheduled' && Boolean(ex?.newDate && ex.newDate !== dateStr));
+          if (isCancelled) {
+            emitted.add(slot.startTime);
+            continue;
+          }
+          const st = ex?.startTime || slot.startTime || startDefault;
+          emitted.add(st);
+          emitted.add(slot.startTime);
+          out.push({ dateStr, startTime: st });
+        }
+      } else if (inWindow && dayExGroup) {
+        const sameDayList: ClassScheduleException[] = [];
+        if (dayExGroup.wholeDay && String(dayExGroup.wholeDay.status || dayExGroup.wholeDay.type || '').toLowerCase() === 'rescheduled' && !dayExGroup.wholeDay.newDate && !dayExGroup.wholeDay.makeupDate) {
+          sameDayList.push(dayExGroup.wholeDay);
+        }
+        for (const ex of dayExGroup.byStartTime.values()) {
+          if (String(ex.status || ex.type || '').toLowerCase() === 'rescheduled' && !ex.newDate && !ex.makeupDate) {
+            sameDayList.push(ex);
+          }
+        }
+        for (const ex of sameDayList) {
+          const st = ex.startTime || startDefault;
+          if (!emitted.has(st)) {
+            emitted.add(st);
+            out.push({ dateStr, startTime: st });
+          }
+        }
+      }
+      if (customList.length > 0) {
         for (const cItem of customList) {
           const st = cItem.startTime || startDefault;
           if (!emitted.has(st)) {
@@ -222,7 +259,7 @@ export function computeClassSheetSessionDates(params: {
   if (sortedNums.length === 0) return result;
 
   const dbByNum = new Map<number, (typeof params.dbSessions)[number]>();
-  const occupiedDates = new Set<string>();
+  const occupiedCountByDate = new Map<string, number>();
   const postponedDates = new Set<string>();
   for (const s of params.dbSessions || []) {
     const num = Math.floor(Number(s?.session_num || s?.sessionNum || 0));
@@ -234,7 +271,9 @@ export function computeClassSheetSessionDates(params: {
     }
     if (/^\d{4}-\d{2}-\d{2}$/.test(ymd)) {
       if (s?.status === 'postponed') postponedDates.add(ymd);
-      if (s?.status === 'taught' || s?.status === 'postponed') occupiedDates.add(ymd);
+      if (s?.status === 'taught' || s?.status === 'postponed') {
+        occupiedCountByDate.set(ymd, (occupiedCountByDate.get(ymd) || 0) + 1);
+      }
     }
   }
 
@@ -262,7 +301,7 @@ export function computeClassSheetSessionDates(params: {
     const pendingDate = pendingByNum.get(sNum);
     if (pendingDate) {
       result.set(sNum, pendingDate);
-      occupiedDates.add(pendingDate);
+      occupiedCountByDate.set(pendingDate, (occupiedCountByDate.get(pendingDate) || 0) + 1);
       continue;
     }
     if (!ds || (ds.status !== 'taught' && ds.status !== 'postponed')) {
@@ -326,23 +365,30 @@ export function computeClassSheetSessionDates(params: {
         const d = dateByNum.get(sNum);
         if (d) {
           result.set(sNum, d);
-          occupiedDates.add(d);
+          occupiedCountByDate.set(d, (occupiedCountByDate.get(d) || 0) + 1);
         }
       }
     } else {
       const scanStart = params.vnToday;
       const scanEnd = addDaysYmd(scanStart, 120);
       const occs = enumerateActiveConfigOccurrences(cfg, scanStart, scanEnd, postponedDates);
-      const availableDates = occs
-        .map((o) => o.dateStr)
-        .filter((d) => !occupiedDates.has(d));
+      const remainingSkip = new Map(occupiedCountByDate);
+      const availableDates: string[] = [];
+      for (const o of occs) {
+        const skip = remainingSkip.get(o.dateStr) || 0;
+        if (skip > 0) {
+          remainingSkip.set(o.dateStr, skip - 1);
+          continue;
+        }
+        availableDates.push(o.dateStr);
+      }
 
       let occIdx = 0;
       for (const sNum of unresolvedNums) {
         if (occIdx < availableDates.length) {
           const pickedDate = availableDates[occIdx];
           result.set(sNum, pickedDate);
-          occupiedDates.add(pickedDate);
+          occupiedCountByDate.set(pickedDate, (occupiedCountByDate.get(pickedDate) || 0) + 1);
           occIdx += 1;
         }
       }
@@ -740,30 +786,61 @@ function addOneHourTime(hhmm: string): string {
   return `${String(Math.floor(wrapped / 60)).padStart(2, '0')}:${String(wrapped % 60).padStart(2, '0')}`;
 }
 
-function normalizeSlotsMap(
+function groupExceptionsByDate(
+  exceptions?: ClassScheduleException[] | null
+): Map<string, { wholeDay: ClassScheduleException | null; byStartTime: Map<string, ClassScheduleException> }> {
+  const map = new Map<
+    string,
+    { wholeDay: ClassScheduleException | null; byStartTime: Map<string, ClassScheduleException> }
+  >();
+  for (const ex of exceptions || []) {
+    const dt = String(ex?.date || '').trim();
+    const st = String(ex?.status || ex?.type || '').toLowerCase();
+    if (!dt || !st) continue;
+    if (!map.has(dt)) {
+      map.set(dt, { wholeDay: null, byStartTime: new Map() });
+    }
+    const group = map.get(dt)!;
+    const origStart = String(ex?.originalStartTime || '').trim();
+    if (origStart && /^\d{2}:\d{2}$/.test(origStart)) {
+      group.byStartTime.set(origStart, ex);
+    } else {
+      group.wholeDay = ex;
+    }
+  }
+  return map;
+}
+
+function normalizeSlotsByDay(
   cfg?: ClassScheduleConfig | null
-): Map<number, { startTime: string; endTime: string }> {
-  const map = new Map<number, { startTime: string; endTime: string }>();
+): Map<number, Array<{ startTime: string; endTime: string }>> {
+  const map = new Map<number, Array<{ startTime: string; endTime: string }>>();
+  const seenKeys = new Set<string>();
   const raw = cfg?.scheduleSlots;
   if (!raw) return map;
+  const pushSlot = (dowRaw: unknown, item?: { startTime?: string; endTime?: string }) => {
+    const dow = Number(dowRaw);
+    if (!Number.isInteger(dow) || dow < 0 || dow > 6 || !item?.startTime) return;
+    const st = String(item.startTime);
+    const et = String(item.endTime || addOneHourTime(st));
+    const key = `${dow}|${st}|${et}`;
+    if (seenKeys.has(key)) return;
+    seenKeys.add(key);
+    const list = map.get(dow) || [];
+    list.push({ startTime: st, endTime: et });
+    map.set(dow, list);
+  };
   if (Array.isArray(raw)) {
     for (const item of raw) {
-      const dow = Number(item?.dayOfWeek);
-      if (!Number.isInteger(dow) || dow < 0 || dow > 6 || !item?.startTime) continue;
-      map.set(dow, {
-        startTime: String(item.startTime),
-        endTime: String(item.endTime || addOneHourTime(item.startTime)),
-      });
+      pushSlot(item?.dayOfWeek, item);
     }
   } else if (typeof raw === 'object') {
     for (const [k, val] of Object.entries(raw)) {
-      const dow = Number(k);
-      if (!Number.isInteger(dow) || dow < 0 || dow > 6 || !val?.startTime) continue;
-      map.set(dow, {
-        startTime: String(val.startTime),
-        endTime: String(val.endTime || addOneHourTime(val.startTime)),
-      });
+      pushSlot(k, val);
     }
+  }
+  for (const list of map.values()) {
+    list.sort((a, b) => a.startTime.localeCompare(b.startTime) || a.endTime.localeCompare(b.endTime));
   }
   return map;
 }
@@ -829,10 +906,10 @@ export function computeWeekCalendarBlocks(
     }> = [];
 
     if (cfg && cfg.status === 'confirmed') {
-      const slotMap = normalizeSlotsMap(cfg);
+      const slotsByDay = normalizeSlotsByDay(cfg);
       const daysSet = new Set<number>([
         ...(Array.isArray(cfg.daysOfWeek) ? cfg.daysOfWeek.map(Number) : []),
-        ...Array.from(slotMap.keys()),
+        ...Array.from(slotsByDay.keys()),
       ]);
       const startDefault = cfg.startTime || '19:30';
       const endDefault = cfg.endTime || addOneHourTime(startDefault);
@@ -865,13 +942,12 @@ export function computeWeekCalendarBlocks(
         .trim()
         .slice(0, 10);
 
-      const exByDate = new Map<string, ClassScheduleException>();
+      const exceptionsByDate = groupExceptionsByDate(cfg.exceptions);
       const makeupByDate = new Map<string, Array<ClassScheduleException & { originalDate: string }>>();
       for (const ex of cfg.exceptions || []) {
         const dt = String(ex?.date || '').trim();
         const st = String(ex?.status || ex?.type || '').toLowerCase();
         if (!dt || !st) continue;
-        exByDate.set(dt, ex);
         const mkDate = String(ex?.makeupDate || ex?.newDate || '').trim();
         if (mkDate && mkDate !== dt && ['postponed', 'rescheduled', 'cancelled'].includes(st)) {
           if (!makeupByDate.has(mkDate)) makeupByDate.set(mkDate, []);
@@ -883,58 +959,116 @@ export function computeWeekCalendarBlocks(
         const inWindow =
           (!cfg.effectiveFrom || wd.dateStr >= cfg.effectiveFrom) &&
           (!cfg.effectiveUntil || wd.dateStr <= cfg.effectiveUntil);
-        const ex = exByDate.get(wd.dateStr);
-        const exStatus = String(ex?.status || ex?.type || '').toLowerCase();
+        const dayExGroup = exceptionsByDate.get(wd.dateStr) || null;
         const customList = customMap.get(wd.dateStr) || [];
+        const daySlots = slotsByDay.get(wd.dayOfWeek) || [];
         const isCustomMode =
           cfg.mode === 'custom_sessions' || cfg.scheduleMode === 'custom_sessions';
         const isScheduledDay =
           inWindow &&
-          (isCustomMode ? customList.length > 0 : daysSet.has(wd.dayOfWeek));
+          (isCustomMode ? customList.length > 0 : (daySlots.length > 0 || daysSet.has(wd.dayOfWeek)));
         const emittedStartTimes = new Set<string>();
 
-        if (isScheduledDay || (inWindow && exStatus === 'rescheduled' && !ex?.newDate && !ex?.makeupDate)) {
-          const items = isCustomMode ? customList : [null];
-          for (const cItem of items) {
-            const slot = slotMap.get(wd.dayOfWeek);
-            const st = cItem?.startTime || ex?.startTime || slot?.startTime || startDefault;
-            const et = cItem?.endTime || ex?.endTime || slot?.endTime || endDefault;
-            emittedStartTimes.add(st);
-            const mappedStatus: CalendarSessionBlock['status'] =
-              exStatus === 'postponed' || exStatus === 'cancelled' || exStatus === 'holiday'
-                ? (exStatus as CalendarSessionBlock['status'])
-                : exStatus === 'rescheduled'
-                ? ex?.newDate && ex.newDate !== wd.dateStr
-                  ? 'postponed'
-                  : 'rescheduled'
-                : 'scheduled';
-            const resolvedLink = resolveSessionMeetingUrl(cfg, wd.dateStr, st);
-            let effectiveUrl = resolvedLink.url;
-            let effectiveSource: 'session' | 'class_default' | 'none' = resolvedLink.source;
-            if (!effectiveUrl && !isSessionMeetingUrlCleared(cfg, wd.dateStr, st)) {
-              const fallbackUrl =
-                sanitizeMeetingUrl(cItem?.meetingUrl || '') ||
-                upcomingBySlot.get(`${wd.dateStr}|${st}`) ||
-                upcomingByDate.get(wd.dateStr) ||
-                (nextSessionDate === wd.dateStr ? nextSessionCleanUrl : '');
-              if (fallbackUrl) {
-                effectiveUrl = fallbackUrl;
-                effectiveSource = 'session';
+        const pushResolvedOccurrence = (
+          st: string,
+          et: string,
+          ex: ClassScheduleException | null,
+          title?: string,
+          meetingUrlRaw?: string
+        ) => {
+          const exStatus = String(ex?.status || ex?.type || '').toLowerCase();
+          const mappedStatus: CalendarSessionBlock['status'] =
+            exStatus === 'postponed' || exStatus === 'cancelled' || exStatus === 'holiday'
+              ? (exStatus as CalendarSessionBlock['status'])
+              : exStatus === 'rescheduled'
+              ? ex?.newDate && ex.newDate !== wd.dateStr
+                ? 'postponed'
+                : 'rescheduled'
+              : 'scheduled';
+          const resolvedLink = resolveSessionMeetingUrl(cfg, wd.dateStr, st);
+          let effectiveUrl = resolvedLink.url;
+          let effectiveSource: 'session' | 'class_default' | 'none' = resolvedLink.source;
+          if (!effectiveUrl && !isSessionMeetingUrlCleared(cfg, wd.dateStr, st)) {
+            const fallbackUrl =
+              sanitizeMeetingUrl(meetingUrlRaw || '') ||
+              upcomingBySlot.get(`${wd.dateStr}|${st}`) ||
+              upcomingByDate.get(wd.dateStr) ||
+              (nextSessionDate === wd.dateStr ? nextSessionCleanUrl : '');
+            if (fallbackUrl) {
+              effectiveUrl = fallbackUrl;
+              effectiveSource = 'session';
+            }
+          }
+          occByDate.push({
+            dateStr: wd.dateStr,
+            dayOfWeek: wd.dayOfWeek,
+            startTime: st,
+            endTime: et,
+            status: mappedStatus,
+            postponeReason: ex?.note || undefined,
+            makeupDate: ex?.makeupDate || ex?.newDate || undefined,
+            makeupTime: ex?.makeupTime || undefined,
+            note: ex?.note || title || undefined,
+            meetingUrl: effectiveUrl || undefined,
+            meetingUrlSource: effectiveSource,
+          });
+        };
+
+        if (isCustomMode) {
+          if (isScheduledDay) {
+            for (const cItem of customList) {
+              const ex =
+                (cItem?.startTime && dayExGroup?.byStartTime.get(cItem.startTime)) ||
+                dayExGroup?.wholeDay ||
+                null;
+              const st = ex?.startTime || cItem?.startTime || startDefault;
+              const et = ex?.endTime || cItem?.endTime || endDefault;
+              emittedStartTimes.add(st);
+              pushResolvedOccurrence(st, et, ex, cItem?.title, cItem?.meetingUrl);
+            }
+          }
+        } else {
+          if (isScheduledDay) {
+            const weeklyItems =
+              daySlots.length > 0
+                ? daySlots
+                : [{ startTime: startDefault, endTime: endDefault }];
+            for (const slot of weeklyItems) {
+              const ex = dayExGroup?.byStartTime.get(slot.startTime) || dayExGroup?.wholeDay || null;
+              const exStatus = String(ex?.status || ex?.type || '').toLowerCase();
+              const isMovedAway =
+                exStatus === 'rescheduled' && Boolean(ex?.newDate && ex.newDate !== wd.dateStr);
+              const st = isMovedAway ? slot.startTime : (ex?.startTime || slot.startTime || startDefault);
+              const et = isMovedAway ? slot.endTime : (ex?.endTime || slot.endTime || endDefault);
+              emittedStartTimes.add(st);
+              emittedStartTimes.add(slot.startTime);
+              pushResolvedOccurrence(st, et, ex);
+            }
+          } else if (inWindow && dayExGroup) {
+            const sameDayList: ClassScheduleException[] = [];
+            if (
+              dayExGroup.wholeDay &&
+              String(dayExGroup.wholeDay.status || dayExGroup.wholeDay.type || '').toLowerCase() === 'rescheduled' &&
+              !dayExGroup.wholeDay.newDate &&
+              !dayExGroup.wholeDay.makeupDate
+            ) {
+              sameDayList.push(dayExGroup.wholeDay);
+            }
+            for (const ex of dayExGroup.byStartTime.values()) {
+              if (
+                String(ex.status || ex.type || '').toLowerCase() === 'rescheduled' &&
+                !ex.newDate &&
+                !ex.makeupDate
+              ) {
+                sameDayList.push(ex);
               }
             }
-            occByDate.push({
-              dateStr: wd.dateStr,
-              dayOfWeek: wd.dayOfWeek,
-              startTime: st,
-              endTime: et,
-              status: mappedStatus,
-              postponeReason: ex?.note || undefined,
-              makeupDate: ex?.makeupDate || ex?.newDate || undefined,
-              makeupTime: ex?.makeupTime || undefined,
-              note: ex?.note || cItem?.title || undefined,
-              meetingUrl: effectiveUrl || undefined,
-              meetingUrlSource: effectiveSource,
-            });
+            for (const ex of sameDayList) {
+              const st = ex.startTime || startDefault;
+              const et = ex.endTime || endDefault;
+              emittedStartTimes.add(st);
+              pushResolvedOccurrence(st, et, ex);
+            }
           }
         }
 
@@ -973,7 +1107,7 @@ export function computeWeekCalendarBlocks(
 
         const makeups = makeupByDate.get(wd.dateStr) || [];
         for (const mk of makeups) {
-          const slot = slotMap.get(wd.dayOfWeek);
+          const slot = daySlots[0];
           const st = mk.makeupTime || mk.startTime || slot?.startTime || startDefault;
           const et = mk.endTime || addOneHourTime(st);
           const resolvedMakeupLink = resolveSessionMeetingUrl(cfg, wd.dateStr, st);
@@ -1209,7 +1343,7 @@ export function computeWeekCalendarBlocks(
     // Surface extra/2nd-shift confirmed `taught` sessions on the week calendar
     // even if they fell off the recurring weekly slot or shared the same date as another shift.
     const weekDayMap = new Map(weekDays.map((w) => [w.dateStr, w]));
-    const extraSlotMap = cfg ? normalizeSlotsMap(cfg) : null;
+    const extraSlotsByDay = cfg ? normalizeSlotsByDay(cfg) : null;
     const extraStartDefault = cfg?.startTime || '19:30';
     const extraEndDefault = cfg?.endTime || addOneHourTime(extraStartDefault);
     for (const ds of dbSessions) {
@@ -1223,7 +1357,7 @@ export function computeWeekCalendarBlocks(
       if (!wd) continue;
       usedDbSessions.add(ds);
       const sNum = Number(ds.session_num || ds.sessionNum) || 1;
-      const slot = extraSlotMap?.get(wd.dayOfWeek);
+      const slot = extraSlotsByDay?.get(wd.dayOfWeek)?.[0];
       const baseStart = slot?.startTime || extraStartDefault;
       const baseEnd = slot?.endTime || extraEndDefault;
       const sameDayOverlap = blocks.some(

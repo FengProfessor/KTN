@@ -296,6 +296,7 @@ export interface KtnLessonUnit {
 
 export interface ClassScheduleException {
   date: string;
+  originalStartTime?: string;
   type: 'rescheduled' | 'postponed' | 'holiday' | 'cancelled';
   status?: 'rescheduled' | 'postponed' | 'holiday' | 'cancelled';
   newDate?: string;

@@ -737,4 +737,115 @@ describe('KTN Ops Hardening, Schedule Table Migration & Input Guards', () => {
     vm.runInContext(swRoot.toString('utf8'), swSandbox);
     expect(swSandbox.resolveSwColdOpenUrl({ type: 'admin_daily_digest' })).toBe('/custom-page/so-lien-lac-test#/admin');
   });
+
+  it('7. Multi-shift same-day schedule: worker saves/formats 2 shifts, rejects overlap with 400, computeUpcomingClassSessions respects taughtCount Map, and findScheduleOverlaps detects 2nd shift conflict', async () => {
+    const worker = loadWorkerWithCustomFetch((async () => new Response('[]', { status: 200 })) as typeof fetch);
+    const sb = worker.__sandbox;
+
+    // 1. Format multi-shift display
+    const formattedSingleDay = sb.formatOfficialScheduleDisplay({
+      status: 'confirmed',
+      daysOfWeek: [6],
+      scheduleSlots: [
+        { dayOfWeek: 6, startTime: '08:00', endTime: '09:30' },
+        { dayOfWeek: 6, startTime: '18:00', endTime: '20:00' },
+      ],
+    });
+    expect(formattedSingleDay).toBe('Thứ 7 (08:00–09:30, 18:00–20:00)');
+
+    const formattedMultiDay = sb.formatOfficialScheduleDisplay({
+      status: 'confirmed',
+      daysOfWeek: [6, 0],
+      scheduleSlots: [
+        { dayOfWeek: 6, startTime: '08:00', endTime: '09:30' },
+        { dayOfWeek: 6, startTime: '18:00', endTime: '20:00' },
+        { dayOfWeek: 0, startTime: '19:00', endTime: '20:00' },
+      ],
+    });
+    expect(formattedMultiDay).toBe('T7 (08:00–09:30, 18:00–20:00) · CN (19:00–20:00)');
+
+    // 2. saveClassScheduleConfig rejects overlapping same-day shifts with 400 OVERLAPPING_WEEKLY_SCHEDULE_SLOTS
+    const mockEnv = {
+      SUPABASE_URL: 'https://mock.supabase.co',
+      SUPABASE_SERVICE_ROLE_KEY: 'mock-key',
+      KTN_SESSION_SECRET: 'test-secret',
+    };
+    const overlapRes = await sb.saveClassScheduleConfig(
+      mockEnv,
+      { email: 'quanly@khongtunhi.com', name: 'Quản lý', role: 'admin' },
+      'LO7-N04',
+      {
+        status: 'confirmed',
+        daysOfWeek: [6],
+        scheduleSlots: [
+          { dayOfWeek: 6, startTime: '18:00', endTime: '19:30' },
+          { dayOfWeek: 6, startTime: '19:00', endTime: '20:30' },
+        ],
+      }
+    );
+    expect(overlapRes.ok).toBe(false);
+    expect(overlapRes.status).toBe(400);
+    expect(overlapRes.error).toBe('OVERLAPPING_WEEKLY_SCHEDULE_SLOTS');
+
+    // 3. computeUpcomingClassSessions with taughtDates Map(date -> 1) still emits 2nd untaught shift on same Saturday
+    const nowMs = Date.parse('2026-12-19T09:40:00+07:00'); // Saturday 09:40 VN
+    const upcoming = sb.computeUpcomingClassSessions(
+      {
+        classCode: 'LO7-N04',
+        status: 'confirmed',
+        daysOfWeek: [6],
+        scheduleSlots: [
+          { dayOfWeek: 6, startTime: '08:00', endTime: '09:30' },
+          { dayOfWeek: 6, startTime: '18:00', endTime: '20:00' },
+        ],
+        effectiveFrom: '2026-10-01',
+      },
+      nowMs,
+      4,
+      { taughtDates: new Map([['2026-12-19', 1]]) }
+    );
+    expect(upcoming.some((s: any) => s.date === '2026-12-19' && s.startTime === '18:00')).toBe(true);
+
+    // 4. findScheduleOverlaps detects conflict on 2nd shift of same weekday
+    const conflicts = findScheduleOverlaps({
+      currentClassCode: 'LO7-EDIT',
+      teacherEmail: 'gv1@khongtunhi.com',
+      daysOfWeek: [6],
+      startTime: '08:00',
+      endTime: '09:30',
+      scheduleSlots: [
+        { dayOfWeek: 6, startTime: '08:00', endTime: '09:30' },
+        { dayOfWeek: 6, startTime: '18:00', endTime: '19:30' },
+      ],
+      allClasses: [
+        {
+          id: 'LO7-OTHER',
+          name: 'Lớp Khác',
+          teacher_code: 'GV1',
+          teacher_name: 'Cô Giáo 1',
+          teacher_email: 'gv1@khongtunhi.com',
+          schedule: '',
+          total_lessons: 25,
+          current_lesson: 1,
+          active: true,
+          scheduleConfig: {
+            classCode: 'LO7-OTHER',
+            daysOfWeek: [6],
+            startTime: '18:30',
+            endTime: '20:00',
+            scheduleSlots: [{ dayOfWeek: 6, startTime: '18:30', endTime: '20:00' }],
+            timezone: 'Asia/Ho_Chi_Minh',
+            effectiveFrom: '2026-11-01',
+            effectiveUntil: null,
+            mode: 'weekly',
+            customSessions: [],
+            exceptions: [],
+            status: 'confirmed',
+          },
+        },
+      ],
+      status: 'confirmed',
+    });
+    expect(conflicts.teacherConflicts.some((c) => c.classId === 'LO7-OTHER')).toBe(true);
+  });
 });

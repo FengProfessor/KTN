@@ -3092,29 +3092,82 @@ function addOneHourHHMM(timeStr) {
   return `${String(nextH).padStart(2, '0')}:${m[2]}`;
 }
 
-function buildWeekdayScheduleSlotMap(cfg) {
-  const slotMap = new Map();
+function parseTimeToMinutesLocal(timeStr) {
+  const m = String(timeStr || '').trim().match(/^(\d{2}):(\d{2})$/);
+  if (!m) return null;
+  const h = Number(m[1]);
+  const mins = Number(m[2]);
+  if (h < 0 || h > 23 || mins < 0 || mins > 59) return null;
+  return h * 60 + mins;
+}
+
+function buildWeekdayScheduleSlotsByDay(cfg) {
+  const slotsByDay = new Map();
+  const seenKeys = new Set();
   const rawSlots = cfg?.scheduleSlots ?? cfg?.schedule_slots;
+  const pushSlot = (dowRaw, sl) => {
+    const dow = Number(dowRaw);
+    if (!Number.isInteger(dow) || dow < 0 || dow > 6) return;
+    const st = normalizeTimeHHMM(sl?.startTime, '');
+    if (!st) return;
+    const et = normalizeTimeHHMM(sl?.endTime, addOneHourHHMM(st));
+    const key = `${dow}|${st}|${et}`;
+    if (seenKeys.has(key)) return;
+    seenKeys.add(key);
+    if (!slotsByDay.has(dow)) slotsByDay.set(dow, []);
+    slotsByDay.get(dow).push({ dayOfWeek: dow, startTime: st, endTime: et });
+  };
   if (Array.isArray(rawSlots)) {
     for (const sl of rawSlots) {
-      const dow = Number(sl?.dayOfWeek ?? sl?.day);
-      if (!Number.isInteger(dow) || dow < 0 || dow > 6) continue;
-      const st = normalizeTimeHHMM(sl?.startTime, '');
-      if (!st) continue;
-      const et = normalizeTimeHHMM(sl?.endTime, addOneHourHHMM(st));
-      slotMap.set(dow, { dayOfWeek: dow, startTime: st, endTime: et });
+      pushSlot(sl?.dayOfWeek ?? sl?.day, sl);
     }
   } else if (rawSlots && typeof rawSlots === 'object') {
     for (const [k, sl] of Object.entries(rawSlots)) {
-      const dow = Number(sl?.dayOfWeek ?? sl?.day ?? k);
-      if (!Number.isInteger(dow) || dow < 0 || dow > 6) continue;
-      const st = normalizeTimeHHMM(sl?.startTime, '');
-      if (!st) continue;
-      const et = normalizeTimeHHMM(sl?.endTime, addOneHourHHMM(st));
-      slotMap.set(dow, { dayOfWeek: dow, startTime: st, endTime: et });
+      pushSlot(sl?.dayOfWeek ?? sl?.day ?? k, sl);
     }
   }
+  for (const list of slotsByDay.values()) {
+    list.sort((a, b) => a.startTime.localeCompare(b.startTime) || a.endTime.localeCompare(b.endTime));
+  }
+  return slotsByDay;
+}
+
+function buildWeekdayScheduleSlotMap(cfg) {
+  const slotsByDay = buildWeekdayScheduleSlotsByDay(cfg);
+  const slotMap = new Map();
+  for (const [dow, list] of slotsByDay.entries()) {
+    if (list.length > 0) slotMap.set(dow, list[0]);
+  }
   return slotMap;
+}
+
+function findOverlappingWeeklySlots(slots) {
+  const byDay = new Map();
+  for (const sl of Array.isArray(slots) ? slots : []) {
+    const dow = Number(sl?.dayOfWeek ?? sl?.day);
+    if (!Number.isInteger(dow) || dow < 0 || dow > 6) continue;
+    const sMin = parseTimeToMinutesLocal(sl?.startTime);
+    const eMin = parseTimeToMinutesLocal(sl?.endTime);
+    if (sMin === null || eMin === null || eMin <= sMin) continue;
+    if (!byDay.has(dow)) byDay.set(dow, []);
+    byDay.get(dow).push({ dayOfWeek: dow, startTime: sl.startTime, endTime: sl.endTime, sMin, eMin });
+  }
+  for (const [dow, list] of byDay.entries()) {
+    if (list.length < 2) continue;
+    list.sort((a, b) => a.sMin - b.sMin || a.eMin - b.eMin);
+    for (let i = 1; i < list.length; i++) {
+      const prev = list[i - 1];
+      const curr = list[i];
+      if (prev.eMin > curr.sMin) {
+        return {
+          dayOfWeek: dow,
+          first: { dayOfWeek: dow, startTime: prev.startTime, endTime: prev.endTime },
+          second: { dayOfWeek: dow, startTime: curr.startTime, endTime: curr.endTime }
+        };
+      }
+    }
+  }
+  return null;
 }
 
 function formatOfficialScheduleDisplay(cfg) {
@@ -3129,27 +3182,50 @@ function formatOfficialScheduleDisplay(cfg) {
     if (customList.length === 0) return 'Chưa có lịch học chính thức';
     return `Lịch theo buổi (${customList.length} buổi)${timeRange ? ` — ${timeRange}` : ''}`;
   }
-  const slotMap = buildWeekdayScheduleSlotMap(cfg);
+  const slotsByDay = buildWeekdayScheduleSlotsByDay(cfg);
   const days = Array.isArray(cfg.daysOfWeek)
     ? Array.from(new Set([
         ...cfg.daysOfWeek.map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6),
-        ...Array.from(slotMap.keys())
+        ...Array.from(slotsByDay.keys())
       ]))
-    : Array.from(slotMap.keys());
-  if (days.length === 0 || (!start && slotMap.size === 0)) {
+    : Array.from(slotsByDay.keys());
+  if (days.length === 0 || (!start && slotsByDay.size === 0)) {
     return 'Chưa có lịch học chính thức';
   }
   days.sort((a, b) => (VN_WEEKDAY_SORT_ORDER[a] || 9) - (VN_WEEKDAY_SORT_ORDER[b] || 9));
+  const resolvedByDay = days.map((d) => {
+    const list = slotsByDay.get(d);
+    const daySlots = list && list.length > 0
+      ? list
+      : (timeRange ? [{ dayOfWeek: d, startTime: start, endTime: end }] : []);
+    return { day: d, daySlots };
+  });
+  const hasMultiShiftDay = resolvedByDay.some((r) => r.daySlots.length > 1);
+  if (hasMultiShiftDay) {
+    if (resolvedByDay.length === 1) {
+      const r = resolvedByDay[0];
+      const dayLabel = VN_DAY_LABELS[r.day] || `Thứ ${r.day + 1}`;
+      const ranges = r.daySlots.map((s) => `${s.startTime}–${s.endTime}`).join(', ');
+      return `${dayLabel} (${ranges})`;
+    }
+    return resolvedByDay.map((r) => {
+      const label = VN_DAY_SHORT_LABELS[r.day] || `T${r.day + 1}`;
+      const ranges = r.daySlots.length > 0
+        ? r.daySlots.map((s) => `${s.startTime}–${s.endTime}`).join(', ')
+        : timeRange;
+      return `${label} (${ranges})`;
+    }).join(' · ');
+  }
   let resolvedTimeRange = timeRange;
-  if (slotMap.size > 0) {
-    const distinctTimes = new Set(days.map((d) => {
-      const sl = slotMap.get(d);
+  if (slotsByDay.size > 0) {
+    const distinctTimes = new Set(resolvedByDay.map((r) => {
+      const sl = r.daySlots[0];
       return sl ? `${sl.startTime}–${sl.endTime}` : timeRange;
     }).filter(Boolean));
     if (distinctTimes.size > 1) {
-      return days.map((d) => {
-        const sl = slotMap.get(d);
-        const label = VN_DAY_SHORT_LABELS[d] || `T${d + 1}`;
+      return resolvedByDay.map((r) => {
+        const sl = r.daySlots[0];
+        const label = VN_DAY_SHORT_LABELS[r.day] || `T${r.day + 1}`;
         const tr = sl ? `${sl.startTime}–${sl.endTime}` : timeRange;
         return `${label} (${tr})`;
       }).join(' · ');
@@ -3160,7 +3236,7 @@ function formatOfficialScheduleDisplay(cfg) {
   }
   const dayNames = days.map((d) => VN_DAY_LABELS[d] || `Thứ ${d + 1}`);
   const dayPart = dayNames.length <= 2 ? dayNames.join(' & ') : dayNames.join(', ');
-  return `${dayPart} — ${resolvedTimeRange || Array.from(slotMap.values())[0]?.startTime || ''}`;
+  return `${dayPart} — ${resolvedTimeRange || Array.from(slotsByDay.values())[0]?.[0]?.startTime || ''}`;
 }
 
 function parseLegacyScheduleSuggestion(rawText) {
@@ -3195,9 +3271,12 @@ function computeUpcomingClassSessions(cfg, nowMs = Date.now(), limit = 6, option
     return [];
   }
   const rawTaught = options?.taughtDates || cfg?.taughtDates || null;
-  const taughtDatesSet = rawTaught instanceof Set
-    ? rawTaught
-    : (Array.isArray(rawTaught) ? new Set(rawTaught.map((d) => String(d || '').trim()).filter(Boolean)) : null);
+  const taughtCountByDate = rawTaught instanceof Map ? rawTaught : null;
+  const taughtDatesSet = taughtCountByDate
+    ? null
+    : (rawTaught instanceof Set
+      ? rawTaught
+      : (Array.isArray(rawTaught) ? new Set(rawTaught.map((d) => String(d || '').trim()).filter(Boolean)) : null));
   const startDefault = normalizeTimeHHMM(cfg.startTime, '19:30');
   const endDefault = normalizeTimeHHMM(cfg.endTime, addOneHourHHMM(startDefault));
   const effectiveFrom = String(cfg.effectiveFrom || '').trim();
@@ -3206,13 +3285,13 @@ function computeUpcomingClassSessions(cfg, nowMs = Date.now(), limit = 6, option
     cfg.scheduleMode === 'custom_sessions' || cfg.mode === 'custom_sessions'
       ? 'custom_sessions'
       : 'weekly';
-  const slotMap = buildWeekdayScheduleSlotMap(cfg);
+  const slotsByDay = buildWeekdayScheduleSlotsByDay(cfg);
   const daysSet = new Set([
     ...(Array.isArray(cfg.daysOfWeek) ? cfg.daysOfWeek : [])
       .filter((d) => d !== null && d !== undefined && String(d).trim() !== '' && Number.isInteger(Number(d)))
       .map(Number)
       .filter((d) => d >= 0 && d <= 6),
-    ...Array.from(slotMap.keys())
+    ...Array.from(slotsByDay.keys())
   ]);
   const customMap = new Map();
   if (Array.isArray(cfg.customSessions)) {
@@ -3224,23 +3303,34 @@ function computeUpcomingClassSessions(cfg, nowMs = Date.now(), limit = 6, option
       }
     }
   }
-  const exceptionsMap = new Map();
+  const exceptionsByDate = new Map();
+  const ensureExGroup = (dt) => {
+    if (!exceptionsByDate.has(dt)) {
+      exceptionsByDate.set(dt, { wholeDay: null, byStartTime: new Map() });
+    }
+    return exceptionsByDate.get(dt);
+  };
   const makeupExtrasMap = new Map();
   if (Array.isArray(cfg.exceptions)) {
     for (const ex of cfg.exceptions) {
       const dt = String(ex?.date || '').trim();
       const exStatus = String(ex?.status || ex?.type || '').trim().toLowerCase();
       if (!/^\d{4}-\d{2}-\d{2}$/.test(dt) || !exStatus) continue;
+      const origStart = normalizeTimeHHMM(ex?.originalStartTime || ex?.original_start_time, '');
       const newDate = String(ex?.newDate || ex?.makeupDate || ex?.makeup_date || '').trim();
+      const group = ensureExGroup(dt);
       if ((exStatus === 'rescheduled' || exStatus === 'postponed' || exStatus === 'cancelled') && /^\d{4}-\d{2}-\d{2}$/.test(newDate) && newDate !== dt) {
-        exceptionsMap.set(dt, {
+        const mappedOrig = {
           ...ex,
+          ...(origStart ? { originalStartTime: origStart } : {}),
           status: exStatus === 'rescheduled' ? 'postponed' : exStatus,
           type: exStatus === 'rescheduled' ? 'postponed' : exStatus,
           movedToDate: newDate,
           makeupDate: newDate,
           note: ex?.note || `Đổi lịch sang ${newDate}`
-        });
+        };
+        if (origStart) group.byStartTime.set(origStart, mappedOrig);
+        else group.wholeDay = mappedOrig;
         const makeupStart = ex?.makeupTime || ex?.makeup_time || ex?.newStartTime || ex?.startTime;
         const makeupEnd = ex?.makeupEndTime || ex?.newEndTime || ex?.endTime;
         if (!makeupExtrasMap.has(newDate)) makeupExtrasMap.set(newDate, []);
@@ -3248,6 +3338,7 @@ function computeUpcomingClassSessions(cfg, nowMs = Date.now(), limit = 6, option
           ...ex,
           date: newDate,
           originalDate: dt,
+          ...(origStart ? { originalStartTime: origStart } : {}),
           status: 'rescheduled',
           type: 'rescheduled',
           isMakeup: true,
@@ -3256,7 +3347,14 @@ function computeUpcomingClassSessions(cfg, nowMs = Date.now(), limit = 6, option
           note: ex?.note ? `Bù buổi ${dt}: ${ex.note}` : `Học bù cho buổi ${dt}`
         });
       } else {
-        exceptionsMap.set(dt, { ...ex, status: exStatus, type: exStatus });
+        const mapped = {
+          ...ex,
+          ...(origStart ? { originalStartTime: origStart } : {}),
+          status: exStatus,
+          type: exStatus
+        };
+        if (origStart) group.byStartTime.set(origStart, mapped);
+        else group.wholeDay = mapped;
       }
     }
   }
@@ -3282,78 +3380,171 @@ function computeUpcomingClassSessions(cfg, nowMs = Date.now(), limit = 6, option
       continue;
     }
 
-    const ex = exceptionsMap.get(dateStr) || null;
+    const dayExGroup = exceptionsByDate.get(dateStr) || null;
     const isCustomMode = scheduleMode === 'custom_sessions';
+    const weekdaySlots = slotsByDay.get(vn.dayOfWeek) || [];
     const isScheduledDay =
       inEffectiveWindow &&
-      (isCustomMode ? dayCustomSessions.length > 0 : daysSet.has(vn.dayOfWeek));
-    const isSameDayRescheduled = Boolean(inEffectiveWindow && ex && ex.status === 'rescheduled');
+      (isCustomMode ? dayCustomSessions.length > 0 : (weekdaySlots.length > 0 || daysSet.has(vn.dayOfWeek)));
+    const hasSameDayRescheduled = Boolean(
+      inEffectiveWindow &&
+      dayExGroup &&
+      ((dayExGroup.wholeDay && dayExGroup.wholeDay.status === 'rescheduled') ||
+        Array.from(dayExGroup.byStartTime.values()).some((e) => e.status === 'rescheduled'))
+    );
     const emittedStartTimes = new Set();
+    const dayResults = [];
 
-    if (isScheduledDay || isSameDayRescheduled) {
-      const sessionItems = isCustomMode ? dayCustomSessions : [null];
-
-      for (const customSession of sessionItems) {
-        const weekdaySlot = slotMap.get(vn.dayOfWeek) || null;
-        const dayDefaultStart = weekdaySlot?.startTime || startDefault;
-        const dayDefaultEnd = weekdaySlot?.endTime || endDefault;
-        const sessionStart = normalizeTimeHHMM(
-          ex?.startTime || ex?.newStartTime || customSession?.startTime || dayDefaultStart,
-          dayDefaultStart
-        );
-        const sessionEnd = normalizeTimeHHMM(
-          ex?.endTime || ex?.newEndTime || customSession?.endTime || dayDefaultEnd,
-          addOneHourHHMM(sessionStart)
-        );
-        emittedStartTimes.add(sessionStart);
-        const startEpochMs = vnDateTimeToEpochMs(dateStr, sessionStart);
-        let endEpochMs = vnDateTimeToEpochMs(dateStr, sessionEnd);
-        if (!Number.isFinite(startEpochMs)) continue;
-        if (Number.isFinite(endEpochMs) && endEpochMs <= startEpochMs) {
-          endEpochMs += 86400 * 1000;
+    if (isScheduledDay || hasSameDayRescheduled) {
+      if (isCustomMode) {
+        for (const customSession of dayCustomSessions) {
+          const ex =
+            (customSession?.startTime && dayExGroup?.byStartTime.get(normalizeTimeHHMM(customSession.startTime, ''))) ||
+            dayExGroup?.wholeDay ||
+            null;
+          const sessionStart = normalizeTimeHHMM(
+            ex?.startTime || ex?.newStartTime || customSession?.startTime || startDefault,
+            startDefault
+          );
+          const sessionEnd = normalizeTimeHHMM(
+            ex?.endTime || ex?.newEndTime || customSession?.endTime || endDefault,
+            addOneHourHHMM(sessionStart)
+          );
+          emittedStartTimes.add(sessionStart);
+          const startEpochMs = vnDateTimeToEpochMs(dateStr, sessionStart);
+          let endEpochMs = vnDateTimeToEpochMs(dateStr, sessionEnd);
+          if (!Number.isFinite(startEpochMs)) continue;
+          if (Number.isFinite(endEpochMs) && endEpochMs <= startEpochMs) {
+            endEpochMs += 86400 * 1000;
+          }
+          const rawExStatus = String(ex?.status || ex?.type || '').toLowerCase();
+          const isCancelled =
+            rawExStatus === 'cancelled' ||
+            rawExStatus === 'postponed' ||
+            rawExStatus === 'holiday';
+          const sessionStatus = isCancelled
+            ? rawExStatus
+            : rawExStatus === 'rescheduled'
+              ? 'rescheduled'
+              : 'scheduled';
+          const resolvedLink = resolveSessionMeetingUrl(cfg, dateStr, sessionStart);
+          dayResults.push({
+            classCode: cfg.classCode,
+            date: dateStr,
+            sessionDate: dateStr,
+            dayOfWeek: vn.dayOfWeek,
+            dayLabel: VN_DAY_LABELS[vn.dayOfWeek] || '',
+            dayShortLabel: VN_DAY_SHORT_LABELS[vn.dayOfWeek] || '',
+            startTime: sessionStart,
+            endTime: sessionEnd,
+            timezone: 'Asia/Ho_Chi_Minh',
+            startEpochMs,
+            endEpochMs,
+            status: sessionStatus,
+            isCancelled,
+            note: ex?.note || customSession?.title || '',
+            meetingUrl: resolvedLink.url,
+            meetingUrlSource: resolvedLink.source
+          });
         }
-
-        // Bỏ qua buổi học đã kết thúc hoàn toàn từ trước
-        if (endEpochMs <= baseCheckMs) {
-          continue;
+      } else {
+        const weeklyItems = isScheduledDay
+          ? (weekdaySlots.length > 0
+              ? weekdaySlots
+              : [{ dayOfWeek: vn.dayOfWeek, startTime: startDefault, endTime: endDefault }])
+          : [];
+        for (const slot of weeklyItems) {
+          const dayDefaultStart = slot.startTime || startDefault;
+          const dayDefaultEnd = slot.endTime || endDefault;
+          const ex = dayExGroup?.byStartTime.get(dayDefaultStart) || dayExGroup?.wholeDay || null;
+          const sessionStart = normalizeTimeHHMM(
+            ex?.startTime || ex?.newStartTime || dayDefaultStart,
+            dayDefaultStart
+          );
+          const sessionEnd = normalizeTimeHHMM(
+            ex?.endTime || ex?.newEndTime || dayDefaultEnd,
+            addOneHourHHMM(sessionStart)
+          );
+          emittedStartTimes.add(sessionStart);
+          emittedStartTimes.add(dayDefaultStart);
+          const startEpochMs = vnDateTimeToEpochMs(dateStr, sessionStart);
+          let endEpochMs = vnDateTimeToEpochMs(dateStr, sessionEnd);
+          if (!Number.isFinite(startEpochMs)) continue;
+          if (Number.isFinite(endEpochMs) && endEpochMs <= startEpochMs) {
+            endEpochMs += 86400 * 1000;
+          }
+          const rawExStatus = String(ex?.status || ex?.type || '').toLowerCase();
+          const isCancelled =
+            rawExStatus === 'cancelled' ||
+            rawExStatus === 'postponed' ||
+            rawExStatus === 'holiday';
+          const sessionStatus = isCancelled
+            ? rawExStatus
+            : rawExStatus === 'rescheduled'
+              ? 'rescheduled'
+              : 'scheduled';
+          const resolvedLink = resolveSessionMeetingUrl(cfg, dateStr, sessionStart);
+          dayResults.push({
+            classCode: cfg.classCode,
+            date: dateStr,
+            sessionDate: dateStr,
+            dayOfWeek: vn.dayOfWeek,
+            dayLabel: VN_DAY_LABELS[vn.dayOfWeek] || '',
+            dayShortLabel: VN_DAY_SHORT_LABELS[vn.dayOfWeek] || '',
+            startTime: sessionStart,
+            endTime: sessionEnd,
+            timezone: 'Asia/Ho_Chi_Minh',
+            startEpochMs,
+            endEpochMs,
+            status: sessionStatus,
+            isCancelled,
+            note: ex?.note || '',
+            meetingUrl: resolvedLink.url,
+            meetingUrlSource: resolvedLink.source
+          });
         }
-
-        const rawExStatus = String(ex?.status || ex?.type || '').toLowerCase();
-        const isCancelled =
-          rawExStatus === 'cancelled' ||
-          rawExStatus === 'postponed' ||
-          rawExStatus === 'holiday';
-        const sessionStatus = isCancelled
-          ? rawExStatus
-          : rawExStatus === 'rescheduled'
-            ? 'rescheduled'
-            : 'scheduled';
-
-        const resolvedLink = resolveSessionMeetingUrl(cfg, dateStr, sessionStart);
-        results.push({
-          classCode: cfg.classCode,
-          date: dateStr,
-          sessionDate: dateStr,
-          dayOfWeek: vn.dayOfWeek,
-          dayLabel: VN_DAY_LABELS[vn.dayOfWeek] || '',
-          dayShortLabel: VN_DAY_SHORT_LABELS[vn.dayOfWeek] || '',
-          startTime: sessionStart,
-          endTime: sessionEnd,
-          timezone: 'Asia/Ho_Chi_Minh',
-          startEpochMs,
-          endEpochMs,
-          status: sessionStatus,
-          isCancelled,
-          note: ex?.note || customSession?.title || '',
-          meetingUrl: resolvedLink.url,
-          meetingUrlSource: resolvedLink.source
-        });
-
-        if (results.length >= limit) break;
+        if (!isScheduledDay && hasSameDayRescheduled && dayExGroup) {
+          const orphanRescheduled = [];
+          if (dayExGroup.wholeDay && dayExGroup.wholeDay.status === 'rescheduled') {
+            orphanRescheduled.push(dayExGroup.wholeDay);
+          }
+          for (const ex of dayExGroup.byStartTime.values()) {
+            if (ex.status === 'rescheduled') orphanRescheduled.push(ex);
+          }
+          for (const ex of orphanRescheduled) {
+            const sessionStart = normalizeTimeHHMM(ex?.startTime || ex?.newStartTime || startDefault, startDefault);
+            const sessionEnd = normalizeTimeHHMM(ex?.endTime || ex?.newEndTime || endDefault, addOneHourHHMM(sessionStart));
+            if (emittedStartTimes.has(sessionStart)) continue;
+            emittedStartTimes.add(sessionStart);
+            const startEpochMs = vnDateTimeToEpochMs(dateStr, sessionStart);
+            let endEpochMs = vnDateTimeToEpochMs(dateStr, sessionEnd);
+            if (!Number.isFinite(startEpochMs)) continue;
+            if (Number.isFinite(endEpochMs) && endEpochMs <= startEpochMs) endEpochMs += 86400 * 1000;
+            const resolvedLink = resolveSessionMeetingUrl(cfg, dateStr, sessionStart);
+            dayResults.push({
+              classCode: cfg.classCode,
+              date: dateStr,
+              sessionDate: dateStr,
+              dayOfWeek: vn.dayOfWeek,
+              dayLabel: VN_DAY_LABELS[vn.dayOfWeek] || '',
+              dayShortLabel: VN_DAY_SHORT_LABELS[vn.dayOfWeek] || '',
+              startTime: sessionStart,
+              endTime: sessionEnd,
+              timezone: 'Asia/Ho_Chi_Minh',
+              startEpochMs,
+              endEpochMs,
+              status: 'rescheduled',
+              isCancelled: false,
+              note: ex?.note || '',
+              meetingUrl: resolvedLink.url,
+              meetingUrlSource: resolvedLink.source
+            });
+          }
+        }
       }
     }
 
-    if (!isCustomMode && dayCustomSessions.length > 0 && results.length < limit) {
+    if (!isCustomMode && dayCustomSessions.length > 0) {
       for (const customSession of dayCustomSessions) {
         const sessionStart = normalizeTimeHHMM(customSession?.startTime || startDefault, startDefault);
         const sessionEnd = normalizeTimeHHMM(
@@ -3368,11 +3559,8 @@ function computeUpcomingClassSessions(cfg, nowMs = Date.now(), limit = 6, option
         if (Number.isFinite(endEpochMs) && endEpochMs <= startEpochMs) {
           endEpochMs += 86400 * 1000;
         }
-        if (endEpochMs <= baseCheckMs) {
-          continue;
-        }
         const resolvedLink = resolveSessionMeetingUrl(cfg, dateStr, sessionStart);
-        results.push({
+        dayResults.push({
           classCode: cfg.classCode,
           date: dateStr,
           sessionDate: dateStr,
@@ -3391,15 +3579,14 @@ function computeUpcomingClassSessions(cfg, nowMs = Date.now(), limit = 6, option
           meetingUrl: resolvedLink.url,
           meetingUrlSource: resolvedLink.source
         });
-        if (results.length >= limit) break;
       }
     }
 
-    if (results.length < limit && extraMakeups.length > 0) {
+    if (extraMakeups.length > 0) {
+      const firstSlot = weekdaySlots[0] || null;
+      const dayDefaultStart = firstSlot?.startTime || startDefault;
+      const dayDefaultEnd = firstSlot?.endTime || endDefault;
       for (const mkEx of extraMakeups) {
-        const weekdaySlot = slotMap.get(vn.dayOfWeek) || null;
-        const dayDefaultStart = weekdaySlot?.startTime || startDefault;
-        const dayDefaultEnd = weekdaySlot?.endTime || endDefault;
         const sessionStart = normalizeTimeHHMM(mkEx.startTime || dayDefaultStart, dayDefaultStart);
         const sessionEnd = normalizeTimeHHMM(mkEx.endTime || addOneHourHHMM(sessionStart), dayDefaultEnd);
         const startEpochMs = vnDateTimeToEpochMs(dateStr, sessionStart);
@@ -3408,10 +3595,8 @@ function computeUpcomingClassSessions(cfg, nowMs = Date.now(), limit = 6, option
         if (Number.isFinite(endEpochMs) && endEpochMs <= startEpochMs) {
           endEpochMs += 86400 * 1000;
         }
-        if (endEpochMs <= baseCheckMs) continue;
-
         const resolvedMakeupLink = resolveSessionMeetingUrl(cfg, dateStr, sessionStart);
-        results.push({
+        dayResults.push({
           classCode: cfg.classCode,
           date: dateStr,
           sessionDate: dateStr,
@@ -3431,9 +3616,20 @@ function computeUpcomingClassSessions(cfg, nowMs = Date.now(), limit = 6, option
           meetingUrl: resolvedMakeupLink.url,
           meetingUrlSource: resolvedMakeupLink.source
         });
-
-        if (results.length >= limit) break;
       }
+    }
+
+    dayResults.sort((a, b) => a.startTime.localeCompare(b.startTime) || (a.isMakeup ? 1 : 0) - (b.isMakeup ? 1 : 0));
+    let remainingTaughtToConsume = taughtCountByDate ? (taughtCountByDate.get(dateStr) || 0) : 0;
+    for (const item of dayResults) {
+      if (!item.isCancelled && remainingTaughtToConsume > 0) {
+        remainingTaughtToConsume -= 1;
+        continue;
+      }
+      // Bỏ qua buổi học đã kết thúc hoàn toàn từ trước
+      if (item.endEpochMs <= baseCheckMs) continue;
+      results.push(item);
+      if (results.length >= limit) break;
     }
 
     if (results.length >= limit) break;
@@ -5200,25 +5396,52 @@ async function saveClassScheduleConfig(env, session, rawClassCode, rawInput = {}
           endTime: sl?.endTime
         }))
       : [];
-  const slotMap = new Map();
+  const seenSlotKeys = new Set();
+  const parsedSlots = [];
   for (const sl of rawSlots) {
     const dow = Number(sl?.dayOfWeek ?? sl?.day);
     if (!Number.isInteger(dow) || dow < 0 || dow > 6) continue;
     const slStart = normalizeTimeHHMM(sl?.startTime || startTime || '19:30', startTime || '19:30');
     const slEnd = normalizeTimeHHMM(sl?.endTime || endTime || addOneHourHHMM(slStart), addOneHourHHMM(slStart));
-    if (slStart) {
-      slotMap.set(dow, { dayOfWeek: dow, startTime: slStart, endTime: slEnd });
+    if (!slStart) continue;
+    const stMin = parseTimeToMinutesLocal(slStart);
+    const etMin = parseTimeToMinutesLocal(slEnd);
+    if (stMin !== null && etMin !== null && etMin <= stMin) {
+      return {
+        ok: false,
+        status: 400,
+        error: 'INVALID_SCHEDULE_SLOT_TIME',
+        message: 'Giờ kết thúc của mỗi buổi phải sau giờ bắt đầu.'
+      };
     }
+    const key = `${dow}|${slStart}|${slEnd}`;
+    if (seenSlotKeys.has(key)) continue;
+    seenSlotKeys.add(key);
+    parsedSlots.push({ dayOfWeek: dow, startTime: slStart, endTime: slEnd });
   }
-  const scheduleSlots = Array.from(slotMap.values()).sort(
-    (a, b) => (VN_WEEKDAY_SORT_ORDER[a.dayOfWeek] || 9) - (VN_WEEKDAY_SORT_ORDER[b.dayOfWeek] || 9)
+  const scheduleSlots = parsedSlots.sort(
+    (a, b) =>
+      (VN_WEEKDAY_SORT_ORDER[a.dayOfWeek] || 9) - (VN_WEEKDAY_SORT_ORDER[b.dayOfWeek] || 9) ||
+      a.startTime.localeCompare(b.startTime) ||
+      a.endTime.localeCompare(b.endTime)
   );
+  const overlapCheck = findOverlappingWeeklySlots(scheduleSlots);
+  if (overlapCheck) {
+    const dayName = VN_DAY_LABELS[overlapCheck.dayOfWeek] || `Thứ ${overlapCheck.dayOfWeek + 1}`;
+    return {
+      ok: false,
+      status: 400,
+      error: 'OVERLAPPING_WEEKLY_SCHEDULE_SLOTS',
+      message: `${dayName} có 2 ca bị trùng khung giờ (${overlapCheck.first.startTime}–${overlapCheck.first.endTime} và ${overlapCheck.second.startTime}–${overlapCheck.second.endTime}). Vui lòng chỉnh lại cho không chồng giờ.`
+    };
+  }
+  const slotDaysSet = new Set(scheduleSlots.map((sl) => sl.dayOfWeek));
   const mergedDaysSet = new Set(daysOfWeek);
   for (const sl of scheduleSlots) mergedDaysSet.add(sl.dayOfWeek);
   const effectiveDaysOfWeek = Array.from(mergedDaysSet).sort(
     (a, b) => (VN_WEEKDAY_SORT_ORDER[a] || 9) - (VN_WEEKDAY_SORT_ORDER[b] || 9)
   );
-  const allDaysHaveSlots = scheduleSlots.length > 0 && effectiveDaysOfWeek.every((d) => slotMap.has(d));
+  const allDaysHaveSlots = scheduleSlots.length > 0 && effectiveDaysOfWeek.every((d) => slotDaysSet.has(d));
   const effectiveStartTime = (allDaysHaveSlots ? scheduleSlots[0]?.startTime : startTime) || scheduleSlots[0]?.startTime || '';
   const effectiveEndTime = (allDaysHaveSlots ? scheduleSlots[0]?.endTime : endTime) || scheduleSlots[0]?.endTime || '';
 
@@ -5263,10 +5486,13 @@ async function saveClassScheduleConfig(env, session, rawClassCode, rawInput = {}
       const makeupDate = /^\d{4}-\d{2}-\d{2}$/.test(makeupDateRaw) ? makeupDateRaw : undefined;
       const makeupTimeRaw = ex?.makeupTime || ex?.makeup_time || '';
       const makeupTime = makeupTimeRaw ? normalizeTimeHHMM(makeupTimeRaw, startTime || '19:30') : undefined;
+      const origStartRaw = ex?.originalStartTime || ex?.original_start_time || '';
+      const originalStartTime = origStartRaw ? normalizeTimeHHMM(origStartRaw, '') : '';
       const startOverride = ex?.startTime || ex?.newStartTime;
       const endOverride = ex?.endTime || ex?.newEndTime;
       return {
         date: dt,
+        ...(originalStartTime ? { originalStartTime } : {}),
         status: st,
         type: st,
         ...(newDate ? { newDate } : {}),
@@ -5565,7 +5791,7 @@ async function runClassScheduleReminders(env, options = {}) {
     let hasClassInReminderWindow = false;
     for (const cfg of scheduleMap.values()) {
       if (!cfg || cfg.status !== 'confirmed') continue;
-      const upcoming = computeUpcomingClassSessions(cfg, nowMs, 3);
+      const upcoming = computeUpcomingClassSessions(cfg, nowMs, 6);
       if (
         upcoming.some((sess) => {
           if (!sess || sess.isCancelled) return false;
@@ -5645,8 +5871,9 @@ async function runClassScheduleReminders(env, options = {}) {
       const cc = String(sr?.class_code || '').trim().toUpperCase();
       const sd = String(sr?.session_date || '').trim();
       if (cc && /^\d{4}-\d{2}-\d{2}$/.test(sd)) {
-        if (!taughtDatesByClass.has(cc)) taughtDatesByClass.set(cc, new Set());
-        taughtDatesByClass.get(cc).add(sd);
+        if (!taughtDatesByClass.has(cc)) taughtDatesByClass.set(cc, new Map());
+        const byDate = taughtDatesByClass.get(cc);
+        byDate.set(sd, (byDate.get(sd) || 0) + 1);
       }
     }
   }
@@ -5740,17 +5967,9 @@ async function runClassScheduleReminders(env, options = {}) {
       continue;
     }
 
-    const classTaughtDates = taughtDatesByClass.get(classCode) || null;
-    const upcoming = computeUpcomingClassSessions(cfg, nowMs, 3, { taughtDates: classTaughtDates });
+    const classTaughtCounts = taughtDatesByClass.get(classCode) || null;
+    const upcoming = computeUpcomingClassSessions(cfg, nowMs, 6, { taughtDates: classTaughtCounts });
     for (const sess of upcoming) {
-      if (classTaughtDates && classTaughtDates.has(sess.date)) {
-        skippedSessions.push({
-          classCode,
-          sessionDate: sess.date,
-          reason: 'SESSION_ALREADY_TAUGHT_SKIPPED'
-        });
-        continue;
-      }
       if (sess.isCancelled) {
         skippedSessions.push({
           classCode,
@@ -18067,6 +18286,7 @@ const consultationDependencies = {
   supabaseRequest,
   extractSessionFromRequest,
   jsonResponse,
+  attachInternalErrorToResponse,
   resolveServerCoursePrice,
   buildVietQrPaymentInfo,
   serializeOrderNoteWithMeta,
@@ -30910,7 +31130,8 @@ export default {
               : [];
           const bodyFallbackStart = normalizeTimeHHMM(body.startTime ?? body.start_time, '');
           const bodyFallbackEnd = normalizeTimeHHMM(body.endTime ?? body.end_time, '');
-          const submittedSlotMap = new Map();
+          const submittedSlotsList = [];
+          const seenSubmittedSlotKeys = new Set();
           for (const sl of bodySlotsList) {
             const dow = Number(sl?.dayOfWeek);
             if (!Number.isInteger(dow) || dow < 0 || dow > 6) continue;
@@ -30926,16 +31147,35 @@ export default {
                 message: 'Giờ kết thúc của mỗi buổi phải sau giờ bắt đầu.'
               }, 400);
             }
-            submittedSlotMap.set(dow, { dayOfWeek: dow, startTime: st, endTime: et || addOneHourHHMM(st) });
+            const resolvedEt = et || addOneHourHHMM(st);
+            const slotKey = `${dow}|${st}|${resolvedEt}`;
+            if (seenSubmittedSlotKeys.has(slotKey)) continue;
+            seenSubmittedSlotKeys.add(slotKey);
+            submittedSlotsList.push({ dayOfWeek: dow, startTime: st, endTime: resolvedEt });
+          }
+          submittedSlotsList.sort(
+            (a, b) =>
+              (VN_WEEKDAY_SORT_ORDER[a.dayOfWeek] || 9) - (VN_WEEKDAY_SORT_ORDER[b.dayOfWeek] || 9) ||
+              a.startTime.localeCompare(b.startTime) ||
+              a.endTime.localeCompare(b.endTime)
+          );
+          const teacherOverlapCheck = findOverlappingWeeklySlots(submittedSlotsList);
+          if (teacherOverlapCheck) {
+            const dayName = VN_DAY_LABELS[teacherOverlapCheck.dayOfWeek] || `Thứ ${teacherOverlapCheck.dayOfWeek + 1}`;
+            return jsonResponse({
+              ok: false,
+              error: 'OVERLAPPING_WEEKLY_SCHEDULE_SLOTS',
+              message: `${dayName} có 2 ca bị trùng khung giờ (${teacherOverlapCheck.first.startTime}–${teacherOverlapCheck.first.endTime} và ${teacherOverlapCheck.second.startTime}–${teacherOverlapCheck.second.endTime}). Vui lòng chỉnh lại cho không chồng giờ.`
+            }, 400);
           }
           const rawBodyDays = Array.isArray(body.daysOfWeek)
             ? body.daysOfWeek
             : (Array.isArray(body.day_of_week) ? body.day_of_week : []);
           const submittedDays = Array.from(new Set([
             ...rawBodyDays.map((d) => Number(d)).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6),
-            ...Array.from(submittedSlotMap.keys())
+            ...submittedSlotsList.map((sl) => sl.dayOfWeek)
           ])).sort((a, b) => (VN_WEEKDAY_SORT_ORDER[a] || 9) - (VN_WEEKDAY_SORT_ORDER[b] || 9));
-          if (submittedSlotMap.size === 0 && submittedDays.length > 0 && bodyFallbackStart && bodyFallbackEnd) {
+          if (submittedSlotsList.length === 0 && submittedDays.length > 0 && bodyFallbackStart && bodyFallbackEnd) {
             const fbStartMin = parseHHMMMinutesLocal(bodyFallbackStart);
             const fbEndMin = parseHHMMMinutesLocal(bodyFallbackEnd);
             if (fbStartMin !== null && fbEndMin !== null && fbEndMin <= fbStartMin) {
@@ -30948,29 +31188,31 @@ export default {
           }
           const hasValidTeacherWeeklyUpdate =
             submittedDays.length > 0 &&
-            (submittedSlotMap.size > 0 || (Boolean(bodyFallbackStart) && Boolean(bodyFallbackEnd)));
+            (submittedSlotsList.length > 0 || (Boolean(bodyFallbackStart) && Boolean(bodyFallbackEnd)));
           const buildCanonicalWeeklySignature = (daysArr, slotsSource, fallbackStart, fallbackEnd) => {
-            const slotMapLocal = buildWeekdayScheduleSlotMap({ scheduleSlots: slotsSource });
+            const slotsByDayLocal = buildWeekdayScheduleSlotsByDay({ scheduleSlots: slotsSource });
             const fbStart = normalizeTimeHHMM(fallbackStart, '');
             const fbEnd = normalizeTimeHHMM(fallbackEnd, fbStart ? addOneHourHHMM(fbStart) : '');
             const mergedDays = Array.from(new Set([
               ...(Array.isArray(daysArr) ? daysArr : [])
                 .map((d) => Number(d))
                 .filter((d) => Number.isInteger(d) && d >= 0 && d <= 6),
-              ...Array.from(slotMapLocal.keys())
+              ...Array.from(slotsByDayLocal.keys())
             ])).sort((a, b) => (VN_WEEKDAY_SORT_ORDER[a] || 9) - (VN_WEEKDAY_SORT_ORDER[b] || 9));
-            return JSON.stringify(
-              mergedDays.map((d) => {
-                const sl = slotMapLocal.get(d);
-                const st = sl?.startTime || fbStart;
-                const et = sl?.endTime || fbEnd || (st ? addOneHourHHMM(st) : '');
-                return { dayOfWeek: d, startTime: st, endTime: et };
-              })
-            );
+            const flat = [];
+            for (const d of mergedDays) {
+              const list = slotsByDayLocal.get(d);
+              if (list && list.length > 0) {
+                for (const sl of list) {
+                  flat.push({ dayOfWeek: d, startTime: sl.startTime, endTime: sl.endTime });
+                }
+              } else {
+                flat.push({ dayOfWeek: d, startTime: fbStart, endTime: fbEnd || (fbStart ? addOneHourHHMM(fbStart) : '') });
+              }
+            }
+            return JSON.stringify(flat);
           };
-          const candSlots = hasValidTeacherWeeklyUpdate
-            ? Array.from(submittedSlotMap.values()).sort((a, b) => (VN_WEEKDAY_SORT_ORDER[a.dayOfWeek] || 9) - (VN_WEEKDAY_SORT_ORDER[b.dayOfWeek] || 9))
-            : [];
+          const candSlots = hasValidTeacherWeeklyUpdate ? submittedSlotsList : [];
           const candStart = bodyFallbackStart || prevTeacherCfg?.startTime || candSlots[0]?.startTime || '19:30';
           const candEnd = bodyFallbackEnd || prevTeacherCfg?.endTime || candSlots[0]?.endTime || addOneHourHHMM(candStart);
           const prevWeeklySig = buildCanonicalWeeklySignature(

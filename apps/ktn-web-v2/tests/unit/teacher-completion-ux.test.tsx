@@ -1707,10 +1707,10 @@ describe('M2 Teacher Completion Warnings & 1-Click Completion UX', () => {
     const submitted = onSave.mock.calls[0][0];
     expect(submitted.schedulePayload.teacherWeeklyUpdate).toBe(true);
     expect(submitted.schedulePayload.daysOfWeek).toEqual([1, 4]);
-    expect(submitted.schedulePayload.scheduleSlots).toEqual({
-      '1': { startTime: '18:00', endTime: '19:30' },
-      '4': { startTime: '20:00', endTime: '21:30' },
-    });
+    expect(submitted.schedulePayload.scheduleSlots).toEqual([
+      { dayOfWeek: 1, startTime: '18:00', endTime: '19:30' },
+      { dayOfWeek: 4, startTime: '20:00', endTime: '21:30' },
+    ]);
     expect(submitted.schedulePayload.startTime).toBe('18:00');
     expect(submitted.schedulePayload.endTime).toBe('19:30');
     expect(submitted.schedulePayload.mode).toBe('weekly');
@@ -1790,9 +1790,9 @@ describe('M2 Teacher Completion Warnings & 1-Click Completion UX', () => {
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     expect(onSave.mock.calls[0][0].schedulePayload.teacherWeeklyUpdate).toBe(true);
     expect(onSave.mock.calls[0][0].schedulePayload.daysOfWeek).toEqual([1]);
-    expect(onSave.mock.calls[0][0].schedulePayload.scheduleSlots).toEqual({
-      '1': { startTime: '18:00', endTime: '19:00' },
-    });
+    expect(onSave.mock.calls[0][0].schedulePayload.scheduleSlots).toEqual([
+      { dayOfWeek: 1, startTime: '18:00', endTime: '19:00' },
+    ]);
     expect(onSave.mock.calls[0][0].schedulePayload.status).toBe('confirmed');
   });
 
@@ -1930,10 +1930,10 @@ describe('M2 Teacher Completion Warnings & 1-Click Completion UX', () => {
     await waitFor(() => expect(onSaveNew).toHaveBeenCalledTimes(1));
     expect(onSaveNew.mock.calls[0][0].schedulePayload.teacherWeeklyUpdate).toBeUndefined();
     expect(onSaveNew.mock.calls[0][0].schedulePayload.daysOfWeek).toEqual([1, 4]);
-    expect(onSaveNew.mock.calls[0][0].schedulePayload.scheduleSlots).toEqual({
-      '1': { startTime: '18:00', endTime: '19:30' },
-      '4': { startTime: '20:00', endTime: '21:30' },
-    });
+    expect(onSaveNew.mock.calls[0][0].schedulePayload.scheduleSlots).toEqual([
+      { dayOfWeek: 1, startTime: '18:00', endTime: '19:30' },
+      { dayOfWeek: 4, startTime: '20:00', endTime: '21:30' },
+    ]);
 
     // Tab 2 shows exception editor & summary bar
     fireEvent.click(screen.getByTestId('admin-tab-single'));
@@ -2398,5 +2398,196 @@ describe('M2 Teacher Completion Warnings & 1-Click Completion UX', () => {
     );
     const taughtBlocks = blocks.filter((b) => b.status === 'taught');
     expect(taughtBlocks.map((b) => b.sessionNum).sort((a, b) => a - b)).toEqual([32, 33, 34]);
+  });
+
+  it('26. Supports 2+ shifts on the same weekday (non-overlapping & back-to-back), blocks overlapping same-day shifts, hydrates both rows, and supports per-shift exceptions on Tab 2', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const { unmount } = renderWithApp(
+      <ClassScheduleModal
+        open={true}
+        mode="edit_schedule"
+        role="teacher"
+        classItem={{
+          id: 'LO7-N04',
+          name: 'Lớp LO7-N04',
+          teacher_code: 'GV-075',
+          teacher_name: 'Cô 075',
+          teacher_email: 'gv075@khongtunhi.com',
+          schedule: 'Thứ 7 — 18:00–20:00',
+          total_lessons: 25,
+          current_lesson: 13,
+          active: true,
+          scheduleConfig: {
+            classCode: 'LO7-N04',
+            daysOfWeek: [6],
+            startTime: '18:00',
+            endTime: '20:00',
+            scheduleSlots: [{ dayOfWeek: 6, startTime: '18:00', endTime: '20:00' }],
+            timezone: 'Asia/Ho_Chi_Minh',
+            effectiveFrom: '2026-10-01',
+            effectiveUntil: null,
+            mode: 'weekly',
+            scheduleMode: 'weekly',
+            customSessions: [],
+            exceptions: [],
+            status: 'confirmed',
+          },
+        }}
+        onClose={vi.fn()}
+        onSaveClassAndSchedule={onSave}
+      />
+    );
+
+    // Add 2nd shift -> smart pairing preselects Tuesday ('2'), then user selects Saturday ('6')
+    fireEvent.click(screen.getByTestId('teacher-weekly-add-row-btn'));
+    const day1Select = screen.getByTestId('teacher-weekly-day-1') as HTMLSelectElement;
+    const satOpt = Array.from(day1Select.options).find((o) => o.value === '6');
+    expect(satOpt?.disabled).toBe(false);
+    expect(satOpt?.textContent).toContain('đã có 1 ca');
+
+    // Selecting Saturday auto-nudges overlapping 18:00-20:00 -> back-to-back 20:00-22:00
+    fireEvent.change(day1Select, { target: { value: '6' } });
+    expect((screen.getByTestId('teacher-weekly-start-1') as HTMLInputElement).value).toBe('20:00');
+    expect((screen.getByTestId('teacher-weekly-end-1') as HTMLInputElement).value).toBe('22:00');
+    expect(screen.getByTestId('teacher-weekly-schedule-editor')).toHaveTextContent('2 buổi/tuần');
+    expect(screen.getByTestId('schedule-live-summary')).toHaveTextContent(
+      'Lớp LO7-N04 — Thứ 7 (18:00–20:00, 20:00–22:00)'
+    );
+
+    // Force an overlap (19:00-21:00 overlaps 18:00-20:00) -> inline warning + blocks submit
+    fireEvent.change(screen.getByTestId('teacher-weekly-start-1'), { target: { value: '19:00' } });
+    fireEvent.change(screen.getByTestId('teacher-weekly-end-1'), { target: { value: '21:00' } });
+    expect(screen.getByTestId('teacher-weekly-overlap-1')).toHaveTextContent('Trùng giờ với Buổi 1');
+    fireEvent.click(screen.getByTestId('save-class-schedule-btn'));
+    expect(await screen.findByTestId('schedule-modal-error')).toHaveTextContent('trùng khung giờ');
+    expect(onSave).not.toHaveBeenCalled();
+
+    // Fix to morning shift 08:00-09:30 -> valid, saves both shifts cleanly
+    fireEvent.change(screen.getByTestId('teacher-weekly-start-1'), { target: { value: '08:00' } });
+    fireEvent.change(screen.getByTestId('teacher-weekly-end-1'), { target: { value: '09:30' } });
+    expect(screen.queryByTestId('teacher-weekly-overlap-1')).not.toBeInTheDocument();
+    expect(screen.getByTestId('schedule-live-summary')).toHaveTextContent(
+      'Lớp LO7-N04 — Thứ 7 (08:00–09:30, 18:00–20:00)'
+    );
+
+    fireEvent.click(screen.getByTestId('save-class-schedule-btn'));
+    fireEvent.click(screen.getByTestId('confirm-teacher-weekly-lock-btn'));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave.mock.calls[0][0].schedulePayload.daysOfWeek).toEqual([6]);
+    expect(onSave.mock.calls[0][0].schedulePayload.scheduleSlots).toEqual([
+      { dayOfWeek: 6, startTime: '08:00', endTime: '09:30' },
+      { dayOfWeek: 6, startTime: '18:00', endTime: '20:00' },
+    ]);
+    unmount();
+
+    // Re-opening modal hydrates BOTH shifts and Tab 2 allows per-shift exception on the same Saturday
+    const nowMs = Date.parse('2026-12-14T10:00:00+07:00');
+    const weekDays = getVnWeekDays(0, nowMs);
+    const satDate = weekDays.find((d) => d.dayOfWeek === 6)!.dateStr; // 2026-12-19
+
+    renderWithApp(
+      <ClassScheduleModal
+        open={true}
+        mode="edit_schedule"
+        role="admin"
+        classItem={{
+          id: 'LO7-N04',
+          name: 'Lớp LO7-N04',
+          teacher_code: 'GV-075',
+          teacher_name: 'Cô 075',
+          teacher_email: 'gv075@khongtunhi.com',
+          schedule: 'Thứ 7 (08:00–09:30, 18:00–20:00)',
+          total_lessons: 25,
+          current_lesson: 13,
+          active: true,
+          scheduleConfig: {
+            classCode: 'LO7-N04',
+            daysOfWeek: [6],
+            startTime: '08:00',
+            endTime: '09:30',
+            scheduleSlots: [
+              { dayOfWeek: 6, startTime: '08:00', endTime: '09:30' },
+              { dayOfWeek: 6, startTime: '18:00', endTime: '20:00' },
+            ],
+            timezone: 'Asia/Ho_Chi_Minh',
+            effectiveFrom: '2026-10-01',
+            effectiveUntil: null,
+            mode: 'weekly',
+            scheduleMode: 'weekly',
+            customSessions: [],
+            exceptions: [],
+            status: 'confirmed',
+          },
+        }}
+        onClose={vi.fn()}
+        onSaveClassAndSchedule={vi.fn()}
+      />
+    );
+    expect(screen.getByTestId('admin-weekly-row-0')).toBeInTheDocument();
+    expect(screen.getByTestId('admin-weekly-row-1')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('admin-tab-single'));
+    fireEvent.change(screen.getByTestId('exception-date-input'), { target: { value: satDate } });
+    const shiftSel = await screen.findByTestId('exception-target-shift-select') as HTMLSelectElement;
+    expect(shiftSel.options.length).toBe(3); // Shift 1, Shift 2, All shifts
+    fireEvent.change(shiftSel, { target: { value: '08:00' } });
+    fireEvent.change(screen.getByTestId('exception-type-select'), { target: { value: 'postponed' } });
+    fireEvent.change(screen.getByTestId('exception-note-input'), { target: { value: 'Hoãn ca sáng' } });
+    fireEvent.click(screen.getByTestId('add-exception-btn'));
+
+    fireEvent.change(shiftSel, { target: { value: '18:00' } });
+    fireEvent.change(screen.getByTestId('exception-type-select'), { target: { value: 'rescheduled' } });
+    fireEvent.change(screen.getByTestId('exception-new-start-input'), { target: { value: '19:00' } });
+    fireEvent.change(screen.getByTestId('exception-new-end-input'), { target: { value: '20:30' } });
+    fireEvent.change(screen.getByTestId('exception-note-input'), { target: { value: 'Lùi ca tối' } });
+    fireEvent.click(screen.getByTestId('add-exception-btn'));
+
+    const excList = screen.getByTestId('schedule-exceptions-list');
+    expect(excList).toHaveTextContent('Ca 08:00');
+    expect(excList).toHaveTextContent('Hoãn ca sáng');
+    expect(excList).toHaveTextContent('Ca 18:00');
+    expect(excList).toHaveTextContent('Lùi ca tối');
+
+    // Calendar renders BOTH shifts on Saturday with per-shift exception respected
+    const blocks = computeWeekCalendarBlocks(
+      [
+        {
+          id: 'LO7-N04',
+          name: 'Lớp LO7-N04',
+          current_lesson: 13,
+          active: true,
+          scheduleConfig: {
+            classCode: 'LO7-N04',
+            daysOfWeek: [6],
+            startTime: '08:00',
+            endTime: '09:30',
+            scheduleSlots: [
+              { dayOfWeek: 6, startTime: '08:00', endTime: '09:30' },
+              { dayOfWeek: 6, startTime: '18:00', endTime: '20:00' },
+            ],
+            timezone: 'Asia/Ho_Chi_Minh',
+            effectiveFrom: '2026-10-01',
+            effectiveUntil: null,
+            mode: 'weekly',
+            scheduleMode: 'weekly',
+            customSessions: [],
+            exceptions: [
+              { date: satDate, originalStartTime: '08:00', type: 'postponed', note: 'Hoãn ca sáng' },
+            ],
+            status: 'confirmed',
+          },
+        } as any,
+      ],
+      weekDays,
+      {},
+      nowMs
+    );
+    const satBlocks = blocks.filter((b) => b.dateStr === satDate);
+    expect(satBlocks).toHaveLength(2);
+    expect(satBlocks[0].startTime).toBe('08:00');
+    expect(satBlocks[0].status).toBe('postponed');
+    expect(satBlocks[1].startTime).toBe('18:00');
+    expect(satBlocks[1].status).toBe('scheduled');
+    expect(satBlocks[1].id).not.toBe(satBlocks[0].id);
   });
 });

@@ -3,6 +3,15 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.14.14] - 2026-12-20
+
+### Added & Fixed (Flexible Multi-Shift Same-Day Class Schedules)
+- **Multiple Weekly Shifts on the Same Weekday**: Removed duplicate-weekday restrictions in `ClassScheduleModal.tsx`, `cloudflare-worker-sw-proxy.js`, `teacher-attendance-worker.mjs`, `scheduleCalendarUtils.ts`, `opsInputGuards.ts`, `AdminWorkspace.tsx`, and `TeacherHome.tsx`. Classes can now schedule 2+ shifts on the same day (including back-to-back shifts where `end === start`, up to 14 weekly rows), while strictly rejecting overlapping time ranges on the same day with `400 OVERLAPPING_WEEKLY_SCHEDULE_SLOTS` and inline UI warnings.
+- **Canonical Array `scheduleSlots` & Backward Compatibility**: Standardized writes to `Array<{ dayOfWeek, startTime, endTime }>` while preserving legacy `Record<dayKey, slot>` read compatibility across Worker, attendance/payroll, calendar rendering, and UI hydration — zero DB schema migrations required.
+- **Per-Shift Single-Date Exceptions (`originalStartTime`)**: Added optional `originalStartTime` on `ClassScheduleException` with a target shift selector (`exception-target-shift-select`) on Tab 2 ("Đổi / Thêm 1 buổi lẻ") and automatic shift targeting in `TeacherHome.tsx` quick reschedule so postponing/rescheduling 1 shift leaves other shifts on the same day intact.
+- **Taught-Count-Aware Reminders & Formatting**: Updated `computeUpcomingClassSessions()` and `runClassScheduleReminders()` to track taught counts per date (`Map<dateStr, count>`) so teaching shift 1 no longer suppresses the 30-minute reminder for shift 2 on the same day. Updated `formatOfficialScheduleDisplay()` and `formatWeeklyScheduleSummary()` to display multi-shift schedules cleanly (e.g., `Thứ 7 (08:00–09:30, 18:00–20:00)`).
+- **Test Coverage**: Updated 4 legacy Record-shape assertions and added multi-shift unit tests covering modal creation/hydration/overlap rejection/per-shift exceptions (`teacher-completion-ux.test.tsx` #26), attendance/payroll expansion and numbering (`teacher-attendance-worker.test.ts`), and Worker validation/formatting/overlap checks (`ops-hardening-and-guards.test.tsx` #7).
+
 ## [3.14.13] - 2026-12-19
 
 ### Fixed (HSK 1–3 Interactive Homework, Card Mode & Multi-Part Sub-Unit Submissions)

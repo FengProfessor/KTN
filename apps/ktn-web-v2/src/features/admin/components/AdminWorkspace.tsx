@@ -7820,28 +7820,29 @@ export const AdminWorkspace: React.FC = () => {
 
             const normalizeSlotsForCompare = (
               raw: unknown
-            ): Record<string, { startTime: string; endTime: string }> => {
-              const out: Record<string, { startTime: string; endTime: string }> = {};
+            ): Array<{ dayOfWeek: number; startTime: string; endTime: string }> => {
+              const out: Array<{ dayOfWeek: number; startTime: string; endTime: string }> = [];
+              const seen = new Set<string>();
+              const pushEntry = (dowRaw: unknown, startRaw: unknown, endRaw: unknown) => {
+                const dayOfWeek = Number(dowRaw);
+                const startTime = String(startRaw || '').trim();
+                const endTime = String(endRaw || '').trim();
+                if (!Number.isInteger(dayOfWeek) || dayOfWeek < 0 || dayOfWeek > 6) return;
+                if (!startTime || !endTime) return;
+                const key = `${dayOfWeek}|${startTime}|${endTime}`;
+                if (seen.has(key)) return;
+                seen.add(key);
+                out.push({ dayOfWeek, startTime, endTime });
+              };
               if (Array.isArray(raw)) {
                 for (const item of raw) {
-                  if (
-                    item &&
-                    typeof item === 'object' &&
-                    'dayOfWeek' in item &&
-                    'startTime' in item &&
-                    'endTime' in item
-                  ) {
+                  if (item && typeof item === 'object') {
                     const entry = item as {
                       dayOfWeek?: number | string;
                       startTime?: string;
                       endTime?: string;
                     };
-                    if (entry.dayOfWeek !== undefined && entry.startTime && entry.endTime) {
-                      out[String(entry.dayOfWeek)] = {
-                        startTime: String(entry.startTime),
-                        endTime: String(entry.endTime),
-                      };
-                    }
+                    pushEntry(entry.dayOfWeek, entry.startTime, entry.endTime);
                   }
                 }
               } else if (raw && typeof raw === 'object') {
@@ -7849,19 +7850,17 @@ export const AdminWorkspace: React.FC = () => {
                   const slot = (raw as Record<string, { startTime?: string; endTime?: string }>)[
                     key
                   ];
-                  if (slot && slot.startTime && slot.endTime) {
-                    out[key] = {
-                      startTime: String(slot.startTime),
-                      endTime: String(slot.endTime),
-                    };
+                  if (slot) {
+                    pushEntry(key, slot.startTime, slot.endTime);
                   }
                 }
               }
-              const sorted: Record<string, { startTime: string; endTime: string }> = {};
-              for (const key of Object.keys(out).sort()) {
-                sorted[key] = out[key];
-              }
-              return sorted;
+              return out.sort(
+                (a, b) =>
+                  a.dayOfWeek - b.dayOfWeek ||
+                  a.startTime.localeCompare(b.startTime) ||
+                  a.endTime.localeCompare(b.endTime)
+              );
             };
 
             const prevSched = selectedClassForSchedule?.scheduleConfig;

@@ -2,8 +2,8 @@
 
 This repository uses an event-driven Git `post-commit` hook on Windows:
 
-- **Hook:** `.git/hooks/post-commit` (local, not tracked by Git).
-- **Script:** `D:\Vibe\auto-push\push-ktn.ps1` (runs hidden in background immediately after `git commit`).
+- **Hook:** `.git/hooks/post-commit` (local, not tracked by Git) + **Commit Watcher:** `D:\Vibe\auto-push\watch-commits.ps1` (monitors `.git/logs/HEAD` every 3s outside sandbox so commits made by Gemini Desktop also trigger auto-push).
+- **Script:** `D:\Vibe\auto-push\auto-push.ps1 -Repo ktn` (runs hidden in background).
 - **Behavior:**
   1. Does **not** auto-commit (explicit staging only).
   2. Runs `npm run check:worker`

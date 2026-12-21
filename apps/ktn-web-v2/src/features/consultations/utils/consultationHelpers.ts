@@ -9,7 +9,7 @@ import type { AppLanguage } from '@/i18n';
 
 const EMAIL_PII_RE = /[^\s@]+@[^\s@]+\.[^\s@]+/i;
 const PHONE_PII_RE =
-  /(?<![\d.,])(?:\(?\+?84\)?|\(?0)(?:[ .()-]*[1-9])(?:[ .()-]*\d){7,10}(?![\d.,]|\s*(?:đ|vnđ|vnd|k)(?![\p{L}\p{N}_]))/iu;
+  /(?:^|[^\d.,])(?:\(?\+?84\)?|\(?0)(?:[ .()-]*[1-9])(?:[ .()-]*\d){7,10}(?![\d.,]|\s*(?:đ|vnđ|vnd|k)(?![\p{L}\p{N}_]))/iu;
 const URL_PII_RE = /(?:https?:\/\/|www\.)\S+/i;
 const VN_PHONE_RE = /^(?:\+?84|0)(?:3|5|7|8|9)\d{8}$/;
 
@@ -153,15 +153,15 @@ export function detectAdultWorking11Context(
   const tag = String(sourceTag || leadMeta?.ad_source || '').toLowerCase();
 
   const hasChildMarker =
-    /(?<![\p{L}\p{N}_])(?:(?:con|bé|cháu)\s+(?:của\s+)?(?:nhà\s+)?(?:chị|em|mình|tôi|anh)|cho\s+(?:bé|con|cháu)|(?:bé|con|cháu)\s+(?:nhà\s+mình|muốn|cần|học)|\d{1,2}\s*tuổi|mầm non|tiểu học|học sinh|lộ mini|lộ 1|hsk mini|cấp\s*[23])(?![\p{L}\p{N}_])/iu.test(
+    /(?:^|[^\p{L}\p{N}_])(?:(?:con|bé|cháu)\s+(?:của\s+)?(?:nhà\s+)?(?:chị|em|mình|tôi|anh)|cho\s+(?:bé|con|cháu)|(?:bé|con|cháu)\s+(?:nhà\s+mình|muốn|cần|học)|\d{1,2}\s*tuổi|mầm non|tiểu học|học sinh|lộ mini|lộ 1|hsk mini|cấp\s*[23])(?![\p{L}\p{N}_])/iu.test(
       raw
-    ) && !/(?<![\p{L}\p{N}_])người đi làm(?![\p{L}\p{N}_])/iu.test(raw);
+    ) && !/(?:^|[^\p{L}\p{N}_])người đi làm(?![\p{L}\p{N}_])/iu.test(raw);
 
   const isKidsZoomInstallment =
-    /(?<![\p{L}\p{N}_])(?:đợt\s*[12]|2\s*đợt|chia\s*(?:làm\s*)?2\s*(?:đợt|lần|kỳ)|2\.500\.000|2\.900\.000|2tr5|2tr9)(?![\p{L}\p{N}_])/iu.test(
+    /(?:^|[^\p{L}\p{N}_])(?:đợt\s*[12]|2\s*đợt|chia\s*(?:làm\s*)?2\s*(?:đợt|lần|kỳ)|2\.500\.000|2\.900\.000|2tr5|2tr9)(?![\p{L}\p{N}_])/iu.test(
       raw
     ) &&
-    !/(?<![\p{L}\p{N}_])(?:người đi làm|chuyên sâu|963k|963\.000|giao tiếp công việc)(?![\p{L}\p{N}_])/iu.test(
+    !/(?:^|[^\p{L}\p{N}_])(?:người đi làm|chuyên sâu|963k|963\.000|giao tiếp công việc)(?![\p{L}\p{N}_])/iu.test(
       raw
     );
 
@@ -170,16 +170,16 @@ export function detectAdultWorking11Context(
     tag.includes('1500') ||
     tag.includes('adult') ||
     (!isKidsZoomInstallment &&
-      /(?<![\p{L}\p{N}_.,])(?:963k|963\.000đ?|1\.?500k|1\.500\.000đ?|người đi làm|1\s*kèm\s*1\s*(?:cho\s*)?(?:người lớn|người đi làm)|giao tiếp công việc)(?![\p{L}\p{N}_]|[.,]\d)/iu.test(
+      /(?:^|[^\p{L}\p{N}_.,])(?:963k|963\.000đ?|1\.?500k|1\.500\.000đ?|người đi làm|1\s*kèm\s*1\s*(?:cho\s*)?(?:người lớn|người đi làm)|giao tiếp công việc)(?![\p{L}\p{N}_]|[.,]\d)/iu.test(
         raw
       ));
 
   const adPackage: AdultWorking11Info['adPackage'] =
     tag.includes('1500') ||
-    /(?<![\p{L}\p{N}_.,])(?:1\.?500k|1\.500\.000đ?|chuyên sâu)(?![\p{L}\p{N}_]|[.,]\d)/iu.test(raw)
+    /(?:^|[^\p{L}\p{N}_.,])(?:1\.?500k|1\.500\.000đ?|chuyên sâu)(?![\p{L}\p{N}_]|[.,]\d)/iu.test(raw)
       ? '1500k'
       : tag.includes('963') ||
-        /(?<![\p{L}\p{N}_.,])(?:963k|963\.000đ?|cơ bản)(?![\p{L}\p{N}_]|[.,]\d)/iu.test(raw)
+        /(?:^|[^\p{L}\p{N}_.,])(?:963k|963\.000đ?|cơ bản)(?![\p{L}\p{N}_]|[.,]\d)/iu.test(raw)
       ? '963k'
       : hasAdultAdMarker
       ? 'general'

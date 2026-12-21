@@ -101,7 +101,7 @@ export function inspectDlpClient(text: string): DlpCheckResult {
   const textWithoutUrls = s
     .replace(/https?:\/\/[^\s<>")]+/gi, ' ')
     .replace(/\b(?:meeting\s*id|id\s*(?:phòng|zoom|lớp|cuộc\s*họp)|mã\s*phòng|passcode|mật\s*khẩu\s*phòng)\s*[:#-]?\s*[\d\s.-]{6,14}/gi, ' ');
-  if (/(?<!\d)(?:\+?84|0)\s*(?:3|5|7|8|9)(?:[\s.-]*\d){8}(?!\d)/.test(textWithoutUrls)) {
+  if (/(?:^|\D)(?:\+?84|0)\s*(?:3|5|7|8|9)(?:[\s.-]*\d){8}(?!\d)/.test(textWithoutUrls)) {
     reasons.push(
       trStatic(
         'Vì an toàn lớp học, không chia sẻ số điện thoại cá nhân trong nhóm lớp.',

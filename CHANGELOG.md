@@ -3,6 +3,12 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.14.17] - 2026-12-21
+
+### Fixed (iOS Safari < 16.4 RegExp Lookbehind Crash & Bundle Guard)
+- **iOS Safari `< 16.4` RegExp Lookbehind Crash (`UI_CRASH_CHATBOT` / `VITE_PRELOAD_ERROR`)**: Replaced all 8 `(?<!...)` negative lookbehind expressions in `apps/ktn-web-v2/src/features/consultations/utils/consultationHelpers.ts` (`PHONE_PII_RE` and `detectAdultWorking11Context`) and `(?<!\d)` in `apps/ktn-web-v2/src/lib/utils.ts` (`inspectDlpClient`) with behavior-equivalent `(?:^|[^...])` / `(?:^|\D)` boundary prefixes so older iPhone/iPad Safari engines no longer throw `SyntaxError: Invalid regular expression: invalid group specifier name` when loading `admin-drawers` / `WebChatbotWidget` or validating classroom chat DLP.
+- **Static & Unit Bundle Lookbehind Gate**: Added Gate #5 in `scripts/check-security-gate.mjs` and unit regression tests in `utils-and-chat.test.tsx` scanning browser client sources and compiled `dist/assets/*.js` bundles against `(?<=` / `(?<!` regressions.
+
 ## [3.14.16] - 2026-12-20
 
 ### Fixed (Postponed Session Auto-Renumbering & Legacy Gap Compaction)

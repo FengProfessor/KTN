@@ -68,3 +68,23 @@ for (const migPath of migFiles) {
   );
 }
 console.log(`[OK] Zero destructive DDL across ${migFiles.length} SQL migrations`);
+
+// 5. Block RegExp lookbehind (?<= / (?<!) in browser client sources & compiled bundles (crashes iOS Safari < 16.4)
+const BROWSER_LOOKBEHIND_RE = /\(\?<[=!]/;
+const browserTargets = [
+  ...walkFiles(path.join(ROOT_DIR, 'apps', 'ktn-web-v2', 'src'), (f) => /\.(?:ts|tsx|js|mjs)$/.test(f)),
+  ...walkFiles(path.join(ROOT_DIR, 'flashcards'), (f) => f.endsWith('.js') && !f.includes(`${path.sep}tests${path.sep}`)),
+  ...['index.html', 'giasu.html', 'consultation-page.mjs', 'blog-public-page.mjs', 'watchdog-dashboard-page.mjs']
+    .map((f) => path.join(ROOT_DIR, f))
+    .filter((f) => fs.existsSync(f)),
+  ...walkFiles(path.join(ROOT_DIR, 'apps', 'ktn-web-v2', 'dist', 'assets'), (f) => f.endsWith('.js')),
+];
+for (const browserFile of browserTargets) {
+  const src = fs.readFileSync(browserFile, 'utf8');
+  assert.equal(
+    BROWSER_LOOKBEHIND_RE.test(src),
+    false,
+    `iOS Safari < 16.4 incompatible RegExp lookbehind found in ${path.relative(ROOT_DIR, browserFile)}`
+  );
+}
+console.log(`[OK] Zero RegExp lookbehinds across ${browserTargets.length} browser source/bundle files`);

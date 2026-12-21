@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import React from 'react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { act, fireEvent, render, renderHook, waitFor } from '@testing-library/react';
@@ -53,6 +55,11 @@ import {
   PAYMENT_STATUS_META,
   ACCOUNT_STATUS_META,
 } from '../../src/features/admin/components/OrderDetailDrawer';
+import {
+  detectAdultWorking11Context,
+  detectConsultationExamplePii,
+  validateVnPhone,
+} from '../../src/features/consultations/utils/consultationHelpers';
 import type {
   ChatMessage,
   ChatReadReceiptMember,
@@ -1950,9 +1957,86 @@ describe('KTN UI V2 — Unit & State Machine Tests', () => {
       unmount();
     });
   });
+
+  describe('11. iOS Safari < 16.4 RegExp Lookbehind Guard & Boundary Parity (v3.14.17)', () => {
+    it('forbids RegExp lookbehind (?<= / (?<!) across all browser client source files in src/', () => {
+      const srcRoot = path.resolve(__dirname, '../../src');
+      const lookbehindRe = /\(\?<[=!]/;
+      const walk = (dir: string): string[] => {
+        const files: string[] = [];
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) files.push(...walk(full));
+          else if (/\.(?:ts|tsx|js|mjs)$/.test(entry.name)) files.push(full);
+        }
+        return files;
+      };
+
+      const offending: string[] = [];
+      for (const filePath of walk(srcRoot)) {
+        const content = fs.readFileSync(filePath, 'utf8');
+        if (lookbehindRe.test(content)) {
+          offending.push(path.relative(srcRoot, filePath));
+        }
+      }
+      expect(offending).toEqual([]);
+    });
+
+    it('preserves exact start-of-string, punctuation, Unicode, multi-million VND, and digit-boundary semantics without lookbehind', () => {
+      // 1. detectConsultationExamplePii & validateVnPhone
+      expect(detectConsultationExamplePii('0901234567')).toEqual({
+        hasPii: true,
+        reasons: ['phone'],
+      });
+      expect(detectConsultationExamplePii('Gọi (090) 123-4567').hasPii).toBe(true);
+      expect(detectConsultationExamplePii('SĐT:(+84) 90-123-4567\nXin cảm ơn').reasons).toContain('phone');
+      expect(detectConsultationExamplePii('Mã hồ sơ 10901234567').hasPii).toBe(false);
+      expect(detectConsultationExamplePii('Học phí 1.000.000.000đ').hasPii).toBe(false);
+      expect(detectConsultationExamplePii('2.500.000 vnđ / khóa').hasPii).toBe(false);
+      expect(validateVnPhone('(090) 123-4567')).toBe(true);
+      expect(validateVnPhone('(+84) 90-123-4567')).toBe(true);
+
+      // 2. detectAdultWorking11Context
+      expect(detectAdultWorking11Context('Gói 963k')).toMatchObject({ matched: true, adPackage: '963k' });
+      expect(detectAdultWorking11Context('963.000đ')).toMatchObject({ matched: true, adPackage: '963k' });
+      expect(detectAdultWorking11Context('1.500.000đ')).toMatchObject({ matched: true, adPackage: '1500k' });
+      expect(detectAdultWorking11Context('(1.500k)')).toMatchObject({ matched: true, adPackage: '1500k' });
+      expect(detectAdultWorking11Context('người đi làm cần giao tiếp công việc')).toMatchObject({
+        matched: true,
+        isChildExcluded: false,
+        adPackage: 'general',
+      });
+      expect(detectAdultWorking11Context('Gói 963k cho con chị')).toMatchObject({
+        matched: false,
+        isChildExcluded: true,
+      });
+      expect(detectAdultWorking11Context('cho bé 7 tuổi học lộ mini')).toMatchObject({
+        matched: false,
+        isChildExcluded: true,
+      });
+      expect(detectAdultWorking11Context('cho bé học cùng khóa người đi làm 963k')).toMatchObject({
+        matched: true,
+        isChildExcluded: false,
+        adPackage: '963k',
+      });
+      expect(detectAdultWorking11Context('Đóng đợt 1 là 2.500.000')).toMatchObject({
+        matched: false,
+        adPackage: null,
+      });
+      expect(detectAdultWorking11Context('Học phí 12.963.000đ')).toMatchObject({ matched: false, adPackage: null });
+      expect(detectAdultWorking11Context('Học phí 2.963.000đ')).toMatchObject({ matched: false, adPackage: null });
+      expect(detectAdultWorking11Context('Gói 31.963k')).toMatchObject({ matched: false, adPackage: null });
+      expect(detectAdultWorking11Context('Học phí 21.500.000đ')).toMatchObject({ matched: false, adPackage: null });
+      expect(detectAdultWorking11Context('Học phí 963.000.000đ')).toMatchObject({ matched: false, adPackage: null });
+
+      // 3. inspectDlpClient
+      expect(inspectDlpClient('0912345678').blocked).toBe(true);
+      expect(inspectDlpClient('SĐT:+84 988.123.456').blocked).toBe(true);
+      expect(inspectDlpClient('\n(0912.345.678)').blocked).toBe(true);
+      expect(inspectDlpClient('Mã 10912345678').blocked).toBe(false);
+      expect(inspectDlpClient('Meeting ID: 091 234 5678').blocked).toBe(false);
+      expect(inspectDlpClient('Zoom https://us06web.zoom.us/j/09123456789?pwd=abc').blocked).toBe(false);
+    });
+  });
 });
-
-
-
-
 

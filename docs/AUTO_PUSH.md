@@ -13,5 +13,6 @@ This repository uses an event-driven Git `post-commit` hook on Windows:
 
 ## Guidelines for AI Assistants
 - Do **not** ask the user to manually click `Push KTN.lnk` or run `push-ktn.bat`.
-- Once a `git commit` finishes, assume the background check & push pipeline has been triggered automatically.
-- Only ask the user to check `ktn.log` if a check or push appears to have failed.
+- After `git commit` finishes, **do not end your turn immediately**: wait **15 seconds**, then read `D:\Vibe\auto-push\logs\ktn.log` to verify `[OK]` or `[LOI]` (if not finished yet, wait another 15s, up to 45s max).
+- Once `[OK]` appears, proceed to check `D:\Vibe\auto-push\logs\ktn-live-status.txt` (do **not** run `curl` or `check-ktn-live.ps1`).
+- Only ask the user to intervene if `ktn.log` shows `[LOI]` or no `[OK]` after 45s.

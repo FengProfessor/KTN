@@ -43,6 +43,37 @@ const IZTEACH_CUSTOM_PAGE_API_BASE = (process.env.IZTEACH_CUSTOM_PAGE_API_BASE |
 const IZTEACH_AUTH_API_BASE = (process.env.IZTEACH_AUTH_API_BASE || 'https://gcnj5paf1j.execute-api.ap-southeast-1.amazonaws.com/prod').replace(/\/+$/, '');
 const MAX_CHUNK_BYTES = 500 * 1024; // 500 KiB
 const MAX_STATIC_ASSET_BYTES = 2 * 1024 * 1024; // 2 MiB
+const UPLOAD_CONCURRENCY = Math.min(12, Math.max(1, Number(process.env.KTN_UPLOAD_CONCURRENCY) || 6));
+
+async function mapWithConcurrency(items, concurrency, workerFn) {
+  const list = Array.from(items || []);
+  if (list.length === 0) return [];
+  const limit = Math.min(list.length, Math.max(1, Number(concurrency) || 1));
+  const results = new Array(list.length);
+  let cursor = 0;
+  let aborted = false;
+
+  async function runner() {
+    while (!aborted) {
+      const idx = cursor;
+      cursor += 1;
+      if (idx >= list.length) return;
+      try {
+        results[idx] = await workerFn(list[idx], idx);
+      } catch (err) {
+        aborted = true;
+        throw err;
+      }
+    }
+  }
+
+  const workers = [];
+  for (let w = 0; w < limit; w += 1) {
+    workers.push(runner());
+  }
+  await Promise.all(workers);
+  return results;
+}
 
 const PROTECTED_PRODUCTION_PAGE_IDS = new Set([
   '6adff7ba36309b0002b6e659', // so-lien-lac-test (active legacy portal)
@@ -719,9 +750,7 @@ async function main() {
     const adminToken = await resolveIzTeachAdminToken();
 
     // Verify all assets in rollback manifest are still reachable on CDN before switching Custom Page
-    for (const a of rbManifest.assets || []) {
-      await verifyAssetOnCdn(a);
-    }
+    await mapWithConcurrency(rbManifest.assets || [], UPLOAD_CONCURRENCY, (a) => verifyAssetOnCdn(a));
 
     const existingForRb = await fetchCustomPageData(adminToken, targetPageId, targetVendorId);
     await updateCustomPageVendorSetting(adminToken, embed.customPagePayload, existingForRb);
@@ -884,17 +913,16 @@ async function main() {
 
   const adminToken = await resolveIzTeachAdminToken();
 
-  console.log('\n[KTN-DEPLOY-V3] Step 1/3: Uploading assets to izTeach S3/CloudFront...');
-  const cdnVerifications = [];
-  for (const a of assets) {
+  console.log(`\n[KTN-DEPLOY-V3] Step 1/3: Uploading ${assets.length} assets to izTeach S3/CloudFront (concurrency=${UPLOAD_CONCURRENCY})...`);
+  const cdnVerifications = await mapWithConcurrency(assets, UPLOAD_CONCURRENCY, async (a) => {
     const absPath = path.join(DIST_DIR, a.fileName);
     const buf = fs.readFileSync(absPath);
     const signedUrl = await getSignedUrl(adminToken, a.s3Key, a.mimeType);
     await uploadBufferToS3(signedUrl, buf, a.mimeType);
     const verified = await verifyAssetOnCdn(a);
-    cdnVerifications.push(verified);
     console.log(`  [UPLOADED & CDN-VERIFIED] ${a.cdnUrl}`);
-  }
+    return verified;
+  });
 
   console.log('\n[KTN-DEPLOY-V3] Step 2/3: Backing up existing Custom Page before update...');
   const existingPage = await fetchCustomPageData(adminToken, args.pageId, VENDOR_ID);
@@ -931,7 +959,11 @@ async function main() {
   console.log('\n[KTN-DEPLOY-V3] ✅ LIVE STATIC UPLOAD, CDN VERIFICATION & CUSTOM PAGE UPDATE COMPLETED.');
 }
 
-main().catch((err) => {
-  console.error('[KTN-DEPLOY-V3] ❌ ERROR:', err.message, err.cause || '');
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((err) => {
+    console.error('[KTN-DEPLOY-V3] ❌ ERROR:', err.message, err.cause || '');
+    process.exit(1);
+  });
+}
+
+module.exports = { mapWithConcurrency, parseArgs, UPLOAD_CONCURRENCY };

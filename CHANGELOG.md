@@ -3,6 +3,12 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.14.18] - 2026-12-21
+
+### Fixed (Watchdog 1-Tap Web V2 Live Deploy `ETIMEDOUT` & Bounded S3/CDN Upload Concurrency)
+- **Bounded Parallel S3 Upload & CloudFront Verification (`deploy_ktn_react_v2_izteach.cjs`)**: Replaced sequential 1-by-1 uploading across 140+ `dist/assets` chunks (`~420` cross-region HTTPS round-trips from GitHub Actions US-East to AWS `ap-southeast-1` exceeding 300s) with order-preserving `mapWithConcurrency(..., 6)` (`KTN_UPLOAD_CONCURRENCY`, clamped `1..12`), reducing live asset upload + SHA-256 CDN verification time ~5–6x while keeping atomic Custom Page switchover only after 100% of assets pass verification.
+- **Watchdog Runner Timeout & CI Cache (`scripts/run-watchdog-autofix.mjs`, `.github/workflows/watchdog-autofix.yml`)**: Raised Web V2 deploy subprocess timeout from `300_000` ms to `600_000` ms, raised job `timeout-minutes` to `20`, and enabled `apps/ktn-web-v2/package-lock.json` npm caching on `watchdog-autofix.yml`.
+
 ## [3.14.17] - 2026-12-21
 
 ### Fixed (iOS Safari < 16.4 RegExp Lookbehind Crash & Bundle Guard)

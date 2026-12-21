@@ -1772,4 +1772,55 @@ describe('Watchdog 7-Role Error Dashboard & 1-Tap Telegram Bot', () => {
       await world.close();
     }
   });
+
+  it('bounds parallel S3/CDN upload concurrency in deploy_ktn_react_v2_izteach.cjs and keeps >=600s Web V2 deploy timeout in run-watchdog-autofix.mjs (v3.14.18)', async () => {
+    const fsMod = await import('node:fs');
+    const pathMod = await import('node:path');
+    const modMod = await import('node:module');
+    const req = modMod.createRequire(import.meta.url);
+    const repoRoot = pathMod.resolve(__dirname, '../../../..');
+    const deployTool = req(pathMod.join(repoRoot, 'deploy_ktn_react_v2_izteach.cjs'));
+
+    expect(deployTool.UPLOAD_CONCURRENCY).toBeGreaterThanOrEqual(4);
+    expect(deployTool.UPLOAD_CONCURRENCY).toBeLessThanOrEqual(12);
+
+    // 1. Order preservation & bounded in-flight cap across 25 out-of-order tasks
+    let active = 0;
+    let peakActive = 0;
+    const items = Array.from({ length: 25 }, (_, idx) => idx);
+    const mapped = await deployTool.mapWithConcurrency(items, 6, async (val: number) => {
+      active += 1;
+      if (active > peakActive) peakActive = active;
+      await new Promise((r) => setTimeout(r, (val % 4) * 3 + 1));
+      active -= 1;
+      return `asset-${val}`;
+    });
+    expect(peakActive).toBeLessThanOrEqual(6);
+    expect(peakActive).toBeGreaterThan(1);
+    expect(mapped).toEqual(items.map((idx) => `asset-${idx}`));
+
+    // 2. Fail-fast abort on error without silently succeeding
+    let startedAfterFailure = 0;
+    await expect(
+      deployTool.mapWithConcurrency(items, 4, async (val: number) => {
+        if (val === 5) throw new Error('S3 PUT failed: HTTP 503');
+        if (val > 10) startedAfterFailure += 1;
+        await new Promise((r) => setTimeout(r, 10));
+        return val;
+      })
+    ).rejects.toThrow('S3 PUT failed: HTTP 503');
+    expect(startedAfterFailure).toBeLessThan(items.length - 10);
+
+    // 3. Static guard on run-watchdog-autofix.mjs Web V2 deploy timeout (>= 600_000 ms)
+    const runnerSrc = fsMod.readFileSync(
+      pathMod.join(repoRoot, 'scripts', 'run-watchdog-autofix.mjs'),
+      'utf8'
+    );
+    const deployBlockMatch = runnerSrc.match(
+      /deploy_ktn_react_v2_izteach\.cjs[\s\S]{0,260}?timeoutMs:\s*([0-9_]+)/
+    );
+    expect(deployBlockMatch).toBeTruthy();
+    const configuredTimeoutMs = Number(String(deployBlockMatch?.[1] || '0').replace(/_/g, ''));
+    expect(configuredTimeoutMs).toBeGreaterThanOrEqual(600_000);
+  });
 });

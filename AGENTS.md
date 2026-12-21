@@ -86,8 +86,36 @@ Hệ thống Học Viện Khổng Tử Nhí gồm **2 Cổng công khai (`khongt
 
 1. **Không cắt dữ liệu trong im lặng.** Khi thêm trần (`.slice(0, MAX_...)`, `limit`, giảm số pass) để né giới hạn Cloudflare/Supabase, PHẢI: (a) trả cờ `truncated: true` (hoặc tương đương) về client, (b) UI hiện câu đời thường kiểu "Còn tin cũ chưa tải hết", (c) ghi rõ ngưỡng trong mô tả commit.
 2. **Không thu hẹp `select=` mà không kiểm chứng.** Trước khi đổi `select=*` thành danh sách cột, `grep` mọi nơi dùng kết quả (Worker + `apps/ktn-web-v2/src/`) theo từng vai trò; liệt kê cột bị bỏ trong mô tả commit.
-3. **Versioning bắt buộc.** Mọi commit `feat/fix` lên `main` phải: tăng phiên bản `v3.x.y` trong tiêu đề, thêm 1 dòng vào `CHANGELOG.md`, cập nhật manifest phát hành như các commit khác.
+3. **Versioning bắt buộc.** Mọi commit `feat/fix` lên `main` phải tăng phiên bản `v3.x.y` trong tiêu đề và thêm 1 dòng vào `CHANGELOG.md`. **Chỉ cập nhật `v3-release-manifest.json` khi chạy lệnh deploy thật (`--live`)** — tuyệt đối không sửa tay giả riêng dòng `releaseTag` trong khi `gitCommit`/`s3Prefix` vẫn là bản cũ.
 4. **Ưu tiên nhánh + PR.** Agent từ xa push lên `autofix/<slug>` và mở PR; chỉ push thẳng `main` khi chủ sở hữu yêu cầu rõ.
 5. **Mô tả commit/PR phải có 4 mục:** Nguyên nhân · Cách sửa · Đánh đổi/rủi ro (vd ngưỡng cắt) · Kết quả 5 vòng kiểm tra mục 6 (dán số test pass). Không ghi `[LIVE]` nếu chưa deploy.
 6. **Test phải có ca biên:** ngoài ca "dưới trần", thêm ca "vượt trần" chứng minh không mất dữ liệu ưu tiên (phòng mới nhất, phòng chưa đọc) và cờ `truncated` bật đúng.
 7. **Ưu tiên sửa tệp trực tiếp & bắt buộc dry-run lệnh hàng loạt.** Với sửa code/văn bản thông thường, dùng công cụ sửa tệp trực tiếp thay vì script ghi đè. Trước khi chạy lệnh terminal/script xóa, dọn dẹp, di chuyển hoặc ghi đè nhiều tệp, PHẢI chạy thử (dry-run) liệt kê danh sách tệp bị tác động trước khi thực thi thật; không chạm vào tệp ngoài Git (`.env`, dữ liệu cục bộ) nếu chưa sao lưu.
+8. **Bảo vệ trần 50 subrequest Cloudflare & ghi đa bảng an toàn.** Cấm viết vòng lặp `for` gọi `DELETE`/`PATCH` từng dòng PostgREST (phải gom batch `id=in.(...)` hoặc RPC). Luôn kiểm tra đủ điều kiện khóa (`PAST_MONTH_LOCKED`, quyền vai trò, validation) **trước** mọi lệnh ghi DB. Không nuốt lỗi ghi đa bảng bằng `.catch(() => null)` rồi vẫn trả `ok: true`.
+
+---
+
+## 8. ĐỘI HÌNH 4 VAI TRÒ SUBAGENT CUỐN CHIẾU (CHẠY NHANH & ĐÚNG TRỌNG TÂM)
+
+> **Ngưỡng kích hoạt:** Áp dụng mặc định cho mọi tác vụ sửa từ **2 file trở lên**, sửa lỗi đụng Worker/DB, hoặc thêm tính năng mới. Riêng sửa nhỏ 1 file ≤20 dòng (typo/docs/comment) thì Agent chính làm thẳng để khỏi tốn thời gian khởi tạo subagent.
+
+| Vai trò | Subagent (`TypeName`) | Nhiệm vụ cốt lõi | Ranh giới cứng |
+|---|---|---|---|
+| **1. Điều phối** | Agent chính | Chốt nguyên nhân gốc, lập `allowlist` file được sửa, phát việc song song, hợp nhất & commit | Không tự code lan man; khóa tối đa 2 vòng sửa nếu còn `BLOCKER` |
+| **2. Ông làm** | `ktn-implementer` | Sửa code gọn, đúng gốc lỗi theo `allowlist` | Cấm chạm file ngoài `allowlist`, cấm refactor thừa |
+| **3. Ông cuốn chiếu** | `ktn-reviewer` (chỉ đọc) | Chạy song song: Pha 1 quét caller/ảnh hưởng chéo; Pha 2 soi `git diff` bắt bug & diff thừa | Chỉ đọc, tuyệt đối không sửa file |
+| **4. Ông test** | `ktn-tester` | Nhịp 1 chạy test vùng chạm + viết test ca biên; Nhịp 2 chốt đủ 5 vòng CI mục 6 | Chỉ viết/chạy test, báo lỗi thật để Điều phối giao sửa |
+
+### Nhịp cuốn chiếu 4 bước (chạy song song để giảm thời gian chờ trên Web/Cloud)
+
+1. **Khoanh vùng nhanh (Điều phối):** Xác định nguyên nhân gốc + chốt `allowlist` file + tiêu chí xong.
+2. **Song song Làm + Cuốn chiếu Pha 1:** Gọi đồng thời `ktn-implementer` (sửa đúng `allowlist`) và `ktn-reviewer` (quét trước toàn bộ caller/side-effect của các hàm sắp sửa).
+3. **Song song Review Diff + Test vùng chạm:** Ngay khi `ktn-implementer` xong, gọi đồng thời `ktn-reviewer` (soi `git diff` theo 6 chốt chặn) và `ktn-tester` (chạy test đúng file bị chạm + thêm test ca biên). Nếu có `BLOCKER`, đánh thức lại chính `ktn-implementer` đang idle qua `send_message` để vá đúng chỗ.
+4. **Chốt 5 vòng CI & bàn giao:** `ktn-tester` chạy đủ 5 vòng mục 6 (`check:worker`, `check:security`, `typecheck`, `test:unit:ci`, `build`), Điều phối kiểm `git diff --stat` sạch 100% rồi commit/push.
+
+### Cơ chế gọi tương thích cả Máy cục bộ & Web/Cloud (`antigravity.google.com`)
+
+1. **Ưu tiên 1 (Mặc định):** Gọi `invoke_subagent` với `TypeName`: `ktn-implementer`, `ktn-reviewer`, `ktn-tester` (định nghĩa sẵn trong `.agents/agents/`). Tác vụ chỉ đọc/chạy lệnh đơn giản có thể truyền `Model: "flash"` để tăng tốc; sửa logic/review phức tạp giữ `inherit`.
+2. **Fallback Web/Cloud (nếu phiên chưa tự nạp `.agents/agents/`):** Điều phối gọi `define_subagent` ngay đầu phiên theo đúng nội dung 3 file `.agents/agents/ktn-*.md` (hoặc dùng built-in `research` làm Ông cuốn chiếu + `self` làm Ông làm & Ông test).
+3. **Nếu chạy `/swarm` trên Web:** Dùng đúng 3 worker trên bảng swarm (`coder`, `reviewer`, `tester`) bám theo 3 file trong `.agents/agents/`.
+4. **Tái sử dụng phiên:** Khi cần vá tiếp, nhắn lại subagent đang idle qua `send_message` thay vì tạo mới để giữ ngữ cảnh và tiết kiệm thời gian.

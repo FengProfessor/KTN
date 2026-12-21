@@ -110,7 +110,7 @@ describe('Dec 15 Hot-Flows P0/P1/P2 Hardening Suite', () => {
     expect(singleEdit.status).toBe(200);
     expect(singleEdit.data.ok).toBe(true);
 
-    // Genuine 2nd weekly change MUST still be rejected with 403 TEACHER_WEEKLY_SCHEDULE_LOCKED
+    // Flexible weekly edits ("Lỏng lịch, chặt công"): 2nd weekly change succeeds, logs history & notifies admin
     const secondWeekly = await callApi(harness, 'POST', '/api/ktn/classes/schedule', linhToken, {
       classCode: 'YCT2-04',
       daysOfWeek: [3, 6],
@@ -118,8 +118,9 @@ describe('Dec 15 Hot-Flows P0/P1/P2 Hardening Suite', () => {
       endTime: '21:30',
       teacherWeeklyUpdate: true,
     });
-    expect(secondWeekly.status).toBe(403);
-    expect(secondWeekly.data.error).toBe('TEACHER_WEEKLY_SCHEDULE_LOCKED');
+    expect(secondWeekly.status).toBe(200);
+    expect(secondWeekly.data.scheduleConfig.teacherWeeklyLocked).toBe(false);
+    expect(secondWeekly.data.scheduleConfig.daysOfWeek).toEqual([3, 6]);
   });
 
   it('P0-2: Enforces ktn_attendance.date === ktn_class_sessions.session_date across write and session update paths', async () => {

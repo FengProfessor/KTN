@@ -509,7 +509,9 @@ export const StudentScheduleCalendar: React.FC<StudentScheduleCalendarProps> = (
     : [];
   const popoverSession = popoverBlock
     ? popoverSessionList.find(
-        (s) => String(s.sessionDate || s.session_date || '').slice(0, 10) === popoverBlock.dateStr
+        (s) =>
+          String(s.sessionDate || s.session_date || '').slice(0, 10) === popoverBlock.dateStr &&
+          String(s.slotStartTime || s.slot_start_time || '').trim() === popoverBlock.startTime
       ) ||
       (popoverBlock.sessionNum > 0
         ? popoverSessionList.find((s) => {
@@ -522,6 +524,11 @@ export const StudentScheduleCalendar: React.FC<StudentScheduleCalendarProps> = (
             );
           })
         : undefined) ||
+      popoverSessionList.find(
+        (s) =>
+          String(s.sessionDate || s.session_date || '').slice(0, 10) === popoverBlock.dateStr &&
+          !String(s.slotStartTime || s.slot_start_time || '').trim()
+      ) ||
       null
     : null;
   const popoverTopic = popoverBlock

@@ -43,8 +43,10 @@ import { ScrollTimePicker } from '@/components/ui/ScrollTimePicker';
 import {
   DEFAULT_WEB_ATTENDANCE_START_DATE,
   computeClassSheetSessionDates,
+  countScheduledShiftsOnDate,
   enumerateActiveConfigOccurrences,
   formatVnDateShort,
+  getScheduledShiftInfoOnDate,
   getVnNowParts,
   isPastMonthSessionLockedForRole,
   isPreWebPracticeMonth,
@@ -1210,6 +1212,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
       action: 'taught' | 'postponed';
       sessionNum: number;
       sessionDate: string;
+      startTime?: string;
       postponeReason?: string;
       makeupDate?: string;
       makeupTime?: string;
@@ -1233,6 +1236,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
         sessionNum: vars.sessionNum,
         action: vars.action,
         sessionDate: vars.sessionDate,
+        ...(vars.startTime ? { startTime: vars.startTime } : {}),
         allowOverwriteDate: vars.allowOverwriteDate,
         confirmAdditionalShift: vars.confirmAdditionalShift,
         source: vars.source,
@@ -1295,6 +1299,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
       action: 'update_session' | 'unconfirm' | 'delete_session' | 'compact_postponed';
       sessionNum: number;
       sessionDate?: string;
+      startTime?: string;
       newSessionNum?: number;
     }) => {
       if (isDemoMode) {
@@ -1310,6 +1315,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
         sessionNum: vars.sessionNum,
         action: vars.action,
         sessionDate: vars.sessionDate,
+        ...(vars.startTime ? { startTime: vars.startTime } : {}),
         newSessionNum: vars.newSessionNum,
       });
     },
@@ -2413,6 +2419,12 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                             className="mt-0.5 text-[10px] font-semibold text-stone-500"
                           >
                             {formatVnDateShort(sDate).slice(0, 5)}
+                            {(() => {
+                              const slotSt = String(sObj?.slotStartTime || sObj?.slot_start_time || '').trim().slice(0, 5);
+                              const isMultiShift =
+                                countScheduledShiftsOnDate(effectiveClassInfo?.scheduleConfig, sDate) >= 2;
+                              return slotSt && isMultiShift ? ` · ${slotSt}` : '';
+                            })()}
                             {isColRolledAfterPostpone && (
                               <span
                                 data-testid={`sheet-session-postponed-from-${sNum}`}
@@ -3313,6 +3325,14 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                           action: 'update_session',
                           sessionNum: activeSessionNum,
                           sessionDate: editSessionDateInput,
+                          ...(() => {
+                            const st = String(
+                              activeSessionObj?.slotStartTime || activeSessionObj?.slot_start_time || ''
+                            )
+                              .trim()
+                              .slice(0, 5);
+                            return st ? { startTime: st } : {};
+                          })(),
                           ...(nextNum !== activeSessionNum ? { newSessionNum: nextNum } : {}),
                         });
                       }}
@@ -3518,6 +3538,14 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                           action: 'postponed',
                           sessionNum: activeSessionNum,
                           sessionDate: resolvedSessionDate,
+                          ...(() => {
+                            const st = String(
+                              activeSessionObj?.slotStartTime || activeSessionObj?.slot_start_time || ''
+                            )
+                              .trim()
+                              .slice(0, 5);
+                            return st ? { startTime: st } : {};
+                          })(),
                           postponeReason: reason,
                           makeupDate: sheetMakeupDate || undefined,
                           makeupTime: sheetMakeupTime || undefined,
@@ -3716,16 +3744,37 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                   activeSessionObj?.proofImageUrl || activeSessionObj?.proof_image_url || undefined,
                 initialRecordingUrl:
                   activeSessionObj?.recordingUrl || activeSessionObj?.recording_url || undefined,
+                ...(() => {
+                  const st = String(
+                    activeSessionObj?.slotStartTime || activeSessionObj?.slot_start_time || ''
+                  )
+                    .trim()
+                    .slice(0, 5);
+                  const info = getScheduledShiftInfoOnDate(
+                    effectiveClassInfo?.scheduleConfig,
+                    resolvedSessionDate || vnTodayStr,
+                    st
+                  );
+                  return info
+                    ? { scheduledShiftIndex: info.index, scheduledShiftTotal: info.total }
+                    : {};
+                })(),
                 existingSessions: sessions,
               }
             : null
         }
         onClose={() => setProofModalOpen(false)}
         onSubmit={async ({ proofImageUrl, recordingUrl, sessionDate, confirmAdditionalShift }) => {
+          const st = String(
+            activeSessionObj?.slotStartTime || activeSessionObj?.slot_start_time || ''
+          )
+            .trim()
+            .slice(0, 5);
           await sessionCompletionMutation.mutateAsync({
             action: 'taught',
             sessionNum: activeSessionNum,
             sessionDate: sessionDate || resolvedSessionDate || vnTodayStr,
+            ...(st ? { startTime: st } : {}),
             confirmAdditionalShift,
             source: 'sheet',
             proofImageUrl,

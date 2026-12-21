@@ -2809,15 +2809,21 @@ export const ktnApi = {
     action:
       | 'taught'
       | 'postponed'
+      | 'unpostpone'
       | 'scheduled'
       | 'set_current_lesson'
       | 'set_web_start_anchor'
       | 'update_session'
       | 'unconfirm'
       | 'delete_session'
-      | 'compact_postponed';
+      | 'compact_postponed'
+      | 'transfer_shift'
+      | 'switch_to_postponed';
     sessionDate?: string;
     startTime?: string;
+    slotStartTime?: string;
+    targetStartTime?: string;
+    fromStartTime?: string;
     originalStartTime?: string;
     webStartDate?: string;
     newSessionNum?: number;

@@ -786,13 +786,17 @@ export function resolveScheduledSessionNumbersForClass({
   const resultMap = new Map();
   const occupiedNums = new Set();
   const taughtByDate = new Map();
-  const postponedDates = new Set();
-  const cfgExceptionDates = new Set();
+  const postponedWholeDates = new Set();
+  const postponedSlotKeys = new Set();
+  const cfgExceptionWholeDates = new Set();
+  const cfgExceptionSlotKeys = new Set();
   for (const ex of Array.isArray(cfg?.exceptions) ? cfg.exceptions : []) {
     const exDate = normalizeYmd(ex?.date || '');
     const exSt = String(ex?.status || ex?.type || '').trim().toLowerCase();
+    const exOrigStart = normalizeTimeHHMM(ex?.originalStartTime || ex?.original_start_time, '');
     if (exDate && ['postponed', 'cancelled', 'holiday', 'rescheduled'].includes(exSt)) {
-      cfgExceptionDates.add(exDate);
+      if (exOrigStart) cfgExceptionSlotKeys.add(`${exDate}::${exOrigStart}`);
+      else cfgExceptionWholeDates.add(exDate);
     }
   }
 
@@ -805,10 +809,36 @@ export function resolveScheduledSessionNumbersForClass({
       if (!taughtByDate.has(s.effectiveDate)) taughtByDate.set(s.effectiveDate, []);
       taughtByDate.get(s.effectiveDate).push(s);
     }
-    if (s.status === 'postponed' && s.effectiveDate && !cfgExceptionDates.has(s.effectiveDate)) {
-      postponedDates.add(s.effectiveDate);
+    if (s.status === 'postponed' && s.effectiveDate) {
+      const sSlot = normalizeTimeHHMM(s.slotStartTime || s.slot_start_time || '', '');
+      const hasCfgEx = sSlot
+        ? (cfgExceptionSlotKeys.has(`${s.effectiveDate}::${sSlot}`) || cfgExceptionWholeDates.has(s.effectiveDate))
+        : (cfgExceptionWholeDates.has(s.effectiveDate) || Array.from(cfgExceptionSlotKeys).some((k) => k.startsWith(`${s.effectiveDate}::`)));
+      if (!hasCfgEx) {
+        if (sSlot) postponedSlotKeys.add(`${s.effectiveDate}::${sSlot}`);
+        else postponedWholeDates.add(s.effectiveDate);
+      }
     }
   }
+  const isOccPostponedByDb = (occ) => {
+    if (!occ?.date) return false;
+    const normStart = normalizeTimeHHMM(occ.startTime || '', '');
+    if (normStart && postponedSlotKeys.has(`${occ.date}::${normStart}`)) return true;
+    return postponedWholeDates.has(occ.date);
+  };
+  const pickTaughtMatchForOcc = (occ, candidates, usedSet) => {
+    if (!Array.isArray(candidates) || candidates.length === 0) return null;
+    const normStart = normalizeTimeHHMM(occ?.startTime || '', '');
+    if (normStart) {
+      const exact = candidates.find(
+        (s) => !usedSet.has(s.sessionNum) && normalizeTimeHHMM(s.slotStartTime || s.slot_start_time || '', '') === normStart
+      );
+      if (exact) return exact;
+    }
+    return candidates.find(
+      (s) => !usedSet.has(s.sessionNum) && !normalizeTimeHHMM(s.slotStartTime || s.slot_start_time || '', '')
+    ) || null;
+  };
 
   const anchor = resolveClassWebStartAnchor(cfg);
 
@@ -830,7 +860,7 @@ export function resolveScheduledSessionNumbersForClass({
       }
     }
     const timelineOccs = enumerateClassOccurrencesLongRange(cfg, anchor.webStartDate, maxDate)
-      .filter((occ) => !occ.isCancelled && !postponedDates.has(occ.date));
+      .filter((occ) => !occ.isCancelled && !isOccPostponedByDb(occ));
 
     let counter = anchor.webStartSessionNum;
     const usedNums = new Set();
@@ -839,7 +869,7 @@ export function resolveScheduledSessionNumbersForClass({
       const taughtList = (taughtByDate.get(occ.date) || []).filter(
         (s) => s.effectiveDate >= anchor.webStartDate
       );
-      const taughtMatch = taughtList.find((s) => !usedNums.has(s.sessionNum)) || null;
+      const taughtMatch = pickTaughtMatchForOcc(occ, taughtList, usedNums);
       if (taughtMatch) {
         resultMap.set(k, taughtMatch.sessionNum);
         usedNums.add(taughtMatch.sessionNum);
@@ -894,7 +924,7 @@ export function resolveScheduledSessionNumbersForClass({
   const dedupedOccs = [];
   const seenKeys = new Set();
   for (const occ of occurrences) {
-    if (!occ || occ.isCancelled || postponedDates.has(occ.date)) continue;
+    if (!occ || occ.isCancelled || isOccPostponedByDb(occ)) continue;
     const k = makeOccSlotKey(occ);
     if (seenKeys.has(k)) continue;
     seenKeys.add(k);
@@ -927,7 +957,7 @@ export function resolveScheduledSessionNumbersForClass({
   let nextCand = anchorDone ? anchorNum + 1 : anchorNum;
   for (const occ of sameOrAfterOccs) {
     const k = makeOccSlotKey(occ);
-    const taughtMatch = (taughtByDate.get(occ.date) || []).find((s) => !usedAssigned.has(s.sessionNum)) || null;
+    const taughtMatch = pickTaughtMatchForOcc(occ, taughtByDate.get(occ.date) || [], usedAssigned);
     if (taughtMatch) {
       resultMap.set(k, taughtMatch.sessionNum);
       usedAssigned.add(taughtMatch.sessionNum);
@@ -1089,6 +1119,13 @@ export function mergeClassSessionRecords(dbRows = [], metaFallbackRows = [], all
       row && meta && row !== meta && String(row?.status || '').trim().toLowerCase() === 'scheduled'
     );
     const sessionDate = normalizeYmd(pickStr(row?.session_date || row?.sessionDate, meta?.session_date || meta?.sessionDate));
+    const rowHasSlotCol = Boolean(row && row !== meta && Object.prototype.hasOwnProperty.call(row, 'slot_start_time'));
+    const rawSlotStart = isPrimaryScheduled
+      ? String(row?.slot_start_time ?? row?.slotStartTime ?? '').trim()
+      : (rowHasSlotCol && String(row.slot_start_time || '').trim()
+          ? row.slot_start_time
+          : pickStr(row?.slot_start_time || row?.slotStartTime, meta?.slot_start_time || meta?.slotStartTime));
+    const slotStartTime = normalizeTimeHHMM(rawSlotStart, '');
     const taughtAt = isPrimaryScheduled
       ? (row?.taught_at || row?.taughtAt || null)
       : (row?.taught_at || row?.taughtAt || meta?.taught_at || meta?.taughtAt || null);
@@ -1125,6 +1162,8 @@ export function mergeClassSessionRecords(dbRows = [], metaFallbackRows = [], all
       status,
       sessionDate,
       session_date: sessionDate,
+      slotStartTime,
+      slot_start_time: slotStartTime,
       effectiveDate,
       taughtAt,
       taught_at: taughtAt,
@@ -1383,23 +1422,66 @@ function listRecentMonthsForLookback(nowMs, lookbackDays = 31) {
   return Array.from(months).sort();
 }
 
+function matchDayOccurrencesToSessions(dayOccs, daySessions, usedSessionKeys) {
+  const matched = new Array(dayOccs.length).fill(null);
+  if (!Array.isArray(dayOccs) || dayOccs.length === 0 || !Array.isArray(daySessions) || daySessions.length === 0) {
+    return matched;
+  }
+  const hasExplicitCancel = dayOccs.some((o) => Boolean(o?.isCancelled));
+  const statusRank = (s) => (s?.status === 'taught' ? 3 : s?.status === 'postponed' ? 2 : 1);
+  const getSlot = (s) => normalizeTimeHHMM(s?.slotStartTime || s?.slot_start_time || '', '');
+  const tryPick = (predicate) => {
+    const candidates = daySessions.filter((s) => {
+      const key = `${s.classCode}::${s.sessionNum}`;
+      return !usedSessionKeys.has(key) && predicate(s);
+    });
+    if (candidates.length === 0) return null;
+    candidates.sort((a, b) => statusRank(b) - statusRank(a) || (a.sessionNum || 0) - (b.sessionNum || 0));
+    const picked = candidates[0];
+    usedSessionKeys.add(`${picked.classCode}::${picked.sessionNum}`);
+    return picked;
+  };
+
+  // Pass 1: exact slotStartTime match for non-cancelled occurrences
+  for (let i = 0; i < dayOccs.length; i++) {
+    if (matched[i] || dayOccs[i]?.isCancelled) continue;
+    const occStart = normalizeTimeHHMM(dayOccs[i]?.startTime || '', '');
+    if (!occStart) continue;
+    const picked = tryPick((s) => getSlot(s) === occStart && !(s.status === 'postponed' && hasExplicitCancel && dayOccs.length >= 2));
+    if (picked) matched[i] = picked;
+  }
+  // Pass 2: legacy slotless `taught` rows to remaining non-cancelled occurrences
+  for (let i = 0; i < dayOccs.length; i++) {
+    if (matched[i] || dayOccs[i]?.isCancelled) continue;
+    const picked = tryPick((s) => !getSlot(s) && s.status === 'taught');
+    if (picked) matched[i] = picked;
+  }
+  // Pass 3: legacy slotless `scheduled` (or single-shift `postponed`) rows to remaining non-cancelled occurrences
+  for (let i = 0; i < dayOccs.length; i++) {
+    if (matched[i] || dayOccs[i]?.isCancelled) continue;
+    const picked = tryPick(
+      (s) =>
+        !getSlot(s) &&
+        (s.status === 'scheduled' || (s.status === 'postponed' && !hasExplicitCancel && dayOccs.length === 1))
+    );
+    if (picked) matched[i] = picked;
+  }
+  // Pass 4: cancelled/postponed occurrences only match `postponed` rows (exact slot first, then slotless)
+  for (let i = 0; i < dayOccs.length; i++) {
+    if (matched[i] || !dayOccs[i]?.isCancelled) continue;
+    const occStart = normalizeTimeHHMM(dayOccs[i]?.startTime || '', '');
+    const picked =
+      (occStart ? tryPick((s) => s.status === 'postponed' && getSlot(s) === occStart) : null) ||
+      tryPick((s) => s.status === 'postponed' && !getSlot(s));
+    if (picked) matched[i] = picked;
+  }
+  return matched;
+}
+
 function matchOccurrenceToSession(occ, classSessionsByDate, usedSessionKeys) {
   const candidates = classSessionsByDate.get(occ.date);
   if (!candidates || candidates.length === 0) return null;
-  // Prefer taught/postponed first, then scheduled, avoiding double-matching
-  const ordered = [
-    ...candidates.filter((s) => s.status === 'taught'),
-    ...candidates.filter((s) => s.status === 'postponed'),
-    ...candidates.filter((s) => s.status !== 'taught' && s.status !== 'postponed')
-  ];
-  for (const s of ordered) {
-    const key = `${s.classCode}::${s.sessionNum}`;
-    if (!usedSessionKeys.has(key)) {
-      usedSessionKeys.add(key);
-      return s;
-    }
-  }
-  return null;
+  return matchDayOccurrencesToSessions([occ], candidates, usedSessionKeys)[0] || null;
 }
 
 function addSlotToDateMap(map, clsUpper, sessionDate, startTime) {
@@ -1573,24 +1655,31 @@ export function computeTeacherPendingCompletions({
       const useFastRange = Boolean(skipSessionNumbering && !month);
 
       const processOccurrenceBatch = (occs) => {
+        const occsByDate = new Map();
         const pendingDateCountMap = new Map();
         for (const o of occs) {
-          if (o.isCancelled) continue;
-          pendingDateCountMap.set(o.date, (pendingDateCountMap.get(o.date) || 0) + 1);
-        }
-        for (const occ of occs) {
-          if (occ.isCancelled) continue;
-          if (effectiveWebStartDate && occ.date < effectiveWebStartDate) continue;
-          if (!useFastRange) allClassOccsForNumbering.push(occ);
-          if (occ.date < minLookbackDate || occ.date > asOfDate) continue;
-          if (occ.endEpochMs > cutoffMs) continue;
-          if (isSlotReplacedByMap(handedOffSlotMap, `${classCode}::${occ.date}`, occ.startTime, pendingDateCountMap.get(occ.date) || 0)) continue;
-
-          const matched = matchOccurrenceToSession(occ, sessionsByDate, usedKeys);
-          if (matched && (matched.status === 'taught' || matched.status === 'postponed')) {
-            continue;
+          if (!occsByDate.has(o.date)) occsByDate.set(o.date, []);
+          occsByDate.get(o.date).push(o);
+          if (!o.isCancelled) {
+            pendingDateCountMap.set(o.date, (pendingDateCountMap.get(o.date) || 0) + 1);
           }
-          pendingOccs.push({ occ, matched });
+        }
+        for (const [dStr, dayOccs] of occsByDate.entries()) {
+          const dayMatched = matchDayOccurrencesToSessions(dayOccs, sessionsByDate.get(dStr) || [], usedKeys);
+          for (let i = 0; i < dayOccs.length; i++) {
+            const occ = dayOccs[i];
+            const matched = dayMatched[i] || null;
+            if (occ.isCancelled) continue;
+            if (effectiveWebStartDate && occ.date < effectiveWebStartDate) continue;
+            if (!useFastRange) allClassOccsForNumbering.push(occ);
+            if (occ.date < minLookbackDate || occ.date > asOfDate) continue;
+            if (occ.endEpochMs > cutoffMs) continue;
+            if (isSlotReplacedByMap(handedOffSlotMap, `${classCode}::${occ.date}`, occ.startTime, pendingDateCountMap.get(occ.date) || 0)) continue;
+            if (matched && (matched.status === 'taught' || matched.status === 'postponed')) {
+              continue;
+            }
+            pendingOccs.push({ occ, matched });
+          }
         }
       };
 
@@ -2095,9 +2184,16 @@ export function computeMonthlyTeacherAttendanceSummary({
         if (!occsByDate.has(o.date)) occsByDate.set(o.date, []);
         occsByDate.get(o.date).push(o);
       }
+      const matchedByOccRef = new Map();
+      for (const [dStr, dayOccs] of occsByDate.entries()) {
+        const dayMatched = matchDayOccurrencesToSessions(dayOccs, sessionsByDate.get(dStr) || [], usedSessionKeys);
+        for (let i = 0; i < dayOccs.length; i++) {
+          matchedByOccRef.set(dayOccs[i], dayMatched[i] || null);
+        }
+      }
 
       for (const occ of occs) {
-        const matched = matchOccurrenceToSession(occ, sessionsByDate, usedSessionKeys);
+        const matched = matchedByOccRef.get(occ) || null;
         if (isArchivedClass && !matched) {
           continue;
         }
@@ -2942,13 +3038,26 @@ export async function runTeacherCompletionReminderCron(env, deps, options = {}) 
     ).catch(() => ({ ok: false, data: [] })),
     fetchPagedOrSingle(
       filterClassCode
-        ? `ktn_class_sessions?class_code=eq.${encodeURIComponent(filterClassCode)}&select=id,class_code,session_num,session_date,status,taught_at,taught_by_email,teacher_code,updated_by&order=session_date.desc,id.asc`
-        : `ktn_class_sessions?or=(session_date.gte.${minLookbackDate},session_date.is.null)&select=id,class_code,session_num,session_date,status,taught_at,taught_by_email,teacher_code,updated_by&order=session_date.desc,id.asc`,
+        ? `ktn_class_sessions?class_code=eq.${encodeURIComponent(filterClassCode)}&select=id,class_code,session_num,session_date,slot_start_time,status,taught_at,taught_by_email,teacher_code,updated_by&order=session_date.desc,id.asc`
+        : `ktn_class_sessions?or=(session_date.gte.${minLookbackDate},session_date.is.null)&select=id,class_code,session_num,session_date,slot_start_time,status,taught_at,taught_by_email,teacher_code,updated_by&order=session_date.desc,id.asc`,
       filterClassCode
         ? `ktn_class_sessions?class_code=eq.${encodeURIComponent(filterClassCode)}&select=id,class_code,session_num,session_date,status,taught_at,taught_by_email,teacher_code,updated_by&limit=500`
         : `ktn_class_sessions?or=(session_date.gte.${minLookbackDate},session_date.is.null)&select=id,class_code,session_num,session_date,status,taught_at,taught_by_email,teacher_code,updated_by&limit=5000`,
       10
-    ),
+    ).then(async (r) => {
+      if (r && !r.ok && r.status === 400) {
+        return fetchPagedOrSingle(
+          filterClassCode
+            ? `ktn_class_sessions?class_code=eq.${encodeURIComponent(filterClassCode)}&select=id,class_code,session_num,session_date,status,taught_at,taught_by_email,teacher_code,updated_by&order=session_date.desc,id.asc`
+            : `ktn_class_sessions?or=(session_date.gte.${minLookbackDate},session_date.is.null)&select=id,class_code,session_num,session_date,status,taught_at,taught_by_email,teacher_code,updated_by&order=session_date.desc,id.asc`,
+          filterClassCode
+            ? `ktn_class_sessions?class_code=eq.${encodeURIComponent(filterClassCode)}&select=id,class_code,session_num,session_date,status,taught_at,taught_by_email,teacher_code,updated_by&limit=500`
+            : `ktn_class_sessions?or=(session_date.gte.${minLookbackDate},session_date.is.null)&select=id,class_code,session_num,session_date,status,taught_at,taught_by_email,teacher_code,updated_by&limit=5000`,
+          10
+        );
+      }
+      return r;
+    }),
     fetchPagedOrSingle(
       filterClassCode
         ? `ktn_dlp_alerts?room_id=eq.CLASS_SESSION_META&sender_name=eq.${encodeURIComponent(filterClassCode)}&order=created_at.desc,id.asc`

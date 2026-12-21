@@ -32,8 +32,12 @@ export interface CalendarSessionBlock {
   sessionNum: number; // 0 if unset / unanchored yet
   status: 'scheduled' | 'taught' | 'postponed' | 'rescheduled' | 'cancelled' | 'holiday';
   isMakeup?: boolean;
+  isExtraSession?: boolean;
   isPreWebStart?: boolean;
   originalDate?: string;
+  exceptionType?: ClassScheduleException['type'];
+  exceptionOriginalStartTime?: string;
+  slotStartTime?: string;
   postponeReason?: string;
   makeupDate?: string;
   makeupTime?: string;
@@ -73,7 +77,7 @@ export function enumerateActiveConfigOccurrences(
   cfg: ClassScheduleConfig | null | undefined,
   fromDateYmd: string,
   toDateExclusiveYmd: string,
-  postponedDbDates?: Set<string>
+  postponedDbSlots?: Set<string>
 ): Array<{ dateStr: string; startTime: string }> {
   if (!cfg || !/^\d{4}-\d{2}-\d{2}$/.test(fromDateYmd) || !/^\d{4}-\d{2}-\d{2}$/.test(toDateExclusiveYmd)) {
     return [];
@@ -120,7 +124,9 @@ export function enumerateActiveConfigOccurrences(
     const dow = cursor.getUTCDay();
     cursor.setUTCDate(cursor.getUTCDate() + 1);
 
-    if (postponedDbDates?.has(dateStr)) continue;
+    if (postponedDbSlots?.has(dateStr)) continue;
+    const isSlotPostponedInDb = (st: string) =>
+      Boolean(postponedDbSlots && (postponedDbSlots.has(dateStr) || (st && postponedDbSlots.has(`${dateStr}::${st}`))));
     const inWindow =
       (!cfg.effectiveFrom || dateStr >= cfg.effectiveFrom) &&
       (!cfg.effectiveUntil || dateStr <= cfg.effectiveUntil);
@@ -139,7 +145,7 @@ export function enumerateActiveConfigOccurrences(
             exStatus === 'cancelled' ||
             exStatus === 'holiday' ||
             (exStatus === 'rescheduled' && Boolean(ex?.newDate && ex.newDate !== dateStr));
-          if (isCancelled) continue;
+          if (isCancelled || isSlotPostponedInDb(cItem.startTime)) continue;
           const st = ex?.startTime || cItem.startTime || startDefault;
           emitted.add(st);
           out.push({ dateStr, startTime: st });
@@ -157,7 +163,7 @@ export function enumerateActiveConfigOccurrences(
             exStatus === 'cancelled' ||
             exStatus === 'holiday' ||
             (exStatus === 'rescheduled' && Boolean(ex?.newDate && ex.newDate !== dateStr));
-          if (isCancelled) {
+          if (isCancelled || isSlotPostponedInDb(slot.startTime)) {
             emitted.add(slot.startTime);
             continue;
           }
@@ -203,6 +209,82 @@ export function enumerateActiveConfigOccurrences(
     }
   }
   return out;
+}
+
+function normalizeShiftHHMM(raw?: string | null): string {
+  const m = String(raw || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return '';
+  const hh = Number(m[1]);
+  const mm = Number(m[2]);
+  if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return '';
+  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+}
+
+export function getScheduledShiftsForDate(
+  cfg: ClassScheduleConfig | null | undefined,
+  dateStr: string
+): Array<{ startTime: string; endTime: string }> {
+  const clean = String(dateStr || '').trim().slice(0, 10);
+  if (!cfg || !/^\d{4}-\d{2}-\d{2}$/.test(clean)) return [];
+  const slotsMap = new Map<string, { startTime: string; endTime: string }>();
+  const dt = new Date(`${clean}T00:00:00Z`);
+  if (Number.isNaN(dt.getTime())) return [];
+  const dow = dt.getUTCDay();
+  const isCustomMode = cfg.mode === 'custom_sessions' || cfg.scheduleMode === 'custom_sessions';
+  const startDefault = normalizeShiftHHMM(cfg.startTime) || '19:30';
+  const endDefault = normalizeShiftHHMM(cfg.endTime) || addOneHourTime(startDefault);
+
+  if (!isCustomMode) {
+    const slotsByDay = normalizeSlotsByDay(cfg);
+    const daySlots = slotsByDay.get(dow) || [];
+    if (daySlots.length > 0) {
+      for (const sl of daySlots) {
+        const st = normalizeShiftHHMM(sl.startTime);
+        if (st && !slotsMap.has(st)) {
+          slotsMap.set(st, { startTime: st, endTime: normalizeShiftHHMM(sl.endTime) || addOneHourTime(st) });
+        }
+      }
+    } else if (Array.isArray(cfg.daysOfWeek) && cfg.daysOfWeek.map(Number).includes(dow)) {
+      slotsMap.set(startDefault, { startTime: startDefault, endTime: endDefault });
+    }
+  }
+  for (const cs of cfg.customSessions || []) {
+    if (String(cs?.date || '').trim().slice(0, 10) !== clean) continue;
+    const st = normalizeShiftHHMM(cs.startTime) || startDefault;
+    if (!slotsMap.has(st)) {
+      slotsMap.set(st, { startTime: st, endTime: normalizeShiftHHMM(cs.endTime) || addOneHourTime(st) });
+    }
+  }
+  for (const ex of cfg.exceptions || []) {
+    const mkDate = String(ex?.newDate || ex?.makeupDate || '').trim().slice(0, 10);
+    const origDate = String(ex?.date || '').trim().slice(0, 10);
+    if (mkDate === clean && origDate && origDate !== clean) {
+      const st = normalizeShiftHHMM(ex.makeupTime || ex.startTime) || startDefault;
+      if (!slotsMap.has(st)) {
+        slotsMap.set(st, { startTime: st, endTime: normalizeShiftHHMM(ex.endTime) || addOneHourTime(st) });
+      }
+    }
+  }
+  return Array.from(slotsMap.values()).sort((a, b) => a.startTime.localeCompare(b.startTime));
+}
+
+export function countScheduledShiftsOnDate(
+  cfg: ClassScheduleConfig | null | undefined,
+  dateStr: string
+): number {
+  return getScheduledShiftsForDate(cfg, dateStr).length;
+}
+
+export function getScheduledShiftInfoOnDate(
+  cfg: ClassScheduleConfig | null | undefined,
+  dateStr: string,
+  startTime?: string | null
+): { index: number; total: number } | null {
+  const shifts = getScheduledShiftsForDate(cfg, dateStr);
+  if (shifts.length === 0) return null;
+  const norm = normalizeShiftHHMM(startTime);
+  const idx = norm ? shifts.findIndex((s) => s.startTime === norm) : -1;
+  return idx >= 0 ? { index: idx + 1, total: shifts.length } : null;
 }
 
 /**
@@ -261,12 +343,15 @@ export function computeClassSheetSessionDates(params: {
   if (sortedNums.length === 0) return result;
 
   const cfg = params.scheduleConfig;
-  const cfgExceptionDates = new Set<string>();
+  const cfgExceptionWholeDates = new Set<string>();
+  const cfgExceptionSlotKeys = new Set<string>();
   for (const ex of cfg?.exceptions || []) {
     const exDate = String(ex?.date || '').trim().slice(0, 10);
     const exSt = String(ex?.status || ex?.type || '').trim().toLowerCase();
+    const exOrig = normalizeShiftHHMM(ex?.originalStartTime);
     if (/^\d{4}-\d{2}-\d{2}$/.test(exDate) && ['postponed', 'cancelled', 'holiday', 'rescheduled'].includes(exSt)) {
-      cfgExceptionDates.add(exDate);
+      if (exOrig) cfgExceptionSlotKeys.add(`${exDate}::${exOrig}`);
+      else cfgExceptionWholeDates.add(exDate);
     }
   }
 
@@ -283,7 +368,15 @@ export function computeClassSheetSessionDates(params: {
       if (Number.isFinite(ms)) ymd = getVnNowParts(ms).dateStr;
     }
     if (/^\d{4}-\d{2}-\d{2}$/.test(ymd)) {
-      if (s?.status === 'postponed' && !cfgExceptionDates.has(ymd)) postponedDates.add(ymd);
+      if (s?.status === 'postponed') {
+        const sSlot = normalizeShiftHHMM((s as { slot_start_time?: string | null; slotStartTime?: string | null })?.slot_start_time || (s as { slotStartTime?: string | null })?.slotStartTime);
+        const hasCfgEx = sSlot
+          ? (cfgExceptionSlotKeys.has(`${ymd}::${sSlot}`) || cfgExceptionWholeDates.has(ymd))
+          : (cfgExceptionWholeDates.has(ymd) || Array.from(cfgExceptionSlotKeys).some((k) => k.startsWith(`${ymd}::`)));
+        if (!hasCfgEx) {
+          postponedDates.add(sSlot ? `${ymd}::${sSlot}` : ymd);
+        }
+      }
       if (s?.status === 'taught') {
         occupiedCountByDate.set(ymd, (occupiedCountByDate.get(ymd) || 0) + 1);
         if (num >= 1) taughtRowsWithDate.push({ num, ymd });
@@ -952,7 +1045,10 @@ export function computeWeekCalendarBlocks(
       endTime: string;
       status: CalendarSessionBlock['status'];
       isMakeup?: boolean;
+      isExtraSession?: boolean;
       originalDate?: string;
+      exceptionType?: ClassScheduleException['type'];
+      exceptionOriginalStartTime?: string;
       postponeReason?: string;
       makeupDate?: string;
       makeupTime?: string;
@@ -1061,6 +1157,8 @@ export function computeWeekCalendarBlocks(
             startTime: st,
             endTime: et,
             status: mappedStatus,
+            exceptionType: ex?.type || undefined,
+            exceptionOriginalStartTime: ex ? (ex.originalStartTime || st) : undefined,
             postponeReason: ex?.note || undefined,
             makeupDate: ex?.makeupDate || ex?.newDate || undefined,
             makeupTime: ex?.makeupTime || undefined,
@@ -1154,6 +1252,7 @@ export function computeWeekCalendarBlocks(
               startTime: st,
               endTime: et,
               status: 'scheduled',
+              isExtraSession: true,
               note: cItem?.title || 'Buổi học bổ sung',
               meetingUrl: effectiveUrl || undefined,
               meetingUrlSource: effectiveSource,
@@ -1188,6 +1287,8 @@ export function computeWeekCalendarBlocks(
             status: 'rescheduled',
             isMakeup: true,
             originalDate: mk.originalDate,
+            exceptionType: mk.type,
+            exceptionOriginalStartTime: mk.originalStartTime || undefined,
             note: mk.note ? `Bù ${mk.originalDate}: ${mk.note}` : `Học bù buổi ${mk.originalDate}`,
             meetingUrl: effectiveMakeupUrl || undefined,
             meetingUrlSource: effectiveMakeupSource,
@@ -1246,37 +1347,82 @@ export function computeWeekCalendarBlocks(
       occByDate.filter((o) => isCancelledOcc(o.status)).map((o) => o.dateStr)
     );
 
-    // Match active/makeup occurrences first so cancelled/postponed slots cannot steal a 'taught' DB row,
-    // and a per-shift 'postponed' DB row cannot taint a sibling active shift on the same day.
+    // 4-pass slot-aware matcher (identical to teacher-attendance-worker.mjs):
+    // 1) exact slot_start_time match for active occurrences
+    // 2) legacy slotless 'taught' rows to remaining active occurrences
+    // 3) legacy slotless 'scheduled' (or single-shift 'postponed') to remaining active occurrences
+    // 4) cancelled/postponed occurrences only match 'postponed' rows (exact slot first, then slotless)
     const matchedDbByIndex = new Array<KtnClassSession | undefined>(occByDate.length);
+    const getDbSlot = (ds: KtnClassSession): string =>
+      normalizeShiftHHMM(ds.slot_start_time || ds.slotStartTime);
+    const dayOccCountByDate = new Map<string, number>();
+    for (const o of occByDate) {
+      dayOccCountByDate.set(o.dateStr, (dayOccCountByDate.get(o.dateStr) || 0) + 1);
+    }
+    const pickDbRow = (dateStr: string, predicate: (ds: KtnClassSession) => boolean): KtnClassSession | undefined => {
+      const candidates = (dbByDate.get(dateStr) || []).filter((ds) => !usedDbSessions.has(ds) && predicate(ds));
+      if (candidates.length === 0) return undefined;
+      candidates.sort(
+        (a, b) =>
+          statusPriority(b.status) - statusPriority(a.status) ||
+          (Number(a.session_num || a.sessionNum) || 0) - (Number(b.session_num || b.sessionNum) || 0)
+      );
+      const picked = candidates[0];
+      usedDbSessions.add(picked);
+      return picked;
+    };
+
+    // Pass 1: exact slot_start_time match for non-cancelled occurrences
     for (let idx = 0; idx < occByDate.length; idx++) {
       const occ = occByDate[idx];
       if (isCancelledOcc(occ.status)) continue;
-      const candidates = (dbByDate.get(occ.dateStr) || []).filter(
+      const occStart = normalizeShiftHHMM(occ.startTime);
+      if (!occStart) continue;
+      const dayCount = dayOccCountByDate.get(occ.dateStr) || 1;
+      const picked = pickDbRow(
+        occ.dateStr,
         (ds) =>
-          !usedDbSessions.has(ds) &&
-          !(ds.status === 'postponed' && datesWithExplicitCancelOcc.has(occ.dateStr))
+          getDbSlot(ds) === occStart &&
+          !(ds.status === 'postponed' && datesWithExplicitCancelOcc.has(occ.dateStr) && dayCount >= 2)
       );
-      if (candidates.length > 0) {
-        candidates.sort((a, b) => statusPriority(b.status) - statusPriority(a.status));
-        const picked = candidates[0];
-        matchedDbByIndex[idx] = picked;
-        usedDbSessions.add(picked);
-      }
+      if (picked) matchedDbByIndex[idx] = picked;
     }
 
-    // Cancelled/postponed/holiday occurrences only match unused 'postponed' DB rows (never 'taught')
+    // Pass 2: legacy slotless 'taught' rows to remaining non-cancelled occurrences
     for (let idx = 0; idx < occByDate.length; idx++) {
+      if (matchedDbByIndex[idx]) continue;
+      const occ = occByDate[idx];
+      if (isCancelledOcc(occ.status)) continue;
+      const picked = pickDbRow(occ.dateStr, (ds) => !getDbSlot(ds) && ds.status === 'taught');
+      if (picked) matchedDbByIndex[idx] = picked;
+    }
+
+    // Pass 3: legacy slotless 'scheduled' (or single-shift 'postponed') to remaining non-cancelled occurrences
+    for (let idx = 0; idx < occByDate.length; idx++) {
+      if (matchedDbByIndex[idx]) continue;
+      const occ = occByDate[idx];
+      if (isCancelledOcc(occ.status)) continue;
+      const dayCount = dayOccCountByDate.get(occ.dateStr) || 1;
+      const picked = pickDbRow(
+        occ.dateStr,
+        (ds) =>
+          !getDbSlot(ds) &&
+          (ds.status === 'scheduled' ||
+            (ds.status === 'postponed' && !datesWithExplicitCancelOcc.has(occ.dateStr) && dayCount === 1))
+      );
+      if (picked) matchedDbByIndex[idx] = picked;
+    }
+
+    // Pass 4: cancelled/postponed/holiday occurrences only match unused 'postponed' DB rows (exact slot first)
+    for (let idx = 0; idx < occByDate.length; idx++) {
+      if (matchedDbByIndex[idx]) continue;
       const occ = occByDate[idx];
       if (!isCancelledOcc(occ.status)) continue;
-      const candidates = (dbByDate.get(occ.dateStr) || []).filter(
-        (ds) => !usedDbSessions.has(ds) && ds.status === 'postponed'
-      );
-      if (candidates.length > 0) {
-        const picked = candidates[0];
-        matchedDbByIndex[idx] = picked;
-        usedDbSessions.add(picked);
-      }
+      const occStart = normalizeShiftHHMM(occ.startTime);
+      const picked =
+        (occStart ? pickDbRow(occ.dateStr, (ds) => ds.status === 'postponed' && getDbSlot(ds) === occStart) : undefined) ||
+        pickDbRow(occ.dateStr, (ds) => ds.status === 'postponed' && !getDbSlot(ds));
+      if (picked) matchedDbByIndex[idx] = picked;
     }
 
     const webStartDateRaw = String(cfg?.webStartDate || '').trim();
@@ -1291,12 +1437,15 @@ export function computeWeekCalendarBlocks(
         ? Math.floor(cfg.webStartSessionNum)
         : 0;
     const weekStartStr = weekDays[0]?.dateStr || '';
-    const cfgExceptionDates = new Set<string>();
+    const cfgExceptionWholeDates = new Set<string>();
+    const cfgExceptionSlotKeys = new Set<string>();
     for (const ex of cfg?.exceptions || []) {
       const exDate = String(ex?.date || '').trim().slice(0, 10);
       const exSt = String(ex?.status || ex?.type || '').trim().toLowerCase();
+      const exOrig = normalizeShiftHHMM(ex?.originalStartTime);
       if (/^\d{4}-\d{2}-\d{2}$/.test(exDate) && ['postponed', 'cancelled', 'holiday', 'rescheduled'].includes(exSt)) {
-        cfgExceptionDates.add(exDate);
+        if (exOrig) cfgExceptionSlotKeys.add(`${exDate}::${exOrig}`);
+        else cfgExceptionWholeDates.add(exDate);
       }
     }
     const postponedDbDates = new Set<string>();
@@ -1309,7 +1458,15 @@ export function computeWeekCalendarBlocks(
       }
       const dStr = String(ds.session_date || ds.sessionDate || '').trim().slice(0, 10);
       if (!dStr) continue;
-      if (ds.status === 'postponed' && !cfgExceptionDates.has(dStr)) postponedDbDates.add(dStr);
+      if (ds.status === 'postponed') {
+        const dsSlot = normalizeShiftHHMM(ds.slot_start_time || ds.slotStartTime);
+        const hasCfgEx = dsSlot
+          ? (cfgExceptionSlotKeys.has(`${dStr}::${dsSlot}`) || cfgExceptionWholeDates.has(dStr))
+          : (cfgExceptionWholeDates.has(dStr) || Array.from(cfgExceptionSlotKeys).some((k) => k.startsWith(`${dStr}::`)));
+        if (!hasCfgEx) {
+          postponedDbDates.add(dsSlot ? `${dStr}::${dsSlot}` : dStr);
+        }
+      }
       if (ds.status === 'taught' && weekStartStr && dStr < weekStartStr) {
         if (!webStartDate || dStr >= webStartDate) {
           const n = Number(ds.session_num || ds.sessionNum);
@@ -1398,8 +1555,12 @@ export function computeWeekCalendarBlocks(
         sessionNum,
         status: finalStatus,
         isMakeup: occ.isMakeup,
+        isExtraSession: occ.isExtraSession,
         isPreWebStart,
         originalDate: occ.originalDate,
+        exceptionType: occ.exceptionType,
+        exceptionOriginalStartTime: occ.exceptionOriginalStartTime,
+        slotStartTime: matchedDb ? normalizeShiftHHMM(matchedDb.slot_start_time || matchedDb.slotStartTime) || undefined : undefined,
         postponeReason,
         makeupDate,
         makeupTime,
@@ -1474,18 +1635,28 @@ export function mergeTeachingAssignmentsIntoBlocks(
   outgoing: KtnTeachingAssignment[] = []
 ): CalendarSessionBlock[] {
   const weekDateSet = new Set(weekDays.map((d) => d.dateStr));
-  const outgoingByKey = new Map<string, KtnTeachingAssignment>();
+  const outgoingBySlotKey = new Map<string, KtnTeachingAssignment>();
+  const outgoingByDateKey = new Map<string, KtnTeachingAssignment>();
   for (const out of outgoing || []) {
     if (!out || out.status === 'cancelled' || out.status === 'rejected') continue;
     const isSubHandoff = out.assignmentType === 'substitute';
     const isNativeTakeover = out.assignmentType === 'native_teacher';
     if (!isSubHandoff && !isNativeTakeover) continue;
-    const key = `${String(out.classCode || '').trim().toUpperCase()}|${out.sessionDate}`;
-    outgoingByKey.set(key, out);
+    const clsKey = String(out.classCode || '').trim().toUpperCase();
+    const normStart = normalizeShiftHHMM(out.startTime);
+    if (normStart) {
+      outgoingBySlotKey.set(`${clsKey}|${out.sessionDate}|${normStart}`, out);
+    } else {
+      outgoingByDateKey.set(`${clsKey}|${out.sessionDate}`, out);
+    }
   }
 
   const nextBlocks: CalendarSessionBlock[] = baseBlocks.map((b) => {
-    const match = outgoingByKey.get(`${String(b.classCode || '').trim().toUpperCase()}|${b.dateStr}`);
+    const clsKey = String(b.classCode || '').trim().toUpperCase();
+    const normStart = normalizeShiftHHMM(b.startTime);
+    const match =
+      (normStart ? outgoingBySlotKey.get(`${clsKey}|${b.dateStr}|${normStart}`) : undefined) ||
+      outgoingByDateKey.get(`${clsKey}|${b.dateStr}`);
     if (!match) return b;
     return {
       ...b,

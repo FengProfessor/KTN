@@ -466,6 +466,8 @@ export interface KtnClassSession {
   title: string;
   session_date?: string | null;
   sessionDate?: string | null;
+  slot_start_time?: string | null;
+  slotStartTime?: string | null;
   status?: 'scheduled' | 'taught' | 'postponed';
   postpone_reason?: string;
   postponeReason?: string;

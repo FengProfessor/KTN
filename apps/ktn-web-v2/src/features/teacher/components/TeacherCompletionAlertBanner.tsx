@@ -14,7 +14,7 @@ import { ktnApi } from '@/services/api/ktnApiClient';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useUiStore } from '@/stores/useUiStore';
 import { useI18n } from '@/i18n';
-import { formatVnDateShort } from '../utils/scheduleCalendarUtils';
+import { formatVnDateShort, getScheduledShiftInfoOnDate } from '../utils/scheduleCalendarUtils';
 import { CalendarDatePicker } from '@/components/ui/CalendarDatePicker';
 import { ScrollTimePicker } from '@/components/ui/ScrollTimePicker';
 import {
@@ -34,9 +34,10 @@ const DISMISS_COUNTDOWN_SEC = 3;
 function makePendingCompletionKey(
   classCode: string,
   sessionDate: string,
-  sessionNum?: number | null
+  sessionNum?: number | null,
+  startTime?: string | null
 ): string {
-  return `${classCode}|${sessionDate}|${sessionNum ?? 'unnumbered'}`;
+  return `${classCode}|${sessionDate}|${startTime || ''}|${sessionNum ?? 'unnumbered'}`;
 }
 
 interface DismissingItem {
@@ -179,10 +180,10 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
       if (vars.action === 'taught') {
         const itemKey =
           vars.itemKey ||
-          makePendingCompletionKey(vars.classCode, vars.sessionDate, vars.sessionNum);
+          makePendingCompletionKey(vars.classCode, vars.sessionDate, vars.sessionNum, vars.startTime);
         const existingItem = (pendingQuery.data?.items || []).find(
           (it) =>
-            makePendingCompletionKey(it.classCode, it.sessionDate, it.sessionNum) ===
+            makePendingCompletionKey(it.classCode, it.sessionDate, it.sessionNum, it.startTime) ===
             itemKey
         );
         const snapshot: KtnPendingCompletionSession = existingItem || {
@@ -250,7 +251,7 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
       scopedItems.filter(
         (item) =>
           !dismissingKeySet.has(
-            makePendingCompletionKey(item.classCode, item.sessionDate, item.sessionNum)
+            makePendingCompletionKey(item.classCode, item.sessionDate, item.sessionNum, item.startTime)
           )
       ),
     [scopedItems, dismissingKeySet]
@@ -313,7 +314,7 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
   );
 
   const openPostponeForm = (item: KtnPendingCompletionSession) => {
-    const key = makePendingCompletionKey(item.classCode, item.sessionDate, item.sessionNum);
+    const key = makePendingCompletionKey(item.classCode, item.sessionDate, item.sessionNum, item.startTime);
     if (postponeKey === key) {
       setPostponeKey(null);
       setPostponeError('');
@@ -510,7 +511,8 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
           const itemKey = makePendingCompletionKey(
             item.classCode,
             item.sessionDate,
-            item.sessionNum
+            item.sessionNum,
+            item.startTime
           );
           const isPostponeOpen = postponeKey === itemKey;
           const shortDate = formatVnDateShort(item.sessionDate).slice(0, 5);
@@ -590,6 +592,14 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
                   data-testid={`pending-postpone-form-${item.classCode}-${item.sessionDate}`}
                   className="mt-2 space-y-2 border-t border-amber-200/60 pt-2"
                 >
+                  {item.startTime && (
+                    <p className="text-[11px] font-medium text-amber-900">
+                      {tr(
+                        `Chỉ hoãn ca ${item.startTime}${item.endTime ? `–${item.endTime}` : ''} (các ca khác trong ngày giữ nguyên).`,
+                        `Only postpones the ${item.startTime} shift (other shifts stay unchanged).`
+                      )}
+                    </p>
+                  )}
                   <input
                     type="text"
                     data-testid={`pending-postpone-reason-${item.classCode}-${item.sessionDate}`}
@@ -726,6 +736,21 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
                 allowEditSessionNum: !proofModalItem.assignmentId && !proofModalItem.sessionNum,
                 assignmentId: proofModalItem.assignmentId,
                 existingSessions: proofModalClassSessionsQuery.data || [],
+                ...(() => {
+                  const classesCache = queryClient.getQueriesData<KtnClassItem[]>({ queryKey: ['ktn-classes'] })
+                    .flatMap(([, list]) => (Array.isArray(list) ? list : []));
+                  const matchedCls = classesCache.find(
+                    (c) => String(c.id || '').trim().toUpperCase() === proofModalItem.classCode.trim().toUpperCase()
+                  );
+                  const shiftInfo = getScheduledShiftInfoOnDate(
+                    matchedCls?.scheduleConfig,
+                    proofModalItem.sessionDate,
+                    proofModalItem.startTime
+                  );
+                  return shiftInfo && shiftInfo.total >= 2
+                    ? { scheduledShiftIndex: shiftInfo.index, scheduledShiftTotal: shiftInfo.total }
+                    : {};
+                })(),
                 badgeLabel:
                   proofModalItem.assignmentType === 'substitute'
                     ? tr('Dạy thay', 'Substitute')
@@ -749,6 +774,7 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
             sessionNum: sessionNum || suggestedBannerSessionNum,
             action: 'taught',
             sessionDate: sessionDate || proofModalItem.sessionDate,
+            ...(proofModalItem.startTime ? { startTime: proofModalItem.startTime } : {}),
             proofImageUrl,
             recordingUrl: recordingUrl.trim(),
             assignmentId: proofModalItem.assignmentId,
@@ -757,7 +783,8 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
             itemKey: makePendingCompletionKey(
               proofModalItem.classCode,
               proofModalItem.sessionDate,
-              proofModalItem.sessionNum
+              proofModalItem.sessionNum,
+              proofModalItem.startTime
             ),
           });
         }}

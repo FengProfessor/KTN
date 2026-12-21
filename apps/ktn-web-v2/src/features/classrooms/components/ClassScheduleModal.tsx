@@ -424,7 +424,7 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
   const [weeklyDirty, setWeeklyDirty] = useState<boolean>(false);
   const [pendingWeeklyLockConfirm, setPendingWeeklyLockConfirm] = useState<boolean>(false);
   const [adminUnlockRequested, setAdminUnlockRequested] = useState<boolean>(false);
-  const isTeacherWeeklyLocked = !isAdmin && Boolean(classItem?.scheduleConfig?.teacherWeeklyLocked);
+  const isTeacherWeeklyLocked = false;
 
   // Exceptions (rescheduled / postponed / holiday / cancelled)
   const [exceptions, setExceptions] = useState<ClassScheduleException[]>([]);
@@ -467,7 +467,7 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
     }
     setFormError('');
     setStatusManuallyChanged(false);
-    setActiveTab(!isAdmin && Boolean(classItem?.scheduleConfig?.teacherWeeklyLocked) ? 'single' : 'weekly');
+    setActiveTab('weekly');
     setWeeklyDirty(false);
     setPendingWeeklyLockConfirm(false);
     setAdminUnlockRequested(false);
@@ -1502,7 +1502,7 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
         meetingUrl: sanitizedMeetingUrl,
         status: submitStatus,
         notifyMembers,
-        ...(!isAdmin ? { teacherWeeklyUpdate: !isTeacherWeeklyLocked && weeklyDirty } : {}),
+        ...(!isAdmin ? { teacherWeeklyUpdate: weeklyDirty } : {}),
         ...(isAdmin && adminUnlockRequested ? { resetTeacherWeeklyLock: true } : {}),
       },
     };
@@ -1527,7 +1527,7 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
     const payload = buildValidatedSubmission();
     if (!payload) return;
 
-    if (!isAdmin && !isTeacherWeeklyLocked && weeklyDirty && !pendingWeeklyLockConfirm) {
+    if (false && !isAdmin && weeklyDirty && false && !pendingWeeklyLockConfirm) {
       setPendingWeeklyLockConfirm(true);
       return;
     }
@@ -1882,21 +1882,16 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
               <div className="space-y-3">
                 {!isAdmin && (
                   <div
-                    data-testid="teacher-weekly-onetime-notice"
-                    className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950"
+                    data-testid="teacher-weekly-flexible-notice"
+                    className="flex items-start gap-2 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-stone-700"
                   >
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
-                    <div className="space-y-0.5">
-                      <p className="font-display text-xs font-extrabold text-amber-950">
-                        {tr('Chỉ được chỉnh 1 lần duy nhất khi nhận lớp', 'Editable once only upon class assignment')}
-                      </p>
-                      <p className="text-[11px] leading-relaxed text-amber-900">
-                        {tr(
-                          'Vui lòng kiểm tra đúng thứ & giờ từng buổi và sửa ngay lần này — sau khi lưu hệ thống sẽ khóa lại, không tự sửa được nữa. Sau này phát sinh hoãn, đổi lịch dạy hoặc học bù, thầy/cô vui lòng bấm vào tab "Đổi / Thêm 1 buổi lẻ".',
-                          'Please verify every weekday and time carefully before saving — once saved, the weekly schedule locks permanently. For future postponements, reschedules, or makeup sessions, please use the "Single Session / Makeup" tab.'
-                        )}
-                      </p>
-                    </div>
+                    <Calendar className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-800" />
+                    <p className="text-[11px] leading-relaxed">
+                      {tr(
+                        'Chỉnh lịch cố định sẽ tự lưu lịch sử và báo cho Quản lý. Để hoãn hoặc đổi riêng 1 buổi, dùng tab "Đổi / Thêm 1 buổi lẻ".',
+                        'Weekly schedule edits are logged and shared with Admin. Use "Single Session / Makeup" for one-off changes.'
+                      )}
+                    </p>
                   </div>
                 )}
 
@@ -2288,7 +2283,7 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
                       />
                     </div>
 
-                    {!isCreateMode && classItem?.scheduleConfig?.teacherWeeklyLocked && (
+                    {false && !isCreateMode && classItem?.scheduleConfig?.teacherWeeklyLocked && (
                       <div
                         data-testid="admin-teacher-weekly-lock-strip"
                         className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50/80 px-3 py-2 text-xs"
@@ -2394,9 +2389,6 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
                         )}
                       </option>
                     ))}
-                    <option value="">
-                      {tr('Tất cả ca trong ngày', 'All shifts on this day')}
-                    </option>
                   </select>
                 </div>
               )}

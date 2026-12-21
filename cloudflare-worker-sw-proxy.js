@@ -5614,27 +5614,30 @@ async function saveClassScheduleConfig(env, session, rawClassCode, rawInput = {}
     : prevLockFromHist.teacherWeeklyLocked;
   const shouldUnlockTeacherWeekly = session?.role === 'admin' && rawInput.resetTeacherWeeklyLock === true;
   const shouldLockTeacherWeekly = !shouldUnlockTeacherWeekly && session?.role === 'teacher' && rawInput.lockTeacherWeekly === true;
-  const teacherWeeklyLocked = shouldUnlockTeacherWeekly
-    ? false
-    : (shouldLockTeacherWeekly ? true : prevTeacherWeeklyLocked);
-  const teacherWeeklyLockedAt = shouldUnlockTeacherWeekly
-    ? null
-    : (shouldLockTeacherWeekly ? nowIso : (prevCfg.teacherWeeklyLockedAt || prevLockFromHist.teacherWeeklyLockedAt || null));
-  const teacherWeeklyLockedBy = shouldUnlockTeacherWeekly
-    ? null
-    : (shouldLockTeacherWeekly ? session.email : (prevCfg.teacherWeeklyLockedBy || prevLockFromHist.teacherWeeklyLockedBy || null));
-  const teacherWeeklyLockedByName = shouldUnlockTeacherWeekly
-    ? null
-    : (shouldLockTeacherWeekly ? (session.name || session.email) : (prevCfg.teacherWeeklyLockedByName || prevLockFromHist.teacherWeeklyLockedByName || null));
+  const teacherWeeklyLocked = false;
+  const teacherWeeklyLockedAt = null;
+  const teacherWeeklyLockedBy = null;
+  const teacherWeeklyLockedByName = null;
+  const prevSummaryForHistory = formatOfficialScheduleDisplay({
+    classCode,
+    daysOfWeek: Array.isArray(prevCfg.daysOfWeek) ? prevCfg.daysOfWeek : [],
+    scheduleSlots: Array.isArray(prevCfg.scheduleSlots) ? prevCfg.scheduleSlots : [],
+    startTime: prevCfg.startTime || '',
+    endTime: prevCfg.endTime || '',
+    scheduleMode: prevCfg.scheduleMode || prevCfg.mode || 'weekly',
+    customSessions: Array.isArray(prevCfg.customSessions) ? prevCfg.customSessions : [],
+    status: prevCfg.status || 'unconfirmed'
+  });
   const markerEntries = [];
-  if (shouldLockTeacherWeekly) {
+  if (session?.role === 'teacher' && rawInput.teacherWeeklyUpdated === true && summaryText !== prevSummaryForHistory) {
     markerEntries.push({
-      kind: 'teacher_weekly_locked',
+      kind: 'teacher_weekly_updated',
       updatedBy: session.email,
       updatedByName: session.name || session.email,
       updatedByRole: 'teacher',
       updatedAt: nowIso,
-      summary: `GV chốt lịch cố định 1 lần: ${summaryText}`,
+      prevSummary: prevSummaryForHistory,
+      summary: `GV cập nhật lịch cố định: ${prevSummaryForHistory} → ${summaryText}`,
       exceptionCount: exceptions.length
     });
   } else if (shouldUnlockTeacherWeekly) {
@@ -5644,7 +5647,7 @@ async function saveClassScheduleConfig(env, session, rawClassCode, rawInput = {}
       updatedByName: session.name || session.email,
       updatedByRole: 'admin',
       updatedAt: nowIso,
-      summary: 'Quản lý mở khóa cho GV chỉnh lại lịch cố định 1 lần',
+      summary: 'Quản lý mở khóa cho GV chỉnh lại lịch cố định',
       exceptionCount: exceptions.length
     });
   }
@@ -29006,8 +29009,9 @@ export default {
             const cc = String(sr?.class_code || '').trim().toUpperCase();
             const sd = String(sr?.session_date || '').trim();
             if (cc && /^\d{4}-\d{2}-\d{2}$/.test(sd)) {
-              if (!taughtDatesByClassMap.has(cc)) taughtDatesByClassMap.set(cc, new Set());
-              taughtDatesByClassMap.get(cc).add(sd);
+              if (!taughtDatesByClassMap.has(cc)) taughtDatesByClassMap.set(cc, new Map());
+              const byDate = taughtDatesByClassMap.get(cc);
+              byDate.set(sd, (byDate.get(sd) || 0) + 1);
             }
           }
         }
@@ -30986,11 +30990,13 @@ export default {
             supabaseRequest(env, `ktn_classes?id=eq.${encodeURIComponent(classCode)}&limit=1`),
             supabaseRequest(env, `ktn_class_sessions?class_code=eq.${encodeURIComponent(classCode)}&status=eq.taught&select=session_date&limit=500`).catch(() => ({ ok: false, data: [] }))
           ]);
-          const taughtDates = new Set(
-            (taughtRes?.ok && Array.isArray(taughtRes.data) ? taughtRes.data : [])
-              .map((r) => String(r?.session_date || '').trim())
-              .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
-          );
+          const taughtDates = new Map();
+          for (const r of (taughtRes?.ok && Array.isArray(taughtRes.data) ? taughtRes.data : [])) {
+            const sd = String(r?.session_date || '').trim();
+            if (/^\d{4}-\d{2}-\d{2}$/.test(sd)) {
+              taughtDates.set(sd, (taughtDates.get(sd) || 0) + 1);
+            }
+          }
           const clsRow = (clsRes.ok && Array.isArray(clsRes.data) && clsRes.data[0]) || null;
           const cfg = stripSchedulePii(scheduleMap.get(classCode) || null);
           const isConfirmed = Boolean(cfg && cfg.status === 'confirmed');
@@ -31030,8 +31036,9 @@ export default {
             const cc = String(sr?.class_code || '').trim().toUpperCase();
             const sd = String(sr?.session_date || '').trim();
             if (cc && /^\d{4}-\d{2}-\d{2}$/.test(sd)) {
-              if (!allTaughtByClass.has(cc)) allTaughtByClass.set(cc, new Set());
-              allTaughtByClass.get(cc).add(sd);
+              if (!allTaughtByClass.has(cc)) allTaughtByClass.set(cc, new Map());
+              const byDate = allTaughtByClass.get(cc);
+              byDate.set(sd, (byDate.get(sd) || 0) + 1);
             }
           }
         }
@@ -31227,16 +31234,9 @@ export default {
           const teacherRequestedWeeklyChange =
             body.teacherWeeklyUpdate !== false &&
             (Boolean(body.teacherWeeklyUpdate) || (hasValidTeacherWeeklyUpdate && nextWeeklySig !== prevWeeklySig));
-          const isTeacherWeeklyAlreadyLocked = Boolean(prevTeacherCfg?.teacherWeeklyLocked);
-          if (isTeacherWeeklyAlreadyLocked && teacherRequestedWeeklyChange) {
-            return jsonResponse({
-              ok: false,
-              error: 'TEACHER_WEEKLY_SCHEDULE_LOCKED',
-              message: 'Lịch cố định hằng tuần chỉ được chỉnh 1 lần duy nhất khi nhận lớp. Nếu phát sinh hoãn, đổi lịch dạy hoặc học bù, thầy/cô vui lòng bấm vào tab "Đổi / Thêm 1 buổi lẻ" hoặc nhắn Quản lý hỗ trợ.'
-            }, 403);
-          }
           const applyTeacherWeeklyChange =
-            !isTeacherWeeklyAlreadyLocked && teacherRequestedWeeklyChange && hasValidTeacherWeeklyUpdate;
+            teacherRequestedWeeklyChange && hasValidTeacherWeeklyUpdate;
+          const teacherWeeklyChanged = Boolean(applyTeacherWeeklyChange && nextWeeklySig !== prevWeeklySig);
           const nextSlots = applyTeacherWeeklyChange
             ? candSlots
             : (prevTeacherCfg?.scheduleSlots ?? []);
@@ -31271,8 +31271,9 @@ export default {
             lastMeetingUrl: prevTeacherCfg?.lastMeetingUrl,
             lastMeetingUrlAt: prevTeacherCfg?.lastMeetingUrlAt,
             status: nextStatus,
-            lockTeacherWeekly: applyTeacherWeeklyChange,
+            lockTeacherWeekly: false,
             resetTeacherWeeklyLock: false,
+            teacherWeeklyUpdated: teacherWeeklyChanged,
             customSessions: Array.isArray(body.customSessions)
               ? body.customSessions
               : (Array.isArray(prevTeacherCfg?.customSessions) ? prevTeacherCfg.customSessions : []),
@@ -31373,8 +31374,16 @@ export default {
         if (body.notifyMembers !== false && cfg.status === 'confirmed') {
           const nowIso = new Date().toISOString();
           const eventType = isCancelOrPostpone ? 'session_cancelled' : 'schedule_changed';
+          const isMultiShiftCancel =
+            isCancelOrPostpone &&
+            Boolean(latestEx.originalStartTime) &&
+            getSameDayScheduledSlotsForDate(cfg, latestEx.date).length >= 2;
+          const cancelShiftLabel =
+            isCancelOrPostpone && latestEx.originalStartTime
+              ? ` ca ${latestEx.originalStartTime}`
+              : '';
           const scheduleSig = isCancelOrPostpone
-            ? `EX_${latestEx.date}_${latestEx.status}_${latestEx.makeupDate || latestEx.newDate || ''}_${latestEx.makeupTime || ''}`
+            ? `EX_${latestEx.date}_${latestEx.originalStartTime || 'ALL'}_${latestEx.status}_${latestEx.makeupDate || latestEx.newDate || ''}_${latestEx.makeupTime || ''}`
             : `CFG_${saveResult.officialScheduleText}|UP:${cfg.updatedAt || nowIso}`;
           const eventId = String(
             body.eventId ||
@@ -31396,7 +31405,8 @@ export default {
                   ? ` · Bù ${formatVnDateShort(makeupDt)}${makeupTm ? ' (' + makeupTm + ')' : ''}`
                   : '';
                 const notePart = latestEx.note ? ` — ${smartTruncate(latestEx.note, 45)}` : '';
-                return `Buổi ${formatVnDateShort(latestEx.date)}${makeupPart}${notePart}`;
+                const siblingPart = isMultiShiftCancel ? ' (các ca khác giữ nguyên)' : '';
+                return `Buổi ${formatVnDateShort(latestEx.date)}${cancelShiftLabel}${makeupPart}${notePart}${siblingPart}`;
               })()
             : latestChangedRescheduleEx
               ? (() => {
@@ -31418,9 +31428,10 @@ export default {
             const makeupDt = latestEx.makeupDate || latestEx.newDate || '';
             const makeupTm = latestEx.makeupTime || latestEx.newStartTime || latestEx.startTime || '';
             const chatNoticeLines = [
-              `⏸ Thông báo hoãn buổi học (${formatVnDateShort(latestEx.date)}) — Lớp ${classCode}`,
+              `⏸ Thông báo hoãn buổi học (${formatVnDateShort(latestEx.date)}${cancelShiftLabel}) — Lớp ${classCode}`,
               latestEx.note ? `Lý do: ${latestEx.note}` : '',
-              makeupDt ? `Lịch học bù dự kiến: ${formatVnDateShort(makeupDt)}${makeupTm ? ` lúc ${makeupTm}` : ''}` : ''
+              makeupDt ? `Lịch học bù dự kiến: ${formatVnDateShort(makeupDt)}${makeupTm ? ` lúc ${makeupTm}` : ''}` : '',
+              isMultiShiftCancel ? '(Các ca khác trong ngày vẫn học bình thường.)' : ''
             ].filter(Boolean);
             await postSystemMessageToClassChat(env, {
               classCode,
@@ -31428,7 +31439,7 @@ export default {
               senderName: session.name || session.email,
               senderRole: session.role,
               content: chatNoticeLines.join('\n'),
-              clientMessageId: `SYS-CANCEL-${classCode}-${latestEx.date}-${fnv1aHex(makeExceptionSignature(latestEx))}`
+              clientMessageId: `SYS-CANCEL-${classCode}-${latestEx.date}-${latestEx.originalStartTime ? latestEx.originalStartTime.replace(':', '') + '-' : ''}${fnv1aHex(makeExceptionSignature(latestEx))}`
             }).catch(() => null);
           }
 
@@ -31515,12 +31526,45 @@ export default {
           actorName: session.name || session.email,
           actorRole: session.role || 'admin',
           actorTier: session.role === 'admin' ? (isOpsManagerSession(session) ? 'ops' : 'senior') : 'teacher',
-          action: 'class_schedule_updated',
+          action: session.role === 'teacher' && effectiveSaveBody.teacherWeeklyUpdated
+            ? 'teacher_weekly_schedule_updated'
+            : 'class_schedule_updated',
           targetType: 'class',
           targetId: classCode,
           reason: `Cập nhật lịch học lớp ${classCode}: ${saveResult.officialScheduleText || cfg.status}`,
-          metadata: { classCode, status: cfg.status }
+          metadata: { classCode, status: cfg.status, teacherWeeklyUpdated: Boolean(effectiveSaveBody.teacherWeeklyUpdated) }
         }).catch(() => null);
+
+        if (session.role === 'teacher' && effectiveSaveBody.teacherWeeklyUpdated) {
+          const notifyAdminsPromise = (async () => {
+            try {
+              const adminEmails = await resolveAllAdminRecipientEmails(env);
+              const targetAdmins = Array.isArray(adminEmails)
+                ? adminEmails.filter((em) => em && normalizeEmail(em) !== normalizeEmail(session.email))
+                : [];
+              if (targetAdmins.length > 0) {
+                const adminEvtNow = new Date().toISOString();
+                await emitBatchTargetedLifecycleNotifications(env, {
+                  type: 'schedule_changed',
+                  recipientEmails: targetAdmins,
+                  recipientRole: 'admin',
+                  senderEmail: session.email,
+                  classCode,
+                  eventIdPrefix: `ADMIN-WEEKLY-${classCode}-${fnv1aHex(`${saveResult.officialScheduleText}|${adminEvtNow.slice(0, 16)}`)}`,
+                  buildEventId: (em) => `ADMIN-WEEKLY-${classCode}-${fnv1aHex(`${saveResult.officialScheduleText}|${adminEvtNow.slice(0, 16)}|${em}`)}`,
+                  title: `GV cập nhật lịch lớp ${classCode}`,
+                  body: `${session.name || session.email} đổi lịch sang: ${smartTruncate(saveResult.officialScheduleText || '', 75)}`,
+                  actionUrl: `/custom-page/so-lien-lac-test#/admin?tab=classes&class=${encodeURIComponent(classCode)}`,
+                  actionLabel: 'Xem lớp',
+                  meta: { classCode, updatedBy: session.email, officialScheduleText: saveResult.officialScheduleText },
+                  request,
+                  ctx
+                }).catch(() => null);
+              }
+            } catch {}
+          })();
+          if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(notifyAdminsPromise);
+        }
 
         return jsonResponse({
           ok: true,
@@ -36813,52 +36857,81 @@ export default {
     };
 
     const saveClassSessionWithFallback = async (rowToSave) => {
+      const normalizedSlotStart = normalizeTimeHHMM(
+        rowToSave?.slot_start_time ?? rowToSave?.slotStartTime ?? '',
+        ''
+      );
+      const { slotStartTime: _omitSlotCamel, ...cleanRowInput } = rowToSave || {};
+      const fullRowToSave = {
+        ...cleanRowInput,
+        slot_start_time: normalizedSlotStart
+      };
+      const metaObj = {
+        classCode: fullRowToSave.class_code,
+        sessionNum: fullRowToSave.session_num,
+        session_date: fullRowToSave.session_date ?? '',
+        slot_start_time: normalizedSlotStart,
+        status: fullRowToSave.status ?? 'scheduled',
+        postpone_reason: fullRowToSave.postpone_reason ?? '',
+        makeup_date: fullRowToSave.makeup_date ?? '',
+        makeup_time: fullRowToSave.makeup_time ?? '',
+        taught_at: fullRowToSave.taught_at ?? null,
+        proof_image_url: fullRowToSave.proof_image_url ?? '',
+        recording_url: fullRowToSave.recording_url ?? '',
+        summary: fullRowToSave.summary ?? '',
+        taught_by_email: fullRowToSave.taught_by_email ?? '',
+        teacher_code: fullRowToSave.teacher_code ?? ''
+      };
+      const mirrorToMeta = async () => {
+        await supabaseRequest(env, 'ktn_dlp_alerts?on_conflict=id', {
+          method: 'POST',
+          prefer: 'resolution=merge-duplicates,return=minimal',
+          body: {
+            id: `SESSION_META_${fullRowToSave.class_code}_S${fullRowToSave.session_num}`,
+            room_id: 'CLASS_SESSION_META',
+            sender_email: fullRowToSave.taught_by_email || fullRowToSave.updated_by || 'teacher@khongtunhi.com',
+            sender_name: fullRowToSave.class_code,
+            sender_role: 'teacher',
+            blocked_content: JSON.stringify(metaObj),
+            reason: 'SESSION_EXTENDED_META',
+            resolved: true,
+            created_at: new Date().toISOString()
+          }
+        }).catch(() => null);
+      };
+
+      // Try 0: full row including slot_start_time
       let sbRes = await supabaseRequest(env, 'ktn_class_sessions?on_conflict=class_code,session_num', {
         method: 'POST',
         prefer: 'resolution=merge-duplicates,return=representation',
-        body: rowToSave
+        body: fullRowToSave
       });
       if ((!sbRes || !sbRes.ok) && sbRes?.status === 400) {
+        // Try 0b: strip only slot_start_time (keeps taught_by_email, teacher_code, proof_image_url in DB)
+        const { slot_start_time: _omitSlot, ...withoutSlotRow } = fullRowToSave;
+        sbRes = await supabaseRequest(env, 'ktn_class_sessions?on_conflict=class_code,session_num', {
+          method: 'POST',
+          prefer: 'resolution=merge-duplicates,return=representation',
+          body: withoutSlotRow
+        });
+        if (sbRes && sbRes.ok) {
+          await mirrorToMeta();
+          if (Array.isArray(sbRes.data) && sbRes.data[0]) {
+            sbRes.data[0] = {
+              ...sbRes.data[0],
+              slot_start_time: normalizedSlotStart
+            };
+          }
+          return sbRes;
+        }
+
+        // Try 1: strip 20261201 columns too (taught_by_email, teacher_code, proof_image_url)
         const {
           taught_by_email,
           teacher_code,
           proof_image_url,
           ...v3Row
-        } = rowToSave;
-        const metaObj = {
-          classCode: rowToSave.class_code,
-          sessionNum: rowToSave.session_num,
-          session_date: rowToSave.session_date ?? '',
-          status: rowToSave.status ?? 'scheduled',
-          postpone_reason: rowToSave.postpone_reason ?? '',
-          makeup_date: rowToSave.makeup_date ?? '',
-          makeup_time: rowToSave.makeup_time ?? '',
-          taught_at: rowToSave.taught_at ?? null,
-          proof_image_url: proof_image_url ?? '',
-          recording_url: rowToSave.recording_url ?? '',
-          summary: rowToSave.summary ?? '',
-          taught_by_email: taught_by_email ?? '',
-          teacher_code: teacher_code ?? ''
-        };
-        const mirrorToMeta = async () => {
-          await supabaseRequest(env, 'ktn_dlp_alerts?on_conflict=id', {
-            method: 'POST',
-            prefer: 'resolution=merge-duplicates,return=minimal',
-            body: {
-              id: `SESSION_META_${rowToSave.class_code}_S${rowToSave.session_num}`,
-              room_id: 'CLASS_SESSION_META',
-              sender_email: taught_by_email || rowToSave.updated_by || 'teacher@khongtunhi.com',
-              sender_name: rowToSave.class_code,
-              sender_role: 'teacher',
-              blocked_content: JSON.stringify(metaObj),
-              reason: 'SESSION_EXTENDED_META',
-              resolved: true,
-              created_at: new Date().toISOString()
-            }
-          }).catch(() => null);
-        };
-
-        // Tier-1 fallback: strip only 20261201 columns (taught_by_email, teacher_code), preserving V3 columns
+        } = withoutSlotRow;
         sbRes = await supabaseRequest(env, 'ktn_class_sessions?on_conflict=class_code,session_num', {
           method: 'POST',
           prefer: 'resolution=merge-duplicates,return=representation',
@@ -36870,6 +36943,7 @@ export default {
             sbRes.data[0] = {
               ...metaObj,
               ...sbRes.data[0],
+              slot_start_time: normalizedSlotStart,
               taught_by_email: metaObj.taught_by_email,
               teacher_code: metaObj.teacher_code,
               proof_image_url: metaObj.proof_image_url
@@ -36878,7 +36952,7 @@ export default {
           return sbRes;
         }
 
-        // Tier-2 fallback: strip V3 columns as well when on pre-20261123 schema
+        // Try 2: strip V3 columns as well when on pre-20261123 schema
         if ((!sbRes || !sbRes.ok) && sbRes?.status === 400) {
           const {
             session_date,
@@ -36921,6 +36995,13 @@ export default {
       const rawStatus = String(merged.status || 'scheduled').trim().toLowerCase();
       const status = ['scheduled', 'taught', 'postponed'].includes(rawStatus) ? rawStatus : 'scheduled';
       const sessionDate = String(merged.session_date || merged.sessionDate || metaFallback?.session_date || metaFallback?.sessionDate || '').trim();
+      const rowHasSlotCol = Boolean(row && Object.prototype.hasOwnProperty.call(row, 'slot_start_time'));
+      const rawSlotStart = rowHasSlotCol && String(row.slot_start_time || '').trim()
+        ? row.slot_start_time
+        : status === 'scheduled'
+          ? ''
+          : (row?.slotStartTime || metaFallback?.slot_start_time || metaFallback?.slotStartTime || '');
+      const slotStartTime = normalizeTimeHHMM(rawSlotStart, '');
       const postponeReason = String(merged.postpone_reason || merged.postponeReason || '').trim();
       const makeupDate = String(merged.makeup_date || merged.makeupDate || '').trim();
       const makeupTime = String(merged.makeup_time || merged.makeupTime || '').trim();
@@ -36951,6 +37032,8 @@ export default {
         title: resolvedTitle,
         session_date: sessionDate || null,
         sessionDate: sessionDate || null,
+        slot_start_time: slotStartTime || '',
+        slotStartTime: slotStartTime || '',
         status,
         postpone_reason: postponeReason,
         postponeReason,
@@ -39325,15 +39408,19 @@ export default {
       const allowedActions = [
         'taught',
         'postponed',
+        'unpostpone',
         'scheduled',
         'set_current_lesson',
         'set_web_start_anchor',
         'update_session',
         'unconfirm',
         'delete_session',
-        'compact_postponed'
+        'compact_postponed',
+        'transfer_shift',
+        'switch_to_postponed'
       ];
-      if (!classCode || !allowedActions.includes(action) || !Number.isInteger(sessionNum) || sessionNum < 1) {
+      const requiresSessionNum = action !== 'unpostpone';
+      if (!classCode || !allowedActions.includes(action) || (requiresSessionNum && (!Number.isInteger(sessionNum) || sessionNum < 1))) {
         return jsonResponse({ ok: false, message: 'Thông tin lớp học, buổi học hoặc thao tác không hợp lệ.' }, 400);
       }
       if (session.role === 'teacher') {
@@ -39525,6 +39612,9 @@ export default {
           exercises: Array.isArray(requestedExisting.exercises) ? requestedExisting.exercises : [],
           session_date: targetDate,
           status: ['taught', 'postponed', 'scheduled'].includes(existingReqStatus) ? existingReqStatus : 'scheduled',
+          slot_start_time: body.slotStartTime !== undefined
+            ? normalizeTimeHHMM(body.slotStartTime, '')
+            : normalizeTimeHHMM(requestedExisting.slot_start_time || requestedExisting.slotStartTime || '', ''),
           postpone_reason: String(requestedExisting.postpone_reason || ''),
           makeup_date: String(requestedExisting.makeup_date || ''),
           makeup_time: String(requestedExisting.makeup_time || ''),
@@ -39752,6 +39842,7 @@ export default {
           exercises: Array.isArray(requestedExisting.exercises) ? requestedExisting.exercises : [],
           session_date: existingReqDate || incomingDate,
           status: 'scheduled',
+          slot_start_time: '',
           postpone_reason: '',
           makeup_date: '',
           makeup_time: '',
@@ -39882,39 +39973,166 @@ export default {
         });
       }
 
+      const getSameDayScheduledSlotsForDate = (cfgObj, targetDateStr) => {
+        const cleanDate = String(targetDateStr || '').trim().slice(0, 10);
+        if (!cfgObj || !/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) return [];
+        const slotMap = new Map(); // startTime -> { startTime, endTime }
+        const targetDow = new Date(`${cleanDate}T00:00:00Z`).getUTCDay();
+        const isCustomMode = cfgObj.mode === 'custom_sessions' || cfgObj.scheduleMode === 'custom_sessions';
+        if (!isCustomMode) {
+          const slotsByDayLocal = buildWeekdayScheduleSlotsByDay(cfgObj);
+          const dayWeekly = slotsByDayLocal.get(targetDow) || [];
+          if (dayWeekly.length > 0) {
+            for (const sl of dayWeekly) {
+              if (sl?.startTime && !slotMap.has(sl.startTime)) {
+                slotMap.set(sl.startTime, {
+                  startTime: sl.startTime,
+                  endTime: sl.endTime || addOneHourHHMM(sl.startTime)
+                });
+              }
+            }
+          } else if (
+            Array.isArray(cfgObj.daysOfWeek) &&
+            cfgObj.daysOfWeek.map(Number).includes(targetDow)
+          ) {
+            const st = normalizeTimeHHMM(cfgObj.startTime, '19:30');
+            const et = normalizeTimeHHMM(cfgObj.endTime, addOneHourHHMM(st));
+            slotMap.set(st, { startTime: st, endTime: et });
+          }
+        }
+        if (Array.isArray(cfgObj.customSessions)) {
+          for (const cs of cfgObj.customSessions) {
+            if (String(cs?.date || '').trim().slice(0, 10) !== cleanDate) continue;
+            const st = normalizeTimeHHMM(cs?.startTime || cfgObj.startTime || '19:30', '19:30');
+            const et = normalizeTimeHHMM(cs?.endTime || addOneHourHHMM(st), addOneHourHHMM(st));
+            if (!slotMap.has(st)) slotMap.set(st, { startTime: st, endTime: et });
+          }
+        }
+        if (Array.isArray(cfgObj.exceptions)) {
+          for (const ex of cfgObj.exceptions) {
+            const mkDate = String(ex?.newDate || ex?.makeupDate || ex?.makeup_date || '').trim().slice(0, 10);
+            const origDate = String(ex?.date || '').trim().slice(0, 10);
+            if (mkDate === cleanDate && origDate && origDate !== cleanDate) {
+              const st = normalizeTimeHHMM(ex?.makeupTime || ex?.makeup_time || ex?.startTime || cfgObj.startTime || '19:30', '19:30');
+              const et = normalizeTimeHHMM(ex?.endTime || addOneHourHHMM(st), addOneHourHHMM(st));
+              if (!slotMap.has(st)) slotMap.set(st, { startTime: st, endTime: et });
+            }
+          }
+        }
+        return Array.from(slotMap.values()).sort((a, b) => a.startTime.localeCompare(b.startTime));
+      };
+
+      const checkSessionHasAttendanceOrHomework = async (targetNum) => {
+        if (!Number.isInteger(targetNum) || targetNum < 1) return false;
+        let attCheck = await supabaseRequest(
+          env,
+          `ktn_attendance?class_code=eq.${encodeURIComponent(classCode)}&or=(lesson_num.eq.${targetNum},session_num.eq.${targetNum})&select=id&limit=1`
+        ).catch(() => ({ ok: false, data: [] }));
+        if ((!attCheck || !attCheck.ok) && attCheck?.status === 400) {
+          attCheck = await supabaseRequest(
+            env,
+            `ktn_attendance?class_code=eq.${encodeURIComponent(classCode)}&lesson_num=eq.${targetNum}&select=id&limit=1`
+          ).catch(() => ({ ok: false, data: [] }));
+        }
+        const hwCheck = await supabaseRequest(
+          env,
+          `ktn_homeworks?or=(class_code.eq.${encodeURIComponent(classCode)},course_id.eq.${encodeURIComponent(`CLASS_${classCode}`)})&select=id,lesson_num&limit=500`
+        ).catch(() => ({ ok: false, data: [] }));
+        const hasAtt = attCheck?.ok && Array.isArray(attCheck.data) && attCheck.data.length > 0;
+        const hasHw = hwCheck?.ok && Array.isArray(hwCheck.data) && hwCheck.data.some((hw) => {
+          const ln = Number(hw?.lesson_num || 0);
+          return ln === targetNum || (ln >= 100 && Math.floor(ln / 100) === targetNum);
+        });
+        return hasAtt || hasHw;
+      };
+
+      const clearSingleShiftPostponedException = async (targetDate, targetStartTime = '', preloadedCfg = null) => {
+        const cleanDate = String(targetDate || '').trim().slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) return { cfg: preloadedCfg, changed: false };
+        const curCfgLocal = preloadedCfg || (await loadAllClassScheduleConfigs(env, [classCode]).catch(() => new Map())).get(classCode) || null;
+        if (!curCfgLocal || !Array.isArray(curCfgLocal.exceptions) || curCfgLocal.exceptions.length === 0) {
+          return { cfg: curCfgLocal, changed: false };
+        }
+        const normStart = normalizeTimeHHMM(targetStartTime, '');
+        const daySlots = getSameDayScheduledSlotsForDate(curCfgLocal, cleanDate);
+        const isMultiShift = daySlots.length >= 2;
+        const nextExceptions = [];
+        let changed = false;
+
+        for (const ex of curCfgLocal.exceptions) {
+          const d = String(ex?.date || '').trim().slice(0, 10);
+          const st = String(ex?.status || ex?.type || '').toLowerCase();
+          const orig = normalizeTimeHHMM(ex?.originalStartTime || ex?.original_start_time, '');
+          const isPostponeType = st === 'postponed' || st === 'cancelled' || st === 'holiday';
+          if (d === cleanDate && isPostponeType) {
+            if (isMultiShift && normStart) {
+              if (orig === normStart) {
+                changed = true;
+                continue;
+              }
+              if (!orig) {
+                // Split legacy whole-day postpone into explicit per-shift postpones for all OTHER shifts
+                changed = true;
+                for (const sl of daySlots) {
+                  if (sl.startTime === normStart) continue;
+                  const alreadyExplicit = curCfgLocal.exceptions.some((other) => {
+                    const od = String(other?.date || '').trim().slice(0, 10);
+                    const oo = normalizeTimeHHMM(other?.originalStartTime || other?.original_start_time, '');
+                    return od === cleanDate && oo === sl.startTime;
+                  });
+                  if (!alreadyExplicit) {
+                    nextExceptions.push({
+                      ...ex,
+                      date: cleanDate,
+                      originalStartTime: sl.startTime,
+                      updatedBy: session.email,
+                      updatedAt: nowIso
+                    });
+                  }
+                }
+                continue;
+              }
+              // Sibling shift exception (orig !== normStart): KEEP untouched!
+              nextExceptions.push(ex);
+              continue;
+            }
+            // Single-shift day or no startTime provided: remove matching exception
+            if (!normStart || !orig || orig === normStart) {
+              changed = true;
+              continue;
+            }
+          }
+          nextExceptions.push(ex);
+        }
+
+        if (!changed) return { cfg: curCfgLocal, changed: false };
+        const saved = await saveClassScheduleConfig(env, session, classCode, {
+          ...curCfgLocal,
+          classCode,
+          exceptions: nextExceptions
+        }).catch(() => null);
+        return { cfg: saved?.scheduleConfig || { ...curCfgLocal, exceptions: nextExceptions }, changed: true };
+      };
+
       const upsertPostponedScheduleException = async (targetDate, opts = {}) => {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(String(targetDate || '').trim())) return null;
         const cleanDate = String(targetDate).trim().slice(0, 10);
         const schedMapLocal = await loadAllClassScheduleConfigs(env, [classCode]).catch(() => new Map());
         const curCfgLocal = schedMapLocal.get(classCode) || null;
         const prevExceptions = Array.isArray(curCfgLocal?.exceptions) ? curCfgLocal.exceptions : [];
+        const daySlots = getSameDayScheduledSlotsForDate(curCfgLocal, cleanDate);
         let effectiveOrigStart = '';
         const rawOrigStart = String(opts.originalStartTime || '').trim();
-        if (rawOrigStart && curCfgLocal) {
+        if (rawOrigStart) {
           const normOrig = normalizeTimeHHMM(rawOrigStart, '');
-          if (normOrig) {
-            const targetDow = new Date(`${cleanDate}T00:00:00Z`).getUTCDay();
-            let sameDaySlotsCount = 0;
-            if (Array.isArray(curCfgLocal.scheduleSlots)) {
-              sameDaySlotsCount = curCfgLocal.scheduleSlots.filter((sl) => Number(sl?.dayOfWeek) === targetDow).length;
-            }
-            if (curCfgLocal.mode === 'custom_sessions' || curCfgLocal.scheduleMode === 'custom_sessions') {
-              sameDaySlotsCount = Math.max(
-                sameDaySlotsCount,
-                (Array.isArray(curCfgLocal.customSessions) ? curCfgLocal.customSessions : []).filter(
-                  (cs) => String(cs?.date || '').trim() === cleanDate
-                ).length
-              );
-            }
-            if (sameDaySlotsCount >= 2) {
-              effectiveOrigStart = normOrig;
-            }
+          if (normOrig && (daySlots.length >= 2 || opts.forcePerShift === true)) {
+            effectiveOrigStart = normOrig;
           }
         }
         if (opts.preserveIfPresent) {
           const alreadyExists = prevExceptions.some((ex) => {
             const d = String(ex?.date || '').trim();
-            const orig = String(ex?.originalStartTime || '').trim();
+            const orig = normalizeTimeHHMM(ex?.originalStartTime || ex?.original_start_time, '');
             const st = String(ex?.status || ex?.type || '').toLowerCase();
             return d === cleanDate && orig === effectiveOrigStart && ['postponed', 'cancelled', 'holiday'].includes(st);
           });
@@ -39923,9 +40141,14 @@ export default {
         const nextExceptions = [
           ...prevExceptions.filter((ex) => {
             const d = String(ex?.date || '').trim();
-            const orig = String(ex?.originalStartTime || '').trim();
+            const orig = normalizeTimeHHMM(ex?.originalStartTime || ex?.original_start_time, '');
             if (d !== cleanDate) return true;
-            if (effectiveOrigStart) return orig !== effectiveOrigStart;
+            if (effectiveOrigStart) {
+              // Drop matching slot exception and any legacy whole-day postpone on a multi-shift day
+              if (orig === effectiveOrigStart) return false;
+              if (!orig && daySlots.length >= 2) return false;
+              return true;
+            }
             return false;
           }),
           {
@@ -39963,6 +40186,7 @@ export default {
             session_title: dstTitle,
             exercises: Array.isArray(srcSess.exercises) ? srcSess.exercises : [],
             session_date: srcDate,
+            slot_start_time: normalizeTimeHHMM(srcSess.slot_start_time || srcSess.slotStartTime || '', ''),
             status: ['taught', 'postponed', 'scheduled'].includes(String(srcSess.status || '').toLowerCase())
               ? String(srcSess.status).toLowerCase()
               : 'scheduled',
@@ -40081,6 +40305,7 @@ export default {
           if (sStatus === 'postponed') {
             if (sDate) {
               await upsertPostponedScheduleException(sDate, {
+                originalStartTime: s.slot_start_time || s.slotStartTime || '',
                 note: s.postpone_reason || 'Hoãn buổi học',
                 makeupDate: s.makeup_date || '',
                 makeupTime: s.makeup_time || '',
@@ -40153,12 +40378,342 @@ export default {
         return { compactedCount, nextCurrentLesson };
       };
 
+      if (action === 'unpostpone') {
+        const targetDate = hasValidIncomingDate ? rawIncomingDate : existingReqDate;
+        if (!targetDate) {
+          return jsonResponse({ ok: false, message: 'Vui lòng chọn ngày buổi học cần bỏ hoãn.' }, 400);
+        }
+        if (isDateInPastVnMonth(targetDate, reqNowMs) && session.role === 'teacher') {
+          return jsonResponse({
+            ok: false,
+            error: 'PAST_MONTH_LOCKED',
+            message: 'Buổi học tháng trước đã khóa, vui lòng liên hệ Quản lý để bỏ hoãn.'
+          }, 403);
+        }
+        const requestedStartTime = normalizeTimeHHMM(
+          body.originalStartTime || body.startTime || body.slotStartTime || '',
+          ''
+        );
+        const clearedRes = await clearSingleShiftPostponedException(targetDate, requestedStartTime);
+        const matchingPostponedRows = mergedClassSessions.filter((s) => {
+          if (String(s.status || '').toLowerCase() !== 'postponed') return false;
+          if (extractSessionVnYmd(s) !== targetDate) return false;
+          const sSlot = normalizeTimeHHMM(s.slot_start_time || s.slotStartTime || '', '');
+          if (requestedStartTime && sSlot) return sSlot === requestedStartTime;
+          if (requestedStartTime && !sSlot) {
+            const daySlots = getSameDayScheduledSlotsForDate(clearedRes.cfg, targetDate);
+            return daySlots.length < 2;
+          }
+          return true;
+        });
+        for (const pr of matchingPostponedRows) {
+          const pNum = Number(pr.session_num || pr.sessionNum || 0);
+          if (!Number.isInteger(pNum) || pNum < 1) continue;
+          const hasData = await checkSessionHasAttendanceOrHomework(pNum);
+          if (!hasData) {
+            await Promise.all([
+              supabaseRequest(env, `ktn_class_sessions?class_code=eq.${encodeURIComponent(classCode)}&session_num=eq.${pNum}`, {
+                method: 'DELETE',
+                prefer: 'return=minimal'
+              }).catch(() => null),
+              supabaseRequest(env, `ktn_dlp_alerts?id=eq.${encodeURIComponent(`SESSION_META_${classCode}_S${pNum}`)}`, {
+                method: 'DELETE',
+                prefer: 'return=minimal'
+              }).catch(() => null)
+            ]);
+          } else {
+            await saveClassSessionWithFallback({
+              id: `${classCode}-B${pNum}`,
+              class_code: classCode,
+              session_num: pNum,
+              session_title: String(pr.session_title || `Buổi ${pNum}`),
+              exercises: Array.isArray(pr.exercises) ? pr.exercises : [],
+              session_date: targetDate,
+              slot_start_time: '',
+              status: 'scheduled',
+              postpone_reason: '',
+              makeup_date: '',
+              makeup_time: '',
+              taught_at: null,
+              taught_by_email: normalizeEmail(pr.taught_by_email || clsRow?.teacher_email || ''),
+              teacher_code: String(pr.teacher_code || clsRow?.teacher_code || '').trim().toUpperCase(),
+              proof_image_url: sanitizeProofImageUrl(pr.proof_image_url || ''),
+              recording_url: sanitizeSafeExternalUrl(pr.recording_url || ''),
+              summary: String(pr.summary || ''),
+              updated_by: session.email,
+              updated_at: nowIso
+            });
+          }
+        }
+        await appendSessionAuditLog({
+          action: 'SESSION_UNPOSTPONED',
+          classCode,
+          sessionNum: sessionNum >= 1 ? sessionNum : null,
+          sessionDate: targetDate,
+          actorEmail: session.email,
+          actorName: session.name || session.email,
+          actorRole: session.role,
+          teacherEmail: normalizeEmail(clsRow?.teacher_email || (session.role === 'teacher' ? session.email : '')),
+          detail: `Bỏ hoãn${requestedStartTime ? ` ca ${requestedStartTime}` : ''} ngày ${fmtVnDate(targetDate)}`,
+          createdAt: nowIso
+        });
+        return jsonResponse({
+          ok: true,
+          classCode,
+          action,
+          sessionDate: targetDate,
+          startTime: requestedStartTime,
+          scheduleConfig: clearedRes.cfg || null
+        });
+      }
+
+      if (action === 'transfer_shift') {
+        if (!requestedExisting || existingReqStatus !== 'taught') {
+          return jsonResponse({ ok: false, message: `Buổi ${sessionNum} chưa ở trạng thái Đã dạy nên không thể chuyển ca.` }, 400);
+        }
+        if (isDateInPastVnMonth(existingReqDate, reqNowMs) && session.role === 'teacher') {
+          return jsonResponse({
+            ok: false,
+            error: 'PAST_MONTH_LOCKED',
+            message: 'Buổi dạy tháng trước đã khóa, vui lòng liên hệ Quản lý để chuyển ca.'
+          }, 403);
+        }
+        const targetStartTime = normalizeTimeHHMM(body.targetStartTime || body.startTime || '', '');
+        if (!targetStartTime) {
+          return jsonResponse({ ok: false, message: 'Vui lòng chọn ca đích hợp lệ (HH:MM).' }, 400);
+        }
+        const conflictTaught = mergedClassSessions.find(
+          (s) =>
+            Number(s.session_num || s.sessionNum) !== sessionNum &&
+            String(s.status || '').toLowerCase() === 'taught' &&
+            extractSessionVnYmd(s) === existingReqDate &&
+            normalizeTimeHHMM(s.slot_start_time || s.slotStartTime || '', '') === targetStartTime
+        );
+        if (conflictTaught) {
+          return jsonResponse({
+            ok: false,
+            error: 'SHIFT_ALREADY_TAUGHT',
+            message: `Ca ${targetStartTime} ngày ${fmtVnDate(existingReqDate)} đã có Buổi ${conflictTaught.session_num || conflictTaught.sessionNum} chấm công Đã dạy.`
+          }, 409);
+        }
+        const prevSlot = normalizeTimeHHMM(requestedExisting.slot_start_time || requestedExisting.slotStartTime || '', '');
+        const rowToSave = {
+          id: `${classCode}-B${sessionNum}`,
+          class_code: classCode,
+          session_num: sessionNum,
+          session_title: String(requestedExisting.session_title || `Buổi ${sessionNum}`),
+          exercises: Array.isArray(requestedExisting.exercises) ? requestedExisting.exercises : [],
+          session_date: existingReqDate,
+          slot_start_time: targetStartTime,
+          status: 'taught',
+          postpone_reason: '',
+          makeup_date: '',
+          makeup_time: '',
+          taught_at: requestedExisting.taught_at || nowIso,
+          taught_by_email: normalizeEmail(requestedExisting.taught_by_email || clsRow?.teacher_email || ''),
+          teacher_code: String(requestedExisting.teacher_code || clsRow?.teacher_code || '').trim().toUpperCase(),
+          proof_image_url: sanitizeProofImageUrl(requestedExisting.proof_image_url || ''),
+          recording_url: sanitizeSafeExternalUrl(requestedExisting.recording_url || ''),
+          summary: String(requestedExisting.summary || ''),
+          updated_by: session.email,
+          updated_at: nowIso
+        };
+        const sbRes = await saveClassSessionWithFallback(rowToSave);
+        if (!sbRes.ok) {
+          return jsonResponse({ ok: false, message: 'Không thể chuyển ca lúc này.' }, 502);
+        }
+        await clearSingleShiftPostponedException(existingReqDate, targetStartTime);
+        await appendSessionAuditLog({
+          action: 'SESSION_SHIFT_TRANSFERRED',
+          classCode,
+          sessionNum,
+          sessionDate: existingReqDate,
+          actorEmail: session.email,
+          actorName: session.name || session.email,
+          actorRole: session.role,
+          teacherEmail: rowToSave.taught_by_email,
+          detail: `Chuyển Buổi ${sessionNum} (${fmtVnDate(existingReqDate)}) từ ca ${prevSlot || 'mặc định'} sang ca ${targetStartTime}`,
+          createdAt: nowIso
+        });
+        return jsonResponse({
+          ok: true,
+          classCode,
+          action,
+          sessionNum,
+          sessionDate: existingReqDate,
+          slotStartTime: targetStartTime,
+          sessionItem: formatSessionResponseItem(sbRes.data?.[0] || rowToSave, rowToSave, classCode)
+        });
+      }
+
+      if (action === 'switch_to_postponed') {
+        if (!requestedExisting || existingReqStatus !== 'taught') {
+          return jsonResponse({ ok: false, message: `Buổi ${sessionNum} chưa ở trạng thái Đã dạy.` }, 400);
+        }
+        const targetDate = existingReqDate || incomingDate;
+        if (isDateInPastVnMonth(targetDate, reqNowMs) && session.role === 'teacher') {
+          return jsonResponse({
+            ok: false,
+            error: 'PAST_MONTH_LOCKED',
+            message: 'Buổi dạy tháng trước đã khóa, vui lòng liên hệ Quản lý để đổi sang Hoãn.'
+          }, 403);
+        }
+        const postponeReason = String(body.postponeReason || body.reason || body.note || '').trim();
+        if (!postponeReason) {
+          return jsonResponse({ ok: false, message: 'Vui lòng nhập lý do hoãn buổi học.' }, 400);
+        }
+        const makeupDateRaw = String(body.makeupDate || body.makeup_date || '').trim();
+        const makeupDate = /^\d{4}-\d{2}-\d{2}$/.test(makeupDateRaw) ? makeupDateRaw : '';
+        const makeupTimeRaw = String(body.makeupTime || body.makeup_time || '').trim();
+        const makeupTime = makeupTimeRaw ? normalizeTimeHHMM(makeupTimeRaw, '19:30') : '';
+        const requestedStartTime = normalizeTimeHHMM(
+          body.startTime || body.originalStartTime || requestedExisting.slot_start_time || requestedExisting.slotStartTime || '',
+          ''
+        );
+        const savedCfgAfterEx = await upsertPostponedScheduleException(targetDate, {
+          originalStartTime: requestedStartTime,
+          makeupDate,
+          makeupTime,
+          note: postponeReason,
+          forcePerShift: Boolean(requestedStartTime)
+        });
+        const daySlotsForMsg = getSameDayScheduledSlotsForDate(savedCfgAfterEx, targetDate);
+        const matchedSlot = daySlotsForMsg.find((sl) => sl.startTime === requestedStartTime);
+        const shiftRangeLabel = requestedStartTime
+          ? `ca ${requestedStartTime}–${matchedSlot?.endTime || addOneHourHHMM(requestedStartTime)}`
+          : '';
+        const isMultiShiftDay = daySlotsForMsg.length >= 2;
+        const hasData = await checkSessionHasAttendanceOrHomework(sessionNum);
+        const hasLaterActive = mergedClassSessions.some((s) => {
+          const sN = Number(s.session_num || s.sessionNum || 0);
+          if (sN <= sessionNum) return false;
+          if (String(s.status || '').toLowerCase() === 'postponed') return false;
+          const sD = extractSessionVnYmd(s);
+          return !targetDate || !sD || sD >= targetDate;
+        });
+        let compactedCount = 0;
+        let updatedCurrentLesson = null;
+        if (!hasData && hasLaterActive) {
+          const compactOut = await compactLaterSessionsAfterPostpone(sessionNum, targetDate);
+          compactedCount = compactOut.compactedCount || 0;
+          updatedCurrentLesson = compactOut.nextCurrentLesson;
+        }
+        if (compactedCount === 0) {
+          const isConfirmedMultiShift = savedCfgAfterEx?.status === 'confirmed' && isMultiShiftDay;
+          if (!hasData && isConfirmedMultiShift) {
+            await Promise.all([
+              supabaseRequest(env, `ktn_class_sessions?class_code=eq.${encodeURIComponent(classCode)}&session_num=eq.${sessionNum}`, {
+                method: 'DELETE',
+                prefer: 'return=minimal'
+              }).catch(() => null),
+              supabaseRequest(env, `ktn_dlp_alerts?id=eq.${encodeURIComponent(`SESSION_META_${classCode}_S${sessionNum}`)}`, {
+                method: 'DELETE',
+                prefer: 'return=minimal'
+              }).catch(() => null)
+            ]);
+          } else {
+            await saveClassSessionWithFallback({
+              id: `${classCode}-B${sessionNum}`,
+              class_code: classCode,
+              session_num: sessionNum,
+              session_title: String(requestedExisting.session_title || `Buổi ${sessionNum}`),
+              exercises: Array.isArray(requestedExisting.exercises) ? requestedExisting.exercises : [],
+              session_date: targetDate,
+              slot_start_time: requestedStartTime,
+              status: 'postponed',
+              postpone_reason: postponeReason,
+              makeup_date: makeupDate,
+              makeup_time: makeupTime,
+              taught_at: null,
+              taught_by_email: normalizeEmail(requestedExisting.taught_by_email || clsRow?.teacher_email || ''),
+              teacher_code: String(requestedExisting.teacher_code || clsRow?.teacher_code || '').trim().toUpperCase(),
+              proof_image_url: sanitizeProofImageUrl(requestedExisting.proof_image_url || ''),
+              recording_url: sanitizeSafeExternalUrl(requestedExisting.recording_url || ''),
+              summary: String(requestedExisting.summary || ''),
+              updated_by: session.email,
+              updated_at: nowIso
+            });
+          }
+          const floorNum = Math.max(1, Number(savedCfgAfterEx?.webStartSessionNum || 1));
+          const maxRemainingTaught = mergedClassSessions
+            .filter((s) => Number(s.session_num || s.sessionNum) !== sessionNum && String(s.status || '').toLowerCase() === 'taught')
+            .reduce((mx, s) => Math.max(mx, Number(s.session_num || s.sessionNum || 0)), 0);
+          updatedCurrentLesson = maxRemainingTaught > 0 ? Math.max(floorNum, maxRemainingTaught + 1) : Math.max(floorNum, sessionNum);
+          await supabaseRequest(env, `ktn_classes?id=eq.${encodeURIComponent(classCode)}`, {
+            method: 'PATCH',
+            prefer: 'return=minimal',
+            body: { current_lesson: updatedCurrentLesson, updated_at: nowIso }
+          }).catch(() => null);
+        }
+        const makeupPart = makeupDate
+          ? ` · Bù ${formatVnDateShort(makeupDate)}${makeupTime ? ' (' + makeupTime + ')' : ''}`
+          : '';
+        const slotToken = requestedStartTime ? `-${requestedStartTime.replace(':', '')}` : '';
+        const chatLines = [
+          `⏸ Thông báo hoãn ${shiftRangeLabel ? `${shiftRangeLabel} ngày ${formatVnDateShort(targetDate)}` : `Buổi ${sessionNum} (${formatVnDateShort(targetDate)})`} — Lớp ${classCode}`,
+          `Lý do: ${postponeReason}`,
+          isMultiShiftDay ? '(Các ca khác trong ngày vẫn học bình thường.)' : '',
+          makeupDate ? `Lịch học bù: ${formatVnDateShort(makeupDate)}${makeupTime ? ` lúc ${makeupTime}` : ''}` : ''
+        ].filter(Boolean);
+        await postSystemMessageToClassChat(env, {
+          classCode,
+          senderEmail: session.email,
+          senderName: session.name || session.email,
+          senderRole: session.role,
+          content: chatLines.join('\n'),
+          clientMessageId: `SYS-SWPOSTPONE-${classCode}-S${sessionNum}-${targetDate}${slotToken}`
+        }).catch(() => null);
+        const clsRecipients = await resolveClassRecipientEmails(env, classCode, {
+          includeTeacher: false,
+          excludeEmail: session.email
+        });
+        await emitBatchTargetedLifecycleNotifications(env, {
+          type: 'session_cancelled',
+          recipientEmails: clsRecipients.recipientEmails,
+          recipientRole: 'student',
+          senderEmail: session.email,
+          classCode,
+          eventIdPrefix: `SESS-SWPOSTPONE-${classCode}-S${sessionNum}-${targetDate}${slotToken}`,
+          buildEventId: (stuEm) => `SESS-SWPOSTPONE-${classCode}-S${sessionNum}-${targetDate}${slotToken}-${stuEm}`,
+          title: `Hoãn ${shiftRangeLabel || `Buổi ${sessionNum}`} · ${classCode}`,
+          body: `${formatVnDateShort(targetDate)}${makeupPart} — ${smartTruncate(postponeReason, 60)}`,
+          actionUrl: `/custom-page/so-lien-lac-test#/classrooms?class=${encodeURIComponent(classCode)}`,
+          actionLabel: 'Xem lịch lớp',
+          meta: { classCode, sessionNum, sessionDate: targetDate, startTime: requestedStartTime, makeupDate, makeupTime, reason: postponeReason },
+          request,
+          ctx
+        }).catch(() => null);
+        await appendSessionAuditLog({
+          action: 'SESSION_SWITCHED_TO_POSTPONED',
+          classCode,
+          sessionNum,
+          sessionDate: targetDate,
+          actorEmail: session.email,
+          actorName: session.name || session.email,
+          actorRole: session.role,
+          teacherEmail: normalizeEmail(requestedExisting.taught_by_email || clsRow?.teacher_email || ''),
+          detail: `Đổi Buổi ${sessionNum} ${shiftRangeLabel ? `(${shiftRangeLabel}) ` : ''}${fmtVnDate(targetDate)} từ Đã dạy sang Hoãn: ${postponeReason}`,
+          createdAt: nowIso
+        });
+        return jsonResponse({
+          ok: true,
+          classCode,
+          action,
+          sessionNum,
+          sessionDate: targetDate,
+          startTime: requestedStartTime,
+          currentLesson: updatedCurrentLesson,
+          ...(compactedCount > 0 ? { compactedCount } : {})
+        });
+      }
+
       if (action === 'compact_postponed') {
         if (!requestedExisting || existingReqStatus !== 'postponed') {
           return jsonResponse({ ok: false, message: `Buổi ${sessionNum} không phải buổi hoãn cần dồn số.` }, 400);
         }
         if (existingReqDate) {
           await upsertPostponedScheduleException(existingReqDate, {
+            originalStartTime: requestedExisting.slot_start_time || requestedExisting.slotStartTime || '',
             note: requestedExisting.postpone_reason || 'Hoãn buổi học',
             makeupDate: requestedExisting.makeup_date || '',
             makeupTime: requestedExisting.makeup_time || '',
@@ -40214,9 +40769,22 @@ export default {
       let effectiveSessionNum = sessionNum;
       let existingSess = requestedExisting;
       const confirmAdditionalShift = body.confirmAdditionalShift === true;
+      const requestedSlotStartTime = normalizeTimeHHMM(
+        body.startTime || body.slotStartTime || body.originalStartTime || '',
+        ''
+      );
+      const existingReqSlotStart = normalizeTimeHHMM(
+        requestedExisting?.slot_start_time || requestedExisting?.slotStartTime || '',
+        ''
+      );
+      const isDifferentShiftSameDay = Boolean(
+        requestedSlotStartTime &&
+        existingReqSlotStart &&
+        requestedSlotStartTime !== existingReqSlotStart
+      );
       if (
         action === 'taught' &&
-        confirmAdditionalShift &&
+        (confirmAdditionalShift || isDifferentShiftSameDay) &&
         requestedExisting &&
         existingReqStatus === 'taught' &&
         hasValidIncomingDate &&
@@ -40260,6 +40828,7 @@ export default {
         existingReqDate !== incomingDate
       ) {
         await upsertPostponedScheduleException(existingReqDate, {
+          originalStartTime: existingReqSlotStart,
           note: requestedExisting.postpone_reason || 'Hoãn buổi học',
           makeupDate: requestedExisting.makeup_date || '',
           makeupTime: requestedExisting.makeup_time || '',
@@ -40346,7 +40915,30 @@ export default {
         const makeupDate = /^\d{4}-\d{2}-\d{2}$/.test(makeupDateRaw) ? makeupDateRaw : '';
         const makeupTimeRaw = String(body.makeupTime || body.makeup_time || '').trim();
         const makeupTime = makeupTimeRaw ? normalizeTimeHHMM(makeupTimeRaw, '19:30') : '';
-        const requestedStartTime = String(body.originalStartTime || body.startTime || '').trim();
+        const requestedStartTime = normalizeTimeHHMM(body.originalStartTime || body.startTime || '', '');
+
+        const savedPostponeCfg = await upsertPostponedScheduleException(sessionDate, {
+          originalStartTime: requestedStartTime,
+          makeupDate,
+          makeupTime,
+          note: postponeReason,
+          forcePerShift: Boolean(requestedStartTime)
+        });
+        const daySlotsOnPostpone = getSameDayScheduledSlotsForDate(savedPostponeCfg, sessionDate);
+        const isConfirmedMultiShiftDay = Boolean(
+          savedPostponeCfg?.status === 'confirmed' && daySlotsOnPostpone.length >= 2 && requestedStartTime
+        );
+        const matchedPostponeSlot = daySlotsOnPostpone.find((sl) => sl.startTime === requestedStartTime);
+        const postponeShiftLabel = requestedStartTime && daySlotsOnPostpone.length >= 2
+          ? `ca ${requestedStartTime}–${matchedPostponeSlot?.endTime || addOneHourHHMM(requestedStartTime)}`
+          : '';
+        const wouldClobberSiblingTaught = Boolean(
+          requestedStartTime &&
+          existingSess &&
+          String(existingSess.status || '').toLowerCase() === 'taught' &&
+          extractSessionVnYmd(existingSess) === sessionDate &&
+          normalizeTimeHHMM(existingSess.slot_start_time || existingSess.slotStartTime || '', '') !== requestedStartTime
+        );
 
         const rowToSave = {
           id: `${classCode}-B${effectiveSessionNum}`,
@@ -40355,6 +40947,7 @@ export default {
           session_title: String(existingSess?.session_title || `Buổi ${effectiveSessionNum}`),
           exercises: Array.isArray(existingSess?.exercises) ? existingSess.exercises : [],
           session_date: sessionDate,
+          slot_start_time: requestedStartTime,
           status: 'postponed',
           postpone_reason: postponeReason,
           makeup_date: makeupDate,
@@ -40369,14 +40962,7 @@ export default {
           updated_at: nowIso
         };
 
-        await upsertPostponedScheduleException(sessionDate, {
-          originalStartTime: requestedStartTime,
-          makeupDate,
-          makeupTime,
-          note: postponeReason
-        });
-
-        const hasLaterActiveSessions = mergedClassSessions.some((s) => {
+        const hasLaterActiveSessions = !isConfirmedMultiShiftDay && !wouldClobberSiblingTaught && mergedClassSessions.some((s) => {
           const sN = Number(s.session_num || s.sessionNum || 0);
           if (sN <= effectiveSessionNum) return false;
           if (String(s.status || '').toLowerCase() === 'postponed') return false;
@@ -40392,7 +40978,9 @@ export default {
           compactedCount = compactOut.compactedCount || 0;
           updatedLessonAfterPostpone = compactOut.nextCurrentLesson;
         }
-        if (compactedCount === 0) {
+        // On a confirmed multi-shift day, the per-shift exception in CLASS_SCHEDULE_CONFIG.exceptions
+        // is authoritative — avoid writing a colliding ktn_class_sessions row that could taint sibling shifts.
+        if (compactedCount === 0 && !isConfirmedMultiShiftDay && !wouldClobberSiblingTaught) {
           sbRes = await saveClassSessionWithFallback(rowToSave);
           if (!sbRes.ok) {
             return jsonResponse({ ok: false, message: 'Không thể lưu trạng thái hoãn buổi học.' }, 502);
@@ -40406,13 +40994,17 @@ export default {
           });
         }
 
-        // Gửi thông báo session_cancelled + tự động nhắn vào Chat lớp
+        // Gửi thông báo session_cancelled + tự động nhắn vào Chat lớp (kèm giờ ca nếu ngày nhiều ca)
         const makeupPart = makeupDate
           ? ` · Bù ${formatVnDateShort(makeupDate)}${makeupTime ? ' (' + makeupTime + ')' : ''}`
           : '';
+        const slotToken = requestedStartTime ? `-${requestedStartTime.replace(':', '')}` : '';
         const chatLines = [
-          `⏸ Thông báo hoãn Buổi ${effectiveSessionNum} (${formatVnDateShort(sessionDate)}) — Lớp ${classCode}`,
+          postponeShiftLabel
+            ? `⏸ Thông báo hoãn ${postponeShiftLabel} ngày ${formatVnDateShort(sessionDate)} — Lớp ${classCode}`
+            : `⏸ Thông báo hoãn Buổi ${effectiveSessionNum} (${formatVnDateShort(sessionDate)}) — Lớp ${classCode}`,
           `Lý do: ${postponeReason}`,
+          postponeShiftLabel ? '(Các ca khác trong ngày vẫn học bình thường.)' : '',
           makeupDate ? `Lịch học bù: ${formatVnDateShort(makeupDate)}${makeupTime ? ` lúc ${makeupTime}` : ''}` : ''
         ].filter(Boolean);
         await postSystemMessageToClassChat(env, {
@@ -40421,7 +41013,7 @@ export default {
           senderName: session.name || session.email,
           senderRole: session.role,
           content: chatLines.join('\n'),
-          clientMessageId: `SYS-POSTPONE-${classCode}-S${effectiveSessionNum}-${sessionDate}`
+          clientMessageId: `SYS-POSTPONE-${classCode}-S${effectiveSessionNum}-${sessionDate}${slotToken}`
         }).catch(() => null);
 
         const clsRecipients = await resolveClassRecipientEmails(env, classCode, {
@@ -40434,13 +41026,15 @@ export default {
           recipientRole: 'student',
           senderEmail: session.email,
           classCode,
-          eventIdPrefix: `SESS-POSTPONE-${classCode}-S${effectiveSessionNum}-${sessionDate}`,
-          buildEventId: (stuEm) => `SESS-POSTPONE-${classCode}-S${effectiveSessionNum}-${sessionDate}-${stuEm}`,
-          title: `Hoãn Buổi ${effectiveSessionNum} · ${classCode}`,
+          eventIdPrefix: `SESS-POSTPONE-${classCode}-S${effectiveSessionNum}-${sessionDate}${slotToken}`,
+          buildEventId: (stuEm) => `SESS-POSTPONE-${classCode}-S${effectiveSessionNum}-${sessionDate}${slotToken}-${stuEm}`,
+          title: postponeShiftLabel
+            ? `Hoãn ${postponeShiftLabel} · ${classCode}`
+            : `Hoãn Buổi ${effectiveSessionNum} · ${classCode}`,
           body: `${formatVnDateShort(sessionDate)}${makeupPart} — ${smartTruncate(postponeReason, 60)}`,
           actionUrl: `/custom-page/so-lien-lac-test#/classrooms?class=${encodeURIComponent(classCode)}`,
           actionLabel: 'Xem lịch lớp',
-          meta: { classCode, sessionNum: effectiveSessionNum, sessionDate, makeupDate, makeupTime, reason: postponeReason },
+          meta: { classCode, sessionNum: effectiveSessionNum, sessionDate, startTime: requestedStartTime, makeupDate, makeupTime, reason: postponeReason },
           request,
           ctx
         });
@@ -40511,13 +41105,23 @@ export default {
           })
           .filter(Boolean);
         const subForDate = allAssigns.find(
-          (a) =>
-            a &&
-            a.type === 'substitute' &&
-            a.status !== 'cancelled' &&
-            String(a.classCode || '').trim().toUpperCase() === classCode &&
-            String(a.sessionDate || '').trim() === sessionDate &&
-            normalizeEmail(a.assignedTeacherEmail) !== normalizeEmail(session.email)
+          (a) => {
+            if (
+              !a ||
+              a.type !== 'substitute' ||
+              a.status === 'cancelled' ||
+              String(a.classCode || '').trim().toUpperCase() !== classCode ||
+              String(a.sessionDate || '').trim() !== sessionDate ||
+              normalizeEmail(a.assignedTeacherEmail) === normalizeEmail(session.email)
+            ) {
+              return false;
+            }
+            const assignStart = normalizeTimeHHMM(a.startTime || a.start_time || '', '');
+            if (requestedSlotStartTime && assignStart) {
+              return assignStart === requestedSlotStartTime;
+            }
+            return true;
+          }
         );
         if (subForDate) {
           return jsonResponse({
@@ -40559,6 +41163,9 @@ export default {
         }, 400);
       }
       const nextSessionStatus = action === 'taught' ? 'taught' : 'scheduled';
+      const resolvedSlotStartTime = action === 'taught'
+        ? (requestedSlotStartTime || normalizeTimeHHMM(existingSess?.slot_start_time || existingSess?.slotStartTime || '', ''))
+        : '';
       const rowToSave = {
         id: `${classCode}-B${effectiveSessionNum}`,
         class_code: classCode,
@@ -40566,6 +41173,7 @@ export default {
         session_title: String(existingSess?.session_title || `Buổi ${effectiveSessionNum}`),
         exercises: Array.isArray(existingSess?.exercises) ? existingSess.exercises : [],
         session_date: sessionDate,
+        slot_start_time: resolvedSlotStartTime,
         status: nextSessionStatus,
         postpone_reason: '',
         makeup_date: '',
@@ -40594,29 +41202,8 @@ export default {
       });
 
       if (action === 'taught' || action === 'scheduled') {
-        // Xóa exception postponed cũ cùng ngày nếu giáo viên xác nhận dạy hoặc hoàn tác về lịch học
-        const schedMap = await loadAllClassScheduleConfigs(env, [classCode]);
-        const curCfg = schedMap.get(classCode) || null;
-        if (curCfg && Array.isArray(curCfg.exceptions)) {
-          const hasStalePostponed = curCfg.exceptions.some(
-            (ex) =>
-              String(ex?.date || '').trim() === sessionDate &&
-              String(ex?.status || ex?.type || '').toLowerCase() === 'postponed'
-          );
-          if (hasStalePostponed) {
-            const cleanedExceptions = curCfg.exceptions.filter(
-              (ex) =>
-                !(
-                  String(ex?.date || '').trim() === sessionDate &&
-                  String(ex?.status || ex?.type || '').toLowerCase() === 'postponed'
-                )
-            );
-            await saveClassScheduleConfig(env, session, classCode, {
-              ...curCfg,
-              exceptions: cleanedExceptions
-            }).catch(() => null);
-          }
-        }
+        // Chỉ xóa exception postponed đúng ca (nếu ngày nhiều ca và có startTime); giữ nguyên ca anh em đang hoãn!
+        await clearSingleShiftPostponedException(sessionDate, resolvedSlotStartTime);
       }
 
       let updatedCurrentLesson = clsRow && clsRow.current_lesson !== undefined && clsRow.current_lesson !== null
@@ -41073,9 +41660,12 @@ export default {
             loadAllClassScheduleConfigs(env, ownedClasses).catch(() => new Map()),
             fetchAllSupabaseRows(
               env,
-              `ktn_class_sessions?class_code=in.(${inOwned})&select=id,class_code,session_num,session_date,status,taught_at,taught_by_email,teacher_code,updated_by&order=session_date.desc,id.asc`,
+              `ktn_class_sessions?class_code=in.(${inOwned})&select=id,class_code,session_num,session_date,slot_start_time,status,taught_at,taught_by_email,teacher_code,updated_by&order=session_date.desc,id.asc`,
               { pageSize: 1000, maxPages: 5 }
             ).then(async (r) => (r && !r.ok && r.status === 400
+              ? fetchAllSupabaseRows(env, `ktn_class_sessions?class_code=in.(${inOwned})&select=id,class_code,session_num,session_date,status,taught_at,taught_by_email,teacher_code,updated_by&order=session_date.desc,id.asc`, { pageSize: 1000, maxPages: 5 })
+              : r
+            )).then(async (r) => (r && !r.ok && r.status === 400
               ? fetchAllSupabaseRows(env, `ktn_class_sessions?class_code=in.(${inOwned})&select=*&order=session_date.desc,id.asc`, { pageSize: 1000, maxPages: 5 })
               : r
             )).catch(() => ({ ok: false, data: [] })),
@@ -41130,7 +41720,8 @@ export default {
       const attEnd = hasValidCustomRange ? toDateParam : `${effectiveMonth}-31`;
       const cleanTeacherFilter = normalizeEmail(teacherEmailParam);
       const safeEmailFilter = /^[a-z0-9._%+-]+@[a-z0-9.-]+$/i.test(cleanTeacherFilter) ? cleanTeacherFilter : '';
-      const sessionSlimSelect = 'id,class_code,session_num,session_date,status,postpone_reason,taught_at,taught_by_email,teacher_code,proof_image_url,recording_url,summary,updated_by';
+      const sessionSlimSelect = 'id,class_code,session_num,session_date,slot_start_time,status,postpone_reason,taught_at,taught_by_email,teacher_code,proof_image_url,recording_url,summary,updated_by';
+      const sessionSlimSelectNoSlot = 'id,class_code,session_num,session_date,status,postpone_reason,taught_at,taught_by_email,teacher_code,proof_image_url,recording_url,summary,updated_by';
 
       const fetchSessionsScoped = async (extraFilterQs = '') => {
         let r = await fetchAllSupabaseRows(
@@ -41138,6 +41729,13 @@ export default {
           `ktn_class_sessions?${extraFilterQs}select=${sessionSlimSelect}&order=session_date.desc,id.asc`,
           { pageSize: 1000, maxPages: 15 }
         ).catch(() => ({ ok: false, data: [] }));
+        if (r && !r.ok && r.status === 400) {
+          r = await fetchAllSupabaseRows(
+            env,
+            `ktn_class_sessions?${extraFilterQs}select=${sessionSlimSelectNoSlot}&order=session_date.desc,id.asc`,
+            { pageSize: 1000, maxPages: 15 }
+          ).catch(() => ({ ok: false, data: [] }));
+        }
         if (r && !r.ok && r.status === 400) {
           r = await fetchAllSupabaseRows(
             env,

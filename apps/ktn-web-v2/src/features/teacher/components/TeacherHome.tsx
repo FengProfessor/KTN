@@ -15,8 +15,10 @@ import {
   Pencil,
   RotateCcw,
   ArrowRight,
+  ArrowRightLeft,
   Calendar as CalendarIcon,
   MessageSquare,
+  Plus,
   Trophy,
   Trash2,
   UserCheck,
@@ -39,11 +41,13 @@ import {
   buildClassColorMap,
   classifyCalendarBlockState,
   computeWeekCalendarBlocks,
+  countScheduledShiftsOnDate,
   extractMeetingUrlFromText,
   filterTeacherAssignedClasses,
   formatMeetingLinkLabel,
   formatVnDateShort,
   getClassColorTheme,
+  getScheduledShiftInfoOnDate,
   getVnNowParts,
   getVnWeekDays,
   isPastMonthSessionLockedForRole,
@@ -386,6 +390,19 @@ export const TeacherHome: React.FC = () => {
   const [showPopoverEditDateForm, setShowPopoverEditDateForm] = useState<boolean>(false);
   const [popoverEditDateInput, setPopoverEditDateInput] = useState<string>('');
   const [confirmPopoverUnconfirm, setConfirmPopoverUnconfirm] = useState<boolean>(false);
+  const [showSwitchToPostponedForm, setShowSwitchToPostponedForm] = useState<boolean>(false);
+  const [switchPostponeReason, setSwitchPostponeReason] = useState<string>('');
+  const [switchMakeupDate, setSwitchMakeupDate] = useState<string>('');
+  const [switchMakeupTime, setSwitchMakeupTime] = useState<string>('');
+  const [showTransferShiftPicker, setShowTransferShiftPicker] = useState<boolean>(false);
+  const [quickAddModalOpen, setQuickAddModalOpen] = useState<boolean>(false);
+  const [quickAddClassCode, setQuickAddClassCode] = useState<string>('');
+  const [quickAddDate, setQuickAddDate] = useState<string>('');
+  const [quickAddStartTime, setQuickAddStartTime] = useState<string>('19:00');
+  const [quickAddEndTime, setQuickAddEndTime] = useState<string>('20:00');
+  const [quickAddNote, setQuickAddNote] = useState<string>('');
+  const [quickAddNotify, setQuickAddNotify] = useState<boolean>(true);
+  const [quickAddError, setQuickAddError] = useState<string>('');
 
   const coTeacherExistingList = useMemo(() => {
     if (!coTeacherTarget) return [];
@@ -479,6 +496,8 @@ export const TeacherHome: React.FC = () => {
     showRescheduleForm,
     showPopoverEditDateForm,
     confirmPopoverUnconfirm,
+    showSwitchToPostponedForm,
+    showTransferShiftPicker,
   ]);
 
   const clearHoverTimer = () => {
@@ -557,6 +576,11 @@ export const TeacherHome: React.FC = () => {
       setShowPopoverEditDateForm(false);
       setPopoverEditDateInput('');
       setConfirmPopoverUnconfirm(false);
+      setShowSwitchToPostponedForm(false);
+      setSwitchPostponeReason('');
+      setSwitchMakeupDate('');
+      setSwitchMakeupTime('');
+      setShowTransferShiftPicker(false);
     }
     const nextPopover = {
       block,
@@ -584,9 +608,21 @@ export const TeacherHome: React.FC = () => {
     mutationFn: async (vars: {
       classCode: string;
       sessionNum: number;
-      action: 'taught' | 'postponed' | 'set_current_lesson' | 'update_session' | 'unconfirm';
+      action:
+        | 'taught'
+        | 'postponed'
+        | 'unpostpone'
+        | 'set_current_lesson'
+        | 'update_session'
+        | 'unconfirm'
+        | 'transfer_shift'
+        | 'switch_to_postponed';
       sessionDate: string;
       startTime?: string;
+      slotStartTime?: string;
+      targetStartTime?: string;
+      fromStartTime?: string;
+      originalStartTime?: string;
       postponeReason?: string;
       makeupDate?: string;
       makeupTime?: string;
@@ -653,6 +689,8 @@ export const TeacherHome: React.FC = () => {
         setShowRescheduleForm(false);
         setShowPopoverEditDateForm(false);
         setConfirmPopoverUnconfirm(false);
+        setShowSwitchToPostponedForm(false);
+        setShowTransferShiftPicker(false);
         setPopoverError('');
         pinPopover();
         setTaughtCountdownSec(3);
@@ -661,7 +699,25 @@ export const TeacherHome: React.FC = () => {
         addToast({
           title:
             vars.action === 'postponed'
-              ? tr(`Đã hoãn buổi ${vars.sessionDate} & nhắn nhóm lớp`, `Postponed ${vars.sessionDate} & notified class`)
+              ? tr(
+                  `Đã hoãn${vars.startTime ? ` ca ${vars.startTime}` : ''} ngày ${formatVnDateShort(vars.sessionDate)} & nhắn nhóm lớp`,
+                  `Postponed ${vars.sessionDate} & notified class`
+                )
+              : vars.action === 'unpostpone'
+              ? tr(
+                  `Đã bỏ hoãn${vars.startTime ? ` ca ${vars.startTime}` : ''} ngày ${formatVnDateShort(vars.sessionDate)}`,
+                  `Restored session on ${formatVnDateShort(vars.sessionDate)}`
+                )
+              : vars.action === 'transfer_shift'
+              ? tr(
+                  `Đã chuyển công Buổi ${vars.sessionNum} sang ca ${vars.targetStartTime || ''}`,
+                  `Transferred Session ${vars.sessionNum} to ${vars.targetStartTime || ''}`
+                )
+              : vars.action === 'switch_to_postponed'
+              ? tr(
+                  `Đã đổi Buổi ${vars.sessionNum}${vars.startTime ? ` ca ${vars.startTime}` : ''} sang Tạm hoãn`,
+                  `Switched Session ${vars.sessionNum} to Postponed`
+                )
               : vars.action === 'update_session'
               ? tr(`Đã sửa ngày buổi ${vars.sessionNum} thành ${formatVnDateShort(vars.sessionDate)}`, `Updated session date`)
               : vars.action === 'unconfirm'
@@ -762,6 +818,164 @@ export const TeacherHome: React.FC = () => {
     onError: (err) => {
       setPopoverError(
         err instanceof Error ? err.message : tr('Không đổi được lịch buổi học.', 'Could not reschedule session.')
+      );
+    },
+  });
+
+  const removeScheduleAdjustmentMutation = useMutation({
+    mutationFn: async (vars: {
+      block: CalendarSessionBlock;
+      kind: 'delete_extra' | 'undo_reschedule';
+    }) => {
+      if (isDemoMode) return { ok: true };
+      const cfg = vars.block.classItem.scheduleConfig;
+      const prevCustom = Array.isArray(cfg?.customSessions) ? cfg.customSessions : [];
+      const prevExceptions = Array.isArray(cfg?.exceptions) ? cfg.exceptions : [];
+      const nextCustom =
+        vars.kind === 'delete_extra'
+          ? prevCustom.filter((cs) => {
+              const d = String(cs?.date || '').trim().slice(0, 10);
+              const st = String(cs?.startTime || '').trim().slice(0, 5);
+              return !(d === vars.block.dateStr && (!vars.block.startTime || !st || st === vars.block.startTime));
+            })
+          : prevCustom;
+      const nextExceptions =
+        vars.kind === 'undo_reschedule'
+          ? prevExceptions.filter((ex) => {
+              if (!ex) return false;
+              const matchesNew =
+                vars.block.isMakeup &&
+                ex.newDate === vars.block.dateStr &&
+                (!vars.block.originalDate || ex.date === vars.block.originalDate) &&
+                (!vars.block.exceptionOriginalStartTime ||
+                  (ex.originalStartTime || '') === vars.block.exceptionOriginalStartTime);
+              const matchesSource =
+                !vars.block.isMakeup &&
+                ex.date === vars.block.dateStr &&
+                ex.type === 'rescheduled' &&
+                (!vars.block.exceptionOriginalStartTime ||
+                  (ex.originalStartTime || '') === vars.block.exceptionOriginalStartTime);
+              return !(matchesNew || matchesSource);
+            })
+          : prevExceptions;
+      return ktnApi.saveClassSchedule({
+        classCode: vars.block.classCode,
+        daysOfWeek: cfg?.daysOfWeek || [],
+        startTime: cfg?.startTime || vars.block.startTime || '19:30',
+        endTime: cfg?.endTime || vars.block.endTime || '20:30',
+        timezone: cfg?.timezone || 'Asia/Ho_Chi_Minh',
+        effectiveFrom: cfg?.effectiveFrom || vars.block.dateStr,
+        effectiveUntil: cfg?.effectiveUntil ?? null,
+        mode: cfg?.scheduleMode || cfg?.mode || 'weekly',
+        scheduleSlots: cfg?.scheduleSlots,
+        customSessions: nextCustom,
+        exceptions: nextExceptions,
+        meetingUrl: cfg?.meetingUrl || '',
+        status: cfg?.status || 'confirmed',
+        notifyMembers: false,
+        teacherWeeklyUpdate: false,
+      });
+    },
+    onSuccess: (_res, vars) => {
+      closePopover();
+      void queryClient.invalidateQueries({ queryKey: ['ktn-classes'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-calendar-sessions'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-pending-completions'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-monthly-attendance-summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-admin-teacher-attendance-summary'] });
+      addToast({
+        title:
+          vars.kind === 'delete_extra'
+            ? tr(
+                `Đã xóa buổi lẻ ${vars.block.classCode} (${formatVnDateShort(vars.block.dateStr)})`,
+                `Deleted extra session ${vars.block.classCode}`
+              )
+            : tr(
+                `Đã hoàn tác đổi lịch ${vars.block.classCode}`,
+                `Undid reschedule for ${vars.block.classCode}`
+              ),
+        variant: 'success',
+      });
+    },
+    onError: (err) => {
+      setPopoverError(
+        err instanceof Error ? err.message : tr('Chưa thực hiện được thao tác này.', 'Action failed.')
+      );
+    },
+  });
+
+  const quickAddExtraSessionMutation = useMutation({
+    mutationFn: async (vars: {
+      classItem: KtnClassItem;
+      date: string;
+      startTime: string;
+      endTime: string;
+      note: string;
+      notifyMembers: boolean;
+    }) => {
+      if (isDemoMode) return { ok: true };
+      const cfg = vars.classItem.scheduleConfig;
+      const prevCustom = Array.isArray(cfg?.customSessions) ? cfg.customSessions : [];
+      const duplicate = prevCustom.some(
+        (cs) =>
+          String(cs?.date || '').trim().slice(0, 10) === vars.date &&
+          String(cs?.startTime || '').trim().slice(0, 5) === vars.startTime
+      );
+      if (duplicate) {
+        throw new Error(
+          tr(
+            `Lớp ${vars.classItem.id} đã có buổi lẻ lúc ${vars.startTime} ngày ${formatVnDateShort(vars.date)}.`,
+            `An extra session already exists at ${vars.startTime} on ${formatVnDateShort(vars.date)}.`
+          )
+        );
+      }
+      const nextCustom = [
+        ...prevCustom,
+        {
+          date: vars.date,
+          startTime: vars.startTime,
+          endTime: vars.endTime,
+          ...(vars.note ? { title: vars.note } : {}),
+        },
+      ];
+      return ktnApi.saveClassSchedule({
+        classCode: vars.classItem.id,
+        daysOfWeek: cfg?.daysOfWeek || [],
+        startTime: cfg?.startTime || vars.startTime || '19:00',
+        endTime: cfg?.endTime || vars.endTime || '20:00',
+        timezone: cfg?.timezone || 'Asia/Ho_Chi_Minh',
+        effectiveFrom: cfg?.effectiveFrom || vars.date,
+        effectiveUntil: cfg?.effectiveUntil ?? null,
+        mode: cfg?.scheduleMode || cfg?.mode || (cfg?.daysOfWeek?.length ? 'weekly' : 'custom_sessions'),
+        scheduleSlots: cfg?.scheduleSlots,
+        customSessions: nextCustom,
+        exceptions: cfg?.exceptions || [],
+        meetingUrl: cfg?.meetingUrl || '',
+        status: cfg?.status || 'confirmed',
+        notifyMembers: vars.notifyMembers,
+        teacherWeeklyUpdate: false,
+      });
+    },
+    onSuccess: (_res, vars) => {
+      setQuickAddModalOpen(false);
+      setQuickAddNote('');
+      setQuickAddError('');
+      void queryClient.invalidateQueries({ queryKey: ['ktn-classes'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-calendar-sessions'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-pending-completions'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-monthly-attendance-summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-admin-teacher-attendance-summary'] });
+      addToast({
+        title: tr(
+          `Đã thêm buổi lẻ ${vars.classItem.id} · ${formatVnDateShort(vars.date)} (${vars.startTime}–${vars.endTime})`,
+          `Added extra session ${vars.classItem.id}`
+        ),
+        variant: 'success',
+      });
+    },
+    onError: (err) => {
+      setQuickAddError(
+        err instanceof Error ? err.message : tr('Không thêm được buổi lẻ.', 'Could not add extra session.')
       );
     },
   });
@@ -1067,51 +1281,81 @@ export const TeacherHome: React.FC = () => {
           )}
           <TeacherMonthlyPayrollDrawer />
           {classesList.length > 0 && (
-            <div className="relative">
+            <>
               <button
                 type="button"
-                data-testid="teacher-home-edit-schedule-btn"
+                data-testid="teacher-home-quick-add-session-btn"
                 onClick={() => {
-                  if (classesList.length === 1) {
-                    setScheduleModalClassItem(classesList[0]);
-                  } else {
-                    setScheduleClassPickerOpen((prev) => !prev);
-                  }
+                  const defaultClass = classesList[0];
+                  const fallbackDate = getVnNowParts(serverNowMs).dateStr;
+                  const defStart = defaultClass?.scheduleConfig?.startTime || '19:00';
+                  const defEnd =
+                    defaultClass?.scheduleConfig?.endTime || shiftTimeByMinutes(defStart, 60);
+                  setQuickAddClassCode(defaultClass?.id || '');
+                  setQuickAddDate(
+                    weekDays.some((d) => d.dateStr === fallbackDate)
+                      ? fallbackDate
+                      : weekDays[0]?.dateStr || fallbackDate
+                  );
+                  setQuickAddStartTime(defStart);
+                  setQuickAddEndTime(defEnd);
+                  setQuickAddNote('');
+                  setQuickAddNotify(true);
+                  setQuickAddError('');
+                  setQuickAddModalOpen(true);
                 }}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3 py-1 text-xs font-extrabold text-stone-700 hover:bg-stone-50"
-                title={tr('Sửa lịch học cố định của lớp hoặc đổi/thêm buổi lẻ', 'Edit weekly schedule or adjust single sessions')}
+                className="inline-flex min-h-[38px] items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100"
+                title={tr('Thêm 1 buổi dạy bù hoặc tăng cường mà không đổi lịch cố định', 'Add one-off extra session without changing weekly schedule')}
               >
-                <CalendarDays className="h-3.5 w-3.5 text-red-800" />
-                <span>{tr('Sửa lịch lớp', 'Edit schedule')}</span>
+                <Plus className="h-3.5 w-3.5 text-emerald-700" />
+                <span>{tr('Thêm buổi lẻ', 'Add session')}</span>
               </button>
-              {scheduleClassPickerOpen && classesList.length > 1 && (
-                <div
-                  data-testid="teacher-home-schedule-class-picker"
-                  className="absolute right-0 top-full z-40 mt-1.5 w-56 rounded-xl border border-stone-200 bg-white p-1.5 shadow-xl"
+              <div className="relative">
+                <button
+                  type="button"
+                  data-testid="teacher-home-edit-schedule-btn"
+                  onClick={() => {
+                    if (classesList.length === 1) {
+                      setScheduleModalClassItem(classesList[0]);
+                    } else {
+                      setScheduleClassPickerOpen((prev) => !prev);
+                    }
+                  }}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3 py-1 text-xs font-extrabold text-stone-700 hover:bg-stone-50"
+                  title={tr('Sửa lịch học cố định của lớp hoặc đổi/thêm buổi lẻ', 'Edit weekly schedule or adjust single sessions')}
                 >
-                  <p className="px-2 py-1 text-[10.5px] font-bold text-stone-500">
-                    {tr('Chọn lớp muốn sửa lịch:', 'Select class:')}
-                  </p>
-                  {classesList.map((cls) => (
-                    <button
-                      key={cls.id}
-                      type="button"
-                      data-testid={`teacher-schedule-pick-${cls.id}`}
-                      onClick={() => {
-                        setScheduleClassPickerOpen(false);
-                        setScheduleModalClassItem(cls);
-                      }}
-                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-bold text-stone-800 hover:bg-red-50 hover:text-red-900"
-                    >
-                      <span className="truncate">{cls.id}</span>
-                      <span className="ml-2 truncate text-[10.5px] font-normal text-stone-500">
-                        {cls.name}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+                  <CalendarDays className="h-3.5 w-3.5 text-red-800" />
+                  <span>{tr('Sửa lịch lớp', 'Edit schedule')}</span>
+                </button>
+                {scheduleClassPickerOpen && classesList.length > 1 && (
+                  <div
+                    data-testid="teacher-home-schedule-class-picker"
+                    className="absolute right-0 top-full z-40 mt-1.5 w-56 rounded-xl border border-stone-200 bg-white p-1.5 shadow-xl"
+                  >
+                    <p className="px-2 py-1 text-[10.5px] font-bold text-stone-500">
+                      {tr('Chọn lớp muốn sửa lịch:', 'Select class:')}
+                    </p>
+                    {classesList.map((cls) => (
+                      <button
+                        key={cls.id}
+                        type="button"
+                        data-testid={`teacher-schedule-pick-${cls.id}`}
+                        onClick={() => {
+                          setScheduleClassPickerOpen(false);
+                          setScheduleModalClassItem(cls);
+                        }}
+                        className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-bold text-stone-800 hover:bg-red-50 hover:text-red-900"
+                      >
+                        <span className="truncate">{cls.id}</span>
+                        <span className="ml-2 truncate text-[10.5px] font-normal text-stone-500">
+                          {cls.name}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
           )}
           <GlobalPendingGradingPillAndDrawer
             pendingHomeworks={pendingHomeworks}
@@ -1428,7 +1672,13 @@ export const TeacherHome: React.FC = () => {
               {tr('Không có lịch dạy trong ngày này.', 'No classes scheduled for this day.')}
             </div>
           ) : (
-            mobileDayBlocks.map((b) => {
+            mobileDayBlocks.map((b, mobIdx) => {
+              const hasPriorSameClassMob = mobileDayBlocks
+                .slice(0, mobIdx)
+                .some((prev) => prev.classCode === b.classCode);
+              const mobBlockTestId = hasPriorSameClassMob
+                ? `calendar-mobile-block-${b.classCode}-${b.dateStr}-B${b.sessionNum || mobIdx + 1}`
+                : `calendar-mobile-block-${b.classCode}-${b.dateStr}`;
               const blockState = classifyCalendarBlockState(b, serverNowMs);
               const isPostponed = blockState === 'postponed';
               const isTaught = blockState === 'taught';
@@ -1443,7 +1693,7 @@ export const TeacherHome: React.FC = () => {
                 <button
                   key={`mob-${b.id}`}
                   type="button"
-                  data-testid={`calendar-mobile-block-${b.classCode}-${b.dateStr}`}
+                  data-testid={mobBlockTestId}
                   data-class-color={classTheme.id}
                   data-completion-state={blockState}
                   onClick={(e) => openBlockPopover(b, e.currentTarget, { pin: true })}
@@ -2574,37 +2824,153 @@ export const TeacherHome: React.FC = () => {
                       vnTodayStr: getVnNowParts(serverNowMs).dateStr,
                       role: user?.role,
                       action: 'cleanup_or_edit',
-                    }) && (
-                      <div className="grid grid-cols-2 gap-1.5">
-                        <button
-                          type="button"
-                          data-testid="calendar-edit-taught-date-btn"
-                          onClick={() => {
-                            pinPopover();
-                            setPopoverEditDateInput(livePopoverBlock.dateStr);
-                            setConfirmPopoverUnconfirm(false);
-                            setShowPopoverEditDateForm((prev) => !prev);
-                          }}
-                          className="inline-flex min-h-[34px] items-center justify-center gap-1 rounded-lg border border-stone-200 bg-white px-2 py-1 text-[11px] font-bold text-stone-700 hover:bg-stone-100"
-                        >
-                          <Pencil className="h-3 w-3" />
-                          <span>{tr('Sửa ngày', 'Edit date')}</span>
-                        </button>
-                        <button
-                          type="button"
-                          data-testid="calendar-unconfirm-btn"
-                          onClick={() => {
-                            pinPopover();
-                            setShowPopoverEditDateForm(false);
-                            setConfirmPopoverUnconfirm((prev) => !prev);
-                          }}
-                          className="inline-flex min-h-[34px] items-center justify-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100"
-                        >
-                          <RotateCcw className="h-3 w-3" />
-                          <span>{tr('Hủy chấm công', 'Unconfirm')}</span>
-                        </button>
-                      </div>
-                    )}
+                    }) && (() => {
+                      const siblingShiftTargets = weekBlocks.filter(
+                        (b) =>
+                          b.id !== livePopoverBlock.id &&
+                          b.classCode === livePopoverBlock.classCode &&
+                          b.dateStr === livePopoverBlock.dateStr &&
+                          b.startTime !== livePopoverBlock.startTime &&
+                          b.status !== 'taught' &&
+                          !b.isHandedOff
+                      );
+                      return (
+                        <>
+                          {siblingShiftTargets.length === 1 && (
+                            <button
+                              type="button"
+                              data-testid="calendar-transfer-shift-btn"
+                              disabled={sessionActionMutation.isPending}
+                              onClick={() =>
+                                sessionActionMutation.mutate({
+                                  classCode: livePopoverBlock.classCode,
+                                  sessionNum: livePopoverBlock.sessionNum || 1,
+                                  action: 'transfer_shift',
+                                  sessionDate: livePopoverBlock.dateStr,
+                                  startTime: livePopoverBlock.startTime,
+                                  fromStartTime: livePopoverBlock.startTime,
+                                  targetStartTime: siblingShiftTargets[0].startTime,
+                                })
+                              }
+                              className="flex w-full flex-col items-center justify-center gap-0.5 rounded-lg border border-sky-200 bg-sky-50/80 px-2.5 py-1.5 text-[11px] font-bold text-sky-900 hover:bg-sky-100 disabled:opacity-50"
+                            >
+                              <span className="inline-flex items-center gap-1">
+                                <ArrowRightLeft className="h-3.5 w-3.5 shrink-0 text-sky-700" />
+                                <span>
+                                  {tr(
+                                    `Chuyển sang ca ${siblingShiftTargets[0].startTime}–${siblingShiftTargets[0].endTime}`,
+                                    `Move to ${siblingShiftTargets[0].startTime}–${siblingShiftTargets[0].endTime}`
+                                  )}
+                                </span>
+                              </span>
+                              <span className="text-[9.5px] font-medium text-sky-700">
+                                {tr('Giữ nguyên ảnh minh chứng', 'Keeps proof photo')}
+                              </span>
+                            </button>
+                          )}
+
+                          {siblingShiftTargets.length > 1 && (
+                            <div className="space-y-1">
+                              <button
+                                type="button"
+                                data-testid="calendar-transfer-shift-btn"
+                                onClick={() => {
+                                  pinPopover();
+                                  setShowTransferShiftPicker((prev) => !prev);
+                                }}
+                                className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50/80 px-2.5 py-1.5 text-[11px] font-bold text-sky-900 hover:bg-sky-100"
+                              >
+                                <ArrowRightLeft className="h-3.5 w-3.5 shrink-0 text-sky-700" />
+                                <span>{tr('Chuyển sang ca khác', 'Move to another shift')}</span>
+                              </button>
+                              {showTransferShiftPicker && (
+                                <div className="space-y-1 rounded-lg border border-sky-200 bg-sky-50/40 p-1.5">
+                                  <p className="px-1 text-[9.5px] font-semibold text-sky-800">
+                                    {tr('Chọn ca đích (giữ nguyên ảnh minh chứng):', 'Pick target shift (keeps proof photo):')}
+                                  </p>
+                                  {siblingShiftTargets.map((target) => (
+                                    <button
+                                      key={target.id}
+                                      type="button"
+                                      data-testid={`calendar-transfer-shift-option-${target.startTime}`}
+                                      disabled={sessionActionMutation.isPending}
+                                      onClick={() =>
+                                        sessionActionMutation.mutate({
+                                          classCode: livePopoverBlock.classCode,
+                                          sessionNum: livePopoverBlock.sessionNum || 1,
+                                          action: 'transfer_shift',
+                                          sessionDate: livePopoverBlock.dateStr,
+                                          startTime: livePopoverBlock.startTime,
+                                          fromStartTime: livePopoverBlock.startTime,
+                                          targetStartTime: target.startTime,
+                                        })
+                                      }
+                                      className="flex w-full items-center justify-between rounded-md border border-sky-200 bg-white px-2 py-1 text-[11px] font-bold text-sky-900 hover:bg-sky-100 disabled:opacity-50"
+                                    >
+                                      <span>{target.startTime}–{target.endTime}</span>
+                                      <span className="text-[9.5px] font-medium text-sky-700">
+                                        {tr('Chuyển →', 'Move →')}
+                                      </span>
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          )}
+
+                          <div className="grid grid-cols-2 gap-1.5">
+                            <button
+                              type="button"
+                              data-testid="calendar-edit-taught-date-btn"
+                              onClick={() => {
+                                pinPopover();
+                                setPopoverEditDateInput(livePopoverBlock.dateStr);
+                                setConfirmPopoverUnconfirm(false);
+                                setShowSwitchToPostponedForm(false);
+                                setShowPopoverEditDateForm((prev) => !prev);
+                              }}
+                              className="inline-flex min-h-[34px] items-center justify-center gap-1 rounded-lg border border-stone-200 bg-white px-2 py-1 text-[11px] font-bold text-stone-700 hover:bg-stone-100"
+                            >
+                              <Pencil className="h-3 w-3" />
+                              <span>{tr('Sửa ngày', 'Edit date')}</span>
+                            </button>
+                            <button
+                              type="button"
+                              data-testid="calendar-unconfirm-btn"
+                              onClick={() => {
+                                pinPopover();
+                                setShowPopoverEditDateForm(false);
+                                setShowSwitchToPostponedForm(false);
+                                setConfirmPopoverUnconfirm((prev) => !prev);
+                              }}
+                              className="inline-flex min-h-[34px] items-center justify-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100"
+                            >
+                              <RotateCcw className="h-3 w-3" />
+                              <span>{tr('Hủy chấm công', 'Unconfirm')}</span>
+                            </button>
+                          </div>
+
+                          <button
+                            type="button"
+                            data-testid="calendar-switch-to-postponed-btn"
+                            onClick={() => {
+                              pinPopover();
+                              setShowPopoverEditDateForm(false);
+                              setConfirmPopoverUnconfirm(false);
+                              setSwitchPostponeReason('');
+                              setSwitchMakeupDate('');
+                              setSwitchMakeupTime('');
+                              setPopoverError('');
+                              setShowSwitchToPostponedForm((prev) => !prev);
+                            }}
+                            className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-900 hover:bg-amber-100"
+                          >
+                            <PauseCircle className="h-3.5 w-3.5 text-amber-700" />
+                            <span>{tr('Đổi sang Hoãn', 'Switch to Postponed')}</span>
+                          </button>
+                        </>
+                      );
+                    })()}
 
                   {showPopoverEditDateForm && (
                     <div
@@ -2638,6 +3004,7 @@ export const TeacherHome: React.FC = () => {
                               sessionNum: livePopoverBlock.sessionNum || 1,
                               action: 'update_session',
                               sessionDate: popoverEditDateInput,
+                              ...(livePopoverBlock.startTime ? { startTime: livePopoverBlock.startTime } : {}),
                             })
                           }
                           className="rounded bg-red-800 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-red-900"
@@ -2683,12 +3050,126 @@ export const TeacherHome: React.FC = () => {
                       </div>
                     </div>
                   )}
+
+                  {showSwitchToPostponedForm && (
+                    <div
+                      data-testid="calendar-switch-to-postponed-form"
+                      className="space-y-2 rounded-lg border border-amber-300 bg-amber-50/90 p-2.5 text-[11px]"
+                    >
+                      <p className="font-semibold leading-snug text-amber-950">
+                        {tr(
+                          `Hủy công Buổi ${livePopoverBlock.sessionNum || 1}${livePopoverBlock.startTime ? ` ca ${livePopoverBlock.startTime}–${livePopoverBlock.endTime}` : ''} & chuyển sang Tạm hoãn (0 công). Các ca khác trong ngày giữ nguyên.`,
+                          `Remove credit for Session ${livePopoverBlock.sessionNum || 1} and mark it Postponed (0 credit). Other shifts stay unchanged.`
+                        )}
+                      </p>
+                      <input
+                        type="text"
+                        data-testid="calendar-switch-postpone-reason-input"
+                        value={switchPostponeReason}
+                        onFocus={pinPopover}
+                        onChange={(e) => {
+                          setSwitchPostponeReason(e.target.value);
+                          setPopoverError('');
+                        }}
+                        placeholder={tr('Lý do hoãn (bắt buộc)...', 'Postpone reason (required)...')}
+                        className="min-w-0 w-full rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs text-stone-900"
+                      />
+                      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                        <CalendarDatePicker
+                          testId="calendar-switch-makeup-date-input"
+                          ariaLabel={tr('Ngày dạy bù (tùy chọn)', 'Makeup date (optional)')}
+                          allowClear
+                          placeholder={tr('Ngày bù', 'Makeup date')}
+                          value={switchMakeupDate}
+                          onOpenChange={(isOpen) => {
+                            if (isOpen) pinPopover();
+                          }}
+                          onChange={setSwitchMakeupDate}
+                        />
+                        <ScrollTimePicker
+                          testId="calendar-switch-makeup-time-input"
+                          ariaLabel={tr('Giờ bắt đầu học bù', 'Makeup start time')}
+                          allowClear
+                          placeholder="--:--"
+                          value={switchMakeupTime}
+                          onOpenChange={(isOpen) => {
+                            if (isOpen) pinPopover();
+                          }}
+                          onChange={setSwitchMakeupTime}
+                        />
+                      </div>
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setShowSwitchToPostponedForm(false)}
+                          className="inline-flex min-h-[34px] items-center justify-center rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-600"
+                        >
+                          {tr('Giữ nguyên', 'Keep')}
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="calendar-switch-postpone-confirm-btn"
+                          disabled={!switchPostponeReason.trim() || sessionActionMutation.isPending}
+                          onClick={() =>
+                            sessionActionMutation.mutate({
+                              classCode: livePopoverBlock.classCode,
+                              sessionNum: livePopoverBlock.sessionNum || 1,
+                              action: 'switch_to_postponed',
+                              sessionDate: livePopoverBlock.dateStr,
+                              ...(livePopoverBlock.startTime ? { startTime: livePopoverBlock.startTime } : {}),
+                              postponeReason: switchPostponeReason.trim(),
+                              makeupDate: switchMakeupDate || undefined,
+                              makeupTime: switchMakeupTime || undefined,
+                            })
+                          }
+                          className="inline-flex min-h-[34px] items-center justify-center rounded-lg bg-amber-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-amber-700 disabled:opacity-50"
+                        >
+                          {tr('Xác nhận đổi sang Hoãn', 'Confirm Postponed')}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </>
               )}
 
               {!livePopoverBlock.assignmentId &&
-                livePopoverBlock.status !== 'taught' &&
-                livePopoverBlock.status !== 'postponed' && (
+                (livePopoverBlock.status === 'postponed' ||
+                  livePopoverBlock.status === 'cancelled' ||
+                  livePopoverBlock.status === 'holiday') &&
+                !isPastMonthSessionLockedForRole({
+                  sessionDate: livePopoverBlock.dateStr,
+                  vnTodayStr: getVnNowParts(serverNowMs).dateStr,
+                  role: user?.role,
+                  action: 'cleanup_or_edit',
+                }) && (
+                  <button
+                    type="button"
+                    data-testid="calendar-action-unpostpone-btn"
+                    disabled={sessionActionMutation.isPending}
+                    onClick={() =>
+                      sessionActionMutation.mutate({
+                        classCode: livePopoverBlock.classCode,
+                        sessionNum: livePopoverBlock.sessionNum || 0,
+                        action: 'unpostpone',
+                        sessionDate: livePopoverBlock.dateStr,
+                        ...(livePopoverBlock.startTime ? { startTime: livePopoverBlock.startTime } : {}),
+                        ...(livePopoverBlock.exceptionOriginalStartTime || livePopoverBlock.startTime
+                          ? {
+                              originalStartTime:
+                                livePopoverBlock.exceptionOriginalStartTime || livePopoverBlock.startTime,
+                            }
+                          : {}),
+                      })
+                    }
+                    className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-bold text-emerald-900 hover:bg-emerald-100 disabled:opacity-50"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5 text-emerald-700" />
+                    <span>{tr('Bỏ hoãn (Khôi phục)', 'Restore session')}</span>
+                  </button>
+                )}
+
+              {!livePopoverBlock.assignmentId &&
+                livePopoverBlock.status !== 'taught' && (
                   <>
                     <button
                       type="button"
@@ -2712,21 +3193,74 @@ export const TeacherHome: React.FC = () => {
                       <span>{tr('Đổi ngày/giờ buổi này', 'Reschedule session')}</span>
                     </button>
 
-                    <button
-                      type="button"
-                      data-testid="calendar-action-substitute-btn"
-                      onClick={() => {
-                        pinPopover();
-                        setPopoverError('');
-                        setShowLinkEditor(false);
-                        setShowPostponeForm(false);
-                        setShowSubstituteForm(true);
-                      }}
-                      className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50/70 px-2.5 py-1.5 text-[11px] font-bold text-sky-900 hover:bg-sky-100"
-                    >
-                      <UserCheck className="h-3.5 w-3.5 text-sky-700" />
-                      <span>{tr('Cần dạy thay', 'Need substitute')}</span>
-                    </button>
+                    {livePopoverBlock.isExtraSession &&
+                      !isPastMonthSessionLockedForRole({
+                        sessionDate: livePopoverBlock.dateStr,
+                        vnTodayStr: getVnNowParts(serverNowMs).dateStr,
+                        role: user?.role,
+                        action: 'cleanup_or_edit',
+                      }) && (
+                        <button
+                          type="button"
+                          data-testid="calendar-delete-extra-btn"
+                          disabled={removeScheduleAdjustmentMutation.isPending}
+                          onClick={() =>
+                            removeScheduleAdjustmentMutation.mutate({
+                              block: livePopoverBlock,
+                              kind: 'delete_extra',
+                            })
+                          }
+                          className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50/70 px-2.5 py-1.5 text-[11px] font-bold text-rose-800 hover:bg-rose-100 disabled:opacity-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5 text-rose-700" />
+                          <span>{tr('Xóa buổi lẻ', 'Delete extra session')}</span>
+                        </button>
+                      )}
+
+                    {!livePopoverBlock.isExtraSession &&
+                      (livePopoverBlock.isMakeup || livePopoverBlock.status === 'rescheduled') &&
+                      !isPastMonthSessionLockedForRole({
+                        sessionDate: livePopoverBlock.dateStr,
+                        vnTodayStr: getVnNowParts(serverNowMs).dateStr,
+                        role: user?.role,
+                        action: 'cleanup_or_edit',
+                      }) && (
+                        <button
+                          type="button"
+                          data-testid="calendar-undo-reschedule-btn"
+                          disabled={removeScheduleAdjustmentMutation.isPending}
+                          onClick={() =>
+                            removeScheduleAdjustmentMutation.mutate({
+                              block: livePopoverBlock,
+                              kind: 'undo_reschedule',
+                            })
+                          }
+                          className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50/70 px-2.5 py-1.5 text-[11px] font-bold text-amber-900 hover:bg-amber-100 disabled:opacity-50"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5 text-amber-700" />
+                          <span>{tr('Hoàn tác đổi lịch', 'Undo reschedule')}</span>
+                        </button>
+                      )}
+
+                    {livePopoverBlock.status !== 'postponed' &&
+                      livePopoverBlock.status !== 'cancelled' &&
+                      livePopoverBlock.status !== 'holiday' && (
+                        <button
+                          type="button"
+                          data-testid="calendar-action-substitute-btn"
+                          onClick={() => {
+                            pinPopover();
+                            setPopoverError('');
+                            setShowLinkEditor(false);
+                            setShowPostponeForm(false);
+                            setShowSubstituteForm(true);
+                          }}
+                          className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50/70 px-2.5 py-1.5 text-[11px] font-bold text-sky-900 hover:bg-sky-100"
+                        >
+                          <UserCheck className="h-3.5 w-3.5 text-sky-700" />
+                          <span>{tr('Cần dạy thay', 'Need substitute')}</span>
+                        </button>
+                      )}
                   </>
                 )}
 
@@ -2787,6 +3321,32 @@ export const TeacherHome: React.FC = () => {
             </div>
           ) : (
             <div data-testid="calendar-postpone-form" className="mt-2.5 space-y-2">
+              {(() => {
+                const sameDayTotal = Math.max(
+                  countScheduledShiftsOnDate(
+                    livePopoverBlock.classItem?.scheduleConfig,
+                    livePopoverBlock.dateStr
+                  ),
+                  weekBlocks.filter(
+                    (b) =>
+                      b.classCode === livePopoverBlock.classCode &&
+                      b.dateStr === livePopoverBlock.dateStr &&
+                      !b.isHandedOff
+                  ).length
+                );
+                if (sameDayTotal < 2) return null;
+                return (
+                  <p
+                    data-testid="calendar-single-shift-postpone-note"
+                    className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[10.5px] font-semibold text-amber-900"
+                  >
+                    {tr(
+                      `Chỉ hoãn ca ${livePopoverBlock.startTime}–${livePopoverBlock.endTime} (các ca khác giữ nguyên)`,
+                      `Only postponing ${livePopoverBlock.startTime}–${livePopoverBlock.endTime} (other shifts stay unchanged)`
+                    )}
+                  </p>
+                );
+              })()}
               <input
                 type="text"
                 data-testid="calendar-postpone-reason-input"
@@ -2941,6 +3501,16 @@ export const TeacherHome: React.FC = () => {
                     : 'slate',
                 initialProofImageUrl: proofModalState.block.proofImageUrl,
                 initialRecordingUrl: proofModalState.block.recordingUrl,
+                ...(() => {
+                  const info = getScheduledShiftInfoOnDate(
+                    proofModalState.block.classItem?.scheduleConfig,
+                    proofModalState.block.dateStr,
+                    proofModalState.block.startTime
+                  );
+                  return info
+                    ? { scheduledShiftIndex: info.index, scheduledShiftTotal: info.total }
+                    : {};
+                })(),
                 existingSessions:
                   sessionsMapQuery.data?.[proofModalState.block.classCode] ||
                   sessionsMapQuery.data?.[proofModalState.block.classCode.toUpperCase()] ||
@@ -2959,6 +3529,9 @@ export const TeacherHome: React.FC = () => {
               sessionDate ||
               proofModalState.block.dateStr ||
               getVnNowParts(serverNowMs).dateStr,
+            ...(proofModalState.block.startTime
+              ? { startTime: proofModalState.block.startTime }
+              : {}),
             proofImageUrl,
             recordingUrl: recordingUrl.trim(),
             assignmentId: proofModalState.block.assignmentId,
@@ -3042,6 +3615,192 @@ export const TeacherHome: React.FC = () => {
         existingCoTeachers={coTeacherExistingList}
         onClose={() => setCoTeacherTarget(null)}
       />
+
+      {quickAddModalOpen && (
+        <div
+          data-testid="quick-add-extra-session-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !quickAddExtraSessionMutation.isPending) {
+              setQuickAddModalOpen(false);
+            }
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-3"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            data-testid="quick-add-extra-session-modal"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md space-y-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-2 border-b border-stone-100 pb-2.5">
+              <div>
+                <h3 className="font-display text-sm font-extrabold text-stone-900">
+                  {tr('Thêm buổi học lẻ', 'Add one-off session')}
+                </h3>
+                <p className="mt-0.5 text-[11px] text-stone-500">
+                  {tr(
+                    'Chỉ thêm đúng 1 buổi bù hoặc tăng cường, giữ nguyên lịch cố định hàng tuần.',
+                    'Adds one makeup or extra session without changing the weekly schedule.'
+                  )}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label={tr('Đóng', 'Close')}
+                onClick={() => setQuickAddModalOpen(false)}
+                className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg text-stone-400 hover:bg-stone-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2.5 text-xs">
+              <div>
+                <label className="mb-1 block text-[11px] font-bold text-stone-700">
+                  {tr('Lớp học', 'Class')}
+                </label>
+                <select
+                  data-testid="quick-add-class-select"
+                  value={quickAddClassCode}
+                  onChange={(e) => setQuickAddClassCode(e.target.value)}
+                  className="h-[38px] w-full rounded-xl border border-stone-300 bg-white px-2.5 text-xs font-bold text-stone-900 focus:border-red-800 focus:outline-none"
+                >
+                  {classesList.map((cls) => (
+                    <option key={cls.id} value={cls.id}>
+                      {cls.id} — {cls.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[11px] font-bold text-stone-700">
+                  {tr('Ngày học', 'Session date')}
+                </label>
+                <CalendarDatePicker
+                  testId="quick-add-date-input"
+                  ariaLabel={tr('Ngày học', 'Session date')}
+                  value={quickAddDate}
+                  onChange={setQuickAddDate}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold text-stone-700">
+                    {tr('Từ giờ', 'From')}
+                  </label>
+                  <ScrollTimePicker
+                    testId="quick-add-start-input"
+                    ariaLabel={tr('Từ giờ', 'From')}
+                    value={quickAddStartTime}
+                    onChange={(nextStart) => {
+                      setQuickAddStartTime(nextStart);
+                      if (/^\d{2}:\d{2}$/.test(nextStart)) {
+                        const dur = computeDurationMinutes(
+                          quickAddStartTime || '19:00',
+                          quickAddEndTime || '20:00',
+                          60
+                        );
+                        setQuickAddEndTime(shiftTimeByMinutes(nextStart, dur));
+                      }
+                    }}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold text-stone-700">
+                    {tr('Đến giờ', 'To')}
+                  </label>
+                  <ScrollTimePicker
+                    testId="quick-add-end-input"
+                    ariaLabel={tr('Đến giờ', 'To')}
+                    value={quickAddEndTime}
+                    onChange={setQuickAddEndTime}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[11px] font-bold text-stone-700">
+                  {tr('Ghi chú (tùy chọn)', 'Note (optional)')}
+                </label>
+                <input
+                  type="text"
+                  data-testid="quick-add-note-input"
+                  value={quickAddNote}
+                  onChange={(e) => setQuickAddNote(e.target.value)}
+                  placeholder={tr('VD: Bù ca nghỉ tối thứ 7', 'e.g. Makeup shift')}
+                  className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs text-stone-900 focus:border-red-800 focus:outline-none"
+                />
+              </div>
+
+              <label className="flex cursor-pointer items-center gap-2 text-[11px] font-semibold text-stone-700">
+                <input
+                  type="checkbox"
+                  data-testid="quick-add-notify-checkbox"
+                  checked={quickAddNotify}
+                  onChange={(e) => setQuickAddNotify(e.target.checked)}
+                  className="h-4 w-4 rounded accent-red-800"
+                />
+                <span>{tr('Thông báo cho học sinh trong lớp', 'Notify students in class')}</span>
+              </label>
+
+              {quickAddError && (
+                <p role="alert" className="rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11px] font-semibold text-rose-700">
+                  {quickAddError}
+                </p>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-2 border-t border-stone-100 pt-2.5">
+              <button
+                type="button"
+                onClick={() => setQuickAddModalOpen(false)}
+                className="inline-flex min-h-[38px] items-center justify-center rounded-xl border border-stone-200 bg-white px-3.5 py-1.5 text-xs font-bold text-stone-600 hover:bg-stone-50"
+              >
+                {tr('Hủy', 'Cancel')}
+              </button>
+              <button
+                type="button"
+                data-testid="quick-add-extra-session-submit-btn"
+                disabled={
+                  quickAddExtraSessionMutation.isPending ||
+                  !quickAddClassCode ||
+                  !quickAddDate ||
+                  !quickAddStartTime ||
+                  !quickAddEndTime
+                }
+                onClick={() => {
+                  const targetClass = classesList.find((c) => c.id === quickAddClassCode);
+                  if (!targetClass) return;
+                  if (quickAddEndTime <= quickAddStartTime) {
+                    setQuickAddError(tr('Giờ kết thúc phải sau giờ bắt đầu.', 'End time must be after start time.'));
+                    return;
+                  }
+                  setQuickAddError('');
+                  quickAddExtraSessionMutation.mutate({
+                    classItem: targetClass,
+                    date: quickAddDate,
+                    startTime: quickAddStartTime,
+                    endTime: quickAddEndTime,
+                    note: quickAddNote.trim(),
+                    notifyMembers: quickAddNotify,
+                  });
+                }}
+                className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl bg-emerald-700 px-4 py-1.5 text-xs font-bold text-white hover:bg-emerald-800 disabled:opacity-50"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>
+                  {quickAddExtraSessionMutation.isPending
+                    ? tr('Đang thêm...', 'Adding...')
+                    : tr('Thêm vào lịch', 'Add to schedule')}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

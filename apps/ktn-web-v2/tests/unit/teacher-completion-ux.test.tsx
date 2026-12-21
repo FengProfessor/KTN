@@ -1623,14 +1623,9 @@ describe('M2 Teacher Completion Warnings & 1-Click Completion UX', () => {
       />
     );
 
-    // Opens on Weekly Schedule tab with 1-time notice, Buổi 1 & Buổi 2; admin-only controls remain hidden
+    // Opens on Weekly Schedule tab with flexible policy notice, Buổi 1 & Buổi 2; admin-only controls remain hidden
     expect(screen.getByTestId('teacher-schedule-tabs')).toBeInTheDocument();
-    expect(screen.getByTestId('teacher-weekly-onetime-notice')).toHaveTextContent(
-      'Chỉ được chỉnh 1 lần duy nhất khi nhận lớp'
-    );
-    expect(screen.getByTestId('teacher-weekly-onetime-notice')).toHaveTextContent(
-      'Đổi / Thêm 1 buổi lẻ'
-    );
+    expect(screen.getByTestId('teacher-weekly-flexible-notice')).toBeInTheDocument();
     expect(screen.getByTestId('teacher-weekly-schedule-editor')).toBeInTheDocument();
     expect(screen.getByTestId('teacher-weekly-row-0')).toBeInTheDocument();
     expect(screen.getByTestId('teacher-weekly-row-1')).toBeInTheDocument();
@@ -1696,13 +1691,9 @@ describe('M2 Teacher Completion Warnings & 1-Click Completion UX', () => {
     expect(screen.getByTestId('extra-sessions-list')).toHaveTextContent('Phụ đạo cuối tuần');
     expect(screen.getByTestId('schedule-upcoming-preview')).toHaveTextContent('Phụ đạo cuối tuần');
 
-    // Click Save -> shows 2-step confirmation box before calling onSave
+    // Click Save -> saves directly without 1-time lock confirmation box ("Lỏng lịch, chặt công")
     fireEvent.click(screen.getByTestId('save-class-schedule-btn'));
-    expect(screen.getByTestId('teacher-weekly-confirm-box')).toBeInTheDocument();
-    expect(onSave).not.toHaveBeenCalled();
-
-    // Confirm lock & save -> calls onSave with teacherWeeklyUpdate: true
-    fireEvent.click(screen.getByTestId('confirm-teacher-weekly-lock-btn'));
+    expect(screen.queryByTestId('teacher-weekly-confirm-box')).not.toBeInTheDocument();
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     const submitted = onSave.mock.calls[0][0];
     expect(submitted.schedulePayload.teacherWeeklyUpdate).toBe(true);
@@ -1783,10 +1774,7 @@ describe('M2 Teacher Completion Warnings & 1-Click Completion UX', () => {
     expect(screen.queryByTestId('teacher-weekly-remove-0')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('save-class-schedule-btn'));
-    expect(screen.getByTestId('teacher-weekly-confirm-box')).toBeInTheDocument();
-    expect(onSave).not.toHaveBeenCalled();
-
-    fireEvent.click(screen.getByTestId('confirm-teacher-weekly-lock-btn'));
+    expect(screen.queryByTestId('teacher-weekly-confirm-box')).not.toBeInTheDocument();
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     expect(onSave.mock.calls[0][0].schedulePayload.teacherWeeklyUpdate).toBe(true);
     expect(onSave.mock.calls[0][0].schedulePayload.daysOfWeek).toEqual([1]);
@@ -1796,7 +1784,7 @@ describe('M2 Teacher Completion Warnings & 1-Click Completion UX', () => {
     expect(onSave.mock.calls[0][0].schedulePayload.status).toBe('confirmed');
   });
 
-  it('18c. ClassScheduleModal (teacher role) locks Tab 1 after 1-time save, defaults to Tab 2, and saves single-session edits in 1 click', async () => {
+  it('18c. ClassScheduleModal (teacher role) keeps Tab 1 flexible even when legacy teacherWeeklyLocked=true, notifies admin, and saves single-session edits cleanly', async () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
     const futureDate = getHoChiMinhCalendarDateString(Date.now() + 3 * 86400_000);
 
@@ -1841,22 +1829,18 @@ describe('M2 Teacher Completion Warnings & 1-Click Completion UX', () => {
       />
     );
 
-    // Defaults directly to Tab 2 ("Đổi / Thêm 1 buổi lẻ")
+    // Flexible policy ("Lỏng lịch, chặt công"): Tab 1 stays editable with clear notice
+    expect(screen.queryByTestId('teacher-weekly-locked-view')).not.toBeInTheDocument();
+    expect(screen.getByTestId('teacher-weekly-flexible-notice')).toBeInTheDocument();
+    expect(screen.getByTestId('teacher-weekly-day-0')).toBeInTheDocument();
+
+    // Switch to Tab 2 -> summary shows current weekly slots & adding extra session saves with teacherWeeklyUpdate=false
+    fireEvent.click(screen.getByTestId('teacher-tab-single'));
     expect(screen.getByTestId('exception-date-input')).toBeInTheDocument();
     expect(screen.getByTestId('teacher-current-weekly-summary')).toHaveTextContent(
       'T2 (18:00–19:30) · T5 (20:00–21:30)'
     );
 
-    // Switching to Tab 1 renders read-only locked view without editable dropdowns/add button
-    fireEvent.click(screen.getByTestId('teacher-tab-weekly'));
-    const lockedView = screen.getByTestId('teacher-weekly-locked-view');
-    expect(lockedView).toHaveTextContent('Lịch cố định hằng tuần đã khóa');
-    expect(lockedView).toHaveTextContent('Đổi / Thêm 1 buổi lẻ');
-    expect(screen.queryByTestId('teacher-weekly-day-0')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('teacher-weekly-add-row-btn')).not.toBeInTheDocument();
-
-    // Quick button switches back to Tab 2 -> adding extra session saves in 1 click without lock prompt
-    fireEvent.click(screen.getByTestId('teacher-switch-to-single-tab-btn'));
     fireEvent.change(screen.getByTestId('extra-session-date-input'), {
       target: { value: futureDate },
     });
@@ -1988,7 +1972,7 @@ describe('M2 Teacher Completion Warnings & 1-Click Completion UX', () => {
 
     expect(screen.queryByTestId('teacher-weekly-locked-view')).not.toBeInTheDocument();
     expect(screen.getByTestId('admin-weekly-schedule-editor')).toBeInTheDocument();
-    expect(screen.getByTestId('admin-teacher-weekly-lock-strip')).toBeInTheDocument();
+    expect(screen.queryByTestId('admin-teacher-weekly-lock-strip')).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByTestId('admin-weekly-day-1'), { target: { value: '5' } });
     fireEvent.click(screen.getByTestId('save-class-schedule-btn'));
@@ -2471,7 +2455,7 @@ describe('M2 Teacher Completion Warnings & 1-Click Completion UX', () => {
     );
 
     fireEvent.click(screen.getByTestId('save-class-schedule-btn'));
-    fireEvent.click(screen.getByTestId('confirm-teacher-weekly-lock-btn'));
+    expect(screen.queryByTestId('teacher-weekly-confirm-box')).not.toBeInTheDocument();
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     expect(onSave.mock.calls[0][0].schedulePayload.daysOfWeek).toEqual([6]);
     expect(onSave.mock.calls[0][0].schedulePayload.scheduleSlots).toEqual([
@@ -2529,7 +2513,7 @@ describe('M2 Teacher Completion Warnings & 1-Click Completion UX', () => {
     fireEvent.click(screen.getByTestId('admin-tab-single'));
     fireEvent.change(screen.getByTestId('exception-date-input'), { target: { value: satDate } });
     const shiftSel = await screen.findByTestId('exception-target-shift-select') as HTMLSelectElement;
-    expect(shiftSel.options.length).toBe(3); // Shift 1, Shift 2, All shifts
+    expect(shiftSel.options.length).toBe(2); // Shift 1, Shift 2 (100% independent, no All-Day option)
     fireEvent.change(shiftSel, { target: { value: '08:00' } });
     fireEvent.change(screen.getByTestId('exception-type-select'), { target: { value: 'postponed' } });
     fireEvent.change(screen.getByTestId('exception-note-input'), { target: { value: 'Hoãn ca sáng' } });
@@ -2794,5 +2778,187 @@ describe('M2 Teacher Completion Warnings & 1-Click Completion UX', () => {
         })
       );
     });
+  });
+
+  it('28. LO7-N04 Option 2: TeacherCompletionProofModal hides forced warning checkbox on scheduled 2-shift day and shows calm pill; unscheduled extra shift still requires checkbox', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const { rerender } = renderWithApp(
+      <TeacherCompletionProofModal
+        open={true}
+        target={{
+          title: 'LO7-N04 — Buổi 15',
+          subtitle: '19/12/2026 · 19:00–20:00',
+          classCode: 'LO7-N04',
+          sessionNum: 15,
+          initialSessionDate: '2026-12-19',
+          initialProofImageUrl: 'https://cdn.example.com/proof.webp',
+          scheduledShiftIndex: 2,
+          scheduledShiftTotal: 2,
+          existingSessions: [
+            { sessionNum: 14, sessionDate: '2026-12-19', status: 'taught' },
+          ],
+        }}
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+      />
+    );
+
+    expect(screen.getByTestId('completion-proof-scheduled-shift-pill')).toHaveTextContent('Ca 2/2 theo lịch');
+    expect(screen.queryByTestId('same-day-multi-shift-confirm-checkbox')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('completion-proof-submit-btn'));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0].confirmAdditionalShift).toBe(true);
+
+    // Unscheduled extra shift (no scheduledShiftTotal >= 2) still requires explicit warning checkbox
+    onSubmit.mockClear();
+    rerender(
+      <TeacherCompletionProofModal
+        open={true}
+        target={{
+          title: 'LO7-N04 — Buổi 16',
+          subtitle: '19/12/2026 · 20:30–21:30',
+          classCode: 'LO7-N04',
+          sessionNum: 16,
+          initialSessionDate: '2026-12-19',
+          initialProofImageUrl: 'https://cdn.example.com/proof.webp',
+          existingSessions: [
+            { sessionNum: 15, sessionDate: '2026-12-19', status: 'taught' },
+          ],
+        }}
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+      />
+    );
+
+    expect(screen.queryByTestId('completion-proof-scheduled-shift-pill')).not.toBeInTheDocument();
+    expect(screen.getByTestId('same-day-multi-shift-confirm-checkbox')).toBeInTheDocument();
+  });
+
+  it('29. TeacherHome Option 1, 3 & 4: renders unpostpone, transfer_shift, switch_to_postponed and quick-add extra session modal', async () => {
+    const nowMs = Date.parse('2026-12-21T10:00:00+07:00');
+    vi.setSystemTime(nowMs);
+    const saveScheduleSpy = vi.spyOn(ktnApi, 'saveClassSchedule').mockResolvedValue({ ok: true } as any);
+    const actionSpy = vi.spyOn(ktnApi, 'recordTeacherSessionAction').mockResolvedValue({
+      ok: true,
+      classCode: 'LO7-N04',
+      action: 'unpostpone',
+      sessionNum: 15,
+      currentLesson: 16,
+    } as any);
+    vi.spyOn(ktnApi, 'getClasses').mockResolvedValue([
+      {
+        id: 'LO7-N04',
+        name: 'LỘ 7 · Nhóm 4',
+        teacher_code: 'GV075',
+        teacher_name: 'Cô Thùy Dương',
+        teacher_email: 'gv075@khongtunhi.com',
+        schedule: 'Thứ 7 (18:00–19:00, 19:00–20:00)',
+        total_lessons: 25,
+        current_lesson: 16,
+        active: true,
+        scheduleStatus: 'confirmed',
+        scheduleConfig: {
+          classCode: 'LO7-N04',
+          daysOfWeek: [6],
+          startTime: '18:00',
+          endTime: '19:00',
+          scheduleSlots: [
+            { dayOfWeek: 6, startTime: '18:00', endTime: '19:00' },
+            { dayOfWeek: 6, startTime: '19:00', endTime: '20:00' },
+          ],
+          timezone: 'Asia/Ho_Chi_Minh',
+          effectiveFrom: '2026-11-14',
+          effectiveUntil: null,
+          mode: 'weekly',
+          scheduleMode: 'weekly',
+          customSessions: [],
+          exceptions: [
+            { date: '2026-12-26', originalStartTime: '18:00', type: 'postponed', status: 'postponed', note: 'nghỉ ca 1' },
+          ],
+          status: 'confirmed',
+        },
+      } as any,
+    ]);
+    vi.spyOn(ktnApi, 'getClassSessions').mockResolvedValue([
+      {
+        id: 'LO7-N04-B15',
+        classCode: 'LO7-N04',
+        session_num: 15,
+        sessionNum: 15,
+        title: 'Buổi 15',
+        session_title: 'Buổi 15',
+        session_date: '2026-12-26',
+        slot_start_time: '19:00',
+        slotStartTime: '19:00',
+        status: 'taught',
+        proof_image_url: 'https://cdn.example.com/proof15.webp',
+        exercises: [],
+      } as any,
+    ]);
+    vi.spyOn(ktnApi, 'getHomeworks').mockResolvedValue([]);
+    vi.spyOn(ktnApi, 'getTeacherPendingCompletions').mockResolvedValue({ ok: true, items: [], count: 0 } as any);
+    vi.spyOn(ktnApi, 'getTeacherTeachingAssignments').mockResolvedValue({ ok: true, incoming: [], outgoing: [] });
+
+    useAuthStore.setState({
+      user: {
+        id: 'gv075',
+        email: 'gv075@khongtunhi.com',
+        name: 'Cô Thùy Dương',
+        role: 'teacher',
+        code: 'GV075',
+      } as any,
+    });
+    renderWithApp(<TeacherHome />);
+
+    // Option 3: Quick Add Extra Session button & modal
+    const quickAddBtn = await screen.findByTestId('teacher-home-quick-add-session-btn');
+    fireEvent.click(quickAddBtn);
+    expect(screen.getByTestId('quick-add-extra-session-modal')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('quick-add-extra-session-submit-btn'));
+    await waitFor(() => expect(saveScheduleSpy).toHaveBeenCalledTimes(1));
+    expect(saveScheduleSpy.mock.calls[0][0].teacherWeeklyUpdate).toBe(false);
+    expect(saveScheduleSpy.mock.calls[0][0].customSessions).toHaveLength(1);
+
+    // Option 1: Ca 1 (18:00–19:00) postponed -> Bỏ hoãn (Khôi phục) + Đổi ngày/giờ vẫn mở
+    const ca1Block = await screen.findByTestId('calendar-block-LO7-N04-2026-12-26');
+    expect(ca1Block).toHaveAttribute('data-completion-state', 'postponed');
+    fireEvent.click(ca1Block);
+    expect(screen.getByTestId('calendar-action-unpostpone-btn')).toBeInTheDocument();
+    expect(screen.getByTestId('calendar-reschedule-toggle-btn')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('calendar-action-unpostpone-btn'));
+    await waitFor(() =>
+      expect(actionSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          classCode: 'LO7-N04',
+          action: 'unpostpone',
+          sessionDate: '2026-12-26',
+          startTime: '18:00',
+        })
+      )
+    );
+
+    // Option 1 + 4: Ca 2 (19:00–20:00) taught -> Chuyển sang ca 18:00–19:00 & Đổi sang Hoãn
+    const ca2Block = await screen.findByTestId('calendar-block-LO7-N04-2026-12-26-B15');
+    expect(ca2Block).toHaveAttribute('data-completion-state', 'taught');
+    fireEvent.click(ca2Block);
+    expect(screen.getByTestId('calendar-transfer-shift-btn')).toHaveTextContent('18:00–19:00');
+    fireEvent.click(screen.getByTestId('calendar-switch-to-postponed-btn'));
+    fireEvent.change(screen.getByTestId('calendar-switch-postpone-reason-input'), {
+      target: { value: 'Cô đổi kế hoạch' },
+    });
+    fireEvent.click(screen.getByTestId('calendar-switch-postpone-confirm-btn'));
+    await waitFor(() =>
+      expect(actionSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          classCode: 'LO7-N04',
+          action: 'switch_to_postponed',
+          sessionDate: '2026-12-26',
+          startTime: '19:00',
+          postponeReason: 'Cô đổi kế hoạch',
+        })
+      )
+    );
+    vi.useRealTimers();
   });
 });

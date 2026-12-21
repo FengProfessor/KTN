@@ -3,6 +3,18 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.14.19] - 2026-12-21
+
+### Fixed & Added (Independent Per-Shift Scheduling, "Lỏng lịch, chặt công" & LO7-N04 Fix)
+- **Independent Multi-Shift Same-Day Attendance & Postpone (`LO7-N04`)**: Added idempotent migration `supabase/migrations/20261221_ktn_session_slot_start_time.sql` (`slot_start_time` + index on `ktn_class_sessions`) with automatic dual-storage fallback into `CLASS_SESSION_META` (`saveClassSessionWithFallback` Try 0b) so consecutive shifts on the same day (e.g., `18:00–19:00` postponed, `19:00–20:00` taught as `Buổi 15`) stay 100% independent across Calendar, Class Sheet, Pending Completions, Monthly Payroll Summary, and Student Schedule Calendar without clobbering sibling shifts or proof photos.
+- **Per-Shift 4-Pass Matcher & Split Legacy Postpone**: Replaced date-only taught/pending matching in `teacher-attendance-worker.mjs` and `scheduleCalendarUtils.ts` with deterministic 4-pass slot matching (`matchDayOccurrencesToSessions`), updated `taughtDatesByClassMap` to count taught shifts per date, added `clearSingleShiftPostponedException` to split legacy whole-day postpone exceptions when only one shift is taught/restored, and included shift time (`ca HH:MM–HH:MM`) + `"(Các ca khác trong ngày vẫn học bình thường.)"` in class chat and push notices (with shift-scoped dedup keys).
+- **Flexible Schedule Policy ("Lỏng lịch, chặt công")**: Removed the permanent 1-time `TEACHER_WEEKLY_SCHEDULE_LOCKED` block so teachers can edit weekly schedules flexibly while logging `teacher_weekly_schedule_updated` history and notifying active admins; kept payroll locks strict (`PAST_MONTH_LOCKED`, `FUTURE_SESSION_DATE_FORBIDDEN`, `PROOF_IMAGE_REQUIRED`, 1 shift = 1 credit).
+- **New Per-Shift UX (Options 1–4)**:
+  - **Option 1**: Added 1-click `Bỏ hoãn (Khôi phục)` (`unpostpone`), enabled `Đổi ngày/giờ buổi này` on postponed blocks, added `Chuyển sang ca khác` (`transfer_shift`, keeping proof photo & recording URL), and added `Xóa buổi lẻ` / `Hoàn tác đổi lịch` on non-taught extra/makeup blocks.
+  - **Option 2**: Replaced the forced yellow extra-shift warning checkbox in `TeacherCompletionProofModal` with a calm `Ca X/Y theo lịch` pill when the class schedule already defines `>= 2` shifts on that date (keeping the checkbox for unscheduled extra shifts).
+  - **Option 3**: Added `+ Thêm buổi lẻ` quick button and compact modal on `TeacherHome` toolbar to append one-off sessions to `customSessions` without altering fixed weekly slots.
+  - **Option 4**: Added 1-step `Đổi sang Hoãn` (`switch_to_postponed`) directly on `Đã dạy` popover blocks (respecting `PAST_MONTH_LOCKED` for teachers).
+
 ## [3.14.18] - 2026-12-21
 
 ### Fixed (Watchdog 1-Tap Web V2 Live Deploy `ETIMEDOUT` & Bounded S3/CDN Upload Concurrency)

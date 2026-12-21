@@ -30,6 +30,8 @@ export interface CompletionProofSessionTarget {
   badgeTone?: 'slate' | 'sky' | 'violet';
   initialProofImageUrl?: string;
   initialRecordingUrl?: string;
+  scheduledShiftIndex?: number;
+  scheduledShiftTotal?: number;
   existingSessions?: Array<{
     sessionNum?: number | null;
     session_num?: number | null;
@@ -293,6 +295,14 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
     }
     return Boolean(effectiveSessionDate && sYmd === effectiveSessionDate);
   });
+  const scheduledShiftTotal = Number(target?.scheduledShiftTotal || 0);
+  const scheduledShiftIndex = Number(target?.scheduledShiftIndex || 0);
+  const isScheduledMultiShiftDay = Boolean(
+    scheduledShiftTotal >= 2 &&
+      (!target?.allowEditDate || effectiveSessionDate === String(target?.initialSessionDate || '').trim().slice(0, 10)) &&
+      sameDayTaughtSessions.length < scheduledShiftTotal
+  );
+  const requiresUnscheduledSameDayConfirm = sameDayTaughtSessions.length > 0 && !isScheduledMultiShiftDay;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -333,7 +343,7 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
       return;
     }
 
-    if (!isEditRecordOnly && sameDayTaughtSessions.length > 0 && !sameDayConfirmed) {
+    if (!isEditRecordOnly && requiresUnscheduledSameDayConfirm && !sameDayConfirmed) {
       setErrorMsg(
         tr(
           'Lớp đã có buổi khác dạy trong ngày này. Vui lòng tick xác nhận đây là ca dạy riêng trước khi bấm Đã dạy.',
@@ -398,7 +408,7 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
           ? { sessionDate: sessionDateInput }
           : {}),
         ...(parsedNum && parsedNum >= 1 ? { sessionNum: parsedNum } : {}),
-        ...(!isEditRecordOnly && sameDayTaughtSessions.length > 0 && sameDayConfirmed
+        ...(!isEditRecordOnly && sameDayTaughtSessions.length > 0 && (isScheduledMultiShiftDay || sameDayConfirmed)
           ? { confirmAdditionalShift: true }
           : {}),
       });
@@ -448,7 +458,20 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
             </div>
             <p className="mt-1 text-xs font-semibold text-stone-700 truncate">{target.title}</p>
             {target.subtitle && (
-              <p className="text-[11px] text-stone-500 mt-0.5 truncate">{target.subtitle}</p>
+              <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                <p className="text-[11px] text-stone-500 truncate">{target.subtitle}</p>
+                {!isEditRecordOnly && isScheduledMultiShiftDay && scheduledShiftIndex >= 1 && (
+                  <span
+                    data-testid="completion-proof-scheduled-shift-pill"
+                    className="inline-flex shrink-0 items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800"
+                  >
+                    {tr(
+                      `Ca ${scheduledShiftIndex}/${scheduledShiftTotal} theo lịch`,
+                      `Shift ${scheduledShiftIndex}/${scheduledShiftTotal} scheduled`
+                    )}
+                  </span>
+                )}
+              </div>
             )}
           </div>
           <button
@@ -736,7 +759,7 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
             </div>
           )}
 
-          {!isEditRecordOnly && sameDayTaughtSessions.length > 0 && (
+          {!isEditRecordOnly && requiresUnscheduledSameDayConfirm && (
             <label
               data-testid="same-day-multi-shift-confirm-box"
               className="flex cursor-pointer items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs text-amber-950"
@@ -758,6 +781,17 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
                 )}
               </span>
             </label>
+          )}
+          {!isEditRecordOnly && isScheduledMultiShiftDay && (
+            <p
+              data-testid="same-day-scheduled-shift-hint"
+              className="text-[11px] text-stone-500"
+            >
+              {tr(
+                'Chỉ hiện cảnh báo nếu chấm thêm ca phát sinh ngoài lịch cố định.',
+                'Warning only appears for extra shifts outside your scheduled slots.'
+              )}
+            </p>
           )}
 
           {errorMsg && (

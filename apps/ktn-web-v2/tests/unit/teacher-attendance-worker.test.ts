@@ -2760,4 +2760,230 @@ describe('KTN Teacher Attendance, Pending Reminders & Monthly Payroll Engine (M1
       ]);
     });
   });
+
+  describe('Per-Shift Consecutive Sessions (LO7-N04), Transfer, Unpostpone, Switch to Postponed & Flexible Weekly Policy', () => {
+    it('supports postponing shift 1 and teaching shift 2 independently on the same Saturday with exact payroll, 0 pending, transfer_shift, switch_to_postponed, unpostpone & PAST_MONTH_LOCKED', async () => {
+      const harness = createLocalWorkerHarness();
+      const linhToken = signTestSessionToken({
+        id: 'GV-KTN-08',
+        role: 'teacher',
+        roles: ['teacher'],
+        email: 'linh.lam@khongtunhi.com',
+        name: 'Cô Việt Linh',
+        code: 'GV-KTN-08',
+      });
+      const decHeaders = { 'X-KTN-QA-Simulated-Now': '2026-12-21T03:00:00Z' };
+
+      harness.state.tables.ktn_classes.push({
+        id: 'LO7-N04',
+        name: 'LỘ 7 · Nhóm 4',
+        teacher_code: 'GV-KTN-08',
+        teacher_name: 'Cô Việt Linh',
+        teacher_email: 'linh.lam@khongtunhi.com',
+        schedule: 'Thứ 7 (18:00–19:00, 19:00–20:00)',
+        current_lesson: 15,
+        total_lessons: 25,
+        active: true,
+      });
+      harness.state.tables.ktn_dlp_alerts.push({
+        id: 'SCHED_CFG_LO7-N04',
+        room_id: 'CLASS_SCHEDULE_CONFIG',
+        sender_email: 'quanly@khongtunhi.com',
+        blocked_content: JSON.stringify({
+          classCode: 'LO7-N04',
+          daysOfWeek: [6],
+          startTime: '18:00',
+          endTime: '19:00',
+          scheduleSlots: [
+            { dayOfWeek: 6, startTime: '18:00', endTime: '19:00' },
+            { dayOfWeek: 6, startTime: '19:00', endTime: '20:00' },
+          ],
+          timezone: 'Asia/Ho_Chi_Minh',
+          effectiveFrom: '2026-12-19',
+          effectiveUntil: null,
+          mode: 'weekly',
+          scheduleMode: 'weekly',
+          customSessions: [],
+          exceptions: [],
+          webStartDate: '2026-12-19',
+          webStartSessionNum: 15,
+          status: 'confirmed',
+        }),
+      });
+
+      // Order 1: Postpone Ca 1 (18:00–19:00), then mark Ca 2 (19:00–20:00) taught
+      const p1 = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        {
+          classCode: 'LO7-N04',
+          sessionNum: 15,
+          sessionDate: '2026-12-19',
+          startTime: '18:00',
+          action: 'postponed',
+          postponeReason: 'nghỉ ca 1',
+        },
+        decHeaders
+      );
+      expect(p1.status).toBe(200);
+
+      // Verify class chat message clearly mentions ca 18:00–19:00 and sibling shifts staying unchanged
+      const chatPost = (harness.state.tables.ktn_messages || []).find((m: any) =>
+        String(m.content || m.message_content || '').includes('18:00')
+      );
+      expect(chatPost).toBeTruthy();
+      expect(String(chatPost.content || chatPost.message_content || '')).toContain(
+        'Các ca khác trong ngày vẫn học bình thường'
+      );
+
+      const t2 = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        {
+          classCode: 'LO7-N04',
+          sessionNum: 15,
+          sessionDate: '2026-12-19',
+          startTime: '19:00',
+          action: 'taught',
+          proofImageUrl: 'https://cdn.example.com/lo7-proof15.webp',
+        },
+        decHeaders
+      );
+      expect(t2.status).toBe(200);
+
+      const pendingAfter = await callWorker(
+        harness,
+        'GET',
+        '/api/ktn/teacher/pending-completions',
+        linhToken,
+        undefined,
+        decHeaders
+      );
+      expect(
+        (pendingAfter.data.items || []).filter(
+          (i: any) => i.classCode === 'LO7-N04' && i.sessionDate === '2026-12-19'
+        )
+      ).toHaveLength(0);
+
+      const summaryAfter = await callWorker(
+        harness,
+        'GET',
+        '/api/ktn/teacher/monthly-attendance-summary?month=2026-12',
+        linhToken,
+        undefined,
+        decHeaders
+      );
+      expect(summaryAfter.status).toBe(200);
+      const lo7Rows = (summaryAfter.data.sessionDetails || []).filter(
+        (s: any) => s.classCode === 'LO7-N04' && s.sessionDate === '2026-12-19'
+      );
+      expect(lo7Rows.find((s: any) => s.startTime === '18:00')?.sessionStatus).toBe('postponed_cancelled');
+      expect(lo7Rows.find((s: any) => s.startTime === '19:00')?.sessionStatus).toBe('taught');
+
+      // Test transfer_shift: move taught Buổi 15 from 19:00 -> 18:00 preserving proof photo
+      const transferRes = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        {
+          classCode: 'LO7-N04',
+          sessionNum: 15,
+          sessionDate: '2026-12-19',
+          startTime: '19:00',
+          fromStartTime: '19:00',
+          targetStartTime: '18:00',
+          action: 'transfer_shift',
+        },
+        decHeaders
+      );
+      expect(transferRes.status).toBe(200);
+      const transferredSheet = await callWorker(
+        harness,
+        'GET',
+        '/api/ktn/teacher/class-sheet?classCode=LO7-N04',
+        linhToken,
+        undefined,
+        decHeaders
+      );
+      const b15After = transferredSheet.data.sessions.find((s: any) => Number(s.sessionNum ?? s.session_num) === 15);
+      expect(b15After?.slotStartTime || b15After?.slot_start_time).toBe('18:00');
+      expect(b15After?.proofImageUrl || b15After?.proof_image_url).toBe('https://cdn.example.com/lo7-proof15.webp');
+
+      // Test switch_to_postponed (Option 4) on taught Buổi 15 ca 18:00
+      const switchRes = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        {
+          classCode: 'LO7-N04',
+          sessionNum: 15,
+          sessionDate: '2026-12-19',
+          startTime: '18:00',
+          action: 'switch_to_postponed',
+          postponeReason: 'Đổi sang hoãn ca 1',
+        },
+        decHeaders
+      );
+      expect(switchRes.status).toBe(200);
+      expect(switchRes.data.ok).toBe(true);
+      expect(switchRes.data.action).toBe('switch_to_postponed');
+      expect(switchRes.data.startTime).toBe('18:00');
+
+      // Test unpostpone splits/clears only ca 18:00
+      const unpRes = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        {
+          classCode: 'LO7-N04',
+          sessionNum: 15,
+          sessionDate: '2026-12-19',
+          startTime: '18:00',
+          action: 'unpostpone',
+        },
+        decHeaders
+      );
+      expect(unpRes.status).toBe(200);
+
+      // Verify PAST_MONTH_LOCKED remains strictly enforced for teachers on switch_to_postponed
+      harness.state.tables.ktn_class_sessions.push({
+        id: 'LO7-N04-B14',
+        class_code: 'LO7-N04',
+        session_num: 14,
+        session_title: 'Buổi 14',
+        session_date: '2026-11-28',
+        slot_start_time: '18:00',
+        status: 'taught',
+        taught_by_email: 'linh.lam@khongtunhi.com',
+        teacher_code: 'GV-KTN-08',
+        taught_at: '2026-11-28T12:00:00Z',
+        proof_image_url: 'https://cdn.example.com/lo7-proof14.webp',
+        exercises: [],
+      });
+      const pastSwitch = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/teacher/session-action',
+        linhToken,
+        {
+          classCode: 'LO7-N04',
+          sessionNum: 14,
+          sessionDate: '2026-11-28',
+          startTime: '18:00',
+          action: 'switch_to_postponed',
+          postponeReason: 'Thử sửa tháng trước',
+        },
+        decHeaders
+      );
+      expect(pastSwitch.status).toBe(403);
+      expect(pastSwitch.data.error).toBe('PAST_MONTH_LOCKED');
+    });
+  });
 });

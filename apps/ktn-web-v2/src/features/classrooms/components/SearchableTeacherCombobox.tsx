@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { ChevronDown, Check, X, UserX } from 'lucide-react';
+import { ChevronDown, Check, Search, X, UserX } from 'lucide-react';
 import type { KtnTeacherRecord } from '@/types/ktn.types';
 import { normalizeVietnameseText } from '@/lib/utils';
 import { useI18n } from '@/i18n';
@@ -12,6 +12,12 @@ export interface SearchableTeacherComboboxProps {
   placeholder?: string;
   className?: string;
   testId?: string;
+  selectTestId?: string;
+  inputId?: string;
+  ariaLabel?: string;
+  allowUnassigned?: boolean;
+  showSelectedCode?: boolean;
+  showSearchIcon?: boolean;
 }
 
 interface ComboboxOption {
@@ -30,13 +36,42 @@ export const SearchableTeacherCombobox: React.FC<SearchableTeacherComboboxProps>
   placeholder: placeholderProp,
   className = '',
   testId = 'schedule-teacher-combobox',
+  selectTestId,
+  inputId,
+  ariaLabel,
+  allowUnassigned = true,
+  showSelectedCode = false,
+  showSearchIcon = false,
 }) => {
   const { tr } = useI18n();
   const placeholder = placeholderProp ?? tr('Chọn giáo viên phụ trách...', 'Select assigned teacher...');
   const [isOpen, setIsOpen] = useState(false);
+  const [openUpward, setOpenUpward] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
+
+  const isDefaultTestId = testId === 'schedule-teacher-combobox';
+  const resolvedSelectTestId =
+    selectTestId ?? (isDefaultTestId ? 'schedule-teacher-select' : `${testId}-select`);
+  const resolvedInputTestId = isDefaultTestId
+    ? 'schedule-teacher-combobox-input'
+    : `${testId}-input`;
+  const resolvedClearTestId = isDefaultTestId
+    ? 'schedule-teacher-combobox-clear'
+    : `${testId}-clear`;
+  const resolvedToggleTestId = isDefaultTestId
+    ? 'schedule-teacher-combobox-toggle'
+    : `${testId}-toggle`;
+  const resolvedDropdownTestId = isDefaultTestId
+    ? 'schedule-teacher-combobox-dropdown'
+    : `${testId}-dropdown`;
+  const resolvedEmptyTestId = isDefaultTestId
+    ? 'schedule-teacher-empty-state'
+    : `${testId}-empty-state`;
+  const resolvedOptionPrefix = isDefaultTestId
+    ? 'schedule-teacher-option'
+    : `${testId}-option`;
 
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -58,21 +93,26 @@ export const SearchableTeacherCombobox: React.FC<SearchableTeacherComboboxProps>
   // Display value for input
   const displayValue = useMemo(() => {
     if (isTyping) return searchQuery;
-    if (selectedTeacher) return selectedTeacher.name;
+    if (selectedTeacher) {
+      return showSelectedCode && selectedTeacher.code
+        ? `${selectedTeacher.name} (${selectedTeacher.code})`
+        : selectedTeacher.name;
+    }
     return '';
-  }, [isTyping, searchQuery, selectedTeacher]);
+  }, [isTyping, searchQuery, selectedTeacher, showSelectedCode]);
 
-  // All options including Unassigned option at index 0
+  // All options (optionally including Unassigned option at index 0)
   const allOptions: ComboboxOption[] = useMemo(() => {
-    const list: ComboboxOption[] = [
-      {
+    const list: ComboboxOption[] = [];
+    if (allowUnassigned) {
+      list.push({
         value: '',
         name: tr('Chưa phân công giáo viên', 'No teacher assigned yet'),
         email: '',
         code: '',
         isUnassigned: true,
-      },
-    ];
+      });
+    }
     for (const t of teachers) {
       list.push({
         value: t.email || t.code || '',
@@ -83,7 +123,7 @@ export const SearchableTeacherCombobox: React.FC<SearchableTeacherComboboxProps>
       });
     }
     return list;
-  }, [teachers, tr]);
+  }, [allowUnassigned, teachers, tr]);
 
   // Filtered options based on search query
   const filteredOptions = useMemo(() => {
@@ -151,6 +191,17 @@ export const SearchableTeacherCombobox: React.FC<SearchableTeacherComboboxProps>
     };
   }, [isOpen]);
 
+  // Auto-flip upward when near bottom of viewport so list never clips below screen
+  useEffect(() => {
+    if (!isOpen || !containerRef.current || typeof window === 'undefined') {
+      setOpenUpward(false);
+      return;
+    }
+    const rect = containerRef.current.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    setOpenUpward(window.innerHeight > 0 && spaceBelow < 235 && rect.top > 250);
+  }, [isOpen]);
+
   // Auto-scroll highlighted option into view
   useEffect(() => {
     if (isOpen && highlightedIndex >= 0 && listRef.current) {
@@ -188,6 +239,8 @@ export const SearchableTeacherCombobox: React.FC<SearchableTeacherComboboxProps>
       e.stopPropagation();
       if (isOpen && highlightedIndex >= 0 && highlightedIndex < filteredOptions.length) {
         handleSelect(filteredOptions[highlightedIndex].value);
+      } else if (isOpen && filteredOptions.length === 1) {
+        handleSelect(filteredOptions[0].value);
       }
     } else if (e.key === 'Escape') {
       e.preventDefault();
@@ -197,6 +250,10 @@ export const SearchableTeacherCombobox: React.FC<SearchableTeacherComboboxProps>
     }
   };
 
+  const showClearButton = Boolean(
+    (isTyping && searchQuery) || (!allowUnassigned && !isTyping && selectedTeacher)
+  );
+
   return (
     <div
       ref={containerRef}
@@ -205,7 +262,7 @@ export const SearchableTeacherCombobox: React.FC<SearchableTeacherComboboxProps>
     >
       {/* Hidden native select for 100% backward compatibility with unit tests */}
       <select
-        data-testid="schedule-teacher-select"
+        data-testid={resolvedSelectTestId}
         className="sr-only"
         tabIndex={-1}
         aria-hidden="true"
@@ -215,26 +272,37 @@ export const SearchableTeacherCombobox: React.FC<SearchableTeacherComboboxProps>
         <option value="">{tr('-- Chọn giáo viên phụ trách --', '-- Select assigned teacher --')}</option>
         {teachers.map((t) => (
           <option key={t.code || t.email} value={t.email}>
-            {t.name} ({t.email})
+            {t.name} ({t.code || t.email})
           </option>
         ))}
       </select>
 
       {/* Visible Combobox Input */}
       <div className="relative flex items-center">
+        {showSearchIcon && (
+          <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-stone-400" />
+        )}
         <input
+          id={inputId}
           ref={inputRef}
           type="text"
           role="combobox"
+          aria-label={ariaLabel}
           aria-expanded={isOpen}
           aria-haspopup="listbox"
           disabled={disabled}
           value={displayValue}
-          placeholder={selectedTeacher ? selectedTeacher.name : placeholder}
+          placeholder={
+            selectedTeacher
+              ? showSelectedCode && selectedTeacher.code
+                ? `${selectedTeacher.name} (${selectedTeacher.code})`
+                : selectedTeacher.name
+              : placeholder
+          }
           autoComplete="off"
           autoCorrect="off"
           spellCheck={false}
-          data-testid="schedule-teacher-combobox-input"
+          data-testid={resolvedInputTestId}
           onFocus={() => {
             if (!disabled) {
               inputRef.current?.select();
@@ -243,6 +311,9 @@ export const SearchableTeacherCombobox: React.FC<SearchableTeacherComboboxProps>
           onClick={() => {
             if (!disabled && !isOpen) {
               setIsOpen(true);
+              if (filteredOptions.length > 0 && highlightedIndex < 0) {
+                setHighlightedIndex(0);
+              }
               inputRef.current?.select();
             }
           }}
@@ -253,23 +324,34 @@ export const SearchableTeacherCombobox: React.FC<SearchableTeacherComboboxProps>
             setHighlightedIndex(0);
           }}
           onKeyDown={handleKeyDown}
-          className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 pr-14 text-xs font-semibold text-stone-900 transition-colors placeholder:font-normal placeholder:text-stone-400 focus:border-stone-500 focus:outline-none focus:ring-1 focus:ring-stone-500 disabled:cursor-not-allowed disabled:bg-stone-100"
+          className={`min-h-[36px] w-full rounded-lg border border-stone-300 bg-white ${
+            showSearchIcon ? 'pl-8' : 'px-2.5'
+          } py-1.5 pr-14 text-xs font-semibold text-stone-900 transition-colors placeholder:font-normal placeholder:text-stone-400 focus:border-[#991B1B] focus:outline-none focus:ring-1 focus:ring-[#991B1B]/25 disabled:cursor-not-allowed disabled:bg-stone-100`}
         />
 
         {/* Action buttons inside right of input */}
         <div className="absolute right-1.5 flex items-center gap-1">
-          {isTyping && searchQuery && (
+          {showClearButton && (
             <button
               type="button"
               tabIndex={-1}
-              data-testid="schedule-teacher-combobox-clear"
+              disabled={disabled}
+              data-testid={resolvedClearTestId}
               onClick={() => {
-                setSearchQuery('');
-                setHighlightedIndex(0);
+                if (isTyping && searchQuery) {
+                  setSearchQuery('');
+                  setHighlightedIndex(0);
+                } else {
+                  onChange('');
+                  setSearchQuery('');
+                  setIsTyping(false);
+                  setIsOpen(true);
+                  setHighlightedIndex(0);
+                }
                 inputRef.current?.focus();
               }}
               className="rounded p-0.5 text-stone-400 hover:text-stone-600 focus:outline-none"
-              title={tr('Xóa tìm kiếm', 'Clear search')}
+              title={tr('Xóa để chọn lại', 'Clear to re-select')}
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -279,7 +361,7 @@ export const SearchableTeacherCombobox: React.FC<SearchableTeacherComboboxProps>
             type="button"
             tabIndex={-1}
             disabled={disabled}
-            data-testid="schedule-teacher-combobox-toggle"
+            data-testid={resolvedToggleTestId}
             onClick={() => {
               if (disabled) return;
               if (isOpen) {
@@ -303,12 +385,27 @@ export const SearchableTeacherCombobox: React.FC<SearchableTeacherComboboxProps>
       {/* Dropdown Popover */}
       {isOpen && (
         <div
-          data-testid="schedule-teacher-combobox-dropdown"
-          className="absolute left-0 right-0 top-full mt-1.5 z-50 max-h-60 overflow-y-auto overscroll-contain rounded-xl border border-stone-200 bg-white py-1 shadow-2xl"
+          data-testid={resolvedDropdownTestId}
+          className={`absolute left-0 right-0 z-50 max-h-60 overflow-y-auto overscroll-contain rounded-xl border border-stone-200 bg-white py-1 shadow-2xl ${
+            openUpward ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
+          }`}
         >
+          {!allowUnassigned && teachers.length > 0 && (
+            <div className="border-b border-stone-100 bg-stone-50/80 px-3 py-1.5 text-[11px] font-medium text-stone-500">
+              {searchQuery.trim()
+                ? tr(
+                    `Tìm thấy ${filteredOptions.length}/${teachers.length} giáo viên`,
+                    `Found ${filteredOptions.length}/${teachers.length} teachers`
+                  )
+                : tr(
+                    `Gõ tên hoặc mã giáo viên để lọc nhanh (${teachers.length})`,
+                    `Type teacher name or ID to filter (${teachers.length})`
+                  )}
+            </div>
+          )}
           {filteredOptions.length === 0 ? (
             <div
-              data-testid="schedule-teacher-empty-state"
+              data-testid={resolvedEmptyTestId}
               className="px-3 py-3 text-center text-xs text-stone-500"
             >
               {tr('Không tìm thấy giáo viên phù hợp với', 'No teacher matching')} &ldquo;{searchQuery}&rdquo;
@@ -325,7 +422,7 @@ export const SearchableTeacherCombobox: React.FC<SearchableTeacherComboboxProps>
                       key="__unassigned__"
                       role="option"
                       aria-selected={isSelected}
-                      data-testid="schedule-teacher-option-unassigned"
+                      data-testid={`${resolvedOptionPrefix}-unassigned`}
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => handleSelect('')}
                       onMouseEnter={() => setHighlightedIndex(idx)}
@@ -360,7 +457,7 @@ export const SearchableTeacherCombobox: React.FC<SearchableTeacherComboboxProps>
                     key={opt.code || opt.email}
                     role="option"
                     aria-selected={isSelected}
-                    data-testid={`schedule-teacher-option-${opt.email || opt.code}`}
+                    data-testid={`${resolvedOptionPrefix}-${opt.email || opt.code}`}
                     data-teacher-code={opt.code}
                     data-teacher-email={opt.email}
                     onMouseDown={(e) => e.preventDefault()}

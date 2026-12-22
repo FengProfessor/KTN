@@ -16,7 +16,10 @@ import { useI18n } from '@/i18n';
 import { getServerNowMs, ktnApi, resolveMediaUrl } from '@/services/api/ktnApiClient';
 import { useUiStore } from '@/stores/useUiStore';
 import { formatYmdToDdMmYyyy, getHoChiMinhCalendarDateString, sanitizeMeetingUrl } from '@/lib/utils';
+import { SearchableTeacherCombobox } from '@/features/classrooms/components/SearchableTeacherCombobox';
 import type { KtnTeacherRecord, KtnTeachingAssignment } from '@/types/ktn.types';
+
+const PLACEHOLDER_TEACHER_RE = /^(\s*(test|demo)\d*\b|e2e\.)/i;
 
 export interface TeacherAssignmentsPanelProps {
   isDemoMode?: boolean;
@@ -79,7 +82,15 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
 
   const activeTeachers = useMemo(() => {
     const raw = Array.isArray(teachersQuery.data) ? teachersQuery.data : [];
-    return raw.filter((t) => t.active !== false && Boolean(t.email));
+    return raw
+      .filter((t) => t.active !== false && Boolean(t.email))
+      .slice()
+      .sort((a, b) => {
+        const aIsTest = PLACEHOLDER_TEACHER_RE.test(a.name || '') || PLACEHOLDER_TEACHER_RE.test(a.email || '');
+        const bIsTest = PLACEHOLDER_TEACHER_RE.test(b.name || '') || PLACEHOLDER_TEACHER_RE.test(b.email || '');
+        if (aIsTest !== bIsTest) return aIsTest ? 1 : -1;
+        return (a.name || a.email || '').localeCompare(b.name || b.email || '', 'vi');
+      });
   }, [teachersQuery.data]);
 
   const invalidateAllAssignmentViews = () => {
@@ -91,7 +102,12 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
   const assignSubMutation = useMutation({
     mutationFn: (vars: { assignmentId: string; teacherEmail: string }) =>
       ktnApi.assignSubstituteTeacher(vars),
-    onSuccess: (res) => {
+    onSuccess: (res, vars) => {
+      setSelectedSubTeacherById((prev) => {
+        const next = { ...prev };
+        delete next[vars.assignmentId];
+        return next;
+      });
       invalidateAllAssignmentViews();
       const teacherDisplay = res.assignment?.assignedTeacherName || res.assignment?.assignedTeacherEmail || '';
       addToast({
@@ -265,7 +281,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                   <div
                     key={item.id}
                     data-testid={`pending-sub-card-${item.id}`}
-                    className="rounded-xl border border-sky-200 bg-sky-50/50 p-3 space-y-2.5"
+                    className="relative focus-within:z-30 rounded-xl border border-sky-200 bg-sky-50/50 p-3 space-y-2.5"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
@@ -306,25 +322,28 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                     </div>
 
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                      <select
-                        aria-label={tr('Chọn giáo viên dạy thay', 'Select substitute teacher')}
-                        data-testid={`assign-sub-select-${item.id}`}
-                        value={chosenEmail}
-                        onChange={(e) =>
-                          setSelectedSubTeacherById((prev) => ({
-                            ...prev,
-                            [item.id]: e.target.value,
-                          }))
-                        }
-                        className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-xs font-semibold text-stone-900 focus:border-[#991B1B] focus:outline-none"
-                      >
-                        <option value="">{tr('— Chọn giáo viên nhận dạy thay —', '— Select substitute teacher —')}</option>
-                        {candidateTeachers.map((t) => (
-                          <option key={t.email} value={t.email}>
-                            {t.name} ({t.code || t.email})
-                          </option>
-                        ))}
-                      </select>
+                      <div className="min-w-0 flex-1">
+                        <SearchableTeacherCombobox
+                          testId={`assign-sub-combobox-${item.id}`}
+                          selectTestId={`assign-sub-select-${item.id}`}
+                          ariaLabel={tr('Chọn giáo viên dạy thay', 'Select substitute teacher')}
+                          value={chosenEmail}
+                          onChange={(val) =>
+                            setSelectedSubTeacherById((prev) => ({
+                              ...prev,
+                              [item.id]: val,
+                            }))
+                          }
+                          teachers={candidateTeachers}
+                          allowUnassigned={false}
+                          showSelectedCode
+                          showSearchIcon
+                          placeholder={tr(
+                            'Gõ tên hoặc mã giáo viên nhận dạy thay...',
+                            'Type name or ID for substitute teacher...'
+                          )}
+                        />
+                      </div>
                       <button
                         type="button"
                         data-testid={`assign-sub-btn-${item.id}`}
@@ -359,27 +378,32 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
           </h3>
 
           <form onSubmit={handleTrialSubmit} className="space-y-3">
-            <div>
+            <div className="relative z-20">
               <label
-                htmlFor="trial-teacher-select"
+                htmlFor="trial-teacher-combobox-input"
                 className="mb-1 block text-xs font-bold text-stone-700"
               >
                 {tr('Giáo viên dạy thử', 'Trial Teacher')} <span className="text-rose-600">*</span>
               </label>
-              <select
-                id="trial-teacher-select"
-                data-testid="trial-teacher-select"
+              <SearchableTeacherCombobox
+                testId="trial-teacher-combobox"
+                selectTestId="trial-teacher-select"
+                inputId="trial-teacher-combobox-input"
+                ariaLabel={tr('Giáo viên dạy thử', 'Trial Teacher')}
                 value={trialTeacherEmail}
-                onChange={(e) => setTrialTeacherEmail(e.target.value)}
-                className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-xs font-semibold text-stone-900 focus:border-[#991B1B] focus:outline-none"
-              >
-                <option value="">{tr('— Chọn giáo viên —', '— Choose teacher —')}</option>
-                {activeTeachers.map((t) => (
-                  <option key={t.email} value={t.email}>
-                    {t.name} ({t.code || t.email})
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => {
+                  setTrialTeacherEmail(val);
+                  if (val && trialError) setTrialError('');
+                }}
+                teachers={activeTeachers}
+                allowUnassigned={false}
+                showSelectedCode
+                showSearchIcon
+                placeholder={tr(
+                  'Gõ tên hoặc mã giáo viên dạy thử...',
+                  'Type name or ID for trial teacher...'
+                )}
+              />
             </div>
 
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">

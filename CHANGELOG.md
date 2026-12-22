@@ -3,6 +3,13 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.14.22] - 2026-12-22
+
+### Improved (UX Phân Công Giáo Viên — Gõ Lọc Nhanh Theo Tên / Mã GV / Email Không Dấu)
+- **Thay thế `<select>` danh sách dài bằng ô gõ lọc tức thì ở cả 2 luồng Phân công (`TeacherAssignmentsPanel.tsx`, `SearchableTeacherCombobox.tsx`)**:
+  - Chuyển cả hai ô **Chọn giáo viên nhận dạy thay** và **Giáo viên dạy thử** sang `SearchableTeacherCombobox` có biểu tượng tìm kiếm, hỗ trợ gõ lọc không dấu / viết tắt / mã `GV...` / email, phím mũi tên + `Enter` chọn nhanh không kích hoạt nộp form sớm, nút `×` xóa chọn 1 chạm và hiển thị rõ `Tên giáo viên (Mã GV)` sau khi chọn.
+  - Sắp xếp danh sách giáo viên theo bảng chữ cái tiếng Việt và đẩy các tài khoản thử nghiệm (`test*`, `demo*`, `e2e.*`) xuống cuối danh sách (không ẩn im lặng), nâng `focus-within:z-30` cho thẻ đang mở và tự động lật danh sách lên trên (`bottom-full`) khi thẻ nằm sát đáy màn hình.
+
 ## [3.14.21] - 2026-12-22
 
 ### Added

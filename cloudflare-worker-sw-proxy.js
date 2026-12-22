@@ -21233,7 +21233,9 @@ export default {
           : null;
       const rawAdvisorRow = advRes?.ok && Array.isArray(advRes.data) && advRes.data[0] ? advRes.data[0] : null;
       const rawWriterRow = writerRes?.ok && Array.isArray(writerRes.data) && writerRes.data[0] ? writerRes.data[0] : null;
-      if (opsMgr && !isRotAdmin && opsMgr.active === false && !rawAdvisorRow) {
+      const isOpsManagerAccount = Boolean(opsMgr && !isRotAdmin);
+      const isActiveOpsManager = Boolean(isOpsManagerAccount && opsMgr.active !== false);
+      if (isOpsManagerAccount && opsMgr.active === false) {
         return jsonResponse({
           ok: false,
           error: 'OPS_MANAGER_INACTIVE',
@@ -21252,21 +21254,21 @@ export default {
         }
         sbTeacher = teacherRow;
       }
-      if (rawAdvisorRow && rawAdvisorRow.active === false && !sbTeacher && !isRotAdmin) {
+      if (rawAdvisorRow && rawAdvisorRow.active === false && !sbTeacher && !isRotAdmin && !isActiveOpsManager) {
         return jsonResponse({
           ok: false,
           error: 'ADVISOR_INACTIVE',
           message: 'Tài khoản tư vấn viên này đã ngừng hoạt động. Vui lòng liên hệ Quản lý học vụ.'
         }, 403);
       }
-      if (rawWriterRow && rawWriterRow.active === false && !sbTeacher && !isRotAdmin && !rawAdvisorRow) {
+      if (rawWriterRow && rawWriterRow.active === false && !sbTeacher && !isRotAdmin && !rawAdvisorRow && !isActiveOpsManager) {
         return jsonResponse({
           ok: false,
           error: 'WRITER_INACTIVE',
           message: 'Tài khoản Người viết bài này đang tạm khóa. Vui lòng liên hệ Quản lý cấp cao.'
         }, 403);
       }
-      const sbAdvisor = rawAdvisorRow && rawAdvisorRow.active !== false ? rawAdvisorRow : null;
+      const sbAdvisor = !isOpsManagerAccount && rawAdvisorRow && rawAdvisorRow.active !== false ? rawAdvisorRow : null;
       const advCredMeta = sbAdvisor ? await getAdvisorCredentialMeta(env, email).catch(() => null) : null;
       const sbWriter = rawWriterRow && rawWriterRow.active !== false ? rawWriterRow : null;
       const writerCredMeta = sbWriter ? await getWriterCredentialMeta(env, email).catch(() => null) : null;
@@ -21430,6 +21432,7 @@ export default {
         (!sbTeacher && !isRotAdmin && preloadedStuRow && !isValidCognitoUuid(preloadedStuRow?.cognito_user_id) && !localStuMatched && Boolean(stuCredMeta?.passwordHmac || isKtn2026StudentFast) && !matchesRotated) ||
         (sbAdvisor && !sbTeacher && !isRotAdmin) ||
         (sbWriter && !sbTeacher && !isRotAdmin && !sbAdvisor) ||
+        (isOpsManagerAccount && !sbTeacher) ||
         localAdminMatched
       );
 
@@ -21789,7 +21792,7 @@ export default {
 
       // Không trả izteachAccessToken về trình duyệt (P1.1)
       const resolvedAdminTier = role === 'admin'
-        ? ((opsMgr && opsMgr.active !== false && !isRotAdmin && !sbAdvisor) ? 'ops' : 'senior')
+        ? (isActiveOpsManager ? 'ops' : 'senior')
         : undefined;
       const sessionObj = {
         id: sbStudent?.cognito_user_id || chosen.id || chosen.userId || sbTeacher?.code || sbAdvisor?.ktn_user_id || email,
@@ -21804,7 +21807,7 @@ export default {
         classCode,
         enrolledClasses,
         ...(role === 'teacher' ? { assignedClasses, assignedCourses } : {}),
-        ...(sbAdvisor ? { advisorRole: sbAdvisor.role === 'manager' ? 'manager' : 'advisor' } : {}),
+        ...(!isOpsManagerAccount && sbAdvisor ? { advisorRole: sbAdvisor.role === 'manager' ? 'manager' : 'advisor' } : {}),
         ...(role === 'writer' && sbWriter ? {
           displayAuthorName: String(sbWriter.display_author_name || sbWriter.name || '').trim(),
           authorTitle: String(sbWriter.author_title || 'Ban biên tập Học Viện Khổng Tử Nhí').trim()
@@ -21968,7 +21971,7 @@ export default {
           }
           cleanSession.hasLiveClass = Boolean(cleanSession.classCode);
         } catch {}
-      } else if ((effectiveRole === 'advisor' || Boolean(cleanSession.advisorRole)) && cleanSession.email) {
+      } else if ((effectiveRole === 'advisor' || (Boolean(cleanSession.advisorRole) && cleanSession.adminTier !== 'ops')) && cleanSession.email) {
         try {
           const advSessRes = await supabaseRequest(
             env,
@@ -22277,7 +22280,7 @@ export default {
         email === 'khongtunhi@gmail.com';
       const isConsultationStaffAccount =
         role === 'advisor' ||
-        (role === 'admin' && session.advisorRole === 'manager' && !isRotAdminEmail);
+        (role === 'admin' && session.advisorRole === 'manager' && session.adminTier !== 'ops' && !isRotAdminEmail);
 
       if (isConsultationStaffAccount) {
         const [advRes, advCredMeta, legacyAdmMeta] = await Promise.all([
@@ -51742,6 +51745,15 @@ export default {
           actorEmail: session.email
         }).catch(() => null);
       }
+      await supabaseRequest(
+        env,
+        `ktn_advisors?email=eq.${encodeURIComponent(cleanEmail)}`,
+        {
+          method: 'PATCH',
+          prefer: 'return=minimal',
+          body: { active, name: cleanName, updated_at: nowIso }
+        }
+      ).catch(() => null);
       await recordAdminAuditLog(env, {
         actorEmail: session.email,
         actorName: session.name || session.email,

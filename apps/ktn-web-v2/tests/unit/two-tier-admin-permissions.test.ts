@@ -651,4 +651,133 @@ describe('KTN Two-Tier Admin Permissions (Quản lý cấp cao vs Quản lý v�
     );
     expect(rejectNewArchived.status).toBe(409);
   });
+
+  it('keeps Ops Manager login, adminTier=ops, password changes, and lock enforcement authoritative even when a shadow row exists in ktn_advisors', async () => {
+    const opsEmail = 'ops.consult@khongtunhi.com';
+    const opsName = 'Quản lý Vận hành Tư vấn';
+    const opsPass = 'OpsConsult#2026';
+    const opsNewPass = 'OpsConsultNew#2026';
+
+    // 1. Senior Admin creates an Ops Manager account
+    const createOps = await callApi(harness, 'PUT', '/api/ktn/admin/ops-managers', seniorToken, {
+      email: opsEmail,
+      name: opsName,
+      active: true,
+      password: opsPass,
+    });
+    expect(createOps.status).toBe(200);
+    expect(createOps.data.ok).toBe(true);
+
+    // 2. Simulate consultation RPC / ensureManagerAdvisorRecord auto-inserting a shadow row in ktn_advisors
+    if (!Array.isArray(harness.state.tables.ktn_advisors)) {
+      harness.state.tables.ktn_advisors = [];
+    }
+    harness.state.tables.ktn_advisors.push({
+      email: opsEmail,
+      name: 'ops.consult',
+      active: true,
+      role: 'manager',
+      updated_at: new Date().toISOString(),
+    });
+
+    // 3. Login succeeds with Ops Manager password, preserving adminTier='ops', no advisorRole, and authoritative name
+    const loginOk = await callApi(harness, 'POST', '/api/ktn/auth/login', undefined, {
+      identifier: opsEmail,
+      password: opsPass,
+    });
+    expect(loginOk.status).toBe(200);
+    expect(loginOk.data.ok).toBe(true);
+    expect(loginOk.data.user.role).toBe('admin');
+    expect(loginOk.data.user.adminTier).toBe('ops');
+    expect(loginOk.data.user.advisorRole).toBeUndefined();
+    expect(loginOk.data.user.name).toBe(opsName);
+
+    const opsToken = loginOk.data.token as string;
+
+    // 4. Wrong password AND staff/test rotated password are both rejected with 401
+    const loginWrong = await callApi(harness, 'POST', '/api/ktn/auth/login', undefined, {
+      identifier: opsEmail,
+      password: 'WrongPass123',
+    });
+    expect(loginWrong.status).toBe(401);
+
+    const staffSecret = String(harness.env?.KTN_STAFF_AND_TEST_PASSWORD || '').trim();
+    if (staffSecret && staffSecret !== opsPass) {
+      const loginRotated = await callApi(harness, 'POST', '/api/ktn/auth/login', undefined, {
+        identifier: opsEmail,
+        password: staffSecret,
+      });
+      expect(loginRotated.status).toBe(401);
+    }
+
+    // 5. Session revalidation keeps adminTier='ops'
+    const sessionRes = await callApi(harness, 'GET', '/api/ktn/auth/session', opsToken);
+    expect(sessionRes.status).toBe(200);
+    expect(sessionRes.data.user.role).toBe('admin');
+    expect(sessionRes.data.user.adminTier).toBe('ops');
+
+    // 6. No silent privilege escalation to senior admin
+    const execDenied = await callApi(harness, 'GET', '/api/ktn/admin/executive-overview', opsToken);
+    expect(execDenied.status).toBe(403);
+    expect(execDenied.data.error).toBe('SENIOR_ADMIN_ONLY');
+
+    // 7. Password change writes to ADMIN_CREDENTIAL_META, revokes old token, rejects old password, accepts new password
+    const changePwd = await callApi(harness, 'POST', '/api/ktn/auth/change-password', opsToken, {
+      currentPassword: opsPass,
+      newPassword: opsNewPass,
+    });
+    expect(changePwd.status).toBe(200);
+    expect(changePwd.data.ok).toBe(true);
+
+    const oldTokenSession = await callApi(harness, 'GET', '/api/ktn/auth/session', opsToken);
+    expect(oldTokenSession.status).toBe(401);
+
+    const oldPwdLogin = await callApi(harness, 'POST', '/api/ktn/auth/login', undefined, {
+      identifier: opsEmail,
+      password: opsPass,
+    });
+    expect(oldPwdLogin.status).toBe(401);
+
+    const newPwdLogin = await callApi(harness, 'POST', '/api/ktn/auth/login', undefined, {
+      identifier: opsEmail,
+      password: opsNewPass,
+    });
+    expect(newPwdLogin.status).toBe(200);
+    expect(newPwdLogin.data.user.role).toBe('admin');
+    expect(newPwdLogin.data.user.adminTier).toBe('ops');
+    expect(newPwdLogin.data.user.advisorRole).toBeUndefined();
+    const freshOpsToken = newPwdLogin.data.token as string;
+
+    // 8. Senior Admin locks Ops Manager -> existing session & fresh login both return 403 OPS_MANAGER_INACTIVE
+    const lockRes = await callApi(harness, 'PUT', '/api/ktn/admin/ops-managers', seniorToken, {
+      email: opsEmail,
+      name: opsName,
+      active: false,
+    });
+    expect(lockRes.status).toBe(200);
+    expect(lockRes.data.manager.active).toBe(false);
+
+    const lockedSession = await callApi(harness, 'GET', '/api/ktn/auth/session', freshOpsToken);
+    expect(lockedSession.status).toBe(403);
+    expect(lockedSession.data.error).toBe('OPS_MANAGER_INACTIVE');
+
+    const lockedLogin = await callApi(harness, 'POST', '/api/ktn/auth/login', undefined, {
+      identifier: opsEmail,
+      password: opsNewPass,
+    });
+    expect(lockedLogin.status).toBe(403);
+    expect(lockedLogin.data.error).toBe('OPS_MANAGER_INACTIVE');
+
+    // Edge case: even if ktn_advisors shadow row remained active=true, login must STILL block with 403 OPS_MANAGER_INACTIVE
+    const shadowRow = harness.state.tables.ktn_advisors.find((a: any) => a.email === opsEmail);
+    expect(shadowRow?.active).toBe(false);
+    shadowRow.active = true;
+
+    const lockedLoginWithActiveShadow = await callApi(harness, 'POST', '/api/ktn/auth/login', undefined, {
+      identifier: opsEmail,
+      password: opsNewPass,
+    });
+    expect(lockedLoginWithActiveShadow.status).toBe(403);
+    expect(lockedLoginWithActiveShadow.data.error).toBe('OPS_MANAGER_INACTIVE');
+  });
 });

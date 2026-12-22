@@ -23,6 +23,7 @@ Bạn chỉ đảm nhận **sửa code đúng gốc lỗi** theo đúng phạm v
 4. **Không cắt im lặng & không sửa giả manifest:**
    - Mọi trần giới hạn dữ liệu mới phải trả cờ `truncated: true` kèm thông báo UI đời thường.
    - KHÔNG sửa tay riêng dòng `releaseTag` trong `v3-release-manifest.json` (chỉ cập nhật khi chạy deploy `--live`).
+   - **Nguồn chuẩn định danh & cô lập song song (Luật 10 & 11):** Tài khoản thuộc `OPS_MANAGER_DIRECTORY` (ngoài `SENIOR_ADMIN_EMAIL_SET`) luôn ưu tiên `OPS_MANAGER_DIRECTORY` + `ADMIN_CREDENTIAL_META` kể cả khi có shadow row `ktn_advisors`. Không chạm/hoàn tác file bẩn của phiên song song; kiểm `git diff --stat -- <allowlist>` trước khi báo xong.
 5. **Báo cáo ngay khi thiếu phạm vi:** Nếu phát hiện bắt buộc phải sửa file ngoài `allowlist`, dừng lại báo Điều phối xin mở rộng phạm vi thay vì tự ý sửa.
 
 ## Mẫu báo cáo ngắn gửi Điều phối

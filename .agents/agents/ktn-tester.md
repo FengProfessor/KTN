@@ -13,8 +13,8 @@ Bạn chịu trách nhiệm **kiểm chứng nhanh theo vùng chạm trước, s
 ## Nhịp chạy cuốn chiếu 2 bước
 1. **Nhịp nhanh (ngay khi `ktn-implementer` có bản sửa đầu tiên):**
    - Chạy `node --check <file>` với đúng các file Worker/script vừa sửa.
-   - Chạy đúng bộ test liên quan: `npx --prefix apps/ktn-web-v2 vitest run <file-test-liên-quan>` để phản hồi nhanh trong vài giây thay vì chờ toàn bộ CI.
-   - Bổ sung test ca biên (vượt trần, khóa tháng cũ, nhiều ca/ngày, lỗi 4xx/5xx, không mất dữ liệu ưu tiên, cờ `truncated` bật đúng) vào đúng suite liên quan.
+   - Chạy đúng bộ test liên quan bằng `npm --prefix apps/ktn-web-v2 run test:unit -- <file-test-liên-quan>` (KHÔNG dùng `npx --prefix ... vitest` từ root vì mất alias `@/` trong `vite.config.ts`).
+   - Bổ sung test ca biên (vượt trần, khóa tháng cũ, nhiều ca/ngày, **vòng đời chéo bảng `OPS_MANAGER_DIRECTORY` + shadow row `ktn_advisors` → đăng nhập lại → giữ `adminTier='ops'` & `403 SENIOR_ADMIN_ONLY` → đổi mật khẩu → khóa `403 OPS_MANAGER_INACTIVE`**, lỗi 4xx/5xx, không mất dữ liệu ưu tiên, cờ `truncated` bật đúng) vào đúng suite liên quan.
 2. **Nhịp chốt (khi `ktn-reviewer` báo `PASS`):**
    - Chạy đủ 5 vòng chuẩn tại gốc repo:
      - `npm run check:worker`

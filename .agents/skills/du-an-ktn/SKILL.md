@@ -13,10 +13,23 @@ description: Playbook vận hành, thiết kế, bảng giá, nghiệp vụ 4 va
 |---|---|---|---|
 | **Web chính KTN** | `khongtunhi.com` (`index.html` + `prepared_section_html.json` trên izTeach + Worker) | Tuyển sinh Tiếng Trung (Trẻ em 4–18t + Người đi làm 1:1) & Kho sách/video miễn phí | Phong cách **Học viện Đạo Nho** (`#CB3D30`, `#D97706`, `#FDFBF7`, `#1F2937`). **Không khôi phục `#bang-vang`**. |
 | **Web Gia sư K12** | `/giao-vien/gia-su` (`giasu.html`) | Tuyển sinh gia sư môn văn hóa K12 + 141 SGK KNTT | **Không ép theo bảng màu KTN**. Chọn Lớp/Môn phải đập vào mắt ngay đầu trang. Form đổ về `/api/ktn/leads` (`source: 'k12-giasu'`). |
-| **LMS & SLL V2** | `apps/ktn-web-v2/` + Worker BFF + Supabase + `apps/ktn-desktop` (`.exe`) | Vận hành 4 vai trò: `admin`, `teacher`, `student`, `advisor` | Bảo mật video **HLS AES-128 + watermark**. Miễn trừ Tab DLP Admin riêng. |
-| **Tư vấn & SePay** | `/tu-van`, `WebChatbotWidget`, `scripts/consultation-*.mjs` | Tư vấn **Chỉ Web (`KTN_CONSULTATION_MODE=web`) + SePay tự động** | Ẩn Zalo OA & Meta Messenger trên UI tư vấn. Bắt buộc bước đệm xác nhận trước khi gửi mã QR. |
+| **LMS & SLL V2** | `apps/ktn-web-v2/` + Worker BFF + Supabase + `apps/ktn-desktop` (`.exe`) | Vận hành **6 vai trò** (`senior` admin, `ops` admin, `teacher`, `student`, `advisor`, `writer`) | Bảo mật video **HLS AES-128 + watermark**. Miễn trừ Tab DLP Admin riêng. |
+| **Tư vấn & SePay** | `/tu-van`, `WebChatbotWidget`, `consultation-worker.mjs`, `consultation-worker-entry.mjs` | Tư vấn **Chỉ Web (`KTN_CONSULTATION_MODE=web`) + SePay tự động** | Ẩn Zalo OA & Meta Messenger trên UI tư vấn. Bắt buộc bước đệm xác nhận trước khi gửi mã QR. |
 | **Học cụ & Arena** | Flashcards PWA (605 thẻ), 214 Bộ thủ, 4 Game Arena (`WordCrush`, `Zombie`...) | Tự học & thi đua giữa học viên / các lớp (Class Cup) | Flashcard giữ ảnh màu trẻ em. Bộ thủ chỉ chia theo bộ thủ (không chia Lộ/HSK). |
 | **KTN Video Studio** | `apps/ktn-video-studio/` (Remotion + TTS cache SHA-256) | Bộ video giới thiệu & hướng dẫn từng vai trò | 0% từ kỹ thuật, không viết tắt gây vấp TTS, ảnh chụp phải khớp 100% nhãn nút thật. |
+
+### 1.1. Bản đồ 6 Vai trò & Nguồn chuẩn Định danh
+
+| Vai trò | Bảng / Kho định danh chuẩn | Kho mật khẩu | Dấu hiệu nhận biết nhanh |
+|---|---|---|---|
+| **Quản lý cấp cao (`senior`)** | `SENIOR_ADMIN_EMAIL_SET` | `ADMIN_CREDENTIAL_META` (`ADM_CRED_*`) | `quanly@khongtunhi.com`, `hocvienkhongtunhi123@gmail.com` |
+| **Quản lý vận hành (`ops`)** | `OPS_MANAGER_DIRECTORY` *(ưu tiên hơn shadow row `ktn_advisors`)* | `ADMIN_CREDENTIAL_META` (`ADM_CRED_*`) | Thường dùng hậu tố `*.vh@khongtunhi.com` (vd `lo1.vh`, `lananh.vh`) — **không phải giáo viên** |
+| **Giáo viên (`teacher`)** | `ktn_teachers` | `ktn_teachers.aliases` (`__pwd_hmac:`) | Mã `GV001+` / `GV-KTN-*` / `VH*` |
+| **Học viên (`student`)** | `ktn_students` | `STUDENT_CREDENTIAL_META` | Mã `2026xxxx` / email cá nhân |
+| **Tư vấn viên (`advisor`)** | `ktn_advisors` | `ADVISOR_CREDENTIAL_META` (`ADV_CRED_*`) | Chỉ truy cập Hộp thư Tư vấn |
+| **Người viết bài (`writer`)** | `ktn_blog_writers` | `WRITER_CREDENTIAL_META` | Chỉ truy cập khu vực biên tập bài viết |
+
+> **Cảnh báo hạ tầng:** Supabase MCP cục bộ có thể đang trỏ project **`LingoPro-EdTech` (`jyhdxhqkftirncbstfpe`)** (dự án Vocab), **KHÔNG phải** DB của KTN. Khi kiểm tra DB KTN trực tiếp, luôn đọc `SUPABASE_URL` và `SUPABASE_SERVICE_ROLE_KEY` từ `.env` trong `d:\Vibe\khongtunhi_sofl_style\`.
 
 ---
 

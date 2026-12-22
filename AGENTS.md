@@ -12,11 +12,11 @@ Hệ thống Học Viện Khổng Tử Nhí gồm **2 Cổng công khai (`khongt
 |---|---|---|---|
 | **0A. Trang chủ KTN** | `https://khongtunhi.com` | Tuyển sinh Tiếng Trung (Trẻ em 4–18t + Người đi làm 1:1), kho video/tài liệu miễn phí, widget chat tư vấn | `index.html`, `prepared_section_html.json`, `video-library-redesign/`, `free-library-redesign/` |
 | **0B. Trang Gia sư K12** | `/giao-vien/gia-su` | Tuyển sinh Gia sư môn văn hóa K12 (giữ bộ màu riêng, không ép màu KTN), đẩy lead về `/api/ktn/leads` | `giasu.html` / `khongtunhi_k12_ladipage/` |
-| **0C. Trang Tư vấn Độc lập** | `/tu-van` | Chatbot kịch bản + AI tư vấn & tạo đơn VietQR/SePay (chế độ **Web-only**, ẩn Zalo OA / Messenger) | `scripts/consultation-*.mjs` |
+| **0C. Trang Tư vấn Độc lập** | `/tu-van` | Chatbot kịch bản + AI tư vấn & tạo đơn VietQR/SePay (chế độ **Web-only**, ẩn Zalo OA / Messenger) | `consultation-worker.mjs`, `consultation-worker-entry.mjs` |
 | **1. Quản lý (`admin`)** | React Web V2 (`/admin/*`) | KPI, Đơn hàng & duyệt (tương thích giá mới + đơn cũ), Học viên, Lớp học, Giáo viên, Thu học phí lớp, Cấp tài khoản Tư vấn | `apps/ktn-web-v2/src/`, `cloudflare-worker-sw-proxy.js` |
 | **2. Giáo viên (`teacher`)** | React Web V2 (`/teacher/*`) | Lịch dạy phân màu + gắn link Zoom (tự gửi trước 30p), Điểm danh, Giao/Chấm BTVN, Nhóm lớp, Theo dõi học phí | `apps/ktn-web-v2/src/` |
 | **3. Học viên (`student`)** | React Web V2 (`/student/*`) | Khóa học video HLS AES-128, Lịch học, 214 Bộ thủ, 605 Flashcards PWA, 4 Game Arena & Class Cup, Nộp BTVN, Nhắc học phí VietQR | `apps/ktn-web-v2/src/`, `flashcards/` |
-| **4. Tư vấn viên (`advisor`)** | React Web V2 (`/advisor/*`) | Hộp thư CRM 3 cột cô lập phạm vi (`403` ngoài ca phụ trách), nhận ca, note nội bộ, tạo đơn VietQR | `apps/ktn-web-v2/src/`, `scripts/consultation-*.mjs` |
+| **4. Tư vấn viên (`advisor`)** | React Web V2 (`/advisor/*`) | Hộp thư CRM 3 cột cô lập phạm vi (`403` ngoài ca phụ trách), nhận ca, note nội bộ, tạo đơn VietQR | `apps/ktn-web-v2/src/`, `consultation-worker.mjs` |
 
 ---
 
@@ -39,7 +39,7 @@ Hệ thống Học Viện Khổng Tử Nhí gồm **2 Cổng công khai (`khongt
 | Khi muốn sửa... | CHỈ SỬA TẠI ĐÂY | TUYỆT ĐỐI KHÔNG SỬA / DÙNG LẠI |
 |---|---|---|
 | **Giao diện & logic 4 Roles (LMS, Lịch, Bộ thủ, Arena, Thu phí, CRM)** | `apps/ktn-web-v2/src/` + `apps/ktn-web-v2/server/local-worker-middleware.mjs` | Các file V1 cũ (`so-lien-lac.html`, `so-lien-lac-lms.js`, `portal_template.html`, `demo_hsk1_student_portal.html`) |
-| **API BFF, Auth, SePay, Tư vấn, SEO SSR Worker** | `cloudflare-worker-sw-proxy.js` + `scripts/consultation-*.mjs` | Hardcode secret/key vào code; phải dùng `wrangler secret` / `.env` |
+| **API BFF, Auth, SePay, Tư vấn, SEO SSR Worker** | `cloudflare-worker-sw-proxy.js` + `consultation-worker.mjs` + `consultation-worker-entry.mjs` | Hardcode secret/key vào code; phải dùng `wrangler secret` / `.env` |
 | **Service Worker PWA** | Sửa đồng bộ cả `sw.js` (root) và `apps/ktn-web-v2/public/sw.js` | Chỉ sửa 1 nơi gây lệch cache |
 | **Trang chủ `khongtunhi.com`** | `index.html`, `video-library-redesign/section.html`, `free-library-redesign/section.html` + đồng bộ `prepared_section_html.json` | Khôi phục `#bang-vang` hoặc đẩy đường dẫn tương đối lỗi lên izTeach |
 | **Video giới thiệu hướng dẫn** | `apps/ktn-video-studio/src/data/video-scripts.json` & `src/components/` | Giữ chữ kỹ thuật (`LMS`, `SKU`, `CSV`, `-test`) hoặc ảnh chụp lệch tên nút thật |
@@ -53,7 +53,7 @@ Hệ thống Học Viện Khổng Tử Nhí gồm **2 Cổng công khai (`khongt
 2. **Ngôn ngữ & Bản sắc:** 0% từ kỹ thuật trên UI người dùng cuối; `formatShortPersonName` phải loại phần `(...)` trong tên; giữ ảnh màu sắc sinh động cho Flashcard/Game trẻ em; không để lộ tài khoản `e2e.*` hay URL `-test` trên ảnh/video bàn giao.
 3. **Lệnh kiểm định chuẩn (chạy trong `d:\Vibe\khongtunhi_sofl_style`):**
    - Frontend V2: `npm --prefix apps/ktn-web-v2 run typecheck` (hoặc `npx tsc --noEmit`), `npm --prefix apps/ktn-web-v2 run build`, Vitest & E2E liên quan.
-   - Worker/Scripts: `node --check cloudflare-worker-sw-proxy.js` và các `scripts/consultation-*.mjs` vừa sửa.
+   - Worker/Scripts: `node --check cloudflare-worker-sw-proxy.js` và các file `*.mjs` root vừa sửa (vd `consultation-worker.mjs`).
    - Deploy Web V2 lên `[LIVE]`: `deploy_ktn_react_v2_izteach.cjs` mặc định chỉ chạy `--dry-run`; muốn phát hành thật bắt buộc truyền đủ `KTN_ALLOW_PROD_CUSTOM_PAGE_OVERWRITE=true` kèm `node deploy_ktn_react_v2_izteach.cjs --live --allow-prod-page-overwrite --tag=v3.x.y`, rồi xác minh `"mode": "live"`, `cdnVerifiedCount` và `customPageUpdated: true` trong `v3-release-manifest.json`.
    - Báo cáo kết quả phải phân tách rõ **`[LOCAL]`** (đã sửa & test tại máy) và **`[LIVE]`** (đã deploy Worker/Web V2/izTeach + chạy SQL migration).
 
@@ -97,6 +97,10 @@ Hệ thống Học Viện Khổng Tử Nhí gồm **2 Cổng công khai (`khongt
     - Trước khi thêm bất kỳ lệnh tự động `INSERT`/`UPSERT` nào vào bảng định danh (`ktn_advisors`, `ktn_teachers`, `ktn_students`, `ktn_blog_writers`, `OPS_MANAGER_DIRECTORY`) — kể cả bên trong SQL RPC/trigger để thỏa mãn khóa ngoại — PHẢI `grep` toàn bộ luồng xác thực (`/api/ktn/auth/login`, `/api/ktn/auth/session`, `/api/ktn/auth/change-password`, `revalidateStaffSession`) để bảo đảm 1 email xuất hiện ở 2 bảng không gây: (a) khóa đăng nhập do lệch kho mật khẩu (`ADMIN_CREDENTIAL_META` vs `ADVISOR_CREDENTIAL_META` vs `ktn_teachers.aliases`), (b) leo thang quyền ngầm (`ops` → `senior`), hoặc (c) lách khóa tài khoản (`active = false`).
     - **Thứ tự ưu tiên nguồn chuẩn bất biến:** Tài khoản thuộc `OPS_MANAGER_DIRECTORY` (ngoài `SENIOR_ADMIN_EMAIL_SET`) luôn lấy `OPS_MANAGER_DIRECTORY` + `ADMIN_CREDENTIAL_META` làm nguồn chuẩn duy nhất cho trạng thái `active`, mật khẩu và `adminTier = 'ops'`, kể cả khi có bản ghi bóng (`shadow row`, `role = 'manager'`) trong `ktn_advisors` phục vụ khóa ngoại `ktn_consultations.owner_email`.
     - **Test hồi quy chéo vai trò bắt buộc:** Mọi thay đổi chạm bảng định danh, RPC tư vấn hoặc luồng đăng nhập phải có unit test đi trọn vòng đời: thao tác chéo tạo shadow row → đăng xuất → đăng nhập lại → giữ đúng `adminTier` & chặn `403 SENIOR_ADMIN_ONLY` → đổi mật khẩu → khóa tài khoản (`403 OPS_MANAGER_INACTIVE`).
+11. **Cô lập phiên sửa song song & Deploy Worker từ Clean Worktree:** Khi có nhiều agent (Web/Cloud/Desktop/Local) cùng làm việc trên repo:
+    - Trước khi `git add`, **chỉ stage đúng danh sách file thuộc `allowlist`** và kiểm tra `git diff --stat -- <allowlist>` khớp đúng thay đổi của mình (nếu file bị phiên khác chạm vào, dừng lại báo/re-plan thay vì ghi đè). **CẤM** `git add -A`, `git add .` hoặc hoàn tác file sửa dở không thuộc nhiệm vụ.
+    - Khi cần **deploy Cloudflare Worker `[LIVE]`** mà working tree đang bẩn ở các file khác (vd `arena-worker.mjs`, `*.mjs` root đang sửa dở), **BẮT BUỘC** tạo detached worktree sạch tại commit vừa kiểm định: `git worktree add --detach <tmp> <sha>` → chạy `npm run check:worker` → nạp `CLOUDFLARE_API_TOKEN` từ `.env` (không in ra log) → chạy `npx --yes wrangler deploy` → **luôn dọn** `git worktree remove --force <tmp>` trong khối `finally`.
+    - **Lưu ý công cụ:** Supabase MCP có thể đang trỏ project khác (vd `LingoPro-EdTech` của dự án Vocab); mọi truy vấn DB KTN trực tiếp phải dùng `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` từ `.env` cục bộ của KTN (hoặc xác minh đúng project trước khi chạy).
 
 ---
 

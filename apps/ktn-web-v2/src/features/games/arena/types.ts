@@ -235,8 +235,32 @@ export interface PvPMatchState {
   };
   winnerEmail?: string | null;
   winnerSide?: 'p1' | 'p2' | 'draw' | null;
+  unranked?: boolean;
   mySide?: 'p1' | 'p2';
   myBreakdown?: ScoreBreakdown | null;
+}
+
+export interface ArenaClassActivityStudent {
+  studentEmail: string;
+  displayName: string;
+  studentCode: string;
+  gamesPlayed?: number;
+  pvpGames?: number;
+  soloGames?: number;
+  arenaPoints?: number;
+  avgAccuracy?: number;
+  lastPlayedAt?: string | null;
+}
+
+export interface ArenaClassActivityResponse {
+  ok: boolean;
+  classCode: string;
+  period: LeaderboardPeriod;
+  totalStudents: number;
+  activeCount: number;
+  inactiveCount: number;
+  activeStudents: ArenaClassActivityStudent[];
+  inactiveStudents: ArenaClassActivityStudent[];
 }
 
 export type TileSpecial = 'normal' | 'gold' | 'ice' | 'bomb' | 'lightning';

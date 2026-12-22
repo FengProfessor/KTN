@@ -86,6 +86,10 @@
               "y": 69.57,
               "w": 8.93,
               "h": 2.25
+            },
+            "playPos": {
+              "x": 14.46,
+              "y": 70.69
             }
           },
           {
@@ -96,6 +100,10 @@
               "y": 69.57,
               "w": 9.01,
               "h": 2.25
+            },
+            "playPos": {
+              "x": 30.05,
+              "y": 70.69
             }
           },
           {
@@ -106,6 +114,10 @@
               "y": 69.5,
               "w": 8.93,
               "h": 2.25
+            },
+            "playPos": {
+              "x": 44.83,
+              "y": 70.62
             }
           },
           {
@@ -116,6 +128,10 @@
               "y": 69.44,
               "w": 8.93,
               "h": 2.25
+            },
+            "playPos": {
+              "x": 59.62,
+              "y": 70.56
             }
           },
           {
@@ -126,6 +142,10 @@
               "y": 71.9,
               "w": 9.01,
               "h": 2.25
+            },
+            "playPos": {
+              "x": 14.46,
+              "y": 73.03
             }
           },
           {
@@ -136,6 +156,10 @@
               "y": 71.84,
               "w": 9.01,
               "h": 2.25
+            },
+            "playPos": {
+              "x": 30.05,
+              "y": 72.97
             }
           },
           {
@@ -146,6 +170,10 @@
               "y": 71.84,
               "w": 9.01,
               "h": 2.25
+            },
+            "playPos": {
+              "x": 44.83,
+              "y": 72.97
             }
           },
           {
@@ -156,6 +184,10 @@
               "y": 71.78,
               "w": 8.93,
               "h": 2.25
+            },
+            "playPos": {
+              "x": 59.62,
+              "y": 72.91
             }
           },
           {
@@ -166,6 +198,10 @@
               "y": 74.18,
               "w": 9.01,
               "h": 2.25
+            },
+            "playPos": {
+              "x": 14.46,
+              "y": 75.31
             }
           },
           {
@@ -176,6 +212,10 @@
               "y": 74.11,
               "w": 9.01,
               "h": 2.25
+            },
+            "playPos": {
+              "x": 30.05,
+              "y": 75.23
             }
           },
           {
@@ -186,6 +226,10 @@
               "y": 74.11,
               "w": 9.01,
               "h": 2.25
+            },
+            "playPos": {
+              "x": 44.83,
+              "y": 75.23
             }
           },
           {
@@ -196,6 +240,10 @@
               "y": 74.05,
               "w": 8.93,
               "h": 2.25
+            },
+            "playPos": {
+              "x": 59.62,
+              "y": 75.17
             }
           },
           {
@@ -206,6 +254,10 @@
               "y": 84.72,
               "w": 10.25,
               "h": 2.25
+            },
+            "playPos": {
+              "x": 28.59,
+              "y": 85.84
             }
           },
           {
@@ -216,6 +268,10 @@
               "y": 84.66,
               "w": 9.19,
               "h": 2.25
+            },
+            "playPos": {
+              "x": 43.38,
+              "y": 85.78
             }
           },
           {
@@ -226,6 +282,10 @@
               "y": 84.59,
               "w": 10.25,
               "h": 2.25
+            },
+            "playPos": {
+              "x": 58.17,
+              "y": 85.72
             }
           },
           {
@@ -236,6 +296,10 @@
               "y": 84.59,
               "w": 10.25,
               "h": 2.25
+            },
+            "playPos": {
+              "x": 72.87,
+              "y": 85.72
             }
           },
           {
@@ -246,6 +310,10 @@
               "y": 84.53,
               "w": 9.19,
               "h": 2.25
+            },
+            "playPos": {
+              "x": 87.74,
+              "y": 85.66
             }
           },
           {
@@ -256,6 +324,10 @@
               "y": 86.99,
               "w": 10.42,
               "h": 2.25
+            },
+            "playPos": {
+              "x": 28.59,
+              "y": 88.11
             }
           },
           {
@@ -266,6 +338,10 @@
               "y": 86.93,
               "w": 9.1,
               "h": 2.25
+            },
+            "playPos": {
+              "x": 43.37,
+              "y": 88.06
             }
           },
           {
@@ -276,6 +352,10 @@
               "y": 86.87,
               "w": 10.25,
               "h": 2.25
+            },
+            "playPos": {
+              "x": 58.17,
+              "y": 88
             }
           },
           {
@@ -286,6 +366,10 @@
               "y": 86.87,
               "w": 10.51,
               "h": 2.25
+            },
+            "playPos": {
+              "x": 72.95,
+              "y": 88
             }
           },
           {
@@ -296,6 +380,10 @@
               "y": 86.8,
               "w": 10.25,
               "h": 2.25
+            },
+            "playPos": {
+              "x": 87.75,
+              "y": 87.92
             }
           },
           {
@@ -306,6 +394,10 @@
               "y": 89.26,
               "w": 9.1,
               "h": 2.25
+            },
+            "playPos": {
+              "x": 28.59,
+              "y": 90.39
             }
           },
           {
@@ -316,6 +408,10 @@
               "y": 89.2,
               "w": 10.42,
               "h": 2.25
+            },
+            "playPos": {
+              "x": 43.37,
+              "y": 90.33
             }
           },
           {
@@ -326,6 +422,10 @@
               "y": 89.2,
               "w": 9.1,
               "h": 2.25
+            },
+            "playPos": {
+              "x": 58.16,
+              "y": 90.33
             }
           },
           {
@@ -336,6 +436,10 @@
               "y": 89.14,
               "w": 10.25,
               "h": 2.25
+            },
+            "playPos": {
+              "x": 72.96,
+              "y": 90.27
             }
           },
           {
@@ -346,11 +450,15 @@
               "y": 89.07,
               "w": 9.19,
               "h": 2.25
+            },
+            "playPos": {
+              "x": 87.74,
+              "y": 90.19
             }
           }
         ],
         "cropY": {
-          "top": 56.0,
+          "top": 56,
           "bottom": 94.5
         },
         "lineCues": [
@@ -450,7 +558,7 @@
               "y": 44.89
             },
             "infoPos": {
-              "x": 45.0,
+              "x": 45,
               "y": 44.89
             },
             "trackMatch": "Phần bài tập",
@@ -468,7 +576,7 @@
             "id": "hsk1-l03-q2",
             "numLabel": "Mục 4 · Hội thoại 2",
             "playPos": {
-              "x": 54.0,
+              "x": 54,
               "y": 44.89
             },
             "infoPos": {
@@ -547,7 +655,11 @@
               "chě",
               "chè"
             ],
-            "isOverPrintedText": true
+            "isOverPrintedText": true,
+            "playPos": {
+              "x": 13.38,
+              "y": 13.88
+            }
           },
           {
             "questionId": "hsk1-l3-f1-m3-2",
@@ -564,7 +676,11 @@
               "rěn",
               "rèn"
             ],
-            "isOverPrintedText": true
+            "isOverPrintedText": true,
+            "playPos": {
+              "x": 28.26,
+              "y": 14.26
+            }
           },
           {
             "questionId": "hsk1-l3-f1-m3-3",
@@ -581,7 +697,11 @@
               "chǎng",
               "chàng"
             ],
-            "isOverPrintedText": true
+            "isOverPrintedText": true,
+            "playPos": {
+              "x": 42.96,
+              "y": 14.02
+            }
           },
           {
             "questionId": "hsk1-l3-f1-m3-4",
@@ -598,7 +718,11 @@
               "zǎo",
               "zào"
             ],
-            "isOverPrintedText": true
+            "isOverPrintedText": true,
+            "playPos": {
+              "x": 57.75,
+              "y": 14.38
+            }
           },
           {
             "questionId": "hsk1-l3-f1-m3-5",
@@ -615,7 +739,11 @@
               "shǒu",
               "shòu"
             ],
-            "isOverPrintedText": true
+            "isOverPrintedText": true,
+            "playPos": {
+              "x": 72.54,
+              "y": 14.13
+            }
           },
           {
             "questionId": "hsk1-l3-f1-m3-6",
@@ -632,7 +760,11 @@
               "zhěn",
               "zhèn"
             ],
-            "isOverPrintedText": true
+            "isOverPrintedText": true,
+            "playPos": {
+              "x": 13.38,
+              "y": 16.09
+            }
           },
           {
             "questionId": "hsk1-l3-f1-m3-7",
@@ -649,7 +781,11 @@
               "suǐ",
               "suì"
             ],
-            "isOverPrintedText": true
+            "isOverPrintedText": true,
+            "playPos": {
+              "x": 28.17,
+              "y": 16.29
+            }
           },
           {
             "questionId": "hsk1-l3-f1-m3-8",
@@ -666,7 +802,11 @@
               "shěng",
               "shèng"
             ],
-            "isOverPrintedText": true
+            "isOverPrintedText": true,
+            "playPos": {
+              "x": 42.96,
+              "y": 16.29
+            }
           },
           {
             "questionId": "hsk1-l3-f1-m3-9",
@@ -683,7 +823,11 @@
               "rǐ",
               "rì"
             ],
-            "isOverPrintedText": true
+            "isOverPrintedText": true,
+            "playPos": {
+              "x": 57.84,
+              "y": 16.41
+            }
           },
           {
             "questionId": "hsk1-l3-f1-m3-10",
@@ -700,7 +844,11 @@
               "zhǒng",
               "zhòng"
             ],
-            "isOverPrintedText": true
+            "isOverPrintedText": true,
+            "playPos": {
+              "x": 72.54,
+              "y": 16.39
+            }
           },
           {
             "questionId": "hsk1-l3-f1-m3-11",
@@ -717,7 +865,11 @@
               "shuǐ",
               "shuì"
             ],
-            "isOverPrintedText": true
+            "isOverPrintedText": true,
+            "playPos": {
+              "x": 13.38,
+              "y": 18.43
+            }
           },
           {
             "questionId": "hsk1-l3-f1-m3-12",
@@ -734,7 +886,11 @@
               "zuǒ",
               "zuò"
             ],
-            "isOverPrintedText": true
+            "isOverPrintedText": true,
+            "playPos": {
+              "x": 28.17,
+              "y": 18.8
+            }
           },
           {
             "questionId": "hsk1-l3-f1-m3-13",
@@ -751,7 +907,11 @@
               "chuǎng",
               "chuàng"
             ],
-            "isOverPrintedText": true
+            "isOverPrintedText": true,
+            "playPos": {
+              "x": 42.96,
+              "y": 18.6
+            }
           },
           {
             "questionId": "hsk1-l3-f1-m3-14",
@@ -768,7 +928,11 @@
               "shǔ",
               "shù"
             ],
-            "isOverPrintedText": true
+            "isOverPrintedText": true,
+            "playPos": {
+              "x": 57.75,
+              "y": 18.61
+            }
           },
           {
             "questionId": "hsk1-l3-f1-m3-15",
@@ -785,7 +949,11 @@
               "sǐ",
               "sì"
             ],
-            "isOverPrintedText": true
+            "isOverPrintedText": true,
+            "playPos": {
+              "x": 72.54,
+              "y": 18.75
+            }
           },
           {
             "questionId": "hsk1-l3-f1-pic1",
@@ -801,7 +969,11 @@
               "②",
               "③",
               "④"
-            ]
+            ],
+            "playPos": {
+              "x": 14.63,
+              "y": 29.61
+            }
           },
           {
             "questionId": "hsk1-l3-f1-pic2",
@@ -817,7 +989,11 @@
               "②",
               "③",
               "④"
-            ]
+            ],
+            "playPos": {
+              "x": 33.46,
+              "y": 29.67
+            }
           },
           {
             "questionId": "hsk1-l3-f1-pic3",
@@ -833,7 +1009,11 @@
               "②",
               "③",
               "④"
-            ]
+            ],
+            "playPos": {
+              "x": 52.48,
+              "y": 29.73
+            }
           },
           {
             "questionId": "hsk1-l3-f1-pic4",
@@ -849,12 +1029,16 @@
               "②",
               "③",
               "④"
-            ]
+            ],
+            "playPos": {
+              "x": 71.32,
+              "y": 29.8
+            }
           }
         ],
         "cropY": {
-          "top": 0.0,
-          "bottom": 62.0
+          "top": 0,
+          "bottom": 62
         },
         "lineCues": [
           {
@@ -897,7 +1081,7 @@
             "rect": {
               "x": 13.4,
               "y": 47.87,
-              "w": 18.0,
+              "w": 18,
               "h": 1.5
             },
             "speaker": "Mục 4 · Hội thoại 1",
@@ -913,7 +1097,7 @@
             "rect": {
               "x": 55.6,
               "y": 48.12,
-              "w": 18.0,
+              "w": 18,
               "h": 1.5
             },
             "speaker": "Mục 4 · Hội thoại 2",
@@ -929,7 +1113,7 @@
             "rect": {
               "x": 13.4,
               "y": 55.51,
-              "w": 18.0,
+              "w": 18,
               "h": 1.5
             },
             "speaker": "Mục 4 · Hội thoại 3",
@@ -945,7 +1129,7 @@
             "rect": {
               "x": 55.8,
               "y": 55.7,
-              "w": 18.0,
+              "w": 18,
               "h": 1.5
             },
             "speaker": "Mục 4 · Hội thoại 4",
@@ -990,7 +1174,12 @@
               "s"
             ],
             "hintVi": "Chỉ gõ chữ cái thanh mẫu đứng đầu âm tiết (ví dụ: s).",
-            "explanationVi": "Băng đọc “sān” -> thanh mẫu đúng là “s”."
+            "explanationVi": "Băng đọc “sān” -> thanh mẫu đúng là “s”.",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 12.82,
+              "endSec": 13.9
+            }
           },
           {
             "id": "hsk1-l3-f1-m1-2",
@@ -1006,7 +1195,12 @@
               "ch"
             ],
             "hintVi": "Chỉ gõ chữ cái thanh mẫu đứng đầu âm tiết (ví dụ: ch).",
-            "explanationVi": "Băng đọc “chī” -> thanh mẫu đúng là “ch”."
+            "explanationVi": "Băng đọc “chī” -> thanh mẫu đúng là “ch”.",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 17.68,
+              "endSec": 18.76
+            }
           },
           {
             "id": "hsk1-l3-f1-m1-3",
@@ -1022,7 +1216,12 @@
               "z"
             ],
             "hintVi": "Chỉ gõ chữ cái thanh mẫu đứng đầu âm tiết (ví dụ: z).",
-            "explanationVi": "Băng đọc “zǒu” -> thanh mẫu đúng là “z”."
+            "explanationVi": "Băng đọc “zǒu” -> thanh mẫu đúng là “z”.",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 22.8,
+              "endSec": 23.88
+            }
           },
           {
             "id": "hsk1-l3-f1-m1-4",
@@ -1038,7 +1237,12 @@
               "zh"
             ],
             "hintVi": "Chỉ gõ chữ cái thanh mẫu đứng đầu âm tiết (ví dụ: zh).",
-            "explanationVi": "Băng đọc “zhèng” -> thanh mẫu đúng là “zh”."
+            "explanationVi": "Băng đọc “zhèng” -> thanh mẫu đúng là “zh”.",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 27.6,
+              "endSec": 28.52
+            }
           },
           {
             "id": "hsk1-l3-f1-m1-5",
@@ -1054,7 +1258,12 @@
               "z"
             ],
             "hintVi": "Chỉ gõ chữ cái thanh mẫu đứng đầu âm tiết (ví dụ: z).",
-            "explanationVi": "Băng đọc “zì” -> thanh mẫu đúng là “z”."
+            "explanationVi": "Băng đọc “zì” -> thanh mẫu đúng là “z”.",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 32.5,
+              "endSec": 33.36
+            }
           },
           {
             "id": "hsk1-l3-f1-m1-6",
@@ -1070,7 +1279,12 @@
               "ch"
             ],
             "hintVi": "Chỉ gõ chữ cái thanh mẫu đứng đầu âm tiết (ví dụ: ch).",
-            "explanationVi": "Băng đọc “chàng” -> thanh mẫu đúng là “ch”."
+            "explanationVi": "Băng đọc “chàng” -> thanh mẫu đúng là “ch”.",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 37.18,
+              "endSec": 38.24
+            }
           },
           {
             "id": "hsk1-l3-f1-m1-7",
@@ -1086,7 +1300,12 @@
               "r"
             ],
             "hintVi": "Chỉ gõ chữ cái thanh mẫu đứng đầu âm tiết (ví dụ: r).",
-            "explanationVi": "Băng đọc “rén” -> thanh mẫu đúng là “r”."
+            "explanationVi": "Băng đọc “rén” -> thanh mẫu đúng là “r”.",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 41.96,
+              "endSec": 43.04
+            }
           },
           {
             "id": "hsk1-l3-f1-m1-8",
@@ -1102,7 +1321,12 @@
               "s"
             ],
             "hintVi": "Chỉ gõ chữ cái thanh mẫu đứng đầu âm tiết (ví dụ: s).",
-            "explanationVi": "Băng đọc “suì” -> thanh mẫu đúng là “s”."
+            "explanationVi": "Băng đọc “suì” -> thanh mẫu đúng là “s”.",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 46.76,
+              "endSec": 47.82
+            }
           },
           {
             "id": "hsk1-l3-f1-m1-9",
@@ -1118,7 +1342,12 @@
               "c"
             ],
             "hintVi": "Chỉ gõ chữ cái thanh mẫu đứng đầu âm tiết (ví dụ: c).",
-            "explanationVi": "Băng đọc “cài” -> thanh mẫu đúng là “c”."
+            "explanationVi": "Băng đọc “cài” -> thanh mẫu đúng là “c”.",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 51.66,
+              "endSec": 52.64
+            }
           },
           {
             "id": "hsk1-l3-f1-m1-10",
@@ -1134,7 +1363,12 @@
               "sh"
             ],
             "hintVi": "Chỉ gõ chữ cái thanh mẫu đứng đầu âm tiết (ví dụ: sh).",
-            "explanationVi": "Băng đọc “shuǐ” -> thanh mẫu đúng là “sh”."
+            "explanationVi": "Băng đọc “shuǐ” -> thanh mẫu đúng là “sh”.",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 56.7,
+              "endSec": 58
+            }
           },
           {
             "id": "hsk1-l3-f1-m1-11",
@@ -1150,7 +1384,12 @@
               "r"
             ],
             "hintVi": "Chỉ gõ chữ cái thanh mẫu đứng đầu âm tiết (ví dụ: r).",
-            "explanationVi": "Băng đọc “rì” -> thanh mẫu đúng là “r”."
+            "explanationVi": "Băng đọc “rì” -> thanh mẫu đúng là “r”.",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 61.96,
+              "endSec": 63
+            }
           },
           {
             "id": "hsk1-l3-f1-m1-12",
@@ -1166,7 +1405,12 @@
               "zh"
             ],
             "hintVi": "Chỉ gõ chữ cái thanh mẫu đứng đầu âm tiết (ví dụ: zh).",
-            "explanationVi": "Băng đọc “zhōng” -> thanh mẫu đúng là “zh”."
+            "explanationVi": "Băng đọc “zhōng” -> thanh mẫu đúng là “zh”.",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 66.74,
+              "endSec": 67.82
+            }
           }
         ]
       },
@@ -1196,7 +1440,12 @@
               "u"
             ],
             "hintVi": "Có thể gõ kèm dấu thanh (“ū”) hoặc số thanh (“u1”), hoặc không dấu (“u”).",
-            "explanationVi": "Băng đọc “zū” (thanh 1) -> vận mẫu chuẩn là “ū”."
+            "explanationVi": "Băng đọc “zū” (thanh 1) -> vận mẫu chuẩn là “ū”.",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 79.96,
+              "endSec": 80.96
+            }
           },
           {
             "id": "hsk1-l3-f1-m2-2",
@@ -1214,7 +1463,12 @@
               "i"
             ],
             "hintVi": "Có thể gõ kèm dấu thanh (“ī”) hoặc số thanh (“i1”), hoặc không dấu (“i”).",
-            "explanationVi": "Băng đọc “zhī” (thanh 1) -> vận mẫu chuẩn là “ī”."
+            "explanationVi": "Băng đọc “zhī” (thanh 1) -> vận mẫu chuẩn là “ī”.",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 82.6,
+              "endSec": 83.7
+            }
           },
           {
             "id": "hsk1-l3-f1-m2-3",
@@ -1232,7 +1486,12 @@
               "ai"
             ],
             "hintVi": "Có thể gõ kèm dấu thanh (“ài”) hoặc số thanh (“ai4”), hoặc không dấu (“ai”).",
-            "explanationVi": "Băng đọc “cài” (thanh 4) -> vận mẫu chuẩn là “ài”."
+            "explanationVi": "Băng đọc “cài” (thanh 4) -> vận mẫu chuẩn là “ài”.",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 84.82,
+              "endSec": 85.82
+            }
           },
           {
             "id": "hsk1-l3-f1-m2-4",
@@ -1250,7 +1509,12 @@
               "i"
             ],
             "hintVi": "Có thể gõ kèm dấu thanh (“ì”) hoặc số thanh (“i4”), hoặc không dấu (“i”).",
-            "explanationVi": "Băng đọc “zì” (thanh 4) -> vận mẫu chuẩn là “ì”."
+            "explanationVi": "Băng đọc “zì” (thanh 4) -> vận mẫu chuẩn là “ì”.",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 89.6,
+              "endSec": 90.52
+            }
           },
           {
             "id": "hsk1-l3-f1-m2-5",
@@ -1268,7 +1532,12 @@
               "ao"
             ],
             "hintVi": "Có thể gõ kèm dấu thanh (“āo”) hoặc số thanh (“ao1”), hoặc không dấu (“ao”).",
-            "explanationVi": "Băng đọc “chāo” (thanh 1) -> vận mẫu chuẩn là “āo”."
+            "explanationVi": "Băng đọc “chāo” (thanh 1) -> vận mẫu chuẩn là “āo”.",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 94.3,
+              "endSec": 95.5
+            }
           },
           {
             "id": "hsk1-l3-f1-m2-6",
@@ -1286,7 +1555,12 @@
               "en"
             ],
             "hintVi": "Có thể gõ kèm dấu thanh (“èn”) hoặc số thanh (“en4”), hoặc không dấu (“en”).",
-            "explanationVi": "Băng đọc “rèn” (thanh 4) -> vận mẫu chuẩn là “èn”."
+            "explanationVi": "Băng đọc “rèn” (thanh 4) -> vận mẫu chuẩn là “èn”.",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 99.18,
+              "endSec": 100.26
+            }
           },
           {
             "id": "hsk1-l3-f1-m2-7",
@@ -1304,7 +1578,12 @@
               "ang"
             ],
             "hintVi": "Có thể gõ kèm dấu thanh (“àng”) hoặc số thanh (“ang4”), hoặc không dấu (“ang”).",
-            "explanationVi": "Băng đọc “shàng” (thanh 4) -> vận mẫu chuẩn là “àng”."
+            "explanationVi": "Băng đọc “shàng” (thanh 4) -> vận mẫu chuẩn là “àng”.",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 103.94,
+              "endSec": 105.12
+            }
           },
           {
             "id": "hsk1-l3-f1-m2-8",
@@ -1322,7 +1601,12 @@
               "en"
             ],
             "hintVi": "Có thể gõ kèm dấu thanh (“ěn”) hoặc số thanh (“en3”), hoặc không dấu (“en”).",
-            "explanationVi": "Băng đọc “zěn” (thanh 3) -> vận mẫu chuẩn là “ěn”."
+            "explanationVi": "Băng đọc “zěn” (thanh 3) -> vận mẫu chuẩn là “ěn”.",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 108.96,
+              "endSec": 110.3
+            }
           },
           {
             "id": "hsk1-l3-f1-m2-9",
@@ -1340,7 +1624,12 @@
               "i"
             ],
             "hintVi": "Có thể gõ kèm dấu thanh (“ì”) hoặc số thanh (“i4”), hoặc không dấu (“i”).",
-            "explanationVi": "Băng đọc “rì” (thanh 4) -> vận mẫu chuẩn là “ì”."
+            "explanationVi": "Băng đọc “rì” (thanh 4) -> vận mẫu chuẩn là “ì”.",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 114.14,
+              "endSec": 115.14
+            }
           },
           {
             "id": "hsk1-l3-f1-m2-10",
@@ -1358,7 +1647,12 @@
               "an"
             ],
             "hintVi": "Có thể gõ kèm dấu thanh (“ān”) hoặc số thanh (“an1”), hoặc không dấu (“an”).",
-            "explanationVi": "Băng đọc “sān” (thanh 1) -> vận mẫu chuẩn là “ān”."
+            "explanationVi": "Băng đọc “sān” (thanh 1) -> vận mẫu chuẩn là “ān”.",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 118.88,
+              "endSec": 119.92
+            }
           },
           {
             "id": "hsk1-l3-f1-m2-11",
@@ -1376,7 +1670,12 @@
               "uan"
             ],
             "hintVi": "Có thể gõ kèm dấu thanh (“uān”) hoặc số thanh (“uan1”), hoặc không dấu (“uan”).",
-            "explanationVi": "Băng đọc “chuān” (thanh 1) -> vận mẫu chuẩn là “uān”."
+            "explanationVi": "Băng đọc “chuān” (thanh 1) -> vận mẫu chuẩn là “uān”.",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 123.66,
+              "endSec": 124.88
+            }
           },
           {
             "id": "hsk1-l3-f1-m2-12",
@@ -1394,7 +1693,12 @@
               "e"
             ],
             "hintVi": "Có thể gõ kèm dấu thanh (“è”) hoặc số thanh (“e4”), hoặc không dấu (“e”).",
-            "explanationVi": "Băng đọc “rè” (thanh 4) -> vận mẫu chuẩn là “è”."
+            "explanationVi": "Băng đọc “rè” (thanh 4) -> vận mẫu chuẩn là “è”.",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 128.64,
+              "endSec": 129.72
+            }
           },
           {
             "id": "hsk1-l3-f1-m2-13",
@@ -1412,7 +1716,12 @@
               "uo"
             ],
             "hintVi": "Có thể gõ kèm dấu thanh (“uō”) hoặc số thanh (“uo1”), hoặc không dấu (“uo”).",
-            "explanationVi": "Băng đọc “zhuō” (thanh 1) -> vận mẫu chuẩn là “uō”."
+            "explanationVi": "Băng đọc “zhuō” (thanh 1) -> vận mẫu chuẩn là “uō”.",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 133.5,
+              "endSec": 134.64
+            }
           },
           {
             "id": "hsk1-l3-f1-m2-14",
@@ -1430,7 +1739,12 @@
               "ong"
             ],
             "hintVi": "Có thể gõ kèm dấu thanh (“óng”) hoặc số thanh (“ong2”), hoặc không dấu (“ong”).",
-            "explanationVi": "Băng đọc “cóng” (thanh 2) -> vận mẫu chuẩn là “óng”."
+            "explanationVi": "Băng đọc “cóng” (thanh 2) -> vận mẫu chuẩn là “óng”.",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 138.3,
+              "endSec": 139.62
+            }
           },
           {
             "id": "hsk1-l3-f1-m2-15",
@@ -1448,7 +1762,12 @@
               "ei"
             ],
             "hintVi": "Có thể gõ kèm dấu thanh (“éi”) hoặc số thanh (“ei2”), hoặc không dấu (“ei”).",
-            "explanationVi": "Băng đọc “shéi” (thanh 2) -> vận mẫu chuẩn là “éi”."
+            "explanationVi": "Băng đọc “shéi” (thanh 2) -> vận mẫu chuẩn là “éi”.",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 143.58,
+              "endSec": 145.02
+            }
           }
         ]
       },
@@ -1491,7 +1810,12 @@
               "chē"
             ],
             "hintVi": "Nghe cao độ thanh 1 của âm “che” rồi chạm chọn âm có dấu thanh đúng.",
-            "explanationVi": "Băng phát âm “chē” mang thanh 1 (chē)."
+            "explanationVi": "Băng phát âm “chē” mang thanh 1 (chē).",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 158.16,
+              "endSec": 159.24
+            }
           },
           {
             "id": "hsk1-l3-f1-m3-2",
@@ -1522,7 +1846,12 @@
               "rén"
             ],
             "hintVi": "Nghe cao độ thanh 2 của âm “ren” rồi chạm chọn âm có dấu thanh đúng.",
-            "explanationVi": "Băng phát âm “rén” mang thanh 2 (rén)."
+            "explanationVi": "Băng phát âm “rén” mang thanh 2 (rén).",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 162.96,
+              "endSec": 164.06
+            }
           },
           {
             "id": "hsk1-l3-f1-m3-3",
@@ -1553,7 +1882,12 @@
               "chàng"
             ],
             "hintVi": "Nghe cao độ thanh 4 của âm “chang” rồi chạm chọn âm có dấu thanh đúng.",
-            "explanationVi": "Băng phát âm “chàng” mang thanh 4 (chàng)."
+            "explanationVi": "Băng phát âm “chàng” mang thanh 4 (chàng).",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 167.96,
+              "endSec": 168.96
+            }
           },
           {
             "id": "hsk1-l3-f1-m3-4",
@@ -1584,7 +1918,12 @@
               "zǎo"
             ],
             "hintVi": "Nghe cao độ thanh 3 của âm “zao” rồi chạm chọn âm có dấu thanh đúng.",
-            "explanationVi": "Băng phát âm “zǎo” mang thanh 3 (zǎo)."
+            "explanationVi": "Băng phát âm “zǎo” mang thanh 3 (zǎo).",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 172.74,
+              "endSec": 173.92
+            }
           },
           {
             "id": "hsk1-l3-f1-m3-5",
@@ -1615,7 +1954,12 @@
               "shǒu"
             ],
             "hintVi": "Nghe cao độ thanh 3 của âm “shou” rồi chạm chọn âm có dấu thanh đúng.",
-            "explanationVi": "Băng phát âm “shǒu” mang thanh 3 (shǒu)."
+            "explanationVi": "Băng phát âm “shǒu” mang thanh 3 (shǒu).",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 177.68,
+              "endSec": 179
+            }
           },
           {
             "id": "hsk1-l3-f1-m3-6",
@@ -1646,7 +1990,12 @@
               "zhēn"
             ],
             "hintVi": "Nghe cao độ thanh 1 của âm “zhen” rồi chạm chọn âm có dấu thanh đúng.",
-            "explanationVi": "Băng phát âm “zhēn” mang thanh 1 (zhēn)."
+            "explanationVi": "Băng phát âm “zhēn” mang thanh 1 (zhēn).",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 182.88,
+              "endSec": 183.92
+            }
           },
           {
             "id": "hsk1-l3-f1-m3-7",
@@ -1677,7 +2026,12 @@
               "suì"
             ],
             "hintVi": "Nghe cao độ thanh 4 của âm “sui” rồi chạm chọn âm có dấu thanh đúng.",
-            "explanationVi": "Băng phát âm “suì” mang thanh 4 (suì)."
+            "explanationVi": "Băng phát âm “suì” mang thanh 4 (suì).",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 187.76,
+              "endSec": 188.82
+            }
           },
           {
             "id": "hsk1-l3-f1-m3-8",
@@ -1708,7 +2062,12 @@
               "shēng"
             ],
             "hintVi": "Nghe cao độ thanh 1 của âm “sheng” rồi chạm chọn âm có dấu thanh đúng.",
-            "explanationVi": "Băng phát âm “shēng” mang thanh 1 (shēng)."
+            "explanationVi": "Băng phát âm “shēng” mang thanh 1 (shēng).",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 192.5,
+              "endSec": 193.7
+            }
           },
           {
             "id": "hsk1-l3-f1-m3-9",
@@ -1739,7 +2098,12 @@
               "rì"
             ],
             "hintVi": "Nghe cao độ thanh 4 của âm “ri” rồi chạm chọn âm có dấu thanh đúng.",
-            "explanationVi": "Băng phát âm “rì” mang thanh 4 (rì)."
+            "explanationVi": "Băng phát âm “rì” mang thanh 4 (rì).",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 197.52,
+              "endSec": 198.54
+            }
           },
           {
             "id": "hsk1-l3-f1-m3-10",
@@ -1770,7 +2134,12 @@
               "zhōng"
             ],
             "hintVi": "Nghe cao độ thanh 1 của âm “zhong” rồi chạm chọn âm có dấu thanh đúng.",
-            "explanationVi": "Băng phát âm “zhōng” mang thanh 1 (zhōng)."
+            "explanationVi": "Băng phát âm “zhōng” mang thanh 1 (zhōng).",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 202.32,
+              "endSec": 203.4
+            }
           },
           {
             "id": "hsk1-l3-f1-m3-11",
@@ -1801,7 +2170,12 @@
               "shuǐ"
             ],
             "hintVi": "Nghe cao độ thanh 3 của âm “shui” rồi chạm chọn âm có dấu thanh đúng.",
-            "explanationVi": "Băng phát âm “shuǐ” mang thanh 3 (shuǐ)."
+            "explanationVi": "Băng phát âm “shuǐ” mang thanh 3 (shuǐ).",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 207.2,
+              "endSec": 208.54
+            }
           },
           {
             "id": "hsk1-l3-f1-m3-12",
@@ -1832,7 +2206,12 @@
               "zuò"
             ],
             "hintVi": "Nghe cao độ thanh 4 của âm “zuo” rồi chạm chọn âm có dấu thanh đúng.",
-            "explanationVi": "Băng phát âm “zuò” mang thanh 4 (zuò)."
+            "explanationVi": "Băng phát âm “zuò” mang thanh 4 (zuò).",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 212.44,
+              "endSec": 213.52
+            }
           },
           {
             "id": "hsk1-l3-f1-m3-13",
@@ -1863,7 +2242,12 @@
               "chuáng"
             ],
             "hintVi": "Nghe cao độ thanh 2 của âm “chuang” rồi chạm chọn âm có dấu thanh đúng.",
-            "explanationVi": "Băng phát âm “chuáng” mang thanh 2 (chuáng)."
+            "explanationVi": "Băng phát âm “chuáng” mang thanh 2 (chuáng).",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 217.4,
+              "endSec": 218.64
+            }
           },
           {
             "id": "hsk1-l3-f1-m3-14",
@@ -1894,7 +2278,12 @@
               "shū"
             ],
             "hintVi": "Nghe cao độ thanh 1 của âm “shu” rồi chạm chọn âm có dấu thanh đúng.",
-            "explanationVi": "Băng phát âm “shū” mang thanh 1 (shū)."
+            "explanationVi": "Băng phát âm “shū” mang thanh 1 (shū).",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 222.44,
+              "endSec": 223.64
+            }
           },
           {
             "id": "hsk1-l3-f1-m3-15",
@@ -1925,7 +2314,12 @@
               "sì"
             ],
             "hintVi": "Nghe cao độ thanh 4 của âm “si” rồi chạm chọn âm có dấu thanh đúng.",
-            "explanationVi": "Băng phát âm “sì” mang thanh 4 (sì)."
+            "explanationVi": "Băng phát âm “sì” mang thanh 4 (sì).",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 227.66,
+              "endSec": 228.74
+            }
           }
         ]
       },
@@ -1979,7 +2373,12 @@
               "③"
             ],
             "hintVi": "Bấm nút ▶ ở hội thoại bên dưới tranh rồi đối chiếu với tình huống trong ảnh.",
-            "explanationVi": "Tranh số 1 khớp với hội thoại ③: A: 王老师是你的中文老师吗？ / B: 是的。 (Thầy/cô Vương có phải giáo viên tiếng Trung của bạn không? / Đúng vậy.)."
+            "explanationVi": "Tranh số 1 khớp với hội thoại ③: A: 王老师是你的中文老师吗？ / B: 是的。 (Thầy/cô Vương có phải giáo viên tiếng Trung của bạn không? / Đúng vậy.).",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 260.78,
+              "endSec": 268.37
+            }
           },
           {
             "id": "hsk1-l3-f1-pic2",
@@ -2021,7 +2420,12 @@
               "④"
             ],
             "hintVi": "Bấm nút ▶ ở hội thoại bên dưới tranh rồi đối chiếu với tình huống trong ảnh.",
-            "explanationVi": "Tranh số 2 khớp với hội thoại ④: A: 喂，你工作忙吗？ / B: 我工作不忙。 (Alô, công việc bạn có bận không? / Công việc tôi không bận.)."
+            "explanationVi": "Tranh số 2 khớp với hội thoại ④: A: 喂，你工作忙吗？ / B: 我工作不忙。 (Alô, công việc bạn có bận không? / Công việc tôi không bận.).",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 271.12,
+              "endSec": 279.58
+            }
           },
           {
             "id": "hsk1-l3-f1-pic3",
@@ -2063,7 +2467,12 @@
               "①"
             ],
             "hintVi": "Bấm nút ▶ ở hội thoại bên dưới tranh rồi đối chiếu với tình huống trong ảnh.",
-            "explanationVi": "Tranh số 3 khớp với hội thoại ①: A: 我是法国人。 / B: 我也是法国人。 (Tôi là người Pháp. / Tôi cũng là người Pháp.)."
+            "explanationVi": "Tranh số 3 khớp với hội thoại ①: A: 我是法国人。 / B: 我也是法国人。 (Tôi là người Pháp. / Tôi cũng là người Pháp.).",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 238.85,
+              "endSec": 246.51
+            }
           },
           {
             "id": "hsk1-l3-f1-pic4",
@@ -2105,7 +2514,12 @@
               "②"
             ],
             "hintVi": "Bấm nút ▶ ở hội thoại bên dưới tranh rồi đối chiếu với tình huống trong ảnh.",
-            "explanationVi": "Tranh số 4 khớp với hội thoại ②: A: 这是我女朋友。 / B: 你好，很高兴认识你。 (Đây là bạn gái tôi. / Chào bạn, rất vui được quen bạn.)."
+            "explanationVi": "Tranh số 4 khớp với hội thoại ②: A: 这是我女朋友。 / B: 你好，很高兴认识你。 (Đây là bạn gái tôi. / Chào bạn, rất vui được quen bạn.).",
+            "audioSlice": {
+              "trackMatch": "Phần bài tập",
+              "startSec": 249.37,
+              "endSec": 257.9
+            }
           }
         ]
       }

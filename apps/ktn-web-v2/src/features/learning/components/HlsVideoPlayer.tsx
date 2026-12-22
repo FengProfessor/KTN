@@ -107,6 +107,13 @@ interface HlsVideoPlayerProps {
     duration: number;
     isPlaying: boolean;
   }) => void;
+  onWatchProgress?: (info: {
+    unitId: string;
+    watchedSeconds: number;
+    positionSeconds: number;
+    durationSeconds: number;
+    reason: 'heartbeat' | 'pause' | 'ended';
+  }) => void;
 }
 
 export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
@@ -139,6 +146,7 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
   onToggleTheaterMode,
   cinemaFrameless = false,
   onPlaybackTimeChange,
+  onWatchProgress,
 }) => {
   const { lang, tr } = useI18n();
   const user = useAuthStore((s) => s.user);
@@ -157,6 +165,26 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
   drmTokenRef.current = drmPlayback?.drmToken;
   const lastSavedPosAtRef = useRef<number>(0);
   const resumeAppliedForUnitRef = useRef<string>('');
+  const lastWatchTickMediaSecRef = useRef<number | null>(null);
+  const watchedSecAccumRef = useRef<number>(0);
+  const lastSyncedWatchedSecRef = useRef<number>(0);
+  const watchLoadedUnitRef = useRef<string>('');
+
+  useEffect(() => {
+    const cleanUid = String(unitId || '').trim();
+    if (!cleanUid || watchLoadedUnitRef.current === cleanUid) return;
+    watchLoadedUnitRef.current = cleanUid;
+    lastWatchTickMediaSecRef.current = null;
+    let savedWatched = 0;
+    try {
+      savedWatched = Number(localStorage.getItem(`ktn_vid_watched_${cleanUid}`) || 0);
+    } catch {
+      savedWatched = 0;
+    }
+    const safeWatched = Number.isFinite(savedWatched) && savedWatched > 0 ? savedWatched : 0;
+    watchedSecAccumRef.current = safeWatched;
+    lastSyncedWatchedSecRef.current = safeWatched;
+  }, [unitId]);
   const stableStreamKey = stripVolatileMtParam(streamUrl);
   const stableFallbackKey = stripVolatileMtParam(fallbackVideoUrl);
   const embeddedWebViewInfo =
@@ -1352,29 +1380,93 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
             onClick={handleVideoElementClick}
             onContextMenu={(e) => e.preventDefault()}
             onDragStart={(e) => e.preventDefault()}
-            onPlay={() => {
+            onPlay={(e) => {
+              lastWatchTickMediaSecRef.current = e.currentTarget.currentTime || 0;
               setInternalStatus('playing');
               revealControlsTemporarily();
             }}
-            onPause={() => {
+            onPause={(e) => {
+              lastWatchTickMediaSecRef.current = null;
               setInternalStatus('paused');
               setControlsVisible(true);
+              if (unitId && !(maxDemoSeconds && maxDemoSeconds > 0)) {
+                const cur = e.currentTarget.currentTime || 0;
+                const dur = e.currentTarget.duration || duration || 0;
+                if (cur >= 2 && (dur <= 0 || cur < dur - 3)) {
+                  try {
+                    const posStr = String(Math.floor(cur));
+                    localStorage.setItem(`ktn_vid_pos_v2_${unitId}`, posStr);
+                    sessionStorage.setItem(`ktn_vid_pos_${unitId}`, posStr);
+                  } catch {
+                    // ignore
+                  }
+                }
+                if (watchedSecAccumRef.current - lastSyncedWatchedSecRef.current >= 5) {
+                  lastSyncedWatchedSecRef.current = watchedSecAccumRef.current;
+                  const roundedWatched = Math.round(watchedSecAccumRef.current);
+                  try {
+                    localStorage.setItem(`ktn_vid_watched_${unitId}`, String(roundedWatched));
+                  } catch {
+                    // ignore
+                  }
+                  onWatchProgress?.({
+                    unitId,
+                    watchedSeconds: roundedWatched,
+                    positionSeconds: Math.floor(cur),
+                    durationSeconds: Math.max(0, Math.round(dur)),
+                    reason: 'pause',
+                  });
+                }
+              }
             }}
             onVolumeChange={(e) => setIsMuted(e.currentTarget.muted)}
             onTimeUpdate={(e) => {
               const cur = e.currentTarget.currentTime;
               const dur = e.currentTarget.duration || duration || 0;
               setCurrentTime(cur);
+              if (!e.currentTarget.paused) {
+                const prevMediaSec = lastWatchTickMediaSecRef.current;
+                if (prevMediaSec !== null) {
+                  const delta = cur - prevMediaSec;
+                  const maxStep = 2.5 * Math.max(1, e.currentTarget.playbackRate || 1);
+                  if (delta > 0 && delta <= maxStep) {
+                    watchedSecAccumRef.current += delta;
+                  }
+                }
+                lastWatchTickMediaSecRef.current = cur;
+              }
               if (unitId && cur >= 2 && (dur <= 0 || cur < dur - 3)) {
                 const now = Date.now();
                 if (now - lastSavedPosAtRef.current >= 2000) {
                   lastSavedPosAtRef.current = now;
                   try {
-                    sessionStorage.setItem(`ktn_vid_pos_${unitId}`, String(Math.floor(cur)));
+                    const posStr = String(Math.floor(cur));
+                    localStorage.setItem(`ktn_vid_pos_v2_${unitId}`, posStr);
+                    sessionStorage.setItem(`ktn_vid_pos_${unitId}`, posStr);
                   } catch {
                     // ignore
                   }
                 }
+              }
+              if (
+                unitId &&
+                !(maxDemoSeconds && maxDemoSeconds > 0) &&
+                watchedSecAccumRef.current - lastSyncedWatchedSecRef.current >= 30
+              ) {
+                lastSyncedWatchedSecRef.current = watchedSecAccumRef.current;
+                const roundedWatched = Math.round(watchedSecAccumRef.current);
+                try {
+                  localStorage.setItem(`ktn_vid_watched_${unitId}`, String(roundedWatched));
+                } catch {
+                  // ignore
+                }
+                onWatchProgress?.({
+                  unitId,
+                  watchedSeconds: roundedWatched,
+                  positionSeconds: Math.floor(cur),
+                  durationSeconds: Math.max(0, Math.round(dur)),
+                  reason: 'heartbeat',
+                });
               }
               if (maxDemoSeconds && maxDemoSeconds > 0 && cur >= maxDemoSeconds) {
                 e.currentTarget.pause();
@@ -1396,7 +1488,11 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
               ) {
                 resumeAppliedForUnitRef.current = unitId;
                 try {
-                  const saved = Number(sessionStorage.getItem(`ktn_vid_pos_${unitId}`) || 0);
+                  const persistedRaw =
+                    localStorage.getItem(`ktn_vid_pos_v2_${unitId}`) ||
+                    sessionStorage.getItem(`ktn_vid_pos_${unitId}`) ||
+                    '0';
+                  const saved = Number(persistedRaw);
                   if (Number.isFinite(saved) && saved >= 2 && (dur <= 0 || saved < dur - 3)) {
                     e.currentTarget.currentTime = saved;
                     setCurrentTime(saved);
@@ -1425,10 +1521,13 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
               cleanupShaka();
               setInternalStatus('error');
             }}
-            onEnded={() => {
+            onEnded={(e) => {
+              lastWatchTickMediaSecRef.current = null;
               setInternalStatus('paused');
+              const dur = e.currentTarget.duration || duration || 0;
               if (unitId) {
                 try {
+                  localStorage.removeItem(`ktn_vid_pos_v2_${unitId}`);
                   sessionStorage.removeItem(`ktn_vid_pos_${unitId}`);
                 } catch {
                   // ignore
@@ -1437,6 +1536,25 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
               if (maxDemoSeconds && maxDemoSeconds > 0) {
                 onDemoEnded?.();
                 return;
+              }
+              if (unitId) {
+                const finalWatched = Math.max(
+                  1,
+                  Math.round(watchedSecAccumRef.current || dur || 0)
+                );
+                lastSyncedWatchedSecRef.current = finalWatched;
+                try {
+                  localStorage.setItem(`ktn_vid_watched_${unitId}`, String(finalWatched));
+                } catch {
+                  // ignore
+                }
+                onWatchProgress?.({
+                  unitId,
+                  watchedSeconds: finalWatched,
+                  positionSeconds: Math.max(0, Math.round(dur)),
+                  durationSeconds: Math.max(0, Math.round(dur)),
+                  reason: 'ended',
+                });
               }
               if (!isCompleted) onMarkCompleted();
             }}

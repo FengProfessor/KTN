@@ -33,7 +33,7 @@ interface InteractiveSbtWorksheetProps {
   isSubmitting: boolean;
   onSwitchToPdfMode?: () => void;
   onAskInForum?: (prefill: { title: string; topicTag?: string }) => void;
-  onSubmitWorksheetResult: (summaryText: string) => Promise<void> | void;
+  onSubmitWorksheetResult: (summaryText: string, structuredAnswers?: Record<string, unknown>) => Promise<void> | void;
 }
 
 function getDraftKey(courseId: string, lessonNum: number): string {
@@ -304,7 +304,26 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
         ? tr(`Câu cần chú ý / xem lại: ${wrongList.join(', ')}.`, `Items to review: ${wrongList.join(', ')}.`)
         : tr('Đạt trọn vẹn tất cả câu tự chấm!', 'All auto-graded items correct!'),
     ];
-    await onSubmitWorksheetResult(summaryLines.join('\n'));
+    const cleanAnswers: Record<string, string> = {};
+    for (const [k, v] of Object.entries(answers)) {
+      const trimmed = String(v || '').trim();
+      if (trimmed) cleanAnswers[k] = trimmed;
+    }
+    const score10 =
+      autoTotalCount > 0 ? Number(((correctCount / autoTotalCount) * 10).toFixed(1)) : null;
+    await onSubmitWorksheetResult(summaryLines.join('\n'), {
+      bundleKey: `${worksheet.courseId}:${worksheet.lessonNum}`,
+      titleVi: worksheet.titleVi,
+      mode: 'card_worksheet',
+      totalQuestions: totalCount,
+      answeredCount,
+      autoTotalCount,
+      autoCorrectCount: correctCount,
+      score10,
+      openTotalCount,
+      openAnsweredCount,
+      answers: cleanAnswers,
+    });
   };
 
   return (

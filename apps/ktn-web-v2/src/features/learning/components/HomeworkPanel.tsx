@@ -141,6 +141,7 @@ interface HomeworkPanelProps {
     note: string;
     submissionMode?: 'file' | 'text';
     textAnswer?: string;
+    workbookAnswers?: Record<string, unknown>;
     onProgress?: (pct: number) => void;
   }) => Promise<void>;
 }
@@ -1361,13 +1362,14 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
                   isSubmitting={isSubmitting}
                   onSwitchToPdfMode={sbtMaterial?.url ? () => setMockViewMode('overlay') : undefined}
                   onAskInForum={onAskInForum}
-                  onSubmitWorksheetResult={async (summaryText) => {
+                  onSubmitWorksheetResult={async (summaryText, structuredAnswers) => {
                     setSubmitError(null);
                     try {
                       await onSubmitHomework({
                         submissionMode: 'text',
                         textAnswer: summaryText,
                         note: summaryText,
+                        workbookAnswers: structuredAnswers ? { ...structuredAnswers, bookTab: 'mock' } : undefined,
                       });
                     } catch (err) {
                       setSubmitError(
@@ -1406,8 +1408,9 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
                     : undefined
                 }
                 onAskInForum={onAskInForum}
-                onSubmitWorksheetResult={async (summaryText) => {
+                onSubmitWorksheetResult={async (summaryText, structuredAnswers) => {
                   setSubmitError(null);
+                  const wbPayload = structuredAnswers ? { ...structuredAnswers, bookTab: 'mock' } : undefined;
                   try {
                     if (selectedFiles.length > 0) {
                       await onSubmitHomework({
@@ -1417,6 +1420,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
                         fileName: selectedFiles[0].name,
                         note: summaryText,
                         textAnswer: summaryText,
+                        workbookAnswers: wbPayload,
                       });
                       clearPreviewUrls();
                       setSelectedFiles([]);
@@ -1425,6 +1429,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
                         submissionMode: 'text',
                         textAnswer: summaryText,
                         note: summaryText,
+                        workbookAnswers: wbPayload,
                       });
                     }
                   } catch (err) {
@@ -1456,12 +1461,37 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
                 audioTracks={audioTracks}
                 audioCategoryFilter="mp3_sgk"
                 rolloutFlags={rolloutFlags}
-                hideSubmitBar={true}
+                hideSubmitBar={
+                  !(matchedSgkBundle.worksheet?.sections || []).some(
+                    (sec) => Array.isArray(sec.questions) && sec.questions.length > 0
+                  )
+                }
                 user={user}
                 isSubmitting={isSubmitting}
+                submittedAt={existingSubmission?.submitted_at || null}
+                submitError={submitError}
                 onOpenFullPdf={onOpenFullPdf}
                 onAskInForum={onAskInForum}
-                onSubmitWorksheetResult={async () => {}}
+                onSubmitWorksheetResult={async (summaryText, structuredAnswers) => {
+                  setSubmitError(null);
+                  try {
+                    await onSubmitHomework({
+                      submissionMode: 'text',
+                      textAnswer: summaryText,
+                      note: summaryText,
+                      workbookAnswers: structuredAnswers
+                        ? { ...structuredAnswers, bookTab: 'sgk' }
+                        : { bookTab: 'sgk' },
+                    });
+                  } catch (err) {
+                    setSubmitError(
+                      err instanceof Error
+                        ? err.message
+                        : tr('Chưa nộp được bài tập. Vui lòng thử lại.', 'Could not submit homework. Please try again.')
+                    );
+                    throw err;
+                  }
+                }}
               />
             ) : null
           ) : isLoadingBundle && !pdfOverlayConfig && !interactiveWorksheet ? (
@@ -1498,8 +1528,9 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
                   : undefined
               }
               onAskInForum={onAskInForum}
-              onSubmitWorksheetResult={async (summaryText) => {
+              onSubmitWorksheetResult={async (summaryText, structuredAnswers) => {
                 setSubmitError(null);
+                const wbPayload = structuredAnswers ? { ...structuredAnswers, bookTab: 'sbt' } : undefined;
                 try {
                   if (selectedFiles.length > 0) {
                     await onSubmitHomework({
@@ -1509,6 +1540,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
                       fileName: selectedFiles[0].name,
                       note: summaryText,
                       textAnswer: summaryText,
+                      workbookAnswers: wbPayload,
                     });
                     clearPreviewUrls();
                     setSelectedFiles([]);
@@ -1517,6 +1549,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
                       submissionMode: 'text',
                       textAnswer: summaryText,
                       note: summaryText,
+                      workbookAnswers: wbPayload,
                     });
                   }
                 } catch (err) {
@@ -1551,13 +1584,14 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
                 isSubmitting={isSubmitting}
                 onSwitchToPdfMode={() => setSbtViewMode('pdf')}
                 onAskInForum={onAskInForum}
-                onSubmitWorksheetResult={async (summaryText) => {
+                onSubmitWorksheetResult={async (summaryText, structuredAnswers) => {
                   setSubmitError(null);
                   try {
                     await onSubmitHomework({
                       submissionMode: 'text',
                       textAnswer: summaryText,
                       note: summaryText,
+                      workbookAnswers: structuredAnswers ? { ...structuredAnswers, bookTab: 'sbt' } : undefined,
                     });
                   } catch (err) {
                     setSubmitError(

@@ -34,11 +34,11 @@
             "numLabel": "Mục 1 · Phân biệt âm tiết",
             "playPos": {
               "x": 9.53,
-              "y": 75.0
+              "y": 75
             },
             "infoPos": {
               "x": 92.8,
-              "y": 75.0
+              "y": 75
             },
             "trackMatch": "听读练",
             "startSec": 4.01,
@@ -77,7 +77,11 @@
                   "h": 2.4
                 }
               }
-            ]
+            ],
+            "playPos": {
+              "x": 19.01,
+              "y": 79.95
+            }
           },
           {
             "questionId": "hsk1-l5-f1-m1-2",
@@ -101,7 +105,11 @@
                   "h": 2.4
                 }
               }
-            ]
+            ],
+            "playPos": {
+              "x": 35.77,
+              "y": 79.95
+            }
           },
           {
             "questionId": "hsk1-l5-f1-m1-3",
@@ -125,7 +133,11 @@
                   "h": 2.4
                 }
               }
-            ]
+            ],
+            "playPos": {
+              "x": 56.51,
+              "y": 79.95
+            }
           },
           {
             "questionId": "hsk1-l5-f1-m1-4",
@@ -149,7 +161,11 @@
                   "h": 2.4
                 }
               }
-            ]
+            ],
+            "playPos": {
+              "x": 77.27,
+              "y": 79.95
+            }
           },
           {
             "questionId": "hsk1-l5-f1-m1-5",
@@ -173,7 +189,11 @@
                   "h": 2.28
                 }
               }
-            ]
+            ],
+            "playPos": {
+              "x": 18.92,
+              "y": 82.42
+            }
           },
           {
             "questionId": "hsk1-l5-f1-m1-6",
@@ -197,7 +217,11 @@
                   "h": 2.28
                 }
               }
-            ]
+            ],
+            "playPos": {
+              "x": 35.86,
+              "y": 82.42
+            }
           },
           {
             "questionId": "hsk1-l5-f1-m1-7",
@@ -221,7 +245,11 @@
                   "h": 2.28
                 }
               }
-            ]
+            ],
+            "playPos": {
+              "x": 56.6,
+              "y": 82.42
+            }
           },
           {
             "questionId": "hsk1-l5-f1-m1-8",
@@ -245,12 +273,16 @@
                   "h": 2.28
                 }
               }
-            ]
+            ],
+            "playPos": {
+              "x": 77.27,
+              "y": 82.42
+            }
           }
         ],
         "cropY": {
           "top": 65.3,
-          "bottom": 91.0
+          "bottom": 91
         },
         "lineCues": [
           {
@@ -330,7 +362,7 @@
         ],
         "questionOverlays": [],
         "cropY": {
-          "top": 0.0,
+          "top": 0,
           "bottom": 34.1
         },
         "lineCues": [
@@ -667,7 +699,7 @@
                 "rect": {
                   "x": 41.99,
                   "y": 39.58,
-                  "w": 11.0,
+                  "w": 11,
                   "h": 3.47
                 }
               },
@@ -737,7 +769,7 @@
             },
             "trackMatch": "模拟测练",
             "startSec": 305.49,
-            "endSec": 428.0
+            "endSec": 428
           }
         ],
         "questionOverlays": [
@@ -748,7 +780,7 @@
               "y": 23.36
             },
             "infoPos": {
-              "x": 82.0,
+              "x": 82,
               "y": 23.36
             },
             "kind": "square_box",
@@ -772,7 +804,7 @@
               "y": 27.37
             },
             "infoPos": {
-              "x": 82.0,
+              "x": 82,
               "y": 27.37
             },
             "kind": "square_box",
@@ -969,7 +1001,7 @@
             "id": "hsk1-l5-q10-line",
             "trackMatch": "模拟测练",
             "startSec": 405.17,
-            "endSec": 428.0,
+            "endSec": 428,
             "rect": {
               "x": 12.89,
               "y": 79.18,
@@ -1123,7 +1155,7 @@
           {
             "questionId": "hsk1-l5-q17",
             "infoPos": {
-              "x": 92.0,
+              "x": 92,
               "y": 62.37
             },
             "kind": "blank_pick",
@@ -1142,7 +1174,7 @@
           {
             "questionId": "hsk1-l5-q18",
             "infoPos": {
-              "x": 92.0,
+              "x": 92,
               "y": 67.77
             },
             "kind": "blank_pick",
@@ -1243,8 +1275,8 @@
           }
         ],
         "cropY": {
-          "top": 0.0,
-          "bottom": 72.0
+          "top": 0,
+          "bottom": 72
         }
       }
     ],
@@ -1290,7 +1322,12 @@
               "A"
             ],
             "hintVi": "So sánh kỹ thanh mẫu/vận mẫu/thanh điệu giữa “gē” và “kē”.",
-            "explanationVi": "Đáp án chuẩn theo sách: (1) gē. Chạm đúng chữ “gē” trên trang sách."
+            "explanationVi": "Đáp án chuẩn theo sách: (1) gē. Chạm đúng chữ “gē” trên trang sách.",
+            "audioSlice": {
+              "trackMatch": "听读练",
+              "startSec": 13.72,
+              "endSec": 16.46
+            }
           },
           {
             "id": "hsk1-l5-f1-m1-2",
@@ -1314,7 +1351,12 @@
               "B"
             ],
             "hintVi": "So sánh kỹ thanh mẫu/vận mẫu/thanh điệu giữa “jiǎng” và “qiǎng”.",
-            "explanationVi": "Đáp án chuẩn theo sách: (2) qiǎng. Chạm đúng chữ “qiǎng” trên trang sách."
+            "explanationVi": "Đáp án chuẩn theo sách: (2) qiǎng. Chạm đúng chữ “qiǎng” trên trang sách.",
+            "audioSlice": {
+              "trackMatch": "听读练",
+              "startSec": 19.46,
+              "endSec": 22.48
+            }
           },
           {
             "id": "hsk1-l5-f1-m1-3",
@@ -1338,7 +1380,12 @@
               "B"
             ],
             "hintVi": "So sánh kỹ thanh mẫu/vận mẫu/thanh điệu giữa “cóng” và “sóng”.",
-            "explanationVi": "Đáp án chuẩn theo sách: (3) sóng. Chạm đúng chữ “sóng” trên trang sách."
+            "explanationVi": "Đáp án chuẩn theo sách: (3) sóng. Chạm đúng chữ “sóng” trên trang sách.",
+            "audioSlice": {
+              "trackMatch": "听读练",
+              "startSec": 25.62,
+              "endSec": 28.64
+            }
           },
           {
             "id": "hsk1-l5-f1-m1-4",
@@ -1362,7 +1409,12 @@
               "A"
             ],
             "hintVi": "So sánh kỹ thanh mẫu/vận mẫu/thanh điệu giữa “nìng” và “lìng”.",
-            "explanationVi": "Đáp án chuẩn theo sách: (4) nìng. Chạm đúng chữ “nìng” trên trang sách."
+            "explanationVi": "Đáp án chuẩn theo sách: (4) nìng. Chạm đúng chữ “nìng” trên trang sách.",
+            "audioSlice": {
+              "trackMatch": "听读练",
+              "startSec": 31.4,
+              "endSec": 34.44
+            }
           },
           {
             "id": "hsk1-l5-f1-m1-5",
@@ -1386,7 +1438,12 @@
               "A"
             ],
             "hintVi": "So sánh kỹ thanh mẫu/vận mẫu/thanh điệu giữa “jiā” và “xiā”.",
-            "explanationVi": "Đáp án chuẩn theo sách: (5) jiā. Chạm đúng chữ “jiā” trên trang sách."
+            "explanationVi": "Đáp án chuẩn theo sách: (5) jiā. Chạm đúng chữ “jiā” trên trang sách.",
+            "audioSlice": {
+              "trackMatch": "听读练",
+              "startSec": 37.48,
+              "endSec": 40.5
+            }
           },
           {
             "id": "hsk1-l5-f1-m1-6",
@@ -1410,7 +1467,12 @@
               "B"
             ],
             "hintVi": "So sánh kỹ thanh mẫu/vận mẫu/thanh điệu giữa “zuàn” và “cuàn”.",
-            "explanationVi": "Đáp án chuẩn theo sách: (6) cuàn. Chạm đúng chữ “cuàn” trên trang sách."
+            "explanationVi": "Đáp án chuẩn theo sách: (6) cuàn. Chạm đúng chữ “cuàn” trên trang sách.",
+            "audioSlice": {
+              "trackMatch": "听读练",
+              "startSec": 43.68,
+              "endSec": 46.92
+            }
           },
           {
             "id": "hsk1-l5-f1-m1-7",
@@ -1434,7 +1496,12 @@
               "A"
             ],
             "hintVi": "So sánh kỹ thanh mẫu/vận mẫu/thanh điệu giữa “tōu” và “gōu”.",
-            "explanationVi": "Đáp án chuẩn theo sách: (7) tōu. Chạm đúng chữ “tōu” trên trang sách."
+            "explanationVi": "Đáp án chuẩn theo sách: (7) tōu. Chạm đúng chữ “tōu” trên trang sách.",
+            "audioSlice": {
+              "trackMatch": "听读练",
+              "startSec": 50.2,
+              "endSec": 53.22
+            }
           },
           {
             "id": "hsk1-l5-f1-m1-8",
@@ -1458,7 +1525,12 @@
               "B"
             ],
             "hintVi": "So sánh kỹ thanh mẫu/vận mẫu/thanh điệu giữa “zhí” và “shí”.",
-            "explanationVi": "Đáp án chuẩn theo sách: (8) shí. Chạm đúng chữ “shí” trên trang sách."
+            "explanationVi": "Đáp án chuẩn theo sách: (8) shí. Chạm đúng chữ “shí” trên trang sách.",
+            "audioSlice": {
+              "trackMatch": "听读练",
+              "startSec": 56.18,
+              "endSec": 58.86
+            }
           }
         ]
       },
@@ -1885,7 +1957,7 @@
             "audioSlice": {
               "trackMatch": "模拟测练",
               "startSec": 405.17,
-              "endSec": 428.0
+              "endSec": 428
             },
             "transcriptZh": "明天10号，我休息。问：说话人几号休息？",
             "transcriptPinyin": "Míngtiān shí hào, wǒ xiūxi. Shuōhuàrén jǐ hào xiūxi?",

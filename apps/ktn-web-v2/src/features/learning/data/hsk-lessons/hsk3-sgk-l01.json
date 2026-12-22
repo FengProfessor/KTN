@@ -17,7 +17,7 @@
         "sectionGuideVi": "Bấm Nghe hội thoại hoặc chạm thẳng vào từng bong bóng lời thoại / từng hàng từ mới để nghe và xem dòng sáng chạy kèm dịch tiếng Việt.",
         "cropY": {
           "top": 6.5,
-          "bottom": 93.0
+          "bottom": 93
         },
         "sectionAudioPins": [
           {
@@ -25,29 +25,29 @@
             "label": "Nghe Bài khoá 1",
             "align": "left",
             "pos": {
-              "x": 74.0,
-              "y": 14.0
+              "x": 74,
+              "y": 14
             },
             "trackMatch": "01-1.mp3",
-            "startSec": 0.0
+            "startSec": 0
           },
           {
             "id": "hsk3-l01-sgk-1-2",
             "label": "Nghe Từ mới 1",
             "align": "center",
             "pos": {
-              "x": 81.0,
+              "x": 81,
               "y": 50.7
             },
             "trackMatch": "01-2.mp3",
-            "startSec": 0.0
+            "startSec": 0
           }
         ],
         "lineCues": [
           {
             "id": "hsk3-l01-b1-l1-r1",
             "trackMatch": "01-1.mp3",
-            "startSec": 0.0,
+            "startSec": 0,
             "endSec": 2.8,
             "rect": {
               "x": 15.05,
@@ -256,7 +256,7 @@
             "rect": {
               "x": 14.96,
               "y": 77.79,
-              "w": 26.0,
+              "w": 26,
               "h": 2.21
             },
             "speaker": "Lưu Minh · Dòng 2/2",
@@ -271,9 +271,9 @@
             "startSec": 0.68,
             "endSec": 2.9,
             "rect": {
-              "x": 52.0,
+              "x": 52,
               "y": 53.21,
-              "w": 38.0,
+              "w": 38,
               "h": 5.42
             },
             "speaker": "Từ mới",
@@ -288,9 +288,9 @@
             "startSec": 3.18,
             "endSec": 4.72,
             "rect": {
-              "x": 52.0,
+              "x": 52,
               "y": 58.63,
-              "w": 38.0,
+              "w": 38,
               "h": 4.26
             },
             "speaker": "Từ mới",
@@ -305,9 +305,9 @@
             "startSec": 5.42,
             "endSec": 7.14,
             "rect": {
-              "x": 52.0,
+              "x": 52,
               "y": 62.89,
-              "w": 38.0,
+              "w": 38,
               "h": 4.25
             },
             "speaker": "Từ mới",
@@ -322,9 +322,9 @@
             "startSec": 7.5,
             "endSec": 9.56,
             "rect": {
-              "x": 52.0,
+              "x": 52,
               "y": 67.14,
-              "w": 38.0,
+              "w": 38,
               "h": 2.39
             },
             "speaker": "Từ mới",
@@ -339,9 +339,9 @@
             "startSec": 9.9,
             "endSec": 11.6,
             "rect": {
-              "x": 52.0,
+              "x": 52,
               "y": 69.53,
-              "w": 38.0,
+              "w": 38,
               "h": 6.18
             },
             "speaker": "Từ mới",
@@ -353,12 +353,12 @@
           {
             "id": "hsk3-l01-v1-6",
             "trackMatch": "01-2.mp3",
-            "startSec": 12.0,
+            "startSec": 12,
             "endSec": 13.58,
             "rect": {
-              "x": 52.0,
+              "x": 52,
               "y": 75.71,
-              "w": 38.0,
+              "w": 38,
               "h": 2.33
             },
             "speaker": "Từ mới",
@@ -373,9 +373,9 @@
             "startSec": 14.14,
             "endSec": 15.68,
             "rect": {
-              "x": 52.0,
+              "x": 52,
               "y": 78.04,
-              "w": 38.0,
+              "w": 38,
               "h": 2.36
             },
             "speaker": "Từ mới",
@@ -417,7 +417,11 @@
                   "h": 1.89
                 }
               }
-            ]
+            ],
+            "playPos": {
+              "x": 11.2,
+              "y": 26.3
+            }
           },
           {
             "questionId": "hsk3-l01-sgk-q2",
@@ -436,7 +440,7 @@
                 "key": "B",
                 "rect": {
                   "x": 44.53,
-                  "y": 31.0,
+                  "y": 31,
                   "w": 10.3,
                   "h": 1.89
                 }
@@ -445,12 +449,16 @@
                 "key": "C",
                 "rect": {
                   "x": 66.31,
-                  "y": 31.0,
+                  "y": 31,
                   "w": 12.54,
                   "h": 1.95
                 }
               }
-            ]
+            ],
+            "playPos": {
+              "x": 11.2,
+              "y": 31.9
+            }
           }
         ]
       },
@@ -462,7 +470,7 @@
         "sectionGuideVi": "Hội thoại ở khu nhận hành lý sân bay: chạm bong bóng thoại hoặc từ mới bất kỳ để nghe theo từng dòng.",
         "cropY": {
           "top": 4.2,
-          "bottom": 57.0
+          "bottom": 57
         },
         "sectionAudioPins": [
           {
@@ -470,11 +478,11 @@
             "label": "Nghe Bài khoá 2",
             "align": "left",
             "pos": {
-              "x": 33.0,
+              "x": 33,
               "y": 6.2
             },
             "trackMatch": "01-3.mp3",
-            "startSec": 0.0
+            "startSec": 0
           },
           {
             "id": "hsk3-l01-sgk-1-4",
@@ -485,14 +493,14 @@
               "y": 7.4
             },
             "trackMatch": "01-4.mp3",
-            "startSec": 0.0
+            "startSec": 0
           }
         ],
         "lineCues": [
           {
             "id": "hsk3-l01-b2-l1-r1",
             "trackMatch": "01-3.mp3",
-            "startSec": 0.0,
+            "startSec": 0,
             "endSec": 2.65,
             "rect": {
               "x": 15.23,
@@ -510,7 +518,7 @@
             "id": "hsk3-l01-b2-l1-r2",
             "trackMatch": "01-3.mp3",
             "startSec": 2.67,
-            "endSec": 4.0,
+            "endSec": 4,
             "rect": {
               "x": 15.23,
               "y": 11.12,
@@ -548,7 +556,7 @@
             "rect": {
               "x": 15.14,
               "y": 21.14,
-              "w": 32.0,
+              "w": 32,
               "h": 2.21
             },
             "speaker": "Bạch Gia Nguyệt · Dòng 1/2",
@@ -665,9 +673,9 @@
             "startSec": 0.56,
             "endSec": 2.42,
             "rect": {
-              "x": 52.0,
+              "x": 52,
               "y": 10.55,
-              "w": 38.0,
+              "w": 38,
               "h": 3.75
             },
             "speaker": "Từ mới",
@@ -682,9 +690,9 @@
             "startSec": 3.06,
             "endSec": 4.56,
             "rect": {
-              "x": 52.0,
+              "x": 52,
               "y": 14.3,
-              "w": 38.0,
+              "w": 38,
               "h": 4.6
             },
             "speaker": "Từ mới",
@@ -699,9 +707,9 @@
             "startSec": 4.92,
             "endSec": 6.66,
             "rect": {
-              "x": 52.0,
+              "x": 52,
               "y": 18.9,
-              "w": 38.0,
+              "w": 38,
               "h": 2.65
             },
             "speaker": "Từ mới",
@@ -716,9 +724,9 @@
             "startSec": 7.04,
             "endSec": 9.16,
             "rect": {
-              "x": 52.0,
+              "x": 52,
               "y": 21.55,
-              "w": 38.0,
+              "w": 38,
               "h": 2.71
             },
             "speaker": "Từ mới",
@@ -733,9 +741,9 @@
             "startSec": 9.44,
             "endSec": 11.5,
             "rect": {
-              "x": 52.0,
+              "x": 52,
               "y": 24.26,
-              "w": 38.0,
+              "w": 38,
               "h": 4.44
             },
             "speaker": "Từ mới",
@@ -750,9 +758,9 @@
             "startSec": 12.06,
             "endSec": 14.04,
             "rect": {
-              "x": 52.0,
+              "x": 52,
               "y": 28.7,
-              "w": 38.0,
+              "w": 38,
               "h": 2.81
             },
             "speaker": "Từ mới",
@@ -767,9 +775,9 @@
             "startSec": 14.64,
             "endSec": 16.74,
             "rect": {
-              "x": 52.0,
+              "x": 52,
               "y": 31.51,
-              "w": 38.0,
+              "w": 38,
               "h": 4.47
             },
             "speaker": "Từ mới",
@@ -784,9 +792,9 @@
             "startSec": 17.42,
             "endSec": 19.46,
             "rect": {
-              "x": 52.0,
+              "x": 52,
               "y": 35.98,
-              "w": 38.0,
+              "w": 38,
               "h": 2.74
             },
             "speaker": "Từ mới",
@@ -798,12 +806,12 @@
           {
             "id": "hsk3-l01-v2-9",
             "trackMatch": "01-4.mp3",
-            "startSec": 20.0,
+            "startSec": 20,
             "endSec": 22.32,
             "rect": {
-              "x": 52.0,
+              "x": 52,
               "y": 38.72,
-              "w": 38.0,
+              "w": 38,
               "h": 2.68
             },
             "speaker": "Từ mới",
@@ -831,11 +839,11 @@
             "label": "Nghe Bài khoá 3",
             "align": "left",
             "pos": {
-              "x": 33.0,
+              "x": 33,
               "y": 6.2
             },
             "trackMatch": "01-5.mp3",
-            "startSec": 0.0
+            "startSec": 0
           },
           {
             "id": "hsk3-l01-sgk-1-6",
@@ -846,14 +854,14 @@
               "y": 7.4
             },
             "trackMatch": "01-6.mp3",
-            "startSec": 0.0
+            "startSec": 0
           }
         ],
         "lineCues": [
           {
             "id": "hsk3-l01-b3-l1-r1",
             "trackMatch": "01-5.mp3",
-            "startSec": 0.0,
+            "startSec": 0,
             "endSec": 3.1,
             "rect": {
               "x": 15.59,
@@ -871,7 +879,7 @@
             "id": "hsk3-l01-b3-l1-r2",
             "trackMatch": "01-5.mp3",
             "startSec": 3.12,
-            "endSec": 5.0,
+            "endSec": 5,
             "rect": {
               "x": 15.77,
               "y": 11.31,
@@ -1009,9 +1017,9 @@
             "startSec": 0.58,
             "endSec": 2.86,
             "rect": {
-              "x": 52.0,
+              "x": 52,
               "y": 10.9,
-              "w": 38.0,
+              "w": 38,
               "h": 4.47
             },
             "speaker": "Từ mới",
@@ -1026,9 +1034,9 @@
             "startSec": 3.48,
             "endSec": 4.82,
             "rect": {
-              "x": 52.0,
+              "x": 52,
               "y": 15.37,
-              "w": 38.0,
+              "w": 38,
               "h": 3.5
             },
             "speaker": "Từ mới",
@@ -1043,9 +1051,9 @@
             "startSec": 5.64,
             "endSec": 7.74,
             "rect": {
-              "x": 52.0,
+              "x": 52,
               "y": 18.87,
-              "w": 38.0,
+              "w": 38,
               "h": 5.04
             },
             "speaker": "Từ mới",
@@ -1060,9 +1068,9 @@
             "startSec": 8.34,
             "endSec": 10.24,
             "rect": {
-              "x": 52.0,
+              "x": 52,
               "y": 23.91,
-              "w": 38.0,
+              "w": 38,
               "h": 3.5
             },
             "speaker": "Từ mới",
@@ -1077,9 +1085,9 @@
             "startSec": 10.66,
             "endSec": 12.5,
             "rect": {
-              "x": 52.0,
+              "x": 52,
               "y": 27.41,
-              "w": 38.0,
+              "w": 38,
               "h": 3.47
             },
             "speaker": "Từ mới",
@@ -1094,9 +1102,9 @@
             "startSec": 13.12,
             "endSec": 15.22,
             "rect": {
-              "x": 52.0,
+              "x": 52,
               "y": 30.88,
-              "w": 38.0,
+              "w": 38,
               "h": 3.52
             },
             "speaker": "Từ mới",
@@ -1115,7 +1123,7 @@
         "sectionBadge": "SGK Trang 007 · Bài khoá 4 (Gạch chân từng dòng)",
         "sectionGuideVi": "Bấm Nghe Bài khoá 4 (1-7): từng hàng chữ trong nhật ký của Lý Văn sẽ tự động gạch chân đỏ & sáng dòng kèm dịch nghĩa.",
         "cropY": {
-          "top": 31.0,
+          "top": 31,
           "bottom": 88.5
         },
         "sectionAudioPins": [
@@ -1128,7 +1136,7 @@
               "y": 42.3
             },
             "trackMatch": "01-7.mp3",
-            "startSec": 0.0
+            "startSec": 0
           }
         ],
         "lineCues": [
@@ -1325,7 +1333,11 @@
                   "h": 1.89
                 }
               }
-            ]
+            ],
+            "playPos": {
+              "x": 13.5,
+              "y": 48
+            }
           },
           {
             "questionId": "hsk3-l01-sgk-q4",
@@ -1358,7 +1370,11 @@
                   "h": 1.95
                 }
               }
-            ]
+            ],
+            "playPos": {
+              "x": 13.5,
+              "y": 53.5
+            }
           }
         ]
       },
@@ -1370,7 +1386,7 @@
         "sectionGuideVi": "Nghe bảng từ mới cuối bài (㉓–㉗): chạm vào ô bất kỳ để nghe phát âm chuẩn.",
         "cropY": {
           "top": 5.5,
-          "bottom": 22.0
+          "bottom": 22
         },
         "sectionAudioPins": [
           {
@@ -1378,11 +1394,11 @@
             "label": "Nghe Từ mới 4",
             "align": "left",
             "pos": {
-              "x": 32.0,
+              "x": 32,
               "y": 7.3
             },
             "trackMatch": "01-8.mp3",
-            "startSec": 0.0
+            "startSec": 0
           }
         ],
         "lineCues": [
@@ -1517,7 +1533,12 @@
               "B"
             ],
             "hintVi": "Nhìn bức ảnh hai bạn cầm điện thoại trên ghế sofa.",
-            "explanationVi": "Hai bạn đang xem ảnh trên điện thoại (B 看手机)."
+            "explanationVi": "Hai bạn đang xem ảnh trên điện thoại (B 看手机).",
+            "audioSlice": {
+              "trackMatch": "01-1.mp3",
+              "startSec": 0,
+              "endSec": 14.35
+            }
           },
           {
             "id": "hsk3-l01-sgk-q2",
@@ -1545,7 +1566,12 @@
               "C"
             ],
             "hintVi": "Nghe 2 câu cuối của đoạn hội thoại Bài khoá 1.",
-            "explanationVi": "Tuần sau Gia Nguyệt và Lý Văn đến Bắc Kinh, cả hai cùng ra sân bay đón (C 接白家月)."
+            "explanationVi": "Tuần sau Gia Nguyệt và Lý Văn đến Bắc Kinh, cả hai cùng ra sân bay đón (C 接白家月).",
+            "audioSlice": {
+              "trackMatch": "01-1.mp3",
+              "startSec": 23.18,
+              "endSec": 33.4
+            }
           },
           {
             "id": "hsk3-l01-sgk-q3",
@@ -1573,7 +1599,12 @@
               "B"
             ],
             "hintVi": "Nghe dòng 1–2 của Bài khoá 4.",
-            "explanationVi": "Bài đọc viết: 虽然路上花了十几个小时 (Mặc dù trên đường mất hơn mười tiếng) → B."
+            "explanationVi": "Bài đọc viết: 虽然路上花了十几个小时 (Mặc dù trên đường mất hơn mười tiếng) → B.",
+            "audioSlice": {
+              "trackMatch": "01-7.mp3",
+              "startSec": 0.45,
+              "endSec": 12.95
+            }
           },
           {
             "id": "hsk3-l01-sgk-q4",
@@ -1601,7 +1632,12 @@
               "B"
             ],
             "hintVi": "Nghe dòng 8–9 của Bài khoá 4.",
-            "explanationVi": "Bài đọc viết: 她看起来比照片上年轻 (Chị ấy trông trẻ hơn so với trong ảnh) → B 很年轻."
+            "explanationVi": "Bài đọc viết: 她看起来比照片上年轻 (Chị ấy trông trẻ hơn so với trong ảnh) → B 很年轻.",
+            "audioSlice": {
+              "trackMatch": "01-7.mp3",
+              "startSec": 24.45,
+              "endSec": 35
+            }
           }
         ]
       }

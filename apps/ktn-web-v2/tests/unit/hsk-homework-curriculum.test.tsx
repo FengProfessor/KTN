@@ -357,15 +357,20 @@ describe('HSK 1 & HSK 2 SBT Homework Curriculum + HomeworkPanel Bridge', () => {
         }
       }
 
+      const phoneticsTracks = new Set(['语音', '听读练', 'Phần bài tập']);
       const listeningSlices = ws.sections
         .flatMap((s) => s.questions)
         .filter((q) => q.audioSlice)
         .map((q) => q.audioSlice!);
-      expect(listeningSlices).toHaveLength(10);
-      for (let i = 0; i < listeningSlices.length; i++) {
-        expect(listeningSlices[i].endSec).toBeGreaterThan(listeningSlices[i].startSec);
-        if (i > 0) {
-          expect(listeningSlices[i].startSec).toBeGreaterThan(listeningSlices[i - 1].endSec);
+      const mainSlices = listeningSlices.filter((s) => !phoneticsTracks.has(s.trackMatch));
+      const phoneticsSlices = listeningSlices.filter((s) => phoneticsTracks.has(s.trackMatch));
+      expect(mainSlices).toHaveLength(10);
+      for (const grp of [mainSlices, phoneticsSlices]) {
+        for (let i = 0; i < grp.length; i++) {
+          expect(grp[i].endSec).toBeGreaterThan(grp[i].startSec);
+          if (i > 0) {
+            expect(grp[i].startSec).toBeGreaterThan(grp[i - 1].endSec);
+          }
         }
       }
     }
@@ -444,21 +449,30 @@ describe('HSK 1 & HSK 2 SBT Homework Curriculum + HomeworkPanel Bridge', () => {
 
       expect(overlayQids.size).toBe(wsQuestions.size);
 
-      const listeningSlices = bundle!.worksheet.sections
+      const phoneticsTracks = new Set(['语音', '听读练', 'Phần bài tập']);
+      const listeningQs = bundle!.worksheet.sections
         .flatMap((s) => s.questions)
-        .filter((q) => q.audioSlice)
-        .map((q) => q.audioSlice!);
-      const mainSlices = listeningSlices.filter((s) => s.trackMatch !== '语音');
-      const yySlices = listeningSlices.filter((s) => s.trackMatch === '语音');
-      if (listeningSlices.length > 0) {
-        expect(mainSlices).toHaveLength(10);
-        for (const group of [mainSlices, yySlices]) {
-          for (let i = 0; i < group.length; i++) {
-            expect(group[i].startSec).toBeGreaterThanOrEqual(0);
-            expect(group[i].endSec).toBeGreaterThan(group[i].startSec);
-            if (i > 0) {
-              expect(group[i].startSec).toBeGreaterThanOrEqual(group[i - 1].endSec);
-            }
+        .filter((q) => q.audioSlice);
+      expect(listeningQs.length).toBeGreaterThan(0);
+      const mainQs = listeningQs.filter((q) => !phoneticsTracks.has(q.audioSlice!.trackMatch));
+      const yyQs = listeningQs.filter((q) => phoneticsTracks.has(q.audioSlice!.trackMatch));
+      if (cid === HSK1_COURSE_ID && lesson <= 3) {
+        expect(mainQs).toHaveLength(0);
+        expect(yyQs.length).toBeGreaterThanOrEqual(40);
+      } else {
+        expect(mainQs).toHaveLength(10);
+      }
+      for (const group of [mainQs, yyQs]) {
+        for (let i = 0; i < group.length; i++) {
+          const cur = group[i].audioSlice!;
+          expect(cur.startSec).toBeGreaterThanOrEqual(0);
+          expect(cur.endSec).toBeGreaterThan(cur.startSec);
+          if (
+            i > 0 &&
+            group[i].type !== 'listen_image_match' &&
+            group[i - 1].type !== 'listen_image_match'
+          ) {
+            expect(cur.startSec).toBeGreaterThanOrEqual(group[i - 1].audioSlice!.endSec);
           }
         }
       }

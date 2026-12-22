@@ -3,6 +3,19 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.14.21] - 2026-12-22
+
+### Added
+- **Gói Đấu Trường Giáo Viên (`Teacher Exhibition Mode & Class Hub`)**:
+  - Tách chế độ Giao lưu 1v1 cho tài khoản Giáo viên & Quản lý (`arena-worker.mjs`): không ghi nhân sự vào `ktn_arena_profiles`, `ktn_arena_score_events`, `ktn_arena_ghost_replays`, loại tự động email `ktn_teachers` khỏi Bảng xếp hạng học sinh và giữ nguyên điểm MMR/AP của học sinh khi đấu giao lưu cùng thầy/cô.
+  - Bổ sung API `GET /api/ktn/arena/class-activity` và thẻ theo dõi mức độ tham gia Đấu trường theo từng lớp (`ArenaLeaderboardPanel.tsx`) kèm danh sách học viên chưa luyện từ trong kỳ; hỗ trợ giáo viên nhiều lớp (`assignedClasses`) chuyển đổi lớp trên tab `"Lớp của bạn"`.
+  - Thêm thanh **"Tạo phòng & Gửi mã vào Nhắn tin lớp"** 1 chạm trong `WordCrushPvPArena.tsx` giúp giáo viên gửi trực tiếp lời mời kèm mã phòng 4 số vào nhóm chat lớp.
+- **Đạt 100% Nút Âm Thanh Từng Câu Nghe (`770/770` câu trên 69 bộ bài HSK 1–3) & Nộp Bài Số Có Cấu Trúc**:
+  - Tách khoảng lặng âm học RMS chính xác tới từng câu để bổ sung đủ **157** nút bấm âm thanh (`audioSlice` + `playPos`) còn thiếu trên `hsk3-sgk-l01.json` (`4` câu nghe SGK) và `hsk1-l01..l06.json` (`153` câu ngữ âm/ghép hội thoại File 1).
+  - Mở khóa bấm nghe trực tiếp trên vạch `lineCues`, mở thanh nộp bài cho SGK có câu hỏi tương tác (`HSK 3 Bài 1`) và đồng bộ đầy đủ `workbookAnswers` JSONB (`answers`, `autoCorrectCount`, `autoTotalCount`, `score10`, `bookTab`) lên `POST /api/ktn/homeworks`.
+- **Đo Thời Lượng Xem Video Thực Tế & Lưu Mốc Xem Bền Vững Khóa Quay Sẵn**:
+  - Nâng cấp `HlsVideoPlayer.tsx`, `LearningPage.tsx` và `GET/POST /api/ktn/learning-progress` lưu mốc tua lại vào `localStorage` xuyên phiên đóng trình duyệt, chống tua nhảy giả thời lượng và đồng bộ ngầm `watched_seconds` + `duration_seconds` (`watchOnly: true`, `GREATEST`) vào `ktn_lesson_progress` mỗi 30 giây, khi tạm dừng và khi kết thúc video mà không tự đánh dấu hoàn thành sớm.
+
 ## [3.14.20] - 2026-12-22
 
 ### Fixed & Optimized (KTN Arena Full-Stack Hardening: Adaptive Sync, DO-DB Authority, Anti-Exploit, Ghost Replay & Watchdog Telemetry)

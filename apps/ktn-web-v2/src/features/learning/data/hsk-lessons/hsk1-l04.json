@@ -99,7 +99,7 @@
             "id": "hsk1-l04-p15-m4",
             "numLabel": "Mục 4 · Phân biệt nghĩa thanh nhẹ",
             "playPos": {
-              "x": 9.0,
+              "x": 9,
               "y": 73.99
             },
             "infoPos": {
@@ -142,7 +142,11 @@
                   "h": 2.34
                 }
               }
-            ]
+            ],
+            "playPos": {
+              "x": 18.25,
+              "y": 39.27
+            }
           },
           {
             "questionId": "hsk1-l4-f1-m1-2",
@@ -166,7 +170,11 @@
                   "h": 2.34
                 }
               }
-            ]
+            ],
+            "playPos": {
+              "x": 37.75,
+              "y": 39.27
+            }
           },
           {
             "questionId": "hsk1-l4-f1-m1-3",
@@ -190,7 +198,11 @@
                   "h": 2.34
                 }
               }
-            ]
+            ],
+            "playPos": {
+              "x": 55.25,
+              "y": 39.27
+            }
           },
           {
             "questionId": "hsk1-l4-f1-m1-4",
@@ -214,7 +226,11 @@
                   "h": 2.34
                 }
               }
-            ]
+            ],
+            "playPos": {
+              "x": 72.57,
+              "y": 39.27
+            }
           },
           {
             "questionId": "hsk1-l4-f1-m1-5",
@@ -238,7 +254,11 @@
                   "h": 2.34
                 }
               }
-            ]
+            ],
+            "playPos": {
+              "x": 18.25,
+              "y": 41.86
+            }
           },
           {
             "questionId": "hsk1-l4-f1-m1-6",
@@ -262,7 +282,11 @@
                   "h": 2.34
                 }
               }
-            ]
+            ],
+            "playPos": {
+              "x": 37.83,
+              "y": 41.86
+            }
           },
           {
             "questionId": "hsk1-l4-f1-m1-7",
@@ -282,11 +306,15 @@
                 "rect": {
                   "x": 65.27,
                   "y": 40.69,
-                  "w": 4.0,
+                  "w": 4,
                   "h": 2.34
                 }
               }
-            ]
+            ],
+            "playPos": {
+              "x": 55.33,
+              "y": 41.86
+            }
           },
           {
             "questionId": "hsk1-l4-f1-m1-8",
@@ -310,7 +338,11 @@
                   "h": 2.34
                 }
               }
-            ]
+            ],
+            "playPos": {
+              "x": 72.66,
+              "y": 41.86
+            }
           }
         ],
         "cropY": {
@@ -1069,7 +1101,7 @@
           }
         ],
         "cropY": {
-          "top": 0.0,
+          "top": 0,
           "bottom": 75.3
         }
       },
@@ -1143,7 +1175,7 @@
           {
             "questionId": "hsk1-l4-q17",
             "infoPos": {
-              "x": 92.0,
+              "x": 92,
               "y": 85.8
             },
             "kind": "blank_pick",
@@ -1171,7 +1203,7 @@
           {
             "questionId": "hsk1-l4-q18",
             "infoPos": {
-              "x": 92.0,
+              "x": 92,
               "y": 14.3
             },
             "kind": "blank_pick",
@@ -1305,7 +1337,12 @@
               "A"
             ],
             "hintVi": "So sánh kỹ thanh mẫu/vận mẫu/thanh điệu giữa “pā” và “bā”.",
-            "explanationVi": "Đáp án chuẩn theo sách: (1) pā. Chạm đúng chữ “pā” trên trang sách."
+            "explanationVi": "Đáp án chuẩn theo sách: (1) pā. Chạm đúng chữ “pā” trên trang sách.",
+            "audioSlice": {
+              "trackMatch": "听读练",
+              "startSec": 12.12,
+              "endSec": 14.98
+            }
           },
           {
             "id": "hsk1-l4-f1-m1-2",
@@ -1329,7 +1366,12 @@
               "A"
             ],
             "hintVi": "So sánh kỹ thanh mẫu/vận mẫu/thanh điệu giữa “zì” và “cì”.",
-            "explanationVi": "Đáp án chuẩn theo sách: (2) zì. Chạm đúng chữ “zì” trên trang sách."
+            "explanationVi": "Đáp án chuẩn theo sách: (2) zì. Chạm đúng chữ “zì” trên trang sách.",
+            "audioSlice": {
+              "trackMatch": "听读练",
+              "startSec": 18.06,
+              "endSec": 20.54
+            }
           },
           {
             "id": "hsk1-l4-f1-m1-3",
@@ -1353,7 +1395,12 @@
               "B"
             ],
             "hintVi": "So sánh kỹ thanh mẫu/vận mẫu/thanh điệu giữa “náng” và “láng”.",
-            "explanationVi": "Đáp án chuẩn theo sách: (3) láng. Chạm đúng chữ “láng” trên trang sách."
+            "explanationVi": "Đáp án chuẩn theo sách: (3) láng. Chạm đúng chữ “láng” trên trang sách.",
+            "audioSlice": {
+              "trackMatch": "听读练",
+              "startSec": 23.54,
+              "endSec": 26.1
+            }
           },
           {
             "id": "hsk1-l4-f1-m1-4",
@@ -1377,7 +1424,12 @@
               "A"
             ],
             "hintVi": "So sánh kỹ thanh mẫu/vận mẫu/thanh điệu giữa “jǔ” và “qǔ”.",
-            "explanationVi": "Đáp án chuẩn theo sách: (4) jǔ. Chạm đúng chữ “jǔ” trên trang sách."
+            "explanationVi": "Đáp án chuẩn theo sách: (4) jǔ. Chạm đúng chữ “jǔ” trên trang sách.",
+            "audioSlice": {
+              "trackMatch": "听读练",
+              "startSec": 29,
+              "endSec": 32.68
+            }
           },
           {
             "id": "hsk1-l4-f1-m1-5",
@@ -1401,7 +1453,12 @@
               "A"
             ],
             "hintVi": "So sánh kỹ thanh mẫu/vận mẫu/thanh điệu giữa “mén” và “méng”.",
-            "explanationVi": "Đáp án chuẩn theo sách: (5) mén. Chạm đúng chữ “mén” trên trang sách."
+            "explanationVi": "Đáp án chuẩn theo sách: (5) mén. Chạm đúng chữ “mén” trên trang sách.",
+            "audioSlice": {
+              "trackMatch": "听读练",
+              "startSec": 35.5,
+              "endSec": 38.58
+            }
           },
           {
             "id": "hsk1-l4-f1-m1-6",
@@ -1425,7 +1482,12 @@
               "A"
             ],
             "hintVi": "So sánh kỹ thanh mẫu/vận mẫu/thanh điệu giữa “rù” và “lù”.",
-            "explanationVi": "Đáp án chuẩn theo sách: (6) rù. Chạm đúng chữ “rù” trên trang sách."
+            "explanationVi": "Đáp án chuẩn theo sách: (6) rù. Chạm đúng chữ “rù” trên trang sách.",
+            "audioSlice": {
+              "trackMatch": "听读练",
+              "startSec": 41.66,
+              "endSec": 44.6
+            }
           },
           {
             "id": "hsk1-l4-f1-m1-7",
@@ -1449,7 +1511,12 @@
               "A"
             ],
             "hintVi": "So sánh kỹ thanh mẫu/vận mẫu/thanh điệu giữa “kè” và “rè”.",
-            "explanationVi": "Đáp án chuẩn theo sách: (7) kè. Chạm đúng chữ “kè” trên trang sách."
+            "explanationVi": "Đáp án chuẩn theo sách: (7) kè. Chạm đúng chữ “kè” trên trang sách.",
+            "audioSlice": {
+              "trackMatch": "听读练",
+              "startSec": 47.58,
+              "endSec": 50.64
+            }
           },
           {
             "id": "hsk1-l4-f1-m1-8",
@@ -1473,7 +1540,12 @@
               "B"
             ],
             "hintVi": "So sánh kỹ thanh mẫu/vận mẫu/thanh điệu giữa “qǐn” và “qǐng”.",
-            "explanationVi": "Đáp án chuẩn theo sách: (8) qǐng. Chạm đúng chữ “qǐng” trên trang sách."
+            "explanationVi": "Đáp án chuẩn theo sách: (8) qǐng. Chạm đúng chữ “qǐng” trên trang sách.",
+            "audioSlice": {
+              "trackMatch": "听读练",
+              "startSec": 53.8,
+              "endSec": 56.72
+            }
           }
         ]
       },

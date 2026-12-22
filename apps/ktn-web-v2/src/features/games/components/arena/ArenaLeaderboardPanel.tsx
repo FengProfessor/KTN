@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { useAuthStore } from '@/stores/useAuthStore';
-import { fetchArenaLeaderboard } from '../../arena/arenaClient';
+import { fetchArenaClassActivity, fetchArenaLeaderboard } from '../../arena/arenaClient';
 import { PERIOD_OPTIONS } from '../../arena/periods';
 import {
   formatLocalizedResetCountdown,
@@ -31,6 +31,7 @@ import { DIFFICULTY_LIST } from '../../arena/difficultyEngine';
 import { KTN_RANK_TIERS } from '../../arena/scoringEngine';
 import { MascotCheerDuo } from '../common/CheeringMascotRig';
 import type {
+  ArenaClassActivityResponse,
   ArenaProfile,
   LeaderboardPeriod,
   LeaderboardResponse,
@@ -57,12 +58,20 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
   const [loading, setLoading] = useState(false);
   const [showFairRulesModal, setShowFairRulesModal] = useState(false);
 
+  const isStaffViewer = user?.role === 'teacher' || user?.role === 'admin';
+  const [classActivity, setClassActivity] = useState<ArenaClassActivityResponse | null>(null);
+  const classCupCodes =
+    user?.role === 'admin' && Array.isArray(data?.classCup)
+      ? data.classCup.map((c) => c.classCode)
+      : [];
   const enrolledClassList = Array.from(
     new Set(
       [
         user?.classCode,
         ...(Array.isArray(user?.enrolledClasses) ? user.enrolledClasses : []),
+        ...(Array.isArray(user?.assignedClasses) ? user.assignedClasses : []),
         profile?.classCode,
+        ...classCupCodes,
       ]
         .map((c) => String(c || '').trim().toUpperCase())
         .filter(Boolean)
@@ -97,6 +106,24 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
   useEffect(() => {
     loadLeaderboard();
   }, [loadLeaderboard, profile?.totalArenaPoints, profile?.mmr]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!isStaffViewer || scope !== 'class' || !activeClassCode) {
+      setClassActivity(null);
+      return;
+    }
+    fetchArenaClassActivity({ classCode: activeClassCode, period })
+      .then((res) => {
+        if (!cancelled) setClassActivity(res);
+      })
+      .catch(() => {
+        if (!cancelled) setClassActivity(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isStaffViewer, scope, activeClassCode, period]);
 
   const entries = data?.entries || [];
   const me = data?.me || null;
@@ -248,7 +275,7 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
               } ${!hasClassCode ? 'cursor-not-allowed opacity-50' : ''}`}
             >
               <Users className="h-3.5 w-3.5 shrink-0" />
-              {tr('Lớp', 'Class')} {activeClassCode || tr('của bạn', 'Yours')}
+              {scope === 'class' && enrolledClassList.length > 1 ? tr('Theo lớp:', 'By class:') : `${tr('Lớp', 'Class')} ${activeClassCode || tr('của bạn', 'Yours')}`}
             </button>
             {scope === 'class' && enrolledClassList.length > 1 && (
               <select
@@ -301,7 +328,8 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
         </div>
       </div>
 
-      {/* Slim Rival Motivational Strip */}
+      {/* Slim Rival Motivational Strip (students only) */}
+      {!isStaffViewer && (
       <div className="rounded-2xl border border-amber-300/60 bg-white px-3.5 py-2 shadow-2xs">
         {rival ? (
           <div data-testid="leaderboard-rival-strip" className="flex items-center gap-2 text-xs font-bold text-stone-800">
@@ -330,6 +358,57 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
           </div>
         )}
       </div>
+      )}
+
+      {isStaffViewer && scope === 'class' && classActivity && classActivity.totalStudents > 0 && (
+        <div
+          data-testid="teacher-class-arena-activity"
+          className="rounded-2xl border border-amber-300/80 bg-amber-50/75 p-3 text-xs shadow-2xs"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-black text-red-950">
+              <Users className="h-4 w-4 text-red-800" />
+              <span>
+                {tr(
+                  `Theo dõi lớp ${classActivity.classCode}: ${classActivity.activeCount}/${classActivity.totalStudents} học viên đã luyện tập kỳ này`,
+                  `Class ${classActivity.classCode} participation: ${classActivity.activeCount}/${classActivity.totalStudents} active this period`
+                )}
+              </span>
+            </div>
+            <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-amber-900 ring-1 ring-amber-200">
+              {Math.round((classActivity.activeCount / Math.max(1, classActivity.totalStudents)) * 100)}%
+            </span>
+          </div>
+          {classActivity.inactiveStudents.length > 0 ? (
+            <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-stone-700">
+              <span className="font-bold text-stone-600">
+                {tr('Chưa vào luyện kỳ này:', 'Not practiced yet:')}
+              </span>
+              {classActivity.inactiveStudents.slice(0, 10).map((stu) => (
+                <span
+                  key={stu.studentEmail}
+                  data-testid="teacher-inactive-arena-student"
+                  className="rounded-lg border border-amber-200 bg-white px-2 py-0.5 font-semibold text-stone-800"
+                >
+                  {stu.displayName}
+                </span>
+              ))}
+              {classActivity.inactiveStudents.length > 10 && (
+                <span className="font-semibold text-stone-500">
+                  +{classActivity.inactiveStudents.length - 10}
+                </span>
+              )}
+            </div>
+          ) : (
+            <p className="mt-1.5 text-[11px] font-bold text-emerald-800">
+              {tr(
+                'Tuyệt vời! 100% học viên của lớp đều đã tham gia luyện từ trên Đấu trường kỳ này.',
+                'Awesome! 100% of students in this class have practiced in the Arena this period.'
+              )}
+            </p>
+          )}
+        </div>
+      )}
 
       <MascotCheerDuo left="panda" right="dragon" mood="idle" compact variant="parchment" />
 

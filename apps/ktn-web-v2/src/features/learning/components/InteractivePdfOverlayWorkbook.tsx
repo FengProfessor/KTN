@@ -87,7 +87,7 @@ interface InteractivePdfOverlayWorkbookProps {
   onOpenFullPdf?: (material: KtnLearningMaterial, pdfPage?: number) => void;
   onSwitchToCardMode?: () => void;
   onAskInForum?: (prefill: { title: string; topicTag?: string }) => void;
-  onSubmitWorksheetResult: (summaryText: string) => Promise<void> | void;
+  onSubmitWorksheetResult: (summaryText: string, structuredAnswers?: Record<string, unknown>) => Promise<void> | void;
 }
 
 type ActivePopoverItem =
@@ -652,7 +652,9 @@ const OverlayPdfPageCard: React.FC<OverlayPdfPageCardProps> = React.memo(({
                     height: `${mapH(cue.rect.h)}%`,
                   }}
                   className={`absolute text-left transition-all ${
-                    isSgkMode ? 'pointer-events-auto' : 'pointer-events-none'
+                    isSgkMode || (cue.trackMatch && typeof cue.startSec === 'number')
+                      ? 'pointer-events-auto cursor-pointer'
+                      : 'pointer-events-none'
                   } ${
                     isBubble ? 'rounded-lg' : 'rounded-sm'
                   } ${
@@ -778,7 +780,7 @@ const OverlayPdfPageCard: React.FC<OverlayPdfPageCardProps> = React.memo(({
                       })
                     }
                     style={{ left: `${ov.playPos.x}%`, top: `${mapY(ov.playPos.y)}%` }}
-                    className={`pointer-events-auto absolute z-10 inline-flex ${pinSizeCls} -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full shadow-xs ring-1 ring-white/90 transition-transform hover:scale-110 ${
+                    className={`pointer-events-auto absolute z-20 inline-flex ${pinSizeCls} -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full shadow-xs ring-1 ring-white/90 transition-transform hover:scale-110 ${
                       isPlayingThis
                         ? 'scale-110 bg-emerald-700 text-white ring-emerald-200'
                         : 'bg-red-800/85 text-white hover:bg-red-900'
@@ -2266,10 +2268,33 @@ export const InteractivePdfOverlayWorkbook: React.FC<
     );
   };
 
+  const buildStructuredWorkbookAnswers = (): Record<string, unknown> => {
+    const cleanAnswers: Record<string, string> = {};
+    for (const [k, v] of Object.entries(answers)) {
+      const trimmed = String(v || '').trim();
+      if (trimmed) cleanAnswers[k] = trimmed;
+    }
+    const score10 =
+      autoTotalCount > 0 ? Number(((correctCount / autoTotalCount) * 10).toFixed(1)) : null;
+    return {
+      bundleKey: overlayConfig.key,
+      titleVi: overlayConfig.titleVi,
+      mode: 'pdf_overlay',
+      totalQuestions: totalCount,
+      answeredCount,
+      autoTotalCount,
+      autoCorrectCount: correctCount,
+      score10,
+      openTotalCount,
+      openAnsweredCount,
+      answers: cleanAnswers,
+    };
+  };
+
   const handleCheckAndSubmit = async () => {
     setIsChecked(true);
     try {
-      await onSubmitWorksheetResult(buildResultSummary());
+      await onSubmitWorksheetResult(buildResultSummary(), buildStructuredWorkbookAnswers());
     } catch {
       // Surface error gracefully via submitError & toast without unhandled rejection
     }

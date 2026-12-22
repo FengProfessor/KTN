@@ -1002,6 +1002,7 @@ export const LearningPage: React.FC = () => {
       note: string;
       submissionMode?: 'file' | 'text';
       textAnswer?: string;
+      workbookAnswers?: Record<string, unknown>;
       onProgress?: (pct: number) => void;
     }) => {
       if (!activeLesson) throw new Error(tr('Chưa chọn bài học', 'No lesson selected'));
@@ -1022,7 +1023,7 @@ export const LearningPage: React.FC = () => {
             file_url: '',
             file_type: params.submissionMode === 'text' ? 'text' : 'audio',
             attachments: [],
-            workbook_answers: params.textAnswer ? { textAnswer: params.textAnswer } : {},
+            workbook_answers: params.workbookAnswers ? { ...params.workbookAnswers, ...(params.textAnswer ? { textAnswer: params.textAnswer } : {}) } : params.textAnswer ? { textAnswer: params.textAnswer } : {},
             student_note: params.note,
             status: 'pending' as const,
             score: null,
@@ -1055,6 +1056,7 @@ export const LearningPage: React.FC = () => {
           fileType: 'text/plain',
           studentNote: params.note,
           textAnswer: params.textAnswer || params.note,
+          workbookAnswers: params.workbookAnswers,
           submissionMode: 'text',
           attachments: [],
         });
@@ -1092,6 +1094,7 @@ export const LearningPage: React.FC = () => {
         fileType: primary.mediaType,
         studentNote: params.note,
         textAnswer: params.textAnswer || undefined,
+        workbookAnswers: params.workbookAnswers,
         submissionMode: 'file',
         attachments: uploadedItems,
       });
@@ -1469,16 +1472,66 @@ export const LearningPage: React.FC = () => {
     setSeekVideoTimestamp({ seconds: sec, nonce: Date.now() });
   };
 
+  const latestWatchTelemetryRef = useRef<
+    Record<string, { watchedSeconds: number; durationSeconds: number; unitId: string }>
+  >({});
+
+  const handleVideoWatchProgress = React.useCallback(
+    (info: {
+      unitId: string;
+      watchedSeconds: number;
+      positionSeconds: number;
+      durationSeconds: number;
+      reason: 'heartbeat' | 'pause' | 'ended';
+    }) => {
+      const lessonKey = `${activeCourse.id}-L${activeLessonNumber}`;
+      const prev = latestWatchTelemetryRef.current[lessonKey];
+      const mergedWatched = Math.max(prev?.watchedSeconds || 0, info.watchedSeconds);
+      const mergedDuration = Math.max(prev?.durationSeconds || 0, info.durationSeconds);
+      latestWatchTelemetryRef.current[lessonKey] = {
+        watchedSeconds: mergedWatched,
+        durationSeconds: mergedDuration,
+        unitId: info.unitId,
+      };
+      if (!isDemoMode && user?.email) {
+        void ktnApi
+          .saveLearningProgress({
+            lessonKey,
+            courseId: activeCourse.id,
+            unitId: info.unitId,
+            lessonNum: activeLessonNumber,
+            watchedSeconds: mergedWatched,
+            durationSeconds: mergedDuration,
+            watchOnly: true,
+            silentBackgroundSync: true,
+          })
+          .catch(() => null);
+      }
+    },
+    [activeCourse.id, activeLessonNumber, isDemoMode, user?.email]
+  );
+
   const handleToggleCompleted = () => {
     if (!activeLesson) return;
     const willComplete = !isCurrentLessonCompleted;
+    const lessonKey = `${activeCourse.id}-L${activeLessonNumber}`;
+    const watchMeta = latestWatchTelemetryRef.current[lessonKey];
     toggleLessonCompleted(activeCourse.id, activeLessonNumber);
     if (!isDemoMode && user?.email) {
       void ktnApi
         .saveLearningProgress({
-          lessonKey: `${activeCourse.id}-L${activeLessonNumber}`,
+          lessonKey,
           courseId: activeCourse.id,
+          unitId:
+            watchMeta?.unitId ||
+            activeLesson.unitId ||
+            activeLesson._id ||
+            activeLesson.id ||
+            null,
           lessonNum: activeLessonNumber,
+          watchedSeconds: watchMeta?.watchedSeconds,
+          durationSeconds:
+            watchMeta?.durationSeconds || Math.max(0, Math.round(liveVideoState.duration || 0)),
           completed: willComplete,
         })
         .catch(() => null);
@@ -2174,6 +2227,7 @@ export const LearningPage: React.FC = () => {
                 isTheaterMode={isTheaterMode}
                 onToggleTheaterMode={() => setIsTheaterMode((prev) => !prev)}
                 onPlaybackTimeChange={setLiveVideoState}
+                onWatchProgress={handleVideoWatchProgress}
                 onRetryStream={() => {
                   if (videoDemoScenario === 'error') setVideoDemoScenario('live_real');
                   void unitsQuery.refetch();

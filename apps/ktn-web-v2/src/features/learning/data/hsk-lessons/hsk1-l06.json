@@ -98,13 +98,17 @@
               {
                 "key": "B",
                 "rect": {
-                  "x": 28.0,
+                  "x": 28,
                   "y": 74.4,
                   "w": 6.91,
                   "h": 2.34
                 }
               }
-            ]
+            ],
+            "playPos": {
+              "x": 15.07,
+              "y": 75.57
+            }
           },
           {
             "questionId": "hsk1-l6-f1-m1-2",
@@ -128,7 +132,11 @@
                   "h": 2.34
                 }
               }
-            ]
+            ],
+            "playPos": {
+              "x": 39.75,
+              "y": 75.57
+            }
           },
           {
             "questionId": "hsk1-l6-f1-m1-3",
@@ -152,7 +160,11 @@
                   "h": 2.34
                 }
               }
-            ]
+            ],
+            "playPos": {
+              "x": 64.25,
+              "y": 75.57
+            }
           },
           {
             "questionId": "hsk1-l6-f1-m1-4",
@@ -176,7 +188,11 @@
                   "h": 2.34
                 }
               }
-            ]
+            ],
+            "playPos": {
+              "x": 14.98,
+              "y": 77.9
+            }
           },
           {
             "questionId": "hsk1-l6-f1-m1-5",
@@ -200,7 +216,11 @@
                   "h": 2.34
                 }
               }
-            ]
+            ],
+            "playPos": {
+              "x": 39.66,
+              "y": 77.9
+            }
           },
           {
             "questionId": "hsk1-l6-f1-m1-6",
@@ -224,7 +244,11 @@
                   "h": 2.34
                 }
               }
-            ]
+            ],
+            "playPos": {
+              "x": 64.25,
+              "y": 77.9
+            }
           }
         ],
         "cropY": {
@@ -642,7 +666,7 @@
           {
             "questionId": "hsk1-l6-q6",
             "playPos": {
-              "x": 10.0,
+              "x": 10,
               "y": 22.85
             },
             "infoPos": {
@@ -666,7 +690,7 @@
           {
             "questionId": "hsk1-l6-q7",
             "playPos": {
-              "x": 10.0,
+              "x": 10,
               "y": 26.89
             },
             "infoPos": {
@@ -951,7 +975,7 @@
           }
         ],
         "cropY": {
-          "top": 0.0,
+          "top": 0,
           "bottom": 75.4
         }
       },
@@ -1025,7 +1049,7 @@
           {
             "questionId": "hsk1-l6-q17",
             "infoPos": {
-              "x": 92.0,
+              "x": 92,
               "y": 85.83
             },
             "kind": "blank_pick",
@@ -1053,7 +1077,7 @@
           {
             "questionId": "hsk1-l6-q18",
             "infoPos": {
-              "x": 92.0,
+              "x": 92,
               "y": 14.55
             },
             "kind": "blank_pick",
@@ -1188,7 +1212,12 @@
               "B"
             ],
             "hintVi": "So sánh kỹ thanh mẫu/vận mẫu/thanh điệu giữa “nà piān” và “nàbiān”.",
-            "explanationVi": "Đáp án chuẩn theo sách: (1) nàbiān. Chạm đúng chữ “nàbiān” trên trang sách."
+            "explanationVi": "Đáp án chuẩn theo sách: (1) nàbiān. Chạm đúng chữ “nàbiān” trên trang sách.",
+            "audioSlice": {
+              "trackMatch": "听读练",
+              "startSec": 12.92,
+              "endSec": 16.68
+            }
           },
           {
             "id": "hsk1-l6-f1-m1-2",
@@ -1212,7 +1241,12 @@
               "A"
             ],
             "hintVi": "So sánh kỹ thanh mẫu/vận mẫu/thanh điệu giữa “dōngxi” và “dōngxī”.",
-            "explanationVi": "Đáp án chuẩn theo sách: (2) dōngxi. Chạm đúng chữ “dōngxi” trên trang sách."
+            "explanationVi": "Đáp án chuẩn theo sách: (2) dōngxi. Chạm đúng chữ “dōngxi” trên trang sách.",
+            "audioSlice": {
+              "trackMatch": "听读练",
+              "startSec": 19.72,
+              "endSec": 22.62
+            }
           },
           {
             "id": "hsk1-l6-f1-m1-3",
@@ -1236,7 +1270,12 @@
               "A"
             ],
             "hintVi": "So sánh kỹ thanh mẫu/vận mẫu/thanh điệu giữa “chāoshì” và “cháoshī”.",
-            "explanationVi": "Đáp án chuẩn theo sách: (3) chāoshì. Chạm đúng chữ “chāoshì” trên trang sách."
+            "explanationVi": "Đáp án chuẩn theo sách: (3) chāoshì. Chạm đúng chữ “chāoshì” trên trang sách.",
+            "audioSlice": {
+              "trackMatch": "听读练",
+              "startSec": 25.58,
+              "endSec": 28.94
+            }
           },
           {
             "id": "hsk1-l6-f1-m1-4",
@@ -1260,7 +1299,12 @@
               "A"
             ],
             "hintVi": "So sánh kỹ thanh mẫu/vận mẫu/thanh điệu giữa “wǎnfàn” và “wǎnfēng”.",
-            "explanationVi": "Đáp án chuẩn theo sách: (4) wǎnfàn. Chạm đúng chữ “wǎnfàn” trên trang sách."
+            "explanationVi": "Đáp án chuẩn theo sách: (4) wǎnfàn. Chạm đúng chữ “wǎnfàn” trên trang sách.",
+            "audioSlice": {
+              "trackMatch": "听读练",
+              "startSec": 31.86,
+              "endSec": 35.32
+            }
           },
           {
             "id": "hsk1-l6-f1-m1-5",
@@ -1284,7 +1328,12 @@
               "B"
             ],
             "hintVi": "So sánh kỹ thanh mẫu/vận mẫu/thanh điệu giữa “shǒují” và “shǒujī”.",
-            "explanationVi": "Đáp án chuẩn theo sách: (5) shǒujī. Chạm đúng chữ “shǒujī” trên trang sách."
+            "explanationVi": "Đáp án chuẩn theo sách: (5) shǒujī. Chạm đúng chữ “shǒujī” trên trang sách.",
+            "audioSlice": {
+              "trackMatch": "听读练",
+              "startSec": 38.44,
+              "endSec": 42.14
+            }
           },
           {
             "id": "hsk1-l6-f1-m1-6",
@@ -1308,7 +1357,12 @@
               "A"
             ],
             "hintVi": "So sánh kỹ thanh mẫu/vận mẫu/thanh điệu giữa “diànhuà” và “biànhuà”.",
-            "explanationVi": "Đáp án chuẩn theo sách: (6) diànhuà. Chạm đúng chữ “diànhuà” trên trang sách."
+            "explanationVi": "Đáp án chuẩn theo sách: (6) diànhuà. Chạm đúng chữ “diànhuà” trên trang sách.",
+            "audioSlice": {
+              "trackMatch": "听读练",
+              "startSec": 44.92,
+              "endSec": 48
+            }
           }
         ]
       },

@@ -8,6 +8,7 @@ import {
 } from './scoringEngine';
 import { KTN_ARENA_BOTS, simulateBotLiveTick } from './wordCrushEngine';
 import type {
+  ArenaClassActivityResponse,
   ArenaPlayModeId,
   ArenaProfile,
   ClassCupEntry,
@@ -299,6 +300,51 @@ const localMatches = new Map<
     result?: PvPMatchState;
   }
 >();
+
+export async function fetchArenaClassActivity(params: {
+  classCode: string;
+  period: LeaderboardPeriod;
+}): Promise<ArenaClassActivityResponse | null> {
+  const cleanCode = String(params.classCode || '').trim().toUpperCase();
+  if (!cleanCode) return null;
+  try {
+    const qs = new URLSearchParams({ classCode: cleanCode, period: params.period });
+    const res = await ktnRequest<ArenaClassActivityResponse>(
+      `/api/ktn/arena/class-activity?${qs.toString()}`,
+      { method: 'GET', silentBackgroundSync: true }
+    );
+    if (res?.ok) return res;
+  } catch {
+    // offline/demo fallback below
+  }
+  const shouldUseDemoFallback =
+    useUiStore.getState().isDemoMode === true ||
+    (import.meta.env.MODE === 'test' && !getStoredSession());
+  if (!shouldUseDemoFallback) return null;
+  const activeDemo = DEMO_FALLBACK_ENTRIES.filter(
+    (e) => e.classCode.toUpperCase() === cleanCode
+  ).map((e) => ({
+    studentEmail: e.studentEmail,
+    displayName: e.displayName,
+    studentCode: '',
+    gamesPlayed: e.gamesPlayed,
+    pvpGames: e.pvpWins + e.pvpLosses,
+    soloGames: Math.max(0, e.gamesPlayed - (e.pvpWins + e.pvpLosses)),
+    arenaPoints: e.arenaPoints,
+    avgAccuracy: e.avgAccuracy,
+    lastPlayedAt: new Date().toISOString(),
+  }));
+  return {
+    ok: true,
+    classCode: cleanCode,
+    period: params.period,
+    totalStudents: activeDemo.length,
+    activeCount: activeDemo.length,
+    inactiveCount: 0,
+    activeStudents: activeDemo,
+    inactiveStudents: [],
+  };
+}
 
 export async function fetchArenaLeaderboard(params: {
   period: LeaderboardPeriod;

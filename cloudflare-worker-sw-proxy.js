@@ -51116,11 +51116,12 @@ export default {
 
       const loadMergedProgress = async () => {
         const mergedSet = new Set();
+        const watchStats = {};
         let tableAvailable = !isSupabaseTableUnavailable('ktn_lesson_progress');
         if (tableAvailable) {
           const lpRes = await supabaseRequest(
             env,
-            `ktn_lesson_progress?user_email=eq.${encodeURIComponent(myEmail)}&select=lesson_key,course_id,lesson_num,completed_at&limit=2000`
+            `ktn_lesson_progress?user_email=eq.${encodeURIComponent(myEmail)}&select=lesson_key,course_id,unit_id,lesson_num,watched_seconds,duration_seconds,completed,completed_at,updated_at&limit=2000`
           ).catch(() => ({ ok: false, status: 503, data: [] }));
           const errStr = typeof lpRes.data === 'string' ? lpRes.data : JSON.stringify(lpRes.data || '');
           if (!lpRes.ok && (lpRes.status === 404 || errStr.includes('PGRST205') || errStr.includes('does not exist'))) {
@@ -51129,7 +51130,17 @@ export default {
           } else if (lpRes.ok && Array.isArray(lpRes.data)) {
             for (const r of lpRes.data) {
               const k = String(r?.lesson_key || '').trim();
-              if (k) mergedSet.add(k);
+              if (!k) continue;
+              const isDone = r?.completed !== false;
+              if (isDone) mergedSet.add(k);
+              watchStats[k] = {
+                watchedSeconds: Math.max(0, Math.round(Number(r?.watched_seconds || 0))),
+                durationSeconds: Math.max(0, Math.round(Number(r?.duration_seconds || 0))),
+                unitId: String(r?.unit_id || '').trim(),
+                completed: isDone,
+                completedAt: r?.completed_at || null,
+                updatedAt: r?.updated_at || r?.completed_at || null
+              };
             }
           }
         }
@@ -51145,25 +51156,37 @@ export default {
               const cleanK = String(k || '').trim();
               if (cleanK) mergedSet.add(cleanK);
             }
+            if (parsed.watchStats && typeof parsed.watchStats === 'object') {
+              for (const [wk, wv] of Object.entries(parsed.watchStats)) {
+                if (!watchStats[wk] && wv && typeof wv === 'object') {
+                  watchStats[wk] = wv;
+                }
+              }
+            }
           } catch {}
         }
-        return { list: Array.from(mergedSet).slice(0, 2000), tableAvailable };
+        return { list: Array.from(mergedSet).slice(0, 2000), watchStats, tableAvailable };
       };
 
       if (request.method === 'GET') {
-        const { list } = await loadMergedProgress();
-        return jsonResponse({ ok: true, email: myEmail, completedLessons: list });
+        const { list, watchStats } = await loadMergedProgress();
+        return jsonResponse({ ok: true, email: myEmail, completedLessons: list, watchStats });
       }
 
       const body = await request.json().catch(() => ({}));
       const current = await loadMergedProgress();
       const nextSet = new Set(current.list);
-      const isUnmark = body.completed === false;
+      const nextWatchStats = { ...(current.watchStats || {}) };
+      const isWatchOnly = body.watchOnly === true;
+      const isUnmark = !isWatchOnly && body.completed === false;
+      const incomingWatched = Math.max(0, Math.min(86400, Math.round(Number(body.watchedSeconds || 0))));
+      const incomingDuration = Math.max(0, Math.min(86400, Math.round(Number(body.durationSeconds || 0))));
+      const incomingUnitId = String(body.unitId || '').trim().slice(0, 120);
       const incoming = [];
       if (typeof body.lessonKey === 'string' && body.lessonKey.trim()) {
         incoming.push(body.lessonKey.trim());
       }
-      if (Array.isArray(body.completedLessons)) {
+      if (!isWatchOnly && Array.isArray(body.completedLessons)) {
         for (const item of body.completedLessons) {
           if (typeof item === 'string' && item.trim()) {
             incoming.push(item.trim());
@@ -51173,8 +51196,9 @@ export default {
       if (isUnmark) {
         for (const k of incoming) {
           nextSet.delete(k);
+          delete nextWatchStats[k];
         }
-      } else {
+      } else if (!isWatchOnly) {
         for (const k of incoming) {
           if (k.length <= 120) nextSet.add(k);
         }
@@ -51205,12 +51229,31 @@ export default {
             .slice(0, 200)
             .map((k) => {
               const m = k.match(/^(.*)-L(\d+)$/);
+              const prevStat = nextWatchStats[k] || null;
+              const mergedWatched = Math.max(Number(prevStat?.watchedSeconds || 0), incomingWatched);
+              const mergedDuration = Math.max(Number(prevStat?.durationSeconds || 0), incomingDuration);
+              const resolvedUnitId = incomingUnitId || String(prevStat?.unitId || '');
+              const rowCompleted = isWatchOnly ? Boolean(prevStat?.completed || nextSet.has(k)) : true;
+              const rowCompletedAt = rowCompleted ? (prevStat?.completedAt || nowIso) : nowIso;
+              nextWatchStats[k] = {
+                watchedSeconds: mergedWatched,
+                durationSeconds: mergedDuration,
+                unitId: resolvedUnitId,
+                completed: rowCompleted,
+                completedAt: rowCompletedAt,
+                updatedAt: nowIso
+              };
               return {
                 user_email: myEmail,
                 lesson_key: k,
                 course_id: String(body.courseId || (m ? m[1] : '') || '').trim(),
+                unit_id: resolvedUnitId,
                 lesson_num: Number(body.lessonNum || (m ? Number(m[2]) : 1)) || 1,
-                completed_at: nowIso
+                watched_seconds: mergedWatched,
+                duration_seconds: mergedDuration,
+                completed: rowCompleted,
+                completed_at: rowCompletedAt,
+                updated_at: nowIso
               };
             });
           if (rowsToUpsert.length > 0) {
@@ -51230,18 +51273,34 @@ export default {
       }
 
       if (!persistedToTable) {
+        for (const k of incoming) {
+          if (isUnmark || k.length > 120) continue;
+          const prevStat = nextWatchStats[k] || null;
+          const mergedWatched = Math.max(Number(prevStat?.watchedSeconds || 0), incomingWatched);
+          const mergedDuration = Math.max(Number(prevStat?.durationSeconds || 0), incomingDuration);
+          const resolvedUnitId = incomingUnitId || String(prevStat?.unitId || '');
+          const rowCompleted = isWatchOnly ? Boolean(prevStat?.completed || nextSet.has(k)) : true;
+          nextWatchStats[k] = {
+            watchedSeconds: mergedWatched,
+            durationSeconds: mergedDuration,
+            unitId: resolvedUnitId,
+            completed: rowCompleted,
+            completedAt: prevStat?.completedAt || nowIso,
+            updatedAt: nowIso
+          };
+        }
         await upsertStructuredAlertRecord(env, {
           id: alertId,
           roomId: 'LESSON_PROGRESS',
           senderEmail: myEmail,
           senderName: session.name || myEmail,
           senderRole: session.role || 'student',
-          payload: { email: myEmail, completedLessons, updatedAt: nowIso },
+          payload: { email: myEmail, completedLessons, watchStats: nextWatchStats, updatedAt: nowIso },
           reason: 'LESSON_PROGRESS_SYNC'
         }).catch(() => null);
       }
 
-      return jsonResponse({ ok: true, email: myEmail, completedLessons });
+      return jsonResponse({ ok: true, email: myEmail, completedLessons, watchStats: nextWatchStats });
     }
 
     // ========================================================================

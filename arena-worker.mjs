@@ -21,9 +21,36 @@ const NON_STUDENT_EMAIL_PATTERNS = [
   /^vietbai/i,
 ];
 
+const STAFF_ARENA_EMAIL_CACHE = { cachedAtMs: 0, emails: new Set() };
+
+async function refreshStaffArenaEmailCache(env, deps, force = false) {
+  if (!env || !deps || typeof deps.supabaseRequest !== 'function') return STAFF_ARENA_EMAIL_CACHE.emails;
+  if (!force && Date.now() - STAFF_ARENA_EMAIL_CACHE.cachedAtMs <= 60_000) {
+    return STAFF_ARENA_EMAIL_CACHE.emails;
+  }
+  try {
+    const res = await deps.supabaseRequest(env, 'ktn_teachers?select=email&limit=500');
+    if (res?.ok && Array.isArray(res.data)) {
+      const next = new Set();
+      for (const row of res.data) {
+        const em = String(row?.email || '').trim().toLowerCase();
+        if (em) next.add(em);
+      }
+      STAFF_ARENA_EMAIL_CACHE.emails = next;
+      STAFF_ARENA_EMAIL_CACHE.cachedAtMs = Date.now();
+    } else if (res && (res.status === 404 || res.status === 400)) {
+      STAFF_ARENA_EMAIL_CACHE.cachedAtMs = Date.now();
+    }
+  } catch {
+    // Table may not exist in isolated SQL unit tests
+  }
+  return STAFF_ARENA_EMAIL_CACHE.emails;
+}
+
 function isExcludedLeaderboardEmail(email) {
   const clean = String(email || '').trim().toLowerCase();
   if (!clean) return true;
+  if (STAFF_ARENA_EMAIL_CACHE.emails.has(clean)) return true;
   return NON_STUDENT_EMAIL_PATTERNS.some((re) => re.test(clean));
 }
 
@@ -280,7 +307,7 @@ function recordGhostReplay(
   deps = null,
   ctx = null
 ) {
-  if (!studentEmail || finalScore <= 0 || wordsCrushed < 2) return null;
+  if (!studentEmail || isExcludedLeaderboardEmail(studentEmail) || finalScore <= 0 || wordsCrushed < 2) return null;
   const normLevel = String(levelId || 'lo1').toLowerCase();
   const normDiff = clampTier(difficulty);
   const key = `${normLevel}:${normDiff}`;
@@ -975,6 +1002,7 @@ export async function handleArenaRequest(request, env, ctx, deps) {
 
       if (!baseRows) {
       const needFreshStudentMap = Date.now() - STUDENT_CLASS_MAP_CACHE.cachedAtMs > 60_000;
+      await refreshStaffArenaEmailCache(env, deps);
       const [profRes, evtRes, enrolledStuRes] = await Promise.all([
         fetchArenaPaginated(
           env,
@@ -1151,7 +1179,128 @@ export async function handleArenaRequest(request, env, ctx, deps) {
   const displayName = String(session.name || session.email.split('@')[0] || 'Học viên KTN').trim();
   const classCode = String(session.classCode || '').trim().toUpperCase();
 
+  if (session.role !== 'student' && email) {
+    STAFF_ARENA_EMAIL_CACHE.emails.add(email);
+  }
+
+  // 1b. GET /api/ktn/arena/class-activity (Thống kê mức độ tham gia Đấu trường theo lớp cho Giáo viên / Quản lý)
+  if (path === '/api/ktn/arena/class-activity' && method === 'GET') {
+    if (session.role !== 'teacher' && session.role !== 'admin') {
+      return deps.jsonResponse({ ok: false, error: 'FORBIDDEN', message: 'Chỉ Giáo viên hoặc Quản lý mới xem được thống kê lớp.' }, 403);
+    }
+    const targetClass = String(url.searchParams.get('classCode') || classCode || '').trim().toUpperCase();
+    const periodParam = url.searchParams.get('period') || 'week';
+    const period = ['day', 'week', 'month', 'quarter', 'year'].includes(periodParam) ? periodParam : 'week';
+    const window = getPeriodWindow(period);
+    if (!targetClass) {
+      return deps.jsonResponse({
+        ok: true,
+        classCode: '',
+        period,
+        window,
+        totalStudents: 0,
+        activeCount: 0,
+        inactiveCount: 0,
+        activeStudents: [],
+        inactiveStudents: [],
+      });
+    }
+    await refreshStaffArenaEmailCache(env, deps);
+    const [stuRes, evtRes] = await Promise.all([
+      fetchArenaPaginated(env, deps, 'ktn_students?select=email,name,code,class_code,enrolled_classes').catch(() => ({ data: [] })),
+      fetchArenaPaginated(
+        env,
+        deps,
+        `ktn_arena_score_events?select=student_email,play_type,points_delta,accuracy,created_at&created_at=gte.${encodeURIComponent(window.startIso)}&created_at=lt.${encodeURIComponent(window.endIso)}&order=created_at.desc`
+      ).catch(() => ({ data: [] })),
+    ]);
+    const rawStudents = Array.isArray(stuRes?.data) ? stuRes.data : [];
+    const classStudents = [];
+    const seenStu = new Set();
+    for (const s of rawStudents) {
+      const sEmail = String(s?.email || '').trim().toLowerCase();
+      if (!sEmail || seenStu.has(sEmail) || isExcludedLeaderboardEmail(sEmail)) continue;
+      const primary = String(s?.class_code || '').trim().toUpperCase();
+      const extra = Array.isArray(s?.enrolled_classes)
+        ? s.enrolled_classes.map((c) => String(c || '').trim().toUpperCase()).filter(Boolean)
+        : [];
+      if (primary !== targetClass && !extra.includes(targetClass)) continue;
+      seenStu.add(sEmail);
+      classStudents.push({
+        studentEmail: sEmail,
+        displayName: sanitizeLeaderboardDisplayName(s?.name || sEmail.split('@')[0]),
+        studentCode: String(s?.code || '').trim(),
+      });
+    }
+    const statsByEmail = new Map();
+    for (const ev of Array.isArray(evtRes?.data) ? evtRes.data : []) {
+      const evEmail = String(ev?.student_email || '').trim().toLowerCase();
+      if (!seenStu.has(evEmail)) continue;
+      const cur = statsByEmail.get(evEmail) || { gamesPlayed: 0, pvpGames: 0, soloGames: 0, arenaPoints: 0, accSum: 0, lastPlayedAt: null };
+      cur.gamesPlayed += 1;
+      if (ev.play_type === 'pvp') cur.pvpGames += 1;
+      else cur.soloGames += 1;
+      cur.arenaPoints += Number(ev.points_delta || 0);
+      cur.accSum += Number(ev.accuracy || 0);
+      if (!cur.lastPlayedAt || String(ev.created_at || '') > cur.lastPlayedAt) {
+        cur.lastPlayedAt = ev.created_at || null;
+      }
+      statsByEmail.set(evEmail, cur);
+    }
+    const activeStudents = [];
+    const inactiveStudents = [];
+    for (const stu of classStudents) {
+      const st = statsByEmail.get(stu.studentEmail);
+      if (st && st.gamesPlayed > 0) {
+        activeStudents.push({
+          ...stu,
+          gamesPlayed: st.gamesPlayed,
+          pvpGames: st.pvpGames,
+          soloGames: st.soloGames,
+          arenaPoints: Math.max(0, Math.round(st.arenaPoints)),
+          avgAccuracy: Math.round(st.accSum / st.gamesPlayed),
+          lastPlayedAt: st.lastPlayedAt,
+        });
+      } else {
+        inactiveStudents.push(stu);
+      }
+    }
+    activeStudents.sort((a, b) => b.arenaPoints - a.arenaPoints || b.gamesPlayed - a.gamesPlayed);
+    inactiveStudents.sort((a, b) => a.displayName.localeCompare(b.displayName, 'vi'));
+    return deps.jsonResponse({
+      ok: true,
+      classCode: targetClass,
+      period,
+      window,
+      totalStudents: classStudents.length,
+      activeCount: activeStudents.length,
+      inactiveCount: inactiveStudents.length,
+      activeStudents,
+      inactiveStudents,
+    });
+  }
+
   async function ensureProfile() {
+    if (session.role !== 'student') {
+      return {
+        student_email: email,
+        display_name: displayName,
+        class_code: classCode,
+        mmr: 1000,
+        rd: 200,
+        volatility: 0.06,
+        peak_mmr: 1000,
+        pvp_wins: 0,
+        pvp_losses: 0,
+        pvp_draws: 0,
+        pvp_streak: 0,
+        best_pvp_streak: 0,
+        solo_games_played: 0,
+        total_arena_points: 0,
+        best_difficulty: 1,
+        _isStaff: true,
+      };
+    }
     const res = await deps.supabaseRequest(env, `ktn_arena_profiles?student_email=eq.${encodeURIComponent(email)}&limit=1`);
     const existing = Array.isArray(res?.data) ? res.data[0] : null;
     if (existing) {
@@ -1820,6 +1969,41 @@ export async function handleArenaRequest(request, env, ctx, deps) {
       };
     };
 
+    const isStaffCaller = session.role !== 'student';
+    if (isStaffCaller) {
+      if (instantBot || allowBotFallback || clientElapsedWaitMs >= 6000) {
+        const ghost = !instantBot ? await pickGhostOpponent(env, deps, levelId, difficulty, myMmr, email) : null;
+        const bot = BOT_ROSTER[botTier];
+        const matchId = createId('KTNMATCH');
+        const durationSec = 90;
+        const matchRow = {
+          id: matchId,
+          game_mode: 'wordcrush-pvp',
+          difficulty,
+          level_id: levelId,
+          board_seed: Math.floor(100000 + Math.random() * 899999),
+          duration_sec: durationSec,
+          player1_email: email,
+          player1_name: displayName,
+          player1_mmr: myMmr,
+          player2_email: null,
+          player2_is_bot: true,
+          player2_bot_id: ghost ? ghost.id : bot.id,
+          player2_bot_tier: ghost ? difficulty : bot.tier,
+          player2_name: ghost ? `👻 Bóng ${ghost.displayName}` : `${bot.avatarEmoji} ${bot.name}`,
+          player2_mmr: ghost ? ghost.mmr : bot.mmr,
+          player2_accuracy: ghost ? ghost.accuracy : Math.round(bot.accuracy * 100),
+          status: 'active',
+          started_at: nowIso,
+          ends_at: new Date(nowMs + durationSec * 1000).toISOString(),
+        };
+        if (ghost) ACTIVE_GHOST_MATCHES.set(matchId, ghost);
+        await deps.supabaseRequest(env, 'ktn_arena_matches', { method: 'POST', body: [matchRow] });
+        return deps.jsonResponse({ ok: true, status: 'matched', unranked: true, match: { ...formatMatch(matchRow, ghost), unranked: true } });
+      }
+      return deps.jsonResponse({ ok: true, status: 'queued', waitedMs: clientElapsedWaitMs, unranked: true });
+    }
+
     // Check if already matched in queue
     const myQRes = await deps.supabaseRequest(env, `ktn_arena_match_queue?student_email=eq.${encodeURIComponent(email)}&limit=1`);
     const myQ = Array.isArray(myQRes?.data) ? myQRes.data[0] : null;
@@ -1981,7 +2165,14 @@ export async function handleArenaRequest(request, env, ctx, deps) {
     const isP2 = String(m.player2_email || '').toLowerCase() === email;
     if (!isP1 && !isP2) return deps.jsonResponse({ ok: false, error: 'FORBIDDEN' }, 403);
 
+    await refreshStaffArenaEmailCache(env, deps);
     const hydratedGhost = await resolveGhostRecordForMatch(env, deps, m);
+    const isRowExhibition = (row) =>
+      Boolean(
+        session.role !== 'student' ||
+          isExcludedLeaderboardEmail(row?.player1_email) ||
+          (!row?.player2_is_bot && row?.player2_email && isExcludedLeaderboardEmail(row.player2_email))
+      );
 
     const reconstructMyBreakdown = (row, viewerIsP1) => {
       if (!row || row.status !== 'finished') return null;
@@ -2007,6 +2198,15 @@ export async function handleArenaRequest(request, env, ctx, deps) {
         oppForfeited,
         pvpToday: 0,
       });
+      if (isRowExhibition(row)) {
+        return {
+          ...recomputed.breakdown,
+          fatigueMultiplier: 1,
+          finalArenaPoints: 0,
+          mmrDelta: 0,
+          notes: ['Giao lưu cùng Giáo viên · Không cộng/trừ điểm BXH học sinh.'],
+        };
+      }
       const notes = [...recomputed.breakdown.notes];
       let fatigueMult = recomputed.breakdown.fatigueMultiplier;
       if (safeAp === 0 && recomputed.breakdown.finalArenaPoints > 0) {
@@ -2087,6 +2287,7 @@ export async function handleArenaRequest(request, env, ctx, deps) {
           latestEvent: botEventBanner,
         },
         botEventBanner,
+        unranked: isRowExhibition(row),
         mySide: isP1 ? 'p1' : 'p2',
         myBreakdown: resolvedBreakdown,
       };
@@ -2301,6 +2502,30 @@ export async function handleArenaRequest(request, env, ctx, deps) {
             })
           : null;
 
+        const isExhibitionMatch = isRowExhibition(nextRow);
+        if (isExhibitionMatch) {
+          p1Out.newMmr = Number(p1Prof.mmr || 1000);
+          p1Out.newRd = Number(p1Prof.rd || 200);
+          p1Out.breakdown = {
+            ...p1Out.breakdown,
+            fatigueMultiplier: 1,
+            finalArenaPoints: 0,
+            mmrDelta: 0,
+            notes: ['Giao lưu cùng Giáo viên · Không cộng/trừ điểm BXH học sinh.'],
+          };
+          if (p2Out && p2Prof) {
+            p2Out.newMmr = Number(p2Prof.mmr || 1000);
+            p2Out.newRd = Number(p2Prof.rd || 200);
+            p2Out.breakdown = {
+              ...p2Out.breakdown,
+              fatigueMultiplier: 1,
+              finalArenaPoints: 0,
+              mmrDelta: 0,
+              notes: ['Giao lưu cùng Giáo viên · Không cộng/trừ điểm BXH học sinh.'],
+            };
+          }
+        }
+
         nextRow.player1_ap_delta = p1Out.breakdown.finalArenaPoints;
         nextRow.player1_mmr_delta = p1Out.breakdown.mmrDelta;
         if (p2Out) {
@@ -2348,6 +2573,14 @@ export async function handleArenaRequest(request, env, ctx, deps) {
           const freshRes = await deps.supabaseRequest(env, `ktn_arena_matches?id=eq.${encodeURIComponent(matchId)}&limit=1`);
           const freshSettledRow = (Array.isArray(freshRes?.data) && freshRes.data[0]) || nextRow;
           return deps.jsonResponse({ ok: true, match: buildResponseMatch(freshSettledRow, reconstructMyBreakdown(freshSettledRow, isP1), hydratedGhost) });
+        }
+
+        if (isExhibitionMatch) {
+          ACTIVE_GHOST_MATCHES.delete(matchId);
+          return deps.jsonResponse({
+            ok: true,
+            match: buildResponseMatch(nextRow, isP1 ? p1Out.breakdown : p2Out?.breakdown || null, hydratedGhost),
+          });
         }
 
         const scoreEventsToInsert = [{

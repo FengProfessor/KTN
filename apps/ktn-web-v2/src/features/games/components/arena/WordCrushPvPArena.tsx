@@ -16,9 +16,12 @@ import {
   Zap,
   Bomb,
   Crown,
+  Send,
+  CheckCircle2,
 } from 'lucide-react';
 import { useI18n, type AppLanguage } from '@/i18n';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { chatApi } from '@/features/chat/services/chatApi';
 import { playComboSfx, playSfx, playWordPronunciation } from '../../services/audioService';
 import { DIFFICULTY_LIST, getDifficultyConfig } from '../../arena/difficultyEngine';
 import {
@@ -270,6 +273,28 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
   const [roomRemainingSec, setRoomRemainingSec] = useState(0);
   const [joinRoomInput, setJoinRoomInput] = useState('');
   const [roomError, setRoomError] = useState<string | null>(null);
+  const isStaffArenaUser = user?.role === 'teacher' || user?.role === 'admin';
+  const teacherClassOptions = Array.from(
+    new Set(
+      [
+        user?.classCode,
+        ...(Array.isArray(user?.assignedClasses) ? user.assignedClasses : []),
+      ]
+        .map((c) => String(c || '').trim().toUpperCase())
+        .filter(Boolean)
+    )
+  );
+  const [selectedShareClass, setSelectedShareClass] = useState<string>(
+    () => teacherClassOptions[0] || ''
+  );
+  const [sharingRoomToChat, setSharingRoomToChat] = useState(false);
+  const [sharedRoomNotice, setSharedRoomNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (teacherClassOptions.length > 0 && !teacherClassOptions.includes(selectedShareClass)) {
+      setSelectedShareClass(teacherClassOptions[0]);
+    }
+  }, [teacherClassOptions.join(','), selectedShareClass]);
   const [oppCursor, setOppCursor] = useState<{ row: number; col: number } | null>(null);
   const [sabotage, setSabotage] = useState<{ kind: 'mist' | 'freeze'; fromName: string; untilMs: number } | null>(null);
   const [wsConnected, setWsConnected] = useState(false);
@@ -408,8 +433,9 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
     playSfx('win');
   };
 
-  const handleCreateRoomCode = async () => {
+  const handleCreateRoomCode = async (): Promise<string | null> => {
     setRoomError(null);
+    setSharedRoomNotice(null);
     const res = await createPvPRoom({ difficulty: selectedTier, levelId: selectedLevelId });
     if (res.ok && res.roomCode) {
       const expMs = res.expiresAt ? Date.parse(res.expiresAt) : Date.now() + 300_000;
@@ -417,8 +443,47 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
       setCreatedRoomMatchId(res.matchId || null);
       setCreatedRoomExpiresAtMs(Number.isFinite(expMs) ? expMs : Date.now() + 300_000);
       setRoomRemainingSec(300);
-    } else {
-      setRoomError(res.message || tr('Không tạo được phòng.', 'Could not create room.'));
+      return res.roomCode;
+    }
+    setRoomError(res.message || tr('Không tạo được phòng.', 'Could not create room.'));
+    return null;
+  };
+
+  const handleCreateAndShareRoomToClass = async () => {
+    const targetCls = (selectedShareClass || teacherClassOptions[0] || '').trim().toUpperCase();
+    if (!targetCls || sharingRoomToChat) return;
+    setSharingRoomToChat(true);
+    setRoomError(null);
+    setSharedRoomNotice(null);
+    try {
+      const code = createdRoomCode || (await handleCreateRoomCode());
+      if (!code) return;
+      const trackMeta = FLASHCARD_LEVELS.find((l) => l.id === selectedLevelId);
+      const trackLabel = (lang === 'en' ? trackMeta?.labelEn : trackMeta?.labelVi) || selectedLevelId.toUpperCase();
+      const inviteText = tr(
+        `🎮 Đấu trường WordCrush Pinyin lớp ${targetCls} (${trackLabel} · Tầng ${cfg.tier} ${localizedTierName}) — Mã phòng 4 số: ${code}. Các em mở mục Trò chơi -> Đấu 1v1 -> Nhập mã ${code} để vào so tài trực tiếp nhé!`,
+        `🎮 WordCrush Pinyin Arena for class ${targetCls} (${trackLabel} · Tier ${cfg.tier}) — 4-digit Room Code: ${code}. Open Games -> 1v1 Arena -> Enter code ${code} to join!`
+      );
+      await chatApi.sendMessage({
+        roomId: `class:${targetCls}`,
+        classCode: targetCls,
+        content: inviteText,
+        clientMessageId: `arena-invite-${targetCls}-${code}-${Date.now()}`,
+      });
+      setSharedRoomNotice(
+        tr(
+          `Đã gửi mã phòng ${code} vào Nhắn tin lớp ${targetCls}!`,
+          `Sent room code ${code} to ${targetCls} class chat!`
+        )
+      );
+    } catch (err) {
+      setRoomError(
+        err instanceof Error
+          ? err.message
+          : tr('Chưa gửi được mã phòng vào Nhắn tin lớp.', 'Could not send room code to class chat.')
+      );
+    } finally {
+      setSharingRoomToChat(false);
     }
   };
 
@@ -1194,6 +1259,18 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
             {tr('WordCrush Pinyin Đối Kháng', 'WordCrush Pinyin 1v1')} · {tr('Tầng', 'Tier')} {cfg.tier} (
             {localizedTierName} {cfg.multiplier}×)
           </p>
+          {(match.unranked || isStaffArenaUser) && (
+            <p
+              data-testid="pvp-unranked-exhibition-badge"
+              className="mx-auto mt-2 inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-0.5 text-xs font-extrabold text-amber-900"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-red-800" />
+              {tr(
+                'Giao lưu cùng Giáo viên · Không cộng/trừ điểm BXH học sinh',
+                'Teacher Exhibition Match · Student rankings unaffected'
+              )}
+            </p>
+          )}
         </div>
 
         {/* Score Comparison */}
@@ -1308,33 +1385,62 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
               <span className="font-bold text-red-900">
                 {tr('cùng 1 bảng chữ Pinyin 90 giây', 'the same 90-second Pinyin board')}
               </span>
-              {tr('. Thắng nhận thêm ', '. Winners earn bonus ')}
-              <span className="font-bold text-emerald-700">
-                {tr('điểm BXH & điểm hạng', 'Leaderboard Pts & Rating')}
-              </span>
-              {tr(
-                ', thua bị trừ nhẹ. Nếu chưa có bạn học ghép phòng, hệ thống tự mời bạn máy đúng trình độ!',
-                ', with a small deduction on defeat. If no classmate is waiting, we match you with a level-matched partner!'
+              {isStaffArenaUser ? (
+                <>
+                  {tr('. Chế độ Giáo viên hỗ trợ ', '. Teacher mode lets you ')}
+                  <span className="font-bold text-emerald-700">
+                    {tr('tạo phòng 4 số gửi vào Nhắn tin lớp hoặc đấu mẫu trực tiếp', 'share 4-digit room codes to Class Chat or run live demos')}
+                  </span>
+                  {tr(' — không cộng/trừ điểm BXH của học sinh.', ' — without affecting student leaderboard scores.')}
+                </>
+              ) : (
+                <>
+                  {tr('. Thắng nhận thêm ', '. Winners earn bonus ')}
+                  <span className="font-bold text-emerald-700">
+                    {tr('điểm BXH & điểm hạng', 'Leaderboard Pts & Rating')}
+                  </span>
+                  {tr(
+                    ', thua bị trừ nhẹ. Nếu chưa có bạn học ghép phòng, hệ thống tự mời bạn máy đúng trình độ!',
+                    ', with a small deduction on defeat. If no classmate is waiting, we match you with a level-matched partner!'
+                  )}
+                </>
               )}
             </p>
           </div>
-          {profile && (
-            <div className="shrink-0 rounded-2xl border border-amber-300 bg-white/95 px-4 py-2.5 text-left shadow-xs sm:text-right">
-              <span className="text-[11px] font-bold text-stone-500">
-                {tr('Danh hiệu hiện tại', 'Current Title')}
+          {isStaffArenaUser ? (
+            <div
+              data-testid="pvp-teacher-exhibition-card"
+              className="shrink-0 rounded-2xl border border-amber-300 bg-white/95 px-4 py-2.5 text-left shadow-xs sm:text-right"
+            >
+              <span className="text-[11px] font-bold text-amber-800">
+                {tr('Chế độ Giáo viên', 'Teacher Mode')}
               </span>
               <p className="text-base font-black text-red-900">
-                {getLocalizedRankTierName(profile.rankTier.id, lang, profile.rankTier.nameVi)} ·{' '}
-                {tr('Hạng', 'Rating')} {profile.mmr}
+                {tr('Đấu Giao Lưu Lớp', 'Class Exhibition')}
               </p>
-              <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
-                <span>
-                  {profile.pvpWins} {tr('Thắng', 'Wins')} / {profile.pvpLosses} {tr('Thua', 'Losses')} ·{' '}
-                  {tr('Chuỗi', 'Streak')} {profile.pvpStreak}
-                </span>
-                <Flame className="h-3.5 w-3.5 text-amber-500" />
+              <p className="text-[11px] font-semibold text-emerald-700">
+                {tr('Không cộng/trừ điểm BXH học sinh', 'Zero impact on student rankings')}
               </p>
             </div>
+          ) : (
+            profile && (
+              <div className="shrink-0 rounded-2xl border border-amber-300 bg-white/95 px-4 py-2.5 text-left shadow-xs sm:text-right">
+                <span className="text-[11px] font-bold text-stone-500">
+                  {tr('Danh hiệu hiện tại', 'Current Title')}
+                </span>
+                <p className="text-base font-black text-red-900">
+                  {getLocalizedRankTierName(profile.rankTier.id, lang, profile.rankTier.nameVi)} ·{' '}
+                  {tr('Hạng', 'Rating')} {profile.mmr}
+                </p>
+                <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
+                  <span>
+                    {profile.pvpWins} {tr('Thắng', 'Wins')} / {profile.pvpLosses} {tr('Thua', 'Losses')} ·{' '}
+                    {tr('Chuỗi', 'Streak')} {profile.pvpStreak}
+                  </span>
+                  <Flame className="h-3.5 w-3.5 text-amber-500" />
+                </p>
+              </div>
+            )
           )}
         </div>
       </div>
@@ -1410,20 +1516,31 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
                 {tr(`Luật Tầng ${cfg.tier} (${localizedTierName}):`, `Tier ${cfg.tier} Rules (${localizedTierName}):`)}
               </span>{' '}
               {lang === 'en' ? PVP_TIER_RULES[cfg.tier].summaryEn : PVP_TIER_RULES[cfg.tier].summaryVi}.{' '}
-              <span className="font-bold text-emerald-700">
-                {tr(
-                  `Thắng dự kiến +${Math.round(45 * cfg.multiplier)} điểm BXH`,
-                  `Win est. +${Math.round(45 * cfg.multiplier)} Leaderboard Pts`
-                )}
-              </span>{' '}
-              ·{' '}
-              <span className="font-bold text-rose-700">
-                {tr(
-                  `Thua -${Math.round(24 * cfg.multiplier)} điểm`,
-                  `Loss -${Math.round(24 * cfg.multiplier)} pts`
-                )}
-              </span>{' '}
-              {tr('(giảm 25% khi bám sát ≥85%).', '(25% smaller drop if within ≥85% score).')}
+              {isStaffArenaUser ? (
+                <span className="font-bold text-emerald-700">
+                  {tr(
+                    'Thi đấu giao lưu & trình chiếu mẫu (không cộng/trừ điểm BXH của học sinh).',
+                    'Classroom exhibition & live demo (no student ranking changes).'
+                  )}
+                </span>
+              ) : (
+                <>
+                  <span className="font-bold text-emerald-700">
+                    {tr(
+                      `Thắng dự kiến +${Math.round(45 * cfg.multiplier)} điểm BXH`,
+                      `Win est. +${Math.round(45 * cfg.multiplier)} Leaderboard Pts`
+                    )}
+                  </span>{' '}
+                  ·{' '}
+                  <span className="font-bold text-rose-700">
+                    {tr(
+                      `Thua -${Math.round(24 * cfg.multiplier)} điểm`,
+                      `Loss -${Math.round(24 * cfg.multiplier)} pts`
+                    )}
+                  </span>{' '}
+                  {tr('(giảm 25% khi bám sát ≥85%).', '(25% smaller drop if within ≥85% score).')}
+                </>
+              )}
             </div>
           </div>
 
@@ -1572,12 +1689,67 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
                 <button
                   type="button"
                   data-testid="pvp-create-room-btn"
-                  onClick={handleCreateRoomCode}
+                  onClick={() => {
+                    void handleCreateRoomCode();
+                  }}
                   className="rounded-xl bg-sky-700 px-2.5 py-1 text-[11px] font-extrabold text-white hover:bg-sky-800"
                 >
                   {tr('Tạo mã phòng', 'Create Room Code')}
                 </button>
               </div>
+              {isStaffArenaUser && teacherClassOptions.length > 0 && (
+                <div
+                  data-testid="teacher-arena-class-share-bar"
+                  className="mt-2 flex flex-wrap items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50/90 p-2"
+                >
+                  {teacherClassOptions.length > 1 ? (
+                    <select
+                      aria-label={tr('Chọn lớp gửi mã phòng', 'Select class to share room code')}
+                      data-testid="pvp-share-class-select"
+                      value={selectedShareClass}
+                      onChange={(e) => setSelectedShareClass(e.target.value)}
+                      className="rounded-lg border border-amber-300 bg-white px-2 py-1 text-[11px] font-extrabold text-stone-800"
+                    >
+                      {teacherClassOptions.map((cls) => (
+                        <option key={cls} value={cls}>
+                          {tr('Lớp', 'Class')} {cls}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <span className="rounded-lg border border-amber-300 bg-white px-2 py-1 text-[11px] font-extrabold text-amber-950">
+                      {tr('Lớp', 'Class')} {teacherClassOptions[0]}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    data-testid="pvp-create-and-share-class-btn"
+                    disabled={sharingRoomToChat}
+                    onClick={() => {
+                      void handleCreateAndShareRoomToClass();
+                    }}
+                    className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-red-800 px-2.5 py-1 text-[11px] font-extrabold text-white hover:bg-red-900 disabled:opacity-60"
+                  >
+                    <Send className="h-3 w-3 shrink-0" />
+                    <span>
+                      {sharingRoomToChat
+                        ? tr('Đang gửi...', 'Sending...')
+                        : createdRoomCode
+                        ? tr(`Gửi mã ${createdRoomCode} vào Nhắn tin lớp`, `Send ${createdRoomCode} to Class Chat`)
+                        : tr('Tạo phòng & Gửi mã vào Nhắn tin lớp', 'Create & Send Code to Class Chat')}
+                    </span>
+                  </button>
+                </div>
+              )}
+              {sharedRoomNotice && (
+                <p
+                  data-testid="pvp-shared-room-notice"
+                  className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-extrabold text-emerald-700"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                  <span>{sharedRoomNotice}</span>
+                </p>
+              )}
               {createdRoomCode && (
                 <div className="mt-1.5 flex items-center justify-between gap-2 rounded-xl border border-sky-200 bg-white px-2.5 py-1.5">
                   <p className="font-mono text-sm font-black tracking-widest text-red-900">

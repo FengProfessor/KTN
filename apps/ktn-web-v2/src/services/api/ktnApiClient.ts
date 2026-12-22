@@ -3142,16 +3142,41 @@ export const ktnApi = {
     });
   },
 
-  async getLearningProgress(): Promise<{ ok: boolean; email?: string; completedLessons: string[] }> {
+  async getLearningProgress(): Promise<{
+    ok: boolean;
+    email?: string;
+    completedLessons: string[];
+    watchStats?: Record<
+      string,
+      {
+        watchedSeconds: number;
+        durationSeconds: number;
+        unitId?: string;
+        completed: boolean;
+        updatedAt?: string | null;
+      }
+    >;
+  }> {
     const res = await ktnRequest<{
       ok: boolean;
       email?: string;
       completedLessons: string[];
+      watchStats?: Record<
+        string,
+        {
+          watchedSeconds: number;
+          durationSeconds: number;
+          unitId?: string;
+          completed: boolean;
+          updatedAt?: string | null;
+        }
+      >;
     }>('/api/ktn/learning-progress');
     return {
       ok: Boolean(res?.ok),
       email: res?.email,
-      completedLessons: Array.isArray(res?.completedLessons) ? res.completedLessons : []
+      completedLessons: Array.isArray(res?.completedLessons) ? res.completedLessons : [],
+      watchStats: res?.watchStats && typeof res.watchStats === 'object' ? res.watchStats : {},
     };
   },
 
@@ -3159,21 +3184,53 @@ export const ktnApi = {
     lessonKey?: string;
     completedLessons?: string[];
     courseId?: string;
+    unitId?: string | null;
     lessonNum?: number;
+    watchedSeconds?: number;
+    durationSeconds?: number;
+    watchOnly?: boolean;
+    silentBackgroundSync?: boolean;
     completed?: boolean;
-  }): Promise<{ ok: boolean; email?: string; completedLessons: string[] }> {
+  }): Promise<{
+    ok: boolean;
+    email?: string;
+    completedLessons: string[];
+    watchStats?: Record<
+      string,
+      {
+        watchedSeconds: number;
+        durationSeconds: number;
+        unitId?: string;
+        completed: boolean;
+        updatedAt?: string | null;
+      }
+    >;
+  }> {
+    const { silentBackgroundSync, ...bodyPayload } = payload;
     const res = await ktnRequest<{
       ok: boolean;
       email?: string;
       completedLessons: string[];
+      watchStats?: Record<
+        string,
+        {
+          watchedSeconds: number;
+          durationSeconds: number;
+          unitId?: string;
+          completed: boolean;
+          updatedAt?: string | null;
+        }
+      >;
     }>('/api/ktn/learning-progress', {
       method: 'POST',
-      body: JSON.stringify(payload)
+      silentBackgroundSync: Boolean(silentBackgroundSync || payload.watchOnly),
+      body: JSON.stringify(bodyPayload),
     });
     return {
       ok: Boolean(res?.ok),
       email: res?.email,
-      completedLessons: Array.isArray(res?.completedLessons) ? res.completedLessons : []
+      completedLessons: Array.isArray(res?.completedLessons) ? res.completedLessons : [],
+      watchStats: res?.watchStats && typeof res.watchStats === 'object' ? res.watchStats : {},
     };
   },
 

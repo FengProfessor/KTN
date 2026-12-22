@@ -43,6 +43,7 @@ interface WordCrushBoardProps {
   board: WordCrushBoardState;
   combo: number;
   disabled?: boolean;
+  compactClues?: boolean;
   onSubmitPath: (path: Array<{ row: number; col: number }>) => void;
   onCursorCellChange?: (pos: { row: number; col: number }) => void;
   oppCursor?: { row: number; col: number } | null;
@@ -64,6 +65,7 @@ export const WordCrushBoard: React.FC<WordCrushBoardProps> = ({
   board,
   combo,
   disabled = false,
+  compactClues = false,
   onSubmitPath,
   onCursorCellChange,
   oppCursor,
@@ -265,6 +267,14 @@ export const WordCrushBoard: React.FC<WordCrushBoardProps> = ({
     if (Number.isNaN(row) || Number.isNaN(col)) return;
 
     const hoverKey = `${row}:${col}`;
+    if (board.allowDiagonal && board.size >= 7 && hoverKey !== lastHoverCellRef.current) {
+      const rect = cellBtn.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        const normX = Math.abs(e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
+        const normY = Math.abs(e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
+        if (normX > 0.84 && normY > 0.84) return;
+      }
+    }
     if (lastHoverCellRef.current === hoverKey) return; // 60fps mobile optimization: skip duplicate 120Hz sub-pixel events
     lastHoverCellRef.current = hoverKey;
     if (hoverKey !== `${dragOrigin.row}:${dragOrigin.col}`) {
@@ -489,7 +499,7 @@ export const WordCrushBoard: React.FC<WordCrushBoardProps> = ({
                   </span>
                 ) : null}
 
-                <div className="relative flex h-20 w-full items-center justify-center overflow-hidden rounded-xl border border-[#E6D5B8]/80 bg-[#FFFDF8] p-1 sm:h-24">
+                <div className={`relative flex w-full items-center justify-center overflow-hidden rounded-xl border border-[#E6D5B8]/80 bg-[#FFFDF8] p-1 ${compactClues ? 'h-14 sm:h-24' : 'h-20 sm:h-24'}`}>
                   <WordCueArt
                     word={{
                       id: target.id,
@@ -503,7 +513,7 @@ export const WordCrushBoard: React.FC<WordCrushBoardProps> = ({
                     silhouette={silhouetteMode}
                     found={target.found}
                     size="md"
-                    className="h-full w-full max-h-[74px] max-w-[74px] sm:max-h-[84px] sm:max-w-[84px]"
+                    className={`h-full w-full ${compactClues ? 'max-h-[50px] max-w-[50px] sm:max-h-[84px] sm:max-w-[84px]' : 'max-h-[74px] max-w-[74px] sm:max-h-[84px] sm:max-w-[84px]'}`}
                   />
                 </div>
 
@@ -543,11 +553,12 @@ export const WordCrushBoard: React.FC<WordCrushBoardProps> = ({
 
                 <button
                   type="button"
+                  data-watchdog-ignore-action="1"
                   onClick={() => playWordPronunciation(target.hanzi, target.audioUrl)}
                   aria-label={tr('Nghe phát âm', 'Play pronunciation')}
-                  className="mt-1 flex h-5 w-5 items-center justify-center rounded-full bg-sky-100 text-[#0E5A6D] hover:bg-sky-200"
+                  className="mt-1 flex h-7 w-7 items-center justify-center rounded-full bg-sky-100 text-[#0E5A6D] hover:bg-sky-200"
                 >
-                  <Volume2 className="h-3 w-3" />
+                  <Volume2 className="h-3.5 w-3.5" />
                 </button>
               </div>
             );

@@ -501,11 +501,16 @@ export async function recordSoloArenaSession(params: {
   accuracy: number;
   bestCombo: number;
   durationMs: number;
+  correctCount?: number;
   sessionId?: string | null;
+  startPromise?: Promise<string | null> | null;
   user?: { email?: string; name?: string; classCode?: string | null };
 }): Promise<{ breakdown: ScoreBreakdown; profile: ArenaProfile }> {
   try {
     let sid = params.sessionId || null;
+    if (!sid && params.startPromise) {
+      sid = await params.startPromise.catch(() => null);
+    }
     if (!sid) {
       sid = await startSoloArenaSession({
         mode: params.mode,
@@ -514,23 +519,40 @@ export async function recordSoloArenaSession(params: {
       });
     }
     if (sid) {
-      const finishRes = await ktnRequest<{
+      const payloadObj = {
+        sessionId: sid,
+        mode: params.mode,
+        difficulty: params.difficulty,
+        levelId: params.levelId,
+        rawScore: params.rawScore,
+        accuracy: params.accuracy,
+        bestCombo: params.bestCombo,
+        durationMs: params.durationMs,
+        ...(typeof params.correctCount === 'number'
+          ? { correctCount: params.correctCount, wordsCrushed: params.correctCount }
+          : {}),
+      };
+      let finishRes: {
         ok: boolean;
-        breakdown: ScoreBreakdown;
+        breakdown?: ScoreBreakdown;
         profile?: ArenaProfile;
-      }>('/api/ktn/arena/session/finish', {
-        method: 'POST',
-        body: JSON.stringify({
-          sessionId: sid,
-          mode: params.mode,
-          difficulty: params.difficulty,
-          levelId: params.levelId,
-          rawScore: params.rawScore,
-          accuracy: params.accuracy,
-          bestCombo: params.bestCombo,
-          durationMs: params.durationMs,
-        }),
-      });
+      } | null = null;
+      try {
+        finishRes = await ktnRequest('/api/ktn/arena/session/finish', {
+          method: 'POST',
+          body: JSON.stringify(payloadObj),
+        });
+      } catch (err) {
+        const isNetErr = Boolean(err && typeof err === 'object' && 'isNetworkError' in err && (err as { isNetworkError?: boolean }).isNetworkError);
+        if (isNetErr) {
+          finishRes = await ktnRequest('/api/ktn/arena/session/finish', {
+            method: 'POST',
+            body: JSON.stringify({ ...payloadObj, idempotentRetry: true }),
+          });
+        } else {
+          throw err;
+        }
+      }
       if (finishRes?.ok && finishRes.breakdown) {
         const refreshed = finishRes.profile
           ? { ...finishRes.profile, rankTier: getRankTier(finishRes.profile.mmr) }
@@ -553,6 +575,7 @@ export async function recordSoloArenaSession(params: {
     durationMs: params.durationMs,
     gamesPlayedToday: profile.gamesPlayedToday,
     playerMmr: profile.mmr,
+    correctCount: params.correctCount,
   });
 
   const nextProfile: ArenaProfile = {
@@ -585,8 +608,13 @@ export async function matchmakeWordCrushPvP(params: {
   difficulty: DifficultyTier;
   levelId: string;
   allowBotFallback: boolean;
+  preferBot?: boolean;
+  elapsedWaitMs?: number;
+  signal?: AbortSignal;
   user?: { email?: string; name?: string; classCode?: string | null };
 }): Promise<{ status: 'waiting' | 'matched'; match?: PvPMatchState }> {
+  const instantBot = Boolean(params.preferBot);
+  const elapsedWaitMs = Math.max(0, Math.round(Number(params.elapsedWaitMs || 0)));
   try {
     const res = await ktnRequest<{
       ok: boolean;
@@ -594,11 +622,15 @@ export async function matchmakeWordCrushPvP(params: {
       match?: PvPMatchState;
     }>('/api/ktn/arena/pvp/matchmake', {
       method: 'POST',
+      timeoutMs: 7500,
+      signal: params.signal,
+      silentBackgroundSync: !instantBot && !params.allowBotFallback,
       body: JSON.stringify({
         difficulty: params.difficulty,
         levelId: params.levelId,
-        preferBot: params.allowBotFallback,
+        preferBot: instantBot,
         allowBotFallback: params.allowBotFallback,
+        elapsedWaitMs,
       }),
     });
     if (res?.ok) {
@@ -607,11 +639,14 @@ export async function matchmakeWordCrushPvP(params: {
         match: res.match,
       };
     }
-  } catch {
+  } catch (err) {
+    if (params.signal?.aborted || (err instanceof Error && err.name === 'AbortError')) {
+      return { status: 'waiting' };
+    }
     // local fallback below
   }
 
-  if (!params.allowBotFallback) {
+  if (!params.allowBotFallback && !instantBot) {
     return { status: 'waiting' };
   }
 
@@ -680,9 +715,34 @@ export async function matchmakeWordCrushPvP(params: {
 
 export async function cancelWordCrushMatchmaking(): Promise<void> {
   try {
-    await ktnRequest('/api/ktn/arena/pvp/matchmake', { method: 'DELETE' });
+    await ktnRequest('/api/ktn/arena/pvp/matchmake', {
+      method: 'DELETE',
+      silentBackgroundSync: true,
+      timeoutMs: 5000,
+    });
   } catch {
     // ignore
+  }
+}
+
+export async function fetchWordCrushMatchState(
+  matchId: string,
+  signal?: AbortSignal
+): Promise<PvPMatchState | null> {
+  if (!matchId || matchId.startsWith('local-')) return null;
+  try {
+    const res = await ktnRequest<{ ok: boolean; match: PvPMatchState }>(
+      `/api/ktn/arena/pvp/match/${encodeURIComponent(matchId)}`,
+      {
+        method: 'GET',
+        signal,
+        timeoutMs: 7000,
+        silentBackgroundSync: true,
+      }
+    );
+    return res?.ok ? res.match : null;
+  } catch {
+    return null;
   }
 }
 
@@ -694,27 +754,50 @@ export async function syncWordCrushMatchState(params: {
   accuracy: number;
   done?: boolean;
   forfeit?: boolean;
+  signal?: AbortSignal;
+  silentBackgroundSync?: boolean;
 }): Promise<PvPMatchState | null> {
   const local = localMatches.get(params.matchId);
   if (!local) {
+    const isFinal = Boolean(params.done || params.forfeit);
+    const bodyStr = JSON.stringify({
+      action: params.forfeit ? 'forfeit' : params.done ? 'finish' : 'progress',
+      score: params.score,
+      wordsCrushed: params.wordsCrushed,
+      bestCombo: params.bestCombo,
+      accuracy: params.accuracy,
+      done: params.done,
+      forfeit: params.forfeit,
+    });
     try {
       const res = await ktnRequest<{ ok: boolean; match: PvPMatchState }>(
         `/api/ktn/arena/pvp/match/${encodeURIComponent(params.matchId)}`,
         {
           method: 'POST',
-          body: JSON.stringify({
-          action: params.forfeit ? 'forfeit' : params.done ? 'finish' : 'progress',
-          score: params.score,
-          wordsCrushed: params.wordsCrushed,
-          bestCombo: params.bestCombo,
-          accuracy: params.accuracy,
-          done: params.done,
-          forfeit: params.forfeit,
-        }),
+          signal: params.signal,
+          timeoutMs: isFinal ? 12000 : 8000,
+          silentBackgroundSync: params.silentBackgroundSync ?? !isFinal,
+          body: bodyStr,
         }
       );
       return res?.ok ? res.match : null;
-    } catch {
+    } catch (err) {
+      if (isFinal && !params.signal?.aborted) {
+        try {
+          const retryRes = await ktnRequest<{ ok: boolean; match: PvPMatchState }>(
+            `/api/ktn/arena/pvp/match/${encodeURIComponent(params.matchId)}`,
+            {
+              method: 'POST',
+              timeoutMs: 12000,
+              silentBackgroundSync: false,
+              body: bodyStr,
+            }
+          );
+          return retryRes?.ok ? retryRes.match : null;
+        } catch {
+          return null;
+        }
+      }
       return null;
     }
   }
@@ -744,6 +827,8 @@ export async function syncWordCrushMatchState(params: {
       forfeited: Boolean(params.forfeit),
     });
 
+    const nextStreak =
+      pvp.outcome === 'win' ? prof.pvpStreak + 1 : pvp.outcome === 'loss' ? 0 : prof.pvpStreak;
     const nextProfile: ArenaProfile = {
       ...prof,
       mmr: pvp.newMmr,
@@ -753,11 +838,8 @@ export async function syncWordCrushMatchState(params: {
       pvpWins: prof.pvpWins + (pvp.outcome === 'win' ? 1 : 0),
       pvpLosses: prof.pvpLosses + (pvp.outcome === 'loss' ? 1 : 0),
       pvpDraws: prof.pvpDraws + (pvp.outcome === 'draw' ? 1 : 0),
-      pvpStreak: pvp.outcome === 'win' ? prof.pvpStreak + 1 : 0,
-      bestPvpStreak: Math.max(
-        prof.bestPvpStreak,
-        pvp.outcome === 'win' ? prof.pvpStreak + 1 : prof.pvpStreak
-      ),
+      pvpStreak: nextStreak,
+      bestPvpStreak: Math.max(prof.bestPvpStreak, nextStreak),
       totalArenaPoints: Math.max(0, prof.totalArenaPoints + pvp.breakdown.finalArenaPoints),
       bestDifficulty: Math.max(prof.bestDifficulty, local.difficulty) as DifficultyTier,
     };
@@ -858,12 +940,13 @@ export async function syncWordCrushMatchState(params: {
 export async function createPvPRoom(params: {
   difficulty: DifficultyTier;
   levelId: string;
-}): Promise<{ ok: boolean; roomCode?: string; matchId?: string; message?: string }> {
+}): Promise<{ ok: boolean; roomCode?: string; matchId?: string; expiresAt?: string; message?: string }> {
   try {
     const res = await ktnRequest<{
       ok: boolean;
       roomCode?: string;
       matchId?: string;
+      expiresAt?: string;
       message?: string;
     }>('/api/ktn/arena/pvp/room', {
       method: 'POST',
@@ -884,7 +967,30 @@ export async function createPvPRoom(params: {
     ok: true,
     roomCode: code,
     matchId: `local-room-${code}-${Date.now()}`,
+    expiresAt: new Date(Date.now() + 300_000).toISOString(),
   };
+}
+
+export async function cancelPvPRoom(params: {
+  roomCode?: string | null;
+  matchId?: string | null;
+}): Promise<void> {
+  if (!params.roomCode && !params.matchId) return;
+  if (params.matchId?.startsWith('local-room-')) return;
+  try {
+    await ktnRequest('/api/ktn/arena/pvp/room', {
+      method: 'POST',
+      silentBackgroundSync: true,
+      timeoutMs: 5000,
+      body: JSON.stringify({
+        action: 'cancel',
+        roomCode: params.roomCode || '',
+        matchId: params.matchId || '',
+      }),
+    });
+  } catch {
+    // ignore
+  }
 }
 
 export async function joinPvPRoom(params: {
@@ -931,6 +1037,7 @@ export function connectPvPMatchSocket(
   userEmail: string | undefined,
   handlers: {
     onOpen?: () => void;
+    onClose?: () => void;
     onMatchSync?: (match: PvPMatchState) => void;
     onOppCursor?: (pos: { row: number; col: number }) => void;
     onSabotage?: (sab: { kind: 'mist' | 'freeze'; fromName: string; untilMs: number }) => void;
@@ -976,6 +1083,14 @@ export function connectPvPMatchSocket(
 
     ws.addEventListener('open', () => {
       handlers.onOpen?.();
+    });
+
+    ws.addEventListener('close', () => {
+      handlers.onClose?.();
+    });
+
+    ws.addEventListener('error', () => {
+      handlers.onClose?.();
     });
 
     ws.addEventListener('message', (ev) => {

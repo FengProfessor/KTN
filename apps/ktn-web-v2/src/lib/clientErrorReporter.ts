@@ -16,10 +16,12 @@ export interface WatchdogClientReportInput {
   errorCode?: string;
   rawMessage?: string;
   stack?: string;
+  silentBackgroundSync?: boolean;
 }
 
 const SESSION_STORAGE_KEY = 'ktn_sll_persistent_auth_v2';
 const DEDUPE_TTL_MS = 60_000;
+export const ACTION_LABEL_TTL_MS = 6_000;
 const recentReportMap = new Map<string, number>();
 const CLIENT_NOISE_RE =
   /ResizeObserver loop|AbortError|extension:|zaloJSV2|WeixinJSBridge|__gCrWeb|__crWeb|webkit\.messageHandlers|instantSearchSDKJSBridge|Java object is gone|safari-web-extension:\/\/|messaging\/unsupported-browser|doesn't support the API'?s required to use the Firebase SDK|messaging\/permission-blocked/i;
@@ -49,7 +51,20 @@ export function isClientErrorNoise(rawMessage: string, rawStack = ''): boolean {
 }
 
 let lastActionLabel = '';
+let lastActionAtMs = 0;
 let initialized = false;
+
+export function getActiveActionLabel(nowMs = Date.now()): string {
+  if (!lastActionLabel || lastActionAtMs <= 0) return '';
+  if (nowMs - lastActionAtMs > ACTION_LABEL_TTL_MS) return '';
+  return lastActionLabel;
+}
+
+export function setLastClientActionForTest(label: string, atMs = Date.now()): void {
+  lastActionLabel = sanitizeActionText(label);
+  lastActionAtMs = lastActionLabel ? atMs : 0;
+  recentReportMap.clear();
+}
 
 function isTestModeBlocked(): boolean {
   if (typeof window === 'undefined') return true;
@@ -124,6 +139,9 @@ function readLightweightSession(): {
 export function reportClientError(input: WatchdogClientReportInput): void {
   try {
     if (isTestModeBlocked()) return;
+    if (input.silentBackgroundSync && Number(input.statusCode || 0) < 500) {
+      return;
+    }
     const screenPath = getActiveScreenPath();
     const endpoint = String(input.endpoint || '').slice(0, 200);
     if (
@@ -139,8 +157,8 @@ export function reportClientError(input: WatchdogClientReportInput): void {
       return;
     }
 
-    const dedupeKey = `${input.kind}|${screenPath}|${endpoint}|${input.statusCode || 0}|${rawMessage.slice(0, 80)}`;
     const now = Date.now();
+    const dedupeKey = `${input.kind}|${screenPath}|${endpoint}|${input.statusCode || 0}|${rawMessage.slice(0, 80)}`;
     const prevTs = recentReportMap.get(dedupeKey) || 0;
     if (now - prevTs < DEDUPE_TTL_MS) return;
     if (recentReportMap.size > 80) recentReportMap.clear();
@@ -155,6 +173,8 @@ export function reportClientError(input: WatchdogClientReportInput): void {
     ) {
       headers.Authorization = `Bearer ${session.token}`;
     }
+
+    const freshActionLabel = input.silentBackgroundSync ? '' : getActiveActionLabel(now);
 
     void fetch(`${getApiBase()}/api/ktn/watchdog/ingest`, {
       method: 'POST',
@@ -171,7 +191,7 @@ export function reportClientError(input: WatchdogClientReportInput): void {
         method: input.method || '',
         statusCode: input.statusCode || 0,
         errorCode: input.errorCode || '',
-        lastActionLabel,
+        lastActionLabel: freshActionLabel,
         rawMessage,
         stack: rawStack,
       }),
@@ -206,6 +226,7 @@ export function reportClientApiError(opts: {
   code?: string;
   message?: string;
   isNetworkError?: boolean;
+  silentBackgroundSync?: boolean;
 }): void {
   const method = String(opts.method || 'GET').toUpperCase();
   const status = Number(opts.status || 0);
@@ -220,7 +241,12 @@ export function reportClientApiError(opts: {
       statusCode: status,
       errorCode: opts.code || `HTTP_${status}`,
       rawMessage: opts.message,
+      silentBackgroundSync: opts.silentBackgroundSync,
     });
+    return;
+  }
+
+  if (opts.silentBackgroundSync) {
     return;
   }
 
@@ -254,9 +280,13 @@ export function initClientErrorReporter(): void {
           const actionable = target.closest('button, a, [role="button"]');
           if (!actionable) return;
           if ((actionable as HTMLInputElement).type === 'password') return;
+          if (actionable.getAttribute('data-watchdog-ignore-action') === '1') return;
           const label = actionable.getAttribute('aria-label') || actionable.textContent || '';
           const clean = sanitizeActionText(label);
-          if (clean) lastActionLabel = clean;
+          if (clean) {
+            lastActionLabel = clean;
+            lastActionAtMs = Date.now();
+          }
         } catch {
           // ignore
         }

@@ -38,12 +38,15 @@ import {
 import {
   applyCrushMove,
   KTN_ARENA_BOTS,
+  simulateBotLiveTick,
 } from '../../arena/wordCrushEngine';
 import { generateWordCrushBoardAsync } from '../../arena/wordCrushWorkerClient';
 import {
+  cancelPvPRoom,
   cancelWordCrushMatchmaking,
   connectPvPMatchSocket,
   createPvPRoom,
+  fetchWordCrushMatchState,
   joinPvPRoom,
   matchmakeWordCrushPvP,
   syncWordCrushMatchState,
@@ -263,11 +266,14 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
   const [searchElapsed, setSearchElapsed] = useState(0);
   const [createdRoomCode, setCreatedRoomCode] = useState<string | null>(null);
   const [createdRoomMatchId, setCreatedRoomMatchId] = useState<string | null>(null);
+  const [createdRoomExpiresAtMs, setCreatedRoomExpiresAtMs] = useState<number | null>(null);
+  const [roomRemainingSec, setRoomRemainingSec] = useState(0);
   const [joinRoomInput, setJoinRoomInput] = useState('');
   const [roomError, setRoomError] = useState<string | null>(null);
   const [oppCursor, setOppCursor] = useState<{ row: number; col: number } | null>(null);
   const [sabotage, setSabotage] = useState<{ kind: 'mist' | 'freeze'; fromName: string; untilMs: number } | null>(null);
   const [wsConnected, setWsConnected] = useState(false);
+  const [confirmForfeit, setConfirmForfeit] = useState(false);
 
   flashcardsRef.current = flashcards;
 
@@ -297,8 +303,17 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
   const { mood: mascotMood, triggerMood, resetMood } = useMascotMood('idle');
 
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchAbortRef = useRef<AbortController | null>(null);
   const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const syncTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const syncAbortRef = useRef<AbortController | null>(null);
+  const syncInFlightRef = useRef(false);
+  const settlingRef = useRef(false);
+  const wsConnectedRef = useRef(false);
   const wsHandleRef = useRef<PvPSocketHandle | null>(null);
+  const roomWsRef = useRef<PvPSocketHandle | null>(null);
+  const forfeitConfirmTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const myStatsRef = useRef({ score: 0, words: 0, bestCombo: 0, accuracy: 100 });
 
   const cfg = getDifficultyConfig(selectedTier);
@@ -319,17 +334,44 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
   useEffect(() => {
     return () => {
       if (pollTimerRef.current) clearInterval(pollTimerRef.current);
+      if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
       if (countdownRef.current) clearInterval(countdownRef.current);
+      if (syncTimeoutRef.current) clearTimeout(syncTimeoutRef.current);
+      if (forfeitConfirmTimerRef.current) clearTimeout(forfeitConfirmTimerRef.current);
+      searchAbortRef.current?.abort();
+      syncAbortRef.current?.abort();
+      roomWsRef.current?.close();
       wsHandleRef.current?.close();
       cancelWordCrushMatchmaking();
     };
   }, []);
 
-  const beginMatch = async (startedMatch: PvPMatchState) => {
+  const stopSearchLoop = () => {
     if (pollTimerRef.current) {
       clearInterval(pollTimerRef.current);
       pollTimerRef.current = null;
     }
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+      searchTimeoutRef.current = null;
+    }
+    searchAbortRef.current?.abort();
+    searchAbortRef.current = null;
+  };
+
+  const beginMatch = async (startedMatch: PvPMatchState) => {
+    stopSearchLoop();
+    roomWsRef.current?.close();
+    roomWsRef.current = null;
+    settlingRef.current = false;
+    syncInFlightRef.current = false;
+    wsConnectedRef.current = false;
+    if (forfeitConfirmTimerRef.current) {
+      clearTimeout(forfeitConfirmTimerRef.current);
+      forfeitConfirmTimerRef.current = null;
+    }
+    myStatsRef.current = { score: 0, words: 0, bestCombo: 0, accuracy: 100 };
+
     let cards = flashcardsRef.current;
     if (cards.length === 0) {
       cards = await loadSmartWordCrushFlashcards(startedMatch.levelId || selectedLevelId, user);
@@ -351,10 +393,15 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
     setBestCombo(0);
     setAttempts(0);
     setCorrectMoves(0);
-    setRemainingSec(startedMatch.durationSec || 90);
+    setRemainingSec(
+      typeof startedMatch.remainingSec === 'number' && startedMatch.remainingSec > 0
+        ? startedMatch.remainingSec
+        : startedMatch.durationSec || 90
+    );
     setOppCursor(null);
     setSabotage(null);
     setWsConnected(false);
+    setConfirmForfeit(false);
     setFlashHint(null);
     resetMood();
     setPhase('playing');
@@ -365,34 +412,102 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
     setRoomError(null);
     const res = await createPvPRoom({ difficulty: selectedTier, levelId: selectedLevelId });
     if (res.ok && res.roomCode) {
+      const expMs = res.expiresAt ? Date.parse(res.expiresAt) : Date.now() + 300_000;
       setCreatedRoomCode(res.roomCode);
       setCreatedRoomMatchId(res.matchId || null);
+      setCreatedRoomExpiresAtMs(Number.isFinite(expMs) ? expMs : Date.now() + 300_000);
+      setRoomRemainingSec(300);
     } else {
       setRoomError(res.message || tr('Không tạo được phòng.', 'Could not create room.'));
     }
   };
 
-  // Auto-enter match when classmate joins our created 4-digit room
+  const handleCancelRoomCode = async () => {
+    const code = createdRoomCode;
+    const mid = createdRoomMatchId;
+    roomWsRef.current?.close();
+    roomWsRef.current = null;
+    setCreatedRoomCode(null);
+    setCreatedRoomMatchId(null);
+    setCreatedRoomExpiresAtMs(null);
+    setRoomRemainingSec(0);
+    await cancelPvPRoom({ roomCode: code, matchId: mid });
+  };
+
+  // Auto-enter match when classmate joins our created 4-digit room (WS push + 3s GET fallback)
   useEffect(() => {
-    if (phase !== 'lobby' || !createdRoomMatchId || createdRoomMatchId.startsWith('local-room-')) {
+    if (phase !== 'lobby' || !createdRoomMatchId) {
       return;
     }
-    const timer = setInterval(async () => {
-      const check = await syncWordCrushMatchState({
-        matchId: createdRoomMatchId,
-        score: 0,
-        wordsCrushed: 0,
-        bestCombo: 0,
-        accuracy: 100,
-      });
-      if (check && check.status === 'active') {
-        clearInterval(timer);
+    let cancelled = false;
+    let pollInFlight = false;
+    const targetMatchId = createdRoomMatchId;
+    const expMs = createdRoomExpiresAtMs || Date.now() + 300_000;
+
+    const countdown = setInterval(() => {
+      const rem = Math.max(0, Math.ceil((expMs - Date.now()) / 1000));
+      setRoomRemainingSec(rem);
+      if (rem <= 0 && !cancelled) {
+        cancelled = true;
         setCreatedRoomCode(null);
         setCreatedRoomMatchId(null);
-        beginMatch(check);
+        setCreatedRoomExpiresAtMs(null);
+        setRoomError(tr('Mã phòng 4 số đã hết hạn 5 phút — hãy tạo mã mới nhé.', 'Room code expired after 5 minutes — please create a new one.'));
       }
-    }, 1500);
-    return () => clearInterval(timer);
+    }, 1000);
+
+    if (targetMatchId.startsWith('local-room-')) {
+      return () => clearInterval(countdown);
+    }
+
+    const enterActiveRoom = (activeMatch: PvPMatchState) => {
+      if (cancelled) return;
+      cancelled = true;
+      clearInterval(countdown);
+      roomWsRef.current?.close();
+      roomWsRef.current = null;
+      setCreatedRoomCode(null);
+      setCreatedRoomMatchId(null);
+      setCreatedRoomExpiresAtMs(null);
+      setRoomRemainingSec(0);
+      void beginMatch(activeMatch);
+    };
+
+    roomWsRef.current?.close();
+    roomWsRef.current = connectPvPMatchSocket(targetMatchId, user?.email, {
+      onMatchSync: (live) => {
+        if (live && live.status === 'active') {
+          enterActiveRoom(live);
+        }
+      },
+    });
+
+    const pollTimer = setInterval(async () => {
+      if (cancelled || pollInFlight) return;
+      pollInFlight = true;
+      try {
+        const check = await fetchWordCrushMatchState(targetMatchId);
+        if (check && check.status === 'active') {
+          enterActiveRoom(check);
+        } else if (check && check.status === 'cancelled') {
+          cancelled = true;
+          setCreatedRoomCode(null);
+          setCreatedRoomMatchId(null);
+          setCreatedRoomExpiresAtMs(null);
+          setRoomRemainingSec(0);
+        }
+      } finally {
+        pollInFlight = false;
+      }
+    }, 3000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(countdown);
+      clearInterval(pollTimer);
+      roomWsRef.current?.close();
+      roomWsRef.current = null;
+    };
   }, [phase, createdRoomMatchId]);
 
   const handleJoinRoomCode = async () => {
@@ -411,115 +526,290 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
   };
 
   const handleStartMatchmaking = async (instantBot = false) => {
-    if (pollTimerRef.current) {
-      clearInterval(pollTimerRef.current);
-      pollTimerRef.current = null;
+    stopSearchLoop();
+    if (createdRoomCode || createdRoomMatchId) {
+      void handleCancelRoomCode();
     }
     setPhase('searching');
     setSearchElapsed(0);
+    const searchStartMs = performance.now();
+    const ac = new AbortController();
+    searchAbortRef.current = ac;
+
     const userPayload = {
       email: user?.email,
       name: user?.name,
       classCode: user?.classCode ?? undefined,
     };
 
+    if (!instantBot) {
+      pollTimerRef.current = setInterval(() => {
+        const sec = Math.max(0, Math.floor((performance.now() - searchStartMs) / 1000));
+        setSearchElapsed(sec);
+      }, 500);
+    }
+
     const initial = await matchmakeWordCrushPvP({
       difficulty: selectedTier,
       levelId: selectedLevelId,
+      preferBot: instantBot,
       allowBotFallback: instantBot,
+      elapsedWaitMs: 0,
+      signal: ac.signal,
       user: userPayload,
     });
 
+    if (ac.signal.aborted) return;
     if (initial.status === 'matched' && initial.match) {
       beginMatch(initial.match);
       return;
     }
 
-    let sec = 0;
-    pollTimerRef.current = setInterval(async () => {
-      sec += 1;
-      setSearchElapsed(sec);
-      const allowBot = sec >= 6;
-      const res = await matchmakeWordCrushPvP({
-        difficulty: selectedTier,
-        levelId: selectedLevelId,
-        allowBotFallback: allowBot,
-        user: userPayload,
-      });
-      if (res.status === 'matched' && res.match) {
-        if (pollTimerRef.current) {
-          clearInterval(pollTimerRef.current);
-          pollTimerRef.current = null;
+    const pollNext = () => {
+      if (ac.signal.aborted) return;
+      searchTimeoutRef.current = setTimeout(async () => {
+        if (ac.signal.aborted) return;
+        const elapsedWaitMs = Math.max(0, Math.round(performance.now() - searchStartMs));
+        setSearchElapsed(Math.floor(elapsedWaitMs / 1000));
+        const allowFallback = elapsedWaitMs >= 6000;
+        const res = await matchmakeWordCrushPvP({
+          difficulty: selectedTier,
+          levelId: selectedLevelId,
+          preferBot: false,
+          allowBotFallback: allowFallback,
+          elapsedWaitMs,
+          signal: ac.signal,
+          user: userPayload,
+        });
+        if (ac.signal.aborted) return;
+        if (res.status === 'matched' && res.match) {
+          beginMatch(res.match);
+          return;
         }
-        beginMatch(res.match);
-      }
-    }, 1000);
+        pollNext();
+      }, 1500);
+    };
+    pollNext();
   };
 
   const handleCancelSearch = async () => {
-    if (pollTimerRef.current) {
-      clearInterval(pollTimerRef.current);
-      pollTimerRef.current = null;
-    }
+    stopSearchLoop();
     await cancelWordCrushMatchmaking();
     setPhase('lobby');
   };
 
-  // Match live timer & WebSocket + fallback HTTP sync loop
-  useEffect(() => {
-    if (phase !== 'playing' || !match) return;
-    if (countdownRef.current) clearInterval(countdownRef.current);
+  const settleLiveMatch = async (
+    targetMatchId: string,
+    opts: { done?: boolean; forfeit?: boolean } = { done: true }
+  ) => {
+    if (settlingRef.current) return;
+    settlingRef.current = true;
+    if (countdownRef.current) {
+      clearInterval(countdownRef.current);
+      countdownRef.current = null;
+    }
+    if (syncTimeoutRef.current) {
+      clearTimeout(syncTimeoutRef.current);
+      syncTimeoutRef.current = null;
+    }
+    syncAbortRef.current?.abort();
+    syncInFlightRef.current = false;
 
+    if (opts.forfeit) {
+      wsHandleRef.current?.sendFinish({
+        score: myStatsRef.current.score,
+        wordsCrushed: myStatsRef.current.words,
+        forfeit: true,
+      });
+    } else if (opts.done) {
+      wsHandleRef.current?.sendFinish({
+        score: myStatsRef.current.score,
+        wordsCrushed: myStatsRef.current.words,
+      });
+    }
+
+    const finished = await syncWordCrushMatchState({
+      matchId: targetMatchId,
+      score: myStatsRef.current.score,
+      wordsCrushed: myStatsRef.current.words,
+      bestCombo: myStatsRef.current.bestCombo,
+      accuracy: myStatsRef.current.accuracy,
+      done: opts.done ?? true,
+      forfeit: opts.forfeit,
+      silentBackgroundSync: false,
+    });
     wsHandleRef.current?.close();
-    wsHandleRef.current = !match.isBot && !match.isGhost
-      ? connectPvPMatchSocket(match.id, user?.email, {
-          onOpen: () => setWsConnected(true),
-          onMatchSync: (live) => {
-            setMatch((prev) => (prev ? { ...prev, ...live } : live));
-          },
-          onOppCursor: (pos) => setOppCursor(pos),
-          onSabotage: (sab) => setSabotage(sab),
-          onSettleReady: async () => {
-            const finalSync = await syncWordCrushMatchState({
-              matchId: match.id,
-              score: myStatsRef.current.score,
-              wordsCrushed: myStatsRef.current.words,
-              bestCombo: myStatsRef.current.bestCombo,
-              accuracy: myStatsRef.current.accuracy,
-              done: true,
-            });
-            if (finalSync && finalSync.status === 'finished') {
-              if (countdownRef.current) clearInterval(countdownRef.current);
-              setMatch(finalSync);
-              setPhase('result');
-              onMatchFinished?.();
-            }
-          },
-        })
-      : null;
+    setConfirmForfeit(false);
+    if (finished) {
+      setMatch(finished);
+      setRemainingSec(0);
+      setPhase('result');
+      playSfx(
+        opts.forfeit
+          ? 'gameover'
+          : finished.myBreakdown && finished.myBreakdown.finalArenaPoints >= 0
+          ? 'win'
+          : 'gameover'
+      );
+      onMatchFinished?.();
+    } else if (opts.forfeit) {
+      setPhase('lobby');
+    } else {
+      settlingRef.current = false;
+    }
+  };
 
-    countdownRef.current = setInterval(async () => {
+  const runSingleFlightProgressSync = async (targetMatchId: string) => {
+    if (syncInFlightRef.current || settlingRef.current) return;
+    syncInFlightRef.current = true;
+    const ac = new AbortController();
+    syncAbortRef.current = ac;
+    try {
       const next = await syncWordCrushMatchState({
-        matchId: match.id,
+        matchId: targetMatchId,
         score: myStatsRef.current.score,
         wordsCrushed: myStatsRef.current.words,
         bestCombo: myStatsRef.current.bestCombo,
         accuracy: myStatsRef.current.accuracy,
+        signal: ac.signal,
+        silentBackgroundSync: true,
       });
-      if (!next) return;
+      if (!next || ac.signal.aborted || settlingRef.current) return;
       setMatch(next);
-      setRemainingSec(next.remainingSec);
+      if (typeof next.remainingSec === 'number') {
+        setRemainingSec(next.remainingSec);
+      }
       if (next.status === 'finished') {
-        if (countdownRef.current) clearInterval(countdownRef.current);
+        settlingRef.current = true;
+        if (countdownRef.current) {
+          clearInterval(countdownRef.current);
+          countdownRef.current = null;
+        }
+        if (syncTimeoutRef.current) {
+          clearTimeout(syncTimeoutRef.current);
+          syncTimeoutRef.current = null;
+        }
         wsHandleRef.current?.close();
         setPhase('result');
         playSfx(next.myBreakdown && next.myBreakdown.finalArenaPoints >= 0 ? 'win' : 'gameover');
         onMatchFinished?.();
       }
-    }, 1000);
+    } finally {
+      if (syncAbortRef.current === ac) {
+        syncAbortRef.current = null;
+      }
+      syncInFlightRef.current = false;
+    }
+  };
+
+  // Match live monotonic clock + client-side Bot tick + adaptive single-flight sync
+  useEffect(() => {
+    if (phase !== 'playing' || !match) return;
+    if (countdownRef.current) clearInterval(countdownRef.current);
+    if (syncTimeoutRef.current) clearTimeout(syncTimeoutRef.current);
+
+    let cancelled = false;
+    const matchId = match.id;
+    const isPureBot = Boolean(match.isBot && !match.isGhost);
+    const isGhost = Boolean(match.isGhost);
+    const durationSec = match.durationSec || 90;
+    const initialRemSec =
+      typeof match.remainingSec === 'number' && match.remainingSec > 0
+        ? match.remainingSec
+        : durationSec;
+    const startPerfMs = performance.now();
+    const botProfile = KTN_ARENA_BOTS[match.difficulty || selectedTier];
+    const boardSeed = match.boardSeed;
+
+    wsConnectedRef.current = false;
+    wsHandleRef.current?.close();
+    wsHandleRef.current =
+      !isPureBot && !isGhost
+        ? connectPvPMatchSocket(matchId, user?.email, {
+            onOpen: () => {
+              wsConnectedRef.current = true;
+              setWsConnected(true);
+            },
+            onClose: () => {
+              wsConnectedRef.current = false;
+              setWsConnected(false);
+            },
+            onMatchSync: (live) => {
+              setMatch((prev) => (prev ? { ...prev, ...live } : live));
+            },
+            onOppCursor: (pos) => setOppCursor(pos),
+            onSabotage: (sab) => setSabotage(sab),
+            onSettleReady: () => {
+              void settleLiveMatch(matchId, { done: true });
+            },
+          })
+        : null;
+
+    countdownRef.current = setInterval(() => {
+      if (cancelled || settlingRef.current) return;
+      const elapsedLocalSec = (performance.now() - startPerfMs) / 1000;
+      const remSec = Math.max(0, Math.ceil(initialRemSec - elapsedLocalSec));
+      setRemainingSec((prev) => (prev === remSec ? prev : remSec));
+
+      if (isPureBot) {
+        const elapsedTotalSec = Math.min(
+          durationSec,
+          Math.max(0, durationSec - initialRemSec + elapsedLocalSec)
+        );
+        const botTick = simulateBotLiveTick(botProfile, boardSeed, elapsedTotalSec, durationSec);
+        setMatch((prev) => {
+          if (!prev || prev.id !== matchId) return prev;
+          if (
+            prev.player2.score === botTick.score &&
+            prev.player2.wordsCrushed === botTick.wordsCrushed
+          ) {
+            return prev;
+          }
+          return {
+            ...prev,
+            remainingSec: remSec,
+            player2: {
+              ...prev.player2,
+              score: botTick.score,
+              wordsCrushed: botTick.wordsCrushed,
+              bestCombo: botTick.bestCombo,
+              accuracy: botTick.accuracy,
+              done: botTick.done,
+              latestEvent: botTick.latestEvent ?? prev.player2.latestEvent,
+            },
+          };
+        });
+      }
+
+      if (remSec <= 0) {
+        void settleLiveMatch(matchId, { done: true });
+      }
+    }, 250);
+
+    const scheduleNextSync = () => {
+      if (cancelled || isPureBot || settlingRef.current) return;
+      const delayMs = wsConnectedRef.current && !isGhost ? 25_000 : 3_000;
+      syncTimeoutRef.current = setTimeout(async () => {
+        if (cancelled || settlingRef.current) return;
+        await runSingleFlightProgressSync(matchId);
+        scheduleNextSync();
+      }, delayMs);
+    };
+    scheduleNextSync();
 
     return () => {
-      if (countdownRef.current) clearInterval(countdownRef.current);
+      cancelled = true;
+      if (countdownRef.current) {
+        clearInterval(countdownRef.current);
+        countdownRef.current = null;
+      }
+      if (syncTimeoutRef.current) {
+        clearTimeout(syncTimeoutRef.current);
+        syncTimeoutRef.current = null;
+      }
+      syncAbortRef.current?.abort();
+      syncInFlightRef.current = false;
+      wsConnectedRef.current = false;
       wsHandleRef.current?.close();
     };
   }, [phase, match?.id]);
@@ -538,6 +828,13 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
       const nextScore = Math.max(0, myScore + outcome.pointsEarned - penalty);
       const nextBestCombo = Math.max(bestCombo, nextCombo);
       const acc = Math.round((nextCorrect / nextAttempts) * 100);
+
+      myStatsRef.current = {
+        score: nextScore,
+        words: nextWords,
+        bestCombo: nextBestCombo,
+        accuracy: acc,
+      };
 
       setCorrectMoves(nextCorrect);
       setMyWords(nextWords);
@@ -571,13 +868,10 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
         wordId: outcome.matchedTarget.id,
       });
 
-      await syncWordCrushMatchState({
-        matchId: match.id,
-        score: nextScore,
-        wordsCrushed: nextWords,
-        bestCombo: nextBestCombo,
-        accuracy: acc,
-      });
+      const isPureBot = Boolean(match.isBot && !match.isGhost);
+      if (!isPureBot && !wsConnectedRef.current) {
+        void runSingleFlightProgressSync(match.id);
+      }
     } else {
       setCombo(0);
       playSfx('err');
@@ -589,26 +883,21 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
     }
   };
 
-  const handleForfeitMatch = async () => {
-    if (!match) return;
-    if (countdownRef.current) clearInterval(countdownRef.current);
-    const finished = await syncWordCrushMatchState({
-      matchId: match.id,
-      score: myStatsRef.current.score,
-      wordsCrushed: myStatsRef.current.words,
-      bestCombo: myStatsRef.current.bestCombo,
-      accuracy: myStatsRef.current.accuracy,
-      forfeit: true,
-      done: true,
-    });
-    if (finished) {
-      setMatch(finished);
-      setPhase('result');
-      playSfx('gameover');
-      onMatchFinished?.();
-    } else {
-      setPhase('lobby');
+  const handleRequestForfeit = () => {
+    if (!match || settlingRef.current) return;
+    if (!confirmForfeit) {
+      setConfirmForfeit(true);
+      if (forfeitConfirmTimerRef.current) clearTimeout(forfeitConfirmTimerRef.current);
+      forfeitConfirmTimerRef.current = setTimeout(() => {
+        setConfirmForfeit(false);
+      }, 4500);
+      return;
     }
+    if (forfeitConfirmTimerRef.current) {
+      clearTimeout(forfeitConfirmTimerRef.current);
+      forfeitConfirmTimerRef.current = null;
+    }
+    void settleLiveMatch(match.id, { forfeit: true, done: true });
   };
 
   if (phase === 'searching') {
@@ -683,6 +972,14 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
     const totalBar = Math.max(100, myScore + oppScore);
     const myPct = Math.max(15, Math.min(85, Math.round((myScore / totalBar) * 100)));
     const oppName = formatBotDisplayName(oppPlayer.name, lang);
+    const oppInitials = oppName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(-2)
+      .map((w) => w[0]?.toUpperCase() || '')
+      .join('') || 'HV';
+    const activeMatchCfg = getDifficultyConfig(match.difficulty || selectedTier);
+    const activeMatchTierName = getLocalizedTierName(activeMatchCfg.tier, lang, activeMatchCfg.nameVi);
     const oppLatestEvent = 'latestEvent' in oppPlayer ? oppPlayer.latestEvent : undefined;
 
     return (
@@ -711,7 +1008,7 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
                 {remainingSec}s
               </div>
               <span className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-200/80">
-                {tr('Tầng', 'Tier')} {cfg.tier} · {localizedTierName} ({cfg.multiplier}×)
+                {tr('Tầng', 'Tier')} {activeMatchCfg.tier} · {activeMatchTierName} ({activeMatchCfg.multiplier}×)
               </span>
             </div>
 
@@ -724,7 +1021,27 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
                   {oppPlayer.score} {tr('điểm', 'pts')} · {oppPlayer.wordsCrushed} {tr('từ', 'words')}
                 </p>
               </div>
-              <PvpBotPortraitSvg tier={selectedTier} className="h-10 w-10 shrink-0" />
+              {match.isGhost ? (
+                <div
+                  data-testid="pvp-opp-avatar-ghost"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-indigo-300/60 bg-indigo-950/75 text-lg shadow-xs"
+                  aria-label={tr('Kỷ lục bạn học', 'Classmate ghost')}
+                >
+                  👻
+                </div>
+              ) : !match.isBot ? (
+                <div
+                  data-testid="pvp-opp-avatar-human"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-sky-200/70 bg-sky-600 text-xs font-black text-white shadow-xs"
+                  aria-label={oppName}
+                >
+                  {oppInitials}
+                </div>
+              ) : (
+                <div data-testid="pvp-opp-avatar-bot" className="shrink-0">
+                  <PvpBotPortraitSvg tier={activeMatchCfg.tier} className="h-10 w-10" />
+                </div>
+              )}
             </div>
           </div>
 
@@ -753,21 +1070,40 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
                 {formatOpponentEvent(oppLatestEvent, lang)}
               </span>
             </div>
-            <button
-              type="button"
-              data-testid="pvp-forfeit-btn"
-              onClick={handleForfeitMatch}
-              className="inline-flex items-center gap-1 rounded-xl border border-rose-300/40 bg-rose-950/60 px-2.5 py-1 text-[11px] font-bold text-rose-200 hover:bg-rose-800"
-            >
-              <ShieldAlert className="h-3.5 w-3.5" />
-              {tr('Rời trận sớm (trừ thêm 25% điểm)', 'Leave early (25% extra deduction)')}
-            </button>
+            <div className="flex items-center gap-1.5">
+              {confirmForfeit && (
+                <button
+                  type="button"
+                  data-testid="pvp-forfeit-cancel-btn"
+                  onClick={() => setConfirmForfeit(false)}
+                  className="rounded-xl border border-amber-200/40 bg-black/35 px-2 py-1 text-[11px] font-bold text-amber-100 hover:bg-black/55"
+                >
+                  {tr('Chơi tiếp', 'Keep playing')}
+                </button>
+              )}
+              <button
+                type="button"
+                data-testid="pvp-forfeit-btn"
+                onClick={handleRequestForfeit}
+                className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-bold ${
+                  confirmForfeit
+                    ? 'border-amber-300 bg-rose-700 text-white shadow'
+                    : 'border-rose-300/40 bg-rose-950/60 text-rose-200 hover:bg-rose-800'
+                }`}
+              >
+                <ShieldAlert className="h-3.5 w-3.5" />
+                {confirmForfeit
+                  ? tr('Xác nhận rời trận (-25% điểm)', 'Confirm leave (-25% pts)')
+                  : tr('Rời trận sớm (trừ thêm 25% điểm)', 'Leave early (25% extra deduction)')}
+              </button>
+            </div>
           </div>
         </div>
 
         <WordCrushBoard
           board={board}
           combo={combo}
+          compactClues
           onSubmitPath={handleSubmitPath}
           onCursorCellChange={(pos) => wsHandleRef.current?.sendCursor(pos.row, pos.col)}
           oppCursor={oppCursor}
@@ -1243,9 +1579,24 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
                 </button>
               </div>
               {createdRoomCode && (
-                <p className="mt-1.5 rounded-xl border border-sky-200 bg-white px-2.5 py-1 text-center font-mono text-sm font-black tracking-widest text-red-900">
-                  {tr('Mã phòng:', 'Room Code:')} {createdRoomCode}
-                </p>
+                <div className="mt-1.5 flex items-center justify-between gap-2 rounded-xl border border-sky-200 bg-white px-2.5 py-1.5">
+                  <p className="font-mono text-sm font-black tracking-widest text-red-900">
+                    {tr('Mã phòng:', 'Room Code:')} {createdRoomCode}
+                    {roomRemainingSec > 0 && (
+                      <span className="ml-2 text-[11px] font-bold tracking-normal text-sky-700">
+                        ({Math.floor(roomRemainingSec / 60)}:{String(roomRemainingSec % 60).padStart(2, '0')})
+                      </span>
+                    )}
+                  </p>
+                  <button
+                    type="button"
+                    data-testid="pvp-cancel-room-btn"
+                    onClick={handleCancelRoomCode}
+                    className="rounded-lg border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-bold text-rose-700 hover:bg-rose-100"
+                  >
+                    {tr('Hủy phòng', 'Cancel')}
+                  </button>
+                </div>
               )}
               <div className="mt-2 flex gap-1.5">
                 <input

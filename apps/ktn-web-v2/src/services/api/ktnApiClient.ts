@@ -591,8 +591,9 @@ function buildNonJsonTelemetryMessage(res: Response, rawText: string): string {
 
 export async function ktnRequest<T>(
   path: string,
-  options: RequestInit & { timeoutMs?: number } = {}
+  options: RequestInit & { timeoutMs?: number; silentBackgroundSync?: boolean } = {}
 ): Promise<T> {
+  const { silentBackgroundSync = false } = options;
   const session = getStoredSession();
   const headers = new Headers();
   if (options.headers) {
@@ -684,12 +685,13 @@ export async function ktnRequest<T>(
         status: 0,
         code: timedOut ? 'REQUEST_TIMEOUT' : 'NETWORK_ERROR',
         message: timedOut ? `Timeout after ${timeoutMs}ms` : networkMsg,
-        isNetworkError: true
+        isNetworkError: true,
+        silentBackgroundSync,
       });
       throw new KtnApiError({
         message: networkMsg,
         status: 0,
-        code: 'NETWORK_ERROR',
+        code: timedOut ? 'REQUEST_TIMEOUT' : 'NETWORK_ERROR',
         isNetworkError: true
       });
     } finally {

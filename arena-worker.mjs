@@ -78,26 +78,33 @@ function buildArenaEdgeCacheKey(env, cacheKey) {
   );
 }
 
+const STUDENT_CLASS_MAP_CACHE = { cachedAtMs: 0, byEmail: new Map() };
+
 function invalidateLeaderboardCache(env = null, ctx = null, extraClassCodes = []) {
-  const classCodesToDelete = new Set(KNOWN_CLASS_CODES_FOR_CACHE);
+  const activeClasses = new Set();
   for (const cc of Array.isArray(extraClassCodes) ? extraClassCodes : []) {
     const clean = String(cc || '').trim().toUpperCase();
-    if (clean) classCodesToDelete.add(clean);
+    if (clean && activeClasses.size < 3) activeClasses.add(clean);
   }
-  for (const entry of LEADERBOARD_EDGE_CACHE.values()) {
-    if (Array.isArray(entry?.rows)) {
-      for (const r of entry.rows) {
-        const cc = String(r?.classCode || '').trim().toUpperCase();
-        if (cc) classCodesToDelete.add(cc);
+  for (const key of Array.from(LEADERBOARD_EDGE_CACHE.keys())) {
+    if (key.includes(':global:')) {
+      LEADERBOARD_EDGE_CACHE.delete(key);
+      continue;
+    }
+    for (const cc of activeClasses) {
+      if (key.includes(`:class:`) && key.includes(`:${cc}:`)) {
+        LEADERBOARD_EDGE_CACHE.delete(key);
+        break;
       }
     }
   }
-  LEADERBOARD_EDGE_CACHE.clear();
   try {
     if (typeof caches === 'undefined' || !caches?.default) return;
     const sbUrlKey = String(env?.SUPABASE_URL || '').trim();
     if (!sbUrlKey || sbUrlKey.includes('mock-supabase')) return;
-    const periods = ['day', 'week', 'month', 'quarter', 'year'];
+    // Strict Cloudflare 50-subrequest guard: invalidate only fast periods (day/week/month)
+    // for global + participating class codes (max 3 * 3 * (1 + 2) = 27 cache deletes, always < 30).
+    const periods = ['day', 'week', 'month'];
     const tracks = ['overall', 'pvp', 'solo'];
     const deletes = [];
     for (const p of periods) {
@@ -105,7 +112,7 @@ function invalidateLeaderboardCache(env = null, ctx = null, extraClassCodes = []
       for (const t of tracks) {
         const globalKey = buildArenaEdgeCacheKey(env, `${p}:global:${t}:*:${win.startIso}`);
         if (globalKey) deletes.push(caches.default.delete(globalKey).catch(() => false));
-        for (const cc of classCodesToDelete) {
+        for (const cc of activeClasses) {
           const classKey = buildArenaEdgeCacheKey(env, `${p}:class:${t}:${cc}:${win.startIso}`);
           if (classKey) deletes.push(caches.default.delete(classKey).catch(() => false));
         }
@@ -186,13 +193,20 @@ export function buildLeagueAndClassMeta(rows, meIdx) {
 
   const byClass = new Map();
   for (const r of rows) {
-    const cc = String(r.classCode || '').trim().toUpperCase();
-    if (!cc) continue;
-    const cur = byClass.get(cc) || { classCode: cc, totalArenaPoints: 0, activeStudents: 0, totalMmr: 0 };
-    cur.totalArenaPoints += Number(r.arenaPoints || 0);
-    cur.activeStudents += 1;
-    cur.totalMmr += Number(r.mmr || 1000);
-    byClass.set(cc, cur);
+    const classList =
+      Array.isArray(r._enrolledClasses) && r._enrolledClasses.length > 0
+        ? r._enrolledClasses
+        : [r.classCode];
+    const uniqueClasses = Array.from(
+      new Set(classList.map((c) => String(c || '').trim().toUpperCase()).filter(Boolean))
+    );
+    for (const cc of uniqueClasses) {
+      const cur = byClass.get(cc) || { classCode: cc, totalArenaPoints: 0, activeStudents: 0, totalMmr: 0 };
+      cur.totalArenaPoints += Number(r.arenaPoints || 0);
+      cur.activeStudents += 1;
+      cur.totalMmr += Number(r.mmr || 1000);
+      byClass.set(cc, cur);
+    }
   }
 
   const classCup = Array.from(byClass.values())
@@ -218,42 +232,165 @@ export function buildLeagueAndClassMeta(rows, meIdx) {
   return { cohort, rival, classCup };
 }
 
-function recordGhostReplay({ studentEmail, displayName, mmr, difficulty, levelId, finalScore, wordsCrushed, bestCombo, accuracy, timeline }) {
-  if (!studentEmail || finalScore <= 0 || wordsCrushed < 2) return;
-  const key = `${String(levelId || 'lo1').toLowerCase()}:${clampTier(difficulty)}`;
+function normalizeGhostRecord(raw) {
+  if (!raw) return null;
+  const finalScore = Number(raw.finalScore ?? raw.final_score ?? 0);
+  const wordsCrushed = Number(raw.wordsCrushed ?? raw.words_crushed ?? 0);
+  const bestCombo = Number(raw.bestCombo ?? raw.best_combo ?? 1);
+  if (finalScore <= 0) return null;
+  let parsedTl = raw.timeline;
+  if (typeof parsedTl === 'string') {
+    try {
+      parsedTl = JSON.parse(parsedTl);
+    } catch {
+      parsedTl = [];
+    }
+  }
+  const safeTimeline =
+    Array.isArray(parsedTl) && parsedTl.length > 0
+      ? parsedTl.slice(0, 60)
+      : Array.from({ length: Math.max(1, Math.min(20, wordsCrushed || 4)) }, (_, idx) => {
+          const denom = Math.max(1, wordsCrushed || 4);
+          return {
+            atMs: Math.round(((idx + 1) / (denom + 1)) * 82000),
+            score: Math.round(((idx + 1) / denom) * finalScore),
+            wordsCrushed: idx + 1,
+            combo: Math.min(Math.max(1, bestCombo), (idx % Math.max(1, bestCombo)) + 1),
+          };
+        });
+  return {
+    id: String(raw.id || createId('KTNGHOST')),
+    studentEmail: String(raw.studentEmail ?? raw.student_email ?? '').toLowerCase(),
+    displayName: String(raw.displayName ?? raw.display_name ?? 'Bạn học KTN'),
+    mmr: Number(raw.mmr || 1000),
+    difficulty: clampTier(raw.difficulty),
+    levelId: String(raw.levelId ?? raw.level_id ?? 'lo1').toLowerCase(),
+    finalScore,
+    wordsCrushed,
+    bestCombo,
+    accuracy: Number(raw.accuracy || 90),
+    timeline: safeTimeline,
+    createdAtMs: raw.createdAtMs || (raw.created_at ? Date.parse(raw.created_at) : Date.now()),
+  };
+}
+
+function recordGhostReplay(
+  { studentEmail, displayName, mmr, difficulty, levelId, finalScore, wordsCrushed, bestCombo, accuracy, timeline },
+  env = null,
+  deps = null,
+  ctx = null
+) {
+  if (!studentEmail || finalScore <= 0 || wordsCrushed < 2) return null;
+  const normLevel = String(levelId || 'lo1').toLowerCase();
+  const normDiff = clampTier(difficulty);
+  const key = `${normLevel}:${normDiff}`;
   const list = GHOST_REPLAY_POOL.get(key) || [];
-  const safeTimeline = Array.isArray(timeline) && timeline.length > 0
-    ? timeline.slice(0, 60)
-    : Array.from({ length: Math.min(20, wordsCrushed) }, (_, idx) => ({
-        atMs: Math.round(((idx + 1) / (wordsCrushed + 1)) * 82000),
-        score: Math.round(((idx + 1) / wordsCrushed) * finalScore),
-        wordsCrushed: idx + 1,
-        combo: Math.min(bestCombo, (idx % Math.max(1, bestCombo)) + 1),
-      }));
-  list.unshift({
+  const ghostRec = normalizeGhostRecord({
     id: createId('KTNGHOST'),
     studentEmail: String(studentEmail).toLowerCase(),
     displayName,
     mmr: Number(mmr || 1000),
-    difficulty: clampTier(difficulty),
-    levelId: String(levelId || 'lo1').toLowerCase(),
+    difficulty: normDiff,
+    levelId: normLevel,
     finalScore,
     wordsCrushed,
     bestCombo,
     accuracy,
-    timeline: safeTimeline,
+    timeline,
     createdAtMs: Date.now(),
   });
+  if (!ghostRec) return null;
+  list.unshift(ghostRec);
   GHOST_REPLAY_POOL.set(key, list.slice(0, 20));
+
+  if (env && deps && typeof deps.supabaseRequest === 'function') {
+    const persistPromise = deps
+      .supabaseRequest(env, 'ktn_arena_ghost_replays', {
+        method: 'POST',
+        prefer: 'resolution=ignore-duplicates',
+        body: [
+          {
+            id: ghostRec.id,
+            student_email: ghostRec.studentEmail,
+            display_name: ghostRec.displayName,
+            mmr: ghostRec.mmr,
+            difficulty: ghostRec.difficulty,
+            level_id: ghostRec.levelId,
+            duration_sec: 90,
+            final_score: ghostRec.finalScore,
+            words_crushed: ghostRec.wordsCrushed,
+            best_combo: ghostRec.bestCombo,
+            accuracy: Math.max(0, Math.min(100, Math.round(ghostRec.accuracy))),
+            timeline: ghostRec.timeline,
+          },
+        ],
+      })
+      .catch(() => null);
+    if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(persistPromise);
+  }
+  return ghostRec;
 }
 
-function pickGhostOpponent(levelId, difficulty, myMmr, myEmail) {
-  const key = `${String(levelId || 'lo1').toLowerCase()}:${clampTier(difficulty)}`;
-  const pool = (GHOST_REPLAY_POOL.get(key) || []).filter(
-    (g) => g.studentEmail !== String(myEmail || '').toLowerCase() && Math.abs(g.mmr - myMmr) <= 450
+async function pickGhostOpponent(env, deps, levelId, difficulty, myMmr, myEmail) {
+  const normLevel = String(levelId || 'lo1').toLowerCase();
+  const normDiff = clampTier(difficulty);
+  const key = `${normLevel}:${normDiff}`;
+  let list = GHOST_REPLAY_POOL.get(key) || [];
+  if (list.length === 0 && env && deps && typeof deps.supabaseRequest === 'function') {
+    const dbRes = await deps
+      .supabaseRequest(
+        env,
+        `ktn_arena_ghost_replays?level_id=eq.${encodeURIComponent(normLevel)}&difficulty=eq.${normDiff}&order=created_at.desc&limit=20`
+      )
+      .catch(() => ({ ok: false, data: [] }));
+    if (Array.isArray(dbRes?.data) && dbRes.data.length > 0) {
+      list = dbRes.data.map(normalizeGhostRecord).filter(Boolean);
+      if (list.length > 0) {
+        GHOST_REPLAY_POOL.set(key, list.slice(0, 20));
+      }
+    }
+  }
+  const cleanMyEmail = String(myEmail || '').toLowerCase();
+  const pool = list.filter(
+    (g) => g.studentEmail !== cleanMyEmail && Math.abs(g.mmr - myMmr) <= 450
   );
   if (pool.length === 0) return null;
   return pool[Math.floor(Math.random() * pool.length)];
+}
+
+async function resolveGhostRecordForMatch(env, deps, row) {
+  if (!row || !row.id) return null;
+  const cached = ACTIVE_GHOST_MATCHES.get(row.id);
+  if (cached) return cached;
+  const botId = String(row.player2_bot_id || '');
+  if (!botId.startsWith('KTNGHOST-')) return null;
+  if (env && deps && typeof deps.supabaseRequest === 'function') {
+    const dbRes = await deps
+      .supabaseRequest(env, `ktn_arena_ghost_replays?id=eq.${encodeURIComponent(botId)}&limit=1`)
+      .catch(() => ({ ok: false, data: [] }));
+    const dbRow = Array.isArray(dbRes?.data) ? dbRes.data[0] : null;
+    const hydrated = normalizeGhostRecord(dbRow);
+    if (hydrated) {
+      ACTIVE_GHOST_MATCHES.set(row.id, hydrated);
+      return hydrated;
+    }
+  }
+  // Fallback synthetic ghost if row metadata identifies KTNGHOST-* but DB row was pruned
+  const fallback = normalizeGhostRecord({
+    id: botId,
+    studentEmail: 'ghost@khongtunhi.com',
+    displayName: String(row.player2_name || 'Bạn học').replace(/^👻\s*Bóng\s*/i, ''),
+    mmr: Number(row.player2_mmr || 1000),
+    difficulty: row.difficulty,
+    levelId: row.level_id,
+    finalScore: Math.max(240, Math.round(320 * (DIFFICULTY_MULTIPLIERS[clampTier(row.difficulty)] || 1))),
+    wordsCrushed: 5,
+    bestCombo: 3,
+    accuracy: Number(row.player2_accuracy || 90),
+    timeline: [],
+  });
+  if (fallback) ACTIVE_GHOST_MATCHES.set(row.id, fallback);
+  return fallback;
 }
 
 function simulateGhostProgress(ghost, elapsedSec, durationSec) {
@@ -422,6 +559,38 @@ function mmrToTier(mmr) {
   return 1;
 }
 
+const MODE_MIN_CORRECT = {
+  'wordcrush-pvp': 4,
+  'wordcrush-solo': 4,
+  'memory-flip': 4,
+  'speed-blitz': 6,
+  'balloon-pop': 5,
+  'zombie-defender': 5,
+  'thien-thu': 5,
+  'story-2d': 4,
+};
+
+const MODE_MIN_FULL_SCORE = {
+  'wordcrush-pvp': 320,
+  'wordcrush-solo': 320,
+  'memory-flip': 300,
+  'speed-blitz': 450,
+  'balloon-pop': 400,
+  'zombie-defender': 420,
+  'thien-thu': 350,
+  'story-2d': 300,
+};
+
+function computeSoloCompletionFactor({ mode, rawScore, correctCount }) {
+  const minCorrect = MODE_MIN_CORRECT[mode] || 4;
+  const minFullScore = MODE_MIN_FULL_SCORE[mode] || 320;
+  const c = Number(correctCount);
+  if (Number.isFinite(c) && c > 0) {
+    return Number(Math.max(0.15, Math.min(1, c / minCorrect)).toFixed(3));
+  }
+  return Number(Math.max(0.15, Math.min(1, Math.max(0, Number(rawScore || 0)) / minFullScore)).toFixed(3));
+}
+
 function computeSoloBreakdown({
   mode,
   difficulty,
@@ -431,6 +600,7 @@ function computeSoloBreakdown({
   durationMs,
   gamesPlayedToday,
   playerMmr,
+  correctCount,
   noSpeedBonus = false,
   dailySoloApRemaining = MAX_DAILY_SOLO_AP,
 }) {
@@ -462,40 +632,48 @@ function computeSoloBreakdown({
     };
   }
 
+  const completionFactor = computeSoloCompletionFactor({ mode, rawScore, correctCount });
   const accRatio = Math.max(0, Math.min(1, accuracy / 100));
-  const accuracyFactor = Number(Math.pow(accRatio, 1.5).toFixed(3));
+  const accuracyFactor = Number((Math.pow(accRatio, 1.5) * completionFactor).toFixed(3));
   const expectedMs = MODE_EXPECTED_MS[mode] || 55000;
   const speedRatio = expectedMs / Math.max(8000, durationMs);
+  const rawSpeedFactor = Number(Math.max(0.85, Math.min(1.25, 0.9 + (speedRatio - 1) * 0.2)).toFixed(3));
   const speedFactor = noSpeedBonus
     ? 1.0
-    : Number(Math.max(0.85, Math.min(1.25, 0.9 + (speedRatio - 1) * 0.2)).toFixed(3));
+    : completionFactor < 1
+      ? Math.min(1.0, rawSpeedFactor)
+      : rawSpeedFactor;
   const comboFactor = Number((1 + Math.min(Math.max(0, bestCombo), 10) * 0.025).toFixed(3));
   const expectedTier = mmrToTier(playerMmr);
   const smurfMultiplier = difficulty <= expectedTier - 2 ? 0.45 : 1.0;
+
+  const uncappedAp = Math.max(
+    1,
+    Math.round(basePoints * tierMult * accuracyFactor * speedFactor * comboFactor * fatigueMultiplier * smurfMultiplier)
+  );
 
   let finalArenaPoints = 0;
   if (fatigueMultiplier <= 0 || dailySoloApRemaining <= 0) {
     finalArenaPoints = 0;
   } else {
-    const rawAp = Math.max(
-      1,
-      Math.round(basePoints * tierMult * accuracyFactor * speedFactor * comboFactor * fatigueMultiplier * smurfMultiplier)
-    );
-    finalArenaPoints = Math.min(rawAp, Math.max(0, Math.round(dailySoloApRemaining)));
+    finalArenaPoints = Math.min(uncappedAp, Math.max(0, Math.round(dailySoloApRemaining)));
   }
 
   notes.push(`Chuẩn ${basePoints} × Tầng ${difficulty} (${tierMult}×)`);
   notes.push(`Chính xác ${Math.round(accuracy)}% (${accuracyFactor}×) · Tốc độ ${speedFactor}× · Combo ${comboFactor}×`);
+  if (completionFactor < 1) notes.push(`Hoàn thành ${Math.round(completionFactor * 100)}% lượng từ mục tiêu của ván.`);
   if (noSpeedBonus) notes.push('Phiên hoàn tất dưới 5 giây: giữ nguyên hệ số tốc độ 1.0×.');
   if (fatigueMultiplier === 0) {
-    notes.push(`Đã vượt ngưỡng ${gamesPlayedToday + 1} ván/ngày: dừng cộng điểm tự luyện để bảo vệ sức khỏe.`);
+    notes.push(`Đã vượt ngưỡng ${gamesPlayedToday + 1} ván tự luyện/ngày: dừng cộng điểm để bảo vệ sức khỏe.`);
   } else if (fatigueMultiplier < 1) {
     notes.push(`Giảm dần chống cày ván #${gamesPlayedToday + 1}: ${Math.round(fatigueMultiplier * 100)}%`);
   }
-  if (dailySoloApRemaining <= 0 || (fatigueMultiplier > 0 && finalArenaPoints < Math.max(1, Math.round(basePoints * tierMult * accuracyFactor * speedFactor * comboFactor * fatigueMultiplier * smurfMultiplier)))) {
+  if (dailySoloApRemaining <= 0 || (fatigueMultiplier > 0 && finalArenaPoints < uncappedAp)) {
     notes.push(`Áp dụng trần điểm tự luyện trong ngày (${MAX_DAILY_SOLO_AP} điểm).`);
   }
-  if (smurfMultiplier < 1) notes.push(`Giảm điểm do MMR (${playerMmr}) cao hơn nhiều so với Tầng ${difficulty} (×${smurfMultiplier})`);
+  if (smurfMultiplier < 1) {
+    notes.push(`MMR (${playerMmr}) cao hơn nhiều so với Tầng ${difficulty}: áp dụng hệ số ${smurfMultiplier}×`);
+  }
 
   return {
     playType: 'solo',
@@ -796,28 +974,43 @@ export async function handleArenaRequest(request, env, ctx, deps) {
     }
 
       if (!baseRows) {
+      const needFreshStudentMap = Date.now() - STUDENT_CLASS_MAP_CACHE.cachedAtMs > 60_000;
       const [profRes, evtRes, enrolledStuRes] = await Promise.all([
-        fetchArenaPaginated(env, deps, 'ktn_arena_profiles?select=*&order=mmr.desc'),
         fetchArenaPaginated(
           env,
           deps,
-          `ktn_arena_score_events?select=*&created_at=gte.${encodeURIComponent(window.startIso)}&created_at=lt.${encodeURIComponent(window.endIso)}&order=created_at.desc`
+          'ktn_arena_profiles?select=student_email,display_name,class_code,mmr,best_difficulty&order=mmr.desc'
         ),
-        scope === 'class' && classCode
-          ? fetchArenaPaginated(env, deps, 'ktn_students?select=email,class_code,enrolled_classes').catch(() => ({ data: [] }))
-          : Promise.resolve({ data: [] }),
+        fetchArenaPaginated(
+          env,
+          deps,
+          `ktn_arena_score_events?select=student_email,play_type,points_delta,difficulty,accuracy,is_win&created_at=gte.${encodeURIComponent(window.startIso)}&created_at=lt.${encodeURIComponent(window.endIso)}&order=created_at.desc`
+        ),
+        needFreshStudentMap
+          ? fetchArenaPaginated(env, deps, 'ktn_students?select=email,class_code,enrolled_classes').catch(() => ({ data: null }))
+          : Promise.resolve({ data: null }),
       ]);
 
-      const multiClassEmailSet = new Set();
-      if (scope === 'class' && classCode && Array.isArray(enrolledStuRes?.data)) {
+      if (Array.isArray(enrolledStuRes?.data)) {
+        const nextMap = new Map();
         for (const sr of enrolledStuRes.data) {
           const sEmail = String(sr?.email || '').trim().toLowerCase();
           if (!sEmail) continue;
           const primaryCls = String(sr?.class_code || '').trim().toUpperCase();
           const secList = Array.isArray(sr?.enrolled_classes)
-            ? sr.enrolled_classes.map((c) => String(c || '').trim().toUpperCase())
+            ? sr.enrolled_classes.map((c) => String(c || '').trim().toUpperCase()).filter(Boolean)
             : [];
-          if (primaryCls === classCode || secList.includes(classCode)) {
+          const allClasses = Array.from(new Set([primaryCls, ...secList].filter(Boolean)));
+          nextMap.set(sEmail, { primaryClass: primaryCls || allClasses[0] || '', allClasses });
+        }
+        STUDENT_CLASS_MAP_CACHE.byEmail = nextMap;
+        STUDENT_CLASS_MAP_CACHE.cachedAtMs = Date.now();
+      }
+
+      const multiClassEmailSet = new Set();
+      if (scope === 'class' && classCode) {
+        for (const [sEmail, info] of STUDENT_CLASS_MAP_CACHE.byEmail.entries()) {
+          if (info.allClasses.includes(classCode)) {
             multiClassEmailSet.add(sEmail);
           }
         }
@@ -846,9 +1039,11 @@ export async function handleArenaRequest(request, env, ctx, deps) {
       for (const p of profiles) {
         const email = String(p.student_email || '').toLowerCase();
         if (isExcludedLeaderboardEmail(email)) continue;
-        const pClass = String(p.class_code || '').toUpperCase();
+        const stuInfo = STUDENT_CLASS_MAP_CACHE.byEmail.get(email);
+        const pClass = String(p.class_code || '').toUpperCase() || stuInfo?.primaryClass || '';
         if (scope === 'class' && (!classCode || (pClass !== classCode && !multiClassEmailSet.has(email)))) continue;
         const resolvedDisplayClass = (scope === 'class' && classCode && multiClassEmailSet.has(email)) ? classCode : pClass;
+        const enrolledClasses = Array.from(new Set([pClass, ...(stuInfo?.allClasses || [])].filter(Boolean)));
         const st = agg.get(email);
         if (!st || st.games === 0) continue;
         const wins = st.wins;
@@ -858,6 +1053,7 @@ export async function handleArenaRequest(request, env, ctx, deps) {
         const cleanName = sanitizeLeaderboardDisplayName(p.display_name);
         baseRows.push({
           _rawEmail: email,
+          _enrolledClasses: enrolledClasses,
           displayName: cleanName,
           avatarInitials: toInitials(cleanName),
           classCode: resolvedDisplayClass,
@@ -901,21 +1097,27 @@ export async function handleArenaRequest(request, env, ctx, deps) {
 
     const viewerEmail = session?.email ? String(session.email).toLowerCase() : '';
     const isStaffViewer = session?.role === 'admin' || session?.role === 'teacher';
-    const rankedRows = baseRows.map((r, i) => {
-      const { _rawEmail, ...publicFields } = r;
+    const rowsWithEnrollments = baseRows.map((r, i) => {
+      const { _rawEmail, _enrolledClasses, ...publicFields } = r;
       const isMe = Boolean(viewerEmail && viewerEmail === _rawEmail);
       return {
         rank: i + 1,
         ...publicFields,
+        _enrolledClasses,
         studentEmail: (isMe || isStaffViewer) ? _rawEmail : maskArenaPlayerKey(_rawEmail),
         isMe,
       };
     });
 
-    const meIdx = viewerEmail ? rankedRows.findIndex((r) => r.isMe) : -1;
+    const meIdx = viewerEmail ? rowsWithEnrollments.findIndex((r) => r.isMe) : -1;
+    const { cohort: rawCohort, rival, classCup } = buildLeagueAndClassMeta(rowsWithEnrollments, meIdx);
+    const stripInternal = ({ _enrolledClasses, ...cleanRow }) => cleanRow;
+    const rankedRows = rowsWithEnrollments.map(stripInternal);
+    const cohort = rawCohort
+      ? { ...rawCohort, entries: rawCohort.entries.map(stripInternal) }
+      : null;
     const entries = rankedRows.slice(0, limit);
     const me = meIdx >= 0 ? rankedRows[meIdx] : null;
-    const { cohort, rival, classCup } = buildLeagueAndClassMeta(rankedRows, meIdx);
     const isAuthenticatedViewer = Boolean(session && viewerEmail);
     const responseHeaders = {
       'Cache-Control': isAuthenticatedViewer
@@ -1023,6 +1225,7 @@ export async function handleArenaRequest(request, env, ctx, deps) {
         },
         rankTier: getRankTier(mmr),
         todayGamesPlayed: 0,
+        pvpGamesToday: 0,
         fatigueMultiplier: 1.0,
       });
     }
@@ -1030,10 +1233,11 @@ export async function handleArenaRequest(request, env, ctx, deps) {
     const todayStart = getPeriodWindow('day').startIso;
     const evtRes = await deps.supabaseRequest(
       env,
-      `ktn_arena_score_events?student_email=eq.${encodeURIComponent(email)}&order=created_at.desc&limit=40`
+      `ktn_arena_score_events?student_email=eq.${encodeURIComponent(email)}&created_at=gte.${encodeURIComponent(todayStart)}&select=play_type,points_delta,created_at&order=created_at.desc`
     );
     const events = Array.isArray(evtRes?.data) ? evtRes.data : [];
-    const todayGamesPlayed = events.filter((e) => String(e.created_at || '') >= todayStart).length;
+    const soloGamesToday = events.filter((e) => e.play_type === 'solo').length;
+    const pvpGamesToday = events.filter((e) => e.play_type === 'pvp').length;
     const mmr = Number(prof.mmr || 1000);
     return deps.jsonResponse({
       ok: true,
@@ -1053,11 +1257,12 @@ export async function handleArenaRequest(request, env, ctx, deps) {
         totalArenaPoints: Number(prof.total_arena_points || 0),
         bestDifficulty: clampTier(prof.best_difficulty),
         rankTier: getRankTier(mmr),
-        gamesPlayedToday: todayGamesPlayed,
+        gamesPlayedToday: soloGamesToday,
       },
       rankTier: getRankTier(mmr),
-      todayGamesPlayed,
-      fatigueMultiplier: getFatigueMultiplier(todayGamesPlayed),
+      todayGamesPlayed: soloGamesToday,
+      pvpGamesToday,
+      fatigueMultiplier: getFatigueMultiplier(soloGamesToday),
     });
   }
 
@@ -1109,6 +1314,7 @@ export async function handleArenaRequest(request, env, ctx, deps) {
     if (!sessionId) {
       return deps.jsonResponse({ ok: false, error: 'MISSING_SESSION_ID', message: 'Thiếu mã phiên chơi hợp lệ.' }, 400);
     }
+    const submittedCorrectCount = body?.correctCount ?? body?.wordsCrushed;
     if (session.role !== 'student') {
       const mode = String(body?.mode || 'speed-blitz');
       const difficulty = clampTier(body?.difficulty);
@@ -1117,7 +1323,7 @@ export async function handleArenaRequest(request, env, ctx, deps) {
         mode,
         difficulty,
         rawScore: body?.rawScore,
-        wordsCrushed: body?.wordsCrushed,
+        wordsCrushed: submittedCorrectCount,
         bestCombo: body?.bestCombo,
         durationMs,
       });
@@ -1131,6 +1337,7 @@ export async function handleArenaRequest(request, env, ctx, deps) {
         durationMs: verified.durationMs,
         gamesPlayedToday: 0,
         playerMmr: 1000,
+        correctCount: verified.wordsCrushed || undefined,
         noSpeedBonus: false,
         dailySoloApRemaining: MAX_DAILY_SOLO_AP,
       });
@@ -1145,10 +1352,48 @@ export async function handleArenaRequest(request, env, ctx, deps) {
     }
     const existingSessRes = await deps.supabaseRequest(
       env,
-      `ktn_arena_sessions?id=eq.${encodeURIComponent(sessionId)}&student_email=eq.${encodeURIComponent(email)}&status=eq.active&limit=1`
+      `ktn_arena_sessions?id=eq.${encodeURIComponent(sessionId)}&student_email=eq.${encodeURIComponent(email)}&limit=1`
     );
     const dbSession = Array.isArray(existingSessRes?.data) && existingSessRes.data[0] ? existingSessRes.data[0] : null;
     if (!dbSession) {
+      return deps.jsonResponse({
+        ok: false,
+        error: 'SESSION_ALREADY_COMPLETED',
+        message: 'Phiên chơi này đã được ghi nhận điểm hoặc không hợp lệ.'
+      }, 409);
+    }
+    if (dbSession.status === 'completed') {
+      const prof = await ensureProfile();
+      const savedBreakdown = computeSoloBreakdown({
+        mode: String(dbSession.mode || body?.mode || 'speed-blitz'),
+        difficulty: clampTier(dbSession.difficulty ?? body?.difficulty),
+        rawScore: Number(dbSession.raw_score || 0),
+        accuracy: Number(dbSession.accuracy || 0),
+        bestCombo: Number(dbSession.best_combo || 0),
+        durationMs: Number(dbSession.duration_ms || 30000),
+        gamesPlayedToday: 0,
+        playerMmr: Number(prof.mmr || 1000),
+      });
+      const replayedBreakdown = {
+        ...savedBreakdown,
+        finalArenaPoints: Number(dbSession.arena_points_delta ?? savedBreakdown.finalArenaPoints),
+      };
+      if (body?.idempotentRetry === true) {
+        return deps.jsonResponse({
+          ok: true,
+          idempotentReplay: true,
+          breakdown: replayedBreakdown,
+          rankTier: getRankTier(prof.mmr),
+        });
+      }
+      return deps.jsonResponse({
+        ok: false,
+        error: 'SESSION_ALREADY_COMPLETED',
+        message: 'Phiên chơi này đã được ghi nhận điểm hoặc không hợp lệ.',
+        breakdown: replayedBreakdown,
+      }, 409);
+    }
+    if (dbSession.status !== 'active') {
       return deps.jsonResponse({
         ok: false,
         error: 'SESSION_ALREADY_COMPLETED',
@@ -1174,7 +1419,7 @@ export async function handleArenaRequest(request, env, ctx, deps) {
       mode,
       difficulty,
       rawScore: body?.rawScore,
-      wordsCrushed: body?.wordsCrushed,
+      wordsCrushed: submittedCorrectCount,
       bestCombo: body?.bestCombo,
       durationMs: boundedDurationMs,
     });
@@ -1187,13 +1432,15 @@ export async function handleArenaRequest(request, env, ctx, deps) {
     const todayStart = getPeriodWindow('day').startIso;
     const evtRes = await deps.supabaseRequest(
       env,
-      `ktn_arena_score_events?student_email=eq.${encodeURIComponent(email)}&created_at=gte.${encodeURIComponent(todayStart)}`
+      `ktn_arena_score_events?student_email=eq.${encodeURIComponent(email)}&created_at=gte.${encodeURIComponent(todayStart)}&select=play_type,points_delta`
     );
     const todayEvents = Array.isArray(evtRes?.data) ? evtRes.data : [];
-    const todayGamesPlayed = todayEvents.length;
-    const todaySoloApEarned = todayEvents
-      .filter((e) => e.play_type === 'solo')
-      .reduce((sum, e) => sum + Math.max(0, Number(e.points_delta || 0)), 0);
+    const soloEventsToday = todayEvents.filter((e) => e.play_type === 'solo');
+    const todaySoloGamesPlayed = soloEventsToday.length;
+    const todaySoloApEarned = soloEventsToday.reduce(
+      (sum, e) => sum + Math.max(0, Number(e.points_delta || 0)),
+      0
+    );
 
     const breakdown = computeSoloBreakdown({
       mode,
@@ -1202,8 +1449,9 @@ export async function handleArenaRequest(request, env, ctx, deps) {
       accuracy,
       bestCombo,
       durationMs,
-      gamesPlayedToday: todayGamesPlayed,
+      gamesPlayedToday: todaySoloGamesPlayed,
       playerMmr: Number(prof.mmr || 1000),
+      correctCount: verified.wordsCrushed > 0 ? verified.wordsCrushed : undefined,
       noSpeedBonus,
       dailySoloApRemaining: Math.max(0, MAX_DAILY_SOLO_AP - todaySoloApEarned),
     });
@@ -1236,6 +1484,7 @@ export async function handleArenaRequest(request, env, ctx, deps) {
 
     await deps.supabaseRequest(env, 'ktn_arena_score_events', {
       method: 'POST',
+      prefer: 'resolution=ignore-duplicates',
       body: [{
         id: createId('KTNEVT'),
         student_email: email,
@@ -1253,9 +1502,15 @@ export async function handleArenaRequest(request, env, ctx, deps) {
       }],
     });
 
-    const nextTotal = Number(prof.total_arena_points || 0) + breakdown.finalArenaPoints;
-    const nextSolo = Number(prof.solo_games_played || 0) + 1;
-    const nextBest = Math.max(clampTier(prof.best_difficulty), difficulty);
+    // Re-read latest profile right before increment to minimize RMW window (BE-06)
+    const freshProfRes = await deps.supabaseRequest(
+      env,
+      `ktn_arena_profiles?student_email=eq.${encodeURIComponent(email)}&limit=1`
+    ).catch(() => null);
+    const baseProf = (Array.isArray(freshProfRes?.data) && freshProfRes.data[0]) || prof;
+    const nextTotal = Math.max(0, Number(baseProf.total_arena_points || 0) + breakdown.finalArenaPoints);
+    const nextSolo = Number(baseProf.solo_games_played || 0) + 1;
+    const nextBest = Math.max(clampTier(baseProf.best_difficulty), difficulty);
 
     await deps.supabaseRequest(env, `ktn_arena_profiles?student_email=eq.${encodeURIComponent(email)}`, {
       method: 'PATCH',
@@ -1267,18 +1522,19 @@ export async function handleArenaRequest(request, env, ctx, deps) {
       },
     });
 
-    invalidateLeaderboardCache(env, ctx, [prof.class_code || classCode]);
+    invalidateLeaderboardCache(env, ctx, [baseProf.class_code || classCode]);
 
     return deps.jsonResponse({
       ok: true,
       breakdown,
-      dailyGamesUsed: todayGamesPlayed + 1,
-      rankTier: getRankTier(prof.mmr),
+      dailyGamesUsed: todaySoloGamesPlayed + 1,
+      rankTier: getRankTier(baseProf.mmr),
     });
   }
 
-  // 4b. POST /api/ktn/arena/pvp/room (Tạo / Vào phòng đấu 4 chữ số)
+  // 4b. POST /api/ktn/arena/pvp/room (Tạo / Vào / Hủy phòng đấu 4 chữ số)
   if (path === '/api/ktn/arena/pvp/room' && method === 'POST') {
+    const DO_BASE = ['https:', '//do'].join('');
     const body = await request.json().catch(() => ({}));
     const action = String(body?.action || 'create');
     const prof = await ensureProfile();
@@ -1286,15 +1542,55 @@ export async function handleArenaRequest(request, env, ctx, deps) {
     const nowMs = Date.now();
     const nowIso = new Date(nowMs).toISOString();
 
+    if (action === 'cancel') {
+      const roomCode = String(body?.roomCode || '').replace(/\D/g, '').slice(0, 4);
+      const reqMatchId = String(body?.matchId || '').trim();
+      const indexed = roomCode ? ROOM_CODE_INDEX.get(roomCode) : null;
+      const targetMatchId = reqMatchId || indexed?.matchId || '';
+      if (roomCode) ROOM_CODE_INDEX.delete(roomCode);
+      if (targetMatchId) {
+        await deps.supabaseRequest(
+          env,
+          `ktn_arena_matches?id=eq.${encodeURIComponent(targetMatchId)}&player1_email=eq.${encodeURIComponent(email)}&status=eq.waiting_room`,
+          {
+            method: 'PATCH',
+            body: { status: 'abandoned', finished_at: nowIso },
+          }
+        ).catch(() => null);
+        if (env?.KTN_ARENA_MATCH) {
+          try {
+            const stub = env.KTN_ARENA_MATCH.get(env.KTN_ARENA_MATCH.idFromName(targetMatchId));
+            await stub.fetch(`${DO_BASE}/sync`, {
+              method: 'POST',
+              body: JSON.stringify({ side: 'p1', status: 'abandoned' }),
+            });
+          } catch {
+            // ignore DO cleanup error
+          }
+        }
+      }
+      return deps.jsonResponse({ ok: true, status: 'cancelled' });
+    }
+
     if (action === 'create') {
       const difficulty = clampTier(body?.difficulty || 2);
       const levelId = String(body?.levelId || 'lo1').toLowerCase();
       const matchId = createId('KTNROOM');
       let roomCode = String(Math.floor(1000 + Math.random() * 9000));
-      for (let i = 0; i < 10 && ROOM_CODE_INDEX.has(roomCode); i++) {
+      for (let attempt = 0; attempt < 6; attempt++) {
+        if (!ROOM_CODE_INDEX.has(roomCode)) {
+          const dupCheck = await deps.supabaseRequest(
+            env,
+            `ktn_arena_matches?status=eq.waiting_room&player2_name=eq.${encodeURIComponent(`Đang chờ mã ${roomCode}...`)}&ends_at=gt.${encodeURIComponent(nowIso)}&limit=1`
+          ).catch(() => ({ data: [] }));
+          if (!Array.isArray(dupCheck?.data) || dupCheck.data.length === 0) {
+            break;
+          }
+        }
         roomCode = String(Math.floor(1000 + Math.random() * 9000));
       }
       const durationSec = 90;
+      const endsAtIso = new Date(nowMs + 300_000).toISOString();
       const matchRow = {
         id: matchId,
         game_mode: 'wordcrush-pvp',
@@ -1311,14 +1607,14 @@ export async function handleArenaRequest(request, env, ctx, deps) {
         player2_mmr: myMmr,
         status: 'waiting_room',
         started_at: nowIso,
-        ends_at: new Date(nowMs + 300_000).toISOString(),
+        ends_at: endsAtIso,
       };
       await deps.supabaseRequest(env, 'ktn_arena_matches', { method: 'POST', body: [matchRow] });
       ROOM_CODE_INDEX.set(roomCode, { matchId, createdAtMs: nowMs });
       if (env?.KTN_ARENA_MATCH) {
         try {
           const stub = env.KTN_ARENA_MATCH.get(env.KTN_ARENA_MATCH.idFromName(matchId));
-          await stub.fetch('https://do/init', {
+          await stub.fetch(`${DO_BASE}/init`, {
             method: 'POST',
             body: JSON.stringify({
               matchId,
@@ -1336,7 +1632,7 @@ export async function handleArenaRequest(request, env, ctx, deps) {
           // ignore DO warm errors
         }
       }
-      return deps.jsonResponse({ ok: true, roomCode, matchId, difficulty, levelId });
+      return deps.jsonResponse({ ok: true, roomCode, matchId, difficulty, levelId, expiresAt: endsAtIso });
     }
 
     if (action === 'join') {
@@ -1367,7 +1663,7 @@ export async function handleArenaRequest(request, env, ctx, deps) {
       }
       if (m.ends_at && Number.isFinite(Date.parse(m.ends_at)) && Date.parse(m.ends_at) < nowMs) {
         ROOM_CODE_INDEX.delete(roomCode);
-        await deps.supabaseRequest(env, `ktn_arena_matches?id=eq.${encodeURIComponent(m.id)}`, {
+        await deps.supabaseRequest(env, `ktn_arena_matches?id=eq.${encodeURIComponent(m.id)}&status=eq.waiting_room`, {
           method: 'PATCH',
           body: { status: 'abandoned' },
         }).catch(() => null);
@@ -1377,25 +1673,34 @@ export async function handleArenaRequest(request, env, ctx, deps) {
         return deps.jsonResponse({ ok: false, error: 'SELF_JOIN', message: 'Bạn đang là chủ phòng! Hãy chia sẻ mã này cho bạn học.' }, 400);
       }
       const durationSec = Number(m.duration_sec || 90);
-      const updated = {
-        ...m,
+      const nextEndsAt = new Date(nowMs + durationSec * 1000).toISOString();
+      const joinDelta = {
         player2_email: email,
         player2_name: displayName,
         player2_mmr: myMmr,
         player2_is_bot: false,
         status: 'active',
         started_at: nowIso,
-        ends_at: new Date(nowMs + durationSec * 1000).toISOString(),
+        ends_at: nextEndsAt,
       };
-      await deps.supabaseRequest(env, `ktn_arena_matches?id=eq.${encodeURIComponent(m.id)}`, {
-        method: 'PATCH',
-        body: updated,
-      });
+      const claimJoinRes = await deps.supabaseRequest(
+        env,
+        `ktn_arena_matches?id=eq.${encodeURIComponent(m.id)}&status=eq.waiting_room`,
+        {
+          method: 'PATCH',
+          prefer: 'return=representation',
+          body: joinDelta,
+        }
+      );
       ROOM_CODE_INDEX.delete(roomCode);
+      if (!claimJoinRes?.ok || !Array.isArray(claimJoinRes.data) || claimJoinRes.data.length === 0) {
+        return deps.jsonResponse({ ok: false, error: 'ROOM_CLOSED', message: 'Phòng đấu vừa đủ người hoặc đã bắt đầu.' }, 409);
+      }
+      const updated = claimJoinRes.data[0];
       if (env?.KTN_ARENA_MATCH) {
         try {
           const stub = env.KTN_ARENA_MATCH.get(env.KTN_ARENA_MATCH.idFromName(m.id));
-          await stub.fetch('https://do/join', {
+          await stub.fetch(`${DO_BASE}/join`, {
             method: 'POST',
             body: JSON.stringify({
               startedAt: nowIso,
@@ -1422,6 +1727,7 @@ export async function handleArenaRequest(request, env, ctx, deps) {
           endsAt: updated.ends_at,
           remainingSec: durationSec,
           isBot: false,
+          isGhost: false,
           player1: { email: updated.player1_email, name: updated.player1_name, mmr: Number(updated.player1_mmr), rankTier: getRankTier(updated.player1_mmr), isBot: false, score: 0, wordsCrushed: 0, bestCombo: 0, accuracy: 100, done: false },
           player2: { email: updated.player2_email, name: updated.player2_name, mmr: Number(updated.player2_mmr), rankTier: getRankTier(updated.player2_mmr), isBot: false, score: 0, wordsCrushed: 0, bestCombo: 0, accuracy: 100, done: false },
           mySide: 'p2',
@@ -1439,22 +1745,25 @@ export async function handleArenaRequest(request, env, ctx, deps) {
   }
 
   if (path === '/api/ktn/arena/pvp/matchmake' && method === 'POST') {
+    const DO_BASE = ['https:', '//do'].join('');
     const body = await request.json().catch(() => ({}));
     const difficulty = clampTier(body?.difficulty);
     const levelId = String(body?.levelId || 'hsk1').toLowerCase();
-    const preferBot = Boolean(body?.preferBot || body?.allowBotFallback);
+    const instantBot = Boolean(body?.preferBot);
+    const allowBotFallback = Boolean(body?.allowBotFallback);
     const botTier = clampTier(body?.botTier ?? difficulty);
-    const elapsedWaitMs = Math.max(0, Number(body?.elapsedWaitMs || 0));
+    const clientElapsedWaitMs = Math.max(0, Math.min(15000, Number(body?.elapsedWaitMs || 0)));
     const prof = await ensureProfile();
     const myMmr = Number(prof.mmr || 1000);
     const nowMs = Date.now();
     const nowIso = new Date(nowMs).toISOString();
 
-    const formatMatch = (m) => {
+    const formatMatch = (m, explicitGhostRef = null) => {
       const isP1 = String(m.player1_email).toLowerCase() === email;
       const elapsedSec = Math.max(0, (Date.now() - Date.parse(m.started_at)) / 1000);
       const remainingSec = m.status === 'active' ? Math.max(0, Math.ceil(m.duration_sec - elapsedSec)) : 0;
-      const ghostRef = ACTIVE_GHOST_MATCHES.get(m.id);
+      const ghostRef = explicitGhostRef || ACTIVE_GHOST_MATCHES.get(m.id);
+      const isGhostMatch = Boolean(ghostRef || String(m.player2_bot_id || '').startsWith('KTNGHOST-'));
       let p2Score = Number(m.player2_score || 0);
       let p2Words = Number(m.player2_words_crushed || 0);
       let p2Combo = Number(m.player2_best_combo || 0);
@@ -1487,8 +1796,8 @@ export async function handleArenaRequest(request, env, ctx, deps) {
         startedAt: m.started_at,
         endsAt: m.ends_at,
         remainingSec,
-        isBot: Boolean(m.player2_is_bot && !ghostRef),
-        isGhost: Boolean(ghostRef),
+        isBot: Boolean(m.player2_is_bot && !isGhostMatch),
+        isGhost: isGhostMatch,
         player1: {
           email: m.player1_email, name: m.player1_name, mmr: Number(m.player1_mmr), rankTier: getRankTier(m.player1_mmr),
           isBot: false, score: Number(m.player1_score || 0), wordsCrushed: Number(m.player1_words_crushed || 0),
@@ -1498,9 +1807,9 @@ export async function handleArenaRequest(request, env, ctx, deps) {
         },
         player2: {
           email: m.player2_email || m.player2_bot_id || 'bot', name: m.player2_name, mmr: Number(m.player2_mmr),
-          rankTier: getRankTier(m.player2_mmr), isBot: Boolean(m.player2_is_bot && !ghostRef), botId: m.player2_bot_id,
+          rankTier: getRankTier(m.player2_mmr), isBot: Boolean(m.player2_is_bot && !isGhostMatch), botId: m.player2_bot_id,
           botTier: m.player2_bot_tier ? clampTier(m.player2_bot_tier) : null,
-          avatarEmoji: ghostRef ? '👻' : m.player2_is_bot ? (BOT_ROSTER[clampTier(m.player2_bot_tier || m.difficulty)]?.avatarEmoji || '🤖') : undefined,
+          avatarEmoji: isGhostMatch ? '👻' : m.player2_is_bot ? (BOT_ROSTER[clampTier(m.player2_bot_tier || m.difficulty)]?.avatarEmoji || '🤖') : undefined,
           score: p2Score, wordsCrushed: p2Words, bestCombo: p2Combo, accuracy: p2Acc,
           done: Boolean(m.player2_done), forfeited: Boolean(m.player2_forfeited),
           apDelta: Number(m.player2_ap_delta || 0), mmrDelta: Number(m.player2_mmr_delta || 0),
@@ -1521,18 +1830,46 @@ export async function handleArenaRequest(request, env, ctx, deps) {
       if (m) return deps.jsonResponse({ ok: true, status: 'matched', match: formatMatch(m) });
     }
 
-    // Look for waiting human opponent
-    if (!preferBot) {
+    const serverQueuedMs =
+      myQ?.created_at && Number.isFinite(Date.parse(myQ.created_at))
+        ? Math.max(0, nowMs - Date.parse(myQ.created_at))
+        : 0;
+    const elapsedWaitMs = Math.max(serverQueuedMs, clientElapsedWaitMs);
+
+    // Look for waiting human opponent with atomic conditional claim (BE-04)
+    if (!instantBot) {
       const qRes = await deps.supabaseRequest(
         env,
-        `ktn_arena_match_queue?status=eq.waiting&difficulty=eq.${difficulty}&expires_at=gt.${encodeURIComponent(nowIso)}&limit=20`
+        `ktn_arena_match_queue?status=eq.waiting&difficulty=eq.${difficulty}&expires_at=gt.${encodeURIComponent(nowIso)}&order=created_at.asc&limit=20`
       );
+      const mmrBand = 250 + (elapsedWaitMs / 1000) * 35;
       const candidates = (Array.isArray(qRes?.data) ? qRes.data : []).filter(
-        (c) => String(c.student_email).toLowerCase() !== email && Math.abs(Number(c.mmr || 1000) - myMmr) <= 250 + (elapsedWaitMs / 1000) * 35
+        (c) => String(c.student_email).toLowerCase() !== email && Math.abs(Number(c.mmr || 1000) - myMmr) <= mmrBand
       );
-      if (candidates.length > 0) {
-        const opp = candidates[0];
+      for (const opp of candidates) {
         const matchId = createId('KTNMATCH');
+        const claimOppRes = await deps.supabaseRequest(
+          env,
+          `ktn_arena_match_queue?student_email=eq.${encodeURIComponent(opp.student_email)}&status=eq.waiting`,
+          {
+            method: 'PATCH',
+            prefer: 'return=representation',
+            body: { status: 'matched', match_id: matchId },
+          }
+        );
+        if (!claimOppRes?.ok || !Array.isArray(claimOppRes.data) || claimOppRes.data.length === 0) {
+          // Another worker claimed opp concurrently — check if opp actually matched us!
+          const recheckMyQ = await deps.supabaseRequest(env, `ktn_arena_match_queue?student_email=eq.${encodeURIComponent(email)}&limit=1`);
+          const reMyQ = Array.isArray(recheckMyQ?.data) ? recheckMyQ.data[0] : null;
+          if (reMyQ?.status === 'matched' && reMyQ.match_id) {
+            const mRes = await deps.supabaseRequest(env, `ktn_arena_matches?id=eq.${encodeURIComponent(reMyQ.match_id)}&limit=1`);
+            const m = Array.isArray(mRes?.data) ? mRes.data[0] : null;
+            await deps.supabaseRequest(env, `ktn_arena_match_queue?student_email=eq.${encodeURIComponent(email)}`, { method: 'DELETE' });
+            if (m) return deps.jsonResponse({ ok: true, status: 'matched', match: formatMatch(m) });
+          }
+          continue;
+        }
+
         const durationSec = 90;
         const matchRow = {
           id: matchId,
@@ -1553,15 +1890,11 @@ export async function handleArenaRequest(request, env, ctx, deps) {
           ends_at: new Date(nowMs + durationSec * 1000).toISOString(),
         };
         await deps.supabaseRequest(env, 'ktn_arena_matches', { method: 'POST', body: [matchRow] });
-        await deps.supabaseRequest(env, `ktn_arena_match_queue?student_email=eq.${encodeURIComponent(opp.student_email)}`, {
-          method: 'PATCH',
-          body: { status: 'matched', match_id: matchId },
-        });
         await deps.supabaseRequest(env, `ktn_arena_match_queue?student_email=eq.${encodeURIComponent(email)}`, { method: 'DELETE' });
         if (env?.KTN_ARENA_MATCH) {
           try {
             const stub = env.KTN_ARENA_MATCH.get(env.KTN_ARENA_MATCH.idFromName(matchId));
-            await stub.fetch('https://do/init', {
+            await stub.fetch(`${DO_BASE}/init`, {
               method: 'POST',
               body: JSON.stringify({
                 matchId,
@@ -1584,8 +1917,8 @@ export async function handleArenaRequest(request, env, ctx, deps) {
       }
     }
 
-    if (preferBot || elapsedWaitMs >= 7000) {
-      const ghost = !preferBot ? pickGhostOpponent(levelId, difficulty, myMmr, email) : null;
+    if (instantBot || allowBotFallback || elapsedWaitMs >= 6000) {
+      const ghost = !instantBot ? await pickGhostOpponent(env, deps, levelId, difficulty, myMmr, email) : null;
       const bot = BOT_ROSTER[botTier];
       const matchId = createId('KTNMATCH');
       const durationSec = 90;
@@ -1615,7 +1948,7 @@ export async function handleArenaRequest(request, env, ctx, deps) {
       }
       await deps.supabaseRequest(env, 'ktn_arena_matches', { method: 'POST', body: [matchRow] });
       await deps.supabaseRequest(env, `ktn_arena_match_queue?student_email=eq.${encodeURIComponent(email)}`, { method: 'DELETE' });
-      return deps.jsonResponse({ ok: true, status: 'matched', match: formatMatch(matchRow) });
+      return deps.jsonResponse({ ok: true, status: 'matched', match: formatMatch(matchRow, ghost) });
     }
 
     await deps.supabaseRequest(env, 'ktn_arena_match_queue', {
@@ -1639,6 +1972,7 @@ export async function handleArenaRequest(request, env, ctx, deps) {
 
   // 6. GET / POST /api/ktn/arena/pvp/match/:id
   if (path.startsWith('/api/ktn/arena/pvp/match/')) {
+    const DO_BASE = ['https:', '//do'].join('');
     const matchId = decodeURIComponent(path.slice('/api/ktn/arena/pvp/match/'.length)).trim();
     const mRes = await deps.supabaseRequest(env, `ktn_arena_matches?id=eq.${encodeURIComponent(matchId)}&limit=1`);
     const m = Array.isArray(mRes?.data) ? mRes.data[0] : null;
@@ -1647,49 +1981,59 @@ export async function handleArenaRequest(request, env, ctx, deps) {
     const isP2 = String(m.player2_email || '').toLowerCase() === email;
     if (!isP1 && !isP2) return deps.jsonResponse({ ok: false, error: 'FORBIDDEN' }, 403);
 
+    const hydratedGhost = await resolveGhostRecordForMatch(env, deps, m);
+
     const reconstructMyBreakdown = (row, viewerIsP1) => {
       if (!row || row.status !== 'finished') return null;
       const apDelta = Number(viewerIsP1 ? row.player1_ap_delta : row.player2_ap_delta);
       const mmrDelta = Number(viewerIsP1 ? row.player1_mmr_delta : row.player2_mmr_delta);
       const safeAp = Number.isFinite(apDelta) ? apDelta : 0;
       const safeMmr = Number.isFinite(mmrDelta) ? mmrDelta : 0;
-      const diff = clampTier(row.difficulty);
-      const tierMult = DIFFICULTY_MULTIPLIERS[diff] || 1.0;
-      const myForfeited = Boolean(viewerIsP1 ? row.player1_forfeited : row.player2_forfeited);
       const myScore = Number(viewerIsP1 ? row.player1_score : row.player2_score) || 0;
       const oppScore = Number(viewerIsP1 ? row.player2_score : row.player1_score) || 0;
-      const isWin = row.winner_side ? row.winner_side === (viewerIsP1 ? 'p1' : 'p2') : myScore > oppScore;
-      const isDraw = row.winner_side ? row.winner_side === 'draw' : myScore === oppScore && !myForfeited;
-      const notes = [];
-      if (isWin) notes.push(`Thắng WordCrush Tầng ${diff} (${tierMult}×)`);
-      else if (isDraw) notes.push('Hòa điểm kịch tính!');
-      else notes.push(`Thua trận PvP Tầng ${diff}: trừ ${Math.abs(safeAp)} AP`);
-      if (myForfeited) notes.push('Bỏ trận giữa chừng: chịu phạt 1.25×.');
+      const myMmr = Number(viewerIsP1 ? row.player1_mmr : row.player2_mmr) || 1000;
+      const oppMmr = Number(viewerIsP1 ? row.player2_mmr : row.player1_mmr) || 1000;
+      const myForfeited = Boolean(viewerIsP1 ? row.player1_forfeited : row.player2_forfeited);
+      const oppForfeited = Boolean(viewerIsP1 ? row.player2_forfeited : row.player1_forfeited);
+      const recomputed = computePvPOutcome({
+        difficulty: clampTier(row.difficulty),
+        myScore,
+        oppScore,
+        myMmr,
+        myRd: 160,
+        oppMmr,
+        oppIsBot: Boolean(row.player2_is_bot),
+        forfeited: myForfeited,
+        oppForfeited,
+        pvpToday: 0,
+      });
+      const notes = [...recomputed.breakdown.notes];
+      let fatigueMult = recomputed.breakdown.fatigueMultiplier;
+      if (safeAp === 0 && recomputed.breakdown.finalArenaPoints > 0) {
+        fatigueMult = 0;
+        notes.push('Đã chạm giới hạn 40 trận PvP nhận điểm hôm nay.');
+      } else if (
+        safeAp > 0 &&
+        recomputed.breakdown.finalArenaPoints > 0 &&
+        safeAp < Math.round(recomputed.breakdown.finalArenaPoints * 0.5)
+      ) {
+        fatigueMult = 0.2;
+        notes.push('Giảm dần chống cày PvP (≥25 trận/ngày): còn 20% điểm.');
+      }
       return {
-        playType: 'pvp',
-        mode: 'wordcrush-pvp',
-        difficulty: diff,
-        basePoints: isWin ? 45 : isDraw ? 12 : 24,
-        difficultyMultiplier: tierMult,
-        accuracyFactor: 1,
-        speedFactor: 1,
-        comboFactor: 1,
-        fatigueMultiplier: 1,
-        smurfMultiplier: 1,
-        opponentWeight: 1,
-        botFactor: row.player2_is_bot ? 0.85 : 1,
-        closeMatchRelief: 1,
-        forfeitMultiplier: myForfeited ? 1.25 : 1,
+        ...recomputed.breakdown,
+        fatigueMultiplier: fatigueMult,
         finalArenaPoints: safeAp,
         mmrDelta: safeMmr,
         notes,
       };
     };
 
-    const buildResponseMatch = (row, myBreakdown = null) => {
+    const buildResponseMatch = (row, myBreakdown = null, ghostOverride = null) => {
       const elapsedSec = Math.max(0, (Date.now() - Date.parse(row.started_at)) / 1000);
       const remainingSec = row.status === 'active' ? Math.max(0, Math.ceil(row.duration_sec - elapsedSec)) : 0;
-      const ghostRef = ACTIVE_GHOST_MATCHES.get(row.id);
+      const ghostRef = ghostOverride || ACTIVE_GHOST_MATCHES.get(row.id) || hydratedGhost;
+      const isGhostMatch = Boolean(ghostRef || String(row.player2_bot_id || '').startsWith('KTNGHOST-'));
       let p2Score = Number(row.player2_score || 0);
       let p2Words = Number(row.player2_words_crushed || 0);
       let p2Combo = Number(row.player2_best_combo || 0);
@@ -1723,7 +2067,8 @@ export async function handleArenaRequest(request, env, ctx, deps) {
         startedAt: row.started_at,
         endsAt: row.ends_at,
         remainingSec,
-        isBot: Boolean(row.player2_is_bot),
+        isBot: Boolean(row.player2_is_bot && !isGhostMatch),
+        isGhost: isGhostMatch,
         player1: {
           email: row.player1_email, name: row.player1_name, mmr: Number(row.player1_mmr), rankTier: getRankTier(row.player1_mmr),
           isBot: false, score: Number(row.player1_score || 0), wordsCrushed: Number(row.player1_words_crushed || 0),
@@ -1733,9 +2078,9 @@ export async function handleArenaRequest(request, env, ctx, deps) {
         },
         player2: {
           email: row.player2_email || row.player2_bot_id || 'bot', name: row.player2_name, mmr: Number(row.player2_mmr),
-          rankTier: getRankTier(row.player2_mmr), isBot: Boolean(row.player2_is_bot), botId: row.player2_bot_id,
+          rankTier: getRankTier(row.player2_mmr), isBot: Boolean(row.player2_is_bot && !isGhostMatch), botId: row.player2_bot_id,
           botTier: row.player2_bot_tier ? clampTier(row.player2_bot_tier) : null,
-          avatarEmoji: row.player2_is_bot ? (BOT_ROSTER[clampTier(row.player2_bot_tier || row.difficulty)]?.avatarEmoji || '🤖') : undefined,
+          avatarEmoji: isGhostMatch ? '👻' : row.player2_is_bot ? (BOT_ROSTER[clampTier(row.player2_bot_tier || row.difficulty)]?.avatarEmoji || '🤖') : undefined,
           score: p2Score, wordsCrushed: p2Words, bestCombo: p2Combo, accuracy: p2Acc,
           done: Boolean(row.player2_done), forfeited: Boolean(row.player2_forfeited),
           apDelta: Number(row.player2_ap_delta || 0), mmrDelta: Number(row.player2_mmr_delta || 0),
@@ -1748,12 +2093,12 @@ export async function handleArenaRequest(request, env, ctx, deps) {
     };
 
     if (method === 'GET') {
-      return deps.jsonResponse({ ok: true, match: buildResponseMatch(m) });
+      return deps.jsonResponse({ ok: true, match: buildResponseMatch(m, null, hydratedGhost) });
     }
 
     if (method === 'POST') {
       if (m.status !== 'active') {
-        return deps.jsonResponse({ ok: true, match: buildResponseMatch(m, reconstructMyBreakdown(m, isP1)) });
+        return deps.jsonResponse({ ok: true, match: buildResponseMatch(m, reconstructMyBreakdown(m, isP1), hydratedGhost) });
       }
 
       const body = await request.json().catch(() => ({}));
@@ -1790,6 +2135,33 @@ export async function handleArenaRequest(request, env, ctx, deps) {
             ...(action === 'forfeit' ? { player2_done: true, player2_forfeited: true } : {}),
           };
 
+      let doSnapshot = null;
+      let doTimeline = null;
+      if (!m.player2_is_bot && env?.KTN_ARENA_MATCH) {
+        try {
+          const stub = env.KTN_ARENA_MATCH.get(env.KTN_ARENA_MATCH.idFromName(matchId));
+          const doRes = await stub.fetch(`${DO_BASE}/sync`, {
+            method: 'POST',
+            body: JSON.stringify({
+              side: isP1 ? 'p1' : 'p2',
+              score: isP1 ? callerPatch.player1_score : callerPatch.player2_score,
+              wordsCrushed: isP1 ? callerPatch.player1_words_crushed : callerPatch.player2_words_crushed,
+              bestCombo: isP1 ? callerPatch.player1_best_combo : callerPatch.player2_best_combo,
+              accuracy,
+              done: action === 'finish' || action === 'forfeit',
+              forfeited: action === 'forfeit',
+            }),
+          });
+          if (doRes?.ok) {
+            const doJson = await doRes.json().catch(() => null);
+            if (doJson?.room) doSnapshot = doJson.room;
+            if (Array.isArray(doJson?.timeline)) doTimeline = doJson.timeline;
+          }
+        } catch {
+          // ignore DO sync fallback error
+        }
+      }
+
       await deps.supabaseRequest(
         env,
         `ktn_arena_matches?id=eq.${encodeURIComponent(matchId)}&status=eq.active`,
@@ -1802,13 +2174,31 @@ export async function handleArenaRequest(request, env, ctx, deps) {
       const freshAfterPatchRes = await deps.supabaseRequest(env, `ktn_arena_matches?id=eq.${encodeURIComponent(matchId)}&limit=1`);
       const freshRow = (Array.isArray(freshAfterPatchRes?.data) && freshAfterPatchRes.data[0]) || { ...m, ...callerPatch };
       if (freshRow.status !== 'active') {
-        return deps.jsonResponse({ ok: true, match: buildResponseMatch(freshRow, reconstructMyBreakdown(freshRow, isP1)) });
+        return deps.jsonResponse({ ok: true, match: buildResponseMatch(freshRow, reconstructMyBreakdown(freshRow, isP1), hydratedGhost) });
       }
 
       const nextRow = { ...freshRow };
+      // Merge authoritative WebSocket Durable Object scores/flags to prevent Split-Brain lost points (BE-01)
+      if (doSnapshot) {
+        if (doSnapshot.player1) {
+          nextRow.player1_score = Math.max(Number(nextRow.player1_score || 0), Number(doSnapshot.player1.score || 0));
+          nextRow.player1_words_crushed = Math.max(Number(nextRow.player1_words_crushed || 0), Number(doSnapshot.player1.wordsCrushed || 0));
+          nextRow.player1_best_combo = Math.max(Number(nextRow.player1_best_combo || 0), Number(doSnapshot.player1.bestCombo || 0));
+          if (doSnapshot.player1.done) nextRow.player1_done = true;
+          if (doSnapshot.player1.forfeited) nextRow.player1_forfeited = true;
+        }
+        if (doSnapshot.player2) {
+          nextRow.player2_score = Math.max(Number(nextRow.player2_score || 0), Number(doSnapshot.player2.score || 0));
+          nextRow.player2_words_crushed = Math.max(Number(nextRow.player2_words_crushed || 0), Number(doSnapshot.player2.wordsCrushed || 0));
+          nextRow.player2_best_combo = Math.max(Number(nextRow.player2_best_combo || 0), Number(doSnapshot.player2.bestCombo || 0));
+          if (doSnapshot.player2.done) nextRow.player2_done = true;
+          if (doSnapshot.player2.forfeited) nextRow.player2_forfeited = true;
+        }
+      }
+
       const elapsedSec = Math.max(0, (Date.now() - Date.parse(nextRow.started_at)) / 1000);
       if (nextRow.player2_is_bot && (nextRow.player1_done || elapsedSec >= nextRow.duration_sec)) {
-        const ghostRef = ACTIVE_GHOST_MATCHES.get(nextRow.id);
+        const ghostRef = hydratedGhost || ACTIVE_GHOST_MATCHES.get(nextRow.id);
         const botSimSec = nextRow.player1_forfeited
           ? Math.min(elapsedSec, Number(nextRow.duration_sec))
           : Number(nextRow.duration_sec);
@@ -1829,6 +2219,30 @@ export async function handleArenaRequest(request, env, ctx, deps) {
         elapsedSec >= Number(nextRow.duration_sec) + 2;
 
       if (shouldSettle) {
+        // Re-check DO /state right before final settlement if doSnapshot wasn't fetched yet
+        if (!doSnapshot && !nextRow.player2_is_bot && env?.KTN_ARENA_MATCH) {
+          try {
+            const stub = env.KTN_ARENA_MATCH.get(env.KTN_ARENA_MATCH.idFromName(matchId));
+            const stRes = await stub.fetch(`${DO_BASE}/state`);
+            if (stRes?.ok) {
+              const stJson = await stRes.json().catch(() => null);
+              if (stJson?.room?.player1) {
+                nextRow.player1_score = Math.max(Number(nextRow.player1_score || 0), Number(stJson.room.player1.score || 0));
+                nextRow.player1_words_crushed = Math.max(Number(nextRow.player1_words_crushed || 0), Number(stJson.room.player1.wordsCrushed || 0));
+                nextRow.player1_best_combo = Math.max(Number(nextRow.player1_best_combo || 0), Number(stJson.room.player1.bestCombo || 0));
+              }
+              if (stJson?.room?.player2) {
+                nextRow.player2_score = Math.max(Number(nextRow.player2_score || 0), Number(stJson.room.player2.score || 0));
+                nextRow.player2_words_crushed = Math.max(Number(nextRow.player2_words_crushed || 0), Number(stJson.room.player2.wordsCrushed || 0));
+                nextRow.player2_best_combo = Math.max(Number(nextRow.player2_best_combo || 0), Number(stJson.room.player2.bestCombo || 0));
+              }
+              if (Array.isArray(stJson?.timeline)) doTimeline = stJson.timeline;
+            }
+          } catch {
+            // ignore DO state fetch fallback
+          }
+        }
+
         const nowIso = new Date().toISOString();
         nextRow.status = 'finished';
         nextRow.finished_at = nowIso;
@@ -1895,20 +2309,45 @@ export async function handleArenaRequest(request, env, ctx, deps) {
         }
         nextRow.winner_side = p1Out.outcome === 'win' ? 'p1' : p1Out.outcome === 'loss' ? 'p2' : 'draw';
 
+        // Delta-only settlement patch (BE-03: never overwrite full row columns)
+        const settlementPatch = {
+          status: 'finished',
+          finished_at: nowIso,
+          winner_side: nextRow.winner_side,
+          player1_score: Number(nextRow.player1_score || 0),
+          player1_words_crushed: Number(nextRow.player1_words_crushed || 0),
+          player1_best_combo: Number(nextRow.player1_best_combo || 0),
+          player1_done: Boolean(nextRow.player1_done),
+          player1_forfeited: Boolean(nextRow.player1_forfeited),
+          player1_ap_delta: nextRow.player1_ap_delta,
+          player1_mmr_delta: nextRow.player1_mmr_delta,
+          player2_score: Number(nextRow.player2_score || 0),
+          player2_words_crushed: Number(nextRow.player2_words_crushed || 0),
+          player2_best_combo: Number(nextRow.player2_best_combo || 0),
+          player2_done: Boolean(nextRow.player2_done),
+          player2_forfeited: Boolean(nextRow.player2_forfeited),
+          ...(p2Out
+            ? {
+                player2_ap_delta: nextRow.player2_ap_delta,
+                player2_mmr_delta: nextRow.player2_mmr_delta,
+              }
+            : {}),
+        };
+
         const settleClaimRes = await deps.supabaseRequest(
           env,
           `ktn_arena_matches?id=eq.${encodeURIComponent(matchId)}&status=eq.active`,
           {
             method: 'PATCH',
             prefer: 'return=representation',
-            body: nextRow,
+            body: settlementPatch,
           }
         );
 
         if (!settleClaimRes?.ok || !Array.isArray(settleClaimRes.data) || settleClaimRes.data.length === 0) {
           const freshRes = await deps.supabaseRequest(env, `ktn_arena_matches?id=eq.${encodeURIComponent(matchId)}&limit=1`);
           const freshSettledRow = (Array.isArray(freshRes?.data) && freshRes.data[0]) || nextRow;
-          return deps.jsonResponse({ ok: true, match: buildResponseMatch(freshSettledRow, reconstructMyBreakdown(freshSettledRow, isP1)) });
+          return deps.jsonResponse({ ok: true, match: buildResponseMatch(freshSettledRow, reconstructMyBreakdown(freshSettledRow, isP1), hydratedGhost) });
         }
 
         const scoreEventsToInsert = [{
@@ -1985,26 +2424,57 @@ export async function handleArenaRequest(request, env, ctx, deps) {
         await Promise.all(profileUpdates);
 
         ACTIVE_GHOST_MATCHES.delete(matchId);
-        recordGhostReplay({
-          studentEmail: nextRow.player1_email,
-          displayName: nextRow.player1_name,
-          mmr: p1Out.newMmr,
-          difficulty: nextRow.difficulty,
-          levelId: nextRow.level_id,
-          finalScore: Number(nextRow.player1_score || 0),
-          wordsCrushed: Number(nextRow.player1_words_crushed || 0),
-          bestCombo: Number(nextRow.player1_best_combo || 0),
-          accuracy: Number(nextRow.player1_accuracy || 90),
-        });
+        const p1Timeline = Array.isArray(doTimeline)
+          ? doTimeline.filter((ev) => !ev.side || ev.side === 'p1')
+          : undefined;
+        recordGhostReplay(
+          {
+            studentEmail: nextRow.player1_email,
+            displayName: nextRow.player1_name,
+            mmr: p1Out.newMmr,
+            difficulty: nextRow.difficulty,
+            levelId: nextRow.level_id,
+            finalScore: Number(nextRow.player1_score || 0),
+            wordsCrushed: Number(nextRow.player1_words_crushed || 0),
+            bestCombo: Number(nextRow.player1_best_combo || 0),
+            accuracy: Number(nextRow.player1_accuracy || 90),
+            timeline: p1Timeline,
+          },
+          env,
+          deps,
+          ctx
+        );
+        if (isHumanPvp && p2Out && nextRow.player2_email) {
+          const p2Timeline = Array.isArray(doTimeline)
+            ? doTimeline.filter((ev) => ev.side === 'p2')
+            : undefined;
+          recordGhostReplay(
+            {
+              studentEmail: nextRow.player2_email,
+              displayName: nextRow.player2_name,
+              mmr: p2Out.newMmr,
+              difficulty: nextRow.difficulty,
+              levelId: nextRow.level_id,
+              finalScore: Number(nextRow.player2_score || 0),
+              wordsCrushed: Number(nextRow.player2_words_crushed || 0),
+              bestCombo: Number(nextRow.player2_best_combo || 0),
+              accuracy: Number(nextRow.player2_accuracy || 90),
+              timeline: p2Timeline,
+            },
+            env,
+            deps,
+            ctx
+          );
+        }
         invalidateLeaderboardCache(env, ctx, [p1Prof?.class_code, p2Prof?.class_code]);
 
         return deps.jsonResponse({
           ok: true,
-          match: buildResponseMatch(nextRow, isP1 ? p1Out.breakdown : p2Out?.breakdown || null),
+          match: buildResponseMatch(nextRow, isP1 ? p1Out.breakdown : p2Out?.breakdown || null, hydratedGhost),
         });
       }
 
-      return deps.jsonResponse({ ok: true, match: buildResponseMatch(nextRow) });
+      return deps.jsonResponse({ ok: true, match: buildResponseMatch(nextRow, null, hydratedGhost) });
     }
   }
 

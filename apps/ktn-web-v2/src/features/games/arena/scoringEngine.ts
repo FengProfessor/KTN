@@ -87,6 +87,30 @@ export const MODE_EXPECTED_MS: Record<ArenaPlayModeId, number> = {
   'story-2d': 180000,
 };
 
+export const MAX_DAILY_SOLO_AP = 1200;
+
+export const MODE_MIN_CORRECT: Record<ArenaPlayModeId, number> = {
+  'wordcrush-pvp': 4,
+  'wordcrush-solo': 4,
+  'memory-flip': 4,
+  'speed-blitz': 6,
+  'balloon-pop': 5,
+  'zombie-defender': 5,
+  'thien-thu': 5,
+  'story-2d': 4,
+};
+
+export const MODE_MIN_FULL_SCORE: Record<ArenaPlayModeId, number> = {
+  'wordcrush-pvp': 320,
+  'wordcrush-solo': 320,
+  'memory-flip': 300,
+  'speed-blitz': 450,
+  'balloon-pop': 400,
+  'zombie-defender': 420,
+  'thien-thu': 350,
+  'story-2d': 300,
+};
+
 export function getRankTier(mmr: number): RankTierInfo {
   const n = Number(mmr);
   const safe = Number.isFinite(n) ? Math.max(0, Math.round(n)) : 1000;
@@ -100,7 +124,22 @@ export function getFatigueMultiplier(gamesPlayedToday: number): number {
   if (gamesPlayedToday < 10) return 1.0;
   if (gamesPlayedToday < 20) return 0.6;
   if (gamesPlayedToday < 30) return 0.3;
-  return 0.1;
+  if (gamesPlayedToday < 40) return 0.1;
+  return 0;
+}
+
+export function computeSoloCompletionFactor(params: {
+  mode: ArenaPlayModeId | string;
+  rawScore: number;
+  correctCount?: number;
+}): number {
+  const minCorrect = MODE_MIN_CORRECT[params.mode as ArenaPlayModeId] ?? 4;
+  const minFullScore = MODE_MIN_FULL_SCORE[params.mode as ArenaPlayModeId] ?? 320;
+  const c = Number(params.correctCount);
+  if (Number.isFinite(c) && c > 0) {
+    return Number(Math.max(0.15, Math.min(1, c / minCorrect)).toFixed(3));
+  }
+  return Number(Math.max(0.15, Math.min(1, Math.max(0, Number(params.rawScore || 0)) / minFullScore)).toFixed(3));
 }
 
 function mmrToExpectedTier(mmr: number): DifficultyTier {
@@ -120,6 +159,9 @@ export function calculateSoloScoreBreakdown(params: {
   durationMs: number;
   gamesPlayedToday: number;
   playerMmr: number;
+  correctCount?: number;
+  noSpeedBonus?: boolean;
+  dailySoloApRemaining?: number;
 }): ScoreBreakdown {
   const {
     mode,
@@ -130,6 +172,9 @@ export function calculateSoloScoreBreakdown(params: {
     durationMs,
     gamesPlayedToday,
     playerMmr,
+    correctCount,
+    noSpeedBonus = false,
+    dailySoloApRemaining = MAX_DAILY_SOLO_AP,
   } = params;
   const tierMult = DIFFICULTY_TIERS[difficulty].multiplier;
   const basePoints = MODE_BASE_NORM[mode] ?? 48;
@@ -137,7 +182,7 @@ export function calculateSoloScoreBreakdown(params: {
   const notes: string[] = [];
 
   if (accuracy < 50 || rawScore <= 0) {
-    notes.push('Độ chính xác dưới 50% — không cộng điểm BXH để chống bấm bừa.');
+    notes.push('Độ chính xác dưới 50% — không nhận điểm BXH để chống bấm bừa.');
     return {
       playType: 'solo',
       mode,
@@ -159,18 +204,24 @@ export function calculateSoloScoreBreakdown(params: {
     };
   }
 
+  const completionFactor = computeSoloCompletionFactor({ mode, rawScore, correctCount });
   const accRatio = Math.max(0, Math.min(1, accuracy / 100));
-  const accuracyFactor = Number(Math.pow(accRatio, 1.5).toFixed(3));
+  const accuracyFactor = Number((Math.pow(accRatio, 1.5) * completionFactor).toFixed(3));
   const expectedMs = MODE_EXPECTED_MS[mode] ?? 55000;
   const speedRatio = expectedMs / Math.max(8000, durationMs);
-  const speedFactor = Number(
+  const rawSpeedFactor = Number(
     Math.max(0.85, Math.min(1.25, 0.9 + (speedRatio - 1) * 0.2)).toFixed(3)
   );
+  const speedFactor = noSpeedBonus
+    ? 1.0
+    : completionFactor < 1
+      ? Math.min(1.0, rawSpeedFactor)
+      : rawSpeedFactor;
   const comboFactor = Number((1 + Math.min(Math.max(0, bestCombo), 10) * 0.025).toFixed(3));
   const expectedTier = mmrToExpectedTier(playerMmr);
   const smurfMultiplier = difficulty <= expectedTier - 2 ? 0.45 : 1.0;
 
-  const finalArenaPoints = Math.max(
+  const uncappedAp = Math.max(
     1,
     Math.round(
       basePoints *
@@ -183,14 +234,32 @@ export function calculateSoloScoreBreakdown(params: {
     )
   );
 
+  let finalArenaPoints = 0;
+  if (fatigueMultiplier <= 0 || dailySoloApRemaining <= 0) {
+    finalArenaPoints = 0;
+  } else {
+    finalArenaPoints = Math.min(uncappedAp, Math.max(0, Math.round(dailySoloApRemaining)));
+  }
+
   notes.push(`Chuẩn ${basePoints} × Tầng ${difficulty} (${tierMult}×)`);
   notes.push(
     `Chính xác ${Math.round(accuracy)}% (${accuracyFactor}×) · Tốc độ ${speedFactor}× · Combo ${comboFactor}×`
   );
-  if (fatigueMultiplier < 1) {
+  if (completionFactor < 1) {
+    notes.push(`Hoàn thành ${Math.round(completionFactor * 100)}% lượng từ mục tiêu của ván.`);
+  }
+  if (noSpeedBonus) {
+    notes.push('Phiên hoàn tất dưới 5 giây: giữ nguyên hệ số tốc độ 1.0×.');
+  }
+  if (fatigueMultiplier === 0) {
+    notes.push(`Đã vượt ngưỡng ${gamesPlayedToday + 1} ván tự luyện/ngày: dừng cộng điểm để bảo vệ sức khỏe.`);
+  } else if (fatigueMultiplier < 1) {
     notes.push(
       `Giảm dần chống cày ván #${gamesPlayedToday + 1}: ${Math.round(fatigueMultiplier * 100)}%`
     );
+  }
+  if (dailySoloApRemaining <= 0 || (fatigueMultiplier > 0 && finalArenaPoints < uncappedAp)) {
+    notes.push(`Áp dụng trần điểm tự luyện trong ngày (${MAX_DAILY_SOLO_AP} điểm).`);
   }
   if (smurfMultiplier < 1) {
     notes.push(
@@ -228,6 +297,8 @@ export function calculatePvPScoreBreakdown(params: {
   oppScore: number;
   isBot: boolean;
   forfeited?: boolean;
+  oppForfeited?: boolean;
+  pvpToday?: number;
 }): {
   outcome: 'win' | 'loss' | 'draw';
   newMmr: number;
@@ -237,49 +308,68 @@ export function calculatePvPScoreBreakdown(params: {
   const {
     difficulty,
     playerMmr,
-    playerRd = 140,
+    playerRd = 150,
     opponentMmr,
     myScore,
     oppScore,
     isBot,
     forfeited = false,
+    oppForfeited = false,
+    pvpToday = 0,
   } = params;
 
-  const outcome: 'win' | 'loss' | 'draw' = forfeited
-    ? 'loss'
-    : myScore > oppScore
-    ? 'win'
-    : myScore < oppScore
-    ? 'loss'
-    : 'draw';
+  let outcome: 'win' | 'loss' | 'draw' = 'draw';
+  if (forfeited) outcome = 'loss';
+  else if (oppForfeited) outcome = 'win';
+  else if (myScore > oppScore) outcome = 'win';
+  else if (myScore < oppScore) outcome = 'loss';
 
+  const clampedRd = Math.max(45, Math.min(350, playerRd || 150));
+  const k = 20 + ((clampedRd - 45) / (350 - 45)) * 24;
   const expected = 1 / (1 + Math.pow(10, (opponentMmr - playerMmr) / 400));
   const actual = outcome === 'win' ? 1 : outcome === 'draw' ? 0.5 : 0;
-  const k = Math.max(18, Math.min(42, Math.round(16 + (playerRd / 350) * 26)));
-  const botFactor = isBot ? 0.85 : 1.0;
-  const mmrDelta = Math.round(k * (actual - expected) * (isBot ? 0.8 : 1.0));
-  const newMmr = Math.max(100, playerMmr + mmrDelta);
-  const newRd = Math.max(45, Math.round(playerRd * 0.94));
-  const tierMult = DIFFICULTY_TIERS[difficulty].multiplier;
+  let mmrDelta = Math.round(k * (actual - expected) * (isBot ? 0.8 : 1.0));
   const notes: string[] = [];
 
   if (outcome === 'win') {
-    const oppWeight = Number(
-      Math.max(0.75, Math.min(1.45, 1 + (1 - expected) * 0.85)).toFixed(3)
-    );
+    if (playerMmr - opponentMmr > 400) {
+      mmrDelta = Math.min(mmrDelta, 2);
+      notes.push('Luật chống bắt nạt: chênh >400 MMR chỉ nhận tối đa +2 MMR.');
+    } else {
+      mmrDelta = Math.max(6, mmrDelta);
+    }
+  } else if (outcome === 'loss') {
+    mmrDelta = Math.min(-5, mmrDelta);
+    if (forfeited) mmrDelta = Math.round(mmrDelta * 1.25);
+  }
+
+  const newMmr = Math.max(400, playerMmr + mmrDelta);
+  const newRd = Math.max(45, Math.round(clampedRd * 0.92));
+  const tierMult = DIFFICULTY_TIERS[difficulty].multiplier;
+  const botFactor = isBot ? 0.85 : 1.0;
+  const bullyCap = playerMmr - opponentMmr > 400 ? 0.5 : 1.0;
+  const pvpFatigue = pvpToday >= 40 ? 0 : pvpToday >= 25 ? 0.2 : 1.0;
+
+  if (outcome === 'win') {
+    const maxS = Math.max(100, myScore, oppScore);
     const marginBonus = Number(
-      Math.min(0.25, Math.max(0, (myScore - oppScore) / Math.max(300, oppScore || 300) * 0.25)).toFixed(3)
+      (Math.max(0, Math.min(1, (myScore - oppScore) / maxS)) * 0.35).toFixed(3)
     );
-    const bullyCap = playerMmr - opponentMmr > 400 ? 0.5 : 1.0;
-    const finalArenaPoints = Math.max(
-      8,
-      Math.round(45 * tierMult * oppWeight * (1 + marginBonus) * botFactor * bullyCap)
+    const oppWeight = Number(
+      Math.max(0.65, Math.min(1.35, 1 + (0.5 - expected) * 0.85)).toFixed(3)
     );
-    notes.push(
-      `Thắng PvP Tầng ${difficulty} (${tierMult}×) · Trọng số đối thủ ${oppWeight}×`
-    );
-    if (isBot) notes.push('Trận đấu Bot AI: hệ số 0.85× để cân bằng PvP người thật.');
+    const finalArenaPoints =
+      pvpFatigue === 0
+        ? 0
+        : Math.max(
+            5,
+            Math.round(45 * tierMult * (1 + marginBonus) * oppWeight * botFactor * bullyCap * pvpFatigue)
+          );
+    notes.push(`Thắng WordCrush Tầng ${difficulty} (${tierMult}×) · Hệ số đối thủ ${oppWeight}×`);
+    if (isBot) notes.push('Đấu Bot AI: hệ số 0.85×');
     if (bullyCap < 1) notes.push('Chênh lệch MMR > 400: giảm 50% AP chống farm điểm.');
+    if (pvpFatigue === 0) notes.push('Đã chạm giới hạn 40 trận PvP nhận điểm hôm nay.');
+    else if (pvpFatigue < 1) notes.push('Giảm dần chống cày PvP (≥25 trận/ngày): còn 20% điểm.');
     return {
       outcome,
       newMmr,
@@ -293,7 +383,7 @@ export function calculatePvPScoreBreakdown(params: {
         accuracyFactor: 1 + marginBonus,
         speedFactor: 1,
         comboFactor: 1,
-        fatigueMultiplier: 1,
+        fatigueMultiplier: pvpFatigue,
         smurfMultiplier: bullyCap,
         opponentWeight: oppWeight,
         botFactor,
@@ -307,8 +397,11 @@ export function calculatePvPScoreBreakdown(params: {
   }
 
   if (outcome === 'draw') {
-    const finalArenaPoints = Math.max(2, Math.round(12 * tierMult * botFactor));
-    notes.push('Hòa điểm kịch tính — giữ nguyên phong độ.');
+    const finalArenaPoints =
+      pvpFatigue === 0 ? 0 : Math.max(2, Math.round(12 * tierMult * botFactor * pvpFatigue));
+    notes.push('Hòa điểm kịch tính!');
+    if (pvpFatigue === 0) notes.push('Đã chạm giới hạn 40 trận PvP nhận điểm hôm nay.');
+    else if (pvpFatigue < 1) notes.push('Giảm dần chống cày PvP (≥25 trận/ngày): còn 20% điểm.');
     return {
       outcome,
       newMmr,
@@ -322,7 +415,7 @@ export function calculatePvPScoreBreakdown(params: {
         accuracyFactor: 1,
         speedFactor: 1,
         comboFactor: 1,
-        fatigueMultiplier: 1,
+        fatigueMultiplier: pvpFatigue,
         smurfMultiplier: 1,
         opponentWeight: 1,
         botFactor,
@@ -346,9 +439,9 @@ export function calculatePvPScoreBreakdown(params: {
     Math.round(24 * tierMult * oppWeight * botFactor * closeMatchRelief * forfeitMultiplier)
   );
 
-  notes.push(`Thua trận PvP Tầng ${difficulty}: trừ ${penalty} AP.`);
+  notes.push(`Thua trận PvP Tầng ${difficulty}: trừ ${penalty} AP`);
   if (isClose) notes.push('Thua sát nút (≥85% điểm đối thủ): giảm 25% mức phạt.');
-  if (forfeited) notes.push('Thoát trận giữa chừng: chịu phạt 1.25×.');
+  if (forfeited) notes.push('Bỏ trận giữa chừng: chịu phạt 1.25×.');
 
   return {
     outcome,

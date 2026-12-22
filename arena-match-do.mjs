@@ -181,6 +181,61 @@ export class KtnArenaMatchDO extends DurableObject {
       );
     }
 
+    if (pathname === '/sync' && request.method === 'POST') {
+      const payload = await request.json().catch(() => ({}));
+      const room = await this.loadRoom();
+      if (!room) {
+        return new Response(JSON.stringify({ ok: false, error: 'ROOM_NOT_FOUND' }), {
+          status: 404,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      const side = payload.side === 'p2' ? 'p2' : 'p1';
+      const targetSide = side === 'p2' ? room.player2 : room.player1;
+      if (targetSide) {
+        const nextScore = Number.isFinite(Number(payload.score))
+          ? Math.max(0, Math.min(25000, Math.round(Number(payload.score))))
+          : 0;
+        const nextWords = Number.isFinite(Number(payload.wordsCrushed))
+          ? Math.max(0, Math.min(90, Math.round(Number(payload.wordsCrushed))))
+          : 0;
+        const nextCombo = Number.isFinite(Number(payload.bestCombo))
+          ? Math.max(0, Math.min(90, Math.round(Number(payload.bestCombo))))
+          : 0;
+        const nextAcc = Number.isFinite(Number(payload.accuracy))
+          ? Math.max(0, Math.min(100, Math.round(Number(payload.accuracy))))
+          : 100;
+        targetSide.score = Math.max(Number(targetSide.score || 0), nextScore);
+        targetSide.wordsCrushed = Math.max(Number(targetSide.wordsCrushed || 0), nextWords);
+        targetSide.bestCombo = Math.max(Number(targetSide.bestCombo || 0), nextCombo);
+        targetSide.accuracy = nextAcc;
+        if (payload.done || payload.forfeited) {
+          targetSide.done = true;
+        }
+        if (payload.forfeited) {
+          targetSide.forfeited = true;
+        }
+      }
+      if (payload.status === 'finished' || payload.status === 'abandoned') {
+        room.status = payload.status;
+      }
+      const bothDone = Boolean(
+        room.status === 'finished' ||
+          room.status === 'abandoned' ||
+          (room.player1?.done && (!room.player2 || room.player2.done))
+      );
+      await this.saveRoom(room, bothDone ? ROOM_FINISHED_TTL_MS : ROOM_ACTIVE_TTL_MS);
+      const snapshot = this.sanitizeRoomSnapshot(room);
+      this.broadcastJson({
+        type: bothDone || payload.done || payload.forfeited ? 'match_settle_ready' : 'state_sync',
+        match: snapshot,
+      });
+      return new Response(
+        JSON.stringify({ ok: true, room: snapshot, timeline: room.timeline || [] }),
+        { headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
     if (pathname === '/ws') {
       if (request.headers.get('Upgrade') !== 'websocket') {
         return new Response('Expected WebSocket Upgrade', { status: 426 });

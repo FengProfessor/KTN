@@ -109,6 +109,7 @@ export const SpeedBlitzGame: React.FC<SpeedBlitzGameProps> = ({
   const [arenaBreakdown, setArenaBreakdown] = useState<ScoreBreakdown | null>(null);
   const arenaRecordedRef = useRef(false);
   const arenaSessionIdRef = useRef<string | null>(null);
+  const arenaSessionPromiseRef = useRef<Promise<string | null> | null>(null);
   const arenaSessionTokenRef = useRef(0);
 
   useEffect(() => {
@@ -126,8 +127,10 @@ export const SpeedBlitzGame: React.FC<SpeedBlitzGameProps> = ({
       rawScore: result.score,
       accuracy: result.accuracy,
       bestCombo: result.streakBest || 0,
+      correctCount: result.correctCount,
       durationMs: result.timeSpentSeconds * 1000,
       sessionId: arenaSessionIdRef.current,
+      startPromise: arenaSessionPromiseRef.current,
       user: user ? { email: user.email, name: user.name, classCode: user.classCode } : undefined,
     }).then((res) => {
       setArenaBreakdown(res.breakdown);
@@ -267,7 +270,7 @@ export const SpeedBlitzGame: React.FC<SpeedBlitzGameProps> = ({
     arenaRecordedRef.current = false;
     arenaSessionIdRef.current = null;
     const token = ++arenaSessionTokenRef.current;
-    startSoloArenaSession({
+    arenaSessionPromiseRef.current = startSoloArenaSession({
       mode: 'speed-blitz',
       difficulty: difficultyTier,
       levelId,
@@ -275,6 +278,7 @@ export const SpeedBlitzGame: React.FC<SpeedBlitzGameProps> = ({
       if (arenaSessionTokenRef.current === token) {
         arenaSessionIdRef.current = sid;
       }
+      return sid;
     });
     setSessionKey((k) => k + 1);
     generateNextQuestion();

@@ -445,15 +445,27 @@ export const ArenaLeaderboardPanel: React.FC<ArenaLeaderboardPanelProps> = ({
           className="overflow-hidden rounded-3xl border-2 border-[#CFA355]/70 bg-white shadow-sm"
         >
           <div className="border-b border-amber-200 bg-gradient-to-r from-[#FFF8E7] to-[#F7E7C6] px-3 py-2.5 sm:px-4 sm:py-3">
-            <h4 className="flex items-center gap-1.5 text-sm font-black text-red-950">
-              <Trophy className="h-4 w-4 shrink-0 text-amber-700" />
-              <span>
-                {tr(
-                  'Cúp Thi Đấu Giữa Các Lớp (Tính công bằng theo sĩ số)',
-                  'Inter-Class Cup (Normalized fairly by class size)'
-                )}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h4 className="flex items-center gap-1.5 text-sm font-black text-red-950">
+                <Trophy className="h-4 w-4 shrink-0 text-amber-700" />
+                <span>
+                  {tr(
+                    'Cúp Thi Đấu Giữa Các Lớp (Tính công bằng theo sĩ số)',
+                    'Inter-Class Cup (Normalized fairly by class size)'
+                  )}
+                </span>
+              </h4>
+              <span
+                data-testid="classcup-active-track-badge"
+                className="rounded-full border border-amber-300 bg-white/90 px-2.5 py-0.5 text-[11px] font-extrabold text-red-900"
+              >
+                {track === 'pvp'
+                  ? tr('Hạng mục: Đấu 1v1', 'Track: 1v1 Arena')
+                  : track === 'solo'
+                  ? tr('Hạng mục: Tự luyện', 'Track: Solo Practice')
+                  : tr('Hạng mục: Tổng hợp', 'Track: Overall')}
               </span>
-            </h4>
+            </div>
             <p className="mt-0.5 text-[11px] font-semibold text-stone-600">
               {tr(
                 'Cách tính cân bằng giúp lớp ít học viên vẫn đua sòng phẳng với lớp đông học viên.',

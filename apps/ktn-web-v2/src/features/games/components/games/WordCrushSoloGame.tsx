@@ -64,6 +64,7 @@ export const WordCrushSoloGame: React.FC<WordCrushSoloGameProps> = ({
 
   const finishedRef = useRef(false);
   const arenaSessionIdRef = useRef<string | null>(null);
+  const arenaSessionPromiseRef = useRef<Promise<string | null> | null>(null);
   const arenaSessionTokenRef = useRef(0);
   const flashcardsRef = useRef<SmartFlashcardItem[]>([]);
   const statsRef = useRef({ score: 0, words: 0, attempts: 0, bestCombo: 0, startMs: Date.now() });
@@ -112,7 +113,7 @@ export const WordCrushSoloGame: React.FC<WordCrushSoloGameProps> = ({
         setIsBoardLoading(false);
         arenaSessionIdRef.current = null;
         const token = ++arenaSessionTokenRef.current;
-        startSoloArenaSession({
+        const p = startSoloArenaSession({
           mode: 'wordcrush-solo',
           difficulty: difficultyTier,
           levelId: flashTrack,
@@ -120,7 +121,9 @@ export const WordCrushSoloGame: React.FC<WordCrushSoloGameProps> = ({
           if (!cancelled && arenaSessionTokenRef.current === token) {
             arenaSessionIdRef.current = sid;
           }
+          return sid;
         });
+        arenaSessionPromiseRef.current = p;
       }
     });
     return () => {
@@ -159,8 +162,10 @@ export const WordCrushSoloGame: React.FC<WordCrushSoloGameProps> = ({
       rawScore: s.score,
       accuracy,
       bestCombo: s.bestCombo,
+      correctCount: s.words,
       durationMs: timeSpentSeconds * 1000,
       sessionId: arenaSessionIdRef.current,
+      startPromise: arenaSessionPromiseRef.current,
       user: userRef.current
         ? {
             email: userRef.current.email,

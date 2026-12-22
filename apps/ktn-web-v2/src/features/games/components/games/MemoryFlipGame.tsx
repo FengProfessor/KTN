@@ -96,6 +96,7 @@ export const MemoryFlipGame: React.FC<MemoryFlipGameProps> = ({
       rawScore: result.score,
       accuracy: result.accuracy,
       bestCombo: result.streakBest || 0,
+      correctCount: result.correctCount,
       durationMs: result.timeSpentSeconds * 1000,
       sessionId: arenaSessionIdRef.current,
       user: user ? { email: user.email, name: user.name, classCode: user.classCode } : undefined,

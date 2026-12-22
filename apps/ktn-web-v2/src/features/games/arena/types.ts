@@ -193,7 +193,7 @@ export interface BotProfile {
 export interface PvPMatchState {
   id: string;
   roomCode?: string | null;
-  status: 'active' | 'finished';
+  status: 'active' | 'finished' | 'waiting_room' | 'cancelled' | 'abandoned';
   difficulty: DifficultyTier;
   levelId: string;
   boardSeed: number;

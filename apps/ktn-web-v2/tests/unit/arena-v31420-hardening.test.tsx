@@ -43,8 +43,8 @@ describe('KTN Arena v3.14.20 Client Hardening (Anti-Exploit, Watchdog & PvP UX)'
       bestCombo: 1,
       correctCount: 1,
       durationMs: 9_000,
-      targetDurationMs: 105_000,
       gamesPlayedToday: 0,
+      playerMmr: 1200,
     });
     expect(exploitBd.speedFactor).toBe(1);
     expect(exploitBd.finalArenaPoints).toBeLessThan(65);
@@ -57,8 +57,8 @@ describe('KTN Arena v3.14.20 Client Hardening (Anti-Exploit, Watchdog & PvP UX)'
       bestCombo: 5,
       correctCount: 8,
       durationMs: 55_000,
-      targetDurationMs: 105_000,
       gamesPlayedToday: 0,
+      playerMmr: 1200,
     });
     expect(fullBd.finalArenaPoints).toBeGreaterThan(120);
     expect(fullBd.finalArenaPoints).toBeGreaterThan(exploitBd.finalArenaPoints * 3);
@@ -70,6 +70,7 @@ describe('KTN Arena v3.14.20 Client Hardening (Anti-Exploit, Watchdog & PvP UX)'
       opponentMmr: 1100,
       myScore: 900,
       oppScore: 400,
+      isBot: false,
     });
     expect(antiBully.breakdown.mmrDelta).toBeLessThanOrEqual(2);
 
@@ -80,6 +81,7 @@ describe('KTN Arena v3.14.20 Client Hardening (Anti-Exploit, Watchdog & PvP UX)'
       opponentMmr: 1000,
       myScore: 100,
       oppScore: 600,
+      isBot: false,
       forfeited: true,
     });
     expect(floorLoss.newMmr).toBe(400);

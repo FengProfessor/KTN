@@ -6,6 +6,8 @@
  * - Runs mandatory safety & build gates before deploying Web V2 (izTeach) and/or Cloudflare Worker [LIVE].
  */
 
+import fs from 'node:fs';
+import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 const ROOT_DIR = process.cwd();
@@ -162,18 +164,22 @@ async function handleDeploy(jobId) {
       runCmdCapture('git', ['push', 'origin', '--delete', branch]);
     }
 
-    if (process.env.CLOUDFLARE_API_TOKEN && (needsWorkerDeploy || needsWebBuild)) {
+    const wranglerTomlText = fs.existsSync(path.join(ROOT_DIR, 'wrangler.toml'))
+      ? fs.readFileSync(path.join(ROOT_DIR, 'wrangler.toml'), 'utf8')
+      : '';
+    const hasActiveR2Binding = /^\s*\[\[r2_buckets\]\]/m.test(wranglerTomlText);
+    if (hasActiveR2Binding && process.env.CLOUDFLARE_API_TOKEN && (needsWorkerDeploy || needsWebBuild)) {
       console.log('[Release] Ensuring Cloudflare R2 bucket ktn-media & lifecycle rules (7d/45d/180d)...');
       runCmd('node', ['scripts/setup-ktn-r2-bucket.mjs', '--live'], { timeoutMs: 120_000 });
     }
 
     if (needsWorkerDeploy) {
-      console.log('[Release] Deploying Cloudflare Worker [LIVE] (activates R2 binding before Web V2 deploy)...');
+      console.log('[Release] Deploying Cloudflare Worker [LIVE] (activates media & release-asset routes before Web V2 deploy)...');
       runCmd('npx', ['--yes', 'wrangler', 'deploy'], { timeoutMs: 240_000 });
     }
 
     if (needsWebBuild) {
-      console.log('[Release] Deploying Web V2 static bundle (izTeach S3 with automatic Cloudflare R2 fallback) [LIVE]...');
+      console.log('[Release] Deploying Web V2 static bundle (izTeach S3 with automatic Worker/Supabase/R2 fallback) [LIVE]...');
       runCmd(
         'node',
         ['deploy_ktn_react_v2_izteach.cjs', '--live', '--allow-prod-page-overwrite', `--tag=release-${jobId}`],

@@ -7239,6 +7239,30 @@ async function handleS3UploadMediaRelay(request, requestUrlObj, env) {
     lastStatus = putRes?.status || 502;
   }
 
+  // Zero-card fallback: Supabase Storage (ktn-media) when IzTeach S3 rejects PUT (e.g. 403) and R2 is not yet enabled
+  const { hasSupabaseStorageConfig, putObjectToSupabaseStorage } = await import('./r2-media-worker.mjs');
+  if (hasSupabaseStorageConfig(env)) {
+    const rawKey = primaryKey.replace(/^resource\//, '');
+    const sbKey = /^(homeworks|forum|chat|blog|session-proofs)\//i.test(rawKey)
+      ? rawKey
+      : `${String(payload.sc || 'homeworks').replace(/[^a-z0-9_-]/gi, '') || 'homeworks'}/${rawKey}`;
+    const sbPut = await putObjectToSupabaseStorage(env, sbKey, bodyBuf, contentType);
+    if (sbPut.ok) {
+      const mediaUrl = `${requestUrlObj.origin}/api/ktn/media/r2/${sbKey}`;
+      return jsonResponse({
+        ok: true,
+        storage: 'supabase',
+        s3Key: sbKey,
+        fileUrl: mediaUrl,
+        publicUrl: mediaUrl,
+        cdnUrl: mediaUrl,
+        size: bodyBuf.byteLength,
+        contentType
+      });
+    }
+    lastStatus = sbPut.status || lastStatus;
+  }
+
   return jsonResponse(
     {
       ok: false,
@@ -20875,6 +20899,9 @@ export default {
           ).catch(() => null);
         }
         await cleanupExpiredChatVideos(env, scheduledMs, 7).catch(() => null);
+        await import('./r2-media-worker.mjs')
+          .then(({ cleanupExpiredSupabaseMedia }) => cleanupExpiredSupabaseMedia(env, scheduledMs))
+          .catch(() => null);
         await import('./dlp-maintenance-worker.mjs')
           .then(({ pruneEphemeralDlpState }) =>
             pruneEphemeralDlpState(env, supabaseRequest, scheduledMs)
@@ -24160,11 +24187,8 @@ export default {
         });
       }
 
-      // 5. /api/ktn/media/r2/<key> (Stream & Range requests từ Cloudflare R2 khi bật KTN_MEDIA_R2)
+      // 5. /api/ktn/media/r2/<key> (Stream & Range requests từ Cloudflare R2 hoặc dự phòng Supabase Storage)
       if (path.startsWith('/api/ktn/media/r2/')) {
-        if (!env?.KTN_MEDIA_R2) {
-          return jsonResponse({ ok: false, error: 'R2_NOT_ENABLED' }, 503);
-        }
         const rawKey = safeDecodeURIComponent(path.slice('/api/ktn/media/r2/'.length));
         const safeKey = String(rawKey || '').replace(/^\/+/, '');
         if (
@@ -24176,47 +24200,102 @@ export default {
           return jsonResponse({ ok: false, error: 'INVALID_R2_OBJECT_KEY' }, 400);
         }
         const rangeHdr = request.headers.get('Range');
-        let r2Range = undefined;
-        let requestedStart = 0;
-        let requestedEnd = undefined;
-        if (rangeHdr) {
-          const rm = rangeHdr.match(/^bytes=(\d+)-(\d*)$/i);
-          if (rm) {
-            requestedStart = Number(rm[1]);
-            requestedEnd = rm[2] !== '' ? Number(rm[2]) : undefined;
-            if (Number.isFinite(requestedStart)) {
-              r2Range =
-                requestedEnd !== undefined && Number.isFinite(requestedEnd) && requestedEnd >= requestedStart
-                  ? { offset: requestedStart, length: requestedEnd - requestedStart + 1 }
-                  : { offset: requestedStart };
+        const isImmutableRelease = safeKey.startsWith('releases/');
+        const edgeCacheKey = isImmutableRelease && request.method === 'GET' && !rangeHdr
+          ? new Request(`${url.origin}${path}`, { method: 'GET' })
+          : null;
+        if (edgeCacheKey) {
+          const cachedRes = await caches.default.match(edgeCacheKey).catch(() => null);
+          if (cachedRes) return cachedRes;
+        }
+
+        if (env?.KTN_MEDIA_R2) {
+          let r2Range = undefined;
+          let requestedStart = 0;
+          let requestedEnd = undefined;
+          if (rangeHdr) {
+            const rm = rangeHdr.match(/^bytes=(\d+)-(\d*)$/i);
+            if (rm) {
+              requestedStart = Number(rm[1]);
+              requestedEnd = rm[2] !== '' ? Number(rm[2]) : undefined;
+              if (Number.isFinite(requestedStart)) {
+                r2Range =
+                  requestedEnd !== undefined && Number.isFinite(requestedEnd) && requestedEnd >= requestedStart
+                    ? { offset: requestedStart, length: requestedEnd - requestedStart + 1 }
+                    : { offset: requestedStart };
+              }
             }
           }
+          const obj = await env.KTN_MEDIA_R2.get(safeKey, r2Range ? { range: r2Range } : undefined);
+          if (obj) {
+            const resHeaders = new Headers(CORS_HEADERS);
+            resHeaders.set('Content-Type', obj.httpMetadata?.contentType || 'application/octet-stream');
+            resHeaders.set('Accept-Ranges', 'bytes');
+            resHeaders.set('Access-Control-Expose-Headers', 'Accept-Ranges, Content-Range, Content-Length, ETag');
+            resHeaders.set('Cache-Control', 'public, max-age=31536000, immutable');
+            if (obj.httpEtag) resHeaders.set('ETag', obj.httpEtag);
+            const totalSize = Number(obj.size || 0);
+            let statusCode = 200;
+            if (r2Range && totalSize > 0) {
+              const endByte = requestedEnd !== undefined ? Math.min(totalSize - 1, requestedEnd) : totalSize - 1;
+              const sliceLen = Math.max(0, endByte - requestedStart + 1);
+              resHeaders.set('Content-Range', `bytes ${requestedStart}-${endByte}/${totalSize}`);
+              resHeaders.set('Content-Length', String(sliceLen));
+              statusCode = 206;
+            } else if (totalSize > 0) {
+              resHeaders.set('Content-Length', String(totalSize));
+            }
+            const r2Response = new Response(request.method === 'HEAD' ? null : obj.body, {
+              status: statusCode,
+              headers: resHeaders
+            });
+            if (edgeCacheKey && statusCode === 200 && ctx && typeof ctx.waitUntil === 'function') {
+              ctx.waitUntil(caches.default.put(edgeCacheKey, r2Response.clone()).catch(() => null));
+            }
+            return r2Response;
+          }
         }
-        const obj = await env.KTN_MEDIA_R2.get(safeKey, r2Range ? { range: r2Range } : undefined);
-        if (!obj) {
-          return new Response(null, { status: 404, headers: CORS_HEADERS });
+
+        const { hasSupabaseStorageConfig, getObjectFromSupabaseStorage } = await import('./r2-media-worker.mjs');
+        if (hasSupabaseStorageConfig(env)) {
+          const sbRes = await getObjectFromSupabaseStorage(env, safeKey, rangeHdr || '', request.method);
+          if (sbRes && (sbRes.ok || sbRes.status === 206)) {
+            const resHeaders = new Headers(CORS_HEADERS);
+            const inferredMime = safeKey.endsWith('.js') || safeKey.endsWith('.mjs')
+              ? 'application/javascript; charset=utf-8'
+              : safeKey.endsWith('.css')
+                ? 'text/css; charset=utf-8'
+                : safeKey.endsWith('.json')
+                  ? 'application/json; charset=utf-8'
+                  : sbRes.headers.get('Content-Type') || 'application/octet-stream';
+            resHeaders.set('Content-Type', inferredMime);
+            resHeaders.set('Accept-Ranges', 'bytes');
+            resHeaders.set('Access-Control-Expose-Headers', 'Accept-Ranges, Content-Range, Content-Length, ETag');
+            resHeaders.set('Cache-Control', 'public, max-age=31536000, immutable');
+            const contentLength = sbRes.headers.get('Content-Length');
+            if (contentLength) resHeaders.set('Content-Length', contentLength);
+            const contentRange = sbRes.headers.get('Content-Range');
+            if (contentRange) resHeaders.set('Content-Range', contentRange);
+            const etag = sbRes.headers.get('ETag');
+            if (etag) resHeaders.set('ETag', etag);
+            const outRes = new Response(request.method === 'HEAD' ? null : sbRes.body, {
+              status: sbRes.status,
+              headers: resHeaders
+            });
+            if (edgeCacheKey && sbRes.status === 200 && ctx && typeof ctx.waitUntil === 'function') {
+              ctx.waitUntil(caches.default.put(edgeCacheKey, outRes.clone()).catch(() => null));
+            }
+            return outRes;
+          }
+          if (sbRes && sbRes.status === 404) {
+            return new Response(null, { status: 404, headers: CORS_HEADERS });
+          }
         }
-        const resHeaders = new Headers(CORS_HEADERS);
-        resHeaders.set('Content-Type', obj.httpMetadata?.contentType || 'application/octet-stream');
-        resHeaders.set('Accept-Ranges', 'bytes');
-        resHeaders.set('Access-Control-Expose-Headers', 'Accept-Ranges, Content-Range, Content-Length, ETag');
-        resHeaders.set('Cache-Control', 'public, max-age=31536000, immutable');
-        if (obj.httpEtag) resHeaders.set('ETag', obj.httpEtag);
-        const totalSize = Number(obj.size || 0);
-        let statusCode = 200;
-        if (r2Range && totalSize > 0) {
-          const endByte = requestedEnd !== undefined ? Math.min(totalSize - 1, requestedEnd) : totalSize - 1;
-          const sliceLen = Math.max(0, endByte - requestedStart + 1);
-          resHeaders.set('Content-Range', `bytes ${requestedStart}-${endByte}/${totalSize}`);
-          resHeaders.set('Content-Length', String(sliceLen));
-          statusCode = 206;
-        } else if (totalSize > 0) {
-          resHeaders.set('Content-Length', String(totalSize));
+
+        if (!env?.KTN_MEDIA_R2) {
+          return jsonResponse({ ok: false, error: 'R2_NOT_ENABLED' }, 503);
         }
-        return new Response(request.method === 'HEAD' ? null : obj.body, {
-          status: statusCode,
-          headers: resHeaders
-        });
+        return new Response(null, { status: 404, headers: CORS_HEADERS });
       }
 
       return jsonResponse({ ok: false, error: 'MEDIA_ROUTE_NOT_FOUND' }, 404);

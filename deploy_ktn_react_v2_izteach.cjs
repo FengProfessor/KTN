@@ -456,6 +456,29 @@ async function uploadBufferToR2(r2Key, buffer, mimeType) {
   return true;
 }
 
+async function uploadBufferToWorkerStorage(r2Key, buffer, mimeType) {
+  const baseUrl = String(process.env.KTN_WATCHDOG_BASE_URL || 'https://khongtunhi.com').trim().replace(/\/+$/, '');
+  const secret = String(process.env.KTN_AUTOFIX_SECRET || '').trim();
+  if (!secret) {
+    throw new Error('Worker storage fallback unavailable: missing KTN_AUTOFIX_SECRET in environment.');
+  }
+  const putUrl = `${baseUrl}/api/ktn/watchdog/release-asset?key=${encodeURIComponent(r2Key)}`;
+  const res = await fetchWithRetry(putUrl, {
+    method: 'PUT',
+    headers: {
+      'X-Watchdog-Autofix-Secret': secret,
+      'Content-Type': mimeType,
+      'Content-Length': String(buffer.length),
+    },
+    body: buffer,
+  });
+  if (!res.ok) {
+    const bodyText = await res.text().catch(() => '');
+    throw new Error(`Worker storage PUT failed for ${r2Key}: HTTP ${res.status} ${bodyText.slice(0, 240)}`);
+  }
+  return true;
+}
+
 function switchAssetsToR2(assets, releaseTag) {
   const r2PublicBase = String(process.env.KTN_MEDIA_R2_PUBLIC_BASE || DEFAULT_R2_PUBLIC_ORIGIN)
     .trim()
@@ -1005,29 +1028,34 @@ async function main() {
       });
       cdnVerifications = [probeVerified, ...restVerifications];
     } catch (s3Err) {
+      const canFallbackToWorker = args.storage !== 's3' && Boolean(String(process.env.KTN_AUTOFIX_SECRET || '').trim());
       const canFallbackToR2 = args.storage !== 's3' && Boolean(String(process.env.CLOUDFLARE_API_TOKEN || '').trim());
-      if (!canFallbackToR2) {
+      if (!canFallbackToWorker && !canFallbackToR2) {
         throw s3Err;
       }
-      console.warn(`[KTN-DEPLOY-V3] ⚠️ izTeach S3 failed (${s3Err.message}) — switching automatically to Cloudflare R2 fallback!`);
-      activeStorage = 'r2';
+      activeStorage = canFallbackToWorker ? 'worker' : 'r2';
+      console.warn(`[KTN-DEPLOY-V3] ⚠️ izTeach S3 failed (${s3Err.message}) — switching automatically to ${activeStorage === 'worker' ? 'Worker/Supabase Storage' : 'Cloudflare R2'} fallback!`);
     }
   }
 
-  if (activeStorage === 'r2') {
+  if (activeStorage === 'worker' || activeStorage === 'r2') {
     const r2PublicBase = switchAssetsToR2(assets, args.releaseTag);
-    manifest.assetStorage = 'cloudflare-r2';
+    manifest.assetStorage = activeStorage === 'worker' ? 'ktn-worker-storage' : 'cloudflare-r2';
     manifest.cloudfrontOrigin = r2PublicBase;
     activeEmbedArtifacts = buildEmbedArtifacts(manifest);
     fs.writeFileSync(distManifestPath, JSON.stringify(manifest, null, 2), 'utf8');
     fs.writeFileSync(distEmbedPath, activeEmbedArtifacts.standalonePreviewHtml, 'utf8');
-    console.log(`\n[KTN-DEPLOY-V3] Step 1/3 (R2): Uploading ${assets.length} assets to Cloudflare R2 (${r2PublicBase}, concurrency=${UPLOAD_CONCURRENCY})...`);
+    console.log(`\n[KTN-DEPLOY-V3] Step 1/3 (${activeStorage.toUpperCase()}): Uploading ${assets.length} assets (${r2PublicBase}, concurrency=${UPLOAD_CONCURRENCY})...`);
     cdnVerifications = await mapWithConcurrency(assets, UPLOAD_CONCURRENCY, async (a) => {
       const absPath = path.join(DIST_DIR, a.fileName);
       const buf = fs.readFileSync(absPath);
-      await uploadBufferToR2(a.r2Key, buf, a.mimeType);
+      if (activeStorage === 'worker') {
+        await uploadBufferToWorkerStorage(a.r2Key, buf, a.mimeType);
+      } else {
+        await uploadBufferToR2(a.r2Key, buf, a.mimeType);
+      }
       const verified = await verifyAssetOnCdn(a);
-      console.log(`  [R2 UPLOADED & VERIFIED] ${a.cdnUrl}`);
+      console.log(`  [${activeStorage.toUpperCase()} UPLOADED & VERIFIED] ${a.cdnUrl}`);
       return verified;
     });
   }

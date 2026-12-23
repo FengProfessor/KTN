@@ -2722,6 +2722,59 @@ export async function handleWatchdogRequest(request, env, ctx, deps) {
     return handleTelegramWebhook(request, env, deps);
   }
 
+  // 3a. Internal Web V2 release asset upload endpoint (authenticated by X-Watchdog-Autofix-Secret)
+  // Stores static release assets into R2 if bound, otherwise Supabase Storage `ktn-media`.
+  if (path === '/api/ktn/watchdog/release-asset' && (method === 'PUT' || method === 'POST')) {
+    const config = await loadWatchdogConfig(env, deps);
+    const incomingSecret = String(request.headers.get('X-Watchdog-Autofix-Secret') || '').trim();
+    if (!config.autofixSecret || !constantTimeEqual(incomingSecret, config.autofixSecret)) {
+      return deps.jsonResponse({ ok: false, error: 'INVALID_AUTOFIX_SECRET' }, 403);
+    }
+    const rawKey = String(url.searchParams.get('key') || '').replace(/^\/+/, '').trim();
+    if (
+      !rawKey ||
+      rawKey.includes('..') ||
+      rawKey.includes('\\') ||
+      !/^releases\/[a-zA-Z0-9._-]+\/[a-zA-Z0-9._/-]+$/.test(rawKey)
+    ) {
+      return deps.jsonResponse({ ok: false, error: 'INVALID_RELEASE_ASSET_KEY' }, 400);
+    }
+    const bodyBuf = await request.arrayBuffer();
+    if (!bodyBuf || bodyBuf.byteLength <= 0 || bodyBuf.byteLength > 20 * 1024 * 1024) {
+      return deps.jsonResponse({ ok: false, error: 'INVALID_RELEASE_ASSET_SIZE' }, 400);
+    }
+    const contentType =
+      String(request.headers.get('content-type') || 'application/octet-stream')
+        .split(';')[0]
+        .trim() || 'application/octet-stream';
+
+    if (env?.KTN_MEDIA_R2 && typeof env.KTN_MEDIA_R2.put === 'function') {
+      await env.KTN_MEDIA_R2.put(rawKey, bodyBuf, { httpMetadata: { contentType } });
+      return deps.jsonResponse({
+        ok: true,
+        storage: 'r2',
+        key: rawKey,
+        size: bodyBuf.byteLength,
+        url: `${url.origin}/api/ktn/media/r2/${rawKey}`,
+      });
+    }
+    const { putObjectToSupabaseStorage } = await import('./r2-media-worker.mjs');
+    const sbPut = await putObjectToSupabaseStorage(env, rawKey, bodyBuf, contentType);
+    if (!sbPut.ok) {
+      return deps.jsonResponse(
+        { ok: false, error: 'RELEASE_ASSET_UPLOAD_FAILED', detail: sbPut.error || 'STORAGE_ERROR' },
+        sbPut.status || 502
+      );
+    }
+    return deps.jsonResponse({
+      ok: true,
+      storage: 'supabase',
+      key: rawKey,
+      size: bodyBuf.byteLength,
+      url: `${url.origin}/api/ktn/media/r2/${rawKey}`,
+    });
+  }
+
   // 3b. Remote autofix runner endpoints (authenticated by X-Watchdog-Autofix-Secret)
   if ((path === '/api/ktn/watchdog/autofix-job' || path === '/api/ktn/watchdog/autofix-callback') && method === 'POST') {
     const config = await loadWatchdogConfig(env, deps);

@@ -159,3 +159,245 @@ export async function handleR2DirectPut(request, url, env, deps) {
     contentType,
   });
 }
+
+// ============================================================================
+// KTN Supabase Storage Fallback Helpers (Zero-Card Media & Web V2 Releases)
+// ============================================================================
+
+export const SUPABASE_MEDIA_BUCKET = 'ktn-media';
+const SUPABASE_BUCKET_READY_CACHE = new Set();
+
+export function hasSupabaseStorageConfig(env) {
+  const url = String(env?.SUPABASE_URL || '').trim();
+  const key = String(env?.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  return Boolean(url && key && !url.includes('mock-supabase'));
+}
+
+function encodeStorageObjectPath(objectKey) {
+  return String(objectKey || '')
+    .replace(/^\/+/, '')
+    .split('/')
+    .filter(Boolean)
+    .map((seg) => encodeURIComponent(seg))
+    .join('/');
+}
+
+function getSupabaseStorageBase(env) {
+  return `${String(env.SUPABASE_URL || '').trim().replace(/\/+$/, '')}/storage/v1`;
+}
+
+function getSupabaseStorageHeaders(env, extra = {}) {
+  const key = String(env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  return {
+    Authorization: `Bearer ${key}`,
+    apikey: key,
+    ...extra,
+  };
+}
+
+/**
+ * Idempotently creates the `ktn-media` bucket in Supabase Storage (cached per isolate).
+ */
+export async function ensureSupabaseMediaBucket(env, bucketName = SUPABASE_MEDIA_BUCKET) {
+  if (!hasSupabaseStorageConfig(env)) return false;
+  const cacheKey = `${String(env.SUPABASE_URL).trim()}|${bucketName}`;
+  if (SUPABASE_BUCKET_READY_CACHE.has(cacheKey)) return true;
+
+  const base = getSupabaseStorageBase(env);
+  const res = await fetch(`${base}/bucket`, {
+    method: 'POST',
+    headers: getSupabaseStorageHeaders(env, { 'Content-Type': 'application/json' }),
+    body: JSON.stringify({
+      id: bucketName,
+      name: bucketName,
+      public: false,
+      file_size_limit: 52428800, // 50 MiB (Supabase Free tier ceiling; Pro accepts up to 5 GiB)
+    }),
+  }).catch(() => null);
+
+  if (res && (res.ok || res.status === 409)) {
+    SUPABASE_BUCKET_READY_CACHE.add(cacheKey);
+    return true;
+  }
+  const errText = res ? await res.text().catch(() => '') : '';
+  if (/already exists|duplicate/i.test(errText)) {
+    SUPABASE_BUCKET_READY_CACHE.add(cacheKey);
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Uploads a binary payload to Supabase Storage `ktn-media/<objectKey>` with auto-bucket creation.
+ */
+export async function putObjectToSupabaseStorage(
+  env,
+  objectKey,
+  body,
+  contentType = 'application/octet-stream',
+  bucketName = SUPABASE_MEDIA_BUCKET
+) {
+  if (!hasSupabaseStorageConfig(env)) {
+    return { ok: false, status: 503, error: 'SUPABASE_STORAGE_NOT_CONFIGURED' };
+  }
+  const cleanKey = String(objectKey || '').replace(/^\/+/, '');
+  const encodedPath = encodeStorageObjectPath(cleanKey);
+  if (!encodedPath) {
+    return { ok: false, status: 400, error: 'INVALID_STORAGE_KEY' };
+  }
+
+  const base = getSupabaseStorageBase(env);
+  const uploadUrl = `${base}/object/${encodeURIComponent(bucketName)}/${encodedPath}`;
+  const normalizedType =
+    String(contentType || 'application/octet-stream').split(';')[0].trim() ||
+    'application/octet-stream';
+
+  const attemptUpload = () =>
+    fetch(uploadUrl, {
+      method: 'POST',
+      headers: getSupabaseStorageHeaders(env, {
+        'Content-Type': normalizedType,
+        'x-upsert': 'true',
+        'cache-control': '31536000',
+      }),
+      body,
+    });
+
+  let res = await attemptUpload().catch(() => null);
+  if (res && !res.ok && (res.status === 400 || res.status === 404)) {
+    const firstErr = await res.text().catch(() => '');
+    if (/bucket not found|not found/i.test(firstErr)) {
+      const created = await ensureSupabaseMediaBucket(env, bucketName);
+      if (created) {
+        res = await attemptUpload().catch(() => null);
+      } else {
+        return { ok: false, status: res.status, error: firstErr.slice(0, 240) };
+      }
+    } else {
+      return { ok: false, status: res.status, error: firstErr.slice(0, 240) };
+    }
+  }
+
+  if (!res || !res.ok) {
+    const detail = res ? await res.text().catch(() => '') : 'NETWORK_ERROR';
+    return { ok: false, status: res?.status || 502, error: detail.slice(0, 240) };
+  }
+  return { ok: true, status: res.status, key: cleanKey, bucket: bucketName };
+}
+
+/**
+ * Reads an object from Supabase Storage `ktn-media/<objectKey>` with optional HTTP Range support.
+ */
+export async function getObjectFromSupabaseStorage(
+  env,
+  objectKey,
+  rangeHeader = '',
+  method = 'GET',
+  bucketName = SUPABASE_MEDIA_BUCKET
+) {
+  if (!hasSupabaseStorageConfig(env)) return null;
+  const encodedPath = encodeStorageObjectPath(objectKey);
+  if (!encodedPath) return null;
+
+  const base = getSupabaseStorageBase(env);
+  const objectUrl = `${base}/object/${encodeURIComponent(bucketName)}/${encodedPath}`;
+  const headers = getSupabaseStorageHeaders(env);
+  if (rangeHeader) headers.Range = rangeHeader;
+
+  const res = await fetch(objectUrl, {
+    method: method === 'HEAD' ? 'HEAD' : 'GET',
+    headers,
+  }).catch(() => null);
+  return res;
+}
+
+/**
+ * Deletes a batch of object keys from Supabase Storage `ktn-media`.
+ */
+export async function deleteSupabaseObjects(env, objectKeys, bucketName = SUPABASE_MEDIA_BUCKET) {
+  if (!hasSupabaseStorageConfig(env) || !Array.isArray(objectKeys) || objectKeys.length === 0) {
+    return 0;
+  }
+  const cleanKeys = objectKeys
+    .map((k) => String(k || '').replace(/^\/+/, '').trim())
+    .filter(Boolean);
+  if (cleanKeys.length === 0) return 0;
+
+  const base = getSupabaseStorageBase(env);
+  const res = await fetch(`${base}/object/${encodeURIComponent(bucketName)}`, {
+    method: 'DELETE',
+    headers: getSupabaseStorageHeaders(env, { 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ prefixes: cleanKeys }),
+  }).catch(() => null);
+  return res && res.ok ? cleanKeys.length : 0;
+}
+
+async function listExpiredSupabaseKeysInPrefix(env, prefix, cutoffMs, maxDepth = 3, bucketName = SUPABASE_MEDIA_BUCKET) {
+  const base = getSupabaseStorageBase(env);
+  const expired = [];
+  const queue = [{ dir: prefix.replace(/\/+$/, ''), depth: 0 }];
+
+  while (queue.length > 0 && expired.length < 200) {
+    const { dir, depth } = queue.shift();
+    const res = await fetch(`${base}/object/list/${encodeURIComponent(bucketName)}`, {
+      method: 'POST',
+      headers: getSupabaseStorageHeaders(env, { 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        prefix: dir,
+        limit: 100,
+        offset: 0,
+        sortBy: { column: 'created_at', order: 'asc' },
+      }),
+    }).catch(() => null);
+    if (!res || !res.ok) continue;
+    const items = await res.json().catch(() => null);
+    if (!Array.isArray(items)) continue;
+
+    for (const item of items) {
+      const name = String(item?.name || '').trim();
+      if (!name || name === '.emptyFolderPlaceholder') continue;
+      const fullKey = dir ? `${dir}/${name}` : name;
+      // Folder entries in Supabase Storage list have id === null and metadata === null
+      if (!item.id && !item.metadata) {
+        if (depth < maxDepth) {
+          queue.push({ dir: fullKey, depth: depth + 1 });
+        }
+        continue;
+      }
+      const createdAtMs = Date.parse(item.created_at || item.updated_at || '');
+      if (Number.isFinite(createdAtMs) && createdAtMs < cutoffMs) {
+        expired.push(fullKey);
+      }
+    }
+  }
+  return expired;
+}
+
+/**
+ * Daily cron cleanup for Supabase Storage `ktn-media` when R2 lifecycle rules are not active:
+ * - chat/ older than 7 days
+ * - session-proofs/ older than 45 days
+ */
+export async function cleanupExpiredSupabaseMedia(env, nowMs = Date.now()) {
+  if (!hasSupabaseStorageConfig(env)) {
+    return { ok: false, skipped: true, deletedChat: 0, deletedSessionProofs: 0 };
+  }
+  const chatCutoffMs = nowMs - 7 * 86400 * 1000;
+  const proofCutoffMs = nowMs - 45 * 86400 * 1000;
+
+  const [expiredChat, expiredProofs] = await Promise.all([
+    listExpiredSupabaseKeysInPrefix(env, 'chat', chatCutoffMs).catch(() => []),
+    listExpiredSupabaseKeysInPrefix(env, 'session-proofs', proofCutoffMs).catch(() => []),
+  ]);
+
+  let deletedChat = 0;
+  for (let i = 0; i < expiredChat.length; i += 50) {
+    deletedChat += await deleteSupabaseObjects(env, expiredChat.slice(i, i + 50));
+  }
+  let deletedSessionProofs = 0;
+  for (let i = 0; i < expiredProofs.length; i += 50) {
+    deletedSessionProofs += await deleteSupabaseObjects(env, expiredProofs.slice(i, i + 50));
+  }
+
+  return { ok: true, skipped: false, deletedChat, deletedSessionProofs };
+}

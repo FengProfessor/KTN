@@ -599,7 +599,7 @@ export const ConsultationThreadPane: React.FC<ConsultationThreadPaneProps> = ({
                           </a>
                           <button
                             type="button"
-                            onClick={() => void navigator.clipboard?.writeText(msg.body)}
+                            onClick={() => { try { void Promise.resolve(navigator.clipboard?.writeText?.(msg.body)).catch(() => undefined); } catch { /* ignore */ } }}
                             className="rounded border border-stone-200 bg-stone-50 px-2 py-0.5 text-[10px] font-bold text-stone-700 hover:bg-stone-100"
                           >
                             {tr('Sao chép CK', 'Copy transfer')}

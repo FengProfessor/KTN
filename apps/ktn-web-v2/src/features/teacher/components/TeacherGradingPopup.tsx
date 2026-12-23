@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   X,
   CheckCircle2,
@@ -187,6 +187,25 @@ export const TeacherGradingPopup: React.FC<TeacherGradingPopupProps> = ({
   const [isReminding, setIsReminding] = useState<boolean>(false);
   const [remindedDone, setRemindedDone] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string>('');
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  const pauseDialogMedia = useCallback(() => {
+    const root = dialogRef.current;
+    if (!root) return;
+    root.querySelectorAll('audio, video').forEach((node) => {
+      try {
+        (node as HTMLMediaElement).pause();
+      } catch {
+        // ignore media pause error in restricted WebViews
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      pauseDialogMedia();
+    };
+  }, [pauseDialogMedia]);
 
   useEffect(() => {
     if (!open) return;
@@ -234,9 +253,10 @@ export const TeacherGradingPopup: React.FC<TeacherGradingPopupProps> = ({
         return;
       }
     }
+    pauseDialogMedia();
     setShowVoiceRecorder(false);
     onClose();
-  }, [isSaving, isUploadingVoice, isDirty, onClose, tr]);
+  }, [isSaving, isUploadingVoice, isDirty, onClose, pauseDialogMedia, tr]);
 
   useEffect(() => {
     if (!open) return;
@@ -423,6 +443,7 @@ export const TeacherGradingPopup: React.FC<TeacherGradingPopupProps> = ({
         variant: 'success',
       });
       onGradedSuccess?.(savedHw, advanceToNext);
+      pauseDialogMedia();
       if (advanceToNext) {
         onNextStudent?.();
       } else {
@@ -448,6 +469,7 @@ export const TeacherGradingPopup: React.FC<TeacherGradingPopupProps> = ({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-2 sm:p-4"
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         data-testid="teacher-grading-popup"

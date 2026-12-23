@@ -1289,7 +1289,7 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({
                     <div className="flex flex-wrap gap-1.5">
                       <button
                         type="button"
-                        onClick={() => void navigator.clipboard?.writeText(msg.body)}
+                        onClick={() => { try { void Promise.resolve(navigator.clipboard?.writeText?.(msg.body)).catch(() => undefined); } catch { /* ignore */ } }}
                         className="rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 text-[10px] font-bold text-stone-700 hover:bg-stone-100"
                       >
                         {tr('Sao chép thông tin CK', 'Copy transfer info')}

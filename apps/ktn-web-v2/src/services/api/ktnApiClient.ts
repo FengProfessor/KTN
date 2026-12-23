@@ -1183,6 +1183,114 @@ function normalizeTeachingAssignment(raw: any): KtnTeachingAssignment {
   };
 }
 
+interface PresignedUploadTarget {
+  ok?: boolean;
+  signedUrl: string;
+  fileUrl: string;
+  relayUrl?: string;
+  signedContentType?: string;
+  s3Key?: string;
+}
+
+async function uploadBinaryWithRelayFallback(params: {
+  presign: PresignedUploadTarget;
+  body: File | Blob;
+  contentType: string;
+  signal?: AbortSignal;
+  onProgress?: (percent: number) => void;
+  timeoutMs?: number;
+}): Promise<{ ok: boolean; status: number; fileUrl: string }> {
+  const { presign, body, signal, onProgress } = params;
+  const effectiveContentType =
+    String(presign.signedContentType || params.contentType || 'application/octet-stream')
+      .split(';')[0]
+      .trim()
+      .toLowerCase() || 'application/octet-stream';
+  const sizeBytes = Number(body.size || 0);
+  const dynamicTimeoutMs =
+    params.timeoutMs ||
+    Math.min(240_000, Math.max(90_000, Math.ceil(sizeBytes / (1024 * 1024)) * 6_000 + 60_000));
+
+  const trySinglePut = async (targetUrl: string, method: 'PUT' | 'POST'): Promise<{
+    ok: boolean;
+    status: number;
+    jsonData: Record<string, unknown> | null;
+  }> => {
+    if (method === 'PUT' && onProgress && typeof XMLHttpRequest !== 'undefined' && !signal) {
+      return new Promise((resolve) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open(method, targetUrl, true);
+        xhr.timeout = dynamicTimeoutMs;
+        xhr.setRequestHeader('Content-Type', effectiveContentType);
+        xhr.upload.onprogress = (evt) => {
+          if (evt.lengthComputable && evt.total > 0) {
+            onProgress(Math.min(99, Math.max(5, Math.round((evt.loaded / evt.total) * 100))));
+          }
+        };
+        xhr.onload = () => {
+          resolve({
+            ok: xhr.status >= 200 && xhr.status < 300,
+            status: xhr.status || 502,
+            jsonData: null
+          });
+        };
+        xhr.onerror = () => resolve({ ok: false, status: 0, jsonData: null });
+        xhr.ontimeout = () => resolve({ ok: false, status: 408, jsonData: null });
+        xhr.send(body);
+      });
+    }
+
+    try {
+      const res = await fetch(targetUrl, {
+        method,
+        headers: { 'Content-Type': effectiveContentType },
+        body,
+        signal,
+        referrerPolicy: 'no-referrer'
+      });
+      let parsed: Record<string, unknown> | null = null;
+      if (method === 'POST') {
+        parsed = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+      }
+      return { ok: res.ok, status: res.status || 502, jsonData: parsed };
+    } catch (err) {
+      if (signal?.aborted || (err instanceof DOMException && err.name === 'AbortError')) {
+        throw err;
+      }
+      return { ok: false, status: 0, jsonData: null };
+    }
+  };
+
+  const directRes = await trySinglePut(presign.signedUrl, 'PUT');
+  if (directRes.ok) {
+    return { ok: true, status: directRes.status, fileUrl: presign.fileUrl };
+  }
+
+  const relayUrl = String(presign.relayUrl || '').trim();
+  const shouldFallbackToRelay =
+    Boolean(relayUrl) &&
+    relayUrl !== presign.signedUrl &&
+    (directRes.status === 403 ||
+      directRes.status === 400 ||
+      directRes.status === 408 ||
+      directRes.status === 0 ||
+      directRes.status >= 500);
+
+  if (shouldFallbackToRelay) {
+    const relayRes = await trySinglePut(relayUrl, 'POST');
+    if (relayRes.ok) {
+      const relayFileUrl =
+        typeof relayRes.jsonData?.fileUrl === 'string' && relayRes.jsonData.fileUrl.trim()
+          ? relayRes.jsonData.fileUrl.trim()
+          : presign.fileUrl;
+      return { ok: true, status: relayRes.status, fileUrl: relayFileUrl };
+    }
+    return { ok: false, status: relayRes.status || directRes.status || 502, fileUrl: presign.fileUrl };
+  }
+
+  return { ok: false, status: directRes.status || 502, fileUrl: presign.fileUrl };
+}
+
 export const ktnApi = {
   async login(email: string, password: string): Promise<{ session: KtnUserSession; token: string }> {
     const res = await ktnRequest<{
@@ -2002,6 +2110,8 @@ export const ktnApi = {
     ok: boolean;
     signedUrl: string;
     fileUrl: string;
+    relayUrl?: string;
+    signedContentType?: string;
     s3Key?: string;
   }> {
     const folder = payload.folder || 'homework-assignments';
@@ -2201,10 +2311,10 @@ export const ktnApi = {
 
     params.onProgress?.(45);
 
-    const uploadRes = await fetch(presign.signedUrl, {
-      method: 'PUT',
-      headers: { 'Content-Type': mimeType },
+    const uploadRes = await uploadBinaryWithRelayFallback({
+      presign,
       body: rawFile,
+      contentType: mimeType,
       signal: params.signal
     });
 
@@ -2228,12 +2338,12 @@ export const ktnApi = {
     }
 
     params.onProgress?.(100);
-    registerLocalUploadedMediaPreview(presign.fileUrl, rawFile);
+    registerLocalUploadedMediaPreview(uploadRes.fileUrl, rawFile);
 
     return {
       id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       name: fileName,
-      url: presign.fileUrl,
+      url: uploadRes.fileUrl,
       mimeType,
       sizeBytes: effectiveSize
     };
@@ -2284,11 +2394,17 @@ export const ktnApi = {
       gif: 'image/gif',
       heic: 'image/heic',
       heif: 'image/heif',
+      bmp: 'image/bmp',
       pdf: 'application/pdf',
       mp4: 'video/mp4',
+      m4v: 'video/mp4',
       mov: 'video/quicktime'
     };
-    const fileType = (file.type || extMimeMap[ext] || 'application/octet-stream').split(';')[0].trim() || 'application/octet-stream';
+    const rawMime = (file.type || '').split(';')[0].trim().toLowerCase();
+    const fileType =
+      (rawMime === 'video/x-m4v' ? 'video/mp4' : rawMime) ||
+      extMimeMap[ext] ||
+      'application/octet-stream';
     const fileSize = Number(file.size || 0);
     if (fileSize <= 0) {
       throw new KtnApiError({
@@ -2321,6 +2437,8 @@ export const ktnApi = {
         ok: boolean;
         signedUrl: string;
         fileUrl: string;
+        relayUrl?: string;
+        signedContentType?: string;
       }>('/api/ktn/homeworks/upload-url', {
         method: 'POST',
         body: JSON.stringify({ fileName, fileType, fileSize }),
@@ -2328,87 +2446,47 @@ export const ktnApi = {
       });
 
       onProgress?.(5);
-      if (onProgress && typeof XMLHttpRequest !== 'undefined') {
-        await new Promise<void>((resolve, reject) => {
-          const xhr = new XMLHttpRequest();
-          xhr.open('PUT', presign.signedUrl, true);
-          xhr.timeout = 90_000;
-          xhr.setRequestHeader('Content-Type', fileType);
-          xhr.upload.onprogress = (evt) => {
-            if (evt.lengthComputable && evt.total > 0) {
-              onProgress(Math.min(99, Math.max(5, Math.round((evt.loaded / evt.total) * 100))));
-            }
-          };
-          xhr.onload = () => {
-            if (xhr.status >= 200 && xhr.status < 300) {
-              onProgress(100);
-              resolve();
-            } else {
-              reject(
-                new KtnApiError({
-                  message: trStatic(
-                    'Không thể tải tệp bài làm lên kho lưu trữ. Em vui lòng thử lại.',
-                    'Unable to upload your homework file. Please try again.'
-                  ),
-                  status: xhr.status || 502
-                })
-              );
-            }
-          };
-          xhr.onerror = () => {
-            reject(
-              new KtnApiError({
-                message: trStatic(
-                  'Lỗi kết nối mạng khi tải tệp bài làm lên kho lưu trữ.',
-                  'Network error while uploading your homework file.'
-                ),
-                status: 0,
-                isNetworkError: true
-              })
-            );
-          };
-          xhr.ontimeout = () => {
-            reject(
-              new KtnApiError({
-                message: trStatic(
-                  'Hết thời gian chờ khi tải tệp bài làm lên kho lưu trữ.',
-                  'Upload timed out while uploading homework file.'
-                ),
-                status: 0,
-                isNetworkError: true
-              })
-            );
-          };
-          xhr.send(file);
-        });
-      } else {
-        const uploadRes = await fetch(presign.signedUrl, {
-          method: 'PUT',
-          headers: { 'Content-Type': fileType },
-          body: file
-        });
-        if (!uploadRes.ok) {
-          reportClientError({
-            kind: 'upload_failed',
-            endpoint: '/api/ktn/homework/presign',
-            method: 'PUT',
-            statusCode: uploadRes.status || 502,
-            errorCode: 'HOMEWORK_UPLOAD_FAILED',
-            rawMessage: `Homework storage upload HTTP ${uploadRes.status}`
-          });
+      const uploadRes = await uploadBinaryWithRelayFallback({
+        presign,
+        body: file,
+        contentType: fileType,
+        onProgress
+      });
+      if (!uploadRes.ok) {
+        if (uploadRes.status === 0 || uploadRes.status === 408) {
           throw new KtnApiError({
             message: trStatic(
-              'Không thể tải tệp bài làm lên kho lưu trữ. Em vui lòng thử lại.',
-              'Unable to upload your homework file. Please try again.'
+              uploadRes.status === 408
+                ? 'Hết thời gian chờ khi tải tệp bài làm lên kho lưu trữ.'
+                : 'Lỗi kết nối mạng khi tải tệp bài làm lên kho lưu trữ.',
+              uploadRes.status === 408
+                ? 'Upload timed out while uploading homework file.'
+                : 'Network error while uploading your homework file.'
             ),
-            status: uploadRes.status || 502
+            status: 0,
+            isNetworkError: true
           });
         }
-        onProgress?.(100);
+        reportClientError({
+          kind: 'upload_failed',
+          endpoint: '/api/ktn/homework/presign',
+          method: 'PUT',
+          statusCode: uploadRes.status || 502,
+          errorCode: 'HOMEWORK_UPLOAD_FAILED',
+          rawMessage: `Homework storage upload HTTP ${uploadRes.status}`
+        });
+        throw new KtnApiError({
+          message: trStatic(
+            'Không thể tải tệp bài làm lên kho lưu trữ. Em vui lòng thử lại.',
+            'Unable to upload your homework file. Please try again.'
+          ),
+          status: uploadRes.status || 502
+        });
       }
-      registerLocalUploadedMediaPreview(presign.fileUrl, file);
+      onProgress?.(100);
+      registerLocalUploadedMediaPreview(uploadRes.fileUrl, file);
       return {
-        fileUrl: presign.fileUrl,
+        fileUrl: uploadRes.fileUrl,
         fileType,
         size: fileSize
       };
@@ -2517,12 +2595,20 @@ export const ktnApi = {
     }
 
     const presignPath = options?.scope === 'forum' ? '/api/ktn/forum/upload-url' : '/api/ktn/upload-url';
-    let presign: { ok: boolean; signedUrl: string; fileUrl: string };
+    let presign: {
+      ok: boolean;
+      signedUrl: string;
+      fileUrl: string;
+      relayUrl?: string;
+      signedContentType?: string;
+    };
     try {
       presign = await ktnRequest<{
         ok: boolean;
         signedUrl: string;
         fileUrl: string;
+        relayUrl?: string;
+        signedContentType?: string;
       }>(presignPath, {
         method: 'POST',
         body: JSON.stringify({
@@ -2539,6 +2625,8 @@ export const ktnApi = {
           ok: boolean;
           signedUrl: string;
           fileUrl: string;
+          relayUrl?: string;
+          signedContentType?: string;
         }>('/api/ktn/homeworks/upload-url', {
           method: 'POST',
           body: JSON.stringify({ fileName: effectiveFileName, fileType, fileSize }),
@@ -2560,58 +2648,26 @@ export const ktnApi = {
     }
 
     onProgress?.(5);
+    let resolvedFileUrl = presign.fileUrl;
 
     const putOnce = async (): Promise<void> => {
-      if (onProgress && typeof XMLHttpRequest !== 'undefined') {
-        await new Promise<void>((resolve, reject) => {
-          const xhr = new XMLHttpRequest();
-          xhr.open('PUT', presign.signedUrl, true);
-          xhr.setRequestHeader('Content-Type', fileType);
-          xhr.upload.onprogress = (evt) => {
-            if (evt.lengthComputable && evt.total > 0) {
-              const pct = Math.min(99, Math.max(5, Math.round((evt.loaded / evt.total) * 100)));
-              onProgress(pct);
-            }
-          };
-          xhr.onload = () => {
-            if (xhr.status >= 200 && xhr.status < 300) {
-              onProgress(100);
-              resolve();
-            } else {
-              reject(
-                new KtnApiError({
-                  message: trStatic(
-                    'Không tải được tệp đính kèm. Vui lòng thử lại.',
-                    'Could not upload attachment. Please try again.'
-                  ),
-                  status: xhr.status || 502
-                })
-              );
-            }
-          };
-          xhr.onerror = () => {
-            reject(
-              new KtnApiError({
-                message: trStatic(
-                  'Mất kết nối mạng khi tải tệp lên.',
-                  'Network error while uploading file.'
-                ),
-                status: 0,
-                isNetworkError: true
-              })
-            );
-          };
-          xhr.send(uploadFileObj);
-        });
-        return;
-      }
-
-      const uploadRes = await fetch(presign.signedUrl, {
-        method: 'PUT',
-        headers: { 'Content-Type': fileType },
-        body: uploadFileObj
+      const uploadRes = await uploadBinaryWithRelayFallback({
+        presign,
+        body: uploadFileObj,
+        contentType: fileType,
+        onProgress
       });
       if (!uploadRes.ok) {
+        if (uploadRes.status === 0 || uploadRes.status === 408) {
+          throw new KtnApiError({
+            message: trStatic(
+              'Mất kết nối mạng khi tải tệp lên.',
+              'Network error while uploading file.'
+            ),
+            status: 0,
+            isNetworkError: true
+          });
+        }
         throw new KtnApiError({
           message: trStatic(
             'Không thể tải tệp đính kèm lên kho lưu trữ. Vui lòng thử lại.',
@@ -2620,6 +2676,7 @@ export const ktnApi = {
           status: uploadRes.status || 502
         });
       }
+      resolvedFileUrl = uploadRes.fileUrl;
       onProgress?.(100);
     };
 
@@ -2632,10 +2689,10 @@ export const ktnApi = {
       await putOnce();
     }
 
-    registerLocalUploadedMediaPreview(presign.fileUrl, file);
+    registerLocalUploadedMediaPreview(resolvedFileUrl, file);
 
     return {
-      fileUrl: presign.fileUrl,
+      fileUrl: resolvedFileUrl,
       fileType,
       size: fileSize
     };
@@ -2770,13 +2827,21 @@ export const ktnApi = {
       scopeHint: proofScope
     });
 
-    const uploadRes = await fetch(presign.signedUrl, {
-      method: 'PUT',
-      headers: { 'Content-Type': mimeType },
-      body: finalFile
+    const uploadRes = await uploadBinaryWithRelayFallback({
+      presign,
+      body: finalFile,
+      contentType: mimeType
     });
 
     if (!uploadRes.ok) {
+      reportClientError({
+        kind: 'upload_failed',
+        endpoint: '/api/ktn/upload-media',
+        method: 'PUT',
+        statusCode: uploadRes.status || 502,
+        errorCode: 'PROOF_UPLOAD_FAILED',
+        rawMessage: `Proof storage upload HTTP ${uploadRes.status}`
+      });
       throw new KtnApiError({
         message: trStatic(
           'Không thể tải ảnh minh chứng buổi học lên. Vui lòng thử lại.',
@@ -2787,7 +2852,7 @@ export const ktnApi = {
       });
     }
 
-    let proofImageUrl = presign.fileUrl;
+    let proofImageUrl = uploadRes.fileUrl;
     if (String(presign.signedUrl || '').startsWith('/__local_s3_upload')) {
       const localKey =
         new URL(presign.signedUrl, 'http://localhost').searchParams.get('key') ||
@@ -6018,6 +6083,8 @@ export const ktnApi = {
       ok: boolean;
       signedUrl: string;
       fileUrl: string;
+      relayUrl?: string;
+      signedContentType?: string;
     }>('/api/ktn/blog/upload-url', {
       method: 'POST',
       body: JSON.stringify({
@@ -6026,20 +6093,20 @@ export const ktnApi = {
         fileSize: finalFile.size
       })
     });
-    const uploadRes = await fetch(presign.signedUrl, {
-      method: 'PUT',
-      headers: { 'Content-Type': fileType },
-      body: finalFile
+    const uploadRes = await uploadBinaryWithRelayFallback({
+      presign,
+      body: finalFile,
+      contentType: fileType
     });
     if (!uploadRes.ok) {
       throw new Error('Không thể tải ảnh lên kho lưu trữ. Vui lòng thử lại.');
     }
-    registerLocalUploadedMediaPreview(presign.fileUrl, finalFile);
+    registerLocalUploadedMediaPreview(uploadRes.fileUrl, finalFile);
     // Ghi nhận vào Kho Ảnh trung tâm (best-effort, không chặn luồng đăng bài nếu chưa chạy SQL)
     ktnRequest('/api/ktn/blog/media', {
       method: 'POST',
       body: JSON.stringify({
-        fileUrl: presign.fileUrl,
+        fileUrl: uploadRes.fileUrl,
         fileName: finalFile.name || 'blog-image.webp',
         altText: altText || '',
         mimeType: fileType,
@@ -6049,7 +6116,7 @@ export const ktnApi = {
       })
     }).catch(() => null);
     return {
-      fileUrl: presign.fileUrl,
+      fileUrl: uploadRes.fileUrl,
       compressed: comp.compressed,
       originalBytes: comp.originalBytes,
       finalBytes: comp.finalBytes,
@@ -6224,6 +6291,8 @@ export const ktnApi = {
       ok: boolean;
       signedUrl: string;
       fileUrl: string;
+      relayUrl?: string;
+      signedContentType?: string;
     }>('/api/ktn/blog/upload-url', {
       method: 'POST',
       body: JSON.stringify({
@@ -6233,16 +6302,16 @@ export const ktnApi = {
         fileSize: file.size
       })
     });
-    const uploadRes = await fetch(presign.signedUrl, {
-      method: 'PUT',
-      headers: { 'Content-Type': fileType },
-      body: file
+    const uploadRes = await uploadBinaryWithRelayFallback({
+      presign,
+      body: file,
+      contentType: fileType
     });
     if (!uploadRes.ok) {
       throw new Error('Không thể tải tệp tài liệu lên kho lưu trữ. Vui lòng thử lại.');
     }
     return {
-      fileUrl: presign.fileUrl,
+      fileUrl: uploadRes.fileUrl,
       fileName: file.name || 'tai-lieu-ktn.pdf',
       fileSize: file.size
     };

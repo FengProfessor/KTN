@@ -1878,20 +1878,69 @@ export async function handleBlogRequest(request, env, ctx, deps) {
         ? `resource/blog/files/${vendorId}/${yyyyMm}/${Date.now()}-${rand}-${cleanName}`
         : `resource/blog/${vendorId}/${yyyyMm}/${Date.now()}-${rand}-${cleanName}`;
 
-      const adminToken = await getIzTeachAdminToken(env);
+      if (typeof deps?.fetchIzTeachSignedPutUrl === 'function') {
+        const presignRes = await deps.fetchIzTeachSignedPutUrl(env, s3Key, fileType);
+        if (presignRes.noToken) {
+          return jsonResponse({ ok: false, message: 'Chưa cấu hình kết nối kho ảnh S3.' }, 503);
+        }
+        if (!presignRes.ok || !presignRes.signedUrl) {
+          return jsonResponse(
+            { ok: false, message: 'Không thể khởi tạo đường dẫn tải ảnh lên kho lưu trữ.' },
+            presignRes.status || 502
+          );
+        }
+        if (typeof deps?.buildS3PresignWithRelayResponse === 'function') {
+          const relayPayload = await deps.buildS3PresignWithRelayResponse(url, env, {
+            signedUrl: presignRes.signedUrl,
+            s3Key,
+            fileType: presignRes.fileType,
+            maxBytes: isGiftUpload ? MAX_BLOG_GIFT_FILE_BYTES : MAX_BLOG_IMAGE_BYTES,
+            owner: session.email,
+            scope: 'blog',
+            s3Data: presignRes.s3Data,
+          });
+          return jsonResponse(relayPayload);
+        }
+        const fileUrl = `https://d21acfi38wn3iy.cloudfront.net/${s3Key}`;
+        return jsonResponse({
+          ok: true,
+          signedUrl: presignRes.signedUrl,
+          uploadUrl: presignRes.signedUrl,
+          signedContentType: presignRes.fileType,
+          s3Key,
+          fileUrl,
+          publicUrl: fileUrl,
+          cdnUrl: fileUrl,
+        });
+      }
+
+      let adminToken = await getIzTeachAdminToken(env);
       if (!adminToken) {
         return jsonResponse({ ok: false, message: 'Chưa cấu hình kết nối kho ảnh S3.' }, 503);
       }
 
-      const s3Res = await fetch(
-        `${IZTEACH_ENDPOINTS.s3SignedUrl}?key=${encodeURIComponent(s3Key)}&contentType=${encodeURIComponent(fileType)}`,
-        { headers: { Authorization: adminToken } }
-      );
+      const normalizedType = String(fileType || 'application/octet-stream').split(';')[0].trim().toLowerCase() || 'application/octet-stream';
+      const targetUrl = `${IZTEACH_ENDPOINTS.s3SignedUrl}?key=${encodeURIComponent(s3Key)}&contentType=${encodeURIComponent(normalizedType)}`;
+      let s3Res = await fetch(targetUrl, { headers: { Authorization: adminToken } });
+      if (s3Res.status === 401 || s3Res.status === 403) {
+        const refreshed = await getIzTeachAdminToken(env, true);
+        if (refreshed) {
+          adminToken = refreshed;
+          s3Res = await fetch(targetUrl, { headers: { Authorization: adminToken } });
+        }
+      }
       const s3Data = await s3Res.json().catch(() => null);
-      const signedUrl =
+      const rawCandidate =
         typeof s3Data === 'string'
           ? s3Data
-          : s3Data?.url || s3Data?.signedUrl || s3Data?.data || null;
+          : s3Data?.url ||
+            s3Data?.signedUrl ||
+            (typeof s3Data?.data === 'string' ? s3Data.data : s3Data?.data?.url || s3Data?.data?.signedUrl) ||
+            null;
+      const signedUrl =
+        typeof rawCandidate === 'string' && /^(?:https?:\/\/|\/)/i.test(rawCandidate.trim())
+          ? rawCandidate.trim()
+          : null;
       if (!s3Res.ok || !signedUrl) {
         return jsonResponse(
           { ok: false, message: 'Không thể khởi tạo đường dẫn tải ảnh lên kho lưu trữ.' },
@@ -1904,6 +1953,7 @@ export async function handleBlogRequest(request, env, ctx, deps) {
         ok: true,
         signedUrl,
         uploadUrl: signedUrl,
+        signedContentType: normalizedType,
         s3Key,
         fileUrl,
         publicUrl: fileUrl,

@@ -89,18 +89,33 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<BlobPart[]>([]);
   const timerRef = useRef<number | null>(null);
+  const previewAudioRef = useRef<HTMLAudioElement | null>(null);
   const previewUrlRef = useRef<string | null>(null);
   const durationSecRef = useRef<number>(0);
   const sessionIdRef = useRef<number>(0);
   const isCancelledRef = useRef<boolean>(false);
 
+  const detachPreviewAudio = () => {
+    const el = previewAudioRef.current;
+    if (!el) return;
+    try {
+      el.pause();
+      el.removeAttribute('src');
+    } catch {
+      // ignore WebKit media teardown errors
+    }
+  };
+
   const updatePreviewUrl = (nextUrl: string | null) => {
     const prev = previewUrlRef.current;
-    if (prev && prev !== nextUrl && prev.startsWith('blob:')) {
-      try {
-        URL.revokeObjectURL(prev);
-      } catch {
-        // ignore revoke error
+    if (prev && prev !== nextUrl) {
+      detachPreviewAudio();
+      if (prev.startsWith('blob:')) {
+        try {
+          URL.revokeObjectURL(prev);
+        } catch {
+          // ignore revoke error
+        }
       }
     }
     previewUrlRef.current = nextUrl;
@@ -211,12 +226,17 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
     setMicError(null);
     chunksRef.current = [];
 
-    const hasMediaRecorder =
-      typeof navigator !== 'undefined' &&
-      Boolean(navigator.mediaDevices) &&
-      typeof navigator.mediaDevices.getUserMedia === 'function' &&
-      typeof window !== 'undefined' &&
-      'MediaRecorder' in window;
+    let hasMediaRecorder = false;
+    try {
+      hasMediaRecorder =
+        typeof navigator !== 'undefined' &&
+        Boolean(navigator.mediaDevices) &&
+        typeof navigator.mediaDevices.getUserMedia === 'function' &&
+        typeof window !== 'undefined' &&
+        'MediaRecorder' in window;
+    } catch {
+      hasMediaRecorder = false;
+    }
 
     const beginTimer = () => {
       if (timerRef.current) clearInterval(timerRef.current);
@@ -361,7 +381,7 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
   };
 
   useEffect(() => {
-    startRecording(false);
+    void startRecording(false).catch(() => undefined);
     return () => {
       isCancelledRef.current = true;
       sessionIdRef.current += 1;
@@ -375,6 +395,7 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
         }
       }
       cleanupMediaStream();
+      detachPreviewAudio();
       if (previewUrlRef.current && previewUrlRef.current.startsWith('blob:')) {
         try {
           URL.revokeObjectURL(previewUrlRef.current);
@@ -439,6 +460,7 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
 
       {previewUrl && !isRecording && (
         <audio
+          ref={previewAudioRef}
           data-testid="voice-recorder-preview-audio"
           controls
           src={previewUrl}
@@ -478,7 +500,7 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
             <button
               type="button"
               data-testid="retry-voice-recording-btn"
-              onClick={() => startRecording(true)}
+              onClick={() => void startRecording(true).catch(() => undefined)}
               className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-100"
             >
               <RotateCcw className="h-3.5 w-3.5 text-stone-500" />

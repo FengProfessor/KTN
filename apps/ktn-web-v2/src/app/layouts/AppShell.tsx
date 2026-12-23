@@ -590,18 +590,18 @@ export const AppShell: React.FC = () => {
 
     const syncPushSubscriptionForSession = async (force = false) => {
       if (cancelled || isDemoMode || !user?.email) return;
-      if (!('PushManager' in window)) {
-        clearStalePushFlag();
-        return;
-      }
-      if (typeof Notification !== 'undefined' && Notification.permission !== 'granted') {
-        clearStalePushFlag();
-        return;
-      }
-      const now = Date.now();
-      if (!force && now - lastSyncTs < 15000) return;
-      lastSyncTs = now;
       try {
+        if (!('PushManager' in window)) {
+          clearStalePushFlag();
+          return;
+        }
+        if (typeof Notification !== 'undefined' && Notification.permission !== 'granted') {
+          clearStalePushFlag();
+          return;
+        }
+        const now = Date.now();
+        if (!force && now - lastSyncTs < 15000) return;
+        lastSyncTs = now;
         await navigator.serviceWorker.register('/sw.js', { scope: '/' });
         const readyReg = await navigator.serviceWorker.ready;
         if (cancelled) return;
@@ -699,12 +699,16 @@ export const AppShell: React.FC = () => {
       }
     };
 
-    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => null);
-    syncPushSubscriptionForSession(true);
+    try {
+      void Promise.resolve(navigator.serviceWorker.register('/sw.js', { scope: '/' })).catch(() => null);
+    } catch {
+      // ignore synchronous NotSupportedError in restricted WebViews
+    }
+    void syncPushSubscriptionForSession(true).catch(() => null);
 
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
-        syncPushSubscriptionForSession(false);
+        void syncPushSubscriptionForSession(false).catch(() => null);
       }
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
@@ -841,12 +845,20 @@ export const AppShell: React.FC = () => {
         }
       }
     };
-    navigator.serviceWorker.addEventListener('message', onSwMessage);
+    try {
+      navigator.serviceWorker.addEventListener('message', onSwMessage);
+    } catch {
+      // ignore restricted WebView serviceWorker listener error
+    }
     return () => {
       cancelled = true;
       window.removeEventListener('ktn:push-subscription-synced', onExternalPushSync);
       document.removeEventListener('visibilitychange', onVisibilityChange);
-      navigator.serviceWorker.removeEventListener('message', onSwMessage);
+      try {
+        navigator.serviceWorker.removeEventListener('message', onSwMessage);
+      } catch {
+        // ignore
+      }
     };
   }, [navigate, isDemoMode, user?.email, user?.role, queryClient]);
 

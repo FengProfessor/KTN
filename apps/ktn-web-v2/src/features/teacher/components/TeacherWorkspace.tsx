@@ -1393,7 +1393,29 @@ export const TeacherWorkspace: React.FC = () => {
                     type="button"
                     onClick={() => {
                       const text = `${createdStudentResult.name} (${createdStudentResult.code})\nEmail: ${createdStudentResult.email}\nPassword: ${createdStudentResult.initialPassword}`;
-                      navigator.clipboard?.writeText(text);
+                      const fallbackCopy = () => {
+                        try {
+                          const ta = document.createElement('textarea');
+                          ta.value = text;
+                          ta.style.position = 'fixed';
+                          ta.style.opacity = '0';
+                          document.body.appendChild(ta);
+                          ta.select();
+                          document.execCommand?.('copy');
+                          document.body.removeChild(ta);
+                        } catch {
+                          // ignore clipboard fallback error
+                        }
+                      };
+                      try {
+                        if (typeof navigator !== 'undefined' && typeof navigator.clipboard?.writeText === 'function') {
+                          void Promise.resolve(navigator.clipboard.writeText(text)).catch(fallbackCopy);
+                        } else {
+                          fallbackCopy();
+                        }
+                      } catch {
+                        fallbackCopy();
+                      }
                       addToast({ title: tr('Đã sao chép!', 'Copied!'), variant: 'success' });
                     }}
                     className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-xs font-bold text-stone-800"

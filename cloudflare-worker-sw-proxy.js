@@ -6975,12 +6975,278 @@ async function buildR2PresignResponse(requestUrlObj, env, { r2Key, fileType, max
     storage: 'r2',
     signedUrl,
     uploadUrl: signedUrl,
+    signedContentType: String(fileType || 'application/octet-stream').split(';')[0].trim().toLowerCase() || 'application/octet-stream',
     s3Key: r2Key,
     r2Key,
     fileUrl,
     publicUrl: fileUrl,
     cdnUrl: fileUrl
   };
+}
+
+function extractSignedUrlFromIzTeachResponse(s3Data) {
+  if (!s3Data) return null;
+  if (typeof s3Data === 'string') {
+    const trimmed = s3Data.trim();
+    return /^(?:https?:\/\/|\/)/i.test(trimmed) ? trimmed : null;
+  }
+  if (typeof s3Data === 'object') {
+    const candidates = [
+      s3Data.url,
+      s3Data.signedUrl,
+      s3Data.uploadUrl,
+      typeof s3Data.data === 'string' ? s3Data.data : null,
+      s3Data.data?.url,
+      s3Data.data?.signedUrl,
+      s3Data.data?.uploadUrl,
+      s3Data.result?.url,
+      s3Data.result?.signedUrl
+    ];
+    for (const c of candidates) {
+      if (typeof c === 'string') {
+        const trimmed = c.trim();
+        if (/^(?:https?:\/\/|\/)/i.test(trimmed)) return trimmed;
+      }
+    }
+  }
+  return null;
+}
+
+async function fetchIzTeachSignedPutUrl(env, s3Key, fileType) {
+  const normalizedType =
+    String(fileType || 'application/octet-stream').split(';')[0].trim().toLowerCase() ||
+    'application/octet-stream';
+  let adminToken = await getIzTeachAdminToken(env, false);
+  if (!adminToken) {
+    return { ok: false, status: 503, signedUrl: null, s3Data: null, fileType: normalizedType, noToken: true };
+  }
+  const targetUrl = `${IZTEACH_ENDPOINTS.s3SignedUrl}?key=${encodeURIComponent(s3Key)}&contentType=${encodeURIComponent(normalizedType)}`;
+  let s3Res = await fetch(targetUrl, { headers: { Authorization: adminToken } });
+  if (s3Res.status === 401 || s3Res.status === 403) {
+    const refreshedToken = await getIzTeachAdminToken(env, true);
+    if (refreshedToken) {
+      adminToken = refreshedToken;
+      s3Res = await fetch(targetUrl, { headers: { Authorization: adminToken } });
+    }
+  }
+  const s3Data = await s3Res.json().catch(() => null);
+  const signedUrl = extractSignedUrlFromIzTeachResponse(s3Data);
+  return {
+    ok: Boolean(s3Res.ok && signedUrl),
+    status: s3Res.status || 502,
+    signedUrl,
+    s3Data,
+    fileType: normalizedType,
+    noToken: false
+  };
+}
+
+async function signS3RelayUploadToken({ s3Key, fileType, maxBytes, owner, scope }, secret, ttlMs = 15 * 60 * 1000) {
+  return signMediaToken(
+    {
+      k: 's3relay',
+      s: String(s3Key || '').replace(/^\/+/, ''),
+      ct: String(fileType || 'application/octet-stream').split(';')[0].trim().toLowerCase() || 'application/octet-stream',
+      max: Number(maxBytes) || 50 * 1024 * 1024,
+      u: normalizeEmail(owner || ''),
+      sc: String(scope || 'homeworks')
+    },
+    secret,
+    ttlMs
+  );
+}
+
+async function verifyS3RelayUploadToken(token, secret) {
+  const payload = await verifyMediaToken(token, secret);
+  if (!payload || payload.k !== 's3relay' || !payload.s) return null;
+  return payload;
+}
+
+async function buildS3PresignWithRelayResponse(requestUrlObj, env, {
+  signedUrl,
+  s3Key,
+  fileType,
+  maxBytes,
+  owner,
+  scope,
+  s3Data
+}) {
+  const cleanKey = String(s3Key || '').replace(/^\/+/, '');
+  const normalizedType =
+    String(fileType || 'application/octet-stream').split(';')[0].trim().toLowerCase() ||
+    'application/octet-stream';
+  const secret = getMediaSecret(env);
+  const relayMt = await signS3RelayUploadToken(
+    { s3Key: cleanKey, fileType: normalizedType, maxBytes, owner, scope },
+    secret,
+    15 * 60 * 1000
+  );
+  const relayUrl = `${requestUrlObj.origin}/api/ktn/upload-media?mt=${encodeURIComponent(relayMt)}`;
+  const fileUrl = `https://d21acfi38wn3iy.cloudfront.net/${cleanKey}`;
+  return {
+    ok: true,
+    storage: 's3',
+    signedUrl,
+    uploadUrl: signedUrl,
+    relayUrl,
+    signedContentType: normalizedType,
+    s3Key: cleanKey,
+    fileUrl,
+    publicUrl: fileUrl,
+    cdnUrl: fileUrl,
+    ...(s3Data !== undefined ? { data: s3Data } : {})
+  };
+}
+
+function buildFallbackS3CandidateKeys(primaryKey, vendorId) {
+  const clean = String(primaryKey || '').replace(/^\/+/, '');
+  const candidates = [clean];
+  // Pattern: resource/<folder>/<vendorId>/<rest...>
+  const parts = clean.split('/').filter(Boolean);
+  if (parts.length >= 4 && parts[0] === 'resource' && parts[2] === vendorId) {
+    const folder = parts[1];
+    const rest = parts.slice(3);
+    if (rest.length >= 2) {
+      const flatRest = `${rest[0]}-${rest.slice(1).join('-')}`;
+      const flatHomeworkKey = `resource/homeworks/${vendorId}/${flatRest}`;
+      if (!candidates.includes(flatHomeworkKey)) candidates.push(flatHomeworkKey);
+    }
+    const docUploadKey = `resource/documents/${vendorId}/ktn-uploads/${folder}/${rest.join('/')}`;
+    if (!candidates.includes(docUploadKey)) candidates.push(docUploadKey);
+  } else {
+    const baseName = parts[parts.length - 1] || `${Date.now()}-upload.bin`;
+    const docFallback = `resource/documents/${vendorId}/ktn-uploads/misc/${baseName}`;
+    if (!candidates.includes(docFallback)) candidates.push(docFallback);
+  }
+  return candidates;
+}
+
+async function handleS3UploadMediaRelay(request, requestUrlObj, env) {
+  const mt = requestUrlObj.searchParams.get('mt') || '';
+  const payload = await verifyS3RelayUploadToken(mt, getMediaSecret(env));
+  if (!payload) {
+    return jsonResponse(
+      {
+        ok: false,
+        error: 'INVALID_UPLOAD_RELAY_TOKEN',
+        message: 'Liên kết tải tệp dự phòng không hợp lệ hoặc đã hết hạn. Vui lòng thử lại.'
+      },
+      403
+    );
+  }
+
+  const primaryKey = String(payload.s || '').replace(/^\/+/, '');
+  if (!primaryKey || primaryKey.includes('..') || primaryKey.includes('\\') || !primaryKey.startsWith('resource/')) {
+    return jsonResponse({ ok: false, error: 'INVALID_S3_RELAY_KEY', message: 'Đường dẫn tệp không hợp lệ.' }, 400);
+  }
+
+  const maxBytes = Number(payload.max) || 50 * 1024 * 1024;
+  const rawLen = request.headers.get('content-length');
+  const declaredLen = rawLen !== null ? Number(rawLen) : NaN;
+  if (Number.isFinite(declaredLen) && declaredLen > maxBytes) {
+    return jsonResponse(
+      {
+        ok: false,
+        error: 'FILE_TOO_LARGE',
+        maxBytes,
+        message: 'Dung lượng tệp vượt quá giới hạn cho phép.'
+      },
+      413
+    );
+  }
+
+  const bodyBuf = await request.arrayBuffer();
+  if (!bodyBuf || bodyBuf.byteLength <= 0) {
+    return jsonResponse({ ok: false, error: 'EMPTY_FILE', message: 'Tệp tải lên bị rỗng (0 byte).' }, 400);
+  }
+  if (bodyBuf.byteLength > maxBytes) {
+    return jsonResponse(
+      {
+        ok: false,
+        error: 'FILE_TOO_LARGE',
+        maxBytes,
+        message: 'Dung lượng tệp vượt quá giới hạn cho phép.'
+      },
+      413
+    );
+  }
+
+  const contentType =
+    String(payload.ct || request.headers.get('content-type') || 'application/octet-stream')
+      .split(';')[0]
+      .trim()
+      .toLowerCase() || 'application/octet-stream';
+
+  // Optional R2 fallback if KTN_MEDIA_R2 binding is active
+  if (env?.KTN_MEDIA_R2 && typeof env.KTN_MEDIA_R2.put === 'function') {
+    const r2Key = primaryKey.replace(/^resource\//, '');
+    await env.KTN_MEDIA_R2.put(r2Key, bodyBuf, {
+      httpMetadata: { contentType },
+      customMetadata: {
+        owner: String(payload.u || ''),
+        scope: String(payload.sc || 'homeworks'),
+        uploadedAt: new Date().toISOString()
+      }
+    });
+    const publicBase = String(env.KTN_MEDIA_R2_PUBLIC_BASE || '').trim().replace(/\/+$/, '');
+    const r2Url = publicBase ? `${publicBase}/${r2Key}` : `${requestUrlObj.origin}/api/ktn/media/r2/${r2Key}`;
+    return jsonResponse({
+      ok: true,
+      storage: 'r2',
+      s3Key: r2Key,
+      fileUrl: r2Url,
+      publicUrl: r2Url,
+      cdnUrl: r2Url,
+      size: bodyBuf.byteLength,
+      contentType
+    });
+  }
+
+  const vendorId = env.IZTEACH_VENDOR_ID || DEFAULT_VENDOR_ID;
+  const candidateKeys = buildFallbackS3CandidateKeys(primaryKey, vendorId);
+  let lastStatus = 502;
+  for (const candidateKey of candidateKeys) {
+    const presignRes = await fetchIzTeachSignedPutUrl(env, candidateKey, contentType);
+    if (!presignRes.ok || !presignRes.signedUrl) {
+      lastStatus = presignRes.status || 502;
+      continue;
+    }
+    const putTarget = presignRes.signedUrl.startsWith('/')
+      ? `${requestUrlObj.origin}${presignRes.signedUrl}`
+      : presignRes.signedUrl;
+    const putRes = await fetch(putTarget, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': presignRes.fileType,
+        'Content-Length': String(bodyBuf.byteLength)
+      },
+      body: bodyBuf
+    }).catch(() => null);
+
+    if (putRes && putRes.ok) {
+      const fileUrl = `https://d21acfi38wn3iy.cloudfront.net/${candidateKey}`;
+      return jsonResponse({
+        ok: true,
+        storage: 's3_relay',
+        s3Key: candidateKey,
+        fileUrl,
+        publicUrl: fileUrl,
+        cdnUrl: fileUrl,
+        size: bodyBuf.byteLength,
+        contentType: presignRes.fileType
+      });
+    }
+    lastStatus = putRes?.status || 502;
+  }
+
+  return jsonResponse(
+    {
+      ok: false,
+      error: 'STORAGE_UPLOAD_FAILED',
+      message: 'Không thể tải tệp lên kho lưu trữ. Vui lòng thử lại sau ít phút.'
+    },
+    lastStatus
+  );
 }
 
 async function deriveHlsAesKeyBytes(secret, videoId, scopeKey) {
@@ -18354,6 +18620,8 @@ const blogDependencies = {
   normalizeEmail,
   isSeniorAdminSession,
   getIzTeachAdminToken,
+  fetchIzTeachSignedPutUrl,
+  buildS3PresignWithRelayResponse,
   IZTEACH_ENDPOINTS,
   DEFAULT_VENDOR_ID,
   KTN_PUBLIC_CHAT_SCRIPT_TAG: '<script defer src="/api/ktn/consultations/widget.js"></script>',
@@ -23459,6 +23727,10 @@ export default {
         verifyR2UploadToken,
         getMediaSecret
       });
+    }
+
+    if (path === '/api/ktn/upload-media' && (request.method === 'PUT' || request.method === 'POST')) {
+      return handleS3UploadMediaRelay(request, url, env);
     }
 
     // ------------------------------------------------------------------------
@@ -36763,6 +37035,7 @@ export default {
         const trustedPrefixes = [
           'https://d21acfi38wn3iy.cloudfront.net/',
           'https://online-learning-izteach-6-aws-source-bucket.s3-ap-southeast-1.amazonaws.com/',
+          'https://online-learning-izteach-6-aws-source-bucket.s3.ap-southeast-1.amazonaws.com/',
           'https://khongtunhi.com/api/ktn/media/r2/',
           ...(cleanR2Base ? [`${cleanR2Base}/`] : [])
         ];
@@ -37121,29 +37394,23 @@ export default {
         return jsonResponse(r2Payload);
       }
       const s3Key = `resource/homeworks/${vendorId}/${studentFolder}/${Date.now()}-${randSuffix}-${cleanName}`;
-      const adminToken = await getIzTeachAdminToken(env);
-      if (!adminToken) return jsonResponse({ ok: false, message: 'Chức năng tải tệp tạm thời chưa sẵn sàng. Vui lòng thử lại sau.' }, 503);
-
-      const s3Res = await fetch(
-        `${IZTEACH_ENDPOINTS.s3SignedUrl}?key=${encodeURIComponent(s3Key)}&contentType=${encodeURIComponent(fileType)}`,
-        { headers: { Authorization: adminToken } }
-      );
-      const s3Data = await s3Res.json().catch(() => null);
-      const signedUrl = typeof s3Data === 'string' ? s3Data : (s3Data?.url || s3Data?.signedUrl || s3Data?.data || null);
-      if (!s3Res.ok || !signedUrl) {
-        return jsonResponse({ ok: false, message: 'Không thể khởi tạo đường dẫn tải tệp lên S3.' }, s3Res.status || 502);
+      const presignRes = await fetchIzTeachSignedPutUrl(env, s3Key, fileType);
+      if (presignRes.noToken) {
+        return jsonResponse({ ok: false, message: 'Chức năng tải tệp tạm thời chưa sẵn sàng. Vui lòng thử lại sau.' }, 503);
       }
-      const fileUrl = `https://d21acfi38wn3iy.cloudfront.net/${s3Key}`;
-      return jsonResponse({
-        ok: true,
-        signedUrl,
-        uploadUrl: signedUrl,
+      if (!presignRes.ok || !presignRes.signedUrl) {
+        return jsonResponse({ ok: false, message: 'Không thể khởi tạo đường dẫn tải tệp lên S3.' }, presignRes.status || 502);
+      }
+      const payloadOut = await buildS3PresignWithRelayResponse(url, env, {
+        signedUrl: presignRes.signedUrl,
         s3Key,
-        fileUrl,
-        publicUrl: fileUrl,
-        cdnUrl: fileUrl,
-        data: s3Data
+        fileType: presignRes.fileType,
+        maxBytes,
+        owner: session.email,
+        scope: 'homeworks',
+        s3Data: presignRes.s3Data
       });
+      return jsonResponse(payloadOut);
     }
 
     if ((path === '/api/ktn/upload-url' || path === '/api/ktn/chat/upload-url' || path === '/api/ktn/forum/upload-url' || path === '/api/ktn/upload-audio') && request.method === 'POST') {
@@ -37187,29 +37454,23 @@ export default {
         return jsonResponse(r2Payload);
       }
       const s3Key = `resource/${s3Folder}/${vendorId}/${userFolder}/${Date.now()}-${randSuffix}-${cleanName}`;
-      const adminToken = await getIzTeachAdminToken(env);
-      if (!adminToken) return jsonResponse({ ok: false, message: 'Chức năng tải tệp tạm thời chưa sẵn sàng. Vui lòng thử lại sau.' }, 503);
-
-      const s3Res = await fetch(
-        `${IZTEACH_ENDPOINTS.s3SignedUrl}?key=${encodeURIComponent(s3Key)}&contentType=${encodeURIComponent(fileType)}`,
-        { headers: { Authorization: adminToken } }
-      );
-      const s3Data = await s3Res.json().catch(() => null);
-      const signedUrl = typeof s3Data === 'string' ? s3Data : (s3Data?.url || s3Data?.signedUrl || s3Data?.data || null);
-      if (!s3Res.ok || !signedUrl) {
-        return jsonResponse({ ok: false, message: 'Không thể khởi tạo đường dẫn tải tệp lên S3.' }, s3Res.status || 502);
+      const presignRes = await fetchIzTeachSignedPutUrl(env, s3Key, fileType);
+      if (presignRes.noToken) {
+        return jsonResponse({ ok: false, message: 'Chức năng tải tệp tạm thời chưa sẵn sàng. Vui lòng thử lại sau.' }, 503);
       }
-      const fileUrl = `https://d21acfi38wn3iy.cloudfront.net/${s3Key}`;
-      return jsonResponse({
-        ok: true,
-        signedUrl,
-        uploadUrl: signedUrl,
+      if (!presignRes.ok || !presignRes.signedUrl) {
+        return jsonResponse({ ok: false, message: 'Không thể khởi tạo đường dẫn tải tệp lên S3.' }, presignRes.status || 502);
+      }
+      const payloadOut = await buildS3PresignWithRelayResponse(url, env, {
+        signedUrl: presignRes.signedUrl,
         s3Key,
-        fileUrl,
-        publicUrl: fileUrl,
-        cdnUrl: fileUrl,
-        data: s3Data
+        fileType: presignRes.fileType,
+        maxBytes,
+        owner: session.email,
+        scope: s3Folder,
+        s3Data: presignRes.s3Data
       });
+      return jsonResponse(payloadOut);
     }
 
     if (path === '/api/ktn/homeworks' && request.method === 'GET') {
@@ -37410,8 +37671,14 @@ export default {
       const vendorId = env.IZTEACH_VENDOR_ID || DEFAULT_VENDOR_ID;
 
       // Chặn triệt để lỗi nộp bài thiếu fileUrl thật (trừ khi bài tập cho phép nộp câu trả lời dạng chữ thuần submissionMode === 'text'), tự nhét video mẫu, chèn URL ngoài hệ thống S3/CloudFront/R2 của KTN hoặc dùng đường dẫn của học sinh khác!
-      const validCdnPrefix = `https://d21acfi38wn3iy.cloudfront.net/resource/homeworks/${vendorId}/`;
-      const validS3Prefix = `https://online-learning-izteach-6-aws-source-bucket.s3-ap-southeast-1.amazonaws.com/resource/homeworks/${vendorId}/`;
+      const validS3OrCdnPrefixes = [
+        `https://d21acfi38wn3iy.cloudfront.net/resource/homeworks/${vendorId}/`,
+        `https://d21acfi38wn3iy.cloudfront.net/resource/documents/${vendorId}/ktn-uploads/homeworks/`,
+        `https://online-learning-izteach-6-aws-source-bucket.s3-ap-southeast-1.amazonaws.com/resource/homeworks/${vendorId}/`,
+        `https://online-learning-izteach-6-aws-source-bucket.s3.ap-southeast-1.amazonaws.com/resource/homeworks/${vendorId}/`,
+        `https://online-learning-izteach-6-aws-source-bucket.s3-ap-southeast-1.amazonaws.com/resource/documents/${vendorId}/ktn-uploads/homeworks/`,
+        `https://online-learning-izteach-6-aws-source-bucket.s3.ap-southeast-1.amazonaws.com/resource/documents/${vendorId}/ktn-uploads/homeworks/`
+      ];
       const r2PublicBaseClean = String(env.KTN_MEDIA_R2_PUBLIC_BASE || '').trim().replace(/\/+$/, '');
       const validR2Prefixes = [
         '/api/ktn/media/r2/homeworks/',
@@ -37434,7 +37701,8 @@ export default {
 
         for (const u of candidateUrls) {
           const matchedR2Prefix = validR2Prefixes.find((p) => u.startsWith(p));
-          const isValidS3OrCdn = u.startsWith(validCdnPrefix) || u.startsWith(validS3Prefix);
+          const matchedS3OrCdnPrefix = validS3OrCdnPrefixes.find((p) => u.startsWith(p));
+          const isValidS3OrCdn = Boolean(matchedS3OrCdnPrefix);
           if (
             !u ||
             u.includes('..') ||
@@ -37451,8 +37719,8 @@ export default {
 
           let relPath = '';
           let r2Key = '';
-          if (isValidS3OrCdn) {
-            relPath = u.startsWith(validCdnPrefix) ? u.slice(validCdnPrefix.length) : u.slice(validS3Prefix.length);
+          if (matchedS3OrCdnPrefix) {
+            relPath = u.slice(matchedS3OrCdnPrefix.length);
           } else {
             const afterHw = u.slice(matchedR2Prefix.length);
             r2Key = `homeworks/${afterHw}`;

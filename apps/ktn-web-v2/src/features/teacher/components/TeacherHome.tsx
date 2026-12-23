@@ -2228,7 +2228,11 @@ export const TeacherHome: React.FC = () => {
                           type="button"
                           onClick={() => {
                             pinPopover();
-                            void navigator.clipboard?.writeText?.(currentUrl);
+                            try {
+                              void Promise.resolve(navigator.clipboard?.writeText?.(currentUrl)).catch(() => undefined);
+                            } catch {
+                              // ignore unsupported clipboard error
+                            }
                             setLinkCopied(true);
                             setTimeout(() => setLinkCopied(false), 1800);
                           }}

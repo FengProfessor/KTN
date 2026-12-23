@@ -639,7 +639,12 @@ export async function compressShortVideoIfNeeded(
     opts?.onProgress?.(1);
     recorder.start(500);
     videoEl.currentTime = 0;
-    await videoEl.play();
+    try {
+      await videoEl.play();
+    } catch {
+      videoEl.muted = true;
+      await videoEl.play();
+    }
     drawFrame();
 
     const outBlob = await stopRecordingPromise;

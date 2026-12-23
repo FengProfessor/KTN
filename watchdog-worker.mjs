@@ -45,6 +45,10 @@ const KTN_BUNDLE_STACK_RE =
   /cloudfront\.net|ktn-web-v2|ktn-sll|\/api\/ktn\//i;
 const HOST_FIREBASE_SW_RE =
   /navigator\.serviceWorker|serviceWorker\.(?:addEventListener|register|ready)|getOrInitializeService|FirebaseError|messaging\//i;
+const HOST_UNSUPPORTED_OP_RE =
+  /NotSupportedError|The operation is not supported/i;
+const WEBKIT_STACKLESS_UNSUPPORTED_OP_RE =
+  /^(?:NotSupportedError:\s*)?The operation is not supported\.?(?:\s*\([^)]*\))?$/i;
 
 function isWatchdogNoiseEvent(rawMessage = '', stack = '') {
   const msg = String(rawMessage || '');
@@ -53,8 +57,11 @@ function isWatchdogNoiseEvent(rawMessage = '', stack = '') {
   if (
     HOST_NEXT_SHELL_STACK_RE.test(stk) &&
     !KTN_BUNDLE_STACK_RE.test(stk) &&
-    HOST_FIREBASE_SW_RE.test(`${msg}\n${stk}`)
+    (HOST_FIREBASE_SW_RE.test(`${msg}\n${stk}`) || HOST_UNSUPPORTED_OP_RE.test(`${msg}\n${stk}`))
   ) {
+    return true;
+  }
+  if (WEBKIT_STACKLESS_UNSUPPORTED_OP_RE.test(msg.trim()) && !KTN_BUNDLE_STACK_RE.test(stk)) {
     return true;
   }
   return false;

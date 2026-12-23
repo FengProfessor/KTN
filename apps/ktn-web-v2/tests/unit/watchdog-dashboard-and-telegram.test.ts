@@ -1410,6 +1410,64 @@ describe('Watchdog 7-Role Error Dashboard & 1-Tap Telegram Bot', () => {
       expect((await res.json()).ignored).toBe(true);
     }
 
+    // 1b. Safari/WebKit stackless or izTeach _next host-shell NotSupportedError ("The operation is not supported.") after "Đóng" on /teacher must be ignored
+    for (const unsupportedPayload of [
+      {
+        rawMessage: 'The operation is not supported.',
+        stack: '',
+      },
+      {
+        rawMessage: 'NotSupportedError: The operation is not supported.',
+        stack: '@[native code]',
+      },
+      {
+        rawMessage: 'The operation is not supported.',
+        stack: 'a@https://khongtunhi.com/_next/static/chunks/pages/_app-d0f132822afe9653.js:853:912',
+      },
+    ]) {
+      const unsupportedRes = await handleWatchdogRequest(
+        new Request('https://khongtunhi.com/api/ktn/watchdog/ingest', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            kind: 'client_error',
+            role: 'teacher',
+            screenPath: '/teacher',
+            errorCode: 'UNHANDLED_REJECTION',
+            lastActionLabel: 'Đóng',
+            ...unsupportedPayload,
+          }),
+        }),
+        env,
+        null,
+        deps
+      );
+      expect(unsupportedRes.status).toBe(200);
+      expect((await unsupportedRes.json()).ignored).toBe(true);
+    }
+
+    // 1c. Real KTN CloudFront bundle NotSupportedError on /teacher must NOT be filtered
+    const realKtnNotSupportedRes = await handleWatchdogRequest(
+      new Request('https://khongtunhi.com/api/ktn/watchdog/ingest', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kind: 'client_error',
+          role: 'teacher',
+          screenPath: '/teacher',
+          errorCode: 'UNHANDLED_REJECTION',
+          lastActionLabel: 'Đóng',
+          rawMessage: 'The operation is not supported.',
+          stack: 'onClose@https://d21acfi38wn3iy.cloudfront.net/ktn-web-v2/assets/TeacherWorkspace-xyz.js:44:18',
+        }),
+      }),
+      env,
+      null,
+      deps
+    );
+    expect(realKtnNotSupportedRes.status).toBe(200);
+    expect((await realKtnNotSupportedRes.json()).ignored).toBe(false);
+
     // 2. Real KTN CloudFront bundle navigator.serviceWorker errors must NOT be filtered
     const realKtnRes = await handleWatchdogRequest(
       new Request('https://khongtunhi.com/api/ktn/watchdog/ingest', {
@@ -1822,5 +1880,143 @@ describe('Watchdog 7-Role Error Dashboard & 1-Tap Telegram Bot', () => {
     expect(deployBlockMatch).toBeTruthy();
     const configuredTimeoutMs = Number(String(deployBlockMatch?.[1] || '0').replace(/_/g, ''));
     expect(configuredTimeoutMs).toBeGreaterThanOrEqual(600_000);
+  });
+
+  it('self-heals teacher & parent S3 HTTP 403 uploads via /api/ktn/upload-media HMAC relay, nested signedUrl parsing, and adminToken auto-refresh', async () => {
+    const world = await createTestWorld({ mode: 'sandbox' });
+    try {
+      let signinCount = 0;
+      const s3PutAttempts: Array<{ url: string; contentType: string | null }> = [];
+
+      const worker = loadWorkerInstance({
+        fetchImpl: async (input: any, init?: any) => {
+          const urlStr = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+          const method = String(init?.method || (input instanceof Request ? input.method : 'GET')).toUpperCase();
+
+          if (urlStr.includes('/prod/signin') && method === 'POST') {
+            signinCount += 1;
+            return new Response(
+              JSON.stringify({ accessToken: signinCount === 1 ? 'stale-admin-token' : 'fresh-admin-token' }),
+              { status: 200, headers: { 'Content-Type': 'application/json' } }
+            );
+          }
+
+          if (urlStr.includes('/prod/resource/signed-url')) {
+            const hdrs = new Headers(init?.headers || {});
+            if (hdrs.get('Authorization') === 'stale-admin-token') {
+              return new Response(JSON.stringify({ message: 'Forbidden stale token' }), { status: 403 });
+            }
+            const parsed = new URL(urlStr);
+            const key = parsed.searchParams.get('key') || '';
+            // Return nested { data: { url } } shape to verify extractSignedUrlFromIzTeachResponse
+            return new Response(
+              JSON.stringify({
+                ok: true,
+                data: {
+                  url: `https://online-learning-izteach-6-aws-source-bucket.s3.ap-southeast-1.amazonaws.com/${key}?X-Amz-Signature=sig`,
+                },
+              }),
+              { status: 200, headers: { 'Content-Type': 'application/json' } }
+            );
+          }
+
+          if (urlStr.includes('s3.ap-southeast-1.amazonaws.com') && method === 'PUT') {
+            const hdrs = new Headers(init?.headers || {});
+            s3PutAttempts.push({ url: urlStr, contentType: hdrs.get('Content-Type') });
+            // Simulate bucket policy rejecting resource/chat/* & resource/homeworks/* with 403, allowing resource/documents/<vendor>/ktn-uploads/*
+            if (urlStr.includes('/resource/documents/')) {
+              return new Response('', { status: 200 });
+            }
+            return new Response('<Error><Code>AccessDenied</Code></Error>', { status: 403 });
+          }
+
+          return world.pgliteSupabase.fetch(input, init);
+        },
+      });
+
+      const ctx = {
+        waitUntil() {},
+        passThroughOnException() {},
+      };
+      const envWithIzTeach = {
+        ...world.env,
+        IZTEACH_ADMIN_EMAIL: 'admin@khongtunhi.com',
+        IZTEACH_ADMIN_PASSWORD: 'unit-test-secret-password',
+      };
+
+      await world.pgliteSupabase.db.query(
+        `INSERT INTO public.ktn_teachers (code, name, email, active)
+         VALUES ('GV-PROOF-1', 'Cô Giáo Minh Chứng', 'giaovien.proof@khongtunhi.com', true)
+         ON CONFLICT (email) DO UPDATE SET active = true`
+      );
+
+      const teacherJwt = await signTestSessionToken({
+        id: 'GV-UPLOAD-403',
+        email: 'giaovien.proof@khongtunhi.com',
+        name: 'Cô Giáo Minh Chứng',
+        role: 'teacher',
+        roles: ['teacher'],
+      });
+
+      // 1. Presign request auto-refreshes 403 stale adminToken, parses nested { data: { url } }, and returns signed relayUrl
+      const presignRes = await worker.fetch(
+        new Request('https://khongtunhi.com/api/ktn/upload-url', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${teacherJwt}`,
+          },
+          body: JSON.stringify({
+            fileName: 'minh-chung-buoi-5.jpg',
+            fileType: 'image/jpeg',
+            fileSize: 128,
+            folder: 'teaching-proofs',
+            scope: 'teaching_proof',
+          }),
+        }),
+        envWithIzTeach,
+        ctx
+      );
+      const presignJson = (await presignRes.json()) as Record<string, any>;
+      if (presignRes.status !== 200) throw new Error('PRESIGN_ERR_' + presignRes.status + ': ' + JSON.stringify(presignJson));
+      expect(presignRes.status).toBe(200);
+      expect(presignJson.ok).toBe(true);
+      expect(signinCount).toBe(2);
+      expect(String(presignJson.signedUrl)).toContain('https://online-learning-izteach-6-aws-source-bucket.s3.ap-southeast-1.amazonaws.com/');
+      expect(String(presignJson.relayUrl)).toContain('/api/ktn/upload-media?mt=');
+      expect(presignJson.signedContentType).toBe('image/jpeg');
+
+      // 2. Forged relay token is strictly rejected with HTTP 403
+      const forgedRes = await worker.fetch(
+        new Request('https://khongtunhi.com/api/ktn/upload-media?mt=forged.token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'image/jpeg' },
+          body: new Uint8Array([1, 2, 3, 4]),
+        }),
+        envWithIzTeach,
+        ctx
+      );
+      expect(forgedRes.status).toBe(403);
+
+      // 3. Valid relayUrl automatically retries across fallback S3 prefixes when primary prefix returns 403, succeeding on resource/documents/<vendor>/ktn-uploads/*
+      const relayRes = await worker.fetch(
+        new Request(String(presignJson.relayUrl), {
+          method: 'POST',
+          headers: { 'Content-Type': 'image/jpeg' },
+          body: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]),
+        }),
+        envWithIzTeach,
+        ctx
+      );
+      expect(relayRes.status).toBe(200);
+      const relayJson = (await relayRes.json()) as Record<string, any>;
+      expect(relayJson.ok).toBe(true);
+      expect(relayJson.storage).toBe('s3_relay');
+      expect(String(relayJson.fileUrl)).toContain('https://d21acfi38wn3iy.cloudfront.net/resource/documents/');
+      expect(String(relayJson.fileUrl)).toContain('/ktn-uploads/chat/');
+      expect(s3PutAttempts.length).toBe(3);
+    } finally {
+      if (typeof (world as any).close === 'function') await (world as any).close(); else if (typeof (world as any).pgliteSupabase?.close === 'function') await (world as any).pgliteSupabase.close();
+    }
   });
 });

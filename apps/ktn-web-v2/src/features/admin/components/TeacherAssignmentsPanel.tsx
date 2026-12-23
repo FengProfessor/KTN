@@ -441,57 +441,156 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                   placeholder={tr('Ví dụ: Chưa biết gì · HSK1', 'e.g. Beginner · HSK1')}
                   className="w-full rounded-lg border border-stone-300 px-2.5 py-2 text-xs text-stone-900 focus:border-[#991B1B] focus:outline-none"
                 />
+                <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                  {[
+                    tr('Chưa biết gì', 'Beginner'),
+                    'HSK1',
+                    'YCT1',
+                    tr('Người đi làm', 'Working Adult'),
+                  ].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setTrialLevelNote(preset)}
+                      className={`rounded-full border px-2 py-0.5 text-[10.5px] font-semibold transition-colors ${
+                        trialLevelNote === preset
+                          ? 'border-[#991B1B] bg-[#991B1B] text-white'
+                          : 'border-stone-200 bg-stone-50 text-stone-700 hover:border-red-300 hover:bg-red-50'
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
-              <div className="col-span-3 sm:col-span-1">
-                <label
-                  htmlFor="trial-date-input"
-                  className="mb-1 block text-xs font-bold text-stone-700"
-                >
-                  {tr('Ngày dạy', 'Date')} <span className="text-rose-600">*</span>
-                </label>
-                <input
-                  id="trial-date-input"
-                  data-testid="trial-date-input"
-                  type="date"
-                  value={trialDate}
-                  onChange={(e) => setTrialDate(e.target.value)}
-                  className="w-full rounded-lg border border-stone-300 px-2 py-2 text-xs text-stone-900"
-                />
+            <div className="space-y-2">
+              <div className="grid grid-cols-3 gap-2">
+                <div className="col-span-3 sm:col-span-1">
+                  <div className="mb-1 flex items-center justify-between gap-1">
+                    <label
+                      htmlFor="trial-date-input"
+                      className="block text-xs font-bold text-stone-700"
+                    >
+                      {tr('Ngày dạy', 'Date')} <span className="text-rose-600">*</span>
+                    </label>
+                    <div className="flex items-center gap-1">
+                      {([0, 1] as const).map((offsetDays) => {
+                        const d = new Date(Date.now() + offsetDays * 86_400_000);
+                        const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                        const lbl = offsetDays === 0 ? tr('Hôm nay', 'Today') : tr('Ngày mai', 'Tomorrow');
+                        return (
+                          <button
+                            key={offsetDays}
+                            type="button"
+                            onClick={() => setTrialDate(ymd)}
+                            className={`rounded-md border px-1.5 py-0.5 text-[10px] font-bold transition-colors ${
+                              trialDate === ymd
+                                ? 'border-[#991B1B] bg-[#991B1B] text-white'
+                                : 'border-stone-200 bg-stone-50 text-stone-600 hover:bg-stone-100'
+                            }`}
+                          >
+                            {lbl}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <input
+                    id="trial-date-input"
+                    data-testid="trial-date-input"
+                    type="date"
+                    value={trialDate}
+                    onChange={(e) => setTrialDate(e.target.value)}
+                    className="w-full rounded-lg border border-stone-300 px-2 py-2 text-xs text-stone-900"
+                  />
+                </div>
+                <div className="col-span-1">
+                  <label
+                    htmlFor="trial-start-input"
+                    className="mb-1 block text-xs font-bold text-stone-700"
+                  >
+                    {tr('Bắt đầu', 'Start')}
+                  </label>
+                  <input
+                    id="trial-start-input"
+                    data-testid="trial-start-input"
+                    type="time"
+                    value={trialStartTime}
+                    onChange={(e) => setTrialStartTime(e.target.value)}
+                    className="w-full rounded-lg border border-stone-300 px-2 py-2 text-xs text-stone-900"
+                  />
+                </div>
+                <div className="col-span-2 sm:col-span-1">
+                  <label
+                    htmlFor="trial-end-input"
+                    className="mb-1 block text-xs font-bold text-stone-700"
+                  >
+                    {tr('Kết thúc', 'End')}
+                  </label>
+                  <input
+                    id="trial-end-input"
+                    data-testid="trial-end-input"
+                    type="time"
+                    value={trialEndTime}
+                    onChange={(e) => setTrialEndTime(e.target.value)}
+                    className="w-full rounded-lg border border-stone-300 px-2 py-2 text-xs text-stone-900"
+                  />
+                </div>
               </div>
-              <div className="col-span-1">
-                <label
-                  htmlFor="trial-start-input"
-                  className="mb-1 block text-xs font-bold text-stone-700"
-                >
-                  {tr('Bắt đầu', 'Start')}
-                </label>
-                <input
-                  id="trial-start-input"
-                  data-testid="trial-start-input"
-                  type="time"
-                  value={trialStartTime}
-                  onChange={(e) => setTrialStartTime(e.target.value)}
-                  className="w-full rounded-lg border border-stone-300 px-2 py-2 text-xs text-stone-900"
-                />
-              </div>
-              <div className="col-span-2 sm:col-span-1">
-                <label
-                  htmlFor="trial-end-input"
-                  className="mb-1 block text-xs font-bold text-stone-700"
-                >
-                  {tr('Kết thúc', 'End')}
-                </label>
-                <input
-                  id="trial-end-input"
-                  data-testid="trial-end-input"
-                  type="time"
-                  value={trialEndTime}
-                  onChange={(e) => setTrialEndTime(e.target.value)}
-                  className="w-full rounded-lg border border-stone-300 px-2 py-2 text-xs text-stone-900"
-                />
+
+              <div className="flex flex-wrap items-center gap-1">
+                <span className="text-[10.5px] font-semibold text-stone-500">
+                  {tr('Chọn nhanh ca:', 'Quick slot:')}
+                </span>
+                {['19:00', '19:30', '20:00', '20:30'].map((slot) => {
+                  const addMinutes = (hm: string, mins: number) => {
+                    const [hh, mm] = hm.split(':').map((n) => Number(n) || 0);
+                    const total = (hh * 60 + mm + mins) % (24 * 60);
+                    return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+                  };
+                  return (
+                    <button
+                      key={slot}
+                      type="button"
+                      onClick={() => {
+                        setTrialStartTime(slot);
+                        setTrialEndTime(addMinutes(slot, 45));
+                      }}
+                      className={`rounded-md border px-2 py-0.5 text-[10.5px] font-bold transition-colors ${
+                        trialStartTime === slot
+                          ? 'border-[#991B1B] bg-[#991B1B] text-white'
+                          : 'border-stone-200 bg-stone-50 text-stone-700 hover:border-red-300 hover:bg-red-50'
+                      }`}
+                    >
+                      {slot}
+                    </button>
+                  );
+                })}
+                <span className="mx-0.5 text-stone-300">·</span>
+                {([45, 60] as const).map((dur) => {
+                  const computeEnd = (hm: string, mins: number) => {
+                    const [hh, mm] = (hm || '19:30').split(':').map((n) => Number(n) || 0);
+                    const total = (hh * 60 + mm + mins) % (24 * 60);
+                    return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+                  };
+                  const expectedEnd = computeEnd(trialStartTime, dur);
+                  return (
+                    <button
+                      key={dur}
+                      type="button"
+                      onClick={() => setTrialEndTime(expectedEnd)}
+                      className={`rounded-md border px-2 py-0.5 text-[10.5px] font-semibold transition-colors ${
+                        trialEndTime === expectedEnd
+                          ? 'border-amber-500 bg-amber-50 text-amber-950'
+                          : 'border-stone-200 bg-white text-stone-600 hover:bg-stone-50'
+                      }`}
+                    >
+                      {tr(`${dur} phút`, `${dur}m`)}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -682,7 +781,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                                 rel="noopener noreferrer"
                                 className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-[11px] font-bold text-[#991B1B] hover:bg-red-100"
                               >
-                                <span>{tr('Record', 'Recording')}</span>
+                                <span>{tr('Xem lại', 'Recording')}</span>
                                 <ExternalLink className="h-3 w-3" />
                               </a>
                             ) : null;

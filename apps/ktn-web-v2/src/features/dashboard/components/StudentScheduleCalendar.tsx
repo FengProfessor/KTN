@@ -634,7 +634,7 @@ export const StudentScheduleCalendar: React.FC<StudentScheduleCalendarProps> = (
                 target="_blank"
                 rel="noopener noreferrer"
                 data-testid="student-today-banner-join-btn"
-                className="hidden items-center gap-1 whitespace-nowrap rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow-2xs ring-1 ring-emerald-300/60 hover:bg-emerald-500 md:inline-flex"
+                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow-2xs ring-1 ring-emerald-300/60 hover:bg-emerald-500"
               >
                 <ExternalLink className="h-3 w-3 shrink-0" />
                 <span>

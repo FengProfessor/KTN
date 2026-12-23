@@ -10,6 +10,7 @@ import {
   CreditCard,
   MessageSquare,
   Phone,
+  RefreshCw,
   X,
 } from 'lucide-react';
 import { ktnApi } from '@/services/api/ktnApiClient';
@@ -274,13 +275,36 @@ export const StudentTuitionReminderOverlay: React.FC<{ suppressed?: boolean }> =
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between rounded-xl border border-red-200 bg-white px-3 py-2">
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-red-200 bg-white px-3 py-2">
                       <span className="font-semibold text-stone-600">
                         {tr('Số tiền cần hoàn tất:', 'Amount due:')}
                       </span>
-                      <span className="font-display text-base font-extrabold text-red-800">
-                        {formatTuitionVnd(amount)}
-                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-display text-base font-extrabold text-red-800">
+                          {formatTuitionVnd(amount)}
+                        </span>
+                        <button
+                          type="button"
+                          data-testid="tuition-copy-amount-btn"
+                          onClick={async () => {
+                            try {
+                              await navigator.clipboard.writeText(String(amount));
+                              setCopiedCode(`${item.classCode}:amount`);
+                              addToast({ title: tr('Đã chép số tiền chuyển khoản', 'Copied amount'), variant: 'success' });
+                            } catch {
+                              addToast({ title: tr('Hãy sao chép thủ công', 'Copy manually'), variant: 'warning' });
+                            }
+                          }}
+                          className="inline-flex min-h-[28px] items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2 py-0.5 text-[10.5px] font-bold text-red-900 hover:bg-red-100"
+                        >
+                          {copiedCode === `${item.classCode}:amount` ? (
+                            <Check className="h-3 w-3 text-emerald-700" />
+                          ) : (
+                            <Copy className="h-3 w-3" />
+                          )}
+                          <span>{tr('Chép', 'Copy')}</span>
+                        </button>
+                      </div>
                     </div>
 
                     {item.bankNote && (
@@ -296,36 +320,95 @@ export const StudentTuitionReminderOverlay: React.FC<{ suppressed?: boolean }> =
                           alt="VietQR"
                           className="h-32 w-32 shrink-0 rounded-lg border border-stone-200 object-contain"
                         />
-                        <div className="min-w-0 flex-1 space-y-1 text-[11px] text-stone-700">
+                        <div className="min-w-0 flex-1 space-y-1.5 text-[11px] text-stone-700">
                           <p>
                             {tr('Ngân hàng:', 'Bank:')} <strong>{item.paymentInfo.bankName}</strong>
                           </p>
-                          <p>
-                            {tr('Số tài khoản:', 'Account:')} <strong className="font-mono">{item.paymentInfo.accountNo}</strong>
-                          </p>
+                          <div className="flex flex-wrap items-center justify-between gap-1.5">
+                            <p>
+                              {tr('Số tài khoản:', 'Account:')}{' '}
+                              <strong className="font-mono">{item.paymentInfo.accountNo}</strong>
+                            </p>
+                            <button
+                              type="button"
+                              data-testid="tuition-copy-account-btn"
+                              onClick={async () => {
+                                try {
+                                  await navigator.clipboard.writeText(item.paymentInfo.accountNo);
+                                  setCopiedCode(`${item.classCode}:acc`);
+                                  addToast({ title: tr('Đã chép số tài khoản', 'Copied account number'), variant: 'success' });
+                                } catch {
+                                  addToast({ title: tr('Hãy sao chép thủ công', 'Copy manually'), variant: 'warning' });
+                                }
+                              }}
+                              className="inline-flex min-h-[26px] items-center gap-1 rounded-md border border-stone-200 bg-stone-50 px-2 py-0.5 text-[10.5px] font-bold text-stone-800 hover:bg-stone-100"
+                            >
+                              {copiedCode === `${item.classCode}:acc` ? (
+                                <Check className="h-3 w-3 text-emerald-700" />
+                              ) : (
+                                <Copy className="h-3 w-3" />
+                              )}
+                              <span>{tr('Chép STK', 'Copy')}</span>
+                            </button>
+                          </div>
                           <p>
                             {tr('Chủ tài khoản:', 'Account name:')} <strong>{item.paymentInfo.accountName}</strong>
                           </p>
-                          <p>
-                            {tr('Nội dung CK:', 'Memo:')}{' '}
-                            <strong className="font-mono text-red-800">{item.paymentInfo.transferContent}</strong>
-                          </p>
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              try {
-                                await navigator.clipboard.writeText(copyStr);
-                                setCopiedCode(item.classCode);
-                                addToast({ title: tr('Đã sao chép thông tin chuyển khoản', 'Copied transfer info'), variant: 'success' });
-                              } catch {
-                                addToast({ title: tr('Hãy sao chép thủ công', 'Copy manually'), variant: 'warning' });
-                              }
-                            }}
-                            className="mt-1 inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-stone-50 px-2.5 py-1 text-[11px] font-bold text-stone-800 hover:bg-stone-100"
-                          >
-                            {copiedCode === item.classCode ? <Check className="h-3 w-3 text-emerald-700" /> : <Copy className="h-3 w-3" />}
-                            <span>{tr('Sao chép thông tin CK', 'Copy Payment Info')}</span>
-                          </button>
+                          <div className="flex flex-wrap items-center justify-between gap-1.5">
+                            <p className="min-w-0">
+                              {tr('Nội dung CK:', 'Memo:')}{' '}
+                              <strong className="font-mono text-red-800">{item.paymentInfo.transferContent}</strong>
+                            </p>
+                            <button
+                              type="button"
+                              data-testid="tuition-copy-content-btn"
+                              onClick={async () => {
+                                try {
+                                  await navigator.clipboard.writeText(item.paymentInfo.transferContent);
+                                  setCopiedCode(`${item.classCode}:memo`);
+                                  addToast({ title: tr('Đã chép nội dung chuyển khoản', 'Copied memo'), variant: 'success' });
+                                } catch {
+                                  addToast({ title: tr('Hãy sao chép thủ công', 'Copy manually'), variant: 'warning' });
+                                }
+                              }}
+                              className="inline-flex min-h-[26px] items-center gap-1 rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-[10.5px] font-bold text-red-900 hover:bg-red-100"
+                            >
+                              {copiedCode === `${item.classCode}:memo` ? (
+                                <Check className="h-3 w-3 text-emerald-700" />
+                              ) : (
+                                <Copy className="h-3 w-3" />
+                              )}
+                              <span>{tr('Chép nội dung', 'Copy')}</span>
+                            </button>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  await navigator.clipboard.writeText(copyStr);
+                                  setCopiedCode(item.classCode);
+                                  addToast({ title: tr('Đã sao chép thông tin chuyển khoản', 'Copied transfer info'), variant: 'success' });
+                                } catch {
+                                  addToast({ title: tr('Hãy sao chép thủ công', 'Copy manually'), variant: 'warning' });
+                                }
+                              }}
+                              className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-stone-300 bg-stone-50 px-2.5 py-1 text-[11px] font-bold text-stone-800 hover:bg-stone-100"
+                            >
+                              {copiedCode === item.classCode ? <Check className="h-3 w-3 text-emerald-700" /> : <Copy className="h-3 w-3" />}
+                              <span>{tr('Sao chép thông tin CK', 'Copy Payment Info')}</span>
+                            </button>
+                            <button
+                              type="button"
+                              data-testid="tuition-refresh-status-btn"
+                              disabled={tuitionQuery.isFetching}
+                              onClick={() => void tuitionQuery.refetch()}
+                              className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-50"
+                            >
+                              <RefreshCw className={`h-3 w-3 ${tuitionQuery.isFetching ? 'animate-spin' : ''}`} />
+                              <span>{tr('Kiểm tra thanh toán', 'Check status')}</span>
+                            </button>
+                          </div>
                         </div>
                       </div>
                     ) : (

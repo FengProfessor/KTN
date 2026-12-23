@@ -21,6 +21,7 @@ import type {
   KtnVietQrPaymentInfo,
 } from '@/types/ktn.types';
 import { isSafeVietQrUrl, validateVnPhone } from '../utils/consultationHelpers';
+import { SearchableEntityCombobox } from '@/features/classrooms/components/SearchableEntityCombobox';
 
 const FIXED_ORDER_DURATION_PRESETS = new Set(['1w', '2w', '1m', '2m', '3m', 'unlimited']);
 
@@ -347,15 +348,86 @@ export const CreateConsultationOrderModal: React.FC<CreateOrderModalProps> = ({
               </div>
             )}
 
-            <div>
-              <label className="block font-bold text-stone-700">
-                {tr('Khóa học', 'Course')}
-              </label>
-              <select
-                data-testid="crm-create-order-course-select"
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <label className="block font-bold text-stone-700">
+                  {tr('Khóa học / Gói đăng ký', 'Course / Package')}
+                </label>
+                <div className="flex flex-wrap items-center gap-1">
+                  {(() => {
+                    const firstSingle = effectiveCourses.find((c) => !isFixedConsultationPackage(c));
+                    const firstBundle = effectiveCourses.find(
+                      (c) => Boolean(c.isBundle) || String(c.id).toUpperCase() === 'BUNDLE_YCT_ALL'
+                    );
+                    const firstAdult = effectiveCourses.find((c) =>
+                      String(c.id).toUpperCase().startsWith('ADULT_1V1')
+                    );
+                    const isAdultSelected = String(courseId).toUpperCase().startsWith('ADULT_1V1');
+                    const isBundleSelected =
+                      !isAdultSelected && isFixedConsultationPackage(selectedCourse);
+                    const isSingleSelected = !isAdultSelected && !isBundleSelected;
+                    const selectCourseById = (nextId: string) => {
+                      setCourseId(nextId);
+                      const nextCourse = effectiveCourses.find((c) => c.id === nextId);
+                      const nextIsFixed = isFixedConsultationPackage(nextCourse);
+                      if (nextIsFixed) {
+                        setCustomDurationOpen(false);
+                        setDurationPreset('unlimited');
+                      } else if (durationPreset === 'unlimited') {
+                        setDurationPreset('1m');
+                      }
+                    };
+                    return (
+                      <>
+                        {firstSingle && (
+                          <button
+                            type="button"
+                            onClick={() => selectCourseById(firstSingle.id)}
+                            className={`rounded-full border px-2 py-0.5 text-[10.5px] font-bold transition-colors ${
+                              isSingleSelected
+                                ? 'border-red-800 bg-red-800 text-white'
+                                : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
+                            }`}
+                          >
+                            {tr('Khóa video lẻ', 'Single course')}
+                          </button>
+                        )}
+                        {firstBundle && (
+                          <button
+                            type="button"
+                            onClick={() => selectCourseById(firstBundle.id)}
+                            className={`rounded-full border px-2 py-0.5 text-[10.5px] font-bold transition-colors ${
+                              isBundleSelected
+                                ? 'border-amber-600 bg-amber-600 text-white'
+                                : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
+                            }`}
+                          >
+                            {tr('Trọn bộ 6 khóa', '6-course bundle')}
+                          </button>
+                        )}
+                        {firstAdult && (
+                          <button
+                            type="button"
+                            onClick={() => selectCourseById(firstAdult.id)}
+                            className={`rounded-full border px-2 py-0.5 text-[10.5px] font-bold transition-colors ${
+                              isAdultSelected
+                                ? 'border-emerald-700 bg-emerald-700 text-white'
+                                : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
+                            }`}
+                          >
+                            {tr('Kèm 1:1 Người đi làm', 'Adult 1:1')}
+                          </button>
+                        )}
+                      </>
+                    );
+                  })()}
+                </div>
+              </div>
+
+              <SearchableEntityCombobox
                 value={courseId}
-                onChange={(e) => {
-                  const nextId = e.target.value;
+                onChange={(nextId) => {
+                  if (!nextId) return;
                   setCourseId(nextId);
                   const nextCourse = effectiveCourses.find((c) => c.id === nextId);
                   const nextIsFixed = isFixedConsultationPackage(nextCourse);
@@ -366,14 +438,24 @@ export const CreateConsultationOrderModal: React.FC<CreateOrderModalProps> = ({
                     setDurationPreset('1m');
                   }
                 }}
-                className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs"
-              >
-                {effectiveCourses.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.title} ({formatVnd(c.price)})
-                  </option>
-                ))}
-              </select>
+                selectTestId="crm-create-order-course-select"
+                ariaLabel={tr('Chọn khóa học hoặc gói đăng ký', 'Select course or package')}
+                placeholder={tr('Gõ tên khóa học hoặc gói...', 'Search course or package...')}
+                options={effectiveCourses.map((c) => {
+                  const cidUpper = String(c.id).toUpperCase();
+                  const groupTag = cidUpper.startsWith('ADULT_1V1')
+                    ? tr('Kèm 1:1', '1:1')
+                    : c.isBundle || cidUpper === 'BUNDLE_YCT_ALL'
+                    ? tr('Trọn bộ', 'Bundle')
+                    : tr('Khóa lẻ', 'Video');
+                  return {
+                    value: c.id,
+                    label: `${c.title} (${formatVnd(c.price)})`,
+                    badge: groupTag,
+                    searchText: `${c.id} ${c.title} ${groupTag}`,
+                  };
+                })}
+              />
             </div>
 
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">

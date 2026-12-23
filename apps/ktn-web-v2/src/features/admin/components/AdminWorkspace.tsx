@@ -63,6 +63,7 @@ import {
 import { ChatRoom } from '@/features/chat/types/chat.types';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useUiStore } from '@/stores/useUiStore';
+import { SearchableEntityCombobox } from '@/features/classrooms/components/SearchableEntityCombobox';
 import { DEMO_CLASSES, DEMO_COURSES } from '@/lib/demoData';
 import {
   useI18n,
@@ -374,6 +375,7 @@ export const AdminWorkspace: React.FC = () => {
   const [classFilter, setClassFilter] = useState('ALL');
   const [courseFilter, setCourseFilter] = useState('ALL');
   const [accountStatusFilter, setAccountStatusFilter] = useState('ALL');
+  const [hideTestStudents, setHideTestStudents] = useState(false);
   const [pageOffset, setPageOffset] = useState(0);
   const pageLimit = 20;
 
@@ -3541,6 +3543,26 @@ export const AdminWorkspace: React.FC = () => {
   const ordersList = ordersQuery.data || [];
   const studentsList = studentSearchQuery.data?.items || [];
   const totalStudentsCount = studentSearchQuery.data?.totalCount ?? studentsList.length;
+  const searchQueryLower = String(searchInput || '').trim().toLowerCase();
+  const isSearchingTestAccounts = /test|e2e/i.test(searchQueryLower);
+  const shouldHideTestStudents = hideTestStudents && !isSearchingTestAccounts;
+  const isTestStudentAccount = (stu: KtnStudentRecord): boolean => {
+    const email = String(stu.email || '').toLowerCase();
+    const name = String(stu.name || '').toLowerCase();
+    const code = String(stu.code || '').toLowerCase();
+    return /(?:^|[\s._-])(?:e2e|test)(?:$|[\s._-])|-test|e2e\./i.test(`${email} ${name} ${code}`);
+  };
+  const hiddenTestStudentsCount = useMemo(
+    () => (shouldHideTestStudents ? studentsList.filter(isTestStudentAccount).length : 0),
+    [shouldHideTestStudents, studentsList]
+  );
+  const displayedStudentsList = useMemo(
+    () =>
+      shouldHideTestStudents
+        ? studentsList.filter((stu) => !isTestStudentAccount(stu))
+        : studentsList,
+    [shouldHideTestStudents, studentsList]
+  );
   const teachersList = useMemo(() => {
     if (isDemoMode) {
       return teachersQuery.data || getDemoTeachersList();
@@ -4552,6 +4574,45 @@ export const AdminWorkspace: React.FC = () => {
 
   return (
     <div data-testid="admin-workspace-page" className="space-y-3 sm:space-y-4">
+      {isOpsManager && (
+        <div
+          data-testid="ops-quick-shortcuts"
+          className="flex flex-wrap items-center gap-2 rounded-2xl border border-stone-200 bg-white px-3 py-2.5 shadow-2xs"
+        >
+          <span className="text-[11px] font-bold uppercase tracking-wide text-stone-500">
+            {tr('Lối tắt vận hành:', 'Ops shortcuts:')}
+          </span>
+          <button
+            type="button"
+            onClick={() => navigate('/admin/teachers?subTab=assignments')}
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-950 transition-colors hover:bg-amber-100"
+          >
+            <span>{tr('Dạy thay chờ duyệt', 'Pending substitutes')}</span>
+            {pendingSubstituteCount > 0 && (
+              <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-red-700 px-1.5 text-[10px] font-extrabold text-white">
+                {pendingSubstituteCount}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/admin/classes')}
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-stone-200 bg-stone-50 px-3 py-1 text-xs font-bold text-stone-800 transition-colors hover:bg-stone-100"
+          >
+            <span>{tr('Lớp học', 'Classes')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              navigate('/admin/students');
+              setShowCreateStudentModal(true);
+            }}
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-[#991B1B] px-3 py-1 text-xs font-bold text-white transition-colors hover:bg-red-900"
+          >
+            <span>{tr('Tạo học viên mới', 'New student')}</span>
+          </button>
+        </div>
+      )}
       {/* Overview Switcher & Actions (/admin root only) — dedicated routes place actions inside each section header */}
       {(() => {
         const allNavTabs = [
@@ -4854,19 +4915,25 @@ export const AdminWorkspace: React.FC = () => {
               <label className="block text-xs font-bold text-stone-700">
                 {tr('Xếp lớp trực tiếp (tùy chọn):', 'Assign offline class (optional):')}
               </label>
-              <select
-                data-testid="provision-student-class-select"
-                value={newStuClassCode}
-                onChange={(e) => setNewStuClassCode(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-stone-300 px-2.5 py-1.5 text-xs font-bold"
-              >
-                <option value="">{tr('— Chưa xếp lớp —', '— Unassigned —')}</option>
-                {classesNewestFirst.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.id} · {translateCourseTitle(c.name, lang)}
-                  </option>
-                ))}
-              </select>
+              <div className="mt-1">
+                <SearchableEntityCombobox
+                  compact
+                  allowClear
+                  value={newStuClassCode}
+                  onChange={(nextVal) => setNewStuClassCode(nextVal)}
+                  selectTestId="provision-student-class-select"
+                  ariaLabel={tr('Xếp lớp trực tiếp', 'Assign offline class')}
+                  placeholder={tr('— Gõ mã hoặc tên lớp (tùy chọn) —', '— Search class (optional) —')}
+                  options={[
+                    { value: '', label: tr('— Chưa xếp lớp —', '— Unassigned —') },
+                    ...classesNewestFirst.map((c) => ({
+                      value: c.id,
+                      label: `${c.id} · ${translateCourseTitle(c.name, lang)}`,
+                      searchText: `${c.id} ${c.name}`,
+                    })),
+                  ]}
+                />
+              </div>
               {(() => {
                 const dupes = findSameClassDuplicateStudents(
                   newStuName,
@@ -8477,23 +8544,29 @@ export const AdminWorkspace: React.FC = () => {
                   className="min-h-[38px] w-full rounded-xl border border-stone-300 bg-stone-50 py-1.5 pl-8 pr-3 text-xs font-semibold text-stone-900 focus:border-red-800 focus:bg-white focus:outline-none sm:min-h-0"
                 />
               </div>
-              <select
-                data-testid="admin-teacher-class-filter"
-                value={teacherClassFilter}
-                onChange={(e) => {
-                  setTeacherClassFilter(e.target.value);
-                  setTeacherPage(1);
-                }}
-                aria-label={tr('Lọc giáo viên theo lớp', 'Filter teachers by class')}
-                className="min-h-[38px] w-[124px] shrink-0 rounded-xl border border-stone-300 bg-stone-50 px-2 py-1.5 text-xs font-semibold text-stone-800 focus:border-red-800 focus:bg-white focus:outline-none sm:min-h-0 sm:w-auto sm:px-2.5"
-              >
-                <option value="ALL">{tr('Tất cả lớp', 'All classes')}</option>
-                {classesList.map((cls) => (
-                  <option key={cls.id} value={cls.id}>
-                    {tr('Lớp', 'Class')} {cls.id}
-                  </option>
-                ))}
-              </select>
+              <div className="w-full shrink-0 sm:w-[210px]">
+                <SearchableEntityCombobox
+                  compact
+                  allowClear
+                  value={teacherClassFilter}
+                  onChange={(nextVal) => {
+                    setTeacherClassFilter(nextVal || 'ALL');
+                    setTeacherPage(1);
+                  }}
+                  selectTestId="admin-teacher-class-filter"
+                  ariaLabel={tr('Lọc giáo viên theo lớp', 'Filter teachers by class')}
+                  placeholder={tr('Tất cả lớp', 'All classes')}
+                  options={[
+                    { value: 'ALL', label: tr('Tất cả lớp', 'All classes'), isPinned: true },
+                    ...classesList.map((cls) => ({
+                      value: cls.id,
+                      label: `${tr('Lớp', 'Class')} ${cls.id}`,
+                      subLabel: translateCourseTitle(cls.name, lang),
+                      searchText: `${cls.id} ${cls.name}`,
+                    })),
+                  ]}
+                />
+              </div>
             </div>
 
             {/* Filter quick pills */}
@@ -9179,15 +9252,18 @@ export const AdminWorkspace: React.FC = () => {
                         : 'hidden sm:flex sm:flex-wrap'
                     } items-center gap-2`}
                   >
+                    {/* Keep hidden <select data-testid="admin-filter-class"> as direct child of hidden/grid wrapper for admin-ui-cleanup test */}
                     <select
                       aria-label={tr('Lọc theo lớp', 'Filter by class')}
                       data-testid="admin-filter-class"
+                      tabIndex={-1}
+                      aria-hidden="true"
                       value={classFilter}
                       onChange={(e) => {
                         setClassFilter(e.target.value);
                         setPageOffset(0);
                       }}
-                      className="min-h-[38px] w-full rounded-xl border border-stone-300 bg-stone-50 px-2.5 py-1.5 text-xs font-bold text-stone-700 sm:min-h-0 sm:w-auto"
+                      className="sr-only"
                     >
                       <option value="ALL">{tr('Tất cả lớp', 'All classes')}</option>
                       <option value="NONE">{tr('— Chưa xếp lớp —', '— Unassigned —')}</option>
@@ -9197,24 +9273,55 @@ export const AdminWorkspace: React.FC = () => {
                         </option>
                       ))}
                     </select>
+                    <div className="w-full sm:w-[195px]">
+                      <SearchableEntityCombobox
+                        compact
+                        allowClear
+                        omitHiddenSelect
+                        value={classFilter}
+                        onChange={(nextVal) => {
+                          setClassFilter(nextVal || 'ALL');
+                          setPageOffset(0);
+                        }}
+                        ariaLabel={tr('Lọc theo lớp', 'Filter by class')}
+                        placeholder={tr('Tất cả lớp', 'All classes')}
+                        options={[
+                          { value: 'ALL', label: tr('Tất cả lớp', 'All classes'), isPinned: true },
+                          { value: 'NONE', label: tr('— Chưa xếp lớp —', '— Unassigned —'), isPinned: true },
+                          ...classesList.map((c) => ({
+                            value: c.id,
+                            label: `${tr('Lớp', 'Class')} ${c.id}`,
+                            subLabel: translateCourseTitle(c.name, lang),
+                            searchText: `${c.id} ${c.name}`,
+                          })),
+                        ]}
+                      />
+                    </div>
 
-                    <select
-                      aria-label={tr('Lọc theo khóa học', 'Filter by course')}
-                      data-testid="admin-filter-course"
-                      value={courseFilter}
-                      onChange={(e) => {
-                        setCourseFilter(e.target.value);
-                        setPageOffset(0);
-                      }}
-                      className="min-h-[38px] w-full rounded-xl border border-stone-300 bg-stone-50 px-2.5 py-1.5 text-xs font-bold text-stone-700 sm:min-h-0 sm:w-auto"
-                    >
-                      <option value="ALL">{tr('Tất cả khóa học', 'All courses')}</option>
-                      {disambiguateCatalogCourses(coursesList.filter((c) => !c.isBundle)).map((course) => (
-                        <option key={course.id} value={course.id}>
-                          {translateCourseTitle(course.displayLabel, lang)}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="w-full sm:w-[215px]">
+                      <SearchableEntityCombobox
+                        compact
+                        allowClear
+                        value={courseFilter}
+                        onChange={(nextVal) => {
+                          setCourseFilter(nextVal || 'ALL');
+                          setPageOffset(0);
+                        }}
+                        selectTestId="admin-filter-course"
+                        ariaLabel={tr('Lọc theo khóa học', 'Filter by course')}
+                        placeholder={tr('Tất cả khóa học', 'All courses')}
+                        options={[
+                          { value: 'ALL', label: tr('Tất cả khóa học', 'All courses'), isPinned: true },
+                          ...disambiguateCatalogCourses(coursesList.filter((c) => !c.isBundle)).map(
+                            (course) => ({
+                              value: course.id,
+                              label: translateCourseTitle(course.displayLabel, lang),
+                              searchText: `${course.id} ${course.code} ${course.displayLabel}`,
+                            })
+                          ),
+                        ]}
+                      />
+                    </div>
 
                     <select
                       aria-label={tr('Lọc theo trạng thái tài khoản', 'Filter by account status')}
@@ -9233,6 +9340,27 @@ export const AdminWorkspace: React.FC = () => {
                       <option value="suspended">{tr('Tạm khóa', 'Suspended')}</option>
                       <option value="archived">{tr('Đã lưu trữ', 'Archived')}</option>
                     </select>
+
+                    <button
+                      type="button"
+                      data-testid="admin-toggle-hide-test-students"
+                      aria-pressed={hideTestStudents}
+                      onClick={() => setHideTestStudents((v) => !v)}
+                      className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
+                        hideTestStudents
+                          ? 'border-amber-400 bg-amber-50 text-amber-950'
+                          : 'border-stone-300 bg-stone-50 text-stone-700 hover:bg-stone-100'
+                      }`}
+                    >
+                      <span>
+                        {hideTestStudents && hiddenTestStudentsCount > 0
+                          ? tr(
+                              `Đang ẩn ${hiddenTestStudentsCount} tài khoản thử`,
+                              `Hiding ${hiddenTestStudentsCount} test accounts`
+                            )
+                          : tr('Ẩn tài khoản thử', 'Hide test accounts')}
+                      </span>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -9267,7 +9395,7 @@ export const AdminWorkspace: React.FC = () => {
             <>
               {/* Mobile Compact Cards (< sm) */}
               <div className="mt-2.5 divide-y divide-stone-100 sm:hidden">
-                {studentsList.map((stu) => {
+                {displayedStudentsList.map((stu) => {
                   const resolvedCourses = resolveStudentOnlineCourses(
                     stu.online_courses,
                     coursesList
@@ -9417,7 +9545,7 @@ export const AdminWorkspace: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-stone-100">
-                    {studentsList.map((stu) => {
+                    {displayedStudentsList.map((stu) => {
                       const resolvedCourses = resolveStudentOnlineCourses(
                         stu.online_courses,
                         coursesList

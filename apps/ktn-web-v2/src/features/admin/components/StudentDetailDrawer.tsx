@@ -45,6 +45,7 @@ import {
 import { translateCourseTitle, useI18n } from '@/i18n';
 import { getServerNowMs, ktnApi } from '@/services/api/ktnApiClient';
 import { useUiStore } from '@/stores/useUiStore';
+import { SearchableEntityCombobox } from '@/features/classrooms/components/SearchableEntityCombobox';
 import type {
   CourseDurationMode,
   CourseDurationPreset,
@@ -894,8 +895,41 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
           </button>
         </div>
 
-        {/* Scrollable Body with 4 Sections (A, B, C, D) */}
+        {/* Scrollable Body with 4 Sections (A, B, C, D) + Sticky Quick Jump Pills */}
         <div className="flex-1 space-y-4 overflow-y-auto p-4">
+          <div
+            data-testid="drawer-quick-jump-bar"
+            className="sticky -top-4 z-20 -mx-4 -mt-4 mb-2 flex flex-wrap items-center gap-1.5 border-b border-stone-200 bg-white/95 px-4 py-2 backdrop-blur-xs"
+          >
+            {([
+              { id: 'drawer-section-profile', label: tr('Hồ sơ', 'Profile') },
+              {
+                id: 'drawer-section-courses',
+                label: `${tr('Khóa video', 'Video courses')} (${entitledIdSet.size})`,
+              },
+              {
+                id: 'drawer-section-class',
+                label: `${tr('Lớp học', 'Classes')}${
+                  selectedEnrolledClasses.length > 0 ? ` (${selectedEnrolledClasses.length})` : ''
+                }`,
+              },
+              { id: 'drawer-section-sync', label: tr('Khác', 'More') },
+            ] as const).map((sec) => (
+              <button
+                key={sec.id}
+                type="button"
+                data-testid={`drawer-jump-pill-${sec.id}`}
+                onClick={(e) => {
+                  const root = (e.currentTarget.closest('.overflow-y-auto') || document) as ParentNode;
+                  const targetEl = root.querySelector(`[data-testid="${sec.id}"]`) as HTMLElement | null;
+                  targetEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+                className="inline-flex min-h-[28px] items-center rounded-full border border-stone-200 bg-stone-50 px-2.5 py-0.5 text-[11px] font-bold text-stone-700 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-900"
+              >
+                {sec.label}
+              </button>
+            ))}
+          </div>
           {/* Real Backend Error Alert */}
           {(actionError || localActionError) && (
             <div
@@ -1192,9 +1226,9 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                     >
                       <option value="">{tr('-- Chưa chọn --', '-- Unset --')}</option>
                       <option value="zalo_oa">Zalo OA</option>
-                      <option value="web_chat">Web Chat</option>
+                      <option value="web_chat">{tr('Nhắn tin trên web', 'Web Chat')}</option>
                       <option value="messenger">Messenger</option>
-                      <option value="website">Website</option>
+                      <option value="website">{tr('Trang web', 'Website')}</option>
                       <option value="authenticated_student">
                         {tr('Học viên tự đăng ký', 'Signed-in student')}
                       </option>
@@ -1667,31 +1701,33 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                 <>
                   {/* Neutral Course Select Dropdown */}
                   <div>
-                    <select
-                      aria-label={tr('Chọn khóa học cần cấp', 'Select course to grant')}
-                      data-testid="drawer-course-select"
-                      value={courseDropdownId}
+                    <SearchableEntityCombobox
+                      allowClear
                       disabled={catalogLoading}
-                      onChange={(e) => handleDropdownCourseChange(e.target.value)}
-                      className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-xs font-bold text-stone-900 focus:border-red-800 focus:bg-white focus:outline-none"
-                    >
-                      <option value="">
-                        {tr('— Chưa chọn khóa học —', '— Select course —')}
-                      </option>
-                      {disambiguatedCatalog.map((course) => {
-                        const alreadyHas = entitledIdSet.has(course.id);
-                        return (
-                          <option
-                            key={course.id}
-                            value={course.id}
-                            disabled={alreadyHas}
-                          >
-                            {translateCourseTitle(course.fullDisplayLabel, lang)} ({course.code})
-                            {alreadyHas ? tr(' — Đã cấp', ' — Granted') : ''}
-                          </option>
-                        );
-                      })}
-                    </select>
+                      value={courseDropdownId}
+                      onChange={(nextVal) => handleDropdownCourseChange(nextVal)}
+                      selectTestId="drawer-course-select"
+                      ariaLabel={tr('Chọn khóa học cần cấp', 'Select course to grant')}
+                      placeholder={tr('— Gõ tên hoặc mã khóa học cần cấp —', '— Search course to grant —')}
+                      options={[
+                        {
+                          value: '',
+                          label: tr('— Chưa chọn khóa học —', '— Select course —'),
+                        },
+                        ...disambiguatedCatalog.map((course) => {
+                          const alreadyHas = entitledIdSet.has(course.id);
+                          return {
+                            value: course.id,
+                            label: `${translateCourseTitle(course.fullDisplayLabel, lang)} (${course.code})${
+                              alreadyHas ? tr(' — Đã cấp', ' — Granted') : ''
+                            }`,
+                            badge: alreadyHas ? tr('Đã cấp', 'Granted') : course.code,
+                            disabled: alreadyHas,
+                            searchText: `${course.id} ${course.code} ${course.fullDisplayLabel}`,
+                          };
+                        }),
+                      ]}
+                    />
                   </div>
 
                   {/* Catalog Search + Multi-Select List */}
@@ -2140,29 +2176,35 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
               </label>
 
               <div className="flex flex-col gap-2 sm:flex-row">
-                <select
-                  aria-label={tr('Chọn lớp học trực tiếp', 'Select live class')}
-                  data-testid="drawer-class-select"
-                  value={selectedClassCode}
-                  onChange={(e) => setSelectedClassCode(e.target.value)}
-                  className="flex-1 rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-xs font-bold text-stone-900 focus:border-red-800 focus:bg-white focus:outline-none"
-                >
-                  <option value="">
-                    {tr('— Chưa xếp lớp —', '— Unassigned —')}
-                  </option>
-                  {sortedActiveClasses.map((cls) => (
-                      <option
-                        key={cls.id}
-                        value={cls.id}
-                        disabled={cls.id.toUpperCase() === currentClassCode.toUpperCase()}
-                      >
-                        {cls.id} · {translateCourseTitle(cls.name, lang)}
-                        {cls.id.toUpperCase() === currentClassCode.toUpperCase()
-                          ? tr(' (Lớp hiện tại)', ' (Current class)')
-                          : ''}
-                      </option>
-                    ))}
-                </select>
+                <div className="flex-1">
+                  <SearchableEntityCombobox
+                    allowClear
+                    value={selectedClassCode}
+                    onChange={(nextVal) => setSelectedClassCode(nextVal)}
+                    selectTestId="drawer-class-select"
+                    ariaLabel={tr('Chọn lớp học trực tiếp', 'Select live class')}
+                    placeholder={tr('— Gõ mã hoặc tên lớp trực tiếp —', '— Search live class —')}
+                    options={[
+                      {
+                        value: '',
+                        label: tr('— Chưa xếp lớp —', '— Unassigned —'),
+                      },
+                      ...sortedActiveClasses.map((cls) => {
+                        const isCurrent = cls.id.toUpperCase() === currentClassCode.toUpperCase();
+                        return {
+                          value: cls.id,
+                          label: `${cls.id} · ${translateCourseTitle(cls.name, lang)}${
+                            isCurrent ? tr(' (Lớp hiện tại)', ' (Current class)') : ''
+                          }`,
+                          badge: isCurrent ? tr('Lớp hiện tại', 'Current') : undefined,
+                          isPinned: isCurrent,
+                          disabled: isCurrent,
+                          searchText: `${cls.id} ${cls.name}`,
+                        };
+                      }),
+                    ]}
+                  />
+                </div>
 
                 <button
                   type="submit"

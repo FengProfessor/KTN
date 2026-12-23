@@ -690,7 +690,7 @@ export const SessionCoTeacherModal: React.FC<SessionCoTeacherModalProps> = ({
                         ? tr('✓ Đã duyệt', '✓ Approved')
                         : ct.status === 'rejected'
                           ? tr('Từ chối', 'Rejected')
-                          : tr('Chờ duyệt', 'Pending')}
+                          : tr('Đang chờ Quản lý duyệt', 'Pending approval')}
                     </span>
                     {ct.status !== 'completed' && (
                       <button
@@ -698,7 +698,7 @@ export const SessionCoTeacherModal: React.FC<SessionCoTeacherModalProps> = ({
                         data-testid={`co-teacher-cancel-btn-${ct.id}`}
                         disabled={cancellingId === ct.id || submitMutation.isPending}
                         onClick={() => void handleCancelExisting(ct.id)}
-                        className="rounded-lg border border-stone-300 bg-white px-2 py-0.5 text-[10px] font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                        className="inline-flex min-h-[36px] items-center rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
                       >
                         {cancellingId === ct.id ? tr('Đang hủy...', '...') : tr('Thu hồi', 'Withdraw')}
                       </button>
@@ -879,14 +879,33 @@ export const SessionCoTeacherModal: React.FC<SessionCoTeacherModalProps> = ({
             </span>
           </p>
 
-          <input
-            type="text"
-            data-testid="co-teacher-notes-input"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder={tr('Ghi chú buổi học (tùy chọn)...', 'Optional note...')}
-            className="min-h-[38px] w-full rounded-xl border border-stone-300 bg-white px-3 text-xs text-stone-900"
-          />
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[
+                tr('Bận việc đột xuất / Xin đổi lịch', 'Urgent schedule conflict'),
+                tr('Buổi luyện nói cùng GV bản ngữ', 'Speaking session with Native Teacher'),
+                tr('Cần trợ giảng hỗ trợ HS mới', 'Need TA support for new students'),
+              ].map((preset, chipIdx) => (
+                <button
+                  key={chipIdx}
+                  type="button"
+                  data-testid={`co-teacher-reason-chip-${chipIdx}`}
+                  onClick={() => setNotes(preset)}
+                  className="inline-flex min-h-[30px] items-center rounded-full border border-stone-200 bg-stone-50 px-2.5 py-1 text-[11px] font-semibold text-stone-700 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-900"
+                >
+                  + {preset}
+                </button>
+              ))}
+            </div>
+            <input
+              type="text"
+              data-testid="co-teacher-notes-input"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder={tr('Ghi chú buổi học (tùy chọn)...', 'Optional note...')}
+              className="min-h-[38px] w-full rounded-xl border border-stone-300 bg-white px-3 text-xs text-stone-900"
+            />
+          </div>
 
           {errorMsg && (
             <p

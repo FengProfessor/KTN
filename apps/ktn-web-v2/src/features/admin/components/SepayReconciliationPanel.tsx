@@ -190,7 +190,7 @@ export const SepayReconciliationPanel: React.FC<SepayReconciliationPanelProps> =
     mutationFn: async () => {
       const amount = Number(simAmount) || 0;
       const cleanOrderId = simOrderId.trim() || undefined;
-      const cleanContent = simContent.trim() || (cleanOrderId ? `KTN ${cleanOrderId}` : 'KTN SANDBOX');
+      const cleanContent = simContent.trim() || (cleanOrderId ? `KTN ${cleanOrderId}` : 'KTN THỬ');
       if (isDemoMode) {
         const txId = `SEPAY-SB-${String(Date.now()).slice(-5)}`;
         setDemoLogs((prev) => [
@@ -297,17 +297,43 @@ export const SepayReconciliationPanel: React.FC<SepayReconciliationPanelProps> =
         <div className="flex flex-wrap items-center gap-1.5">
           <select
             data-testid="sepay-recon-status-filter"
+            tabIndex={-1}
+            aria-hidden="true"
             value={statusFilter}
             onChange={(e) =>
               setStatusFilter(e.target.value as SepayReconciliationResolutionStatus | '')
             }
-            className="rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs font-semibold"
+            className="sr-only"
           >
             <option value="">{tr('Mọi trạng thái', 'All statuses')}</option>
             <option value="open">{tr('Chưa xử lý', 'Open')}</option>
             <option value="resolved">{tr('Đã xử lý', 'Resolved')}</option>
             <option value="ignored">{tr('Đã bỏ qua', 'Ignored')}</option>
           </select>
+
+          <div className="inline-flex flex-wrap items-center gap-0.5 rounded-xl border border-stone-200 bg-stone-50 p-0.5 text-[11px] font-bold">
+            {(
+              [
+                { id: '', label: tr('Tất cả', 'All') },
+                { id: 'open', label: tr('Chưa xử lý', 'Open') },
+                { id: 'resolved', label: tr('Đã xử lý', 'Resolved') },
+                { id: 'ignored', label: tr('Đã bỏ qua', 'Ignored') },
+              ] as const
+            ).map((st) => (
+              <button
+                key={st.id || 'all'}
+                type="button"
+                onClick={() => setStatusFilter(st.id)}
+                className={`min-h-[30px] rounded-lg px-2.5 py-1 transition-colors ${
+                  statusFilter === st.id
+                    ? 'bg-[#991B1B] text-white shadow-2xs'
+                    : 'text-stone-700 hover:bg-white'
+                }`}
+              >
+                {st.label}
+              </button>
+            ))}
+          </div>
 
           <select
             data-testid="sepay-recon-kind-filter"

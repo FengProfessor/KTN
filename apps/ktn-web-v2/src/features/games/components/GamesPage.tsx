@@ -66,6 +66,7 @@ export const GamesPage: React.FC = () => {
   const urlGame = searchParams.get('game') as GameModeId | null;
   const urlLevel = searchParams.get('level') || 'hsk1';
   const urlTabParam = searchParams.get('tab');
+  const urlRoomCodeParam = (searchParams.get('roomCode') || '').replace(/\D/g, '').slice(0, 4);
   const urlTierParam = searchParams.get('tier');
 
   const [activeGame, setActiveGame] = useState<GameModeId | null>(
@@ -74,7 +75,11 @@ export const GamesPage: React.FC = () => {
   const [selectedLevelId, setSelectedLevelId] = useState<string>(urlLevel);
   const [difficultyTier, setDifficultyTier] = useState<DifficultyTier>(clampDifficulty(urlTierParam));
   const [activeTab, setActiveTab] = useState<HubSectionTab>(
-    urlTabParam === 'pvp' || urlTabParam === 'leaderboard' ? urlTabParam : 'solo'
+    urlTabParam === 'pvp' || urlRoomCodeParam.length === 4
+      ? 'pvp'
+      : urlTabParam === 'leaderboard'
+      ? 'leaderboard'
+      : 'solo'
   );
   const [arenaProfile, setArenaProfile] = useState<ArenaProfile | null>(null);
 
@@ -101,10 +106,12 @@ export const GamesPage: React.FC = () => {
   }, [urlGame, isModeAllowed]);
 
   useEffect(() => {
-    if (urlTabParam === 'pvp' || urlTabParam === 'leaderboard' || urlTabParam === 'solo') {
+    if (urlTabParam === 'pvp' || urlRoomCodeParam.length === 4) {
+      setActiveTab('pvp');
+    } else if (urlTabParam === 'leaderboard' || urlTabParam === 'solo') {
       setActiveTab(urlTabParam);
     }
-  }, [urlTabParam]);
+  }, [urlTabParam, urlRoomCodeParam]);
 
   useEffect(() => {
     if (urlLevel) {

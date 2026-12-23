@@ -43,6 +43,7 @@ import type {
   KtnBlogPost,
   KtnBlogRenderMode,
 } from '@/types/ktn.types';
+import { SearchableEntityCombobox } from '@/features/classrooms/components/SearchableEntityCombobox';
 import {
   BLOG_ARTICLE_TEMPLATES,
   BLOG_CATEGORY_OPTIONS,
@@ -1056,92 +1057,151 @@ ${contentHtml}
               />
             )}
 
-            <span className="hidden truncate text-xs text-stone-500 md:inline">
-              {statusText}
-              {autosaveTime ? ` · Đã giữ nháp ${autosaveTime}` : ''}
+            <span className="truncate text-[11px] text-stone-500 sm:text-xs">
+              <span className="hidden md:inline">{statusText}</span>
+              {autosaveTime ? (
+                <span>
+                  <span className="hidden md:inline"> · </span>
+                  {`Đã giữ nháp trên máy ${autosaveTime}`}
+                </span>
+              ) : null}
             </span>
           </div>
 
-          <div className="flex min-w-0 shrink items-center gap-1.5 overflow-x-auto">
-            <button
-              type="button"
-              data-testid="header-open-guide-btn"
-              onClick={() => setGuideOpen(true)}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-gray-700 hover:bg-gray-100"
-              title="Xem hướng dẫn viết & sao chép mẫu câu lệnh AI"
-            >
-              <Sparkles className="h-3.5 w-3.5 text-gray-500" />
-              <span className="hidden md:inline">Mẫu lệnh AI</span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="open-file-import-btn"
-              onClick={() => setFileImportOpen(true)}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-2.5 text-xs font-semibold text-stone-700 hover:bg-stone-50"
-              title="Nhập bài trực tiếp từ file .html, .zip, Word (.docx) hoặc Markdown (.md)"
-            >
-              <FileUp className="h-3.5 w-3.5 text-stone-600" />
-              <span className="hidden sm:inline">Nhập file</span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="open-smart-paste-btn"
-              onClick={() => setSmartPasteOpen(true)}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-stone-700 hover:bg-stone-100"
-              title="Dán nhanh bài viết từ ChatGPT, Gemini, Word hoặc Google Docs"
-            >
-              <ClipboardPaste className="h-3.5 w-3.5 text-stone-500" />
-              <span className="hidden sm:inline">Dán bài</span>
-              <span className="sm:hidden">Dán</span>
-            </button>
-
-            {id && (
-              <>
-                <button
-                  type="button"
-                  data-testid="open-revisions-btn"
-                  onClick={() => setRevisionsOpen(true)}
-                  className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-stone-700 hover:bg-stone-100"
-                  title="Xem lại các bản đã lưu trước đó"
-                >
-                  <History className="h-3.5 w-3.5 text-stone-500" />
-                  <span className="hidden xl:inline">Lịch sử</span>
-                </button>
-                <button
-                  type="button"
-                  data-testid="copy-preview-link-btn"
-                  onClick={() => void handleCopyPreviewLink()}
-                  className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-stone-700 hover:bg-stone-100"
-                  title="Tạo link xem trước riêng tư gửi duyệt"
-                >
-                  <Share2 className="h-3.5 w-3.5 text-stone-500" />
-                  <span className="hidden xl:inline">Link nháp</span>
-                </button>
-              </>
-            )}
-
-            {id && postStatus === 'published' && (
+          <div className="flex min-w-0 shrink items-center gap-1.5">
+            <div className="hidden items-center gap-1.5 sm:flex">
               <button
                 type="button"
-                data-testid="open-quick-share-btn"
-                onClick={() => setShareModalPost({ id, slug, title })}
-                className="inline-flex h-8 items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 text-xs font-semibold text-red-700 hover:bg-stone-50"
+                data-testid="header-open-guide-btn"
+                onClick={() => setGuideOpen(true)}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-gray-700 hover:bg-gray-100"
+                title="Xem hướng dẫn viết & sao chép mẫu câu lệnh AI"
               >
-                <Share2 className="h-3.5 w-3.5" />
-                <span className="hidden md:inline">Lấy link</span>
+                <Sparkles className="h-3.5 w-3.5 text-gray-500" />
+                <span className="hidden md:inline">Mẫu lệnh AI</span>
               </button>
-            )}
+
+              <button
+                type="button"
+                data-testid="open-file-import-btn"
+                onClick={() => setFileImportOpen(true)}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-2.5 text-xs font-semibold text-stone-700 hover:bg-stone-50"
+                title="Nhập bài trực tiếp từ file .html, .zip, Word (.docx) hoặc Markdown (.md)"
+              >
+                <FileUp className="h-3.5 w-3.5 text-stone-600" />
+                <span>Nhập file</span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="open-smart-paste-btn"
+                onClick={() => setSmartPasteOpen(true)}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-stone-700 hover:bg-stone-100"
+                title="Dán nhanh bài viết từ ChatGPT, Gemini, Word hoặc Google Docs"
+              >
+                <ClipboardPaste className="h-3.5 w-3.5 text-stone-500" />
+                <span>Dán bài</span>
+              </button>
+
+              {id && (
+                <>
+                  <button
+                    type="button"
+                    data-testid="open-revisions-btn"
+                    onClick={() => setRevisionsOpen(true)}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-stone-700 hover:bg-stone-100"
+                    title="Xem lại các bản đã lưu trước đó"
+                  >
+                    <History className="h-3.5 w-3.5 text-stone-500" />
+                    <span className="hidden xl:inline">Lịch sử</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="copy-preview-link-btn"
+                    onClick={() => void handleCopyPreviewLink()}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-stone-700 hover:bg-stone-100"
+                    title="Tạo link xem trước riêng tư gửi duyệt"
+                  >
+                    <Share2 className="h-3.5 w-3.5 text-stone-500" />
+                    <span className="hidden xl:inline">Link nháp</span>
+                  </button>
+                </>
+              )}
+
+              {id && postStatus === 'published' && (
+                <button
+                  type="button"
+                  data-testid="open-quick-share-btn"
+                  onClick={() => setShareModalPost({ id, slug, title })}
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 text-xs font-semibold text-red-700 hover:bg-stone-50"
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                  <span className="hidden md:inline">Lấy link</span>
+                </button>
+              )}
+            </div>
+
+            {/* Mobile compact overflow menu (< sm) so Xem trước & Lưu nháp stay pinned */}
+            <details className="relative sm:hidden">
+              <summary className="inline-flex h-8 cursor-pointer list-none items-center gap-1 rounded-lg border border-stone-200 bg-white px-2 text-xs font-semibold text-stone-700 hover:bg-stone-50">
+                <span>Thêm ⋯</span>
+              </summary>
+              <div className="absolute right-0 top-full z-40 mt-1.5 w-44 space-y-1 rounded-xl border border-stone-200 bg-white p-1.5 shadow-xl">
+                <button
+                  type="button"
+                  onClick={() => setSmartPasteOpen(true)}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-stone-800 hover:bg-stone-50"
+                >
+                  <ClipboardPaste className="h-3.5 w-3.5 text-stone-500" />
+                  <span>Dán bài nhanh</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFileImportOpen(true)}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-stone-800 hover:bg-stone-50"
+                >
+                  <FileUp className="h-3.5 w-3.5 text-stone-500" />
+                  <span>Nhập từ file</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setGuideOpen(true)}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-stone-800 hover:bg-stone-50"
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-stone-500" />
+                  <span>Mẫu lệnh gợi ý</span>
+                </button>
+                {id && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setRevisionsOpen(true)}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-stone-800 hover:bg-stone-50"
+                    >
+                      <History className="h-3.5 w-3.5 text-stone-500" />
+                      <span>Lịch sử lưu</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyPreviewLink()}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-stone-800 hover:bg-stone-50"
+                    >
+                      <Share2 className="h-3.5 w-3.5 text-stone-500" />
+                      <span>Sao chép link nháp</span>
+                    </button>
+                  </>
+                )}
+              </div>
+            </details>
 
             <button
               type="button"
               data-testid="blog-preview-btn"
               onClick={() => setPreviewOpen(true)}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-stone-700 hover:bg-stone-100"
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-medium text-stone-700 hover:bg-stone-100 sm:px-2.5"
             >
               <Eye className="h-3.5 w-3.5 text-stone-500" />
-              <span className="hidden sm:inline">Xem trước</span>
+              <span>Xem trước</span>
             </button>
 
             <button
@@ -1149,10 +1209,10 @@ ${contentHtml}
               data-testid="blog-save-draft-btn"
               disabled={saveMutation.isPending}
               onClick={() => saveMutation.mutate('draft')}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-2.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-60"
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-stone-200 bg-white px-2 text-xs font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-60 sm:px-2.5"
             >
               <Save className="h-3.5 w-3.5 text-stone-500" />
-              <span className="hidden sm:inline">Lưu nháp</span>
+              <span>Lưu nháp</span>
             </button>
 
             {canManageBlog && id && (
@@ -1806,27 +1866,27 @@ ${contentHtml}
 
                   {giftEnabled && (
                     <div className="space-y-2 pt-1">
-                      <select
+                      <SearchableEntityCombobox
+                        compact
                         value=""
-                        onChange={(e) => {
-                          const found = KTN_READY_GIFT_LIBRARY.find(
-                            (g) => g.id === e.target.value
-                          );
+                        onChange={(pickedId) => {
+                          const found = KTN_READY_GIFT_LIBRARY.find((g) => g.id === pickedId);
                           if (!found) return;
                           setGiftTitle(found.title);
                           setGiftUrl(found.url);
                           setGiftFormatLabel(found.formatLabel);
                           setGiftDescription(found.description);
                         }}
-                        className="h-9 w-full rounded-lg border border-stone-300 bg-white px-2.5 text-xs text-stone-800 focus:border-stone-800 focus:outline-none"
-                      >
-                        <option value="">Chọn nhanh từ Kho 34 tài liệu KTN...</option>
-                        {KTN_READY_GIFT_LIBRARY.map((g) => (
-                          <option key={g.id} value={g.id}>
-                            {g.title} ({g.formatLabel})
-                          </option>
-                        ))}
-                      </select>
+                        ariaLabel="Chọn tài liệu tặng 0đ từ kho KTN"
+                        placeholder="Gõ tìm nhanh trong Kho 34 tài liệu KTN..."
+                        options={KTN_READY_GIFT_LIBRARY.map((g) => ({
+                          value: g.id,
+                          label: `${g.title} (${g.formatLabel})`,
+                          subLabel: g.description,
+                          badge: g.formatLabel,
+                          searchText: `${g.id} ${g.title} ${g.formatLabel} ${g.description}`,
+                        }))}
+                      />
 
                       <input
                         ref={giftFileRef}

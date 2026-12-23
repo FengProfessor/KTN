@@ -22,6 +22,7 @@ import type { KtnStudentRecord } from '@/types/ktn.types';
 import { useI18n } from '@/i18n';
 import { normalizeVietnameseText } from '@/lib/utils';
 import { useUiStore } from '@/stores/useUiStore';
+import { SearchableEntityCombobox } from '@/features/classrooms/components/SearchableEntityCombobox';
 import { VALID_EMAIL_REGEX } from '@/features/admin/components/adminWorkspaceUtils';
 import {
   detectEmailTypoWarning,
@@ -1322,26 +1323,34 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
                           <label className="mb-1 block text-[10px] font-bold text-stone-600">
                             {tr('Chuyển lớp', 'Move class')}
                           </label>
-                          <select
-                            data-testid={`class-inline-edit-class-${stuEmail}`}
+                          <SearchableEntityCombobox
+                            compact
                             value={editTargetClass}
-                            onChange={(e) => setEditTargetClass(e.target.value)}
-                            className="min-h-[34px] w-full rounded-lg border border-stone-300 bg-white px-2 text-xs font-semibold text-stone-900 focus:border-red-800 focus:outline-none"
-                          >
-                            {activeTargetClasses.map((clsOption) => {
-                              const optCode = clsOption.id.toUpperCase();
-                              const isOtherEnrolled = otherClasses.includes(optCode);
-                              return (
-                                <option key={clsOption.id} value={optCode}>
-                                  {clsOption.id} · {clsOption.name}
-                                  {isOtherEnrolled ? ` ${tr('(đang học)', '(enrolled)')}` : ''}
-                                </option>
-                              );
-                            })}
-                            <option value="">
-                              {tr('— Bỏ xếp lớp này —', '— Unassign from this class —')}
-                            </option>
-                          </select>
+                            onChange={(nextVal) => setEditTargetClass(nextVal)}
+                            selectTestId={`class-inline-edit-class-${stuEmail}`}
+                            ariaLabel={tr('Chuyển lớp', 'Move class')}
+                            placeholder={tr('Gõ mã hoặc tên lớp...', 'Type class code or name...')}
+                            options={[
+                              {
+                                value: '',
+                                label: tr('— Bỏ xếp lớp này —', '— Unassign from this class —'),
+                                isPinned: true,
+                              },
+                              ...activeTargetClasses.map((clsOption) => {
+                                const optCode = clsOption.id.toUpperCase();
+                                const isOtherEnrolled = otherClasses.includes(optCode);
+                                return {
+                                  value: optCode,
+                                  label: `${clsOption.id} · ${clsOption.name}${
+                                    isOtherEnrolled ? ` ${tr('(đang học)', '(enrolled)')}` : ''
+                                  }`,
+                                  badge: optCode === normClassCode ? tr('Hiện tại', 'Current') : undefined,
+                                  isPinned: optCode === normClassCode || isOtherEnrolled,
+                                  searchText: `${clsOption.id} ${clsOption.name}`,
+                                };
+                              }),
+                            ]}
+                          />
                         </div>
                       </div>
 

@@ -336,11 +336,42 @@ export const ConsultationThreadPane: React.FC<ConsultationThreadPaneProps> = ({
       data-testid="crm-thread-pane"
       className="grid h-full min-h-[540px] min-w-0 max-w-full grid-cols-1 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xs lg:min-h-0 lg:grid-cols-12"
     >
+      {/* Mobile (< lg) 1-tap Switcher between Messages & Customer Profile / Create Order */}
+      <div
+        data-testid="crm-mobile-pane-tabs"
+        className="flex items-center gap-1 border-b border-stone-200 bg-stone-50/90 px-3 py-1.5 lg:hidden"
+      >
+        <button
+          type="button"
+          data-testid="crm-mobile-tab-chat"
+          onClick={() => setShowRightSidebar(false)}
+          className={`flex-1 rounded-xl px-3 py-1.5 text-xs font-extrabold transition-colors ${
+            !showRightSidebar
+              ? 'bg-[#991B1B] text-white shadow-2xs'
+              : 'text-stone-700 hover:bg-white'
+          }`}
+        >
+          {tr('Tin nhắn', 'Messages')}
+        </button>
+        <button
+          type="button"
+          data-testid="crm-mobile-tab-profile"
+          onClick={() => setShowRightSidebar(true)}
+          className={`flex-1 rounded-xl px-3 py-1.5 text-xs font-extrabold transition-colors ${
+            showRightSidebar
+              ? 'bg-[#991B1B] text-white shadow-2xs'
+              : 'text-stone-700 hover:bg-white'
+          }`}
+        >
+          {tr('Hồ sơ & Tạo đơn', 'Profile & Order')}
+        </button>
+      </div>
+
       {/* Center Chat Column */}
       <div
-        className={`flex h-[68vh] min-h-[460px] min-w-0 flex-col overflow-hidden lg:h-full lg:min-h-0 ${
-          showRightSidebar ? 'lg:col-span-8' : 'lg:col-span-12'
-        }`}
+        className={`${
+          showRightSidebar ? 'hidden lg:flex lg:col-span-8' : 'flex lg:col-span-12'
+        } h-[68vh] min-h-[460px] min-w-0 flex-col overflow-hidden lg:h-full lg:min-h-0`}
       >
         {/* Clean 1-Row Meta-Style Chat Header */}
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-stone-200 bg-white px-3.5 py-2.5">
@@ -416,13 +447,14 @@ export const ConsultationThreadPane: React.FC<ConsultationThreadPaneProps> = ({
               onClick={() => setShowRightSidebar((prev) => !prev)}
               title={showRightSidebar ? tr('Ẩn hồ sơ khách', 'Hide profile') : tr('Hiện hồ sơ khách', 'Show profile')}
               aria-label={showRightSidebar ? tr('Ẩn hồ sơ khách', 'Hide profile') : tr('Hiện hồ sơ khách', 'Show profile')}
-              className={`inline-flex h-8 w-8 items-center justify-center rounded-xl border transition-colors ${
+              className={`inline-flex h-8 items-center justify-center gap-1 rounded-xl border px-2 text-[11px] font-bold transition-colors ${
                 showRightSidebar
                   ? 'border-stone-300 bg-stone-100 text-stone-900'
                   : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
               }`}
             >
               <PanelRight className="h-4 w-4" />
+              <span className="lg:hidden">{tr('Hồ sơ', 'Profile')}</span>
             </button>
           </div>
         </div>

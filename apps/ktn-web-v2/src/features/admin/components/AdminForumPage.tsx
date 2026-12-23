@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { TeacherForumCompetitionPanel } from './TeacherForumCompetitionPanel';
+import { SearchableEntityCombobox } from '@/features/classrooms/components/SearchableEntityCombobox';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useUiStore } from '@/stores/useUiStore';
 import { useI18n } from '@/i18n';
@@ -968,20 +969,26 @@ export const AdminForumPage: React.FC = () => {
             />
           </div>
 
-          <select
-            value={selectedCourseId}
-            onChange={(e) => setSelectedCourseId(e.target.value)}
-            data-testid="admin-forum-course-filter"
-            aria-label={tr('Lọc theo khóa học', 'Filter by course')}
-            className="min-h-[40px] min-w-[130px] flex-1 rounded-lg border border-stone-200 bg-stone-50 px-2.5 text-xs font-medium text-stone-800 focus:border-red-700 focus:bg-white focus:outline-none sm:flex-none sm:max-w-[190px]"
-          >
-            <option value="">{tr('Tất cả khóa học', 'All courses')}</option>
-            {(coursesQuery.data || []).map((c) => (
-              <option key={c.id} value={c.id}>
-                {formatCompactCourseLabel(c.shortTitle || c.title)}
-              </option>
-            ))}
-          </select>
+          <div className="min-w-[160px] flex-1 sm:w-[210px] sm:flex-none">
+            <SearchableEntityCombobox
+              compact
+              allowClear
+              value={selectedCourseId}
+              onChange={(nextVal) => setSelectedCourseId(nextVal)}
+              selectTestId="admin-forum-course-filter"
+              ariaLabel={tr('Lọc theo khóa học', 'Filter by course')}
+              placeholder={tr('Tất cả khóa học', 'All courses')}
+              searchPlaceholder={tr('Gõ tên khóa học...', 'Search course...')}
+              options={[
+                { value: '', label: tr('Tất cả khóa học', 'All courses'), isPinned: true },
+                ...(coursesQuery.data || []).map((c) => ({
+                  value: c.id,
+                  label: formatCompactCourseLabel(c.shortTitle || c.title),
+                  searchText: `${c.id} ${c.title} ${c.shortTitle || ''}`,
+                })),
+              ]}
+            />
+          </div>
 
           <button
             type="button"

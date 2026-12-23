@@ -1907,29 +1907,81 @@ export const ClassScheduleModal: React.FC<ClassScheduleModalProps> = ({
                     <div className="flex flex-wrap items-center gap-1.5">
                       <select
                         data-testid="schedule-status-select"
+                        tabIndex={-1}
+                        aria-hidden="true"
                         value={status}
                         onChange={(e) => {
                           setStatusManuallyChanged(true);
                           setStatus(e.target.value as 'confirmed' | 'unconfirmed' | 'paused');
                         }}
-                        className="rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-bold text-stone-800"
+                        className="sr-only"
                       >
                         <option value="confirmed">{tr('Đã xác nhận lịch chính thức', 'Confirmed official schedule')}</option>
                         <option value="unconfirmed">{tr('Chưa có lịch học chính thức', 'No official schedule yet')}</option>
                         <option value="paused">{tr('Tạm dừng nhắc lịch', 'Reminders paused')}</option>
                       </select>
 
+                      <div className="inline-flex flex-wrap items-center gap-0.5 rounded-xl border border-stone-200 bg-stone-50 p-0.5 text-[11px] font-bold">
+                        {(
+                          [
+                            { id: 'confirmed', label: tr('Đã xác nhận', 'Confirmed') },
+                            { id: 'unconfirmed', label: tr('Chưa có lịch', 'Unconfirmed') },
+                            { id: 'paused', label: tr('Tạm dừng', 'Paused') },
+                          ] as const
+                        ).map((item) => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => {
+                              setStatusManuallyChanged(true);
+                              setStatus(item.id);
+                            }}
+                            className={`min-h-[30px] rounded-lg px-2.5 py-1 transition-colors ${
+                              status === item.id
+                                ? 'bg-[#991B1B] text-white shadow-2xs'
+                                : 'text-stone-700 hover:bg-white'
+                            }`}
+                          >
+                            {item.label}
+                          </button>
+                        ))}
+                      </div>
+
                       <select
                         data-testid="schedule-mode-select"
+                        tabIndex={-1}
+                        aria-hidden="true"
                         value={scheduleMode}
                         onChange={(e) =>
                           setScheduleMode(e.target.value as 'weekly' | 'custom_sessions')
                         }
-                        className="rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-semibold text-stone-700"
+                        className="sr-only"
                       >
                         <option value="weekly">{tr('Lặp hằng tuần', 'Weekly recurring')}</option>
                         <option value="custom_sessions">{tr('Lịch riêng từng buổi', 'Custom session dates')}</option>
                       </select>
+
+                      <div className="inline-flex items-center gap-0.5 rounded-xl border border-stone-200 bg-stone-50 p-0.5 text-[11px] font-bold">
+                        {(
+                          [
+                            { id: 'weekly', label: tr('Lặp hằng tuần', 'Weekly') },
+                            { id: 'custom_sessions', label: tr('Lịch riêng', 'Custom') },
+                          ] as const
+                        ).map((item) => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => setScheduleMode(item.id)}
+                            className={`min-h-[30px] rounded-lg px-2.5 py-1 transition-colors ${
+                              scheduleMode === item.id
+                                ? 'bg-stone-900 text-white shadow-2xs'
+                                : 'text-stone-700 hover:bg-white'
+                            }`}
+                          >
+                            {item.label}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </div>
                 )}

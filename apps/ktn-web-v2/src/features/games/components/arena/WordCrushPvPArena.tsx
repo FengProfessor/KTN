@@ -575,8 +575,10 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
     };
   }, [phase, createdRoomMatchId]);
 
-  const handleJoinRoomCode = async () => {
-    const clean = joinRoomInput.replace(/\D/g, '').slice(0, 4);
+  const autoJoinFromUrlRef = useRef<string>('');
+
+  const handleJoinRoomCode = async (overrideCode?: string) => {
+    const clean = (overrideCode ?? joinRoomInput).replace(/\D/g, '').slice(0, 4);
     if (clean.length !== 4) {
       setRoomError(tr('Vui lòng nhập đủ 4 chữ số mã phòng.', 'Please enter all 4 digits of the room code.'));
       return;
@@ -586,9 +588,36 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
     if (res.ok && res.match) {
       beginMatch(res.match);
     } else {
-      setRoomError(res.message || tr('Không vào được phòng đấu.', 'Could not join the room.'));
+      const msg = String(res.message || '');
+      const isExpiredOrMissing =
+        /hết hạn|expired|không tìm thấy|not found|đóng|closed|404/i.test(msg) || Boolean(overrideCode);
+      setRoomError(
+        isExpiredOrMissing
+          ? tr(
+              'Phòng thi đấu này đã khép lại, em chờ cô mở phòng mới nhé!',
+              'This arena room has closed — please wait for your teacher to open a new one!'
+            )
+          : msg || tr('Không vào được phòng đấu.', 'Could not join the room.')
+      );
     }
   };
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || phase !== 'lobby') return;
+    const rawSearch =
+      window.location.search ||
+      (window.location.hash.includes('?')
+        ? window.location.hash.slice(window.location.hash.indexOf('?'))
+        : '');
+    const sp = new URLSearchParams(rawSearch);
+    const code = (sp.get('roomCode') || '').replace(/\D/g, '').slice(0, 4);
+    if (code.length === 4 && autoJoinFromUrlRef.current !== code) {
+      autoJoinFromUrlRef.current = code;
+      setJoinRoomInput(code);
+      void handleJoinRoomCode(code);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
 
   const handleStartMatchmaking = async (instantBot = false) => {
     stopSearchLoop();
@@ -1783,7 +1812,7 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
                 <button
                   type="button"
                   data-testid="pvp-join-room-btn"
-                  onClick={handleJoinRoomCode}
+                  onClick={() => void handleJoinRoomCode()}
                   className="shrink-0 rounded-xl bg-red-800 px-3 py-1 text-xs font-extrabold text-white hover:bg-red-900"
                 >
                   {tr('Vào phòng', 'Join Room')}

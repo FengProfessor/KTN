@@ -11,12 +11,126 @@ import {
   AlertCircle,
   ExternalLink,
   Volume2,
+  Mic,
+  Link2,
+  Loader2,
+  ListChecks,
 } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { ktnApi, resolveUploadedMediaUrl } from '@/services/api/ktnApiClient';
 import { CANONICAL_IZTEACH_COURSE_TITLES } from '@/lib/utils';
 import { useUiStore } from '@/stores/useUiStore';
+import { VoiceRecorder, getAudioExtensionFromMime } from '@/features/chat/components/VoiceRecorder';
 import type { KtnHomework, KtnStudentRecord } from '@/types/ktn.types';
+
+interface ParsedWorkbookGroup {
+  groupTitle: string;
+  items: Array<{ key: string; value: string; isEmpty: boolean; isWrong: boolean }>;
+}
+
+function parseWorkbookAnswersView(
+  rawWb: unknown
+): {
+  bookTabLabel: string;
+  autoScoreText: string;
+  answeredCount: number;
+  emptyCount: number;
+  wrongCount: number;
+  groups: ParsedWorkbookGroup[];
+} | null {
+  if (!rawWb || typeof rawWb !== 'object' || Array.isArray(rawWb)) return null;
+  const obj = rawWb as Record<string, unknown>;
+  const META_KEYS = new Set([
+    'textAnswer',
+    '_history',
+    '_syncMeta',
+    'bookTab',
+    'autoScore',
+    'score',
+    'totalQuestions',
+    'totalCount',
+    'correctCount',
+    'summary',
+    'submittedAt',
+    'updatedAt',
+    'wrongKeys',
+  ]);
+  const wrongSet = new Set(
+    Array.isArray(obj.wrongKeys) ? obj.wrongKeys.map((k) => String(k)) : []
+  );
+  const sourceMap =
+    obj.answers && typeof obj.answers === 'object' && !Array.isArray(obj.answers)
+      ? (obj.answers as Record<string, unknown>)
+      : obj;
+
+  const groups: ParsedWorkbookGroup[] = [];
+  const flatItems: ParsedWorkbookGroup['items'] = [];
+  let answeredCount = 0;
+  let emptyCount = 0;
+  let wrongCount = 0;
+
+  for (const [k, v] of Object.entries(sourceMap)) {
+    if (META_KEYS.has(k) || k.startsWith('_')) continue;
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      const subEntries: ParsedWorkbookGroup['items'] = [];
+      for (const [subK, subV] of Object.entries(v as Record<string, unknown>)) {
+        if (META_KEYS.has(subK) || subK.startsWith('_')) continue;
+        if (typeof subV === 'object' && subV !== null) continue;
+        const valStr = String(subV ?? '').trim();
+        const isEmpty = valStr.length === 0;
+        const isWrong = wrongSet.has(`${k}.${subK}`) || wrongSet.has(subK);
+        if (isEmpty) emptyCount += 1;
+        else answeredCount += 1;
+        if (isWrong) wrongCount += 1;
+        subEntries.push({ key: subK, value: valStr, isEmpty, isWrong });
+      }
+      if (subEntries.length > 0) {
+        groups.push({ groupTitle: k, items: subEntries });
+      }
+    } else if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean' || v === null) {
+      const valStr = String(v ?? '').trim();
+      const isEmpty = valStr.length === 0;
+      const isWrong = wrongSet.has(k);
+      if (isEmpty) emptyCount += 1;
+      else answeredCount += 1;
+      if (isWrong) wrongCount += 1;
+      flatItems.push({ key: k, value: valStr, isEmpty, isWrong });
+    }
+  }
+
+  if (flatItems.length > 0) {
+    groups.unshift({ groupTitle: '', items: flatItems });
+  }
+  if (groups.length === 0) return null;
+
+  const bookTabRaw = String(obj.bookTab || '').toLowerCase();
+  const bookTabLabel =
+    bookTabRaw === 'mock'
+      ? 'Đề thi thử'
+      : bookTabRaw === 'sgk'
+      ? 'Sách giáo khoa'
+      : bookTabRaw === 'sbt'
+      ? 'Sách bài tập'
+      : '';
+
+  const autoScoreVal = obj.autoScore ?? obj.correctCount;
+  const totalQVal = obj.totalQuestions ?? obj.totalCount;
+  const autoScoreText =
+    autoScoreVal !== undefined && totalQVal !== undefined
+      ? `${autoScoreVal}/${totalQVal}`
+      : autoScoreVal !== undefined
+      ? String(autoScoreVal)
+      : '';
+
+  return {
+    bookTabLabel,
+    autoScoreText,
+    answeredCount,
+    emptyCount,
+    wrongCount,
+    groups,
+  };
+}
 
 const SCORE_PILLS = [10, 9.5, 9, 8.5, 8, 7];
 
@@ -65,6 +179,9 @@ export const TeacherGradingPopup: React.FC<TeacherGradingPopupProps> = ({
   const [feedbackInput, setFeedbackInput] = useState<string>('');
   const [statusInput, setStatusInput] = useState<'graded' | 'revision_requested'>('graded');
   const [audioUrlInput, setAudioUrlInput] = useState<string>('');
+  const [showVoiceRecorder, setShowVoiceRecorder] = useState<boolean>(false);
+  const [showAudioUrlField, setShowAudioUrlField] = useState<boolean>(false);
+  const [isUploadingVoice, setIsUploadingVoice] = useState<boolean>(false);
   const [showOfflineForm, setShowOfflineForm] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [isReminding, setIsReminding] = useState<boolean>(false);
@@ -76,6 +193,9 @@ export const TeacherGradingPopup: React.FC<TeacherGradingPopupProps> = ({
     setErrorMsg('');
     setRemindedDone(false);
     setShowOfflineForm(false);
+    setShowVoiceRecorder(false);
+    setIsUploadingVoice(false);
+    setShowAudioUrlField(Boolean(homework?.teacher_audio_url));
     if (homework) {
       setScoreInput(
         homework.score !== null && homework.score !== undefined ? String(homework.score) : ''
@@ -105,7 +225,7 @@ export const TeacherGradingPopup: React.FC<TeacherGradingPopupProps> = ({
   }, [open, homework, scoreInput, feedbackInput, audioUrlInput]);
 
   const requestSafeClose = useCallback(() => {
-    if (isSaving) return;
+    if (isSaving || isUploadingVoice) return;
     if (isDirty) {
       if (
         typeof window !== 'undefined' &&
@@ -114,8 +234,9 @@ export const TeacherGradingPopup: React.FC<TeacherGradingPopupProps> = ({
         return;
       }
     }
+    setShowVoiceRecorder(false);
     onClose();
-  }, [isSaving, isDirty, onClose, tr]);
+  }, [isSaving, isUploadingVoice, isDirty, onClose, tr]);
 
   useEffect(() => {
     if (!open) return;
@@ -187,6 +308,7 @@ export const TeacherGradingPopup: React.FC<TeacherGradingPopupProps> = ({
     homework?.workbook_answers && typeof homework.workbook_answers === 'object'
       ? String((homework.workbook_answers as Record<string, unknown>).textAnswer || '')
       : '';
+  const workbookView = parseWorkbookAnswersView(homework?.workbook_answers);
 
   const handleSendReminder = async () => {
     if (!unsubmittedContext) return;
@@ -505,6 +627,76 @@ export const TeacherGradingPopup: React.FC<TeacherGradingPopupProps> = ({
                 </div>
               ) : null}
 
+              {workbookView && (
+                <div
+                  data-testid="grading-workbook-answers-card"
+                  className="space-y-2 rounded-xl border border-amber-200 bg-amber-50/55 p-3 text-xs"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <div className="flex items-center gap-1.5 font-display font-bold text-stone-900">
+                      <ListChecks className="h-4 w-4 text-red-800" />
+                      <span>{tr('Kết quả bài tập', 'Workbook Answers')}</span>
+                      {workbookView.bookTabLabel && (
+                        <span className="rounded-md bg-white px-1.5 py-0.5 text-[10px] font-bold text-red-900 ring-1 ring-amber-200">
+                          {workbookView.bookTabLabel}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1 text-[10.5px] font-bold">
+                      {workbookView.autoScoreText && (
+                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-emerald-900">
+                          {tr(`Tự chấm: ${workbookView.autoScoreText}`, `Auto: ${workbookView.autoScoreText}`)}
+                        </span>
+                      )}
+                      <span className="rounded-full bg-stone-200/80 px-2 py-0.5 text-stone-800">
+                        {tr(`Đã điền ${workbookView.answeredCount} câu`, `${workbookView.answeredCount} answered`)}
+                      </span>
+                      {workbookView.emptyCount > 0 && (
+                        <span className="rounded-full bg-amber-200/80 px-2 py-0.5 text-amber-950">
+                          {tr(`Trống ${workbookView.emptyCount}`, `${workbookView.emptyCount} blank`)}
+                        </span>
+                      )}
+                      {workbookView.wrongCount > 0 && (
+                        <span className="rounded-full bg-red-100 px-2 py-0.5 text-red-900">
+                          {tr(`Sai ${workbookView.wrongCount}`, `${workbookView.wrongCount} wrong`)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="max-h-44 space-y-1.5 overflow-y-auto pr-0.5">
+                    {workbookView.groups.map((grp, gIdx) => (
+                      <div key={`${grp.groupTitle || 'flat'}-${gIdx}`} className="space-y-1">
+                        {grp.groupTitle && (
+                          <p className="text-[10.5px] font-bold uppercase tracking-wide text-stone-500">
+                            {grp.groupTitle}
+                          </p>
+                        )}
+                        <div className="flex flex-wrap gap-1.5">
+                          {grp.items.map((item) => (
+                            <span
+                              key={item.key}
+                              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] ${
+                                item.isWrong
+                                  ? 'border-red-300 bg-red-50 font-bold text-red-900'
+                                  : item.isEmpty
+                                  ? 'border-dashed border-amber-300 bg-white text-amber-800'
+                                  : 'border-stone-200 bg-white text-stone-900'
+                              }`}
+                            >
+                              <span className="font-bold text-stone-500">{item.key}:</span>
+                              <span className="font-semibold">
+                                {item.isEmpty ? tr('(bỏ trống)', '(blank)') : item.value}
+                              </span>
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {(textAnswer || homework.student_note) && (
                 <div className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-xs text-stone-800">
                   {textAnswer && (
@@ -620,18 +812,117 @@ export const TeacherGradingPopup: React.FC<TeacherGradingPopupProps> = ({
                 className="w-full rounded-lg border border-stone-300 px-3 py-2 text-xs text-stone-900 focus:border-red-700 focus:outline-none"
               />
 
-              <div className="flex items-center gap-2">
-                <Volume2 className="h-3.5 w-3.5 shrink-0 text-stone-500" />
-                <input
-                  type="url"
-                  value={audioUrlInput}
-                  onChange={(e) => setAudioUrlInput(e.target.value)}
-                  placeholder={tr(
-                    'Link ghi âm nhận xét (tùy chọn)',
-                    'Audio feedback link (optional)'
-                  )}
-                  className="w-full rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1 text-[11px] text-stone-800"
-                />
+              <div className="space-y-2 rounded-xl border border-stone-200 bg-stone-50/75 p-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-stone-700">
+                    <Volume2 className="h-3.5 w-3.5 shrink-0 text-red-800" />
+                    <span>{tr('Nhận xét giọng nói', 'Voice feedback')}</span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      data-testid="grading-voice-record-btn"
+                      disabled={isUploadingVoice || isSaving}
+                      onClick={() => setShowVoiceRecorder((v) => !v)}
+                      className={`inline-flex min-h-[32px] items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                        showVoiceRecorder
+                          ? 'border-red-800 bg-red-800 text-white'
+                          : 'border-red-200 bg-white text-red-900 hover:bg-red-50'
+                      }`}
+                    >
+                      {isUploadingVoice ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Mic className="h-3.5 w-3.5" />
+                      )}
+                      <span>
+                        {isUploadingVoice
+                          ? tr('Đang tải lên...', 'Uploading...')
+                          : showVoiceRecorder
+                          ? tr('Ẩn thu âm', 'Hide recorder')
+                          : tr('Thu âm nhận xét', 'Record voice')}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="grading-toggle-audio-url-btn"
+                      onClick={() => setShowAudioUrlField((v) => !v)}
+                      className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-stone-200 bg-white px-2 py-1 text-[11px] font-semibold text-stone-600 hover:bg-stone-100"
+                    >
+                      <Link2 className="h-3 w-3" />
+                      <span>{tr('Dán link có sẵn', 'Paste link')}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {audioUrlInput && (
+                  <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5">
+                    <audio
+                      controls
+                      src={resolveUploadedMediaUrl(audioUrlInput)}
+                      className="h-8 flex-1"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setAudioUrlInput('')}
+                      className="rounded-md p-1 text-[11px] font-bold text-rose-700 hover:bg-rose-50"
+                    >
+                      {tr('Xóa', 'Clear')}
+                    </button>
+                  </div>
+                )}
+
+                {showVoiceRecorder && (
+                  <div data-testid="grading-voice-recorder-panel">
+                    <VoiceRecorder
+                      context="homework"
+                      submitLabel={tr('Đính kèm nhận xét', 'Attach voice')}
+                      onCancel={() => setShowVoiceRecorder(false)}
+                      onSendVoice={async (blob) => {
+                        setIsUploadingVoice(true);
+                        setErrorMsg('');
+                        try {
+                          const ext = getAudioExtensionFromMime(blob.type);
+                          const fileName = `nhan-xet-gv-${Date.now()}.${ext}`;
+                          if (isDemoMode) {
+                            const localUrl = URL.createObjectURL(blob);
+                            setAudioUrlInput(localUrl);
+                          } else {
+                            const uploaded = await ktnApi.uploadHomeworkFile(blob, fileName);
+                            setAudioUrlInput(uploaded.fileUrl);
+                          }
+                          setShowVoiceRecorder(false);
+                          addToast({
+                            title: tr('Đã đính kèm ghi âm nhận xét', 'Voice feedback attached'),
+                            variant: 'success',
+                          });
+                        } catch (err) {
+                          setErrorMsg(
+                            err instanceof Error
+                              ? err.message
+                              : tr('Không tải lên được bản ghi âm.', 'Could not upload audio.')
+                          );
+                        } finally {
+                          setIsUploadingVoice(false);
+                        }
+                      }}
+                    />
+                  </div>
+                )}
+
+                {(showAudioUrlField || (!showVoiceRecorder && audioUrlInput)) && (
+                  <input
+                    type="url"
+                    data-testid="grading-audio-url-input"
+                    value={audioUrlInput}
+                    onChange={(e) => setAudioUrlInput(e.target.value)}
+                    placeholder={tr(
+                      'Link ghi âm nhận xét (tùy chọn)',
+                      'Audio feedback link (optional)'
+                    )}
+                    className="w-full rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-[11px] text-stone-800"
+                  />
+                )}
               </div>
 
               <div className="flex flex-wrap items-center justify-end gap-2 pt-1">

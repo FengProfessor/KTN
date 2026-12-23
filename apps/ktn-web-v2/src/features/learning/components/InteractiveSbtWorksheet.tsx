@@ -363,6 +363,27 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
             <span className="rounded-lg bg-stone-100 px-2 py-1 text-[11px] font-bold tabular-nums text-stone-700">
               {answeredCount}/{totalCount} {tr('câu', 'items')}
             </span>
+            {totalCount > answeredCount && (
+              <button
+                type="button"
+                data-testid="worksheet-jump-unanswered-btn"
+                onClick={() => {
+                  const nextUnanswered = allQuestions.find(
+                    (item) => !String(answers[item.id] || '').trim()
+                  );
+                  if (!nextUnanswered) return;
+                  const el = document.querySelector(
+                    `[data-testid="sbt-question-${nextUnanswered.num}"], [data-testid="sbt-input-q-${nextUnanswered.num}"]`
+                  ) as HTMLElement | null;
+                  el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }}
+                className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-950 hover:bg-amber-100"
+              >
+                <span>
+                  {tr(`Chưa làm (${totalCount - answeredCount})`, `Unanswered (${totalCount - answeredCount})`)}
+                </span>
+              </button>
+            )}
             {isChecked && autoTotalCount > 0 && (
               <span
                 data-testid="worksheet-score-badge"
@@ -782,6 +803,61 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
                                 />
                                 <span>{q.blankAfterZh}</span>
                               </div>
+                              {(() => {
+                                const hanziRegex = /[\u4e00-\u9fff]/g;
+                                const ownChars = Array.from(
+                                  new Set(
+                                    (q.acceptedAnswers || []).flatMap(
+                                      (a) => String(a || '').match(hanziRegex) || []
+                                    )
+                                  )
+                                );
+                                if (ownChars.length === 0) return null;
+                                const distractors = Array.from(
+                                  new Set(
+                                    allQuestions
+                                      .filter((other) => other.id !== q.id)
+                                      .flatMap((other) => [
+                                        ...(other.acceptedAnswers || []),
+                                        other.promptZh || '',
+                                      ])
+                                      .flatMap((txt) => String(txt || '').match(hanziRegex) || [])
+                                      .filter((ch) => !ownChars.includes(ch))
+                                  )
+                                ).slice(0, 4);
+                                const chipPool = Array.from(new Set([...ownChars, ...distractors])).sort(
+                                  (a, b) => a.localeCompare(b)
+                                );
+                                return (
+                                  <div
+                                    data-testid={`sbt-hanzi-chips-q-${q.num}`}
+                                    className="mt-2 flex flex-wrap items-center gap-1.5"
+                                  >
+                                    <span className="text-[10.5px] font-semibold text-stone-500">
+                                      {tr('Chọn nhanh:', 'Quick tap:')}
+                                    </span>
+                                    {chipPool.map((ch) => (
+                                      <button
+                                        key={`${q.id}-chip-${ch}`}
+                                        type="button"
+                                        onClick={() => updateAnswer(q.id, `${userVal}${ch}`)}
+                                        className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg border border-red-200 bg-red-50 px-2 text-base font-bold text-red-950 transition-colors hover:border-red-400 hover:bg-red-100 active:scale-95"
+                                      >
+                                        {ch}
+                                      </button>
+                                    ))}
+                                    {userVal.length > 0 && (
+                                      <button
+                                        type="button"
+                                        onClick={() => updateAnswer(q.id, userVal.slice(0, -1))}
+                                        className="inline-flex min-h-[34px] items-center rounded-lg border border-stone-200 bg-stone-50 px-2 text-[11px] font-bold text-stone-600 hover:bg-stone-100"
+                                      >
+                                        {tr('Xóa 1 chữ', 'Backspace')}
+                                      </button>
+                                    )}
+                                  </div>
+                                );
+                              })()}
                               {showVietsub && q.promptVi && (
                                 <p className="mt-1 text-xs text-red-900">{q.promptVi}</p>
                               )}

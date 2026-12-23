@@ -975,7 +975,7 @@ const OverlayPdfPageCard: React.FC<OverlayPdfPageCardProps> = React.memo(({
                       value={userVal}
                       onChange={(e) => onSelectAnswer(q.id, e.target.value)}
                       placeholder={ov.placeholder || ''}
-                      className={`h-full w-full px-0.5 text-center text-[11px] font-extrabold leading-none focus:outline-none sm:text-xs ${
+                      className={`h-full w-full px-0.5 text-center text-[16px] font-extrabold leading-none focus:outline-none sm:text-xs ${
                         isChecked
                           ? isOpenEnded
                             ? openAnswered

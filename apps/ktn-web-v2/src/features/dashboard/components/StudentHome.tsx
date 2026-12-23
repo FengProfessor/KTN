@@ -580,6 +580,43 @@ export const StudentHome: React.FC = () => {
           )
         ) : null}
 
+        {/* Hybrid student strip: has BOTH live class AND video courses */}
+        {flowState.hasLiveClass && primaryCourse && (
+          <section
+            data-testid="student-hybrid-continue-strip"
+            className="flex items-center justify-between gap-2.5 rounded-xl border border-amber-200/90 bg-gradient-to-r from-amber-50/90 via-white to-red-50/40 px-3 py-2 shadow-2xs"
+          >
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-red-800 text-amber-300">
+                <PlayCircle className="h-3.5 w-3.5" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-[10px] font-bold uppercase tracking-wide text-red-900">
+                  {tr('Học tiếp bài đang dở', 'Continue lesson')}
+                </p>
+                <p className="truncate text-xs font-extrabold text-stone-900">
+                  {translateCourseTitle(primaryCourse.shortTitle || primaryCourse.title, lang)}
+                  {progressPercent !== undefined ? ` · ${progressPercent}%` : ''}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                navigate(
+                  nextLesson
+                    ? `/learning?courseId=${encodeURIComponent(primaryCourse.id)}&lesson=${nextLesson.num}`
+                    : `/learning?courseId=${encodeURIComponent(primaryCourse.id)}`
+                )
+              }
+              className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg bg-red-800 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-red-900"
+            >
+              <span>{tr('Học tiếp', 'Resume')}</span>
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </section>
+        )}
+
         {/* Case C (online_only): Has >= 1 Video Course & NO live class -> Continue Learning Card + Quick Chips */}
         {!flowState.hasLiveClass && primaryCourse ? (
           <div className="space-y-2">
@@ -907,7 +944,7 @@ export const StudentHome: React.FC = () => {
               className="group relative flex h-full w-full flex-col items-center justify-center gap-1.5 rounded-2xl border border-emerald-200/90 bg-gradient-to-b from-emerald-50/80 to-white p-2 text-center shadow-2xs transition-all hover:border-emerald-400 active:scale-95 sm:p-2.5"
             >
               <span className="absolute right-1.5 top-1.5 rounded-full bg-amber-500 px-1.5 py-0.5 text-[8.5px] font-extrabold leading-none text-white">
-                8+ PvP
+                {tr('Đấu 1v1', '1v1')}
               </span>
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800 group-hover:bg-emerald-200/80">
                 <Gamepad2 className="h-5 w-5" />
@@ -939,7 +976,7 @@ export const StudentHome: React.FC = () => {
                 {tr('Sắp có', 'Soon')}
               </span>
               <span className="absolute right-1.5 top-1.5 rounded-full bg-red-800 px-1.5 py-0.5 text-[8.5px] font-extrabold leading-none text-white">
-                LIVE
+                {tr('Sôi nổi', 'Live')}
               </span>
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-800 group-hover:bg-amber-200/80">
                 <Trophy className="h-5 w-5" />

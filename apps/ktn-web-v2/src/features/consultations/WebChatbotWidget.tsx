@@ -1456,28 +1456,73 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({
             {phoneError && <p className="font-semibold text-red-700">{phoneError}</p>}
             <select
               value={needTarget}
+              tabIndex={-1}
+              aria-hidden="true"
               onChange={(e) => setNeedTarget(e.target.value)}
-              className="w-full rounded-lg border border-stone-200 px-2 py-1.5 text-xs"
+              className="sr-only"
             >
               <option value="Lớp cho bé (5-12 tuổi)">{tr('Lớp cho bé (5-12 tuổi)', 'Kids (5-12y)')}</option>
               <option value="Người đi làm 1:1">{tr('Người đi làm 1:1', 'Working Adults 1:1')}</option>
               <option value="Ôn thi HSK / YCT">{tr('Ôn thi HSK / YCT', 'HSK / YCT Prep')}</option>
             </select>
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { val: 'Lớp cho bé (5-12 tuổi)', label: tr('Lớp cho bé (5-12 tuổi)', 'Kids (5-12y)') },
+                { val: 'Người đi làm 1:1', label: tr('Người đi làm 1:1', 'Adults 1:1') },
+                { val: 'Ôn thi HSK / YCT', label: tr('Ôn thi HSK / YCT', 'HSK / YCT') },
+              ].map((opt) => (
+                <button
+                  key={opt.val}
+                  type="button"
+                  onClick={() => setNeedTarget(opt.val)}
+                  className={`rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                    needTarget === opt.val
+                      ? 'border-red-800 bg-red-800 text-white'
+                      : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
             <input
-              type="text"
+              type="tel"
+              inputMode="numeric"
               data-testid="web-chatbot-phone-input"
               value={needPhone}
               onChange={(e) => setNeedPhone(e.target.value)}
               placeholder="0901234567"
-              className="w-full rounded-lg border border-stone-200 px-2.5 py-1.5 text-xs"
+              className="w-full rounded-lg border border-stone-200 px-2.5 py-1.5 text-base sm:text-xs"
             />
-            <input
-              type="text"
-              value={needNote}
-              onChange={(e) => setNeedNote(e.target.value)}
-              placeholder={tr('Mục tiêu hoặc khung giờ mong muốn...', 'Goal or preferred schedule...')}
-              className="w-full rounded-lg border border-stone-200 px-2.5 py-1.5 text-xs"
-            />
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap gap-1">
+                {[
+                  tr('Tối trong tuần', 'Weekday evenings'),
+                  tr('Cuối tuần', 'Weekends'),
+                  tr('Cần tư vấn ngay', 'Call me soon'),
+                ].map((slot) => (
+                  <button
+                    key={slot}
+                    type="button"
+                    onClick={() => setNeedNote(slot)}
+                    className={`rounded-full border px-2 py-0.5 text-[10.5px] font-semibold transition-colors ${
+                      needNote === slot
+                        ? 'border-amber-500 bg-amber-50 text-amber-950'
+                        : 'border-stone-200 bg-white text-stone-600 hover:bg-stone-50'
+                    }`}
+                  >
+                    + {slot}
+                  </button>
+                ))}
+              </div>
+              <input
+                type="text"
+                value={needNote}
+                onChange={(e) => setNeedNote(e.target.value)}
+                placeholder={tr('Mục tiêu hoặc khung giờ mong muốn...', 'Goal or preferred schedule...')}
+                className="w-full rounded-lg border border-stone-200 px-2.5 py-1.5 text-base sm:text-xs"
+              />
+            </div>
             <button
               type="submit"
               data-testid="web-chatbot-phone-submit-btn"
@@ -1552,7 +1597,7 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({
               value={orderName}
               onChange={(e) => setOrderName(e.target.value)}
               placeholder={tr('Họ tên học viên / phụ huynh', 'Full name')}
-              className="w-full rounded-lg border border-stone-200 px-2.5 py-1.5 text-xs"
+              className="w-full rounded-lg border border-stone-200 px-2.5 py-1.5 text-base sm:text-xs"
             />
             <input
               type="email"
@@ -1560,15 +1605,16 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({
               value={orderEmail}
               onChange={(e) => setOrderEmail(e.target.value)}
               placeholder="email@example.com"
-              className="w-full rounded-lg border border-stone-200 px-2.5 py-1.5 text-xs"
+              className="w-full rounded-lg border border-stone-200 px-2.5 py-1.5 text-base sm:text-xs"
             />
             <input
-              type="text"
+              type="tel"
+              inputMode="numeric"
               data-testid="web-chatbot-order-phone-input"
               value={orderPhone}
               onChange={(e) => setOrderPhone(e.target.value)}
               placeholder="0901234567"
-              className="w-full rounded-lg border border-stone-200 px-2.5 py-1.5 text-xs"
+              className="w-full rounded-lg border border-stone-200 px-2.5 py-1.5 text-base sm:text-xs"
             />
             <button
               type="submit"

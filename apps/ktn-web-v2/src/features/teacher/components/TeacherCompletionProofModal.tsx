@@ -32,6 +32,7 @@ export interface CompletionProofSessionTarget {
   initialRecordingUrl?: string;
   scheduledShiftIndex?: number;
   scheduledShiftTotal?: number;
+  hasCoTeacher?: boolean;
   existingSessions?: Array<{
     sessionNum?: number | null;
     session_num?: number | null;
@@ -552,10 +553,11 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
                     data-testid="completion-proof-paste-btn"
                     disabled={submitting}
                     onClick={handlePasteFromClipboardButton}
-                    className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2 py-0.5 text-[11px] font-bold text-stone-700 hover:border-[#991B1B]/40 hover:text-[#991B1B] disabled:opacity-50"
+                    className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-700 hover:border-[#991B1B]/40 hover:text-[#991B1B] disabled:opacity-50"
                   >
-                    <ClipboardPaste className="h-3 w-3" />
-                    <span>{tr('Dán ảnh (Ctrl+V)', 'Paste photo (Ctrl+V)')}</span>
+                    <ClipboardPaste className="h-3.5 w-3.5" />
+                    <span className="sm:hidden">{tr('Dán ảnh', 'Paste')}</span>
+                    <span className="hidden sm:inline">{tr('Dán ảnh (Ctrl+V)', 'Paste photo (Ctrl+V)')}</span>
                   </button>
                   {selectedFile && (
                     <button
@@ -563,24 +565,26 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
                       data-testid="completion-proof-clear-image-btn"
                       disabled={submitting}
                       onClick={handleClearImage}
-                      className="inline-flex items-center gap-0.5 rounded-lg border border-stone-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-stone-500 hover:border-rose-300 hover:text-rose-700 disabled:opacity-50"
+                      className="inline-flex min-h-[36px] items-center gap-0.5 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-stone-500 hover:border-rose-300 hover:text-rose-700 disabled:opacity-50"
                     >
-                      <X className="h-3 w-3" />
+                      <X className="h-3.5 w-3.5" />
                       <span>{tr('Xóa ảnh', 'Remove photo')}</span>
                     </button>
                   )}
                 </div>
               </div>
 
-              <p
-                data-testid="completion-proof-coteacher-hint"
-                className="mb-2 text-[11px] font-medium leading-snug text-amber-900 bg-amber-50/75 border border-amber-200 rounded-lg px-2.5 py-1.5"
-              >
-                {tr(
-                  'Lưu ý: Nếu buổi có trợ giảng hoặc GV bản ngữ, cần chụp ảnh lớp có đầy đủ các thành viên (bạn, GV bản ngữ, trợ giảng, học sinh).',
-                  'Note: If a TA or Native Teacher joins, capture a class photo with all members (you, Native Teacher, TA, students).'
-                )}
-              </p>
+              {target.hasCoTeacher !== false && (
+                <p
+                  data-testid="completion-proof-coteacher-hint"
+                  className="mb-2 rounded-lg border border-amber-200 bg-amber-50/75 px-2.5 py-1.5 text-[11px] font-medium leading-snug text-amber-900"
+                >
+                  {tr(
+                    'Lưu ý: Nếu buổi có trợ giảng hoặc GV bản ngữ, cần chụp ảnh lớp có đầy đủ các thành viên (bạn, GV bản ngữ, trợ giảng, học sinh).',
+                    'Note: If a TA or Native Teacher joins, capture a class photo with all members (you, Native Teacher, TA, students).'
+                  )}
+                </p>
+              )}
 
               <label
                 htmlFor="completion-proof-file-input"

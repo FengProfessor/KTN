@@ -1540,7 +1540,7 @@ export const AppShell: React.FC = () => {
                   : isAdvisor
                     ? 'max-w-[1440px] px-3 py-2.5 pb-4 sm:px-4 sm:pt-4 lg:pb-6'
                     : showMobileAutoInstallBanner
-                      ? 'max-w-[1440px] px-3 py-2.5 pb-44 sm:px-4 sm:pt-4 md:pb-20 lg:pb-6'
+                      ? 'max-w-[1440px] px-3 py-2.5 pb-36 sm:px-4 sm:pt-4 md:pb-20 lg:pb-6'
                       : 'max-w-[1440px] px-3 py-2.5 pb-20 sm:px-4 sm:pt-4 sm:pb-16 md:pb-20 lg:pb-6'
             }`}
           >

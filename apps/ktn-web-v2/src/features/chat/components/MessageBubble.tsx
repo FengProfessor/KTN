@@ -14,6 +14,7 @@ import {
   RotateCcw,
   ShieldCheck,
   SmilePlus,
+  Swords,
   Trash2,
 } from 'lucide-react';
 import type { UserRole } from '@/types/ktn.types';
@@ -170,6 +171,12 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   const status = message.status || 'sent';
   const reactions = Array.isArray(message.reactions) ? message.reactions : [];
   const displayCaption = getDisplayMessageCaption(message);
+  const arenaInviteMatch =
+    !message.recalled && displayCaption
+      ? displayCaption.match(/\[Đấu trường từ vựng\][\s\S]*?Mã phòng(?:\s*4\s*số)?:\s*(\d{4})/i) ||
+        displayCaption.match(/Mã phòng(?:\s*4\s*số)?:\s*(\d{4})/i)
+      : null;
+  const arenaInviteRoomCode = arenaInviteMatch ? arenaInviteMatch[1] : null;
   const quotedReplyText = message.replyTo?.content
     ? formatQuotedReplyText(message.replyTo.content, undefined, lang)
     : '';
@@ -738,6 +745,45 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                     >
                       {renderLinkifiedText(displayCaption, searchQuery)}
                     </p>
+                  )}
+
+                  {arenaInviteRoomCode && (
+                    <div
+                      data-testid="chat-arena-invite-card"
+                      className="mt-2.5 overflow-hidden rounded-xl border-2 border-amber-300 bg-gradient-to-br from-amber-50 via-orange-50 to-rose-50 p-3 shadow-sm"
+                    >
+                      <div className="flex items-center gap-2 text-amber-950">
+                        <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-red-700 to-amber-600 text-white shadow-sm">
+                          <Swords className="h-4 w-4" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-xs font-extrabold leading-tight">
+                            {tr('Mời vào Đấu trường từ vựng', 'Vocabulary Arena Invite')}
+                          </p>
+                          <p className="text-[11px] font-semibold text-amber-800">
+                            {tr('Mã phòng', 'Room code')}:{' '}
+                            <span className="font-mono font-extrabold tracking-widest text-red-800">
+                              {arenaInviteRoomCode}
+                            </span>
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        data-testid={`chat-arena-join-btn-${arenaInviteRoomCode}`}
+                        onClick={() =>
+                          navigateTarget(`/games?tab=pvp&roomCode=${arenaInviteRoomCode}`)
+                        }
+                        className="mt-2.5 inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-red-700 to-amber-600 px-3 py-2 text-xs font-extrabold text-white shadow-sm transition hover:brightness-105 active:scale-[0.99]"
+                      >
+                        <span>
+                          {tr(
+                            `Vào phòng ${arenaInviteRoomCode} ngay →`,
+                            `Join room ${arenaInviteRoomCode} now →`
+                          )}
+                        </span>
+                      </button>
+                    </div>
                   )}
 
                   {/* Attachment */}

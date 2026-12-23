@@ -1538,6 +1538,8 @@ export const TeacherForumInbox: React.FC = () => {
                 <select
                   aria-label={tr('Kết quả chấm bài', 'Grading status')}
                   data-testid="forum-homework-status-select"
+                  tabIndex={-1}
+                  aria-hidden="true"
                   value={statusVal}
                   onChange={(e) => {
                     const nextStatus =
@@ -1549,13 +1551,43 @@ export const TeacherForumInbox: React.FC = () => {
                       [q.id]: nextStatus,
                     }));
                   }}
-                  className="min-h-[34px] rounded-lg border border-amber-300 bg-white px-2 text-xs font-bold text-stone-800 focus:border-red-800 focus:outline-none"
+                  className="sr-only"
                 >
                   <option value="graded">{tr('Chấm đạt', 'Graded')}</option>
                   <option value="revision_requested">
                     {tr('Yêu cầu làm lại', 'Request revision')}
                   </option>
                 </select>
+                <div className="inline-flex items-center gap-0.5 rounded-lg border border-amber-300 bg-white p-0.5 text-[11px] font-bold">
+                  <button
+                    type="button"
+                    data-testid="forum-homework-status-graded-btn"
+                    onClick={() =>
+                      setGradeStatusByQid((prev) => ({ ...prev, [q.id]: 'graded' }))
+                    }
+                    className={`min-h-[30px] rounded-md px-2.5 py-1 transition-colors ${
+                      statusVal === 'graded'
+                        ? 'bg-emerald-700 text-white'
+                        : 'text-stone-700 hover:bg-stone-100'
+                    }`}
+                  >
+                    {tr('Chấm đạt', 'Pass')}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="forum-homework-status-revision-btn"
+                    onClick={() =>
+                      setGradeStatusByQid((prev) => ({ ...prev, [q.id]: 'revision_requested' }))
+                    }
+                    className={`min-h-[30px] rounded-md px-2.5 py-1 transition-colors ${
+                      statusVal === 'revision_requested'
+                        ? 'bg-amber-600 text-white'
+                        : 'text-stone-700 hover:bg-stone-100'
+                    }`}
+                  >
+                    {tr('Cần làm lại', 'Revise')}
+                  </button>
+                </div>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">

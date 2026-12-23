@@ -27,6 +27,7 @@ import {
 import { getLeadSourceBadgeMeta } from './leadSourceMeta';
 import { isSafeVietQrUrl } from '@/features/consultations/utils/consultationHelpers';
 import { useUiStore } from '@/stores/useUiStore';
+import { SearchableEntityCombobox } from '@/features/classrooms/components/SearchableEntityCombobox';
 import {
   buildCourseDurationPreset,
   formatCourseDurationPresetLabel,
@@ -378,6 +379,8 @@ const resolveDefaultOrderDurationPreset = (ord?: KtnOrder | null): CourseDuratio
   );
   const [showConfirmApproveModal, setShowConfirmApproveModal] = useState(false);
   const [confirmRefund, setConfirmRefund] = useState(false);
+  const [activatedOrderSnapshotId, setActivatedOrderSnapshotId] = useState<string | null>(null);
+  const [copiedActivationHandoff, setCopiedActivationHandoff] = useState(false);
 
   const currentOrderId = order?.order_id || null;
   if (currentOrderId !== trackedOrderId) {
@@ -400,6 +403,7 @@ const resolveDefaultOrderDurationPreset = (ord?: KtnOrder | null): CourseDuratio
     setSelectedDurationPreset(resolveDefaultOrderDurationPreset(order));
     setShowConfirmApproveModal(false);
     setConfirmRefund(false);
+    setCopiedActivationHandoff(false);
     setLocalActionError(null);
   }
 
@@ -1928,26 +1932,36 @@ const resolveDefaultOrderDurationPreset = (ord?: KtnOrder | null): CourseDuratio
                         'Assign live class on activation (optional):'
                       )}
                     </label>
-                    <select
-                      data-testid="order-class-select"
-                      value={selectedClassCode}
-                      onChange={(e) => setSelectedClassCode(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-1.5 text-xs font-bold text-stone-800"
-                    >
-                      <option value="">
-                        {tr(
-                          '— Không đổi / Chưa xếp lớp trực tiếp —',
-                          '— Unchanged / No live class assigned —'
+                    <div className="mt-1">
+                      <SearchableEntityCombobox
+                        compact
+                        allowClear
+                        value={selectedClassCode}
+                        onChange={(nextVal) => setSelectedClassCode(nextVal)}
+                        selectTestId="order-class-select"
+                        ariaLabel={tr('Xếp lớp trực tiếp kèm theo', 'Assign live class')}
+                        placeholder={tr(
+                          '— Gõ mã hoặc tên lớp trực tiếp (tùy chọn) —',
+                          '— Search live class (optional) —'
                         )}
-                      </option>
-                      {classesList
-                        .filter((cls) => cls.active !== false)
-                        .map((cls) => (
-                          <option key={cls.id} value={cls.id}>
-                            {cls.id} · {translateScheduleText(cls.name, lang)}
-                          </option>
-                        ))}
-                    </select>
+                        options={[
+                          {
+                            value: '',
+                            label: tr(
+                              '— Không đổi / Chưa xếp lớp trực tiếp —',
+                              '— Unchanged / No live class assigned —'
+                            ),
+                          },
+                          ...classesList
+                            .filter((cls) => cls.active !== false)
+                            .map((cls) => ({
+                              value: cls.id,
+                              label: `${cls.id} · ${translateScheduleText(cls.name, lang)}`,
+                              searchText: `${cls.id} ${cls.name}`,
+                            })),
+                        ]}
+                      />
+                    </div>
                   </div>
                 </div>
               )}
@@ -2018,6 +2032,92 @@ const resolveDefaultOrderDurationPreset = (ord?: KtnOrder | null): CourseDuratio
               </div>
             </section>
           )}
+
+          {/* POST-ACTIVATION 1-TAP HANDOFF CARD */}
+          {(activatedOrderSnapshotId === order.order_id || order.approval_status === 'approved') &&
+            !isPartialProvisioningFailure &&
+            accountDetailedStatus !== 'sync_error' &&
+            hasValidEmail && (
+              <section
+                data-testid="order-post-activation-handoff"
+                className="space-y-2.5 rounded-2xl border-2 border-emerald-300 bg-emerald-50/75 p-3.5 text-xs shadow-2xs"
+              >
+                <div className="flex items-center gap-2 text-emerald-950">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
+                  <h4 className="font-display text-xs font-extrabold uppercase tracking-wide">
+                    {tr('Đã kích hoạt — Bàn giao nhanh 1 chạm', 'Activated — 1-Tap Parent Handoff')}
+                  </h4>
+                </div>
+                <p className="text-[11px] leading-relaxed text-emerald-900">
+                  {order.existing_student
+                    ? tr(
+                        `Đã mở quyền học khóa ${translateCourseTitle(order.course_name, lang)} cho tài khoản ${effectiveEmail} (giữ nguyên mật khẩu hiện tại của học viên).`,
+                        `Course unlocked for existing account ${effectiveEmail} (current password preserved).`
+                      )
+                    : tr(
+                        `Tài khoản ${effectiveEmail} đã sẵn sàng vào học khóa ${translateCourseTitle(order.course_name, lang)}.`,
+                        `Account ${effectiveEmail} is ready to access ${translateCourseTitle(order.course_name, lang)}.`
+                      )}
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    data-testid="order-handoff-copy-message-btn"
+                    onClick={async () => {
+                      const isExisting = Boolean(order.existing_student);
+                      const classLine = selectedClassCode
+                        ? `\n- Lớp trực tiếp: ${selectedClassCode}`
+                        : '';
+                      const pwLine = ephemeralPassword
+                        ? `\n- Mật khẩu tạm thời: ${ephemeralPassword}`
+                        : isExisting
+                        ? '\n- Mật khẩu: Dùng mật khẩu đang sử dụng của học viên'
+                        : '\n- Đăng nhập tại cổng học viên để vào bài học ngay';
+                      const handoffMsg = [
+                        `Học Viện Khổng Tử Nhí gửi thông tin vào học của ${order.student_name || 'học viên'}:`,
+                        `- Trang học: https://khongtunhi.com`,
+                        `- Email đăng nhập: ${effectiveEmail}`,
+                        `- Khóa học đã mở: ${translateCourseTitle(order.course_name, lang)}${classLine}${pwLine}`,
+                      ].join('\n');
+                      try {
+                        await navigator.clipboard.writeText(handoffMsg);
+                        setCopiedActivationHandoff(true);
+                      } catch {
+                        // clipboard fallback silent
+                      }
+                    }}
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-emerald-800"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    <span>
+                      {copiedActivationHandoff
+                        ? tr('Đã chép tin nhắn gửi phụ huynh', 'Copied parent message')
+                        : tr('Chép tin nhắn đăng nhập gửi phụ huynh', 'Copy login message for parent')}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="order-handoff-open-student-btn"
+                    onClick={() => onOpenStudentProfile(effectiveEmail)}
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-emerald-950 hover:bg-emerald-100"
+                  >
+                    <User className="h-3.5 w-3.5" />
+                    <span>{tr('Mở hồ sơ học viên', 'Open student profile')}</span>
+                  </button>
+                  {order.consultation_id && onOpenConsultation && (
+                    <button
+                      type="button"
+                      data-testid="order-handoff-open-consultation-btn"
+                      onClick={() => onOpenConsultation(order.consultation_id!)}
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-xs font-bold text-stone-800 hover:bg-stone-100"
+                    >
+                      <MessageSquare className="h-3.5 w-3.5 text-red-800" />
+                      <span>{tr('Mở hội thoại tư vấn', 'Open consultation')}</span>
+                    </button>
+                  )}
+                </div>
+              </section>
+            )}
         </div>
 
         {/* Final Confirmation Modal (Phase 2.3) */}
@@ -2083,6 +2183,8 @@ const resolveDefaultOrderDurationPreset = (ord?: KtnOrder | null): CourseDuratio
                         studentEmail: effectiveEmail,
                         durationPreset: selectedDurationPreset,
                       });
+                      setActivatedOrderSnapshotId(order.order_id);
+                      setCopiedActivationHandoff(false);
                     } catch {
                       // Error is displayed via order-drawer-error-banner (actionError)
                     } finally {

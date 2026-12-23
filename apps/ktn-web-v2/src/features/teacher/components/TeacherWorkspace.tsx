@@ -29,6 +29,7 @@ import { GlobalPendingGradingPillAndDrawer } from './GlobalPendingGradingDrawer'
 import { TeacherAssignHomeworkPopup } from './TeacherAssignHomeworkPopup';
 import { TeacherGradingPopup } from './TeacherGradingPopup';
 import { TeacherClassSheet } from './TeacherClassSheet';
+import { SearchableEntityCombobox } from '@/features/classrooms/components/SearchableEntityCombobox';
 import {
   filterTeacherAssignedClasses,
   getVnNowParts,
@@ -1560,38 +1561,45 @@ export const TeacherWorkspace: React.FC = () => {
                 <label className="block text-xs font-bold text-stone-800">
                   {tr('Chọn học viên *', 'Select student *')}
                 </label>
-                <select
-                  data-testid="teacher-request-course-student-select"
-                  value={reqStudentEmail}
-                  onChange={(e) => setReqStudentEmail(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-xs font-bold text-stone-900"
-                >
-                  <option value="">{tr('-- Chọn học viên --', '-- Select student --')}</option>
-                  {modalStudentsList.map((st) => (
-                    <option key={st.email} value={st.email}>
-                      {st.name} ({st.email})
-                    </option>
-                  ))}
-                </select>
+                <div className="mt-1">
+                  <SearchableEntityCombobox
+                    allowClear
+                    value={reqStudentEmail}
+                    onChange={(nextVal) => setReqStudentEmail(nextVal)}
+                    selectTestId="teacher-request-course-student-select"
+                    triggerTestId="teacher-request-course-student-trigger"
+                    ariaLabel={tr('Chọn học viên', 'Select student')}
+                    placeholder={tr('-- Gõ tên hoặc email học viên --', '-- Type student name or email --')}
+                    emptyText={tr('Không tìm thấy học viên phù hợp', 'No matching student')}
+                    options={modalStudentsList.map((st) => ({
+                      value: st.email,
+                      label: `${st.name} (${st.email})`,
+                      subLabel: st.email,
+                      searchText: `${st.name} ${st.email} ${st.code || ''}`,
+                    }))}
+                  />
+                </div>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-stone-800">
                   {tr('Khóa học video đề xuất mở *', 'Video course *')}
                 </label>
-                <select
-                  data-testid="teacher-request-course-select"
-                  value={reqCourseId}
-                  onChange={(e) => setReqCourseId(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-xs font-bold text-stone-900"
-                >
-                  <option value="">{tr('-- Chọn khóa học video --', '-- Select course --')}</option>
-                  {(coursesQuery.data || DEMO_COURSES).map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {translateCourseTitle(c.title, lang)}
-                    </option>
-                  ))}
-                </select>
+                <div className="mt-1">
+                  <SearchableEntityCombobox
+                    allowClear
+                    value={reqCourseId}
+                    onChange={(nextVal) => setReqCourseId(nextVal)}
+                    selectTestId="teacher-request-course-select"
+                    ariaLabel={tr('Khóa học video đề xuất mở', 'Video course')}
+                    placeholder={tr('-- Gõ tên khóa học video --', '-- Type video course --')}
+                    options={(coursesQuery.data || DEMO_COURSES).map((c) => ({
+                      value: c.id,
+                      label: translateCourseTitle(c.title, lang),
+                      searchText: `${c.id} ${c.title} ${c.shortTitle || ''}`,
+                    }))}
+                  />
+                </div>
               </div>
 
               <div>

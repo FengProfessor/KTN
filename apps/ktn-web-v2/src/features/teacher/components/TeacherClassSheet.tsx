@@ -1070,8 +1070,28 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
     },
   });
 
+  const [mobileQuickAttOpen, setMobileQuickAttOpen] = useState(false);
+  const [mobileQuickSessionNum, setMobileQuickSessionNum] = useState<number | null>(null);
+  const [allPresentUndoSnapshot, setAllPresentUndoSnapshot] = useState<{
+    sessionNum: number;
+    prevRecords: Array<{ studentEmail: string; studentName: string; status: AttStatus; note?: string }>;
+    prevQueryData?: KtnTeacherClassSheetResponse;
+  } | null>(null);
+  const undoTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (undoTimerRef.current) window.clearTimeout(undoTimerRef.current);
+    };
+  }, []);
+
   const markAllPresentMutation = useMutation({
-    mutationFn: async (sessionNum: number) => {
+    mutationFn: async (vars: {
+      sessionNum: number;
+      prevStatuses: Map<string, AttStatus>;
+      preserveExceptions: boolean;
+    }) => {
+      const { sessionNum, prevStatuses, preserveExceptions } = vars;
       const sessionDate = getSessionDateForNum(sessionNum);
       if (isDemoMode) {
         return { ok: true };
@@ -1081,35 +1101,69 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
         sessionNum,
         date: sessionDate,
         records: students.map((s) => {
-          const existingNote = attendanceNoteMap.get(`${s.email.trim().toLowerCase()}|${sessionNum}`) || undefined;
+          const emLower = s.email.trim().toLowerCase();
+          const existingSt = prevStatuses.get(emLower);
+          const preservedStatus: AttStatus =
+            preserveExceptions && existingSt && existingSt !== 'present'
+              ? existingSt
+              : 'present';
+          const existingNote = attendanceNoteMap.get(`${emLower}|${sessionNum}`) || undefined;
           return {
             studentEmail: s.email,
             studentName: s.name,
-            status: 'present',
+            status: preservedStatus,
             ...(existingNote !== undefined ? { note: existingNote } : {}),
           };
         }),
       });
     },
-    onMutate: async (sessionNum) => {
+    onMutate: async ({ sessionNum, prevStatuses, preserveExceptions }) => {
       const qKey = ['ktn-teacher-class-sheet', classCode, user?.email, isDemoMode];
       await queryClient.cancelQueries({ queryKey: qKey });
       const prev = queryClient.getQueryData<KtnTeacherClassSheetResponse>(qKey);
       const sessionDate = getSessionDateForNum(sessionNum);
+
+      const prevRecordsSnapshot: Array<{
+        studentEmail: string;
+        studentName: string;
+        status: AttStatus;
+        note?: string;
+      }> = [];
+      for (const s of students) {
+        const emLower = s.email.trim().toLowerCase();
+        const st = prevStatuses.get(emLower);
+        if (st) {
+          prevRecordsSnapshot.push({
+            studentEmail: s.email,
+            studentName: s.name,
+            status: st,
+            note: attendanceNoteMap.get(`${emLower}|${sessionNum}`) || undefined,
+          });
+        }
+      }
+
       if (prev) {
         const rest = prev.attendance.filter(
           (r) => Number(r.session_num || r.lesson_num) !== sessionNum
         );
-        const allPresent = students.map((s) => ({
-          class_code: classCode,
-          student_email: s.email,
-          student_name: s.name,
-          session_num: sessionNum,
-          lesson_num: sessionNum,
-          date: sessionDate,
-          status: 'present',
-        }));
-        const nextAttendance = [...rest, ...allPresent];
+        const mergedSessionRows = students.map((s) => {
+          const emLower = s.email.trim().toLowerCase();
+          const existingSt = prevStatuses.get(emLower);
+          const preservedStatus: AttStatus =
+            preserveExceptions && existingSt && existingSt !== 'present'
+              ? existingSt
+              : 'present';
+          return {
+            class_code: classCode,
+            student_email: s.email,
+            student_name: s.name,
+            session_num: sessionNum,
+            lesson_num: sessionNum,
+            date: sessionDate,
+            status: preservedStatus,
+          };
+        });
+        const nextAttendance = [...rest, ...mergedSessionRows];
         const nextStudents = prev.students.map((stu) => {
           const emLower = String(stu.email || '').trim().toLowerCase();
           const myRecs = nextAttendance.filter(
@@ -1127,25 +1181,44 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
           attendance: nextAttendance,
         });
       }
+      setAllPresentUndoSnapshot({
+        sessionNum,
+        prevRecords: prevRecordsSnapshot,
+        prevQueryData: prev,
+      });
+      if (undoTimerRef.current) window.clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = window.setTimeout(() => {
+        setAllPresentUndoSnapshot(null);
+      }, 6000);
       return { prev, qKey };
     },
-    onError: (err, _sNum, ctx) => {
+    onError: (err, _vars, ctx) => {
       if (ctx?.prev && ctx?.qKey) queryClient.setQueryData(ctx.qKey, ctx.prev);
+      setAllPresentUndoSnapshot(null);
       addToast({
         title: tr('Lưu điểm danh thất bại', 'Attendance save failed'),
         description: err instanceof Error ? err.message : undefined,
         variant: 'error',
       });
     },
-    onSuccess: (_res, sNum) => {
+    onSuccess: (_res, { sessionNum: sNum, prevStatuses, preserveExceptions }) => {
       const sObj = sessionMap.get(sNum);
       const isScheduledNotTaught =
         sObj?.status !== 'taught' && sObj?.status !== 'postponed';
       if (isScheduledNotTaught) {
         remindedAttendanceSessionsRef.current.add(sNum);
       }
+      const preservedExceptions = preserveExceptions
+        ? Array.from(prevStatuses.values()).filter((st) => st !== 'present').length
+        : 0;
       addToast({
-        title: tr(`Cả lớp có mặt · Buổi ${sNum}`, `All Present · Session ${sNum}`),
+        title:
+          preservedExceptions > 0
+            ? tr(
+                `Đã điền Có mặt các ô trống · Giữ nguyên ${preservedExceptions} HS vắng/muộn (Buổi ${sNum})`,
+                `Filled remaining students Present · Preserved ${preservedExceptions} exceptions`
+              )
+            : tr(`Cả lớp có mặt · Buổi ${sNum}`, `All Present · Session ${sNum}`),
         description: isScheduledNotTaught
           ? tr(
               `Nhớ bấm Buổi ${sNum} → "Đã dạy" + ảnh minh chứng để tính công buổi này.`,
@@ -1161,6 +1234,51 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
       }
     },
   });
+
+  const handleTriggerMarkAllPresent = (sNum: number) => {
+    const prevStatuses = new Map<string, AttStatus>();
+    for (const s of students) {
+      const emLower = s.email.trim().toLowerCase();
+      const st = attendanceMap.get(`${emLower}|${sNum}`);
+      if (st) prevStatuses.set(emLower, st);
+    }
+    const unmarkedCount = students.filter(
+      (s) => !prevStatuses.has(s.email.trim().toLowerCase())
+    ).length;
+    markAllPresentMutation.mutate({
+      sessionNum: sNum,
+      prevStatuses,
+      preserveExceptions: unmarkedCount > 0,
+    });
+  };
+
+  const handleUndoMarkAllPresent = async () => {
+    if (!allPresentUndoSnapshot) return;
+    const snap = allPresentUndoSnapshot;
+    setAllPresentUndoSnapshot(null);
+    if (undoTimerRef.current) window.clearTimeout(undoTimerRef.current);
+    const qKey = ['ktn-teacher-class-sheet', classCode, user?.email, isDemoMode];
+    if (snap.prevQueryData) {
+      queryClient.setQueryData(qKey, snap.prevQueryData);
+    }
+    if (!isDemoMode && snap.prevRecords.length > 0) {
+      try {
+        await ktnApi.saveAttendance({
+          classCode,
+          sessionNum: snap.sessionNum,
+          date: getSessionDateForNum(snap.sessionNum),
+          records: snap.prevRecords,
+        });
+      } catch {
+        // query invalidation below reconciles state
+      }
+      void queryClient.invalidateQueries({ queryKey: qKey });
+    }
+    addToast({
+      title: tr(`Đã hoàn tác điểm danh nhanh Buổi ${snap.sessionNum}`, `Undid quick attendance for Session ${snap.sessionNum}`),
+      variant: 'default',
+    });
+  };
 
   const handleSetCurrentLesson = async () => {
     const num = Math.floor(Number(anchorInput));
@@ -2199,6 +2317,157 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
         </div>
       </div>
 
+      {/* 6-second Undo Banner after Quick Mark-All-Present */}
+      {allPresentUndoSnapshot && (
+        <div
+          data-testid="sheet-all-present-undo-banner"
+          className="flex items-center justify-between gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs text-emerald-950 shadow-2xs"
+        >
+          <span className="font-semibold">
+            {tr(
+              `Đã điền Có mặt các học sinh chưa điểm danh của Buổi ${allPresentUndoSnapshot.sessionNum}.`,
+              `Marked remaining students Present for Session ${allPresentUndoSnapshot.sessionNum}.`
+            )}
+          </span>
+          <button
+            type="button"
+            data-testid="sheet-all-present-undo-btn"
+            onClick={() => void handleUndoMarkAllPresent()}
+            className="inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-lg border border-emerald-400 bg-white px-2.5 py-1 text-[11px] font-extrabold text-emerald-900 hover:bg-emerald-100"
+          >
+            <RotateCcw className="h-3 w-3" />
+            <span>{tr('Hoàn tác', 'Undo')}</span>
+          </button>
+        </div>
+      )}
+
+      {/* Mobile (< 640px) 1-Tap Vertical Quick Attendance Panel */}
+      {students.length > 0 && sessionNumbers.length > 0 && (
+        <div className="rounded-xl border border-stone-200 bg-white p-2.5 shadow-2xs sm:hidden">
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              data-testid="mobile-quick-attendance-toggle-btn"
+              onClick={() => {
+                setMobileQuickAttOpen((prev) => {
+                  const next = !prev;
+                  if (next && !mobileQuickSessionNum) {
+                    setMobileQuickSessionNum(
+                      activeSessionNum || focusSessionNum || sessionNumbers[sessionNumbers.length - 1]
+                    );
+                  }
+                  return next;
+                });
+              }}
+              className="inline-flex min-h-[38px] flex-1 items-center justify-between rounded-lg bg-stone-50 px-3 py-1.5 text-left text-xs font-extrabold text-stone-900"
+            >
+              <span className="flex items-center gap-1.5">
+                <UserCheck className="h-4 w-4 text-red-800" />
+                <span>{tr('Điểm danh nhanh trên điện thoại', 'Mobile Quick Attendance')}</span>
+              </span>
+              <span className="rounded-md bg-red-800 px-2 py-0.5 text-[10.5px] font-bold text-white">
+                {mobileQuickAttOpen ? tr('Thu gọn', 'Hide') : tr('Mở 1 chạm', 'Open')}
+              </span>
+            </button>
+          </div>
+
+          {mobileQuickAttOpen && (() => {
+            const targetSNum =
+              mobileQuickSessionNum && sessionNumbers.includes(mobileQuickSessionNum)
+                ? mobileQuickSessionNum
+                : activeSessionNum || sessionNumbers[sessionNumbers.length - 1];
+            const targetDateStr = getSessionDateForNum(targetSNum);
+            const targetLocked = isPastMonthSessionLockedForRole({
+              sessionDate: targetDateStr,
+              vnTodayStr,
+              role: user?.role,
+              action: 'cleanup_or_edit',
+            });
+            return (
+              <div
+                data-testid="mobile-quick-attendance-panel"
+                className="mt-2.5 space-y-2 border-t border-stone-100 pt-2.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-1 items-center gap-1 overflow-x-auto pb-0.5">
+                    {sessionNumbers.slice(-6).map((sn) => (
+                      <button
+                        key={`mob-sn-${sn}`}
+                        type="button"
+                        onClick={() => setMobileQuickSessionNum(sn)}
+                        className={`min-h-[32px] shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-bold ${
+                          targetSNum === sn
+                            ? 'bg-red-800 text-white'
+                            : 'border border-stone-200 bg-stone-50 text-stone-700'
+                        }`}
+                      >
+                        {tr('Buổi', 'S')} {sn}
+                      </button>
+                    ))}
+                  </div>
+                  {!targetLocked && (
+                    <button
+                      type="button"
+                      onClick={() => handleTriggerMarkAllPresent(targetSNum)}
+                      className="inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1 text-[11px] font-bold text-white"
+                    >
+                      <CheckCheck className="h-3.5 w-3.5" />
+                      <span>{tr('Đủ mặt ô trống', 'Fill present')}</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="divide-y divide-stone-100">
+                  {students.map((stu) => {
+                    const emLower = stu.email.trim().toLowerCase();
+                    const curSt = attendanceMap.get(`${emLower}|${targetSNum}`) || null;
+                    const opts: Array<{ st: AttStatus; label: string; activeCls: string }> = [
+                      { st: 'present', label: tr('Có', 'P'), activeCls: 'bg-emerald-700 text-white border-emerald-700' },
+                      { st: 'late', label: tr('Muộn', 'L'), activeCls: 'bg-amber-600 text-white border-amber-600' },
+                      { st: 'absent_excused', label: tr('Phép', 'E'), activeCls: 'bg-sky-700 text-white border-sky-700' },
+                      { st: 'absent_unexcused', label: tr('Vắng', 'A'), activeCls: 'bg-rose-700 text-white border-rose-700' },
+                    ];
+                    return (
+                      <div
+                        key={`mob-att-${stu.email}`}
+                        className="flex min-h-[44px] items-center justify-between gap-2 py-1.5"
+                      >
+                        <span className="min-w-0 flex-1 truncate text-xs font-bold text-stone-900">
+                          {stu.name}
+                        </span>
+                        <div className="flex shrink-0 items-center gap-1">
+                          {opts.map((o) => (
+                            <button
+                              key={o.st}
+                              type="button"
+                              disabled={targetLocked}
+                              onClick={() =>
+                                saveSingleAttMutation.mutate({
+                                  student: stu,
+                                  sessionNum: targetSNum,
+                                  status: o.st,
+                                })
+                              }
+                              className={`min-h-[36px] min-w-[40px] rounded-lg border px-2 py-1 text-[11px] font-extrabold transition-colors ${
+                                curSt === o.st
+                                  ? o.activeCls
+                                  : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
+                              } disabled:opacity-50`}
+                            >
+                              {o.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
+        </div>
+      )}
+
       {/* Sheet Table */}
       <div className="overflow-hidden rounded-xl border border-stone-200 bg-white shadow-2xs">
         {sheetQuery.isLoading ? (
@@ -2440,7 +2709,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                             type="button"
                             data-testid={`sheet-assign-hw-btn-${sNum}`}
                             onClick={() => onOpenAssignPopup(sNum, sObj)}
-                            className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-bold transition-colors ${
+                            className={`inline-flex min-h-[32px] items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-bold transition-colors ${
                               hasPublishedEx
                                 ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
                                 : 'border-red-200 bg-red-50 text-red-800 hover:bg-red-100'
@@ -2464,7 +2733,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                               setSessionActionModalOpen(true);
                               requestAnimationFrame(() => recordingInputRef.current?.focus());
                             }}
-                            className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-bold transition-colors ${
+                            className={`inline-flex min-h-[32px] items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-bold transition-colors ${
                               recUrl
                                 ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
                                 : 'border-stone-200 bg-white text-stone-600 hover:border-red-300 hover:text-red-800'
@@ -2482,7 +2751,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                             type="button"
                             data-testid={`sheet-copy-btvn-report-btn-${sNum}`}
                             onClick={() => void handleCopyBtvnReport(sNum, sDate)}
-                            className="inline-flex min-h-[36px] items-center gap-1 rounded-md border border-stone-200 bg-white px-2 py-0.5 text-[10px] font-bold text-stone-700 transition-colors hover:border-red-300 hover:text-red-800"
+                            className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-stone-200 bg-white px-2 py-0.5 text-[10px] font-bold text-stone-700 transition-colors hover:border-red-300 hover:text-red-800"
                             title={tr(`Copy báo cáo BTVN Buổi ${sNum} gửi Zalo phụ huynh`, `Copy Session ${sNum} parent report`)}
                           >
                             <ClipboardCopy className="h-3 w-3" />
@@ -2506,11 +2775,11 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                               type="button"
                               data-testid={`sheet-all-present-btn-${sNum}`}
                               disabled={markAllPresentMutation.isPending}
-                              onClick={() => markAllPresentMutation.mutate(sNum)}
-                              className="inline-flex items-center gap-0.5 rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold normal-case text-emerald-800 hover:bg-emerald-200"
-                              title={tr('Đánh dấu cả lớp có mặt', 'Mark entire class present')}
+                              onClick={() => handleTriggerMarkAllPresent(sNum)}
+                              className="inline-flex min-h-[26px] items-center gap-0.5 rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-bold normal-case text-emerald-800 hover:bg-emerald-200"
+                              title={tr('Điền Có mặt cho các học sinh chưa điểm danh (giữ nguyên HS vắng/phép/muộn)', 'Mark remaining students present (preserve exceptions)')}
                             >
-                              <CheckCheck className="h-2.5 w-2.5" />
+                              <CheckCheck className="h-3 w-3" />
                               {tr('Tất cả', 'All')}
                             </button>
                           )}

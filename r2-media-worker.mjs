@@ -3,7 +3,7 @@
 // ============================================================================
 
 const SAFE_R2_KEY_REGEX = /^(homeworks|forum|chat|blog)\//i;
-const DEFAULT_MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
+const DEFAULT_MAX_UPLOAD_BYTES = 500 * 1024 * 1024;
 const STREAM_THRESHOLD_BYTES = 4 * 1024 * 1024;
 
 /**

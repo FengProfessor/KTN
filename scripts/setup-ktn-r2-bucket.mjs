@@ -3,9 +3,10 @@
  * scripts/setup-ktn-r2-bucket.mjs
  *
  * Provision Cloudflare R2 bucket `ktn-media` and configure 3 automatic lifecycle expiration rules:
- *   - chat/      -> delete objects after 60 days
- *   - forum/     -> delete objects after 180 days
- *   - homeworks/ -> delete objects after 180 days
+ *   - chat/           -> delete objects after 7 days
+ *   - session-proofs/ -> delete objects after 45 days (minimum for academic audit)
+ *   - forum/          -> delete objects after 180 days
+ *   - homeworks/      -> delete objects after 180 days
  *
  * Safe by default: runs in --dry-run mode unless --live is explicitly passed.
  */
@@ -23,11 +24,19 @@ const ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID || '34da2da794b0aa136ff14ee
 
 const LIFECYCLE_RULES = [
   {
-    id: 'expire-chat-media-60d',
+    id: 'expire-chat-media-7d',
     enabled: true,
     conditions: { prefix: 'chat/' },
     deleteObjectsTransition: {
-      condition: { maxAge: 60 * 86400, type: 'Age' },
+      condition: { maxAge: 7 * 86400, type: 'Age' },
+    },
+  },
+  {
+    id: 'expire-session-proofs-45d',
+    enabled: true,
+    conditions: { prefix: 'session-proofs/' },
+    deleteObjectsTransition: {
+      condition: { maxAge: 45 * 86400, type: 'Age' },
     },
   },
   {

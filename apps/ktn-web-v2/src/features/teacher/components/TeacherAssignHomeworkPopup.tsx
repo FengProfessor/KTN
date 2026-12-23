@@ -166,7 +166,7 @@ export const TeacherAssignHomeworkPopup: React.FC<TeacherAssignHomeworkPopupProp
           : tr('Tải tệp thất bại', 'Upload failed');
       setFormError(failMsg);
       const isPermanentValidation =
-        /50MB|10MB|kích thước|không được hỗ trợ|unsupported|exceeds/i.test(failMsg);
+        /500MB|100MB|50MB|25MB|10MB|kích thước|không được hỗ trợ|unsupported|exceeds/i.test(failMsg);
       if (isPermanentValidation) {
         setUploads((prev) => prev.filter((u) => u.localId !== item.localId));
       } else {
@@ -253,11 +253,11 @@ export const TeacherAssignHomeworkPopup: React.FC<TeacherAssignHomeworkPopupProp
         f = imgComp.file;
       }
 
-      if (f.size > 50 * 1024 * 1024) {
+      if (f.size > 500 * 1024 * 1024) {
         setFormError(
           tr(
-            `Tệp "${f.name}" vượt quá giới hạn tối đa 50MB/tệp.`,
-            `File "${f.name}" exceeds the 50MB limit.`
+            `Tệp "${f.name}" vượt quá giới hạn tối đa 500MB/tệp.`,
+            `File "${f.name}" exceeds the 500MB limit.`
           )
         );
         continue;

@@ -1458,9 +1458,9 @@ describe('Agent C — Teacher Onboarding, Permission Boundaries & Forum UI', () 
       ).toBeInTheDocument();
     });
 
-    it('C2 & C5 API Client: ktnApi.uploadHomeworkAttachment enforces 50MB limit, allowed file extensions, and teacher class scope', async () => {
+    it('C2 & C5 API Client: ktnApi.uploadHomeworkAttachment enforces 500MB limit, allowed file extensions, and teacher class scope', async () => {
       const oversized = new File(['x'], 'oversized.mp4', { type: 'video/mp4' });
-      Object.defineProperty(oversized, 'size', { value: 52 * 1024 * 1024 });
+      Object.defineProperty(oversized, 'size', { value: 505 * 1024 * 1024 });
 
       await expect(
         ktnApi.uploadHomeworkAttachment({
@@ -1471,7 +1471,7 @@ describe('Agent C — Teacher Onboarding, Permission Boundaries & Forum UI', () 
           allowedClassCodes: ['YCT2-04'],
           isDemoMode: true,
         })
-      ).rejects.toThrow(/50MB/);
+      ).rejects.toThrow(/500MB/);
 
       const unsupported = new File(['x'], 'script.bat', {
         type: 'application/octet-stream',

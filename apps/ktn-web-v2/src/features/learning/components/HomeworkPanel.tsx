@@ -582,8 +582,8 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
         if (rawFile.size > MAX_RAW_VIDEO_BEFORE_COMPRESS_BYTES) {
           skippedReasons.push(
             tr(
-              `"${rawFile.name}" vượt quá giới hạn xử lý 200MB (nên tải lên Google Drive / VooV Cloud rồi dán link).`,
-              `"${rawFile.name}" exceeds 200MB limit (please upload to Google Drive / VooV Cloud and paste the link).`
+              `"${rawFile.name}" vượt quá giới hạn tối đa 500MB (nên tải lên Google Drive / VooV Cloud rồi dán link).`,
+              `"${rawFile.name}" exceeds 500MB limit (please upload to Google Drive / VooV Cloud and paste the link).`
             )
           );
           continue;
@@ -618,32 +618,32 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
       }
 
       if (!isVideoFile(processedFile)) {
-        const imgRes = await compressImageIfNeeded(processedFile, { minBytes: 2 * 1024 * 1024 });
+        const imgRes = await compressImageIfNeeded(processedFile, { minBytes: 500 * 1024 });
         processedFile = imgRes.file;
       }
 
       const cleanMimeCheck = (processedFile.type || '').split(';')[0].trim().toLowerCase();
       const isImgCheck = cleanMimeCheck.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|heic|heif)$/i.test(processedFile.name);
       const isAudCheck = !isVideoFile(processedFile) && (cleanMimeCheck.startsWith('audio/') || /\.(mp3|wav|m4a|ogg|aac)$/i.test(processedFile.name));
-      if (isImgCheck && processedFile.size > 10 * 1024 * 1024) {
+      if (isImgCheck && processedFile.size > 25 * 1024 * 1024) {
         skippedReasons.push(
           tr(
-            `Ảnh "${rawFile.name}" vượt quá giới hạn 10MB/ảnh sau xử lý.`,
-            `Image "${rawFile.name}" exceeds the 10MB limit.`
+            `Ảnh "${rawFile.name}" vượt quá giới hạn 25MB/ảnh sau xử lý.`,
+            `Image "${rawFile.name}" exceeds the 25MB limit.`
           )
         );
         continue;
       }
-      if (isAudCheck && processedFile.size > 20 * 1024 * 1024) {
+      if (isAudCheck && processedFile.size > 50 * 1024 * 1024) {
         skippedReasons.push(
           tr(
-            `Tệp âm thanh "${rawFile.name}" vượt quá giới hạn 20MB.`,
-            `Audio "${rawFile.name}" exceeds the 20MB limit.`
+            `Tệp âm thanh "${rawFile.name}" vượt quá giới hạn dung lượng cho phép (100MB tài liệu / 500MB video).`,
+            `Audio "${rawFile.name}" exceeds the size limit (100MB document / 500MB video).`
           )
         );
         continue;
       }
-      if (processedFile.size > 50 * 1024 * 1024) {
+      if (processedFile.size > (isVideoFile(processedFile) ? 500 : 100) * 1024 * 1024) {
         skippedReasons.push(
           tr(
             `"${rawFile.name}" vượt quá giới hạn 50MB.`,
@@ -2213,7 +2213,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
                     {hwCompressStatus.fileName} ({hwCompressStatus.percent}%)
                   </span>
                 </div>
-                {Number(hwCompressStatus.rawSizeBytes || 0) <= 50 * 1024 * 1024 && (
+                {Number(hwCompressStatus.rawSizeBytes || 0) <= 500 * 1024 * 1024 && (
                   <button
                     type="button"
                     data-testid="hw-video-skip-compress-btn"

@@ -215,7 +215,7 @@ export const AttachmentPreview: React.FC<AttachmentPreviewProps> = ({
   if (!attachment) return null;
 
   if (attachment.expired) {
-    const retention = attachment.retentionDays || 60;
+    const retention = attachment.retentionDays || 7;
     return (
       <div
         data-testid="chat-video-expired-notice"
@@ -321,7 +321,7 @@ export const AttachmentPreview: React.FC<AttachmentPreviewProps> = ({
           </span>
           {(attachment.retentionDays || attachment.expiresAt) && (
             <span className="shrink-0 rounded bg-stone-200/80 px-1.5 py-0.5 text-[10px] font-semibold text-stone-600">
-              {tr(`Lưu ${attachment.retentionDays || 60} ngày`, `${attachment.retentionDays || 60}d`)}
+              {tr(`Lưu ${attachment.retentionDays || 7} ngày`, `${attachment.retentionDays || 7}d`)}
             </span>
           )}
           <a

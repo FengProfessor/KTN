@@ -543,15 +543,15 @@ describe('KTN UI V2 — Unit & State Machine Tests', () => {
       expect(typeof ktnApi.updateNotificationSettings).toBe('function');
     });
 
-    it('rejects chat files exceeding 100 MB before creating any message', async () => {
-      const over100MbBlob = {
-        size: 101 * 1024 * 1024,
+    it('rejects chat files exceeding 500 MB before creating any message', async () => {
+      const over500MbBlob = {
+        size: 501 * 1024 * 1024,
         type: 'video/mp4',
       } as unknown as Blob;
 
       await expect(
-        ktnApi.uploadChatFile(over100MbBlob, 'video_101mb.mp4')
-      ).rejects.toThrow(/100MB/);
+        ktnApi.uploadChatFile(over500MbBlob, 'video_501mb.mp4')
+      ).rejects.toThrow(/500MB/);
     });
 
     it('encodes and parses video and large file attachments with mimeType and sizeBytes cleanly', () => {

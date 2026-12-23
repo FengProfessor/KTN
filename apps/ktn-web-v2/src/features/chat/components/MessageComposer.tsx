@@ -193,13 +193,13 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
 
       const isAud = file.type.startsWith('audio/') || /\.(wav|mp3|m4a|ogg|aac)$/i.test(file.name);
       if (!isVid && !isImg) {
-        const maxNonMediaBytes = isAud ? 20 * 1024 * 1024 : 50 * 1024 * 1024;
+        const maxNonMediaBytes = isAud ? 50 * 1024 * 1024 : 500 * 1024 * 1024;
         if (file.size > maxNonMediaBytes) {
           addToast({
-            title: isAud ? tr('Âm thanh quá lớn (>20MB)', 'Audio too large (>20MB)') : tr('Tài liệu quá lớn (>50MB)', 'File too large (>50MB)'),
+            title: isAud ? tr('Âm thanh quá lớn (>50MB)', 'Audio too large (>50MB)') : tr('Tài liệu quá lớn (>100MB)', 'File too large (>100MB)'),
             description: isAud
-              ? tr('Vui lòng chọn tệp âm thanh tối đa 20MB.', 'Please select an audio file up to 20MB.')
-              : tr('Vui lòng chọn tài liệu hoặc PDF tối đa 50MB.', 'Please select a document or PDF up to 50MB.'),
+              ? tr('Vui lòng chọn tệp âm thanh tối đa 50MB.', 'Please select an audio file up to 50MB.')
+              : tr('Vui lòng chọn tài liệu hoặc PDF tối đa 500MB, tự xóa sau 7 ngày.', 'Please select a document or PDF up to 500MB (auto-deletes after 7d).'),
             variant: 'error',
           });
           return;
@@ -208,10 +208,10 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
 
       if (isImg) {
         if (file.size <= AUTO_COMPRESS_IMAGE_MIN_BYTES) {
-          if (file.size > 10 * 1024 * 1024) {
+          if (file.size > 25 * 1024 * 1024) {
             addToast({
-              title: tr('Ảnh quá lớn (>10MB)', 'Image too large (>10MB)'),
-              description: tr('Vui lòng chọn ảnh tối đa 10MB.', 'Please select an image up to 10MB.'),
+              title: tr('Ảnh quá lớn (>25MB)', 'Image too large (>25MB)'),
+              description: tr('Vui lòng chọn ảnh tối đa 25MB.', 'Please select an image up to 25MB.'),
               variant: 'error',
             });
             return;
@@ -220,10 +220,10 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
           return;
         }
         const res = await compressImageIfNeeded(file);
-        if (res.file.size > 10 * 1024 * 1024) {
+        if (res.file.size > 25 * 1024 * 1024) {
           addToast({
-            title: tr('Ảnh quá lớn (>10MB)', 'Image too large (>10MB)'),
-            description: tr('Ảnh sau xử lý vẫn vượt quá 10MB (định dạng HEIC lớn vui lòng chụp màn hình hoặc nén nhỏ trước khi gửi).', 'Image still exceeds 10MB after compression.'),
+            title: tr('Ảnh quá lớn (>25MB)', 'Image too large (>25MB)'),
+            description: tr('Ảnh sau xử lý vẫn vượt quá 25MB (định dạng HEIC lớn vui lòng chụp màn hình hoặc nén nhỏ trước khi gửi).', 'Image still exceeds 25MB after compression.'),
             variant: 'error',
           });
           return;
@@ -237,7 +237,7 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
       if (isVid) {
         if (file.size > MAX_RAW_VIDEO_BEFORE_COMPRESS_BYTES) {
           addToast({
-            title: tr('Video quá lớn (>200MB)', 'Video too large (>200MB)'),
+            title: tr('Video quá lớn (>500MB)', 'Video too large (>500MB)'),
             description: tr(
               'Với video bài giảng dài/nặng, vui lòng tải lên Google Drive hoặc VooV Cloud rồi dán link vào chat lớp.',
               'For large lecture videos, please upload to Google Drive or VooV Cloud and paste the link in chat.'
@@ -280,12 +280,12 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
           setCompressProgress(null);
 
           const finalFile = res.file;
-          if (finalFile.size > 100 * 1024 * 1024) {
+          if (finalFile.size > 500 * 1024 * 1024) {
             addToast({
-              title: tr('Video vượt quá 100MB', 'Video exceeds 100MB'),
+              title: tr('Video vượt quá 500MB', 'Video exceeds 500MB'),
               description: tr(
-                'Video vẫn nặng hơn 100MB sau xử lý. Hãy đăng lên Google Drive hoặc VooV Cloud rồi dán link vào chat.',
-                'Video still exceeds 100MB. Please upload to Google Drive or VooV Cloud and paste the link.'
+                'Video vẫn nặng hơn 500MB sau xử lý. Hãy đăng lên Google Drive hoặc VooV Cloud rồi dán link vào chat.',
+                'Video still exceeds 500MB. Please upload to Google Drive or VooV Cloud and paste the link.'
               ),
               variant: 'warning',
             });
@@ -300,9 +300,9 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
           return;
         }
 
-        if (file.size > 100 * 1024 * 1024) {
+        if (file.size > 500 * 1024 * 1024) {
           addToast({
-            title: tr('Video vượt quá 100MB', 'Video exceeds 100MB'),
+            title: tr('Video vượt quá 500MB', 'Video exceeds 500MB'),
             description: tr(
               'Video dài cần đăng lên Google Drive hoặc VooV Cloud rồi dán link vào chat.',
               'Large videos should be uploaded to Google Drive or VooV Cloud and shared by link.'
@@ -479,7 +479,7 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
               {truncateFileName(compressProgress.fileName, 22, lang)} ({compressProgress.percent}%)
             </span>
           </span>
-          {compressProgress.originalBytes <= 100 * 1024 * 1024 && (
+          {compressProgress.originalBytes <= 500 * 1024 * 1024 && (
             <button
               type="button"
               data-testid="chat-video-skip-compress-btn"
@@ -512,11 +512,11 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
               'Tip: upload long class recordings to Google Drive or VooV Cloud and paste the link in Class Replay Video (or chat). Direct chat videos expire automatically after 60 days.'
             )}
           </p>
-          {longVideoConfirm.file.size > 100 * 1024 * 1024 && (
+          {longVideoConfirm.file.size > 500 * 1024 * 1024 && (
             <p className="mt-1 font-semibold text-red-700">
               {tr(
-                `Tệp (${formatFileSize(longVideoConfirm.file.size)}) vượt quá mức tải trực tiếp 100MB — vui lòng dùng link Drive/VooV Cloud.`,
-                `File (${formatFileSize(longVideoConfirm.file.size)}) exceeds the 100MB direct limit — please share via Drive/VooV link.`
+                `Tệp (${formatFileSize(longVideoConfirm.file.size)}) vượt quá mức tải trực tiếp 500MB — vui lòng dùng link Drive/VooV Cloud.`,
+                `File (${formatFileSize(longVideoConfirm.file.size)}) exceeds the 500MB direct limit — please share via Drive/VooV link.`
               )}
             </p>
           )}
@@ -535,11 +535,11 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
             <button
               type="button"
               data-testid="long-video-confirm-direct-btn"
-              disabled={longVideoConfirm.file.size > 100 * 1024 * 1024}
+              disabled={longVideoConfirm.file.size > 500 * 1024 * 1024}
               onClick={() => {
                 const pending = longVideoConfirm;
                 setLongVideoConfirm(null);
-                if (pending.file.size <= 100 * 1024 * 1024) {
+                if (pending.file.size <= 500 * 1024 * 1024) {
                   stageProcessedFile(pending.file, {
                     isVideo: true,
                     durationSec: pending.durationSec,
@@ -684,8 +684,8 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
                 className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] font-medium text-amber-900"
               >
                 {tr(
-                  '💡 Video lớn (>30MB) vẫn gửi được (tối đa 100MB). Khuyến nghị dán link VooV Cloud / Google Drive để phụ huynh mở nhanh hơn.',
-                  '💡 Large videos (>30MB) still upload up to 100MB. Tip: paste a VooV Cloud / Google Drive link for faster playback.'
+                  '💡 Video lớn (>30MB) vẫn gửi được (tối đa 500MB, tự xóa sau 7 ngày). Khuyến nghị dán link VooV Cloud / Google Drive để phụ huynh mở nhanh hơn.',
+                  '💡 Large videos (>30MB) still upload up to 500MB (auto-deletes after 7d). Tip: paste a VooV Cloud / Google Drive link for faster playback.'
                 )}
               </p>
             )}

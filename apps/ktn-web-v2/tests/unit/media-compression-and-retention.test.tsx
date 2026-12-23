@@ -43,7 +43,7 @@ function renderWithQuery(ui: React.ReactElement) {
   );
 }
 
-describe('KTN Auto Media Compression, >30m Video Confirmation & 60-Day Chat Cleanup', () => {
+describe('KTN Auto Media Compression, >30m Video Confirmation, 7-Day Chat Cleanup & 45-Day Proof Retention', () => {
   let harness: any;
   let teacherToken: string;
 
@@ -72,7 +72,7 @@ describe('KTN Auto Media Compression, >30m Video Confirmation & 60-Day Chat Clea
     });
   });
 
-  it('MessageComposer shows >30 min confirmation dialog recommending Google Drive / VooV Cloud and blocks >100MB direct upload', async () => {
+  it('MessageComposer shows >30 min confirmation dialog recommending Google Drive / VooV Cloud and blocks >500MB direct upload', async () => {
     vi.spyOn(mediaComp, 'probeVideoMetadata').mockResolvedValue({
       durationSec: 45 * 60,
       width: 1280,
@@ -92,17 +92,11 @@ describe('KTN Auto Media Compression, >30m Video Confirmation & 60-Day Chat Clea
 
     const fileInput = screen.getByTestId('chat-file-input') as HTMLInputElement;
 
-    // 1. 120MB > 30 min -> dialog shown, direct upload button disabled
-    const hugeLecture = new File(['huge'], 'record-60p-120mb.mp4', { type: 'video/mp4' });
-    Object.defineProperty(hugeLecture, 'size', { value: 120 * 1024 * 1024 });
+    // 1. 520MB > 500MB cap -> rejected immediately without staging
+    const hugeLecture = new File(['huge'], 'record-60p-520mb.mp4', { type: 'video/mp4' });
+    Object.defineProperty(hugeLecture, 'size', { value: 520 * 1024 * 1024 });
     fireEvent.change(fileInput, { target: { files: [hugeLecture] } });
 
-    const dialog = await screen.findByTestId('long-video-confirm-dialog');
-    expect(dialog).toHaveTextContent(/Google Drive/i);
-    expect((screen.getByTestId('long-video-confirm-direct-btn') as HTMLButtonElement).disabled).toBe(true);
-
-    fireEvent.click(screen.getByTestId('long-video-cancel-for-drive-btn'));
-    expect(screen.queryByTestId('long-video-confirm-dialog')).toBeNull();
     expect(screen.queryByTestId('composer-staged-attachment')).toBeNull();
 
     // 2. 60MB > 30 min -> direct upload allowed after explicit confirm + shows 60-day badge
@@ -116,7 +110,7 @@ describe('KTN Auto Media Compression, >30m Video Confirmation & 60-Day Chat Clea
     fireEvent.click(directBtn);
 
     expect(await screen.findByTestId('composer-staged-attachment')).toBeInTheDocument();
-    expect(screen.getByTestId('chat-video-retention-badge')).toHaveTextContent(/60/);
+    expect(screen.getByTestId('chat-video-retention-badge')).toHaveTextContent(/7/);
   });
 
   it('MessageComposer auto-compresses short video (65MB -> 11MB), displays savings badge, and supports Skip Compression', async () => {
@@ -159,14 +153,14 @@ describe('KTN Auto Media Compression, >30m Video Confirmation & 60-Day Chat Clea
     fireEvent.change(fileInput, { target: { files: [rawClip] } });
 
     expect(await screen.findByTestId('chat-video-compressed-badge')).toHaveTextContent(/65.*11/);
-    expect(screen.getByTestId('chat-video-retention-badge')).toHaveTextContent(/60/);
+    expect(screen.getByTestId('chat-video-retention-badge')).toHaveTextContent(/7/);
     expect(screen.queryByTestId('chat-large-video-hint')).toBeNull();
 
     fireEvent.click(screen.getByTestId('chat-send-btn'));
     await waitFor(() => expect(onSendMock).toHaveBeenCalledTimes(1));
     const sentInput = onSendMock.mock.calls[0][0];
     expect(sentInput.attachment.sizeBytes).toBe(11 * 1024 * 1024);
-    expect(sentInput.attachment.retentionDays).toBe(60);
+    expect(sentInput.attachment.retentionDays).toBe(7);
 
     // Now verify Skip Compression via AbortSignal on a 40MB short clip
     vi.spyOn(mediaComp, 'compressShortVideoIfNeeded').mockImplementation((origFile, opts) => {
@@ -297,13 +291,13 @@ describe('KTN Auto Media Compression, >30m Video Confirmation & 60-Day Chat Clea
     );
     expect(sendRes.status).toBe(200);
     const sendData = await sendRes.json();
-    expect(sendData.message.attachment_url).toContain('retention=60');
+    expect(sendData.message.attachment_url).toContain('retention=7');
     expect(sendData.message.attachment_url).toContain('expiresAt=');
 
-    // 2. Seed >60d video, 10d fresh video, and >80d old image directly in DB
+    // 2. Seed >7d video (10d old), 3d fresh video, and >80d old image directly in DB
     const nowMs = Date.now();
-    const old65dIso = new Date(nowMs - 65 * 86400 * 1000).toISOString();
-    const fresh10dIso = new Date(nowMs - 10 * 86400 * 1000).toISOString();
+    const old65dIso = new Date(nowMs - 10 * 86400 * 1000).toISOString();
+    const fresh10dIso = new Date(nowMs - 3 * 86400 * 1000).toISOString();
     const old80dIso = new Date(nowMs - 80 * 86400 * 1000).toISOString();
 
     harness.state.tables.ktn_messages.push(
@@ -363,12 +357,22 @@ describe('KTN Auto Media Compression, >30m Video Confirmation & 60-Day Chat Clea
     expect(oldVid.attachment_url).toMatch(/^#.*expired=1/);
     expect(oldVid.attachment_url).not.toContain('cloudfront.net');
     expect(oldVid.content).toContain('Nhận xét buổi 10 đây nhé cả lớp');
-    expect(oldVid.content).toContain('60 ngày');
+    expect(oldVid.content).toContain('7 ngày');
     expect(mockR2Delete).toHaveBeenCalledWith('resource/chat/demo/old-record.mp4');
 
     // Fresh video & old image preserved untouched
     expect(freshVid.attachment_url).toContain('fresh.mp4');
     expect(freshVid.attachment_url).not.toContain('expired=1');
     expect(oldImg.attachment_url).toContain('photo.jpg');
+  });
+
+  it('Exports 7-day chat video retention, 45-day proof image retention, 60s auto-compress cutoff, and 500MB max cap', () => {
+    expect(mediaComp.CHAT_VIDEO_RETENTION_DAYS).toBe(7);
+    expect(mediaComp.PROOF_IMAGE_RETENTION_DAYS).toBe(45);
+    expect(mediaComp.AUTO_COMPRESS_VIDEO_MAX_DURATION_SEC).toBe(60);
+    expect(mediaComp.MAX_RAW_VIDEO_BEFORE_COMPRESS_BYTES).toBe(500 * 1024 * 1024);
+    expect(mediaComp.PROOF_IMAGE_MAX_DIM).toBe(1280);
+    expect(mediaComp.PROOF_IMAGE_COMPRESS_MIN_BYTES).toBe(250 * 1024);
+    expect(mediaComp.AUTO_COMPRESS_IMAGE_MIN_BYTES).toBe(500 * 1024);
   });
 });

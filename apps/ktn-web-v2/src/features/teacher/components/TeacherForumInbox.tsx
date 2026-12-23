@@ -976,7 +976,7 @@ export const TeacherForumInbox: React.FC = () => {
     file: File,
     question: KtnForumQuestion
   ) => {
-    const maxBytes = 50 * 1024 * 1024;
+    const maxBytes = 500 * 1024 * 1024;
     if (file.size > maxBytes) {
       addToast({
         title: tr('Video vượt quá 50 MB', 'Video exceeds 50 MB'),
@@ -1041,7 +1041,7 @@ export const TeacherForumInbox: React.FC = () => {
     file: File,
     question: KtnForumQuestion
   ) => {
-    const maxBytes = 20 * 1024 * 1024;
+    const maxBytes = 50 * 1024 * 1024;
     if (file.size > maxBytes) {
       addToast({
         title: tr('Tệp đính kèm quá lớn', 'Attachment too large'),

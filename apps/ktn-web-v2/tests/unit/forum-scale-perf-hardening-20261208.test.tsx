@@ -630,24 +630,24 @@ describe('KTN Forum & System Scale Hardening (2026-12-08)', () => {
       roles: ['student'],
     });
 
-    // Image > 10MB blocked with 400 FILE_SIZE_LIMIT_EXCEEDED
+    // Image > 25MB blocked with 400 FILE_SIZE_LIMIT_EXCEEDED
     const bigImgRes = await harness.workerModule.fetch(
       new Request('http://localhost/api/ktn/forum/upload-url', {
         method: 'POST',
         headers: { Authorization: `Bearer ${stuToken}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fileName: 'huge.png', fileType: 'image/png', fileSize: 12 * 1024 * 1024 }),
+        body: JSON.stringify({ fileName: 'huge.png', fileType: 'image/png', fileSize: 26 * 1024 * 1024 }),
       }),
       harness.env
     );
     expect(bigImgRes.status).toBe(400);
     expect((await bigImgRes.json()).error).toBe('FILE_SIZE_LIMIT_EXCEEDED');
 
-    // Forum video > 50MB blocked, while 60MB chat video on /api/ktn/upload-url remains allowed (100MB chat cap)
+    // Forum video > 500MB blocked
     const bigForumVidRes = await harness.workerModule.fetch(
       new Request('http://localhost/api/ktn/forum/upload-url', {
         method: 'POST',
         headers: { Authorization: `Bearer ${stuToken}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fileName: 'clip.mp4', fileType: 'video/mp4', fileSize: 60 * 1024 * 1024, scope: 'forum' }),
+        body: JSON.stringify({ fileName: 'clip.mp4', fileType: 'video/mp4', fileSize: 505 * 1024 * 1024, scope: 'forum' }),
       }),
       harness.env
     );

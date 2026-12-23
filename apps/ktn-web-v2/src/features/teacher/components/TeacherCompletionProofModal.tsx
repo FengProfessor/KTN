@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { compressImageIfNeeded, PROOF_IMAGE_COMPRESS_MIN_BYTES, PROOF_IMAGE_MAX_DIM } from '@/lib/mediaCompression';
 import {
   Camera,
   Check,
@@ -368,7 +369,13 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
     try {
       let finalProofUrl = existingProofUrl;
       if (selectedFile) {
-        const uploaded = await ktnApi.uploadSessionProofImage(selectedFile, {
+        const rescaled = await compressImageIfNeeded(selectedFile, {
+          minBytes: PROOF_IMAGE_COMPRESS_MIN_BYTES,
+          maxDim: PROOF_IMAGE_MAX_DIM,
+          quality: 0.78,
+          preferWebp: true
+        }).catch(() => ({ file: selectedFile }));
+        const uploaded = await ktnApi.uploadSessionProofImage(rescaled.file || selectedFile, {
           classCode: target.classCode,
           sessionNum: target.sessionNum,
           assignmentId: target.assignmentId

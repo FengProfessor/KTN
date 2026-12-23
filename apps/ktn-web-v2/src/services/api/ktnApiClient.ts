@@ -94,7 +94,7 @@ export interface KtnTeacherDeleteResult {
   message?: string;
 }
 
-export const MAX_HOMEWORK_ATTACHMENT_BYTES = 50 * 1024 * 1024;
+export const MAX_HOMEWORK_ATTACHMENT_BYTES = 500 * 1024 * 1024;
 
 export const ALLOWED_HOMEWORK_ATTACHMENT_EXTENSIONS: Record<string, string> = {
   pdf: 'application/pdf',
@@ -1209,7 +1209,7 @@ async function uploadBinaryWithRelayFallback(params: {
   const sizeBytes = Number(body.size || 0);
   const dynamicTimeoutMs =
     params.timeoutMs ||
-    Math.min(240_000, Math.max(90_000, Math.ceil(sizeBytes / (1024 * 1024)) * 6_000 + 60_000));
+    Math.min(600_000, Math.max(90_000, Math.ceil(sizeBytes / (1024 * 1024)) * 6_000 + 60_000));
 
   const trySinglePut = async (targetUrl: string, method: 'PUT' | 'POST'): Promise<{
     ok: boolean;
@@ -2220,8 +2220,8 @@ export const ktnApi = {
       const sizeMb = (sizeBytes / (1024 * 1024)).toFixed(1);
       throw new KtnApiError({
         message: trStatic(
-          `Tệp "${fileName}" có dung lượng ${sizeMb}MB, vượt quá giới hạn tối đa 50MB/tệp cho luồng giao bài tập.`,
-          `File "${fileName}" (${sizeMb}MB) exceeds the 50MB limit per homework attachment.`
+          `Tệp "${fileName}" có dung lượng ${sizeMb}MB, vượt quá giới hạn tối đa 500MB/tệp cho luồng giao bài tập.`,
+          `File "${fileName}" (${sizeMb}MB) exceeds the 500MB limit per homework attachment.`
         ),
         status: 413,
         code: 'FILE_TOO_LARGE'
@@ -2584,11 +2584,11 @@ export const ktnApi = {
       });
     }
 
-    if (fileSize > 100 * 1024 * 1024) {
+    if (fileSize > 500 * 1024 * 1024) {
       throw new KtnApiError({
         message: trStatic(
-          'Tệp đính kèm vượt quá giới hạn 100MB.',
-          'Attachment exceeds the 100MB limit.'
+          'Tệp đính kèm vượt quá giới hạn 500MB.',
+          'Attachment exceeds the 500MB limit.'
         ),
         status: 400
       });

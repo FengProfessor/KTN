@@ -7140,7 +7140,7 @@ async function handleS3UploadMediaRelay(request, requestUrlObj, env) {
     return jsonResponse({ ok: false, error: 'INVALID_S3_RELAY_KEY', message: 'Đường dẫn tệp không hợp lệ.' }, 400);
   }
 
-  const maxBytes = Number(payload.max) || 50 * 1024 * 1024;
+  const maxBytes = Math.min(Number(payload.max) || 95 * 1024 * 1024, 95 * 1024 * 1024);
   const rawLen = request.headers.get('content-length');
   const declaredLen = rawLen !== null ? Number(rawLen) : NaN;
   if (Number.isFinite(declaredLen) && declaredLen > maxBytes) {
@@ -14972,8 +14972,8 @@ const FORUM_POINTS_CONFIG = {
   LONG_PENDING_HOURS: 12,
   BUSINESS_HOURS_START_VN: 8,
   BUSINESS_HOURS_END_VN: 22,
-  MAX_VIDEO_BYTES: 100 * 1024 * 1024,
-  MAX_AUDIO_BYTES: 20 * 1024 * 1024
+  MAX_VIDEO_BYTES: 500 * 1024 * 1024,
+  MAX_AUDIO_BYTES: 50 * 1024 * 1024
 };
 
 async function upsertStructuredAlertRecord(env, { id, roomId, senderEmail, senderName, senderRole, payload, reason }) {
@@ -20287,7 +20287,7 @@ function isAlreadyExpiredVideoUrl(rawUrl) {
   return exp === '1' || exp === 'true';
 }
 
-function ensureChatVideoRetentionMetadata(rawUrl, createdAtMs = Date.now(), retentionDays = 60) {
+function ensureChatVideoRetentionMetadata(rawUrl, createdAtMs = Date.now(), retentionDays = 7) {
   const { raw, baseUrl, params } = parseChatAttachmentUrlParts(rawUrl);
   if (!raw || !isChatVideoAttachmentUrl(raw) || isAlreadyExpiredVideoUrl(raw)) {
     return raw;
@@ -20304,7 +20304,7 @@ function ensureChatVideoRetentionMetadata(rawUrl, createdAtMs = Date.now(), rete
   return `${baseUrl}#${params.toString()}`;
 }
 
-async function cleanupExpiredChatVideos(env, nowMs = Date.now(), retentionDays = 60) {
+async function cleanupExpiredChatVideos(env, nowMs = Date.now(), retentionDays = 7) {
   const cutoffIso = new Date(nowMs - retentionDays * 86400 * 1000).toISOString();
   const nowIso = new Date(nowMs).toISOString();
   const pageSize = 200;
@@ -20874,7 +20874,7 @@ export default {
             { method: 'DELETE', prefer: 'return=minimal' }
           ).catch(() => null);
         }
-        await cleanupExpiredChatVideos(env, scheduledMs, 60).catch(() => null);
+        await cleanupExpiredChatVideos(env, scheduledMs, 7).catch(() => null);
         await import('./dlp-maintenance-worker.mjs')
           .then(({ pruneEphemeralDlpState }) =>
             pruneEphemeralDlpState(env, supabaseRequest, scheduledMs)
@@ -36681,7 +36681,8 @@ export default {
     // ------------------------------------------------------------------------
     // Removed legacy DEFAULT_SESSIONS_BY_CLASS hardcoded sample sessions (classes read strictly from Supabase ktn_class_sessions)
 
-    const MAX_HOMEWORK_FILE_BYTES = 50 * 1024 * 1024;
+    const MAX_HOMEWORK_FILE_BYTES = 500 * 1024 * 1024;
+    const MAX_DOCUMENT_FILE_BYTES = 100 * 1024 * 1024;
     const ALLOWED_HW_EXT_REGEX = /\.(wav|mp3|m4a|webm|ogg|aac|mp4|m4v|mov|jpg|jpeg|png|webp|gif|heic|heif|pdf|doc|docx|ppt|pptx)(\?|$)/i;
     const DANGEROUS_HW_EXT_REGEX = /\.(exe|bat|cmd|sh|php|pl|py|js|mjs|cjs|html|htm|svg|xml|jar|msi|apk|dll|scr)(\?|$)/i;
     const DANGEROUS_UPLOAD_MIME_REGEX = /^(application\/(x-msdownload|x-executable|x-msdos-program|x-sh|x-csh|x-httpd-php|javascript|x-javascript|ecmascript|vnd\.microsoft\.portable-executable|java-archive|x-msi)|text\/(html|javascript|xml|x-php|x-python|x-shellscript)|image\/svg\+xml)$/i;
@@ -36829,22 +36830,20 @@ export default {
       const isAudioUpload = !rawFileType.startsWith('video/') && (rawFileType.startsWith('audio/') || /\.(mp3|wav|m4a|ogg|aac)$/i.test(rawNameHint));
       const isVideoUpload = rawFileType.startsWith('video/') || /\.(mp4|mov|m4v)$/i.test(rawNameHint);
 
-      let maxBytes = isHomeworkOrAssignmentUpload ? MAX_HOMEWORK_FILE_BYTES : (100 * 1024 * 1024);
-      let sizeErrorMessage = isHomeworkOrAssignmentUpload
-        ? 'Dung lượng tệp vượt quá giới hạn tối đa 50MB/tệp.'
-        : 'Dung lượng tệp không hợp lệ hoặc vượt quá giới hạn tối đa 100MB.';
+      let maxBytes = MAX_HOMEWORK_FILE_BYTES;
+      let sizeErrorMessage = 'Dung lượng video vượt quá giới hạn tối đa 500MB/tệp.';
       if (isImageUpload) {
-        maxBytes = 10 * 1024 * 1024;
-        sizeErrorMessage = 'Ảnh tải lên vượt quá giới hạn tối đa 10MB/ảnh.';
+        maxBytes = 25 * 1024 * 1024;
+        sizeErrorMessage = 'Ảnh tải lên vượt quá giới hạn tối đa 25MB/ảnh.';
       } else if (isAudioUpload) {
-        maxBytes = 20 * 1024 * 1024;
-        sizeErrorMessage = 'Tệp âm thanh vượt quá giới hạn tối đa 20MB/tệp.';
-      } else if (isVideoUpload && (isHomeworkOrAssignmentUpload || isForumScope)) {
+        maxBytes = 50 * 1024 * 1024;
+        sizeErrorMessage = 'Tệp âm thanh vượt quá giới hạn tối đa 50MB/tệp.';
+      } else if (isVideoUpload) {
         maxBytes = MAX_HOMEWORK_FILE_BYTES;
-        sizeErrorMessage = 'Video bài tập hoặc diễn đàn vượt quá giới hạn tối đa 50MB/tệp.';
-      } else if (!isVideoUpload) {
-        maxBytes = Math.min(maxBytes, MAX_HOMEWORK_FILE_BYTES);
-        sizeErrorMessage = 'Tệp tài liệu vượt quá giới hạn tối đa 50MB/tệp.';
+        sizeErrorMessage = 'Video tải lên vượt quá giới hạn tối đa 500MB/tệp.';
+      } else {
+        maxBytes = MAX_DOCUMENT_FILE_BYTES;
+        sizeErrorMessage = 'Tệp tài liệu vượt quá giới hạn tối đa 100MB/tệp.';
       }
 
       if (body.fileSize !== undefined && body.fileSize !== null) {
@@ -45937,7 +45936,7 @@ export default {
         // Gắn cứng room_id theo phòng đã phân quyền; class_code chỉ điền khi là phòng lớp trực tiếp (tránh lỗi FK 23503 cho phòng course:* / student:*)
         const nowMs = Date.now();
         const nowIso = new Date(nowMs).toISOString();
-        const normalizedAttachmentUrl = ensureChatVideoRetentionMetadata(attachmentUrl, nowMs, 60);
+        const normalizedAttachmentUrl = ensureChatVideoRetentionMetadata(attachmentUrl, nowMs, 7);
         const isImageAttachment =
           /[#&?]kind=image(?:&|$)/i.test(normalizedAttachmentUrl) ||
           /^data:image\//i.test(normalizedAttachmentUrl) ||

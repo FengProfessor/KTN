@@ -1,9 +1,16 @@
-export const AUTO_COMPRESS_IMAGE_MIN_BYTES = Math.round(1.5 * 1024 * 1024);
+export const AUTO_COMPRESS_IMAGE_MIN_BYTES = 500 * 1024; // 500 KiB
+export const PROOF_IMAGE_COMPRESS_MIN_BYTES = 250 * 1024; // 250 KiB
+export const PROOF_IMAGE_MAX_DIM = 1280;
+export const PROOF_IMAGE_RETENTION_DAYS = 45;
 export const LONG_VIDEO_DURATION_SEC = 30 * 60; // 30 minutes
-export const AUTO_COMPRESS_VIDEO_MAX_DURATION_SEC = 180; // 3 minutes
+export const AUTO_COMPRESS_VIDEO_MAX_DURATION_SEC = 60; // 60 seconds (avoid slow 1x wait on mobile)
 export const AUTO_COMPRESS_VIDEO_MIN_BYTES = 6 * 1024 * 1024; // 6 MiB
-export const MAX_RAW_VIDEO_BEFORE_COMPRESS_BYTES = 200 * 1024 * 1024; // 200 MiB
-export const CHAT_VIDEO_RETENTION_DAYS = 60;
+export const MAX_RAW_VIDEO_BEFORE_COMPRESS_BYTES = 500 * 1024 * 1024; // 500 MiB
+export const MAX_DIRECT_VIDEO_BYTES = 500 * 1024 * 1024; // 500 MiB
+export const MAX_UPLOAD_IMAGE_BYTES = 25 * 1024 * 1024; // 25 MiB
+export const MAX_UPLOAD_AUDIO_BYTES = 50 * 1024 * 1024; // 50 MiB
+export const MAX_UPLOAD_DOC_BYTES = 100 * 1024 * 1024; // 100 MiB
+export const CHAT_VIDEO_RETENTION_DAYS = 7;
 
 export interface VideoMetadataProbe {
   durationSec: number;
@@ -219,7 +226,7 @@ export async function compressImageIfNeeded(
   opts?: { minBytes?: number; maxDim?: number; quality?: number; preferWebp?: boolean }
 ): Promise<ImageCompressionResult> {
   const originalBytes = file.size || 0;
-  const minBytes = opts?.minBytes ?? Math.round(1.5 * 1024 * 1024);
+  const minBytes = opts?.minBytes ?? AUTO_COMPRESS_IMAGE_MIN_BYTES;
   const maxDim = opts?.maxDim ?? 1920;
   const quality = opts?.quality ?? 0.82;
   const mime = (file.type || '').toLowerCase();

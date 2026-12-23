@@ -176,6 +176,10 @@ async function handleDeploy(jobId) {
     if (needsWorkerDeploy) {
       console.log('[Release] Deploying Cloudflare Worker [LIVE] (activates media & release-asset routes before Web V2 deploy)...');
       runCmd('npx', ['--yes', 'wrangler', 'deploy'], { timeoutMs: 240_000 });
+      if (needsWebBuild) {
+        console.log('[Release] Waiting 6s for Cloudflare Edge Worker propagation...');
+        await new Promise((r) => setTimeout(r, 6000));
+      }
     }
 
     if (needsWebBuild) {

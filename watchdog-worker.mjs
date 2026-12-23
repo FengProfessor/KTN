@@ -2758,8 +2758,9 @@ export async function handleWatchdogRequest(request, env, ctx, deps) {
         url: `${url.origin}/api/ktn/media/r2/${rawKey}`,
       });
     }
-    const { putObjectToSupabaseStorage } = await import('./r2-media-worker.mjs');
-    const sbPut = await putObjectToSupabaseStorage(env, rawKey, bodyBuf, contentType);
+    const { gzipCompressBuffer, putObjectToSupabaseStorage } = await import('./r2-media-worker.mjs');
+    const compressedBuf = await gzipCompressBuffer(bodyBuf);
+    const sbPut = await putObjectToSupabaseStorage(env, rawKey, compressedBuf, 'application/octet-stream');
     if (!sbPut.ok) {
       return deps.jsonResponse(
         { ok: false, error: 'RELEASE_ASSET_UPLOAD_FAILED', detail: sbPut.error || 'STORAGE_ERROR' },
@@ -2769,8 +2770,10 @@ export async function handleWatchdogRequest(request, env, ctx, deps) {
     return deps.jsonResponse({
       ok: true,
       storage: 'supabase',
+      encoding: 'gzip-stored',
       key: rawKey,
       size: bodyBuf.byteLength,
+      storedSize: compressedBuf.byteLength,
       url: `${url.origin}/api/ktn/media/r2/${rawKey}`,
     });
   }

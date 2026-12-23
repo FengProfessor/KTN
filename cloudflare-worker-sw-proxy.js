@@ -24201,7 +24201,7 @@ export default {
         }
         const rangeHdr = request.headers.get('Range');
         const isImmutableRelease = safeKey.startsWith('releases/');
-        const edgeCacheKey = isImmutableRelease && request.method === 'GET' && !rangeHdr
+        const edgeCacheKey = request.method === 'GET' && !rangeHdr
           ? new Request(`${url.origin}${path}`, { method: 'GET' })
           : null;
         if (edgeCacheKey) {
@@ -24256,9 +24256,18 @@ export default {
           }
         }
 
-        const { hasSupabaseStorageConfig, getObjectFromSupabaseStorage } = await import('./r2-media-worker.mjs');
+        const {
+          hasSupabaseStorageConfig,
+          getObjectFromSupabaseStorage,
+          maybeGunzipBuffer
+        } = await import('./r2-media-worker.mjs');
         if (hasSupabaseStorageConfig(env)) {
-          const sbRes = await getObjectFromSupabaseStorage(env, safeKey, rangeHdr || '', request.method);
+          const sbRes = await getObjectFromSupabaseStorage(
+            env,
+            safeKey,
+            isImmutableRelease ? '' : (rangeHdr || ''),
+            isImmutableRelease ? 'GET' : request.method
+          );
           if (sbRes && (sbRes.ok || sbRes.status === 206)) {
             const resHeaders = new Headers(CORS_HEADERS);
             const inferredMime = safeKey.endsWith('.js') || safeKey.endsWith('.mjs')
@@ -24272,17 +24281,30 @@ export default {
             resHeaders.set('Accept-Ranges', 'bytes');
             resHeaders.set('Access-Control-Expose-Headers', 'Accept-Ranges, Content-Range, Content-Length, ETag');
             resHeaders.set('Cache-Control', 'public, max-age=31536000, immutable');
-            const contentLength = sbRes.headers.get('Content-Length');
-            if (contentLength) resHeaders.set('Content-Length', contentLength);
-            const contentRange = sbRes.headers.get('Content-Range');
-            if (contentRange) resHeaders.set('Content-Range', contentRange);
             const etag = sbRes.headers.get('ETag');
             if (etag) resHeaders.set('ETag', etag);
-            const outRes = new Response(request.method === 'HEAD' ? null : sbRes.body, {
-              status: sbRes.status,
-              headers: resHeaders
-            });
-            if (edgeCacheKey && sbRes.status === 200 && ctx && typeof ctx.waitUntil === 'function') {
+
+            let outRes;
+            if (isImmutableRelease) {
+              const rawBuf = await sbRes.arrayBuffer();
+              const plainBytes = await maybeGunzipBuffer(rawBuf, safeKey);
+              resHeaders.set('Content-Length', String(plainBytes.byteLength));
+              outRes = new Response(request.method === 'HEAD' ? null : plainBytes, {
+                status: 200,
+                headers: resHeaders
+              });
+            } else {
+              const contentLength = sbRes.headers.get('Content-Length');
+              if (contentLength) resHeaders.set('Content-Length', contentLength);
+              const contentRange = sbRes.headers.get('Content-Range');
+              if (contentRange) resHeaders.set('Content-Range', contentRange);
+              outRes = new Response(request.method === 'HEAD' ? null : sbRes.body, {
+                status: sbRes.status,
+                headers: resHeaders
+              });
+            }
+
+            if (edgeCacheKey && outRes.status === 200 && ctx && typeof ctx.waitUntil === 'function') {
               ctx.waitUntil(caches.default.put(edgeCacheKey, outRes.clone()).catch(() => null));
             }
             return outRes;

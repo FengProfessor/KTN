@@ -401,3 +401,39 @@ export async function cleanupExpiredSupabaseMedia(env, nowMs = Date.now()) {
 
   return { ok: true, skipped: false, deletedChat, deletedSessionProofs };
 }
+
+/**
+ * Gzip-compresses a binary payload using Web CompressionStream so text/JS release
+ * bundles stored as `application/octet-stream` in Supabase Storage bypass Cloudflare
+ * Managed WAF false-positives (e.g. mammoth/docx HTML strings) and use ~70% less space.
+ */
+export async function gzipCompressBuffer(inputBuf) {
+  if (typeof CompressionStream !== 'function') {
+    return new Uint8Array(inputBuf);
+  }
+  const cs = new CompressionStream('gzip');
+  const writer = cs.writable.getWriter();
+  const writePromise = writer.write(new Uint8Array(inputBuf)).then(() => writer.close());
+  const outBuf = await new Response(cs.readable).arrayBuffer();
+  await writePromise;
+  return new Uint8Array(outBuf);
+}
+
+/**
+ * Transparently gunzips a gzip-prefixed (0x1f 0x8b) buffer when reading non-.gz
+ * release assets back from Supabase Storage so browsers & SHA-256 checks receive
+ * exact original bytes.
+ */
+export async function maybeGunzipBuffer(inputBuf, objectKey = '') {
+  const bytes = inputBuf instanceof Uint8Array ? inputBuf : new Uint8Array(inputBuf);
+  const isGzipMagic = bytes.byteLength >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b;
+  if (!isGzipMagic || String(objectKey || '').toLowerCase().endsWith('.gz') || typeof DecompressionStream !== 'function') {
+    return bytes;
+  }
+  const ds = new DecompressionStream('gzip');
+  const writer = ds.writable.getWriter();
+  const writePromise = writer.write(bytes).then(() => writer.close());
+  const outBuf = await new Response(ds.readable).arrayBuffer();
+  await writePromise;
+  return new Uint8Array(outBuf);
+}

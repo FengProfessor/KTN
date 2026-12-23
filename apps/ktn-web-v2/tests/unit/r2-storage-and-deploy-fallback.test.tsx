@@ -37,15 +37,19 @@ describe('Zero-card Supabase Storage fallback and optional Cloudflare R2 cutover
     expect(proxyWorker).toMatch(/\(homeworks\|forum\|chat\|blog\|session-proofs\|releases\)/);
     expect(proxyWorker).toContain("storage: 'supabase'");
     expect(proxyWorker).toContain('putObjectToSupabaseStorage(env, sbKey, bodyBuf, contentType)');
-    expect(proxyWorker).toContain('getObjectFromSupabaseStorage(env, safeKey');
+    expect(proxyWorker).toMatch(/getObjectFromSupabaseStorage\(\s*env,\s*safeKey/);
     expect(proxyWorker).toContain('cleanupExpiredSupabaseMedia(env, scheduledMs)');
   });
 
-  it('exposes authenticated /api/ktn/watchdog/release-asset and falls back automatically during Web V2 deploy', () => {
+  it('exposes authenticated /api/ktn/watchdog/release-asset with gzip octet-stream WAF bypass and falls back automatically during Web V2 deploy', () => {
     const watchdogWorker = readRepoFile('watchdog-worker.mjs');
     expect(watchdogWorker).toContain("path === '/api/ktn/watchdog/release-asset'");
     expect(watchdogWorker).toContain('constantTimeEqual(incomingSecret, config.autofixSecret)');
-    expect(watchdogWorker).toContain('putObjectToSupabaseStorage(env, rawKey, bodyBuf, contentType)');
+    expect(watchdogWorker).toContain('gzipCompressBuffer(bodyBuf)');
+    expect(watchdogWorker).toContain("putObjectToSupabaseStorage(env, rawKey, compressedBuf, 'application/octet-stream')");
+
+    const proxyWorker = readRepoFile('cloudflare-worker-sw-proxy.js');
+    expect(proxyWorker).toContain('maybeGunzipBuffer(rawBuf, safeKey)');
 
     const deployScript = readRepoFile('deploy_ktn_react_v2_izteach.cjs');
     expect(deployScript).toContain('uploadBufferToWorkerStorage');

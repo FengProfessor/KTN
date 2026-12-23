@@ -24171,7 +24171,7 @@ export default {
           !safeKey ||
           safeKey.includes('..') ||
           safeKey.includes('\\') ||
-          !/^(homeworks|forum|chat)\//i.test(safeKey)
+          !/^(homeworks|forum|chat|blog|session-proofs|releases)\//i.test(safeKey)
         ) {
           return jsonResponse({ ok: false, error: 'INVALID_R2_OBJECT_KEY' }, 400);
         }
@@ -37382,13 +37382,17 @@ export default {
       const studentFolder = normalizeEmail(session.email).replace(/[^a-z0-9]/g, '_');
       const randSuffix = Math.random().toString(36).slice(2, 8);
       if (env?.KTN_MEDIA_R2) {
-        const r2Key = `homeworks/${vendorId}/${studentFolder}/${Date.now()}-${randSuffix}-${cleanName}`;
+        const isSessionProof =
+          path === '/api/ktn/class-sessions/upload-url' ||
+          String(body?.purpose || '').trim().toLowerCase() === 'session_proof';
+        const r2Folder = isSessionProof ? 'session-proofs' : 'homeworks';
+        const r2Key = `${r2Folder}/${vendorId}/${studentFolder}/${Date.now()}-${randSuffix}-${cleanName}`;
         const r2Payload = await buildR2PresignResponse(url, env, {
           r2Key,
           fileType,
           maxBytes,
           owner: session.email,
-          scope: 'homework'
+          scope: isSessionProof ? 'session_proof' : 'homework'
         });
         return jsonResponse(r2Payload);
       }
@@ -37746,7 +37750,7 @@ export default {
             if (headSize > MAX_HOMEWORK_FILE_BYTES) {
               return jsonResponse({
                 ok: false,
-                message: 'Dung lượng tệp bài làm vượt quá giới hạn tối đa 50MB.'
+                message: 'Dung lượng tệp bài làm vượt quá giới hạn tối đa 500MB.'
               }, 400);
             }
           } else {
@@ -37766,7 +37770,7 @@ export default {
             if (headSize > MAX_HOMEWORK_FILE_BYTES) {
               return jsonResponse({
                 ok: false,
-                message: 'Dung lượng tệp bài làm vượt quá giới hạn tối đa 50MB.'
+                message: 'Dung lượng tệp bài làm vượt quá giới hạn tối đa 500MB.'
               }, 400);
             }
           }

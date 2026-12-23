@@ -55,9 +55,8 @@ new_sqlite_classes = ["KtnGeminiRelayDO"]
 tag = "v2_ktn_arena_match_sqlite"
 new_sqlite_classes = ["KtnArenaMatchDO"]
 
-# Cloudflare R2 Media Bucket (P2):
-# Uncomment block below after enabling R2 in Cloudflare Dashboard and running:
-#   node scripts/setup-ktn-r2-bucket.mjs --live
-# [[r2_buckets]]
-# binding = "KTN_MEDIA_R2"
-# bucket_name = "ktn-media"
+# Cloudflare R2 Media Bucket (Primary Media Storage & Web V2 Release Fallback):
+# Provisioned idempotently via: node scripts/setup-ktn-r2-bucket.mjs --live
+[[r2_buckets]]
+binding = "KTN_MEDIA_R2"
+bucket_name = "ktn-media"

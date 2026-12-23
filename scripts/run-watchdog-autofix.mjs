@@ -162,8 +162,18 @@ async function handleDeploy(jobId) {
       runCmdCapture('git', ['push', 'origin', '--delete', branch]);
     }
 
+    if (process.env.CLOUDFLARE_API_TOKEN && (needsWorkerDeploy || needsWebBuild)) {
+      console.log('[Release] Ensuring Cloudflare R2 bucket ktn-media & lifecycle rules (7d/45d/180d)...');
+      runCmd('node', ['scripts/setup-ktn-r2-bucket.mjs', '--live'], { timeoutMs: 120_000 });
+    }
+
+    if (needsWorkerDeploy) {
+      console.log('[Release] Deploying Cloudflare Worker [LIVE] (activates R2 binding before Web V2 deploy)...');
+      runCmd('npx', ['--yes', 'wrangler', 'deploy'], { timeoutMs: 240_000 });
+    }
+
     if (needsWebBuild) {
-      console.log('[Release] Deploying Web V2 static bundle to izTeach [LIVE]...');
+      console.log('[Release] Deploying Web V2 static bundle (izTeach S3 with automatic Cloudflare R2 fallback) [LIVE]...');
       runCmd(
         'node',
         ['deploy_ktn_react_v2_izteach.cjs', '--live', '--allow-prod-page-overwrite', `--tag=release-${jobId}`],
@@ -172,11 +182,6 @@ async function handleDeploy(jobId) {
           env: { ...process.env, KTN_ALLOW_PROD_CUSTOM_PAGE_OVERWRITE: 'true' },
         }
       );
-    }
-
-    if (needsWorkerDeploy) {
-      console.log('[Release] Deploying Cloudflare Worker [LIVE]...');
-      runCmd('npx', ['--yes', 'wrangler', 'deploy'], { timeoutMs: 240_000 });
     }
 
     await callWatchdogApi('/api/ktn/watchdog/autofix-callback', {

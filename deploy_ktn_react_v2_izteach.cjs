@@ -97,6 +97,7 @@ function parseArgs(argv) {
     pageId: DEFAULT_PAGE_ID,
     slug: DEFAULT_SLUG,
     allowProdOverwrite: false,
+    storage: String(process.env.KTN_DEPLOY_ASSET_STORAGE || 'auto').trim().toLowerCase(),
   };
   for (let i = 2; i < argv.length; i += 1) {
     const a = argv[i];
@@ -135,6 +136,11 @@ function parseArgs(argv) {
       i += 1;
     } else if (a.startsWith('--slug=')) {
       args.slug = a.slice('--slug='.length);
+    } else if (a === '--storage' && argv[i + 1]) {
+      args.storage = String(argv[i + 1]).trim().toLowerCase();
+      i += 1;
+    } else if (a.startsWith('--storage=')) {
+      args.storage = a.slice('--storage='.length).trim().toLowerCase();
     }
   }
   return args;
@@ -398,8 +404,68 @@ async function uploadBufferToS3(signedUrl, buffer, mimeType) {
     },
     body: buffer,
   });
-  if (!res.ok) throw new Error(`S3 PUT failed: HTTP ${res.status}`);
+  if (!res.ok) {
+    let detail = '';
+    try {
+      const rawText = await res.text();
+      const codeMatch = rawText.match(/<Code>([^<]+)<\/Code>/i);
+      const msgMatch = rawText.match(/<Message>([^<]+)<\/Message>/i);
+      if (codeMatch || msgMatch) {
+        detail = ` (${[codeMatch?.[1], msgMatch?.[1]].filter(Boolean).join(': ')})`;
+      }
+    } catch (_) {}
+    throw new Error(`S3 PUT failed: HTTP ${res.status}${detail}`);
+  }
   return true;
+}
+
+const DEFAULT_CF_ACCOUNT_ID = '34da2da794b0aa136ff14eee2bb4d6c9';
+const DEFAULT_R2_BUCKET = 'ktn-media';
+const DEFAULT_R2_PUBLIC_ORIGIN = 'https://khongtunhi.com/api/ktn/media/r2';
+
+function encodeR2ObjectKeyPreservingSlashes(r2Key) {
+  return String(r2Key || '')
+    .replace(/^\/+/, '')
+    .split('/')
+    .map((seg) => encodeURIComponent(seg))
+    .join('/');
+}
+
+async function uploadBufferToR2(r2Key, buffer, mimeType) {
+  const cfToken = String(process.env.CLOUDFLARE_API_TOKEN || '').trim();
+  const cfAccountId = String(process.env.CLOUDFLARE_ACCOUNT_ID || DEFAULT_CF_ACCOUNT_ID).trim();
+  const r2Bucket = String(process.env.KTN_MEDIA_R2_BUCKET || DEFAULT_R2_BUCKET).trim();
+  if (!cfToken) {
+    throw new Error('R2 fallback unavailable: missing CLOUDFLARE_API_TOKEN in environment.');
+  }
+  const encodedKey = encodeR2ObjectKeyPreservingSlashes(r2Key);
+  const putUrl = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(cfAccountId)}/r2/buckets/${encodeURIComponent(r2Bucket)}/objects/${encodedKey}`;
+  const res = await fetchWithRetry(putUrl, {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${cfToken}`,
+      'Content-Type': mimeType,
+      'Content-Length': String(buffer.length),
+    },
+    body: buffer,
+  });
+  if (!res.ok) {
+    const bodyText = await res.text().catch(() => '');
+    throw new Error(`R2 PUT failed for ${r2Key}: HTTP ${res.status} ${bodyText.slice(0, 240)}`);
+  }
+  return true;
+}
+
+function switchAssetsToR2(assets, releaseTag) {
+  const r2PublicBase = String(process.env.KTN_MEDIA_R2_PUBLIC_BASE || DEFAULT_R2_PUBLIC_ORIGIN)
+    .trim()
+    .replace(/\/+$/, '');
+  const cleanTag = String(releaseTag || 'v3').replace(/[^a-zA-Z0-9._-]/g, '-');
+  for (const a of assets) {
+    a.r2Key = `releases/${cleanTag}/${a.fileName}`;
+    a.cdnUrl = `${r2PublicBase}/${a.r2Key}`;
+  }
+  return r2PublicBase;
 }
 
 async function verifyAssetOnCdn(asset) {
@@ -913,16 +979,58 @@ async function main() {
 
   const adminToken = await resolveIzTeachAdminToken();
 
-  console.log(`\n[KTN-DEPLOY-V3] Step 1/3: Uploading ${assets.length} assets to izTeach S3/CloudFront (concurrency=${UPLOAD_CONCURRENCY})...`);
-  const cdnVerifications = await mapWithConcurrency(assets, UPLOAD_CONCURRENCY, async (a) => {
-    const absPath = path.join(DIST_DIR, a.fileName);
-    const buf = fs.readFileSync(absPath);
-    const signedUrl = await getSignedUrl(adminToken, a.s3Key, a.mimeType);
-    await uploadBufferToS3(signedUrl, buf, a.mimeType);
-    const verified = await verifyAssetOnCdn(a);
-    console.log(`  [UPLOADED & CDN-VERIFIED] ${a.cdnUrl}`);
-    return verified;
-  });
+  let activeStorage = args.storage === 'r2' ? 'r2' : 's3';
+  let activeEmbedArtifacts = embedArtifacts;
+  let cdnVerifications = [];
+
+  if (activeStorage === 's3' && assets.length > 0) {
+    const probeAsset = assets[0];
+    const probeBuf = fs.readFileSync(path.join(DIST_DIR, probeAsset.fileName));
+    try {
+      console.log(`\n[KTN-DEPLOY-V3] Step 1/3: Probing izTeach S3 upload with ${probeAsset.fileName}...`);
+      const signedUrl = await getSignedUrl(adminToken, probeAsset.s3Key, probeAsset.mimeType);
+      await uploadBufferToS3(signedUrl, probeBuf, probeAsset.mimeType);
+      const probeVerified = await verifyAssetOnCdn(probeAsset);
+      console.log(`  [UPLOADED & CDN-VERIFIED] ${probeAsset.cdnUrl}`);
+      const remainingAssets = assets.slice(1);
+      console.log(`[KTN-DEPLOY-V3] Uploading remaining ${remainingAssets.length} assets to izTeach S3/CloudFront (concurrency=${UPLOAD_CONCURRENCY})...`);
+      const restVerifications = await mapWithConcurrency(remainingAssets, UPLOAD_CONCURRENCY, async (a) => {
+        const absPath = path.join(DIST_DIR, a.fileName);
+        const buf = fs.readFileSync(absPath);
+        const sUrl = await getSignedUrl(adminToken, a.s3Key, a.mimeType);
+        await uploadBufferToS3(sUrl, buf, a.mimeType);
+        const verified = await verifyAssetOnCdn(a);
+        console.log(`  [UPLOADED & CDN-VERIFIED] ${a.cdnUrl}`);
+        return verified;
+      });
+      cdnVerifications = [probeVerified, ...restVerifications];
+    } catch (s3Err) {
+      const canFallbackToR2 = args.storage !== 's3' && Boolean(String(process.env.CLOUDFLARE_API_TOKEN || '').trim());
+      if (!canFallbackToR2) {
+        throw s3Err;
+      }
+      console.warn(`[KTN-DEPLOY-V3] ⚠️ izTeach S3 failed (${s3Err.message}) — switching automatically to Cloudflare R2 fallback!`);
+      activeStorage = 'r2';
+    }
+  }
+
+  if (activeStorage === 'r2') {
+    const r2PublicBase = switchAssetsToR2(assets, args.releaseTag);
+    manifest.assetStorage = 'cloudflare-r2';
+    manifest.cloudfrontOrigin = r2PublicBase;
+    activeEmbedArtifacts = buildEmbedArtifacts(manifest);
+    fs.writeFileSync(distManifestPath, JSON.stringify(manifest, null, 2), 'utf8');
+    fs.writeFileSync(distEmbedPath, activeEmbedArtifacts.standalonePreviewHtml, 'utf8');
+    console.log(`\n[KTN-DEPLOY-V3] Step 1/3 (R2): Uploading ${assets.length} assets to Cloudflare R2 (${r2PublicBase}, concurrency=${UPLOAD_CONCURRENCY})...`);
+    cdnVerifications = await mapWithConcurrency(assets, UPLOAD_CONCURRENCY, async (a) => {
+      const absPath = path.join(DIST_DIR, a.fileName);
+      const buf = fs.readFileSync(absPath);
+      await uploadBufferToR2(a.r2Key, buf, a.mimeType);
+      const verified = await verifyAssetOnCdn(a);
+      console.log(`  [R2 UPLOADED & VERIFIED] ${a.cdnUrl}`);
+      return verified;
+    });
+  }
 
   console.log('\n[KTN-DEPLOY-V3] Step 2/3: Backing up existing Custom Page before update...');
   const existingPage = await fetchCustomPageData(adminToken, args.pageId, VENDOR_ID);
@@ -940,7 +1048,7 @@ async function main() {
   }
 
   console.log('\n[KTN-DEPLOY-V3] Step 3/3: Updating Custom Page SectionHtml & verifying read-after-write...');
-  await updateCustomPageVendorSetting(adminToken, embedArtifacts.customPagePayload, existingPage);
+  await updateCustomPageVendorSetting(adminToken, activeEmbedArtifacts.customPagePayload, existingPage);
   const updatedPage = await fetchCustomPageData(adminToken, args.pageId, VENDOR_ID);
   const updatedHtml = extractCustomPageCombinedHtml(updatedPage);
   if (!updatedHtml.includes(args.releaseTag)) {

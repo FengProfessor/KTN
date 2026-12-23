@@ -96,11 +96,19 @@ async function main() {
   const buckets = Array.isArray(listJson.result?.buckets) ? listJson.result.buckets : [];
   const exists = buckets.some((b) => b?.name === BUCKET_NAME);
   if (!exists) {
-    execSync(`npx wrangler r2 bucket create ${BUCKET_NAME}`, {
-      cwd: ROOT,
-      stdio: 'inherit',
-      env: { ...process.env, CLOUDFLARE_API_TOKEN: cfToken },
+    const createRes = await fetch(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/r2/buckets`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${cfToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ name: BUCKET_NAME }),
     });
+    const createJson = await createRes.json().catch(() => ({}));
+    if (!createRes.ok || !createJson.success) {
+      const errMsg = createJson?.errors?.map((e) => `[${e.code}] ${e.message}`).join('; ') || `HTTP ${createRes.status}`;
+      throw new Error(`Failed to create R2 bucket ${BUCKET_NAME}: ${errMsg}`);
+    }
     console.log(`[R2 Setup] Created bucket ${BUCKET_NAME}`);
   } else {
     console.log(`[R2 Setup] Bucket ${BUCKET_NAME} already exists`);
@@ -122,7 +130,7 @@ async function main() {
   if (!lcRes.ok || !lcJson.success) {
     throw new Error(`Failed to set R2 lifecycle rules: ${JSON.stringify(lcJson.errors || lcJson)}`);
   }
-  console.log(`[R2 Setup] Configured 3 lifecycle rules on ${BUCKET_NAME} successfully!`);
+  console.log(`[R2 Setup] Configured ${LIFECYCLE_RULES.length} lifecycle rules on ${BUCKET_NAME} successfully!`);
 }
 
 main().catch((err) => {

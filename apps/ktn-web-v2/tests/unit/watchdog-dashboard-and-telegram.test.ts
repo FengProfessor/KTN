@@ -2022,7 +2022,7 @@ describe('Watchdog 7-Role Error Dashboard & 1-Tap Telegram Bot', () => {
 
   it('uses 1-hop Supabase Storage for teaching_proof (session-proofs/), handles 413 cleanly, avoids validS3Prefix crash on POST /api/ktn/homeworks, and short-circuits InvalidAccessKeyId', async () => {
     const world = await createTestWorld({ mode: 'sandbox' });
-    let globalFetchSpy: ReturnType<typeof vi.spyOn> | null = null;
+    let globalFetchSpy: { mockRestore: () => void } | null = null;
     try {
       let izTeachSigninCalls = 0;
       let s3PutCalls = 0;

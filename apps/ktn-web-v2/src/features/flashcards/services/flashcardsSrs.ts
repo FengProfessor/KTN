@@ -53,7 +53,8 @@ export interface LevelProgressStats {
 export const SRS_INTERVAL_DAYS = [1, 3, 7, 14, 30] as const;
 const DAY_MS = 86_400_000;
 const INITIAL_STABILITY = 2.31;
-const INITIAL_DIFFICULTY = 5.29;
+// FSRS-6 d0(3) = clamp(W[4] - exp(W[5] * 2) + 1, 1, 10) = 2.12
+const INITIAL_DIFFICULTY = 2.12;
 const VALID_LEVELS = new Set<FlashcardLevelId>(['lo1', 'lo2', 'lo3', 'lo4', 'lo5', 'lo6', 'lo7']);
 
 const DEFAULT_PREFS: FlashcardsUserPrefs = {

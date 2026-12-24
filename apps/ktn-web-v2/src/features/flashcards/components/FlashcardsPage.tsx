@@ -38,6 +38,7 @@ import {
   advanceQueueOnRemember,
   computeLevelStats,
   filterCards,
+  getNextIntervalPreviewDays,
   inferDefaultLevelFromUser,
   loadFlashcardsStore,
   markCardForgot,
@@ -235,16 +236,20 @@ export const FlashcardsPage: React.FC = () => {
     void playNativeChineseWord(text);
   }, []);
 
-  // Auto-audio when changing active card
+  const lastAutoAudioKeyRef = useRef<string | null>(null);
+
+  // Auto-audio once when changing active card
   useEffect(() => {
     if (!store.prefs.autoAudio || !currentCard || sessionCompleted || drawerOpen || writeModalOpen) {
       return;
     }
+    if (lastAutoAudioKeyRef.current === currentCard.key) return;
+    lastAutoAudioKeyRef.current = currentCard.key;
     setLastAudioSource(getPreferredAudioSource(currentCard));
     playFlashcardAudio(currentCard).then((source) => {
       setLastAudioSource(source);
     });
-  }, [currentCard?.key, store.prefs.autoAudio, sessionCompleted, drawerOpen, writeModalOpen, currentCard]);
+  }, [currentCard?.key, store.prefs.autoAudio, sessionCompleted, drawerOpen, writeModalOpen]);
 
   const handleSelectLevel = (nextLevel: FlashcardLevelId) => {
     if (nextLevel === activeLevel) return;
@@ -746,35 +751,41 @@ export const FlashcardsPage: React.FC = () => {
           {/* Action Footer */}
           <div className="flex flex-col gap-2">
             {isFlipped ? (
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-[1fr_1fr_auto]">
+              <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   data-testid="flashcards-forgot-btn"
                   onClick={handleForgot}
-                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-extrabold text-amber-900 shadow-2xs transition-all hover:bg-amber-100 active:scale-[0.98]"
+                  className="inline-flex min-h-[50px] flex-col items-center justify-center rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2 text-amber-900 shadow-2xs transition-all hover:bg-amber-100 active:scale-[0.98]"
                 >
-                  <RotateCcw className="h-4 w-4" />
-                  <span>{tr('Quên rồi', 'Need practice')}</span>
+                  <span className="inline-flex items-center gap-1.5 text-sm font-extrabold">
+                    <RotateCcw className="h-4 w-4" />
+                    <span>{tr('Quên rồi', 'Need practice')}</span>
+                  </span>
+                  <span className="text-[10px] font-semibold text-amber-700">
+                    {tr('Ôn lại ngay', 'Review soon')}
+                  </span>
                 </button>
 
                 <button
                   type="button"
                   data-testid="flashcards-remember-btn"
                   onClick={handleRemember}
-                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-4 py-2.5 text-sm font-extrabold text-white shadow-sm transition-all hover:bg-emerald-700 active:scale-[0.98]"
+                  className="inline-flex min-h-[50px] flex-col items-center justify-center rounded-2xl bg-emerald-600 px-4 py-2 text-white shadow-sm transition-all hover:bg-emerald-700 active:scale-[0.98]"
                 >
-                  <Check className="h-4 w-4" />
-                  <span>{tr('Nhớ rồi', 'Got it')}</span>
-                </button>
-
-                <button
-                  type="button"
-                  data-testid="flashcards-write-btn"
-                  onClick={() => setWriteModalOpen(true)}
-                  className="col-span-2 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border border-stone-200 bg-white px-4 py-2 text-xs font-bold text-stone-700 hover:bg-stone-50 sm:col-span-1 sm:min-h-[48px]"
-                >
-                  <PenTool className="h-4 w-4 text-red-800" />
-                  <span>{tr('Luyện viết', 'Write')}</span>
+                  <span className="inline-flex items-center gap-1.5 text-sm font-extrabold">
+                    <Check className="h-4 w-4" />
+                    <span>{tr('Nhớ rồi', 'Got it')}</span>
+                  </span>
+                  <span
+                    data-testid="flashcards-next-interval"
+                    className="text-[10px] font-semibold text-emerald-100"
+                  >
+                    {(() => {
+                      const days = getNextIntervalPreviewDays(store.progress[currentCard.key]);
+                      return isEn ? `${days}d` : `${days} ngày`;
+                    })()}
+                  </span>
                 </button>
               </div>
             ) : (

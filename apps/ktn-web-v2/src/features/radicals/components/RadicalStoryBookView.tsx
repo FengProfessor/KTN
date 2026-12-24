@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Printer, Search } from 'lucide-react';
 import {
   HANZI_STORY_CARDS,
@@ -7,6 +7,7 @@ import {
   type StoryMascotId,
 } from '../data/hanziStoryCards';
 import { HanziStoryRowCard } from './HanziStoryRowCard';
+import './RadicalStoryBookView.print.css';
 
 export type StoryFilterId =
   | 'all'
@@ -26,6 +27,8 @@ export interface StoryFilterChipDef {
   glyph?: string;
   predicate: (card: HanziStoryCard) => boolean;
 }
+
+const PAGE_STEP = 18;
 
 /** Accent-insensitive normalization (zero RegExp lookbehinds) */
 export function normalizeForSearch(input: string): string {
@@ -139,6 +142,19 @@ export const RadicalStoryBookView: React.FC<RadicalStoryBookViewProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   // Off by default for kids 5–8yo; 1-tap toggle on for older students / adults
   const [showHanViet, setShowHanViet] = useState(false);
+  // Keep initial mobile DOM lightweight (18 cards), expand full set on demand or before printing
+  const [visibleCount, setVisibleCount] = useState(PAGE_STEP);
+
+  useEffect(() => {
+    setVisibleCount(PAGE_STEP);
+  }, [activeFilter, searchQuery]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const expandAll = () => setVisibleCount(cards.length);
+    window.addEventListener('beforeprint', expandAll);
+    return () => window.removeEventListener('beforeprint', expandAll);
+  }, [cards.length]);
 
   const chipCounts = useMemo(() => {
     const counts: Record<StoryFilterId, number> = {} as Record<StoryFilterId, number>;
@@ -173,9 +189,17 @@ export const RadicalStoryBookView: React.FC<RadicalStoryBookViewProps> = ({
     });
   }, [cards, activeFilter, searchQuery]);
 
-  const printPages = useMemo(() => chunkCardsForPrint(filteredCards, 3), [filteredCards]);
+  const visibleCards = useMemo(
+    () => filteredCards.slice(0, visibleCount),
+    [filteredCards, visibleCount]
+  );
+
+  const printPages = useMemo(() => chunkCardsForPrint(visibleCards, 3), [visibleCards]);
+  const totalB5Pages = Math.ceil(filteredCards.length / 3);
+  const remainingCount = Math.max(0, filteredCards.length - visibleCards.length);
 
   const handlePrint = () => {
+    setVisibleCount(filteredCards.length);
     if (typeof window !== 'undefined' && typeof window.print === 'function') {
       window.print();
     }
@@ -186,44 +210,6 @@ export const RadicalStoryBookView: React.FC<RadicalStoryBookViewProps> = ({
       data-testid="radical-story-book-view"
       className={`ktn-story-book-root w-full min-w-0 space-y-4 ${className}`}
     >
-      {/* Dedicated B5 portrait print rules (3 cards per page, Little Kongzi header) */}
-      <style>{`
-        @media print {
-          @page {
-            size: 176mm 250mm portrait;
-            margin: 10mm 9mm;
-          }
-          body {
-            background: #ffffff !important;
-          }
-          .ktn-print-hide {
-            display: none !important;
-          }
-          .ktn-print-pages {
-            display: block !important;
-          }
-          .ktn-b5-page {
-            display: flex !important;
-            flex-direction: column;
-            justify-content: flex-start;
-            gap: 8mm;
-            page-break-after: always;
-            break-after: page;
-            min-height: 226mm;
-          }
-          .ktn-b5-page:last-child {
-            page-break-after: auto;
-            break-after: auto;
-          }
-          .ktn-story-row-card {
-            page-break-inside: avoid;
-            break-inside: avoid;
-            -webkit-print-color-adjust: exact;
-            print-color-adjust: exact;
-          }
-        }
-      `}</style>
-
       {/* Toolbar: Search + Hán-Việt toggle + B5 Print button */}
       <div className="ktn-print-hide flex flex-col gap-3 rounded-2xl border border-[#E5D096] bg-[#FAF8F5] p-3.5 sm:p-4">
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
@@ -232,7 +218,7 @@ export const RadicalStoryBookView: React.FC<RadicalStoryBookViewProps> = ({
               Sách Tranh Chiết Tự · Khổng Tử Nhí
             </h2>
             <p className="text-xs text-[#7C5B32]">
-              Học {cards.length} chữ Hán nền tảng qua câu chuyện nhỏ và hình minh họa dễ nhớ.
+              Học {cards.length} chữ Hán nền tảng qua câu chuyện nhỏ và tranh minh họa dễ nhớ.
             </p>
           </div>
 
@@ -270,7 +256,7 @@ export const RadicalStoryBookView: React.FC<RadicalStoryBookViewProps> = ({
             data-testid="story-book-search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Tìm chữ, pinyin, nghĩa tiếng Việt hoặc bộ thủ (ví dụ: nghi, ming, thanh)..."
+            placeholder="Tìm chữ Hán, pinyin hoặc nghĩa (ví dụ: nghỉ, sáng, rừng, trà)..."
             aria-label="Tìm kiếm truyện chiết tự"
             className="w-full rounded-xl border border-[#E5D096] bg-white py-2 pr-3.5 pl-9 text-base text-[#4A2E1B] placeholder:text-[#9A8466] focus:border-[#C9A84C] focus:outline-none focus:ring-2 focus:ring-[#EFE6CE] sm:text-sm"
           />
@@ -326,7 +312,7 @@ export const RadicalStoryBookView: React.FC<RadicalStoryBookViewProps> = ({
       <div className="ktn-print-hide flex items-center justify-between px-1 text-xs font-medium text-[#7C5B32]">
         <span data-testid="story-book-result-count">
           Hiển thị <strong>{filteredCards.length}</strong> / {cards.length} chữ
-          {filteredCards.length > 0 && ` · ${printPages.length} trang B5`}
+          {filteredCards.length > 0 && ` · ${totalB5Pages} trang B5`}
         </span>
         {(activeFilter !== 'all' || searchQuery) && (
           <button
@@ -351,49 +337,64 @@ export const RadicalStoryBookView: React.FC<RadicalStoryBookViewProps> = ({
           Chưa tìm thấy câu chuyện phù hợp. Bạn thử đổi từ khóa hoặc chọn nhóm khác nhé!
         </div>
       ) : (
-        /* Paginated B5 layout: stacks smoothly on screen, breaks cleanly every 3 cards in print */
-        <div className="ktn-print-pages space-y-3 sm:space-y-4">
-          {printPages.map((pageCards, pageIdx) => (
-            <div
-              key={`b5-page-${pageIdx}`}
-              data-testid={`story-b5-page-${pageIdx + 1}`}
-              className="ktn-b5-page space-y-3"
-            >
-              {/* Print-only Little Kongzi book header */}
-              <div className="hidden print:flex items-center justify-between border-b border-[#E5D096] pb-2">
-                <div>
-                  <div className="text-[11px] font-bold uppercase tracking-widest text-[#991B1B]">
-                    Học Viện Khổng Tử Nhí · Sách Tranh Chiết Tự Hán Ngữ
+        <>
+          {/* Paginated B5 layout: stacks smoothly on screen, breaks cleanly every 3 cards in print */}
+          <div className="ktn-print-pages space-y-3 sm:space-y-4">
+            {printPages.map((pageCards, pageIdx) => (
+              <div
+                key={`b5-page-${pageIdx}`}
+                data-testid={`story-b5-page-${pageIdx + 1}`}
+                className="ktn-b5-page space-y-3"
+              >
+                {/* Print-only Little Kongzi book header */}
+                <div className="hidden items-center justify-between border-b border-[#E5D096] pb-2 print:flex">
+                  <div>
+                    <div className="text-[11px] font-bold uppercase tracking-widest text-[#991B1B]">
+                      Học Viện Khổng Tử Nhí · Sách Tranh Chiết Tự Hán Ngữ
+                    </div>
+                    <div className="text-[9.5px] text-[#7C5B32]">
+                      {STORY_FILTER_CHIPS.find((c) => c.id === activeFilter)?.label ?? 'Tất cả'}
+                      {showHanViet ? ' · Có âm Hán-Việt' : ' · Bản thiếu nhi'}
+                    </div>
                   </div>
-                  <div className="text-[9px] text-[#7C5B32]">
-                    {STORY_FILTER_CHIPS.find((c) => c.id === activeFilter)?.label ?? 'Tất cả'}
-                    {showHanViet ? ' · Có âm Hán-Việt' : ' · Bản thiếu nhi'}
+                  <div className="text-[10px] font-semibold text-[#5C4028]">
+                    Trang {pageIdx + 1} / {totalB5Pages}
                   </div>
                 </div>
-                <div className="text-[10px] font-semibold text-[#5C4028]">
-                  Trang {pageIdx + 1} / {printPages.length}
+
+                {pageCards.map((card) => (
+                  <HanziStoryRowCard
+                    key={card.id}
+                    card={card}
+                    mode="row"
+                    showHanViet={showHanViet}
+                    onSpeak={onSpeak}
+                    onWrite={onWrite}
+                  />
+                ))}
+
+                {/* Print-only high-contrast footer */}
+                <div className="mt-auto hidden items-center justify-between border-t border-[#E5D096]/70 pt-1.5 text-[9.5px] font-medium text-[#7C5B32] print:flex">
+                  <span>Học Viện Khổng Tử Nhí · Tập 1 ({cards.length} Chữ Hán Nền Tảng)</span>
+                  <span>B5 · 3 chữ/trang</span>
                 </div>
               </div>
+            ))}
+          </div>
 
-              {pageCards.map((card) => (
-                <HanziStoryRowCard
-                  key={card.id}
-                  card={card}
-                  mode="row"
-                  showHanViet={showHanViet}
-                  onSpeak={onSpeak}
-                  onWrite={onWrite}
-                />
-              ))}
-
-              {/* Print-only subtle footer */}
-              <div className="hidden print:flex mt-auto items-center justify-between border-t border-[#E5D096]/60 pt-1.5 text-[8.5px] text-[#9A7B4F]">
-                <span>Học Viện Khổng Tử Nhí · Tập 1 (108 Chữ Hán Nền Tảng)</span>
-                <span>B5 · 3 chữ/trang</span>
-              </div>
+          {remainingCount > 0 && (
+            <div className="ktn-print-hide flex justify-center pt-1">
+              <button
+                type="button"
+                data-testid="story-book-load-more"
+                onClick={() => setVisibleCount((prev) => prev + PAGE_STEP)}
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[#E5D096] bg-[#FAF8F5] px-5 py-2 text-xs font-bold text-[#4A2E1B] shadow-xs transition-colors hover:bg-[#EFE6CE]"
+              >
+                <span>Xem thêm (+{Math.min(PAGE_STEP, remainingCount)} chữ · còn {remainingCount})</span>
+              </button>
             </div>
-          ))}
-        </div>
+          )}
+        </>
       )}
     </section>
   );

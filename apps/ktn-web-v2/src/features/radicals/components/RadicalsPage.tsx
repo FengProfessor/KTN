@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -42,8 +42,11 @@ import { RadicalAlchemyLab } from './RadicalAlchemyLab';
 import { RadicalDetectiveGame } from './RadicalDetectiveGame';
 import { RadicalFlashcardsXRay } from './RadicalFlashcardsXRay';
 import { RadicalMorphStage } from './RadicalMorphStage';
-import { RadicalStoryBookView } from './RadicalStoryBookView';
 import { RadicalsOnboardingGuide } from './RadicalsOnboardingGuide';
+
+const RadicalStoryBookView = lazy(() =>
+  import('./RadicalStoryBookView').then((m) => ({ default: m.RadicalStoryBookView }))
+);
 
 type LabTab = 'atlas' | 'stories' | 'alchemy' | 'detective';
 type AtlasScope = 'core60' | 'all201';
@@ -134,7 +137,12 @@ export const RadicalsPage: React.FC = () => {
         setScope('all201');
       }
       setActiveTab('atlas');
-    } else if (paramTab === 'alchemy' || paramTab === 'detective' || paramTab === 'atlas') {
+    } else if (
+      paramTab === 'alchemy' ||
+      paramTab === 'detective' ||
+      paramTab === 'atlas' ||
+      paramTab === 'stories'
+    ) {
       setActiveTab(paramTab);
     }
   }, [paramRadical, paramTab]);
@@ -282,7 +290,7 @@ export const RadicalsPage: React.FC = () => {
         </button>
 
         {/* Compact Single-Row Segmented Switcher */}
-        <div className="grid min-w-0 max-w-[310px] flex-1 grid-cols-4 gap-0.5 rounded-full bg-stone-200/70 p-0.5 sm:max-w-[390px]">
+        <div className="grid min-w-0 max-w-[320px] flex-1 grid-cols-4 gap-0.5 rounded-full bg-stone-200/70 p-0.5 sm:max-w-[400px]">
           <button
             type="button"
             data-testid="radicals-tab-atlas"
@@ -308,7 +316,8 @@ export const RadicalsPage: React.FC = () => {
                 : 'font-normal text-stone-500 hover:text-stone-800'
             }`}
           >
-            <span className="truncate">{tr('Truyện chữ', 'Stories')}</span>
+            <span className="truncate sm:hidden">{tr('Truyện', 'Stories')}</span>
+            <span className="hidden truncate sm:inline">{tr('Truyện chữ', 'Stories')}</span>
           </button>
 
           <button
@@ -316,13 +325,14 @@ export const RadicalsPage: React.FC = () => {
             data-testid="radicals-tab-alchemy"
             aria-pressed={activeTab === 'alchemy'}
             onClick={() => handleTabChange('alchemy')}
-            className={`inline-flex h-7 items-center justify-center rounded-full px-2 text-[11px] transition-all sm:h-8 sm:px-3 sm:text-[13px] ${
+            className={`inline-flex h-7 items-center justify-center rounded-full px-1.5 text-[11px] transition-all sm:h-8 sm:px-3 sm:text-[13px] ${
               activeTab === 'alchemy'
                 ? 'bg-white font-medium text-stone-900 shadow-2xs'
                 : 'font-normal text-stone-500 hover:text-stone-800'
             }`}
           >
-            <span className="truncate">{tr('Ghép chữ', 'Combine')}</span>
+            <span className="truncate sm:hidden">{tr('Ghép', 'Combine')}</span>
+            <span className="hidden truncate sm:inline">{tr('Ghép chữ', 'Combine')}</span>
           </button>
 
           <button
@@ -330,13 +340,14 @@ export const RadicalsPage: React.FC = () => {
             data-testid="radicals-tab-detective"
             aria-pressed={activeTab === 'detective'}
             onClick={() => handleTabChange('detective')}
-            className={`inline-flex h-7 items-center justify-center rounded-full px-2 text-[11px] transition-all sm:h-8 sm:px-3 sm:text-[13px] ${
+            className={`inline-flex h-7 items-center justify-center rounded-full px-1.5 text-[11px] transition-all sm:h-8 sm:px-3 sm:text-[13px] ${
               activeTab === 'detective'
                 ? 'bg-white font-medium text-stone-900 shadow-2xs'
                 : 'font-normal text-stone-500 hover:text-stone-800'
             }`}
           >
-            <span className="truncate">{tr('Thám tử', 'Quiz')}</span>
+            <span className="truncate sm:hidden">{tr('Đố', 'Quiz')}</span>
+            <span className="hidden truncate sm:inline">{tr('Thám tử', 'Quiz')}</span>
           </button>
         </div>
 
@@ -670,59 +681,65 @@ export const RadicalsPage: React.FC = () => {
 
       {/* TAB 1B: 108-Character Storybook Gallery */}
       {activeTab === 'stories' && (
-        <RadicalStoryBookView
-          onSpeak={(story) => handleSpeakWord(story.char)}
-          onWrite={(story) =>
-            setWriteCard(
-              buildSyntheticWriteCard({
-                key: `story-${story.char}`,
-                word: story.char,
-                pinyin: story.pinyin,
-                meaningVi: `${story.targetMeaningVi} · ${story.storyVi}`,
-                meaningEn: `${story.targetMeaningEn} · ${story.storyEn}`,
-              })
-            )
-          }
-        />
+        <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl bg-[#FAF8F5]" />}>
+          <RadicalStoryBookView
+            onSpeak={(story) => handleSpeakWord(story.char)}
+            onWrite={(story) =>
+              setWriteCard(
+                buildSyntheticWriteCard({
+                  key: `story-${story.char}`,
+                  word: story.char,
+                  pinyin: story.pinyin,
+                  meaningVi: `${story.targetMeaningVi} · ${story.storyVi}`,
+                  meaningEn: `${story.targetMeaningEn} · ${story.storyEn}`,
+                })
+              )
+            }
+          />
+        </Suspense>
       )}
 
       {/* TAB 2: Radical Alchemy Lab (2-part + 3-part Multi-Color) */}
       {activeTab === 'alchemy' && (
-        <RadicalAlchemyLab
-          unlockedFormulaIds={progress.unlockedFormulaIds}
-          initialSlotA={alchemyPresetSlotA}
-          soundEnabled={progress.soundEnabled}
-          onUnlockFormula={(formulaId) =>
-            updateProgress((prev) =>
-              prev.unlockedFormulaIds.includes(formulaId)
-                ? prev
-                : {
-                    ...prev,
-                    unlockedFormulaIds: [...prev.unlockedFormulaIds, formulaId],
-                  }
-            )
-          }
-          onSpeak={handleSpeakWord}
-          onPracticeWrite={(card) => setWriteCard(card)}
-        />
+        <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl bg-stone-100" />}>
+          <RadicalAlchemyLab
+            unlockedFormulaIds={progress.unlockedFormulaIds}
+            initialSlotA={alchemyPresetSlotA}
+            soundEnabled={progress.soundEnabled}
+            onUnlockFormula={(formulaId) =>
+              updateProgress((prev) =>
+                prev.unlockedFormulaIds.includes(formulaId)
+                  ? prev
+                  : {
+                      ...prev,
+                      unlockedFormulaIds: [...prev.unlockedFormulaIds, formulaId],
+                    }
+              )
+            }
+            onSpeak={handleSpeakWord}
+            onPracticeWrite={(card) => setWriteCard(card)}
+          />
+        </Suspense>
       )}
 
       {/* TAB 3: Detective Arcade Game */}
       {activeTab === 'detective' && (
-        <RadicalDetectiveGame
-          bestScores={progress.bestScores}
-          soundEnabled={progress.soundEnabled}
-          onSaveBestScore={(mode: DetectiveMode, newScore: number) =>
-            updateProgress((prev) => ({
-              ...prev,
-              bestScores: {
-                ...prev.bestScores,
-                [mode]: Math.max(prev.bestScores[mode] || 0, newScore),
-              },
-            }))
-          }
-          onSpeak={handleSpeakWord}
-        />
+        <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl bg-stone-100" />}>
+          <RadicalDetectiveGame
+            bestScores={progress.bestScores}
+            soundEnabled={progress.soundEnabled}
+            onSaveBestScore={(mode: DetectiveMode, newScore: number) =>
+              updateProgress((prev) => ({
+                ...prev,
+                bestScores: {
+                  ...prev.bestScores,
+                  [mode]: Math.max(prev.bestScores[mode] || 0, newScore),
+                },
+              }))
+            }
+            onSpeak={handleSpeakWord}
+          />
+        </Suspense>
       )}
 
       {/* Shared Mễ Tự Cách Writing Modal */}

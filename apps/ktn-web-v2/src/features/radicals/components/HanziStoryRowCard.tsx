@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { PenTool, Volume2 } from 'lucide-react';
 import { STORY_MASCOT_META } from '../data/hanziStoryCards';
 import type { HanziStoryCard } from '../data/hanziStoryCards';
-import { RadicalStorySceneSvg } from './RadicalStorySceneSvg';
+import { RadicalStoryIllustration } from './RadicalStoryIllustration';
 
 export interface HanziStoryRowCardProps {
   card: HanziStoryCard;
@@ -71,7 +72,7 @@ function speakFallback(char: string) {
   }
 }
 
-export const HanziStoryRowCard: React.FC<HanziStoryRowCardProps> = ({
+export const HanziStoryRowCard: React.FC<HanziStoryRowCardProps> = React.memo(({
   card,
   mode = 'row',
   showHanViet: showHanVietProp,
@@ -122,6 +123,51 @@ export const HanziStoryRowCard: React.FC<HanziStoryRowCardProps> = ({
   /*  COMPACT STRIP (FlashcardCard back face & RadicalAlchemyLab)     */
   /* ---------------------------------------------------------------- */
   if (mode === 'compact') {
+    const modalNode = modalOpen ? (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Truyện chiết tự chữ ${card.char}`}
+        data-testid="story-card-preview-modal"
+        onClick={(e) => {
+          e.stopPropagation();
+          setModalOpen(false);
+        }}
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-6"
+      >
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="relative w-full max-w-3xl rounded-2xl border border-[#E5D096] bg-[#FAF8F5] p-2 shadow-2xl sm:p-3"
+        >
+          <div className="mb-2 flex items-center justify-between px-1">
+            <span className="text-xs font-semibold uppercase tracking-wide text-[#7C5B32]">
+              Truyện chiết tự · Học Viện Khổng Tử Nhí
+            </span>
+            <button
+              type="button"
+              data-testid="story-card-preview-close"
+              onClick={(e) => {
+                e.stopPropagation();
+                setModalOpen(false);
+              }}
+              aria-label="Đóng cửa sổ truyện"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E5D096] bg-white text-base font-bold text-[#4A2E1B] hover:bg-[#EFE6CE]"
+            >
+              ×
+            </button>
+          </div>
+          <HanziStoryRowCard
+            card={card}
+            mode="row"
+            showHanViet={showHanVietProp}
+            allowHanVietToggle
+            onSpeak={onSpeak}
+            onWrite={onWrite}
+          />
+        </div>
+      </div>
+    ) : null;
+
     return (
       <>
         <div
@@ -138,100 +184,57 @@ export const HanziStoryRowCard: React.FC<HanziStoryRowCardProps> = ({
             }
           }}
           aria-label={`Xem truyện chữ ${card.char}`}
-          className={`group flex w-full min-w-0 items-center gap-2 rounded-xl border border-[#E5D096] bg-[#FAF8F5] px-2.5 py-1.5 text-left shadow-sm transition-colors hover:border-[#C9A84C] hover:bg-[#F6F1E5] cursor-pointer overflow-hidden ${className}`}
+          className={`group flex w-full min-w-0 cursor-pointer items-center gap-2 overflow-hidden rounded-xl border border-[#E5D096] bg-[#FAF8F5] px-2.5 py-1.5 text-left shadow-sm transition-colors hover:border-[#C9A84C] hover:bg-[#F6F1E5] ${className}`}
         >
           {/* Mini equation + 1-line crimson-bolded story */}
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1 text-[11px] font-medium text-[#4A2E1B] truncate">
+            <div className="flex items-center gap-1 truncate text-[11px] font-medium text-[#4A2E1B]">
               {card.parts.map((part, idx) => (
                 <React.Fragment key={`${card.id}-cp-${idx}`}>
-                  {idx > 0 && <span className="text-[#9A7B4F] font-bold">+</span>}
+                  {idx > 0 && <span className="font-bold text-[#9A7B4F]">+</span>}
                   <span
                     className="inline-flex items-center gap-0.5 rounded bg-[#EFE6CE]/70 px-1 py-0.25 text-[11px] leading-tight"
                     style={{ color: part.color || '#4A2E1B' }}
                   >
-                    <span className="font-serif font-bold text-[12px]">{part.glyph}</span>
-                    <span className="text-[#5C4028] text-[10px] truncate max-w-[56px]">{part.labelVi}</span>
+                    <span className="font-serif text-[12px] font-bold">{part.glyph}</span>
+                    <span className="max-w-[64px] truncate text-[10px] text-[#5C4028]">{part.labelVi}</span>
                   </span>
                 </React.Fragment>
               ))}
-              <span className="text-[#9A7B4F] font-bold">=</span>
-              <span className="font-serif font-bold text-[13px] text-[#991B1B] shrink-0">{card.char}</span>
+              <span className="font-bold text-[#9A7B4F]">=</span>
+              <span className="shrink-0 font-serif text-[13px] font-bold text-[#991B1B]">{card.char}</span>
             </div>
-            <p className="mt-0.5 text-xs leading-snug text-[#4A2E1B] line-clamp-2">
+            <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-[#4A2E1B]">
               <StoryText text={card.storyVi} keyword={card.boldKeywordVi} />
             </p>
           </div>
 
-          {/* 66x44 scene thumbnail */}
+          {/* 66x44 AI illustration thumbnail (no left fade so thumbnail fills frame cleanly) */}
           <div className="relative h-[44px] w-[66px] shrink-0 overflow-hidden rounded-lg border border-[#E5D096] bg-[#FAF8F5]">
-            <RadicalStorySceneSvg card={card} />
+            <RadicalStoryIllustration card={card} showLeftFade={false} />
           </div>
         </div>
 
-        {/* Crisp full-card preview modal */}
-        {modalOpen && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={`Truyện chiết tự chữ ${card.char}`}
-            data-testid="story-card-preview-modal"
-            onClick={(e) => {
-              e.stopPropagation();
-              setModalOpen(false);
-            }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-6"
-          >
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-3xl rounded-2xl bg-[#FAF8F5] p-2 sm:p-3 shadow-2xl border border-[#E5D096]"
-            >
-              <div className="mb-2 flex items-center justify-between px-1">
-                <span className="text-xs font-semibold uppercase tracking-wide text-[#7C5B32]">
-                  Truyện chiết tự · Học Viện Khổng Tử Nhí
-                </span>
-                <button
-                  type="button"
-                  data-testid="story-card-preview-close"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setModalOpen(false);
-                  }}
-                  aria-label="Đóng cửa sổ truyện"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E5D096] bg-white text-base font-bold text-[#4A2E1B] hover:bg-[#EFE6CE]"
-                >
-                  ×
-                </button>
-              </div>
-              <HanziStoryRowCard
-                card={card}
-                mode="row"
-                showHanViet={showHanVietProp}
-                allowHanVietToggle
-                onSpeak={onSpeak}
-                onWrite={onWrite}
-              />
-            </div>
-          </div>
-        )}
+        {/* Portal modal to document.body so 3D rotateY(180deg) card containers never clip it */}
+        {modalNode && (typeof document !== 'undefined' ? createPortal(modalNode, document.body) : modalNode)}
       </>
     );
   }
 
   /* ---------------------------------------------------------------- */
-  /*  ROW MODE (36% : 32% : 32% on sm+, clean stacked mobile 390px)   */
+  /*  ROW MODE (40% : 30% : 30% on sm+, clean stacked mobile 390px)   */
   /* ---------------------------------------------------------------- */
   return (
     <article
       data-testid={`story-row-card-${card.char}`}
-      className={`ktn-story-row-card grid w-full min-w-0 grid-cols-1 overflow-hidden rounded-2xl border border-[#E5D096] bg-[#FAF8F5] shadow-sm sm:grid-cols-[40%_30%_30%] break-inside-avoid print:rounded-xl print:shadow-none ${className}`}
+      className={`ktn-story-row-card grid w-full min-w-0 break-inside-avoid grid-cols-1 overflow-hidden rounded-2xl border border-[#E5D096] bg-[#FAF8F5] shadow-sm sm:grid-cols-[40%_30%_30%] print:rounded-xl print:shadow-none ${className}`}
     >
       {/* Column 1 (40%): Visual Equation [parts] = [Target Box] */}
-      <div className="flex min-w-0 flex-wrap items-center justify-center gap-1 px-2.5 py-3 sm:flex-nowrap sm:justify-start sm:gap-1.5 sm:px-3">
+      <div className="flex min-w-0 flex-wrap items-center justify-center gap-1 px-2.5 py-3 sm:justify-start sm:gap-1.5 sm:px-3 lg:flex-nowrap">
         {card.parts.map((part, idx) => (
           <React.Fragment key={`${card.id}-part-${idx}`}>
             {idx > 0 && (
-              <span className="text-sm font-bold text-[#991B1B] select-none shrink-0" aria-hidden="true">
+              <span className="shrink-0 select-none text-sm font-bold text-[#991B1B]" aria-hidden="true">
                 +
               </span>
             )}
@@ -248,14 +251,14 @@ export const HanziStoryRowCard: React.FC<HanziStoryRowCardProps> = ({
               >
                 {part.glyph}
               </span>
-              <span className="mt-1 text-[10px] font-medium leading-tight text-[#5C4028] whitespace-nowrap">
+              <span className="mt-1 text-[10px] font-medium leading-tight text-[#5C4028]">
                 {part.labelVi}
               </span>
             </div>
           </React.Fragment>
         ))}
 
-        <span className="text-base font-bold text-[#9A7B4F] select-none" aria-hidden="true">
+        <span className="select-none text-base font-bold text-[#9A7B4F]" aria-hidden="true">
           =
         </span>
 
@@ -267,16 +270,16 @@ export const HanziStoryRowCard: React.FC<HanziStoryRowCardProps> = ({
           <span className="font-serif text-3xl font-bold leading-none text-[#4A2E1B] sm:text-[32px]">
             {card.char}
           </span>
-          <span className="mt-0.5 text-[10px] font-semibold tracking-wide text-[#7C5B32] leading-tight">
+          <span className="mt-0.5 text-[10px] font-semibold leading-tight tracking-wide text-[#7C5B32]">
             {card.pinyin}
           </span>
-          <span className="mt-0.5 text-[10px] font-bold leading-tight text-[#991B1B] whitespace-nowrap">
+          <span className="mt-0.5 whitespace-nowrap text-[10px] font-bold leading-tight text-[#991B1B]">
             {card.targetMeaningVi}
           </span>
         </div>
       </div>
 
-      {/* Column 2 (32%): Micro-story with crimson-bolded keyword + HV pill + actions */}
+      {/* Column 2 (30%): Micro-story with crimson-bolded keyword + HV pill + actions */}
       <div className="flex min-w-0 flex-col justify-between gap-2 border-t border-[#E5D096]/55 px-3 py-2.5 sm:border-l sm:border-t-0 sm:px-3.5 sm:py-3">
         <div>
           <div className="mb-1 flex flex-wrap items-center gap-1.5">
@@ -297,7 +300,7 @@ export const HanziStoryRowCard: React.FC<HanziStoryRowCardProps> = ({
             )}
           </div>
 
-          <p className="text-[13px] leading-relaxed text-[#4A2E1B] break-words">
+          <p className="break-words text-[13px] leading-relaxed text-[#4A2E1B]">
             <StoryText text={card.storyVi} keyword={card.boldKeywordVi} />
           </p>
         </div>
@@ -341,14 +344,16 @@ export const HanziStoryRowCard: React.FC<HanziStoryRowCardProps> = ({
         </div>
       </div>
 
-      {/* Column 3 (32%): Storybook SVG Scene (blends seamlessly from left #FAF8F5) */}
-      <div className="relative flex min-h-[124px] w-full items-stretch justify-end overflow-hidden bg-[#FAF8F5] sm:min-h-[138px]">
+      {/* Column 3 (30%): AI Storybook Illustration */}
+      <div className="relative flex w-full items-stretch justify-end overflow-hidden bg-[#FAF8F5]">
         <div className="aspect-[3/2] h-full w-full">
-          <RadicalStorySceneSvg card={card} />
+          <RadicalStoryIllustration card={card} showLeftFade />
         </div>
       </div>
     </article>
   );
-};
+});
+
+HanziStoryRowCard.displayName = 'HanziStoryRowCard';
 
 export default HanziStoryRowCard;

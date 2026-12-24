@@ -223,8 +223,14 @@ export default defineConfig({
           if (
             id.includes('features/radicals/data/hanziStoryCards') ||
             id.includes('features\\radicals\\data\\hanziStoryCards') ||
+            id.includes('features/radicals/components/RadicalStoryIllustration') ||
+            id.includes('features\\radicals\\components\\RadicalStoryIllustration') ||
             id.includes('features/radicals/components/RadicalStorySceneSvg') ||
-            id.includes('features\\radicals\\components\\RadicalStorySceneSvg')
+            id.includes('features\\radicals\\components\\RadicalStorySceneSvg') ||
+            id.includes('features/radicals/components/HanziStoryRowCard') ||
+            id.includes('features\\radicals\\components\\HanziStoryRowCard') ||
+            id.includes('features/radicals/components/RadicalStoryBookView') ||
+            id.includes('features\\radicals\\components\\RadicalStoryBookView')
           ) {
             return 'radicals-stories';
           }
@@ -233,12 +239,6 @@ export default defineConfig({
             id.includes('features\\radicals\\data\\hanziAnatomy')
           ) {
             return 'radicals-anatomy';
-          }
-          if (
-            id.includes('features/radicals/data/radicals214') ||
-            id.includes('features\\radicals\\data\\radicals214')
-          ) {
-            return 'radicals-214';
           }
           if (
             id.includes('features/radicals/data/') ||

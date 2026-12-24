@@ -9,7 +9,11 @@ import {
   type StoryMascotId,
   type StoryStageId,
 } from '../../src/features/radicals/data/hanziStoryCards';
-import { RadicalStorySceneSvg } from '../../src/features/radicals/components/RadicalStorySceneSvg';
+import {
+  RadicalStoryIllustration,
+  STORY_CARD_AI_IMAGE_CHARS,
+  getStoryCardImageUrl,
+} from '../../src/features/radicals/components/RadicalStoryIllustration';
 import {
   HanziStoryRowCard,
   splitStoryByKeyword,
@@ -72,19 +76,16 @@ describe('FSRS-6 Engine math & post-lapse rebound', () => {
     const now = new Date('2026-12-23T08:00:00Z');
     const c0 = createCard(now);
 
-    // Good rating (3) grows stability and schedules into the future
     const afterGood1 = schedule(c0, 3, now);
     const s1 = afterGood1.stability ?? afterGood1.card?.stability;
     expect(Number.isFinite(s1)).toBe(true);
     expect(s1).toBeGreaterThan(0);
 
-    // Second Good review after interval increases stability further
     const t2 = new Date(now.getTime() + 3 * 86_400_000);
     const afterGood2 = schedule(afterGood1.card ?? afterGood1, 3, t2);
     const s2 = afterGood2.stability ?? afterGood2.card?.stability;
     expect(s2).toBeGreaterThan(s1);
 
-    // Lapse (Again = 1) resets interval shorter but preserves rebound capacity
     const t3 = new Date(t2.getTime() + 7 * 86_400_000);
     const afterLapse = schedule(afterGood2.card ?? afterGood2, 1, t3);
     const sLapse = afterLapse.stability ?? afterLapse.card?.stability;
@@ -92,7 +93,6 @@ describe('FSRS-6 Engine math & post-lapse rebound', () => {
     expect(sLapse).toBeGreaterThan(0);
     expect(sLapse).toBeLessThan(s2);
 
-    // Post-lapse Good rebound increases stability relative to lapse state
     const t4 = new Date(t3.getTime() + 86_400_000);
     const afterRebound = schedule(afterLapse.card ?? afterLapse, 3, t4);
     const sRebound = afterRebound.stability ?? afterRebound.card?.stability;
@@ -123,63 +123,59 @@ describe('108 Story Cards Rubric Integrity', () => {
       expect(card.storyVi.length).toBeGreaterThan(0);
       expect(card.boldKeywordVi.length).toBeGreaterThan(0);
 
-      // Zero lazy placeholder labels
       for (const p of card.parts) {
         expect(p.labelVi.toLowerCase()).not.toContain('phần âm');
         expect(p.labelVi.toLowerCase()).not.toContain('chữ ');
       }
 
-      // boldKeywordVi must appear in storyVi (case-insensitive)
       expect(splitStoryByKeyword(card.storyVi, card.boldKeywordVi)).not.toBeNull();
     }
   });
 
-  it('indexes cards by char and resolves multi-char words via findStoryCardForWord', () => {
+  it('indexes cards by char and prevents false-positive compound matches', () => {
     expect(HANZI_STORY_BY_CHAR['休']).toBeDefined();
     expect(HANZI_STORY_BY_CHAR['明']).toBeDefined();
     expect(findStoryCardForWord('休息')?.char).toBe('休');
     expect(findStoryCardForWord('明天')?.char).toBe('明');
+    // False-positive compounds must NOT trigger misleading stories
+    expect(findStoryCardForWord('卡片')).toBeNull();
+    expect(findStoryCardForWord('爱好')).toBeNull();
+    expect(findStoryCardForWord('大家')).toBeNull();
+    expect(findStoryCardForWord('问题')).toBeNull();
   });
 });
 
-describe('RadicalStorySceneSvg', () => {
-  it('renders 240x160 text-free SVG with left 32% #FAF8F5 fade gradient', () => {
-    const sample = HANZI_STORY_BY_CHAR['休'] ?? HANZI_STORY_CARDS[0];
-    const { container } = render(<RadicalStorySceneSvg card={sample} />);
-    const svg = container.querySelector('svg');
-    expect(svg).not.toBeNull();
-    expect(svg?.getAttribute('viewBox')).toBe('0 0 240 160');
+describe('RadicalStoryIllustration (AI WebP + Zero-SVG Fallback)', () => {
+  it('resolves WebP AI illustrations for all 10 flagship characters with zero hand-coded SVG', () => {
+    const flagship = ['休', '明', '好', '看', '泪', '林', '森', '清', '跑', '茶'];
+    for (const ch of flagship) {
+      expect(STORY_CARD_AI_IMAGE_CHARS.has(ch)).toBe(true);
+      const url = getStoryCardImageUrl(ch);
+      expect(url).toMatch(/^\/story-cards\/u[0-9a-f]{4}\.webp$/);
 
-    // ZERO <text> nodes inside SVG
-    expect(svg?.querySelectorAll('text').length).toBe(0);
-
-    // Cream left-fade linearGradient stop at 32%
-    const stops = Array.from(svg?.querySelectorAll('linearGradient stop') ?? []);
-    expect(stops.some((s) => s.getAttribute('offset') === '32%' && s.getAttribute('stop-opacity') === '0')).toBe(true);
-    expect(stops.some((s) => s.getAttribute('stop-color') === '#FAF8F5')).toBe(true);
-  });
-
-  it('renders bespoke hero scenes for 休, 明, 好, 看, 泪, 林, 森, 清, 跑, 茶', () => {
-    for (const ch of ['休', '明', '好', '看', '泪', '林', '森', '清', '跑', '茶']) {
-      const { container } = render(
-        <RadicalStorySceneSvg mascotId="be_khong" stageId="sunny_hill" char={ch} />
+      const { container, unmount } = render(
+        <RadicalStoryIllustration card={HANZI_STORY_BY_CHAR[ch]} />
       );
-      const svg = container.querySelector('svg');
-      expect(svg?.getAttribute('data-hero')).toBe('true');
-      expect(svg?.querySelectorAll('text').length).toBe(0);
+      const img = container.querySelector('img');
+      expect(img).not.toBeNull();
+      expect(img?.getAttribute('src')).toBe(url);
+      expect(img?.getAttribute('loading')).toBe('lazy');
+      expect(container.querySelectorAll('svg').length).toBe(0);
+      unmount();
     }
   });
 
-  it('renders all 18 stages x 9 mascots without throwing or adding <text>', () => {
+  it('renders clean warm-paper fallback for all 18 stages x 9 mascots without throwing', () => {
     for (const stageId of ALL_STAGES) {
       for (const mascotId of ALL_MASCOTS) {
         const { container, unmount } = render(
-          <RadicalStorySceneSvg mascotId={mascotId} stageId={stageId} />
+          <RadicalStoryIllustration mascotId={mascotId} stageId={stageId} char="众" />
         );
-        const svg = container.querySelector('svg');
-        expect(svg?.getAttribute('data-stage')).toBe(stageId);
-        expect(svg?.getAttribute('data-mascot')).toBe(mascotId);
-        expect(svg?.querySelectorAll('text').length).toBe(0);
+        const root = container.querySelector('[data-testid="radical-story-illustration"]');
+        expect(root?.getAttribute('data-stage')).toBe(stageId);
+        expect(root?.getAttribute('data-mascot')).toBe(mascotId);
+        expect(root?.getAttribute('data-has-ai-image')).toBe('false');
+        expect(container.querySelectorAll('svg').length).toBe(0);
         unmount();
       }
     }
@@ -208,7 +204,7 @@ describe('HanziStoryRowCard', () => {
     );
   });
 
-  it('renders compact strip and opens/closes preview modal without bubbling click', () => {
+  it('renders compact strip and opens/closes portal preview modal without bubbling click', () => {
     const parentClick = vi.fn();
     render(
       <div onClick={parentClick}>
@@ -239,28 +235,27 @@ describe('RadicalStoryBookView', () => {
     expect(chunkCardsForPrint([1, 2, 3, 4, 5, 6, 7], 3)).toEqual([[1, 2, 3], [4, 5, 6], [7]]);
   });
 
-  it('renders gallery, keeps Hán-Việt off by default, filters, searches, and triggers print', () => {
+  it('renders paginated gallery, keeps Hán-Việt off by default, filters, searches, and triggers print', () => {
     const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {});
     render(<RadicalStoryBookView />);
 
     expect(screen.getByTestId('radical-story-book-view')).toBeInTheDocument();
-    expect(STORY_FILTER_CHIPS.length).toBe(10); // All + Compound + 8 Mascot families
+    expect(STORY_FILTER_CHIPS.length).toBe(10);
+    // Initial mobile-friendly pagination shows load-more button
+    expect(screen.getByTestId('story-book-load-more')).toBeInTheDocument();
 
     const hvToggle = screen.getByTestId('toggle-hanviet') as HTMLInputElement;
     expect(hvToggle.checked).toBe(false);
     fireEvent.click(hvToggle);
     expect(hvToggle.checked).toBe(true);
 
-    // Filter chip switch
     fireEvent.click(screen.getByTestId('story-filter-compound'));
     expect(screen.getByTestId('story-filter-compound')).toHaveAttribute('aria-selected', 'true');
 
-    // Back to all & accent-insensitive search
     fireEvent.click(screen.getByTestId('story-filter-all'));
     fireEvent.change(screen.getByTestId('story-book-search'), { target: { value: 'nghi' } });
     expect(screen.getByTestId('story-book-result-count').textContent).toContain('Hiển thị');
 
-    // B5 Print
     fireEvent.click(screen.getByTestId('btn-print-b5-book'));
     expect(printSpy).toHaveBeenCalledTimes(1);
   });

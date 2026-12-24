@@ -1,0 +1,41 @@
+@media print {
+  @page {
+    size: 176mm 250mm portrait;
+    margin: 10mm 9mm;
+  }
+
+  body {
+    background: #ffffff !important;
+  }
+
+  .ktn-print-hide {
+    display: none !important;
+  }
+
+  .ktn-print-pages {
+    display: block !important;
+  }
+
+  .ktn-b5-page {
+    display: flex !important;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8mm;
+    page-break-after: always;
+    break-after: page;
+    min-height: 226mm;
+  }
+
+  .ktn-b5-page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+
+  .ktn-story-row-card {
+    min-height: 58mm;
+    page-break-inside: avoid;
+    break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

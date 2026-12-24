@@ -113,7 +113,8 @@ export function scheduleFsrs6(
 }
 
 const LEGACY_S = [0, 1.5, 3.8, 8.5, 18, 38] as const;
-const LEGACY_D = [5.3, 5.3, 5.0, 4.7, 4.4, 4.1] as const;
+// Calibrated to FSRS-6 initial difficulty d0(3) = 2.12
+const LEGACY_D = [2.12, 2.5, 2.3, 2.1, 1.9, 1.7] as const;
 
 export function migrateLegacyBoxToFsrs(box: number, needsRelearn: boolean): FsrsCardState {
   const b = clamp(Math.floor(box), 0, 5);

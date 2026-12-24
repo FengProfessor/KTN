@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PenTool, RotateCw, Sparkles, Volume2 } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import type { FlashcardItem } from '../data/types';
@@ -12,8 +12,8 @@ import {
   RADICAL_PREVIEW_META,
   getUniqueRadicalIdsForWord,
 } from '@/features/radicals/data/hanziRadicalMap';
-import { findStoryCardForWord } from '@/features/radicals/data/hanziStoryCards';
-import { HanziStoryRowCard } from '@/features/radicals/components/HanziStoryRowCard';
+import type { HanziStoryCard } from '@/features/radicals/data/hanziStoryCards';
+import type { HanziStoryRowCardProps } from '@/features/radicals/components/HanziStoryRowCard';
 
 interface FlashcardCardProps {
   card: FlashcardItem;
@@ -54,12 +54,45 @@ export const FlashcardCard: React.FC<FlashcardCardProps> = ({
   onOpenRadical,
 }) => {
   const { isEn, tr } = useI18n();
-  const radicalIds = getUniqueRadicalIdsForWord(card.word).slice(0, 3);
-  const storyCard = findStoryCardForWord(card.word);
+  const radicalIds = useMemo(() => getUniqueRadicalIdsForWord(card.word).slice(0, 3), [card.word]);
+  const [storyModule, setStoryModule] = useState<{
+    findStoryCardForWord: (word: string) => HanziStoryCard | null;
+    HanziStoryRowCard: React.ComponentType<HanziStoryRowCardProps>;
+  } | null>(null);
   const prevCardKeyRef = useRef(card.key);
   const [transitionEnabled, setTransitionEnabled] = useState(true);
   const [frontImgFailed, setFrontImgFailed] = useState(false);
   const [backImgFailed, setBackImgFailed] = useState(false);
+
+  // Lazy-load story card dataset + UI only when card is flipped (0 KB on initial front render)
+  useEffect(() => {
+    if (!isFlipped || storyModule) return;
+    let cancelled = false;
+    Promise.all([
+      import('@/features/radicals/data/hanziStoryCards'),
+      import('@/features/radicals/components/HanziStoryRowCard'),
+    ])
+      .then(([dataMod, uiMod]) => {
+        if (!cancelled) {
+          setStoryModule({
+            findStoryCardForWord: dataMod.findStoryCardForWord,
+            HanziStoryRowCard: uiMod.HanziStoryRowCard,
+          });
+        }
+      })
+      .catch(() => {
+        // Non-fatal: story strip is an enhancement
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isFlipped, storyModule]);
+
+  const storyCard = useMemo(
+    () => (isFlipped && storyModule ? storyModule.findStoryCardForWord(card.word) : undefined),
+    [isFlipped, storyModule, card.word]
+  );
+  const StoryRowCardComp = storyModule?.HanziStoryRowCard;
 
   // Reset image error state & suppress transition for 1 frame on card switch to prevent answer flash
   useEffect(() => {
@@ -412,13 +445,13 @@ export const FlashcardCard: React.FC<FlashcardCardProps> = ({
                 {card.example && (
                   <div
                     data-testid="flashcard-example-box"
-                    className="mt-1.5 flex items-center justify-between gap-2 rounded-xl border border-stone-200/70 bg-stone-50/90 px-2.5 py-1.5"
+                    className="mt-1.5 flex items-center justify-between gap-2 rounded-xl border border-[#E5D096]/60 bg-[#FAF8F5]/85 px-2.5 py-1.5"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-baseline gap-1.5">
                         <span className="text-xs font-bold text-stone-900">{card.example}</span>
                         {card.examplePinyin && (
-                          <span className="text-[11px] font-semibold text-red-800">
+                          <span className="text-[11px] font-semibold text-[#991B1B]">
                             {card.examplePinyin}
                           </span>
                         )}
@@ -435,20 +468,20 @@ export const FlashcardCard: React.FC<FlashcardCardProps> = ({
                         onSpeakExample(card.example!);
                       }}
                       aria-label={tr('Nghe ví dụ', 'Listen to example')}
-                      className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 text-xs font-bold text-stone-700 hover:bg-red-50 hover:text-red-900"
+                      className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg border border-[#E5D096] bg-white px-2.5 text-xs font-bold text-[#4A2E1B] hover:bg-[#EFE6CE]"
                     >
-                      <Volume2 className="h-3 w-3 text-red-700" />
+                      <Volume2 className="h-3 w-3 text-[#991B1B]" />
                       <span>{tr('Ví dụ', 'Speak')}</span>
                     </button>
                   </div>
                 )}
 
-                {onOpenRadical && radicalIds.length > 0 && (
+                {!storyCard && onOpenRadical && radicalIds.length > 0 && (
                   <div
                     data-testid="flashcard-radical-chips"
                     className="mt-1.5 flex flex-wrap items-center gap-1"
                   >
-                    <span className="text-[10px] font-bold text-stone-500">
+                    <span className="text-[10px] font-bold text-[#7C5B32]">
                       {tr('Bộ thủ:', 'Radicals:')}
                     </span>
                     {radicalIds.map((rid) => {
@@ -462,7 +495,7 @@ export const FlashcardCard: React.FC<FlashcardCardProps> = ({
                             e.stopPropagation();
                             onOpenRadical(rid);
                           }}
-                          className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-900 hover:bg-rose-100"
+                          className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[#E5D096] bg-[#FAF8F5] px-2.5 py-1 text-[11px] font-bold text-[#7C2D12] hover:bg-[#EFE6CE]"
                         >
                           <span className="font-hanzi">{meta.variant || meta.char}</span>
                           <span>{meta.sinoVi}</span>
@@ -472,8 +505,8 @@ export const FlashcardCard: React.FC<FlashcardCardProps> = ({
                   </div>
                 )}
 
-                {storyCard && (
-                  <HanziStoryRowCard
+                {storyCard && StoryRowCardComp && (
+                  <StoryRowCardComp
                     card={storyCard}
                     mode="compact"
                     onSpeak={() => onSpeakWord()}
@@ -514,10 +547,10 @@ export const FlashcardCard: React.FC<FlashcardCardProps> = ({
                 <div
                   data-testid="flashcard-example-box"
                   onClick={(e) => e.stopPropagation()}
-                  className="rounded-2xl border border-stone-200/80 bg-white/95 px-3.5 py-2.5 text-left shadow-2xs"
+                  className="rounded-2xl border border-[#E5D096]/60 bg-[#FAF8F5]/85 px-3.5 py-2.5 text-left shadow-2xs"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wide text-stone-400">
+                    <span className="text-[11px] font-bold uppercase tracking-wide text-[#7C5B32]">
                       {tr('Ví dụ', 'Example')}
                     </span>
                     <button
@@ -528,15 +561,15 @@ export const FlashcardCard: React.FC<FlashcardCardProps> = ({
                         onSpeakExample(card.example!);
                       }}
                       aria-label={tr('Nghe ví dụ', 'Listen to example')}
-                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-stone-100 px-2.5 text-xs font-bold text-stone-700 hover:bg-red-50 hover:text-red-900"
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#E5D096] bg-white px-2.5 text-xs font-bold text-[#4A2E1B] hover:bg-[#EFE6CE]"
                     >
-                      <Volume2 className="h-3 w-3" />
+                      <Volume2 className="h-3 w-3 text-[#991B1B]" />
                       <span>{tr('Đọc ví dụ', 'Speak')}</span>
                     </button>
                   </div>
                   <p className="mt-1 text-base font-semibold text-stone-900">{card.example}</p>
                   {card.examplePinyin && (
-                    <p className="text-xs font-semibold text-red-800">{card.examplePinyin}</p>
+                    <p className="text-xs font-semibold text-[#991B1B]">{card.examplePinyin}</p>
                   )}
                   {card.exampleVi && (
                     <p className="text-xs text-stone-600">{card.exampleVi}</p>
@@ -546,13 +579,13 @@ export const FlashcardCard: React.FC<FlashcardCardProps> = ({
                 <div className="h-2" />
               )}
 
-              {onOpenRadical && radicalIds.length > 0 && (
+              {!storyCard && onOpenRadical && radicalIds.length > 0 && (
                 <div
                   data-testid="flashcard-radical-chips"
                   onClick={(e) => e.stopPropagation()}
                   className="mt-1.5 flex flex-wrap items-center justify-center gap-1"
                 >
-                  <span className="text-[10px] font-bold text-stone-500">
+                  <span className="text-[10px] font-bold text-[#7C5B32]">
                     {tr('Bộ thủ:', 'Radicals:')}
                   </span>
                   {radicalIds.map((rid) => {
@@ -566,7 +599,7 @@ export const FlashcardCard: React.FC<FlashcardCardProps> = ({
                           e.stopPropagation();
                           onOpenRadical(rid);
                         }}
-                        className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-900 hover:bg-rose-100"
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[#E5D096] bg-[#FAF8F5] px-2.5 py-1 text-[11px] font-bold text-[#7C2D12] hover:bg-[#EFE6CE]"
                       >
                         <span className="font-hanzi">{meta.variant || meta.char}</span>
                         <span>{meta.sinoVi}</span>
@@ -576,9 +609,9 @@ export const FlashcardCard: React.FC<FlashcardCardProps> = ({
                 </div>
               )}
 
-              {storyCard && (
+              {storyCard && StoryRowCardComp && (
                 <div onClick={(e) => e.stopPropagation()} className="mt-2 shrink-0">
-                  <HanziStoryRowCard
+                  <StoryRowCardComp
                     card={storyCard}
                     mode="compact"
                     onSpeak={() => onSpeakWord()}

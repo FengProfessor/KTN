@@ -1199,7 +1199,7 @@ async function uploadBinaryWithRelayFallback(params: {
   signal?: AbortSignal;
   onProgress?: (percent: number) => void;
   timeoutMs?: number;
-}): Promise<{ ok: boolean; status: number; fileUrl: string }> {
+}): Promise<{ ok: boolean; status: number; fileUrl: string; errorMessage?: string }> {
   const { presign, body, signal, onProgress } = params;
   const effectiveContentType =
     String(presign.signedContentType || params.contentType || 'application/octet-stream')
@@ -1216,7 +1216,7 @@ async function uploadBinaryWithRelayFallback(params: {
     status: number;
     jsonData: Record<string, unknown> | null;
   }> => {
-    if (method === 'PUT' && onProgress && typeof XMLHttpRequest !== 'undefined' && !signal) {
+    if (onProgress && typeof XMLHttpRequest !== 'undefined' && !signal) {
       return new Promise((resolve) => {
         const xhr = new XMLHttpRequest();
         xhr.open(method, targetUrl, true);
@@ -1228,10 +1228,21 @@ async function uploadBinaryWithRelayFallback(params: {
           }
         };
         xhr.onload = () => {
+          let parsed: Record<string, unknown> | null = null;
+          if (xhr.responseText) {
+            try {
+              const maybeObj = JSON.parse(xhr.responseText);
+              if (maybeObj && typeof maybeObj === 'object') {
+                parsed = maybeObj as Record<string, unknown>;
+              }
+            } catch {
+              // non-JSON response (e.g. raw S3 XML)
+            }
+          }
           resolve({
             ok: xhr.status >= 200 && xhr.status < 300,
             status: xhr.status || 502,
-            jsonData: null
+            jsonData: parsed
           });
         };
         xhr.onerror = () => resolve({ ok: false, status: 0, jsonData: null });
@@ -1249,7 +1260,8 @@ async function uploadBinaryWithRelayFallback(params: {
         referrerPolicy: 'no-referrer'
       });
       let parsed: Record<string, unknown> | null = null;
-      if (method === 'POST') {
+      const respCt = String(res.headers.get('content-type') || '').toLowerCase();
+      if (method === 'POST' || respCt.includes('json')) {
         parsed = (await res.json().catch(() => null)) as Record<string, unknown> | null;
       }
       return { ok: res.ok, status: res.status || 502, jsonData: parsed };
@@ -1263,7 +1275,11 @@ async function uploadBinaryWithRelayFallback(params: {
 
   const directRes = await trySinglePut(presign.signedUrl, 'PUT');
   if (directRes.ok) {
-    return { ok: true, status: directRes.status, fileUrl: presign.fileUrl };
+    const directFileUrl =
+      typeof directRes.jsonData?.fileUrl === 'string' && directRes.jsonData.fileUrl.trim()
+        ? directRes.jsonData.fileUrl.trim()
+        : presign.fileUrl;
+    return { ok: true, status: directRes.status, fileUrl: directFileUrl };
   }
 
   const relayUrl = String(presign.relayUrl || '').trim();
@@ -1285,10 +1301,23 @@ async function uploadBinaryWithRelayFallback(params: {
           : presign.fileUrl;
       return { ok: true, status: relayRes.status, fileUrl: relayFileUrl };
     }
-    return { ok: false, status: relayRes.status || directRes.status || 502, fileUrl: presign.fileUrl };
+    const relayMsg =
+      typeof relayRes.jsonData?.message === 'string' && relayRes.jsonData.message.trim()
+        ? relayRes.jsonData.message.trim()
+        : undefined;
+    return {
+      ok: false,
+      status: relayRes.status || directRes.status || 502,
+      fileUrl: presign.fileUrl,
+      errorMessage: relayMsg
+    };
   }
 
-  return { ok: false, status: directRes.status || 502, fileUrl: presign.fileUrl };
+  const directMsg =
+    typeof directRes.jsonData?.message === 'string' && directRes.jsonData.message.trim()
+      ? directRes.jsonData.message.trim()
+      : undefined;
+  return { ok: false, status: directRes.status || 502, fileUrl: presign.fileUrl, errorMessage: directMsg };
 }
 
 export const ktnApi = {
@@ -2319,6 +2348,18 @@ export const ktnApi = {
     });
 
     if (!uploadRes.ok) {
+      if (uploadRes.status === 413) {
+        throw new KtnApiError({
+          message:
+            uploadRes.errorMessage ||
+            trStatic(
+              'Dung lượng tệp vượt quá giới hạn cho phép của kho lưu trữ.',
+              'File size exceeds storage limit.'
+            ),
+          status: 413,
+          code: 'FILE_TOO_LARGE'
+        });
+      }
       reportClientError({
         kind: 'upload_failed',
         endpoint: '/api/ktn/upload-media',
@@ -2453,6 +2494,18 @@ export const ktnApi = {
         onProgress
       });
       if (!uploadRes.ok) {
+        if (uploadRes.status === 413) {
+          throw new KtnApiError({
+            message:
+              uploadRes.errorMessage ||
+              trStatic(
+                'Dung lượng tệp vượt quá giới hạn cho phép của kho lưu trữ.',
+                'File size exceeds storage limit.'
+              ),
+            status: 413,
+            code: 'FILE_TOO_LARGE'
+          });
+        }
         if (uploadRes.status === 0 || uploadRes.status === 408) {
           throw new KtnApiError({
             message: trStatic(
@@ -2834,6 +2887,18 @@ export const ktnApi = {
     });
 
     if (!uploadRes.ok) {
+      if (uploadRes.status === 413) {
+        throw new KtnApiError({
+          message:
+            uploadRes.errorMessage ||
+            trStatic(
+              'Dung lượng tệp vượt quá giới hạn cho phép của kho lưu trữ.',
+              'File size exceeds storage limit.'
+            ),
+          status: 413,
+          code: 'FILE_TOO_LARGE'
+        });
+      }
       reportClientError({
         kind: 'upload_failed',
         endpoint: '/api/ktn/upload-media',

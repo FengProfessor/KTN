@@ -997,6 +997,7 @@ export const chatApi = {
   async markRoomRead(roomId: string, lastReadMessageId?: string | null): Promise<void> {
     await ktnRequest('/api/ktn/messages/read', {
       method: 'POST',
+      silentBackgroundSync: true,
       body: JSON.stringify({
         roomId,
         lastReadMessageId: lastReadMessageId || null,

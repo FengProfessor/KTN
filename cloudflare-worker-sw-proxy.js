@@ -7041,7 +7041,7 @@ async function fetchIzTeachSignedPutUrl(env, s3Key, fileType) {
   };
 }
 
-async function signS3RelayUploadToken({ s3Key, fileType, maxBytes, owner, scope }, secret, ttlMs = 15 * 60 * 1000) {
+async function signS3RelayUploadToken({ s3Key, fileType, maxBytes, owner, scope, mode = '' }, secret, ttlMs = 15 * 60 * 1000) {
   return signMediaToken(
     {
       k: 's3relay',
@@ -7049,7 +7049,8 @@ async function signS3RelayUploadToken({ s3Key, fileType, maxBytes, owner, scope 
       ct: String(fileType || 'application/octet-stream').split(';')[0].trim().toLowerCase() || 'application/octet-stream',
       max: Number(maxBytes) || 50 * 1024 * 1024,
       u: normalizeEmail(owner || ''),
-      sc: String(scope || 'homeworks')
+      sc: String(scope || 'homeworks'),
+      ...(mode ? { m: String(mode) } : {})
     },
     secret,
     ttlMs
@@ -7095,6 +7096,46 @@ async function buildS3PresignWithRelayResponse(requestUrlObj, env, {
     publicUrl: fileUrl,
     cdnUrl: fileUrl,
     ...(s3Data !== undefined ? { data: s3Data } : {})
+  };
+}
+
+async function buildSupabaseUploadPresignResponse(requestUrlObj, env, {
+  objectKey,
+  fileType,
+  maxBytes,
+  owner,
+  scope
+}) {
+  const cleanKey = String(objectKey || '').replace(/^\/+/, '');
+  const normalizedType =
+    String(fileType || 'application/octet-stream').split(';')[0].trim().toLowerCase() ||
+    'application/octet-stream';
+  const secret = getMediaSecret(env);
+  const relayMt = await signS3RelayUploadToken(
+    {
+      s3Key: `resource/${cleanKey}`,
+      fileType: normalizedType,
+      maxBytes,
+      owner,
+      scope,
+      mode: 'sb'
+    },
+    secret,
+    15 * 60 * 1000
+  );
+  const uploadUrl = `${requestUrlObj.origin}/api/ktn/upload-media?mt=${encodeURIComponent(relayMt)}`;
+  const fileUrl = `${requestUrlObj.origin}/api/ktn/media/r2/${cleanKey}`;
+  return {
+    ok: true,
+    storage: 'supabase',
+    signedUrl: uploadUrl,
+    uploadUrl,
+    relayUrl: uploadUrl,
+    signedContentType: normalizedType,
+    s3Key: cleanKey,
+    fileUrl,
+    publicUrl: fileUrl,
+    cdnUrl: fileUrl
   };
 }
 
@@ -7203,40 +7244,46 @@ async function handleS3UploadMediaRelay(request, requestUrlObj, env) {
   }
 
   const vendorId = env.IZTEACH_VENDOR_ID || DEFAULT_VENDOR_ID;
-  const candidateKeys = buildFallbackS3CandidateKeys(primaryKey, vendorId);
   let lastStatus = 502;
-  for (const candidateKey of candidateKeys) {
-    const presignRes = await fetchIzTeachSignedPutUrl(env, candidateKey, contentType);
-    if (!presignRes.ok || !presignRes.signedUrl) {
-      lastStatus = presignRes.status || 502;
-      continue;
-    }
-    const putTarget = presignRes.signedUrl.startsWith('/')
-      ? `${requestUrlObj.origin}${presignRes.signedUrl}`
-      : presignRes.signedUrl;
-    const putRes = await fetch(putTarget, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': presignRes.fileType,
-        'Content-Length': String(bodyBuf.byteLength)
-      },
-      body: bodyBuf
-    }).catch(() => null);
+  if (payload.m !== 'sb') {
+    const candidateKeys = buildFallbackS3CandidateKeys(primaryKey, vendorId);
+    for (const candidateKey of candidateKeys) {
+      const presignRes = await fetchIzTeachSignedPutUrl(env, candidateKey, contentType);
+      if (!presignRes.ok || !presignRes.signedUrl) {
+        lastStatus = presignRes.status || 502;
+        continue;
+      }
+      const putTarget = presignRes.signedUrl.startsWith('/')
+        ? `${requestUrlObj.origin}${presignRes.signedUrl}`
+        : presignRes.signedUrl;
+      const putRes = await fetch(putTarget, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': presignRes.fileType,
+          'Content-Length': String(bodyBuf.byteLength)
+        },
+        body: bodyBuf
+      }).catch(() => null);
 
-    if (putRes && putRes.ok) {
-      const fileUrl = `https://d21acfi38wn3iy.cloudfront.net/${candidateKey}`;
-      return jsonResponse({
-        ok: true,
-        storage: 's3_relay',
-        s3Key: candidateKey,
-        fileUrl,
-        publicUrl: fileUrl,
-        cdnUrl: fileUrl,
-        size: bodyBuf.byteLength,
-        contentType: presignRes.fileType
-      });
+      if (putRes && putRes.ok) {
+        const fileUrl = `https://d21acfi38wn3iy.cloudfront.net/${candidateKey}`;
+        return jsonResponse({
+          ok: true,
+          storage: 's3_relay',
+          s3Key: candidateKey,
+          fileUrl,
+          publicUrl: fileUrl,
+          cdnUrl: fileUrl,
+          size: bodyBuf.byteLength,
+          contentType: presignRes.fileType
+        });
+      }
+      const putErrText = putRes ? await putRes.text().catch(() => '') : '';
+      lastStatus = putRes?.status || 502;
+      if (putRes?.status === 403 && /InvalidAccessKeyId|InvalidSecurity|ExpiredToken/i.test(putErrText)) {
+        break;
+      }
     }
-    lastStatus = putRes?.status || 502;
   }
 
   // Zero-card fallback: Supabase Storage (ktn-media) when IzTeach S3 rejects PUT (e.g. 403) and R2 is not yet enabled
@@ -7259,6 +7306,17 @@ async function handleS3UploadMediaRelay(request, requestUrlObj, env) {
         size: bodyBuf.byteLength,
         contentType
       });
+    }
+    if (sbPut.status === 413) {
+      return jsonResponse(
+        {
+          ok: false,
+          error: 'FILE_TOO_LARGE',
+          maxBytes: 50 * 1024 * 1024,
+          message: 'Dung lượng tệp vượt quá giới hạn 50MB của kho lưu trữ hiện tại. Vui lòng nén nhỏ hơn hoặc gửi link Google Drive.'
+        },
+        413
+      );
     }
     lastStatus = sbPut.status || lastStatus;
   }
@@ -18646,6 +18704,8 @@ const blogDependencies = {
   getIzTeachAdminToken,
   fetchIzTeachSignedPutUrl,
   buildS3PresignWithRelayResponse,
+  buildR2PresignResponse,
+  buildSupabaseUploadPresignResponse,
   IZTEACH_ENDPOINTS,
   DEFAULT_VENDOR_ID,
   KTN_PUBLIC_CHAT_SCRIPT_TAG: '<script defer src="/api/ktn/consultations/widget.js"></script>',
@@ -37482,14 +37542,18 @@ export default {
       const vendorId = env.IZTEACH_VENDOR_ID || DEFAULT_VENDOR_ID;
       const studentFolder = normalizeEmail(session.email).replace(/[^a-z0-9]/g, '_');
       const randSuffix = Math.random().toString(36).slice(2, 8);
+      const reqScopeLower = String(body?.purpose || body?.scope || body?.scopeHint || '').trim().toLowerCase();
+      const reqFolderLower = String(body?.folder || '').trim().toLowerCase();
+      const isSessionProof =
+        reqScopeLower === 'session_proof' ||
+        reqScopeLower === 'teaching_proof' ||
+        reqFolderLower === 'teaching-proofs' ||
+        reqFolderLower === 'session-proofs';
+      const mediaFolder = isSessionProof ? 'session-proofs' : 'homeworks';
+      const mediaKey = `${mediaFolder}/${vendorId}/${studentFolder}/${Date.now()}-${randSuffix}-${cleanName}`;
       if (env?.KTN_MEDIA_R2) {
-        const isSessionProof =
-          path === '/api/ktn/class-sessions/upload-url' ||
-          String(body?.purpose || '').trim().toLowerCase() === 'session_proof';
-        const r2Folder = isSessionProof ? 'session-proofs' : 'homeworks';
-        const r2Key = `${r2Folder}/${vendorId}/${studentFolder}/${Date.now()}-${randSuffix}-${cleanName}`;
         const r2Payload = await buildR2PresignResponse(url, env, {
-          r2Key,
+          r2Key: mediaKey,
           fileType,
           maxBytes,
           owner: session.email,
@@ -37497,8 +37561,30 @@ export default {
         });
         return jsonResponse(r2Payload);
       }
+      const { hasSupabaseStorageConfig } = await import('./r2-media-worker.mjs');
+      const preferIzTeachS3 = String(env?.KTN_PREFER_IZTEACH_S3 || '').trim().toLowerCase() === 'true';
+      if (hasSupabaseStorageConfig(env) && !preferIzTeachS3) {
+        const sbPayload = await buildSupabaseUploadPresignResponse(url, env, {
+          objectKey: mediaKey,
+          fileType,
+          maxBytes,
+          owner: session.email,
+          scope: mediaFolder
+        });
+        return jsonResponse(sbPayload);
+      }
       const s3Key = `resource/homeworks/${vendorId}/${studentFolder}/${Date.now()}-${randSuffix}-${cleanName}`;
       const presignRes = await fetchIzTeachSignedPutUrl(env, s3Key, fileType);
+      if ((presignRes.noToken || !presignRes.ok || !presignRes.signedUrl) && hasSupabaseStorageConfig(env)) {
+        const sbPayload = await buildSupabaseUploadPresignResponse(url, env, {
+          objectKey: mediaKey,
+          fileType,
+          maxBytes,
+          owner: session.email,
+          scope: mediaFolder
+        });
+        return jsonResponse(sbPayload);
+      }
       if (presignRes.noToken) {
         return jsonResponse({ ok: false, message: 'Chức năng tải tệp tạm thời chưa sẵn sàng. Vui lòng thử lại sau.' }, 503);
       }
@@ -37540,25 +37626,61 @@ export default {
       const { cleanName, fileType, isHomeworkOrAssignmentUpload, maxBytes } = check;
       const vendorId = env.IZTEACH_VENDOR_ID || DEFAULT_VENDOR_ID;
       const userFolder = normalizeEmail(session.email).replace(/[^a-z0-9]/g, '_');
+      const reqScopeLower = String(body?.purpose || body?.scope || body?.scopeHint || '').trim().toLowerCase();
+      const reqFolderLower = String(body?.folder || '').trim().toLowerCase();
+      const isSessionProof =
+        reqScopeLower === 'session_proof' ||
+        reqScopeLower === 'teaching_proof' ||
+        reqFolderLower === 'teaching-proofs' ||
+        reqFolderLower === 'session-proofs';
       const s3Folder = path === '/api/ktn/forum/upload-url'
         ? 'forum'
         : isHomeworkOrAssignmentUpload
           ? 'homeworks'
           : 'chat';
+      const mediaFolder = path === '/api/ktn/forum/upload-url'
+        ? 'forum'
+        : isSessionProof
+          ? 'session-proofs'
+          : isHomeworkOrAssignmentUpload
+            ? 'homeworks'
+            : 'chat';
       const randSuffix = Math.random().toString(36).slice(2, 8);
+      const mediaKey = `${mediaFolder}/${vendorId}/${userFolder}/${Date.now()}-${randSuffix}-${cleanName}`;
       if (env?.KTN_MEDIA_R2) {
-        const r2Key = `${s3Folder}/${vendorId}/${userFolder}/${Date.now()}-${randSuffix}-${cleanName}`;
         const r2Payload = await buildR2PresignResponse(url, env, {
-          r2Key,
+          r2Key: mediaKey,
           fileType,
           maxBytes,
           owner: session.email,
-          scope: s3Folder
+          scope: mediaFolder
         });
         return jsonResponse(r2Payload);
       }
+      const { hasSupabaseStorageConfig } = await import('./r2-media-worker.mjs');
+      const preferIzTeachS3 = String(env?.KTN_PREFER_IZTEACH_S3 || '').trim().toLowerCase() === 'true';
+      if (hasSupabaseStorageConfig(env) && !preferIzTeachS3) {
+        const sbPayload = await buildSupabaseUploadPresignResponse(url, env, {
+          objectKey: mediaKey,
+          fileType,
+          maxBytes,
+          owner: session.email,
+          scope: mediaFolder
+        });
+        return jsonResponse(sbPayload);
+      }
       const s3Key = `resource/${s3Folder}/${vendorId}/${userFolder}/${Date.now()}-${randSuffix}-${cleanName}`;
       const presignRes = await fetchIzTeachSignedPutUrl(env, s3Key, fileType);
+      if ((presignRes.noToken || !presignRes.ok || !presignRes.signedUrl) && hasSupabaseStorageConfig(env)) {
+        const sbPayload = await buildSupabaseUploadPresignResponse(url, env, {
+          objectKey: mediaKey,
+          fileType,
+          maxBytes,
+          owner: session.email,
+          scope: mediaFolder
+        });
+        return jsonResponse(sbPayload);
+      }
       if (presignRes.noToken) {
         return jsonResponse({ ok: false, message: 'Chức năng tải tệp tạm thời chưa sẵn sàng. Vui lòng thử lại sau.' }, 503);
       }
@@ -37838,7 +37960,7 @@ export default {
             }, 403);
           }
 
-          // Kiểm tra từng tệp bài làm thực sự tồn tại trên kho R2 hoặc S3/CloudFront và có dung lượng > 0 byte
+          // Kiểm tra từng tệp bài làm thực sự tồn tại trên kho R2, Supabase Storage hoặc S3/CloudFront và có dung lượng > 0 byte
           if (matchedR2Prefix && env?.KTN_MEDIA_R2 && typeof env.KTN_MEDIA_R2.head === 'function') {
             const headObj = await env.KTN_MEDIA_R2.head(r2Key).catch(() => null);
             const headSize = Number(headObj?.size || 0);
@@ -37854,12 +37976,37 @@ export default {
                 message: 'Dung lượng tệp bài làm vượt quá giới hạn tối đa 500MB.'
               }, 400);
             }
+          } else if (matchedR2Prefix) {
+            const { hasSupabaseStorageConfig, getObjectFromSupabaseStorage } = await import('./r2-media-worker.mjs');
+            let headRes = null;
+            if (hasSupabaseStorageConfig(env)) {
+              headRes = await getObjectFromSupabaseStorage(env, r2Key, '', 'HEAD').catch(() => null);
+            } else {
+              const headCheckUrl = u.startsWith('/api/ktn/media/r2/') ? `${url.origin}${u}` : u;
+              headRes = await fetch(headCheckUrl, { method: 'HEAD' }).catch(() => null);
+            }
+            const headSize = headRes ? Number(headRes.headers.get('content-length') || 0) : 0;
+            if (!headRes || !headRes.ok || headSize <= 0) {
+              return jsonResponse({
+                ok: false,
+                message: 'Tệp bài làm chưa được tải lên kho lưu trữ hoặc có dung lượng 0 byte. Em vui lòng tải tệp lên trước khi nộp bài!'
+              }, 400);
+            }
+            if (headSize > MAX_HOMEWORK_FILE_BYTES) {
+              return jsonResponse({
+                ok: false,
+                message: 'Dung lượng tệp bài làm vượt quá giới hạn tối đa 500MB.'
+              }, 400);
+            }
           } else {
-            const headCheckUrl = u.startsWith(validS3Prefix)
-              ? (validCdnPrefix + u.slice(validS3Prefix.length))
-              : u.startsWith('/api/ktn/media/r2/')
-                ? `${url.origin}${u}`
-                : u;
+            const s3OriginPrefixes = [
+              'https://online-learning-izteach-6-aws-source-bucket.s3-ap-southeast-1.amazonaws.com/',
+              'https://online-learning-izteach-6-aws-source-bucket.s3.ap-southeast-1.amazonaws.com/'
+            ];
+            const matchedAwsOrigin = s3OriginPrefixes.find((p) => u.startsWith(p));
+            const headCheckUrl = matchedAwsOrigin
+              ? `https://d21acfi38wn3iy.cloudfront.net/${u.slice(matchedAwsOrigin.length)}`
+              : u;
             const headRes = await fetch(headCheckUrl, { method: 'HEAD' }).catch(() => null);
             const headSize = headRes ? Number(headRes.headers.get('content-length') || 0) : 0;
             if (!headRes || !headRes.ok || headSize <= 0) {

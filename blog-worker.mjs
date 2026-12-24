@@ -1874,12 +1874,56 @@ export async function handleBlogRequest(request, env, ctx, deps) {
         ? sanitizeGiftFilename(body.fileName, fileType)
         : sanitizeImageFilename(body.fileName, fileType);
       const rand = Math.random().toString(36).slice(2, 8);
-      const s3Key = isGiftUpload
-        ? `resource/blog/files/${vendorId}/${yyyyMm}/${Date.now()}-${rand}-${cleanName}`
-        : `resource/blog/${vendorId}/${yyyyMm}/${Date.now()}-${rand}-${cleanName}`;
+      const mediaKey = isGiftUpload
+        ? `blog/files/${vendorId}/${yyyyMm}/${Date.now()}-${rand}-${cleanName}`
+        : `blog/${vendorId}/${yyyyMm}/${Date.now()}-${rand}-${cleanName}`;
+      const s3Key = `resource/${mediaKey}`;
+      const maxBytes = isGiftUpload ? MAX_BLOG_GIFT_FILE_BYTES : MAX_BLOG_IMAGE_BYTES;
+
+      if (env?.KTN_MEDIA_R2 && typeof deps?.buildR2PresignResponse === 'function') {
+        const r2Payload = await deps.buildR2PresignResponse(url, env, {
+          r2Key: mediaKey,
+          fileType,
+          maxBytes,
+          owner: session.email,
+          scope: 'blog',
+        });
+        return jsonResponse(r2Payload);
+      }
+
+      const { hasSupabaseStorageConfig } = await import('./r2-media-worker.mjs');
+      const preferIzTeachS3 = String(env?.KTN_PREFER_IZTEACH_S3 || '').trim().toLowerCase() === 'true';
+      if (
+        hasSupabaseStorageConfig(env) &&
+        typeof deps?.buildSupabaseUploadPresignResponse === 'function' &&
+        !preferIzTeachS3
+      ) {
+        const sbPayload = await deps.buildSupabaseUploadPresignResponse(url, env, {
+          objectKey: mediaKey,
+          fileType,
+          maxBytes,
+          owner: session.email,
+          scope: 'blog',
+        });
+        return jsonResponse(sbPayload);
+      }
 
       if (typeof deps?.fetchIzTeachSignedPutUrl === 'function') {
         const presignRes = await deps.fetchIzTeachSignedPutUrl(env, s3Key, fileType);
+        if (
+          (presignRes.noToken || !presignRes.ok || !presignRes.signedUrl) &&
+          hasSupabaseStorageConfig(env) &&
+          typeof deps?.buildSupabaseUploadPresignResponse === 'function'
+        ) {
+          const sbPayload = await deps.buildSupabaseUploadPresignResponse(url, env, {
+            objectKey: mediaKey,
+            fileType,
+            maxBytes,
+            owner: session.email,
+            scope: 'blog',
+          });
+          return jsonResponse(sbPayload);
+        }
         if (presignRes.noToken) {
           return jsonResponse({ ok: false, message: 'Chưa cấu hình kết nối kho ảnh S3.' }, 503);
         }
@@ -1894,7 +1938,7 @@ export async function handleBlogRequest(request, env, ctx, deps) {
             signedUrl: presignRes.signedUrl,
             s3Key,
             fileType: presignRes.fileType,
-            maxBytes: isGiftUpload ? MAX_BLOG_GIFT_FILE_BYTES : MAX_BLOG_IMAGE_BYTES,
+            maxBytes,
             owner: session.email,
             scope: 'blog',
             s3Data: presignRes.s3Data,
@@ -1916,6 +1960,16 @@ export async function handleBlogRequest(request, env, ctx, deps) {
 
       let adminToken = await getIzTeachAdminToken(env);
       if (!adminToken) {
+        if (hasSupabaseStorageConfig(env) && typeof deps?.buildSupabaseUploadPresignResponse === 'function') {
+          const sbPayload = await deps.buildSupabaseUploadPresignResponse(url, env, {
+            objectKey: mediaKey,
+            fileType,
+            maxBytes,
+            owner: session.email,
+            scope: 'blog',
+          });
+          return jsonResponse(sbPayload);
+        }
         return jsonResponse({ ok: false, message: 'Chưa cấu hình kết nối kho ảnh S3.' }, 503);
       }
 
@@ -1942,6 +1996,16 @@ export async function handleBlogRequest(request, env, ctx, deps) {
           ? rawCandidate.trim()
           : null;
       if (!s3Res.ok || !signedUrl) {
+        if (hasSupabaseStorageConfig(env) && typeof deps?.buildSupabaseUploadPresignResponse === 'function') {
+          const sbPayload = await deps.buildSupabaseUploadPresignResponse(url, env, {
+            objectKey: mediaKey,
+            fileType,
+            maxBytes,
+            owner: session.email,
+            scope: 'blog',
+          });
+          return jsonResponse(sbPayload);
+        }
         return jsonResponse(
           { ok: false, message: 'Không thể khởi tạo đường dẫn tải ảnh lên kho lưu trữ.' },
           s3Res.status || 502
@@ -2630,31 +2694,72 @@ export async function handleBlogRequest(request, env, ctx, deps) {
       const yyyyMm = new Date().toISOString().slice(0, 7);
       const rawBase = decodeURIComponent(hopUrl.pathname.split('/').pop() || 'mirrored-image');
       const cleanName = sanitizeImageFilename(rawBase, realMime);
-      const s3Key = `resource/blog/${vendorId}/${yyyyMm}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${cleanName}`;
-      const adminToken = await getIzTeachAdminToken(env);
-      if (!adminToken) {
-        return jsonResponse({ ok: false, message: 'Chưa cấu hình kết nối kho ảnh S3.' }, 503);
-      }
+      const mediaKey = `blog/${vendorId}/${yyyyMm}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${cleanName}`;
+      const s3Key = `resource/${mediaKey}`;
+      let fileUrl = '';
 
-      const s3Res = await fetch(
-        `${IZTEACH_ENDPOINTS.s3SignedUrl}?key=${encodeURIComponent(s3Key)}&contentType=${encodeURIComponent(realMime)}`,
-        { headers: { Authorization: adminToken } }
-      );
-      const s3Data = await s3Res.json().catch(() => null);
-      const signedUrl = typeof s3Data === 'string' ? s3Data : s3Data?.url || s3Data?.signedUrl || s3Data?.data || null;
-      if (!s3Res.ok || !signedUrl) {
-        return jsonResponse({ ok: false, message: 'Không khởi tạo được đường dẫn lưu ảnh S3.' }, 502);
+      if (env?.KTN_MEDIA_R2 && typeof env.KTN_MEDIA_R2.put === 'function') {
+        await env.KTN_MEDIA_R2.put(mediaKey, bytes, {
+          httpMetadata: { contentType: realMime },
+          customMetadata: {
+            owner: String(actorEmail || ''),
+            scope: 'blog',
+            uploadedAt: new Date().toISOString(),
+          },
+        });
+        const publicBase = String(env.KTN_MEDIA_R2_PUBLIC_BASE || '').trim().replace(/\/+$/, '');
+        fileUrl = publicBase ? `${publicBase}/${mediaKey}` : `${url.origin}/api/ktn/media/r2/${mediaKey}`;
+      } else {
+        const { hasSupabaseStorageConfig, putObjectToSupabaseStorage } = await import('./r2-media-worker.mjs');
+        const preferIzTeachS3 = String(env?.KTN_PREFER_IZTEACH_S3 || '').trim().toLowerCase() === 'true';
+        if (hasSupabaseStorageConfig(env) && !preferIzTeachS3) {
+          const sbPut = await putObjectToSupabaseStorage(env, mediaKey, bytes, realMime);
+          if (!sbPut.ok) {
+            return jsonResponse({ ok: false, message: 'Lưu ảnh lên kho lưu trữ không thành công.' }, sbPut.status || 502);
+          }
+          fileUrl = `${url.origin}/api/ktn/media/r2/${mediaKey}`;
+        } else {
+          const adminToken = await getIzTeachAdminToken(env);
+          let uploadedToS3 = false;
+          if (adminToken) {
+            const s3Res = await fetch(
+              `${IZTEACH_ENDPOINTS.s3SignedUrl}?key=${encodeURIComponent(s3Key)}&contentType=${encodeURIComponent(realMime)}`,
+              { headers: { Authorization: adminToken } }
+            ).catch(() => null);
+            const s3Data = s3Res ? await s3Res.json().catch(() => null) : null;
+            const signedUrl =
+              typeof s3Data === 'string'
+                ? s3Data
+                : s3Data?.url ||
+                  s3Data?.signedUrl ||
+                  (typeof s3Data?.data === 'string' ? s3Data.data : s3Data?.data?.url || s3Data?.data?.signedUrl) ||
+                  null;
+            if (s3Res && s3Res.ok && signedUrl) {
+              const putRes = await fetch(signedUrl, {
+                method: 'PUT',
+                headers: { 'Content-Type': realMime },
+                body: bytes,
+              }).catch(() => null);
+              if (putRes && putRes.ok) {
+                fileUrl = `https://d21acfi38wn3iy.cloudfront.net/${s3Key}`;
+                uploadedToS3 = true;
+              }
+            }
+          }
+          if (!uploadedToS3) {
+            if (hasSupabaseStorageConfig(env)) {
+              const sbPut = await putObjectToSupabaseStorage(env, mediaKey, bytes, realMime);
+              if (sbPut.ok) {
+                fileUrl = `${url.origin}/api/ktn/media/r2/${mediaKey}`;
+              } else {
+                return jsonResponse({ ok: false, message: 'Lưu ảnh lên kho lưu trữ không thành công.' }, sbPut.status || 502);
+              }
+            } else {
+              return jsonResponse({ ok: false, message: adminToken ? 'Lưu ảnh lên kho S3 không thành công.' : 'Chưa cấu hình kết nối kho ảnh S3.' }, adminToken ? 502 : 503);
+            }
+          }
+        }
       }
-      const putRes = await fetch(signedUrl, {
-        method: 'PUT',
-        headers: { 'Content-Type': realMime },
-        body: bytes,
-      }).catch(() => null);
-      if (!putRes || !putRes.ok) {
-        return jsonResponse({ ok: false, message: 'Lưu ảnh lên kho S3 không thành công.' }, 502);
-      }
-
-      const fileUrl = `https://d21acfi38wn3iy.cloudfront.net/${s3Key}`;
       await supabaseRequest(env, 'ktn_blog_media', {
         method: 'POST',
         prefer: 'resolution=merge-duplicates,return=minimal',

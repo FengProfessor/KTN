@@ -1370,11 +1370,10 @@ export const WATCHDOG_SYSTEM_LIMITS = [
     key: 'upload_sizes',
     title: 'Dung lượng tệp tải lên tối đa',
     items: [
-      { label: 'Ảnh chụp bài & ảnh đại diện', limit: 'Tối đa 10 MB / ảnh' },
-      { label: 'Tệp ghi âm giọng nói', limit: 'Tối đa 20 MB / tệp' },
+      { label: 'Ảnh chụp bài & ảnh minh chứng', limit: 'Tối đa 25 MB / ảnh (tự nén gọn)' },
+      { label: 'Ảnh minh họa Cẩm nang', limit: 'Tối đa 10 MB / ảnh' },
       { label: 'Quà tặng đính kèm Cẩm nang', limit: 'Tối đa 25 MB / tệp' },
-      { label: 'Bài tập, tài liệu & video hỏi đáp', limit: 'Tối đa 50 MB / tệp' },
-      { label: 'Video bài giảng & nhắn tin lớp', limit: 'Tối đa 100 MB / video' },
+      { label: 'Ghi âm, bài tập, tài liệu & video', limit: 'Tối đa 50 MB / tệp trên kho miễn phí (trần hệ thống 500 MB)' },
     ],
   },
   {
@@ -1392,7 +1391,8 @@ export const WATCHDOG_SYSTEM_LIMITS = [
     title: 'Lịch tự dọn dữ liệu cũ (10:00 sáng mỗi ngày)',
     items: [
       { label: 'Bảng lỗi web & hàng chờ chuông báo', limit: 'Tự xóa sau 30 ngày' },
-      { label: 'Tệp video gửi trong nhắn tin lớp', limit: 'Tự xóa sau 60 ngày (chữ giữ nguyên)' },
+      { label: 'Tệp video gửi trong nhắn tin lớp', limit: 'Tự xóa sau 7 ngày (chữ giữ nguyên)' },
+      { label: 'Ảnh minh chứng buổi dạy của giáo viên', limit: 'Tự xóa sau 45 ngày' },
       { label: 'Thông báo đã đọc / chưa đọc', limit: '90 ngày (đã đọc) · 180 ngày (chưa đọc)' },
       { label: 'Hồ sơ học viên, điểm danh & học phí', limit: 'Giữ vĩnh viễn (không tự xóa)' },
     ],

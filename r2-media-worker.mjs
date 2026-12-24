@@ -18,10 +18,10 @@ export function resolveR2Bucket(env) {
  * Deletes an uploaded chat/homework attachment object from R2 when its URL is valid.
  */
 export async function deleteR2AttachmentByUrl(env, rawUrl, parseChatAttachmentUrlParts) {
-  const bucket = resolveR2Bucket(env);
-  if (!rawUrl || !bucket || typeof bucket.delete !== 'function') {
+  if (!rawUrl) {
     return false;
   }
+  const bucket = resolveR2Bucket(env);
   try {
     const { baseUrl } =
       typeof parseChatAttachmentUrlParts === 'function'
@@ -35,8 +35,19 @@ export async function deleteR2AttachmentByUrl(env, rawUrl, parseChatAttachmentUr
       : baseUrl.replace(/^\/+/, '')
     ).replace(/^api\/ktn\/media\/r2\//i, '');
     if (!r2Key) return false;
-    await bucket.delete(r2Key).catch(() => null);
-    return true;
+    if (bucket && typeof bucket.delete === 'function') {
+      await bucket.delete(r2Key).catch(() => null);
+      return true;
+    }
+    if (
+      hasSupabaseStorageConfig(env) &&
+      /\/api\/ktn\/media\/r2\//i.test(baseUrl) &&
+      SAFE_R2_KEY_REGEX.test(r2Key)
+    ) {
+      const deleted = await deleteSupabaseObjects(env, [r2Key]);
+      return deleted > 0;
+    }
+    return false;
   } catch {
     return false;
   }
@@ -264,9 +275,15 @@ export async function putObjectToSupabaseStorage(
     });
 
   let res = await attemptUpload().catch(() => null);
-  if (res && !res.ok && (res.status === 400 || res.status === 404)) {
+  if (res && !res.ok) {
     const firstErr = await res.text().catch(() => '');
-    if (/bucket not found|not found/i.test(firstErr)) {
+    if (
+      res.status === 413 ||
+      /payload too large|exceeded the maximum allowed size|entity too large/i.test(firstErr)
+    ) {
+      return { ok: false, status: 413, error: 'FILE_TOO_LARGE', detail: firstErr.slice(0, 240) };
+    }
+    if ((res.status === 400 || res.status === 404) && /bucket not found|not found/i.test(firstErr)) {
       const created = await ensureSupabaseMediaBucket(env, bucketName);
       if (created) {
         res = await attemptUpload().catch(() => null);
@@ -280,6 +297,12 @@ export async function putObjectToSupabaseStorage(
 
   if (!res || !res.ok) {
     const detail = res ? await res.text().catch(() => '') : 'NETWORK_ERROR';
+    if (
+      res?.status === 413 ||
+      /payload too large|exceeded the maximum allowed size|entity too large/i.test(detail)
+    ) {
+      return { ok: false, status: 413, error: 'FILE_TOO_LARGE', detail: detail.slice(0, 240) };
+    }
     return { ok: false, status: res?.status || 502, error: detail.slice(0, 240) };
   }
   return { ok: true, status: res.status, key: cleanKey, bucket: bucketName };

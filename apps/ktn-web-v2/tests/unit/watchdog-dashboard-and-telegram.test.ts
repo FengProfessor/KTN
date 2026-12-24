@@ -2019,4 +2019,263 @@ describe('Watchdog 7-Role Error Dashboard & 1-Tap Telegram Bot', () => {
       if (typeof (world as any).close === 'function') await (world as any).close(); else if (typeof (world as any).pgliteSupabase?.close === 'function') await (world as any).pgliteSupabase.close();
     }
   });
+
+  it('uses 1-hop Supabase Storage for teaching_proof (session-proofs/), handles 413 cleanly, avoids validS3Prefix crash on POST /api/ktn/homeworks, and short-circuits InvalidAccessKeyId', async () => {
+    const world = await createTestWorld({ mode: 'sandbox' });
+    let globalFetchSpy: ReturnType<typeof vi.spyOn> | null = null;
+    try {
+      let izTeachSigninCalls = 0;
+      let s3PutCalls = 0;
+      const supabaseStoragePuts: string[] = [];
+      const supabaseStorageHeads: string[] = [];
+      let forceSupabase413 = false;
+
+      const sbUrl = 'https://ktn-unit-storage.supabase.co';
+      const storageFetchMock = async (input: any, init?: any) => {
+        const urlStr = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+        const method = String(init?.method || (input instanceof Request ? input.method : 'GET')).toUpperCase();
+        if (urlStr.startsWith(`${sbUrl}/storage/v1/object/ktn-media/`)) {
+          if (method === 'POST') {
+            if (forceSupabase413) {
+              return new Response(
+                JSON.stringify({ statusCode: '413', error: 'Payload too large', message: 'The object exceeded the maximum allowed size' }),
+                { status: 413, headers: { 'Content-Type': 'application/json' } }
+              );
+            }
+            supabaseStoragePuts.push(urlStr);
+            return new Response(JSON.stringify({ Key: 'ktn-media/ok' }), {
+              status: 200,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
+          if (method === 'HEAD') {
+            supabaseStorageHeads.push(urlStr);
+            return new Response(null, {
+              status: 200,
+              headers: { 'Content-Length': '2048', 'Content-Type': 'image/jpeg' },
+            });
+          }
+        }
+        return null;
+      };
+      const origGlobalFetch = globalThis.fetch;
+      globalFetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
+        const handled = await storageFetchMock(input, init);
+        if (handled) return handled;
+        return origGlobalFetch(input, init);
+      });
+      const worker = loadWorkerInstance({
+        fetchImpl: async (input: any, init?: any) => {
+          const urlStr = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+          const method = String(init?.method || (input instanceof Request ? input.method : 'GET')).toUpperCase();
+
+          if (urlStr.includes('/prod/signin')) {
+            izTeachSigninCalls += 1;
+            return new Response(JSON.stringify({ accessToken: 'iz-tok' }), {
+              status: 200,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
+          if (urlStr.includes('/prod/resource/signed-url')) {
+            const parsed = new URL(urlStr);
+            const key = parsed.searchParams.get('key') || '';
+            return new Response(
+              JSON.stringify({
+                ok: true,
+                url: `https://online-learning-izteach-6-aws-source-bucket.s3.ap-southeast-1.amazonaws.com/${key}?X-Amz-Signature=sig`,
+              }),
+              { status: 200, headers: { 'Content-Type': 'application/json' } }
+            );
+          }
+          if (urlStr.includes('s3.ap-southeast-1.amazonaws.com') && method === 'PUT') {
+            s3PutCalls += 1;
+            return new Response(
+              '<Error><Code>InvalidAccessKeyId</Code><Message>The AWS Access Key Id you provided does not exist in our records.</Message></Error>',
+              { status: 403, headers: { 'Content-Type': 'application/xml' } }
+            );
+          }
+          const handled = await storageFetchMock(input, init);
+          if (handled) return handled;
+          if (urlStr.startsWith(`${sbUrl}/rest/v1/`)) {
+            const rewritten = urlStr.replace(sbUrl, String(world.env.SUPABASE_URL || 'https://mock-supabase.ktn.local'));
+            if (input instanceof Request) {
+              return world.pgliteSupabase.fetch(new Request(rewritten, input), init);
+            }
+            return world.pgliteSupabase.fetch(rewritten, init);
+          }
+
+          return world.pgliteSupabase.fetch(input, init);
+        },
+      });
+
+      const ctx = { waitUntil() {}, passThroughOnException() {} };
+      const envWithSupabaseStorage = {
+        ...world.env,
+        SUPABASE_URL: sbUrl,
+        SUPABASE_SERVICE_ROLE_KEY: 'test-service-role-key',
+        IZTEACH_ADMIN_EMAIL: 'admin@khongtunhi.com',
+        IZTEACH_ADMIN_PASSWORD: 'unit-test-secret-password',
+      };
+
+      await world.pgliteSupabase.db.query(
+        `INSERT INTO public.ktn_teachers (code, name, email, active)
+         VALUES ('GV-SB-1', 'Cô Giáo Supabase', 'gv.sb@khongtunhi.com', true)
+         ON CONFLICT (email) DO UPDATE SET active = true`
+      );
+      await world.pgliteSupabase.db.query(
+        `INSERT INTO public.ktn_classes (id, name)
+         VALUES ('YCT1-SB', 'Lớp YCT1 Supabase Test')
+         ON CONFLICT (id) DO NOTHING`
+      );
+      await world.pgliteSupabase.db.query(
+        `INSERT INTO public.ktn_students (code, name, email, class_code, account_status)
+         VALUES ('20269901', 'Bé Test BTVN', 'hv.sb@khongtunhi.com', 'YCT1-SB', 'active')
+         ON CONFLICT (email) DO UPDATE SET class_code = 'YCT1-SB', account_status = 'active'`
+      );
+
+      const teacherJwt = await signTestSessionToken({
+        id: 'GV-SB-1',
+        email: 'gv.sb@khongtunhi.com',
+        name: 'Cô Giáo Supabase',
+        role: 'teacher',
+        roles: ['teacher'],
+      });
+      const studentJwt = await signTestSessionToken({
+        id: '20269901',
+        email: 'hv.sb@khongtunhi.com',
+        name: 'Bé Test BTVN',
+        role: 'student',
+        roles: ['student'],
+        classCode: 'YCT1-SB',
+      });
+
+      // 1. Direct 1-hop Supabase Storage presign routes teaching_proof -> session-proofs/ with zero IzTeach/S3 calls
+      const presignRes = await worker.fetch(
+        new Request('https://khongtunhi.com/api/ktn/upload-url', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${teacherJwt}`,
+          },
+          body: JSON.stringify({
+            fileName: 'minh-chung-checkin.jpg',
+            fileType: 'image/jpeg',
+            fileSize: 2048,
+            folder: 'teaching-proofs',
+            scope: 'teaching_proof',
+          }),
+        }),
+        envWithSupabaseStorage,
+        ctx
+      );
+      const presignJson = (await presignRes.json()) as Record<string, any>;
+      expect(presignRes.status).toBe(200);
+      expect(presignJson.storage).toBe('supabase');
+      expect(String(presignJson.s3Key)).toMatch(/^session-proofs\//);
+      expect(presignJson.signedUrl).toBe(presignJson.relayUrl);
+      expect(String(presignJson.fileUrl)).toContain('/api/ktn/media/r2/session-proofs/');
+      expect(izTeachSigninCalls).toBe(0);
+      expect(s3PutCalls).toBe(0);
+
+      // 2. Direct PUT to signedUrl writes directly to Supabase Storage ktn-media/session-proofs/...
+      const putRes = await worker.fetch(
+        new Request(String(presignJson.signedUrl), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'image/jpeg' },
+          body: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]),
+        }),
+        envWithSupabaseStorage,
+        ctx
+      );
+      const putJson = (await putRes.json()) as Record<string, any>;
+      expect(putRes.status).toBe(200);
+      expect(putJson.ok).toBe(true);
+      expect(putJson.storage).toBe('supabase');
+      expect(String(putJson.fileUrl)).toContain('/api/ktn/media/r2/session-proofs/');
+      expect(supabaseStoragePuts.length).toBe(1);
+      expect(supabaseStoragePuts[0]).toContain('/storage/v1/object/ktn-media/session-proofs/');
+      expect(s3PutCalls).toBe(0);
+
+      // 3. Supabase Storage 413 maps cleanly to HTTP 413 FILE_TOO_LARGE
+      forceSupabase413 = true;
+      const oversizeRes = await worker.fetch(
+        new Request(String(presignJson.signedUrl), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'image/jpeg' },
+          body: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]),
+        }),
+        envWithSupabaseStorage,
+        ctx
+      );
+      const oversizeJson = (await oversizeRes.json()) as Record<string, any>;
+      expect(oversizeRes.status).toBe(413);
+      expect(oversizeJson.error).toBe('FILE_TOO_LARGE');
+      forceSupabase413 = false;
+
+      // 4. POST /api/ktn/homeworks validates Supabase-stored URL via direct HEAD without ReferenceError
+      const vendorId = String(envWithSupabaseStorage.IZTEACH_VENDOR_ID || '3529cd2b-7af6-4fda-887c-392a79393d6a');
+      const hwUrl = `https://khongtunhi.com/api/ktn/media/r2/homeworks/${vendorId}/hv_sb_khongtunhi_com/bai-tap.jpg`;
+      const submitRes = await worker.fetch(
+        new Request('https://khongtunhi.com/api/ktn/homeworks', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${studentJwt}`,
+          },
+          body: JSON.stringify({
+            courseId: 'CLASS_YCT1-SB',
+            classCode: 'YCT1-SB',
+            lessonNum: 1,
+            lessonTitle: 'Bài 1',
+            fileUrl: hwUrl,
+            fileType: 'image/jpeg',
+          }),
+        }),
+        envWithSupabaseStorage,
+        ctx
+      );
+      expect([200, 201]).toContain(submitRes.status);
+      expect(supabaseStorageHeads.some((u) => u.includes('/storage/v1/object/ktn-media/homeworks/'))).toBe(true);
+
+      // 5. Legacy S3 relay short-circuits immediately on 403 InvalidAccessKeyId (1 S3 attempt, not 3)
+      const s3PreferEnv = { ...envWithSupabaseStorage, KTN_PREFER_IZTEACH_S3: 'true' };
+      const s3PresignRes = await worker.fetch(
+        new Request('https://khongtunhi.com/api/ktn/upload-url', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${teacherJwt}`,
+          },
+          body: JSON.stringify({
+            fileName: 'fallback-check.jpg',
+            fileType: 'image/jpeg',
+            fileSize: 512,
+            folder: 'chat',
+          }),
+        }),
+        s3PreferEnv,
+        ctx
+      );
+      const s3PresignJson = (await s3PresignRes.json()) as Record<string, any>;
+      expect(s3PresignRes.status).toBe(200);
+      expect(s3PresignJson.storage).toBe('s3');
+      s3PutCalls = 0;
+      const relayFallbackRes = await worker.fetch(
+        new Request(String(s3PresignJson.relayUrl), {
+          method: 'POST',
+          headers: { 'Content-Type': 'image/jpeg' },
+          body: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]),
+        }),
+        s3PreferEnv,
+        ctx
+      );
+      const relayFallbackJson = (await relayFallbackRes.json()) as Record<string, any>;
+      expect(relayFallbackRes.status).toBe(200);
+      expect(relayFallbackJson.storage).toBe('supabase');
+      expect(s3PutCalls).toBe(1);
+    } finally {
+      globalFetchSpy?.mockRestore();
+      if (typeof (world as any).close === 'function') await (world as any).close(); else if (typeof (world as any).pgliteSupabase?.close === 'function') await (world as any).pgliteSupabase.close();
+    }
+  });
 });

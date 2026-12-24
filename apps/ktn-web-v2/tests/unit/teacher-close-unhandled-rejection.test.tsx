@@ -7,6 +7,7 @@ import { TeacherGradingPopup } from '@/features/teacher/components/TeacherGradin
 import { TeacherWorkspace } from '@/features/teacher/components/TeacherWorkspace';
 import { isClientErrorNoise } from '@/lib/clientErrorReporter';
 import { ktnApi } from '@/services/api/ktnApiClient';
+import { chatApi } from '@/features/chat/services/chatApi';
 import { useAuthStore, DEMO_USERS } from '@/stores/useAuthStore';
 import { useUiStore } from '@/stores/useUiStore';
 import type { KtnHomework } from '@/types/ktn.types';
@@ -302,6 +303,79 @@ describe('Teacher /teacher Close ("Đóng") UNHANDLED_REJECTION NotSupportedErro
       expect(res.fileUrl).toContain('cloudfront.net/resource/');
     } finally {
       fetchSpy.mockRestore();
+    }
+  });
+
+  it('6. HTTP 413 FILE_TOO_LARGE skips watchdog error reporting and chatApi.markRoomRead uses silentBackgroundSync', async () => {
+    useUiStore.setState({ isDemoMode: false });
+    (window as unknown as { __KTN_ENABLE_WATCHDOG_IN_TEST__?: boolean }).__KTN_ENABLE_WATCHDOG_IN_TEST__ = true;
+    window.localStorage.setItem(
+      'ktn_sll_persistent_auth_v2',
+      JSON.stringify({
+        token: 'REAL-TEACHER-JWT-TOKEN',
+        email: 'gv413@khongtunhi.com',
+        role: 'teacher',
+      })
+    );
+    window.localStorage.setItem(
+      'ktn_session_v2',
+      JSON.stringify({
+        token: 'REAL-TEACHER-JWT-TOKEN',
+        user: { id: 'GV-413', email: 'gv413@khongtunhi.com', name: 'Cô 413', role: 'teacher' },
+      })
+    );
+
+    const watchdogIngestCalls: string[] = [];
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
+      const urlStr = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (urlStr.includes('/api/ktn/watchdog/ingest')) {
+        watchdogIngestCalls.push(urlStr);
+        return new Response(JSON.stringify({ ok: true }), { status: 200 });
+      }
+      if (urlStr.includes('/api/ktn/upload-url')) {
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            storage: 'supabase',
+            signedUrl: 'https://khongtunhi.com/api/ktn/upload-media?mt=sb-tok',
+            relayUrl: 'https://khongtunhi.com/api/ktn/upload-media?mt=sb-tok',
+            signedContentType: 'image/jpeg',
+            fileUrl: 'https://khongtunhi.com/api/ktn/media/r2/session-proofs/vendor/gv413/big.jpg',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (urlStr.includes('/api/ktn/upload-media?mt=sb-tok')) {
+        return new Response(
+          JSON.stringify({
+            ok: false,
+            error: 'FILE_TOO_LARGE',
+            message: 'Dung lượng tệp vượt quá giới hạn 50MB của kho lưu trữ hiện tại.',
+          }),
+          { status: 413, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (urlStr.includes('/api/ktn/messages/read')) {
+        throw new TypeError('Failed to fetch');
+      }
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    });
+
+    try {
+      const img = new File([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], 'big.jpg', { type: 'image/jpeg' });
+      await expect(ktnApi.uploadSessionProofImage(img, { classCode: 'YCT2-04', sessionNum: 5 })).rejects.toMatchObject({
+        status: 413,
+        code: 'FILE_TOO_LARGE',
+      });
+
+      await expect(chatApi.markRoomRead('class:YCT2-04', 'msg-1')).rejects.toThrow();
+      await new Promise((r) => setTimeout(r, 25));
+      expect(watchdogIngestCalls).toEqual([]);
+    } finally {
+      fetchSpy.mockRestore();
+      delete (window as unknown as { __KTN_ENABLE_WATCHDOG_IN_TEST__?: boolean }).__KTN_ENABLE_WATCHDOG_IN_TEST__;
+      window.localStorage.removeItem('ktn_sll_persistent_auth_v2');
+      window.localStorage.removeItem('ktn_session_v2');
     }
   });
 });

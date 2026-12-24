@@ -3,6 +3,15 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.14.24] - 2026-12-24
+
+### Fixed (Triệt để lỗi tải ảnh/tệp Giáo viên 403, P0 nộp BTVN, định tuyến minh chứng, Cẩm nang & cảnh báo `/suc-khoe-web`)
+- **Sửa lỗi P0 `POST /api/ktn/homeworks` crash `ReferenceError: validS3Prefix is not defined` (`cloudflare-worker-sw-proxy.js`)**: Kiểm tra trực tiếp file bài làm trên Supabase Storage bằng `HEAD` nội bộ (`getObjectFromSupabaseStorage`) không cần tự gọi lại chính domain mình, và chuẩn hóa map URL AWS S3 cũ sang CloudFront.
+- **Chuyển thẳng tải tệp 1 chặng vào Supabase Storage `ktn-media` khi chưa bật R2 (`cloudflare-worker-sw-proxy.js`, `blog-worker.mjs`)**: Bỏ hoàn toàn vòng lặp thừa qua AWS S3 đã hết hạn khóa (`InvalidAccessKeyId`), ngắt ngay ở lần thử đầu nếu gặp lỗi khóa AWS trên luồng dự phòng, đồng thời bổ sung dự phòng R2/Supabase Storage cho cả `/api/ktn/blog/upload-url` và `/api/ktn/blog/mirror-image`.
+- **Sửa định tuyến thư mục `session-proofs/` & xóa sạch tệp hết hạn (`cloudflare-worker-sw-proxy.js`, `r2-media-worker.mjs`)**: Ảnh minh chứng check-in giáo viên (`teaching_proof` / `session_proof` / `teaching-proofs`) đi đúng thư mục `session-proofs/` để tự dọn sau 45 ngày; `deleteR2AttachmentByUrl` tự động xóa trên Supabase Storage `ktn-media` khi chưa gắn R2 (tuyệt đối chặn đụng vào `releases/`).
+- **Xử lý sạch lỗi vượt 50 MB (`413`) & im lặng đồng bộ ngầm đã đọc tin nhắn (`ktnApiClient.ts`, `chatApi.ts`, `r2-media-worker.mjs`)**: Hỗ trợ đọc `fileUrl`/`message` từ phản hồi JSON và `onProgress` cho cả `PUT`/`POST`, không bắn cảnh báo giả lên `/suc-khoe-web` khi người dùng chọn tệp vượt 50 MB hoặc rớt mạng tạm thời lúc gửi trạng thái đã đọc.
+- **Đồng bộ bảng giới hạn `/suc-khoe-web` (`watchdog-worker.mjs`)**: Cập nhật đúng hạn mức hiện hành (ảnh `25 MB`, kho miễn phí `50 MB`, video nhắn tin lớp tự xóa sau `7 ngày`, ảnh minh chứng tự xóa sau `45 ngày`).
+
 ## [3.14.22] - 2026-12-22
 
 ### Improved (UX Phân Công Giáo Viên — Gõ Lọc Nhanh Theo Tên / Mã GV / Email Không Dấu)

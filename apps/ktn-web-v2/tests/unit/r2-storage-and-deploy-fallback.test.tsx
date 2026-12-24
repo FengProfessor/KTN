@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+// @ts-ignore
+import { deleteR2AttachmentByUrl } from '../../../../r2-media-worker.mjs';
 
 const REPO_ROOT = path.resolve(__dirname, '../../../..');
 
@@ -65,5 +67,64 @@ describe('Zero-card Supabase Storage fallback and optional Cloudflare R2 cutover
     expect(r2Idx).toBeGreaterThan(-1);
     expect(workerIdx).toBeGreaterThan(r2Idx);
     expect(webV2Idx).toBeGreaterThan(workerIdx);
+  });
+
+  it('deletes expired chat media from Supabase Storage when R2 is unbound and refuses to delete releases/', async () => {
+    const deletedPayloads: Array<{ url: string; body: any }> = [];
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
+      const urlStr = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      deletedPayloads.push({
+        url: urlStr,
+        body: init?.body ? JSON.parse(String(init.body)) : null,
+      });
+      return new Response(JSON.stringify([{ name: 'ok' }]), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+
+    try {
+      const sbEnv = {
+        SUPABASE_URL: 'https://ktn-delete-test.supabase.co',
+        SUPABASE_SERVICE_ROLE_KEY: 'test-service-key',
+      };
+      const deletedChat = await deleteR2AttachmentByUrl(
+        sbEnv,
+        'https://khongtunhi.com/api/ktn/media/r2/chat/vendor/room/old-clip.mp4#kind=video',
+        (raw: string) => ({ baseUrl: raw.split('#')[0] })
+      );
+      expect(deletedChat).toBe(true);
+      expect(deletedPayloads.length).toBe(1);
+      expect(deletedPayloads[0].url).toContain('/storage/v1/object/ktn-media');
+      expect(deletedPayloads[0].body).toEqual({ prefixes: ['chat/vendor/room/old-clip.mp4'] });
+
+      const refusedRelease = await deleteR2AttachmentByUrl(
+        sbEnv,
+        'https://khongtunhi.com/api/ktn/media/r2/releases/v3/assets/index.js',
+        (raw: string) => ({ baseUrl: raw.split('#')[0] })
+      );
+      expect(refusedRelease).toBe(false);
+      expect(deletedPayloads.length).toBe(1);
+
+      const refusedExternal = await deleteR2AttachmentByUrl(
+        sbEnv,
+        'https://d21acfi38wn3iy.cloudfront.net/resource/chat/vendor/old.mp4',
+        (raw: string) => ({ baseUrl: raw.split('#')[0] })
+      );
+      expect(refusedExternal).toBe(false);
+      expect(deletedPayloads.length).toBe(1);
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
+  it('wires R2 and Supabase Storage fallback into blog-worker upload-url and mirror-image', () => {
+    const blogWorker = readRepoFile('blog-worker.mjs');
+    expect(blogWorker).toContain('deps?.buildR2PresignResponse');
+    expect(blogWorker).toContain('deps?.buildSupabaseUploadPresignResponse');
+    expect(blogWorker).toContain('putObjectToSupabaseStorage(env, mediaKey, bytes, realMime)');
+
+    const proxyWorker = readRepoFile('cloudflare-worker-sw-proxy.js');
+    expect(proxyWorker).toContain('buildSupabaseUploadPresignResponse,');
   });
 });

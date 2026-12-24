@@ -20595,8 +20595,11 @@ async function runAdminDailyDigestCron(env, options = {}) {
     parts.push(`${overdueHomeworkCount} bài tập quá 48 giờ chưa chấm`);
   }
   const pmDueCount = Number(parentMeetingCounts?.dueOrOverdueCount || 0);
+  const pmOverdueCount = Number(parentMeetingCounts?.overdueCount || 0);
   const pmPendingCount = Number(parentMeetingCounts?.pendingReviewCount || 0);
-  if (pmDueCount > 0) {
+  if (pmOverdueCount > 0) {
+    parts.push(`${pmOverdueCount} lớp quá hạn biên bản họp phụ huynh` + (pmDueCount > pmOverdueCount ? ` (+${pmDueCount - pmOverdueCount} đến hạn)` : ''));
+  } else if (pmDueCount > 0) {
     parts.push(`${pmDueCount} lớp đến hạn họp phụ huynh`);
   }
   if (pmPendingCount > 0) {

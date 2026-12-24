@@ -234,6 +234,21 @@ describe('KTN Parent Meeting Reminder & Proof System', () => {
         WHERE conname = 'uq_ktn_parent_meeting_events_class_milestone'
       `);
       expect(uqRes.rows).toHaveLength(1);
+
+      const migMinutesSql = fs.readFileSync(
+        path.join(TEST_REPO_ROOT, 'supabase', 'migrations', '20261224_ktn_parent_meeting_minutes.sql'),
+        'utf8'
+      );
+      await db.exec(migMinutesSql);
+      await db.exec(migMinutesSql);
+
+      const colRes = await db.query<{ column_name: string }>(`
+        SELECT column_name FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = 'ktn_parent_meeting_events'
+          AND column_name IN ('scheduled_date', 'scheduled_by_email', 'scheduled_at', 'evening_nudge_sent_at', 'minutes_data')
+      `);
+      expect(colRes.rows).toHaveLength(5);
       await db.close();
     });
   });
@@ -711,6 +726,182 @@ describe('KTN Parent Meeting Reminder & Proof System', () => {
       );
       expect(adminCompleteNoPhoto.status).toBe(200);
       expect(adminCompleteNoPhoto.data.event.status).toBe('completed');
+    });
+
+    it('supports teacher scheduling meeting day, student-active banner feed, 20:00 evening teacher nudge, next-day overdue, and structured minutes with parent attendance', async () => {
+      const harness = createLocalWorkerHarness();
+      const nowVnYmd = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+      harness.state.tables.ktn_classes.push({
+        id: 'LO5-09',
+        name: 'Lớp Lộ 5 — Ca Tối',
+        teacher_code: 'GV-KTN-08',
+        teacher_email: 'linh.lam@khongtunhi.com',
+        teacher_name: 'Cô Lâm Mỹ Linh',
+        schedule: '19:30 Thứ 2 & Thứ 5',
+        total_lessons: 25,
+        current_lesson: 13,
+        active: true,
+      });
+      harness.state.tables.ktn_students.push(
+        {
+          code: 'STU-LO5-1',
+          email: 'ph1.lo5@khongtunhi.com',
+          name: 'Bé Minh Khôi',
+          class_code: 'LO5-09',
+          enrolled_classes: ['LO5-09'],
+          has_live_class: true,
+          aliases: ['__CLASS:LO5-09'],
+        },
+        {
+          code: 'STU-LO5-2',
+          email: 'ph2.lo5@khongtunhi.com',
+          name: 'Bé Bảo Ngọc',
+          class_code: 'LO5-09',
+          enrolled_classes: ['LO5-09'],
+          has_live_class: true,
+          aliases: ['__CLASS:LO5-09'],
+        }
+      );
+
+      const adminTok = signTestSessionToken({
+        role: 'admin',
+        email: 'admin@khongtunhi.com',
+        name: 'Admin',
+      });
+      const teacherTok = signTestSessionToken({
+        role: 'teacher',
+        email: 'linh.lam@khongtunhi.com',
+        name: 'Cô Lâm Mỹ Linh',
+      });
+      const otherTeacherTok = signTestSessionToken({
+        role: 'teacher',
+        email: 'thu.ha@khongtunhi.com',
+        name: 'Cô Thu Hà',
+      });
+      const studentTok = signTestSessionToken({
+        role: 'student',
+        email: 'ph1.lo5@khongtunhi.com',
+        name: 'Bé Minh Khôi',
+      });
+
+      await callWorker(harness, 'POST', '/api/ktn/parent-meetings/approve-bulk', adminTok, {
+        items: [{ classCode: 'LO5-09', enabled: true, milestones: [13, 23], sendNowForCurrentMilestone: true }],
+      });
+
+      // Reject past date & non-assigned teacher on /schedule
+      expect(
+        (
+          await callWorker(harness, 'POST', '/api/ktn/parent-meetings/classes/LO5-09/schedule', teacherTok, {
+            milestoneSession: 13,
+            scheduledDate: '2020-01-01',
+          })
+        ).status
+      ).toBe(400);
+      expect(
+        (
+          await callWorker(harness, 'POST', '/api/ktn/parent-meetings/classes/LO5-09/schedule', otherTeacherTok, {
+            milestoneSession: 13,
+            scheduledDate: nowVnYmd,
+          })
+        ).status
+      ).toBe(403);
+
+      // Teacher schedules today as meeting day -> posts to class chat & notifies parents
+      const schedOk = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/parent-meetings/classes/LO5-09/schedule',
+        teacherTok,
+        { milestoneSession: 13, scheduledDate: nowVnYmd, notifyClassChat: true }
+      );
+      expect(schedOk.status).toBe(200);
+      expect(schedOk.data.event.scheduledDate).toBe(nowVnYmd);
+      expect(schedOk.data.summary.isMeetingToday).toBe(true);
+
+      // Student sees active parent meeting banner without any internal minutes leaked
+      const stuFeed = await callWorker(harness, 'GET', '/api/ktn/parent-meetings/student-active', studentTok);
+      expect(stuFeed.status).toBe(200);
+      expect(stuFeed.data.meetings).toHaveLength(1);
+      expect(stuFeed.data.meetings[0].classCode).toBe('LO5-09');
+      expect(stuFeed.data.meetings[0].scheduledDate).toBe(nowVnYmd);
+      expect(stuFeed.data.meetings[0].isToday).toBe(true);
+      expect(stuFeed.data.meetings[0].minutesData).toBeUndefined();
+
+      // Evening 20:15 VN cron reminds ONLY teacher (not class chat) when minutes are still missing
+      const msgBeforeEve = harness.state.tables.ktn_messages.length;
+      const eveRes = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/parent-meetings/cron-remind',
+        adminTok,
+        { nowMs: vnTimeMs(nowVnYmd, '20:15'), forceEvening: true }
+      );
+      expect(eveRes.status).toBe(200);
+      expect(eveRes.data.eveningDispatched).toBeGreaterThanOrEqual(1);
+      expect(harness.state.tables.ktn_messages.length).toBe(msgBeforeEve);
+
+      // Next day without minutes -> computeClassParentMeetingSummary immediately marks statusKey = 'overdue'
+      const nextDaySummary = computeClassParentMeetingSummary(
+        { id: 'LO5-09', name: 'Lớp Lộ 5', total_lessons: 25, current_lesson: 13 },
+        { class_code: 'LO5-09', enabled: true, review_status: 'approved', milestones: [13, 23] },
+        [schedOk.data.event],
+        buildDefaultParentMeetingSettings(),
+        '2099-12-31'
+      );
+      expect(nextDaySummary.statusKey).toBe('overdue');
+
+      // Structured minutes validation: missing summary -> 400; missing feedback -> 400
+      const missingSummary = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/parent-meetings/classes/LO5-09/complete',
+        teacherTok,
+        {
+          milestoneSession: 13,
+          heldDate: nowVnYmd,
+          proofImageUrl: '/api/ktn/local-media?key=teaching-proofs/lo5.png',
+          requireStructuredMinutes: true,
+          minutesData: { classSummary: '', parentFeedback: 'Cần tư vấn khóa tiếp' },
+        }
+      );
+      expect(missingSummary.status).toBe(400);
+      expect(missingSummary.data.error).toBe('MEETING_SUMMARY_REQUIRED');
+
+      // Valid structured minutes submission with 1/2 parents attending + follow-up request
+      const classDetail = await callWorker(harness, 'GET', '/api/ktn/parent-meetings/classes/LO5-09', teacherTok);
+      expect(classDetail.status).toBe(200);
+      expect(classDetail.data.students).toHaveLength(2);
+
+      const completeOk = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/parent-meetings/classes/LO5-09/complete',
+        teacherTok,
+        {
+          milestoneSession: 13,
+          heldDate: nowVnYmd,
+          proofImageUrl: '/api/ktn/local-media?key=teaching-proofs/lo5.png',
+          requireStructuredMinutes: true,
+          minutesData: {
+            attendedStudentEmails: ['ph1.lo5@khongtunhi.com'],
+            classSummary: 'Các con phản xạ phát âm tốt, bé Bảo Ngọc cần rèn thêm chữ Hán.',
+            parentFeedback: 'Phụ huynh bé Minh Khôi muốn đăng ký lộ trình Lộ 6 sớm.',
+            minutesFileUrl: '/api/ktn/local-media?key=homework-assignments/bien-ban-lo5.pdf',
+            minutesFileName: 'bien-ban-lo5.pdf',
+          },
+        }
+      );
+      expect(completeOk.status).toBe(200);
+      expect(completeOk.data.event.minutesData.attendedCount).toBe(1);
+      expect(completeOk.data.event.minutesData.totalStudents).toBe(2);
+      expect(completeOk.data.event.minutesData.absentStudentNames).toEqual(['Bé Bảo Ngọc']);
+      expect(completeOk.data.event.minutesData.hasFollowUpNeed).toBe(true);
+      expect(completeOk.data.summary.hasFollowUpNeed).toBe(true);
+
+      // Once minutes are submitted, student active banner automatically clears!
+      const stuFeedAfter = await callWorker(harness, 'GET', '/api/ktn/parent-meetings/student-active', studentTok);
+      expect(stuFeedAfter.status).toBe(200);
+      expect(stuFeedAfter.data.meetings).toHaveLength(0);
     });
   });
 

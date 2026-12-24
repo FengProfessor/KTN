@@ -3208,6 +3208,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
           <TeacherParentMeetingsModal
             open={parentMeetingModalOpen}
             summary={classParentMeetingSummary}
+            students={classParentMeetingsQuery.data?.students}
             onClose={() => {
               setParentMeetingModalOpen(false);
               if (searchParams.get('meetings') === '1') {

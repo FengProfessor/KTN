@@ -9,13 +9,19 @@ export const PARENT_MEETING_DLP_ROOM_ID = 'PARENT_MEETING_STATE';
 export const PARENT_MEETING_CRON_MARKER_ROOM_ID = 'CLASS_REMINDER_LOG';
 
 export const DEFAULT_GROUP_TEMPLATE =
-  '📢 Thông báo kỳ họp phụ huynh — Lớp {ten_lop}\nLớp mình sắp đến mốc Buổi {buoi}/{tong_buoi}, chuẩn bị có buổi họp phụ huynh trao đổi tình hình học tập của các con. Cô giáo sẽ sớm nhắn thời gian và link phòng họp cụ thể ngay trong nhóm. Mong quý phụ huynh sắp xếp thời gian tham gia ạ!';
+  '📢 Thông báo sắp họp phụ huynh — Lớp {ten_lop} (mốc Buổi {buoi}/{tong_buoi}). Cô giáo sẽ trao đổi khung giờ cụ thể và gửi link phòng họp ngay trong nhóm lớp, mong quý phụ huynh sắp xếp tham gia ạ!';
 
 export const DEFAULT_GROUP_MORNING_TEMPLATE =
-  '⏰ Nhắc nhẹ hôm nay — Lớp {ten_lop} đang ở mốc Buổi {buoi}/{tong_buoi} (kỳ họp phụ huynh). Quý phụ huynh và cô giáo lưu ý sắp xếp thời gian theo lịch hẹn trong nhóm ạ!';
+  '⏰ Nhắc lịch hôm nay ({ngay_hop}) — Lớp {ten_lop} có buổi họp phụ huynh trong ngày. Quý phụ huynh theo dõi tin nhắn nhóm lớp để vào đúng khung giờ đã hẹn với cô giáo nhé!';
 
 export const DEFAULT_TEACHER_TEMPLATE =
-  "Lớp {ten_lop} sắp đến kỳ họp phụ huynh (Buổi {buoi}/{tong_buoi}). Cô chủ động chốt giờ họp, gửi link vào nhóm lớp và bấm 'Đã họp' sau khi xong nhé.";
+  'Lớp {ten_lop} sắp đến kỳ họp phụ huynh (Buổi {buoi}/{tong_buoi}). Cô thống nhất giờ họp với phụ huynh qua buổi học/nhóm lớp, chốt Ngày họp trên hệ thống và gửi biên bản ngay trong ngày họp nhé.';
+
+export const DEFAULT_TEACHER_EVENING_TEMPLATE =
+  '⚠️ Lớp {ma_lop} có lịch họp phụ huynh hôm nay ({ngay_hop}) nhưng chưa có biên bản. Cô hoàn tất mục "Gửi biên bản họp" ngay sau khi họp xong nhé.';
+
+export const DEFAULT_NO_FOLLOWUP_FEEDBACK =
+  'Phụ huynh đồng thuận, không có đề xuất thêm';
 
 export const PARENT_MEETING_RULE_KEYS = [
   'LO',
@@ -459,6 +465,13 @@ export function computeNextSendEpochMs(nowMs = Date.now(), settings = buildDefau
   return baseVnDateUtc;
 }
 
+export function formatYmdToVnDisplay(ymd, fallback = 'hôm nay') {
+  const clean = normalizeYmd(ymd);
+  if (!clean) return fallback;
+  const [y, m, d] = clean.split('-');
+  return `${d}/${m}/${y}`;
+}
+
 export function renderParentMeetingTemplate(template, vars = {}) {
   const totalStr =
     vars.totalLessons !== null && vars.totalLessons !== undefined && Number(vars.totalLessons) > 0
@@ -468,12 +481,14 @@ export function renderParentMeetingTemplate(template, vars = {}) {
   if (!totalStr) {
     text = text.replace(/\{buoi\}\s*\/\s*\{tong_buoi\}/gi, '{buoi}');
   }
+  const ngayHopDisplay = formatYmdToVnDisplay(vars.meetingDate || vars.scheduledDate || '', 'hôm nay');
   const replacements = {
     '{ten_lop}': String(vars.className || vars.classCode || '').trim(),
     '{ma_lop}': String(vars.classCode || '').trim(),
     '{buoi}': String(vars.sessionNum ?? '').trim(),
     '{tong_buoi}': totalStr || '—',
-    '{giao_vien}': String(vars.teacherName || 'Giáo viên').trim()
+    '{giao_vien}': String(vars.teacherName || 'Giáo viên').trim(),
+    '{ngay_hop}': ngayHopDisplay
   };
   for (const [token, val] of Object.entries(replacements)) {
     text = text.split(token).join(val);
@@ -481,9 +496,95 @@ export function renderParentMeetingTemplate(template, vars = {}) {
   return text.trim();
 }
 
-function sanitizeEventRow(raw = {}) {
+export function detectParentFeedbackFollowUp(feedbackText) {
+  const clean = normalizeVietnameseText(feedbackText).replace(/[.!?,;:]+$/g, '').trim();
+  if (!clean) return false;
+  const noIssueSet = new Set([
+    'phu huynh dong thuan, khong co de xuat them',
+    'phu huynh dong thuan khong co de xuat them',
+    'khong co de xuat them',
+    'khong co van de phat sinh',
+    'khong co y kien them',
+    'khong co de xuat',
+    'binh thuong',
+    'on dinh',
+    'khong co'
+  ]);
+  return !noIssueSet.has(clean);
+}
+
+export function sanitizeMinutesData(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return null;
+  }
+  const classSummary = String(raw.classSummary ?? raw.class_summary ?? '').trim().slice(0, 1500);
+  const parentFeedback = String(raw.parentFeedback ?? raw.parent_feedback ?? '').trim().slice(0, 1500);
+  const minutesFileUrl = String(raw.minutesFileUrl ?? raw.minutes_file_url ?? '').trim();
+  const minutesFileName = String(raw.minutesFileName ?? raw.minutes_file_name ?? '').trim().slice(0, 180);
+  const rawEmails = Array.isArray(raw.attendedStudentEmails ?? raw.attended_student_emails)
+    ? (raw.attendedStudentEmails ?? raw.attended_student_emails)
+    : [];
+  const attendedStudentEmails = Array.from(
+    new Set(rawEmails.map((e) => normalizeEmail(e)).filter(Boolean))
+  );
+  const rawAbsent = Array.isArray(raw.absentStudentNames ?? raw.absent_student_names)
+    ? (raw.absentStudentNames ?? raw.absent_student_names)
+    : [];
+  const absentStudentNames = rawAbsent
+    .map((n) => String(n || '').trim().slice(0, 100))
+    .filter(Boolean);
+  const rawTotal = Number(raw.totalStudents ?? raw.total_students);
+  const rawAttended = Number(raw.attendedCount ?? raw.attended_count);
+  const totalStudents = Number.isFinite(rawTotal) && rawTotal >= 0 ? Math.floor(rawTotal) : 0;
+  const attendedCount =
+    Number.isFinite(rawAttended) && rawAttended >= 0
+      ? Math.floor(rawAttended)
+      : attendedStudentEmails.length;
+
+  const hasAnyContent =
+    Boolean(classSummary) ||
+    Boolean(parentFeedback) ||
+    Boolean(minutesFileUrl) ||
+    attendedStudentEmails.length > 0 ||
+    totalStudents > 0 ||
+    attendedCount > 0;
+  if (!hasAnyContent) return null;
+
+  const hasFollowUpNeed =
+    typeof (raw.hasFollowUpNeed ?? raw.has_follow_up_need) === 'boolean'
+      ? Boolean(raw.hasFollowUpNeed ?? raw.has_follow_up_need)
+      : detectParentFeedbackFollowUp(parentFeedback);
+
+  return {
+    attendedStudentEmails,
+    attendedCount: totalStudents > 0 ? Math.min(attendedCount, totalStudents) : attendedCount,
+    totalStudents,
+    absentStudentNames,
+    classSummary,
+    parentFeedback,
+    hasFollowUpNeed,
+    minutesFileUrl,
+    minutesFileName
+  };
+}
+
+function sanitizeEventRow(raw = {}, ext = null) {
   const classCode = normalizeClassCode(raw?.class_code || raw?.classCode || '');
   const milestoneSession = Math.max(1, Math.floor(Number(raw?.milestone_session ?? raw?.milestoneSession ?? 1)));
+  let parsedRawMinutes = raw?.minutes_data ?? raw?.minutesData ?? null;
+  if (typeof parsedRawMinutes === 'string' && parsedRawMinutes.trim()) {
+    try {
+      parsedRawMinutes = JSON.parse(parsedRawMinutes);
+    } catch {
+      parsedRawMinutes = null;
+    }
+  }
+  const minutesData =
+    sanitizeMinutesData(parsedRawMinutes) ||
+    sanitizeMinutesData(ext?.minutesData ?? ext?.minutes_data ?? null);
+  const scheduledDate =
+    normalizeYmd(raw?.scheduled_date ?? raw?.scheduledDate ?? ext?.scheduledDate ?? ext?.scheduled_date ?? '') ||
+    null;
   return {
     id: String(raw?.id || `PM_${classCode}_B${milestoneSession}`),
     classCode,
@@ -502,10 +603,18 @@ function sanitizeEventRow(raw = {}) {
     lastRemindedAt: raw?.last_reminded_at ?? raw?.lastRemindedAt ?? null,
     teacherNudgeCount: Math.max(0, Number(raw?.teacher_nudge_count ?? raw?.teacherNudgeCount ?? 0) || 0),
     lastTeacherNudgeAt: raw?.last_teacher_nudge_at ?? raw?.lastTeacherNudgeAt ?? null,
+    scheduledDate,
+    scheduledByEmail: String(
+      raw?.scheduled_by_email ?? raw?.scheduledByEmail ?? ext?.scheduledByEmail ?? ext?.scheduled_by_email ?? ''
+    ),
+    scheduledAt: raw?.scheduled_at ?? raw?.scheduledAt ?? ext?.scheduledAt ?? ext?.scheduled_at ?? null,
+    eveningNudgeSentAt:
+      raw?.evening_nudge_sent_at ?? raw?.eveningNudgeSentAt ?? ext?.eveningNudgeSentAt ?? ext?.evening_nudge_sent_at ?? null,
     heldDate: raw?.held_date ?? raw?.heldDate ?? null,
     proofImageUrl: String(raw?.proof_image_url ?? raw?.proofImageUrl ?? ''),
     recordingUrl: String(raw?.recording_url ?? raw?.recordingUrl ?? ''),
     note: String(raw?.note ?? ''),
+    minutesData,
     completedByEmail: String(raw?.completed_by_email ?? raw?.completedByEmail ?? ''),
     completedByName: String(raw?.completed_by_name ?? raw?.completedByName ?? ''),
     completedByRole: String(raw?.completed_by_role ?? raw?.completedByRole ?? ''),
@@ -521,7 +630,8 @@ export function computeClassParentMeetingSummary(
   savedConfig = null,
   events = [],
   settings = buildDefaultParentMeetingSettings(),
-  todayYmd = getVnDateParts(Date.now()).dateStr
+  todayYmd = getVnDateParts(Date.now()).dateStr,
+  extra = {}
 ) {
   const classCode = normalizeClassCode(cls?.id || cls?.class_code || '');
   const currentLesson = Math.max(0, Math.floor(Number(cls?.current_lesson ?? cls?.currentLesson ?? 0) || 0));
@@ -549,7 +659,7 @@ export function computeClassParentMeetingSummary(
         : expandedMilestones;
 
   const cleanEvents = (Array.isArray(events) ? events : [])
-    .map(sanitizeEventRow)
+    .map((e) => sanitizeEventRow(e))
     .filter((e) => e.classCode === classCode)
     .sort((a, b) => a.milestoneSession - b.milestoneSession);
 
@@ -565,11 +675,17 @@ export function computeClassParentMeetingSummary(
   let activeDueEvent = null;
   let isOverdue = false;
   for (const ev of dueEvents) {
-    const refIso = ev.lastRemindedAt || ev.phase1SentAt || ev.createdAt;
-    const refYmd = refIso ? getVnDateParts(refIso).dateStr : '';
-    const daysElapsed = refYmd ? diffCalendarDays(refYmd, todayYmd) : null;
-    const pastCurrent = currentLesson > ev.milestoneSession;
-    const evOverdue = (daysElapsed !== null && daysElapsed >= overdueDays) || pastCurrent;
+    let evOverdue = false;
+    if (ev.scheduledDate) {
+      // Nếu GV đã chốt ngày họp: quá hết ngày đó (todayYmd > scheduledDate) là quá hạn nộp biên bản
+      evOverdue = Boolean(todayYmd && todayYmd > ev.scheduledDate);
+    } else {
+      const refIso = ev.lastRemindedAt || ev.phase1SentAt || ev.createdAt;
+      const refYmd = refIso ? getVnDateParts(refIso).dateStr : '';
+      const daysElapsed = refYmd ? diffCalendarDays(refYmd, todayYmd) : null;
+      const pastCurrent = currentLesson > ev.milestoneSession;
+      evOverdue = (daysElapsed !== null && daysElapsed >= overdueDays) || pastCurrent;
+    }
     if (evOverdue) isOverdue = true;
     if (!activeDueEvent || ev.milestoneSession > activeDueEvent.milestoneSession) {
       activeDueEvent = ev;
@@ -613,6 +729,12 @@ export function computeClassParentMeetingSummary(
     .sort()
     .pop() || null;
 
+  const activeScheduledDate = activeDueEvent?.scheduledDate || null;
+  const isMeetingToday = Boolean(activeDueEvent && activeScheduledDate && activeScheduledDate === todayYmd);
+  const isAwaitingSchedule = Boolean(activeDueEvent && !activeScheduledDate);
+  const followUpCount = completedEvents.filter((e) => Boolean(e.minutesData?.hasFollowUpNeed)).length;
+  const suggestedMeetingDate = normalizeYmd(extra?.suggestedMeetingDate || '') || null;
+
   return {
     classCode,
     className: String(cls?.name || classCode),
@@ -628,6 +750,10 @@ export function computeClassParentMeetingSummary(
     exactMilestoneSession,
     isExactMilestoneNow: Boolean(exactMilestoneSession && !eventByMilestone.has(exactMilestoneSession)),
     activeDueEvent,
+    scheduledDate: activeScheduledDate,
+    suggestedMeetingDate,
+    isMeetingToday,
+    isAwaitingSchedule,
     dueCount: dueEvents.length,
     completedCount: completedEvents.length,
     totalPlannedMilestones: maxShown.length,
@@ -637,6 +763,9 @@ export function computeClassParentMeetingSummary(
     plannedMilestones: maxShown,
     lastHeldDate: lastCompleted?.heldDate || null,
     lastProofImageUrl: lastCompleted?.proofImageUrl || '',
+    lastMinutesData: lastCompleted?.minutesData || null,
+    hasFollowUpNeed: Boolean(lastCompleted?.minutesData?.hasFollowUpNeed),
+    followUpCount,
     lastRemindedAt: latestReminded,
     events: cleanEvents
   };
@@ -883,40 +1012,90 @@ async function saveClassConfigRecord(env, deps, configRow) {
   return fbRes?.ok ? { ok: true, row: dbRow } : { ok: false, error: 'CLASS_CONFIG_SAVE_FAILED' };
 }
 
+let __pmExtendedEventColsUnavailable = false;
+
+function isMissingExtendedEventColumnsRes(res) {
+  if (!res || res.ok) return false;
+  if (res.status !== 400 && res.status !== 404) return false;
+  const txt = String(res.errorText || '').toLowerCase();
+  return (
+    txt.includes('pgrst204') ||
+    txt.includes('scheduled_date') ||
+    txt.includes('scheduled_by_email') ||
+    txt.includes('scheduled_at') ||
+    txt.includes('evening_nudge_sent_at') ||
+    txt.includes('minutes_data')
+  );
+}
+
+async function loadEventExtendedSidecarMap(env, deps, classCodes = null) {
+  const extMap = new Map();
+  let query = `ktn_dlp_alerts?room_id=eq.${PARENT_MEETING_DLP_ROOM_ID}&id=like.${encodeURIComponent('PM_EXT_*')}&select=id,blocked_content&limit=2000`;
+  if (Array.isArray(classCodes)) {
+    const clean = Array.from(new Set(classCodes.map(normalizeClassCode).filter(Boolean)));
+    if (clean.length === 0) return extMap;
+    if (clean.length === 1) {
+      query = `ktn_dlp_alerts?room_id=eq.${PARENT_MEETING_DLP_ROOM_ID}&id=like.${encodeURIComponent(`PM_EXT_${clean[0]}_B*`)}&select=id,blocked_content&limit=500`;
+    }
+  }
+  const res = await deps.supabaseRequest(env, query).catch(() => ({ ok: false, data: [] }));
+  if (res?.ok && Array.isArray(res.data)) {
+    for (const row of res.data) {
+      try {
+        const parsed = JSON.parse(row.blocked_content || '{}');
+        const cc = normalizeClassCode(parsed?.classCode || parsed?.class_code || '');
+        const ms = Math.floor(Number(parsed?.milestoneSession ?? parsed?.milestone_session ?? 0));
+        if (cc && ms >= 1) {
+          extMap.set(`${cc}_B${ms}`, parsed);
+        }
+      } catch {
+        // ignore corrupt sidecar row
+      }
+    }
+  }
+  return extMap;
+}
+
 async function loadParentMeetingEventsMap(env, deps, classCodes = null) {
   const byClass = new Map();
-  const pushRow = (raw) => {
-    const ev = sanitizeEventRow(raw);
+  const extMapPromise = loadEventExtendedSidecarMap(env, deps, classCodes);
+
+  const pushRow = (raw, extMap) => {
+    const cc = normalizeClassCode(raw?.class_code || raw?.classCode || '');
+    const ms = Math.max(1, Math.floor(Number(raw?.milestone_session ?? raw?.milestoneSession ?? 1)));
+    const ext = extMap ? extMap.get(`${cc}_B${ms}`) || null : null;
+    const ev = sanitizeEventRow(raw, ext);
     if (!ev.classCode) return;
     if (!byClass.has(ev.classCode)) byClass.set(ev.classCode, []);
     byClass.get(ev.classCode).push(ev);
   };
 
   if (!isTableDown(env, deps, 'ktn_parent_meeting_events')) {
-    let res;
+    let resPromise;
     if (Array.isArray(classCodes)) {
       const clean = Array.from(new Set(classCodes.map(normalizeClassCode).filter(Boolean)));
       if (clean.length === 0) return byClass;
       if (clean.length === 1) {
-        res = await deps.supabaseRequest(
+        resPromise = deps.supabaseRequest(
           env,
           `ktn_parent_meeting_events?class_code=eq.${encodeURIComponent(clean[0])}&order=milestone_session.asc&limit=500`
         ).catch((err) => ({ ok: false, status: 500, errorText: err?.message }));
       } else {
-        res = await deps.supabaseRequest(
+        resPromise = deps.supabaseRequest(
           env,
           `ktn_parent_meeting_events?class_code=in.(${clean.map((c) => encodeURIComponent(c)).join(',')})&order=milestone_session.asc&limit=5000`
         ).catch((err) => ({ ok: false, status: 500, errorText: err?.message }));
       }
     } else {
-      res = await deps.supabaseRequest(
+      resPromise = deps.supabaseRequest(
         env,
         'ktn_parent_meeting_events?order=milestone_session.asc&limit=5000'
       ).catch((err) => ({ ok: false, status: 500, errorText: err?.message }));
     }
 
+    const [res, extMap] = await Promise.all([resPromise, extMapPromise]);
     if (res?.ok && Array.isArray(res.data)) {
-      for (const row of res.data) pushRow(row);
+      for (const row of res.data) pushRow(row, extMap);
       return byClass;
     }
     if (isMissingTableRes(res)) {
@@ -924,13 +1103,16 @@ async function loadParentMeetingEventsMap(env, deps, classCodes = null) {
     }
   }
 
-  const fbRows = await fetchAllDlpFallbackRows(env, deps, 'PM_EVT_');
+  const [fbRows, extMap] = await Promise.all([
+    fetchAllDlpFallbackRows(env, deps, 'PM_EVT_'),
+    extMapPromise
+  ]);
   const filterSet = Array.isArray(classCodes) ? new Set(classCodes.map(normalizeClassCode)) : null;
   for (const row of fbRows) {
     const cc = normalizeClassCode(row?.class_code || row?.classCode);
     if (!cc) continue;
     if (filterSet && !filterSet.has(cc)) continue;
-    pushRow(row);
+    pushRow(row, extMap);
   }
   return byClass;
 }
@@ -942,7 +1124,7 @@ async function loadQueuedPhase1Events(env, deps, nowIso) {
       `ktn_parent_meeting_events?phase1_status=eq.queued&status=eq.due&phase1_scheduled_for=lte.${encodeURIComponent(nowIso)}&order=phase1_scheduled_for.asc&limit=30`
     ).catch((err) => ({ ok: false, status: 500, errorText: err?.message }));
     if (res?.ok && Array.isArray(res.data)) {
-      return res.data.map(sanitizeEventRow);
+      return res.data.map((r) => sanitizeEventRow(r));
     }
     if (isMissingTableRes(res)) {
       markTableDown(env, deps, 'ktn_parent_meeting_events');
@@ -952,7 +1134,7 @@ async function loadQueuedPhase1Events(env, deps, nowIso) {
   const fbRows = await fetchAllDlpFallbackRows(env, deps, 'PM_EVT_');
   const nowMs = Date.parse(nowIso);
   return fbRows
-    .map(sanitizeEventRow)
+    .map((r) => sanitizeEventRow(r))
     .filter(
       (ev) =>
         ev.phase1Status === 'queued' &&
@@ -967,7 +1149,17 @@ async function upsertParentMeetingEvent(env, deps, evInput) {
   const classCode = normalizeClassCode(evInput.classCode || evInput.class_code);
   const milestoneSession = Math.max(1, Math.floor(Number(evInput.milestoneSession ?? evInput.milestone_session)));
   const id = String(evInput.id || `PM_${classCode}_B${milestoneSession}`);
-  const dbRow = {
+  const cleanMinutes = sanitizeMinutesData(evInput.minutesData ?? evInput.minutes_data ?? null);
+  const cleanScheduledDate =
+    normalizeYmd(evInput.scheduledDate ?? evInput.scheduled_date ?? '') || null;
+  const cleanScheduledByEmail = String(
+    evInput.scheduledByEmail ?? evInput.scheduled_by_email ?? ''
+  );
+  const cleanScheduledAt = evInput.scheduledAt ?? evInput.scheduled_at ?? null;
+  const cleanEveningNudgeSentAt =
+    evInput.eveningNudgeSentAt ?? evInput.evening_nudge_sent_at ?? null;
+
+  const baseDbRow = {
     id,
     class_code: classCode,
     milestone_session: milestoneSession,
@@ -992,17 +1184,71 @@ async function upsertParentMeetingEvent(env, deps, evInput) {
     updated_at: nowIso
   };
 
+  const fullDbRow = {
+    ...baseDbRow,
+    scheduled_date: cleanScheduledDate,
+    scheduled_by_email: cleanScheduledByEmail,
+    scheduled_at: cleanScheduledAt,
+    evening_nudge_sent_at: cleanEveningNudgeSentAt,
+    minutes_data: cleanMinutes || {}
+  };
+
+  const hasExtendedPayload =
+    Boolean(cleanScheduledDate) ||
+    Boolean(cleanEveningNudgeSentAt) ||
+    Boolean(cleanMinutes);
+
   if (!isTableDown(env, deps, 'ktn_parent_meeting_events')) {
-    const res = await deps.supabaseRequest(env, 'ktn_parent_meeting_events?on_conflict=id', {
-      method: 'POST',
-      prefer: 'resolution=merge-duplicates,return=minimal',
-      body: dbRow
-    }).catch((err) => ({ ok: false, status: 500, errorText: err?.message }));
-    if (res?.ok) return { ok: true, event: sanitizeEventRow(dbRow) };
-    if (isMissingTableRes(res)) {
-      markTableDown(env, deps, 'ktn_parent_meeting_events');
-    } else {
-      return { ok: false, error: res?.errorText || 'EVENT_SAVE_FAILED' };
+    if (!__pmExtendedEventColsUnavailable) {
+      const res = await deps.supabaseRequest(env, 'ktn_parent_meeting_events?on_conflict=id', {
+        method: 'POST',
+        prefer: 'resolution=merge-duplicates,return=minimal',
+        body: fullDbRow
+      }).catch((err) => ({ ok: false, status: 500, errorText: err?.message }));
+      if (res?.ok) return { ok: true, event: sanitizeEventRow(fullDbRow) };
+      if (isMissingExtendedEventColumnsRes(res)) {
+        __pmExtendedEventColsUnavailable = true;
+      } else if (isMissingTableRes(res)) {
+        markTableDown(env, deps, 'ktn_parent_meeting_events');
+      } else {
+        return { ok: false, error: res?.errorText || 'EVENT_SAVE_FAILED' };
+      }
+    }
+
+    if (__pmExtendedEventColsUnavailable && !isTableDown(env, deps, 'ktn_parent_meeting_events')) {
+      const baseRes = await deps.supabaseRequest(env, 'ktn_parent_meeting_events?on_conflict=id', {
+        method: 'POST',
+        prefer: 'resolution=merge-duplicates,return=minimal',
+        body: baseDbRow
+      }).catch((err) => ({ ok: false, status: 500, errorText: err?.message }));
+      if (baseRes?.ok) {
+        if (hasExtendedPayload) {
+          await upsertDlpFallbackRow(
+            env,
+            deps,
+            `PM_EXT_${classCode}_B${milestoneSession}`,
+            baseDbRow.completed_by_email || cleanScheduledByEmail || 'system@khongtunhi.com',
+            classCode,
+            'PARENT_MEETING_EVENT_EXT',
+            {
+              classCode,
+              milestoneSession,
+              scheduledDate: cleanScheduledDate,
+              scheduledByEmail: cleanScheduledByEmail,
+              scheduledAt: cleanScheduledAt,
+              eveningNudgeSentAt: cleanEveningNudgeSentAt,
+              minutesData: cleanMinutes
+            },
+            nowIso
+          ).catch(() => null);
+        }
+        return { ok: true, event: sanitizeEventRow(fullDbRow) };
+      }
+      if (isMissingTableRes(baseRes)) {
+        markTableDown(env, deps, 'ktn_parent_meeting_events');
+      } else {
+        return { ok: false, error: baseRes?.errorText || 'EVENT_SAVE_FAILED' };
+      }
     }
   }
 
@@ -1010,14 +1256,14 @@ async function upsertParentMeetingEvent(env, deps, evInput) {
     env,
     deps,
     `PM_EVT_${classCode}_B${milestoneSession}`,
-    dbRow.completed_by_email || 'system@khongtunhi.com',
+    fullDbRow.completed_by_email || cleanScheduledByEmail || 'system@khongtunhi.com',
     classCode,
     'PARENT_MEETING_EVENT',
-    dbRow,
+    fullDbRow,
     nowIso
   ).catch(() => ({ ok: false }));
   return fbRes?.ok
-    ? { ok: true, event: sanitizeEventRow(dbRow) }
+    ? { ok: true, event: sanitizeEventRow(fullDbRow) }
     : { ok: false, error: 'EVENT_SAVE_FAILED' };
 }
 
@@ -1037,7 +1283,15 @@ async function loadRosterContext(env, deps, scopedClassCodes = null) {
   if (Array.isArray(scopedClassCodes)) {
     const clean = Array.from(new Set(scopedClassCodes.map(normalizeClassCode).filter(Boolean)));
     if (clean.length === 0) {
-      return { classes: [], studentsByClass: new Map(), teachersByClass: new Map(), teacherByEmail: new Map(), teacherByCode: new Map() };
+      return {
+        classes: [],
+        studentsByClass: new Map(),
+        studentRecordsByClass: new Map(),
+        teachersByClass: new Map(),
+        teacherByEmail: new Map(),
+        teacherByCode: new Map(),
+        inactiveTeacherEmails: new Set()
+      };
     }
     const batches = chunkFn(clean, 50);
     clsPromise = Promise.all(
@@ -1063,9 +1317,9 @@ async function loadRosterContext(env, deps, scopedClassCodes = null) {
 
   const fetchStudents = async () => {
     if (typeof deps?.fetchAllKtnStudents !== 'function') return { ok: false, data: [] };
-    const r1 = await deps.fetchAllKtnStudents(env, 'email,code,class_code,aliases,account_status,enrolled_classes').catch(() => ({ ok: false, status: 500, data: [] }));
+    const r1 = await deps.fetchAllKtnStudents(env, 'email,code,name,class_code,aliases,account_status,enrolled_classes').catch(() => ({ ok: false, status: 500, data: [] }));
     if (r1 && !r1.ok && r1.status === 400) {
-      return deps.fetchAllKtnStudents(env, 'email,code,class_code,aliases').catch(() => ({ ok: false, data: [] }));
+      return deps.fetchAllKtnStudents(env, 'email,code,name,class_code,aliases').catch(() => ({ ok: false, data: [] }));
     }
     return r1;
   };
@@ -1092,6 +1346,7 @@ async function loadRosterContext(env, deps, scopedClassCodes = null) {
   const allTeachers = teaRes?.ok && Array.isArray(teaRes.data) ? teaRes.data : [];
 
   const studentsByClass = new Map();
+  const studentRecordsByClassMap = new Map();
   for (const s of allStudents) {
     const em = normEm(s?.email || '');
     if (!em) continue;
@@ -1100,10 +1355,29 @@ async function loadRosterContext(env, deps, scopedClassCodes = null) {
     const enrolled = typeof deps?.extractStudentEnrolledClasses === 'function'
       ? deps.extractStudentEnrolledClasses(s)
       : [normalizeClassCode(s?.class_code || '')].filter(Boolean);
-    for (const cCode of enrolled) {
+    const stuName = String(s?.name || s?.code || em).trim();
+    const stuCode = String(s?.code || '').trim();
+    for (const rawCode of enrolled) {
+      const cCode = normalizeClassCode(rawCode);
+      if (!cCode) continue;
       if (!studentsByClass.has(cCode)) studentsByClass.set(cCode, new Set());
       studentsByClass.get(cCode).add(em);
+      if (!studentRecordsByClassMap.has(cCode)) studentRecordsByClassMap.set(cCode, new Map());
+      if (!studentRecordsByClassMap.get(cCode).has(em)) {
+        studentRecordsByClassMap.get(cCode).set(em, {
+          email: em,
+          code: stuCode,
+          name: stuName
+        });
+      }
     }
+  }
+  const studentRecordsByClass = new Map();
+  for (const [cCode, recMap] of studentRecordsByClassMap.entries()) {
+    const arr = Array.from(recMap.values()).sort((a, b) =>
+      String(a.name || '').localeCompare(String(b.name || ''), 'vi')
+    );
+    studentRecordsByClass.set(cCode, arr);
   }
 
   const inactiveTeacherEmails = new Set();
@@ -1133,6 +1407,7 @@ async function loadRosterContext(env, deps, scopedClassCodes = null) {
   return {
     classes,
     studentsByClass,
+    studentRecordsByClass,
     teachersByClass,
     teacherByEmail,
     teacherByCode,
@@ -1192,6 +1467,7 @@ async function dispatchReminderPhase({
   cls,
   milestoneSession,
   phase, // 1 | 2
+  scheduledDate = null,
   settings,
   roster,
   nowMs = Date.now(),
@@ -1199,12 +1475,15 @@ async function dispatchReminderPhase({
 }) {
   const classCode = normalizeClassCode(cls?.id || cls?.class_code || '');
   const { studentEmails, teacherEmails, teacherName } = resolveClassRecipients(cls, roster);
+  const vnToday = getVnDateParts(nowMs).dateStr;
+  const effectiveMeetingDate = normalizeYmd(scheduledDate || '') || (phase === 2 ? vnToday : '');
   const vars = {
     classCode,
     className: cls?.name || classCode,
     sessionNum: milestoneSession,
     totalLessons: cls?.total_lessons ?? null,
-    teacherName: teacherName || 'Cô giáo'
+    teacherName: teacherName || 'Cô giáo',
+    scheduledDate: effectiveMeetingDate
   };
 
   const groupRawTemplate =
@@ -1213,7 +1492,9 @@ async function dispatchReminderPhase({
       : settings.groupTemplate || DEFAULT_GROUP_TEMPLATE;
   const groupText = renderParentMeetingTemplate(groupRawTemplate, vars);
   const teacherText = renderParentMeetingTemplate(
-    settings.teacherTemplate || DEFAULT_TEACHER_TEMPLATE,
+    phase === 2
+      ? `Hôm nay (${formatYmdToVnDisplay(effectiveMeetingDate)}) lớp ${cls?.name || classCode} có buổi họp phụ huynh (Buổi ${milestoneSession}). Cô lưu ý trao đổi theo giờ đã hẹn trong nhóm và gửi biên bản ngay trong ngày nhé.`
+      : settings.teacherTemplate || DEFAULT_TEACHER_TEMPLATE,
     vars
   );
 
@@ -1236,11 +1517,11 @@ async function dispatchReminderPhase({
     const title =
       phase === 2
         ? `Nhắc hôm nay họp phụ huynh · ${classCode}`
-        : `Thông báo kỳ họp phụ huynh · ${classCode}`;
+        : `Thông báo sắp họp phụ huynh · ${classCode}`;
     const body =
       phase === 2
-        ? `Lớp đang ở mốc Buổi ${milestoneSession}. Phụ huynh xem tin nhắn nhóm lớp để nắm giờ họp nhé.`
-        : `Lớp sắp đến mốc Buổi ${milestoneSession}. Cô giáo sẽ sớm nhắn giờ & link họp trong nhóm lớp.`;
+        ? `Hôm nay (${formatYmdToVnDisplay(effectiveMeetingDate)}) lớp có buổi họp phụ huynh (Buổi ${milestoneSession}). Quý phụ huynh mở nhóm lớp để xem giờ & link cô hẹn nhé.`
+        : `Lớp sắp đến mốc Buổi ${milestoneSession}. Cô giáo sẽ trao đổi khung giờ cụ thể và gửi link họp ngay trong nhóm lớp.`;
     studentPushRes = await deps.emitBatchTargetedLifecycleNotifications(env, {
       recipientEmails: studentEmails,
       recipientRole: 'student',
@@ -1414,11 +1695,13 @@ export async function runParentMeetingReminderCron(env, deps, options = {}) {
   const nowIso = new Date(nowMs).toISOString();
   const vn = getVnDateParts(nowMs);
   const todayYmd = vn.dateStr;
+  const curMin = vn.hours * 60 + vn.minutes;
   const maxDispatchesPerTick = 8;
 
   const settings = await loadParentMeetingSettings(env, deps);
   let queuedDispatched = 0;
   let phase2Dispatched = 0;
+  let eveningDispatched = 0;
 
   // 1. Xả các event đã xếp hàng qua giờ yên tĩnh
   const queuedEvents = await loadQueuedPhase1Events(env, deps, nowIso);
@@ -1454,6 +1737,7 @@ export async function runParentMeetingReminderCron(env, deps, options = {}) {
         cls,
         milestoneSession: ev.milestoneSession,
         phase: 1,
+        scheduledDate: ev.scheduledDate || null,
         settings,
         roster,
         nowMs,
@@ -1469,12 +1753,11 @@ export async function runParentMeetingReminderCron(env, deps, options = {}) {
     }
   }
 
-  // 2. Nhịp 2: nhắc nhẹ buổi sáng ngày học buổi mốc (chỉ khi lớp đã confirmed lịch, chưa họp, cách giờ học > 35p, và chưa gửi Nhịp 1 trong cùng ngày)
+  // 2. Nhịp 2 sáng (08:00): nhắc trong ngày họp (ưu tiên scheduledDate do GV chốt; nếu chưa chốt thì theo ngày có lịch học Buổi mốc)
   let morningSkippedReason = null;
   if (!settings.morningReminderEnabled) {
     morningSkippedReason = 'morning_disabled';
   } else {
-    const curMin = vn.hours * 60 + vn.minutes;
     const sendMin = parseHHMMToMinutes(settings.sendTime || '08:00');
     const inMorningWindow = options.forceMorning === true || (curMin >= sendMin && curMin < sendMin + 30);
 
@@ -1522,35 +1805,44 @@ export async function runParentMeetingReminderCron(env, deps, options = {}) {
           const cfg = sanitizeClassConfigRow(rawCfg, cls, settings);
           if (!cfg.enabled || cfg.reviewStatus !== 'approved') continue;
 
-          const curLesson = Math.floor(Number(cls?.current_lesson || 0));
-          if (!isMilestoneSession(cfg, curLesson)) continue;
-
-          const sched = scheduleMap.get(cc);
-          if (!sched || sched.status !== 'confirmed') continue;
-          if (taughtTodaySet.has(cc)) continue;
-
-          const upcoming =
-            typeof deps?.computeUpcomingClassSessions === 'function'
-              ? deps.computeUpcomingClassSessions(sched, nowMs, 3)
-              : [];
-          const todaySess = upcoming.find(
-            (s) => s && !s.isCancelled && String(s.date || '') === todayYmd
-          );
-          if (!todaySess) continue;
-
-          // Tránh đè khung nhắc giờ học (trước 30–35p) hoặc buổi đã bắt đầu
-          const minsUntilStart = (Number(todaySess.startEpochMs) - nowMs) / 60000;
-          if (minsUntilStart <= 35) continue;
-
           const clsEvents = eventsMap.get(cc) || [];
-          const ev = clsEvents.find((e) => e.milestoneSession === curLesson);
-          if (!ev) continue;
-          if (ev.phase1Status !== 'sent') continue;
-          if (ev.status === 'completed' || ev.status === 'skipped') continue;
-          if (ev.phase2SentAt) continue;
+          const dueEvents = clsEvents.filter(
+            (e) => e.status === 'due' && !e.phase2SentAt
+          );
+          if (dueEvents.length === 0) continue;
 
-          // Không gửi Nhịp 2 nếu Nhịp 1 vừa phát cùng ngày VN hôm nay
-          if (ev.phase1SentAt && getVnDateParts(ev.phase1SentAt).dateStr === todayYmd) {
+          // Ưu tiên event có scheduledDate === todayYmd; nếu không có thì xét event ứng với current_lesson hôm nay
+          let targetEv = dueEvents.find((e) => e.scheduledDate === todayYmd) || null;
+          if (!targetEv) {
+            const curLesson = Math.floor(Number(cls?.current_lesson || 0));
+            if (!isMilestoneSession(cfg, curLesson)) continue;
+            const candidate = dueEvents.find(
+              (e) => e.milestoneSession === curLesson && !e.scheduledDate && e.phase1Status === 'sent'
+            );
+            if (!candidate) continue;
+            const sched = scheduleMap.get(cc);
+            if (!sched || sched.status !== 'confirmed') continue;
+            if (taughtTodaySet.has(cc)) continue;
+            const upcoming =
+              typeof deps?.computeUpcomingClassSessions === 'function'
+                ? deps.computeUpcomingClassSessions(sched, nowMs, 3)
+                : [];
+            const todaySess = upcoming.find(
+              (s) => s && !s.isCancelled && String(s.date || '') === todayYmd
+            );
+            if (!todaySess) continue;
+            const minsUntilStart = (Number(todaySess.startEpochMs) - nowMs) / 60000;
+            if (minsUntilStart <= 35) continue;
+            targetEv = candidate;
+          }
+
+          if (!targetEv) continue;
+          // Không gửi Nhịp 2 trùng ngày nếu Nhịp 1 vừa phát cùng buổi sáng hôm nay (trừ khi GV chủ động chốt ngày họp hôm nay khác ngày gửi Nhịp 1)
+          if (
+            targetEv.phase1SentAt &&
+            getVnDateParts(targetEv.phase1SentAt).dateStr === todayYmd &&
+            !targetEv.scheduledDate
+          ) {
             continue;
           }
 
@@ -1563,15 +1855,17 @@ export async function runParentMeetingReminderCron(env, deps, options = {}) {
             env,
             deps,
             cls,
-            milestoneSession: curLesson,
+            milestoneSession: targetEv.milestoneSession,
             phase: 2,
+            scheduledDate: targetEv.scheduledDate || todayYmd,
             settings,
             roster,
             nowMs,
             ctx: options?.ctx || null
           });
           await upsertParentMeetingEvent(env, deps, {
-            ...ev,
+            ...targetEv,
+            phase1Status: targetEv.phase1Status === 'sent' ? 'sent' : targetEv.phase1Status,
             phase2SentAt: nowIso,
             lastRemindedAt: nowIso
           });
@@ -1599,12 +1893,123 @@ export async function runParentMeetingReminderCron(env, deps, options = {}) {
     }
   }
 
+  // 3. Nhắc nhẹ riêng Giáo viên lúc 20:00 tối ngày họp nếu hết tối chưa gửi biên bản (không làm phiền phụ huynh)
+  let eveningSkippedReason = null;
+  const qStartMin = parseHHMMToMinutes(settings.quietStart || '21:00');
+  const eveningStartMin = Math.max(18 * 60, qStartMin - 60); // mặc định 20:00–21:00 VN
+  const inEveningWindow =
+    options.forceEvening === true || (curMin >= eveningStartMin && curMin < qStartMin);
+  if (!inEveningWindow) {
+    eveningSkippedReason = 'outside_evening_window';
+  } else {
+    const eveMarkerId = `PM_EVENING_RUN_${todayYmd}`;
+    let eveAlreadyRan = false;
+    if (options.forceEvening !== true) {
+      const mRes = await deps.supabaseRequest(
+        env,
+        `ktn_dlp_alerts?room_id=eq.${PARENT_MEETING_CRON_MARKER_ROOM_ID}&id=eq.${encodeURIComponent(eveMarkerId)}&select=id&limit=1`
+      ).catch(() => ({ ok: false, data: [] }));
+      eveAlreadyRan = Boolean(mRes?.ok && Array.isArray(mRes.data) && mRes.data.length > 0);
+    }
+    if (eveAlreadyRan) {
+      eveningSkippedReason = 'already_ran_today';
+    } else {
+      const roster = await ensureRoster();
+      const [configMap, eventsMap] = await Promise.all([
+        loadClassConfigsMap(env, deps),
+        loadParentMeetingEventsMap(env, deps)
+      ]);
+      let deferredEve = false;
+      for (const cls of roster.classes) {
+        const cc = normalizeClassCode(cls?.id);
+        if (!cc) continue;
+        const rawCfg = configMap.get(cc);
+        if (!rawCfg) continue;
+        const cfg = sanitizeClassConfigRow(rawCfg, cls, settings);
+        if (!cfg.enabled || cfg.reviewStatus !== 'approved') continue;
+
+        const clsEvents = eventsMap.get(cc) || [];
+        const targetEv = clsEvents.find(
+          (e) =>
+            e.status === 'due' &&
+            !e.eveningNudgeSentAt &&
+            (e.scheduledDate === todayYmd ||
+              (!e.scheduledDate && e.phase2SentAt && getVnDateParts(e.phase2SentAt).dateStr === todayYmd))
+        );
+        if (!targetEv) continue;
+
+        const { teacherEmails, teacherName } = resolveClassRecipients(cls, roster);
+        if (teacherEmails.length === 0) continue;
+        if (queuedDispatched + phase2Dispatched + eveningDispatched >= maxDispatchesPerTick) {
+          deferredEve = true;
+          break;
+        }
+
+        const eveBody = renderParentMeetingTemplate(DEFAULT_TEACHER_EVENING_TEMPLATE, {
+          classCode: cc,
+          className: cls?.name || cc,
+          sessionNum: targetEv.milestoneSession,
+          totalLessons: cls?.total_lessons ?? null,
+          teacherName: teacherName || 'Cô giáo',
+          scheduledDate: targetEv.scheduledDate || todayYmd
+        });
+
+        if (typeof deps?.emitTargetedLifecycleNotification === 'function') {
+          for (const tEm of teacherEmails) {
+            await deps.emitTargetedLifecycleNotification(env, {
+              eventId: `PM_TEA_EVE_${cc}_B${targetEv.milestoneSession}_${tEm}_${todayYmd}`,
+              type: 'parent_meeting_teacher_reminder',
+              eventType: 'parent_meeting_teacher_reminder',
+              recipientEmail: tEm,
+              recipientRole: 'teacher',
+              senderEmail: 'system@khongtunhi.com',
+              classCode: cc,
+              title: `Nhắc gửi biên bản họp PH hôm nay · ${cc} (Buổi ${targetEv.milestoneSession})`,
+              body: eveBody,
+              actionUrl: `/custom-page/so-lien-lac-test#/teacher/classes?class=${encodeURIComponent(cc)}&meetings=1`,
+              actionLabel: 'Gửi biên bản ngay',
+              allowSelfPush: true,
+              meta: { milestoneSession: targetEv.milestoneSession, eveningReminder: true },
+              ctx: options?.ctx || null
+            }).catch(() => null);
+          }
+        }
+
+        await upsertParentMeetingEvent(env, deps, {
+          ...targetEv,
+          eveningNudgeSentAt: nowIso
+        });
+        eveningDispatched += 1;
+      }
+
+      if (!deferredEve) {
+        await deps.supabaseRequest(env, 'ktn_dlp_alerts?on_conflict=id', {
+          method: 'POST',
+          prefer: 'resolution=merge-duplicates,return=minimal',
+          body: {
+            id: eveMarkerId,
+            room_id: PARENT_MEETING_CRON_MARKER_ROOM_ID,
+            sender_email: 'cron@khongtunhi.com',
+            sender_name: 'PARENT_MEETING_EVENING',
+            sender_role: 'system',
+            blocked_content: JSON.stringify({ todayYmd, eveningDispatched, createdAt: nowIso }),
+            reason: 'PARENT_MEETING_EVENING_RUN',
+            resolved: true,
+            created_at: nowIso
+          }
+        }).catch(() => null);
+      }
+    }
+  }
+
   return {
     ok: true,
     todayYmd,
     queuedDispatched,
     phase2Dispatched,
-    morningSkippedReason
+    eveningDispatched,
+    morningSkippedReason,
+    eveningSkippedReason
   };
 }
 
@@ -1629,6 +2034,7 @@ export async function loadParentMeetingDigestCounts(env, deps, nowMs = Date.now(
     let dueOrOverdueCount = 0;
     let overdueCount = 0;
     let pendingReviewCount = 0;
+    let followUpCount = 0;
 
     for (const cls of classes) {
       const cc = normalizeClassCode(cls?.id);
@@ -1646,10 +2052,11 @@ export async function loadParentMeetingDigestCounts(env, deps, nowMs = Date.now(
         dueOrOverdueCount += 1;
         overdueCount += 1;
       }
+      if (summary.hasFollowUpNeed) followUpCount += 1;
     }
-    return { dueOrOverdueCount, overdueCount, pendingReviewCount };
+    return { dueOrOverdueCount, overdueCount, pendingReviewCount, followUpCount };
   } catch {
-    return { dueOrOverdueCount: 0, overdueCount: 0, pendingReviewCount: 0 };
+    return { dueOrOverdueCount: 0, overdueCount: 0, pendingReviewCount: 0, followUpCount: 0 };
   }
 }
 
@@ -1819,11 +2226,50 @@ function sanitizeProofImageUrlLocal(raw, request, env) {
       'https://khongtunhi.com/api/ktn/media/r2/',
       ...(cleanR2Base ? [`${cleanR2Base}/`] : [])
     ];
-    if (!trustedPrefixes.some((p) => externalUrl.startsWith(p))) {
+    let isSameOriginR2 = false;
+    try {
+      const parsedExt = new URL(externalUrl);
+      const reqHost = new URL(request.url).hostname.toLowerCase();
+      const extHost = parsedExt.hostname.toLowerCase();
+      if (
+        parsedExt.pathname.startsWith('/api/ktn/media/r2/') &&
+        (extHost === reqHost || extHost === 'khongtunhi.com' || extHost.endsWith('.khongtunhi.com'))
+      ) {
+        isSameOriginR2 = true;
+      }
+    } catch {
+      isSameOriginR2 = false;
+    }
+    if (!isSameOriginR2 && !trustedPrefixes.some((p) => externalUrl.startsWith(p))) {
       return '';
     }
   }
   return externalUrl;
+}
+
+function sanitizeMinutesFileUrlLocal(raw, request, env) {
+  const str = String(raw || '').trim();
+  if (!str) return '';
+  const storageUrl = sanitizeProofImageUrlLocal(str, request, env);
+  if (storageUrl) return storageUrl;
+  return sanitizeSafeHttpsUrl(str, false);
+}
+
+function resolveSuggestedMeetingDate(sched, nowMs, todayYmd, deps) {
+  if (sched && sched.status === 'confirmed' && typeof deps?.computeUpcomingClassSessions === 'function') {
+    try {
+      const upcoming = deps.computeUpcomingClassSessions(sched, nowMs, 5);
+      if (Array.isArray(upcoming)) {
+        const hit = upcoming.find(
+          (s) => s && !s.isCancelled && normalizeYmd(s.date) && normalizeYmd(s.date) >= todayYmd
+        );
+        if (hit) return normalizeYmd(hit.date);
+      }
+    } catch {
+      // fallback to todayYmd
+    }
+  }
+  return todayYmd;
 }
 
 // ============================================================================
@@ -1848,6 +2294,96 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
   if (!session) {
     return deps.jsonResponse({ ok: false, error: 'UNAUTHORIZED', message: 'Vui lòng đăng nhập lại.' }, 401);
   }
+
+  const nowMs = Date.now();
+  const todayYmd = getVnDateParts(nowMs).dateStr;
+  const normEm = typeof deps?.normalizeEmail === 'function' ? deps.normalizeEmail : normalizeEmail;
+
+  // 0. GET /api/ktn/parent-meetings/student-active (Dành cho Học viên / Phụ huynh xem lịch họp của lớp đang theo học)
+  if (path === '/api/ktn/parent-meetings/student-active' && method === 'GET') {
+    if (session.role !== 'student') {
+      return deps.jsonResponse({
+        ok: false,
+        error: 'STUDENT_ONLY',
+        message: 'Chỉ tài khoản Học viên / Phụ huynh dùng mục này.'
+      }, 403);
+    }
+    const studentEmail = normEm(session.email || '');
+    if (!studentEmail) {
+      return deps.jsonResponse({ ok: true, todayYmd, meetings: [] });
+    }
+
+    let stuRow = null;
+    const directRes = await deps.supabaseRequest(
+      env,
+      `ktn_students?email=eq.${encodeURIComponent(studentEmail)}&select=email,code,name,class_code,aliases,account_status,enrolled_classes&limit=1`
+    ).catch(() => ({ ok: false, data: [] }));
+    if (directRes?.ok && Array.isArray(directRes.data) && directRes.data[0]) {
+      stuRow = directRes.data[0];
+    } else if (typeof deps?.fetchAllKtnStudents === 'function') {
+      const allStuRes = await deps.fetchAllKtnStudents(
+        env,
+        'email,code,name,class_code,aliases,account_status,enrolled_classes'
+      ).catch(() => ({ ok: false, data: [] }));
+      if (allStuRes?.ok && Array.isArray(allStuRes.data)) {
+        stuRow = allStuRes.data.find((r) => normEm(r?.email || '') === studentEmail) || null;
+      }
+    }
+    if (!stuRow) {
+      return deps.jsonResponse({ ok: true, todayYmd, meetings: [] });
+    }
+
+    const rawEnrolled =
+      typeof deps?.extractStudentEnrolledClasses === 'function'
+        ? deps.extractStudentEnrolledClasses(stuRow)
+        : [normalizeClassCode(stuRow?.class_code || '')].filter(Boolean);
+    const enrolledCodes = Array.from(new Set(rawEnrolled.map(normalizeClassCode).filter(Boolean)));
+    if (enrolledCodes.length === 0) {
+      return deps.jsonResponse({ ok: true, todayYmd, meetings: [] });
+    }
+
+    const [settings, roster, configMap, eventsMap, scheduleMap] = await Promise.all([
+      loadParentMeetingSettings(env, deps),
+      loadRosterContext(env, deps, enrolledCodes),
+      loadClassConfigsMap(env, deps, enrolledCodes),
+      loadParentMeetingEventsMap(env, deps, enrolledCodes),
+      typeof deps?.loadAllClassScheduleConfigs === 'function'
+        ? deps.loadAllClassScheduleConfigs(env).catch(() => new Map())
+        : Promise.resolve(new Map())
+    ]);
+
+    const meetings = [];
+    for (const cls of roster.classes) {
+      const cc = normalizeClassCode(cls?.id);
+      if (!cc) continue;
+      const suggestedDate = resolveSuggestedMeetingDate(scheduleMap.get(cc), nowMs, todayYmd, deps);
+      const summary = computeClassParentMeetingSummary(
+        cls,
+        configMap.get(cc) || null,
+        eventsMap.get(cc) || [],
+        settings,
+        todayYmd,
+        { suggestedMeetingDate: suggestedDate }
+      );
+      if (!summary.config.enabled || summary.config.reviewStatus !== 'approved') continue;
+      if (!summary.activeDueEvent) continue;
+
+      const { teacherName } = resolveClassRecipients(cls, roster);
+      const schedDate = summary.activeDueEvent.scheduledDate || null;
+      meetings.push({
+        classCode: summary.classCode,
+        className: summary.className,
+        milestoneSession: summary.activeDueEvent.milestoneSession,
+        totalLessons: summary.totalLessons,
+        scheduledDate: schedDate,
+        isToday: Boolean(schedDate && schedDate === todayYmd),
+        teacherName: teacherName || 'Cô giáo'
+      });
+    }
+
+    return deps.jsonResponse({ ok: true, todayYmd, meetings });
+  }
+
   if (!['admin', 'teacher'].includes(session.role)) {
     return deps.jsonResponse({
       ok: false,
@@ -1855,10 +2391,6 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
       message: 'Bạn không có quyền truy cập khu vực họp phụ huynh.'
     }, 403);
   }
-
-  const nowMs = Date.now();
-  const todayYmd = getVnDateParts(nowMs).dateStr;
-  const normEm = typeof deps?.normalizeEmail === 'function' ? deps.normalizeEmail : normalizeEmail;
 
   // 1. POST /api/ktn/parent-meetings/cron-remind
   if (isCronRoute) {
@@ -1869,6 +2401,7 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
     const result = await runParentMeetingReminderCron(env, deps, {
       nowMs: Number.isFinite(Number(body?.nowMs)) ? Number(body.nowMs) : nowMs,
       forceMorning: body?.forceMorning === true,
+      forceEvening: body?.forceEvening === true,
       ctx
     });
     return deps.jsonResponse(result);
@@ -1879,11 +2412,14 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
     if (session.role !== 'admin') {
       return deps.jsonResponse({ ok: false, error: 'ADMIN_ONLY', message: 'Chỉ Quản lý được xem tổng quan họp phụ huynh.' }, 403);
     }
-    const [settings, roster, configMap, eventsMap] = await Promise.all([
+    const [settings, roster, configMap, eventsMap, scheduleMap] = await Promise.all([
       loadParentMeetingSettings(env, deps),
       loadRosterContext(env, deps),
       loadClassConfigsMap(env, deps),
-      loadParentMeetingEventsMap(env, deps)
+      loadParentMeetingEventsMap(env, deps),
+      typeof deps?.loadAllClassScheduleConfigs === 'function'
+        ? deps.loadAllClassScheduleConfigs(env).catch(() => new Map())
+        : Promise.resolve(new Map())
     ]);
 
     const counts = {
@@ -1894,17 +2430,20 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
       completedAll: 0,
       upcoming: 0,
       disabled: 0,
-      noMilestones: 0
+      noMilestones: 0,
+      followUp: 0
     };
 
     const classSummaries = roster.classes.map((cls) => {
       const cc = normalizeClassCode(cls?.id);
+      const suggestedDate = resolveSuggestedMeetingDate(scheduleMap.get(cc), nowMs, todayYmd, deps);
       const summary = computeClassParentMeetingSummary(
         cls,
         configMap.get(cc) || null,
         eventsMap.get(cc) || [],
         settings,
-        todayYmd
+        todayYmd,
+        { suggestedMeetingDate: suggestedDate }
       );
       const { studentEmails, teacherEmails, teacherName } = resolveClassRecipients(cls, roster);
       counts.totalClasses += 1;
@@ -1915,6 +2454,7 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
       else if (summary.statusKey === 'disabled') counts.disabled += 1;
       else if (summary.statusKey === 'no_milestones') counts.noMilestones += 1;
       else counts.upcoming += 1;
+      if (summary.hasFollowUpNeed) counts.followUp += 1;
 
       return {
         ...summary,
@@ -2058,29 +2598,37 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
       }
     }
 
-    const [settings, roster, configMap, eventsMap] = await Promise.all([
+    const [settings, roster, configMap, eventsMap, scheduleMap] = await Promise.all([
       loadParentMeetingSettings(env, deps),
       loadRosterContext(env, deps, assignedCodes),
       loadClassConfigsMap(env, deps, assignedCodes),
-      loadParentMeetingEventsMap(env, deps, assignedCodes)
+      loadParentMeetingEventsMap(env, deps, assignedCodes),
+      typeof deps?.loadAllClassScheduleConfigs === 'function'
+        ? deps.loadAllClassScheduleConfigs(env).catch(() => new Map())
+        : Promise.resolve(new Map())
     ]);
 
     const classes = roster.classes.map((cls) => {
       const cc = normalizeClassCode(cls?.id);
-      return computeClassParentMeetingSummary(
-        cls,
-        configMap.get(cc) || null,
-        eventsMap.get(cc) || [],
-        settings,
-        todayYmd
-      );
+      const suggestedDate = resolveSuggestedMeetingDate(scheduleMap.get(cc), nowMs, todayYmd, deps);
+      return {
+        ...computeClassParentMeetingSummary(
+          cls,
+          configMap.get(cc) || null,
+          eventsMap.get(cc) || [],
+          settings,
+          todayYmd,
+          { suggestedMeetingDate: suggestedDate }
+        ),
+        studentCount: (roster.studentRecordsByClass?.get(cc) || []).length
+      };
     });
 
     return deps.jsonResponse({ ok: true, todayYmd, classes });
   }
 
   // Routes scoped to /api/ktn/parent-meetings/classes/:classCode...
-  const clsMatch = path.match(/^\/api\/ktn\/parent-meetings\/classes\/([^/]+)(?:\/(complete|nudge-teacher|send-now))?$/i);
+  const clsMatch = path.match(/^\/api\/ktn\/parent-meetings\/classes\/([^/]+)(?:\/(complete|schedule|nudge-teacher|send-now))?$/i);
   if (!clsMatch) {
     return deps.jsonResponse({ ok: false, error: 'NOT_FOUND', message: 'Không tìm thấy API họp phụ huynh.' }, 404);
   }
@@ -2104,24 +2652,30 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
 
   // 6. GET /api/ktn/parent-meetings/classes/:classCode (Admin or assigned Teacher)
   if (!subAction && method === 'GET') {
-    const [settings, roster, configMap, eventsMap] = await Promise.all([
+    const [settings, roster, configMap, eventsMap, scheduleMap] = await Promise.all([
       loadParentMeetingSettings(env, deps),
       loadRosterContext(env, deps, [classCode]),
       loadClassConfigsMap(env, deps, [classCode]),
-      loadParentMeetingEventsMap(env, deps, [classCode])
+      loadParentMeetingEventsMap(env, deps, [classCode]),
+      typeof deps?.loadAllClassScheduleConfigs === 'function'
+        ? deps.loadAllClassScheduleConfigs(env).catch(() => new Map())
+        : Promise.resolve(new Map())
     ]);
     const cls = roster.classes.find((c) => normalizeClassCode(c.id) === classCode);
     if (!cls) {
       return deps.jsonResponse({ ok: false, error: 'CLASS_NOT_FOUND', message: `Không tìm thấy lớp ${classCode}.` }, 404);
     }
+    const suggestedDate = resolveSuggestedMeetingDate(scheduleMap.get(classCode), nowMs, todayYmd, deps);
     const summary = computeClassParentMeetingSummary(
       cls,
       configMap.get(classCode) || null,
       eventsMap.get(classCode) || [],
       settings,
-      todayYmd
+      todayYmd,
+      { suggestedMeetingDate: suggestedDate }
     );
     const { studentEmails, teacherEmails, teacherName } = resolveClassRecipients(cls, roster);
+    const students = roster.studentRecordsByClass?.get(classCode) || [];
     return deps.jsonResponse({
       ok: true,
       todayYmd,
@@ -2131,8 +2685,160 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
         teacherEmail: teacherEmails[0] || normalizeEmail(cls?.teacher_email || ''),
         studentCount: studentEmails.length
       },
-      summary,
+      students,
+      summary: {
+        ...summary,
+        studentCount: studentEmails.length
+      },
       settings
+    });
+  }
+
+  // 6.5 POST /api/ktn/parent-meetings/classes/:classCode/schedule (Teacher or Admin chốt Ngày họp trong ngày)
+  if (subAction === 'schedule' && method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const scheduledDate = normalizeYmd(body?.scheduledDate ?? body?.scheduled_date ?? '');
+    if (!scheduledDate) {
+      return deps.jsonResponse({
+        ok: false,
+        error: 'INVALID_SCHEDULED_DATE',
+        message: 'Vui lòng chọn ngày hẹn họp hợp lệ (YYYY-MM-DD).'
+      }, 400);
+    }
+    if (session.role === 'teacher' && scheduledDate < todayYmd) {
+      return deps.jsonResponse({
+        ok: false,
+        error: 'PAST_SCHEDULED_DATE',
+        message: 'Ngày hẹn họp không thể nằm ở quá khứ.'
+      }, 400);
+    }
+
+    const [settings, roster, configMap, eventsMap, scheduleMap] = await Promise.all([
+      loadParentMeetingSettings(env, deps),
+      loadRosterContext(env, deps, [classCode]),
+      loadClassConfigsMap(env, deps, [classCode]),
+      loadParentMeetingEventsMap(env, deps, [classCode]),
+      typeof deps?.loadAllClassScheduleConfigs === 'function'
+        ? deps.loadAllClassScheduleConfigs(env).catch(() => new Map())
+        : Promise.resolve(new Map())
+    ]);
+    const cls = roster.classes.find((c) => normalizeClassCode(c.id) === classCode);
+    if (!cls) {
+      return deps.jsonResponse({ ok: false, error: 'CLASS_NOT_FOUND', message: `Không tìm thấy lớp ${classCode}.` }, 404);
+    }
+
+    const existingEvents = eventsMap.get(classCode) || [];
+    const preSummary = computeClassParentMeetingSummary(
+      cls,
+      configMap.get(classCode) || null,
+      existingEvents,
+      settings,
+      todayYmd
+    );
+    const rawMs = Math.floor(Number(body?.milestoneSession || body?.milestone_session || 0));
+    const milestoneSession =
+      Number.isInteger(rawMs) && rawMs >= 1
+        ? rawMs
+        : preSummary.activeDueEvent?.milestoneSession ||
+          preSummary.exactMilestoneSession ||
+          preSummary.nextMilestone ||
+          0;
+    if (!Number.isInteger(milestoneSession) || milestoneSession < 1 || milestoneSession > 500) {
+      return deps.jsonResponse({
+        ok: false,
+        error: 'INVALID_MILESTONE',
+        message: 'Chưa xác định được mốc buổi họp phụ huynh của lớp.'
+      }, 400);
+    }
+
+    const existing = existingEvents.find((e) => e.milestoneSession === milestoneSession) || null;
+    if (existing?.status === 'completed') {
+      return deps.jsonResponse({
+        ok: false,
+        error: 'MEETING_ALREADY_COMPLETED',
+        message: 'Kỳ họp này đã gửi biên bản hoàn tất.'
+      }, 400);
+    }
+
+    const nowIso = new Date(nowMs).toISOString();
+    const dateChanged = existing?.scheduledDate !== scheduledDate;
+    const saveRes = await upsertParentMeetingEvent(env, deps, {
+      ...(existing || {}),
+      classCode,
+      milestoneSession,
+      status: 'due',
+      phase1Status: existing?.phase1Status || 'sent',
+      phase1SentAt: existing?.phase1SentAt || nowIso,
+      scheduledDate,
+      scheduledByEmail: session.email,
+      scheduledAt: nowIso,
+      eveningNudgeSentAt: dateChanged ? null : existing?.eveningNudgeSentAt || null,
+      triggeredBy: existing?.triggeredBy || 'teacher_scheduled',
+      createdAt: existing?.createdAt || nowIso
+    });
+    if (!saveRes.ok) {
+      return deps.jsonResponse({
+        ok: false,
+        error: 'SCHEDULE_SAVE_FAILED',
+        message: 'Không thể lưu ngày hẹn họp phụ huynh.'
+      }, 502);
+    }
+
+    const shouldNotifyChat = body?.notifyClassChat !== false && dateChanged;
+    let chatNotified = false;
+    if (shouldNotifyChat) {
+      const vnDate = formatYmdToVnDisplay(scheduledDate);
+      const { studentEmails } = resolveClassRecipients(cls, roster);
+      const msgText = `📅 Lịch họp phụ huynh — Lớp ${cls.name || classCode} (mốc Buổi ${milestoneSession}) dự kiến diễn ra trong ngày ${vnDate}. Khung giờ cụ thể và link phòng họp cô giáo sẽ trao đổi trong nhóm lớp, mong quý phụ huynh lưu lịch tham gia ạ!`;
+      if (typeof deps?.postSystemMessageToClassChat === 'function') {
+        const cRes = await deps.postSystemMessageToClassChat(env, {
+          classCode,
+          senderEmail: session.email || 'system@khongtunhi.com',
+          senderName: session.name || 'Nhắc họp phụ huynh KTN',
+          senderRole: session.role === 'teacher' ? 'teacher' : 'admin',
+          clientMessageId: `AUTO-PM-SCHED-${classCode}-B${milestoneSession}-${scheduledDate}`,
+          content: msgText
+        }).catch(() => ({ ok: false }));
+        chatNotified = Boolean(cRes?.ok);
+      }
+      if (studentEmails.length > 0 && typeof deps?.emitBatchTargetedLifecycleNotifications === 'function') {
+        await deps.emitBatchTargetedLifecycleNotifications(env, {
+          recipientEmails: studentEmails,
+          recipientRole: 'student',
+          senderEmail: session.email || 'system@khongtunhi.com',
+          type: 'parent_meeting_reminder',
+          eventType: 'parent_meeting_reminder',
+          classCode,
+          roomId: `class:${classCode}`,
+          title: `Lịch họp phụ huynh ngày ${vnDate} · ${classCode}`,
+          body: `Lớp ${cls.name || classCode} (Buổi ${milestoneSession}) có lịch họp phụ huynh trong ngày ${vnDate}. Phụ huynh theo dõi nhóm lớp để nắm giờ hẹn nhé.`,
+          actionUrl: `/custom-page/so-lien-lac-test#/chat?room=${encodeURIComponent(`class:${classCode}`)}`,
+          actionLabel: 'Mở nhóm lớp',
+          buildEventId: (em) => `PM_STU_SCHED_${classCode}_B${milestoneSession}_${scheduledDate}_${em}`,
+          meta: { milestoneSession, scheduledDate },
+          ctx
+        }).catch(() => null);
+      }
+    }
+
+    const updatedEvents = [
+      ...existingEvents.filter((e) => e.milestoneSession !== milestoneSession),
+      saveRes.event
+    ];
+    const suggestedDate = resolveSuggestedMeetingDate(scheduleMap.get(classCode), nowMs, todayYmd, deps);
+    const summary = computeClassParentMeetingSummary(
+      cls,
+      configMap.get(classCode) || null,
+      updatedEvents,
+      settings,
+      todayYmd,
+      { suggestedMeetingDate: suggestedDate }
+    );
+    return deps.jsonResponse({
+      ok: true,
+      chatNotified,
+      event: saveRes.event,
+      summary
     });
   }
 
@@ -2284,7 +2990,28 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
       }
     }
 
-    const note = String(body?.note || '').trim().slice(0, 600);
+    const rawInMinutes =
+      body?.minutesData && typeof body.minutesData === 'object' && !Array.isArray(body.minutesData)
+        ? body.minutesData
+        : body?.minutes_data && typeof body.minutes_data === 'object' && !Array.isArray(body.minutes_data)
+          ? body.minutes_data
+          : null;
+    const requireStructured = body?.requireStructuredMinutes === true || Boolean(rawInMinutes);
+
+    const rawMinutesFileUrl = String(
+      rawInMinutes?.minutesFileUrl ?? rawInMinutes?.minutes_file_url ?? body?.minutesFileUrl ?? ''
+    ).trim();
+    let minutesFileUrl = '';
+    if (rawMinutesFileUrl) {
+      minutesFileUrl = sanitizeMinutesFileUrlLocal(rawMinutesFileUrl, request, env);
+      if (!minutesFileUrl) {
+        return deps.jsonResponse({
+          ok: false,
+          error: 'INVALID_MINUTES_FILE_URL',
+          message: 'Đường dẫn tệp biên bản đính kèm chưa hợp lệ.'
+        }, 400);
+      }
+    }
 
     const [settings, roster, configMap, eventsMap] = await Promise.all([
       loadParentMeetingSettings(env, deps),
@@ -2306,8 +3033,122 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
       return deps.jsonResponse({
         ok: false,
         error: 'MEETING_PROOF_IMAGE_REQUIRED',
-        message: 'Vui lòng đính kèm ảnh minh chứng buổi họp phụ huynh trước khi xác nhận Đã họp.'
+        message: 'Vui lòng đính kèm ảnh minh chứng buổi họp phụ huynh trước khi gửi biên bản.'
       }, 400);
+    }
+
+    const inClassSummary = String(
+      rawInMinutes?.classSummary ?? rawInMinutes?.class_summary ?? body?.classSummary ?? ''
+    ).trim().slice(0, 1500);
+    const inParentFeedback = String(
+      rawInMinutes?.parentFeedback ?? rawInMinutes?.parent_feedback ?? body?.parentFeedback ?? ''
+    ).trim().slice(0, 1500);
+
+    if (session.role === 'teacher' && mode !== 'edit' && requireStructured) {
+      if (inClassSummary.length < 3) {
+        return deps.jsonResponse({
+          ok: false,
+          error: 'MEETING_SUMMARY_REQUIRED',
+          message: 'Vui lòng nhập tóm tắt tình hình học tập của lớp.'
+        }, 400);
+      }
+      if (inParentFeedback.length < 2) {
+        return deps.jsonResponse({
+          ok: false,
+          error: 'MEETING_FEEDBACK_REQUIRED',
+          message: 'Vui lòng nhập ý kiến phụ huynh hoặc chọn "Phụ huynh đồng thuận, không có đề xuất thêm".'
+        }, 400);
+      }
+    }
+
+    const classStudents = roster.studentRecordsByClass?.get(classCode) || [];
+    let finalMinutesData = existing?.minutesData || null;
+    if (rawInMinutes || inClassSummary || inParentFeedback || minutesFileUrl) {
+      const rawAttEmails = Array.isArray(
+        rawInMinutes?.attendedStudentEmails ?? rawInMinutes?.attended_student_emails
+      )
+        ? (rawInMinutes.attendedStudentEmails ?? rawInMinutes.attended_student_emails)
+        : null;
+      let attendedStudentEmails = existing?.minutesData?.attendedStudentEmails || [];
+      let totalStudents = classStudents.length;
+      let attendedCount = 0;
+      let absentStudentNames = [];
+
+      if (rawAttEmails !== null && classStudents.length > 0) {
+        const attSet = new Set(rawAttEmails.map(normEm).filter(Boolean));
+        const attendedRecords = classStudents.filter((s) => attSet.has(normEm(s.email)));
+        const absentRecords = classStudents.filter((s) => !attSet.has(normEm(s.email)));
+        attendedStudentEmails = attendedRecords.map((s) => s.email);
+        attendedCount = attendedRecords.length;
+        totalStudents = classStudents.length;
+        absentStudentNames = absentRecords.map((s) => s.name);
+      } else {
+        const reqTotal = Number(rawInMinutes?.totalStudents ?? rawInMinutes?.total_students);
+        const reqAtt = Number(rawInMinutes?.attendedCount ?? rawInMinutes?.attended_count);
+        totalStudents =
+          Number.isFinite(reqTotal) && reqTotal >= 0
+            ? Math.floor(reqTotal)
+            : classStudents.length;
+        attendedCount =
+          Number.isFinite(reqAtt) && reqAtt >= 0
+            ? Math.floor(reqAtt)
+            : rawAttEmails
+              ? rawAttEmails.length
+              : totalStudents;
+        if (rawAttEmails) {
+          attendedStudentEmails = Array.from(new Set(rawAttEmails.map(normEm).filter(Boolean)));
+        }
+        if (Array.isArray(rawInMinutes?.absentStudentNames)) {
+          absentStudentNames = rawInMinutes.absentStudentNames
+            .map((n) => String(n || '').trim())
+            .filter(Boolean);
+        }
+      }
+
+      const resolvedFileUrl =
+        minutesFileUrl ||
+        (mode === 'edit' && rawMinutesFileUrl === '' && rawInMinutes && 'minutesFileUrl' in rawInMinutes
+          ? ''
+          : existing?.minutesData?.minutesFileUrl || '');
+      const resolvedFileName = resolvedFileUrl
+        ? String(
+            rawInMinutes?.minutesFileName ??
+              rawInMinutes?.minutes_file_name ??
+              existing?.minutesData?.minutesFileName ??
+              'bien-ban-hop-phu-huynh'
+          ).trim()
+        : '';
+
+      finalMinutesData = sanitizeMinutesData({
+        attendedStudentEmails,
+        attendedCount,
+        totalStudents,
+        absentStudentNames,
+        classSummary: inClassSummary || existing?.minutesData?.classSummary || '',
+        parentFeedback: inParentFeedback || existing?.minutesData?.parentFeedback || '',
+        hasFollowUpNeed:
+          typeof rawInMinutes?.hasFollowUpNeed === 'boolean'
+            ? rawInMinutes.hasFollowUpNeed
+            : detectParentFeedbackFollowUp(inParentFeedback || existing?.minutesData?.parentFeedback || ''),
+        minutesFileUrl: resolvedFileUrl,
+        minutesFileName: resolvedFileName
+      });
+    }
+
+    const explicitNote = String(body?.note || '').trim().slice(0, 600);
+    let note = explicitNote;
+    if (!note && finalMinutesData) {
+      const ratioPrefix =
+        finalMinutesData.totalStudents > 0
+          ? `[Tham dự: ${finalMinutesData.attendedCount}/${finalMinutesData.totalStudents} PH] `
+          : finalMinutesData.attendedCount > 0
+            ? `[Tham dự: ${finalMinutesData.attendedCount} PH] `
+            : '';
+      const sumPart = finalMinutesData.classSummary ? finalMinutesData.classSummary : '';
+      const fbPart = finalMinutesData.parentFeedback
+        ? ` | Ý kiến PH: ${finalMinutesData.parentFeedback}`
+        : '';
+      note = `${ratioPrefix}${sumPart}${fbPart}`.trim().slice(0, 600);
     }
 
     const nowIso = new Date(nowMs).toISOString();
@@ -2317,10 +3158,12 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
       milestoneSession,
       status: 'completed',
       phase1Status: existing?.phase1Status || 'skipped',
+      scheduledDate: existing?.scheduledDate || heldDate,
       heldDate,
       proofImageUrl: finalProofUrl,
       recordingUrl: recordingUrl || (mode === 'edit' ? '' : existing?.recordingUrl || ''),
       note,
+      minutesData: finalMinutesData,
       completedByEmail: session.email,
       completedByName: session.name || session.email,
       completedByRole: session.role,
@@ -2330,10 +3173,10 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
     });
 
     if (!saveEvtRes.ok) {
-      return deps.jsonResponse({ ok: false, error: 'SAVE_EVENT_FAILED', message: 'Không thể lưu xác nhận họp phụ huynh.' }, 502);
+      return deps.jsonResponse({ ok: false, error: 'SAVE_EVENT_FAILED', message: 'Không thể lưu biên bản họp phụ huynh.' }, 502);
     }
 
-    // Báo cho Admin khi giáo viên hoàn tất họp phụ huynh lần đầu
+    // Báo cho Quản lý Trung tâm (senior + ops) khi giáo viên gửi biên bản họp phụ huynh
     if (session.role === 'teacher' && mode !== 'edit' && typeof deps?.emitTargetedLifecycleNotification === 'function') {
       const adminEmails =
         typeof deps?.getAcademicSupportAdminEmails === 'function'
@@ -2341,6 +3184,16 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
           : [];
       const [y, m, d] = heldDate.split('-');
       const vnHeld = `${d}/${m}/${y}`;
+      const attSummary =
+        finalMinutesData && finalMinutesData.totalStudents > 0
+          ? ` — Tham dự: ${finalMinutesData.attendedCount}/${finalMinutesData.totalStudents} PH`
+          : finalMinutesData && finalMinutesData.attendedCount > 0
+            ? ` — Tham dự: ${finalMinutesData.attendedCount} PH`
+            : '';
+      const followUpBadge = finalMinutesData?.hasFollowUpNeed
+        ? ' · Có ý kiến PH cần TT hỗ trợ'
+        : '';
+      const fallbackNoteSuffix = !finalMinutesData && note ? ` — ${note}` : '';
       for (const admEmail of adminEmails) {
         await deps.emitTargetedLifecycleNotification(env, {
           eventId: `PM_DONE_${classCode}_B${milestoneSession}_${admEmail}`,
@@ -2350,12 +3203,17 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
           recipientRole: 'admin',
           senderEmail: session.email,
           classCode,
-          title: `Đã họp phụ huynh · ${classCode} (Buổi ${milestoneSession})`,
-          body: `${session.name || session.email} đã nộp minh chứng họp ngày ${vnHeld}${note ? ` — ${note}` : ''}.`,
+          title: `📋 Biên bản họp phụ huynh · ${classCode} (Buổi ${milestoneSession})`,
+          body: `GV ${session.name || session.email} đã gửi biên bản họp ngày ${vnHeld}${attSummary}${followUpBadge}${fallbackNoteSuffix}.`,
           actionUrl: `/custom-page/so-lien-lac-test#/admin/classes?view=parent-meetings&class=${encodeURIComponent(classCode)}`,
-          actionLabel: 'Xem minh chứng',
+          actionLabel: 'Xem biên bản',
           allowSelfPush: false,
-          meta: { milestoneSession, heldDate, proofImageUrl: finalProofUrl },
+          meta: {
+            milestoneSession,
+            heldDate,
+            proofImageUrl: finalProofUrl,
+            hasFollowUpNeed: Boolean(finalMinutesData?.hasFollowUpNeed)
+          },
           ctx
         }).catch(() => null);
       }
@@ -2368,7 +3226,7 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
         action: mode === 'edit' ? 'PARENT_MEETING_PROOF_EDITED' : 'PARENT_MEETING_ADMIN_COMPLETED',
         targetType: 'parent_meeting_event',
         targetId: `${classCode}-B${milestoneSession}`,
-        reason: `Xác nhận họp phụ huynh ${classCode} (Buổi ${milestoneSession}) ngày ${heldDate}`
+        reason: `Xác nhận biên bản họp phụ huynh ${classCode} (Buổi ${milestoneSession}) ngày ${heldDate}`
       }).catch(() => null);
     }
 

@@ -15,8 +15,10 @@ import {
   Search,
   Send,
   Settings,
+  Paperclip,
   ShieldCheck,
   SlidersHorizontal,
+  Users,
   X,
 } from 'lucide-react';
 import { useI18n } from '@/i18n';
@@ -35,6 +37,7 @@ import {
   formatMilestonesInput,
   formatVnDateDisplay,
   formatVnDateTimeDisplay,
+  getParentMeetingDetailedStatusMeta,
   getParentMeetingStatusMeta,
   PARENT_MEETING_RULE_ORDER,
   parseMilestonesInput,
@@ -162,6 +165,8 @@ export const AdminParentMeetingsPanel: React.FC<AdminParentMeetingsPanelProps> =
       }
       if (statusFilter === 'DUE_OR_OVERDUE') {
         if (cls.statusKey !== 'due' && cls.statusKey !== 'overdue') return false;
+      } else if (statusFilter === 'HAS_FOLLOWUP') {
+        if (!cls.hasFollowUpNeed) return false;
       } else if (statusFilter !== 'ALL' && cls.statusKey !== statusFilter) {
         return false;
       }
@@ -307,6 +312,8 @@ export const AdminParentMeetingsPanel: React.FC<AdminParentMeetingsPanelProps> =
       proofImageUrl: string;
       recordingUrl: string;
       note: string;
+      requireStructuredMinutes?: boolean;
+      minutesData?: Record<string, unknown>;
       mode: 'complete' | 'edit';
     }) =>
       ktnApi.completeParentMeeting(vars.classCode, {
@@ -315,14 +322,16 @@ export const AdminParentMeetingsPanel: React.FC<AdminParentMeetingsPanelProps> =
         proofImageUrl: vars.proofImageUrl,
         recordingUrl: vars.recordingUrl,
         note: vars.note,
+        requireStructuredMinutes: vars.requireStructuredMinutes,
+        minutesData: vars.minutesData,
         mode: vars.mode,
       }),
     onSuccess: (_res, vars) => {
       invalidateAll();
       addToast({
         title: tr(
-          `Đã lưu xác nhận họp lớp ${vars.classCode} (Buổi ${vars.milestoneSession})`,
-          `Saved meeting confirmation for ${vars.classCode}`
+          `Đã lưu biên bản họp lớp ${vars.classCode} (Buổi ${vars.milestoneSession})`,
+          `Saved meeting minutes for ${vars.classCode}`
         ),
         variant: 'success',
       });
@@ -580,10 +589,11 @@ export const AdminParentMeetingsPanel: React.FC<AdminParentMeetingsPanelProps> =
             >
               <option value="ALL">{tr('Tất cả tình trạng', 'All statuses')}</option>
               <option value="DUE_OR_OVERDUE">{tr('Đến hạn / Quá hạn', 'Due / Overdue')}</option>
-              <option value="overdue">{tr('Quá hạn họp', 'Overdue')}</option>
+              <option value="overdue">{tr('Quá hạn nộp biên bản', 'Overdue minutes')}</option>
+              <option value="HAS_FOLLOWUP">{tr('Có ý kiến PH cần hỗ trợ', 'Has parent feedback')}</option>
               <option value="pending_review">{tr('Chờ duyệt tay', 'Pending review')}</option>
               <option value="upcoming">{tr('Chưa đến hạn', 'Upcoming')}</option>
-              <option value="completed_all">{tr('Đã họp đủ', 'Completed all')}</option>
+              <option value="completed_all">{tr('Đã nộp đủ biên bản', 'Completed all')}</option>
               <option value="disabled">{tr('Đang tắt', 'Paused')}</option>
             </select>
           </div>
@@ -597,7 +607,7 @@ export const AdminParentMeetingsPanel: React.FC<AdminParentMeetingsPanelProps> =
                   <th className="px-3 py-2.5">{tr('Tiến độ', 'Progress')}</th>
                   <th className="px-3 py-2.5">{tr('Mốc họp PH', 'Milestones')}</th>
                   <th className="px-3 py-2.5">{tr('Tình trạng', 'Status')}</th>
-                  <th className="px-3 py-2.5">{tr('Minh chứng gần nhất', 'Latest proof')}</th>
+                  <th className="px-3 py-2.5">{tr('Biên bản gần nhất', 'Latest minutes')}</th>
                   <th className="px-3 py-2.5 text-right">{tr('Thao tác', 'Action')}</th>
                 </tr>
               </thead>
@@ -610,7 +620,7 @@ export const AdminParentMeetingsPanel: React.FC<AdminParentMeetingsPanelProps> =
                   </tr>
                 ) : (
                   filteredReportClasses.map((cls) => {
-                    const meta = getParentMeetingStatusMeta(cls.statusKey, lang);
+                    const meta = getParentMeetingDetailedStatusMeta(cls, lang);
                     const milestonesText = cls.config.enabled
                       ? formatMilestonesInput(cls.config.milestones) ||
                         (cls.config.repeatEvery ? `Lặp ${cls.config.repeatEvery}b` : '—')
@@ -661,15 +671,27 @@ export const AdminParentMeetingsPanel: React.FC<AdminParentMeetingsPanelProps> =
                           {cls.activeDueEvent && (
                             <div className="mt-0.5 text-[10px] font-semibold text-orange-800">
                               {tr(`Mốc Buổi ${cls.activeDueEvent.milestoneSession}`, `S${cls.activeDueEvent.milestoneSession}`)}
+                              {cls.scheduledDate ? ` · ${formatVnDateDisplay(cls.scheduledDate)}` : ''}
                             </div>
                           )}
                         </td>
                         <td className="px-3 py-2.5">
                           {cls.lastHeldDate ? (
                             <div className="space-y-1">
-                              <div className="font-semibold text-emerald-800">
-                                {formatVnDateDisplay(cls.lastHeldDate)}
+                              <div className="flex flex-wrap items-center gap-1 font-semibold text-emerald-800">
+                                <span>{formatVnDateDisplay(cls.lastHeldDate)}</span>
+                                {cls.lastMinutesData && cls.lastMinutesData.totalStudents > 0 && (
+                                  <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-900">
+                                    {cls.lastMinutesData.attendedCount}/{cls.lastMinutesData.totalStudents} PH
+                                  </span>
+                                )}
                               </div>
+                              {cls.hasFollowUpNeed && (
+                                <span className="inline-flex items-center gap-0.5 rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-800 border border-rose-200">
+                                  <AlertTriangle className="h-2.5 w-2.5" />
+                                  {tr('Có kiến nghị PH', 'Follow-up')}
+                                </span>
+                              )}
                               {cls.lastProofImageUrl && (
                                 <button
                                   type="button"
@@ -1341,15 +1363,20 @@ export const AdminParentMeetingsPanel: React.FC<AdminParentMeetingsPanelProps> =
                               <span className="inline-flex items-center gap-1 font-bold text-emerald-800">
                                 <CheckCircle2 className="h-3.5 w-3.5" />
                                 {tr(
-                                  `Đã họp ${formatVnDateDisplay(ev?.heldDate)}`,
-                                  `Held ${formatVnDateDisplay(ev?.heldDate)}`
+                                  `Đã gửi biên bản (${formatVnDateDisplay(ev?.heldDate)})`,
+                                  `Minutes sent (${formatVnDateDisplay(ev?.heldDate)})`
                                 )}
                               </span>
                             ) : ev?.status === 'skipped' ? (
                               <span className="text-stone-500">{tr('Đã bỏ qua', 'Skipped')}</span>
                             ) : ev?.status === 'due' ? (
                               <span className="font-bold text-orange-800">
-                                {tr('Đến hạn — Chưa họp', 'Due — Pending')}
+                                {ev.scheduledDate
+                                  ? tr(
+                                      `Đã hẹn ngày ${formatVnDateDisplay(ev.scheduledDate)} — Chờ biên bản`,
+                                      `Scheduled ${formatVnDateDisplay(ev.scheduledDate)}`
+                                    )
+                                  : tr('Đến hạn — Chờ GV chốt ngày & gửi biên bản', 'Due — Pending minutes')}
                               </span>
                             ) : (
                               <span className="text-stone-500">{tr('Chưa đến hạn', 'Upcoming')}</span>
@@ -1408,6 +1435,7 @@ export const AdminParentMeetingsPanel: React.FC<AdminParentMeetingsPanelProps> =
                                     initialProofImageUrl: ev?.proofImageUrl,
                                     initialRecordingUrl: ev?.recordingUrl,
                                     initialNote: ev?.note,
+                                    initialMinutesData: ev?.minutesData || null,
                                   },
                                 })
                               }
@@ -1416,49 +1444,103 @@ export const AdminParentMeetingsPanel: React.FC<AdminParentMeetingsPanelProps> =
                               {isCompleted ? (
                                 <>
                                   <Pencil className="h-3 w-3" />
-                                  <span>{tr('Sửa minh chứng', 'Edit proof')}</span>
+                                  <span>{tr('Sửa biên bản', 'Edit minutes')}</span>
                                 </>
                               ) : (
                                 <>
                                   <CheckCircle2 className="h-3 w-3" />
-                                  <span>{tr('Đánh dấu đã họp', 'Mark completed')}</span>
+                                  <span>{tr('Nhập biên bản', 'Enter minutes')}</span>
                                 </>
                               )}
                             </button>
                           </div>
                         </div>
 
-                        {ev && (ev.proofImageUrl || ev.recordingUrl || ev.note) && (
-                          <div className="flex flex-wrap items-center gap-2 border-t border-stone-100 pt-2 text-[11px]">
-                            {ev.proofImageUrl && (
-                              <button
-                                type="button"
-                                onClick={() => setLightboxUrl(resolveMediaUrl(ev.proofImageUrl))}
-                                className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1 font-bold text-stone-800 hover:bg-stone-100"
-                              >
-                                <ImageIcon className="h-3.5 w-3.5 text-red-800" />
-                                <span>{tr('Xem ảnh minh chứng', 'View proof')}</span>
-                              </button>
+                        {ev && (ev.minutesData || ev.proofImageUrl || ev.recordingUrl || ev.note) && (
+                          <div className="space-y-2 border-t border-stone-100 pt-2 text-[11px]">
+                            {ev.minutesData && (
+                              <div className="space-y-1.5 rounded-lg border border-stone-200/80 bg-stone-50/70 p-2.5">
+                                {ev.minutesData.totalStudents > 0 && (
+                                  <div className="flex flex-wrap items-center gap-1.5 font-bold text-stone-800">
+                                    <Users className="h-3.5 w-3.5 text-emerald-700" />
+                                    <span>
+                                      {tr(
+                                        `Tham dự: ${ev.minutesData.attendedCount}/${ev.minutesData.totalStudents} phụ huynh`,
+                                        `Attended: ${ev.minutesData.attendedCount}/${ev.minutesData.totalStudents} parents`
+                                      )}
+                                    </span>
+                                    {ev.minutesData.absentStudentNames.length > 0 && (
+                                      <span className="font-normal text-stone-500">
+                                        ({tr('Vắng:', 'Absent:')} {ev.minutesData.absentStudentNames.join(', ')})
+                                      </span>
+                                    )}
+                                    {ev.minutesData.hasFollowUpNeed && (
+                                      <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-extrabold text-rose-900">
+                                        {tr('Cần Trung tâm xem / hỗ trợ', 'Needs follow-up')}
+                                      </span>
+                                    )}
+                                  </div>
+                                )}
+                                {ev.minutesData.classSummary && (
+                                  <p className="text-stone-700">
+                                    <span className="font-bold text-stone-900">
+                                      {tr('Tình hình lớp:', 'Class summary:')}{' '}
+                                    </span>
+                                    {ev.minutesData.classSummary}
+                                  </p>
+                                )}
+                                {ev.minutesData.parentFeedback && (
+                                  <p className="text-stone-700">
+                                    <span className="font-bold text-stone-900">
+                                      {tr('Ý kiến PH / Đề xuất:', 'Parent feedback:')}{' '}
+                                    </span>
+                                    {ev.minutesData.parentFeedback}
+                                  </p>
+                                )}
+                              </div>
                             )}
-                            {ev.recordingUrl && (
-                              <a
-                                href={ev.recordingUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1 font-bold text-sky-900 hover:bg-sky-100"
-                              >
-                                <ExternalLink className="h-3.5 w-3.5" />
-                                <span>{tr('Video buổi họp', 'Video link')}</span>
-                              </a>
-                            )}
-                            {ev.note && (
-                              <p className="w-full text-stone-600">
+                            {!ev.minutesData && ev.note && (
+                              <p className="text-stone-600">
                                 <span className="font-semibold text-stone-800">
                                   {tr('Ghi chú:', 'Note:')}{' '}
                                 </span>
                                 {ev.note}
                               </p>
                             )}
+                            <div className="flex flex-wrap items-center gap-2">
+                              {ev.proofImageUrl && (
+                                <button
+                                  type="button"
+                                  onClick={() => setLightboxUrl(resolveMediaUrl(ev.proofImageUrl))}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1 font-bold text-stone-800 hover:bg-stone-100"
+                                >
+                                  <ImageIcon className="h-3.5 w-3.5 text-red-800" />
+                                  <span>{tr('Xem ảnh buổi họp', 'View photo')}</span>
+                                </button>
+                              )}
+                              {ev.minutesData?.minutesFileUrl && (
+                                <a
+                                  href={resolveMediaUrl(ev.minutesData.minutesFileUrl)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 font-bold text-amber-950 hover:bg-amber-100"
+                                >
+                                  <Paperclip className="h-3.5 w-3.5" />
+                                  <span>{ev.minutesData.minutesFileName || tr('Tệp biên bản', 'Minutes file')}</span>
+                                </a>
+                              )}
+                              {ev.recordingUrl && (
+                                <a
+                                  href={ev.recordingUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1 font-bold text-sky-900 hover:bg-sky-100"
+                                >
+                                  <ExternalLink className="h-3.5 w-3.5" />
+                                  <span>{tr('Video buổi họp', 'Video link')}</span>
+                                </a>
+                              )}
+                            </div>
                           </div>
                         )}
                       </div>

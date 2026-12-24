@@ -63,6 +63,7 @@ import {
   resolveStudentOnlineCourses,
 } from '../utils/studentFlowUtils';
 import { StudentScheduleCalendar } from './StudentScheduleCalendar';
+import { StudentParentMeetingBanner } from '@/features/parent-meetings/StudentParentMeetingBanner';
 
 export const StudentHome: React.FC = () => {
   const navigate = useNavigate();
@@ -534,6 +535,9 @@ export const StudentHome: React.FC = () => {
           </button>
         </div>
       )}
+
+      {/* 0. Parent Meeting Notice Banner */}
+      <StudentParentMeetingBanner hasLiveClass={flowState.hasLiveClass} />
 
       {/* 1. Primary Context Area: Schedule Hero (live class) / Video Course (online_only) / Onboarding (unassigned) */}
       <div data-testid="dashboard-courses-vs-classrooms" className="space-y-2.5">

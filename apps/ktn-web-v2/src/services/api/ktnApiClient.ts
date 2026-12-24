@@ -6478,14 +6478,86 @@ export const ktnApi = {
     return ktnRequest('/api/ktn/parent-meetings/my-classes');
   },
 
+  async getStudentActiveParentMeetings(): Promise<{
+    ok: boolean;
+    todayYmd: string;
+    meetings: import('@/features/parent-meetings/parentMeetingUtils').StudentActiveParentMeetingItem[];
+  }> {
+    return ktnRequest('/api/ktn/parent-meetings/student-active');
+  },
+
   async getClassParentMeetings(classCode: string): Promise<{
     ok: boolean;
     todayYmd: string;
     classItem?: Record<string, unknown>;
+    students?: import('@/features/parent-meetings/parentMeetingUtils').ParentMeetingStudentAttendee[];
     summary: import('@/features/parent-meetings/parentMeetingUtils').ParentMeetingClassSummary;
     settings: import('@/features/parent-meetings/parentMeetingUtils').ParentMeetingSettings;
   }> {
     return ktnRequest(`/api/ktn/parent-meetings/classes/${encodeURIComponent(classCode.trim().toUpperCase())}`);
+  },
+
+  async scheduleParentMeeting(
+    classCode: string,
+    payload: {
+      milestoneSession?: number;
+      scheduledDate: string;
+      notifyClassChat?: boolean;
+    }
+  ): Promise<{
+    ok: boolean;
+    chatNotified?: boolean;
+    event: import('@/features/parent-meetings/parentMeetingUtils').ParentMeetingEvent;
+    summary: import('@/features/parent-meetings/parentMeetingUtils').ParentMeetingClassSummary;
+  }> {
+    return ktnRequest(`/api/ktn/parent-meetings/classes/${encodeURIComponent(classCode.trim().toUpperCase())}/schedule`, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async uploadParentMeetingMinutesFile(
+    file: File,
+    meta?: { classCode?: string; sessionNum?: number }
+  ): Promise<{ fileUrl: string; fileName: string; sizeBytes: number }> {
+    const fileName = file.name || `bien-ban-hop-phu-huynh-${Date.now()}.pdf`;
+    const mimeType = (file.type && file.type.split(';')[0].trim()) || 'application/octet-stream';
+    const sizeBytes = Number(file.size || 0);
+    if (sizeBytes <= 0) {
+      throw new KtnApiError({
+        message: trStatic('Tệp biên bản bị rỗng (0 byte).', 'Minutes file is empty.'),
+        status: 400,
+        code: 'EMPTY_FILE'
+      });
+    }
+    const cleanClass = String(meta?.classCode || 'GENERAL').trim().toUpperCase();
+    const presign = await this.presignUpload({
+      fileName,
+      fileType: mimeType,
+      fileSize: sizeBytes,
+      folder: `homework-assignments/${cleanClass}/parent-meetings`,
+      classCode: cleanClass,
+      sessionNum: meta?.sessionNum
+    });
+    const uploadRes = await uploadBinaryWithRelayFallback({
+      presign,
+      body: file,
+      contentType: mimeType
+    });
+    if (!uploadRes.ok) {
+      throw new KtnApiError({
+        message:
+          uploadRes.errorMessage ||
+          trStatic('Không thể tải tệp biên bản lên kho lưu trữ. Vui lòng thử lại.', 'Unable to upload minutes file.'),
+        status: uploadRes.status || 502,
+        code: 'MINUTES_FILE_UPLOAD_FAILED'
+      });
+    }
+    return {
+      fileUrl: uploadRes.fileUrl,
+      fileName,
+      sizeBytes
+    };
   },
 
   async completeParentMeeting(
@@ -6496,6 +6568,8 @@ export const ktnApi = {
       proofImageUrl?: string;
       recordingUrl?: string;
       note?: string;
+      requireStructuredMinutes?: boolean;
+      minutesData?: Partial<import('@/features/parent-meetings/parentMeetingUtils').ParentMeetingMinutesData>;
       mode?: 'complete' | 'edit';
     }
   ): Promise<{

@@ -60,6 +60,37 @@ export interface ParentMeetingClassConfig {
   updatedAt?: string | null;
 }
 
+export const DEFAULT_NO_FOLLOWUP_FEEDBACK =
+  'Phụ huynh đồng thuận, không có đề xuất thêm';
+
+export interface ParentMeetingStudentAttendee {
+  email: string;
+  code?: string;
+  name: string;
+}
+
+export interface ParentMeetingMinutesData {
+  attendedStudentEmails: string[];
+  attendedCount: number;
+  totalStudents: number;
+  absentStudentNames: string[];
+  classSummary: string;
+  parentFeedback: string;
+  hasFollowUpNeed: boolean;
+  minutesFileUrl: string;
+  minutesFileName: string;
+}
+
+export interface StudentActiveParentMeetingItem {
+  classCode: string;
+  className: string;
+  milestoneSession: number;
+  totalLessons: number | null;
+  scheduledDate: string | null;
+  isToday: boolean;
+  teacherName: string;
+}
+
 export interface ParentMeetingEvent {
   id: string;
   classCode: string;
@@ -72,10 +103,15 @@ export interface ParentMeetingEvent {
   lastRemindedAt: string | null;
   teacherNudgeCount: number;
   lastTeacherNudgeAt: string | null;
+  scheduledDate?: string | null;
+  scheduledByEmail?: string;
+  scheduledAt?: string | null;
+  eveningNudgeSentAt?: string | null;
   heldDate: string | null;
   proofImageUrl: string;
   recordingUrl: string;
   note: string;
+  minutesData?: ParentMeetingMinutesData | null;
   completedByEmail: string;
   completedByName: string;
   completedByRole: string;
@@ -109,6 +145,10 @@ export interface ParentMeetingClassSummary {
   exactMilestoneSession: number | null;
   isExactMilestoneNow: boolean;
   activeDueEvent: ParentMeetingEvent | null;
+  scheduledDate?: string | null;
+  suggestedMeetingDate?: string | null;
+  isMeetingToday?: boolean;
+  isAwaitingSchedule?: boolean;
   dueCount: number;
   completedCount: number;
   totalPlannedMilestones: number;
@@ -118,6 +158,9 @@ export interface ParentMeetingClassSummary {
   plannedMilestones: number[];
   lastHeldDate: string | null;
   lastProofImageUrl: string;
+  lastMinutesData?: ParentMeetingMinutesData | null;
+  hasFollowUpNeed?: boolean;
+  followUpCount?: number;
   lastRemindedAt: string | null;
   events: ParentMeetingEvent[];
   teacherEmail?: string;
@@ -139,6 +182,7 @@ export interface ParentMeetingOverviewResponse {
     upcoming: number;
     disabled: number;
     noMilestones: number;
+    followUp?: number;
   };
   classes: ParentMeetingClassSummary[];
 }
@@ -244,11 +288,11 @@ export function buildDefaultParentMeetingSettingsClient(): ParentMeetingSettings
     morningReminderEnabled: true,
     overdueDays: 3,
     groupTemplate:
-      '📢 Thông báo kỳ họp phụ huynh — Lớp {ten_lop}\nLớp mình sắp đến mốc Buổi {buoi}/{tong_buoi}, chuẩn bị có buổi họp phụ huynh trao đổi tình hình học tập của các con. Cô giáo sẽ sớm nhắn thời gian và link phòng họp cụ thể ngay trong nhóm. Mong quý phụ huynh sắp xếp thời gian tham gia ạ!',
+      '📢 Thông báo sắp họp phụ huynh — Lớp {ten_lop} (mốc Buổi {buoi}/{tong_buoi}). Cô giáo sẽ trao đổi khung giờ cụ thể và gửi link phòng họp ngay trong nhóm lớp, mong quý phụ huynh sắp xếp tham gia ạ!',
     groupMorningTemplate:
-      '⏰ Nhắc nhẹ hôm nay — Lớp {ten_lop} đang ở mốc Buổi {buoi}/{tong_buoi} (kỳ họp phụ huynh). Quý phụ huynh và cô giáo lưu ý sắp xếp thời gian theo lịch hẹn trong nhóm ạ!',
+      '⏰ Nhắc lịch hôm nay ({ngay_hop}) — Lớp {ten_lop} có buổi họp phụ huynh trong ngày. Quý phụ huynh theo dõi tin nhắn nhóm lớp để vào đúng khung giờ đã hẹn với cô giáo nhé!',
     teacherTemplate:
-      "Lớp {ten_lop} sắp đến kỳ họp phụ huynh (Buổi {buoi}/{tong_buoi}). Cô chủ động chốt giờ họp, gửi link vào nhóm lớp và bấm 'Đã họp' sau khi xong nhé.",
+      'Lớp {ten_lop} sắp đến kỳ họp phụ huynh (Buổi {buoi}/{tong_buoi}). Cô thống nhất giờ họp với phụ huynh qua buổi học/nhóm lớp, chốt Ngày họp trên hệ thống và gửi biên bản ngay trong ngày họp nhé.',
   };
 }
 
@@ -349,19 +393,19 @@ export function getParentMeetingStatusMeta(
       };
     case 'overdue':
       return {
-        label: lang === 'en' ? 'Overdue' : 'Quá hạn họp',
+        label: lang === 'en' ? 'Overdue minutes' : 'Quá hạn nộp biên bản',
         badgeClass: 'border-rose-300 bg-rose-50 text-rose-900',
         rowBorderClass: 'border-l-4 border-l-rose-500',
       };
     case 'due':
       return {
-        label: lang === 'en' ? 'Due now' : 'Đến hạn – Chưa họp',
+        label: lang === 'en' ? 'Due now' : 'Đến hạn – Chờ biên bản',
         badgeClass: 'border-orange-300 bg-orange-50 text-orange-900',
         rowBorderClass: 'border-l-4 border-l-orange-400',
       };
     case 'completed_all':
       return {
-        label: lang === 'en' ? 'Completed' : 'Đã họp đủ',
+        label: lang === 'en' ? 'Completed' : 'Đã nộp đủ biên bản',
         badgeClass: 'border-emerald-300 bg-emerald-50 text-emerald-900',
         rowBorderClass: '',
       };
@@ -387,6 +431,39 @@ export function getParentMeetingStatusMeta(
   }
 }
 
+export function getParentMeetingDetailedStatusMeta(
+  cls: Pick<ParentMeetingClassSummary, 'statusKey' | 'scheduledDate' | 'isMeetingToday'>,
+  lang: 'vi' | 'en' = 'vi'
+): {
+  label: string;
+  badgeClass: string;
+  rowBorderClass: string;
+} {
+  if (cls.statusKey === 'due') {
+    if (cls.isMeetingToday) {
+      return {
+        label: lang === 'en' ? 'Meeting today' : 'Họp PH hôm nay',
+        badgeClass: 'border-red-300 bg-red-50 text-red-900',
+        rowBorderClass: 'border-l-4 border-l-red-600',
+      };
+    }
+    if (cls.scheduledDate) {
+      const shortDate = formatVnDateDisplay(cls.scheduledDate).slice(0, 5);
+      return {
+        label: lang === 'en' ? `Scheduled ${shortDate}` : `Đã chốt ngày ${shortDate}`,
+        badgeClass: 'border-sky-300 bg-sky-50 text-sky-950',
+        rowBorderClass: 'border-l-4 border-l-sky-500',
+      };
+    }
+    return {
+      label: lang === 'en' ? 'Awaiting date' : 'Chờ GV chốt ngày',
+      badgeClass: 'border-orange-300 bg-orange-50 text-orange-900',
+      rowBorderClass: 'border-l-4 border-l-orange-400',
+    };
+  }
+  return getParentMeetingStatusMeta(cls.statusKey, lang);
+}
+
 export function renderParentMeetingPreview(
   template: string,
   vars: {
@@ -395,6 +472,7 @@ export function renderParentMeetingPreview(
     sessionNum?: number | string;
     totalLessons?: number | null;
     teacherName?: string;
+    scheduledDate?: string | null;
   }
 ): string {
   const totalStr =
@@ -405,12 +483,14 @@ export function renderParentMeetingPreview(
   if (!totalStr) {
     text = text.replace(/\{buoi\}\s*\/\s*\{tong_buoi\}/gi, '{buoi}');
   }
+  const ngayHop = vars.scheduledDate ? formatVnDateDisplay(vars.scheduledDate) : '26/12/2026';
   const replacements: Record<string, string> = {
     '{ten_lop}': String(vars.className || vars.classCode || '').trim(),
     '{ma_lop}': String(vars.classCode || '').trim(),
     '{buoi}': String(vars.sessionNum ?? '').trim(),
     '{tong_buoi}': totalStr || '—',
     '{giao_vien}': String(vars.teacherName || 'Cô giáo').trim(),
+    '{ngay_hop}': ngayHop,
   };
   for (const [token, val] of Object.entries(replacements)) {
     text = text.split(token).join(val);
@@ -453,10 +533,11 @@ function formatMilestonesSummaryText(cfg: ParentMeetingClassConfig): string {
 }
 
 function getEventStatusLabelVi(ev: ParentMeetingEvent): string {
-  if (ev.status === 'completed') return 'Đã họp';
+  if (ev.status === 'completed') return 'Đã gửi biên bản';
   if (ev.status === 'skipped') return 'Đã bỏ qua';
+  if (ev.scheduledDate) return `Đã hẹn ${formatVnDateDisplay(ev.scheduledDate)}`;
   if (ev.phase1Status === 'queued') return 'Chờ giờ gửi';
-  if (ev.phase1Status === 'sent') return 'Đã nhắc – Chờ họp';
+  if (ev.phase1Status === 'sent') return 'Đã nhắc – Chờ chốt ngày';
   return 'Chờ xử lý';
 }
 
@@ -468,10 +549,14 @@ export function buildParentMeetingsWorkbookSheets(
 
   const summaryRows: SimpleXlsxCellValue[][] = classes.map((cls, idx) => {
     const trackLabel = getClassTrackLabel(cls.trackId, 'vi');
-    const statusLabel = getParentMeetingStatusMeta(cls.statusKey, 'vi').label;
+    const statusLabel = getParentMeetingDetailedStatusMeta(cls, 'vi').label;
     const progressLabel = cls.totalLessons
       ? `${cls.currentLesson}/${cls.totalLessons}`
       : `${cls.currentLesson}`;
+    const attText =
+      cls.lastMinutesData && cls.lastMinutesData.totalStudents > 0
+        ? `${cls.lastMinutesData.attendedCount}/${cls.lastMinutesData.totalStudents}`
+        : '';
     return [
       idx + 1,
       cls.classCode,
@@ -486,7 +571,11 @@ export function buildParentMeetingsWorkbookSheets(
       cls.nextMilestone ?? '',
       `${cls.completedCount}/${cls.totalPlannedMilestones}`,
       statusLabel,
+      cls.scheduledDate ? formatVnDateDisplay(cls.scheduledDate) : '',
       cls.lastHeldDate ? formatVnDateDisplay(cls.lastHeldDate) : '',
+      attText,
+      cls.lastMinutesData?.classSummary || '',
+      cls.lastMinutesData?.parentFeedback || '',
       cls.lastProofImageUrl ? resolveFn(cls.lastProofImageUrl) : '',
     ];
   });
@@ -495,6 +584,13 @@ export function buildParentMeetingsWorkbookSheets(
   for (const cls of classes) {
     const trackLabel = getClassTrackLabel(cls.trackId, 'vi');
     for (const ev of cls.events) {
+      const md = ev.minutesData;
+      const attRatio =
+        md && md.totalStudents > 0
+          ? `${md.attendedCount}/${md.totalStudents}`
+          : md && md.attendedCount > 0
+            ? `${md.attendedCount}`
+            : '';
       detailRows.push([
         cls.classCode,
         cls.className,
@@ -502,10 +598,16 @@ export function buildParentMeetingsWorkbookSheets(
         cls.teacherName || 'Chưa phân công',
         `Buổi ${ev.milestoneSession}`,
         getEventStatusLabelVi(ev),
+        ev.scheduledDate ? formatVnDateDisplay(ev.scheduledDate) : '',
         ev.phase1SentAt ? formatVnDateTimeDisplay(ev.phase1SentAt) : '',
         ev.phase2SentAt ? formatVnDateTimeDisplay(ev.phase2SentAt) : '',
         ev.teacherNudgeCount || 0,
         ev.heldDate ? formatVnDateDisplay(ev.heldDate) : '',
+        attRatio,
+        md?.absentStudentNames?.join(', ') || '',
+        md?.classSummary || '',
+        md?.parentFeedback || '',
+        md?.minutesFileUrl ? resolveFn(md.minutesFileUrl) : '',
         ev.proofImageUrl ? resolveFn(ev.proofImageUrl) : '',
         ev.recordingUrl || '',
         ev.note || '',
@@ -518,7 +620,7 @@ export function buildParentMeetingsWorkbookSheets(
   const sheet1: SimpleXlsxSheet = {
     name: 'Tong_hop_lop',
     autoFilter: true,
-    colWidths: [6, 16, 28, 16, 22, 10, 12, 13, 12, 26, 12, 13, 20, 14, 40],
+    colWidths: [6, 16, 28, 16, 22, 10, 12, 13, 12, 26, 12, 13, 22, 14, 14, 12, 34, 34, 40],
     headers: [
       'STT',
       'Mã lớp',
@@ -533,7 +635,11 @@ export function buildParentMeetingsWorkbookSheets(
       'Mốc sắp tới',
       'Đã họp / Tổng mốc',
       'Tình trạng họp PH',
+      'Ngày hẹn họp',
       'Ngày họp gần nhất',
+      'PH tham dự',
+      'Tóm tắt tình hình lớp',
+      'Ý kiến PH / Đề xuất',
       'Link ảnh minh chứng gần nhất',
     ],
     rows: summaryRows,
@@ -553,13 +659,17 @@ export function buildParentMeetingsWorkbookSheets(
       '',
       '',
       '',
+      '',
+      '',
+      '',
+      '',
     ],
   };
 
   const sheet2: SimpleXlsxSheet = {
     name: 'Chi_tiet_moc_hop',
     autoFilter: true,
-    colWidths: [16, 26, 16, 22, 12, 20, 18, 18, 12, 14, 40, 36, 30, 22, 18],
+    colWidths: [16, 26, 16, 22, 12, 20, 14, 18, 18, 12, 14, 12, 24, 36, 36, 36, 40, 36, 30, 22, 18],
     headers: [
       'Mã lớp',
       'Tên lớp',
@@ -567,15 +677,21 @@ export function buildParentMeetingsWorkbookSheets(
       'Giáo viên',
       'Mốc buổi',
       'Trạng thái',
+      'Ngày hẹn họp',
       'Gửi nhắc lần 1',
-      'Nhắc lại buổi sáng',
+      'Nhắc sáng ngày họp',
       'Số lần nhắc cô',
       'Ngày đã họp',
+      'PH tham dự',
+      'PH vắng',
+      'Tóm tắt tình hình lớp',
+      'Ý kiến PH / Đề xuất TT',
+      'Link tệp biên bản',
       'Link ảnh minh chứng',
       'Link video họp',
-      'Ghi chú',
-      'Người xác nhận',
-      'Thời điểm xác nhận',
+      'Ghi chú tổng hợp',
+      'Người gửi biên bản',
+      'Thời điểm gửi',
     ],
     rows: detailRows,
   };

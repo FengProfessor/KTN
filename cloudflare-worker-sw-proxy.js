@@ -41975,18 +41975,280 @@ export default {
       if (!classCode) {
         return jsonResponse({ ok: false, message: 'Thiếu mã lớp classCode.' }, 400);
       }
+      let isSubstituteOnlyScope = false;
+      let targetSubAssignment = null;
       if (session.role === 'teacher') {
-        const hasAccess = await hasTeacherClassOrActiveAssignmentAccess(env, session.email, classCode, { bypassCache: true });
-        if (!hasAccess) {
-          return jsonResponse({
-            ok: false,
-            error: 'TEACHER_CLASS_SCOPE_FORBIDDEN',
-            message: `Cô không phụ trách lớp ${classCode}.`
-          }, 403);
+        const primaryClasses = await getTeacherAssignedClassCodes(env, session.email, null, undefined, { bypassCache: true });
+        const isPrimaryTeacher = primaryClasses.some((c) => String(c || '').trim().toUpperCase() === classCode);
+        if (!isPrimaryTeacher) {
+          const reqNowMs = resolveEffectiveRequestNowMs(request, session, env);
+          const vnTodayYmd = getVnDateTimeParts(reqNowMs).dateStr;
+          const cutoffDt = new Date(`${vnTodayYmd}T00:00:00Z`);
+          cutoffDt.setUTCDate(cutoffDt.getUTCDate() - 3);
+          const subCutoffYmd = cutoffDt.toISOString().slice(0, 10);
+
+          const assignIdx = await loadTeachingAssignmentsIndexed();
+          const callerNorm = normalizeEmail(session.email);
+          const myIncoming = assignIdx.incomingByEmail.get(callerNorm) || [];
+          const activeSubList = myIncoming.filter((a) => {
+            if (!a || a.type === 'trial') return false;
+            const st = String(a.status || '').trim().toLowerCase();
+            if (st === 'cancelled' || st === 'rejected' || st === 'pending' || st === 'pending_assign') return false;
+            if (String(a.classCode || '').trim().toUpperCase() !== classCode) return false;
+            const sDate = String(a.sessionDate || '').trim().slice(0, 10);
+            return /^\d{4}-\d{2}-\d{2}$/.test(sDate) && sDate >= subCutoffYmd;
+          });
+          if (activeSubList.length === 0) {
+            return jsonResponse({
+              ok: false,
+              error: 'TEACHER_CLASS_SCOPE_FORBIDDEN',
+              message: `Cô không phụ trách lớp ${classCode} hoặc buổi dạy thay đã quá hạn 3 ngày.`
+            }, 403);
+          }
+          const reqSessDate = String(url.searchParams.get('sessionDate') || '').trim().slice(0, 10);
+          const reqSessNum = Math.floor(Number(url.searchParams.get('sessionNum') || 0));
+          const explicitMatch =
+            (reqSessDate && activeSubList.find((a) => String(a.sessionDate || '').trim().slice(0, 10) === reqSessDate)) ||
+            (reqSessNum >= 1 && activeSubList.find((a) => Number(a.sessionNum || 0) === reqSessNum)) ||
+            null;
+          if (explicitMatch) {
+            targetSubAssignment = explicitMatch;
+          } else {
+            const upcomingOrToday = activeSubList
+              .filter((a) => String(a.sessionDate || '').trim().slice(0, 10) >= vnTodayYmd)
+              .sort((a, b) =>
+                String(a.sessionDate || '').localeCompare(String(b.sessionDate || '')) ||
+                String(a.startTime || '').localeCompare(String(b.startTime || ''))
+              );
+            if (upcomingOrToday.length > 0) {
+              targetSubAssignment = upcomingOrToday[0];
+            } else {
+              const recentWithinWindow = [...activeSubList].sort((a, b) =>
+                String(b.sessionDate || '').localeCompare(String(a.sessionDate || '')) ||
+                String(b.startTime || '').localeCompare(String(a.startTime || ''))
+              );
+              targetSubAssignment = recentWithinWindow[0];
+            }
+          }
+          isSubstituteOnlyScope = true;
         }
       }
 
       const aliasNeedle = JSON.stringify([`__class:${classCode}`]);
+      if (isSubstituteOnlyScope && targetSubAssignment) {
+        const subDate = String(targetSubAssignment.sessionDate || '').trim().slice(0, 10);
+        const [clsRes, stuPrimaryRes, stuAliasRes, enrollRes, stuLifeMap, allClassSessions] = await Promise.all([
+          supabaseRequest(env, `ktn_classes?id=eq.${encodeURIComponent(classCode)}&select=id,name,active&limit=1`),
+          supabaseRequest(env, `ktn_students?class_code=eq.${encodeURIComponent(classCode)}&select=*&limit=500`).catch(() => ({ ok: false, data: [] })),
+          supabaseRequest(env, `ktn_students?aliases=cs.${encodeURIComponent(aliasNeedle)}&select=*&limit=500`).catch(() => ({ ok: false, data: [] })),
+          supabaseRequest(env, `ktn_class_enrollments?class_code=eq.${encodeURIComponent(classCode)}&status=eq.active&select=student_code,student_email,role_in_class,enrolled_at&limit=500`).catch(() => ({ ok: false, data: [] })),
+          loadAllStudentLifecycleStates(env).catch(() => new Map()),
+          getMergedClassSessions(classCode)
+        ]);
+        const clsRow = (clsRes.ok && Array.isArray(clsRes.data) && clsRes.data[0]) || null;
+        if (clsRow && clsRow.active === false) {
+          return jsonResponse({ ok: false, error: 'CLASS_ARCHIVED_OR_INACTIVE', classCode, message: `Lớp ${classCode} đã được lưu trữ.` }, 403);
+        }
+
+        const sameDateRow = allClassSessions.find(
+          (s) => String(s.session_date || s.sessionDate || '').trim().slice(0, 10) === subDate
+        );
+        const maxExistingNum = allClassSessions.reduce(
+          (mx, s) => Math.max(mx, Number(s.session_num || s.sessionNum || 0)),
+          0
+        );
+        const requestedSubNum = Math.floor(Number(targetSubAssignment.sessionNum || 0));
+        let effSessionNum = sameDateRow
+          ? Number(sameDateRow.session_num || sameDateRow.sessionNum)
+          : requestedSubNum;
+        if (!sameDateRow) {
+          const conflictOnDiffDate = effSessionNum >= 1
+            ? allClassSessions.find(
+                (s) =>
+                  Number(s.session_num || s.sessionNum) === effSessionNum &&
+                  Boolean(String(s.session_date || s.sessionDate || '').trim()) &&
+                  String(s.session_date || s.sessionDate || '').trim().slice(0, 10) !== subDate
+              )
+            : null;
+          if (!effSessionNum || effSessionNum < 1 || conflictOnDiffDate) {
+            effSessionNum = Math.max(1, maxExistingNum + 1);
+          }
+        }
+        const matchedNumRow = !sameDateRow
+          ? allClassSessions.find((s) => Number(s.session_num || s.sessionNum) === effSessionNum) || null
+          : null;
+        const baseSess = sameDateRow || matchedNumRow;
+        const singleSession = baseSess
+          ? {
+              ...baseSess,
+              session_num: effSessionNum,
+              sessionNum: effSessionNum,
+              session_date: subDate,
+              sessionDate: subDate,
+              status: targetSubAssignment.status === 'completed' ? 'taught' : (baseSess.status || 'scheduled'),
+              recording_url: baseSess.recording_url || targetSubAssignment.recordingUrl || '',
+              proof_image_url: baseSess.proof_image_url || targetSubAssignment.proofImageUrl || ''
+            }
+          : {
+              id: `${classCode}-B${effSessionNum}`,
+              class_code: classCode,
+              session_num: effSessionNum,
+              sessionNum: effSessionNum,
+              session_title: `Buổi ${effSessionNum}`,
+              session_date: subDate,
+              sessionDate: subDate,
+              slot_start_time: targetSubAssignment.startTime || '',
+              status: targetSubAssignment.status === 'completed' ? 'taught' : 'scheduled',
+              exercises: [],
+              recording_url: targetSubAssignment.recordingUrl || '',
+              proof_image_url: targetSubAssignment.proofImageUrl || ''
+            };
+
+        const stuByEmail = new Map();
+        for (const s of [
+          ...(stuPrimaryRes.ok && Array.isArray(stuPrimaryRes.data) ? stuPrimaryRes.data : []),
+          ...(stuAliasRes.ok && Array.isArray(stuAliasRes.data) ? stuAliasRes.data : [])
+        ]) {
+          const em = normalizeEmail(s?.email || '');
+          if (em && !stuByEmail.has(em)) stuByEmail.set(em, s);
+        }
+        const missingEnrollEmails = [];
+        for (const er of (enrollRes.ok && Array.isArray(enrollRes.data) ? enrollRes.data : [])) {
+          const em = normalizeEmail(er?.student_email || '');
+          if (em && !stuByEmail.has(em) && !missingEnrollEmails.includes(em)) {
+            missingEnrollEmails.push(em);
+          }
+        }
+
+        const [extraStuRes, attByNumRes, attByDateRes, hwClassRes, hwCourseRes] = await Promise.all([
+          missingEnrollEmails.length > 0
+            ? supabaseRequest(
+                env,
+                `ktn_students?email=in.(${missingEnrollEmails.map((e) => encodeURIComponent(e)).join(',')})&select=*&limit=500`
+              ).catch(() => ({ ok: false, data: [] }))
+            : Promise.resolve({ ok: true, data: [] }),
+          supabaseRequest(
+            env,
+            `ktn_attendance?class_code=eq.${encodeURIComponent(classCode)}&session_num=eq.${effSessionNum}&select=*&limit=500`
+          ).catch(() => ({ ok: false, data: [] })),
+          supabaseRequest(
+            env,
+            `ktn_attendance?class_code=eq.${encodeURIComponent(classCode)}&date=eq.${encodeURIComponent(subDate)}&select=*&limit=500`
+          ).catch(() => ({ ok: false, data: [] })),
+          supabaseRequest(
+            env,
+            `ktn_homeworks?class_code=eq.${encodeURIComponent(classCode)}&select=*&order=submitted_at.desc,id.asc&limit=200`
+          ).catch(() => ({ ok: false, data: [] })),
+          supabaseRequest(
+            env,
+            `ktn_homeworks?course_id=eq.${encodeURIComponent(`CLASS_${classCode}`)}&select=*&order=submitted_at.desc,id.asc&limit=200`
+          ).catch(() => ({ ok: false, data: [] }))
+        ]);
+
+        if (extraStuRes.ok && Array.isArray(extraStuRes.data)) {
+          for (const s of extraStuRes.data) {
+            const em = normalizeEmail(s?.email || '');
+            if (em && !stuByEmail.has(em)) stuByEmail.set(em, s);
+          }
+        }
+
+        const attById = new Map();
+        for (const r of [
+          ...(attByNumRes.ok && Array.isArray(attByNumRes.data) ? attByNumRes.data : []),
+          ...(attByDateRes.ok && Array.isArray(attByDateRes.data) ? attByDateRes.data : [])
+        ]) {
+          const rNum = Number(r?.session_num ?? r?.lesson_num ?? 0);
+          const rDate = String(r?.date || (r?.recorded_at ? String(r.recorded_at).slice(0, 10) : '')).trim().slice(0, 10);
+          if (rNum !== effSessionNum && rDate !== subDate) continue;
+          const key = String(r?.id || `${normalizeEmail(r?.student_email)}|${effSessionNum}`);
+          if (!attById.has(key)) {
+            attById.set(key, {
+              ...r,
+              session_num: effSessionNum,
+              lesson_num: effSessionNum,
+              date: rDate || subDate,
+              note: r.note ?? r.teacher_note ?? ''
+            });
+          }
+        }
+        const attendance = Array.from(attById.values());
+
+        const hwMap = new Map();
+        for (const h of [
+          ...(hwClassRes.ok && Array.isArray(hwClassRes.data) ? hwClassRes.data : []),
+          ...(hwCourseRes.ok && Array.isArray(hwCourseRes.data) ? hwCourseRes.data : [])
+        ]) {
+          const hwCourseId = String(h?.course_id || '').trim().toUpperCase();
+          if (hwCourseId && hwCourseId !== `CLASS_${classCode}`) continue;
+          const ln = Number(h?.lesson_num || 0);
+          const sNum = ln >= 100 ? Math.floor(ln / 100) : ln;
+          if (sNum !== effSessionNum) continue;
+          if (h?.id && !hwMap.has(h.id)) hwMap.set(h.id, h);
+        }
+        const homeworks = Array.from(hwMap.values());
+        const hasPublishedHw = Array.isArray(singleSession.exercises) && singleSession.exercises.some((ex) => ex?.status !== 'draft');
+
+        const students = [];
+        for (const s of stuByEmail.values()) {
+          const em = normalizeEmail(s?.email || '');
+          const lifeStatus = em ? stuLifeMap.get(em)?.status : null;
+          const accStatus = String(lifeStatus || s?.account_status || s?.status || 'active').toLowerCase();
+          if (['deleted', 'archived', 'suspended', 'dropped', 'locked'].includes(accStatus)) continue;
+          const enrolledCls = extractStudentEnrolledClasses(s);
+          const enrolledViaTable = missingEnrollEmails.includes(em) ||
+            (enrollRes.ok && Array.isArray(enrollRes.data) && enrollRes.data.some((er) => normalizeEmail(er?.student_email) === em));
+          if (!enrolledViaTable && !enrolledCls.includes(classCode)) continue;
+
+          const stuHws = homeworks.filter((h) => normalizeEmail(h.student_email) === em);
+          const pendingCount = stuHws.filter((h) => h.status === 'pending').length;
+          const enriched = enrichStudentRowV3(s);
+          students.push({
+            ...enriched,
+            attendanceRate: null,
+            homeworkRate: null,
+            pendingCount
+          });
+        }
+        students.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'vi'));
+
+        return jsonResponse({
+          ok: true,
+          classCode,
+          isSubstituteOnly: true,
+          substituteSession: {
+            assignmentId: targetSubAssignment.id,
+            assignmentType: targetSubAssignment.type || 'substitute',
+            status: targetSubAssignment.status || 'assigned',
+            sessionNum: effSessionNum,
+            sessionDate: subDate,
+            startTime: targetSubAssignment.startTime || '',
+            endTime: targetSubAssignment.endTime || '',
+            originalTeacherName: targetSubAssignment.originalTeacherName || '',
+            meetingUrl: targetSubAssignment.meetingUrl || ''
+          },
+          classInfo: {
+            id: classCode,
+            name: String(clsRow?.name || targetSubAssignment.className || classCode),
+            teacher_code: '',
+            teacher_name: String(targetSubAssignment.originalTeacherName || ''),
+            schedule: '',
+            total_lessons: null,
+            current_lesson: effSessionNum,
+            active: true,
+            isSubstituteOnly: true
+          },
+          students,
+          sessions: [singleSession],
+          attendance,
+          homeworks,
+          stats: {
+            studentCount: students.length,
+            sessionCount: 1,
+            assignedHomeworkSessionCount: hasPublishedHw ? 1 : 0,
+            pendingGradingCount: homeworks.filter((h) => h.status === 'pending').length
+          }
+        });
+      }
       const [clsRes, stuPrimaryRes, stuAliasRes, enrollRes, stuLifeMap, sessions, attRes, hwClassRes, hwCourseRes, scheduleMap] = await Promise.all([
         supabaseRequest(env, `ktn_classes?id=eq.${encodeURIComponent(classCode)}&select=*&limit=1`),
         supabaseRequest(env, `ktn_students?class_code=eq.${encodeURIComponent(classCode)}&select=*&limit=500`).catch(() => ({ ok: false, data: [] })),

@@ -409,6 +409,7 @@ export interface KtnClassItem {
   previousTeacherEmail?: string;
   previousTeacherCode?: string;
   closedStudentCount?: number;
+  isSubstituteOnly?: boolean;
   created_at?: string;
   updated_at?: string;
 }
@@ -1784,9 +1785,23 @@ export interface KtnTeacherSheetStudent extends KtnStudentRecord {
   pendingCount?: number;
 }
 
+export interface KtnSubstituteSessionScope {
+  assignmentId: string;
+  assignmentType: string;
+  status: string;
+  sessionNum: number;
+  sessionDate: string;
+  startTime?: string;
+  endTime?: string;
+  originalTeacherName?: string;
+  meetingUrl?: string;
+}
+
 export interface KtnTeacherClassSheetResponse {
   ok: boolean;
   classCode: string;
+  isSubstituteOnly?: boolean;
+  substituteSession?: KtnSubstituteSessionScope | null;
   classInfo: KtnClassItem | null;
   scheduleConfig?: ClassScheduleConfig | null;
   upcomingSessions?: UpcomingClassSession[];

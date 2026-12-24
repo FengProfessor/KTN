@@ -1893,3 +1893,86 @@ export function isPastMonthSessionLockedForRole(params: {
   }
   return true;
 }
+
+export const SUBSTITUTE_WORKSPACE_RETENTION_DAYS = 3;
+
+export function getSubstituteWorkspaceCutoffYmd(
+  vnTodayStr: string,
+  retentionDays: number = SUBSTITUTE_WORKSPACE_RETENTION_DAYS
+): string {
+  const clean = String(vnTodayStr || '').trim().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(clean)) return '';
+  const dt = new Date(`${clean}T00:00:00Z`);
+  if (Number.isNaN(dt.getTime())) return '';
+  dt.setUTCDate(dt.getUTCDate() - Math.max(0, Math.floor(retentionDays)));
+  return dt.toISOString().slice(0, 10);
+}
+
+export function isSubstituteAssignmentActiveInWorkspace(
+  inc: {
+    assignmentType?: string | null;
+    type?: string | null;
+    status?: string | null;
+    classCode?: string | null;
+    sessionDate?: string | null;
+  } | null | undefined,
+  vnTodayStr: string
+): boolean {
+  if (!inc) return false;
+  const kind = String(inc.assignmentType || inc.type || '').trim().toLowerCase();
+  if (kind === 'trial') return false;
+  const st = String(inc.status || '').trim().toLowerCase();
+  if (st === 'cancelled' || st === 'rejected' || st === 'pending' || st === 'pending_assign') {
+    return false;
+  }
+  const cc = String(inc.classCode || '').trim().toUpperCase();
+  if (!cc) return false;
+  const sDate = String(inc.sessionDate || '').trim().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(sDate)) return false;
+  const cutoffYmd = getSubstituteWorkspaceCutoffYmd(vnTodayStr);
+  if (!cutoffYmd) return false;
+  return sDate >= cutoffYmd;
+}
+
+export function selectActiveSubstituteEntriesByClass<
+  T extends {
+    assignmentType?: string | null;
+    type?: string | null;
+    status?: string | null;
+    classCode?: string | null;
+    sessionDate?: string | null;
+    startTime?: string | null;
+  },
+>(incoming: T[], primaryClassIds: Set<string>, vnTodayStr: string): T[] {
+  if (!Array.isArray(incoming) || incoming.length === 0) return [];
+  const byClass = new Map<string, T[]>();
+  for (const inc of incoming) {
+    if (!isSubstituteAssignmentActiveInWorkspace(inc, vnTodayStr)) continue;
+    const cc = String(inc.classCode || '').trim().toUpperCase();
+    if (!cc || primaryClassIds.has(cc)) continue;
+    const arr = byClass.get(cc);
+    if (arr) arr.push(inc);
+    else byClass.set(cc, [inc]);
+  }
+  const picked: T[] = [];
+  for (const list of byClass.values()) {
+    const upcomingOrToday = list
+      .filter((a) => String(a.sessionDate || '').trim().slice(0, 10) >= vnTodayStr)
+      .sort(
+        (a, b) =>
+          String(a.sessionDate || '').localeCompare(String(b.sessionDate || '')) ||
+          String(a.startTime || '').localeCompare(String(b.startTime || ''))
+      );
+    if (upcomingOrToday.length > 0) {
+      picked.push(upcomingOrToday[0]);
+    } else {
+      const recent = [...list].sort(
+        (a, b) =>
+          String(b.sessionDate || '').localeCompare(String(a.sessionDate || '')) ||
+          String(b.startTime || '').localeCompare(String(a.startTime || ''))
+      );
+      picked.push(recent[0]);
+    }
+  }
+  return picked;
+}

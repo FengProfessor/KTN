@@ -33,6 +33,7 @@ import { SearchableEntityCombobox } from '@/features/classrooms/components/Searc
 import {
   filterTeacherAssignedClasses,
   getVnNowParts,
+  selectActiveSubstituteEntriesByClass,
 } from '../utils/scheduleCalendarUtils';
 import type {
   KtnClassItem,
@@ -42,6 +43,7 @@ import type {
   KtnHomework,
   KtnStudentRecord,
   KtnTeacherSheetStudent,
+  KtnTeachingAssignment,
 } from '@/types/ktn.types';
 
 export const TeacherWorkspace: React.FC = () => {
@@ -138,36 +140,53 @@ export const TeacherWorkspace: React.FC = () => {
     staleTime: 30_000,
   });
 
-  const classesList = useMemo(() => {
+  const vnNow = useMemo(() => getVnNowParts(), []);
+
+  const primaryClassesList = useMemo(() => {
     const raw = classesQuery.data ?? (isDemoMode ? DEMO_CLASSES : []);
-    const primaryList = filterTeacherAssignedClasses(raw, user, isDemoMode);
-    const seen = new Set(primaryList.map((c) => c.id.toUpperCase()));
-    const incoming = Array.isArray(teachingAssignData?.incoming) ? teachingAssignData.incoming : [];
-    const extraClasses: KtnClassItem[] = [];
-    for (const inc of incoming) {
-      if (!inc || inc.status === 'cancelled' || inc.status === 'rejected' || inc.status === 'pending_assign') continue;
-      if (inc.assignmentType === 'trial') continue;
+    return filterTeacherAssignedClasses(raw, user, isDemoMode);
+  }, [classesQuery.data, isDemoMode, user]);
+
+  const { substituteClassesList, substituteEntryByClass } = useMemo(() => {
+    const primaryIdSet = new Set(primaryClassesList.map((c) => c.id.toUpperCase()));
+    const incoming: KtnTeachingAssignment[] = Array.isArray(teachingAssignData?.incoming)
+      ? teachingAssignData.incoming
+      : [];
+    const picked = selectActiveSubstituteEntriesByClass(incoming, primaryIdSet, vnNow.dateStr);
+    const byClass = new Map<string, KtnTeachingAssignment>();
+    const subClasses: KtnClassItem[] = [];
+    for (const inc of picked) {
       const cc = String(inc.classCode || '').trim().toUpperCase();
-      if (!cc || seen.has(cc)) continue;
-      seen.add(cc);
-      const fromAll = raw.find((r) => String(r.id || '').trim().toUpperCase() === cc && r.active !== false);
-      if (fromAll) {
-        extraClasses.push(fromAll);
-      } else {
-        extraClasses.push({
-          id: cc,
-          name: inc.className || cc,
-          teacher_code: '',
-          teacher_name: inc.originalTeacherName || inc.assignedTeacherName || '',
-          schedule: inc.startTime && inc.endTime ? `${inc.startTime}–${inc.endTime}` : '',
-          total_lessons: 0,
-          current_lesson: inc.sessionNum || 1,
-          active: true,
-        });
-      }
+      if (!cc) continue;
+      byClass.set(cc, inc);
+      const sDate = String(inc.sessionDate || '').trim().slice(0, 10);
+      const ddMm = /^\d{4}-\d{2}-\d{2}$/.test(sDate) ? `${sDate.slice(8, 10)}/${sDate.slice(5, 7)}` : '';
+      const metaLabel = [
+        inc.sessionNum ? `${tr('Buổi', 'S')} ${inc.sessionNum}` : '',
+        ddMm,
+        inc.startTime ? inc.startTime : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      subClasses.push({
+        id: cc,
+        name: inc.className || cc,
+        teacher_code: '',
+        teacher_name: inc.originalTeacherName || '',
+        schedule: metaLabel,
+        total_lessons: null,
+        current_lesson: inc.sessionNum || 1,
+        active: true,
+        isSubstituteOnly: true,
+      });
     }
-    return [...primaryList, ...extraClasses];
-  }, [classesQuery.data, isDemoMode, user, teachingAssignData?.incoming]);
+    return { substituteClassesList: subClasses, substituteEntryByClass: byClass };
+  }, [primaryClassesList, teachingAssignData?.incoming, vnNow.dateStr, tr]);
+
+  const classesList = useMemo(
+    () => [...primaryClassesList, ...substituteClassesList],
+    [primaryClassesList, substituteClassesList]
+  );
 
   const effectiveClassId = useMemo(() => {
     if (selectedClassId && classesList.some((c) => c.id.toUpperCase() === selectedClassId)) {
@@ -183,6 +202,10 @@ export const TeacherWorkspace: React.FC = () => {
     () => classesList.find((c) => c.id.toUpperCase() === effectiveClassId) || null,
     [classesList, effectiveClassId]
   );
+  const activeSubstituteAssignment = useMemo(
+    () => (effectiveClassId ? substituteEntryByClass.get(effectiveClassId) || null : null),
+    [effectiveClassId, substituteEntryByClass]
+  );
 
   const showClassSidebarSearch = classesList.length > 8;
   const filteredSidebarClasses = useMemo(() => {
@@ -196,6 +219,14 @@ export const TeacherWorkspace: React.FC = () => {
       return hay.includes(q);
     });
   }, [classesList, classSidebarSearch]);
+  const filteredPrimarySidebarClasses = useMemo(
+    () => filteredSidebarClasses.filter((cls) => !cls.isSubstituteOnly),
+    [filteredSidebarClasses]
+  );
+  const filteredSubstituteSidebarClasses = useMemo(
+    () => filteredSidebarClasses.filter((cls) => Boolean(cls.isSubstituteOnly)),
+    [filteredSidebarClasses]
+  );
 
   const allHomeworks = homeworksQuery.data || [];
   const webCourseHomeworks = useMemo(
@@ -250,7 +281,7 @@ export const TeacherWorkspace: React.FC = () => {
     return counts;
   }, [pendingHomeworks]);
 
-  const vnNow = useMemo(() => getVnNowParts(), []);
+
 
   // Prefetch BFF class sheet on class hover
   const handlePrefetchClassSheet = (classCode: string) => {
@@ -442,7 +473,8 @@ export const TeacherWorkspace: React.FC = () => {
   const teacherCreateStudentMutation = useMutation({
     mutationFn: async () => {
       setCreateStudentError(null);
-      const chosenClass = (newStuClassCode || effectiveClassId || classesList[0]?.id || '').trim().toUpperCase();
+      const fallbackPrimaryId = (!activeClassItem?.isSubstituteOnly ? effectiveClassId : '') || primaryClassesList[0]?.id || '';
+      const chosenClass = (newStuClassCode || fallbackPrimaryId).trim().toUpperCase();
       if (!chosenClass) {
         throw new Error(tr('Vui lòng chọn lớp học trực tiếp.', 'Please select a live class.'));
       }
@@ -618,7 +650,7 @@ export const TeacherWorkspace: React.FC = () => {
       const isAssignedClass =
         user?.role === 'admin' ||
         stuClassCandidates.some((targetCls) =>
-          classesList.some(
+          primaryClassesList.some(
             (c) => String(c.id || '').trim().toUpperCase() === targetCls
           )
         );
@@ -757,8 +789,16 @@ export const TeacherWorkspace: React.FC = () => {
           <span className="text-xs font-bold text-stone-500">
             {user?.role === 'admin'
               ? tr(`${classesList.length} lớp học`, `${classesList.length} classes`)
-              : tr(`${classesList.length} lớp phụ trách`, `${classesList.length} assigned classes`)}
+              : tr(`${primaryClassesList.length} lớp phụ trách`, `${primaryClassesList.length} assigned classes`)}
           </span>
+          {user?.role !== 'admin' && substituteClassesList.length > 0 && (
+            <span
+              data-testid="teacher-substitute-count-pill"
+              className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-extrabold text-amber-900"
+            >
+              {tr(`${substituteClassesList.length} dạy thay`, `${substituteClassesList.length} sub`)}
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
@@ -794,7 +834,7 @@ export const TeacherWorkspace: React.FC = () => {
             onClick={() => {
               setCreateStudentError(null);
               setCreatedStudentResult(null);
-              setNewStuClassCode(effectiveClassId || classesList[0]?.id || '');
+              setNewStuClassCode((!activeClassItem?.isSubstituteOnly ? effectiveClassId : '') || primaryClassesList[0]?.id || '');
               setCreateStudentModalOpen(true);
             }}
             className="inline-flex items-center gap-1.5 rounded-xl bg-red-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-900"
@@ -846,11 +886,15 @@ export const TeacherWorkspace: React.FC = () => {
           const active =
             effectiveWorkspaceView === 'class' &&
             cls.id.toUpperCase() === effectiveClassId;
+          const isSub = Boolean(cls.isSubstituteOnly);
           const pending = pendingCountByClass.get(cls.id.toUpperCase()) || 0;
-          const hasToday = Boolean(
-            cls.scheduleConfig?.daysOfWeek?.includes(vnNow.dayOfWeek) ||
-              cls.upcomingSessions?.some((u) => (u.sessionDate || u.date) === vnNow.dateStr && !u.isCancelled)
-          );
+          const subAssign = isSub ? substituteEntryByClass.get(cls.id.toUpperCase()) : null;
+          const hasToday = isSub
+            ? subAssign?.sessionDate === vnNow.dateStr
+            : Boolean(
+                cls.scheduleConfig?.daysOfWeek?.includes(vnNow.dayOfWeek) ||
+                  cls.upcomingSessions?.some((u) => (u.sessionDate || u.date) === vnNow.dateStr && !u.isCancelled)
+              );
           return (
             <button
               key={cls.id}
@@ -858,18 +902,31 @@ export const TeacherWorkspace: React.FC = () => {
               data-testid={`class-chip-${cls.id}`}
               onClick={() => selectClass(cls.id)}
               className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-extrabold transition-colors ${
-                active
-                  ? 'border-red-800 bg-red-800 text-white'
-                  : 'border-stone-200 bg-white text-stone-800 hover:bg-stone-50'
+                isSub
+                  ? active
+                    ? 'border-amber-600 bg-amber-600 text-white'
+                    : 'border-dashed border-amber-400 bg-amber-50 text-amber-950 hover:bg-amber-100'
+                  : active
+                    ? 'border-red-800 bg-red-800 text-white'
+                    : 'border-stone-200 bg-white text-stone-800 hover:bg-stone-50'
               }`}
             >
               {hasToday && (
                 <span
-                  className={`h-2 w-2 rounded-full ${active ? 'bg-amber-300' : 'bg-emerald-500'}`}
+                  className={`h-2 w-2 rounded-full ${active ? 'bg-amber-200' : 'bg-emerald-500'}`}
                   title={tr('Có lịch hôm nay', 'Class today')}
                 />
               )}
               <span>{cls.id}</span>
+              {isSub && (
+                <span
+                  className={`rounded-full px-1.5 py-0 text-[9.5px] font-extrabold ${
+                    active ? 'bg-white/20 text-white' : 'bg-amber-500 text-white'
+                  }`}
+                >
+                  {tr('Dạy thay', 'Sub')}
+                </span>
+              )}
               {pending > 0 && (
                 <span className="rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
                   {pending}
@@ -915,59 +972,105 @@ export const TeacherWorkspace: React.FC = () => {
                 {tr('Không tìm thấy lớp phù hợp.', 'No matching class.')}
               </div>
             ) : (
-              filteredSidebarClasses.map((cls) => {
-                const active =
-                  effectiveWorkspaceView === 'class' &&
-                  cls.id.toUpperCase() === effectiveClassId;
-                const pending = pendingCountByClass.get(cls.id.toUpperCase()) || 0;
-                const hasToday = Boolean(
-                  cls.scheduleConfig?.daysOfWeek?.includes(vnNow.dayOfWeek) ||
-                    cls.upcomingSessions?.some(
-                      (u) => (u.sessionDate || u.date) === vnNow.dateStr && !u.isCancelled
-                    )
-                );
-                return (
-                  <button
-                    key={cls.id}
-                    type="button"
-                    data-testid={`class-sidebar-item-${cls.id}`}
-                    onMouseEnter={() => handlePrefetchClassSheet(cls.id)}
-                    onClick={() => selectClass(cls.id)}
-                    className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition-colors ${
-                      active
-                        ? 'bg-red-800 text-white shadow-2xs'
-                        : 'text-stone-800 hover:bg-stone-100'
-                    }`}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5">
-                        {hasToday && (
-                          <span
-                            className={`h-2 w-2 shrink-0 rounded-full ${
-                              active ? 'bg-amber-300' : 'bg-emerald-500'
-                            }`}
-                          />
-                        )}
-                        <span className="truncate font-display text-xs font-extrabold">
-                          {cls.id}
-                        </span>
+              <>
+                {filteredPrimarySidebarClasses.map((cls) => {
+                  const active =
+                    effectiveWorkspaceView === 'class' &&
+                    cls.id.toUpperCase() === effectiveClassId;
+                  const pending = pendingCountByClass.get(cls.id.toUpperCase()) || 0;
+                  const hasToday = Boolean(
+                    cls.scheduleConfig?.daysOfWeek?.includes(vnNow.dayOfWeek) ||
+                      cls.upcomingSessions?.some(
+                        (u) => (u.sessionDate || u.date) === vnNow.dateStr && !u.isCancelled
+                      )
+                  );
+                  return (
+                    <button
+                      key={cls.id}
+                      type="button"
+                      data-testid={`class-sidebar-item-${cls.id}`}
+                      onMouseEnter={() => handlePrefetchClassSheet(cls.id)}
+                      onClick={() => selectClass(cls.id)}
+                      className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition-colors ${
+                        active
+                          ? 'bg-red-800 text-white shadow-2xs'
+                          : 'text-stone-800 hover:bg-stone-100'
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          {hasToday && (
+                            <span
+                              className={`h-2 w-2 shrink-0 rounded-full ${
+                                active ? 'bg-amber-300' : 'bg-emerald-500'
+                              }`}
+                            />
+                          )}
+                          <span className="truncate font-display text-xs font-extrabold">
+                            {cls.id}
+                          </span>
+                        </div>
+                        <p
+                          className={`truncate text-[10px] ${
+                            active ? 'text-red-100' : 'text-stone-500'
+                          }`}
+                        >
+                          {cls.schedule || cls.name}
+                        </p>
                       </div>
-                      <p
-                        className={`truncate text-[10px] ${
-                          active ? 'text-red-100' : 'text-stone-500'
-                        }`}
-                      >
-                        {cls.schedule || cls.name}
-                      </p>
+                      {pending > 0 && (
+                        <span className="shrink-0 rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                          {pending}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+                {filteredSubstituteSidebarClasses.length > 0 && (
+                  <div data-testid="teacher-substitute-sidebar-group" className="mt-1.5 border-t border-dashed border-amber-300 pt-1.5">
+                    <div className="px-2 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-amber-800">
+                      {tr('Dạy thay', 'Substitute')}
                     </div>
-                    {pending > 0 && (
-                      <span className="shrink-0 rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                        {pending}
-                      </span>
-                    )}
-                  </button>
-                );
-              })
+                    <div className="flex flex-col gap-1">
+                      {filteredSubstituteSidebarClasses.map((cls) => {
+                        const active =
+                          effectiveWorkspaceView === 'class' &&
+                          cls.id.toUpperCase() === effectiveClassId;
+                        return (
+                          <button
+                            key={cls.id}
+                            type="button"
+                            data-testid={`class-sidebar-item-${cls.id}`}
+                            onMouseEnter={() => handlePrefetchClassSheet(cls.id)}
+                            onClick={() => selectClass(cls.id)}
+                            className={`flex w-full items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left transition-colors ${
+                              active
+                                ? 'border-amber-600 bg-amber-100/90 text-amber-950 shadow-2xs'
+                                : 'border-dashed border-amber-300 bg-amber-50/60 text-stone-900 hover:bg-amber-100/60'
+                            }`}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center justify-between gap-1.5">
+                                <span className="truncate font-display text-xs font-extrabold">
+                                  {cls.id}
+                                </span>
+                                <span className="shrink-0 rounded-full bg-amber-500 px-1.5 py-0.5 text-[9.5px] font-extrabold text-white">
+                                  {tr('Dạy thay', 'Sub')}
+                                </span>
+                              </div>
+                              {cls.schedule && (
+                                <p className="mt-0.5 truncate text-[10px] font-bold text-amber-900">
+                                  {cls.schedule}
+                                </p>
+                              )}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </>
             )}
             </div>
             {showWebCourseTab && (
@@ -1190,6 +1293,7 @@ export const TeacherWorkspace: React.FC = () => {
             <TeacherClassSheet
               classCode={effectiveClassId}
               classItem={activeClassItem}
+              substituteAssignment={activeSubstituteAssignment}
               focusSessionNum={urlSessionParam}
               extraStudents={localCreatedStudents}
               onOpenAssignPopup={(sNum, existingSess) =>
@@ -1212,12 +1316,16 @@ export const TeacherWorkspace: React.FC = () => {
                 setReqStudentEmail(student.email);
                 setCourseRequestModalOpen(true);
               }}
-              onOpenCreateStudent={() => {
-                setCreateStudentError(null);
-                setCreatedStudentResult(null);
-                setNewStuClassCode(effectiveClassId);
-                setCreateStudentModalOpen(true);
-              }}
+              onOpenCreateStudent={
+                activeClassItem?.isSubstituteOnly
+                  ? undefined
+                  : () => {
+                      setCreateStudentError(null);
+                      setCreatedStudentResult(null);
+                      setNewStuClassCode(effectiveClassId);
+                      setCreateStudentModalOpen(true);
+                    }
+              }
             />
           )}
         </div>
@@ -1326,7 +1434,7 @@ export const TeacherWorkspace: React.FC = () => {
               </button>
             </div>
 
-            {classesList.length === 0 ? (
+            {primaryClassesList.length === 0 ? (
               <div
                 data-testid="teacher-no-assigned-classes-warning"
                 className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs font-semibold text-amber-950"
@@ -1456,11 +1564,11 @@ export const TeacherWorkspace: React.FC = () => {
                   <label className="block text-xs font-bold text-stone-800">{tr('Lớp học *', 'Class *')}</label>
                   <select
                     data-testid="teacher-create-student-class-select"
-                    value={newStuClassCode || effectiveClassId || classesList[0]?.id || ''}
+                    value={newStuClassCode || (!activeClassItem?.isSubstituteOnly ? effectiveClassId : '') || primaryClassesList[0]?.id || ''}
                     onChange={(e) => setNewStuClassCode(e.target.value)}
                     className="mt-1 w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-xs font-bold text-stone-900"
                   >
-                    {classesList.map((cls) => (
+                    {primaryClassesList.map((cls) => (
                       <option key={cls.id} value={cls.id}>
                         {cls.id} · {translateCourseTitle(cls.name, lang)}
                       </option>

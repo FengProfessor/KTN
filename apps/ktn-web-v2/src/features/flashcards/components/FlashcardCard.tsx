@@ -12,6 +12,8 @@ import {
   RADICAL_PREVIEW_META,
   getUniqueRadicalIdsForWord,
 } from '@/features/radicals/data/hanziRadicalMap';
+import { findStoryCardForWord } from '@/features/radicals/data/hanziStoryCards';
+import { HanziStoryRowCard } from '@/features/radicals/components/HanziStoryRowCard';
 
 interface FlashcardCardProps {
   card: FlashcardItem;
@@ -53,6 +55,7 @@ export const FlashcardCard: React.FC<FlashcardCardProps> = ({
 }) => {
   const { isEn, tr } = useI18n();
   const radicalIds = getUniqueRadicalIdsForWord(card.word).slice(0, 3);
+  const storyCard = findStoryCardForWord(card.word);
   const prevCardKeyRef = useRef(card.key);
   const [transitionEnabled, setTransitionEnabled] = useState(true);
   const [frontImgFailed, setFrontImgFailed] = useState(false);
@@ -134,8 +137,8 @@ export const FlashcardCard: React.FC<FlashcardCardProps> = ({
             onFlip();
           }
         }}
-        className={`relative h-[405px] w-full cursor-pointer select-none sm:h-[460px] ${
-          transitionEnabled ? 'transition-transform duration-300 ease-out' : ''
+        className={`relative h-[455px] w-full cursor-pointer select-none sm:h-[500px] ${
+          transitionEnabled ? 'transition-transform duration-300 ease-out motion-reduce:transition-none' : ''
         }`}
         style={{
           transformStyle: 'preserve-3d',
@@ -203,7 +206,7 @@ export const FlashcardCard: React.FC<FlashcardCardProps> = ({
                       onSpeakWord();
                     }}
                     aria-label={tr('Nghe phát âm', 'Play pronunciation')}
-                    className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-bold transition-all active:scale-95 ${
+                    className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-bold transition-all active:scale-95 ${
                       isPlayingAudio
                         ? 'border-red-300 bg-red-50 text-red-900 shadow-2xs'
                         : 'border-stone-200 bg-stone-50 text-stone-700 hover:border-red-200 hover:bg-red-50/70 hover:text-red-900'
@@ -273,7 +276,7 @@ export const FlashcardCard: React.FC<FlashcardCardProps> = ({
                         onSpeakWord();
                       }}
                       aria-label={tr('Nghe phát âm', 'Play pronunciation')}
-                      className={`inline-flex min-h-[36px] items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-bold transition-all active:scale-95 ${
+                      className={`inline-flex min-h-[40px] items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-bold transition-all active:scale-95 ${
                         isPlayingAudio
                           ? 'border-red-300 bg-red-50 text-red-900 shadow-2xs'
                           : 'border-stone-200 bg-white text-stone-700 hover:border-red-200 hover:bg-red-50/70 hover:text-red-900'
@@ -343,7 +346,7 @@ export const FlashcardCard: React.FC<FlashcardCardProps> = ({
                   e.stopPropagation();
                   onSpeakWord();
                 }}
-                className="inline-flex min-h-[30px] items-center gap-1 rounded-full border border-stone-200 bg-white px-2.5 py-0.5 text-xs font-bold text-stone-700 hover:bg-stone-50"
+                className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-stone-200 bg-white px-3 py-1 text-xs font-bold text-stone-700 hover:bg-stone-50"
               >
                 <Volume2 className="h-3.5 w-3.5 text-red-800" />
                 <span>{tr('Nghe', 'Audio')}</span>
@@ -360,7 +363,7 @@ export const FlashcardCard: React.FC<FlashcardCardProps> = ({
                   e.stopPropagation();
                   onOpenWrite();
                 }}
-                className="inline-flex min-h-[30px] items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-xs font-bold text-red-900 hover:bg-red-100"
+                className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-bold text-red-900 hover:bg-red-100"
               >
                 <PenTool className="h-3.5 w-3.5" />
                 <span>{tr('Viết', 'Write')}</span>
@@ -380,10 +383,10 @@ export const FlashcardCard: React.FC<FlashcardCardProps> = ({
                 />
               </div>
 
-              {/* Compact Frosted Interactive Summary + Example Strip */}
+              {/* Compact Interactive Summary + Story + Example Strip */}
               <div
                 onClick={(e) => e.stopPropagation()}
-                className="shrink-0 border-t border-stone-200/80 bg-white/95 px-3 py-2 text-left backdrop-blur-xs"
+                className="max-h-[58%] shrink-0 overflow-y-auto border-t border-stone-200/80 bg-white/95 px-3 py-2 text-left"
               >
                 <div className="flex items-baseline justify-between gap-2">
                   <div className="min-w-0 truncate text-xs">
@@ -432,7 +435,7 @@ export const FlashcardCard: React.FC<FlashcardCardProps> = ({
                         onSpeakExample(card.example!);
                       }}
                       aria-label={tr('Nghe ví dụ', 'Listen to example')}
-                      className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border border-stone-200 bg-white px-2 text-[11px] font-bold text-stone-700 hover:bg-red-50 hover:text-red-900"
+                      className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 text-xs font-bold text-stone-700 hover:bg-red-50 hover:text-red-900"
                     >
                       <Volume2 className="h-3 w-3 text-red-700" />
                       <span>{tr('Ví dụ', 'Speak')}</span>
@@ -459,7 +462,7 @@ export const FlashcardCard: React.FC<FlashcardCardProps> = ({
                             e.stopPropagation();
                             onOpenRadical(rid);
                           }}
-                          className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-900 hover:bg-rose-100"
+                          className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-900 hover:bg-rose-100"
                         >
                           <span className="font-hanzi">{meta.variant || meta.char}</span>
                           <span>{meta.sinoVi}</span>
@@ -467,6 +470,16 @@ export const FlashcardCard: React.FC<FlashcardCardProps> = ({
                       );
                     })}
                   </div>
+                )}
+
+                {storyCard && (
+                  <HanziStoryRowCard
+                    card={storyCard}
+                    mode="compact"
+                    onSpeak={() => onSpeakWord()}
+                    onWrite={() => onOpenWrite()}
+                    className="mt-1.5"
+                  />
                 )}
               </div>
             </>
@@ -515,7 +528,7 @@ export const FlashcardCard: React.FC<FlashcardCardProps> = ({
                         onSpeakExample(card.example!);
                       }}
                       aria-label={tr('Nghe ví dụ', 'Listen to example')}
-                      className="inline-flex h-7 items-center gap-1 rounded-lg bg-stone-100 px-2 text-[11px] font-bold text-stone-700 hover:bg-red-50 hover:text-red-900"
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-stone-100 px-2.5 text-xs font-bold text-stone-700 hover:bg-red-50 hover:text-red-900"
                     >
                       <Volume2 className="h-3 w-3" />
                       <span>{tr('Đọc ví dụ', 'Speak')}</span>
@@ -553,13 +566,24 @@ export const FlashcardCard: React.FC<FlashcardCardProps> = ({
                           e.stopPropagation();
                           onOpenRadical(rid);
                         }}
-                        className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-900 hover:bg-rose-100"
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-900 hover:bg-rose-100"
                       >
                         <span className="font-hanzi">{meta.variant || meta.char}</span>
                         <span>{meta.sinoVi}</span>
                       </button>
                     );
                   })}
+                </div>
+              )}
+
+              {storyCard && (
+                <div onClick={(e) => e.stopPropagation()} className="mt-2 shrink-0">
+                  <HanziStoryRowCard
+                    card={storyCard}
+                    mode="compact"
+                    onSpeak={() => onSpeakWord()}
+                    onWrite={() => onOpenWrite()}
+                  />
                 </div>
               )}
 

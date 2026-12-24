@@ -280,7 +280,7 @@ export const RadicalStoryBookView: React.FC<RadicalStoryBookViewProps> = ({
         <div
           role="tablist"
           aria-label="Lọc theo nhóm truyện"
-          className="flex flex-wrap items-center gap-1.5"
+          className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
         >
           {STORY_FILTER_CHIPS.map((chip) => {
             const isActive = activeFilter === chip.id;
@@ -293,7 +293,7 @@ export const RadicalStoryBookView: React.FC<RadicalStoryBookViewProps> = ({
                 aria-selected={isActive}
                 data-testid={`story-filter-${chip.id}`}
                 onClick={() => setActiveFilter(chip.id)}
-                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                className={`inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
                   isActive
                     ? 'border-[#991B1B] bg-[#991B1B] text-white shadow-sm'
                     : 'border-[#E5D096] bg-white text-[#5C4028] hover:bg-[#EFE6CE]'

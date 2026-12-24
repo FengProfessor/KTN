@@ -158,7 +158,7 @@ export const HanziStoryRowCard: React.FC<HanziStoryRowCardProps> = ({
               <span className="text-[#9A7B4F] font-bold">=</span>
               <span className="font-serif font-bold text-[13px] text-[#991B1B] shrink-0">{card.char}</span>
             </div>
-            <p className="mt-0.5 text-[11px] leading-snug text-[#4A2E1B] truncate">
+            <p className="mt-0.5 text-xs leading-snug text-[#4A2E1B] line-clamp-2">
               <StoryText text={card.storyVi} keyword={card.boldKeywordVi} />
             </p>
           </div>
@@ -180,7 +180,7 @@ export const HanziStoryRowCard: React.FC<HanziStoryRowCardProps> = ({
               e.stopPropagation();
               setModalOpen(false);
             }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-3 sm:p-6 backdrop-blur-[2px]"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-6"
           >
             <div
               onClick={(e) => e.stopPropagation()}
@@ -198,7 +198,7 @@ export const HanziStoryRowCard: React.FC<HanziStoryRowCardProps> = ({
                     setModalOpen(false);
                   }}
                   aria-label="Đóng cửa sổ truyện"
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#E5D096] bg-white text-sm font-bold text-[#4A2E1B] hover:bg-[#EFE6CE]"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E5D096] bg-white text-base font-bold text-[#4A2E1B] hover:bg-[#EFE6CE]"
                 >
                   ×
                 </button>
@@ -227,7 +227,7 @@ export const HanziStoryRowCard: React.FC<HanziStoryRowCardProps> = ({
       className={`ktn-story-row-card grid w-full min-w-0 grid-cols-1 overflow-hidden rounded-2xl border border-[#E5D096] bg-[#FAF8F5] shadow-sm sm:grid-cols-[40%_30%_30%] break-inside-avoid print:rounded-xl print:shadow-none ${className}`}
     >
       {/* Column 1 (40%): Visual Equation [parts] = [Target Box] */}
-      <div className="flex min-w-0 flex-nowrap items-center justify-center gap-1 px-2.5 py-3 sm:justify-start sm:gap-1.5 sm:px-3">
+      <div className="flex min-w-0 flex-wrap items-center justify-center gap-1 px-2.5 py-3 sm:flex-nowrap sm:justify-start sm:gap-1.5 sm:px-3">
         {card.parts.map((part, idx) => (
           <React.Fragment key={`${card.id}-part-${idx}`}>
             {idx > 0 && (

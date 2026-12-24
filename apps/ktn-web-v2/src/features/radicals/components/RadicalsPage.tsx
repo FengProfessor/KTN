@@ -42,9 +42,10 @@ import { RadicalAlchemyLab } from './RadicalAlchemyLab';
 import { RadicalDetectiveGame } from './RadicalDetectiveGame';
 import { RadicalFlashcardsXRay } from './RadicalFlashcardsXRay';
 import { RadicalMorphStage } from './RadicalMorphStage';
+import { RadicalStoryBookView } from './RadicalStoryBookView';
 import { RadicalsOnboardingGuide } from './RadicalsOnboardingGuide';
 
-type LabTab = 'atlas' | 'alchemy' | 'detective';
+type LabTab = 'atlas' | 'stories' | 'alchemy' | 'detective';
 type AtlasScope = 'core60' | 'all201';
 
 export const RadicalsPage: React.FC = () => {
@@ -66,7 +67,7 @@ export const RadicalsPage: React.FC = () => {
   const paramRadical = searchParams.get('radical');
 
   const [activeTab, setActiveTab] = useState<LabTab>(() => {
-    if (paramTab === 'alchemy' || paramTab === 'detective' || paramTab === 'atlas') {
+    if (paramTab === 'alchemy' || paramTab === 'detective' || paramTab === 'atlas' || paramTab === 'stories') {
       return paramTab;
     }
     return 'atlas';
@@ -281,19 +282,33 @@ export const RadicalsPage: React.FC = () => {
         </button>
 
         {/* Compact Single-Row Segmented Switcher */}
-        <div className="grid min-w-0 max-w-[264px] flex-1 grid-cols-3 gap-0.5 rounded-full bg-stone-200/70 p-0.5 sm:max-w-[300px]">
+        <div className="grid min-w-0 max-w-[310px] flex-1 grid-cols-4 gap-0.5 rounded-full bg-stone-200/70 p-0.5 sm:max-w-[390px]">
           <button
             type="button"
             data-testid="radicals-tab-atlas"
             aria-pressed={activeTab === 'atlas'}
             onClick={() => handleTabChange('atlas')}
-            className={`inline-flex h-7 items-center justify-center rounded-full px-2 text-[11px] transition-all sm:h-8 sm:px-3 sm:text-[13px] ${
+            className={`inline-flex h-7 items-center justify-center rounded-full px-1.5 text-[11px] transition-all sm:h-8 sm:px-3 sm:text-[13px] ${
               activeTab === 'atlas'
                 ? 'bg-white font-medium text-stone-900 shadow-2xs'
                 : 'font-normal text-stone-500 hover:text-stone-800'
             }`}
           >
             <span className="truncate">{tr('Bộ thủ', 'Radicals')}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="radicals-tab-stories"
+            aria-pressed={activeTab === 'stories'}
+            onClick={() => handleTabChange('stories')}
+            className={`inline-flex h-7 items-center justify-center rounded-full px-1.5 text-[11px] transition-all sm:h-8 sm:px-3 sm:text-[13px] ${
+              activeTab === 'stories'
+                ? 'bg-white font-medium text-stone-900 shadow-2xs'
+                : 'font-normal text-stone-500 hover:text-stone-800'
+            }`}
+          >
+            <span className="truncate">{tr('Truyện chữ', 'Stories')}</span>
           </button>
 
           <button
@@ -651,6 +666,24 @@ export const RadicalsPage: React.FC = () => {
             )}
           </section>
         </div>
+      )}
+
+      {/* TAB 1B: 108-Character Storybook Gallery */}
+      {activeTab === 'stories' && (
+        <RadicalStoryBookView
+          onSpeak={(story) => handleSpeakWord(story.char)}
+          onWrite={(story) =>
+            setWriteCard(
+              buildSyntheticWriteCard({
+                key: `story-${story.char}`,
+                word: story.char,
+                pinyin: story.pinyin,
+                meaningVi: `${story.targetMeaningVi} · ${story.storyVi}`,
+                meaningEn: `${story.targetMeaningEn} · ${story.storyEn}`,
+              })
+            )
+          }
+        />
       )}
 
       {/* TAB 2: Radical Alchemy Lab (2-part + 3-part Multi-Color) */}

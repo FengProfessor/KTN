@@ -221,6 +221,14 @@ export default defineConfig({
             return 'radicals-art';
           }
           if (
+            id.includes('features/radicals/data/hanziStoryCards') ||
+            id.includes('features\\radicals\\data\\hanziStoryCards') ||
+            id.includes('features/radicals/components/RadicalStorySceneSvg') ||
+            id.includes('features\\radicals\\components\\RadicalStorySceneSvg')
+          ) {
+            return 'radicals-stories';
+          }
+          if (
             id.includes('features/radicals/data/hanziAnatomy') ||
             id.includes('features\\radicals\\data\\hanziAnatomy')
           ) {

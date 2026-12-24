@@ -316,6 +316,8 @@ export const TeacherMonthlyAttendancePanel: React.FC<
   >('all');
   const [selectedTeacherKey, setSelectedTeacherKey] = useState<string | null>(null);
   const [showUpcomingInDrilldown, setShowUpcomingInDrilldown] = useState<boolean>(false);
+  const [showAllTeachers, setShowAllTeachers] = useState<boolean>(false);
+  const [showAllDrilldownSessions, setShowAllDrilldownSessions] = useState<boolean>(false);
   const [showAuditLogs, setShowAuditLogs] = useState<boolean>(false);
   const [showCrossMonthAnomalies, setShowCrossMonthAnomalies] = useState<boolean>(false);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
@@ -394,7 +396,12 @@ export const TeacherMonthlyAttendancePanel: React.FC<
 
   useEffect(() => {
     setShowUpcomingInDrilldown(false);
+    setShowAllDrilldownSessions(false);
   }, [selectedTeacherKey, month, periodMode, appliedRange]);
+
+  useEffect(() => {
+    setShowAllTeachers(false);
+  }, [month, periodMode, appliedRange, reconciliationFilter]);
 
   useEffect(() => {
     if (initialTeacherEmail && initialTeacherEmail.trim()) {
@@ -601,7 +608,27 @@ export const TeacherMonthlyAttendancePanel: React.FC<
     );
   };
 
+  const DEFAULT_VISIBLE_ATTENDANCE_ROWS = 10;
   const items = filteredSummary?.items || [];
+  const isSearchingTeachers = Boolean(searchInput.trim());
+  const hasMoreTeachers = !isSearchingTeachers && items.length > DEFAULT_VISIBLE_ATTENDANCE_ROWS;
+  const displayedTeachers = useMemo(() => {
+    if (isSearchingTeachers || showAllTeachers || items.length <= DEFAULT_VISIBLE_ATTENDANCE_ROWS) {
+      return items;
+    }
+    const topTen = items.slice(0, DEFAULT_VISIBLE_ATTENDANCE_ROWS);
+    if (
+      selectedTeacherKey &&
+      !topTen.some((r) => makeTeacherRowKey(r.teacherEmail, r.teacherCode) === selectedTeacherKey)
+    ) {
+      const extra = items.find(
+        (r) => makeTeacherRowKey(r.teacherEmail, r.teacherCode) === selectedTeacherKey
+      );
+      if (extra) return [...topTen, extra];
+    }
+    return topTen;
+  }, [items, isSearchingTeachers, showAllTeachers, selectedTeacherKey]);
+  const hiddenTeacherCount = Math.max(0, items.length - displayedTeachers.length);
   const allDetails = filteredSummary?.sessionDetails || [];
   const fullMonthKpi = summaryQuery.data?.kpi || {
     totalTeachers: 0,
@@ -696,10 +723,24 @@ export const TeacherMonthlyAttendancePanel: React.FC<
       (d) => d.sessionStatus !== 'upcoming_scheduled'
     );
     const upcomingCount = teacherSessions.length - pastOrActionable.length;
-    const visibleSessions =
+    const rawVisibleSessions =
       showUpcomingInDrilldown || pastOrActionable.length === 0
         ? teacherSessions
         : pastOrActionable;
+    const sortedVisibleSessions = [...rawVisibleSessions].sort(
+      (a, b) =>
+        String(b.sessionDate || '').localeCompare(String(a.sessionDate || '')) ||
+        String(b.startTime || '').localeCompare(String(a.startTime || ''))
+    );
+    const hasMoreDrilldownSessions =
+      sortedVisibleSessions.length > DEFAULT_VISIBLE_ATTENDANCE_ROWS;
+    const visibleSessions = showAllDrilldownSessions
+      ? sortedVisibleSessions
+      : sortedVisibleSessions.slice(0, DEFAULT_VISIBLE_ATTENDANCE_ROWS);
+    const hiddenDrilldownCount = Math.max(
+      0,
+      sortedVisibleSessions.length - DEFAULT_VISIBLE_ATTENDANCE_ROWS
+    );
 
     return (
       <div
@@ -831,7 +872,9 @@ export const TeacherMonthlyAttendancePanel: React.FC<
                         </p>
                       )}
                       {visibleNote && (
-                        <p className="text-[11px] text-stone-600">{visibleNote}</p>
+                        <p className="truncate text-[11px] text-stone-600" title={visibleNote}>
+                          {visibleNote.replace(/\s+/g, ' ')}
+                        </p>
                       )}
                       {(det.proofImageUrl || det.recordingUrl || det.originalTeacherName || det.trialStudentName) && (
                         <div className="flex flex-wrap items-center gap-1.5 pt-1">
@@ -996,18 +1039,27 @@ export const TeacherMonthlyAttendancePanel: React.FC<
                               <span className="text-stone-400">—</span>
                             )}
                           </td>
-                          <td className="max-w-xs py-2 pr-2 text-[11px] text-stone-600">
-                            {[
-                              det.originalTeacherName
-                                ? tr(`Thay: ${det.originalTeacherName}`, `Sub for ${det.originalTeacherName}`)
-                                : '',
-                              det.trialStudentName
-                                ? tr(`HS học thử: ${det.trialStudentName}`, `Trial student: ${det.trialStudentName}`)
-                                : '',
-                              visibleNote,
-                            ]
-                              .filter(Boolean)
-                              .join(' · ') || '—'}
+                          <td className="max-w-[240px] py-1.5 pr-2 text-[11px] text-stone-600">
+                            {(() => {
+                              const fullNote = [
+                                det.originalTeacherName
+                                  ? tr(`Thay: ${det.originalTeacherName}`, `Sub for ${det.originalTeacherName}`)
+                                  : '',
+                                det.trialStudentName
+                                  ? tr(`HS học thử: ${det.trialStudentName}`, `Trial student: ${det.trialStudentName}`)
+                                  : '',
+                                visibleNote ? visibleNote.replace(/\s+/g, ' ') : '',
+                              ]
+                                .filter(Boolean)
+                                .join(' · ');
+                              return fullNote ? (
+                                <div className="truncate" title={fullNote}>
+                                  {fullNote}
+                                </div>
+                              ) : (
+                                '—'
+                              );
+                            })()}
                           </td>
                           <td className="whitespace-nowrap py-2 text-[11px] text-stone-500">
                             <div>
@@ -1027,21 +1079,55 @@ export const TeacherMonthlyAttendancePanel: React.FC<
               </div>
             )}
 
-            {upcomingCount > 0 && pastOrActionable.length > 0 && (
-              <div className="mt-2 flex justify-end">
-                <button
-                  type="button"
-                  data-testid="monthly-attendance-toggle-upcoming-btn"
-                  onClick={() => setShowUpcomingInDrilldown((prev) => !prev)}
-                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-stone-600 hover:bg-stone-100"
-                >
-                  {showUpcomingInDrilldown
-                    ? tr('Ẩn buổi sắp tới', 'Hide upcoming sessions')
-                    : tr(
-                        `Hiện thêm ${upcomingCount} buổi sắp tới`,
-                        `Show ${upcomingCount} upcoming`
-                      )}
-                </button>
+            {(hasMoreDrilldownSessions || (upcomingCount > 0 && pastOrActionable.length > 0)) && (
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-2">
+                {hasMoreDrilldownSessions ? (
+                  <button
+                    type="button"
+                    data-testid="monthly-attendance-drilldown-show-more-btn"
+                    onClick={() => setShowAllDrilldownSessions((prev) => !prev)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1 text-[11px] font-bold text-stone-700 hover:bg-stone-100"
+                  >
+                    {showAllDrilldownSessions ? (
+                      <>
+                        <ChevronUp className="h-3.5 w-3.5" />
+                        <span>
+                          {tr(
+                            `Thu gọn (hiện ${DEFAULT_VISIBLE_ATTENDANCE_ROWS} buổi gần nhất)`,
+                            `Show less (${DEFAULT_VISIBLE_ATTENDANCE_ROWS} latest)`
+                          )}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <ChevronDown className="h-3.5 w-3.5" />
+                        <span>
+                          {tr(
+                            `Xem thêm ${hiddenDrilldownCount} buổi (${sortedVisibleSessions.length} buổi)`,
+                            `Show ${hiddenDrilldownCount} more (${sortedVisibleSessions.length} total)`
+                          )}
+                        </span>
+                      </>
+                    )}
+                  </button>
+                ) : (
+                  <span />
+                )}
+                {upcomingCount > 0 && pastOrActionable.length > 0 && (
+                  <button
+                    type="button"
+                    data-testid="monthly-attendance-toggle-upcoming-btn"
+                    onClick={() => setShowUpcomingInDrilldown((prev) => !prev)}
+                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-stone-600 hover:bg-stone-100"
+                  >
+                    {showUpcomingInDrilldown
+                      ? tr('Ẩn buổi sắp tới', 'Hide upcoming sessions')
+                      : tr(
+                          `Hiện thêm ${upcomingCount} buổi sắp tới`,
+                          `Show ${upcomingCount} upcoming`
+                        )}
+                  </button>
+                )}
               </div>
             )}
           </>
@@ -1675,7 +1761,7 @@ export const TeacherMonthlyAttendancePanel: React.FC<
             data-testid="monthly-attendance-mobile-list"
             className="space-y-2 md:hidden"
           >
-            {items.map((row) => {
+            {displayedTeachers.map((row) => {
               const rowKey = makeTeacherRowKey(row.teacherEmail, row.teacherCode);
               const isSelected = selectedTeacherKey === rowKey;
               return (
@@ -1832,7 +1918,7 @@ export const TeacherMonthlyAttendancePanel: React.FC<
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100">
-                {items.map((row) => {
+                {displayedTeachers.map((row) => {
                   const rowKey = makeTeacherRowKey(row.teacherEmail, row.teacherCode);
                   const isSelected = selectedTeacherKey === rowKey;
                   const nativeCnt = row.nativeTaughtCount || 0;
@@ -1849,7 +1935,7 @@ export const TeacherMonthlyAttendancePanel: React.FC<
                           isSelected ? 'bg-red-50/60' : 'hover:bg-stone-50'
                         }`}
                       >
-                        <td className="py-2.5 pr-2">
+                        <td className="py-1.5 pr-2">
                           <div className="flex items-center gap-1.5">
                             <span className="font-bold text-stone-900">
                               {row.teacherName || tr('Chưa phân công', 'Unassigned')}
@@ -1861,29 +1947,29 @@ export const TeacherMonthlyAttendancePanel: React.FC<
                             )}
                           </div>
                           {row.teacherEmail && (
-                            <div className="text-[11px] text-stone-500">
+                            <div className="max-w-[200px] truncate text-[10.5px] text-stone-400" title={row.teacherEmail}>
                               {row.teacherEmail}
                             </div>
                           )}
                         </td>
 
-                        <td className="py-2.5 pr-2">
+                        <td className="py-1.5 pr-2">
                           {renderClassBreakdownPills(row)}
                         </td>
 
-                        <td className="py-2.5 pr-2 text-right font-bold text-stone-800">
+                        <td className="py-1.5 pr-2 text-right font-bold text-stone-800">
                           {mainCnt}
                         </td>
-                        <td className="py-2.5 pr-2 text-right font-bold text-indigo-800">
+                        <td className="py-1.5 pr-2 text-right font-bold text-indigo-800">
                           {nativeCnt > 0 ? nativeCnt : <span className="text-stone-300">0</span>}
                         </td>
-                        <td className="py-2.5 pr-2 text-right font-bold text-teal-800">
+                        <td className="py-1.5 pr-2 text-right font-bold text-teal-800">
                           {assistantCnt > 0 ? assistantCnt : <span className="text-stone-300">0</span>}
                         </td>
 
                         <td
                           data-testid={`monthly-row-counted-${rowKey}`}
-                          className="py-2.5 pr-2 text-right font-extrabold text-emerald-800"
+                          className="py-1.5 pr-2 text-right font-extrabold text-emerald-800"
                         >
                           <div>{row.completedCountedCount}</div>
                           {((row.substituteTaughtCount || 0) > 0 ||
@@ -2011,6 +2097,39 @@ export const TeacherMonthlyAttendancePanel: React.FC<
               </tfoot>
             </table>
           </div>
+
+          {hasMoreTeachers && (
+            <div className="mt-2.5 border-t border-stone-100 pt-2.5">
+              <button
+                type="button"
+                data-testid="monthly-attendance-show-more-teachers-btn"
+                onClick={() => setShowAllTeachers((prev) => !prev)}
+                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-bold text-stone-700 transition-colors hover:bg-stone-100"
+              >
+                {showAllTeachers ? (
+                  <>
+                    <ChevronUp className="h-3.5 w-3.5" />
+                    <span>
+                      {tr(
+                        `Thu gọn (chỉ hiện ${DEFAULT_VISIBLE_ATTENDANCE_ROWS} giáo viên đầu)`,
+                        `Show less (top ${DEFAULT_VISIBLE_ATTENDANCE_ROWS} teachers)`
+                      )}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown className="h-3.5 w-3.5" />
+                    <span>
+                      {tr(
+                        `Xem thêm ${hiddenTeacherCount} giáo viên (tổng ${items.length} GV)`,
+                        `Show ${hiddenTeacherCount} more teachers (${items.length} total)`
+                      )}
+                    </span>
+                  </>
+                )}
+              </button>
+            </div>
+          )}
         </div>
       )}
 

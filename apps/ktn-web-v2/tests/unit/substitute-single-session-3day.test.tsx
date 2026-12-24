@@ -7,6 +7,8 @@ import { MemoryRouter } from 'react-router-dom';
 // @ts-ignore Root ESM module
 import { createLocalWorkerHarness } from '../../server/local-worker-middleware.mjs';
 import { TeacherWorkspace } from '@/features/teacher/components/TeacherWorkspace';
+import { TeacherMonthlyPayrollDrawer } from '@/features/teacher/components/TeacherMonthlyPayrollDrawer';
+import { TeacherMonthlyAttendancePanel } from '@/features/admin/components/TeacherMonthlyAttendancePanel';
 import {
   getVnNowParts,
   isSubstituteAssignmentActiveInWorkspace,
@@ -445,5 +447,148 @@ describe('Substitute Teacher Single-Session & 3-Day Auto-Expire Hardening', () =
     const selectEl = screen.getByTestId('teacher-create-student-class-select');
     expect(selectEl.innerHTML).not.toContain('2211');
     expect(selectEl.innerHTML).toContain('LOMINI23-N03');
+  });
+
+  it('4. TeacherMonthlyPayrollDrawer & TeacherMonthlyAttendancePanel default to 10 visible items and expand on click', async () => {
+    useAuthStore.setState({
+      user: {
+        id: 't-vu',
+        code: 'TRUNG',
+        email: 'vuvu1112322@gmail.com',
+        name: 'Nguyen Truong Vu',
+        role: 'teacher',
+      } as any,
+    });
+
+    const mockSessions = Array.from({ length: 15 }, (_, idx) => {
+      const day = String(idx + 1).padStart(2, '0');
+      return {
+        id: `sess-${idx + 1}`,
+        classCode: 'LOMINI23-N03',
+        className: 'LỘ MINI 4',
+        teacherCode: 'TRUNG',
+        teacherEmail: 'vuvu1112322@gmail.com',
+        teacherName: 'Nguyen Truong Vu',
+        sessionNum: idx + 1,
+        sessionDate: `2026-12-${day}`,
+        startTime: '20:00',
+        endTime: '21:00',
+        sessionType: 'scheduled' as const,
+        sessionStatus: 'taught' as const,
+        isCountedForPayroll: true,
+        countedValue: 1,
+      };
+    });
+
+    vi.spyOn(ktnApi, 'getTeacherMonthlyAttendanceSummary').mockResolvedValue({
+      ok: true,
+      month: '2026-12',
+      generatedAt: new Date().toISOString(),
+      kpi: {
+        totalTeachers: 1,
+        totalScheduledPastSessions: 15,
+        totalCountedSessions: 15,
+        totalUncompletedExcluded: 0,
+        totalPostponedExcluded: 0,
+        teachersWithMissingConfirmations: 0,
+      },
+      items: [
+        {
+          teacherCode: 'TRUNG',
+          teacherEmail: 'vuvu1112322@gmail.com',
+          teacherName: 'Nguyen Truong Vu',
+          assignedClasses: ['LOMINI23-N03'],
+          scheduledTotalCount: 15,
+          scheduledPastCount: 15,
+          upcomingScheduledCount: 0,
+          completedCountedCount: 15,
+          uncompletedExcludedCount: 0,
+          postponedExcludedCount: 0,
+          extraTaughtCount: 0,
+          reconciliationStatus: 'complete',
+          reconciliationLabel: 'Đã đủ',
+          lastConfirmedAt: null,
+        },
+      ],
+      sessionDetails: mockSessions as any,
+    });
+
+    const qc1 = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+    const { unmount } = render(
+      <MemoryRouter>
+        <QueryClientProvider client={qc1}>
+          <TeacherMonthlyPayrollDrawer />
+        </QueryClientProvider>
+      </MemoryRouter>
+    );
+
+    const pill = await screen.findByTestId('teacher-monthly-payroll-pill');
+    fireEvent.click(pill);
+    await waitFor(() => {
+      expect(screen.getAllByTestId(/^payroll-drawer-row-/)).toHaveLength(10);
+    });
+    // Newest session (15/12) shown first, oldest (01/12) hidden until expanded
+    expect(screen.getByTestId('payroll-drawer-row-LOMINI23-N03-2026-12-15')).toBeInTheDocument();
+    expect(screen.queryByTestId('payroll-drawer-row-LOMINI23-N03-2026-12-01')).toBeNull();
+
+    const showMoreBtn = screen.getByTestId('teacher-payroll-show-more-btn');
+    expect(showMoreBtn).toHaveTextContent('Xem thêm 5 buổi');
+    fireEvent.click(showMoreBtn);
+    expect(screen.getAllByTestId(/^payroll-drawer-row-/)).toHaveLength(15);
+    expect(screen.getByTestId('payroll-drawer-row-LOMINI23-N03-2026-12-01')).toBeInTheDocument();
+    unmount();
+
+    // Admin TeacherMonthlyAttendancePanel: 14 teachers -> default 10 visible, expand to 14
+    useAuthStore.setState({
+      user: { id: 'adm', email: 'quanly@khongtunhi.com', name: 'Admin', role: 'admin' } as any,
+    });
+    const mockTeachers = Array.from({ length: 14 }, (_, idx) => ({
+      teacherCode: `GV${String(idx + 1).padStart(2, '0')}`,
+      teacherEmail: `gv${idx + 1}@khongtunhi.com`,
+      teacherName: `Giáo viên ${idx + 1}`,
+      assignedClasses: ['HSK1-01'],
+      scheduledTotalCount: 4,
+      scheduledPastCount: 4,
+      upcomingScheduledCount: 0,
+      completedCountedCount: 4,
+      uncompletedExcludedCount: 0,
+      postponedExcludedCount: 0,
+      extraTaughtCount: 0,
+      reconciliationStatus: 'complete' as const,
+      reconciliationLabel: 'Đã đủ',
+      lastConfirmedAt: null,
+    }));
+    vi.spyOn(ktnApi, 'getAdminTeacherAttendanceSummary').mockResolvedValue({
+      ok: true,
+      month: '2026-12',
+      generatedAt: new Date().toISOString(),
+      kpi: {
+        totalTeachers: 14,
+        totalScheduledPastSessions: 56,
+        totalCountedSessions: 56,
+        totalUncompletedExcluded: 0,
+        totalPostponedExcluded: 0,
+        teachersWithMissingConfirmations: 0,
+      },
+      items: mockTeachers,
+      sessionDetails: [],
+    });
+
+    const qc2 = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+    render(
+      <MemoryRouter>
+        <QueryClientProvider client={qc2}>
+          <TeacherMonthlyAttendancePanel isDemoMode={false} />
+        </QueryClientProvider>
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getAllByTestId(/^monthly-attendance-row-/)).toHaveLength(10);
+    });
+    const adminShowMore = screen.getByTestId('monthly-attendance-show-more-teachers-btn');
+    expect(adminShowMore).toHaveTextContent('Xem thêm 4 giáo viên');
+    fireEvent.click(adminShowMore);
+    expect(screen.getAllByTestId(/^monthly-attendance-row-/)).toHaveLength(14);
   });
 });

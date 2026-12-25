@@ -24,6 +24,7 @@ import {
   isMilestoneSession,
   computeNextSendEpochMs,
   renderParentMeetingTemplate,
+  computeVnWeekBounds,
   computeClassParentMeetingSummary,
   onClassSessionMarkedTaught,
   runParentMeetingReminderCron,
@@ -849,6 +850,57 @@ describe('KTN Parent Meeting Reminder & Proof System', () => {
         '2099-12-31'
       );
       expect(nextDaySummary.statusKey).toBe('overdue');
+
+      // Flexible-in-week mode: teacher can switch back to flexible week anytime; stays 'due' through Sunday and turns 'overdue' on Monday next week
+      expect(computeVnWeekBounds('2026-12-23')).toEqual({
+        weekStartYmd: '2026-12-21',
+        weekEndYmd: '2026-12-27',
+      });
+      const flexReset = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/parent-meetings/classes/LO5-09/schedule',
+        teacherTok,
+        { milestoneSession: 13, flexibleWeek: true }
+      );
+      expect(flexReset.status).toBe(200);
+      expect(flexReset.data.event.scheduledDate).toBeNull();
+      expect(flexReset.data.summary.isFlexibleWeek).toBe(true);
+
+      const stuFeedFlex = await callWorker(harness, 'GET', '/api/ktn/parent-meetings/student-active', studentTok);
+      expect(stuFeedFlex.status).toBe(200);
+      expect(stuFeedFlex.data.meetings[0].scheduledDate).toBeNull();
+      expect(stuFeedFlex.data.meetings[0].isFlexibleWeek).toBe(true);
+      expect(stuFeedFlex.data.meetings[0].weekStartYmd).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(stuFeedFlex.data.meetings[0].weekEndYmd).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+
+      const flexEv = {
+        ...flexReset.data.event,
+        phase1SentAt: '2026-12-22T02:00:00.000Z',
+        createdAt: '2026-12-22T02:00:00.000Z',
+      };
+      const sunSummary = computeClassParentMeetingSummary(
+        { id: 'LO5-09', name: 'Lớp Lộ 5', total_lessons: 25, current_lesson: 13 },
+        { class_code: 'LO5-09', enabled: true, review_status: 'approved', milestones: [13, 23] },
+        [flexEv],
+        buildDefaultParentMeetingSettings(),
+        '2026-12-27',
+        { suggestedMeetingDate: '2026-12-24' }
+      );
+      expect(sunSummary.statusKey).toBe('due');
+      expect(sunSummary.isFlexibleWeek).toBe(true);
+      expect(sunSummary.flexibleWeekStart).toBe('2026-12-21');
+      expect(sunSummary.flexibleWeekEnd).toBe('2026-12-27');
+
+      const monOverdueSummary = computeClassParentMeetingSummary(
+        { id: 'LO5-09', name: 'Lớp Lộ 5', total_lessons: 25, current_lesson: 13 },
+        { class_code: 'LO5-09', enabled: true, review_status: 'approved', milestones: [13, 23] },
+        [flexEv],
+        buildDefaultParentMeetingSettings(),
+        '2026-12-28',
+        { suggestedMeetingDate: '2026-12-24' }
+      );
+      expect(monOverdueSummary.statusKey).toBe('overdue');
 
       // Structured minutes validation: missing summary -> 400; missing feedback -> 400
       const missingSummary = await callWorker(

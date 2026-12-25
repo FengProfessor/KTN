@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CalendarCheck2,
   CalendarHeart,
@@ -20,6 +20,7 @@ import { getServerNowMs, ktnApi, resolveMediaUrl } from '@/services/api/ktnApiCl
 import { getVnNowParts } from '@/features/teacher/utils/scheduleCalendarUtils';
 import {
   formatVnDateDisplay,
+  formatVnWeekRangeShort,
   getParentMeetingDetailedStatusMeta,
   type ParentMeetingClassSummary,
   type ParentMeetingEvent,
@@ -33,14 +34,27 @@ import {
 export interface TeacherParentMeetingsModalProps {
   open: boolean;
   summary: ParentMeetingClassSummary | null;
+  allClasses?: ParentMeetingClassSummary[];
+  initialClassCode?: string | null;
   students?: ParentMeetingStudentAttendee[];
   onClose: () => void;
 }
 
+function rankClassPriority(c: ParentMeetingClassSummary): number {
+  if (c.statusKey === 'overdue') return 0;
+  if (c.statusKey === 'due' && c.isMeetingToday) return 1;
+  if (c.statusKey === 'due' && c.scheduledDate) return 2;
+  if (c.statusKey === 'due') return 3;
+  if (c.statusKey === 'upcoming') return 4;
+  return 5;
+}
+
 export const TeacherParentMeetingsModal: React.FC<TeacherParentMeetingsModalProps> = ({
   open,
-  summary,
-  students,
+  summary: propSummary,
+  allClasses,
+  initialClassCode,
+  students: propStudents,
   onClose,
 }) => {
   const { tr, lang } = useI18n();
@@ -51,6 +65,59 @@ export const TeacherParentMeetingsModal: React.FC<TeacherParentMeetingsModalProp
   const [scheduleDateDraft, setScheduleDateDraft] = useState('');
   const [notifyClassChat, setNotifyClassChat] = useState(true);
   const [schedulingSession, setSchedulingSession] = useState<number | null>(null);
+  const [selectedClassCode, setSelectedClassCode] = useState<string>('');
+  const [switcherFilter, setSwitcherFilter] = useState<'due' | 'all'>('due');
+
+  const sortedClasses = useMemo(() => {
+    if (!allClasses || allClasses.length === 0) return [];
+    return [...allClasses].sort(
+      (a, b) => rankClassPriority(a) - rankClassPriority(b) || a.classCode.localeCompare(b.classCode)
+    );
+  }, [allClasses]);
+
+  const dueSortedClasses = useMemo(
+    () => sortedClasses.filter((c) => c.statusKey === 'due' || c.statusKey === 'overdue'),
+    [sortedClasses]
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    const target =
+      initialClassCode ||
+      propSummary?.classCode ||
+      dueSortedClasses[0]?.classCode ||
+      sortedClasses[0]?.classCode ||
+      '';
+    setSelectedClassCode(target);
+    setSwitcherFilter(dueSortedClasses.length > 0 ? 'due' : 'all');
+  }, [open, initialClassCode, propSummary?.classCode]);
+
+  const baseSummary = useMemo(() => {
+    if (sortedClasses.length > 0 && selectedClassCode) {
+      return sortedClasses.find((c) => c.classCode === selectedClassCode) || propSummary || sortedClasses[0] || null;
+    }
+    return propSummary || sortedClasses[0] || null;
+  }, [sortedClasses, selectedClassCode, propSummary]);
+
+  const classDetailQuery = useQuery({
+    queryKey: ['parent-meetings-class', baseSummary?.classCode],
+    queryFn: async () => {
+      if (!baseSummary?.classCode || typeof ktnApi?.getClassParentMeetings !== 'function') return null;
+      try {
+        return await ktnApi.getClassParentMeetings(baseSummary.classCode);
+      } catch {
+        return null;
+      }
+    },
+    enabled: Boolean(open && baseSummary?.classCode && (!propStudents || sortedClasses.length > 1)),
+    staleTime: 30_000,
+  });
+
+  const summary = classDetailQuery.data?.summary || baseSummary;
+  const students =
+    propStudents && (!allClasses || allClasses.length <= 1 && propSummary?.classCode === summary?.classCode)
+      ? propStudents
+      : classDetailQuery.data?.students || propStudents;
 
   const vnTodayStr = getVnNowParts(getServerNowMs()).dateStr;
 
@@ -64,13 +131,14 @@ export const TeacherParentMeetingsModal: React.FC<TeacherParentMeetingsModalProp
     setScheduleDateDraft(defaultDate);
     setNotifyClassChat(true);
     setSchedulingSession(activeEv?.milestoneSession ?? summary.nextMilestone ?? null);
-  }, [open, summary, vnTodayStr, activeDueSession]);
+  }, [open, summary?.classCode, vnTodayStr, activeDueSession, summary?.scheduledDate]);
 
   const scheduleMutation = useMutation({
     mutationFn: async (vars: {
       milestoneSession: number;
-      scheduledDate: string;
-      notifyClassChat: boolean;
+      scheduledDate?: string | null;
+      flexibleWeek?: boolean;
+      notifyClassChat?: boolean;
     }) => {
       if (!summary) throw new Error('Missing class summary');
       return ktnApi.scheduleParentMeeting(summary.classCode, vars);
@@ -82,19 +150,17 @@ export const TeacherParentMeetingsModal: React.FC<TeacherParentMeetingsModalProp
       queryClient.invalidateQueries({ queryKey: ['parent-meetings-my-classes'] });
       queryClient.invalidateQueries({ queryKey: ['parent-meetings-overview'] });
       addToast({
-        title: tr(
-          `Đã chốt ngày họp phụ huynh (${formatVnDateDisplay(vars.scheduledDate)})`,
-          `Scheduled parent meeting for ${formatVnDateDisplay(vars.scheduledDate)}`
-        ),
-        description: res.chatNotified
-          ? tr(
-              'Đã báo ngày họp vào Nhóm chat lớp và nhắc Phụ huynh.',
-              'Class chat and parents have been notified.'
-            )
+        title: vars.flexibleWeek
+          ? tr('Đã chuyển về chế độ Linh hoạt trong tuần', 'Switched to flexible week mode')
           : tr(
-              'Hệ thống sẽ tự nhắc sáng ngày họp và nhắc gửi biên bản cuối ngày.',
-              'Morning and end-of-day reminders are active.'
+              `Đã chốt ngày họp (${formatVnDateDisplay(vars.scheduledDate)})`,
+              `Scheduled parent meeting for ${formatVnDateDisplay(vars.scheduledDate)}`
             ),
+        description: vars.flexibleWeek
+          ? tr('Cô chủ động họp trong tuần và gửi biên bản trước hết Chủ nhật.', 'Submit minutes by Sunday night.')
+          : res.chatNotified
+            ? tr('Đã báo ngày họp vào Nhóm chat lớp và nhắc Phụ huynh.', 'Class chat and parents notified.')
+            : undefined,
         variant: 'success',
       });
     },
@@ -130,20 +196,24 @@ export const TeacherParentMeetingsModal: React.FC<TeacherParentMeetingsModalProp
       });
     },
     onSuccess: (_res, vars) => {
-      if (summary) {
-        queryClient.invalidateQueries({ queryKey: ['parent-meetings-class', summary.classCode] });
+      const finishedCode = summary?.classCode || '';
+      if (finishedCode) {
+        queryClient.invalidateQueries({ queryKey: ['parent-meetings-class', finishedCode] });
       }
       queryClient.invalidateQueries({ queryKey: ['parent-meetings-my-classes'] });
       queryClient.invalidateQueries({ queryKey: ['parent-meetings-overview'] });
+      const nextDue = dueSortedClasses.find((c) => c.classCode !== finishedCode);
+      if (nextDue) {
+        setSelectedClassCode(nextDue.classCode);
+      }
       addToast({
         title: tr(
-          `Đã gửi biên bản họp phụ huynh Buổi ${vars.milestoneSession}`,
-          `Submitted parent meeting minutes for Session ${vars.milestoneSession}`
+          `Đã gửi biên bản ${finishedCode} · Buổi ${vars.milestoneSession}`,
+          `Submitted parent meeting minutes for ${finishedCode}`
         ),
-        description: tr(
-          'Biên bản đã được chuyển về Quản lý Trung tâm.',
-          'Minutes have been sent to Center Management.'
-        ),
+        description: nextDue
+          ? tr(`Đã tự chuyển sang lớp cần họp tiếp theo: ${nextDue.classCode}`, `Switched to next due class: ${nextDue.classCode}`)
+          : tr('Biên bản đã được chuyển về Quản lý Trung tâm.', 'Minutes sent to Center Management.'),
         variant: 'success',
       });
     },
@@ -200,12 +270,12 @@ export const TeacherParentMeetingsModal: React.FC<TeacherParentMeetingsModalProp
                   {statusMeta.label}
                 </span>
               </div>
-              <p className="mt-1 text-xs text-stone-600">
+              <p className="mt-0.5 text-[11.5px] text-stone-600">
                 {tr(
-                  `Lớp đang ở Buổi ${summary.currentLesson}${
+                  `Đang ở Buổi ${summary.currentLesson}${
                     summary.totalLessons ? `/${summary.totalLessons}` : ''
-                  }. Cô tự thống nhất giờ cụ thể qua buổi học/nhóm lớp, chốt Ngày họp bên dưới và gửi biên bản ngay trong ngày họp.`,
-                  `Class is at Session ${summary.currentLesson}. Coordinate exact time in class chat, lock the meeting date below, and submit minutes on that day.`
+                  } · Mặc định linh hoạt trong tuần (hạn hết Chủ nhật), hoặc tùy chọn ghim 1 ngày cố định.`,
+                  `At Session ${summary.currentLesson} · Flexible within week by default (due Sunday), or optionally pin 1 fixed day.`
                 )}
               </p>
             </div>
@@ -218,6 +288,94 @@ export const TeacherParentMeetingsModal: React.FC<TeacherParentMeetingsModalProp
             </button>
           </div>
 
+          {sortedClasses.length > 1 && (
+            <div
+              data-testid="teacher-pm-multiclass-bar"
+              className="border-b border-stone-200 bg-stone-50/90 px-4 py-2.5 space-y-2"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <span className="font-extrabold text-stone-700">
+                  {tr(
+                    `Chuyển nhanh giữa các lớp (${dueSortedClasses.length} lớp đến hạn họp)`,
+                    `Quick class switcher (${dueSortedClasses.length} due)`
+                  )}
+                </span>
+                {dueSortedClasses.length > 0 && dueSortedClasses.length < sortedClasses.length && (
+                  <div className="inline-flex rounded-lg border border-stone-200 bg-white p-0.5 text-[10.5px] font-bold">
+                    <button
+                      type="button"
+                      onClick={() => setSwitcherFilter('due')}
+                      className={`rounded-md px-2 py-0.5 transition-colors ${
+                        switcherFilter === 'due'
+                          ? 'bg-red-800 text-white'
+                          : 'text-stone-600 hover:text-stone-900'
+                      }`}
+                    >
+                      {tr(`Cần họp (${dueSortedClasses.length})`, `Due (${dueSortedClasses.length})`)}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSwitcherFilter('all')}
+                      className={`rounded-md px-2 py-0.5 transition-colors ${
+                        switcherFilter === 'all'
+                          ? 'bg-stone-900 text-white'
+                          : 'text-stone-600 hover:text-stone-900'
+                      }`}
+                    >
+                      {tr(`Tất cả (${sortedClasses.length})`, `All (${sortedClasses.length})`)}
+                    </button>
+                  </div>
+                )}
+              </div>
+              <div className="flex max-h-24 flex-wrap items-center gap-1.5 overflow-y-auto pr-1">
+                {(switcherFilter === 'due' && dueSortedClasses.length > 0 ? dueSortedClasses : sortedClasses).map((c) => {
+                  const isSelected = c.classCode === summary.classCode;
+                  const shortFixed = c.scheduledDate ? formatVnDateDisplay(c.scheduledDate).slice(0, 5) : '';
+                  const tag =
+                    c.statusKey === 'overdue'
+                      ? tr('Quá hạn', 'Overdue')
+                      : c.isMeetingToday
+                        ? tr('Hôm nay', 'Today')
+                        : shortFixed
+                          ? shortFixed
+                          : c.statusKey === 'due'
+                            ? `B${c.activeDueEvent?.milestoneSession || ''}`
+                            : c.statusKey === 'completed_all'
+                              ? '✓'
+                              : '';
+                  return (
+                    <button
+                      key={`pm-sw-${c.classCode}`}
+                      type="button"
+                      data-testid={`teacher-pm-switch-${c.classCode}`}
+                      onClick={() => setSelectedClassCode(c.classCode)}
+                      className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition-all ${
+                        isSelected
+                          ? 'border-red-800 bg-red-800 text-white shadow-2xs'
+                          : c.statusKey === 'overdue'
+                            ? 'border-rose-300 bg-rose-50 text-rose-950 hover:bg-rose-100'
+                            : c.statusKey === 'due'
+                              ? 'border-amber-300 bg-white text-stone-900 hover:bg-amber-50'
+                              : 'border-stone-200 bg-white text-stone-600 hover:bg-stone-100'
+                      }`}
+                    >
+                      <span>{c.classCode}</span>
+                      {tag && (
+                        <span
+                          className={`rounded px-1 text-[9.5px] ${
+                            isSelected ? 'bg-white/20 text-white' : 'bg-stone-900/8 text-stone-700'
+                          }`}
+                        >
+                          {tag}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <div className="space-y-3 p-4 text-xs">
             {summary.isPendingReview && (
               <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3 text-amber-950">
@@ -228,31 +386,48 @@ export const TeacherParentMeetingsModal: React.FC<TeacherParentMeetingsModalProp
               </div>
             )}
 
-            {/* Khung chốt Ngày họp trong ngày (khi lớp đang có mốc đến hạn hoặc sắp tới) */}
+            {/* Khung lịch họp linh hoạt trong tuần (hoặc tùy chọn chốt 1 ngày cụ thể) */}
             {!summary.isPendingReview &&
               summary.config.enabled &&
               targetScheduleSession &&
               summary.statusKey !== 'completed_all' && (
                 <div
                   data-testid="teacher-pm-schedule-box"
-                  className="rounded-xl border border-amber-200 bg-amber-50/60 p-3 space-y-2.5"
+                  className="rounded-xl border border-amber-200 bg-amber-50/60 p-3 space-y-2"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
                     <div className="flex items-center gap-1.5 font-extrabold text-stone-900">
                       <CalendarCheck2 className="h-4 w-4 text-red-800" />
                       <span>
-                        {tr(
-                          `Chốt ngày họp trong ngày · Mốc Buổi ${targetScheduleSession}`,
-                          `Set meeting day · Session ${targetScheduleSession}`
-                        )}
+                        {summary.scheduledDate
+                          ? tr(
+                              `Đang chốt ngày cố định: ${formatVnDateDisplay(summary.scheduledDate)} (B${targetScheduleSession})`,
+                              `Fixed date: ${formatVnDateDisplay(summary.scheduledDate)}`
+                            )
+                          : tr(
+                              `Đang để linh hoạt trong tuần ${formatVnWeekRangeShort(summary.flexibleWeekStart, summary.flexibleWeekEnd)} · Mốc B${targetScheduleSession}`,
+                              `Flexible week ${formatVnWeekRangeShort(summary.flexibleWeekStart, summary.flexibleWeekEnd)}`
+                            )}
                       </span>
                     </div>
-                    {summary.scheduledDate && (
-                      <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-red-900 border border-amber-300">
-                        {tr(
-                          `Đang hẹn: ${formatVnDateDisplay(summary.scheduledDate)}`,
-                          `Scheduled: ${formatVnDateDisplay(summary.scheduledDate)}`
-                        )}
+                    {summary.scheduledDate ? (
+                      <button
+                        type="button"
+                        disabled={scheduleMutation.isPending}
+                        onClick={() =>
+                          scheduleMutation.mutate({
+                            milestoneSession: targetScheduleSession,
+                            flexibleWeek: true,
+                            notifyClassChat: false,
+                          })
+                        }
+                        className="rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-bold text-amber-950 hover:bg-amber-100"
+                      >
+                        {tr('Đổi về linh hoạt cả tuần', 'Switch to flexible week')}
+                      </button>
+                    ) : (
+                      <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[10.5px] font-bold text-emerald-900">
+                        {tr('Hạn gửi biên bản: hết Chủ nhật', 'Due by Sunday')}
                       </span>
                     )}
                   </div>
@@ -261,7 +436,7 @@ export const TeacherParentMeetingsModal: React.FC<TeacherParentMeetingsModalProp
                     <div className="flex-1">
                       <CalendarDatePicker
                         testId="teacher-pm-schedule-date-picker"
-                        ariaLabel={tr('Chọn ngày họp phụ huynh', 'Select parent meeting date')}
+                        ariaLabel={tr('Tùy chọn chốt 1 ngày cụ thể', 'Optional fixed date')}
                         value={scheduleDateDraft}
                         onChange={(v) => setScheduleDateDraft(v)}
                       />
@@ -281,7 +456,7 @@ export const TeacherParentMeetingsModal: React.FC<TeacherParentMeetingsModalProp
                           notifyClassChat,
                         })
                       }
-                      className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-stone-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-stone-800 disabled:opacity-50"
+                      className="inline-flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-stone-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-stone-800 disabled:opacity-50"
                     >
                       {scheduleMutation.isPending ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -290,8 +465,8 @@ export const TeacherParentMeetingsModal: React.FC<TeacherParentMeetingsModalProp
                       )}
                       <span>
                         {summary.scheduledDate
-                          ? tr('Cập nhật ngày họp', 'Update date')
-                          : tr('Chốt ngày họp', 'Confirm date')}
+                          ? tr('Đổi ngày cố định', 'Update fixed day')
+                          : tr('Hoặc chốt 1 ngày cụ thể', 'Or lock 1 fixed day')}
                       </span>
                     </button>
                   </div>
@@ -305,8 +480,8 @@ export const TeacherParentMeetingsModal: React.FC<TeacherParentMeetingsModalProp
                     />
                     <span>
                       {tr(
-                        'Đồng thời gửi thông báo ngày họp này vào Nhóm chat lớp & Phụ huynh',
-                        'Also post meeting date announcement to Class Chat & Parents'
+                        'Báo ngày họp vào Nhóm chat lớp khi chốt ngày cố định',
+                        'Announce fixed date in Class Chat'
                       )}
                     </span>
                   </label>
@@ -384,9 +559,9 @@ export const TeacherParentMeetingsModal: React.FC<TeacherParentMeetingsModalProp
                               )}
                             </span>
                           ) : isDue ? (
-                            <span className="inline-flex items-center gap-1 font-bold text-orange-800">
+                            <span className="inline-flex items-center gap-1 font-bold text-amber-900">
                               <Clock className="h-3.5 w-3.5" />
-                              {tr('Đến kỳ họp — Chờ chốt ngày & gửi biên bản', 'Due — Set date & submit minutes')}
+                              {tr('Đến kỳ họp — Linh hoạt trong tuần · Hạn hết Chủ nhật', 'Due — Flexible within week · Due Sunday')}
                             </span>
                           ) : isSkipped ? (
                             <span className="font-medium text-stone-500">

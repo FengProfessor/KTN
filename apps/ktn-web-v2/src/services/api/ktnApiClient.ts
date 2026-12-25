@@ -6501,7 +6501,8 @@ export const ktnApi = {
     classCode: string,
     payload: {
       milestoneSession?: number;
-      scheduledDate: string;
+      scheduledDate?: string | null;
+      flexibleWeek?: boolean;
       notifyClassChat?: boolean;
     }
   ): Promise<{

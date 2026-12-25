@@ -9,13 +9,13 @@ export const PARENT_MEETING_DLP_ROOM_ID = 'PARENT_MEETING_STATE';
 export const PARENT_MEETING_CRON_MARKER_ROOM_ID = 'CLASS_REMINDER_LOG';
 
 export const DEFAULT_GROUP_TEMPLATE =
-  '📢 Sắp họp phụ huynh Lớp {ten_lop} (Buổi {buoi}/{tong_buoi}). Giờ & link họp cô giáo sẽ nhắn trong nhóm lớp ạ!';
+  '📢 Tuần họp phụ huynh Lớp {ten_lop} (Buổi {buoi}/{tong_buoi}). Giờ & link họp trong tuần cô giáo sẽ nhắn trong nhóm lớp ạ!';
 
 export const DEFAULT_GROUP_MORNING_TEMPLATE =
   '⏰ Hôm nay ({ngay_hop}) Lớp {ten_lop} họp phụ huynh. Quý phụ huynh xem nhóm lớp để vào đúng giờ hẹn nhé!';
 
 export const DEFAULT_TEACHER_TEMPLATE =
-  'Lớp {ten_lop} đến kỳ họp PH (Buổi {buoi}/{tong_buoi}). Cô chốt Ngày họp, hẹn giờ trong nhóm và gửi biên bản trong ngày nhé.';
+  'Lớp {ten_lop} bước vào tuần họp PH (Buổi {buoi}/{tong_buoi}). Cô hẹn phụ huynh linh hoạt trong tuần và gửi biên bản trước khi hết tuần nhé.';
 
 export const DEFAULT_TEACHER_EVENING_TEMPLATE =
   '⚠️ Lớp {ma_lop} họp PH hôm nay ({ngay_hop}) chưa có biên bản. Cô gửi biên bản sau khi họp xong nhé.';
@@ -625,6 +625,21 @@ function sanitizeEventRow(raw = {}, ext = null) {
   };
 }
 
+export function computeVnWeekBounds(anchorYmd) {
+  const clean = normalizeYmd(anchorYmd);
+  if (!clean) return { weekStartYmd: null, weekEndYmd: null };
+  const [y, m, d] = clean.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  const dow = dt.getUTCDay();
+  const diffToMon = dow === 0 ? -6 : 1 - dow;
+  const mon = new Date(Date.UTC(y, m - 1, d + diffToMon));
+  const sun = new Date(Date.UTC(y, m - 1, d + diffToMon + 6));
+  return {
+    weekStartYmd: mon.toISOString().slice(0, 10),
+    weekEndYmd: sun.toISOString().slice(0, 10)
+  };
+}
+
 export function computeClassParentMeetingSummary(
   cls = {},
   savedConfig = null,
@@ -672,19 +687,25 @@ export function computeClassParentMeetingSummary(
   const dueEvents = cleanEvents.filter((e) => e.status === 'due');
   const completedEvents = cleanEvents.filter((e) => e.status === 'completed');
 
+  const suggestedMeetingDate = normalizeYmd(extra?.suggestedMeetingDate || '') || null;
   let activeDueEvent = null;
   let isOverdue = false;
   for (const ev of dueEvents) {
     let evOverdue = false;
     if (ev.scheduledDate) {
-      // Nếu GV đã chốt ngày họp: quá hết ngày đó (todayYmd > scheduledDate) là quá hạn nộp biên bản
       evOverdue = Boolean(todayYmd && todayYmd > ev.scheduledDate);
     } else {
-      const refIso = ev.lastRemindedAt || ev.phase1SentAt || ev.createdAt;
+      // Chế độ mặc định: Linh hoạt trong cả tuần lễ đó (Thứ 2 -> Chủ nhật); chỉ quá hạn khi sang tuần kế tiếp
+      const refIso = ev.phase1SentAt || ev.createdAt || ev.lastRemindedAt;
       const refYmd = refIso ? getVnDateParts(refIso).dateStr : '';
-      const daysElapsed = refYmd ? diffCalendarDays(refYmd, todayYmd) : null;
-      const pastCurrent = currentLesson > ev.milestoneSession;
-      evOverdue = (daysElapsed !== null && daysElapsed >= overdueDays) || pastCurrent;
+      const anchorEv = suggestedMeetingDate || refYmd;
+      const { weekEndYmd } = computeVnWeekBounds(anchorEv);
+      if (weekEndYmd) {
+        evOverdue = Boolean(todayYmd && todayYmd > weekEndYmd) || currentLesson > ev.milestoneSession + 1;
+      } else {
+        const daysElapsed = refYmd ? diffCalendarDays(refYmd, todayYmd) : null;
+        evOverdue = (daysElapsed !== null && daysElapsed >= Math.max(7, overdueDays)) || currentLesson > ev.milestoneSession + 1;
+      }
     }
     if (evOverdue) isOverdue = true;
     if (!activeDueEvent || ev.milestoneSession > activeDueEvent.milestoneSession) {
@@ -733,7 +754,14 @@ export function computeClassParentMeetingSummary(
   const isMeetingToday = Boolean(activeDueEvent && activeScheduledDate && activeScheduledDate === todayYmd);
   const isAwaitingSchedule = Boolean(activeDueEvent && !activeScheduledDate);
   const followUpCount = completedEvents.filter((e) => Boolean(e.minutesData?.hasFollowUpNeed)).length;
-  const suggestedMeetingDate = normalizeYmd(extra?.suggestedMeetingDate || '') || null;
+  const weekAnchor = activeDueEvent
+    ? activeScheduledDate ||
+      suggestedMeetingDate ||
+      (activeDueEvent.phase1SentAt ? getVnDateParts(activeDueEvent.phase1SentAt).dateStr : '') ||
+      (activeDueEvent.createdAt ? getVnDateParts(activeDueEvent.createdAt).dateStr : '') ||
+      todayYmd
+    : suggestedMeetingDate || '';
+  const { weekStartYmd: flexibleWeekStart, weekEndYmd: flexibleWeekEnd } = computeVnWeekBounds(weekAnchor);
 
   return {
     classCode,
@@ -752,6 +780,9 @@ export function computeClassParentMeetingSummary(
     activeDueEvent,
     scheduledDate: activeScheduledDate,
     suggestedMeetingDate,
+    flexibleWeekStart,
+    flexibleWeekEnd,
+    isFlexibleWeek: Boolean(activeDueEvent && !activeScheduledDate),
     isMeetingToday,
     isAwaitingSchedule,
     dueCount: dueEvents.length,
@@ -1195,8 +1226,12 @@ async function upsertParentMeetingEvent(env, deps, evInput) {
 
   const hasExtendedPayload =
     Boolean(cleanScheduledDate) ||
+    Boolean(cleanScheduledByEmail) ||
+    Boolean(cleanScheduledAt) ||
     Boolean(cleanEveningNudgeSentAt) ||
-    Boolean(cleanMinutes);
+    Boolean(cleanMinutes) ||
+    'scheduledDate' in evInput ||
+    'scheduled_date' in evInput;
 
   if (!isTableDown(env, deps, 'ktn_parent_meeting_events')) {
     if (!__pmExtendedEventColsUnavailable) {
@@ -1915,9 +1950,12 @@ export async function runParentMeetingReminderCron(env, deps, options = {}) {
       eveningSkippedReason = 'already_ran_today';
     } else {
       const roster = await ensureRoster();
-      const [configMap, eventsMap] = await Promise.all([
+      const [configMap, eventsMap, eveScheduleMap] = await Promise.all([
         loadClassConfigsMap(env, deps),
-        loadParentMeetingEventsMap(env, deps)
+        loadParentMeetingEventsMap(env, deps),
+        typeof deps?.loadAllClassScheduleConfigs === 'function'
+          ? deps.loadAllClassScheduleConfigs(env).catch(() => new Map())
+          : Promise.resolve(new Map())
       ]);
       let deferredEve = false;
       for (const cls of roster.classes) {
@@ -1929,13 +1967,21 @@ export async function runParentMeetingReminderCron(env, deps, options = {}) {
         if (!cfg.enabled || cfg.reviewStatus !== 'approved') continue;
 
         const clsEvents = eventsMap.get(cc) || [];
-        const targetEv = clsEvents.find(
-          (e) =>
-            e.status === 'due' &&
-            !e.eveningNudgeSentAt &&
-            (e.scheduledDate === todayYmd ||
-              (!e.scheduledDate && e.phase2SentAt && getVnDateParts(e.phase2SentAt).dateStr === todayYmd))
+        const suggestedForEve = resolveSuggestedMeetingDate(
+          eveScheduleMap.get(cc),
+          nowMs,
+          todayYmd,
+          deps,
+          clsEvents
         );
+        const targetEv = clsEvents.find((e) => {
+          if (e.status !== 'due' || e.eveningNudgeSentAt) return false;
+          if (e.scheduledDate) return e.scheduledDate === todayYmd;
+          const refIso = e.phase1SentAt || e.createdAt || e.lastRemindedAt || '';
+          const refYmd = refIso ? getVnDateParts(refIso).dateStr : '';
+          const { weekEndYmd } = computeVnWeekBounds(suggestedForEve || refYmd || todayYmd);
+          return Boolean(weekEndYmd && weekEndYmd === todayYmd);
+        });
         if (!targetEv) continue;
 
         const { teacherEmails, teacherName } = resolveClassRecipients(cls, roster);
@@ -2255,21 +2301,36 @@ function sanitizeMinutesFileUrlLocal(raw, request, env) {
   return sanitizeSafeHttpsUrl(str, false);
 }
 
-function resolveSuggestedMeetingDate(sched, nowMs, todayYmd, deps) {
+function resolveSuggestedMeetingDate(sched, nowMs, todayYmd, deps, classEvents = null) {
+  let refMs = nowMs;
+  let refYmd = todayYmd;
+  if (Array.isArray(classEvents) && classEvents.length > 0) {
+    const dueEvs = classEvents
+      .map((e) => sanitizeEventRow(e))
+      .filter((e) => e.status === 'due')
+      .sort((a, b) => b.milestoneSession - a.milestoneSession);
+    const activeDue = dueEvs[0];
+    const refIso = activeDue?.phase1SentAt || activeDue?.createdAt || activeDue?.lastRemindedAt || '';
+    const parsedMs = refIso ? Date.parse(refIso) : NaN;
+    if (Number.isFinite(parsedMs)) {
+      refMs = parsedMs;
+      refYmd = getVnDateParts(parsedMs).dateStr || todayYmd;
+    }
+  }
   if (sched && sched.status === 'confirmed' && typeof deps?.computeUpcomingClassSessions === 'function') {
     try {
-      const upcoming = deps.computeUpcomingClassSessions(sched, nowMs, 5);
+      const upcoming = deps.computeUpcomingClassSessions(sched, refMs, 5);
       if (Array.isArray(upcoming)) {
         const hit = upcoming.find(
-          (s) => s && !s.isCancelled && normalizeYmd(s.date) && normalizeYmd(s.date) >= todayYmd
+          (s) => s && !s.isCancelled && normalizeYmd(s.date) && normalizeYmd(s.date) >= refYmd
         );
         if (hit) return normalizeYmd(hit.date);
       }
     } catch {
-      // fallback to todayYmd
+      // fallback to refYmd
     }
   }
-  return todayYmd;
+  return refYmd;
 }
 
 // ============================================================================
@@ -2356,11 +2417,12 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
     for (const cls of roster.classes) {
       const cc = normalizeClassCode(cls?.id);
       if (!cc) continue;
-      const suggestedDate = resolveSuggestedMeetingDate(scheduleMap.get(cc), nowMs, todayYmd, deps);
+      const clsEvents = eventsMap.get(cc) || [];
+      const suggestedDate = resolveSuggestedMeetingDate(scheduleMap.get(cc), nowMs, todayYmd, deps, clsEvents);
       const summary = computeClassParentMeetingSummary(
         cls,
         configMap.get(cc) || null,
-        eventsMap.get(cc) || [],
+        clsEvents,
         settings,
         todayYmd,
         { suggestedMeetingDate: suggestedDate }
@@ -2379,7 +2441,10 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
         scheduledDate: schedDate,
         suggestedMeetingDate: suggestedDate || null,
         effectiveDate,
-        isToday: Boolean(effectiveDate && effectiveDate === todayYmd),
+        weekStartYmd: summary.flexibleWeekStart || null,
+        weekEndYmd: summary.flexibleWeekEnd || null,
+        isFlexibleWeek: !schedDate,
+        isToday: Boolean(schedDate && schedDate === todayYmd),
         teacherName: teacherName || 'Cô giáo'
       });
     }
@@ -2439,11 +2504,12 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
 
     const classSummaries = roster.classes.map((cls) => {
       const cc = normalizeClassCode(cls?.id);
-      const suggestedDate = resolveSuggestedMeetingDate(scheduleMap.get(cc), nowMs, todayYmd, deps);
+      const clsEvents = eventsMap.get(cc) || [];
+      const suggestedDate = resolveSuggestedMeetingDate(scheduleMap.get(cc), nowMs, todayYmd, deps, clsEvents);
       const summary = computeClassParentMeetingSummary(
         cls,
         configMap.get(cc) || null,
-        eventsMap.get(cc) || [],
+        clsEvents,
         settings,
         todayYmd,
         { suggestedMeetingDate: suggestedDate }
@@ -2613,12 +2679,13 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
 
     const classes = roster.classes.map((cls) => {
       const cc = normalizeClassCode(cls?.id);
-      const suggestedDate = resolveSuggestedMeetingDate(scheduleMap.get(cc), nowMs, todayYmd, deps);
+      const clsEvents = eventsMap.get(cc) || [];
+      const suggestedDate = resolveSuggestedMeetingDate(scheduleMap.get(cc), nowMs, todayYmd, deps, clsEvents);
       return {
         ...computeClassParentMeetingSummary(
           cls,
           configMap.get(cc) || null,
-          eventsMap.get(cc) || [],
+          clsEvents,
           settings,
           todayYmd,
           { suggestedMeetingDate: suggestedDate }
@@ -2668,11 +2735,12 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
     if (!cls) {
       return deps.jsonResponse({ ok: false, error: 'CLASS_NOT_FOUND', message: `Không tìm thấy lớp ${classCode}.` }, 404);
     }
-    const suggestedDate = resolveSuggestedMeetingDate(scheduleMap.get(classCode), nowMs, todayYmd, deps);
+    const clsEvents = eventsMap.get(classCode) || [];
+    const suggestedDate = resolveSuggestedMeetingDate(scheduleMap.get(classCode), nowMs, todayYmd, deps, clsEvents);
     const summary = computeClassParentMeetingSummary(
       cls,
       configMap.get(classCode) || null,
-      eventsMap.get(classCode) || [],
+      clsEvents,
       settings,
       todayYmd,
       { suggestedMeetingDate: suggestedDate }
@@ -2697,18 +2765,21 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
     });
   }
 
-  // 6.5 POST /api/ktn/parent-meetings/classes/:classCode/schedule (Teacher or Admin chốt Ngày họp trong ngày)
+  // 6.5 POST /api/ktn/parent-meetings/classes/:classCode/schedule (Linh hoạt trong tuần hoặc chốt 1 ngày cụ thể)
   if (subAction === 'schedule' && method === 'POST') {
     const body = await request.json().catch(() => ({}));
-    const scheduledDate = normalizeYmd(body?.scheduledDate ?? body?.scheduled_date ?? '');
-    if (!scheduledDate) {
+    const isFlexibleReq = body?.flexibleWeek === true || body?.mode === 'flexible_week';
+    const scheduledDate = isFlexibleReq
+      ? null
+      : normalizeYmd(body?.scheduledDate ?? body?.scheduled_date ?? '');
+    if (!isFlexibleReq && !scheduledDate) {
       return deps.jsonResponse({
         ok: false,
         error: 'INVALID_SCHEDULED_DATE',
-        message: 'Vui lòng chọn ngày hẹn họp hợp lệ (YYYY-MM-DD).'
+        message: 'Vui lòng chọn ngày hẹn họp hợp lệ (YYYY-MM-DD) hoặc chọn Linh hoạt trong tuần.'
       }, 400);
     }
-    if (session.role === 'teacher' && scheduledDate < todayYmd) {
+    if (!isFlexibleReq && session.role === 'teacher' && scheduledDate < todayYmd) {
       return deps.jsonResponse({
         ok: false,
         error: 'PAST_SCHEDULED_DATE',
@@ -2787,7 +2858,7 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
       }, 502);
     }
 
-    const shouldNotifyChat = body?.notifyClassChat !== false && dateChanged;
+    const shouldNotifyChat = Boolean(scheduledDate) && body?.notifyClassChat !== false && dateChanged;
     let chatNotified = false;
     if (shouldNotifyChat) {
       const vnDate = formatYmdToVnDisplay(scheduledDate);
@@ -2828,7 +2899,7 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
       ...existingEvents.filter((e) => e.milestoneSession !== milestoneSession),
       saveRes.event
     ];
-    const suggestedDate = resolveSuggestedMeetingDate(scheduleMap.get(classCode), nowMs, todayYmd, deps);
+    const suggestedDate = resolveSuggestedMeetingDate(scheduleMap.get(classCode), nowMs, todayYmd, deps, updatedEvents);
     const summary = computeClassParentMeetingSummary(
       cls,
       configMap.get(classCode) || null,

@@ -89,6 +89,9 @@ export interface StudentActiveParentMeetingItem {
   scheduledDate: string | null;
   suggestedMeetingDate?: string | null;
   effectiveDate?: string | null;
+  weekStartYmd?: string | null;
+  weekEndYmd?: string | null;
+  isFlexibleWeek?: boolean;
   isToday: boolean;
   teacherName: string;
 }
@@ -149,6 +152,9 @@ export interface ParentMeetingClassSummary {
   activeDueEvent: ParentMeetingEvent | null;
   scheduledDate?: string | null;
   suggestedMeetingDate?: string | null;
+  flexibleWeekStart?: string | null;
+  flexibleWeekEnd?: string | null;
+  isFlexibleWeek?: boolean;
   isMeetingToday?: boolean;
   isAwaitingSchedule?: boolean;
   dueCount: number;
@@ -433,8 +439,21 @@ export function getParentMeetingStatusMeta(
   }
 }
 
+export function formatVnWeekRangeShort(
+  weekStart?: string | null,
+  weekEnd?: string | null
+): string {
+  const s = weekStart ? formatVnDateDisplay(weekStart).slice(0, 5) : '';
+  const e = weekEnd ? formatVnDateDisplay(weekEnd).slice(0, 5) : '';
+  if (s && e) return `${s}–${e}`;
+  return s || e || '';
+}
+
 export function getParentMeetingDetailedStatusMeta(
-  cls: Pick<ParentMeetingClassSummary, 'statusKey' | 'scheduledDate' | 'isMeetingToday'>,
+  cls: Pick<
+    ParentMeetingClassSummary,
+    'statusKey' | 'scheduledDate' | 'isMeetingToday' | 'flexibleWeekStart' | 'flexibleWeekEnd'
+  >,
   lang: 'vi' | 'en' = 'vi'
 ): {
   label: string;
@@ -452,15 +471,23 @@ export function getParentMeetingDetailedStatusMeta(
     if (cls.scheduledDate) {
       const shortDate = formatVnDateDisplay(cls.scheduledDate).slice(0, 5);
       return {
-        label: lang === 'en' ? `Scheduled ${shortDate}` : `Đã chốt ngày ${shortDate}`,
+        label: lang === 'en' ? `Scheduled ${shortDate}` : `Ngày ${shortDate}`,
         badgeClass: 'border-sky-300 bg-sky-50 text-sky-950',
         rowBorderClass: 'border-l-4 border-l-sky-500',
       };
     }
+    const wk = formatVnWeekRangeShort(cls.flexibleWeekStart, cls.flexibleWeekEnd);
     return {
-      label: lang === 'en' ? 'Awaiting date' : 'Chờ GV chốt ngày',
-      badgeClass: 'border-orange-300 bg-orange-50 text-orange-900',
-      rowBorderClass: 'border-l-4 border-l-orange-400',
+      label:
+        lang === 'en'
+          ? wk
+            ? `Week ${wk}`
+            : 'This week'
+          : wk
+            ? `Trong tuần ${wk}`
+            : 'Linh hoạt trong tuần',
+      badgeClass: 'border-amber-300 bg-amber-50 text-amber-950',
+      rowBorderClass: 'border-l-4 border-l-amber-400',
     };
   }
   return getParentMeetingStatusMeta(cls.statusKey, lang);

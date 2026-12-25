@@ -202,7 +202,7 @@ describe('KTN Teacher Payroll, Attendance, Photo Proof & BTVN Security Hardening
         id: subId,
         type: 'substitute',
         classCode: 'YCT2-04',
-        sessionDate: '2026-12-15',
+        sessionDate: new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10),
         assignedTeacherEmail: 'thu.ha@khongtunhi.com',
         assignedTeacherCode: 'GV-09',
         originalTeacherEmail: 'linh.lam@khongtunhi.com',
@@ -223,7 +223,7 @@ describe('KTN Teacher Payroll, Attendance, Photo Proof & BTVN Security Hardening
     const postSubAtt = await callWorker(harness, 'POST', '/api/ktn/attendance', subToken, {
       classCode: 'YCT2-04',
       sessionNum: 12,
-      date: '2026-12-15',
+      date: new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10),
       records: [{ studentEmail: 'hoangngan@khongtunhi.com', studentName: 'Hoàng Ngân', status: 'present' }],
     });
     expect(postSubAtt.status).toBe(200);

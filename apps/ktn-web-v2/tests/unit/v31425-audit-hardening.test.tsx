@@ -98,6 +98,7 @@ describe('KTN v3.14.25 10-Agent Audit Remediation & Security Hardening', () => {
     harness.state.tables.ktn_teachers.push(
       { code: 'GV-EXPIRED', email: emailOf('expired.sub'), name: 'Cô Hết Hạn', active: true },
       { code: 'GV-TRIAL', email: emailOf('trial.sub'), name: 'Cô Dạy Thử', active: true },
+      { code: 'GV-PENDING', email: emailOf('pending.sub'), name: 'Cô Chờ Giao', active: true },
       { code: 'GV-ACTIVE', email: emailOf('active.sub'), name: 'Cô Đang Dạy Thay', active: true }
     );
     harness.state.tables.ktn_dlp_alerts.push(
@@ -130,6 +131,20 @@ describe('KTN v3.14.25 10-Agent Audit Remediation & Security Hardening', () => {
         created_at: new Date().toISOString(),
       },
       {
+        id: 'TA_PENDING',
+        room_id: 'CLASS_TEACHING_ASSIGNMENT',
+        blocked_content: JSON.stringify({
+          id: 'TA_PENDING',
+          type: 'substitute',
+          status: 'pending_assign',
+          classCode: 'LO3-99',
+          sessionNum: 5,
+          sessionDate: activeDate,
+          assignedTeacherEmail: emailOf('pending.sub'),
+        }),
+        created_at: new Date().toISOString(),
+      },
+      {
         id: 'TA_ACTIVE',
         room_id: 'CLASS_TEACHING_ASSIGNMENT',
         blocked_content: JSON.stringify({
@@ -147,6 +162,7 @@ describe('KTN v3.14.25 10-Agent Audit Remediation & Security Hardening', () => {
 
     const expiredTok = signToken({ role: 'teacher', email: emailOf('expired.sub'), name: 'Cô Hết Hạn' });
     const trialTok = signToken({ role: 'teacher', email: emailOf('trial.sub'), name: 'Cô Dạy Thử' });
+    const pendingTok = signToken({ role: 'teacher', email: emailOf('pending.sub'), name: 'Cô Chờ Giao' });
     const activeTok = signToken({ role: 'teacher', email: emailOf('active.sub'), name: 'Cô Đang Dạy Thay' });
 
     const expGet = await callWorker(harness, 'GET', '/api/ktn/class-sessions?classCode=LO3-99', expiredTok);
@@ -155,6 +171,9 @@ describe('KTN v3.14.25 10-Agent Audit Remediation & Security Hardening', () => {
 
     const trialGet = await callWorker(harness, 'GET', '/api/ktn/class-sessions?classCode=LO3-99', trialTok);
     expect(trialGet.status).toBe(403);
+
+    const pendingGet = await callWorker(harness, 'GET', '/api/ktn/class-sessions?classCode=LO3-99', pendingTok);
+    expect(pendingGet.status).toBe(403);
 
     const activeSchedAttempt = await callWorker(
       harness,
@@ -256,7 +275,7 @@ describe('KTN v3.14.25 10-Agent Audit Remediation & Security Hardening', () => {
     const nowYmd = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
     harness.state.tables.ktn_dlp_alerts.push({
       id: 'PM_EXT_LO4-55_B13',
-      room_id: 'PARENT_MEETING_EVENT_EXT',
+      room_id: 'PARENT_MEETING_STATE',
       blocked_content: JSON.stringify({ scheduledDate: nowYmd }),
       created_at: new Date().toISOString(),
     });

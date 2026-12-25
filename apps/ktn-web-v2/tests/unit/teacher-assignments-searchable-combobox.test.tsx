@@ -267,4 +267,117 @@ describe('TeacherAssignmentsPanel — Type-to-Filter SearchableTeacherCombobox (
     expect(screen.queryByTestId('assign-sub-combobox-SUB-102-dropdown')).not.toBeInTheDocument();
     expect((secondCardInput as HTMLInputElement).value).toBe('');
   });
+
+  it('4. Caps pending queue to 3 cards & history table to 10 non-cancelled rows by default, flags overdue uncompleted rows, and filters cancelled/search cleanly', async () => {
+    const pendingItems: KtnTeachingAssignment[] = [
+      {
+        ...BASE_ASSIGNMENT,
+        id: 'PEND-PAST-1',
+        status: 'pending_assign',
+        classCode: 'LO2-N10',
+        sessionNum: 2,
+        sessionDate: '2020-01-10',
+        requestReason: 'Lý do xin nghỉ dạy thay dài để kiểm tra cắt gọn 1 dòng',
+      },
+      {
+        ...BASE_ASSIGNMENT,
+        id: 'PEND-PAST-2',
+        status: 'pending_assign',
+        classCode: 'LO2-N16',
+        sessionNum: 20,
+        sessionDate: '2020-01-15',
+      },
+      {
+        ...BASE_ASSIGNMENT,
+        id: 'PEND-PAST-3',
+        status: 'pending_assign',
+        classCode: 'LO2-N16',
+        sessionNum: 21,
+        sessionDate: '2020-01-17',
+      },
+      {
+        ...BASE_ASSIGNMENT,
+        id: 'PEND-FUTURE-1',
+        status: 'pending_assign',
+        classCode: 'HSK2-99',
+        sessionNum: 8,
+        sessionDate: '2099-12-30',
+      },
+    ];
+
+    const historyPool: KtnTeachingAssignment[] = Array.from({ length: 12 }, (_, idx) => {
+      const day = String(idx + 1).padStart(2, '0');
+      return {
+        ...BASE_ASSIGNMENT,
+        id: `HIST-${idx + 1}`,
+        assignmentType: idx % 3 === 0 ? 'trial' : 'substitute',
+        status: idx === 11 ? 'assigned' : 'completed',
+        classCode: `CLS-${day}`,
+        sessionNum: idx + 5,
+        sessionDate: `2020-05-${day}`,
+        assignedTeacherEmail: 'linh.scp@khongtunhi.com',
+        assignedTeacherName: idx === 11 ? 'Cô Thúy Hằng' : 'Cô Linh SCP',
+        trialStudentName: idx % 3 === 0 ? `Bé Học Thử ${day}` : '',
+        proofImageUrl: idx === 11 ? '' : '/media/proof-sample.jpg',
+      };
+    });
+
+    const cancelledItem: KtnTeachingAssignment = {
+      ...BASE_ASSIGNMENT,
+      id: 'HIST-CANCEL-1',
+      assignmentType: 'substitute',
+      status: 'cancelled',
+      classCode: 'LO2-CANCEL',
+      sessionDate: '2020-05-25',
+    };
+
+    vi.spyOn(ktnApi, 'getAdminTeachingAssignments').mockResolvedValue({
+      ok: true,
+      items: [...pendingItems, ...historyPool, cancelledItem],
+      pendingSubstituteCount: 4,
+    });
+
+    renderPanel();
+
+    // Pending queue defaults to 3 cards, putting upcoming PEND-FUTURE-1 first and tagging past items
+    expect(await screen.findByTestId('pending-sub-card-PEND-FUTURE-1')).toBeInTheDocument();
+    expect(screen.getByTestId('assignments-pending-past-count')).toHaveTextContent('3 quá ngày');
+    expect(screen.queryByTestId('pending-sub-card-PEND-PAST-1')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('assignments-pending-show-more-btn'));
+    expect(screen.getByTestId('pending-sub-card-PEND-PAST-1')).toBeInTheDocument();
+    expect(screen.getByTestId('pending-sub-past-badge-PEND-PAST-1')).toHaveTextContent('Quá ngày');
+
+    // History table hides cancelled by default and caps 12 active rows to 10 newest-first (HIST-12 .. HIST-3)
+    expect(screen.queryByTestId('assignment-history-row-HIST-CANCEL-1')).not.toBeInTheDocument();
+    expect(screen.getByTestId('assignment-history-row-HIST-12')).toBeInTheDocument();
+    expect(screen.queryByTestId('assignment-history-row-HIST-1')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('assignment-history-row-HIST-2')).not.toBeInTheDocument();
+
+    // Past-date assigned row HIST-12 shows overdue missing-proof badge
+    expect(screen.getByTestId('assignment-overdue-badge-HIST-12')).toHaveTextContent(
+      'Quá ngày · Chưa nộp công'
+    );
+
+    // Expand history -> all 12 active rows visible
+    fireEvent.click(screen.getByTestId('assignments-history-show-more-btn'));
+    expect(screen.getByTestId('assignment-history-row-HIST-1')).toBeInTheDocument();
+
+    // Filter overdue -> only HIST-12
+    fireEvent.click(screen.getByTestId('assignments-history-filter-overdue'));
+    expect(screen.getByTestId('assignment-history-row-HIST-12')).toBeInTheDocument();
+    expect(screen.queryByTestId('assignment-history-row-HIST-11')).not.toBeInTheDocument();
+
+    // Filter cancelled -> shows HIST-CANCEL-1
+    fireEvent.click(screen.getByTestId('assignments-history-filter-cancelled'));
+    expect(screen.getByTestId('assignment-history-row-HIST-CANCEL-1')).toBeInTheDocument();
+
+    // Switch back to All + diacritic-free search 'thuy hang' -> finds HIST-12 immediately
+    fireEvent.click(screen.getByTestId('assignments-history-filter-all'));
+    fireEvent.change(screen.getByTestId('assignments-history-search-input'), {
+      target: { value: 'thuy hang' },
+    });
+    expect(screen.getByTestId('assignment-history-row-HIST-12')).toBeInTheDocument();
+    expect(screen.queryByTestId('assignment-history-row-HIST-10')).not.toBeInTheDocument();
+  });
 });

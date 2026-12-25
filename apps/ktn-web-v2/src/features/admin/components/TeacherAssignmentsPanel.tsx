@@ -1,12 +1,16 @@
 import React, { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  AlertCircle,
   CalendarPlus,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
   ExternalLink,
   Image as ImageIcon,
   Loader2,
+  Search,
   Sparkles,
   UserCheck,
   Video,
@@ -20,6 +24,25 @@ import { SearchableTeacherCombobox } from '@/features/classrooms/components/Sear
 import type { KtnTeacherRecord, KtnTeachingAssignment } from '@/types/ktn.types';
 
 const PLACEHOLDER_TEACHER_RE = /^(\s*(test|demo)\d*\b|e2e\.)/i;
+export const DEFAULT_VISIBLE_PENDING_SUBS = 3;
+export const DEFAULT_VISIBLE_ASSIGNMENT_HISTORY_ROWS = 10;
+
+function normalizeAssignmentSearchText(val: string): string {
+  return (val || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .trim();
+}
+
+function addCalendarDaysToYmd(baseYmd: string, offsetDays: number): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((baseYmd || '').trim());
+  if (!m) return baseYmd;
+  const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + offsetDays));
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+}
 
 export interface TeacherAssignmentsPanelProps {
   isDemoMode?: boolean;
@@ -39,7 +62,12 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
   const [selectedSubTeacherById, setSelectedSubTeacherById] = useState<
     Record<string, string>
   >({});
-  const [historyFilter, setHistoryFilter] = useState<'all' | 'substitute' | 'trial'>('all');
+  const [historyFilter, setHistoryFilter] = useState<
+    'all' | 'substitute' | 'trial' | 'overdue' | 'cancelled'
+  >('all');
+  const [historySearch, setHistorySearch] = useState<string>('');
+  const [showAllPendingSubs, setShowAllPendingSubs] = useState<boolean>(false);
+  const [showAllHistory, setShowAllHistory] = useState<boolean>(false);
   const [lightboxUrl, setLightboxUrl] = useState<string>('');
 
   // Trial session form states
@@ -189,23 +217,127 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
   });
 
   const allItems = assignmentsQuery.data?.items || [];
-  const pendingSubs = useMemo(
-    () =>
-      allItems.filter(
-        (it) => it.assignmentType === 'substitute' && it.status === 'pending_assign'
-      ),
-    [allItems]
+  const pendingSubs = useMemo(() => {
+    return allItems
+      .filter((it) => it.assignmentType === 'substitute' && it.status === 'pending_assign')
+      .slice()
+      .sort((a, b) => {
+        const aPast = Boolean(a.sessionDate && a.sessionDate < todayStr);
+        const bPast = Boolean(b.sessionDate && b.sessionDate < todayStr);
+        if (aPast !== bPast) return aPast ? 1 : -1;
+        if (!aPast) {
+          return (
+            (a.sessionDate || '').localeCompare(b.sessionDate || '') ||
+            (a.startTime || '').localeCompare(b.startTime || '')
+          );
+        }
+        return (
+          (b.sessionDate || '').localeCompare(a.sessionDate || '') ||
+          (b.startTime || '').localeCompare(a.startTime || '')
+        );
+      });
+  }, [allItems, todayStr]);
+
+  const pastPendingSubCount = useMemo(
+    () => pendingSubs.filter((it) => Boolean(it.sessionDate && it.sessionDate < todayStr)).length,
+    [pendingSubs, todayStr]
   );
 
+  const visiblePendingSubs = useMemo(
+    () =>
+      showAllPendingSubs
+        ? pendingSubs
+        : pendingSubs.slice(0, DEFAULT_VISIBLE_PENDING_SUBS),
+    [pendingSubs, showAllPendingSubs]
+  );
+
+  const baseHistoryItems = useMemo(() => {
+    return allItems
+      .filter(
+        (it) =>
+          (it.assignmentType === 'substitute' || it.assignmentType === 'trial') &&
+          it.status !== 'pending_assign'
+      )
+      .slice()
+      .sort(
+        (a, b) =>
+          (b.sessionDate || '').localeCompare(a.sessionDate || '') ||
+          (b.startTime || '').localeCompare(a.startTime || '')
+      );
+  }, [allItems]);
+
+  const historyCounts = useMemo(() => {
+    let active = 0;
+    let substitute = 0;
+    let trial = 0;
+    let overdue = 0;
+    let cancelled = 0;
+    for (const it of baseHistoryItems) {
+      if (it.status === 'cancelled') {
+        cancelled += 1;
+        continue;
+      }
+      active += 1;
+      if (it.assignmentType === 'substitute') substitute += 1;
+      if (it.assignmentType === 'trial') trial += 1;
+      if (it.status !== 'completed' && Boolean(it.sessionDate && it.sessionDate < todayStr)) {
+        overdue += 1;
+      }
+    }
+    return { active, substitute, trial, overdue, cancelled };
+  }, [baseHistoryItems, todayStr]);
+
   const historyItems = useMemo(() => {
-    return allItems.filter((it) => {
-      if (it.assignmentType !== 'substitute' && it.assignmentType !== 'trial') return false;
-      if (it.status === 'pending_assign') return false;
-      if (historyFilter === 'substitute') return it.assignmentType === 'substitute';
-      if (historyFilter === 'trial') return it.assignmentType === 'trial';
+    const normQuery = normalizeAssignmentSearchText(historySearch);
+    return baseHistoryItems.filter((it) => {
+      const isCancelled = it.status === 'cancelled';
+      const isOverdue =
+        !isCancelled &&
+        it.status !== 'completed' &&
+        Boolean(it.sessionDate && it.sessionDate < todayStr);
+
+      if (historyFilter === 'cancelled') {
+        if (!isCancelled) return false;
+      } else {
+        if (isCancelled) return false;
+        if (historyFilter === 'substitute' && it.assignmentType !== 'substitute') return false;
+        if (historyFilter === 'trial' && it.assignmentType !== 'trial') return false;
+        if (historyFilter === 'overdue' && !isOverdue) return false;
+      }
+
+      if (normQuery) {
+        const hay = normalizeAssignmentSearchText(
+          [
+            it.classCode,
+            it.className,
+            it.sessionNum ? `B${it.sessionNum} Buoi ${it.sessionNum}` : '',
+            it.trialStudentName,
+            it.trialLevelNote,
+            it.assignedTeacherName,
+            it.assignedTeacherEmail,
+            it.originalTeacherName,
+            it.originalTeacherEmail,
+            it.sessionDate,
+            formatYmdToDdMmYyyy(it.sessionDate),
+          ]
+            .filter(Boolean)
+            .join(' ')
+        );
+        if (!hay.includes(normQuery)) return false;
+      }
       return true;
     });
-  }, [allItems, historyFilter]);
+  }, [baseHistoryItems, historyFilter, historySearch, todayStr]);
+
+  const isSearchingHistory = historySearch.trim().length > 0;
+  const visibleHistoryItems = useMemo(
+    () =>
+      isSearchingHistory || showAllHistory
+        ? historyItems
+        : historyItems.slice(0, DEFAULT_VISIBLE_ASSIGNMENT_HISTORY_ROWS),
+    [historyItems, isSearchingHistory, showAllHistory]
+  );
+  const hiddenHistoryCount = Math.max(0, historyItems.length - visibleHistoryItems.length);
 
   const handleTrialSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -246,8 +378,8 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
           data-testid="assignments-pending-sub-section"
           className="lg:col-span-7 rounded-xl border border-stone-200 bg-white p-3.5 sm:p-4 shadow-2xs space-y-3"
         >
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="flex items-center gap-2 font-display text-sm sm:text-base font-extrabold text-stone-900">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="flex flex-wrap items-center gap-2 font-display text-sm sm:text-base font-extrabold text-stone-900">
               <UserCheck className="h-4 w-4 text-sky-700" />
               <span>{tr('Yêu cầu dạy thay chờ phân công', 'Pending Substitute Requests')}</span>
               {pendingSubs.length > 0 && (
@@ -256,6 +388,14 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                   className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#991B1B] px-1.5 text-[11px] font-extrabold text-white"
                 >
                   {pendingSubs.length}
+                </span>
+              )}
+              {pastPendingSubCount > 0 && (
+                <span
+                  data-testid="assignments-pending-past-count"
+                  className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10.5px] font-bold text-amber-900"
+                >
+                  {tr(`${pastPendingSubCount} quá ngày`, `${pastPendingSubCount} past date`)}
                 </span>
               )}
             </h3>
@@ -269,22 +409,27 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
               {tr('Hiện chưa có yêu cầu xin dạy thay nào đang chờ điều phối.', 'No substitute teacher requests waiting right now.')}
             </div>
           ) : (
-            <div className="space-y-2.5">
-              {pendingSubs.map((item) => {
+            <div className="space-y-2">
+              {visiblePendingSubs.map((item) => {
                 const candidateTeachers = activeTeachers.filter(
                   (t) =>
                     t.email.trim().toLowerCase() !==
                     item.originalTeacherEmail.trim().toLowerCase()
                 );
                 const chosenEmail = selectedSubTeacherById[item.id] || '';
+                const isPastPending = Boolean(item.sessionDate && item.sessionDate < todayStr);
                 return (
                   <div
                     key={item.id}
                     data-testid={`pending-sub-card-${item.id}`}
-                    className="relative focus-within:z-30 rounded-xl border border-sky-200 bg-sky-50/50 p-3 space-y-2.5"
+                    className={`relative focus-within:z-30 rounded-xl border p-2.5 space-y-2 ${
+                      isPastPending
+                        ? 'border-amber-200 bg-amber-50/40'
+                        : 'border-sky-200 bg-sky-50/50'
+                    }`}
                   >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="rounded-md bg-sky-700 px-2 py-0.5 text-[11px] font-extrabold text-white">
                             {item.classCode}
@@ -297,25 +442,40 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                           <span className="text-xs font-semibold text-stone-700">
                             · {formatYmdToDdMmYyyy(item.sessionDate)} ({item.startTime}–{item.endTime})
                           </span>
+                          {isPastPending && (
+                            <span
+                              data-testid={`pending-sub-past-badge-${item.id}`}
+                              className="inline-flex items-center rounded-full border border-amber-300 bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-950"
+                            >
+                              {tr('Quá ngày', 'Past date')}
+                            </span>
+                          )}
                         </div>
-                        <p className="mt-1 text-xs text-stone-700">
-                          {tr('Cô báo bận:', 'Requested by:')}{' '}
+                        <div
+                          className="mt-1 truncate text-xs text-stone-700"
+                          title={
+                            item.requestReason
+                              ? `${item.originalTeacherName || item.originalTeacherEmail} — ${item.requestReason}`
+                              : item.originalTeacherName || item.originalTeacherEmail
+                          }
+                        >
+                          <span>{tr('Cô báo bận:', 'Requested by:')} </span>
                           <strong className="font-bold text-stone-900">
                             {item.originalTeacherName || item.originalTeacherEmail}
                           </strong>
-                        </p>
-                        {item.requestReason && (
-                          <p className="mt-0.5 text-xs text-amber-900 font-medium">
-                            {tr('Lý do:', 'Reason:')} “{item.requestReason}”
-                          </p>
-                        )}
+                          {item.requestReason && (
+                            <span className="ml-1.5 font-medium text-amber-900">
+                              · {tr('Lý do:', 'Reason:')} “{item.requestReason}”
+                            </span>
+                          )}
+                        </div>
                       </div>
                       <button
                         type="button"
                         data-testid={`cancel-assign-btn-${item.id}`}
                         disabled={cancelMutation.isPending}
                         onClick={() => cancelMutation.mutate(item.id)}
-                        className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-600 hover:bg-stone-100"
+                        className="shrink-0 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-600 hover:bg-stone-100 hover:text-rose-700"
                       >
                         {tr('Hủy', 'Cancel')}
                       </button>
@@ -354,7 +514,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                             teacherEmail: chosenEmail,
                           })
                         }
-                        className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg bg-[#991B1B] px-3.5 py-1.5 text-xs font-extrabold text-white hover:bg-red-900 disabled:opacity-50"
+                        className="inline-flex min-h-[34px] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#991B1B] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-red-900 disabled:opacity-50"
                       >
                         <UserCheck className="h-3.5 w-3.5" />
                         <span>{tr('Phân công ngay', 'Assign Now')}</span>
@@ -363,6 +523,37 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                   </div>
                 );
               })}
+
+              {pendingSubs.length > DEFAULT_VISIBLE_PENDING_SUBS && (
+                <button
+                  type="button"
+                  data-testid="assignments-pending-show-more-btn"
+                  onClick={() => setShowAllPendingSubs((prev) => !prev)}
+                  className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-bold text-stone-700 transition-colors hover:bg-stone-100"
+                >
+                  {showAllPendingSubs ? (
+                    <>
+                      <ChevronUp className="h-3.5 w-3.5" />
+                      <span>
+                        {tr(
+                          `Thu gọn (chỉ hiện ${DEFAULT_VISIBLE_PENDING_SUBS} yêu cầu đầu)`,
+                          `Show less (top ${DEFAULT_VISIBLE_PENDING_SUBS})`
+                        )}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown className="h-3.5 w-3.5" />
+                      <span>
+                        {tr(
+                          `Xem thêm ${pendingSubs.length - visiblePendingSubs.length} yêu cầu (tổng ${pendingSubs.length})`,
+                          `Show ${pendingSubs.length - visiblePendingSubs.length} more (${pendingSubs.length} total)`
+                        )}
+                      </span>
+                    </>
+                  )}
+                </button>
+              )}
             </div>
           )}
         </section>
@@ -477,8 +668,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                     </label>
                     <div className="flex items-center gap-1">
                       {([0, 1] as const).map((offsetDays) => {
-                        const d = new Date(Date.now() + offsetDays * 86_400_000);
-                        const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                        const ymd = addCalendarDaysToYmd(todayStr, offsetDays);
                         const lbl = offsetDays === 0 ? tr('Hôm nay', 'Today') : tr('Ngày mai', 'Tomorrow');
                         return (
                           <button
@@ -639,172 +829,316 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
       {/* Recent Dispatched / Completed Assignments */}
       <section
         data-testid="assignments-history-section"
-        className="rounded-xl border border-stone-200 bg-white p-3.5 sm:p-4 shadow-2xs space-y-3"
+        className="rounded-xl border border-stone-200 bg-white p-3.5 sm:p-4 shadow-2xs space-y-2.5"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-display text-sm sm:text-base font-extrabold text-stone-900">
-            {tr('Lịch sử phân công dạy thay & dạy thử', 'Substitute & Trial Assignment History')}
-          </h3>
-          <div className="flex items-center gap-1.5">
+        <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="font-display text-sm sm:text-base font-extrabold text-stone-900">
+              {tr('Lịch sử phân công dạy thay & dạy thử', 'Substitute & Trial Assignment History')}
+            </h3>
+            {baseHistoryItems.length > 0 && (
+              <span className="rounded-full border border-stone-200 bg-stone-50 px-2 py-0.5 text-[11px] font-bold text-stone-600">
+                {tr(
+                  `Mặc định ${DEFAULT_VISIBLE_ASSIGNMENT_HISTORY_ROWS} buổi`,
+                  `Default ${DEFAULT_VISIBLE_ASSIGNMENT_HISTORY_ROWS} rows`
+                )}
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <div className="relative min-w-[190px] flex-1 sm:flex-initial">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-stone-400" />
+              <input
+                type="text"
+                data-testid="assignments-history-search-input"
+                value={historySearch}
+                onChange={(e) => {
+                  setHistorySearch(e.target.value);
+                  setShowAllHistory(false);
+                }}
+                placeholder={tr('Tìm lớp, giáo viên, học viên...', 'Search class, teacher, student...')}
+                className="w-full rounded-lg border border-stone-200 bg-stone-50 py-1 pl-7 pr-6 text-xs text-stone-800 placeholder:text-stone-400 focus:border-[#991B1B] focus:bg-white focus:outline-none"
+              />
+              {historySearch && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHistorySearch('');
+                    setShowAllHistory(false);
+                  }}
+                  aria-label={tr('Xóa tìm kiếm', 'Clear search')}
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-stone-400 hover:text-stone-700"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+
             {(
               [
-                { id: 'all', label: tr('Tất cả', 'All') },
-                { id: 'substitute', label: tr('Dạy thay', 'Substitute') },
-                { id: 'trial', label: tr('Dạy thử', 'Trial') },
+                {
+                  id: 'all',
+                  label: tr(`Tất cả (${historyCounts.active})`, `All (${historyCounts.active})`),
+                },
+                {
+                  id: 'substitute',
+                  label: tr(`Dạy thay (${historyCounts.substitute})`, `Substitute (${historyCounts.substitute})`),
+                },
+                {
+                  id: 'trial',
+                  label: tr(`Dạy thử (${historyCounts.trial})`, `Trial (${historyCounts.trial})`),
+                },
+                ...(historyCounts.overdue > 0 || historyFilter === 'overdue'
+                  ? [
+                      {
+                        id: 'overdue' as const,
+                        label: tr(
+                          `Chưa nộp công (${historyCounts.overdue})`,
+                          `Missing proof (${historyCounts.overdue})`
+                        ),
+                      },
+                    ]
+                  : []),
+                ...(historyCounts.cancelled > 0 || historyFilter === 'cancelled'
+                  ? [
+                      {
+                        id: 'cancelled' as const,
+                        label: tr(
+                          `Đã hủy (${historyCounts.cancelled})`,
+                          `Cancelled (${historyCounts.cancelled})`
+                        ),
+                      },
+                    ]
+                  : []),
               ] as const
-            ).map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                onClick={() => setHistoryFilter(f.id)}
-                className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
-                  historyFilter === f.id
-                    ? 'bg-[#991B1B] text-white'
-                    : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
-                }`}
-              >
-                {f.label}
-              </button>
-            ))}
+            ).map((f) => {
+              const isActive = historyFilter === f.id;
+              const isOverdueChip = f.id === 'overdue';
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  data-testid={`assignments-history-filter-${f.id}`}
+                  onClick={() => {
+                    setHistoryFilter(f.id);
+                    setShowAllHistory(false);
+                  }}
+                  className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
+                    isActive
+                      ? 'bg-[#991B1B] text-white'
+                      : isOverdueChip
+                        ? 'border border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100'
+                        : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
         {historyItems.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-stone-200 bg-stone-50 p-6 text-center text-xs text-stone-500">
-            {tr('Chưa có lịch phân công dạy thay hoặc dạy thử nào được giao.', 'No substitute or trial assignments yet.')}
+          <div className="rounded-xl border border-dashed border-stone-200 bg-stone-50 p-5 text-center text-xs text-stone-500">
+            {baseHistoryItems.length === 0
+              ? tr(
+                  'Chưa có lịch phân công dạy thay hoặc dạy thử nào được giao.',
+                  'No substitute or trial assignments yet.'
+                )
+              : tr(
+                  'Không có buổi phân công nào khớp bộ lọc hiện tại.',
+                  'No assignments match the current filter.'
+                )}
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-stone-200 text-stone-500">
-                  <th className="pb-2 pr-2 font-bold">{tr('Ngày / Giờ', 'Date / Time')}</th>
-                  <th className="pb-2 pr-2 font-bold">{tr('Loại & Lớp / Học viên', 'Type & Class / Student')}</th>
-                  <th className="pb-2 pr-2 font-bold">{tr('Giáo viên phụ trách', 'Assigned Teacher')}</th>
-                  <th className="pb-2 pr-2 font-bold">{tr('Trạng thái', 'Status')}</th>
-                  <th className="pb-2 pr-2 font-bold">{tr('Minh chứng', 'Proof')}</th>
-                  <th className="pb-2 text-right font-bold">{tr('Thao tác', 'Actions')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-stone-100">
-                {historyItems.map((it) => {
-                  const isSub = it.assignmentType === 'substitute';
-                  return (
-                    <tr key={it.id} data-testid={`assignment-history-row-${it.id}`}>
-                      <td className="whitespace-nowrap py-2.5 pr-2">
-                        <div className="font-bold text-stone-900">
-                          {formatYmdToDdMmYyyy(it.sessionDate)}
-                        </div>
-                        <div className="text-[11px] text-stone-500">
-                          {it.startTime}–{it.endTime}
-                        </div>
-                      </td>
-                      <td className="py-2.5 pr-2">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                              isSub
-                                ? 'bg-sky-100 text-sky-900'
-                                : 'bg-violet-100 text-violet-900'
-                            }`}
-                          >
-                            {isSub ? tr('Dạy thay', 'Substitute') : tr('Dạy thử', 'Trial')}
-                          </span>
+          <div className="space-y-2">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-stone-200 text-[11px] text-stone-500">
+                    <th className="pb-1.5 pr-2 font-bold">{tr('Ngày / Giờ', 'Date / Time')}</th>
+                    <th className="pb-1.5 pr-2 font-bold">{tr('Loại & Lớp / Học viên', 'Type & Class / Student')}</th>
+                    <th className="pb-1.5 pr-2 font-bold">{tr('Giáo viên phụ trách', 'Assigned Teacher')}</th>
+                    <th className="pb-1.5 pr-2 font-bold">{tr('Trạng thái', 'Status')}</th>
+                    <th className="pb-1.5 pr-2 font-bold">{tr('Minh chứng', 'Proof')}</th>
+                    <th className="pb-1.5 text-right font-bold">{tr('Thao tác', 'Actions')}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-100">
+                  {visibleHistoryItems.map((it) => {
+                    const isSub = it.assignmentType === 'substitute';
+                    const isOverdueProof =
+                      it.status !== 'completed' &&
+                      it.status !== 'cancelled' &&
+                      Boolean(it.sessionDate && it.sessionDate < todayStr);
+                    const subTitle =
+                      isSub && it.originalTeacherName
+                        ? `${tr('Thay:', 'Covering:')} ${it.originalTeacherName}`
+                        : !isSub && it.trialLevelNote
+                          ? it.trialLevelNote
+                          : '';
+                    return (
+                      <tr
+                        key={it.id}
+                        data-testid={`assignment-history-row-${it.id}`}
+                        className={isOverdueProof ? 'bg-rose-50/35' : 'hover:bg-stone-50/70'}
+                      >
+                        <td className="whitespace-nowrap py-1.5 pr-2">
                           <span className="font-bold text-stone-900">
-                            {isSub ? it.classCode : it.trialStudentName || it.classCode}
+                            {formatYmdToDdMmYyyy(it.sessionDate)}
                           </span>
-                        </div>
-                        {isSub && it.originalTeacherName && (
-                          <div className="mt-0.5 text-[11px] text-stone-500">
-                            {tr('Thay:', 'Covering:')} {it.originalTeacherName}
-                          </div>
-                        )}
-                        {!isSub && it.trialLevelNote && (
-                          <div className="mt-0.5 text-[11px] text-stone-500">
-                            {it.trialLevelNote}
-                          </div>
-                        )}
-                      </td>
-                      <td className="py-2.5 pr-2">
-                        <div className="font-bold text-stone-900">
-                          {it.assignedTeacherName || it.assignedTeacherEmail || '—'}
-                        </div>
-                        {(() => {
-                          const safeMeetingUrl = it.meetingUrl ? sanitizeMeetingUrl(it.meetingUrl) : '';
-                          return safeMeetingUrl ? (
-                            <a
-                              href={safeMeetingUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:underline"
+                          <span className="ml-1.5 text-[11px] text-stone-500">
+                            {it.startTime}–{it.endTime}
+                          </span>
+                        </td>
+                        <td className="max-w-[310px] py-1.5 pr-2">
+                          <div className="flex items-center gap-1.5 truncate" title={subTitle || undefined}>
+                            <span
+                              className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                isSub
+                                  ? 'bg-sky-100 text-sky-900'
+                                  : 'bg-violet-100 text-violet-900'
+                              }`}
                             >
-                              <Video className="h-3 w-3" /> {tr('Link phòng', 'Room link')}
-                            </a>
-                          ) : null;
-                        })()}
-                      </td>
-                      <td className="whitespace-nowrap py-2.5 pr-2">
-                        {it.status === 'completed' ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10.5px] font-bold text-emerald-900">
-                            <CheckCircle2 className="h-3 w-3" /> {tr('Đã dạy xong', 'Completed')}
-                          </span>
-                        ) : it.status === 'cancelled' ? (
-                          <span className="inline-flex items-center rounded-full bg-stone-200 px-2 py-0.5 text-[10.5px] font-bold text-stone-600">
-                            {tr('Đã hủy', 'Cancelled')}
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10.5px] font-bold text-amber-900">
-                            <Clock className="h-3 w-3" /> {tr('Đã giao · Chờ dạy', 'Assigned · Upcoming')}
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-2.5 pr-2">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {it.proofImageUrl ? (
+                              {isSub ? tr('Dạy thay', 'Substitute') : tr('Dạy thử', 'Trial')}
+                            </span>
+                            <span className="shrink-0 font-bold text-stone-900">
+                              {isSub ? it.classCode : it.trialStudentName || it.classCode}
+                            </span>
+                            {isSub && it.sessionNum && (
+                              <span className="shrink-0 rounded bg-stone-100 px-1.5 py-0.5 text-[10px] font-bold text-stone-700">
+                                B{it.sessionNum}
+                              </span>
+                            )}
+                            {subTitle && (
+                              <span className="truncate text-[11px] text-stone-500">
+                                · {subTitle}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="whitespace-nowrap py-1.5 pr-2">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-bold text-stone-900">
+                              {it.assignedTeacherName || it.assignedTeacherEmail || '—'}
+                            </span>
+                            {(() => {
+                              const safeMeetingUrl = it.meetingUrl ? sanitizeMeetingUrl(it.meetingUrl) : '';
+                              return safeMeetingUrl ? (
+                                <a
+                                  href={safeMeetingUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-0.5 rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10.5px] font-bold text-emerald-800 hover:bg-emerald-100"
+                                >
+                                  <Video className="h-3 w-3" /> {tr('Link phòng', 'Room link')}
+                                </a>
+                              ) : null;
+                            })()}
+                          </div>
+                        </td>
+                        <td className="whitespace-nowrap py-1.5 pr-2">
+                          {it.status === 'completed' ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10.5px] font-bold text-emerald-900">
+                              <CheckCircle2 className="h-3 w-3" /> {tr('Đã dạy xong', 'Completed')}
+                            </span>
+                          ) : it.status === 'cancelled' ? (
+                            <span className="inline-flex items-center rounded-full bg-stone-200 px-2 py-0.5 text-[10.5px] font-bold text-stone-600">
+                              {tr('Đã hủy', 'Cancelled')}
+                            </span>
+                          ) : isOverdueProof ? (
+                            <span
+                              data-testid={`assignment-overdue-badge-${it.id}`}
+                              className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10.5px] font-bold text-rose-800"
+                            >
+                              <AlertCircle className="h-3 w-3" /> {tr('Quá ngày · Chưa nộp công', 'Overdue · Missing proof')}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10.5px] font-bold text-amber-900">
+                              <Clock className="h-3 w-3" /> {tr('Đã giao · Chờ dạy', 'Assigned · Upcoming')}
+                            </span>
+                          )}
+                        </td>
+                        <td className="whitespace-nowrap py-1.5 pr-2">
+                          <div className="flex items-center gap-1.5">
+                            {it.proofImageUrl ? (
+                              <button
+                                type="button"
+                                onClick={() => setLightboxUrl(resolveMediaUrl(it.proofImageUrl))}
+                                className="inline-flex items-center gap-1 rounded-md border border-stone-200 bg-stone-50 px-2 py-0.5 text-[11px] font-bold text-stone-800 hover:bg-stone-100"
+                              >
+                                <ImageIcon className="h-3 w-3 text-[#991B1B]" />
+                                <span>{tr('Xem ảnh', 'View photo')}</span>
+                              </button>
+                            ) : (
+                              <span className="text-stone-400">—</span>
+                            )}
+                            {(() => {
+                              const safeRecUrl = it.recordingUrl ? sanitizeMeetingUrl(it.recordingUrl) : '';
+                              return safeRecUrl ? (
+                                <a
+                                  href={safeRecUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-bold text-[#991B1B] hover:bg-red-100"
+                                >
+                                  <span>{tr('Xem lại', 'Recording')}</span>
+                                  <ExternalLink className="h-3 w-3" />
+                                </a>
+                              ) : null;
+                            })()}
+                          </div>
+                        </td>
+                        <td className="whitespace-nowrap py-1.5 text-right">
+                          {(it.status === 'assigned' || it.status === 'pending_assign') && (
                             <button
                               type="button"
-                              onClick={() => setLightboxUrl(resolveMediaUrl(it.proofImageUrl))}
-                              className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 text-[11px] font-bold text-stone-800 hover:bg-stone-100"
+                              disabled={cancelMutation.isPending}
+                              onClick={() => cancelMutation.mutate(it.id)}
+                              className="rounded-md px-2 py-0.5 text-[11px] font-bold text-stone-500 hover:bg-stone-100 hover:text-rose-700"
                             >
-                              <ImageIcon className="h-3 w-3 text-[#991B1B]" />
-                              <span>{tr('Xem ảnh', 'View photo')}</span>
+                              {tr('Hủy', 'Cancel')}
                             </button>
-                          ) : (
-                            <span className="text-stone-400">—</span>
                           )}
-                          {(() => {
-                            const safeRecUrl = it.recordingUrl ? sanitizeMeetingUrl(it.recordingUrl) : '';
-                            return safeRecUrl ? (
-                              <a
-                                href={safeRecUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-[11px] font-bold text-[#991B1B] hover:bg-red-100"
-                              >
-                                <span>{tr('Xem lại', 'Recording')}</span>
-                                <ExternalLink className="h-3 w-3" />
-                              </a>
-                            ) : null;
-                          })()}
-                        </div>
-                      </td>
-                      <td className="whitespace-nowrap py-2.5 text-right">
-                        {(it.status === 'assigned' || it.status === 'pending_assign') && (
-                          <button
-                            type="button"
-                            disabled={cancelMutation.isPending}
-                            onClick={() => cancelMutation.mutate(it.id)}
-                            className="rounded-lg px-2 py-1 text-[11px] font-bold text-stone-500 hover:bg-stone-100 hover:text-rose-700"
-                          >
-                            {tr('Hủy', 'Cancel')}
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {!isSearchingHistory && historyItems.length > DEFAULT_VISIBLE_ASSIGNMENT_HISTORY_ROWS && (
+              <button
+                type="button"
+                data-testid="assignments-history-show-more-btn"
+                onClick={() => setShowAllHistory((prev) => !prev)}
+                className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-bold text-stone-700 transition-colors hover:bg-stone-100"
+              >
+                {showAllHistory ? (
+                  <>
+                    <ChevronUp className="h-3.5 w-3.5" />
+                    <span>
+                      {tr(
+                        `Thu gọn (chỉ hiện ${DEFAULT_VISIBLE_ASSIGNMENT_HISTORY_ROWS} buổi mới nhất)`,
+                        `Show less (latest ${DEFAULT_VISIBLE_ASSIGNMENT_HISTORY_ROWS})`
+                      )}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown className="h-3.5 w-3.5" />
+                    <span>
+                      {tr(
+                        `Xem thêm ${hiddenHistoryCount} buổi (${historyItems.length} buổi)`,
+                        `Show ${hiddenHistoryCount} more (${historyItems.length} sessions)`
+                      )}
+                    </span>
+                  </>
+                )}
+              </button>
+            )}
           </div>
         )}
       </section>
